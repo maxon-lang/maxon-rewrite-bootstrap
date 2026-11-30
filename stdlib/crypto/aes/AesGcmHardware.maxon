@@ -27,6 +27,18 @@
 		__Builtins.aesGcmSeal(output, at, keys, nonce, additionalData, plaintext)
 	end 'aesGcmHardwareSealInto'
 
+	// aesGcmHardwareSealRange seals buffer's bytes from from to until where they are and writes the tag from until, which
+	// sealInPlace has made sure the buffer holds.
+	export function aesGcmHardwareSealRange(mutates buffer ByteArray, from ElementIndex, until ElementIndex, keys AesGcmKeyBlock, nonce ByteArray, additionalData ByteArray)
+		__Builtins.aesGcmSealRange(buffer, from, until, keys, nonce, additionalData)
+	end 'aesGcmHardwareSealRange'
+
+	// aesGcmHardwareOpenRange is whether the tag that ends buffer's bytes from from to until is right, and only where it is
+	// opens the bytes before it where they are: the routine writes nothing when the tag is wrong.
+	export function aesGcmHardwareOpenRange(mutates buffer ByteArray, from ElementIndex, until ElementIndex, keys AesGcmKeyBlock, nonce ByteArray, additionalData ByteArray) returns bool
+		return __Builtins.aesGcmOpenRange(buffer, from, until, keys, nonce, additionalData)
+	end 'aesGcmHardwareOpenRange'
+
 	export function aesGcmHardwareOpen(keys AesGcmKeyBlock, nonce ByteArray, sealed ByteArray, additionalData ByteArray, ciphertextBytes Count) returns ByteArray throws aead.AeadError
 		// The plaintext is made of a copy of the ciphertext, which the routine overwrites: one copy, where a new byte array
 		// of zeros and the routine's writing over them would be two passes.

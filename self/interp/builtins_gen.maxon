@@ -375,6 +375,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryAesGcmOpen(vm, f: f, x: x)
 		return
 	end 'rtAesGcmOpen'
+	if symbol == ir.Rt.rtAesGcmSealRange 'rtAesGcmSealRange'
+		try entryAesGcmSealRange(vm, f: f, x: x)
+		return
+	end 'rtAesGcmSealRange'
+	if symbol == ir.Rt.rtAesGcmOpenRange 'rtAesGcmOpenRange'
+		try entryAesGcmOpenRange(vm, f: f, x: x)
+		return
+	end 'rtAesGcmOpenRange'
 	if symbol == ir.Rt.rtCpuHasSha 'rtCpuHasSha'
 		entryCpuHasSha(vm, f: f, x: x)
 		return
@@ -391,6 +399,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryChaCha20Xor(vm, f: f, x: x)
 		return
 	end 'rtChaCha20Xor'
+	if symbol == ir.Rt.rtChaCha20XorRange 'rtChaCha20XorRange'
+		try entryChaCha20XorRange(vm, f: f, x: x)
+		return
+	end 'rtChaCha20XorRange'
 	if symbol == ir.Rt.rtBytesReadWord 'rtBytesReadWord'
 		try entryBytesReadWord(vm, f: f, x: x)
 		return

@@ -44,6 +44,7 @@ end 'TlsContentType'
 
 interface TlsRecordOpener
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
+	function openIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsRecordError
 end 'TlsRecordOpener'
 
 typealias TlsRecordVersion = int(0 to u16.max) implements TlsWireValue
@@ -177,6 +178,24 @@ type TlsRecordState
 		end 'refused'
 	end 'open'
 
+	// openIn opens the sealed bytes of buffer from from to until where they are (the AEAD's openInPlace), leaving the
+	// plaintext in the bytes before the tag; a forgery leaves the buffer as it was.
+	function openIn(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws TlsRecordError
+		try openInWith(nonce, buffer: buffer, from: from, until: until, additionalData: additionalData) otherwise (failure) 'refused'
+			match failure 'reason'
+				authenticationFailed then throw TlsRecordError.badRecordMac
+				default panic("TlsRecordState: the AEAD refused a nonce or a range this layer sized")
+			end 'reason'
+		end 'refused'
+	end 'openIn'
+
+	function openInWith(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws aead.AeadError
+		match aead 'aead'
+			aesGcm(cipher) then try cipher.openInPlace(buffer, from: from, until: until, nonce: nonce, additionalData: additionalData)
+			chaCha20Poly1305(cipher) then try cipher.openInPlace(buffer, from: from, until: until, nonce: nonce, additionalData: additionalData)
+		end 'aead'
+	end 'openInWith'
+
 	function openWith(nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
 		return match aead 'aead'
 			aesGcm(cipher) gives try cipher.open(nonce, sealed: sealed, additionalData: additionalData)
@@ -246,6 +265,30 @@ public type Tls13RecordProtection implements TlsRecordOpener
 		plaintext.truncate(typeIndex - 1)
 		return TlsOpenedRecord.create(contentType, plaintext: plaintext)
 	end 'open'
+
+	// openIn is open of the whole protected record that lies in buffer from from to until, opened where it lies: no copy of
+	// the record or of its body is cut out, and the plaintext is the one copy made. The bytes of the record are left as the
+	// open leaves them.
+	export function openIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsRecordError
+		let sequenceNumber = try state.sequence()
+		let bodyStart = try tlsRequireFramingIn(buffer, from: from, until: until)
+		if (try tlsProtectedType(tlsRecordByte(buffer, offset: from))) != TlsContentType.applicationData 'outerType'
+			throw TlsRecordError.unexpectedMessage
+		end 'outerType'
+		if (try until - bodyStart otherwise panic("out of range")) > tlsMaxCiphertext13Bytes then throw TlsRecordError.recordOverflow
+		let header = tlsRecordPart(buffer, start: from, endIndex: bodyStart)
+		try state.openIn(state.xorNonce(sequenceNumber), buffer: buffer, from: bodyStart, until: until, additionalData: header)
+		let innerEnd = try until - tlsTagBytes otherwise panic("TlsRecordProtection: an opened record holds its tag")
+		if (try innerEnd - bodyStart otherwise panic("TlsRecordProtection: an opened record holds its tag")) > tlsMaxInnerPlaintextBytes then throw TlsRecordError.recordOverflow
+		var typeIndex = innerEnd
+		while typeIndex > bodyStart and tlsRecordByte(buffer, offset: typeIndex - 1) == 0 'padding'
+			typeIndex = typeIndex - 1
+		end 'padding'
+		if typeIndex <= bodyStart then throw TlsRecordError.unexpectedMessage
+		let contentType = try tlsProtectedType(tlsRecordByte(buffer, offset: typeIndex - 1))
+		state.advance()
+		return TlsOpenedRecord.create(contentType, plaintext: tlsRecordPart(buffer, start: bodyStart, endIndex: typeIndex - 1))
+	end 'openIn'
 end 'Tls13RecordProtection'
 
 /// One direction's TLS 1.2 AEAD record protection (RFC 5246 section 6.2.3.3): it seals or opens one
@@ -306,6 +349,28 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		state.advance()
 		return TlsOpenedRecord.create(contentType, plaintext: plaintext)
 	end 'open'
+
+	// openIn is open of the whole protected record that lies in buffer from from to until, opened where it lies, as
+	// Tls13RecordProtection.openIn is.
+	export function openIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsRecordError
+		let sequenceNumber = try state.sequence()
+		let bodyStart = try tlsRequireFramingIn(buffer, from: from, until: until)
+		if _helpers.readOrderedWord(buffer, off: try from + tlsRecordVersionOffset otherwise panic("out of range"), width: tlsRecordFieldBytes, limit: until, order: _helpers.ByteOrder.bigEndian) != tlsRecordVersion 'version'
+			throw TlsRecordError.protocolVersion
+		end 'version'
+		let contentType = try tlsProtectedType(tlsRecordByte(buffer, offset: from))
+		if (try until - bodyStart otherwise panic("out of range")) > tlsMaxCiphertext12Bytes then throw TlsRecordError.recordOverflow
+		let explicitBytes = state.tls12ExplicitBytes()
+		if (try until - bodyStart otherwise panic("out of range")) < (try explicitBytes + tlsTagBytes otherwise panic("out of range")) then throw TlsRecordError.badRecordMac
+		let sealedStart = try bodyStart + explicitBytes otherwise panic("out of range")
+		let plaintextEnd = try until - tlsTagBytes otherwise panic("out of range")
+		let nonce = state.tls12Nonce(sequenceNumber, explicit: tlsRecordPart(buffer, start: bodyStart, endIndex: sealedStart))
+		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: try plaintextEnd - sealedStart otherwise panic("out of range"))
+		try state.openIn(nonce, buffer: buffer, from: sealedStart, until: until, additionalData: additionalData)
+		if (try plaintextEnd - sealedStart otherwise panic("out of range")) > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
+		state.advance()
+		return TlsOpenedRecord.create(contentType, plaintext: tlsRecordPart(buffer, start: sealedStart, endIndex: plaintextEnd))
+	end 'openIn'
 end 'Tls12RecordProtection'
 
 function tlsRequireKeyMaterial(key ByteArray, iv ByteArray, keyBytes TlsKeyBytes, ivBytes TlsIvBytes) throws TlsRecordError
@@ -326,6 +391,16 @@ function tlsProtectedType(code Byte) returns TlsContentType throws TlsRecordErro
 	if not contentType.isProtectable() then throw TlsRecordError.unexpectedMessage
 	return contentType
 end 'tlsProtectedType'
+
+// tlsRequireFramingIn is tlsRequireFraming of the record that lies in buffer from from to until, and gives where its body
+// starts.
+function tlsRequireFramingIn(buffer ByteArray, from ElementIndex, until ElementIndex) returns ElementIndex throws TlsRecordError
+	if from > until or until > buffer.count() then panic("tlsRequireFramingIn: a record outside its buffer")
+	if until - from < tlsRecordHeaderBytes then throw TlsRecordError.decodeError
+	let declared = _helpers.readOrderedWord(buffer, off: from + tlsRecordLengthOffset, width: tlsRecordFieldBytes, limit: until, order: _helpers.ByteOrder.bigEndian)
+	if declared != (try (until - from - tlsRecordHeaderBytes) as OrderedWord otherwise panic("out of range")) then throw TlsRecordError.decodeError
+	return from + tlsRecordHeaderBytes
+end 'tlsRequireFramingIn'
 
 function tlsRequireFraming(record ByteArray) throws TlsRecordError
 	if record.count() < tlsRecordHeaderBytes then throw TlsRecordError.decodeError

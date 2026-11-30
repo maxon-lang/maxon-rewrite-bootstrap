@@ -1409,7 +1409,8 @@ var tableFunctions = []function{
 	// extension on arm64), maxon's eight library-tier calls over buffers of bytes, runtime/aes.maxon: whether the processor has
 	// them, the schedule of a key (the encryption round keys, then the decryption ones), a block each way, a group of 1, 2, 4
 	// or 8 counter-mode blocks in place, the key block of GCM (the powers of the hash subkey, then the round keys), and a seal
-	// and an open of a whole message. A buffer or a schedule of the wrong size ends the program.
+	// and an open of a whole message, or of a range of a buffer in place, whose open writes nothing unless the tag is right. A
+	// buffer or a schedule of the wrong size, or a range outside its buffer, ends the program.
 	{Owner: "Builtins", Name: "cpuHasAes", Static: true, Result: "Bool", Intrinsic: "CpuHasAes", Instead: "Aes.create(key)"},
 	{Owner: "Builtins", Name: "aesExpandKey", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesExpandKey", Instead: "Aes.create(key)"},
 	{Owner: "Builtins", Name: "aesEncryptBlock", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ElementIndex"}, Intrinsic: "AesEncryptBlock", Instead: "an Aes's encryptBlock(block)"},
@@ -1418,6 +1419,8 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "aesGcmInit", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmInit", Instead: "AesGcm.create(key)"},
 	{Owner: "Builtins", Name: "aesGcmSeal", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmSeal", Instead: "an AesGcm's seal(nonce, plaintext, additionalData)"},
 	{Owner: "Builtins", Name: "aesGcmOpen", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Result: "Bool", Intrinsic: "AesGcmOpen", Instead: "an AesGcm's open(nonce, sealed, additionalData)"},
+	{Owner: "Builtins", Name: "aesGcmSealRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmSealRange", Instead: "an AesGcm's sealInPlace(buffer, from:, until:, nonce:, additionalData:)"},
+	{Owner: "Builtins", Name: "aesGcmOpenRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Result: "Bool", Intrinsic: "AesGcmOpenRange", Instead: "an AesGcm's openInPlace(buffer, from:, until:, nonce:, additionalData:)"},
 	// SHA-256 on the processor's instructions (SHA-NI on x64, the SHA2 extension on arm64), runtime/sha.maxon: whether the
 	// processor has them, and a count of 64-byte blocks of a buffer from an index compressed into a 32-byte state of eight
 	// little-endian words. A state of another size, or blocks past the end, ends the program.
@@ -1425,10 +1428,11 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "sha256Blocks", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ElementIndex", "_ Count"}, Intrinsic: "Sha256Blocks", Instead: "a Digest's update(bytes)"},
 	// ChaCha20 on the processor's vectors (runtime/chacha.maxon), minimaxon's own: whether the processor has the vector
 	// instructions it takes, and the data XORed with the key stream of a 32-byte key and a 12-byte nonce from a block counter,
-	// written into an output from an index, which may be the data itself. A key, a nonce or an output of the wrong size, or a
-	// counter the data would wrap, ends the program.
+	// written into an output from an index, which may be the data itself, or XORed into a range of a buffer in place. A key,
+	// a nonce or an output of the wrong size, a range outside its buffer, or a counter the data would wrap, ends the program.
 	{Owner: "Builtins", Name: "cpuHasChaCha", Static: true, Result: "Bool", Intrinsic: "CpuHasChaCha", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
 	{Owner: "Builtins", Name: "chacha20Xor", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count", "_ ByteBuffer"}, Intrinsic: "ChaCha20Xor", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
+	{Owner: "Builtins", Name: "chacha20XorRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count"}, Intrinsic: "ChaCha20XorRange", Instead: "ChaCha20.xorKeyStreamInPlace(key, nonce:, counter:, buffer:, from:, until:)"},
 	// The counters of the heap (runtime/heap.maxon) that maxon's HeapStats reads: the allocations, frees and bytes of the
 	// running thread's heap and of every thread's; mm* are the process's, since every allocation here is a managed box.
 	// The counts by tag answer 0, as maxon's do outside a --debugstream build, and scavengeMemory runs a release pass of the
@@ -1714,10 +1718,13 @@ var entries = []entry{
 	{"AesGcmInit", "rt.aes.gcmInit", "Source", roleCall, "(key block ByteArray, schedule): the powers of the hash subkey and the round keys"},
 	{"AesGcmSeal", "rt.aes.gcmSeal", "Source", roleCall, "(output ByteArray, at, key block, nonce, additional data, plain text): the cipher text and its tag"},
 	{"AesGcmOpen", "rt.aes.gcmOpen", "Source", roleCall, "(output ByteArray, at, key block, nonce, additional data, sealed) -> bool: the plain text, and whether the tag is right"},
+	{"AesGcmSealRange", "rt.aes.gcmSealRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data): the bytes from from to until sealed in place, the tag written from until"},
+	{"AesGcmOpenRange", "rt.aes.gcmOpenRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data) -> bool: whether the tag that ends the bytes from from to until is right, and only then their cipher text opened in place"},
 	{"CpuHasSha", "rt.sha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the SHA-256 instructions, which the first ask probes"},
 	{"Sha256Blocks", "rt.sha.blocks256", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the blocks of the data from at compressed into the state"},
 	{"CpuHasChaCha", "rt.chacha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the vector instructions of the ChaCha20 routine, which the first ask probes"},
 	{"ChaCha20Xor", "rt.chacha.xor", "Source", roleCall, "(output ByteArray, at, key, nonce, counter, data): the data XORed with the key stream, written from at"},
+	{"ChaCha20XorRange", "rt.chacha.xorRange", "Source", roleCall, "(buffer ByteArray, from, until, key, nonce, counter): the bytes from from to until XORed in place with the key stream"},
 	{"BytesReadWord", "rt.bytes.readWord", "Source", roleCall, "(ByteArray, at, width, bigEndian, error) -> the width bytes from at as a word, the first the most significant where bigEndian; past the end sets the error to indexOutOfBounds"},
 	{"BytesAppendWord", "rt.bytes.appendWord", "Source", roleCall, "(ByteArray, word, width, bigEndian): appends the word's low width bytes, the most significant first where bigEndian"},
 	{"ServiceNew", "rt.service.new", "Source", roleCall, "(state) -> handle: a service, a cown that holds its state and its mailbox's gate, whose state the factory's behaviour stores when it is 0"},
@@ -2065,10 +2072,13 @@ var runtimeFunctions = []runtimeFunction{
 	{"AesGcmInit", "aesGcmInit(keyBlock Count, schedule Count)"},
 	{"AesGcmSeal", "aesGcmSeal(output Count, outputAt Count, keyBlock Count, nonce Count, additionalData Count, plaintext Count)"},
 	{"AesGcmOpen", "aesGcmOpen(output Count, outputAt Count, keyBlock Count, nonce Count, additionalData Count, sealed Count) Bool"},
+	{"AesGcmSealRange", "aesGcmSealRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count)"},
+	{"AesGcmOpenRange", "aesGcmOpenRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count) Bool"},
 	{"CpuHasSha", "cpuHasSha() Bool"},
 	{"Sha256Blocks", "sha256Blocks(state Count, data Count, dataAt Count, blocks Count)"},
 	{"CpuHasChaCha", "cpuHasChaCha() Bool"},
 	{"ChaCha20Xor", "chacha20Xor(output Count, outputAt Count, key Count, nonce Count, counter Count, data Count)"},
+	{"ChaCha20XorRange", "chacha20XorRange(buffer Count, from Count, until Count, key Count, nonce Count, counter Count)"},
 	{"BytesReadWord", "bytesReadWord(array Count, at Count, width Count, bigEndian Bool, errorAddress Count) Count"},
 	{"BytesAppendWord", "bytesAppendWord(array Count, word Count, width Count, bigEndian Bool)"},
 	{"ServiceNew", "serviceCreate(state Count) Count"},

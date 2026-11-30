@@ -46,6 +46,8 @@ end 'TlsInboundVersion'
 export interface TlsRecordCipher requires service
 	function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
+	// openIn is open of the record that lies in buffer from from to until, which a protected record is opened in place of.
+	function openIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsRecordError
 end 'TlsRecordCipher'
 
 type TlsPlaintextCipher implements TlsRecordCipher
@@ -66,6 +68,10 @@ type TlsPlaintextCipher implements TlsRecordCipher
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
 		return try tlsOpenPlaintext(record)
 	end 'open'
+
+	function openIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsRecordError
+		return try tlsOpenPlaintext(tlsRecordPart(buffer, start: from, endIndex: until))
+	end 'openIn'
 end 'TlsPlaintextCipher'
 
 export type TlsTls13Cipher implements TlsRecordCipher
@@ -85,6 +91,10 @@ export type TlsTls13Cipher implements TlsRecordCipher
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
 		return try tlsOpenProtected(protection, record: record)
 	end 'open'
+
+	function openIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsRecordError
+		return try tlsOpenProtectedIn(protection, buffer: buffer, from: from, until: until)
+	end 'openIn'
 end 'TlsTls13Cipher'
 
 export type TlsTls12Cipher implements TlsRecordCipher
@@ -104,12 +114,24 @@ export type TlsTls12Cipher implements TlsRecordCipher
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
 		return try tlsOpenProtected(protection, record: record)
 	end 'open'
+
+	function openIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsRecordError
+		return try tlsOpenProtectedIn(protection, buffer: buffer, from: from, until: until)
+	end 'openIn'
 end 'TlsTls12Cipher'
 
 function tlsOpenProtected(mutates opener Opener, record ByteArray) uses Opener returns TlsOpenedRecord throws TlsRecordError where Opener implements TlsRecordOpener
 	if tlsIsChangeCipherSpec(record) then return try tlsOpenPlaintext(record)
 	return try opener.open(record)
 end 'tlsOpenProtected'
+
+// tlsOpenProtectedIn is tlsOpenProtected of the record that lies in buffer from from to until: a change_cipher_spec is cut
+// out and read as plaintext, and a protected record opened where it lies.
+function tlsOpenProtectedIn(mutates opener Opener, mutates buffer ByteArray, from ElementIndex, until ElementIndex) uses Opener returns TlsOpenedRecord throws TlsRecordError where Opener implements TlsRecordOpener
+	let record = tlsRecordPart(buffer, start: from, endIndex: try from + tlsRecordHeaderBytes otherwise panic("out of range"))
+	if (try until - from otherwise panic("out of range")) >= tlsRecordHeaderBytes and tlsIsChangeCipherSpec(record) then return try tlsOpenPlaintext(tlsRecordPart(buffer, start: from, endIndex: until))
+	return try opener.openIn(buffer, from: from, until: until)
+end 'tlsOpenProtectedIn'
 
 function tlsIsChangeCipherSpec(record ByteArray) returns bool
 	if record.count() <= tlsRecordTypeOffset then return false
@@ -205,6 +227,12 @@ type TlsRecordReader
 			throw tlsRecordFailure(failure)
 		end 'refused'
 	end 'read'
+
+	export function readIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsHandshakeError
+		return try cipher.openIn(buffer, from: from, until: until) otherwise (failure) 'refused'
+			throw tlsRecordFailure(failure)
+		end 'refused'
+	end 'readIn'
 end 'TlsRecordReader'
 
 union TlsInboundEvent
@@ -263,6 +291,16 @@ public type TlsRecordInput
 
 	export function accept(mutates self, record ByteArray) returns TlsInboundEvent throws TlsHandshakeError
 		let opened = try reader.read(record)
+		return try acceptOpened(opened)
+	end 'accept'
+
+	// acceptIn is accept of the record that lies in bytes from from to until, which a protected record is opened in place of.
+	export function acceptIn(mutates self, mutates bytes ByteArray, from ElementIndex, until ElementIndex) returns TlsInboundEvent throws TlsHandshakeError
+		let opened = try reader.readIn(bytes, from: from, until: until)
+		return try acceptOpened(opened)
+	end 'acceptIn'
+
+	function acceptOpened(mutates self, consumes opened TlsOpenedRecord) returns TlsInboundEvent throws TlsHandshakeError
 		let contentType = opened.contentType
 		let body = opened.takePlaintext()
 		return match contentType 'contentType'
@@ -271,7 +309,7 @@ public type TlsRecordInput
 			handshake gives try acceptHandshake(body)
 			applicationData gives try acceptApplicationData(body)
 		end 'contentType'
-	end 'accept'
+	end 'acceptOpened'
 
 	function pendingBytes() returns Count
 		return try buffer.count() - consumed otherwise panic("out of range")

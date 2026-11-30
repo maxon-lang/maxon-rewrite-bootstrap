@@ -63,6 +63,11 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 		end 'failed'
 	end 'receive'
 
+	// receiveIn is receive of the record that lies in buffer from from to until, cut out: a handshake's records are few.
+	function receiveIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) throws TlsHandshakeError
+		try receive(tlsRecordPart(buffer, start: from, endIndex: until))
+	end 'receiveIn'
+
 	// process is TlsSession.process, here, where the handshake that dispatches each message owns the session.
 	function process(mutates self, record ByteArray) throws TlsHandshakeError
 		let buffersMessages = try storedSession.accept(record)

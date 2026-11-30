@@ -524,15 +524,15 @@ The same programs on both sides: `bench/crypto/tlsloopback.maxon` and `bench/cry
 with one ECDSA P-256 certificate (`bench/crypto/go/tlscert`), X25519, client and server in one process over 127.0.0.1, and
 for the handshakes a new TCP connection each and no resumption. Both sides' defaults settle on AES-128-GCM on
 this processor; TLS 1.2 is also run with both held to one suite (minimaxon's setCipherSuites, Go's CipherSuites), and
-minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac (arm64-macos, Go 1.27.4, best of 3):
+minimaxon's TLS 1.3 to ChaCha20, which crypto/tls cannot be held to. On the Mac (arm64-macos, Go 1.27.4, best of 3; the loopback rows again with the open in place):
 
 | | minimaxon | Go | Go / minimaxon |
 |---|---|---|---|
 | 64 MB loopback, TLS 1.3, defaults (both AES-128-GCM) | 2782 MB/s (941 before) | 2560 MB/s | 0.9× (2.8× before) |
-| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 2560 MB/s (1015 before) | 2666 MB/s | 1.0× (2.6× before) |
-| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 633 MB/s (247 on the portable rounds) | 771 MB/s | 1.2× (3.1× before) |
-| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 640 MB/s (248 on the portable rounds) | — | |
-| 1 GiB loopback, TLS 1.3, AES-128-GCM | 2828 MB/s (2694 before the read path's copies, 940 before) | — | |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-AES128-GCM | 2461 MB/s (1015 before) | 2909 MB/s | 1.2× (2.6× before) |
+| 64 MB loopback, TLS 1.2, both held to ECDHE-ECDSA-CHACHA20-POLY1305 | 615 MB/s (247 on the portable rounds) | 771 MB/s | 1.3× (3.1× before) |
+| 64 MB loopback, TLS 1.3, ours held to CHACHA20 (Go takes no 1.3 suite) | 615 MB/s (248 on the portable rounds) | — | |
+| 1 GiB loopback, TLS 1.3, AES-128-GCM | 2884 MB/s (2844 before the open in place, 2694 before the read path's copies, 940 before) | — | |
 | full handshakes a second, TLS 1.3 | 1287 (270 before the curves' fields) | 3742 | 2.9× (13.9× before) |
 | full handshakes a second, TLS 1.2 | 1249 (269 before the curves' fields) | 3560 | 2.9× (13.1× before) |
 
@@ -568,6 +568,15 @@ The "before" figures of the transfer had two causes, each about half the gap (1 
   came, and the seal's inner plaintext is made unzeroed. `rt.copyBytes` is 14% now, the copies left the record cut from the
   connection's bytes, its body cut from its header for the AEAD, the open's output (the ciphertext the routine decrypts
   in place) and the seal's (the plaintext it encrypts in place): 2,694 to 2,828 MB/s, best of 3.
+- A record is now opened where it lies in the connection's bytes (`TlsConnection.cutRecords` gives the endpoint its range,
+  `TlsEndpoint.receiveIn`, and the protection opens it there, `Tls13RecordProtection.openIn` on the AEAD's `openInPlace`):
+  the record's and the body's slices and the open's output are gone, and the plaintext cut out of the record is the one
+  copy. `rt.copyBytes` went from 12.7% to 10.5% of the busy samples of an 8 GiB transfer (two `sample`s of 2 s), and the 1
+  GiB row from 2,844 to 2,884 MB/s, best of 3 alternated runs. The open in place checks the tag before it writes a byte, so
+  its GHASH is a pass of its own ahead of the counter mode (`aesGhash`, 15.5%) where the copying open stitched the two
+  (`aesCtrOctets`, 41.9% to 32.1%). ChaCha20's rows are within their runs' spread (TLS 1.3 609 before, 615 after; TLS 1.2
+  621, 615): its open in place is about 1.6 µs cheaper a 16 KiB record (16.8 µs against 18.4, its Poly1305 reading the
+  record's range where it lies, `poly1305AeadTag`, rather than a padded copy), and the seal, unchanged, is the slower side.
 
 The records are 16 KiB whole (4,096 a way for 64 MB, 16,406 bytes on the wire; the server reads 2,087 chunks of 32 KiB), so
 `aesGhash`'s octet loop proper folds only the last octet and the tail of a record, 9 of its 1,025 blocks; its samples are

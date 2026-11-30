@@ -33,6 +33,14 @@ function entryAesGcmOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw aesRefused(vm)
 end 'entryAesGcmOpen'
 
+function entryAesGcmSealRange(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw aesRefused(vm)
+end 'entryAesGcmSealRange'
+
+function entryAesGcmOpenRange(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw aesRefused(vm)
+end 'entryAesGcmOpenRange'
+
 function aesRefused(mutates vm Vm) returns Halt
 	return trap(vm, message: "the interpreter has no AES instructions: a call of __Builtins.aes* runs only natively")
 end 'aesRefused'

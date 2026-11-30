@@ -55,6 +55,25 @@ function chacha20Xor(output Count, outputAt Count, key Count, nonce Count, count
 	chachaStream(target, source: source, bytes: bytes, key: collectionData(key), nonce: collectionData(nonce), counter: counter)
 end 'chacha20Xor'
 
+// chacha20XorRange is __Builtins.chacha20XorRange: the bytes of the buffer from from to until XORed where they are with the
+// key stream of the key and the nonce from block counter; a key or a nonce of the wrong size, a range outside the buffer, or a
+// counter that the bytes would wrap ends the program.
+function chacha20XorRange(buffer Count, from Count, until Count, key Count, nonce Count, counter Count)
+	if collectionLength(key) != chachaKeyBytes or collectionLength(nonce) != chachaNonceBytes or from > until or until > collectionLength(buffer) 'sizes'
+		runtimeFatal(chachaWrongSize)
+		return
+	end 'sizes'
+	let bytes = __Raw.wrappingSub(until, right: from)
+	if bytes == 0 then return
+	let blocks = __Raw.wrappingAdd(bytes, right: 63) shr chachaBlockShift
+	if counter > chachaWordMask or blocks > chachaCounterLimit - counter 'wraps'
+		runtimeFatal(chachaWrongSize)
+		return
+	end 'wraps'
+	let region = collectionPlace(buffer, index: from, elementBytes: byteBytes)
+	chachaStream(region, source: region, bytes: bytes, key: collectionData(key), nonce: collectionData(nonce), counter: counter)
+end 'chacha20XorRange'
+
 #if arch(x64)
 	// chachaStream XORs the key stream into the bytes of the data, 2 blocks a group; the last chunk shorter than 16 bytes,
 	// if any, is XORed by the words of its key stream once the groups are done.

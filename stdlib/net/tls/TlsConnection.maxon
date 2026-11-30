@@ -63,9 +63,11 @@ export type TlsConnection
 			if bodyBytes > tlsMaxCiphertext12Bytes then throw reject(TlsHandshakeError.recordOverflow)
 			let recordBytes = tlsRecordHeaderBytes + bodyBytes
 			if (try inbound.count() - consumed otherwise panic("out of range")) < recordBytes then break 'records'
-			let record = tlsRecordPart(inbound, start: consumed, endIndex: try consumed + recordBytes otherwise panic("out of range"))
+			// The record is given where it lies in the bytes kept, which an established endpoint opens in place: no copy of it
+			// is cut out.
+			let from = consumed
 			consumed = try consumed + recordBytes otherwise panic("out of range")
-			try endpoint.receive(record) otherwise (failure) 'refused'
+			try endpoint.receiveIn(inbound, from: from, until: consumed) otherwise (failure) 'refused'
 				throw fail(failure)
 			end 'refused'
 			if not settled and endpoint.session().isConnected() then settle()
@@ -198,16 +200,32 @@ type TlsEstablishedEndpoint implements TlsEndpoint
 		end 'failed'
 	end 'receive'
 
+	function receiveIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) throws TlsHandshakeError
+		if not (try storedSession.isOpen()) then return
+		try processIn(buffer, from: from, until: until) otherwise (error) 'failed'
+			storedSession.abort(error)
+			throw error
+		end 'failed'
+	end 'receiveIn'
+
+	function processIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) throws TlsHandshakeError
+		if not (try storedSession.acceptIn(buffer, from: from, until: until)) then return
+		try dispatchMessages()
+	end 'processIn'
+
 	function process(mutates self, record ByteArray) throws TlsHandshakeError
-		let buffersMessages = try storedSession.accept(record)
-		if not buffersMessages then return
+		if not (try storedSession.accept(record)) then return
+		try dispatchMessages()
+	end 'process'
+
+	function dispatchMessages(mutates self) throws TlsHandshakeError
 		while true 'eachMessage'
 			match try storedSession.input.nextMessage() 'slot'
 				complete(message) then try dispatch(message)
 				incomplete then return
 			end 'slot'
 		end 'eachMessage'
-	end 'process'
+	end 'dispatchMessages'
 
 	function dispatch(mutates self, raw ByteArray) throws TlsHandshakeError
 		match try storedSession.negotiatedCipherSuite() 'suite'

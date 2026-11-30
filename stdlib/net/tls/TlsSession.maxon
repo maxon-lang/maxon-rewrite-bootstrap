@@ -39,6 +39,9 @@ end 'TlsConnectionHealth'
 
 public interface TlsEndpoint requires service
 	function receive(mutates self, record ByteArray) throws TlsHandshakeError
+	// receiveIn is receive of the record that lies in buffer from from to until, which the endpoint may open where it lies,
+	// leaving those bytes as the open leaves them.
+	function receiveIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) throws TlsHandshakeError
 	function session(mutates self) returns borrowed TlsSession
 	function peerRefusal(mutates self) returns TlsPeerRefusal
 end 'TlsEndpoint'
@@ -153,6 +156,16 @@ public type TlsSession
 
 	function accept(mutates self, record ByteArray) returns bool throws TlsHandshakeError
 		let event = try input.accept(record)
+		return try acceptEvent(event)
+	end 'accept'
+
+	// acceptIn is accept of the record that lies in buffer from from to until, opened where it lies.
+	function acceptIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns bool throws TlsHandshakeError
+		let event = try input.acceptIn(buffer, from: from, until: until)
+		return try acceptEvent(event)
+	end 'acceptIn'
+
+	function acceptEvent(mutates self, consumes event TlsInboundEvent) returns bool throws TlsHandshakeError
 		match consumes event 'event'
 			handshakeData then return true
 			applicationData(data) then keepReceived(data)
@@ -160,7 +173,7 @@ public type TlsSession
 			ignored then return false
 		end 'event'
 		return false
-	end 'accept'
+	end 'acceptEvent'
 
 	public function abort(mutates self, error TlsHandshakeError)
 		health = TlsConnectionHealth.broken(error)

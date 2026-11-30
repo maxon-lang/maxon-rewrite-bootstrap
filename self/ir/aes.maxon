@@ -33,6 +33,14 @@ function lowerAesGcmOpen(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtAesGcmOpen, kind: IrKind.kindScalar, args: args.clone())
 end 'lowerAesGcmOpen'
 
+function lowerAesGcmSealRange(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmSealRange, args: args)
+end 'lowerAesGcmSealRange'
+
+function lowerAesGcmOpenRange(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtAesGcmOpenRange, kind: IrKind.kindScalar, args: args.clone())
+end 'lowerAesGcmOpenRange'
+
 function cryptoEntryVoid(mutates l Lowerer, p ast.Project, c CallSite, symbol Rt, args RegList) returns Reg
 	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: symbol, args: args.clone())
 	return konst(l, value: 0 as Word)

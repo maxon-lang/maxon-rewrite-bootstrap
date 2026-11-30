@@ -154,6 +154,21 @@ public type ChaCha20
 		return chaChaPortable(key, nonce: nonce, counter: counter, data: data)
 	end 'xorKeyStream'
 
+	// xorKeyStreamInPlace XORs the key stream into buffer's bytes from from to until where they are, as xorKeyStream gives
+	// it for those bytes; it refuses what xorKeyStream refuses, and a range outside buffer ends the program.
+	export static function xorKeyStreamInPlace(key ByteArray, nonce ByteArray, counter ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex) throws ChaCha20Error
+		if key.count() != chaChaKeyBytes then throw ChaCha20Error.invalidKeyLength
+		if nonce.count() != chaChaNonceBytes then throw ChaCha20Error.invalidNonceLength
+		if from > until or until > buffer.count() then panic("ChaCha20: a range outside the buffer")
+		let blocks = (until - from + chaChaBlockBytes - 1) shr chaChaBlockShift
+		if (counter as Count) + blocks > chaChaCounterLimit then throw ChaCha20Error.counterOverflow
+		if __Builtins.cpuHasChaCha() 'vectors'
+			__Builtins.chacha20XorRange(buffer, from, until, key, nonce, counter as Count)
+			return
+		end 'vectors'
+		chaChaPortableInPlace(key, nonce: nonce, counter: counter, buffer: buffer, from: from, until: until)
+	end 'xorKeyStreamInPlace'
+
 	// xorKeyStreamPortable is xorKeyStream on the portable rounds alone, the path of a processor without the vectors and of the
 	// interpreter, which a test holds the vector path to.
 	export static function xorKeyStreamPortable(key ByteArray, nonce ByteArray, counter ChaCha20Counter, data ByteArray) returns ByteArray throws ChaCha20Error
@@ -164,6 +179,28 @@ public type ChaCha20
 		return chaChaPortable(key, nonce: nonce, counter: counter, data: data)
 	end 'xorKeyStreamPortable'
 end 'ChaCha20'
+
+// chaChaPortableInPlace is the key stream of the portable rounds XORed into buffer's bytes from from to until, a block at a
+// time, where they are.
+function chaChaPortableInPlace(key ByteArray, nonce ByteArray, counter ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex)
+	var state = chaChaInitialState(key, nonce: nonce)
+	var keystream = ChaChaWords.create(chaChaBlockWords, zeroed: false)
+	var block = counter as Count
+	var index = from
+	while index < until 'eachBlock'
+		try state.set(chaChaCounterSlot, value: block as ChaChaWord) otherwise panic("chacha20: counter slot unreachable")
+		chaChaBlock(state, block: keystream)
+		for word in keystream 'eachWord'
+			for i in 0 upto chaChaWordBytes 'eachByte'
+				if index >= until then return
+				let streamed = ((word shr (i * chaChaBitsPerByte)) and chaChaByteMask) as Byte
+				try buffer.set(index, value: (try buffer.get(index) otherwise panic("chacha20: the range lies in the buffer")) xor streamed) otherwise panic("chacha20: the range lies in the buffer")
+				index = index + 1
+			end 'eachByte'
+		end 'eachWord'
+		block = try block + 1 otherwise panic("out of range")
+	end 'eachBlock'
+end 'chaChaPortableInPlace'
 
 // chaChaPortable is the key stream of the portable rounds XORed into the data, a block at a time.
 function chaChaPortable(key ByteArray, nonce ByteArray, counter ChaCha20Counter, data ByteArray) returns ByteArray

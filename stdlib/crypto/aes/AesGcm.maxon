@@ -330,7 +330,59 @@ public type AesGcm implements aead.Aead
 		end 'backing'
 	end 'open'
 
+	/// Encrypts `buffer`'s bytes from `from` to `until` where they are and writes the 16-byte tag into the 16
+	/// bytes from `until`; the buffer is never grown. A range longer than the cipher takes is
+	/// `plaintextTooLong`, and a nonce not of 12 bytes `invalidNonceLength`; on any error `buffer` is exactly
+	/// as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
+	public function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
+		try aead.aeadRequireRange(buffer, from: from, until: until, room: aesGcmTagBytes, limit: aesGcmMaxPlaintextBytes)
+		match backing 'backing'
+			bitsliced(software) then sealRangeSoftware(buffer, from: from, until: until, software: software, nonce: nonce, additionalData: additionalData)
+			#if arch(x64) or arch(arm64)
+				hardware(keys) then aesGcmHardwareSealRange(buffer, from: from, until: until, keys: keys, nonce: nonce, additionalData: additionalData)
+			#endif
+		end 'backing'
+	end 'sealInPlace'
+
+	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag, checks the
+	/// tag before it writes any byte, and then decrypts the ciphertext where it is: the plaintext is left in
+	/// the bytes from `from` to `until` - 16, and the 16 bytes of the tag are unspecified. A range shorter
+	/// than a tag, or a tag that does not match, is `authenticationFailed`, one longer than the cipher takes
+	/// `plaintextTooLong`, and a nonce not of 12 bytes `invalidNonceLength`; on any error `buffer` is exactly
+	/// as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
+	public function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
+		try aead.aeadRequireRange(buffer, from: from, until: until, room: 0, limit: try aesGcmMaxPlaintextBytes + aesGcmTagBytes otherwise panic("out of range"))
+		if (try until - from otherwise panic("out of range")) < aesGcmTagBytes then throw aead.AeadError.authenticationFailed
+		match backing 'backing'
+			bitsliced(software) then try openRangeSoftware(buffer, from: from, until: until, software: software, nonce: nonce, additionalData: additionalData)
+			#if arch(x64) or arch(arm64)
+				hardware(keys) then try openRangeHardware(buffer, from: from, until: until, keys: keys, nonce: nonce, additionalData: additionalData)
+			#endif
+		end 'backing'
+	end 'openInPlace'
+
+	// sealRangeSoftware and openRangeSoftware are the in-place forms on the bitsliced cipher, the path of a processor without
+	// the AES instructions and of the interpreter: the range is sealed or opened as a copy and written back, the open's only
+	// once its tag is right.
+	function sealRangeSoftware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, software AesGcmSoftware, nonce ByteArray, additionalData ByteArray)
+		let plaintext = try buffer.slice(from, endIndex: until) otherwise panic("AesGcm: the range lies in the buffer")
+		aead.aeadWriteAt(buffer, at: from, bytes: software.seal(nonce, plaintext: plaintext, additionalData: additionalData))
+	end 'sealRangeSoftware'
+
+	function openRangeSoftware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, software AesGcmSoftware, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+		let textEnd = try until - aesGcmTagBytes otherwise panic("AesGcm: the range holds a tag")
+		let ciphertext = try buffer.slice(from, endIndex: textEnd) otherwise panic("AesGcm: the range lies in the buffer")
+		let received = try buffer.slice(textEnd, endIndex: until) otherwise panic("AesGcm: the range lies in the buffer")
+		aead.aeadWriteAt(buffer, at: from, bytes: try software.open(nonce, ciphertext: ciphertext, received: received, additionalData: additionalData))
+	end 'openRangeSoftware'
+
 	#if arch(x64) or arch(arm64)
+		function openRangeHardware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, keys AesGcmKeyBlock, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+			if not aesGcmHardwareOpenRange(buffer, from: from, until: until, keys: keys, nonce: nonce, additionalData: additionalData) then throw aead.AeadError.authenticationFailed
+		end 'openRangeHardware'
+
 		function openHardware(keys AesGcmKeyBlock, nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
 			let ciphertextBytes = try aead.aeadCiphertextBytes(sealed, tagBytes: aesGcmTagBytes, plaintextLimit: aesGcmMaxPlaintextBytes)
 			return try aesGcmHardwareOpen(keys, nonce: nonce, sealed: sealed, additionalData: additionalData, ciphertextBytes: ciphertextBytes)
