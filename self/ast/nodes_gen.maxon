@@ -32,6 +32,7 @@ export enum NodeKind
 	exprStmt
 	ifStmt
 	ifTryStmt
+	requiresStmt
 	whileStmt
 	forStmt
 	tryStmt
@@ -680,9 +681,10 @@ export type FuncSig
 	export var resultMode as String
 	export var returnsRef as NodeID
 	export var throwsRef as NodeID
+	export var requiresList as diag.U32
 
 	export static function make(id NodeID) returns FuncSig
-		return FuncSig{id: id, isStatic: false, name: "", receiver: "", params: ParamList.create(0), resultMode: "", returnsRef: 0 as NodeID, throwsRef: 0 as NodeID}
+		return FuncSig{id: id, isStatic: false, name: "", receiver: "", params: ParamList.create(0), resultMode: "", returnsRef: 0 as NodeID, throwsRef: 0 as NodeID, requiresList: 0 as diag.U32}
 	end 'make'
 end 'FuncSig'
 
@@ -1132,6 +1134,19 @@ end 'ifTryStmtElseEnd'
 export function setIfTryStmtElseEnd(mutates t Tree, id NodeID, value NodeID)
 	t.setBlockWordAt(id, offset: 7 as Count, value: value as diag.U32)
 end 'setIfTryStmtElseEnd'
+
+export function newRequiresStmt(mutates t Tree, start diag.U32) returns NodeID
+	let id = t.alloc(NodeKind.requiresStmt, start: start)
+	return id
+end 'newRequiresStmt'
+
+export function requiresStmtCond(t Tree, id NodeID) returns NodeID
+	return t.records[id as Count].a as NodeID
+end 'requiresStmtCond'
+
+export function setRequiresStmtCond(mutates t Tree, id NodeID, value NodeID)
+	t.records[id as Count].a = value as diag.U32
+end 'setRequiresStmtCond'
 
 export function newWhileStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.whileStmt, start: start)

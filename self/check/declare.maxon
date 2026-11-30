@@ -655,5 +655,6 @@ export function declareModule(mutates c Checker, p ast.Project, mutates ms ast.M
 	declareSendErrors(c, p: p, ms: ms, errs: errs)
 	declarePolicies(c, p: p, ms: ms, errs: errs)
 	declareMessageErrors(c, p: p, ms: ms, errs: errs)
+	declarePreconditions(c, p: p, ms: ms, declared: declared, errs: errs)
 	return declared
 end 'declareModule'

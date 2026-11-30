@@ -27,6 +27,7 @@ function functionValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		failAt(c, p: p, ms: ms, node: e, code: diag.errFunctionValueThrows, msg: diag.throwingFunctionAsValue(name, errorType: nameOfType(p, ms: ms, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).errTy)), errs: errs)
 		return ast.noType
 	end 'throws'
+	if refusesPreconditionValue(c, p: p, ms: ms, e: e, fid: fid, name: name, errs: errs) then return ast.noType
 	if not requireVisible(c, p: p, ms: ms, node: e, target: fid, errs: errs) then return ast.noType
 	c.typing.names.insert(e as Count, value: ast.NameInfo.funcName(ref, func: fid))
 	return signatureType(p, ms: ms, fid: fid)

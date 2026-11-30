@@ -317,16 +317,18 @@ extendsClause returns [[]*TypeRef interfaces]
 // the interface. It does not make the type that implements the interface a service.
 interfaceDecl
     : visibility=('export' | 'public')? 'interface' name=Name{declares} (typeParams=usesClause parents=extendsClause? | parents=extendsClause typeParams=usesClause?)? where=whereClause? ('requires' requiresService='service')? Newline
-      (Indent ((aliases+=aliasDecl | methods+=funcSig) Newline)+ Dedent)?
+      (Indent (aliases+=aliasDecl Newline | methods+=funcSig)+ Dedent)?
       'end' end=endLabel?
     ;
 
+// A requirement has no body, so the preconditions every method that meets it inherits are its own indented lines.
 funcSig
     : isStatic='static'? 'function' name=(Name | Keyword){declares}
       ^'(' ( receiver=('mutates' | 'consumes' | 'destructs') 'self' (',' params+=param)*
           | params+=param (',' params+=param)*
           )?
-      ')' ('returns' ({atBorrowedResult}? resultMode=Name)? returns=typeRef)? ('throws' throws=typeRef)?
+      ')' ('returns' ({atBorrowedResult}? resultMode=Name)? returns=typeRef)? ('throws' throws=typeRef)? Newline
+      (Indent (requires+=requiresStmt Newline)+ Dedent)?
     ;
 
 @ast::FuncSig {
@@ -367,6 +369,7 @@ stmt
     | returnStmt
     | breakStmt
     | continueStmt
+    | requiresStmt
     | {atTupleAssignment}? tupleAssignStmt
     | assignStmt
     | exprStmt
@@ -483,6 +486,12 @@ ifTryStmt
 	Else []Stmt
 	Local Slot[Local]
 }
+
+// A function's precondition: the lines before every other statement of its body, each a comparison of its parameters, their
+// fields and counts, and constants, which every call proves and the body knows (README, "A function may state preconditions").
+requiresStmt
+    : 'requires' cond=expr
+    ;
 
 // A while loop's invariant, after 'requires', holds where the loop is entered and wherever an iteration goes back to the
 // top, which the range analysis proves; inside the body and after the loop it is known.

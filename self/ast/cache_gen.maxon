@@ -461,6 +461,23 @@ function loadArrayOfRecord(mutates r table.CacheReader) returns Array with Recor
 	return a
 end 'loadArrayOfRecord'
 
+function storeArrayOfRequireTerm(mutates w table.CacheWriter, v Array with RequireTerm)
+	w.word64(v.count() as table.Word64)
+	for i in 0 upto v.count() 'items'
+		storeRequireTerm(w, v: v[i])
+	end 'items'
+end 'storeArrayOfRequireTerm'
+
+function loadArrayOfRequireTerm(mutates r table.CacheReader) returns Array with RequireTerm
+	let n = r.items()
+	var a as Array with RequireTerm
+	a = Array.create(0)
+	for _ in 0 upto n 'items'
+		a.push(RequireTerm.cacheLoad(r))
+	end 'items'
+	return a
+end 'loadArrayOfRequireTerm'
+
 function storeArrayOfShell(mutates w table.CacheWriter, v Array with Shell)
 	w.word64(v.count() as table.Word64)
 	for i in 0 upto v.count() 'items'
@@ -851,6 +868,7 @@ function storeFuncEntry(mutates w table.CacheWriter, v FuncEntry)
 	w.flag(v.diverges)
 	w.flag(v.alwaysThrows)
 	w.flag(v.throwsUndeclared)
+	storeArrayOfRequireTerm(w, v: v.preconditions)
 end 'storeFuncEntry'
 
 extension FuncEntry
@@ -902,7 +920,8 @@ extension FuncEntry
 		let theDiverges = r.flag()
 		let theAlwaysThrows = r.flag()
 		let theThrowsUndeclared = r.flag()
-		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared}
+		let thePreconditions = loadArrayOfRequireTerm(r)
+		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared, preconditions: thePreconditions}
 	end 'cacheLoad'
 end 'FuncEntry'
 
@@ -2081,6 +2100,54 @@ extension Record
 	end 'cacheLoad'
 end 'Record'
 
+function storeRequireSide(mutates w table.CacheWriter, v RequireSide)
+	w.word8(v.root.ordinal as table.Word64)
+	w.word64(v.param as table.Word64)
+	storeDeclRef(w, v: v.constant)
+	w.word64(v.depth as table.Word64)
+	w.word64(v.first as table.Word64)
+	w.word64(v.second as table.Word64)
+	w.flag(v.counted)
+	w.word64(v.ty as table.Word64)
+	storeI128(w, v: v.by)
+end 'storeRequireSide'
+
+extension RequireSide
+	static function cacheLoad(mutates r table.CacheReader) returns RequireSide
+		let theRoot = RequireRoot.allCases[r.word8() as Count]
+		let theParam = r.word64() as Count
+		let theConstant = DeclRef.cacheLoad(r)
+		let theDepth = r.word64() as Count
+		let theFirst = r.word64() as Count
+		let theSecond = r.word64() as Count
+		let theCounted = r.flag()
+		let theTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
+		let theBy = I128.cacheLoad(r)
+		return RequireSide{root: theRoot, param: theParam, constant: theConstant, depth: theDepth, first: theFirst, second: theSecond, counted: theCounted, ty: theTy, by: theBy}
+	end 'cacheLoad'
+end 'RequireSide'
+
+function storeRequireTerm(mutates w table.CacheWriter, v RequireTerm)
+	w.word64(v.line as table.Word64)
+	storeRequireSide(w, v: v.x)
+	w.text(v.op)
+	storeRequireSide(w, v: v.y)
+	w.text(v.text)
+	w.text(v.lineText)
+end 'storeRequireTerm'
+
+extension RequireTerm
+	static function cacheLoad(mutates r table.CacheReader) returns RequireTerm
+		let theLine = r.word64() as Count
+		let theX = RequireSide.cacheLoad(r)
+		let theOp = r.text()
+		let theY = RequireSide.cacheLoad(r)
+		let theText = r.text()
+		let theLineText = r.text()
+		return RequireTerm{line: theLine, x: theX, op: theOp, y: theY, text: theText, lineText: theLineText}
+	end 'cacheLoad'
+end 'RequireTerm'
+
 function storeShell(mutates w table.CacheWriter, v Shell)
 	w.word64(v.stage as table.Word64)
 	w.word64(v.list as table.Word64)
@@ -2215,6 +2282,7 @@ function storeTypeEntry(mutates w table.CacheWriter, v TypeEntry)
 	storeDeclRef(w, v: v.decl)
 	w.flag(v.isNoncopyable)
 	w.flag(v.isService)
+	w.flag(v.statesPreconditions)
 	w.flag(v.requiresService)
 	w.word64(v.origin as table.Word64)
 	w.flag(v.declaring)
@@ -2255,6 +2323,7 @@ extension TypeEntry
 		let theDecl = DeclRef.cacheLoad(r)
 		let theIsNoncopyable = r.flag()
 		let theIsService = r.flag()
+		let theStatesPreconditions = r.flag()
 		let theRequiresService = r.flag()
 		let theOrigin = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theDeclaring = r.flag()
@@ -2280,7 +2349,7 @@ extension TypeEntry
 		let theMayBorrow = r.flag()
 		let theFamily = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theRefused = r.flag()
-		return TypeEntry{id: theId, kind: theKind, name: theName, inferred: theInferred, minVal: theMinVal, maxVal: theMaxVal, bitsWidth: theBitsWidth, hasDecl: theHasDecl, decl: theDecl, isNoncopyable: theIsNoncopyable, isService: theIsService, requiresService: theRequiresService, origin: theOrigin, declaring: theDeclaring, typeParams: theTypeParams, typeArgs: theTypeArgs, conforms: theConforms, bounds: theBounds, fields: theFields, cases: theCases, hasExplicitRaw: theHasExplicitRaw, rawKind: theRawKind, methods: theMethods, sigs: theSigs, boundIface: theBoundIface, dropFunc: theDropFunc, selfParam: theSelfParam, paramConvs: theParamConvs, isTuple: theIsTuple, mutatesCaptures: theMutatesCaptures, isBrand: theIsBrand, brandKey: theBrandKey, supertype: theSupertype, mayBorrow: theMayBorrow, family: theFamily, refused: theRefused}
+		return TypeEntry{id: theId, kind: theKind, name: theName, inferred: theInferred, minVal: theMinVal, maxVal: theMaxVal, bitsWidth: theBitsWidth, hasDecl: theHasDecl, decl: theDecl, isNoncopyable: theIsNoncopyable, isService: theIsService, statesPreconditions: theStatesPreconditions, requiresService: theRequiresService, origin: theOrigin, declaring: theDeclaring, typeParams: theTypeParams, typeArgs: theTypeArgs, conforms: theConforms, bounds: theBounds, fields: theFields, cases: theCases, hasExplicitRaw: theHasExplicitRaw, rawKind: theRawKind, methods: theMethods, sigs: theSigs, boundIface: theBoundIface, dropFunc: theDropFunc, selfParam: theSelfParam, paramConvs: theParamConvs, isTuple: theIsTuple, mutatesCaptures: theMutatesCaptures, isBrand: theIsBrand, brandKey: theBrandKey, supertype: theSupertype, mayBorrow: theMayBorrow, family: theFamily, refused: theRefused}
 	end 'cacheLoad'
 end 'TypeEntry'
 

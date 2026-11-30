@@ -4077,6 +4077,33 @@ far `mid` lay below a count that `hi` was at most), and a binding or an assignme
 where `i < xs.count()`. A binary search, a reverse from both ends, two pointers and a stride need no `try`
 (`tests/run/while-loops-that-require-an-invariant-and-midpoints-run-with-no-check.maxon`).
 
+**A function may state preconditions** as `requires` lines before every other statement of its body, several lines all
+holding, each a conjunction like a loop invariant's: `<`, `<=`, `>`, `>=` or `==` between sides that are an integer parameter,
+an integer field of the receiver or of a parameter (two deep, `self.window.start`, or a bare field name in a method), the
+`count()` of an array parameter or field, or a constant, moved by a number or not (anything else is `E3975`):
+
+```maxon
+public function sealInPlace(mutates buffer ByteArray, from Count, until Count)
+	requires from <= until
+	requires until <= buffer.count() - 16
+	...
+end 'sealInPlace'
+```
+
+The declaration lowers the lines into comparisons of the parameters (`ast.RequireTerm`, the entry's `preconditions`), which
+callers in every module read as they read its signature: the lines are part of the module's public text, so a change of one
+recompiles the callers. The body knows them from its first statement on, as a condition that holds. Every call proves each
+comparison from what the analysis knows of its arguments where it is made, the receiver included, with the parameters
+replaced by the arguments: a guard, a loop's invariant, the caller's own `requires`, a constant or an argument's span; one it
+cannot prove is `E3976`, which names the comparison, its line, the function and what each parameter is at the call. A line is
+never evaluated: there is no check and no trap, and a function that states none costs a call nothing. A recursive call proves
+the lines its body knows. An `async` call proves them where it is made, as its arguments are taken there. A requirement of an
+interface states its lines indented under its signature; a method that meets it inherits them, its body knowing them and its
+callers, direct or through the interface, proving them, and may state none of its own (`E3977`). A function with
+preconditions is not a function value and not a message of a service (`E3978`), since nothing would prove them there, and a
+`requires` line anywhere but at the start of a function's own body is `E3974`
+(`tests/run/a-function-s-requires-lines-are-proven-at-each-call-and-known-in-its-body.maxon`).
+
 A divisor that is not 0 may still be -1, so a signed `a / b` needs `b > 0`, or `b != 0` and `b != -1`. Proven code is
 faster than it was before checked arithmetic, when every operation was checked.
 
@@ -7257,6 +7284,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (see "Checked arithmetic"); one it cannot prove, or that compares something it does not follow, is `E3945`, a code of
   minimaxon's own. Maxon has no loop invariants, so `requires` is a reserved word here and not in Maxon: the conversion
   warns of a Maxon name `requires`, as of any name minimaxon reserves.
+- A function may state preconditions as `requires` lines at the start of its body, and an interface's requirement indented
+  under its signature, which every call proves at compile time and the body knows (see "Checked arithmetic"); a method that
+  meets a requirement inherits its lines. Maxon has no such clause. Its codes, `E3974` to `E3978`, are minimaxon's own.
 - A parameter convention is a verb written before the parameter's name, with the function as its subject:
   `push(consumes item T)`, `swap(mutates a T, mutates b T)`, `parse(sets result Ast)`, and `mutates self` or
   `consumes self` for a receiver, and `destructs self` for a destructor.

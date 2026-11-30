@@ -167,6 +167,7 @@ type ListStacks
 	var ids_Constraint_Bounds as ListStack with diag.U32
 	var ids_conformsClause as ListStack with diag.U32
 	var ids_extendsClause as ListStack with diag.U32
+	var ids_FuncSig_Requires as ListStack with diag.U32
 	var ids_block as ListStack with diag.U32
 	var ids_funcBody as ListStack with diag.U32
 	var ids_DestructStmt_Names as ListStack with diag.U32
@@ -198,7 +199,7 @@ type ListStacks
 	var ptr_FuncSig as ListStack with ast.FuncSig
 
 	static function new() returns ListStacks
-		return ListStacks{ids_FuncType_Params: ListStack.new(), ids_TypeRef_Qualifier: ListStack.new(), ids_TypeRef_Elems: ListStack.new(), ids_aliasTypeArgs: ListStack.new(), ids_typeArgs: ListStack.new(), ids_Constraint_Bounds: ListStack.new(), ids_conformsClause: ListStack.new(), ids_extendsClause: ListStack.new(), ids_block: ListStack.new(), ids_funcBody: ListStack.new(), ids_DestructStmt_Names: ListStack.new(), ids_TupleAssignStmt_Targets: ListStack.new(), ids_IfStmt_Else: ListStack.new(), ids_IfStmt_Then: ListStack.new(), ids_IfTryStmt_Else: ListStack.new(), ids_ForStmt_Vars: ListStack.new(), ids_MatchCore_Arms: ListStack.new(), ids_MatchArm_Patterns: ListStack.new(), ids_Pattern_Bindings: ListStack.new(), ids_IndexExpr_Args: ListStack.new(), ids_CallExpr_Args: ListStack.new(), ids_TupleExpr_Elems: ListStack.new(), ids_StructLitExpr_Fields: ListStack.new(), ids_CollectionLitExpr_Elems: ListStack.new(), ids_CollectionLitExpr_Values: ListStack.new(), ids_ClosureExpr_Params: ListStack.new(), ids_ClosureExpr_Body: ListStack.new(), ptr_Param: ListStack.new(), ptr_AliasDecl: ListStack.new(), ptr_FieldDecl: ListStack.new(), ptr_ConstDecl: ListStack.new(), ptr_FuncDecl: ListStack.new(), ptr_EnumCaseDecl: ListStack.new(), ptr_UnionCaseDecl: ListStack.new(), ptr_TypeParam: ListStack.new(), ptr_Constraint: ListStack.new(), ptr_FuncSig: ListStack.new()}
+		return ListStacks{ids_FuncType_Params: ListStack.new(), ids_TypeRef_Qualifier: ListStack.new(), ids_TypeRef_Elems: ListStack.new(), ids_aliasTypeArgs: ListStack.new(), ids_typeArgs: ListStack.new(), ids_Constraint_Bounds: ListStack.new(), ids_conformsClause: ListStack.new(), ids_extendsClause: ListStack.new(), ids_FuncSig_Requires: ListStack.new(), ids_block: ListStack.new(), ids_funcBody: ListStack.new(), ids_DestructStmt_Names: ListStack.new(), ids_TupleAssignStmt_Targets: ListStack.new(), ids_IfStmt_Else: ListStack.new(), ids_IfStmt_Then: ListStack.new(), ids_IfTryStmt_Else: ListStack.new(), ids_ForStmt_Vars: ListStack.new(), ids_MatchCore_Arms: ListStack.new(), ids_MatchArm_Patterns: ListStack.new(), ids_Pattern_Bindings: ListStack.new(), ids_IndexExpr_Args: ListStack.new(), ids_CallExpr_Args: ListStack.new(), ids_TupleExpr_Elems: ListStack.new(), ids_StructLitExpr_Fields: ListStack.new(), ids_CollectionLitExpr_Elems: ListStack.new(), ids_CollectionLitExpr_Values: ListStack.new(), ids_ClosureExpr_Params: ListStack.new(), ids_ClosureExpr_Body: ListStack.new(), ptr_Param: ListStack.new(), ptr_AliasDecl: ListStack.new(), ptr_FieldDecl: ListStack.new(), ptr_ConstDecl: ListStack.new(), ptr_FuncDecl: ListStack.new(), ptr_EnumCaseDecl: ListStack.new(), ptr_UnionCaseDecl: ListStack.new(), ptr_TypeParam: ListStack.new(), ptr_Constraint: ListStack.new(), ptr_FuncSig: ListStack.new()}
 	end 'new'
 
 	function reset(mutates self)
@@ -210,6 +211,7 @@ type ListStacks
 		ids_Constraint_Bounds.reset()
 		ids_conformsClause.reset()
 		ids_extendsClause.reset()
+		ids_FuncSig_Requires.reset()
 		ids_block.reset()
 		ids_funcBody.reset()
 		ids_DestructStmt_Names.reset()
@@ -1351,24 +1353,24 @@ function parseInterfaceDecl(mutates p Parser) returns ast.InterfaceDecl throws S
 		if p.inSet(lookahead37) 'b12'
 			let v8 = try parseAliasDecl(p)
 			p.lists.ptr_AliasDecl.push(v8)
+			try p.pass(TokenKind.newline, what: "the end of the line")
 		end 'b12' else if p.inSet(lookahead0) 'b13'
 			let v9 = try parseFuncSig(p)
 			p.lists.ptr_FuncSig.push(v9)
 		end 'b13' else 'b14'
 			throw p.expected("'export', 'function', 'public', 'static' or 'typealias'")
 		end 'b14'
-		try p.pass(TokenKind.newline, what: "the end of the line")
 		while p.inSet(lookahead38) 'b15'
 			if p.inSet(lookahead37) 'b16'
 				let v10 = try parseAliasDecl(p)
 				p.lists.ptr_AliasDecl.push(v10)
+				try p.pass(TokenKind.newline, what: "the end of the line")
 			end 'b16' else if p.inSet(lookahead0) 'b17'
 				let v11 = try parseFuncSig(p)
 				p.lists.ptr_FuncSig.push(v11)
 			end 'b17' else 'b18'
 				throw p.expected("'export', 'function', 'public', 'static' or 'typealias'")
 			end 'b18'
-			try p.pass(TokenKind.newline, what: "the end of the line")
 		end 'b15'
 		try p.pass(TokenKind.dedent, what: "the end of the indented lines")
 	end 'b11'
@@ -1388,6 +1390,7 @@ function parseFuncSig(mutates p Parser) returns ast.FuncSig throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newFuncSig(p.tree, start: t)
 	let mark_n_Params = p.lists.ptr_Param.mark()
+	let mark_n_Requires = p.lists.ids_FuncSig_Requires.mark()
 	if p.at(TokenKind.kw_static) 'b1'
 		try p.pass(TokenKind.kw_static, what: "'static'")
 		n.isStatic = true
@@ -1438,8 +1441,25 @@ function parseFuncSig(mutates p Parser) returns ast.FuncSig throws SyntaxError
 		let v8 = try parseTypeRef(p)
 		n.throwsRef = v8
 	end 'b12'
-	let v9 = p.lists.ptr_Param.take(mark_n_Params)
-	n.params = v9
+	try p.pass(TokenKind.newline, what: "the end of the line")
+	if p.at(TokenKind.indent) 'b13'
+		try p.pass(TokenKind.indent, what: "an indented line")
+		let v9 = try parseRequiresStmt(p)
+		let v10 = v9 as diag.U32
+		p.lists.ids_FuncSig_Requires.push(v10)
+		try p.pass(TokenKind.newline, what: "the end of the line")
+		while p.at(TokenKind.kw_requires) 'b14'
+			let v11 = try parseRequiresStmt(p)
+			let v12 = v11 as diag.U32
+			p.lists.ids_FuncSig_Requires.push(v12)
+			try p.pass(TokenKind.newline, what: "the end of the line")
+		end 'b14'
+		try p.pass(TokenKind.dedent, what: "the end of the indented lines")
+	end 'b13'
+	let v13 = p.lists.ptr_Param.take(mark_n_Params)
+	n.params = v13
+	let v14 = takeIDs(p.tree, stack: p.lists.ids_FuncSig_Requires, mark: mark_n_Requires)
+	n.requiresList = v14
 	return n
 end 'parseFuncSig'
 
@@ -1545,25 +1565,28 @@ function parseStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b13' else if p.at(TokenKind.kw_continue) 'b14'
 		let v14 = try parseContinueStmt(p)
 		return v14
-	end 'b14' else if p.at(TokenKind.lParen) and p.peekIn(lookahead44) and p.atTupleAssignment() 'b15'
+	end 'b14' else if p.at(TokenKind.kw_requires) and p.peekIn(lookahead42) 'b15'
+		let v15 = try parseRequiresStmt(p)
+		return v15
+	end 'b15' else if p.at(TokenKind.lParen) and p.peekIn(lookahead44) and p.atTupleAssignment() 'b16'
 		var v = 0 as ast.NodeID
-		let v15 = try parseTupleAssignStmt(p)
-		v = v15
+		let v16 = try parseTupleAssignStmt(p)
+		v = v16
 		return v
-	end 'b15' else if p.inSet(lookahead42) 'b16'
+	end 'b16' else if p.inSet(lookahead42) 'b17'
 		let first = try parseExpr(p)
-		if p.at(TokenKind.assign) 'b17'
-			let v16 = try parseAssignStmtAfter(p, t: t, first: first)
-			return v16
-		end 'b17' else if p.inSet(lookahead45) 'b18'
-			let v17 = try parseExprStmtAfter(p, t: t, first: first)
+		if p.at(TokenKind.assign) 'b18'
+			let v17 = try parseAssignStmtAfter(p, t: t, first: first)
 			return v17
-		end 'b18' else 'b19'
+		end 'b18' else if p.inSet(lookahead45) 'b19'
+			let v18 = try parseExprStmtAfter(p, t: t, first: first)
+			return v18
+		end 'b19' else 'b20'
 			throw p.expected("'=', 'and' or the end of the line")
-		end 'b19'
-	end 'b16' else 'b20'
+		end 'b20'
+	end 'b17' else 'b21'
 		throw p.expected("a statement")
-	end 'b20'
+	end 'b21'
 end 'parseStmt'
 
 function parseLetStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
@@ -1918,6 +1941,15 @@ function parseIfTryStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b13'
 	return n
 end 'parseIfTryStmt'
+
+function parseRequiresStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
+	let t = p.curStart()
+	let n = ast.newRequiresStmt(p.tree, start: t)
+	try p.pass(TokenKind.kw_requires, what: "'requires'")
+	let v1 = try parseExpr(p)
+	ast.setRequiresStmtCond(p.tree, id: n, value: v1)
+	return n
+end 'parseRequiresStmt'
 
 function parseWhileStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()

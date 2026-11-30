@@ -265,6 +265,7 @@ function rangeFunction(mutates r Ranges, p ast.Project, ms ast.ModuleState, fid 
 		// A test handles every error its body raises: the failure of any call, of any error type, ends the test.
 		r.handlers.push(RangeHandler.make(false, takes: ast.noType, site: 0 as ast.NodeID))
 	end 'test'
+	rangeAssumeRequires(r, p: p, ms: ms, fid: fid)
 	rangeBlock(r, p: p, ms: ms, body: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bodyRef)
 	r.states.release(m)
 	r.fn = outerFn
@@ -545,6 +546,8 @@ function rangeStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.No
 		rangeContinueStmt(r, p: p, ms: ms, s: s)
 		return
 	end 'continue'
+	// The function's preconditions are known from its entry on (rangeAssumeRequires).
+	if k == ast.NodeKind.requiresStmt then return
 	panic("ranges: the node {s} of kind {k.name} is no statement")
 end 'rangeStmt'
 

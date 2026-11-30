@@ -70,6 +70,7 @@ function checkStmts(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let outer = c.dead
 	let count = ms.tree().listLen(body)
 	var seen = errs.count()
+	var leading = body == c.functionBody
 	for i in 0 upto count 'each'
 		if errs.count() != seen 'failed'
 			if haltsBody(c, errs: errs, mark: seen) then break 'each'
@@ -79,6 +80,12 @@ function checkStmts(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		c.dead = outer or i >= live
 		c.soleStatement = count == 1 and body != c.functionBody
 		let s = ms.tree().listAt(body, index: i) as ast.NodeID
+		if ms.tree().kindOf(s) != ast.NodeKind.requiresStmt 'statement'
+			leading = false
+		end 'statement' else if not leading 'misplaced'
+			failAt(c, p: p, ms: ms, node: s, code: diag.errRequiresMisplaced, msg: requiresMisplacedText(), errs: errs)
+			continue 'each'
+		end 'misplaced'
 		checkStmt(c, p: p, ms: ms, s: s, errs: errs)
 		// A call that never comes back is known to be one once it is checked.
 		if i < live and ast.blockEnds(ms.tree(), s: s) then live = i + 1
@@ -194,8 +201,14 @@ function checkStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		checkJump(c, p: p, ms: ms, s: s, isBreak: false, errs: errs)
 		return
 	end 'continue'
+	// A precondition is lowered with the function's declaration (requiresOfBody) and never evaluated.
+	if k == ast.NodeKind.requiresStmt then return
 	panic("the node {s} of kind {k.name} is no statement")
 end 'checkStmt'
+
+function requiresMisplacedText() returns String
+	return "a 'requires' line states a precondition of its function, so it stands in the function's own body before every other statement, where the whole body knows it: move it there, or test the condition with 'if' here"
+end 'requiresMisplacedText'
 
 function checkExprStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
 	let whole = ast.exprStmtE(ms.tree(), id: s)

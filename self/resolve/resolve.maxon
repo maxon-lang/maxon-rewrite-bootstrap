@@ -836,7 +836,9 @@ function resolveStmt(mutates r Resolver, p ast.Project, ms ast.ModuleState, id a
 	end 'sThrow' else if k == ast.NodeKind.returnStmt 'sRet'
 		let rv = ast.returnStmtValue(r.tree, id: id)
 		if rv != 0 then resolveExpr(r, p: p, ms: ms, id: rv, errs: errs)
-	end 'sRet' else if not (k == ast.NodeKind.breakStmt or k == ast.NodeKind.continueStmt) 'unk'
+	end 'sRet' else if k == ast.NodeKind.requiresStmt 'sReq'
+		resolveExpr(r, p: p, ms: ms, id: ast.requiresStmtCond(r.tree, id: id), errs: errs)
+	end 'sReq' else if not (k == ast.NodeKind.breakStmt or k == ast.NodeKind.continueStmt) 'unk'
 		// A break and a continue name nothing.
 		panic("resolveStmt: unexpected node kind")
 	end 'unk'
@@ -1935,11 +1937,25 @@ function resolveInterfaceDecl(mutates r Resolver, p ast.Project, ms ast.ModuleSt
 		let s = Surface.make(tier, noun: "function", name: "{ifd.name}.{ifd.methods[i].name}", at: r.tree.reportStartOf(ifd.methods[i].id))
 		signature(r, p: p, s: s, params: ifd.methods[i].params, returnsRef: ifd.methods[i].returnsRef, throwsRef: ifd.methods[i].throwsRef, errs: errs)
 		refuseParamDefaults(r, params: ifd.methods[i].params, noun: "interface requirement", errs: errs)
+		if ifd.methods[i].requiresList != 0 then resolveSigRequires(r, p: p, ms: ms, m: ifd.methods[i], errs: errs)
 	end 'sigs'
 	r.expandsMembers = false
 	r.members = ast.DeclRefIndex.new()
 	r.typeParams = outer
 end 'resolveInterfaceDecl'
+
+// resolveSigRequires resolves the 'requires' lines of a requirement, which name its parameters as a body's do.
+function resolveSigRequires(mutates r Resolver, p ast.Project, ms ast.ModuleState, m ast.FuncSig, mutates errs diag.ErrorList)
+	r.scopes = ScopeStack.create(0)
+	pushScope(r)
+	r.fields = BoolStrMap.new()
+	for i in 0 upto m.params.count() 'pNames'
+		bindLocalName(r, name: m.params[i].name.clone())
+	end 'pNames'
+	if not m.isStatic then bindLocalName(r, name: ast.receiverName)
+	resolveBlock(r, p: p, ms: ms, listRef: m.requiresList, errs: errs)
+	popScope(r)
+end 'resolveSigRequires'
 
 // refuseLibraryCollisions refuses a public declaration of the library module that an earlier module of the library declares
 // publicly too: a program sees every library module's public names bare (libraryLookup), so one name may be public in one of

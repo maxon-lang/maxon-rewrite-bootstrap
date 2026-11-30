@@ -360,6 +360,9 @@ export type TypeEntry
 	export var isNoncopyable as bool
 	// isService is whether the type was declared with `service`, whose export instance methods are messages by declaration.
 	export var isService as bool
+	// statesPreconditions is, for an interface, whether a requirement of it or of an interface it extends states 'requires'
+	// lines, which the methods that meet it inherit.
+	export var statesPreconditions as bool
 	// requiresService is whether an interface was declared with `requires service`: each method that meets one of its
 	// requirements meets the rules of a message of a service fed from outside, which a message that calls one relies on.
 	export var requiresService as bool
@@ -403,7 +406,7 @@ export type TypeEntry
 
 	export static function make(kind TypeKind, consumes name String) returns TypeEntry
 		let z = I128.zero()
-		return TypeEntry{id: noType, kind: kind, name: name, inferred: false, minVal: z.clone(), maxVal: z, bitsWidth: 0 as Count, hasDecl: false, decl: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), isNoncopyable: false, isService: false, requiresService: false, origin: noType, declaring: false, typeParams: TypeIDList.create(0), typeArgs: TypeIDList.create(0), conforms: TypeIDList.create(0), bounds: ParamBoundList.create(0), fields: FieldInfoList.create(0), cases: CaseInfoList.create(0), hasExplicitRaw: false, rawKind: RawKind.integer, methods: MethodRefList.create(0), sigs: FuncIDList.create(0), boundIface: noType, dropFunc: noFunc, selfParam: noType, paramConvs: ConventionList.create(0), isTuple: false, mutatesCaptures: false, isBrand: false, brandKey: "", supertype: noType, mayBorrow: false, family: noType, refused: false}
+		return TypeEntry{id: noType, kind: kind, name: name, inferred: false, minVal: z.clone(), maxVal: z, bitsWidth: 0 as Count, hasDecl: false, decl: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), isNoncopyable: false, isService: false, requiresService: false, origin: noType, declaring: false, typeParams: TypeIDList.create(0), typeArgs: TypeIDList.create(0), conforms: TypeIDList.create(0), bounds: ParamBoundList.create(0), fields: FieldInfoList.create(0), cases: CaseInfoList.create(0), hasExplicitRaw: false, rawKind: RawKind.integer, methods: MethodRefList.create(0), sigs: FuncIDList.create(0), boundIface: noType, dropFunc: noFunc, selfParam: noType, paramConvs: ConventionList.create(0), isTuple: false, mutatesCaptures: false, isBrand: false, brandKey: "", supertype: noType, mayBorrow: false, family: noType, refused: false, statesPreconditions: false}
 	end 'make'
 
 	export function findMethod(methodName String) returns table.Option with FuncID
@@ -445,6 +448,67 @@ export let noPolicyField = 0 as Count
 
 // noShedPolicy is the shedPolicy of a function whose policy is no SheddingPolicy.
 export let noShedPolicy = 0 as Count
+
+// RequireRoot is what a side of a function's precondition starts from.
+export enum RequireRoot
+	// requireLiteral is a number written in the line: the side is its by alone.
+	requireLiteral
+	// requireConstant is a constant the line names, whose value the side moves by its by.
+	requireConstant
+	requireReceiver
+	requireParam
+end 'RequireRoot'
+
+// RequireSide is a side of a comparison of a function's precondition in the terms of its declaration: a constant, or a place
+// of its receiver or of a parameter (the parameter itself, a field of it, or a field of that, or the count of the collection
+// there), moved by the constant by. ty is the type of the place's value, whose span is all a caller knows of it where it knows
+// nothing more.
+export type RequireSide
+	export var root as RequireRoot
+	export var param as Count
+	export var constant as DeclRef
+	export var depth as Count
+	export var first as Count
+	export var second as Count
+	export var counted as bool
+	export var ty as TypeID
+	export var by as I128
+
+	export static function literal(consumes value I128) returns RequireSide
+		return RequireSide{root: RequireRoot.requireLiteral, param: 0 as Count, constant: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: noType, by: value}
+	end 'literal'
+
+	export static function constantNamed(consumes ref DeclRef) returns RequireSide
+		return RequireSide{root: RequireRoot.requireConstant, param: 0 as Count, constant: ref, depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: noType, by: I128.zero()}
+	end 'constantNamed'
+
+	// placed is the side that is the receiver (requireReceiver) or the parameter param itself, of the type ty.
+	export static function placed(root RequireRoot, param Count, ty TypeID) returns RequireSide
+		return RequireSide{root: root, param: param, constant: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), depth: 0 as Count, first: 0 as Count, second: 0 as Count, counted: false, ty: ty, by: I128.zero()}
+	end 'placed'
+
+	// isPlace is whether the side names a place of the receiver or of a parameter.
+	export function isPlace() returns bool
+		return root == RequireRoot.requireReceiver or root == RequireRoot.requireParam
+	end 'isPlace'
+end 'RequireSide'
+
+// RequireTerm is one comparison of a function's precondition, 'x op y', from the line-th of its 'requires' lines, whose text
+// as written an unproven call names.
+export type RequireTerm
+	export var line as Count
+	export var x as RequireSide
+	export var op as String
+	export var y as RequireSide
+	export var text as String
+	export var lineText as String
+
+	export static function make(line Count, consumes x RequireSide, consumes op String, consumes y RequireSide, consumes text String, consumes lineText String) returns RequireTerm
+		return RequireTerm{line: line, x: x, op: op, y: y, text: text, lineText: lineText}
+	end 'make'
+end 'RequireTerm'
+
+export typealias RequireTermList = Array with RequireTerm
 
 export type FuncEntry
 	export var id as FuncID
@@ -534,9 +598,12 @@ export type FuncEntry
 	// throwsUndeclared is, for a requirement of an interface, whether its throws clause names no declared error, which maxon
 	// refuses at each conformer rather than at the requirement.
 	export var throwsUndeclared as bool
+	// preconditions are the comparisons of the function's precondition: its 'requires' lines, or for a method that meets an
+	// interface's requirement the requirement's, which it inherits. Every call proves them and the body knows them.
+	export var preconditions as RequireTermList
 
 	export static function make(consumes name String, consumes visibility String, module diag.ModuleID, nodeID NodeID) returns FuncEntry
-		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, diverges: false, alwaysThrows: false, throwsUndeclared: false}
+		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, diverges: false, alwaysThrows: false, throwsUndeclared: false, preconditions: RequireTermList.create(0)}
 	end 'make'
 end 'FuncEntry'
 

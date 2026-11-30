@@ -457,6 +457,7 @@ end 'rangeSubscript'
 function rangeCallExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Span
 	let call = r.typing.calls.expect(e as Count, what: "call").clone()
 	let receiver = ast.callReceiver(ms.tree(), e: e, kind: call.kind)
+	let sinceArgs = r.written.count()
 	if receiver != 0 then _ = rangeEval(r, p: p, ms: ms, e: receiver)
 	if call.kind == ast.CallKind.callValue then _ = rangeEval(r, p: p, ms: ms, e: ast.callExprCallee(ms.tree(), id: e))
 	var first = noSpan()
@@ -470,6 +471,7 @@ function rangeCallExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 			end 'first'
 		end 'given'
 	end 'args'
+	rangeProvePreconditions(r, p: p, ms: ms, e: e, info: call, receiver: receiver, since: sinceArgs)
 	var chosen = ast.Intrinsic.intrNone
 	if receiver != 0 'receiver'
 		chosen = rangeAccess(r, p: p, ms: ms, e: e, info: call, receiver: receiver, index: first, since: afterFirst)
@@ -495,9 +497,11 @@ end 'rangeCallExpr'
 // nowhere, since what the function throws its await fails with, and what it changes is unknown until the await.
 function rangeAsyncCall(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 	let call = r.typing.calls.expect(e as Count, what: "async call").clone()
+	let sinceArgs = r.written.count()
 	for i in 0 upto call.ordered.count() 'args'
 		if call.ordered[i] != 0 then _ = rangeEval(r, p: p, ms: ms, e: call.ordered[i])
 	end 'args'
+	rangeProvePreconditions(r, p: p, ms: ms, e: e, info: call, receiver: ast.callReceiver(ms.tree(), e: e, kind: call.kind), since: sinceArgs)
 	for i in 0 upto call.ordered.count() 'changes'
 		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered[i])
 	end 'changes'

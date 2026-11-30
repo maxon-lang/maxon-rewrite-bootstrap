@@ -209,6 +209,7 @@ function addPublicText(mutates h table.Hasher, text String, begin Count, finish 
 				scopes.push(tabs)
 				copied.push(startsWith(text, at: content, prefix: "interface ") or startsWith(text, at: content, prefix: "extension ") or usesTypeParameters(text, at: content, lineEnd: lineEnd))
 			end 'open' else if isFunctionHeader(text, at: content) and not inCopiedScope(copied) and not usesTypeParameters(text, at: content, lineEnd: lineEnd) 'function'
+				addLeadingRequires(h, text: text, at: next, finish: finish, tabs: tabs)
 				next = bodyEnd(text, after: next, finish: finish, tabs: tabs)
 			end 'function'
 		end 'code'
@@ -222,6 +223,23 @@ function inCopiedScope(copied Placed) returns bool
 	end 'scopes'
 	return false
 end 'inCopiedScope'
+
+// addLeadingRequires adds the 'requires' lines that start the body after at of a function whose header is indented tabs: a
+// precondition is published with the function, which its callers in other modules prove.
+function addLeadingRequires(mutates h table.Hasher, text String, at Count, finish Count, tabs Count)
+	let inner = try tabs + 1 otherwise panic("driver: a line past memory")
+	var line = at
+	while line < finish 'lines'
+		let lineEnd = endOfLine(text, at: line, finish: finish)
+		let indent = indentOf(text, at: line, lineEnd: lineEnd)
+		let start = try line + indent otherwise panic("driver: a line past memory")
+		if start < lineEnd and not startsWith(text, at: start, prefix: "//") 'code'
+			if indent != inner or not startsWith(text, at: start, prefix: "requires ") then return
+			h.addRange(text, begin: line, finish: lineEnd)
+		end 'code'
+		line = try lineEnd + 1 otherwise panic("driver: a line past memory")
+	end 'lines'
+end 'addLeadingRequires'
 
 // bodyEnd is where the line of the end of a function whose header is indented tabs and whose body starts at after begins: the
 // first line below it that is indented no deeper. A header with no lines below it deeper has no body, and nothing is left out.

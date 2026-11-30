@@ -128,15 +128,16 @@ func writeSites(src string) []string {
 // bodies stage that make the closures and behaviours, which fill the entries they make. A later stage keeps what it
 // decides about an entry in its module's ast.ModuleTables, so that the entry is frozen once the declare stage ends.
 var entryWriters = map[string]bool{
-	"project/project.maxon":  true,
-	"check/aliases.maxon":    true,
-	"check/declare.maxon":    true,
-	"check/members.maxon":    true,
-	"check/functions.maxon":  true,
-	"check/extensions.maxon": true,
-	"check/enums.maxon":      true,
-	"check/closures.maxon":   true,
-	"check/behaviours.maxon": true,
+	"project/project.maxon":     true,
+	"check/aliases.maxon":       true,
+	"check/declare.maxon":       true,
+	"check/members.maxon":       true,
+	"check/functions.maxon":     true,
+	"check/extensions.maxon":    true,
+	"check/enums.maxon":         true,
+	"check/closures.maxon":      true,
+	"check/behaviours.maxon":    true,
+	"check/preconditions.maxon": true,
 }
 
 // walkSelf calls visit with the path below self/ and the text of every source file of self/ outside module ast.

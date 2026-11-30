@@ -83,7 +83,8 @@ function effectsOfStmt(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID
 		throwStmt then effectsOfExpr(r, p: p, ms: ms, e: ast.throwStmtValue(ms.tree(), id: s), scans: scans)
 		returnStmt then effectsOfOptional(r, p: p, ms: ms, e: ast.returnStmtValue(ms.tree(), id: s), scans: scans)
 		breakStmt or
-		continueStmt then break
+		continueStmt or
+		requiresStmt then break
 		matchStmt then effectsOfMatch(r, p: p, ms: ms, core: ast.matchStmtMatch(ms.tree(), id: s), scans: scans)
 		none or
 		funcDecl or
@@ -284,6 +285,7 @@ function effectsOfExpr(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID
 		returnStmt or
 		breakStmt or
 		continueStmt or
+		requiresStmt or
 		matchStmt or
 		matchCore or
 		matchArm or
