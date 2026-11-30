@@ -662,17 +662,21 @@ end 'findInlinee'
 // their capacity: whether each instruction is a call that is copied; and what the choices read, found once a function
 // calls a body (findPlanFacts): for each block the innermost loop that holds it, for each loop whether its calls are all
 // copied (flattens) and what the copies add to it, and for each register the instruction plus 1 of the constant that
-// defines it, or noPlace.
+// defines it, or noPlace, and whether a frame area's address is it.
 export type InlinePlan
 	var copies as Marks
 	var loopOf as Array with ir.Index
 	var flattens as Marks
 	var loopOps as Array with Count
 	var constAt as Array with Count
-	// The scratch of prunedCost: for each register of the callee whether its value is known and that value, and the blocks
-	// its walk reached and has still to walk.
+	var areaAt as Marks
+	// The scratch of prunedCost: for each register of the callee whether its value is known and that value, whether it is
+	// an address in the caller's frame, which is never 0, and the blocks its walk reached and has still to walk; and whether
+	// the walk reached a call of code of the program.
 	var known as Marks
 	var values as ir.WordList
+	var inFrame as Marks
+	var prunedCalls as bool
 	var reached as Marks
 	var work as Array with Count
 	// scratch holds the registers an instruction reads, for unboxesResult.
@@ -689,7 +693,7 @@ export type InlinePlan
 	var addrObj as Array with Count
 
 	export static function new() returns InlinePlan
-		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), known: Marks.create(0), values: ir.WordList.create(0), reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false, addrObj: Array.create(0)}
+		return InlinePlan{copies: Marks.create(0), loopOf: Array.create(0), flattens: Marks.create(0), loopOps: Array.create(0), constAt: Array.create(0), areaAt: Marks.create(0), known: Marks.create(0), values: ir.WordList.create(0), inFrame: Marks.create(0), prunedCalls: false, reached: Marks.create(0), work: Array.create(0), scratch: ir.RegList.create(0), copiesCalls: false, unboxesNext: false, readState: Array.create(0), readsFound: false, addrObj: Array.create(0)}
 	end 'new'
 end 'InlinePlan'
 
@@ -770,6 +774,15 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 		o.plan.copiesCalls = o.plan.copiesCalls or calls
 		return true
 	end 'unboxes'
+	if passesFrameAddress(o.plan, f: f, call: f.instrs[k]) 'lent'
+		let lentCost = prunedCost(o.plan, f: f, call: f.instrs[k], callee: callee)
+		if isLeafSize(lentCost, cold: cold, calls: o.plan.prunedCalls) and sum(copied, b: lentCost) <= maxCopiedOps 'leaf'
+			copied = sum(copied, b: lentCost)
+			o.plan.copies[k] = true
+			o.plan.copiesCalls = o.plan.copiesCalls or o.plan.prunedCalls
+			return true
+		end 'leaf'
+	end 'lent'
 	if not looped or not passesConstant(o.plan, f: f, call: f.instrs[k], callee: callee) then return false
 	let cost = prunedCost(o.plan, f: f, call: f.instrs[k], callee: callee)
 	let shrinks = cost <= maxLeafOps or sum(cost, b: sum(cost, b: sum(cost, b: cost))) <= sum(full, b: sum(full, b: full))
@@ -779,6 +792,16 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	o.plan.copiesCalls = o.plan.copiesCalls or calls
 	return true
 end 'chooseBody'
+
+// passesFrameAddress is whether call passes an address in f's frame: the area that a callee which returns a tuple in place
+// is lent, whose fallback for a caller that lends none (a box of its own) the call never takes.
+function passesFrameAddress(plan InlinePlan, f ir.IrFunction, call ir.Instr) returns bool
+	let argsStart = ir.callArgsStart(call)
+	for i in 0 upto ir.callArgsCount(call) 'args'
+		if boolAt(plan.areaAt, i: regIndex(regAt(f.args, i: try argsStart + i otherwise panic("opt: an argument past memory")))) then return true
+	end 'args'
+	return false
+end 'passesFrameAddress'
 
 // unboxesResult is whether the call k of f is of a callee that returns only boxes it allocates, of which f only reads the
 // fields and drops the box: once the callee is copied, the box is made slots (boxes.maxon), and the call's allocation goes.
@@ -870,14 +893,19 @@ end 'allocates'
 function prunedCost(mutates plan InlinePlan, f ir.IrFunction, call ir.Instr, callee ir.IrFunction) returns Count
 	plan.known.clear()
 	plan.values.clear()
+	plan.inFrame.clear()
+	plan.prunedCalls = false
 	for _ in 0 upto callee.regs.count() 'regs'
 		plan.known.push(false)
 		plan.values.push(0)
+		plan.inFrame.push(false)
 	end 'regs'
 	let argsStart = ir.callArgsStart(call)
 	for k in 0 upto callee.instrs.count() 'constants'
 		if callee.instrs[k].op == ir.Opcode.opLoadParam 'param'
-			let at = plan.constAt[regIndex(f.args[try argsStart + ir.loadParamParam(callee.instrs[k]) otherwise panic("opt: an argument past memory")])]
+			let arg = regIndex(regAt(f.args, i: try argsStart + ir.loadParamParam(callee.instrs[k]) otherwise panic("opt: an argument past memory")))
+			let at = plan.constAt[arg]
+			if boolAt(plan.areaAt, i: arg) then setFlag(plan.inFrame, i: regIndex(callee.instrs[k].dst), v: true)
 			if at != noPlace 'constant'
 				plan.known[regIndex(callee.instrs[k].dst)] = true
 				plan.values[regIndex(callee.instrs[k].dst)] = ir.constValue(f.instrs[linkIndex(at)])
@@ -896,23 +924,43 @@ function prunedCost(mutates plan InlinePlan, f ir.IrFunction, call ir.Instr, cal
 	var cost = 0 as Count
 	while plan.work.count() > 0 'walk'
 		let b = plan.work.pop()
+		let inCold = isColdBlock(callee, b: b)
 		var ops = 1 as Count
 		for k in callee.blocks[b].first upto callee.blocks[b].endAt 'instrs'
 			if callee.instrs[k].op == ir.Opcode.opLoadParam then continue 'instrs'
 			if callee.instrs[k].op == ir.Opcode.opCmp and plan.known[regIndex(ir.cmpLeft(callee.instrs[k]))] and plan.known[regIndex(ir.cmpRight(callee.instrs[k]))] 'decided'
 				plan.known[regIndex(callee.instrs[k].dst)] = true
 				plan.values[regIndex(callee.instrs[k].dst)] = truth(ir.evalCmp(ir.cmpOp(callee.instrs[k]), a: plan.values[regIndex(ir.cmpLeft(callee.instrs[k]))], b: plan.values[regIndex(ir.cmpRight(callee.instrs[k]))], unsigned: ir.cmpUnsigned(callee.instrs[k])))
-			end 'decided'
-			if callsOut(callee.instrs[k]) then ops = sum(ops, b: callOps)
+			end 'decided' else if callee.instrs[k].op == ir.Opcode.opCmp and frameTest(plan, x: callee.instrs[k]).isSome() 'frame'
+				plan.known[regIndex(callee.instrs[k].dst)] = true
+				plan.values[regIndex(callee.instrs[k].dst)] = frameTest(plan, x: callee.instrs[k]).unwrap()
+			end 'frame'
+			if callsOut(callee.instrs[k]) 'call'
+				ops = sum(ops, b: callOps)
+				if not inCold then plan.prunedCalls = true
+			end 'call'
 			ops = sum(ops, b: 1)
 			let fail = ir.failTarget(callee.instrs[k])
 			if fail != ir.noBlock then reachBlock(plan, b: ir.blockIndex(fail))
 		end 'instrs'
-		if not isColdBlock(callee, b: b) then cost = sum(cost, b: ops)
+		if not inCold then cost = sum(cost, b: ops)
 		reachTargets(plan, callee: callee, t: callee.blocks[b].term)
 	end 'walk'
 	return cost
 end 'prunedCost'
+
+// frameTest is what the comparison x gives where it compares an address in the caller's frame (plan.inFrame) with the
+// constant 0, which such an address never is: 1 for `ne`, 0 for `eq`, and nothing for any other comparison.
+function frameTest(plan InlinePlan, x ir.Instr) returns table.Option with ir.Word
+	let op = ir.cmpOp(x)
+	if op != ir.CmpOp.cmpEq and op != ir.CmpOp.cmpNe then return table.Option.none
+	let left = regIndex(ir.cmpLeft(x))
+	let right = regIndex(ir.cmpRight(x))
+	let leftZero = boolAt(plan.known, i: left) and wordAt(plan.values, i: left) == 0
+	let rightZero = boolAt(plan.known, i: right) and wordAt(plan.values, i: right) == 0
+	if not ((boolAt(plan.inFrame, i: left) and rightZero) or (boolAt(plan.inFrame, i: right) and leftZero)) then return table.Option.none
+	return table.Option.some(truth(op == ir.CmpOp.cmpNe))
+end 'frameTest'
 
 // reachTargets reaches the blocks the terminator t of callee may go to, by what plan knows of its registers.
 function reachTargets(mutates plan InlinePlan, callee ir.IrFunction, t ir.Term)
@@ -1004,11 +1052,14 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 		end 'instrs'
 	end 'flatten'
 	o.plan.constAt.clear()
+	o.plan.areaAt.clear()
 	for _ in 0 upto f.regs.count() 'regs'
 		o.plan.constAt.push(noPlace)
+		o.plan.areaAt.push(false)
 	end 'regs'
 	for k in 0 upto f.instrs.count() 'instrs'
 		if f.instrs[k].op == ir.Opcode.opConst then o.plan.constAt[regIndex(f.instrs[k].dst)] = plusOne(k)
+		if f.instrs[k].op == ir.Opcode.opFrameArea then setFlag(o.plan.areaAt, i: regIndex(f.instrs[k].dst), v: true)
 	end 'instrs'
 end 'findPlanFacts'
 
@@ -1112,8 +1163,14 @@ function inlineInto(mutates o Optimizer, mutates f ir.IrFunction, own Leaves, ow
 		if not o.plan.copiesCalls and not o.plan.unboxesNext then break 'rounds'
 	end 'rounds'
 	if changed and not folded then threadAndFold(o, f: f, raises: true)
-	// The copies of functions that return a tuple in place leave the areas they filled to f alone.
-	if changed and o.areas.promote(f) 'areas'
+	// The copies of functions that return a tuple in place leave the areas they filled to f alone, and the copies of
+	// functions that mutate a local leave its address to their reads and writes alone.
+	var madeSlots = false
+	if changed 'slots'
+		madeSlots = o.areas.promote(f)
+		madeSlots = o.addrs.promote(f) or madeSlots
+	end 'slots'
+	if madeSlots 'areas'
 		o.lap(OptPhase.inlining)
 		o.ssa.construct(f)
 		o.lap(OptPhase.ssa)

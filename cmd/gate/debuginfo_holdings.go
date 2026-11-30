@@ -14,7 +14,8 @@ import (
 // word, two words, the address of a box, the words of a record held in place, or a byte (Color); a payload (Found's hit)
 // is a box; a closure's capture is not described by the debug info, which names no capture. main lends boxed and d to the
 // recursive lent so that they stay boxes: a box that is only read and dropped becomes a slot for each field, which the debug
-// info does not describe.
+// info does not describe; so does the area of a record held in place that a copy of its factory fills (made lends r to the
+// recursive inspected).
 const holdingsSource = `type Point
 	export var x as Count
 	export var y as Count
@@ -105,6 +106,7 @@ end 'taken'
 
 function made(n Count) returns Point
 	let r = Point.make(n, y: 22)
+	_ = inspected(r, depth: 2)
 	_ = note(0)
 	print("{r.x}\n")
 	return r
@@ -160,6 +162,13 @@ function lent(named Named, point Point, depth Count) returns Count
 	end 'last'
 	return try lent(named, point: point, depth: depth - 1) + 1 otherwise 0
 end 'lent'
+
+function inspected(point Point, depth Count) returns Count
+	if depth == 0 'last'
+		return point.y
+	end 'last'
+	return try inspected(point, depth: depth - 1) + 1 otherwise 0
+end 'inspected'
 `
 
 // holdingsExpected is what the dump of the holdings program must show on every target: where a record is held in place the
