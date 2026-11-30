@@ -560,7 +560,7 @@ function execute(mutates run Run, mutates p ast.Project, memory project.SourceFi
 		let stage = run.graph.tasks[t].stage
 		var taskErrors = diag.ErrorList.create(0)
 		var state = TaskState.skipped
-		if outcome.mustSkip(stage, module: run.graph.tasks[t].module, runsPast: not run.compile.options.reportsAll) 'skip'
+		if outcome.mustSkip(stage, runsPast: not run.compile.options.reportsAll) 'skip'
 			outcome.skipped = true
 		end 'skip' else 'run'
 			var timing = TaskTiming.of(run.timings.enabled)
@@ -569,7 +569,7 @@ function execute(mutates run Run, mutates p ast.Project, memory project.SourceFi
 			if run.timings.enabled 'timed'
 				chargeTask(run.timings, stage: stage, module: run.graph.tasks[t].module, nanos: elapsedIf(true, started: started), timing: timing)
 			end 'timed'
-			state = outcome.ended(taskErrors, stage: stage, module: run.graph.tasks[t].module, across: not isModuleStage(stage))
+			state = outcome.ended(taskErrors, stage: stage)
 		end 'run'
 		run.states.push(state)
 		run.errors.push(taskErrors)

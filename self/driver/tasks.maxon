@@ -240,10 +240,6 @@ type Outcome
 	var known as Known
 	var failed as bool
 	var failedPhase as Count
-	// failedModule is the module whose task failed, where failedAcross is false: every failure is that one module's own. A
-	// failure of more than one module, or of a stage of the project, is across.
-	var failedModule as Count
-	var failedAcross as bool
 	var skipped as bool
 	// recovered is whether a task it waited on, directly or not, went on past an error that refused nothing the check reads
 	// (TaskState.recovered): the check runs, and nothing after it.
@@ -252,16 +248,16 @@ type Outcome
 	// start is what the start of a compile gives the tasks that wait on nothing: what the modules held, and the errors found
 	// before, which count as the parse's.
 	static function start(consumes known Known, failed bool) returns Outcome
-		return Outcome{known: known, failed: failed, failedPhase: phaseOf(Stage.parse), failedModule: 0, failedAcross: true, skipped: false, recovered: false}
+		return Outcome{known: known, failed: failed, failedPhase: phaseOf(Stage.parse), skipped: false, recovered: false}
 	end 'start'
 
 	// none is the outcome of no task, which merges into any as nothing.
 	static function none() returns Outcome
-		return Outcome{known: Known.create(0), failed: false, failedPhase: 0, failedModule: 0, failedAcross: false, skipped: false, recovered: false}
+		return Outcome{known: Known.create(0), failed: false, failedPhase: 0, skipped: false, recovered: false}
 	end 'none'
 
 	function copy() returns Outcome
-		return Outcome{known: known.clone(), failed: failed, failedPhase: failedPhase, failedModule: failedModule, failedAcross: failedAcross, skipped: skipped, recovered: recovered}
+		return Outcome{known: known.clone(), failed: failed, failedPhase: failedPhase, skipped: skipped, recovered: recovered}
 	end 'copy'
 
 	// merge takes in what another input of the same task gives: of each module the product of a later stage, a failure in an
@@ -274,44 +270,36 @@ type Outcome
 				if supersedes(other.known[k], than: known[k]) then known[k] = share(other.known[k])
 			end 'modules'
 		end 'later'
-		if other.failed then noteFailure(other.failedPhase, module: other.failedModule, across: other.failedAcross)
+		if other.failed then noteFailure(other.failedPhase)
 		skipped = skipped or other.skipped
 		recovered = recovered or other.recovered
 	end 'merge'
 
-	// ended notes what a task of stage of module, or of the project where across says so, that ran found, and gives the task's
-	// state: a task whose every error refused nothing the check reads fails nothing (TaskState.recovered).
-	function ended(mutates self, found diag.ErrorList, stage Stage, module Count, across bool) returns TaskState
+	// ended notes what a task of stage that ran found, and gives the task's state: a task whose every error refused nothing the
+	// check reads fails nothing (TaskState.recovered).
+	function ended(mutates self, found diag.ErrorList, stage Stage) returns TaskState
 		if found.count() == 0 then return TaskState.done
 		if allRecovered(found) 'recovered'
 			recovered = true
 			return TaskState.recovered
 		end 'recovered'
-		noteFailure(phaseOf(stage), module: module, across: across)
+		noteFailure(phaseOf(stage))
 		return TaskState.failed
 	end 'ended'
 
-	// noteFailure records a failure in phase of the task of module, or of the stage of the project or the modules where across
-	// says so.
-	function noteFailure(mutates self, phase Count, module Count, across bool)
-		if not failed 'first'
-			failedModule = module
-			failedAcross = across
-		end 'first' else 'more'
-			failedAcross = failedAcross or across or module != failedModule
-		end 'more'
+	// noteFailure records a failure in phase.
+	function noteFailure(mutates self, phase Count)
 		if not failed or phase < failedPhase then failedPhase = phase
 		failed = true
 	end 'noteFailure'
 
 	// mustSkip is whether a task of stage that its inputs gave this does not run: one of them was skipped, or failed, directly
 	// or through the tasks it waited on, in an earlier phase than stage's, so that no task runs whose errors would not be
-	// reported. A stage of the check of module runs past a failure of the check of the module itself (checksPastFailure),
-	// where runsPast; one that a module it names failed stops it. A syntax error the parse recovered from stops what follows the
-	// check. A compile for the fixes does not run past (Options.reportsAll):
-	// the first error of what it reports is the one it fixes first.
-	function mustSkip(stage Stage, module Count, runsPast bool) returns bool
-		return skipped or (recovered and stage.ordinal >= Stage.endCheck.ordinal) or (failedEarlier(stage) and not (runsPast and checksPastFailure(stage, failedPhase: failedPhase) and not failedAcross and failedModule == module))
+	// reported. A stage of the check runs past a failure of the check, of its module or of one it names (checksPastFailure),
+	// where runsPast. A syntax error the parse recovered from stops what follows the check. A compile for the fixes does not
+	// run past (Options.reportsAll): the first error of what it reports is the one it fixes first.
+	function mustSkip(stage Stage, runsPast bool) returns bool
+		return skipped or (recovered and stage.ordinal >= Stage.endCheck.ordinal) or (failedEarlier(stage) and not (runsPast and checksPastFailure(stage, failedPhase: failedPhase)))
 	end 'mustSkip'
 
 	// failedEarlier is whether a task of stage follows a failure in an earlier phase than stage's. A failure of the same stage
@@ -1219,12 +1207,14 @@ function refusedAlready(kept diag.ErrorList, e diag.CompileError) returns bool
 	return false
 end 'refusedAlready'
 
-// isReported is whether a task failed in phase, the earliest that any did, or in a later stage of the check that ran past
-// a failure of its own module in it (checksPastFailure), which pastFailure says of each module.
+// isReported is whether a task failed in phase, the earliest that any did, or in a later stage of the check, which runs past a
+// failure in it (checksPastFailure). The verify's passes that follow values are reported past a failure only of their own
+// module in phase, which pastFailure says of each module: the fixes do not reach them past the first error of the program.
 function isReported(graph TaskGraph, states TaskStates, task Count, phase Count, pastFailure Placed) returns bool
 	if states[task] != TaskState.failed then return false
 	let stage = graph.tasks[task].stage
 	if phaseOf(stage) == phase then return true
+	if phaseOf(stage) < phase or not checksPastFailure(stage, failedPhase: phase) then return false
 	let m = graph.tasks[task].module
-	return phaseOf(stage) > phase and checksPastFailure(stage, failedPhase: phase) and m < pastFailure.count() and pastFailure[m]
+	return stage != Stage.verify or (m < pastFailure.count() and pastFailure[m])
 end 'isReported'

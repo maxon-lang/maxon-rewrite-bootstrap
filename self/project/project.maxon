@@ -727,17 +727,64 @@ end 'allocIfaceShell'
 
 function buildModuleTable(mutates ms ast.ModuleState, p ast.Project, modID diag.ModuleID, mutates errs diag.ErrorList)
 	let count = ms.parsed.decls.count()
+	var owners = ast.StringList.create(0)
 	for i in 0 upto count 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many decls")
 		createShellType(ms, p: p, modID: modID, ord: ord, errs: errs)
 		let dName = ms.parsed.decls[i].name()
 		let dOff = ms.parsed.decls[i].offset(ms.parsed.tree)
 		match ms.parsed.indexDecl(ord) 'dup'
-			some(prevOrd) then pushDuplicateDecl(ms.parsed, dName: dName, dOff: dOff, ord: ord, prevOrd: prevOrd, modID: modID, errs: errs)
+			some(prevOrd) then refuseDuplicate(ms.parsed, dName: dName, dOff: dOff, ord: ord, prevOrd: prevOrd, modID: modID, owners: owners, errs: errs)
 			none then noteNestedAlias(ms.parsed, dName: dName, ord: ord)
 		end 'dup'
 	end 'each'
+	for owner in owners 'owners'
+		refuseOwner(ms, p: p, modID: modID, owner: owner)
+	end 'owners'
 end 'buildModuleTable'
+
+// refuseOwner marks refused the type named owner, which declares a typealias twice in its body or its extensions, as a
+// refused member typealias refuses its type: a use of the type's members is a consequence of the duplicate.
+function refuseOwner(mutates ms ast.ModuleState, p ast.Project, modID diag.ModuleID, owner String)
+	match ms.parsed.names.get(owner) 'decl'
+		some(ord) then refuseDeclType(ms, p: p, ref: ast.DeclRef.make(modID, ordinal: ord))
+		none then break
+	end 'decl'
+end 'refuseOwner'
+
+function refuseDeclType(mutates ms ast.ModuleState, p ast.Project, ref ast.DeclRef)
+	match ast.declType(p, ms: ms, ref: ref) 'type'
+		some(t) then ms.types.lists[ast.typeList(ms.types, t: t)][ast.typeIndex(ms.types, t: t)].refused = true
+		none then break
+	end 'type'
+end 'refuseDeclType'
+
+// refuseDuplicate reports the declaration at ord, whose name the one at prevOrd took first, and marks it refused, so that the
+// check goes on past both, each standing by its name alone: the error is recovered from (diag.CompileError.recovered). The
+// type that owns a nested typealias declared twice is noted in owners.
+function refuseDuplicate(mutates m ast.ParsedModule, consumes dName String, dOff diag.U32, ord ast.DeclOrdinal, prevOrd ast.DeclOrdinal, modID diag.ModuleID, mutates owners ast.StringList, mutates errs diag.ErrorList)
+	match ast.nestedAliasOwner(dName) 'owner'
+		some(owner) then owners.push(owner.clone())
+		none then break
+	end 'owner'
+	pushDuplicateDecl(m, dName: dName, dOff: dOff, ord: ord, prevOrd: prevOrd, modID: modID, errs: errs)
+	errs[try errs.count() - 1 otherwise panic("the duplicate was reported")].recovered = true
+	abandonDecl(m, ord: prevOrd)
+	abandonDecl(m, ord: ord)
+end 'refuseDuplicate'
+
+function abandonDecl(mutates m ast.ParsedModule, ord ast.DeclOrdinal)
+	match m.decls[ord as Count] 'decl'
+		funcDecl(f) then m.tree.abandoned.push(f.id)
+		constDecl(cd) then m.tree.abandoned.push(cd.id)
+		typeDecl(td) then m.tree.abandoned.push(td.id)
+		enumDecl(_) then break
+		unionDecl(_) then break
+		aliasDecl(a) then m.tree.abandoned.push(a.id)
+		interfaceDecl(_) then break
+		extensionDecl(_) then break
+	end 'decl'
+end 'abandonDecl'
 
 // noteNestedAlias files a typealias that a type's body or an extension declares under its owner.
 function noteNestedAlias(mutates m ast.ParsedModule, dName String, ord ast.DeclOrdinal)

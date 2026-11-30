@@ -115,6 +115,8 @@ function openLabel(mutates r Resolver, p ast.Project, consumes name String, at d
 		if r.labels[i].name == name 'reused'
 			let outer = ast.locateTextOffset(r.tree.text, files: p.modules[ast.modIndex(r.modID)].files, offset: r.labels[i].at)
 			pushErr(errs, modID: r.modID, off: at, code: diag.errBlockLabelReused, msg: diag.reusedBlockLabel(name, line: "{outer.line}", column: "{outer.col}"))
+			// The inner block keeps its label for what it closes, so the check goes on past it.
+			errs[try errs.count() - 1 otherwise panic("the reused label was reported")].recovered = true
 			break 'enclosing'
 		end 'reused'
 	end 'enclosing'

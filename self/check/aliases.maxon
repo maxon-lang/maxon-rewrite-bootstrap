@@ -149,6 +149,8 @@ end 'declareAlias'
 
 // declareAliasType is declareAlias with a bare 'int' or 'float' meaning the full range of its kind.
 function declareAliasType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, a ast.AliasDecl, ref ast.DeclRef, mutates errs diag.ErrorList)
+	// A typealias declared twice stands by its name alone, without a type: a use of it is a consequence of the duplicate.
+	if ms.tree().isAbandoned(a.id) then return
 	if a.fn != 0 'function'
 		declareFuncAlias(c, p: p, ms: ms, a: a, ref: ref, errs: errs)
 		return
