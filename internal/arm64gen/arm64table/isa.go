@@ -42,7 +42,7 @@ func (instructionSet) Forms() []isa.Form {
 
 func (instructionSet) Named() isa.Named {
 	return isa.Named{
-		Jump: "b", Trap: "brk", Kernel: "svc",
+		Jump: "b", Trap: "brk", TableJump: "br", Kernel: "svc",
 		XorGeneral: "eorRegReg", XorVector: "eorVec",
 		ToVector: "fmovDX", ToGeneral: "fmovXD",
 	}

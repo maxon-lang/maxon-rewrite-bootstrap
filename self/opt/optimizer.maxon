@@ -15,8 +15,9 @@
 // (buffers.maxon), loop rotation (rotate.maxon), the unrolling of loops that run a constant number of times (unroll.maxon), loop-invariant code motion (licm.maxon), which finds a preheader on the
 // guard that rotation leaves, common subexpression elimination
 // (cse.maxon), which merges what moved out of a loop with what was computed before it, the elements of arrays kept in slots
-// across loops (elements.maxon), which needs the one buffer and the addresses that the two before leave, and copy elision (copies.maxon),
-// which needs the reads of one place merged to see that a copy of it is a move. Code motion and elimination record each
+// across loops (elements.maxon), which needs the one buffer and the addresses that the two before leave, switch lowering
+// (switches.maxon), which needs the loads that the tests of a chain make merged into one register, and copy elision
+// (copies.maxon), which needs the reads of one place merged to see that a copy of it is a move. Code motion and elimination record each
 // value they make live where the program did not hold it (ir.IrFunction.lengthened), which register allocation reloads
 // in a loop that has no room for it.
 
@@ -35,6 +36,8 @@ export enum OptPhase
 	expansion
 	// inlining is the leaves found, the order of the callees and the calls of leaves replaced.
 	inlining
+	// switches is the chains of tests of one register and the switches lowered (switches.maxon), with the fold it calls for.
+	switches
 	// conversion is the if-conversion of conditional updates (select.maxon).
 	conversion
 	// buffers is the split of the element accesses (buffers.maxon).
@@ -75,6 +78,7 @@ export type Optimizer
 	export var copies as Copies
 	export var threader as Threader
 	export var converter as Converter
+	export var switches as Switches
 	export var buffers as BufferSplit
 	// The analyses the passes after inlining share: each pass that changes a function has them found again.
 	var analysis as Analysis
@@ -84,7 +88,7 @@ export type Optimizer
 
 	// new is the passes of a build.
 	export static function new() returns Optimizer
-		return Optimizer{ssa: Ssa.new(), fold: Fold.new(), expander: Expander.new(), inliner: Inliner.new(), plan: InlinePlan.new(), areas: FrameAreas.new(), boxes: BoxSlots.new(), rotator: Rotator.new(), unroller: Unroller.new(), licm: Licm.new(), cse: Cse.new(), elements: ElementSlots.new(), copies: Copies.new(), threader: Threader.new(), buffers: BufferSplit.new(), converter: Converter.new(), analysis: Analysis.new(), facts: LoopFacts.new(), clock: table.PhaseClock.off()}
+		return Optimizer{ssa: Ssa.new(), fold: Fold.new(), expander: Expander.new(), inliner: Inliner.new(), plan: InlinePlan.new(), areas: FrameAreas.new(), boxes: BoxSlots.new(), rotator: Rotator.new(), unroller: Unroller.new(), licm: Licm.new(), cse: Cse.new(), elements: ElementSlots.new(), copies: Copies.new(), threader: Threader.new(), buffers: BufferSplit.new(), converter: Converter.new(), switches: Switches.new(), analysis: Analysis.new(), facts: LoopFacts.new(), clock: table.PhaseClock.off()}
 	end 'new'
 
 	// lap charges the time since the clock's last lap to phase.
@@ -189,6 +193,8 @@ function refine(mutates o Optimizer, mutates f ir.IrFunction)
 		end 'kept'
 		o.lap(OptPhase.elements)
 	end 'elements'
+	if o.switches.lower(f) then threadAndFold(o, f: f, raises: true)
+	o.lap(OptPhase.switches)
 	_ = o.copies.elide(f)
 	o.lap(OptPhase.copies)
 end 'refine'

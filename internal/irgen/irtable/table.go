@@ -221,6 +221,11 @@ var flags = []flag{
 	{"Character", "Character is on a Str of a character literal, which native code holds in its two words when it has few enough bytes\n// (runtime/characters.maxon)."},
 }
 
+// termFlags are the bits of a terminator's Flags, which are numbered apart from an instruction's.
+var termFlags = []flag{
+	{"Indexed", "Indexed is on a Switch whose cases are the consecutive values from the first one's, which native code makes an indexed\n// jump of."},
+}
+
 func reg(name string, f field) operand { return operand{Name: name, Kind: kReg, Field: f} }
 
 func num(name string) operand { return operand{Name: name, Kind: kInt, Field: fImm} }
@@ -511,10 +516,10 @@ var ops = []op{
 			{Name: "TrueArgs", Kind: kEdgeArgs, Field: fArgs, Count: fThenArgs}, {Name: "IfFalse", Kind: kBlock, Field: fElse},
 			{Name: "FalseArgs", Kind: kMoreEdgeArgs, Field: fElseArgs}},
 		Text: "branch {Cond}, {IfTrue}{TrueArgs}, {IfFalse}{FalseArgs}"},
-	{Name: "Switch", Term: true, Eval: noEval, Doc: "Switch goes to the target of the case that Value equals, passing the case's arguments, else to\n// Fallback, passing FallbackArgs.",
-		Operands: []operand{reg("Value", fValue), {Name: "Cases", Kind: kCases, Field: fFirst, Count: fCount},
+	{Name: "Switch", Term: true, Eval: noEval, Doc: "Switch goes to the target of the case that Value equals, passing the case's arguments, else to\n// Fallback, passing FallbackArgs. A switch that Indexed is on has a case for each value from the first case's up, in order,\n// and is an indexed jump through a table of its cases: native code subtracts the first value, goes to Fallback past the\n// last, and otherwise jumps through the table.",
+		Operands: []operand{{Name: "Indexed", Kind: kFlag, Field: fFlags, Flag: "Indexed", Text: ".table"}, reg("Value", fValue), {Name: "Cases", Kind: kCases, Field: fFirst, Count: fCount},
 			{Name: "Fallback", Kind: kBlock, Field: fThen}, {Name: "FallbackArgs", Kind: kEdgeArgs, Field: fArgs, Count: fThenArgs}},
-		Text: "switch {Value} [{Cases}] default {Fallback}{FallbackArgs}"},
+		Text: "switch{Indexed} {Value} [{Cases}] default {Fallback}{FallbackArgs}"},
 	{Name: "Ret", Term: true, Eval: noEval, Doc: "Ret returns Value.",
 		Operands: []operand{reg("Value", fValue)}, Effects: []effect{effExits}, Text: "ret {Value}"},
 	{Name: "Trap", Term: true, Eval: noEval, Doc: "Trap stops the program.", Effects: []effect{effExits}, Text: "trap"},

@@ -780,6 +780,49 @@ export type Selector
 		end 'arch'
 	end 'compare'
 
+	// subtractWord is a register that a less a constant defines.
+	function subtractWord(mutates self, a MReg, value ir.Word) returns MReg
+		let negated = try 0 - (value as FullRangeInt) otherwise panic("backend: a constant past the word")
+		if negated >= imm32Min and negated <= imm32Max 'near'
+			return self.addImm(a, imm: negated as Imm32)
+		end 'near'
+		let c = self.constant(value as FullRangeInt)
+		return match arch 'arch'
+			x64 gives self.define(X64Form.subRegReg, b: a, c: c, aux: 0, imm: 0)
+			arm64 gives self.arm64Define(Arm64Form.subRegReg, b: a, c: c, aux: 0, imm: 0)
+		end 'arch'
+	end 'subtractWord'
+
+	// tableBase, tableTarget, tableEntry and tableJump are an indexed jump: the address of the table that the encoder writes
+	// after the jump, the address the table sends an index to, a successor of the block, which the table holds, and the jump.
+	function tableBase(mutates self) returns MReg
+		return match arch 'arch'
+			x64 gives self.x64TableBase()
+			arm64 gives self.arm64TableBase()
+		end 'arch'
+	end 'tableBase'
+
+	function tableTarget(mutates self, base MReg, index MReg) returns MReg
+		return match arch 'arch'
+			x64 gives self.x64TableTarget(base, index: index)
+			arm64 gives self.arm64TableTarget(base, index: index)
+		end 'arch'
+	end 'tableTarget'
+
+	function tableEntry(mutates self, refers Referent)
+		match arch 'arch'
+			x64 then self.x64TableEntry(refers)
+			arm64 then self.arm64TableEntry(refers)
+		end 'arch'
+	end 'tableEntry'
+
+	function tableJump(mutates self, target MReg)
+		match arch 'arch'
+			x64 then self.x64TableJump(target)
+			arm64 then self.arm64TableJump(target)
+		end 'arch'
+	end 'tableJump'
+
 	// compareWith sets the flags by a comparison of a with a constant.
 	function compareWith(mutates self, a MReg, value ir.Word)
 		match arch 'arch'
@@ -1477,8 +1520,13 @@ function emitCopyValue(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.takeResult(ins.dst, float: false)
 end 'emitCopyValue'
 
-// emitSwitch compares the value with each case in turn, a block each.
+// emitSwitch makes an indexed jump of a switch that Indexed is on, and otherwise compares the value with each case in turn, a
+// block each.
 function emitSwitch(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
+	if ir.switchIndexed(ins) 'indexed'
+		emitIndexedSwitch(sel, fn: fn, ins: ins)
+		return
+	end 'indexed'
 	let value = vregOf(ir.switchValue(ins))
 	let start = ir.switchCasesStart(ins)
 	for i in 0 upto ir.switchCasesCount(ins) 'cases'
@@ -1494,6 +1542,32 @@ function emitSwitch(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
 	let fallback = sel.edgeTo(fn, target: ir.switchFallback(ins), start: ir.switchFallbackArgsStart(ins), count: ir.switchFallbackArgsCount(ins))
 	sel.jumpAlong(fallback)
 end 'emitSwitch'
+
+// emitIndexedSwitch is the indexed jump of a switch whose cases are consecutive values: the value less the first, a branch to
+// the fallback where that is past the last case as an unsigned number, and otherwise a jump through a table of the cases'
+// edges, which the encoder writes after the jump.
+function emitIndexedSwitch(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
+	let count = ir.switchCasesCount(ins)
+	let start = ir.switchCasesStart(ins)
+	let first = fn.caseAt(start).value
+	let index = sel.subtractWord(vregOf(ir.switchValue(ins)), value: first)
+	sel.compareWith(index, value: try (count - 1) as ir.Word otherwise panic("backend: an indexed switch with no case"))
+	let fallback = sel.edgeTo(fn, target: ir.switchFallback(ins), start: ir.switchFallbackArgsStart(ins), count: ir.switchFallbackArgsCount(ins))
+	sel.branchAlong(MCond.above, refers: fallback)
+	let table = sel.mir.addBlock()
+	sel.args.clear()
+	sel.jumpTo(table)
+	sel.mir.writeBlock(table)
+	let base = sel.tableBase()
+	let target = sel.tableTarget(base, index: index)
+	for i in 0 upto count 'cases'
+		let at = try start + i otherwise panic("backend: a case past the pool")
+		let arm = fn.caseAt(at)
+		let edge = sel.edgeTo(fn, target: arm.target, start: arm.argsStart(), count: arm.argsCount())
+		sel.tableEntry(edge)
+	end 'cases'
+	sel.tableJump(target)
+end 'emitIndexedSwitch'
 
 // emitRet returns a value in the convention's register for it, a float's or a word's.
 function emitRet(mutates sel Selector, fn ir.IrFunction, ins ir.Term)

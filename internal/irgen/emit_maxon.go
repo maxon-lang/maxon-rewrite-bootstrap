@@ -233,8 +233,10 @@ func emitMaxonTypes(w *writer) {
 		w.p("\t\tdefault panic(\"ir: a number that is no %s\")\n\tend 'code'\nend '%sOf'\n\n", e.Name, name)
 	}
 
-	for i, f := range flags {
-		w.p("// %s\nexport let %s = %d as Byte\n\n", strings.Replace(f.Doc, f.Name, maxonFlag(f.Name), 1), maxonFlag(f.Name), 1<<i)
+	for _, list := range [][]flag{flags, termFlags} {
+		for i, f := range list {
+			w.p("// %s\nexport let %s = %d as Byte\n\n", strings.Replace(f.Doc, f.Name, maxonFlag(f.Name), 1), maxonFlag(f.Name), 1<<i)
+		}
 	}
 
 	all := append(append([]effect{}, effects...), effFails)

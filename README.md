@@ -1943,7 +1943,10 @@ what a later pass such as reference counting or an optimization changes.
   so an edge that passes `(%3, %2)` to `b1(%2, %3)` swaps them. An edge's arguments are a range of `args`: a `jump`'s
   (`jump b1(%0)`), a `branch`'s two (the true edge's `targetArgs` from `args` on, then the false edge's `otherArgs` right
   after), a `switch`'s fallback in the terminator's record and each case's in its `SwitchCase`; `newJump`, `newBranch` and
-  `newSwitch` make edges that pass none, and `Builder.jumpWith`, `branchWith` and `switchWith` edges that pass some. Lowering puts locals, and
+  `newSwitch` make edges that pass none, and `Builder.jumpWith`, `branchWith` and `switchWith` edges that pass some (a `switch` that
+  the `Indexed` flag of its terminator is on is printed `switch.table` and has a case for each value from its first case's on:
+  native code makes an indexed jump of it, and the interpreter, which runs the IR as lowered, an equality search as of any
+  `switch`). Lowering puts locals, and
   every value that it carries from one block to another, in numbered slots (`s0`), and makes no block parameters. For a
   native build, SSA construction (`opt.Ssa`) then promotes every slot that no `addr` names and that each instruction naming
   it loads, stores, moves or drops whole, of its own kind: pruned SSA, a parameter at each join of the iterated dominance
@@ -2126,6 +2129,39 @@ what a later pass such as reference counting or an optimization changes.
     or by a runtime entry that only reads, `ir.onlyReads`) and dropped on every path, with no clobber and no drop of anything
     else between, is the value it copied, as a `let` bound to `Array.get` that is only compared is; and a copy of a field
     that the field's assignment then drops is a move, as `let old = field.clone()` before `field = new` is.
+  - **Switch lowering** (`self/opt/switches.maxon`) runs after the elements of arrays, so that the loads of one parameter or
+    one field that the tests of a chain each made are one register: a chain of blocks that hold nothing but constants and the
+    equality of one register with one of them, and a branch on it, with the false edge the one edge into the next, however it
+    was lowered (an `if` and `else if` chain, a `match` of integers, characters, enum cases or a union's tags), and a `switch`
+    that lowering made (`selectStart`), are read as a switch of at least `minChainTests` (3) cases, grouped by where they go
+    (an edge and what it passes: an arm), the cases that go where none does left out, and the rest made runs of consecutive
+    values that one arm takes. The runs decide the code, in this order. **Constants** (`emitYielding`, from `minValueRuns` (3)
+    runs): where every arm and the fallback is a block that only gives a constant, to the one block they go on to or from the
+    function, the constant is computed, `(value - first) * step + base`, where they are a progression of the values (`rtOf`'s
+    ordinal for its code), and otherwise read at the value less the first from a datum of the span (a value table, `elemat`,
+    named by its values so that equal tables are one), behind the test that the value is in the span, which goes to the fallback.
+    **Ranges**: up to `maxRangeRuns` (5) runs are tested in turn, `value - first` below the run's length as an unsigned number for
+    a run of more than one value (`sub`, `cmp.lt.u`, `branch`), the last one's false edge the fallback: a hundred-case union
+    that three arms share in three runs has two compares. **Masks**: more runs over at most `bitTestSpan` (64) values that at most
+    `maxBitTestArms` (3) arms take are the test of the span, and for each arm, but the last when the runs leave no gap, a bit of
+    its mask (`shr`, `and 1`). **Table**: `minTableRuns` (6) runs or more with at most `tableSpanPerRun` (4) values for each
+    run (and `maxTableSpan` of them) are a `switch.table`: a `switch` whose case values are consecutive from the first one's
+    (the verifier holds it to that), the gaps the fallback's edge, which native code makes of an indexed jump (see "The machine
+    IR"). **Tree**: the rest are halves of the runs, `cmp.lt` at the first value of the middle run, down to chains of
+    `maxRangeRuns`. A chain's tests keep the order of the source, an arm's runs together. The thresholds are measured on an
+    i7-8700 (x64 Windows), 20 million calls of a function of dense arms through a function value, `random` for values of an LCG,
+    `cycle` for `i mod (n + 1)`, in nanoseconds a call: a chain at 3, 5, 8, 16 and 32 arms 15.7, 16.7, 17.6, 19.0, 21.1
+    random and 8.9, 9.5, 10.0, 11.2 to 11.8, 13.5 cycle; a table 17.2 at 5, 18.0 at 8, 18.5 at 16 and 19.1 at 32 random and 9.0, 9.0, 9.1,
+    9.3 cycle, so a chain wins on values that no pattern predicts up to about 14 arms and a table on a cycle from 5, and the
+    two are level on an even mix at 5; a tree of halves (leaves of 3) is 24.7 at 32 random and 10.0 cycle, worse than the chain on
+    random values, and is used only where the values are too far apart for a table. Two arms of 8, 16 and 40 consecutive values
+    taken alternately cost 14.6 to 15.3 random as a table and 14.6 to 14.9 as masks, and 9.1 to 11.6 cycle as a table and 9.3 to
+    10.6 as masks (the same, within the noise of the runs). A
+    progression of 3 values is 10.7 random and 7.2 cycle computed against 15.2 and 8.1 tested, 5 values 10.0 and 7.2 against
+    16.2 and 8.7, and a table of 6 and 16 constants 9.8 and 9.3 random and 7.3 cycle against 17.4 and 18.4 random and 7.7 as an
+    indexed jump. `irgen`'s own dispatches (`instrDef`, `instrReads` and the others) stay the tree of halves of c9c3c3e9: as flat
+    chains the pass makes each one indexed jump, and a self-build (`selfab --full`, 21 runs) is 1.036 times as long (pairs
+    1.013-1.068) as with the tree.
 
   They share one analysis, found again only after a pass that changed the function, and an edit that only removes
   instructions moves the rest down in place. On `self` they rotate 598 loops, move 13,032 operations out of loops (once
@@ -2906,7 +2942,16 @@ so that IR block b is machine block b and a branch can name a block that comes l
 first, so that a branch to the IR's first block does not run it again, and the blocks a helper's branches need where they
 are. Every register of the IR is the virtual register of its number (`vregOf`), so a block's parameters and an edge's
 arguments are those. A conditional branch whose edge has arguments ends its block, before the jump that does; one in the
-middle of a block goes to a failure block, with no arguments, as the IR's own do. The frame below the frame pointer holds
+middle of a block goes to a failure block, with no arguments, as the IR's own do. A `switch.table` is an indexed jump: its
+block ends in the jump of the value less the first case's past the last, along the fallback's edge, and then a block of the
+address of the table (`lea` of `rip` on x64 and `adr` on arm64, whose reference is `MRef.table`), the doubleword at the index
+(`movsxd` of `[table + index*4]`, `ldrsw` with the index scaled by 4), the two added, a `TableEntry` form for each case that
+names its edge and generates no code, and the jump through the register (`jmp` and `br`, which `isTableJump` says end a
+block): to liveness, edge splitting and the allocator the entries are the block's successors, as a conditional branch's edge
+is. The encoder writes the table right after the jump, on a doubleword, one entry for each `TableEntry` before it: the
+distance from the table's start to the entry's block, a 32-bit field of `FixupKind.tableOffset` that holds the negated start
+until the block's label is bound, so it is as position independent as the code (a function is moved whole), with no
+relocation. A table of an `Indexed` switch has an entry for each case, so it repeats the arms' blocks. The frame below the frame pointer holds
 first the `fixedSlots` that selection gives the IR's slots and frame boxes, and then the spill slots allocation adds (a word for a general register's value, and for an xmm register's two words, 16-aligned on arm64, which hold a vector whole). Each
 block has a loop depth and a likelihood (`cold` for a failing check) for the passes that will read them. A virtual register's class
 (`RegClass`: `gpr` or `xmm`) is in `classes`, from `firstVirtual` (64) on;

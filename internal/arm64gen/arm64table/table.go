@@ -357,6 +357,8 @@ func memoryForms() []form {
 		// A word at a byte offset, base plus index, which an address the runtime adds up is.
 		load("Ldr64Idx1", "ldr", 0xF8606800, reg("dest", rdAt, write), base(), reg("index", rmAt, read)),
 		store("Str64Idx1", "str", 0xF8206800, reg("src", rdAt, read), base(), reg("index", rmAt, read)),
+		// A signed doubleword of a table of them, base plus index times 4: an entry of an indexed jump's table.
+		load("LdrswIdx4", "ldrsw", 0xB8A07800, reg("dest", rdAt, write), base(), reg("index", rmAt, read)),
 	)
 }
 
@@ -618,6 +620,9 @@ func buildForms() []form {
 		load("LdrDPageOff", "ldr", 0xFD400000, vec("dest", rdAt, write), base(), pageOffset(8)),
 		load("LdrQPageOff", "ldr", 0x3DC00000, vec("dest", rdAt, write), base(), pageOffset(vectorBytes)),
 		form{name: "B", mnemonic: "b", opcode: 0x14000000, operands: []operand{rel(imm26At, imm26Bits)}},
+		// A successor of the indexed jump that ends its block, which the encoder writes as a word of the table after the
+		// jump and not as an instruction.
+		form{name: "TableEntry", mnemonic: ".word", opcode: 0, operands: []operand{rel(imm26At, imm26Bits)}},
 		form{name: "Bl", mnemonic: "bl", opcode: 0x94000000, effects: writes, call: true,
 			operands: []operand{rel(imm26At, imm26Bits)}},
 		form{name: "BCond", mnemonic: "b.cond", opcode: 0x54000000, effects: readsFlag,

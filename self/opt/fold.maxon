@@ -1048,7 +1048,7 @@ export type Fold
 			end 'cases'
 			let fallback = ir.switchFallback(t)
 			let start = self.edgeArgs(f, target: fallback, start: ir.switchFallbackArgsStart(t), count: ir.switchFallbackArgsCount(t))
-			return ir.newSwitchWith(ir.switchValue(t), casesFirst: ir.indexOf(cases), casesCount: ir.indexOf(count), fallback: newID[ir.blockIndex(fallback)], fallbackArgsStart: ir.indexOf(start), fallbackArgsCount: ir.indexOf(try f.args.count() - start otherwise panic("opt: arguments out of order")))
+			return ir.newSwitchWith(ir.switchIndexed(t), value: ir.switchValue(t), casesFirst: ir.indexOf(cases), casesCount: ir.indexOf(count), fallback: newID[ir.blockIndex(fallback)], fallbackArgsStart: ir.indexOf(start), fallbackArgsCount: ir.indexOf(try f.args.count() - start otherwise panic("opt: arguments out of order")))
 		end 'switch'
 		if kind == ir.TermKind.termRet or kind == ir.TermKind.termTrap or kind == ir.TermKind.termThrow 'exits'
 			return t.clone()

@@ -178,9 +178,38 @@ type Verifier
 					ok = false
 				end 'badArgs'
 			end 'edges'
+			if not self.indexedOk(f, b: b) 'badIndexed'
+				ok = false
+			end 'badIndexed'
 		end 'blocks'
 		return ok
 	end 'checkShape'
+
+	// indexedOk checks that a switch that native code makes an indexed jump of has a case for each value from its first
+	// case's up, in order, since its table is indexed by the value less the first.
+	function indexedOk(mutates self, f IrFunction, b Count) returns bool
+		let t = f.blockAt(b).term.clone()
+		if t.kind != TermKind.termSwitch or not switchIndexed(t) 'plain'
+			return true
+		end 'plain'
+		if switchCasesCount(t) == 0 'empty'
+			self.problem("b{b} ends in an indexed switch with no case")
+			return false
+		end 'empty'
+		let start = switchCasesStart(t)
+		var expected = f.caseAt(start).value
+		for i in 0 upto switchCasesCount(t) 'cases'
+			let at = try start + i otherwise panic("ir: a case list is out of range")
+			if f.caseAt(at).value != expected 'gap'
+				self.problem("the indexed switch of b{b} has no case for the value {expected}, between its first and its last")
+				return false
+			end 'gap'
+			if i + 1 < switchCasesCount(t) 'next'
+				expected = try expected + 1 otherwise panic("ir: an indexed switch runs past the largest word")
+			end 'next'
+		end 'cases'
+		return true
+	end 'indexedOk'
 
 	// edgeArgsOk checks the arguments that an edge from block source passes to target: one of each parameter's kind.
 	function edgeArgsOk(mutates self, f IrFunction, source Count, target Count, start Count, count Count) returns bool

@@ -150,7 +150,7 @@ function callingMain(decl ast.FuncID, sum ast.FuncID, half ast.FuncID) returns i
 	let combined = b.add(total, right: halved)
 	let first = try b.f.cases.count() as ir.Index otherwise panic("too many cases")
 	b.f.cases.push(ir.SwitchCase.make(49, target: ir.block(3), args: 0, argCount: 0))
-	b.finish(ir.newSwitch(combined, casesFirst: first, casesCount: 1, fallback: ir.block(4)))
+	b.finish(ir.newSwitch(false, value: combined, casesFirst: first, casesCount: 1, fallback: ir.block(4)))
 	b.finish(ir.newRet(combined))
 	let wrong = b.constant(1)
 	b.finish(ir.newRet(wrong))

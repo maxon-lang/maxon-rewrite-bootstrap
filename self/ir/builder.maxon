@@ -420,6 +420,16 @@ export type Builder
 	// switchWith is a switch whose case i passes the next caseArgCounts[i] of caseArgs to its target, and whose fallback
 	// passes defArgs to def.
 	export function switchWith(mutates self, value Reg, values WordList, targets BlockIDList, caseArgs RegList, caseArgCounts Array with Count, def BlockID, defArgs RegList) returns Term
+		return self.switchOf(false, value: value, values: values, targets: targets, caseArgs: caseArgs, caseArgCounts: caseArgCounts, def: def, defArgs: defArgs)
+	end 'switchWith'
+
+	// indexedSwitchWith is switchWith for a switch of consecutive values, from the first on, that native code makes an
+	// indexed jump of.
+	export function indexedSwitchWith(mutates self, value Reg, values WordList, targets BlockIDList, caseArgs RegList, caseArgCounts Array with Count, def BlockID, defArgs RegList) returns Term
+		return self.switchOf(true, value: value, values: values, targets: targets, caseArgs: caseArgs, caseArgCounts: caseArgCounts, def: def, defArgs: defArgs)
+	end 'indexedSwitchWith'
+
+	function switchOf(mutates self, indexed bool, value Reg, values WordList, targets BlockIDList, caseArgs RegList, caseArgCounts Array with Count, def BlockID, defArgs RegList) returns Term
 		let first = f.cases.count()
 		var at = self.edgeArguments(caseArgs)
 		for i in 0 upto values.count() 'each'
@@ -428,8 +438,8 @@ export type Builder
 			at = try at + count otherwise panic("ir: a switch passes more arguments than an index can name")
 		end 'each'
 		let defStart = self.edgeArguments(defArgs)
-		return newSwitchWith(value, casesFirst: indexOf(first), casesCount: indexOf(values.count()), fallback: def, fallbackArgsStart: defStart, fallbackArgsCount: indexOf(defArgs.count()))
-	end 'switchWith'
+		return newSwitchWith(indexed, value: value, casesFirst: indexOf(first), casesCount: indexOf(values.count()), fallback: def, fallbackArgsStart: defStart, fallbackArgsCount: indexOf(defArgs.count()))
+	end 'switchOf'
 
 	// groupParams lists the parameters of the blocks block by block, in the order each block's were made: those of block b
 	// are out[start[b]] up to, not including, out[start[b + 1]].

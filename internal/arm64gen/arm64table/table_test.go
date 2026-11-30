@@ -258,6 +258,9 @@ type goldenCase struct {
 func goldenCases() []goldenCase {
 	var out []goldenCase
 	for _, f := range forms {
+		if assemblerless[f.name] {
+			continue
+		}
 		if isBranch(f) {
 			for _, pad := range branchPads {
 				for _, vals := range branchVals(f, pad) {
@@ -283,7 +286,7 @@ func goldenCases() []goldenCase {
 }
 
 // assemblerless are the forms the assembler has no way to write with a distance of 0, which the literal words prove.
-var assemblerless = map[string]bool{"Adrp": true, "Adr": true}
+var assemblerless = map[string]bool{"Adrp": true, "Adr": true, "LdrswIdx4": true, "TableEntry": true}
 
 // literal are words of the Arm Architecture Reference Manual's encodings, written out by hand: the forms the assembler
 // does not write, and the encodings that the generated Maxon is checked against in self/backend/arm64.maxtest.
@@ -297,6 +300,9 @@ var literal = []struct {
 	{"Adrp", []int64{30, -1}, 0xF0FFFFFE},
 	{"Adrp", []int64{16, 4}, 0x90000030},
 	{"Adr", []int64{0, 0}, 0x10000000},
+	// The indexed jump: ldrsw x0, [x1, x2, lsl #2]; and the successor of it that the encoder writes nothing for, as a table's doubleword.
+	{"LdrswIdx4", []int64{0, 1, 2}, 0xB8A27820},
+	{"TableEntry", []int64{0}, 0x00000000},
 	{"Adr", []int64{2, -4}, 0x10FFFFE2},
 	{"AddRegReg", []int64{0, 1, 2}, 0x8B020020},
 	{"Ldr64Off", []int64{0, 31, 8}, 0xF94007E0},

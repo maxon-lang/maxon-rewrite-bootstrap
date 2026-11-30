@@ -24,8 +24,9 @@ const (
 	sibFollows    = 4
 	sibScaleField = 64
 	sibIndexField = 8
-	// wordScale and byteScale are the scales of an index of words and of bytes.
+	// wordScale, dwordScale and byteScale are the scales of an index of words, of doublewords and of bytes.
 	wordScale      = 8
+	dwordScale     = 4
 	byteScale      = 1
 	rspLowBits     = 4
 	rbpLowBits     = 5
@@ -645,6 +646,19 @@ func buildForms() []form {
 			call: true,
 		},
 		form{name: "JmpRel32", mnemonic: "jmp", operands: []operand{rel32()}, opcode: []byte{0xE9}, effects: noEffects},
+		// The indexed jump: through a register, which ends the block whose edges the TableEntry forms before it name. A
+		// TableEntry is a successor, which the encoder writes as a doubleword of the table after the jump and not as an
+		// instruction.
+		form{
+			name: "JmpReg", mnemonic: "jmp", operands: []operand{reg("reg", fieldRM, read)},
+			opcode: []byte{0xFF}, modrm: modDigit, digit: 4, effects: noEffects,
+		},
+		form{name: "TableEntry", mnemonic: ".long", operands: []operand{rel32()}, opcode: []byte{int3Opcode}, effects: noEffects},
+		// A signed doubleword of a table of them, base plus index times 4, which the jump adds to the table's address.
+		form{
+			name: "MovsxdRegBaseIndex4Disp", mnemonic: "movsxd", operands: []operand{reg("dest", fieldReg, write), memIndex(dwordScale)},
+			rexW: true, opcode: []byte{0x63}, modrm: modOperands, effects: reads,
+		},
 		form{name: "CallRel32", mnemonic: "call", operands: []operand{rel32()}, opcode: []byte{0xE8}, effects: writes, call: true},
 		form{
 			name: "JccRel32", mnemonic: "jcc", operands: []operand{cond(), rel32()},

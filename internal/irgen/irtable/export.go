@@ -112,6 +112,8 @@ var (
 	Enums = enums
 	// Flags are the bits of an instruction's flags, in the order of their bits.
 	Flags = flags
+	// TermFlags are the bits of a terminator's flags, in the order of their bits.
+	TermFlags = termFlags
 	// Effects are the effects of an operation in the order of their bits, without EffFails, which comes last.
 	Effects = effects
 )

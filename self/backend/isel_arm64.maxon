@@ -308,6 +308,28 @@ extension Selector
 		mir.writeBlock(next)
 	end 'arm64BranchTo'
 
+	// arm64TableBase is the address of the table of the indexed jump that ends the block, which the encoder writes after it.
+	function arm64TableBase(mutates self) returns MReg
+		let d = self.newTemp()
+		self.arm64Refer(Arm64Form.adr, a: d, b: noMReg, refers: Referent.make(MRef.table, aux: 0))
+		return d
+	end 'arm64TableBase'
+
+	// arm64TableTarget is the address the table at base sends the index to: the doubleword at the index, added to base.
+	function arm64TableTarget(mutates self, base MReg, index MReg) returns MReg
+		let offset = self.arm64Define(Arm64Form.ldrswIdx4, b: base, c: index, aux: 0, imm: 0)
+		return self.arm64Define(Arm64Form.addRegReg, b: offset, c: base, aux: 0, imm: 0)
+	end 'arm64TableTarget'
+
+	// arm64TableEntry makes an edge a successor of the indexed jump that ends the block.
+	function arm64TableEntry(mutates self, refers Referent)
+		self.arm64Refer(Arm64Form.tableEntry, a: noMReg, b: noMReg, refers: refers)
+	end 'arm64TableEntry'
+
+	function arm64TableJump(mutates self, target MReg)
+		self.arm64Instr(Arm64Form.br, a: target, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	end 'arm64TableJump'
+
 	function arm64FailTo(mutates self, cond MCond, block ir.BlockID)
 		args.clear()
 		let edge = mir.addEdge(blockOf(block), args: args)

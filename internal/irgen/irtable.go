@@ -71,8 +71,10 @@ const (
 )
 
 var (
-	ops     = irtable.Ops
-	enums   = irtable.Enums
-	flags   = irtable.Flags
-	effects = irtable.Effects
+	ops   = irtable.Ops
+	enums = irtable.Enums
+	flags = irtable.Flags
+	// termFlags are numbered apart from flags: the bits of a terminator's.
+	termFlags = irtable.TermFlags
+	effects   = irtable.Effects
 )

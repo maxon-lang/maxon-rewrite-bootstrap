@@ -38,7 +38,9 @@ typealias LabelList = Array with Label
 // fixup, which holds the distance from the instruction in words, of b and bl (branch26) or of b.cond, cbz and cbnz
 // (branch19), the distance in pages of adrp (page21), or the low 12 bits of the target's address, as they are for an
 // add (pageOffset12), in words for the load or the store of a word (pageOffset12Word) and in 16 bytes for the load of a
-// vector (pageOffset12Vector).
+// vector (pageOffset12Vector). Two kinds are a label's alone: the distance in bytes of adr (adr21), and a doubleword of
+// the table of an indexed jump, which holds the target's distance from the start of the table, that a pass wrote the
+// negated place of the table's start in until the label is bound (tableOffset).
 export enum FixupKind
 	rel32
 	branch26
@@ -47,6 +49,8 @@ export enum FixupKind
 	pageOffset12
 	pageOffset12Word
 	pageOffset12Vector
+	adr21
+	tableOffset
 end 'FixupKind'
 
 // fixupKindOf is the kind with a number, its rawValue, which a unit kept by the build cache holds.
@@ -59,6 +63,8 @@ function fixupKindOf(number Count) returns FixupKind
 		4 gives FixupKind.pageOffset12
 		5 gives FixupKind.pageOffset12Word
 		6 gives FixupKind.pageOffset12Vector
+		7 gives FixupKind.adr21
+		8 gives FixupKind.tableOffset
 		default panic("backend: a kept unit holds a fixup of no kind")
 	end 'number'
 end 'fixupKindOf'
@@ -210,6 +216,18 @@ export type Asm
 		patchLabelField(code, kind: kind, at: at, target: target)
 	end 'patchUse'
 
+	// writeTable writes the table of an indexed jump here, on a boundary of a doubleword, and binds the label of its start: a
+	// doubleword for each label of entries, the distance from the start of the table to where the label is bound.
+	export function writeTable(mutates self, table LabelID, entries Array with LabelID)
+		encodeInt3s(code, bytes: (imm32Bytes - code.count() mod imm32Bytes) mod imm32Bytes)
+		self.bind(table)
+		let negated = try 0 - (code.count() as FullRangeInt) otherwise panic("backend: a table past the word")
+		for entry in entries 'entries'
+			writeImm32(code, value: try negated as Imm32 otherwise panic("backend: a table past 2 GiB"))
+			self.addLabelUse(entry, kind: FixupKind.tableOffset, at: lastField32(code))
+		end 'entries'
+	end 'writeTable'
+
 	// endLabels checks that every label of the section that ends was bound and every branch to one patched, and forgets
 	// them.
 	export function endLabels(mutates self)
@@ -232,12 +250,29 @@ function patchLabelField(mutates code ByteArray, kind FixupKind, at Count, targe
 		rel32 then patchRel32(code, at: at, target: target)
 		branch26 or
 		branch19 then arm64PatchBranch(code, kind: kind, at: at, distance: distanceOf(at, target: target))
+		adr21 then arm64PatchAdr(code, at: at, distance: distanceOf(at, target: target))
+		tableOffset then patchTableOffset(code, at: at, target: target)
 		page21 or
 		pageOffset12 or
 		pageOffset12Word or
 		pageOffset12Vector then panic("backend: a label of the code is the target of an address's page or its low bits, which only the link fills in")
 	end 'kind'
 end 'patchLabelField'
+
+// patchTableOffset adds target, an offset of the code, to the doubleword at at, which holds the negated offset of the start of
+// its table: the distance of the target from there.
+function patchTableOffset(mutates code ByteArray, at Count, target Count)
+	var word = 0 as Count
+	for i in 0 upto imm32Bytes 'bytes'
+		let index = try at + (imm32Bytes - 1 - i) otherwise panic("backend: a field is past the end of memory")
+		let byte = try code.get(index) otherwise panic("backend: a field is past the end of the code")
+		word = try word * byteValues + (byte as Count) otherwise panic("backend: a doubleword past 32 bits")
+	end 'bytes'
+	var stored = try word as FullRangeInt otherwise panic("backend: a doubleword past the word")
+	if word >= imm32Values / 2 then stored = stored - (imm32Values as FullRangeInt)
+	let sum = try stored + (try target as FullRangeInt otherwise panic("backend: a target past the word")) otherwise panic("backend: a table entry past the word")
+	patch32(code, at: at, value: try sum as Imm32 otherwise panic("backend: a table entry past 2 GiB"))
+end 'patchTableOffset'
 
 // distanceOf is how far target is from at, both offsets of one code, in bytes.
 function distanceOf(at Count, target Count) returns FullRangeInt

@@ -80,6 +80,9 @@ type Named struct {
 	Jump string
 	// Trap stops the program, which ends a block that goes nowhere.
 	Trap string
+	// TableJump jumps through a register to one of the edges that the instructions before it in its block name, a table
+	// the encoder writes after it, so the block ends with it and falls into none.
+	TableJump string
 	// Kernel is the call of the system call convention.
 	Kernel string
 	// XorGeneral and XorVector are the exclusive or of two registers of each class into the first: three exchange two

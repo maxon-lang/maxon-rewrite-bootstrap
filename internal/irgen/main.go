@@ -77,7 +77,7 @@ func generateText() (outs []output, err error) {
 // instrFields and termFields are the fields of the two records, in the order the codec writes them.
 var (
 	instrFields = []field{fDst, fA, fB, fC, fImm, fSub, fFlags}
-	termFields  = []field{fValue, fThen, fElse, fFirst, fCount, fArgs, fThenArgs, fElseArgs}
+	termFields  = []field{fValue, fThen, fElse, fFirst, fCount, fArgs, fThenArgs, fElseArgs, fFlags}
 )
 
 // kindFields are the fields an operand of each kind may be held in.
@@ -211,7 +211,7 @@ func enumOf(name string) *enum {
 }
 
 func flagOf(name string) int {
-	for i, f := range flags {
+	for i, f := range append(slices.Clone(flags), termFlags...) {
 		if f.Name == name {
 			return i
 		}

@@ -251,6 +251,11 @@ var literal = []struct {
 	want []byte
 }{
 	{"Ud2", nil, []byte{0x0F, 0x0B}},
+	// The indexed jump, from the SDM's encodings: jmp rax and jmp r9; movsxd rax, [rcx+rdx*4] and movsxd r9, [r13+r12*4+0x10].
+	{"JmpReg", []int64{0}, []byte{0xFF, 0xE0}},
+	{"JmpReg", []int64{9}, []byte{0x41, 0xFF, 0xE1}},
+	{"MovsxdRegBaseIndex4Disp", []int64{0, 1, 2, 0}, []byte{0x48, 0x63, 0x04, 0x91}},
+	{"MovsxdRegBaseIndex4Disp", []int64{9, 13, 12, 0x10}, []byte{0x4F, 0x63, 0x4C, 0xA5, 0x10}},
 	// mov eax, ecx; mov r9d, r12d; mov eax, r8d.
 	{"MovReg32Reg", []int64{0, 1}, []byte{0x89, 0xC8}},
 	{"MovReg32Reg", []int64{9, 12}, []byte{0x45, 0x89, 0xE1}},
@@ -576,14 +581,14 @@ func TestFormsEncodeAsTheAssemblerDid(t *testing.T) {
 		})
 	}
 	for _, f := range forms {
-		if !tested[f.name] && !isBranch(f) {
+		if !tested[f.name] && !isBranch(f) && !neverWritten(f) {
 			t.Errorf("form %s is compared with nothing", f.name)
 		}
 	}
 	// A branch to a label that is bound is written relative to the end of its own field, whatever came before it.
 	for _, pad := range branchPads {
 		for _, f := range forms {
-			if !isBranch(f) {
+			if !isBranch(f) || neverWritten(f) {
 				continue
 			}
 			ccs := []int64{0}
@@ -672,3 +677,7 @@ func TestGoldenBytesAreInTheSelfTest(t *testing.T) {
 }
 
 func isBranch(f form) bool { return hasKind(f, kindRel32) }
+
+// neverWritten is whether the encoder writes nothing for a form: TableEntry names a successor of an indexed jump, whose
+// table the encoder writes after the jump as doublewords of its own (self/backend/unit.maxon, writeTable).
+func neverWritten(f form) bool { return f.name == "TableEntry" }

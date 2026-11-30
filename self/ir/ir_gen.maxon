@@ -741,6 +741,10 @@ export let flagFilled = 64 as Byte
 // (runtime/characters.maxon).
 export let flagCharacter = 128 as Byte
 
+// flagIndexed is on a Switch whose cases are the consecutive values from the first one's, which native code makes an indexed
+// jump of.
+export let flagIndexed = 1 as Byte
+
 export let effectReads = 1 as Count
 
 export let effectWrites = 2 as Count
@@ -944,9 +948,10 @@ export type Term
 	export var args as Index
 	export var targetArgs as Index
 	export var otherArgs as Index
+	export var flags as Byte
 
 	export static function make(kind TermKind) returns Term
-		return Term{kind: kind, value: 0 as Reg, target: 0 as BlockID, other: 0 as BlockID, first: 0 as Index, count: 0 as Index, args: 0 as Index, targetArgs: 0 as Index, otherArgs: 0 as Index}
+		return Term{kind: kind, value: 0 as Reg, target: 0 as BlockID, other: 0 as BlockID, first: 0 as Index, count: 0 as Index, args: 0 as Index, targetArgs: 0 as Index, otherArgs: 0 as Index, flags: 0 as Byte}
 	end 'make'
 end 'Term'
 
@@ -1932,9 +1937,14 @@ export function newBranchWith(cond Reg, ifTrue BlockID, trueArgsStart Index, tru
 end 'newBranchWith'
 
 // Switch goes to the target of the case that Value equals, passing the case's arguments, else to
-// Fallback, passing FallbackArgs. Its edges pass no arguments; newSwitchWith takes them.
-export function newSwitch(value Reg, casesFirst Index, casesCount Index, fallback BlockID) returns Term
+// Fallback, passing FallbackArgs. A switch that Indexed is on has a case for each value from the first case's up, in order,
+// and is an indexed jump through a table of its cases: native code subtracts the first value, goes to Fallback past the
+// last, and otherwise jumps through the table. Its edges pass no arguments; newSwitchWith takes them.
+export function newSwitch(indexed bool, value Reg, casesFirst Index, casesCount Index, fallback BlockID) returns Term
 	var r = Term.make(TermKind.termSwitch)
+	if indexed 'indexed'
+		r.flags = r.flags or flagIndexed
+	end 'indexed'
 	r.value = value
 	r.first = casesFirst
 	r.count = casesCount
@@ -1943,9 +1953,14 @@ export function newSwitch(value Reg, casesFirst Index, casesCount Index, fallbac
 end 'newSwitch'
 
 // Switch goes to the target of the case that Value equals, passing the case's arguments, else to
-// Fallback, passing FallbackArgs.
-export function newSwitchWith(value Reg, casesFirst Index, casesCount Index, fallback BlockID, fallbackArgsStart Index, fallbackArgsCount Index) returns Term
+// Fallback, passing FallbackArgs. A switch that Indexed is on has a case for each value from the first case's up, in order,
+// and is an indexed jump through a table of its cases: native code subtracts the first value, goes to Fallback past the
+// last, and otherwise jumps through the table.
+export function newSwitchWith(indexed bool, value Reg, casesFirst Index, casesCount Index, fallback BlockID, fallbackArgsStart Index, fallbackArgsCount Index) returns Term
 	var r = Term.make(TermKind.termSwitch)
+	if indexed 'indexed'
+		r.flags = r.flags or flagIndexed
+	end 'indexed'
 	r.value = value
 	r.first = casesFirst
 	r.count = casesCount
@@ -3268,6 +3283,13 @@ export function branchFalseArgsCount(t Term) returns Count
 	if t.kind != TermKind.termBranch then wrongTerm("branchFalseArgsCount", found: t.kind)
 	return try t.otherArgs as Count otherwise panic("ir: branch falseArgs is out of range")
 end 'branchFalseArgsCount'
+
+export function switchIndexed(t Term) returns bool
+	if t.kind != TermKind.termSwitch 'kind'
+		wrongTerm("switchIndexed", found: t.kind)
+	end 'kind'
+	return (t.flags and flagIndexed) != 0
+end 'switchIndexed'
 
 export function switchValue(t Term) returns Reg
 	if t.kind != TermKind.termSwitch then wrongTerm("switchValue", found: t.kind)
@@ -6507,7 +6529,11 @@ export function termText(f IrFunction, t Term) returns String
 		return text
 	end 'termBranch'
 	if t.kind == TermKind.termSwitch 'termSwitch'
-		var text = "switch %{switchValue(t)} [{f.casesText(switchCasesStart(t), count: switchCasesCount(t))}] default b{switchFallback(t)}"
+		var text = "switch"
+		if switchIndexed(t) 'indexed'
+			text = "{text}.table"
+		end 'indexed'
+		text = "{text} %{switchValue(t)} [{f.casesText(switchCasesStart(t), count: switchCasesCount(t))}] default b{switchFallback(t)}"
 		if switchFallbackArgsCount(t) > 0 'fallbackArgs'
 			text = "{text}({f.regsText(switchFallbackArgsStart(t), count: switchFallbackArgsCount(t))})"
 		end 'fallbackArgs'
@@ -6666,6 +6692,7 @@ export function printedOpNames() returns ast.StringList
 	names.push("sub")
 	names.push("sub.u")
 	names.push("switch")
+	names.push("switch.table")
 	names.push("syscall")
 	names.push("threadcontext")
 	names.push("throw")

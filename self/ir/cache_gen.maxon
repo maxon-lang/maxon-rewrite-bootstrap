@@ -574,6 +574,7 @@ function storeTerm(mutates w table.CacheWriter, v Term)
 	w.word64(v.args as table.Word64)
 	w.word64(v.targetArgs as table.Word64)
 	w.word64(v.otherArgs as table.Word64)
+	w.word8(v.flags as table.Word64)
 end 'storeTerm'
 
 extension Term
@@ -587,7 +588,8 @@ extension Term
 		let theArgs = try (r.int64() as Index) otherwise panic("cache: a stored Index is out of its range")
 		let theTargetArgs = try (r.int64() as Index) otherwise panic("cache: a stored Index is out of its range")
 		let theOtherArgs = try (r.int64() as Index) otherwise panic("cache: a stored Index is out of its range")
-		return Term{kind: theKind, value: theValue, target: theTarget, other: theOther, first: theFirst, count: theCount, args: theArgs, targetArgs: theTargetArgs, otherArgs: theOtherArgs}
+		let theFlags = try (r.word8() as Byte) otherwise panic("cache: a stored Byte is out of its range")
+		return Term{kind: theKind, value: theValue, target: theTarget, other: theOther, first: theFirst, count: theCount, args: theArgs, targetArgs: theTargetArgs, otherArgs: theOtherArgs, flags: theFlags}
 	end 'cacheLoad'
 end 'Term'
 

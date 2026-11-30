@@ -208,7 +208,7 @@ export type Editor
 				f.cases[at].args = ir.indexOf(edges.argsStart[i])
 				f.cases[at].argCount = ir.indexOf(edges.argsCount[i])
 			end 'cases'
-			f.blocks[b].term = ir.newSwitchWith(ir.switchValue(f.blocks[b].term), casesFirst: ir.indexOf(first), casesCount: ir.indexOf(count), fallback: edges.out[count], fallbackArgsStart: ir.indexOf(edges.argsStart[count]), fallbackArgsCount: ir.indexOf(edges.argsCount[count]))
+			f.blocks[b].term = ir.newSwitchWith(ir.switchIndexed(f.blockAt(b).term), value: ir.switchValue(f.blocks[b].term), casesFirst: ir.indexOf(first), casesCount: ir.indexOf(count), fallback: edges.out[count], fallbackArgsStart: ir.indexOf(edges.argsStart[count]), fallbackArgsCount: ir.indexOf(edges.argsCount[count]))
 		end 'switch' else if kind == ir.TermKind.termRet or kind == ir.TermKind.termTrap or kind == ir.TermKind.termThrow 'exits'
 			return
 		end 'exits' else 'none'

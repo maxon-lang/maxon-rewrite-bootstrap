@@ -116,6 +116,9 @@ export enum MRef
 	data
 	// importSlot: aux indexes the function's symbols, the name of a library function whose import slot a call goes through.
 	importSlot
+	// table: the table of the indexed jump that ends the block, whose edges the TableEntry forms before the jump name; the
+	// encoder writes it after the jump.
+	table
 end 'MRef'
 
 // MInstr is one machine instruction, a fixed-size record as the IR's Instr is: 32 bytes when its fields are packed.
@@ -460,6 +463,11 @@ export type MirFunction
 		instrs.push(x)
 		if keepsSpans then spans.push(pos)
 	end 'emit'
+
+	// instrAt is a copy of instruction k.
+	export function instrAt(k Count) returns MInstr
+		return try instrs.get(k) otherwise panic("backend: an instruction past the function's")
+	end 'instrAt'
 
 	// spanAt is the span of instruction k, or ir.noSpan when the function keeps none.
 	export function spanAt(k Count) returns ir.Word

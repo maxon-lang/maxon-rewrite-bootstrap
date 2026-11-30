@@ -532,7 +532,7 @@ export type Ssa
 				f.cases.push(ir.SwitchCase.make(caseValue, target: target, args: edgeStart, argCount: edgeCount))
 			end 'cases'
 			self.edge(f, start: fallbackStart, count: fallbackCount, target: fallback)
-			f.blocks[b].term = ir.newSwitchWith(value, casesFirst: ir.indexOf(cases), casesCount: ir.indexOf(count), fallback: fallback, fallbackArgsStart: edgeStart, fallbackArgsCount: edgeCount)
+			f.blocks[b].term = ir.newSwitchWith(ir.switchIndexed(f.blockAt(b).term), value: value, casesFirst: ir.indexOf(cases), casesCount: ir.indexOf(count), fallback: fallback, fallbackArgsStart: edgeStart, fallbackArgsCount: edgeCount)
 		end 'switch' else if kind == ir.TermKind.termRet or kind == ir.TermKind.termTrap or kind == ir.TermKind.termThrow 'exits'
 			return
 		end 'exits' else 'none'

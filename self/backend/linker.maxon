@@ -765,6 +765,8 @@ function linkPatch(mutates code ByteArray, kind FixupKind, pos Count, textRva Co
 		pageOffset12 or
 		pageOffset12Word or
 		pageOffset12Vector then arm64PatchPageOffset(code, kind: kind, at: pos, target: target)
+		adr21 or
+		tableOffset then panic("link: a fixup of kind {kind.name}, which a label of the code fills in, is left for the link")
 	end 'kind'
 end 'linkPatch'
 

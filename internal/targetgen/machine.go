@@ -42,6 +42,7 @@ var formColumns = []formColumn{
 	{"writesMemory", "bool", "whether a form writes memory", func(f isa.Form, _ isa.Named) int { return flag(f.WritesMemory) }},
 	{"isJump", "bool", "whether a form goes along an edge unconditionally", func(f isa.Form, n isa.Named) int { return flag(f.Name == n.Jump) }},
 	{"isTrap", "bool", "whether a form stops the program", func(f isa.Form, n isa.Named) int { return flag(f.Name == n.Trap) }},
+	{"isTableJump", "bool", "whether a form jumps through a register to the edges of the table before it in its block", func(f isa.Form, n isa.Named) int { return flag(f.Name == n.TableJump) }},
 	{"isKernelCall", "bool", "whether a form is the call of the system call convention", func(f isa.Form, n isa.Named) int { return flag(f.Name == n.Kernel) }},
 	{"isExclusiveOr", "bool", "whether a form is the exclusive or of two registers of a class, which sets its definition to 0 when both uses name its register", func(f isa.Form, n isa.Named) int {
 		return flag(f.Name == n.XorGeneral || f.Name == n.XorVector)
@@ -82,7 +83,7 @@ func formIDs(machines []isa.ISA) ([]machineForm, int, error) {
 			return nil, 0, fmt.Errorf("%s: the instruction sets are not in the order of their FormIDs", m.Name())
 		}
 		n := m.Named()
-		for _, name := range []string{n.Jump, n.Trap, n.Kernel, n.XorGeneral, n.XorVector, n.ToVector, n.ToGeneral} {
+		for _, name := range []string{n.Jump, n.Trap, n.TableJump, n.Kernel, n.XorGeneral, n.XorVector, n.ToVector, n.ToGeneral} {
 			if !slices.ContainsFunc(forms, func(f isa.Form) bool { return f.Name == name }) {
 				return nil, 0, fmt.Errorf("%s: %s is no form of its", m.Name(), name)
 			}
