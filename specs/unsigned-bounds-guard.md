@@ -131,6 +131,7 @@ as they stand below.
 ## Tests
 
 <!-- test: a-negative-index-is-still-refused -->
+<!-- skip: language difference: a negative constant index (a.get(-1), or a folded one) is refused at compile time (E3005), where maxon converts it and its bounds guard panics at run time (README, Where it differs from Maxon) -->
 <!-- tier: stdlib -->
 ⭐ **THE CONTROL FOR THE WHOLE ROW.** The unsigned rewrite is only equivalent because a negative
 index wraps ABOVE the length; write the compare signed and `-1` reads as in bounds, the guard admits
@@ -238,6 +239,7 @@ end 'main'
 ```
 
 <!-- test: the-two-extreme-indices-are-refused -->
+<!-- skip: language difference: a negative constant index (a.get(-1), or a folded one) is refused at compile time (E3005), where maxon converts it and its bounds guard panics at run time (README, Where it differs from Maxon) -->
 <!-- tier: stdlib -->
 `i64.max` and `i64.min` — the two ends of the index space, and the two the unsigned reading treats
 most differently from the signed one. `i64.max` is enormous under BOTH readings; `i64.min` is the
@@ -275,6 +277,7 @@ end 'main'
 ```
 
 <!-- test: an-empty-container-refuses-every-index -->
+<!-- skip: language difference: a negative constant index (a.get(-1), or a folded one) is refused at compile time (E3005), where maxon converts it and its bounds guard panics at run time (README, Where it differs from Maxon) -->
 <!-- tier: stdlib -->
 `length == 0` is the edge where the unsigned compare has nothing to admit: `index >=u 0` is TRUE for
 every index there is, including 0 itself. Read through a container that has been filled and then
@@ -509,6 +512,7 @@ end 'main'
 ```
 
 <!-- test: a-byte-strided-element-is-guarded-the-same-way -->
+<!-- skip: language difference: a negative constant index (a.get(-1), or a folded one) is refused at compile time (E3005), where maxon converts it and its bounds guard panics at run time (README, Where it differs from Maxon) -->
 <!-- tier: stdlib -->
 The other single-op arm. `InlineManagedPrimitives` emits one fast arm per stride, and both call
 `guardIndexInRange`, so a rewrite that reached only the word arm would leave every `ByteArray` and

@@ -7044,7 +7044,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   type in a function type, a closure's parameter, a tuple element, a requirement's parameter or result, a container's
   element and the result of a function that throws are all allowed. A parameter of an interface type is a value of it
   whatever the argument, where maxon monomorphizes the function for a concrete argument. `clone()` of one needs the
-  interface to extend `Copyable`, which an interface may do and a type may not. maxon has no way to get the value back;
+  interface to extend `Copyable`, which an interface may do and a type may not, and so does `clone()` of a record or an
+  array that holds one (`E3918`), where maxon clones the value the interface holds. maxon has no way to get the value back;
   here `try x as Square` takes it out of the box and fails with `CastError.otherType`, an error of minimaxon's own, where
   the box holds another type. A `mutates` parameter of an interface type takes only an interface value. An interface value
   crosses between threads (frozen, sent in a message or a reply, read by a
@@ -7429,6 +7430,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   bare numbers among them (`let d = 2` then `return d - 3` where a `Count` is returned, or `show(0 - 1)` over a `Count`
   parameter), that the type of its use does not hold is `E3005`, "Value -1 is outside the range of 'Count'", where maxon
   folds it and panics at run time with its range check. The spec tests that pin the panic are skipped with that reason.
+  A negative index written or folded as a constant (`a.get(-1)`) is the same `E3005` against `ElementIndex`, where maxon
+  converts it and its bounds guard panics: the spec tests of that guard are skipped with that reason.
 - **A type parameter that only bare literals fix is the range they span** (see "Generics", "Calls infer"): `pick(2, b: 1)`
   gives `T` = `int(1 to 2)` and `Box.create(5, extra: -1)` a `Box with int(5 to 5)`, where maxon gives the full-range
   integer, and float literals give `FullRangeFloat`; an argument of a range that names no alias joins the span the same

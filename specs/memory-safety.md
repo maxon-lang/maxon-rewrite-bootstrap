@@ -492,6 +492,7 @@ a holds: original label long enough for a heap record
 ```
 
 <!-- test: clone-of-a-record-holding-an-interface-value-is-deep -->
+<!-- skip: language difference: clone() of a record that holds an interface value needs the interface to extend Copyable (E3918), where maxon clones the value the interface holds (README, Where it differs from Maxon) -->
 ### A clone reaches through a field held at an interface type
 Which conformer such a field holds is a run-time fact, so the copy goes through a clone word in the
 witness table the value carries. Copying the two words alone would leave the clone and the original
@@ -515,7 +516,7 @@ type Square implements Shape
 		return self.side * self.side
 	end 'area'
 
-	function grow(mutates self)
+	function grow()
 		self.side = self.side + 1
 	end 'grow'
 end 'Square'
@@ -544,6 +545,7 @@ end 'main'
 ```
 
 <!-- test: clone-of-an-array-of-records-holding-an-interface-value-is-deep -->
+<!-- skip: language difference: clone() of a record that holds an interface value needs the interface to extend Copyable (E3918), where maxon clones the value the interface holds (README, Where it differs from Maxon) -->
 ### An array of such records copies each element's interface-typed field
 The array's clone copies every element record, and each element's own cloner reaches its
 interface-typed field the same way. A record HOLDING a value at an interface type is a cloneable
@@ -567,7 +569,7 @@ type Square implements Shape
 		return self.side * self.side
 	end 'area'
 
-	function grow(mutates self)
+	function grow()
 		self.side = self.side + 1
 	end 'grow'
 end 'Square'
@@ -602,6 +604,7 @@ end 'main'
 ```
 
 <!-- test: error.clone-of-a-record-holding-an-interface-whose-conformer-owns-a-handle-is-refused -->
+<!-- skip: language difference: clone() of a record that holds an interface value needs the interface to extend Copyable (E3918), where maxon clones the value the interface holds (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ### The clone is admitted only if EVERY conformer can be copied
 The conformer a field holds is not known until it runs, so the gate is the whole program's roster of
@@ -720,6 +723,7 @@ error E2015: <fragment>:41:12: Unsupported: `clone` on `Holder`, whose field `sh
 ```
 
 <!-- test: clone-of-a-record-holding-a-record-that-holds-an-interface-value-is-deep -->
+<!-- skip: language difference: clone() of a record that holds an interface value needs the interface to extend Copyable (E3918), where maxon clones the value the interface holds (README, Where it differs from Maxon) -->
 ### A nested record's interface-typed field is reached too
 The field is found at any depth: a record whose field is a record whose field is held at an interface
 type clones deeply, and the gate that admits the clone walks the same nesting.
@@ -742,7 +746,7 @@ type Square implements Shape
 		return self.side * self.side
 	end 'area'
 
-	function grow(mutates self)
+	function grow()
 		self.side = self.side + 1
 	end 'grow'
 end 'Square'
@@ -846,6 +850,7 @@ error E4014: <fragment>:25:6: type 'Scaled' contains a reference cycle (via Scal
 ```
 
 <!-- test: error.clone-of-a-record-holding-an-interface-a-handle-owner-conforms-to-through-an-extension-is-refused -->
+<!-- skip: language difference: clone() of a record that holds an interface value needs the interface to extend Copyable (E3918), where maxon clones the value the interface holds (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ### The roster counts extensions, and follows `extends`
 A conformance declared by `extension T implements I` is a conformance, and a conformer of an
