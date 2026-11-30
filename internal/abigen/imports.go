@@ -85,6 +85,7 @@ var macosImports = []libSystemFunction{
 	{name: "sigaltstack"},
 	{name: "kqueue"},
 	{name: "kevent"},
+	{name: "poll"},
 	{name: "pipe"},
 	{name: "waitpid"},
 	{name: "kill"},

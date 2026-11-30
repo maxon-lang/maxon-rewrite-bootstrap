@@ -61,6 +61,7 @@ export function macosImports() returns NameList
 	names.push("sigaltstack")
 	names.push("kqueue")
 	names.push("kevent")
+	names.push("poll")
 	names.push("pipe")
 	names.push("waitpid")
 	names.push("kill")
