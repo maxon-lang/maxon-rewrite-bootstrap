@@ -246,6 +246,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 80bb9c56 | specs regenerated | 177575 | 2023 | 2133 | 2020 | 7392695 | 679.5 | 703.3 | desky x64-windows | C2 +6.9%, ms per 1000 lines +6.5% | 1430 |
 | 2026-11-30 | 86227861 | SHA-256 on an x64 processor without SHA-NI takes a vector message-schedule tier | 177575 | 2605 | 2618 | 2622 | 7392695 | 657.5 | 680.5 | eric-pc x64-windows |  | 1859 |
 | 2026-11-30 | 169a4844 | vectors: __Raw.vectorAddLanes64, each 64-bit lane's wrapping sum (paddq on x64, add .2d on arm64), as vectorAddLanes32 is made; tests/runtime/vector-sha512.maxon checks it on every target and takes its SHA-512 block's lane adds from it | 177669 | 1354 | 1350 | 1326 | 7169640 | 673.7 | — | joyces-macbook-pro.local arm64-macos |  | 906 |
+| 2026-11-30 | 3835179a | The SSE SHA-256 tier zeroes its schedule sums before it frees the scratch | 177669 | 2569 | 2623 | 2560 | 7397047 | 655.6 | 686.6 | eric-pc x64-windows |  | 1839 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
