@@ -1068,7 +1068,9 @@ function declareLet(mutates c Checker, p ast.Project, ms ast.ModuleState, s ast.
 	let local = declareLocal(c, p: p, ms: ms, name: name, t: t, isVar: isVar, definedAt: s, off: off, errs: errs)
 	if local == ast.noLocal then return local
 	c.typing.nodeLocals.insert(s as Count, value: local)
-	if ms.tree().kindOf(s) == ast.NodeKind.letStmt then c.typing.locals[local as Count].brand = brandOf(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
+	if ms.tree().kindOf(s) == ast.NodeKind.letStmt 'let'
+		c.typing.locals[local as Count].brand = brandOf(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
+	end 'let'
 	return local
 end 'declareLet'
 
@@ -1123,7 +1125,9 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if value == ast.noType then return
 	if k == ast.NodeKind.nameExpr and not namesAssignable(c, node: targetNode) then return
 	let at = ms.tree().nameExprStart(targetNode) if deferredField else placeOffset(c, p: p, ms: ms, place: targetNode)
-	if not coerce(c, p: p, ms: ms, node: valueNode, at: at, src: value, target: target, wrong: wrong, errs: errs) then return
+	if not coerce(c, p: p, ms: ms, node: valueNode, at: at, src: value, target: target, wrong: wrong, errs: errs) 'refused'
+		return
+	end 'refused'
 	_ = refusesAssignedBrand(c, p: p, ms: ms, target: targetNode, value: valueNode, wrong: wrong, at: at, errs: errs)
 end 'checkAssign'
 

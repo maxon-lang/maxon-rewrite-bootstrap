@@ -233,7 +233,9 @@ end 'refusesUnwritable'
 function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, value ast.NodeID, callee String, spec ast.ParamSpec, payload bool, mutates errs diag.ErrorList) returns bool
 	let t = ast.nodeType(c.typing, node: value)
 	if spec.byteBuffer and fixedBytes(p, ms: ms, t: t) then return true
-	if refusesBrand(c, p: p, ms: ms, e: value, expected: paramBrand(c, p: p, ms: ms, call: call, spec: spec), wrong: Mismatch.argument("'{spec.name}'", element: false), at: offsetOf(c, p: p, ms: ms, node: call), errs: errs) then return false
+	if refusesBrand(c, p: p, ms: ms, e: value, expected: paramBrand(c, p: p, ms: ms, call: call, spec: spec), wrong: Mismatch.argument("'{spec.name}'", element: false), at: offsetOf(c, p: p, ms: ms, node: call), errs: errs) 'brand'
+		return false
+	end 'brand'
 	let temporary = ast.isMutatingFunction(ms.types, reads: p.types, t: spec.ty) and not ast.isStorage(ms.tree(), typing: c.typing, node: value)
 	if ast.isByAddress(spec.conv) and not temporary 'byAddress'
 		// A function value of the same shape is the place, under a brand or none, as funcFits allows either way.

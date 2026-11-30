@@ -29,11 +29,15 @@ function brandOf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) ret
 	if e == 0 or not ast.mayCarryBrand(p.types, t: ast.nodeType(c.typing, node: e)) then return ast.noBrand
 	let k = ms.tree().kindOf(e)
 	if k == ast.NodeKind.nameExpr then return nameBrand(c, p: p, ms: ms, e: e)
-	if k == ast.NodeKind.castExpr then return brandOfTypeRef(p, ms: ms, tr: ast.castExprTarget(ms.tree(), id: e), t: ast.nodeType(c.typing, node: e))
+	if k == ast.NodeKind.castExpr 'cast'
+		return brandOfTypeRef(p, ms: ms, tr: ast.castExprTarget(ms.tree(), id: e), t: ast.nodeType(c.typing, node: e))
+	end 'cast'
 	if k == ast.NodeKind.callExpr then return callBrand(c, p: p, ms: ms, call: e)
 	if k == ast.NodeKind.memberExpr then return memberBrand(c, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.fromExpr then return typeNameBrand(p, ms: ms, node: ast.fromExprHead(ms.tree(), id: e))
-	if k == ast.NodeKind.condExpr then return joinBrands(brandOf(c, p: p, ms: ms, e: ast.condExprThen(ms.tree(), id: e)), b: brandOf(c, p: p, ms: ms, e: ast.condExprElse(ms.tree(), id: e)))
+	if k == ast.NodeKind.condExpr 'cond'
+		return joinBrands(brandOf(c, p: p, ms: ms, e: ast.condExprThen(ms.tree(), id: e)), b: brandOf(c, p: p, ms: ms, e: ast.condExprElse(ms.tree(), id: e)))
+	end 'cond'
 	if k == ast.NodeKind.tryExpr then return brandOf(c, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: e))
 	return ast.noBrand
 end 'brandOf'
@@ -48,7 +52,9 @@ end 'joinBrands'
 function nameBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.Brand
 	if not c.typing.names.has(e as Count) then return ast.noBrand
 	let info = nameInfoOf(c.typing, node: e)
-	if info.kind == ast.NameKind.nameLocal and info.local != ast.noLocal then return c.typing.locals[info.local as Count].brand
+	if info.kind == ast.NameKind.nameLocal and info.local != ast.noLocal 'local'
+		return c.typing.locals[info.local as Count].brand
+	end 'local'
 	return ast.noBrand
 end 'nameBrand'
 
@@ -68,10 +74,14 @@ function callBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	if not c.typing.calls.find(call as Count, slot: slot) then return ast.noBrand
 	let kind = c.typing.calls.valueAt(slot).kind
 	if kind == ast.CallKind.callCopy then return receiverBrand(c, p: p, ms: ms, call: call)
-	if kind != ast.CallKind.callFunction and kind != ast.CallKind.callStatic and kind != ast.CallKind.callMethod then return ast.noBrand
+	if kind != ast.CallKind.callFunction and kind != ast.CallKind.callStatic and kind != ast.CallKind.callMethod 'notCall'
+		return ast.noBrand
+	end 'notCall'
 	let fn = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.typing.calls.valueAt(slot).fn)
 	if fn.retBrand != ast.noBrand or kind == ast.CallKind.callFunction then return fn.retBrand
-	if fn.ownerTy == ast.noType or fn.retTy == ast.noType or ast.originOf(ms.types, reads: p.types, t: fn.retTy) != ast.originOf(ms.types, reads: p.types, t: fn.ownerTy) then return ast.noBrand
+	if fn.ownerTy == ast.noType or fn.retTy == ast.noType or ast.originOf(ms.types, reads: p.types, t: fn.retTy) != ast.originOf(ms.types, reads: p.types, t: fn.ownerTy) 'notSelf'
+		return ast.noBrand
+	end 'notSelf'
 	if kind == ast.CallKind.callStatic then return staticBaseBrand(p, ms: ms, call: call)
 	return receiverBrand(c, p: p, ms: ms, call: call)
 end 'callBrand'
@@ -126,7 +136,9 @@ end 'brandName'
 function brandSpelling(c Checker, p ast.Project, b ast.Brand) returns String
 	let ref = ast.brandDecl(b)
 	let name = ast.declName(p, ref: ref)
-	if ref.module == c.modID or ref.module == diag.stdlibID or p.modules[ast.modIndex(ref.module)].isLibrary then return name
+	if ref.module == c.modID or ref.module == diag.stdlibID or p.modules[ast.modIndex(ref.module)].isLibrary 'bare'
+		return name
+	end 'bare'
 	return "{ast.qualifierOf(p.modules, m: p.modules[ast.modIndex(ref.module)])}.{name}"
 end 'brandSpelling'
 
@@ -145,10 +157,15 @@ end 'refusesBrand'
 // (refusesBrand). A variable of no brand takes the brand of the first value of one stored into it, in the order of the
 // source, as maxon's does, and keeps it.
 function refusesAssignedBrand(mutates c Checker, p ast.Project, ms ast.ModuleState, target ast.NodeID, value ast.NodeID, wrong Mismatch, at diag.U32, mutates errs diag.ErrorList) returns bool
+	if not ast.mayCarryBrand(p.types, t: ast.nodeType(c.typing, node: value)) then return false
 	let k = ms.tree().kindOf(target)
-	if k == ast.NodeKind.memberExpr then return refusesBrand(c, p: p, ms: ms, e: value, expected: memberBrand(c, p: p, ms: ms, e: target), wrong: wrong, at: at, errs: errs)
+	if k == ast.NodeKind.memberExpr 'field'
+		return refusesBrand(c, p: p, ms: ms, e: value, expected: memberBrand(c, p: p, ms: ms, e: target), wrong: wrong, at: at, errs: errs)
+	end 'field'
 	if k != ast.NodeKind.nameExpr or not c.typing.names.has(target as Count) then return false
-	if nameInfoOf(c.typing, node: target).kind != ast.NameKind.nameLocal or nameInfoOf(c.typing, node: target).local == ast.noLocal then return false
+	if nameInfoOf(c.typing, node: target).kind != ast.NameKind.nameLocal or nameInfoOf(c.typing, node: target).local == ast.noLocal 'notLocal'
+		return false
+	end 'notLocal'
 	let local = nameInfoOf(c.typing, node: target).local as Count
 	if c.typing.locals[local].brand == ast.noBrand 'adopts'
 		c.typing.locals[local].brand = brandOf(c, p: p, ms: ms, e: value)
@@ -186,7 +203,9 @@ end 'writesSelf'
 // the brand of the value the method is called on, the left operand of a comparison.
 function paramBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns ast.Brand
 	if spec.brand != ast.noBrand or not spec.takesSelf then return spec.brand
-	if ms.tree().kindOf(call) == ast.NodeKind.binaryExpr then return brandOf(c, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: call))
+	if ms.tree().kindOf(call) == ast.NodeKind.binaryExpr 'operator'
+		return brandOf(c, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: call))
+	end 'operator'
 	if ms.tree().kindOf(call) == ast.NodeKind.callExpr then return receiverBrand(c, p: p, ms: ms, call: call)
 	return ast.noBrand
 end 'paramBrand'

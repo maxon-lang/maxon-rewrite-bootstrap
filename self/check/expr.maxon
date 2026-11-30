@@ -999,7 +999,9 @@ function checkCond(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	let thenGiven = expectedInterface(c, p: p, ms: ms, node: thenNode, t: thenTy, expect: expected, errs: errs)
 	let elseGiven = expectedInterface(c, p: p, ms: ms, node: elseNode, t: elseTy, expect: expected, errs: errs)
 	let joined = joinTypes(c, p: p, ms: ms, off: off, clash: Clash.branches, a: thenGiven, b: elseGiven, errs: errs)
-	if joined == ast.noType or refusesJoinedBrand(c, p: p, ms: ms, joined: brandOf(c, p: p, ms: ms, e: thenNode), value: elseNode, clash: Clash.branches, off: off, errs: errs) then return ast.noType
+	if joined == ast.noType or refusesJoinedBrand(c, p: p, ms: ms, joined: brandOf(c, p: p, ms: ms, e: thenNode), value: elseNode, clash: Clash.branches, off: off, errs: errs) 'refused'
+		return ast.noType
+	end 'refused'
 	return joined
 end 'checkCond'
 
@@ -1461,7 +1463,9 @@ function checkFallback(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return ast.noType
 	end 'kind'
 	let joined = joinTypes(c, p: p, ms: ms, off: off, clash: Clash.fallback, a: result, b: other, errs: errs)
-	if joined == ast.noType or refusesJoinedBrand(c, p: p, ms: ms, joined: brandOf(c, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: e)), value: fallback, clash: Clash.fallback, off: off, errs: errs) then return ast.noType
+	if joined == ast.noType or refusesJoinedBrand(c, p: p, ms: ms, joined: brandOf(c, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: e)), value: fallback, clash: Clash.fallback, off: off, errs: errs) 'refused'
+		return ast.noType
+	end 'refused'
 	return joined
 end 'checkFallback'
 
