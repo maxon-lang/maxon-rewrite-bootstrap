@@ -71,6 +71,49 @@ function followEdge(p ast.Project, mutates ms ast.ModuleState, edge String, held
 	return false
 end 'followEdge'
 
+// refuseInconstructibleFieldBase refuses a member of a bare field name of the receiver whose type is a record no value of which
+// could exist, since its fields close a cycle of records (E2015, as maxon's parser refuses the base): there is no box for
+// the field's read to load. It is whether it refused.
+function refuseInconstructibleFieldBase(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, obj ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList) returns bool
+	if ms.tree().kindOf(obj) != ast.NodeKind.nameExpr or not namesSelfField(c, node: obj) then return false
+	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.record or ast.originOf(ms.types, reads: p.types, t: t) != t then return false
+	if knownConstructible(c, p: p, ms: ms, t: t) then return false
+	failAt(c, p: p, ms: ms, node: obj, code: diag.errUnsupportedFeature, msg: diag.structTypedSelfFieldBase(ast.nameExprName(ms.tree(), id: obj)), errs: errs)
+	return true
+end 'refuseInconstructibleFieldBase'
+
+// namesSelfField is whether the checked name node reads a field of the receiver.
+function namesSelfField(c Checker, node ast.NodeID) returns bool
+	var slot as Count
+	return c.typing.names.find(node as Count, slot: slot) and c.typing.names.valueAt(slot).kind == ast.NameKind.nameSelfField
+end 'namesSelfField'
+
+// knownConstructible is constructible for the record t, asked once per record of the module's check.
+function knownConstructible(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns bool
+	var slot as Count
+	if c.constructibles.find(t as Count, slot: slot) then return c.constructibles.valueAt(slot)
+	var visiting = BoolIntMap.new()
+	var proven = BoolIntMap.new()
+	let can = constructible(p, ms: ms, t: t, visiting: visiting, proven: proven)
+	c.constructibles.insert(t as Count, value: can)
+	return can
+end 'knownConstructible'
+
+// constructible is whether a value of the record t can exist: none of the records its fields hold, through records alone,
+// is t again. A field of any other type needs no record to exist, as maxon's walk judges it.
+function constructible(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, mutates visiting BoolIntMap, mutates proven BoolIntMap) returns bool
+	if proven.has(t as Count) then return true
+	if visiting.has(t as Count) then return false
+	visiting.insert(t as Count, value: true)
+	for fi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: t).fields.count() 'fields'
+		let held = ast.fieldType(ms.types, reads: p.types, owner: t, index: fi)
+		if ast.typeKind(ms.types, reads: p.types, t: held) != ast.TypeKind.record or ast.originOf(ms.types, reads: p.types, t: held) != held then continue 'fields'
+		if not constructible(p, ms: ms, t: held, visiting: visiting, proven: proven) then return false
+	end 'fields'
+	proven.insert(t as Count, value: true)
+	return true
+end 'constructible'
+
 // checkConformance checks a declaration against each interface it says it implements: every method is there with the
 // signature the interface gives, so a bound that the declaration meets is never wrong at an instance. The interfaces granted,
 // which an enum is given rather than says, are judged member by member instead (checkGrantedKeys).

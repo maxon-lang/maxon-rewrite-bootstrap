@@ -1284,3 +1284,8 @@ end 'interfaceHasNoStaticValue'
 export function grantedConformanceMemberMismatch(enumName String, protocol String, method String, why String, expected String) returns String
 	return "`enum {enumName}` conforms to '{protocol}' automatically — an enum without associated values is `Hashable` and `Equatable` with no `implements` clause — and its '{method}' {why}, which does not implement {expected}. That member is what a `Map`/`Set` keyed by '{enumName}' hashes and compares through, so it must implement the requirement; rename it if it means something else"
 end 'grantedConformanceMemberMismatch'
+
+// The text of errUnsupportedFeature for: Unsupported: a field access through '{fieldName}', which is a struct-typed FIELD of the enclosing type (its box has to be loaded out of the receiver before it can be addressed)
+export function structTypedSelfFieldBase(fieldName String) returns String
+	return "Unsupported: a field access through '{fieldName}', which is a struct-typed FIELD of the enclosing type (its box has to be loaded out of the receiver before it can be addressed)"
+end 'structTypedSelfFieldBase'

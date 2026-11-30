@@ -319,7 +319,7 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'staticHandle'
 	if refuseStaticOfInterface(c, p: p, ms: ms, e: e, obj: obj, errs: errs) then return ast.noType
 	let typed = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
-	if typed == ast.noType then return ast.noType
+	if typed == ast.noType or refuseInconstructibleFieldBase(c, p: p, ms: ms, obj: obj, t: typed, errs: errs) then return ast.noType
 	return checkValueMember(c, p: p, ms: ms, e: e, t: typed, errs: errs)
 end 'checkMember'
 

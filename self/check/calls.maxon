@@ -615,6 +615,10 @@ function callMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	c.chainCall = call if chainHead(ms.tree(), e: obj) != 0 as ast.NodeID else 0 as ast.NodeID
 	let checked = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
 	c.chainCall = outerChain
+	if checked != ast.noType and refuseInconstructibleFieldBase(c, p: p, ms: ms, obj: obj, t: checked, errs: errs) 'inconstructible'
+		checkArgsAlone(c, p: p, ms: ms, call: call, errs: errs)
+		return ast.noType
+	end 'inconstructible'
 	let joined = joinedReceiver(c, p: p, ms: ms, call: call, obj: obj, receiver: checked, name: name, errs: errs) if checked != ast.noType else ast.noType
 	let receiver = writtenReceiver(c, p: p, ms: ms, call: call, obj: obj, receiver: joined, name: name, errs: errs) if joined != ast.noType else ast.noType
 	if receiver == ast.noType 'badReceiver'
