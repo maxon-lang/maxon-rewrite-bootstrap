@@ -988,13 +988,22 @@ function emitArm64Carry(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	end 'paired'
 end 'emitArm64Carry'
 
+// arm64CarryOperand is the register of the carry instruction's word at index: the zero register for the constant 0, which
+// the register forms of adds, adcs, subs and sbcs read as 0, so that no move puts it in a register first, as an add of a
+// row's high word and its carry in alone does.
+function arm64CarryOperand(sel Selector, fn ir.IrFunction, ins ir.Instr, index Count) returns MReg
+	let r = try fn.args.get(carryArgAt(ins, index: index)) otherwise panic("backend: an argument past the pool")
+	if sel.definedBy(fn, r: r, op: ir.Opcode.opConst) and ir.constValue(fn.instrAt(sel.defOf(r))) == 0 then return arm64PhysReg(arm64ZeroRegister)
+	return vregOf(r)
+end 'arm64CarryOperand'
+
 // arm64CarryFlag is the word of the sum or the difference of the carry instruction's words, with the out in the carry
 // flag: adds or subs for an in of 0, adcs or sbcs of the flag a chained in left there (carryChained), and else adcs or
 // sbcs after a compare has put the in in the flag: a carry in that is not 0 is at least 1, and the flag of a borrow,
 // its complement, is set where the in is 0.
 function arm64CarryFlag(mutates sel Selector, fn ir.IrFunction, ins ir.Instr, chained bool) returns MReg
-	let left = vregOf(fn.args[carryArgAt(ins, index: carryLeftArg)])
-	let right = vregOf(fn.args[carryArgAt(ins, index: carryRightArg)])
+	let left = arm64CarryOperand(sel, fn: fn, ins: ins, index: carryLeftArg)
+	let right = arm64CarryOperand(sel, fn: fn, ins: ins, index: carryRightArg)
 	let adds = carryAdds(ir.carryOp(ins))
 	if sel.carryInZero(fn, x: ins) 'zero'
 		return sel.arm64Define(Arm64Form.addsRegReg if adds else Arm64Form.subsRegReg, b: left, c: right, aux: 0, imm: 0)
