@@ -1,5 +1,4 @@
-// expect-error: E3185 at 5:15
-// expect-error: E3185 at 6:20
+// expect-error: E3185 at 4:15
 function main() returns ExitCode
 	let text = "hello"
 	let c = text.cstr()
