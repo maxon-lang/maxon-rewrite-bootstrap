@@ -192,6 +192,33 @@ func TestCIRunsEveryPartOfTheGateOnLinux(t *testing.T) {
 	if !strings.Contains(string(text), "./check.sh "+partFlag+partMain+","+partFuzz+"\n") {
 		t.Errorf(".github/workflows/ci.yml has no macOS job that runs ./check.sh %s%s,%s", partFlag, partMain, partFuzz)
 	}
+	// Windows has two jobs as well, one of them the part cross, and the parts main and fuzz together are the other.
+	windows := "go run ./cmd/gate check --host-only " + partFlag
+	for _, part := range []string{partCross, partMain + "," + partFuzz} {
+		if got := strings.Count(string(text), windows+part+"\n"); got != 1 {
+			t.Errorf(".github/workflows/ci.yml has %d Windows jobs that run `%s%s`, want 1", got, windows, part)
+		}
+	}
+}
+
+// The proof that the compiler reproduces itself is made by the host-only Windows run of the whole gate and of the parts that
+// include main, and by no other run.
+func TestOnlyARunWithTheMainPartProvesReproduction(t *testing.T) {
+	windows := host{target: "x64-windows"}.ownTargetOnly()
+	for _, c := range []struct {
+		part string
+		want bool
+	}{{"", true}, {partMain, true}, {partMain + "," + partFuzz, true}, {partFuzz, false}, {partCross, false}} {
+		windows.part = c.part
+		if got := provesReproduction(windows); got != c.want {
+			t.Errorf("part %q: provesReproduction is %v, want %v", c.part, got, c.want)
+		}
+	}
+	linux := host{target: "x64-linux"}.ownTargetOnly()
+	mac := host{target: "arm64-macos"}
+	if provesReproduction(linux) || provesReproduction(mac) || provesReproduction(host{target: "x64-windows"}) {
+		t.Error("a host that is not a host-only Windows run proves that the compiler reproduces itself")
+	}
 }
 
 func TestSpecToolsFindsTheLineOfPowerShellStarts(t *testing.T) {

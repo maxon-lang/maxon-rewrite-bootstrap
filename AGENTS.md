@@ -80,7 +80,7 @@ builds a C3 identical to it).
 - **CI** (`.github/workflows/ci.yml`, README, "Continuous integration") runs the Linux gate (as three jobs at once, `--part=main`,
   `--part=fuzz` and `--part=cross` of `./check.sh`) and the macOS gate (two jobs, `--part=main,fuzz` and `--part=cross`) and, natively on GitHub's
   arm64 Linux runner, the `arm64-linux` lanes (`go run ./cmd/gate suites <compiler>`) on every push; on GitHub's Windows runner, which has no
-  WSL distribution or Mac, it runs the lanes of x64 Windows alone (`go run ./cmd/gate check --host-only`).
+  WSL distribution or Mac, it runs the lanes of x64 Windows alone (`go run ./cmd/gate check --host-only`, as two jobs at once, `--part=main,fuzz` and `--part=cross`).
 - **A landing on `main` is `go run ./cmd/gate land`** (README, "Tests"; `.claude/skills/land`): the focused gate on the branch, then
   a rebase and as much of the gate again as what main gained calls for, without the landing lock, then the lock on origin (the branch
   `land-lock`, so that agents on several machines push one at a time) and a fast-forward push, the last round holding the lock through

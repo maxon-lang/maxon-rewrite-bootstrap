@@ -27,10 +27,16 @@ func check(h host, testArgs []string) error {
 	}
 	// A seed renewal is the one place that proves a compiler reproduces itself, and a host-only gate on Windows has no renewal
 	// to run it: the seed builds C1, C1 builds C2 and C2 builds C3, the same bytes as C2.
-	if h.hostOnly && h.windows() {
+	if provesReproduction(h) {
 		return runSteps([]step{chainStep(h)})
 	}
 	return nil
+}
+
+// provesReproduction is whether a gate run ends with the proof that the compiler reproduces itself: a host-only run on Windows
+// does, when its parts include main, so that the job of another part of the gate does not make it again.
+func provesReproduction(h host) bool {
+	return h.hostOnly && h.windows() && partHas(h.part, partMain)
 }
 
 // checkSteps are the steps that come before the suites: the Go of the generators and tools, the generated files, the compiler
