@@ -56,6 +56,11 @@ union TlsAdmittedHello
 	tls12(read Tls12ReadHello)
 end 'TlsAdmittedHello'
 
+union Tls12ClientSlot
+	none
+	flow(flow Tls12ClientFlow)
+end 'Tls12ClientSlot'
+
 public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	var config as TlsClientConfig
 	var entropy as TlsClientEntropy
@@ -67,7 +72,9 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	var firstHello as TlsClientHello
 	// ended is whether the handshake has given its peer's refusal (peerRefusal), after which it runs no more.
 	var ended as bool
-	var tls12 as Tls12ClientFlow
+	// tls12 is the TLS 1.2 flow, which is made only once the peer's hello settles on TLS 1.2, so that a TLS 1.3 handshake
+	// holds no second copy of the configuration and the entropy.
+	var tls12 as Tls12ClientSlot
 
 	public static function create(config TlsClientConfig, entropy TlsClientEntropy, consumes peer TlsPeerAuthenticator, consumes helloSource TlsClientHelloSource) returns TlsClientHandshake throws TlsHandshakeError
 		let sent = helloSource.first(try tlsBuildClientHello(config, entropy: entropy))
@@ -77,7 +84,7 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 		session.compatibility = hello.legacySessionId().count() != 0
 		try session.writer.writeHandshake(sent)
 		let offer = TlsClientOffer.of(hello.clone())
-		return Self{config: config.clone(), entropy: entropy.clone(), peer: peer, helloSource: helloSource, storedSession: session, ended: false, phase: TlsClientPhase.awaitingServerHello, offer: offer.clone(), firstHello: hello.clone(), tls12: Tls12ClientFlow.create(config, entropy: entropy, offer: offer, clientRandom: hello.random())}
+		return Self{config: config.clone(), entropy: entropy.clone(), peer: peer, helloSource: helloSource, storedSession: session, ended: false, phase: TlsClientPhase.awaitingServerHello, offer: offer.clone(), firstHello: hello.clone(), tls12: Tls12ClientSlot.none}
 	end 'create'
 
 	function receive(mutates self, record ByteArray) throws TlsHandshakeError
@@ -121,7 +128,7 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 			awaitingCertificateVerify(request, key) then try acceptCertificateVerify(message, request: request, key: key)
 			awaitingFinished(request) then try acceptFinished(message, request: request)
 			connected then try onEstablishedMessage(message)
-			tls12 then try tls12.dispatch(message, session: storedSession, peer: peer)
+			tls12 then try dispatchTls12(message)
 		end 'phase'
 	end 'dispatch'
 
@@ -142,7 +149,9 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	end 'acceptTls13Hello'
 
 	function beginTls12(mutates self, raw ByteArray, read Tls12ReadHello) throws TlsHandshakeError
-		try tls12.begin(read, raw: raw, session: storedSession)
+		var flow = Tls12ClientFlow.create(config, entropy: entropy, offer: offer, clientRandom: firstHello.random())
+		try flow.begin(read, raw: raw, session: storedSession)
+		tls12 = Tls12ClientSlot.flow(flow)
 		phase = TlsClientPhase.tls12
 	end 'beginTls12'
 
@@ -381,6 +390,23 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 			default throws TlsHandshakeError.unexpectedMessage
 		end 'message'
 	end 'onEstablishedMessage'
+
+	// dispatchTls12 gives a message to the TLS 1.2 flow, which is taken out of its slot for it and put back.
+	function dispatchTls12(mutates self, message ByteArray) throws TlsHandshakeError
+		match consumes exchange(tls12, value: Tls12ClientSlot.none) 'slot'
+			flow(running) then try runTls12(running, message: message)
+			none then panic("TlsClientHandshake: a TLS 1.2 message came before the flow began")
+		end 'slot'
+	end 'dispatchTls12'
+
+	function runTls12(mutates self, consumes running Tls12ClientFlow, message ByteArray) throws TlsHandshakeError
+		var flow = running
+		try flow.dispatch(message, session: storedSession, peer: peer) otherwise (error) 'failed'
+			tls12 = Tls12ClientSlot.flow(flow)
+			throw error
+		end 'failed'
+		tls12 = Tls12ClientSlot.flow(flow)
+	end 'runTls12'
 end 'TlsClientHandshake'
 
 function serverHelloOf(message TlsHandshakeMessage) returns (TlsServerHello, bool) throws TlsHandshakeError
