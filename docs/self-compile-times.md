@@ -187,6 +187,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-29 | 8de66981 | libscan: an unmarked type is a word still, and a primitive's static is its own name | 173522 | 1410 | 1444 | 1257 | 6945576 | 654.1 | — | joyces-macbook-pro.local arm64-macos | ms per 1000 lines +3.1% | 855 |
 | 2026-11-29 | a1d1d6bf | The test runner and the fix runner run on services and parallel for, not cowns and when | 173643 | 2052 | 2132 | 1929 | 7252023 | 651.7 | 674.6 | desky x64-windows |  | 1385 |
 | 2026-11-29 | 36206cef | libscan: no unmarked name is a word, and a program that names one is told it is hidden | 173698 | 1390 | 1399 | 1248 | 6956968 | 651.1 | — | joyces-macbook-pro.local arm64-macos |  | 849 |
+| 2026-11-29 | c2f2c232 | An extension's typealias is not held to E3167, and a qualified name the resolve refused is no second E3011 | 173811 | 2230 | 2456 | 2008 | 7258295 | 652.6 | 675.2 | desky x64-windows | C2 +6.5%, ms per 1000 lines +5.8% | 1369 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
