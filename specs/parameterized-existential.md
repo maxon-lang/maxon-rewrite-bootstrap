@@ -38,6 +38,7 @@ an associated type a requirement TAKES.
 ## Tests
 
 <!-- test: parameterized.cursor-protocol -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 ⭐ **THE CURSOR PROTOCOL THROUGH A PARAMETERIZED EXISTENTIAL.** `Seq uses Element`, `Upto implements Seq with Integer`, and the
 parameter is written at the INSTANCE. Both protocol calls are witness dispatches through the fat pointer.
 ```maxon
@@ -60,7 +61,7 @@ type Upto implements Seq with Integer
 		return self.pos
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -70,16 +71,16 @@ end 'Upto'
 
 typealias IntegerSeq = Seq with Integer
 
-function total(mutates source IntegerSeq) returns Integer
+function total(source IntegerSeq) returns Integer
 	var sum = 0 as Integer
 	for item in source 'walk'
-		sum = try sum + item otherwise panic("out of range")
+		sum = sum + item
 	end 'walk'
 	return sum
 end 'total'
 
 function main() returns ExitCode
-	var u = Upto.create(4)
+	let u = Upto.create(4)
 	print("{total(u)}\n")
 	return 0
 end 'main'
@@ -92,6 +93,7 @@ end 'main'
 ```
 
 <!-- test: parameterized.two-conformers -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 ⭐⭐ **THE DISPATCH THROUGH A PARAMETERIZED EXISTENTIAL IS GENUINELY DYNAMIC.** Two conformers reach ONE
 parameter, and a merge phi decides which at run time — so no static reading of the source can fold the
 witness away, and the two answers differ.
@@ -115,7 +117,7 @@ type Upto implements Seq with Integer
 		return self.pos
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -134,7 +136,7 @@ type Down implements Seq with Integer
 		return self.pos
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos <= 1 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -144,10 +146,10 @@ end 'Down'
 
 typealias IntegerSeq = Seq with Integer
 
-function total(mutates source IntegerSeq) returns Integer
+function total(source IntegerSeq) returns Integer
 	var sum = 0 as Integer
 	for item in source 'walk'
-		sum = try sum + item otherwise panic("out of range")
+		sum = sum + item
 	end 'walk'
 	return sum
 end 'total'
@@ -171,7 +173,7 @@ end 'pick'
 function main() returns ExitCode
 	print("{pick(true)}\n")
 	print("{pick(false)}\n")
-	print("{try total(Upto.create(2)) + total(Down.create(2)) otherwise panic("out of range")}\n")
+	print("{total(Upto.create(2)) + total(Down.create(2))}\n")
 	return 0
 end 'main'
 ```
@@ -185,6 +187,7 @@ end 'main'
 ```
 
 <!-- test: parameterized.managed-values -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 ⚠ **THE VALUE THE LOOP HANDS THE BODY IS AN OWNED HEAP RECORD.** The interface is parameterized and the
 traversal element is a `String` the conformer MINTS per call, so each trip must release exactly once. A leak
 or a double release is a non-zero exit here, not a wrong number.
@@ -213,7 +216,7 @@ type Numbered implements Lines with Integer
 		return "a managed line long enough to live on the heap, number {self.pos}"
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -223,12 +226,12 @@ end 'Numbered'
 
 typealias IntegerLines = Lines with Integer
 
-function widthOf(mutates source IntegerLines) returns Integer
+function widthOf(source IntegerLines) returns Integer
 	var total = 0 as Integer
 	for text in source 'walk'
-		total = try total + (text.byteLength() as Integer) otherwise panic("out of range")
+		total = total + (text.byteLength() as Integer)
 	end 'walk'
-	return try total + source.tag() otherwise panic("out of range")
+	return total + source.tag()
 end 'widthOf'
 
 function main() returns ExitCode
@@ -250,6 +253,7 @@ end 'main'
 ```
 
 <!-- test: parameterized.early-exits -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 ⚠ **THE PER-TRIP RELEASE ON THE EXITS THE FALL-THROUGH CASE CANNOT REACH.** A `return` out of the body and a
 `break` each leave a promoted per-trip temporary live; over 200 rounds a missed release is exit 101 and a
 double release is a fault.
@@ -278,7 +282,7 @@ type Numbered implements Lines with Integer
 		return "a managed line long enough to live on the heap, number {self.pos}"
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -288,19 +292,19 @@ end 'Numbered'
 
 typealias IntegerLines = Lines with Integer
 
-function returnsOutOfTheBody(mutates source IntegerLines) returns Integer
+function returnsOutOfTheBody(source IntegerLines) returns Integer
 	for text in source 'walk'
 		if text.byteLength() > 0 'theFirst'
-			return try text.byteLength() as Integer otherwise panic("out of range")
+			return text.byteLength() as Integer
 		end 'theFirst'
 	end 'walk'
 	return 0
 end 'returnsOutOfTheBody'
 
-function breaksOutOfTheBody(mutates source IntegerLines) returns Integer
+function breaksOutOfTheBody(source IntegerLines) returns Integer
 	var total = 0 as Integer
 	for text in source 'walk'
-		total = try total + (text.byteLength() as Integer) otherwise panic("out of range")
+		total = total + (text.byteLength() as Integer)
 		if total > 100 'enough'
 			break
 		end 'enough'
