@@ -208,6 +208,11 @@ and the lines printed are those of one test after another. `specs.ps1` runs both
 never edited by hand, except that the runner writes `specs/passed.txt` (see "Tests").
 
 `--debug-info` (on `build`) writes the executable's debug info beside it, as `<out>.mxdbg`, and leaves the executable byte for byte the one a build without it makes; `--no-debug-info`, maxon's spelling, writes none, as a build does by default (see "Debug info").
+`--brands` (or `MINIMAXON_BRANDS=1` in the environment, which every compile of a run reads, the spec tests' and `fix`'s
+included) holds a value of a typealias of a generic instance to that typealias, as maxon's brands: two typealiases of one
+instance are one type under two brands, and a value of one reaches a place of the other only through `as`, which `fix`
+writes. It is off by default until the rule is enforced.
+
 `--emit-ir` writes the IR of every function beside the executable, as `<out>.ir`, in SSA form as instruction selection gets it, and `--emit-map` the map of its code,
 as `<out>.map`: a line per function and routine the link kept, in address order, with its RVA and size in hexadecimal
 and its symbol, which `cmd/sample` reads. A profile of `self/` is two commands:

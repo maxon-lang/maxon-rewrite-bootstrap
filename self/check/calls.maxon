@@ -1267,7 +1267,9 @@ function payloadSpecs(p ast.Project, mutates ms ast.ModuleState, ut ast.TypeID, 
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload.count() 'each'
 		let name = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload[i].name.clone()
 		let t = ast.payloadType(ms.types, reads: p.types, owner: ut, caseIndex: caseIndex, index: i)
-		specs.push(ast.ParamSpec.make(name, ty: t, conv: ast.Convention.convConsumes))
+		var spec = ast.ParamSpec.make(name, ty: t, conv: ast.Convention.convConsumes)
+		spec.brand = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload[i].brand
+		specs.push(spec)
 	end 'each'
 	return specs
 end 'payloadSpecs'

@@ -507,6 +507,7 @@ function bindCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		let id = declareLocal(c, p: p, ms: ms, name: bindingName, t: payloadTy, isVar: false, definedAt: 0 as ast.NodeID, off: off, errs: errs)
 		if id == ast.noLocal then return false
 		c.typing.locals[id as Count].projected = ast.isManagedType(ms.types, reads: p.types, t: payloadTy) and not owned
+		c.typing.locals[id as Count].brand = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: st)).cases[caseIdx].payload[i].brand
 		locals.push(id)
 	end 'payload'
 	return true

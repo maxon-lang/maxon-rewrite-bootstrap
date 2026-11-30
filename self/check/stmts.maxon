@@ -1074,7 +1074,9 @@ end 'bindLet'
 // declareLet declares the local that the statement s binds, and gives it, or noLocal where the declaration was refused.
 function declareLet(mutates c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID, name String, t ast.TypeID, isVar bool, off diag.U32, mutates errs diag.ErrorList) returns ast.LocalID
 	let local = declareLocal(c, p: p, ms: ms, name: name, t: t, isVar: isVar, definedAt: s, off: off, errs: errs)
-	if local != ast.noLocal then c.typing.nodeLocals.insert(s as Count, value: local)
+	if local == ast.noLocal then return local
+	c.typing.nodeLocals.insert(s as Count, value: local)
+	if c.checksBrands and ms.tree().kindOf(s) == ast.NodeKind.letStmt then c.typing.locals[local as Count].brand = brandOf(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
 	return local
 end 'declareLet'
 
@@ -1129,7 +1131,8 @@ function checkAssign(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if value == ast.noType then return
 	if k == ast.NodeKind.nameExpr and not namesAssignable(c, node: targetNode) then return
 	let at = ms.tree().nameExprStart(targetNode) if deferredField else placeOffset(c, p: p, ms: ms, place: targetNode)
-	_ = coerce(c, p: p, ms: ms, node: valueNode, at: at, src: value, target: target, wrong: wrong, errs: errs)
+	if not coerce(c, p: p, ms: ms, node: valueNode, at: at, src: value, target: target, wrong: wrong, errs: errs) then return
+	_ = refusesAssignedBrand(c, p: p, ms: ms, target: targetNode, value: valueNode, wrong: wrong, at: at, errs: errs)
 end 'checkAssign'
 
 // checkTryTarget types the target of `try p.get(k).n = v`: a field or an element of what a throwing call lends, which the try

@@ -699,6 +699,7 @@ function checkTask(c Compile, mutates work ModuleWork, stage Stage, known Known,
 	work.checkState.checker.failedBefore = failedBefore
 	work.checkState.checker.reportsAll = c.options.reportsAll
 	work.checkState.checker.reportsOwners = c.options.reportsOwners
+	work.checkState.checker.checksBrands = c.options.checksBrands
 	match stage 's'
 		scan then panic("driver: the scan is no stage of the check")
 		parse then panic("driver: the parse is no stage of the check")
@@ -928,7 +929,7 @@ end 'orderTask'
 
 // orderedOf is what the order decides of the modules of view, whose graph has no cycle.
 function orderedOf(c Compile, view ast.Project, graph project.Graph, known Known) returns Ordered
-	let order = scheduled(c, p: view, order: modulesFrom(project.topoOrder(graph), first: c.first))
+	let order = scheduled(c, p: view, order: modulesFrom(project.topoOrder(graph) as check.ModuleOrder, first: c.first))
 	let plan = check.planEntry(view, order: order, makesProgram: c.makesProgram)
 	var starts as Array with CheckStart
 	starts = Array.create(0)

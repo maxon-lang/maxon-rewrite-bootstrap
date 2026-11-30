@@ -26,6 +26,7 @@ function declareRecordMembers(mutates c Checker, p ast.Project, mutates ms ast.M
 		let level = ast.visibilityOf(f.visibility)
 		var info = ast.FieldInfo.make(f.name.clone(), ty: ft, isVar: f.isVar, exported: level != ast.Visibility.unexported, hasDefault: f.defaultRef != 0, defaultExpr: f.defaultRef, index: ast.typeEntry(ms.types, reads: p.types, t: tid).fields.count())
 		info.level = level
+		info.brand = brandOfTypeRef(p, ms: ms, tr: f.typeRef)
 		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].fields.push(info)
 	end 'each'
 end 'declareRecordMembers'
@@ -189,7 +190,9 @@ function declareUnionMembers(mutates c Checker, p ast.Project, mutates ms ast.Mo
 			if refusesHeldVector(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: f.typeRef), t: t, place: "a union's payload", errs: errs) 'vector'
 				return
 			end 'vector'
-			payload.push(ast.CaseFieldInfo.make(f.name.clone(), ty: t))
+			var field = ast.CaseFieldInfo.make(f.name.clone(), ty: t)
+			field.brand = brandOfTypeRef(p, ms: ms, tr: f.typeRef)
+			payload.push(field)
 		end 'fields'
 		if not readRaw(c, p: p, ms: ms, tid: tid, raw: cs.raw, off: offsetOf(c, p: p, ms: ms, node: cs.id), st: st, errs: errs) 'refused'
 			return

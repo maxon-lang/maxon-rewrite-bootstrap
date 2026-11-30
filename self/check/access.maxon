@@ -167,6 +167,8 @@ function checkLiteralField(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	end 'backing' else if not coerce(c, p: p, ms: ms, node: value, at: fieldValueOffset(c, p: p, ms: ms, literal: literal, sf: sf, fieldTy: fieldTy), src: t, target: fieldTy, wrong: Mismatch.assignment("field '{name}' of '{declaredNameOfType(p, ms: ms, t: rt)}'", bare: "field '{name}'"), errs: errs) 'badType'
 		return false
 	end 'badType'
+	let fieldBrand = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).fields[index].brand
+	if refusesBrand(c, p: p, ms: ms, e: value, expected: fieldBrand, wrong: Mismatch.assignment("field '{name}' of '{declaredNameOfType(p, ms: ms, t: rt)}'", bare: "field '{name}'"), at: fieldValueOffset(c, p: p, ms: ms, literal: literal, sf: sf, fieldTy: fieldTy), errs: errs) then return false
 	ordered[index] = value
 	return true
 end 'checkLiteralField'

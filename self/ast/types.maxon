@@ -143,11 +143,13 @@ export type FieldInfo
 	export var hasDefault as bool
 	export var defaultExpr as NodeID
 	export var index as Count
+	// brand is the typealias of a generic instance that the field's type is written with (Brand), or noBrand.
+	export var brand as Brand
 
 	export static function make(consumes name String, ty TypeID, isVar bool, exported bool, hasDefault bool, defaultExpr NodeID, index Count) returns FieldInfo
 		var level = Visibility.unexported
 		if exported then level = Visibility.exported
-		return FieldInfo{name: name, ty: ty, isVar: isVar, exported: exported, level: level, hasDefault: hasDefault, defaultExpr: defaultExpr, index: index}
+		return FieldInfo{name: name, ty: ty, isVar: isVar, exported: exported, level: level, hasDefault: hasDefault, defaultExpr: defaultExpr, index: index, brand: noBrand}
 	end 'make'
 end 'FieldInfo'
 
@@ -156,9 +158,11 @@ export typealias FieldInfoList = Array with FieldInfo
 export type CaseFieldInfo
 	export var name as String
 	export var ty as TypeID
+	// brand is the typealias of a generic instance that the payload's type is written with (Brand), or noBrand.
+	export var brand as Brand
 
 	export static function make(consumes name String, ty TypeID) returns CaseFieldInfo
-		return CaseFieldInfo{name: name, ty: ty}
+		return CaseFieldInfo{name: name, ty: ty, brand: noBrand}
 	end 'make'
 end 'CaseFieldInfo'
 
@@ -221,29 +225,31 @@ export type ParamSpec
 	// byteBuffer is whether a built-in's parameter of type ByteArray takes a FixedArray with Byte of any count as well, whose
 	// box is an array's: maxon's hardware crypto routines and hashBytes take either.
 	export var byteBuffer as bool
+	// brand is the typealias of a generic instance that the parameter's type is written with (Brand), or noBrand.
+	export var brand as Brand
 
 	export static function make(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand}
 	end 'make'
 
 	export static function withDefault(consumes name String, ty TypeID, conv Convention, defaultExpr NodeID) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand}
 	end 'withDefault'
 
 	export static function withCaseDefault(consumes name String, ty TypeID, conv Convention, defaultCase Count) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false, brand: noBrand}
 	end 'withCaseDefault'
 
 	export static function labelledFirst(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand}
 	end 'labelledFirst'
 
 	export static function ofByteBuffer(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, brand: noBrand}
 	end 'ofByteBuffer'
 
 	export static function omittingLabel(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand}
 	end 'omittingLabel'
 
 	// hasDefault is whether a call may leave the argument out.
@@ -461,6 +467,8 @@ export type FuncEntry
 	export var params as ParamSpecList
 	export var paramTypes as TypeIDList
 	export var retTy as TypeID
+	// retBrand is the typealias of a generic instance that the result's type is written with (Brand), or noBrand.
+	export var retBrand as Brand
 	// result says whether the function gives a value of retTy or a place of it that it borrows from its arguments.
 	export var result as ResultConv
 	// lendsPlace is, for a built-in method with a let receiver that returns a borrowed place, whether the place lies in self
@@ -528,7 +536,7 @@ export type FuncEntry
 	export var throwsUndeclared as bool
 
 	export static function make(consumes name String, consumes visibility String, module diag.ModuleID, nodeID NodeID) returns FuncEntry
-		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, diverges: false, alwaysThrows: false, throwsUndeclared: false}
+		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, diverges: false, alwaysThrows: false, throwsUndeclared: false}
 	end 'make'
 end 'FuncEntry'
 
@@ -558,9 +566,11 @@ export type LocalEntry
 	// slot is the place of a local that is not a parameter among the slots of its function's IR: dense from 0, in the
 	// order the checker declared them.
 	export var slot as SlotIndex
+	// brand is the typealias of a generic instance that the local's value carries (Brand), or noBrand.
+	export var brand as Brand
 
 	export static function make(consumes name String, ty TypeID, isVar bool, isParam bool, conv Convention, definedAt NodeID) returns LocalEntry
-		return LocalEntry{id: noLocal, name: name, ty: ty, isVar: isVar, isParam: isParam, isSelf: false, projected: false, paramIndex: 0 as Count, conv: conv, definedAt: definedAt, deferredField: false, isCapture: false, captureConv: Convention.convLet, slot: noSlot}
+		return LocalEntry{id: noLocal, name: name, ty: ty, isVar: isVar, isParam: isParam, isSelf: false, projected: false, paramIndex: 0 as Count, conv: conv, definedAt: definedAt, deferredField: false, isCapture: false, captureConv: Convention.convLet, slot: noSlot, brand: noBrand}
 	end 'make'
 
 	// isView is whether the local is a var bound to a borrowed result, such as a view of a String's bytes: it owns nothing,
@@ -1717,6 +1727,38 @@ export function substituteType(mutates tt TypeSlot, reads TypeTable, t TypeID, p
 	let orig = typeEntry(tt, reads: reads, t: t).effectiveOrigin()
 	return instantiateType(tt, reads: reads, origin: orig, args: nextArgs)
 end 'substituteType'
+
+// A Brand is the typealias of a generic instance that a value carries, as in maxon: two typealiases of one instance are one
+// type under two brands, and a value of one goes into a place of the other only through `as`. It names the typealias's
+// declaration (brandOfDecl), and noBrand is a value that carries none, as a literal and an instance written out do. The check
+// alone knows brands: the type table, the IR and the code see the instance.
+export typealias Brand = int(0 to u64.max)
+
+export let noBrand = 0 as Brand
+
+// brandSpan is how many declarations a module's brands tell apart, one for each declaration ordinal.
+let brandSpan = 4294967296 as Count
+
+// brandOfDecl is the brand of the typealias that ref declares.
+export function brandOfDecl(ref DeclRef) returns Brand
+	let module = (ref.module + 2) as Count
+	return ((module * brandSpan) + (ref.ordinal as Count)) as Brand
+end 'brandOfDecl'
+
+// brandDecl is the declaration of the typealias that b names.
+export function brandDecl(b Brand) returns DeclRef
+	let shifted = ((b as Count) / brandSpan) as FullRangeInt
+	let module = try (shifted - 2) as diag.ModuleID otherwise panic("ast: the brand {b} is of no module")
+	let ordinal = ((b as Count) mod brandSpan) as DeclOrdinal
+	return DeclRef.make(module, ordinal: ordinal)
+end 'brandDecl'
+
+// isBrandable is whether a typealias of t gives its values a brand: t is an instance of a generic type, and no function
+// type or tuple, whose typealiases follow their own rules.
+export function isBrandable(tt TypeSlot, reads TypeTable, t TypeID) returns bool
+	let e = typeEntry(tt, reads: reads, t: t)
+	return e.typeArgs.count() > 0 and e.kind != TypeKind.funcTy and not e.isTuple
+end 'isBrandable'
 
 // FuncBrand is the typealias that makes a function type a brand of its own, as in maxon: a typealias at the top of a
 // module, whose values flow into no other alias of the same shape without a cast. key tells two declarations apart and
