@@ -2,8 +2,10 @@
 // the digest of the software rounds fed through a Digest, for every message from 0 to 260 bytes, its 1,005 digests across each block's
 // boundary and past the 247 the path takes, cut between its prefix and its data three ways; and a SHA-256 HMAC, whose two
 // hashes take the path for a message up to 183 bytes, gives the HMAC made of the software Digest for every message from 0
-// to 200 bytes, under a key of 32 bytes and one of 100, which is hashed first. Native only: the software rounds of these
-// thousand digests take the interpreter past its deadline.
+// to 200 bytes, under a key of 32 bytes and one of 100, which is hashed first. Only a processor with the SHA instructions
+// runs sha256HardwareOnce (any other dies on an illegal instruction), so there the cut digests are sha2Once's, the one-shot of
+// the whole message, which takes the Digest's path: the counts are the same on every processor. Native only: the software
+// rounds of these thousand digests take the interpreter past its deadline.
 // native-only
 //> digests 1005, differences 0
 //> macs 402, differences 0
@@ -22,6 +24,13 @@ function softwareDigest(prefix ByteArray, data ByteArray) returns ByteArray
 	digest.update(data)
 	return digest.finalize()
 end 'softwareDigest'
+
+function oneShot(prefix ByteArray, data ByteArray) returns ByteArray
+	if sha256HardwareAvailable() then return sha256HardwareOnce(prefix, data: data)
+	var whole = prefix.clone()
+	whole.append(data)
+	return sha2Once(HashAlgorithm.sha256, data: whole)
+end 'oneShot'
 
 function softwareMac(key ByteArray, data ByteArray) returns ByteArray
 	var blockKey = key.clone()
@@ -46,7 +55,7 @@ function main() returns ExitCode
 			let data = try whole.slice(cut, endIndex: length) otherwise panic("a cut inside the message")
 			if length > 247 then continue 'cuts'
 			digests = try digests + 1 otherwise 0
-			if not sha256HardwareOnce(prefix, data: data).equals(softwareDigest(prefix, data: data)) then differences = try differences + 1 otherwise 0
+			if not oneShot(prefix, data: data).equals(softwareDigest(prefix, data: data)) then differences = try differences + 1 otherwise 0
 		end 'cuts'
 		digests = try digests + 1 otherwise 0
 		if not sha256(whole).equals(softwareDigest(ByteArray.create(0), data: whole)) then differences = try differences + 1 otherwise 0
