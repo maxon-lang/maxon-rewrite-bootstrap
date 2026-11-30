@@ -319,6 +319,12 @@ public type Digest
 		return Digest{algorithm: algorithm, state: initial, hardwareState: hardwareState, schedule: schedule, pending: pending, consumed: 0, finished: false}
 	end 'build'
 
+	// copied is a Digest that holds what this one has taken in and goes on apart from it: a running hash's digest so far is
+	// its copy's finalize.
+	export function copied() returns Digest
+		return Digest{algorithm: algorithm, state: state.clone(), hardwareState: hardwareState.clone(), schedule: schedule.clone(), pending: pending.clone(), consumed: consumed, finished: finished}
+	end 'copied'
+
 	export function usesHardware() returns bool
 		return hardwareState.count() != 0
 	end 'usesHardware'
