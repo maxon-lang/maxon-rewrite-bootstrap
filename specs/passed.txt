@@ -10619,13 +10619,3 @@ x25519.md: x25519.wycheproof-shared-secrets-1
 x25519.md: x25519.wycheproof-shared-secrets-2
 x25519.md: x25519.wycheproof-shared-secrets-3
 x25519.md: x25519.wycheproof-shared-secrets-4
-x509.md: x509.parse-errors-1
-x509.md: x509.parse-errors-2
-x509.md: x509.parse-successes-1
-x509.md: x509.parse-successes-2
-x509.md: x509.verify-client-auth-errors
-x509.md: x509.verify-client-auth-successes
-x509.md: x509.verify-errors-1
-x509.md: x509.verify-errors-2
-x509.md: x509.verify-go
-x509.md: x509.verify-successes-1
