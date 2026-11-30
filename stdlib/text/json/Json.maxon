@@ -216,9 +216,7 @@ public type Json
 		parser.skipWhitespace()
 		let rootId = try parser.parseValue()
 		parser.skipWhitespace()
-		if not parser.atEnd() 'trailing'
-			throw JsonError.trailingContent
-		end 'trailing'
+		if not parser.atEnd() then throw JsonError.trailingContent
 		parser.commitRoot(rootId)
 		return parser.doc
 	end 'parse'
@@ -290,18 +288,14 @@ type JsonParser
 	end 'atEnd'
 
 	export function peek() returns Byte throws JsonError
-		if pos >= bytes.count() as BytePos 'eof'
-			throw JsonError.unexpectedEof
-		end 'eof'
+		if pos >= bytes.count() as BytePos then throw JsonError.unexpectedEof
 		return try bytes.get(pos) otherwise 'getErr'
 			panic("JsonParser.peek: pos < count just checked")
 		end 'getErr'
 	end 'peek'
 
 	export function advance(mutates self) throws JsonError
-		if pos >= bytes.count() as BytePos 'eof'
-			throw JsonError.unexpectedEof
-		end 'eof'
+		if pos >= bytes.count() as BytePos then throw JsonError.unexpectedEof
 		pos = pos + 1
 	end 'advance'
 
@@ -321,21 +315,15 @@ type JsonParser
 
 	function expect(mutates self, expected Byte) throws JsonError
 		let b = try peek()
-		if b != expected 'mismatch'
-			throw JsonError.unexpectedChar
-		end 'mismatch'
+		if b != expected then throw JsonError.unexpectedChar
 		try advance()
 	end 'expect'
 
 	function parseValue(mutates self) returns JsonNodeId throws JsonError
 		skipWhitespace()
 		let b = try peek()
-		if b == 0x7B 'lbrace'
-			return try parseObject()
-		end 'lbrace'
-		if b == 0x5B 'lbracket'
-			return try parseArray()
-		end 'lbracket'
+		if b == 0x7B then return try parseObject()
+		if b == 0x5B then return try parseArray()
 		if b == 0x22 'quote'
 			let s = try parseString()
 			return doc.add(JsonNode.stringNode(s))
@@ -368,9 +356,7 @@ type JsonParser
 		for i in 0 upto n 'cmp'
 			let want = expected.get(i)
 			let got = try peek()
-			if got != want 'ne'
-				throw JsonError.unexpectedChar
-			end 'ne'
+			if got != want then throw JsonError.unexpectedChar
 			try advance()
 		end 'cmp'
 	end 'matchLiteral'
@@ -393,9 +379,7 @@ type JsonParser
 				try advance()
 				skipWhitespace()
 				let next = try peek()
-				if next == 0x5D 'trailing'
-					throw JsonError.unexpectedChar
-				end 'trailing'
+				if next == 0x5D then throw JsonError.unexpectedChar
 			end 'comma' else 'notComma'
 				if sep == 0x5D 'close'
 					try advance()
@@ -419,9 +403,7 @@ type JsonParser
 		while true 'loop'
 			skipWhitespace()
 			let qb = try peek()
-			if qb != 0x22 'notQuote'
-				throw JsonError.unexpectedChar
-			end 'notQuote'
+			if qb != 0x22 then throw JsonError.unexpectedChar
 			let key = try parseString()
 			skipWhitespace()
 			try expect(0x3A)
@@ -434,9 +416,7 @@ type JsonParser
 				try advance()
 				skipWhitespace()
 				let next = try peek()
-				if next == 0x7D 'trailing'
-					throw JsonError.unexpectedChar
-				end 'trailing'
+				if next == 0x7D then throw JsonError.unexpectedChar
 			end 'comma' else 'notComma'
 				if sep == 0x7D 'close'
 					try advance()
@@ -460,9 +440,7 @@ type JsonParser
 				try advance()
 				try decodeEscape(out)
 			end 'backslash' else 'literalByte'
-				if b < 0x20 'control'
-					throw JsonError.unexpectedChar
-				end 'control'
+				if b < 0x20 then throw JsonError.unexpectedChar
 				out.push(b)
 				try advance()
 			end 'literalByte'
@@ -515,27 +493,19 @@ type JsonParser
 		let cu = try parseHex4() as CodeUnit16 otherwise panic("out of range")
 		if utf16IsLeadSurrogate(cu) 'high'
 			let nextSlash = try peek()
-			if nextSlash != 0x5C 'noBs'
-				throw JsonError.invalidSurrogate
-			end 'noBs'
+			if nextSlash != 0x5C then throw JsonError.invalidSurrogate
 			try advance()
 			let nextU = try peek()
-			if nextU != 0x75 'noU'
-				throw JsonError.invalidSurrogate
-			end 'noU'
+			if nextU != 0x75 then throw JsonError.invalidSurrogate
 			try advance()
 			let low = try parseHex4() as CodeUnit16 otherwise panic("out of range")
-			if not utf16IsTrailSurrogate(low) 'badLow'
-				throw JsonError.invalidSurrogate
-			end 'badLow'
+			if not utf16IsTrailSurrogate(low) then throw JsonError.invalidSurrogate
 			utf8AppendCodepoint(utf16DecodeSurrogates(cu, low: low), out: out)
 			return
 		end 'high'
 		// Unpaired low-surrogate is rejected outright rather than substituted —
 		// silent U+FFFD would let bad input pass round-trip checks unnoticed.
-		if utf16IsTrailSurrogate(cu) 'lowAlone'
-			throw JsonError.invalidSurrogate
-		end 'lowAlone'
+		if utf16IsTrailSurrogate(cu) then throw JsonError.invalidSurrogate
 		utf8AppendCodepoint(cu as Codepoint, out: out)
 	end 'decodeUnicodeEscape'
 
@@ -553,29 +523,21 @@ type JsonParser
 	function parseNumber(mutates self) returns JsonFloat throws JsonError
 		let start = pos
 		let first = try peek()
-		if first == 0x2D 'sign'
-			try advance()
-		end 'sign'
+		if first == 0x2D then try advance()
 		let intStart = pos
 		let firstDigit = try peek()
 		if firstDigit == 0x30 'zero'
 			try advance()
 		end 'zero' else 'nonzero'
-			if firstDigit < 0x31 or firstDigit > 0x39 'notDigit'
-				throw JsonError.invalidNumber
-			end 'notDigit'
+			if firstDigit < 0x31 or firstDigit > 0x39 then throw JsonError.invalidNumber
 			try advance()
 			while not atEnd() 'intDigits'
 				let d = try peek()
-				if d < 0x30 or d > 0x39 'stop'
-					break
-				end 'stop'
+				if d < 0x30 or d > 0x39 then break
 				try advance()
 			end 'intDigits'
 		end 'nonzero'
-		if pos == intStart 'noInt'
-			throw JsonError.invalidNumber
-		end 'noInt'
+		if pos == intStart then throw JsonError.invalidNumber
 		if not atEnd() 'maybeFrac'
 			let d = try peek()
 			if d == 0x2E 'dot'
@@ -583,14 +545,10 @@ type JsonParser
 				let fracStart = pos
 				while not atEnd() 'fracDigits'
 					let fd = try peek()
-					if fd < 0x30 or fd > 0x39 'stop'
-						break
-					end 'stop'
+					if fd < 0x30 or fd > 0x39 then break
 					try advance()
 				end 'fracDigits'
-				if pos == fracStart 'noFracDigit'
-					throw JsonError.invalidNumber
-				end 'noFracDigit'
+				if pos == fracStart then throw JsonError.invalidNumber
 			end 'dot'
 		end 'maybeFrac'
 		if not atEnd() 'maybeExp'
@@ -599,21 +557,15 @@ type JsonParser
 				try advance()
 				if not atEnd() 'maybeExpSign'
 					let s = try peek()
-					if s == 0x2B or s == 0x2D 'sign'
-						try advance()
-					end 'sign'
+					if s == 0x2B or s == 0x2D then try advance()
 				end 'maybeExpSign'
 				let expStart = pos
 				while not atEnd() 'expDigits'
 					let ed = try peek()
-					if ed < 0x30 or ed > 0x39 'stop'
-						break
-					end 'stop'
+					if ed < 0x30 or ed > 0x39 then break
 					try advance()
 				end 'expDigits'
-				if pos == expStart 'noExpDigit'
-					throw JsonError.invalidNumber
-				end 'noExpDigit'
+				if pos == expStart then throw JsonError.invalidNumber
 			end 'e'
 		end 'maybeExp'
 		return try numberFromBytes(bytes, start: start, endPos: pos)
@@ -726,9 +678,7 @@ function writeArrayPretty(doc JsonDoc, ids JsonNodeIdArray, depth IndentDepth, m
 		writeIndent(try depth + 1 otherwise panic("out of range"), out: out)
 		let childId = ids.get(i)
 		writeNodePretty(doc, id: childId, depth: try depth + 1 otherwise panic("out of range"), out: out)
-		if i + 1 < n 'sep'
-			out.push(JsonByte.comma)
-		end 'sep'
+		if i + 1 < n then out.push(JsonByte.comma)
 		out.push(JsonByte.newline)
 	end 'each'
 	writeIndent(depth, out: out)
@@ -754,9 +704,7 @@ function writeObjectPretty(doc JsonDoc, keys StringArray, ids JsonNodeIdArray, d
 		out.push(JsonByte.space)
 		let childId = ids.get(i)
 		writeNodePretty(doc, id: childId, depth: try depth + 1 otherwise panic("out of range"), out: out)
-		if i + 1 < n 'sep'
-			out.push(JsonByte.comma)
-		end 'sep'
+		if i + 1 < n then out.push(JsonByte.comma)
 		out.push(JsonByte.newline)
 	end 'each'
 	writeIndent(depth, out: out)
@@ -774,9 +722,7 @@ function writeArray(doc JsonDoc, ids JsonNodeIdArray, mutates out ByteArray)
 	out.push(JsonByte.lBracket)
 	let n = ids.count()
 	for i in 0 upto n 'each'
-		if i > 0 'sep'
-			out.push(JsonByte.comma)
-		end 'sep'
+		if i > 0 then out.push(JsonByte.comma)
 		let childId = ids.get(i)
 		writeNode(doc, id: childId, out: out)
 	end 'each'
@@ -787,9 +733,7 @@ function writeObject(doc JsonDoc, keys StringArray, ids JsonNodeIdArray, mutates
 	out.push(JsonByte.lBrace)
 	let n = ids.count()
 	for i in 0 upto n 'each'
-		if i > 0 'sep'
-			out.push(JsonByte.comma)
-		end 'sep'
+		if i > 0 then out.push(JsonByte.comma)
 		let key = try keys.get(i) otherwise 'kErr'
 			panic("writeObject: keys.get OOB — parallel arrays out of sync")
 		end 'kErr'
@@ -864,12 +808,8 @@ function writeUnicodeEscape(value JsonInt, mutates out ByteArray)
 end 'writeUnicodeEscape'
 
 function hexNybble(value JsonInt) returns Byte
-	if value < 0 or value > 15 'oob'
-		panic("hexNybble: value outside 0..15")
-	end 'oob'
-	if value < 10 'digit'
-		return 0x30 + value
-	end 'digit'
+	if value < 0 or value > 15 then panic("hexNybble: value outside 0..15")
+	if value < 10 then return 0x30 + value
 	let letterOffset = value - 10
 	return (0x61 + letterOffset) as Byte
 end 'hexNybble'

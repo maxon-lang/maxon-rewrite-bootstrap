@@ -53,9 +53,7 @@ public type TlsServerOptions
 	end 'setHandshakeDeadline'
 
 	function authenticateClients(mutates self, roots RootCertificates, mode TlsClientAuthentication) throws tlserror.TlsError
-		if roots.isEmpty() 'none'
-			throw tlserror.TlsError.invalidConfiguration
-		end 'none'
+		if roots.isEmpty() then throw tlserror.TlsError.invalidConfiguration
 		clientRoots = tlsCertificates(roots)
 		settings.clientAuthentication = mode
 	end 'authenticateClients'

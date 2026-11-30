@@ -49,9 +49,7 @@ extension Directory
 	end 'removeOnce'
 
 	static function removeContentsOf(directory FilePath, mutates unremoved FilePathArray)
-		if Directory.exists(directory) 'isADirectory'
-			Directory.removeEntriesOf(directory, unremoved: unremoved)
-		end 'isADirectory'
+		if Directory.exists(directory) then Directory.removeEntriesOf(directory, unremoved: unremoved)
 	end 'removeContentsOf'
 
 	static function removeWaitingForBusy(path FilePath, scope RemovalScope, deadlineMs Count) returns FilePathArray
@@ -60,18 +58,12 @@ extension Directory
 		var pauseMs = FirstBusyPauseMs as BusyPauseMs
 		while not unremoved.isEmpty() 'waiting'
 			let answer = Directory.reaskStuck(unremoved)
-			if answer == StuckAnswer.stuckOtherwise 'notBusy'
-				return unremoved
-			end 'notBusy'
+			if answer == StuckAnswer.stuckOtherwise then return unremoved
 			// A re-ask that removed an entry leaves the list stale, a parent perhaps now removable, so
 			// the pass runs again before anything is returned.
-			if answer == StuckAnswer.gone 'someWent'
-				unremoved = Directory.removeOnce(path, scope: scope)
-			end 'someWent'
+			if answer == StuckAnswer.gone then unremoved = Directory.removeOnce(path, scope: scope)
 			let remainingMs = Clock.remainingMs(started, deadlineMs: deadlineMs as clock.DurationMs)
-			if unremoved.isEmpty() or remainingMs == 0 'lapEnds'
-				return unremoved
-			end 'lapEnds'
+			if unremoved.isEmpty() or remainingMs == 0 then return unremoved
 			pauseMs = Directory.pauseForBusyFiles(pauseMs, remainingMs: remainingMs)
 		end 'waiting'
 		return unremoved
@@ -155,9 +147,7 @@ extension Directory
 	static function removeFilledDirectory(directory FilePath, mutates unremoved FilePathArray)
 		let before = unremoved.count()
 		Directory.removeEntriesOf(directory, unremoved: unremoved)
-		if unremoved.count() > before 'somethingInsideStays'
-			return
-		end 'somethingInsideStays'
+		if unremoved.count() > before then return
 		try Directory.delete(directory) otherwise (refusal) 'stays'
 			match refusal 'why'
 				notFound then return

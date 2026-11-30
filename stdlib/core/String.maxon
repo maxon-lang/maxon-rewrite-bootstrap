@@ -12,25 +12,15 @@ extension String implements Comparable
 		let ours = byteLength()
 		let theirs = other.byteLength()
 		var shorter = ours
-		if theirs < shorter 'theirsShorter'
-			shorter = theirs
-		end 'theirsShorter'
+		if theirs < shorter then shorter = theirs
 		for i in 0 upto shorter 'bytes'
 			let mine = byteAt(i)
 			let theirByte = other.byteAt(i)
-			if mine < theirByte 'before'
-				return Ordering.lessThan
-			end 'before'
-			if mine > theirByte 'after'
-				return Ordering.greaterThan
-			end 'after'
+			if mine < theirByte then return Ordering.lessThan
+			if mine > theirByte then return Ordering.greaterThan
 		end 'bytes'
-		if ours < theirs 'prefix'
-			return Ordering.lessThan
-		end 'prefix'
-		if ours > theirs 'longer'
-			return Ordering.greaterThan
-		end 'longer'
+		if ours < theirs then return Ordering.lessThan
+		if ours > theirs then return Ordering.greaterThan
 		return Ordering.equalTo
 	end 'compare'
 end 'String'
@@ -71,12 +61,8 @@ extension StringIndex implements Equatable, Comparable
 	end 'equals'
 
 	public function compare(other StringIndex) returns Ordering
-		if charIndex() < other.charIndex() 'less'
-			return Ordering.lessThan
-		end 'less'
-		if charIndex() > other.charIndex() 'greater'
-			return Ordering.greaterThan
-		end 'greater'
+		if charIndex() < other.charIndex() then return Ordering.lessThan
+		if charIndex() > other.charIndex() then return Ordering.greaterThan
 		return Ordering.equalTo
 	end 'compare'
 end 'StringIndex'

@@ -91,12 +91,8 @@ public type ChildPump
 	end 'of'
 
 	export function watchStdin(mutates self, child StreamingSubprocess, progressed bool) throws MxSubprocessError
-		if progressed 'moved'
-			self.blockedPasses = BlockedPassesNone
-		end 'moved'
-		if self.watching 'armed'
-			return
-		end 'armed'
+		if progressed then self.blockedPasses = BlockedPassesNone
+		if self.watching then return
 		let watch = try child.stdinWatch()
 		self.blockedPasses = nextBlockedPass(self.blockedPasses)
 		let passes = self.blockedPasses
@@ -105,9 +101,7 @@ public type ChildPump
 	end 'watchStdin'
 
 	function unwatchStdin(mutates self)
-		if not self.watching 'unarmed'
-			return
-		end 'unarmed'
+		if not self.watching then return
 		let watch = try self.arrivals.remove(FirstSlot) otherwise panic("ChildPump.unwatchStdin: a watch holds the first slot")
 		watch.cancel()
 		self.watching = false
@@ -122,13 +116,9 @@ public type ChildPump
 	end 'pollWithoutRearming'
 
 	function takeCompleted(mutates self, rearming bool) returns PumpEvent
-		if self.arrivals.count() == self.watchWidth() 'nothingLeft'
-			return PumpEvent.exhausted
-		end 'nothingLeft'
+		if self.arrivals.count() == self.watchWidth() then return PumpEvent.exhausted
 		for slot in FirstSlot upto self.arrivals.count() 'eachArrival'
-			if self.arrivals[slot].isComplete() 'arrived'
-				return self.settle(slot, rearming: rearming, watchSlot: FirstSlot)
-			end 'arrived'
+			if self.arrivals[slot].isComplete() then return self.settle(slot, rearming: rearming, watchSlot: FirstSlot)
 		end 'eachArrival'
 		return PumpEvent.silent
 	end 'takeCompleted'
@@ -142,9 +132,7 @@ public type ChildPump
 			broke or
 			exhausted then return arrived
 		end 'arrived'
-		if waitMs == 0 'noWait'
-			return arrived
-		end 'noWait'
+		if waitMs == 0 then return arrived
 		self.arrivals.insert(TickSlot, value: async pumpedTick(waitMs))
 		let ready = self.arrivals.awaitAny()
 		if ready != TickSlot 'aReaderSpoke'
@@ -195,9 +183,7 @@ public type ChildPump
 	// A stream left unread drops its reader, and with it what the reader holds: the pump only polls without rearming on its
 	// way to its release.
 	function rearm(mutates self, consumes reader ChildOutputReader, stream StdioStream, rearming bool)
-		if not rearming 'leftUnread'
-			return
-		end 'leftUnread'
+		if not rearming then return
 		self.arrivals.push(async readLineFrom(reader, which: stream))
 	end 'rearm'
 

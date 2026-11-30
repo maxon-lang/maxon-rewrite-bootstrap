@@ -192,9 +192,7 @@ function ghashAppendTag(mutates output ByteArray, high GhashWord, low GhashWord)
 end 'ghashAppendTag'
 
 function aesGcmKeyFailure(failure AesError) returns aead.AeadError
-	if failure == AesError.invalidKeyLength 'length'
-		return aead.AeadError.invalidKeyLength
-	end 'length'
+	if failure == AesError.invalidKeyLength then return aead.AeadError.invalidKeyLength
 	panic("AesGcm: Aes.create reported a block length")
 end 'aesGcmKeyFailure'
 

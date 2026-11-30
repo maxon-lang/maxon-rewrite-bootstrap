@@ -39,13 +39,9 @@ public type Random
 	/// the operating system for nothing.
 	public static function bytes(count RandomByteCount) returns ByteArray throws RandomError
 		var drawn = ByteArray.create(0)
-		if count == 0 'nothingToDraw'
-			return drawn
-		end 'nothingToDraw'
+		if count == 0 then return drawn
 		drawn.resize(count)
-		if __Builtins.fillRandom(drawn.managed) != RandomFillSucceeded 'refused'
-			throw RandomError.unavailable
-		end 'refused'
+		if __Builtins.fillRandom(drawn.managed) != RandomFillSucceeded then throw RandomError.unavailable
 		return drawn
 	end 'bytes'
 

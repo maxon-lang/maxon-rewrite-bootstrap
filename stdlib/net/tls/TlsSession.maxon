@@ -98,9 +98,7 @@ public type TlsSession
 	end 'create'
 
 	function receive(mutates self, record ByteArray, mutates handler Handler) uses Handler throws TlsHandshakeError where Handler implements TlsMessageHandler
-		if not (try isOpen()) 'ignored'
-			return
-		end 'ignored'
+		if not (try isOpen()) then return
 		try process(record, handler: handler) otherwise (error) 'failed'
 			abort(error)
 			throw error
@@ -109,9 +107,7 @@ public type TlsSession
 
 	function process(mutates self, record ByteArray, mutates handler Handler) uses Handler throws TlsHandshakeError where Handler implements TlsMessageHandler
 		let buffersMessages = try accept(record)
-		if not buffersMessages 'nothingBuffered'
-			return
-		end 'nothingBuffered'
+		if not buffersMessages then return
 		while true 'eachMessage'
 			match try input.nextMessage() 'slot'
 				complete(message) then try handler.dispatch(message)
@@ -179,9 +175,7 @@ public type TlsSession
 	end 'hasPeerClosed'
 
 	function writeCompatibilityChangeCipherSpec(mutates self)
-		if compatibility 'needed'
-			writer.writeChangeCipherSpecOnce()
-		end 'needed'
+		if compatibility then writer.writeChangeCipherSpecOnce()
 	end 'writeCompatibilityChangeCipherSpec'
 
 	function negotiatedSuite() returns Tls13CipherSuite throws TlsHandshakeError
@@ -224,13 +218,9 @@ public type TlsSession
 
 	function requireTls13Finished(verifyData ByteArray, baseKey ByteArray) throws TlsHandshakeError
 		let suite = try negotiatedSuite()
-		if verifyData.count() != suite.hashAlgorithm().digestBytes() 'length'
-			throw TlsHandshakeError.decodeError
-		end 'length'
+		if verifyData.count() != suite.hashAlgorithm().digestBytes() then throw TlsHandshakeError.decodeError
 		let expected = try Tls13KeySchedule.finishedVerifyData(suite, baseKey: baseKey, transcriptHash: transcript.hash(suite.hashAlgorithm())) otherwise throw TlsHandshakeError.internalError
-		if not sha2.constantTimeEqual(verifyData, b: expected) 'forged'
-			throw TlsHandshakeError.decryptError
-		end 'forged'
+		if not sha2.constantTimeEqual(verifyData, b: expected) then throw TlsHandshakeError.decryptError
 	end 'requireTls13Finished'
 
 	function followKeyUpdate(mutates self, request TlsKeyUpdateRequest) throws TlsHandshakeError
@@ -270,9 +260,7 @@ public type TlsSession
 
 	function acceptApplicationProtocol(mutates self, selected TlsProtocolNameArray, offered TlsProtocolNameArray) throws TlsHandshakeError
 		let name = try selected.first() otherwise throw TlsHandshakeError.internalError
-		if not offered.contains(name) 'unoffered'
-			throw TlsHandshakeError.illegalParameter
-		end 'unoffered'
+		if not offered.contains(name) then throw TlsHandshakeError.illegalParameter
 		alpn = TlsAlpnChoice.negotiated(name)
 	end 'acceptApplicationProtocol'
 
@@ -284,9 +272,7 @@ public type TlsSession
 	end 'refuseRenegotiation'
 
 	function requireConnected() throws TlsHandshakeError
-		if not isConnected() 'handshaking'
-			throw TlsHandshakeError.unexpectedMessage
-		end 'handshaking'
+		if not isConnected() then throw TlsHandshakeError.unexpectedMessage
 	end 'requireConnected'
 
 	function applicationSecrets() returns (ByteArray, ByteArray) throws TlsHandshakeError

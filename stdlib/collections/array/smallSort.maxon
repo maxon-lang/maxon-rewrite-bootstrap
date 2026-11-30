@@ -29,9 +29,7 @@ export extension Array
 	// strictly-descending run is stability-preserving because it contains no
 	// equal elements — `<` is strict.
 	export function reverseRange(mutates self, lo ElementIndex, hi ElementIndex)
-		if hi <= (try lo + 1 otherwise panic("out of range")) 'trivial'
-			return
-		end 'trivial'
+		if hi <= (try lo + 1 otherwise panic("out of range")) then return
 		var i = lo
 		var j = hi - 1
 		while i < j 'loop'
@@ -48,9 +46,7 @@ export extension Array
 		let a = try self.managed.get(i) otherwise panic("compareAndSwap: get OOB at i; caller must pre-bound i,j")
 		let b = try self.managed.get(j) otherwise panic("compareAndSwap: get OOB at j; caller must pre-bound i,j")
 		let ord = cmp(a, b)
-		if ord != core.Ordering.greaterThan 'inOrder'
-			return
-		end 'inOrder'
+		if ord != core.Ordering.greaterThan then return
 		self.swap(i, j: j)
 	end 'compareAndSwap'
 

@@ -131,6 +131,9 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 
 	candidate := renderFallbackLayout(lines)
 	laid := formatter.format(candidate)
+	if laid.formatted && kind == sourceFile {
+		laid.text = writeLineIfs(laid.text)
+	}
 	return Result{Text: laid.text, Warnings: warnings, Formatted: laid.formatted, Rejected: laid.rejected}
 }
 

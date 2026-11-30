@@ -29,15 +29,11 @@ public type AeadSealedParts
 end 'AeadSealedParts'
 
 export function aeadRequireNonce(nonce ByteArray, nonceBytes Count) throws AeadError
-	if nonce.count() != nonceBytes 'nonceLength'
-		throw AeadError.invalidNonceLength
-	end 'nonceLength'
+	if nonce.count() != nonceBytes then throw AeadError.invalidNonceLength
 end 'aeadRequireNonce'
 
 export function aeadRequirePlaintextLength(plaintext ByteArray, limit Count) throws AeadError
-	if plaintext.count() > limit 'plaintextLength'
-		throw AeadError.plaintextTooLong
-	end 'plaintextLength'
+	if plaintext.count() > limit then throw AeadError.plaintextTooLong
 end 'aeadRequirePlaintextLength'
 
 // Arrays are shared records, so an `input` that is the `output` changes when `output` is written.
@@ -47,9 +43,7 @@ export function aeadSharesOutput(output ByteArray, nonce ByteArray, plaintext By
 end 'aeadSharesOutput'
 
 export function aeadCiphertextBytes(sealed ByteArray, tagBytes Count, plaintextLimit Count) returns Count throws AeadError
-	if sealed.count() < tagBytes or sealed.count() - tagBytes > plaintextLimit 'badLength'
-		throw AeadError.authenticationFailed
-	end 'badLength'
+	if sealed.count() < tagBytes or sealed.count() - tagBytes > plaintextLimit then throw AeadError.authenticationFailed
 	return sealed.count() - tagBytes
 end 'aeadCiphertextBytes'
 
@@ -64,7 +58,5 @@ end 'aeadSplitSealed'
 
 /// Throws `authenticationFailed` unless the tags are equal, compared in constant time.
 export function aeadRequireTag(expected ByteArray, received ByteArray) throws AeadError
-	if not sha2.constantTimeEqual(expected, b: received) 'forged'
-		throw AeadError.authenticationFailed
-	end 'forged'
+	if not sha2.constantTimeEqual(expected, b: received) then throw AeadError.authenticationFailed
 end 'aeadRequireTag'

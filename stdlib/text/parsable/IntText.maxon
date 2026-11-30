@@ -35,12 +35,8 @@ extension int
 	/// `ParseError.outOfRange`.
 	public static function fromString(input String) returns Self throws ParseError
 		let read = try intTextRead(input, at: 0)
-		if read.endAt != input.byteLength() 'trailing'
-			throw ParseError.invalidFormat
-		end 'trailing'
-		if read.pastRange 'past'
-			throw ParseError.outOfRange
-		end 'past'
+		if read.endAt != input.byteLength() then throw ParseError.invalidFormat
+		if read.pastRange then throw ParseError.outOfRange
 		if read.negative 'negative'
 			let value = try intTextNegated(read.magnitude)
 			return try value as Self otherwise throw ParseError.outOfRange
@@ -64,9 +60,7 @@ function intTextRead(text String, at Count) returns IntTextRead throws ParseErro
 	var pastRange = false
 	while cursor < length 'digits'
 		let c = text.byteAt(cursor) as Count
-		if c < ParseByte.zero.rawValue or c > ParseByte.nine.rawValue 'stop'
-			break 'digits'
-		end 'stop'
+		if c < ParseByte.zero.rawValue or c > ParseByte.nine.rawValue then break 'digits'
 		let digit = (c - ParseByte.zero.rawValue) as IntTextMagnitude
 		if magnitude > intTextMagnitudeTenth or (magnitude == intTextMagnitudeTenth and digit > intTextMagnitudeLastDigit) 'past'
 			pastRange = true
@@ -76,20 +70,14 @@ function intTextRead(text String, at Count) returns IntTextRead throws ParseErro
 		end 'grow'
 		cursor = cursor + 1
 	end 'digits'
-	if cursor == digitsStart 'noDigit'
-		throw ParseError.invalidFormat
-	end 'noDigit'
+	if cursor == digitsStart then throw ParseError.invalidFormat
 	return IntTextRead.create(magnitude, negative: negative, pastRange: pastRange, endAt: cursor)
 end 'intTextRead'
 
 // intTextNegated is -magnitude for the magnitude of a number read after a `-`, which is `outOfRange` below i64.min.
 function intTextNegated(magnitude IntTextMagnitude) returns FullRangeInt throws ParseError
-	if magnitude > intTextNegativeLimit 'below'
-		throw ParseError.outOfRange
-	end 'below'
-	if magnitude == intTextNegativeLimit 'least'
-		return i64.min
-	end 'least'
+	if magnitude > intTextNegativeLimit then throw ParseError.outOfRange
+	if magnitude == intTextNegativeLimit then return i64.min
 	let positive = magnitude as FullRangeInt
 	return 0 - positive
 end 'intTextNegated'

@@ -13,9 +13,7 @@ export typealias Utf16Width = int(1 to 2)
 /// Get the number of UTF-16 code units needed to encode a codepoint
 /// Returns 1 for BMP characters, 2 for supplementary characters
 export function utf16Width(codepoint Codepoint) returns Utf16Width
-	if codepoint < 65536 'bmp'
-		return 1
-	end 'bmp'
+	if codepoint < 65536 then return 1
 	return 2
 end 'utf16Width'
 

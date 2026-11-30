@@ -125,9 +125,7 @@ function chaChaXorBlock(mutates output ByteArray, data ByteArray, keystream ChaC
 	var index = blockOff
 	for word in keystream 'eachWord'
 		for i in 0 upto chaChaWordBytes 'eachByte'
-			if index >= data.count() 'finished'
-				return
-			end 'finished'
+			if index >= data.count() then return
 			let plain = data.get(index)
 			output.push(plain xor (((word shr (i * chaChaBitsPerByte)) and chaChaByteMask) as Byte))
 			index = index + 1
@@ -140,12 +138,8 @@ public type ChaCha20
 	/// `data` XORed with the key stream of a 32-byte `key` and a 12-byte `nonce`, starting at block
 	/// `counter`. Encryption and decryption are the same call.
 	public static function xorKeyStream(key ByteArray, nonce ByteArray, counter ChaCha20Counter, data ByteArray) returns ByteArray throws ChaCha20Error
-		if key.count() != chaChaKeyBytes 'keyLength'
-			throw ChaCha20Error.invalidKeyLength
-		end 'keyLength'
-		if nonce.count() != chaChaNonceBytes 'nonceLength'
-			throw ChaCha20Error.invalidNonceLength
-		end 'nonceLength'
+		if key.count() != chaChaKeyBytes then throw ChaCha20Error.invalidKeyLength
+		if nonce.count() != chaChaNonceBytes then throw ChaCha20Error.invalidNonceLength
 		let blocks = try (data.count() + chaChaBlockBytes - 1) shr chaChaBlockShift otherwise panic("out of range")
 		let firstBlock = counter as Count
 		if (try firstBlock + blocks otherwise panic("out of range")) > chaChaCounterLimit 'overflow'

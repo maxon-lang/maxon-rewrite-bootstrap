@@ -18,9 +18,7 @@ public function hmac(algorithm HashAlgorithm, key ByteArray, message ByteArray) 
 end 'hmac'
 
 function hmacBlockKey(algorithm HashAlgorithm, key ByteArray, blockBytes HashBlockBytes) returns ByteArray
-	if key.count() <= blockBytes 'fits'
-		return key.clone()
-	end 'fits'
+	if key.count() <= blockBytes then return key.clone()
 	return sha2Once(algorithm, data: key)
 end 'hmacBlockKey'
 
@@ -38,9 +36,7 @@ end 'hmacMaskedKey'
 /// Whether `a` and `b` hold the same bytes. For equal lengths every pair is compared, with no early
 /// exit, so the running time reveals the length and nothing else: compare MAC tags with this.
 public function constantTimeEqual(a ByteArray, b ByteArray) returns bool
-	if a.count() != b.count() 'lengths'
-		return false
-	end 'lengths'
+	if a.count() != b.count() then return false
 	var difference = 0 as Byte
 	for (iter, left) in a.enumerated() 'eachPair'
 		let right = try b.get(iter) otherwise panic("constantTimeEqual: index past the equal length just checked")

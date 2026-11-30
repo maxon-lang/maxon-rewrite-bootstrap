@@ -82,9 +82,7 @@ export extension Array
 	// the iteration count differs. The termination test compares `x <= n / x`
 	// rather than `x*x <= n` to avoid overflowing the product for large n.
 	function sqrtApprox(n ElementIndex) returns ElementIndex
-		if n < 2 'tiny'
-			return n
-		end 'tiny'
+		if n < 2 then return n
 		var x = n
 		// `x` is >= 1 throughout: it is seeded to n (>= 2 here) and only ever reassigned the Newton
 		// midpoint (x + n/x)/2, which is >= 1 for x, n >= 1. `ElementIndex` is 0-inclusive and there is
@@ -125,9 +123,7 @@ export extension Array
 	// ascending case so stability is preserved. A descending run is reversed in
 	// place before return, so the returned run is always ascending.
 	function naturalRunLen(mutates self, lo ElementIndex, hi ElementIndex, cmp SortComparator) returns ElementIndex where Element implements Copyable
-		if (try hi - lo otherwise panic("out of range")) <= 1 'trivial'
-			return try hi - lo otherwise panic("out of range")
-		end 'trivial'
+		if (try hi - lo otherwise panic("out of range")) <= 1 then return try hi - lo otherwise panic("out of range")
 		var runEnd = try lo + 1 otherwise panic("out of range")
 		let v0 = try self.managed.get(lo) otherwise panic("naturalRunLen: get OOB at lo")
 		let v1 = try self.managed.get(lo + 1) otherwise panic("naturalRunLen: get OOB at lo+1")
@@ -137,9 +133,7 @@ export extension Array
 			while runEnd < hi 'scanDesc'
 				let a = try self.managed.get(runEnd - 1) otherwise panic("naturalRunLen: get OOB at runEnd-1 (desc)")
 				let b = try self.managed.get(runEnd) otherwise panic("naturalRunLen: get OOB at runEnd (desc)")
-				if cmp(a, b) != core.Ordering.greaterThan 'stop'
-					break
-				end 'stop'
+				if cmp(a, b) != core.Ordering.greaterThan then break
 				runEnd = runEnd + 1
 			end 'scanDesc'
 			self.reverseRange(lo, hi: runEnd)
@@ -147,9 +141,7 @@ export extension Array
 			while runEnd < hi 'scanAsc'
 				let a = try self.managed.get(runEnd - 1) otherwise panic("naturalRunLen: get OOB at runEnd-1 (asc)")
 				let b = try self.managed.get(runEnd) otherwise panic("naturalRunLen: get OOB at runEnd (asc)")
-				if cmp(a, b) == core.Ordering.greaterThan 'stop'
-					break
-				end 'stop'
+				if cmp(a, b) == core.Ordering.greaterThan then break
 				runEnd = runEnd + 1
 			end 'scanAsc'
 		end 'asc'
@@ -166,13 +158,9 @@ export extension Array
 	// inputs where a sort-then-merge beats deferring); see `driftsortRange`.
 	function createRun(mutates self, lo ElementIndex, hi ElementIndex, minGood ElementIndex, eager bool, mutates scratch MergeScratchArray, scratchCap ElementIndex, mutates pivotHold MergeScratchArray, cmp SortComparator) returns SortRun where Element implements Copyable
 		let avail = try hi - lo otherwise panic("out of range")
-		if avail <= 1 'trivial'
-			return SortRun.init(lo, length: avail, power: 0)
-		end 'trivial'
+		if avail <= 1 then return SortRun.init(lo, length: avail, power: 0)
 		let natural = self.naturalRunLen(lo, hi: hi, cmp: cmp)
-		if natural >= minGood 'goodNatural'
-			return SortRun.init(lo, length: natural, power: 0)
-		end 'goodNatural'
+		if natural >= minGood then return SortRun.init(lo, length: natural, power: 0)
 		let want = minGood if minGood < avail else avail
 		if eager 'eagerSort'
 			self.stableQuicksortRange(lo, hi: try lo + want otherwise panic("out of range"), scratch: scratch, scratchCap: scratchCap, pivotHold: pivotHold, cmp: cmp)
@@ -205,17 +193,13 @@ export extension Array
 		let x = try (s1 + s2) as NodePowerWord otherwise panic("out of range")
 		let y = try (s2 + s2 + n2) as NodePowerWord otherwise panic("out of range")
 		let diff = (scale * x) xor (scale * y)
-		if diff == 0 'noDiff'
-			return 64
-		end 'noDiff'
+		if diff == 0 then return 64
 		// Count leading zeros of `diff` over the full 64-bit width; `NodePowerWord` orders
 		// the top bit unsigned, so `bit > 0` holds until it has shifted out.
 		var lz = 0 as NodePower
 		var bit = 9223372036854775808 as NodePowerWord // 2^63 (top bit)
 		while bit > 0 'lzScan'
-			if (diff and bit) != 0 'foundHigh'
-				return lz
-			end 'foundHigh'
+			if (diff and bit) != 0 then return lz
 			lz = try lz + 1 otherwise panic("out of range")
 			bit = bit / 2
 		end 'lzScan'
@@ -286,12 +270,8 @@ export extension Array
 			byteCap = maxElems if maxElems < n else n
 		end 'haveSize'
 		var allocLen = halfUp
-		if byteCap > allocLen 'byByte'
-			allocLen = byteCap
-		end 'byByte'
-		if SmallSortThreshold > allocLen 'bySmallSort'
-			allocLen = SmallSortThreshold as ElementIndex
-		end 'bySmallSort'
+		if byteCap > allocLen then allocLen = byteCap
+		if SmallSortThreshold > allocLen then allocLen = SmallSortThreshold as ElementIndex
 		let scratchCap = allocLen
 		scratch.reserve(scratchCap)
 		// Eager run-creation pays off only on short inputs, where a small-sort
@@ -320,9 +300,7 @@ export extension Array
 					let topIdx = try stack.count() - 1 otherwise panic("out of range")
 					let top = try stack.get(topIdx) otherwise panic("driftsortRange: top get OOB")
 					let below = try stack.get(topIdx - 1) otherwise panic("driftsortRange: below get OOB")
-					if below.power < top.power 'stop'
-						break
-					end 'stop'
+					if below.power < top.power then break
 					// Merge top into below. The boundary power of the merged
 					// pair against `newRun` is the same as `top.power` since
 					// top is the rightmost stack entry adjacent to `newRun`.

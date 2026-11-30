@@ -29,12 +29,8 @@ extension int implements Hashable, Equatable, Comparable, Cloneable
 	end 'equals'
 
 	public function compare(other Self) returns Ordering
-		if self < other 'lt'
-			return Ordering.lessThan
-		end 'lt'
-		if self > other 'gt'
-			return Ordering.greaterThan
-		end 'gt'
+		if self < other then return Ordering.lessThan
+		if self > other then return Ordering.greaterThan
 		return Ordering.equalTo
 	end 'compare'
 end 'int'
@@ -45,9 +41,7 @@ extension float implements Hashable, Equatable, Comparable, Cloneable
 	// to bit 31. `BuiltinConformanceRuntime.buildFloatHash` is the compiler's twin of this body.
 	public function hash() returns HashValue
 		let bits = __Builtins.floatToBits(self)
-		if bits == floatNegativeZeroBits 'negzero'
-			return 0
-		end 'negzero'
+		if bits == floatNegativeZeroBits then return 0
 		return try ((bits xor (bits shr hashHalfShift)) and hashLow32Mask) as HashValue otherwise panic("out of range")
 	end 'hash'
 
@@ -61,20 +55,12 @@ extension float implements Hashable, Equatable, Comparable, Cloneable
 	// the operand is unordered with itself, i.e. NaN.
 	public function compare(other Self) returns Ordering
 		if self != self 'self_nan'
-			if other != other 'both_nan'
-				return Ordering.equalTo
-			end 'both_nan'
+			if other != other then return Ordering.equalTo
 			return Ordering.lessThan
 		end 'self_nan'
-		if other != other 'other_nan'
-			return Ordering.greaterThan
-		end 'other_nan'
-		if self < other 'lt'
-			return Ordering.lessThan
-		end 'lt'
-		if self > other 'gt'
-			return Ordering.greaterThan
-		end 'gt'
+		if other != other then return Ordering.greaterThan
+		if self < other then return Ordering.lessThan
+		if self > other then return Ordering.greaterThan
 		return Ordering.equalTo
 	end 'compare'
 end 'float'
@@ -83,18 +69,10 @@ extension bool implements Comparable, Cloneable
 	public function compare(other Self) returns Ordering
 		var a = 0 as Count
 		var b = 0 as Count
-		if self 's'
-			a = 1
-		end 's'
-		if other 'o'
-			b = 1
-		end 'o'
-		if a < b 'lt'
-			return Ordering.lessThan
-		end 'lt'
-		if a > b 'gt'
-			return Ordering.greaterThan
-		end 'gt'
+		if self then a = 1
+		if other then b = 1
+		if a < b then return Ordering.lessThan
+		if a > b then return Ordering.greaterThan
 		return Ordering.equalTo
 	end 'compare'
 end 'bool'

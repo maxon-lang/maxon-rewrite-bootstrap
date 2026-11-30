@@ -140,19 +140,13 @@ type Tls12ServerFlow
 end 'Tls12ServerFlow'
 
 function tls12Negotiate(config TlsServerConfig, hello TlsClientHello, scan TlsExtensionScan) returns Tls12ServerChoice throws TlsHandshakeError
-	if not hello.compressionMethods.contains(tlsNullCompression) 'compression'
-		throw TlsHandshakeError.handshakeFailure
-	end 'compression'
+	if not hello.compressionMethods.contains(tlsNullCompression) then throw TlsHandshakeError.handshakeFailure
 	if hello.cipherSuites().contains(tlsFallbackScsv) and config.protocols.contains(TlsProtocol.tls13) 'fallback'
 		throw TlsHandshakeError.inappropriateFallback
 	end 'fallback'
-	if scan.renegotiated.count() != 0 'renegotiation'
-		throw TlsHandshakeError.handshakeFailure
-	end 'renegotiation'
+	if scan.renegotiated.count() != 0 then throw TlsHandshakeError.handshakeFailure
 	let suite = try tls12ChooseSuite(config, hello: hello)
-	if not scan.types.contains(TlsExtensionKind.supportedGroups.code()) 'noGroups'
-		throw TlsHandshakeError.handshakeFailure
-	end 'noGroups'
+	if not scan.types.contains(TlsExtensionKind.supportedGroups.code()) then throw TlsHandshakeError.handshakeFailure
 	if scan.types.contains(TlsExtensionKind.ecPointFormats.code()) and not scan.pointFormats.contains(tlsUncompressedPointFormat) 'pointFormats'
 		throw TlsHandshakeError.illegalParameter
 	end 'pointFormats'
@@ -175,9 +169,7 @@ function tls12ChooseSuite(config TlsServerConfig, hello TlsClientHello) returns 
 end 'tls12ChooseSuite'
 
 function tls12ServerRandom(config TlsServerConfig, entropy TlsServerEntropy) returns ByteArray
-	if not config.protocols.contains(TlsProtocol.tls13) 'single'
-		return entropy.random.clone()
-	end 'single'
+	if not config.protocols.contains(TlsProtocol.tls13) then return entropy.random.clone()
 	var random = tlsRecordPart(entropy.random, start: 0, endIndex: tlsDowngradeSentinelOffset)
 	random.append(tlsDowngradeSentinelTls12)
 	return random
@@ -185,15 +177,9 @@ end 'tls12ServerRandom'
 
 function tls12ServerHello(choice Tls12ServerChoice, parameters Tls12Parameters) returns TlsServerHello
 	var extensions = TlsExtensionArray.create(0)
-	if choice.acknowledgesName 'name'
-		extensions.push(TlsExtension.serverNameAcknowledgement)
-	end 'name'
-	if choice.extendedMasterSecret 'extended'
-		extensions.push(TlsExtension.extendedMasterSecret)
-	end 'extended'
-	if choice.secureRenegotiation 'renegotiation'
-		extensions.push(TlsExtension.renegotiationInfo(ByteArray.create(0)))
-	end 'renegotiation'
+	if choice.acknowledgesName then extensions.push(TlsExtension.serverNameAcknowledgement)
+	if choice.extendedMasterSecret then extensions.push(TlsExtension.extendedMasterSecret)
+	if choice.secureRenegotiation then extensions.push(TlsExtension.renegotiationInfo(ByteArray.create(0)))
 	if choice.answersPointFormats 'pointFormats'
 		extensions.push(TlsExtension.ecPointFormats(ByteArray from [tlsUncompressedPointFormat]))
 	end 'pointFormats'

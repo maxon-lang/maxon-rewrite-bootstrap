@@ -42,9 +42,7 @@ extension Clock
 	/// (shouldn't happen on a monotonic source, but guards against bugs).
 	public static function elapsedMs(since InstantMs) returns DurationMs
 		let now = Clock.nowMs()
-		if now < since 'clockSkew'
-			return 0
-		end 'clockSkew'
+		if now < since then return 0
 		return now - since
 	end 'elapsedMs'
 
@@ -58,9 +56,7 @@ extension Clock
 	/// apparent backwards movement, mirroring `elapsedMs`.
 	public static function elapsedNanos(since InstantNanos) returns DurationNanos
 		let now = Clock.nowNanos()
-		if now < since 'clockSkew'
-			return 0
-		end 'clockSkew'
+		if now < since then return 0
 		return now - since
 	end 'elapsedNanos'
 end 'Clock'
@@ -184,9 +180,7 @@ public enum CivilDateError implements Error
 end 'CivilDateError'
 
 function daysInMonth(year CivilYear, month CivilMonth) returns CalendarCount
-	if month == FebruaryMonth 'february'
-		return DaysInLeapFebruary if isLeapYear(year) else DaysInCommonFebruary
-	end 'february'
+	if month == FebruaryMonth then return DaysInLeapFebruary if isLeapYear(year) else DaysInCommonFebruary
 	if month == AprilMonth or month == JuneMonth or month == SeptemberMonth or month == NovemberMonth 'thirtyDays'
 		return DaysInShortMonth
 	end 'thirtyDays'
@@ -212,9 +206,7 @@ public type CivilDate
 	/// The date with these parts; throws `CivilDateError.impossibleDay` for a day the month does not
 	/// have.
 	public static function create(year CivilYear, month CivilMonth, day CivilDay) returns CivilDate throws CivilDateError
-		if (day as CalendarCount) > daysInMonth(year, month: month) 'pastTheMonth'
-			throw CivilDateError.impossibleDay
-		end 'pastTheMonth'
+		if (day as CalendarCount) > daysInMonth(year, month: month) then throw CivilDateError.impossibleDay
 		return Self{year: year, month: month, day: day}
 	end 'create'
 

@@ -147,13 +147,9 @@ function tlsServerSuite(code TlsCipherSuiteCode, protocol TlsProtocol) returns T
 end 'tlsServerSuite'
 
 function tlsIsPrintableAscii(text String) returns bool
-	if text.byteLength() == 0 'empty'
-		return false
-	end 'empty'
+	if text.byteLength() == 0 then return false
 	for byte in text.bytes() 'eachByte'
-		if byte < tlsPrintableFirst or byte > tlsPrintableLast 'outside'
-			return false
-		end 'outside'
+		if byte < tlsPrintableFirst or byte > tlsPrintableLast then return false
 	end 'eachByte'
 	return true
 end 'tlsIsPrintableAscii'

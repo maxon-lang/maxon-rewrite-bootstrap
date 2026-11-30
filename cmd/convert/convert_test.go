@@ -416,8 +416,8 @@ end 'make'
 		},
 		{
 			name: "a variable named from, a member named from and a label after a handled try are not conversions",
-			in:   "function f(from Count) returns Count\n\tlet text = String.from (bytes)\n\tif (try values.get(0) otherwise panic(\"live\")) != from 'differs'\n\t\treturn from + 1\n\tend 'differs'\n\treturn 0\nend 'f'\n",
-			want: "function f(from Count) returns Count\n\tlet text = String.from(bytes)\n\tif (try values.get(0) otherwise panic(\"live\")) != from 'differs'\n\t\treturn from + 1\n\tend 'differs'\n\treturn 0\nend 'f'\n",
+			in:   "function f(from Count) returns Count\n\tlet text = String.from (bytes)\n\tif (try values.get(0) otherwise panic(\"live\")) != from 'differs'\n\t\tprint(\"differs\")\n\t\treturn from + 1\n\tend 'differs'\n\treturn 0\nend 'f'\n",
+			want: "function f(from Count) returns Count\n\tlet text = String.from(bytes)\n\tif (try values.get(0) otherwise panic(\"live\")) != from 'differs'\n\t\tprint(\"differs\")\n\t\treturn from + 1\n\tend 'differs'\n\treturn 0\nend 'f'\n",
 		},
 		{
 			name: "a for loop over a variable named like a view, the cases of an enum and the view of a literal is walked",
@@ -458,8 +458,8 @@ end 'f'
 		},
 		{
 			name: "a block indented two tabs, and a level indented two tabs deeper, keep one tab per level",
-			in:   "function f() returns Count\n\t\tlet a = 1\n\t\tif a == 1 'one'\n\t\t\t\t\treturn 2\n\t\tend 'one'\n\t\treturn a\nend 'f'\n",
-			want: "function f() returns Count\n\tlet a = 1\n\tif a == 1 'one'\n\t\treturn 2\n\tend 'one'\n\treturn a\nend 'f'\n",
+			in:   "function f() returns Count\n\t\tlet a = 1\n\t\tif a == 1 'one'\n\t\t\t\t\tprint(\"one\")\n\t\t\t\t\treturn 2\n\t\tend 'one'\n\t\treturn a\nend 'f'\n",
+			want: "function f() returns Count\n\tlet a = 1\n\tif a == 1 'one'\n\t\tprint(\"one\")\n\t\treturn 2\n\tend 'one'\n\treturn a\nend 'f'\n",
 		},
 		{
 			name: "a discard binding loses its let, and a discard of a value that already exists goes, or leaves a match arm",

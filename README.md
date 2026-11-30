@@ -3561,6 +3561,8 @@ edit to `runtime/` rebuilds everything.
   has no `else`, whose block is one statement the form takes, laid out on the one line between its header and its `end`,
   with no comment on those three lines, whose label no `break` or `continue` in it names, and whose single-line form is at most 120 columns wide, a tab of the indent taking four
   (`syntax.singleLineIfEdits`, `lineIfWidth`); it leaves every other if as it is, so a second run changes nothing.
+  `cmd/convert` writes a converted source file's ifs by the same rule (`writeLineIfs`, over the text `fmt` laid out); a
+  converted spec test's program keeps maxon's block ifs, since the places its test compares are on maxon's lines.
 - A `default` arm is the last arm of its match (`E2029`, at the first arm after it), the action of an arm is one statement, so
   a block-form `try` or a `try` with a block handler there is `E2049` as an `if` is, and the operand of a cast is no cast, with
   or without parentheses (`E2079`, at the outer `as`).

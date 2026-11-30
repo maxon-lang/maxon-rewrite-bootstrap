@@ -34,30 +34,22 @@ public type PendingView uses Message
 	public let turnSize as Count
 
 	public function message(i Count) returns borrowed Message throws ArrayError
-		if i >= messages.count() 'past'
-			throw ArrayError.indexOutOfBounds
-		end 'past'
+		if i >= messages.count() then throw ArrayError.indexOutOfBounds
 		return messages[i]
 	end 'message'
 
 	public function shed(i Count) throws ArrayError
-		if i >= count 'past'
-			throw ArrayError.indexOutOfBounds
-		end 'past'
+		if i >= count then throw ArrayError.indexOutOfBounds
 		__Builtins.serviceViewMark(view, index: i, shed: true)
 	end 'shed'
 
 	public function keep(i Count) throws ArrayError
-		if i >= count 'past'
-			throw ArrayError.indexOutOfBounds
-		end 'past'
+		if i >= count then throw ArrayError.indexOutOfBounds
 		__Builtins.serviceViewMark(view, index: i, shed: false)
 	end 'keep'
 
 	public function isShed(i Count) returns bool throws ArrayError
-		if i >= count 'past'
-			throw ArrayError.indexOutOfBounds
-		end 'past'
+		if i >= count then throw ArrayError.indexOutOfBounds
 		return __Builtins.serviceViewMarked(view, index: i)
 	end 'isShed'
 end 'PendingView'
@@ -117,9 +109,7 @@ public type DropOldest uses Message implements SheddingPolicy with Message
 	end 'admit'
 
 	public function shed(mutates self, pending PendingView with Message)
-		if pending.count <= pending.turnSize 'fits'
-			return
-		end 'fits'
+		if pending.count <= pending.turnSize then return
 		for i in 0 upto pending.count - pending.turnSize 'old'
 			try pending.shed(i) otherwise return
 		end 'old'
@@ -154,9 +144,7 @@ public type PerClientFair uses Message implements SheddingPolicy with Message
 	end 'admit'
 
 	public function shed(mutates self, pending PendingView with Message)
-		if pending.count <= pending.turnSize 'fits'
-			return
-		end 'fits'
+		if pending.count <= pending.turnSize then return
 		let keyOf = self.key
 		var clients = Counts.create(0)
 		var held = Counts.create(0)

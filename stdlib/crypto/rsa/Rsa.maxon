@@ -157,9 +157,7 @@ function rsaResized(limbs RsaLimbs, count Count) returns RsaLimbs
 end 'rsaResized'
 
 function rsaLimbOrZero(limbs RsaLimbs, index ElementIndex) returns RsaLimb
-	if index >= limbs.count() 'beyond'
-		return 0
-	end 'beyond'
+	if index >= limbs.count() then return 0
 	return limbs.get(index)
 end 'rsaLimbOrZero'
 
@@ -414,9 +412,7 @@ type RsaMontgomery
 			halveFactor(remainingFactor, subtrahend: divisorFactor, odd: odd)
 			rsaShiftRightInto(remaining, highBit: 0)
 		end 'eachStep'
-		if not rsaEqual(divisor, right: rsaOne(1)) 'sharedFactor'
-			throw RsaBlindingError.notInvertible
-		end 'sharedFactor'
+		if not rsaEqual(divisor, right: rsaOne(1)) then throw RsaBlindingError.notInvertible
 		return divisorFactor
 	end 'invert'
 
@@ -508,9 +504,7 @@ function rsaIsConsistent(integers RsaIntegers) returns bool
 	if not rsaIsBelow(one, right: primeOne) or not rsaIsBelow(one, right: primeTwo) or not rsaEqual(rsaMultiply(primeOne, right: primeTwo), right: modulus) 'factors'
 		return false
 	end 'factors'
-	if rsaIsZero(privateExponent) or not rsaIsBelow(privateExponent, right: modulus) 'privateExponentRange'
-		return false
-	end 'privateExponentRange'
+	if rsaIsZero(privateExponent) or not rsaIsBelow(privateExponent, right: modulus) then return false
 	if not rsaMatchesPrime(primeOne, publicExponent: publicExponent, privateExponent: privateExponent, crtExponent: rsaFieldLimbs(integers, field: RsaPrivateKeyField.exponent1)) 'firstExponent'
 		return false
 	end 'firstExponent'
@@ -567,9 +561,7 @@ function rsaMgf1(hash sha2.HashAlgorithm, seed ByteArray, length Count) returns 
 		digest.update(seed)
 		digest.update(rsaBytesFromLimbs(RsaLimbs from [counter], count: rsaMgfCounterBytes))
 		for byte in digest.finalize() 'eachByte'
-			if mask.count() < length 'needed'
-				mask.push(byte)
-			end 'needed'
+			if mask.count() < length then mask.push(byte)
 		end 'eachByte'
 		counter = counter + 1
 	end 'eachBlock'
@@ -613,9 +605,7 @@ function rsaPssMatches(block ByteArray, hash sha2.HashAlgorithm, message ByteArr
 	let start = try block.count() - encodedLength otherwise panic("out of range")
 	let digestBytes = hash.digestBytes() as Count
 	for offset in 0 upto start 'eachLeadingByte'
-		if (try block.get(offset) otherwise panic("the block is k bytes")) != 0 'tooLarge'
-			return false
-		end 'tooLarge'
+		if (try block.get(offset) otherwise panic("the block is k bytes")) != 0 then return false
 	end 'eachLeadingByte'
 	let first = try block.get(start) otherwise panic("the encoded message is never empty")
 	let last = try block.get(block.count() - 1) otherwise panic("the encoded message is never empty")
@@ -629,14 +619,10 @@ function rsaPssMatches(block ByteArray, hash sha2.HashAlgorithm, message ByteArr
 	let paddingLength = try encodedLength - 2 * digestBytes - rsaPssFramingBytes otherwise panic("out of range")
 	for (iter, byte) in data.enumerated() 'eachPaddingByte'
 		if iter == paddingLength 'separator'
-			if byte != rsaPssSeparator 'noSeparator'
-				return false
-			end 'noSeparator'
+			if byte != rsaPssSeparator then return false
 			break
 		end 'separator'
-		if byte != 0 'nonZeroPadding'
-			return false
-		end 'nonZeroPadding'
+		if byte != 0 then return false
 	end 'eachPaddingByte'
 	let salt = try data.slice(data.count() - digestBytes, endIndex: data.count()) otherwise panic("the salt lies inside the data block")
 	return sha2.constantTimeEqual(seed, b: rsaPssDigest(hash, message: message, salt: salt))
@@ -662,9 +648,7 @@ export type RsaPublicKey
 		let integers = try rsaIntegers(key.bytes(), count: RsaPublicKeyField.allCases.count()) otherwise throw RsaError.invalidPublicKey
 		let modulus = rsaIntegerAt(integers, index: RsaPublicKeyField.modulus.ordinal)
 		let exponent = rsaIntegerAt(integers, index: RsaPublicKeyField.publicExponent.ordinal)
-		if not rsaIsAcceptable(modulus, exponent: exponent) 'unacceptable'
-			throw RsaError.invalidPublicKey
-		end 'unacceptable'
+		if not rsaIsAcceptable(modulus, exponent: exponent) then throw RsaError.invalidPublicKey
 		return create(modulus, exponent: exponent)
 	end 'parse'
 
@@ -689,13 +673,9 @@ export type RsaPublicKey
 	end 'product'
 
 	function recover(signature ByteArray) returns RsaRecoveredBlock throws RsaError
-		if signature.count() != modulusBytes() 'wrongLength'
-			throw RsaError.invalidSignatureLength
-		end 'wrongLength'
+		if signature.count() != modulusBytes() then throw RsaError.invalidSignatureLength
 		let value = rsaLimbsFromBytes(signature, count: modulus.count())
-		if not rsaIsBelow(value, right: modulus) 'outOfRange'
-			return RsaRecoveredBlock.outOfRange
-		end 'outOfRange'
+		if not rsaIsBelow(value, right: modulus) then return RsaRecoveredBlock.outOfRange
 		return RsaRecoveredBlock.block(rsaBytesFromLimbs(raise(value), count: modulusBytes()), modulusBits: modulusBits)
 	end 'recover'
 
@@ -746,9 +726,7 @@ export type RsaPrivateKey
 	end 'signPkcs1v15'
 
 	export function signPss(hash sha2.HashAlgorithm, message ByteArray, salt ByteArray) returns ByteArray throws RsaError
-		if salt.count() != hash.digestBytes() 'wrongSalt'
-			throw RsaError.invalidSaltLength
-		end 'wrongSalt'
+		if salt.count() != hash.digestBytes() then throw RsaError.invalidSaltLength
 		return try sign(rsaPssEncode(hash, message: message, salt: salt, modulusBits: modulusBits()))
 	end 'signPss'
 
@@ -775,9 +753,7 @@ export type RsaPrivateKey
 		let message = rsaLimbsFromBytes(encoded, count: publicKey.width())
 		let (blind, unblind) = publicKey.blinding()
 		let signature = publicKey.product(chineseRemainder(publicKey.product(message, right: blind)), right: unblind)
-		if not rsaEqual(publicKey.raise(signature), right: message) 'faulty'
-			throw RsaError.invalidPrivateKey
-		end 'faulty'
+		if not rsaEqual(publicKey.raise(signature), right: message) then throw RsaError.invalidPrivateKey
 		return rsaBytesFromLimbs(signature, count: publicKey.modulusBytes())
 	end 'sign'
 end 'RsaPrivateKey'

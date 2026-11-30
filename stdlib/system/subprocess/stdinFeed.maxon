@@ -56,9 +56,7 @@ public type StdinFeed
 		var pending = left
 		while pending > 0 'draining'
 			let remaining = try child.pushQueuedStdin() otherwise panic("StdinFeed.push: a feed that is pushing holds a live child")
-			if remaining >= pending 'blocked'
-				break
-			end 'blocked'
+			if remaining >= pending then break
 			pending = remaining
 		end 'draining'
 		if pending == 0 'drained'

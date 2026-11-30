@@ -104,22 +104,14 @@ let noHexDigit = 16 as Count
 // hostAddress is the 4 or 16 bytes of the address a host names, its most significant first.
 function hostAddress(host __ManagedMemory with Byte) returns ByteArray throws __ManagedSocketError
 	let length = host.length()
-	if length == 0 'empty'
-		throw __ManagedSocketError.resolveFailed
-	end 'empty'
+	if length == 0 then throw __ManagedSocketError.resolveFailed
 	var colon = false
 	for i in 0 upto length 'scan'
 		let b = try host.byteAt(i) otherwise throw __ManagedSocketError.resolveFailed
-		if b == nulByte 'nul'
-			throw __ManagedSocketError.resolveFailed
-		end 'nul'
-		if b == colonByte 'colon'
-			colon = true
-		end 'colon'
+		if b == nulByte then throw __ManagedSocketError.resolveFailed
+		if b == colonByte then colon = true
 	end 'scan'
-	if colon 'six'
-		return try ipv6Literal(host)
-	end 'six'
+	if colon then return try ipv6Literal(host)
 	if let quad = try ipv4Literal(host, from: 0, to: length) 'four'
 		return quad
 	end 'four'
@@ -136,46 +128,30 @@ function ipv4Literal(host __ManagedMemory with Byte, from Count, to Count) retur
 	for i in from upto to 'bytes'
 		let b = try host.byteAt(i) otherwise throw __ManagedSocketError.resolveFailed
 		if b == dotByte 'dot'
-			if digits == 0 or quad.count() == 3 'misplaced'
-				throw __ManagedSocketError.resolveFailed
-			end 'misplaced'
+			if digits == 0 or quad.count() == 3 then throw __ManagedSocketError.resolveFailed
 			quad.push((value and 0xFF) as Byte)
 			value = 0
 			digits = 0
 			leadingZero = false
 			continue 'bytes'
 		end 'dot'
-		if b < 48 or b > 57 'notDigit'
-			throw __ManagedSocketError.resolveFailed
-		end 'notDigit'
-		if leadingZero 'leading'
-			throw __ManagedSocketError.resolveFailed
-		end 'leading'
+		if b < 48 or b > 57 then throw __ManagedSocketError.resolveFailed
+		if leadingZero then throw __ManagedSocketError.resolveFailed
 		leadingZero = digits == 0 and b == 48
 		value = try value * 10 + ((b as Count) - 48) otherwise throw __ManagedSocketError.resolveFailed
 		digits = try digits + 1 otherwise throw __ManagedSocketError.resolveFailed
-		if value > 255 'wide'
-			throw __ManagedSocketError.resolveFailed
-		end 'wide'
+		if value > 255 then throw __ManagedSocketError.resolveFailed
 	end 'bytes'
-	if digits == 0 or quad.count() != 3 'short'
-		throw __ManagedSocketError.resolveFailed
-	end 'short'
+	if digits == 0 or quad.count() != 3 then throw __ManagedSocketError.resolveFailed
 	quad.push((value and 0xFF) as Byte)
 	return quad
 end 'ipv4Literal'
 
 // hexValue is the value of a hex digit, of either case, or noHexDigit.
 function hexValue(b Byte) returns Count
-	if b >= 48 and b <= 57 'decimal'
-		return (b as Count) - 48
-	end 'decimal'
-	if b >= 97 and b <= 102 'lower'
-		return (b as Count) - 87
-	end 'lower'
-	if b >= 65 and b <= 70 'upper'
-		return (b as Count) - 55
-	end 'upper'
+	if b >= 48 and b <= 57 then return (b as Count) - 48
+	if b >= 97 and b <= 102 then return (b as Count) - 87
+	if b >= 65 and b <= 70 then return (b as Count) - 55
 	return noHexDigit
 end 'hexValue'
 
@@ -197,16 +173,12 @@ function ipv6Literal(host __ManagedMemory with Byte) returns ByteArray throws __
 		var digits = 0 as Count
 		while at < length 'digits'
 			let digit = hexValue(try host.byteAt(at) otherwise nulByte)
-			if digit == noHexDigit 'other'
-				break 'digits'
-			end 'other'
+			if digit == noHexDigit then break 'digits'
 			value = try value * 16 + digit otherwise throw __ManagedSocketError.resolveFailed
 			digits = try digits + 1 otherwise throw __ManagedSocketError.resolveFailed
 			at = at + 1
 		end 'digits'
-		if digits == 0 or digits > 4 'badGroup'
-			throw __ManagedSocketError.resolveFailed
-		end 'badGroup'
+		if digits == 0 or digits > 4 then throw __ManagedSocketError.resolveFailed
 		if at < length and (try host.byteAt(at) otherwise nulByte) == dotByte 'quad'
 			if (ellipsis == ipv6Bytes and groups.count() != 12) or groups.count() > 12 'misplaced'
 				throw __ManagedSocketError.resolveFailed
@@ -217,34 +189,24 @@ function ipv6Literal(host __ManagedMemory with Byte) returns ByteArray throws __
 		end 'quad'
 		groups.push(((value shr 8) and 0xFF) as Byte)
 		groups.push((value and 0xFF) as Byte)
-		if at == length 'end'
-			break 'groups'
-		end 'end'
+		if at == length then break 'groups'
 		if (try host.byteAt(at) otherwise nulByte) != colonByte or (try at + 1 otherwise panic("out of range")) == length 'notColon'
 			throw __ManagedSocketError.resolveFailed
 		end 'notColon'
 		at = try at + 1 otherwise length
 		if (try host.byteAt(at) otherwise nulByte) == colonByte 'ellipsis'
-			if ellipsis != ipv6Bytes 'twice'
-				throw __ManagedSocketError.resolveFailed
-			end 'twice'
+			if ellipsis != ipv6Bytes then throw __ManagedSocketError.resolveFailed
 			ellipsis = groups.count()
 			at = try at + 1 otherwise length
 		end 'ellipsis'
 	end 'groups'
-	if at != length 'rest'
-		throw __ManagedSocketError.resolveFailed
-	end 'rest'
+	if at != length then throw __ManagedSocketError.resolveFailed
 	let found = groups.count()
 	if found == ipv6Bytes 'whole'
-		if ellipsis != ipv6Bytes 'emptyEllipsis'
-			throw __ManagedSocketError.resolveFailed
-		end 'emptyEllipsis'
+		if ellipsis != ipv6Bytes then throw __ManagedSocketError.resolveFailed
 		return groups
 	end 'whole'
-	if ellipsis == ipv6Bytes 'short'
-		throw __ManagedSocketError.resolveFailed
-	end 'short'
+	if ellipsis == ipv6Bytes then throw __ManagedSocketError.resolveFailed
 	var address = ByteArray.create(0)
 	for i in 0 upto ellipsis 'before'
 		address.push(try groups.get(i) otherwise nulByte)

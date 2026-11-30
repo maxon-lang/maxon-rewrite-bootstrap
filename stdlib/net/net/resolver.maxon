@@ -95,31 +95,23 @@ function canonicalName(host __ManagedMemory with Byte) returns ByteArray throws 
 		let b = try host.byteAt(i) otherwise throw __ManagedSocketError.resolveFailed
 		if b == dotByte 'dot'
 			if label == 0 'emptyLabel'
-				if i + 1 == host.length() and i > 0 'trailing'
-					break 'bytes'
-				end 'trailing'
+				if i + 1 == host.length() and i > 0 then break 'bytes'
 				throw __ManagedSocketError.resolveFailed
 			end 'emptyLabel'
 			label = 0
 		end 'dot' else 'other'
 			label = try label + 1 otherwise mostNameBytes
-			if label > mostLabelBytes 'longLabel'
-				throw __ManagedSocketError.resolveFailed
-			end 'longLabel'
+			if label > mostLabelBytes then throw __ManagedSocketError.resolveFailed
 		end 'other'
 		name.push(lowered(b))
 	end 'bytes'
-	if name.count() > mostNameBytes 'long'
-		throw __ManagedSocketError.resolveFailed
-	end 'long'
+	if name.count() > mostNameBytes then throw __ManagedSocketError.resolveFailed
 	return name
 end 'canonicalName'
 
 // lowered is an ASCII letter in lower case, and any other byte as it is.
 function lowered(b Byte) returns Byte
-	if b >= upperA and b <= upperZ 'upper'
-		return b + caseOffset
-	end 'upper'
+	if b >= upperA and b <= upperZ then return b + caseOffset
 	return b
 end 'lowered'
 
@@ -145,9 +137,7 @@ function linesOf(path String) returns Lines
 			comment = false
 			continue 'bytes'
 		end 'line'
-		if comment 'commented'
-			continue 'bytes'
-		end 'commented'
+		if comment then continue 'bytes'
 		if b == hashByte 'hash'
 			comment = true
 			continue 'bytes'
@@ -161,25 +151,17 @@ function linesOf(path String) returns Lines
 		end 'space'
 		field.push(b)
 	end 'bytes'
-	if not field.isEmpty() 'lastField'
-		fields.push(field)
-	end 'lastField'
-	if not fields.isEmpty() 'kept'
-		lines.push(fields)
-	end 'kept'
+	if not field.isEmpty() then fields.push(field)
+	if not fields.isEmpty() then lines.push(fields)
 	return lines
 end 'linesOf'
 
 // sameName is whether a field of a file names a canonical name, in any case.
 function sameName(field ByteArray, name ByteArray) returns bool
-	if field.count() != name.count() 'length'
-		return false
-	end 'length'
+	if field.count() != name.count() then return false
 	var at = 0 as Count
 	for b in field 'bytes'
-		if lowered(b) != (try name.get(at) otherwise 0) 'differs'
-			return false
-		end 'differs'
+		if lowered(b) != (try name.get(at) otherwise 0) then return false
 		at = try at + 1 otherwise at
 	end 'bytes'
 	return true
@@ -196,9 +178,7 @@ function hostsAddress(name ByteArray) returns ByteArray throws __ManagedSocketEr
 				address = try ipv4Literal(field.managed, from: 0, to: field.count()) otherwise break 'fields'
 				continue 'fields'
 			end 'address'
-			if sameName(field, name: name) 'named'
-				return address
-			end 'named'
+			if sameName(field, name: name) then return address
 		end 'fields'
 	end 'lines'
 	throw __ManagedSocketError.resolveFailed
@@ -287,18 +267,14 @@ function exchange(socket Count, request ByteArray) returns ByteArray
 	var done = 0 as Count
 	while done < request.count() 'send'
 		let sent = try __Builtins.socketSendFrom(socket, request.managed, done, request.count() - done) otherwise return ByteArray.create(0)
-		if sent == 0 'stalled'
-			return ByteArray.create(0)
-		end 'stalled'
+		if sent == 0 then return ByteArray.create(0)
 		done = try done + sent otherwise request.count()
 	end 'send'
 	var buffer = try ByteMemory.create(mostResponseBytes, elementSize: 1) otherwise return ByteArray.create(0)
 	var wanted = 2 as Count
 	while buffer.length() < wanted 'read'
 		let got = try __Builtins.socketReadAppending(socket, buffer, wanted - buffer.length()) otherwise return ByteArray.create(0)
-		if got == 0 'ended'
-			return ByteArray.create(0)
-		end 'ended'
+		if got == 0 then return ByteArray.create(0)
 		if wanted == 2 and buffer.length() >= 2 'framed'
 			let high = (try buffer.byteAt(0) otherwise 0) as Count
 			let low = (try buffer.byteAt(1) otherwise 0) as Count
@@ -324,9 +300,7 @@ function afterName(message ByteArray, from Count) returns Count throws __Managed
 	var at = from
 	while true 'labels'
 		let length = (try message.get(at) otherwise throw __ManagedSocketError.resolveFailed) as Count
-		if length == 0 'root'
-			return try at + 1 otherwise throw __ManagedSocketError.resolveFailed
-		end 'root'
+		if length == 0 then return try at + 1 otherwise throw __ManagedSocketError.resolveFailed
 		if (length and pointerBits) == pointerBits 'pointer'
 			return try at + 2 otherwise throw __ManagedSocketError.resolveFailed
 		end 'pointer'
@@ -338,9 +312,7 @@ end 'afterName'
 // answerOf is the address of the first answer of type A and class IN of a response to the query, which must be the
 // response to it and say the name was found.
 function answerOf(message ByteArray) returns ByteArray throws __ManagedSocketError
-	if message.count() < dnsHeaderBytes 'short'
-		throw __ManagedSocketError.resolveFailed
-	end 'short'
+	if message.count() < dnsHeaderBytes then throw __ManagedSocketError.resolveFailed
 	let flags = try word16At(message, at: 2)
 	let id = try word16At(message, at: 0)
 	if id != queryId or (flags and responseBit) == 0 or (flags and rcodeMask) != 0 'refused'

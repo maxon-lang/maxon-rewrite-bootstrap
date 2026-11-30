@@ -3,12 +3,8 @@
 extension bool implements Parsable
 	/// The bool the text is: `true` or `false`, and no other text, which is `ParseError.invalidFormat`.
 	public static function fromString(input String) returns bool throws ParseError
-		if input == "true" 'isTrue'
-			return true
-		end 'isTrue'
-		if input == "false" 'isFalse'
-			return false
-		end 'isFalse'
+		if input == "true" then return true
+		if input == "false" then return false
 		throw ParseError.invalidFormat
 	end 'fromString'
 end 'bool'

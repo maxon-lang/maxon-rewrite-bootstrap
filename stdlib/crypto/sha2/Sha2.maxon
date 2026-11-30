@@ -361,25 +361,19 @@ public type Digest
 		end 'uncountedHighBytes'
 		_helpers.appendOrderedWord(pending, word: try (consumed * bitsPerByte) as OrderedWord otherwise panic("out of range"), width: messageLengthBytes, order: _helpers.ByteOrder.bigEndian)
 		compress(pending.clone(), blockOff: 0, blocks: pending.count() / blockBytes)
-		if usesHardware() 'hardware'
-			loadHardwareState()
-		end 'hardware'
+		if usesHardware() then loadHardwareState()
 		let digestBytes = algorithm.digestBytes()
 		let wordBytes = algorithm.wordBytes()
 		var digest = ByteArray.create(digestBytes, zeroed: false)
 		for word in state 'eachWord'
-			if digest.count() == digestBytes 'complete'
-				break
-			end 'complete'
+			if digest.count() == digestBytes then break
 			_helpers.appendOrderedWord(digest, word: word as OrderedWord, width: wordBytes as _helpers.ByteWordWidth, order: _helpers.ByteOrder.bigEndian)
 		end 'eachWord'
 		return digest
 	end 'finalize'
 
 	function requireOpen(operation String)
-		if finished 'used'
-			panic("Digest.{operation} was called after finalize")
-		end 'used'
+		if finished then panic("Digest.{operation} was called after finalize")
 	end 'requireOpen'
 
 	export function buffer(mutates self, data ByteArray, firstIndex ElementIndex, limit ElementIndex)

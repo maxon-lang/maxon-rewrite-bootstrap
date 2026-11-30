@@ -61,14 +61,10 @@ public type TlsIdentity
 		let certificateBlocks = try pem.Pem.decode(certificates) otherwise throw tlserror.TlsError.invalidPem
 		let keyBlocks = try pem.Pem.decode(key) otherwise throw tlserror.TlsError.invalidPem
 		for block in certificateBlocks 'eachCertificate'
-			if block.label == tlsPemCertificateLabel 'isCertificate'
-				chain.push(block.bytes.clone())
-			end 'isCertificate'
+			if block.label == tlsPemCertificateLabel then chain.push(block.bytes.clone())
 		end 'eachCertificate'
 		for block in keyBlocks 'eachKey'
-			if tlsPemKeyLabels().contains(block.label) 'isKey'
-				return try fromDer(chain, key: block.bytes.clone())
-			end 'isKey'
+			if tlsPemKeyLabels().contains(block.label) then return try fromDer(chain, key: block.bytes.clone())
 		end 'eachKey'
 		throw tlserror.TlsError.invalidPem
 	end 'fromPem'
@@ -98,9 +94,7 @@ union TlsEcCurveName
 end 'TlsEcCurveName'
 
 function tlsRequireSameCurve(first ByteArray, other ByteArray) returns TlsEcCurveName throws tlserror.TlsError
-	if not first.equals(other) 'differ'
-		throw tlserror.TlsError.invalidPrivateKey
-	end 'differ'
+	if not first.equals(other) then throw tlserror.TlsError.invalidPrivateKey
 	return TlsEcCurveName.named(first.clone())
 end 'tlsRequireSameCurve'
 
@@ -121,9 +115,7 @@ function tlsParsePrivateKey(der ByteArray) returns TlsPrivateKey throws tlserror
 end 'tlsParsePrivateKey'
 
 function requireKeyVersion(version ByteArray, expected ByteArray) throws tlserror.TlsError
-	if not version.equals(expected) 'unsupportedVersion'
-		throw tlserror.TlsError.invalidPrivateKey
-	end 'unsupportedVersion'
+	if not version.equals(expected) then throw tlserror.TlsError.invalidPrivateKey
 end 'requireKeyVersion'
 
 function tlsRsaKey(pkcs8 ByteArray) returns TlsPrivateKey throws tlserror.TlsError
@@ -134,9 +126,7 @@ end 'tlsRsaKey'
 function tlsPkcs8Key(der ByteArray, mutates info der.DerReader) returns TlsPrivateKey throws tlserror.TlsError
 	var algorithm = try info.enterSequence() otherwise throw tlserror.TlsError.invalidPrivateKey
 	let identifier = try algorithm.readObjectIdentifier() otherwise throw tlserror.TlsError.invalidPrivateKey
-	if identifier.equals(rsa.rsaEncryptionOid) 'rsa'
-		return try tlsRsaKey(der)
-	end 'rsa'
+	if identifier.equals(rsa.rsaEncryptionOid) then return try tlsRsaKey(der)
 	if identifier.equals(x509.x509OidEd25519) 'ed25519'
 		try algorithm.finish() otherwise throw tlserror.TlsError.invalidPrivateKey
 		let wrapped = try info.readOctetString() otherwise throw tlserror.TlsError.invalidPrivateKey
@@ -160,9 +150,7 @@ function tlsEd25519Key(wrapped ByteArray) returns TlsPrivateKey throws tlserror.
 	var wrapper = der.DerReader.create(wrapped)
 	let seed = try wrapper.readOctetString() otherwise throw tlserror.TlsError.invalidPrivateKey
 	try wrapper.finish() otherwise throw tlserror.TlsError.invalidPrivateKey
-	if seed.count() != tlsEd25519SeedBytes 'seedLength'
-		throw tlserror.TlsError.invalidPrivateKey
-	end 'seedLength'
+	if seed.count() != tlsEd25519SeedBytes then throw tlserror.TlsError.invalidPrivateKey
 	return TlsPrivateKey.ed25519(seed)
 end 'tlsEd25519Key'
 
@@ -181,9 +169,7 @@ function tlsEcKey(mutates key der.DerReader, outer TlsEcCurveName) returns TlsPr
 	end 'publicKey'
 	try key.finish() otherwise throw tlserror.TlsError.invalidPrivateKey
 	let curve = try tlsEcCurve(try outer.agreeing(inner), scalarBytes: scalar.count())
-	if scalar.count() != tlsEcScalarBytes(curve) 'scalarLength'
-		throw tlserror.TlsError.invalidPrivateKey
-	end 'scalarLength'
+	if scalar.count() != tlsEcScalarBytes(curve) then throw tlserror.TlsError.invalidPrivateKey
 	return match curve 'curve'
 		p256 gives TlsPrivateKey.ecP256(scalar)
 		p384 gives TlsPrivateKey.ecP384(scalar)
@@ -198,22 +184,14 @@ function tlsEcCurve(name TlsEcCurveName, scalarBytes Count) returns curves.Ecdsa
 end 'tlsEcCurve'
 
 function tlsEcCurveOfScalar(scalarBytes Count) returns curves.EcdsaCurve throws tlserror.TlsError
-	if scalarBytes == tlsEcP256ScalarBytes 'p256'
-		return curves.EcdsaCurve.p256
-	end 'p256'
-	if scalarBytes == tlsEcP384ScalarBytes 'p384'
-		return curves.EcdsaCurve.p384
-	end 'p384'
+	if scalarBytes == tlsEcP256ScalarBytes then return curves.EcdsaCurve.p256
+	if scalarBytes == tlsEcP384ScalarBytes then return curves.EcdsaCurve.p384
 	throw tlserror.TlsError.invalidPrivateKey
 end 'tlsEcCurveOfScalar'
 
 function tlsEcCurveOfParameters(parameters ByteArray) returns curves.EcdsaCurve throws tlserror.TlsError
-	if parameters.equals(x509.x509ParametersP256) 'p256'
-		return curves.EcdsaCurve.p256
-	end 'p256'
-	if parameters.equals(x509.x509ParametersP384) 'p384'
-		return curves.EcdsaCurve.p384
-	end 'p384'
+	if parameters.equals(x509.x509ParametersP256) then return curves.EcdsaCurve.p256
+	if parameters.equals(x509.x509ParametersP384) then return curves.EcdsaCurve.p384
 	throw tlserror.TlsError.invalidPrivateKey
 end 'tlsEcCurveOfParameters'
 

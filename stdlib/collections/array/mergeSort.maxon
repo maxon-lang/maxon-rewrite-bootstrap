@@ -111,9 +111,7 @@ export extension Array
 	// [lo, mid) ends up at [lo + (hi - mid), hi). Three-reverse algorithm:
 	// reverse each half, then reverse the whole range.
 	function rotateRange(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex)
-		if lo == mid or mid == hi 'noOp'
-			return
-		end 'noOp'
+		if lo == mid or mid == hi then return
 		self.reverseRange(lo, hi: mid)
 		self.reverseRange(mid, hi: hi)
 		self.reverseRange(lo, hi: hi)
@@ -148,9 +146,7 @@ export extension Array
 	export function mergeRotation(mutates self, lo ElementIndex, mid ElementIndex, hi ElementIndex, cmp SortComparator) where Element implements Copyable
 		let leftLen = try mid - lo otherwise panic("out of range")
 		let rightLen = try hi - mid otherwise panic("out of range")
-		if leftLen == 0 or rightLen == 0 'trivial'
-			return
-		end 'trivial'
+		if leftLen == 0 or rightLen == 0 then return
 		// Pick the longer side; binary-search the shorter side for the
 		// split that mates with the longer side's midpoint.
 		if leftLen >= rightLen 'leftLonger'

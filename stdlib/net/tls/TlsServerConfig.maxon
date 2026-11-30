@@ -29,18 +29,14 @@ public type TlsServerConfig
 			return TlsAlpnChoice.absent
 		end 'unnegotiated'
 		for name in applicationProtocols 'eachProtocol'
-			if scan.applicationProtocols.contains(name) 'listed'
-				return TlsAlpnChoice.negotiated(name.clone())
-			end 'listed'
+			if scan.applicationProtocols.contains(name) then return TlsAlpnChoice.negotiated(name.clone())
 		end 'eachProtocol'
 		throw TlsHandshakeError.noApplicationProtocol
 	end 'applicationProtocol'
 
 	function preferredGroup(scan TlsExtensionScan) returns TlsGroupCode throws TlsHandshakeError
 		for group in groups 'eachGroup'
-			if scan.supportedGroups.contains(group) 'supported'
-				return group
-			end 'supported'
+			if scan.supportedGroups.contains(group) then return group
 		end 'eachGroup'
 		throw TlsHandshakeError.handshakeFailure
 	end 'preferredGroup'
@@ -48,13 +44,9 @@ public type TlsServerConfig
 	function requestedSchemes() returns TlsSignatureSchemeCodeArray throws TlsHandshakeError
 		var schemes = TlsSignatureSchemeCodeArray.create(0)
 		for code in clientSignatureAlgorithms 'eachScheme'
-			if not tlsIsPkcs1Code(code) 'usable'
-				schemes.push(code)
-			end 'usable'
+			if not tlsIsPkcs1Code(code) then schemes.push(code)
 		end 'eachScheme'
-		if schemes.isEmpty() 'none'
-			throw TlsHandshakeError.internalError
-		end 'none'
+		if schemes.isEmpty() then throw TlsHandshakeError.internalError
 		return schemes
 	end 'requestedSchemes'
 end 'TlsServerConfig'

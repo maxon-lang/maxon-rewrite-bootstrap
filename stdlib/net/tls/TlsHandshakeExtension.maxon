@@ -211,9 +211,7 @@ function tlsDecodeExtensions(raws TlsRawExtensionArray, context TlsExtensionCont
 	var seen = TlsExtensionTypeSet.create()
 	var decoded = TlsExtensionArray.create(0)
 	for raw in raws 'eachExtension'
-		if seen.contains(raw.extensionType) 'duplicate'
-			throw TlsCodecError.illegalParameter
-		end 'duplicate'
+		if seen.contains(raw.extensionType) then throw TlsCodecError.illegalParameter
 		seen.insert(raw.extensionType)
 		decoded.push(try decodeExtension(raw, context: context))
 	end 'eachExtension'
@@ -222,9 +220,7 @@ end 'tlsDecodeExtensions'
 
 function decodeExtension(raw TlsRawExtension, context TlsExtensionContext) returns TlsExtension throws TlsCodecError
 	let kind = try TlsExtensionKind.fromRawValue(raw.extensionType) otherwise return TlsExtension.opaque(raw.extensionType, data: raw.data())
-	if not context.allows(kind) 'placement'
-		throw TlsCodecError.illegalParameter
-	end 'placement'
+	if not context.allows(kind) then throw TlsCodecError.illegalParameter
 	if context == TlsExtensionContext.serverHello12 and not kind.isDecodedInTls12ServerHello() 'undecoded'
 		return TlsExtension.opaque(raw.extensionType, data: raw.data())
 	end 'undecoded'
@@ -266,15 +262,11 @@ function decodeServerName(mutates data TlsReader, context TlsExtensionContext) r
 	end 'acknowledgement'
 	var list = try data.readVector(TlsLengthPrefix.uint16, minimum: tlsNonEmpty)
 	try data.finish()
-	if (try list.readUnsigned(TlsWireWidth.uint8)) != tlsNameTypeHostName 'nameType'
-		throw TlsCodecError.decodeError
-	end 'nameType'
+	if (try list.readUnsigned(TlsWireWidth.uint8)) != tlsNameTypeHostName then throw TlsCodecError.decodeError
 	let name = try list.readVectorBytes(TlsLengthPrefix.uint16, minimum: tlsNonEmpty)
 	try list.finish()
 	for byte in name 'eachByte'
-		if byte < tlsHostNameFirst or byte > tlsHostNameLast 'outside'
-			throw TlsCodecError.decodeError
-		end 'outside'
+		if byte < tlsHostNameFirst or byte > tlsHostNameLast then throw TlsCodecError.decodeError
 	end 'eachByte'
 	if (try name.get(name.count() - 1) otherwise panic("decodeServerName: the name has a last byte")) == tlsDot 'trailingDot'
 		throw TlsCodecError.decodeError
@@ -369,9 +361,7 @@ function decodeClientKeyShares(mutates data TlsReader) returns TlsExtension thro
 	var seen = TlsGroupCodeSet.create()
 	while not list.isAtEnd() 'eachShare'
 		let share = try readKeyShare(list)
-		if seen.contains(share.group) 'duplicate'
-			throw TlsCodecError.illegalParameter
-		end 'duplicate'
+		if seen.contains(share.group) then throw TlsCodecError.illegalParameter
 		seen.insert(share.group)
 		shares.push(share)
 	end 'eachShare'
@@ -408,9 +398,7 @@ end 'tlsReadSignatureSchemes'
 
 function tlsHasSupportedVersions(raws TlsRawExtensionArray) returns bool
 	for raw in raws 'eachExtension'
-		if raw.extensionType == TlsExtensionKind.supportedVersions.code() 'found'
-			return true
-		end 'found'
+		if raw.extensionType == TlsExtensionKind.supportedVersions.code() then return true
 	end 'eachExtension'
 	return false
 end 'tlsHasSupportedVersions'
@@ -434,17 +422,13 @@ function tlsRequireTls13Selection(extensions TlsExtensionArray) throws TlsCodecE
 			renegotiationInfo or
 			opaque gives true
 		end 'form'
-		if not selectsTls13 'other'
-			throw TlsCodecError.illegalParameter
-		end 'other'
+		if not selectsTls13 then throw TlsCodecError.illegalParameter
 	end 'eachExtension'
 end 'tlsRequireTls13Selection'
 
 function tlsRequireSignatureAlgorithms(extensions TlsExtensionArray) throws TlsCodecError
 	for item in extensions 'eachExtension'
-		if item.extensionType() == TlsExtensionKind.signatureAlgorithms.code() 'found'
-			return
-		end 'found'
+		if item.extensionType() == TlsExtensionKind.signatureAlgorithms.code() then return
 	end 'eachExtension'
 	throw TlsCodecError.missingExtension
 end 'tlsRequireSignatureAlgorithms'

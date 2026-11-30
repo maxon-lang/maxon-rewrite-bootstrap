@@ -79,9 +79,7 @@ type Tls12ClientFlow
 					throw TlsHandshakeError.illegalParameter
 				end 'compressedOnly'
 			end 'formats' else if item.extensionType() == TlsExtensionKind.renegotiationInfo.code() 'renegotiation'
-				if read.scan.renegotiated.count() != 0 'renegotiated'
-					throw TlsHandshakeError.handshakeFailure
-				end 'renegotiated'
+				if read.scan.renegotiated.count() != 0 then throw TlsHandshakeError.handshakeFailure
 			end 'renegotiation'
 		end 'eachExtension'
 		let parameters = Tls12Parameters.create(read.suite, clientRandom: clientRandom, serverRandom: random, extendedMasterSecret: read.scan.types.contains(TlsExtensionKind.extendedMasterSecret.code()))
@@ -135,9 +133,7 @@ type Tls12ClientFlow
 
 	function acceptServerKeyExchange(mutates self, raw ByteArray, parameters Tls12Parameters, exchange Tls12ServerKeyExchange, key x509.X509PublicKey, mutates session TlsSession, mutates peer TlsPeerAuthenticator) throws TlsHandshakeError
 		let group = exchange.namedGroup
-		if not offer.scan.supportedGroups.contains(group) 'unoffered'
-			throw TlsHandshakeError.illegalParameter
-		end 'unoffered'
+		if not offer.scan.supportedGroups.contains(group) then throw TlsHandshakeError.illegalParameter
 		let named = try TlsNamedGroup.fromRawValue(group) otherwise throw TlsHandshakeError.illegalParameter
 		let secret = try entropy.secret(group) otherwise throw TlsHandshakeError.illegalParameter
 		let scheme = try tlsRequireOfferedScheme(exchange.signatureScheme, offered: offer.scan.signatureSchemes, algorithm: key.algorithm, protocol: TlsProtocol.tls12)

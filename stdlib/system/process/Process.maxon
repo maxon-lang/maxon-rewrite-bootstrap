@@ -104,9 +104,7 @@ extension Process
 		while at < to 'digits'
 			let byte = try report.get(at) otherwise panic("Process.endDescendants: byte {at} of a report line is inside the buffer")
 			at = at + 1
-			if byte == DescendantSpace 'pidEnds'
-				break
-			end 'pidEnds'
+			if byte == DescendantSpace then break
 			pid = try pid * DescendantDecimalBase + (byte as Pid) - DescendantDigitZero otherwise panic("out of range")
 		end 'digits'
 		var name = ByteArray.create(0)
@@ -129,14 +127,10 @@ extension Process
 		var index = 0 as ElementIndex
 		while true 'eachEntry'
 			let raw = __Builtins.osEnvironmentEntry(index)
-			if raw.length() == 0 'pastTheEnd'
-				break
-			end 'pastTheEnd'
+			if raw.length() == 0 then break
 			if raw.length() == 1 'oneByte'
 				let only = try raw.byteAt(0) otherwise panic("Process.currentEnvironmentEntries: byteAt(0) of a one-byte answer")
-				if only == EnvironmentUnreadableByte 'hostFailed'
-					throw ProcessIntrospectionError.environmentUnreadable
-				end 'hostFailed'
+				if only == EnvironmentUnreadableByte then throw ProcessIntrospectionError.environmentUnreadable
 			end 'oneByte'
 			entries.push(String.init(raw))
 			index = try index + 1 otherwise panic("out of range")
@@ -191,9 +185,7 @@ extension Process
 		let n = bytes.count()
 		for i in 1 upto n 'eachByte'
 			let b = bytes.get(i)
-			if b == EnvNameValueSeparator 'atSeparator'
-				return i
-			end 'atSeparator'
+			if b == EnvNameValueSeparator then return i
 		end 'eachByte'
 		return n
 	end 'envEntrySeparatorAt'

@@ -51,12 +51,8 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 	end 'create'
 
 	function receive(mutates self, record ByteArray) throws TlsHandshakeError
-		if ended 'ended'
-			panic("TlsServerHandshake: a record was given to a handshake that ended")
-		end 'ended'
-		if not (try storedSession.isOpen()) 'ignored'
-			return
-		end 'ignored'
+		if ended then panic("TlsServerHandshake: a record was given to a handshake that ended")
+		if not (try storedSession.isOpen()) then return
 		try process(record) otherwise (error) 'failed'
 			storedSession.abort(error)
 			throw error
@@ -66,9 +62,7 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 	// process is TlsSession.process, here, where the handshake that dispatches each message owns the session.
 	function process(mutates self, record ByteArray) throws TlsHandshakeError
 		let buffersMessages = try storedSession.accept(record)
-		if not buffersMessages 'nothingBuffered'
-			return
-		end 'nothingBuffered'
+		if not buffersMessages then return
 		while true 'eachMessage'
 			match try storedSession.input.nextMessage() 'slot'
 				complete(message) then try dispatch(message)
@@ -173,9 +167,7 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 	function chooseSuite(hello TlsClientHello) returns Tls13CipherSuite throws TlsHandshakeError
 		for code in config.cipherSuites 'eachSuite'
 			let suite = try Tls13CipherSuite.fromRawValue(code) otherwise continue
-			if hello.cipherSuites().contains(code) 'offered'
-				return suite
-			end 'offered'
+			if hello.cipherSuites().contains(code) then return suite
 		end 'eachSuite'
 		throw TlsHandshakeError.handshakeFailure
 	end 'chooseSuite'
@@ -185,18 +177,12 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 			throw TlsHandshakeError.missingExtension
 		end 'absent'
 		for share in scan.clientShares 'eachShare'
-			if not scan.supportedGroups.contains(share.group) 'unlisted'
-				throw TlsHandshakeError.illegalParameter
-			end 'unlisted'
+			if not scan.supportedGroups.contains(share.group) then throw TlsHandshakeError.illegalParameter
 		end 'eachShare'
 		for group in config.groups 'eachSharedGroup'
-			if not scan.supportedGroups.contains(group) 'unsupported'
-				continue
-			end 'unsupported'
+			if not scan.supportedGroups.contains(group) then continue
 			for share in scan.clientShares 'eachShare'
-				if share.group == group 'sent'
-					return TlsGroupChoice.shared(share.clone())
-				end 'sent'
+				if share.group == group then return TlsGroupChoice.shared(share.clone())
 			end 'eachShare'
 		end 'eachSharedGroup'
 		return TlsGroupChoice.retry(try config.preferredGroup(scan))
@@ -260,9 +246,7 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 
 	function encryptedExtensions(choice TlsServerChoice) returns TlsExtensionArray
 		var extensions = TlsExtensionArray.create(0)
-		if choice.acknowledgesName 'name'
-			extensions.push(TlsExtension.serverNameAcknowledgement)
-		end 'name'
+		if choice.acknowledgesName then extensions.push(TlsExtension.serverNameAcknowledgement)
 		choice.alpn.appendTo(extensions)
 		return extensions
 	end 'encryptedExtensions'
@@ -278,9 +262,7 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 
 	function acceptClientCertificate(mutates self, raw ByteArray) throws TlsHandshakeError
 		let (context, entries) = try tlsDecodeTls13Certificate(raw)
-		if context.count() != 0 'context'
-			throw TlsHandshakeError.illegalParameter
-		end 'context'
+		if context.count() != 0 then throw TlsHandshakeError.illegalParameter
 		let chain = try tlsCertificateChain(entries, offered: TlsExtensionTypeTally.create())
 		storedSession.transcript.append(raw)
 		if chain.isEmpty() 'anonymous'

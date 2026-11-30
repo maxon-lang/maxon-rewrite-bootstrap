@@ -41,9 +41,7 @@ end 'TlsKeySecret'
 let tlsMaxProtocolNameBytes = 255
 
 public function tlsCheckedProtocols(protocols TlsProtocolArray) returns TlsProtocolArray throws tlserror.TlsError
-	if protocols.isEmpty() 'none'
-		throw tlserror.TlsError.invalidConfiguration
-	end 'none'
+	if protocols.isEmpty() then throw tlserror.TlsError.invalidConfiguration
 	return protocols.clone()
 end 'tlsCheckedProtocols'
 
@@ -137,9 +135,7 @@ end 'tlsFreshSecrets'
 
 function tlsSecretFor(secrets TlsKeySecretArray, group TlsGroupCode) returns TlsKeySecret throws TlsHandshakeError
 	for candidate in secrets 'eachSecret'
-		if candidate.group == group 'found'
-			return candidate.clone()
-		end 'found'
+		if candidate.group == group then return candidate.clone()
 	end 'eachSecret'
 	throw TlsHandshakeError.internalError
 end 'tlsSecretFor'

@@ -60,9 +60,7 @@ enum TlsSignatureScheme
 	end 'code'
 
 	function requireSignature(key x509.X509PublicKey, message ByteArray, signature ByteArray) throws TlsHandshakeError
-		if not (try verifies(key, message: message, signature: signature)) 'forged'
-			throw TlsHandshakeError.decryptError
-		end 'forged'
+		if not (try verifies(key, message: message, signature: signature)) then throw TlsHandshakeError.decryptError
 	end 'requireSignature'
 
 	function verifies(key x509.X509PublicKey, message ByteArray, signature ByteArray) returns bool throws TlsHandshakeError
@@ -105,9 +103,7 @@ enum TlsSignatureScheme
 	end 'verifiesRsa'
 
 	function verifiesRsaBlock(key x509.X509PublicKey, message ByteArray, signature ByteArray, pss bool) returns bool throws rsa.RsaError
-		if pss 'probabilistic'
-			return try rsa.Rsa.verifyPss(key.der(), hash: digest(), message: message, signature: signature)
-		end 'probabilistic'
+		if pss then return try rsa.Rsa.verifyPss(key.der(), hash: digest(), message: message, signature: signature)
 		return try rsa.Rsa.verifyPkcs1v15(key.der(), hash: digest(), message: message, signature: signature)
 	end 'verifiesRsaBlock'
 end 'TlsSignatureScheme'
@@ -128,9 +124,7 @@ public union TlsPrivateKey
 	end 'algorithm'
 
 	function sign(scheme TlsSignatureScheme, message ByteArray, salt ByteArray) returns ByteArray throws TlsHandshakeError
-		if not scheme.fits(algorithm()) 'mismatch'
-			throw TlsHandshakeError.internalError
-		end 'mismatch'
+		if not scheme.fits(algorithm()) then throw TlsHandshakeError.internalError
 		return match self 'key'
 			ecP256(scalar) gives try curves.EcdsaP256.sign(scalar, message: message) otherwise throw TlsHandshakeError.internalError
 			ecP384(scalar) gives try curves.EcdsaP384.sign(scalar, message: message) otherwise throw TlsHandshakeError.internalError
@@ -141,9 +135,7 @@ public union TlsPrivateKey
 
 	function signRsa(key rsa.RsaPrivateKey, scheme TlsSignatureScheme, message ByteArray, salt ByteArray) returns ByteArray throws TlsHandshakeError
 		let digestBytes = scheme.digest().digestBytes()
-		if salt.count() < digestBytes 'shortSalt'
-			throw TlsHandshakeError.internalError
-		end 'shortSalt'
+		if salt.count() < digestBytes then throw TlsHandshakeError.internalError
 		if scheme.isPkcs1() 'deterministic'
 			return try key.signPkcs1v15(scheme.digest(), message: message) otherwise throw TlsHandshakeError.internalError
 		end 'deterministic'
@@ -175,13 +167,9 @@ end 'tlsCertificateVerifyContent'
 
 function tlsPickScheme(preference TlsSignatureSchemeCodeArray, offered TlsSignatureSchemeCodeArray, algorithm x509.X509KeyAlgorithm, protocol TlsProtocol) returns TlsSignatureScheme throws TlsSchemeSelectionError
 	for code in preference 'eachPreference'
-		if not offered.contains(code) 'notOffered'
-			continue
-		end 'notOffered'
+		if not offered.contains(code) then continue
 		let scheme = try TlsSignatureScheme.fromRawValue(code) otherwise continue
-		if scheme.fits(algorithm) and not (protocol == TlsProtocol.tls13 and scheme.isPkcs1()) 'usable'
-			return scheme
-		end 'usable'
+		if scheme.fits(algorithm) and not (protocol == TlsProtocol.tls13 and scheme.isPkcs1()) then return scheme
 	end 'eachPreference'
 	throw TlsSchemeSelectionError.noCommonScheme
 end 'tlsPickScheme'
@@ -192,15 +180,9 @@ function tlsIsPkcs1Code(code TlsSignatureSchemeCode) returns bool
 end 'tlsIsPkcs1Code'
 
 function tlsRequireOfferedScheme(code TlsSignatureSchemeCode, offered TlsSignatureSchemeCodeArray, algorithm x509.X509KeyAlgorithm, protocol TlsProtocol) returns TlsSignatureScheme throws TlsHandshakeError
-	if not offered.contains(code) 'notOffered'
-		throw TlsHandshakeError.illegalParameter
-	end 'notOffered'
+	if not offered.contains(code) then throw TlsHandshakeError.illegalParameter
 	let scheme = try TlsSignatureScheme.fromRawValue(code) otherwise throw TlsHandshakeError.illegalParameter
-	if protocol == TlsProtocol.tls13 and scheme.isPkcs1() 'pkcs1'
-		throw TlsHandshakeError.illegalParameter
-	end 'pkcs1'
-	if not scheme.fits(algorithm) 'misfit'
-		throw TlsHandshakeError.illegalParameter
-	end 'misfit'
+	if protocol == TlsProtocol.tls13 and scheme.isPkcs1() then throw TlsHandshakeError.illegalParameter
+	if not scheme.fits(algorithm) then throw TlsHandshakeError.illegalParameter
 	return scheme
 end 'tlsRequireOfferedScheme'

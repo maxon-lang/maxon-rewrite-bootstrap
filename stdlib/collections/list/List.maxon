@@ -37,26 +37,20 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 
 	/// Lends the first element, to read or to change; fails with ArrayError.indexOutOfBounds on an empty list.
 	public function first() returns borrowed T throws ArrayError
-		if live == 0 'empty'
-			throw ArrayError.indexOutOfBounds
-		end 'empty'
+		if live == 0 then throw ArrayError.indexOutOfBounds
 		return slots.lendSlot(head)
 	end 'first'
 
 	/// Lends the last element, to read or to change; fails with ArrayError.indexOutOfBounds on an empty list.
 	public function last() returns borrowed T throws ArrayError
-		if live == 0 'empty'
-			throw ArrayError.indexOutOfBounds
-		end 'empty'
+		if live == 0 then throw ArrayError.indexOutOfBounds
 		return slots.lendSlot(slotOf(pred(live)))
 	end 'last'
 
 	/// Lends the element at an index, counted from the front, to read or to change; fails with ArrayError.indexOutOfBounds
 	/// past the last.
 	public function get(index ElementIndex) returns borrowed T throws ArrayError
-		if index >= live 'outside'
-			throw ArrayError.indexOutOfBounds
-		end 'outside'
+		if index >= live then throw ArrayError.indexOutOfBounds
 		return slots.lendSlot(slotOf(index as Count))
 	end 'get'
 
@@ -67,9 +61,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 			live = 1
 			return
 		end 'first'
-		if live == slots.count() 'full'
-			self.grow()
-		end 'full'
+		if live == slots.count() then self.grow()
 		head = before(head)
 		slots.fillSlot(head, value: value)
 		live = try live + 1 otherwise panic("List: more elements than a count holds")
@@ -82,9 +74,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 			live = 1
 			return
 		end 'first'
-		if live == slots.count() 'full'
-			self.grow()
-		end 'full'
+		if live == slots.count() then self.grow()
 		slots.fillSlot(slotOf(live), value: value)
 		live = try live + 1 otherwise panic("List: more elements than a count holds")
 	end 'append'
@@ -92,9 +82,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	/// Inserts an element at an index, from 0 to count(), which appends; fails with ArrayError.indexOutOfBounds past
 	/// count(), which drops the value. O(n): the elements on the nearer side of the index move by one.
 	public function insert(mutates self, at ElementIndex, consumes value T) throws ArrayError where T implements Droppable
-		if at > live 'outside'
-			throw ArrayError.indexOutOfBounds
-		end 'outside'
+		if at > live then throw ArrayError.indexOutOfBounds
 		if at == live 'back'
 			self.append(value)
 			return
@@ -103,9 +91,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 			self.prepend(value)
 			return
 		end 'front'
-		if live == slots.count() 'full'
-			self.grow()
-		end 'full'
+		if live == slots.count() then self.grow()
 		let k = at as Count
 		if k < live / 2 'frontHalf'
 			let oldHead = head
@@ -126,9 +112,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 
 	/// Takes the first element out; fails with ArrayError.indexOutOfBounds on an empty list. O(1).
 	public function removeFirst(mutates self) returns T throws ArrayError
-		if live == 0 'empty'
-			throw ArrayError.indexOutOfBounds
-		end 'empty'
+		if live == 0 then throw ArrayError.indexOutOfBounds
 		let element = try slots.takeSlot(head) otherwise panic("List: the slot of the first element")
 		head = after(head)
 		live = pred(live)
@@ -137,9 +121,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 
 	/// Takes the last element out; fails with ArrayError.indexOutOfBounds on an empty list. O(1).
 	public function removeLast(mutates self) returns T throws ArrayError
-		if live == 0 'empty'
-			throw ArrayError.indexOutOfBounds
-		end 'empty'
+		if live == 0 then throw ArrayError.indexOutOfBounds
 		let element = try slots.takeSlot(slotOf(pred(live))) otherwise panic("List: the slot of the last element")
 		live = pred(live)
 		return element
@@ -148,9 +130,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	/// Takes the element at an index out; fails with ArrayError.indexOutOfBounds past the last. O(n): the elements on the
 	/// nearer side of the index move by one.
 	public function remove(mutates self, at ElementIndex) returns T throws ArrayError
-		if at >= live 'outside'
-			throw ArrayError.indexOutOfBounds
-		end 'outside'
+		if at >= live then throw ArrayError.indexOutOfBounds
 		let k = at as Count
 		let element = try slots.takeSlot(slotOf(k)) otherwise panic("List: the slot of an element")
 		if k < live / 2 'frontHalf'
@@ -178,9 +158,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 
 	/// Ends the list, which must hold no element: it is how a list of values with destructors ends.
 	public function dropEmpty(consumes self)
-		if live != 0 'filled'
-			panic("List: dropEmpty of a list that holds an element")
-		end 'filled'
+		if live != 0 then panic("List: dropEmpty of a list that holds an element")
 		slots.dropEmpty()
 	end 'dropEmpty'
 
@@ -198,9 +176,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	function shifted(at Count, by Count) returns Count
 		let n = slots.count()
 		let s = try at + by otherwise panic("List: a slot past a count")
-		if s >= n 'wrap'
-			return s - n
-		end 'wrap'
+		if s >= n then return s - n
 		return s
 	end 'shifted'
 
@@ -209,9 +185,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	end 'after'
 
 	function before(at Count) returns Count
-		if at == 0 'wrap'
-			return pred(slots.count())
-		end 'wrap'
+		if at == 0 then return pred(slots.count())
 		return pred(at)
 	end 'before'
 
@@ -230,9 +204,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 			let element = try slots.takeSlot(at) otherwise panic("List: the slot of an element that moves")
 			slots.push(element)
 			at = try at + 1 otherwise panic("List: a slot past a count")
-			if at == n 'wrap'
-				at = 0
-			end 'wrap'
+			if at == n then at = 0
 		end 'each'
 		head = n
 	end 'grow'
@@ -246,9 +218,7 @@ public type ListIterator uses T implements core.Iterator with T
 	var left as Count
 
 	export static function create(slots Elements, head Count, live Count) returns Self throws IterationError
-		if live == 0 'empty'
-			throw IterationError.exhausted
-		end 'empty'
+		if live == 0 then throw IterationError.exhausted
 		var c = try slots.createCursor() otherwise throw IterationError.exhausted
 		try c.seek(head) otherwise throw IterationError.exhausted
 		return Self{cursor: c, left: pred(live)}
@@ -259,9 +229,7 @@ public type ListIterator uses T implements core.Iterator with T
 	end 'current'
 
 	public function advance(mutates self) throws IterationError
-		if left == 0 'last'
-			throw IterationError.exhausted
-		end 'last'
+		if left == 0 then throw IterationError.exhausted
 		left = pred(left)
 		try cursor.advance() otherwise 'wrap'
 			try cursor.seek(0) otherwise throw IterationError.exhausted

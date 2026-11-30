@@ -106,12 +106,8 @@ public type Tls13KeySchedule
 	public static function expandLabel(suite Tls13CipherSuite, secret ByteArray, label String, context ByteArray, length sha2.HkdfOutputLength) returns ByteArray throws Tls13KeyScheduleError
 		try tls13RequireSecret(suite, secret: secret)
 		try tls13RequireLabel(label)
-		if context.count() > tls13MaxContextBytes 'context'
-			throw Tls13KeyScheduleError.contextTooLong
-		end 'context'
-		if length > sha2.hkdfMaxBlocks * suite.hashAlgorithm().digestBytes() 'length'
-			throw Tls13KeyScheduleError.outputTooLong
-		end 'length'
+		if context.count() > tls13MaxContextBytes then throw Tls13KeyScheduleError.contextTooLong
+		if length > sha2.hkdfMaxBlocks * suite.hashAlgorithm().digestBytes() then throw Tls13KeyScheduleError.outputTooLong
 		return tls13Expand(suite.hashAlgorithm(), secret: secret, label: label, context: context, length: length)
 	end 'expandLabel'
 
@@ -149,9 +145,7 @@ public type Tls13KeySchedule
 	end 'keySchedule'
 
 	static function handshakeStage(suite Tls13CipherSuite, sharedSecret ByteArray, helloHash ByteArray) returns Tls13HandshakeStage throws Tls13KeyScheduleError
-		if sharedSecret.count() == 0 'sharedSecret'
-			throw Tls13KeyScheduleError.invalidSharedSecretLength
-		end 'sharedSecret'
+		if sharedSecret.count() == 0 then throw Tls13KeyScheduleError.invalidSharedSecretLength
 		try tls13RequireHash(suite, hash: helloHash)
 		let hash = suite.hashAlgorithm()
 		let zeros = ByteArray.create(hash.digestBytes())
@@ -203,15 +197,11 @@ public type Tls13KeySchedule
 end 'Tls13KeySchedule'
 
 function tls13RequireSecret(suite Tls13CipherSuite, secret ByteArray) throws Tls13KeyScheduleError
-	if secret.count() != suite.hashAlgorithm().digestBytes() 'length'
-		throw Tls13KeyScheduleError.invalidSecretLength
-	end 'length'
+	if secret.count() != suite.hashAlgorithm().digestBytes() then throw Tls13KeyScheduleError.invalidSecretLength
 end 'tls13RequireSecret'
 
 function tls13RequireHash(suite Tls13CipherSuite, hash ByteArray) throws Tls13KeyScheduleError
-	if hash.count() != suite.hashAlgorithm().digestBytes() 'length'
-		throw Tls13KeyScheduleError.invalidTranscriptHashLength
-	end 'length'
+	if hash.count() != suite.hashAlgorithm().digestBytes() then throw Tls13KeyScheduleError.invalidTranscriptHashLength
 end 'tls13RequireHash'
 
 function tls13RequireLabel(label String) throws Tls13KeyScheduleError

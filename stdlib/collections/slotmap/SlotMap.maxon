@@ -45,9 +45,7 @@ public type SlotMap uses T implements core.Iterable with (T, SlotMapIterator)
 		live = try live + 1 otherwise panic("SlotMap: more elements than a count holds")
 		if free.isEmpty() 'grow'
 			let slot = elements.count()
-			if slot > maxSlot 'full'
-				panic("SlotMap: more slots than a key names")
-			end 'full'
+			if slot > maxSlot then panic("SlotMap: more slots than a key names")
 			elements.push(value)
 			generations.push(firstGeneration)
 			return keyOf(slot, generation: firstGeneration)
@@ -62,18 +60,14 @@ public type SlotMap uses T implements core.Iterable with (T, SlotMapIterator)
 	/// Lends the element the key names, to read or to change; fails with ArrayError.emptySlot where the key names none, as a
 	/// key of a removed element does.
 	public function get(key Key) returns borrowed T throws ArrayError
-		if not self.contains(key) 'stale'
-			throw ArrayError.emptySlot
-		end 'stale'
+		if not self.contains(key) then throw ArrayError.emptySlot
 		return elements.lendSlot(slotOf(key))
 	end 'get'
 
 	/// Takes the element the key names out of the map, which makes every key of it stale; fails with ArrayError.emptySlot
 	/// where the key names none.
 	public function remove(mutates self, key Key) returns T throws ArrayError
-		if not self.contains(key) 'stale'
-			throw ArrayError.emptySlot
-		end 'stale'
+		if not self.contains(key) then throw ArrayError.emptySlot
 		let slot = slotOf(key)
 		let element = try elements.takeSlot(slot) otherwise panic("SlotMap: the slot a live key names")
 		live = try live - 1 otherwise panic("SlotMap: a removal from an empty map")
@@ -89,9 +83,7 @@ public type SlotMap uses T implements core.Iterable with (T, SlotMapIterator)
 
 	/// Ends the map, which must hold no element: it is how a map of values with destructors ends.
 	public function dropEmpty(consumes self)
-		if live != 0 'filled'
-			panic("SlotMap: dropEmpty of a map that holds an element")
-		end 'filled'
+		if live != 0 then panic("SlotMap: dropEmpty of a map that holds an element")
 		elements.dropEmpty()
 	end 'dropEmpty'
 

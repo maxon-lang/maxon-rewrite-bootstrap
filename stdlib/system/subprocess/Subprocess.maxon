@@ -507,9 +507,7 @@ public type MxSubprocess
 		let stderrTriple = outputTripleFromDestination(config.standardError)
 		let flags = attachedFlagsFor(config.platformOptions)
 		let handle = __Builtins.subprocessSpawn(operands.argv.addressableBytes(), operands.argc, operands.workingDirectoryOperand(), operands.environment.block.addressableBytes(), operands.environment.source, stdinTriple.kind, stdinTriple.data.cstr(), stdoutTriple.kind, stdoutTriple.data.cstr(), stdoutTriple.limit, stderrTriple.kind, stderrTriple.data.cstr(), stderrTriple.limit, flags, stdinTriple.data.byteLength())
-		if handle == SpawnFailedAnswer 'spawnFailed'
-			throw spawnFailure(operands.executablePath)
-		end 'spawnFailed'
+		if handle == SpawnFailedAnswer then throw spawnFailure(operands.executablePath)
 		let pid = __Builtins.subprocessGetPid(handle)
 		let result = __Builtins.subprocessWaitCollect(handle, runtimeWaitMs(config.deadline))
 		let osError = lastOsErrorCode()
@@ -542,12 +540,8 @@ public type MxSubprocess
 		let emptyCStr = subprocessEmptyCString()
 		let flags = attachedFlagsFor(config.platformOptions) or SpawnFlag.detach.rawValue
 		let pid = __Builtins.subprocessDetach(operands.argv.addressableBytes(), operands.argc, operands.workingDirectoryOperand(), operands.environment.block.addressableBytes(), operands.environment.source, StdinKind.none.rawValue, emptyCStr, OutputKind.discard.rawValue, emptyCStr, UncollectedStreamLimit, OutputKind.discard.rawValue, emptyCStr, UncollectedStreamLimit, flags, 0)
-		if pid == SpawnFailedAnswer 'spawnFailed'
-			throw spawnFailure(operands.executablePath)
-		end 'spawnFailed'
-		if pid == DetachRefusedAnswer 'detachRefused'
-			throw MxSubprocessError.detachRefused(lastOsErrorCode())
-		end 'detachRefused'
+		if pid == SpawnFailedAnswer then throw spawnFailure(operands.executablePath)
+		if pid == DetachRefusedAnswer then throw MxSubprocessError.detachRefused(lastOsErrorCode())
 		if pid < 0 'unknownAnswer'
 			panic("MxSubprocess.runDetachedConfiguration: the runtime answered {pid}, which is none of a process id, {SpawnFailedAnswer} and {DetachRefusedAnswer}")
 		end 'unknownAnswer'
@@ -603,9 +597,7 @@ end 'resolveExecutablePath'
 // first, because a relative directory joined onto a relative path would be applied twice by a child that
 // has already entered it. An inherited `workingDirectory` is the parent's, which the OS already resolves against.
 function launchPathInWorkingDirectory(executablePath FilePath, workingDirectory WorkingDirectory) returns String
-	if executablePath.isAbsolute() 'asGiven'
-		return executablePath.path.clone()
-	end 'asGiven'
+	if executablePath.isAbsolute() then return executablePath.path.clone()
 	return match workingDirectory 'directory'
 		inherit gives executablePath.path.clone()
 		at(path) gives executablePath.resolve(path.resolve(Directory.currentPath())).path.clone()
@@ -627,14 +619,10 @@ function resolveByName(name String, workingDirectory WorkingDirectory) returns S
 		return String.init(__Builtins.subprocessResolveOnPath(lookup.cstr()))
 	#else
 		let dirSeparator = "/"
-		if carriesADirectory 'isAPath'
-			return lookup
-		end 'isAPath'
+		if carriesADirectory then return lookup
 		let resolved = String.init(__Builtins.subprocessResolveOnPath(lookup.cstr()))
 		// The walk never answers the working directory on POSIX, so a hit always carries a directory.
-		if not resolved.contains(dirSeparator) 'notOnPath'
-			throw MxSubprocessError.executableNotFound(name.clone())
-		end 'notOnPath'
+		if not resolved.contains(dirSeparator) then throw MxSubprocessError.executableNotFound(name.clone())
 		return resolved
 	#endif
 end 'resolveByName'
@@ -863,12 +851,8 @@ end 'outputTripleFromDestination'
 /// separately by `runDetachedConfiguration`).
 function attachedFlagsFor(opts PlatformOptions) returns SpawnFlagsValue
 	var flags = 0 as SpawnFlagsValue
-	if opts.windowsHideWindow 'hide'
-		flags = flags or SpawnFlag.hideWindow.rawValue
-	end 'hide'
-	if opts.windowsCreateNewProcessGroup 'newGroup'
-		flags = flags or SpawnFlag.newProcessGroup.rawValue
-	end 'newGroup'
+	if opts.windowsHideWindow then flags = flags or SpawnFlag.hideWindow.rawValue
+	if opts.windowsCreateNewProcessGroup then flags = flags or SpawnFlag.newProcessGroup.rawValue
 	return flags
 end 'attachedFlagsFor'
 
@@ -895,9 +879,7 @@ function spawnFailure(launchPath String) returns MxSubprocessError
 	if fileMissing and preparation == SpawnPreparation.none 'executableAbsent'
 		return MxSubprocessError.executableNotFound(launchPath.clone())
 	end 'executableAbsent'
-	if code == OsErrorSharingViolation and preparation == SpawnPreparation.none 'executableBusy'
-		return MxSubprocessError.busy
-	end 'executableBusy'
+	if code == OsErrorSharingViolation and preparation == SpawnPreparation.none then return MxSubprocessError.busy
 	return MxSubprocessError.spawnFailed(lastErrorMessage())
 end 'spawnFailure'
 
@@ -930,9 +912,7 @@ public type ChildOutput implements stream.ByteSource
 
 	public function readSome(mutates self, most stream.ReadCapacity) returns ByteArray throws stream.StreamError
 		let raw = __Builtins.subprocessReadAvailable(try handle as FullRangeInt otherwise panic("out of range"), try which.rawValue as FullRangeInt otherwise panic("out of range"), most as FullRangeInt)
-		if raw.length() == 0 'nothingRead'
-			try requireEnded()
-		end 'nothingRead'
+		if raw.length() == 0 then try requireEnded()
 		return ByteArray.init(raw)
 	end 'readSome'
 
@@ -955,9 +935,7 @@ type ChildInput
 
 	export function write(text String) throws MxSubprocessError
 		let rc = __Builtins.subprocessWriteStdinBytes(try handle as FullRangeInt otherwise panic("out of range"), text.cstr(), text.byteLength())
-		if rc == StdinQueuePendingAnswer 'queued'
-			throw MxSubprocessError.ioFailed(stdinQueuedReason)
-		end 'queued'
+		if rc == StdinQueuePendingAnswer then throw MxSubprocessError.ioFailed(stdinQueuedReason)
 		if rc != StdinAcceptedAnswer 'writeFailed'
 			throw MxSubprocessError.ioFailed("write to child stdin failed: {lastErrorMessage()}")
 		end 'writeFailed'
@@ -1051,9 +1029,7 @@ public type StreamingSubprocess is noncopyable
 		// The environment block and its source flag follow it.
 		let flags = SpawnFlag.traced.rawValue if traced else 0
 		let rawHandle = __Builtins.subprocessSpawnStreaming(operands.argv.addressableBytes(), operands.argc, operands.workingDirectoryOperand(), flags, operands.environment.block.addressableBytes(), operands.environment.source)
-		if rawHandle == SpawnFailedAnswer 'spawnFailed'
-			throw spawnFailure(operands.executablePath)
-		end 'spawnFailed'
+		if rawHandle == SpawnFailedAnswer then throw spawnFailure(operands.executablePath)
 		// rawHandle is the wide builtin return; -1 is excluded above, so the
 		// narrow StreamingHandle range is satisfied.
 		return StreamingSubprocess{handle: try rawHandle as StreamingHandle otherwise panic("out of range"), released: false, stdoutTaken: false, stderrTaken: false}
@@ -1075,12 +1051,8 @@ public type StreamingSubprocess is noncopyable
 	export function queueStdin(text String) throws MxSubprocessError
 		try requireLive()
 		let rc = __Builtins.subprocessQueueStdin(try handle as FullRangeInt otherwise panic("out of range"), text.cstr(), text.byteLength())
-		if rc == StdinQueuePendingAnswer 'queued'
-			throw MxSubprocessError.ioFailed(stdinQueuedReason)
-		end 'queued'
-		if rc != StdinAcceptedAnswer 'refused'
-			throw MxSubprocessError.ioFailed(stdinClosedReason)
-		end 'refused'
+		if rc == StdinQueuePendingAnswer then throw MxSubprocessError.ioFailed(stdinQueuedReason)
+		if rc != StdinAcceptedAnswer then throw MxSubprocessError.ioFailed(stdinClosedReason)
 	end 'queueStdin'
 
 	export function stdinWatch() returns StdinWatch throws MxSubprocessError
@@ -1091,9 +1063,7 @@ public type StreamingSubprocess is noncopyable
 	export function pushQueuedStdin() returns BytePos throws MxSubprocessError
 		try requireLive()
 		let remaining = __Builtins.subprocessPushStdin(try handle as FullRangeInt otherwise panic("out of range"))
-		if remaining == StdinPushRefusedAnswer 'refused'
-			throw MxSubprocessError.ioFailed(stdinClosedReason)
-		end 'refused'
+		if remaining == StdinPushRefusedAnswer then throw MxSubprocessError.ioFailed(stdinClosedReason)
 		return try remaining as BytePos otherwise panic("out of range")
 	end 'pushQueuedStdin'
 
@@ -1119,9 +1089,7 @@ public type StreamingSubprocess is noncopyable
 	/// instead, because the postcondition already holds and the handle is a
 	/// pointer to a freed struct on some lanes.
 	public function closeStdin()
-		if not released 'stillOpen'
-			__Builtins.subprocessCloseStdin(try handle as FullRangeInt otherwise panic("out of range"))
-		end 'stillOpen'
+		if not released then __Builtins.subprocessCloseStdin(try handle as FullRangeInt otherwise panic("out of range"))
 	end 'closeStdin'
 
 	/// Park the calling green thread until the child exits or `deadline` elapses; other green threads,
@@ -1135,21 +1103,15 @@ public type StreamingSubprocess is noncopyable
 	public function wait(deadline MxWaitDeadline = MxWaitDeadline.none) returns ExitInt throws MxSubprocessError
 		try requireLive()
 		let rc = __Builtins.subprocessWaitExit(try handle as FullRangeInt otherwise panic("out of range"), runtimeWaitMs(deadline))
-		if rc >= 0 'exited'
-			return try rc as ExitInt otherwise panic("out of range")
-		end 'exited'
-		if rc == WaitFailedAnswer 'failed'
-			throw MxSubprocessError.ioFailed("wait failed: {lastErrorMessage()}")
-		end 'failed'
+		if rc >= 0 then return try rc as ExitInt otherwise panic("out of range")
+		if rc == WaitFailedAnswer then throw MxSubprocessError.ioFailed("wait failed: {lastErrorMessage()}")
 		if rc == WaitTimedOutAnswer 'timedOut'
 			throw MxSubprocessError.timeout(expiredAfterMs(deadline), stdout: "", stderr: "")
 		end 'timedOut'
 		if rc == WaitTreeSurvivedAnswer 'treeSurvived'
 			throw MxSubprocessError.treeNotEnded(expiredAfterMs(deadline), stdout: "", stderr: "", osError: lastOsErrorCode())
 		end 'treeSurvived'
-		if rc == ReapedElsewhereAnswer 'statusLost'
-			throw MxSubprocessError.statusLost("", stderr: "")
-		end 'statusLost'
+		if rc == ReapedElsewhereAnswer then throw MxSubprocessError.statusLost("", stderr: "")
 		panic("StreamingSubprocess.wait: the runtime answered {rc}, which is none of an exit code, {WaitFailedAnswer}, {WaitTimedOutAnswer}, {WaitTreeSurvivedAnswer} and {ReapedElsewhereAnswer}")
 	end 'wait'
 
@@ -1158,19 +1120,11 @@ public type StreamingSubprocess is noncopyable
 	/// left running is the tree. A process started with `runDetached()` is outside it. A handle
 	/// `release()` has given back answers `unconfirmed`.
 	public function endTree() returns TreeEnd
-		if released 'gone'
-			return TreeEnd.unconfirmed("the child was released")
-		end 'gone'
+		if released then return TreeEnd.unconfirmed("the child was released")
 		let rc = __Builtins.subprocessEndTree(try handle as FullRangeInt otherwise panic("out of range"))
-		if rc == EndTreeEndedAnswer 'ended'
-			return TreeEnd.ended
-		end 'ended'
-		if rc == EndTreeUnconfirmedAnswer 'unconfirmed'
-			return TreeEnd.unconfirmed(lastErrorMessage())
-		end 'unconfirmed'
-		if rc == EndTreeSurvivedAnswer 'survived'
-			return TreeEnd.survived(lastOsErrorCode())
-		end 'survived'
+		if rc == EndTreeEndedAnswer then return TreeEnd.ended
+		if rc == EndTreeUnconfirmedAnswer then return TreeEnd.unconfirmed(lastErrorMessage())
+		if rc == EndTreeSurvivedAnswer then return TreeEnd.survived(lastOsErrorCode())
 		panic("StreamingSubprocess.endTree: the runtime answered {rc}, which is none of {EndTreeEndedAnswer}, {EndTreeUnconfirmedAnswer} and {EndTreeSurvivedAnswer}")
 	end 'endTree'
 
@@ -1178,9 +1132,7 @@ public type StreamingSubprocess is noncopyable
 	public function processId() returns process.Pid throws MxSubprocessError
 		try requireLive()
 		let pid = __Builtins.subprocessGetPid(try handle as FullRangeInt otherwise panic("out of range"))
-		if pid < 0 'noProcessRecorded'
-			throw MxSubprocessError.ioFailed("the runtime holds no process id for this child")
-		end 'noProcessRecorded'
+		if pid < 0 then throw MxSubprocessError.ioFailed("the runtime holds no process id for this child")
 		return pid as process.Pid
 	end 'processId'
 
@@ -1193,9 +1145,7 @@ public type StreamingSubprocess is noncopyable
 	/// ⚠ A handle `release()` has given back answers `running`, because after `release()` there is no live
 	/// child left to report an exit for.
 	public function pollExit() returns ExitPoll
-		if released 'gone'
-			return ExitPoll.running
-		end 'gone'
+		if released then return ExitPoll.running
 		return exitPollOf(__Builtins.subprocessPollExit(try handle as FullRangeInt otherwise panic("out of range")))
 	end 'pollExit'
 
@@ -1214,9 +1164,7 @@ public type StreamingSubprocess is noncopyable
 	/// A stream's end is latched by a read, so reading the stream is what moves this to `true`; a stream
 	/// nothing reads stays `false`. A read that failed and a released handle also answer `true`.
 	public function streamHasEnded(which StdioStream) returns bool
-		if released 'gone'
-			return true
-		end 'gone'
+		if released then return true
 		return match streamState(handle, which: which) 'state'
 			open gives false
 			atEof or
@@ -1243,9 +1191,7 @@ public type StreamingSubprocess is noncopyable
 	/// The check belongs here rather than in a runtime guard because a handle is a raw pointer to a
 	/// freed struct on some lanes, so asking the runtime about it is already the bug.
 	function requireLive() throws MxSubprocessError
-		if released 'gone'
-			throw MxSubprocessError.ioFailed(usedAfterReleaseReason)
-		end 'gone'
+		if released then throw MxSubprocessError.ioFailed(usedAfterReleaseReason)
 	end 'requireLive'
 
 	function requireUntaken(which StdioStream) throws MxSubprocessError
@@ -1254,9 +1200,7 @@ public type StreamingSubprocess is noncopyable
 			stdout gives stdoutTaken
 			stderr gives stderrTaken
 		end 'which'
-		if taken 'twice'
-			throw MxSubprocessError.ioFailed("the child's {streamName(which)} was already taken")
-		end 'twice'
+		if taken then throw MxSubprocessError.ioFailed("the child's {streamName(which)} was already taken")
 	end 'requireUntaken'
 
 	/// Release the OS handles this child owns — its process handle, its pipe
@@ -1357,15 +1301,9 @@ let stdinQueuedReason = "a payload is already queued for the child's stdin"
 let UncollectedStreamLimit = 0
 
 function exitPollOf(raw FullRangeInt) returns ExitPoll
-	if raw >= 0 'exited'
-		return ExitPoll.exited(try raw as ExitInt otherwise panic("out of range"))
-	end 'exited'
-	if raw == StillRunningAnswer 'stillRunning'
-		return ExitPoll.running
-	end 'stillRunning'
-	if raw == ReapedElsewhereAnswer 'reapedElsewhere'
-		return ExitPoll.reapedElsewhere
-	end 'reapedElsewhere'
+	if raw >= 0 then return ExitPoll.exited(try raw as ExitInt otherwise panic("out of range"))
+	if raw == StillRunningAnswer then return ExitPoll.running
+	if raw == ReapedElsewhereAnswer then return ExitPoll.reapedElsewhere
 	if raw == NoSuchChildAnswer 'noSuchChild'
 		panic("exitPollOf: the runtime answered {NoSuchChildAnswer}, naming no live child, for a handle the stdlib had not released")
 	end 'noSuchChild'

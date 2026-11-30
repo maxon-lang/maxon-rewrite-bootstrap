@@ -92,9 +92,7 @@ public type TlsStream implements stream.ByteSource
 	/// `shutdownWrite` run it first. A failure is thrown here, closes the connection, and every later
 	/// call throws `closed`.
 	public function handshake(mutates self) throws tlserror.TlsError
-		if closed 'unusable'
-			throw tlserror.TlsError.closed
-		end 'unusable'
+		if closed then throw tlserror.TlsError.closed
 		match phase 'phase'
 			complete then return
 			pending then try runHandshake()
@@ -112,9 +110,7 @@ public type TlsStream implements stream.ByteSource
 	public function sendBytes(mutates self, data ByteArray) returns BytePos throws tlserror.TlsError
 		try requireWritable()
 		try handshake()
-		if data.isEmpty() 'nothing'
-			return 0
-		end 'nothing'
+		if data.isEmpty() then return 0
 		try endpoint.session().write(data) otherwise (failure) 'refused'
 			throw refuse(failure)
 		end 'refused'
@@ -126,9 +122,7 @@ public type TlsStream implements stream.ByteSource
 	/// data before it were read. A transport that ends without a close_notify throws
 	/// `StreamError.secure(truncated)`.
 	public function readSome(mutates self, most stream.ReadCapacity) returns ByteArray throws stream.StreamError
-		if closed 'unreadable'
-			throw stream.StreamError.closed
-		end 'unreadable'
+		if closed then throw stream.StreamError.closed
 		try handshake() otherwise (error) 'unshaken'
 			throw streamFaultOfTls(error)
 		end 'unshaken'
@@ -181,25 +175,17 @@ public type TlsStream implements stream.ByteSource
 	/// usable. `0` clears it. Set before the handshake has completed, it applies from the moment the
 	/// handshake completes.
 	public function setReadDeadline(mutates self, milliseconds net.SocketDeadlineMs) throws tlserror.TlsError
-		if closed 'unreadable'
-			throw tlserror.TlsError.closed
-		end 'unreadable'
+		if closed then throw tlserror.TlsError.closed
 		readDeadlineMs = milliseconds
-		if phase == TlsHandshakePhase.complete 'established'
-			try applyReadDeadline(milliseconds)
-		end 'established'
+		if phase == TlsHandshakePhase.complete then try applyReadDeadline(milliseconds)
 	end 'setReadDeadline'
 
 	/// Make a write that cannot finish within `milliseconds` of this call throw `timedOut`. `0` clears it.
 	/// Set before the handshake has completed, it applies from the moment the handshake completes.
 	public function setWriteDeadline(mutates self, milliseconds net.SocketDeadlineMs) throws tlserror.TlsError
-		if closed 'unwritable'
-			throw tlserror.TlsError.closed
-		end 'unwritable'
+		if closed then throw tlserror.TlsError.closed
 		writeDeadlineMs = milliseconds
-		if phase == TlsHandshakePhase.complete 'established'
-			try applyWriteDeadline(milliseconds)
-		end 'established'
+		if phase == TlsHandshakePhase.complete then try applyWriteDeadline(milliseconds)
 	end 'setWriteDeadline'
 
 	/// Send close_notify and stop sending; the peer reads the end of the stream while this side can still read.
@@ -257,9 +243,7 @@ public type TlsStream implements stream.ByteSource
 	end 'closeTransport'
 
 	function announceClose(mutates self)
-		if writeClosed or phase != TlsHandshakePhase.complete 'announced'
-			return
-		end 'announced'
+		if writeClosed or phase != TlsHandshakePhase.complete then return
 		try requireIntactWrites() otherwise return
 		try endpoint.session().close() otherwise ignore
 		try flushWithinCloseDeadline() otherwise ignore
@@ -275,9 +259,7 @@ public type TlsStream implements stream.ByteSource
 	end 'requireHandshaken'
 
 	function requireWritable() throws tlserror.TlsError
-		if closed or writeClosed 'unwritable'
-			throw tlserror.TlsError.closed
-		end 'unwritable'
+		if closed or writeClosed then throw tlserror.TlsError.closed
 		try requireIntactWrites()
 	end 'requireWritable'
 
@@ -369,9 +351,7 @@ public type TlsStream implements stream.ByteSource
 
 	function flush(mutates self) throws tlserror.TlsError
 		let records = endpoint.session().takeRecords()
-		if records.isEmpty() 'nothingQueued'
-			return
-		end 'nothingQueued'
+		if records.isEmpty() then return
 		try requireIntactWrites()
 		var wire = ByteArray.create(0)
 		for record in records 'eachRecord'
@@ -399,9 +379,7 @@ public type TlsStream implements stream.ByteSource
 		try fill(tlsRecordHeaderBytes)
 		try screenHeader()
 		let bodyBytes = _helpers.readOrderedWord(inbound, off: try consumed + tlsRecordLengthOffset otherwise panic("out of range"), width: tlsRecordFieldBytes, limit: inbound.count(), order: _helpers.ByteOrder.bigEndian) as Count
-		if bodyBytes > tlsMaxCiphertext12Bytes 'oversized'
-			throw reject(TlsHandshakeError.recordOverflow)
-		end 'oversized'
+		if bodyBytes > tlsMaxCiphertext12Bytes then throw reject(TlsHandshakeError.recordOverflow)
 		let recordBytes = tlsRecordHeaderBytes + bodyBytes
 		try fill(recordBytes)
 		let record = tlsRecordPart(inbound, start: consumed, endIndex: try consumed + recordBytes otherwise panic("out of range"))
@@ -431,9 +409,7 @@ public type TlsStream implements stream.ByteSource
 				consumed = 0
 			end 'compact'
 			let chunk = try readChunk()
-			if chunk.isEmpty() 'transportEnded'
-				throw tlserror.TlsError.truncated
-			end 'transportEnded'
+			if chunk.isEmpty() then throw tlserror.TlsError.truncated
 			inbound.append(chunk)
 		end 'filling'
 	end 'fill'
@@ -476,8 +452,6 @@ end 'TlsStream'
 // ignored, as maxon's close throws nothing: the stream is closed either way.
 function tlsCloseSocket(consumes socket net.TcpClient, lingers bool)
 	var held = socket
-	if lingers 'lingers'
-		net.lingerForThePeer(held)
-	end 'lingers'
+	if lingers then net.lingerForThePeer(held)
 	try held.close() otherwise ignore
 end 'tlsCloseSocket'

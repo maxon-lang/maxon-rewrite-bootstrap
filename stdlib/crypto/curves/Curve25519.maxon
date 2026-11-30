@@ -545,9 +545,7 @@ end 'x25519BasePoint'
 public type X25519
 	/// The 32-byte public key of a 32-byte `privateKey`.
 	public static function publicKey(privateKey ByteArray) returns ByteArray throws X25519Error
-		if privateKey.count() != curve25519KeyBytes 'keyLength'
-			throw X25519Error.invalidLength
-		end 'keyLength'
+		if privateKey.count() != curve25519KeyBytes then throw X25519Error.invalidLength
 		return x25519Multiply(privateKey, uCoordinate: x25519BasePoint())
 	end 'publicKey'
 
@@ -561,9 +559,7 @@ public type X25519
 		for byte in secret 'eachByte'
 			combined = combined or byte
 		end 'eachByte'
-		if combined == curve25519ZeroByte 'lowOrder'
-			throw X25519Error.allZeroSharedSecret
-		end 'lowOrder'
+		if combined == curve25519ZeroByte then throw X25519Error.allZeroSharedSecret
 		return secret
 	end 'sharedSecret'
 end 'X25519'
@@ -702,9 +698,7 @@ function edwardsDecode(mutates ws WorkspaceLimbs, point Count, encoded ByteArray
 	for (iter, byte) in encoded.enumerated() 'eachByte'
 		let expected = try canonical.get(iter) otherwise panic("ed25519: encoding has 32 bytes")
 		let given = byte and curve25519SignMask if iter == curve25519LastByte else byte
-		if given != expected 'mismatch'
-			throw EdwardsDecodingError.nonCanonical
-		end 'mismatch'
+		if given != expected then throw EdwardsDecodingError.nonCanonical
 	end 'eachByte'
 	let sign = curve25519Byte(encoded, index: curve25519LastByte) shr curve25519SignShift
 	let yy = curve25519DecodeSlot
@@ -740,9 +734,7 @@ function edwardsDecode(mutates ws WorkspaceLimbs, point Count, encoded ByteArray
 	if sign == curve25519OneWord and xBytes.equals(feEncode(ws, slot: curve25519ZeroSlot)) 'zeroWithSign'
 		throw EdwardsDecodingError.negativeZero
 	end 'zeroWithSign'
-	if parity != sign 'flip'
-		feSub(ws, dst: point, a: curve25519ZeroSlot, b: point)
-	end 'flip'
+	if parity != sign then feSub(ws, dst: point, a: curve25519ZeroSlot, b: point)
 	feMul(ws, dst: try point + 3 otherwise panic("out of range"), a: point, b: try point + 1 otherwise panic("out of range"))
 	curve25519Slots().copy(ws, dst: try point + 2 otherwise panic("out of range"), src: curve25519OneSlot)
 end 'edwardsDecode'
@@ -791,9 +783,7 @@ function ed25519EncodedBaseMultiple(scalar ByteArray) returns ByteArray
 end 'ed25519EncodedBaseMultiple'
 
 function ed25519Expand(privateKey ByteArray) returns (ByteArray, ByteArray) throws Ed25519Error
-	if privateKey.count() != curve25519KeyBytes 'keyLength'
-		throw Ed25519Error.invalidLength
-	end 'keyLength'
+	if privateKey.count() != curve25519KeyBytes then throw Ed25519Error.invalidLength
 	let expanded = sha2.sha512(privateKey)
 	let scalar = try expanded.slice(0, endIndex: curve25519KeyBytes) otherwise panic("ed25519: a SHA-512 digest has 64 bytes")
 	let prefix = try expanded.slice(curve25519KeyBytes, endIndex: ed25519ExpandedSeedBytes) otherwise panic("ed25519: a SHA-512 digest has 64 bytes")
@@ -811,9 +801,7 @@ public type Ed25519
 		try edwardsDecode(ws, point: curve25519NegatedSlot, encoded: publicKey) otherwise return false
 		var scalars = ed25519ScalarWorkspace()
 		scalarLoadBytes(scalars, slot: ed25519SignatureSlot, bytes: signature, first: ed25519SignatureScalarStart, wordCount: curve25519ScalarWordCount)
-		if not scalarBelowOrder(scalars, slot: ed25519SignatureSlot) 'nonCanonicalS'
-			return false
-		end 'nonCanonicalS'
+		if not scalarBelowOrder(scalars, slot: ed25519SignatureSlot) then return false
 		let rBytes = try signature.slice(0, endIndex: ed25519SignatureScalarStart) otherwise panic("ed25519: signature length checked")
 		var hashed = rBytes.clone()
 		hashed.append(publicKey)

@@ -16,9 +16,7 @@ public type Set uses Element implements core.Iterable with (Element, SetIterator
 
 	/// Insert an element into the set; one that is there already is left as it is.
 	public function insert(mutates self, consumes element Element) where Element implements Copyable
-		if members.contains(element) 'present'
-			return
-		end 'present'
+		if members.contains(element) then return
 		try members.insert(element, value: true) otherwise panic("Set.insert: the member is absent")
 	end 'insert'
 

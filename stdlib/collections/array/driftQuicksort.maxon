@@ -43,9 +43,7 @@ export extension Array
 		var scan = lo
 		while scan < hi 'count'
 			let v = try self.managed.get(scan) otherwise panic("stablePartition: get OOB during count")
-			if cmp(v, pv) == core.Ordering.lessThan 'isLess'
-				lessCount = try lessCount + 1 otherwise panic("out of range")
-			end 'isLess'
+			if cmp(v, pv) == core.Ordering.lessThan then lessCount = try lessCount + 1 otherwise panic("out of range")
 			scan = scan + 1
 		end 'count'
 		let total = try hi - lo otherwise panic("out of range")

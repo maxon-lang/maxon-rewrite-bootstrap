@@ -8,9 +8,7 @@ end 'tlsDecodeHandshake'
 
 function tlsDecodeAllowing(raw ByteArray, protocol TlsProtocol, allowed TlsHandshakeTypeArray) returns TlsHandshakeMessage throws TlsHandshakeError
 	let kind = try TlsHandshakeType.fromRawValue(tlsRecordByte(raw, offset: 0)) otherwise throw TlsHandshakeError.unexpectedMessage
-	if not allowed.contains(kind) 'unexpected'
-		throw TlsHandshakeError.unexpectedMessage
-	end 'unexpected'
+	if not allowed.contains(kind) then throw TlsHandshakeError.unexpectedMessage
 	return try tlsDecodeHandshake(raw, protocol: protocol)
 end 'tlsDecodeAllowing'
 
@@ -86,9 +84,7 @@ function tlsCertificateChain(entries TlsCertificateEntryArray, offered TlsExtens
 	var chain = ByteArrays.create(0)
 	for entry in entries 'eachEntry'
 		for item in entry.extensions 'eachExtension'
-			if not offered.contains(item.extensionType()) 'unoffered'
-				throw TlsHandshakeError.unsupportedExtension
-			end 'unoffered'
+			if not offered.contains(item.extensionType()) then throw TlsHandshakeError.unsupportedExtension
 		end 'eachExtension'
 		chain.push(entry.certificate())
 	end 'eachEntry'

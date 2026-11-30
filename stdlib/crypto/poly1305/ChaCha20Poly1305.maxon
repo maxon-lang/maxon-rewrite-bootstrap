@@ -32,9 +32,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 
 	/// The cipher for a copy of `key`, or `invalidKeyLength`.
 	public static function create(key ByteArray) returns ChaCha20Poly1305 throws aead.AeadError
-		if key.count() != chaCha20Poly1305KeyBytes 'keyLength'
-			throw aead.AeadError.invalidKeyLength
-		end 'keyLength'
+		if key.count() != chaCha20Poly1305KeyBytes then throw aead.AeadError.invalidKeyLength
 		return Self{key: key.clone()}
 	end 'create'
 

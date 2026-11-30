@@ -26,23 +26,15 @@ export extension Array
 		let vc = try self.managed.get(c) otherwise panic("medianOf3Index: get OOB at c")
 		if cmp(va, vb) == core.Ordering.lessThan 'aLessB'
 			// a < b
-			if cmp(vb, vc) == core.Ordering.lessThan 'bLessC'
-				return b
-			end 'bLessC'
+			if cmp(vb, vc) == core.Ordering.lessThan then return b
 			// a < b, b >= c
-			if cmp(va, vc) == core.Ordering.lessThan 'aLessC'
-				return c
-			end 'aLessC'
+			if cmp(va, vc) == core.Ordering.lessThan then return c
 			return a
 		end 'aLessB'
 		// a >= b
-		if cmp(va, vc) == core.Ordering.lessThan 'aLessC2'
-			return a
-		end 'aLessC2'
+		if cmp(va, vc) == core.Ordering.lessThan then return a
 		// a >= b, a >= c
-		if cmp(vb, vc) == core.Ordering.lessThan 'bLessC2'
-			return c
-		end 'bLessC2'
+		if cmp(vb, vc) == core.Ordering.lessThan then return c
 		return b
 	end 'medianOf3Index'
 
@@ -73,9 +65,7 @@ export extension Array
 	// element; partition swaps it into its sorted position.
 	export function choosePivot(lo ElementIndex, hi ElementIndex, cmp SortComparator) returns ElementIndex where Element implements Copyable
 		let n = try hi - lo otherwise panic("out of range")
-		if n > 128 'large'
-			return self.medianOfMediansIndex(lo, hi: hi, cmp: cmp)
-		end 'large'
+		if n > 128 then return self.medianOfMediansIndex(lo, hi: hi, cmp: cmp)
 		let mid = try lo + n / 2 otherwise panic("out of range")
 		return self.medianOf3Index(lo, b: mid, c: try hi - 1 otherwise panic("out of range"), cmp: cmp)
 	end 'choosePivot'
@@ -115,26 +105,18 @@ export extension Array
 			let vj = try self.managed.get(j) otherwise panic("partition: get OOB at j")
 			let cmpJ = cmp(vj, pv)
 			if cmpJ == core.Ordering.greaterThan 'jRetreat'
-				if j == lo 'underflowJ'
-					break
-				end 'underflowJ'
+				if j == lo then break
 				j = try j - 1 otherwise panic("out of range")
 				continue
 			end 'jRetreat'
 			// arr[i] >= pivot and arr[j] <= pivot — swap them.
-			if i > j 'crossed'
-				break
-			end 'crossed'
+			if i > j then break
 			self.swap(i, j: j)
 			// Element placed at i was the old arr[j]. It was <= pivot;
 			// if it was equal (not strictly less), record that.
-			if cmpJ != core.Ordering.lessThan 'rightWasEqual'
-				leftAllStrictlyLess = false
-			end 'rightWasEqual'
+			if cmpJ != core.Ordering.lessThan then leftAllStrictlyLess = false
 			i = try i + 1 otherwise panic("out of range")
-			if j == lo 'underflowJ2'
-				break
-			end 'underflowJ2'
+			if j == lo then break
 			j = try j - 1 otherwise panic("out of range")
 		end 'sweep'
 		// `j` now sits at the rightmost position of the < region.
@@ -150,22 +132,16 @@ export extension Array
 		var root = start
 		while true 'sift'
 			var child = try 2 * root + 1 otherwise panic("out of range")
-			if child >= count 'leaf'
-				return
-			end 'leaf'
+			if child >= count then return
 			// Pick the larger of the two children.
 			if child + 1 < count 'hasRight'
 				let l = try self.managed.get(lo + child) otherwise panic("siftDown: get OOB at left child")
 				let r = try self.managed.get(lo + child + 1) otherwise panic("siftDown: get OOB at right child")
-				if cmp(l, r) == core.Ordering.lessThan 'rightBigger'
-					child = child + 1
-				end 'rightBigger'
+				if cmp(l, r) == core.Ordering.lessThan then child = child + 1
 			end 'hasRight'
 			let rv = try self.managed.get(lo + root) otherwise panic("siftDown: get OOB at root")
 			let cv = try self.managed.get(lo + child) otherwise panic("siftDown: get OOB at chosen child")
-			if cmp(rv, cv) != core.Ordering.lessThan 'heapOk'
-				return
-			end 'heapOk'
+			if cmp(rv, cv) != core.Ordering.lessThan then return
 			// Raw swap, not get+set: a swap moves ownership with refcounts unchanged (see `Array.swap`).
 			self.swap(try lo + root otherwise panic("out of range"), j: try lo + child otherwise panic("out of range"))
 			root = child
@@ -176,9 +152,7 @@ export extension Array
 	// allowance is exhausted (too many unbalanced partitions in a row).
 	function heapsort(mutates self, lo ElementIndex, hi ElementIndex, cmp SortComparator) where Element implements Copyable
 		let n = try hi - lo otherwise panic("out of range")
-		if n <= 1 'trivial'
-			return
-		end 'trivial'
+		if n <= 1 then return
 		// Build the max-heap: sift-down from the last non-leaf node.
 		var start = n / 2
 		while start > 0 'buildHeap'
@@ -238,9 +212,7 @@ export extension Array
 			let smaller = leftSize if leftSize < rightSize else rightSize
 			// Decrement allowance when partition was highly skewed.
 			if smaller < n / 8 'skewed'
-				if allowance > 0 'decBad'
-					allowance = allowance - 1
-				end 'decBad'
+				if allowance > 0 then allowance = allowance - 1
 			end 'skewed'
 			// Equal-elements fast path: when partition's left half is all
 			// elements that were NOT strictly less than the pivot, we have

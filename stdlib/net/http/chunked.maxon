@@ -81,35 +81,25 @@ function decodeChunks(mutates bytes ByteArray, mutates body ChunkedBody, maxBody
 				malformed then return ChunkedStep.refused(StatusCode.badRequest)
 			end 'line'
 			let decoded = try body.decodedEnd - body.decodedStart otherwise panic("decodeChunks: the body ends after it starts")
-			if size > (try maxBody - decoded otherwise 0) 'tooLarge'
-				return ChunkedStep.refused(StatusCode.payloadTooLarge)
-			end 'tooLarge'
+			if size > (try maxBody - decoded otherwise 0) then return ChunkedStep.refused(StatusCode.payloadTooLarge)
 		end 'sizeLine'
 		if body.part == ChunkPart.data 'data'
 			let come = try count - body.next otherwise panic("decodeChunks: the next byte lies in what has come")
 			let taken = come if come < body.left else body.left
-			if taken == 0 'nothing'
-				break 'parts'
-			end 'nothing'
+			if taken == 0 then break 'parts'
 			moveDown(bytes, from: body.next, to: body.decodedEnd, count: taken)
 			body.decodedEnd = try body.decodedEnd + taken otherwise panic("decodeChunks: a body past the largest position")
 			body.next = try body.next + taken otherwise panic("decodeChunks: a body past the largest position")
 			body.left = try body.left - taken otherwise panic("decodeChunks: more of a chunk taken than it holds")
-			if body.left == 0 'whole'
-				body.part = ChunkPart.dataEnd
-			end 'whole'
+			if body.left == 0 then body.part = ChunkPart.dataEnd
 		end 'data'
 		if body.part == ChunkPart.dataEnd 'dataEnd'
 			if body.next < count and bytes[body.next] != CarriageReturn 'notCr'
 				return ChunkedStep.refused(StatusCode.badRequest)
 			end 'notCr'
 			let after = try body.next + 1 otherwise panic("out of range")
-			if after >= count 'more'
-				break 'parts'
-			end 'more'
-			if bytes[after] != LineFeed 'notLf'
-				return ChunkedStep.refused(StatusCode.badRequest)
-			end 'notLf'
+			if after >= count then break 'parts'
+			if bytes[after] != LineFeed then return ChunkedStep.refused(StatusCode.badRequest)
 			body.next = after + 1
 			body.part = ChunkPart.sizeLine
 		end 'dataEnd'
@@ -134,9 +124,7 @@ end 'sizeTaken'
 // dropFraming drops the framing read since the decoded bytes, once a read has been decoded as far as it goes: the bytes not
 // yet decoded are moved down to follow the decoded ones, so what is kept of a body is its bytes and at most one part of a line.
 function dropFraming(mutates bytes ByteArray, mutates body ChunkedBody)
-	if body.next == body.decodedEnd 'none'
-		return
-	end 'none'
+	if body.next == body.decodedEnd then return
 	let rest = try bytes.count() - body.next otherwise panic("dropFraming: the next byte lies in what has come")
 	moveDown(bytes, from: body.next, to: body.decodedEnd, count: rest)
 	bytes.truncate(try (body.decodedEnd + rest) as ElementIndex otherwise panic("dropFraming: the bytes kept fit"))
@@ -145,9 +133,7 @@ end 'dropFraming'
 
 // moveDown moves `count` bytes from `from` to `to`, which is at or before it, so the bytes may overlap.
 function moveDown(mutates bytes ByteArray, from Count, to Count, count Count)
-	if from == to 'inPlace'
-		return
-	end 'inPlace'
+	if from == to then return
 	for i in 0 upto count 'each'
 		bytes[try to + i otherwise panic("out of range")] = bytes[try from + i otherwise panic("out of range")]
 	end 'each'
@@ -160,39 +146,23 @@ function sizeLineAt(bytes ByteArray, at Count) returns SizeLine
 	var i = at
 	var size = 0 as Count
 	while i < count and isHexDigit(bytes[i]) 'digits'
-		if (try i - at otherwise panic("out of range")) == MostChunkSizeDigits 'tooMany'
-			return SizeLine.malformed
-		end 'tooMany'
+		if (try i - at otherwise panic("out of range")) == MostChunkSizeDigits then return SizeLine.malformed
 		size = try size * HexDigitBase + hexValue(bytes[i]) otherwise return SizeLine.malformed
 		i = i + 1
 	end 'digits'
-	if i == at and i < count 'noDigits'
-		return SizeLine.malformed
-	end 'noDigits'
+	if i == at and i < count then return SizeLine.malformed
 	while i < count 'extensions'
 		let gap = pastWhitespace(bytes, at: i)
-		if gap == count 'more'
-			break 'extensions'
-		end 'more'
+		if gap == count then break 'extensions'
 		if bytes[gap] == Semicolon 'extension'
 			i = extensionEnd(bytes, at: try gap + 1 otherwise panic("out of range"))
-			if i == 0 'malformed'
-				return SizeLine.malformed
-			end 'malformed'
+			if i == 0 then return SizeLine.malformed
 		end 'extension' else 'end'
-			if gap != i or bytes[i] != CarriageReturn 'malformed'
-				return SizeLine.malformed
-			end 'malformed'
+			if gap != i or bytes[i] != CarriageReturn then return SizeLine.malformed
 			let after = i + 1
-			if after == count 'more'
-				break 'extensions'
-			end 'more'
-			if bytes[after] != LineFeed 'bareCr'
-				return SizeLine.malformed
-			end 'bareCr'
-			if (try after - at otherwise panic("out of range")) > MostChunkLineBytes 'long'
-				return SizeLine.malformed
-			end 'long'
+			if after == count then break 'extensions'
+			if bytes[after] != LineFeed then return SizeLine.malformed
+			if (try after - at otherwise panic("out of range")) > MostChunkLineBytes then return SizeLine.malformed
 			return SizeLine.size(size, dataStart: try after + 1 otherwise panic("out of range"))
 		end 'end'
 	end 'extensions'
@@ -209,23 +179,13 @@ function extensionEnd(bytes ByteArray, at Count) returns Count
 	while i < count and isTokenByte(bytes[i]) 'name'
 		i = i + 1
 	end 'name'
-	if i == count 'more'
-		return i
-	end 'more'
-	if i == nameStart 'noName'
-		return 0
-	end 'noName'
+	if i == count then return i
+	if i == nameStart then return 0
 	let equals = pastWhitespace(bytes, at: i)
-	if equals == count 'cut'
-		return equals
-	end 'cut'
-	if bytes[equals] != EqualsSign 'noValue'
-		return i
-	end 'noValue'
+	if equals == count then return equals
+	if bytes[equals] != EqualsSign then return i
 	let valueStart = pastWhitespace(bytes, at: try equals + 1 otherwise panic("out of range"))
-	if valueStart == count 'cutValue'
-		return valueStart
-	end 'cutValue'
+	if valueStart == count then return valueStart
 	if bytes[valueStart] == QuotationMark 'quoted'
 		return quotedEnd(bytes, at: try valueStart + 1 otherwise panic("out of range"))
 	end 'quoted'
@@ -243,18 +203,14 @@ function quotedEnd(bytes ByteArray, at Count) returns Count
 	var i = at
 	while i < count 'text'
 		let b = bytes[i]
-		if b == QuotationMark 'closed'
-			return i + 1
-		end 'closed'
+		if b == QuotationMark then return i + 1
 		if b == Backslash 'pair'
 			i = i + 1
 			if i < count and not isQuotedByte(bytes[i]) and bytes[i] != QuotationMark and bytes[i] != Backslash 'badPair'
 				return 0
 			end 'badPair'
 		end 'pair' else 'plain'
-			if not isQuotedByte(b) 'bad'
-				return 0
-			end 'bad'
+			if not isQuotedByte(b) then return 0
 		end 'plain'
 		i = try i + 1 otherwise panic("out of range")
 	end 'text'
@@ -275,9 +231,7 @@ function trailersAt(bytes ByteArray, at Count, maxHead Count, maxFields Count) r
 		if lineEnd == count 'more'
 			return ChunkedStep.refused(StatusCode.headerFieldsTooLarge) if (try count - at otherwise panic("out of range")) > maxHead else ChunkedStep.needsMore
 		end 'more'
-		if not endsInCrlf(bytes, line: line, lineEnd: lineEnd) 'bare'
-			return ChunkedStep.refused(StatusCode.badRequest)
-		end 'bare'
+		if not endsInCrlf(bytes, line: line, lineEnd: lineEnd) then return ChunkedStep.refused(StatusCode.badRequest)
 		if (try lineEnd - at otherwise panic("out of range")) > maxHead or fields >= maxFields 'tooLarge'
 			return ChunkedStep.refused(StatusCode.headerFieldsTooLarge)
 		end 'tooLarge'
@@ -305,9 +259,7 @@ end 'isHexDigit'
 
 // hexValue is a hex digit's value.
 function hexValue(b Byte) returns Count
-	if isDigit(b) 'digit'
-		return try (b - DigitZero) as Count otherwise panic("hexValue: a digit")
-	end 'digit'
+	if isDigit(b) then return try (b - DigitZero) as Count otherwise panic("hexValue: a digit")
 	return try ((b or LowercaseBit) - 97) as Count + HexLetterOffset otherwise panic("hexValue: a hex letter")
 end 'hexValue'
 

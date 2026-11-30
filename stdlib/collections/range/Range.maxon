@@ -25,9 +25,7 @@ public type RangeIterator implements core.Iterator with RangeBound, core.Bidirec
 	export var pos as RangeBound
 
 	public static function create(first RangeBound, last RangeBound) returns Self throws IterationError
-		if last < first 'empty'
-			throw IterationError.exhausted
-		end 'empty'
+		if last < first then throw IterationError.exhausted
 		return Self{first: first, last: last, pos: first}
 	end 'create'
 
@@ -40,16 +38,12 @@ public type RangeIterator implements core.Iterator with RangeBound, core.Bidirec
 	end 'index'
 
 	public function advance(mutates self) throws IterationError
-		if pos == last 'done'
-			throw IterationError.exhausted
-		end 'done'
+		if pos == last then throw IterationError.exhausted
 		pos = try pos + 1 otherwise panic("out of range")
 	end 'advance'
 
 	public function retreat(mutates self) throws IterationError
-		if pos == first 'begin'
-			throw IterationError.atStart
-		end 'begin'
+		if pos == first then throw IterationError.atStart
 		pos = try pos - 1 otherwise panic("out of range")
 	end 'retreat'
 end 'RangeIterator'
@@ -82,9 +76,7 @@ public type OpenRange implements core.Iterable with (RangeBound, RangeIterator)
 	/// Create a fresh iterator positioned at start.
 	/// Throws IterationError.exhausted if endExclusive <= start (empty range).
 	public function createIterator() returns RangeIterator throws IterationError
-		if endExclusive <= start 'empty'
-			throw IterationError.exhausted
-		end 'empty'
+		if endExclusive <= start then throw IterationError.exhausted
 		return try RangeIterator.create(start, last: endExclusive - 1)
 	end 'createIterator'
 end 'OpenRange'

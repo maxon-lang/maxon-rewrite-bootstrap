@@ -202,9 +202,7 @@ public type DerHeader
 	end 'contentEnd'
 
 	function isUniversal(tag DerUniversalTag, isConstructed bool) returns bool
-		if tagClass != DerTagClass.universal or constructed != isConstructed 'otherKind'
-			return false
-		end 'otherKind'
+		if tagClass != DerTagClass.universal or constructed != isConstructed then return false
 		let universal = try DerUniversalTag.fromRawValue(tagNumber) otherwise return false
 		return universal == tag
 	end 'isUniversal'
@@ -245,12 +243,8 @@ public type DerReader
 	export static function wholeSequence(bytes ByteArray) returns DerReader throws DerError
 		let outer = DerReader.create(bytes)
 		let header = try outer.peekHeader()
-		if not header.isUniversal(DerUniversalTag.sequence, isConstructed: true) 'otherTag'
-			throw DerError.unexpectedTag
-		end 'otherTag'
-		if header.contentEnd() != bytes.count() 'trailing'
-			throw DerError.trailingData
-		end 'trailing'
+		if not header.isUniversal(DerUniversalTag.sequence, isConstructed: true) then throw DerError.unexpectedTag
+		if header.contentEnd() != bytes.count() then throw DerError.trailingData
 		return DerReader.over(outer.bytes, start: header.contentStart, limit: header.contentEnd())
 	end 'wholeSequence'
 
@@ -265,9 +259,7 @@ public type DerReader
 
 	/// `trailingData` unless every element has been read.
 	public function finish() throws DerError
-		if not isAtEnd() 'remaining'
-			throw DerError.trailingData
-		end 'remaining'
+		if not isAtEnd() then throw DerError.trailingData
 	end 'finish'
 
 	/// The next element's header, leaving the element unread.
@@ -281,9 +273,7 @@ public type DerReader
 		end 'highForm'
 		var length = 0 as DerLength
 		(length, cursor) = try lengthAt(cursor)
-		if length > (try limit - cursor otherwise panic("out of range")) 'pastEnd'
-			throw DerError.truncated
-		end 'pastEnd'
+		if length > (try limit - cursor otherwise panic("out of range")) then throw DerError.truncated
 		let tagClass = try DerTagClass.fromRawValue(identifier shr derClassShift) otherwise panic("two class bits name one of four classes")
 		return DerHeader.create(tagClass, constructed: (identifier and derConstructedBit) != 0, tagNumber: tagNumber, length: length, contentStart: cursor)
 	end 'peekHeader'
@@ -312,9 +302,7 @@ public type DerReader
 	public function readInteger(mutates self) returns ByteArray throws DerError
 		let content = try readSignedInteger()
 		let first = try content.get(0) otherwise panic("a minimal INTEGER has a first octet")
-		if first >= derSignBit 'negative'
-			throw DerError.negativeInteger
-		end 'negative'
+		if first >= derSignBit then throw DerError.negativeInteger
 		if first == 0 and content.count() > 1 'signOctet'
 			return try content.slice(1, endIndex: content.count()) otherwise panic("the sign octet precedes at least one octet")
 		end 'signOctet'
@@ -340,13 +328,9 @@ public type DerReader
 	/// The next element, a BOOLEAN: one octet, `00` or `ff`.
 	public function readBoolean(mutates self) returns bool throws DerError
 		let content = try readPrimitive(DerUniversalTag.boolean)
-		if content.count() != 1 'length'
-			throw DerError.invalidBoolean
-		end 'length'
+		if content.count() != 1 then throw DerError.invalidBoolean
 		let octet = content.get(0)
-		if octet != 0 and octet != derAllOnesOctet 'notDer'
-			throw DerError.invalidBoolean
-		end 'notDer'
+		if octet != 0 and octet != derAllOnesOctet then throw DerError.invalidBoolean
 		return octet == derAllOnesOctet
 	end 'readBoolean'
 
@@ -378,9 +362,7 @@ public type DerReader
 	/// UniversalString (UTF-32BE).
 	public function readString(mutates self) returns String throws DerError
 		let header = try peekHeader()
-		if header.tagClass != DerTagClass.universal or header.isConstructed() 'notString'
-			throw DerError.unexpectedTag
-		end 'notString'
+		if header.tagClass != DerTagClass.universal or header.isConstructed() then throw DerError.unexpectedTag
 		let kind = try DerStringType.fromRawValue(header.tagNumber) otherwise throw DerError.unexpectedTag
 		return try derDecodeString(take(header), kind: kind)
 	end 'readString'
@@ -390,23 +372,17 @@ public type DerReader
 		let content = try readPrimitive(DerUniversalTag.objectIdentifier)
 		var startsSubidentifier = true
 		for octet in content 'eachOctet'
-			if startsSubidentifier and octet == derContinuationBit 'paddedSubidentifier'
-				throw DerError.invalidObjectIdentifier
-			end 'paddedSubidentifier'
+			if startsSubidentifier and octet == derContinuationBit then throw DerError.invalidObjectIdentifier
 			startsSubidentifier = (octet and derContinuationBit) == 0
 		end 'eachOctet'
-		if not startsSubidentifier or content.isEmpty() 'unfinished'
-			throw DerError.invalidObjectIdentifier
-		end 'unfinished'
+		if not startsSubidentifier or content.isEmpty() then throw DerError.invalidObjectIdentifier
 		return content
 	end 'readObjectIdentifier'
 
 	/// The next element, a NULL.
 	public function readNull(mutates self) throws DerError
 		let content = try readPrimitive(DerUniversalTag.null)
-		if not content.isEmpty() 'hasContent'
-			throw DerError.invalidNull
-		end 'hasContent'
+		if not content.isEmpty() then throw DerError.invalidNull
 	end 'readNull'
 
 	/// The next element, a primitive BIT STRING.
@@ -432,57 +408,37 @@ public type DerReader
 	end 'readGeneralizedTime'
 
 	function octetAt(index ElementIndex) returns Byte throws DerError
-		if index >= limit 'pastEnd'
-			throw DerError.truncated
-		end 'pastEnd'
+		if index >= limit then throw DerError.truncated
 		return try bytes.get(index) otherwise panic("a reader's end is inside its bytes")
 	end 'octetAt'
 
 	function highTagNumber(start ElementIndex) returns (DerTagNumber, ElementIndex) throws DerError
 		var cursor = start
 		var number = 0 as DerLength
-		if (try octetAt(cursor)) == derContinuationBit 'padded'
-			throw DerError.nonMinimalTagNumber
-		end 'padded'
+		if (try octetAt(cursor)) == derContinuationBit then throw DerError.nonMinimalTagNumber
 		while true 'eachOctet'
 			let octet = try octetAt(cursor)
 			cursor = try cursor + 1 otherwise panic("out of range")
 			number = try (number shl derBitsPerTagOctet) + ((octet and derSevenBitMask) as DerLength) otherwise panic("out of range")
-			if number > u32.max 'tooLarge'
-				throw DerError.tagNumberTooLarge
-			end 'tooLarge'
-			if (octet and derContinuationBit) == 0 'last'
-				break
-			end 'last'
+			if number > u32.max then throw DerError.tagNumberTooLarge
+			if (octet and derContinuationBit) == 0 then break
 		end 'eachOctet'
-		if number < derHighTagNumberForm 'lowNumber'
-			throw DerError.nonMinimalTagNumber
-		end 'lowNumber'
+		if number < derHighTagNumberForm then throw DerError.nonMinimalTagNumber
 		return (number as DerTagNumber, cursor)
 	end 'highTagNumber'
 
 	function lengthAt(start ElementIndex) returns (DerLength, ElementIndex) throws DerError
 		let first = try octetAt(start)
-		if first < derShortLengthLimit 'shortForm'
-			return (first as DerLength, try start + 1 otherwise panic("out of range"))
-		end 'shortForm'
-		if first == derShortLengthLimit 'indefinite'
-			throw DerError.indefiniteLength
-		end 'indefinite'
+		if first < derShortLengthLimit then return (first as DerLength, try start + 1 otherwise panic("out of range"))
+		if first == derShortLengthLimit then throw DerError.indefiniteLength
 		let octetCount = (first and derSevenBitMask) as Count
-		if (try octetAt(try start + 1 otherwise panic("out of range"))) == 0 'leadingZero'
-			throw DerError.nonMinimalLength
-		end 'leadingZero'
-		if octetCount > derMostLengthOctets 'pastAnyInput'
-			throw DerError.truncated
-		end 'pastAnyInput'
+		if (try octetAt(try start + 1 otherwise panic("out of range"))) == 0 then throw DerError.nonMinimalLength
+		if octetCount > derMostLengthOctets then throw DerError.truncated
 		var length = 0 as DerLength
 		for offset in 1 to octetCount 'eachOctet'
 			length = try (length shl derBitsPerByte) + ((try octetAt(try start + offset otherwise panic("out of range"))) as DerLength) otherwise panic("out of range")
 		end 'eachOctet'
-		if length < derShortLengthLimit 'shortWouldDo'
-			throw DerError.nonMinimalLength
-		end 'shortWouldDo'
+		if length < derShortLengthLimit then throw DerError.nonMinimalLength
 		return (length, try start + 1 + octetCount otherwise panic("out of range"))
 	end 'lengthAt'
 
@@ -493,17 +449,13 @@ public type DerReader
 
 	function enterUniversal(mutates self, tag DerUniversalTag) returns DerReader throws DerError
 		let header = try peekHeader()
-		if not header.isUniversal(tag, isConstructed: true) 'otherTag'
-			throw DerError.unexpectedTag
-		end 'otherTag'
+		if not header.isUniversal(tag, isConstructed: true) then throw DerError.unexpectedTag
 		return enter(header)
 	end 'enterUniversal'
 
 	function readPrimitive(mutates self, tag DerUniversalTag) returns ByteArray throws DerError
 		let header = try peekHeader()
-		if not header.isUniversal(tag, isConstructed: false) 'otherTag'
-			throw DerError.unexpectedTag
-		end 'otherTag'
+		if not header.isUniversal(tag, isConstructed: false) then throw DerError.unexpectedTag
 		return take(header)
 	end 'readPrimitive'
 
@@ -539,12 +491,8 @@ function derLengthOctets(length Count) returns ByteArray
 end 'derLengthOctets'
 
 function derCheckInteger(content ByteArray) throws DerError
-	if content.isEmpty() 'empty'
-		throw DerError.emptyInteger
-	end 'empty'
-	if content.count() == 1 'single'
-		return
-	end 'single'
+	if content.isEmpty() then throw DerError.emptyInteger
+	if content.count() == 1 then return
 	let first = content.get(0)
 	let second = content.get(1)
 	if (first == 0 and second < derSignBit) or (first == derAllOnesOctet and second >= derSignBit) 'redundant'
@@ -553,9 +501,7 @@ function derCheckInteger(content ByteArray) throws DerError
 end 'derCheckInteger'
 
 function derBitString(content ByteArray) returns DerBitString throws DerError
-	if content.isEmpty() 'noUnusedBitsOctet'
-		throw DerError.invalidBitString
-	end 'noUnusedBitsOctet'
+	if content.isEmpty() then throw DerError.invalidBitString
 	let unused = content.get(0)
 	let last = try content.get(content.count() - 1) otherwise panic("a non-empty BIT STRING has a last octet")
 	if unused > derMaxUnusedBits or (unused > 0 and content.count() == 1) or (last and ((1 shl unused) - 1)) != 0 'badPadding'
@@ -571,9 +517,7 @@ end 'derIsPrintable'
 
 function derAllAscii(content ByteArray, printableOnly bool) returns bool
 	for octet in content 'eachOctet'
-		if octet >= derAsciiLimit or (printableOnly and not derIsPrintable(octet)) 'outside'
-			return false
-		end 'outside'
+		if octet >= derAsciiLimit or (printableOnly and not derIsPrintable(octet)) then return false
 	end 'eachOctet'
 	return true
 end 'derAllAscii'
@@ -590,9 +534,7 @@ function derUnitAt(content ByteArray, start ElementIndex, unitBytes DerUnitBytes
 end 'derUnitAt'
 
 function derWideString(content ByteArray, unitBytes DerUnitBytes) returns String throws DerError
-	if content.count() mod unitBytes != 0 'partialUnit'
-		throw DerError.invalidString
-	end 'partialUnit'
+	if content.count() mod unitBytes != 0 then throw DerError.invalidString
 	var text = ByteArray.create(0)
 	for unit in 0 upto content.count() / unitBytes 'eachUnit'
 		json.utf8AppendCodepoint(try derUnitAt(content, start: try unit * unitBytes otherwise panic("out of range"), unitBytes: unitBytes), out: text)
@@ -609,9 +551,7 @@ function derDecodeString(content ByteArray, kind DerStringType) returns String t
 		bmp or
 		universal gives true
 	end 'check'
-	if not isWellFormed 'malformed'
-		throw DerError.invalidString
-	end 'malformed'
+	if not isWellFormed then throw DerError.invalidString
 	return match kind 'decode'
 		utf8 or
 		printable or
@@ -626,9 +566,7 @@ function derDigits(text ByteArray, start ElementIndex, count Count) returns DerT
 	var value = 0 as DerTimeField
 	for offset in 0 upto count 'eachDigit'
 		let symbol = try text.get(start + offset) otherwise panic("the time's length was checked before its digits")
-		if symbol < derAsciiZero or symbol > derAsciiNine 'notDigit'
-			throw DerError.invalidTime
-		end 'notDigit'
+		if symbol < derAsciiZero or symbol > derAsciiNine then throw DerError.invalidTime
 		value = try value * derDecimalBase + ((symbol - derAsciiZero) as DerTimeField) otherwise panic("out of range")
 	end 'eachDigit'
 	return value

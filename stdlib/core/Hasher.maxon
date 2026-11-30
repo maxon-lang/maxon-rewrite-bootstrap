@@ -25,9 +25,7 @@ public type HashSeed
 
 	/// The seed 8 bytes spell; any other count throws `HashSeedError.wrongByteCount`.
 	public static function fromBytes(bytes ByteArray) returns HashSeed throws HashSeedError
-		if bytes.count() != HashSeedBytes 'wrongCount'
-			throw HashSeedError.wrongByteCount
-		end 'wrongCount'
+		if bytes.count() != HashSeedBytes then throw HashSeedError.wrongByteCount
 		let word = _helpers.readOrderedWord(bytes, off: 0, width: HashSeedBytes, limit: bytes.count(), order: _helpers.ByteOrder.littleEndian) as HashDigest
 		return Self.ofWord(word)
 	end 'fromBytes'

@@ -6,9 +6,7 @@ extension Character implements Parsable
 	public static function fromString(input String) returns Character throws ParseError
 		let first = input.startIndex()
 		let next = try input.indexAfter(first) otherwise throw ParseError.invalidFormat
-		if next.bytePos() != input.byteLength() 'several'
-			throw ParseError.invalidFormat
-		end 'several'
+		if next.bytePos() != input.byteLength() then throw ParseError.invalidFormat
 		return input.charAt(first)
 	end 'fromString'
 end 'Character'

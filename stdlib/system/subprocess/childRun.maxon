@@ -71,9 +71,7 @@ function exitPolled(child StreamingSubprocess) returns ChildProgress
 end 'exitPolled'
 
 function exitAwaited(child StreamingSubprocess, remainingMs clock.DurationMs) returns ChildEnd
-	if remainingMs == 0 'deadlinePassed'
-		return ChildEnd.deadline
-	end 'deadlinePassed'
+	if remainingMs == 0 then return ChildEnd.deadline
 	let within = remainingMs as WaitDeadlineMs
 	let code = try child.wait(MxWaitDeadline.within(within)) otherwise (e) 'notExited'
 		return endAfterFailedWait(e)

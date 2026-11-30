@@ -366,9 +366,7 @@ end 'exchangeOver'
 
 function remainingBudget(start InstantMs, timeoutMs HttpExchangeDeadlineMs) returns net.SocketDeadlineMs throws HttpError
 	let leftMs = Clock.remainingMs(start, deadlineMs: timeoutMs as clock.DurationMs)
-	if leftMs == 0 'spent'
-		throw HttpError.timedOut
-	end 'spent'
+	if leftMs == 0 then throw HttpError.timedOut
 	return try leftMs as net.SocketDeadlineMs otherwise panic("out of range")
 end 'remainingBudget'
 
@@ -430,9 +428,7 @@ function readDeclaredBody(mutates inbound HttpTransportReader, length BytePos) r
 end 'readDeclaredBody'
 
 function readCappedDeclaredBody(mutates inbound HttpTransportReader, length BytePos, cap HttpBodyCap) returns String throws HttpError
-	if exceedsCap(cap, bodyBytes: length) 'pastTheCap'
-		throw HttpError.bodyTooLarge
-	end 'pastTheCap'
+	if exceedsCap(cap, bodyBytes: length) then throw HttpError.bodyTooLarge
 	return try readDeclaredBody(inbound, length: length)
 end 'readCappedDeclaredBody'
 
@@ -446,12 +442,8 @@ function readUntilClosed(mutates inbound HttpTransportReader, cap HttpBodyCap) r
 		open = part.count() == HttpReadChunkBytes
 		body.append(part)
 		let received = body.count() as BytePos
-		if received > HttpLargestBodyBytes 'pastTheLargestBody'
-			throw HttpError.invalidResponse
-		end 'pastTheLargestBody'
-		if exceedsCap(cap, bodyBytes: received) 'pastTheCap'
-			throw HttpError.bodyTooLarge
-		end 'pastTheCap'
+		if received > HttpLargestBodyBytes then throw HttpError.invalidResponse
+		if exceedsCap(cap, bodyBytes: received) then throw HttpError.bodyTooLarge
 	end 'drain'
 	return String.from(body)
 end 'readUntilClosed'
@@ -461,18 +453,12 @@ function readChunkedBody(mutates inbound HttpTransportReader, cap HttpBodyCap) r
 	var bodyBytes = 0 as BytePos
 	var size = try chunkSizeOf(try readChunkLine(inbound))
 	while size > 0 'eachChunk'
-		if size > (try HttpLargestBodyBytes - bodyBytes otherwise panic("out of range")) 'pastTheLargestBody'
-			throw HttpError.invalidResponse
-		end 'pastTheLargestBody'
+		if size > (try HttpLargestBodyBytes - bodyBytes otherwise panic("out of range")) then throw HttpError.invalidResponse
 		bodyBytes = try bodyBytes + size otherwise panic("out of range")
-		if exceedsCap(cap, bodyBytes: bodyBytes) 'pastTheCap'
-			throw HttpError.bodyTooLarge
-		end 'pastTheCap'
+		if exceedsCap(cap, bodyBytes: bodyBytes) then throw HttpError.bodyTooLarge
 		body = "{body}{try readDeclaredBody(inbound, length: size)}"
 		let dataEnd = try readChunkLine(inbound)
-		if not dataEnd.isEmpty() 'dataOverranItsSize'
-			throw HttpError.invalidResponse
-		end 'dataOverranItsSize'
+		if not dataEnd.isEmpty() then throw HttpError.invalidResponse
 		size = try chunkSizeOf(try readChunkLine(inbound))
 	end 'eachChunk'
 	try discardTrailerSection(inbound)
@@ -484,9 +470,7 @@ function discardTrailerSection(mutates inbound HttpTransportReader) throws HttpE
 	var field = try readChunkLine(inbound)
 	while not field.isEmpty() 'eachTrailerField'
 		trailerBytes = try trailerBytes + field.byteLength() + HttpLineBreak.byteLength() otherwise panic("out of range")
-		if trailerBytes > MaxResponseHeadBytes 'pastTheCap'
-			throw HttpError.invalidResponse
-		end 'pastTheCap'
+		if trailerBytes > MaxResponseHeadBytes then throw HttpError.invalidResponse
 		field = try readChunkLine(inbound)
 	end 'eachTrailerField'
 end 'discardTrailerSection'
@@ -501,19 +485,13 @@ function chunkSizeOf(line String) returns BytePos throws HttpError
 		end 'reading'
 		sizeEnd = sizeEnd + 1
 	end 'eachDigit'
-	if sizeEnd == 0 'noSize'
-		throw HttpError.invalidResponse
-	end 'noSize'
-	if sizeEnd < line.byteLength() and not extensionFollows(line, from: sizeEnd) 'notAnExtension'
-		throw HttpError.invalidResponse
-	end 'notAnExtension'
+	if sizeEnd == 0 then throw HttpError.invalidResponse
+	if sizeEnd < line.byteLength() and not extensionFollows(line, from: sizeEnd) then throw HttpError.invalidResponse
 	return size
 end 'chunkSizeOf'
 
 function withHexDigit(size BytePos, digit BytePos) returns BytePos throws HttpError
-	if size > (try (HttpLargestBodyBytes - digit) / HexBase otherwise panic("out of range")) 'pastTheLargest'
-		throw HttpError.invalidResponse
-	end 'pastTheLargest'
+	if size > (try (HttpLargestBodyBytes - digit) / HexBase otherwise panic("out of range")) then throw HttpError.invalidResponse
 	return try size * HexBase + digit otherwise panic("out of range")
 end 'withHexDigit'
 

@@ -91,9 +91,7 @@ public type Base64
 				continue
 			end 'pad'
 			let value = try valueOf(symbol)
-			if padding > 0 'afterPadding'
-				paddingInterrupted = true
-			end 'afterPadding'
+			if padding > 0 then paddingInterrupted = true
 			accumulator = ((try accumulator shl Base64SextetBits otherwise panic("out of range")) or (value as Base64Accumulator)) as Base64Accumulator
 			bitCount = try (bitCount + Base64SextetBits) as Base64BitCount otherwise panic("out of range")
 			if bitCount >= Base64ByteBits 'completeByte'
@@ -102,15 +100,9 @@ public type Base64
 				accumulator = lowBits(accumulator, count: bitCount)
 			end 'completeByte'
 		end 'scan'
-		if symbolCount mod Base64GroupLength != 0 'length'
-			throw Base64Error.invalidLength
-		end 'length'
-		if padding > Base64MaxPadding or paddingInterrupted 'placement'
-			throw Base64Error.invalidPadding
-		end 'placement'
-		if accumulator != 0 'padBits'
-			throw Base64Error.invalidPadding
-		end 'padBits'
+		if symbolCount mod Base64GroupLength != 0 then throw Base64Error.invalidLength
+		if padding > Base64MaxPadding or paddingInterrupted then throw Base64Error.invalidPadding
+		if accumulator != 0 then throw Base64Error.invalidPadding
 		return bytes
 	end 'decode'
 
@@ -119,21 +111,15 @@ public type Base64
 	end 'lowBits'
 
 	static function symbolOf(value Base64Value) returns Byte
-		if value < Base64LetterCount 'upper'
-			return (Base64UpperFirst + value) as Byte
-		end 'upper'
+		if value < Base64LetterCount then return (Base64UpperFirst + value) as Byte
 		if value < Base64LowerFirstValue + Base64LetterCount 'lower'
 			return (Base64LowerFirst + value - Base64LowerFirstValue) as Byte
 		end 'lower'
 		if value < Base64DigitFirstValue + Base64DigitCount 'digit'
 			return (Base64DigitFirst + value - Base64DigitFirstValue) as Byte
 		end 'digit'
-		if value == Base64PlusValue 'plus'
-			return Base64PlusSymbol as Byte
-		end 'plus'
-		if value == Base64SlashValue 'slash'
-			return Base64SlashSymbol as Byte
-		end 'slash'
+		if value == Base64PlusValue then return Base64PlusSymbol as Byte
+		if value == Base64SlashValue then return Base64SlashSymbol as Byte
 		panic("a base64 value is at most 63")
 	end 'symbolOf'
 
@@ -147,12 +133,8 @@ public type Base64
 		if symbol >= Base64DigitFirst and symbol < Base64DigitFirst + Base64DigitCount 'digit'
 			return (symbol - Base64DigitFirst + Base64DigitFirstValue) as Base64Value
 		end 'digit'
-		if symbol == Base64PlusSymbol 'plus'
-			return Base64PlusValue as Base64Value
-		end 'plus'
-		if symbol == Base64SlashSymbol 'slash'
-			return Base64SlashValue as Base64Value
-		end 'slash'
+		if symbol == Base64PlusSymbol then return Base64PlusValue as Base64Value
+		if symbol == Base64SlashSymbol then return Base64SlashValue as Base64Value
 		throw Base64Error.invalidSymbol
 	end 'valueOf'
 end 'Base64'

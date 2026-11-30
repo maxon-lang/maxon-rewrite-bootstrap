@@ -41,19 +41,13 @@ let UrlLowerFByte = 102
 let UrlLowerZByte = 122
 
 export function urlIsAlpha(b Byte) returns bool
-	if b >= UrlUpperAByte and b <= UrlUpperZByte 'upper'
-		return true
-	end 'upper'
-	if b >= UrlLowerAByte and b <= UrlLowerZByte 'lower'
-		return true
-	end 'lower'
+	if b >= UrlUpperAByte and b <= UrlUpperZByte then return true
+	if b >= UrlLowerAByte and b <= UrlLowerZByte then return true
 	return false
 end 'urlIsAlpha'
 
 export function urlIsDigit(b Byte) returns bool
-	if b >= UrlDecimalZeroByte and b <= UrlDecimalNineByte 'digit'
-		return true
-	end 'digit'
+	if b >= UrlDecimalZeroByte and b <= UrlDecimalNineByte then return true
 	return false
 end 'urlIsDigit'
 
@@ -88,9 +82,7 @@ end 'urlIsHexDigit'
 
 export function urlByteIsOneOf(b Byte, bytes String) returns bool
 	for candidate in bytes.bytes() 'eachCandidate'
-		if candidate == b 'hit'
-			return true
-		end 'hit'
+		if candidate == b then return true
 	end 'eachCandidate'
 	return false
 end 'urlByteIsOneOf'
@@ -98,24 +90,16 @@ end 'urlByteIsOneOf'
 /// The position of the first byte in `[from, until)` that is one of `bytes`, or `until` when none is.
 export function urlFirstOfBytes(text String, from BytePos, until BytePos, bytes String) returns BytePos
 	for pos in from upto until 'eachByte'
-		if urlByteIsOneOf(text.byteAtOrPanic(pos as Count), bytes: bytes) 'found'
-			return pos
-		end 'found'
+		if urlByteIsOneOf(text.byteAtOrPanic(pos as Count), bytes: bytes) then return pos
 	end 'eachByte'
 	return until
 end 'urlFirstOfBytes'
 
 /// Valid scheme characters after the first: ALPHA / DIGIT / "+" / "-" / "."
 export function urlIsSchemeChar(b Byte) returns bool
-	if urlIsAlpha(b) 'alpha'
-		return true
-	end 'alpha'
-	if urlIsDigit(b) 'digit'
-		return true
-	end 'digit'
-	if b == UrlPlusByte or b == UrlMinusByte or b == UrlDotByte 'special'
-		return true
-	end 'special'
+	if urlIsAlpha(b) then return true
+	if urlIsDigit(b) then return true
+	if b == UrlPlusByte or b == UrlMinusByte or b == UrlDotByte then return true
 	return false
 end 'urlIsSchemeChar'
 
@@ -125,9 +109,7 @@ export function urlValidatePercentEncoding(input String) throws URLError
 	var i = 0 as BytePos
 	while i < len 'scan'
 		if input.byteAtOrPanic(i as Count) == UrlPercentByte 'percent'
-			if not urlPercentTripletAt(input, at: i, until: len as BytePos) 'malformed'
-				throw URLError.invalidEncoding
-			end 'malformed'
+			if not urlPercentTripletAt(input, at: i, until: len as BytePos) then throw URLError.invalidEncoding
 			i = try i + UrlPercentTripletBytes otherwise panic("out of range")
 		end 'percent' else 'notPercent'
 			i = i + 1
@@ -140,9 +122,7 @@ export function urlPercentTripletAt(text String, at BytePos, until BytePos) retu
 end 'urlPercentTripletAt'
 
 export function urlByteRange(text String, from BytePos, until BytePos) returns String
-	if from >= until 'nothingThere'
-		return ""
-	end 'nothingThere'
+	if from >= until then return ""
 	let slice = try text.addressableBytes().slice(from, until) otherwise panic("urlByteRange: {from}..{until} is outside the {text.byteLength()} bytes of the text it was asked of")
 	return String.init(slice)
 end 'urlByteRange'
@@ -154,16 +134,12 @@ export union UrlDecimalReading
 end 'UrlDecimalReading'
 
 export function urlDecimalWithin(text String, from BytePos, until BytePos, bound UrlDecimalBound) returns UrlDecimalReading
-	if from >= until 'noDigits'
-		return UrlDecimalReading.notADecimal
-	end 'noDigits'
+	if from >= until then return UrlDecimalReading.notADecimal
 	var value = 0 as UrlDecimal
 	var aboveTheBound = false
 	for pos in from upto until 'eachDigit'
 		let b = text.byteAtOrPanic(pos as Count)
-		if not urlIsDigit(b) 'notADigit'
-			return UrlDecimalReading.notADecimal
-		end 'notADigit'
+		if not urlIsDigit(b) then return UrlDecimalReading.notADecimal
 		if not aboveTheBound 'stillCounting'
 			value = try value * UrlDecimalBase + ((b - UrlDecimalZeroByte) as UrlDecimal) otherwise panic("out of range")
 			aboveTheBound = value > bound as UrlDecimal
@@ -175,9 +151,7 @@ end 'urlDecimalWithin'
 /// Remove dot segments from a path per RFC 3986 Section 5.2.4.
 export function urlRemoveDotSegments(path String) returns String
 	let len = path.byteLength()
-	if len == 0 'empty'
-		return ""
-	end 'empty'
+	if len == 0 then return ""
 	// For the SLICE alone — the byte reads go through `path.byteAtOrPanic`, which needs no record.
 	// `slice` hands back a buffer, so it is one of the few asks that genuinely needs one; hoisted
 	// out of the loop so Stage 4b materializes it once per call rather than once per segment.
@@ -271,9 +245,7 @@ export function urlRemoveDotSegments(path String) returns String
 		end 'checkLoneDotDot'
 		// E: Move first path segment (including initial "/" if any) to output
 		var segEnd = pos
-		if path.byteAtOrPanic(segEnd as Count) == UrlSlashByte 'startsWithSlash'
-			segEnd = segEnd + 1
-		end 'startsWithSlash'
+		if path.byteAtOrPanic(segEnd as Count) == UrlSlashByte then segEnd = segEnd + 1
 		// Find next "/" or end
 		segEnd = urlFirstOfBytes(path, from: segEnd, until: len as BytePos, bytes: UrlSegmentEndBytes)
 		let segManaged = try pathBytes.slice(pos, segEnd) otherwise 'sliceErr'
@@ -289,18 +261,14 @@ end 'urlRemoveDotSegments'
 /// Remove the last path segment from output (everything after and including the last "/").
 export function urlRemoveLastSegment(output String) returns String
 	let len = output.byteLength()
-	if len == 0 'empty'
-		return ""
-	end 'empty'
+	if len == 0 then return ""
 	// For the SLICE alone; the byte reads below go through `byteAtOrPanic`.
 	let outputBytes = output.addressableBytes()
 	var i = output.byteLength()
 	while i > 0 'scan'
 		i = i - 1
 		if output.byteAtOrPanic(i) == UrlSlashByte 'foundSlash'
-			if i == 0 'isRoot'
-				return ""
-			end 'isRoot'
+			if i == 0 then return ""
 			let sliced = try outputBytes.slice(0, i) otherwise 'sliceErr2'
 				panic("urlRemoveLastSegment: slice OOB — i < len guaranteed")
 			end 'sliceErr2'
@@ -312,9 +280,7 @@ end 'urlRemoveLastSegment'
 
 /// Merge base path with reference path per RFC 3986 Section 5.2.3.
 export function urlMergeBasePath(basePath String, hasAuthority bool, refPath String) returns String
-	if hasAuthority and basePath.isEmpty() 'emptyBase'
-		return "/{refPath}"
-	end 'emptyBase'
+	if hasAuthority and basePath.isEmpty() then return "/{refPath}"
 	// Find last "/" in basePath. `baseBytes` is for the SLICE alone; the scan uses `byteAtOrPanic`.
 	let baseBytes = basePath.addressableBytes()
 	var i = basePath.byteLength()

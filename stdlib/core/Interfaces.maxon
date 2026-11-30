@@ -191,18 +191,14 @@ public extension Iterable
 	public function filter(keep ElementPredicate) returns ElementArray where Element implements Copyable
 		var result = ElementArray{}
 		for item in self 'loop'
-			if keep(item) 'match'
-				result.push(item.clone())
-			end 'match'
+			if keep(item) then result.push(item.clone())
 		end 'loop'
 		return result
 	end 'filter'
 
 	public function containsWhere(predicate ElementPredicate) returns bool
 		for item in self 'loop'
-			if predicate(item) 'match'
-				return true
-			end 'match'
+			if predicate(item) then return true
 		end 'loop'
 		return false
 	end 'containsWhere'

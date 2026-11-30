@@ -66,9 +66,7 @@ end 'ArrayIterator'
 // Conditional conformance: Array implements Hashable and Equatable when Element does
 public extension Array implements Hashable, Equatable where Element implements Hashable and Equatable
 	public function hash() returns HashValue
-		if self.hashesAsStorage() 'asStorage'
-			return hashValueOfDigest(self.storageHash(processFoldStart()))
-		end 'asStorage'
+		if self.hashesAsStorage() then return hashValueOfDigest(self.storageHash(processFoldStart()))
 		var state = processFoldStart()
 		for item in self 'eachElement'
 			state = KeyedHasher.combined(state, value: item.hash() as HashDigest)
@@ -90,13 +88,9 @@ end 'Array'
 // built-in methods are what maxon's convert to.
 extension Array where Element implements Hashable and Equatable
 	export function equalsByElements(other Self) returns bool
-		if count() != other.count() 'lengths'
-			return false
-		end 'lengths'
+		if count() != other.count() then return false
 		for i in 0 upto count() 'each'
-			if self[i] != other[i] 'differ'
-				return false
-			end 'differ'
+			if self[i] != other[i] then return false
 		end 'each'
 		return true
 	end 'equalsByElements'
@@ -105,33 +99,23 @@ end 'Array'
 extension Array where Element implements Equatable
 	export function containsByElements(element Element) returns bool
 		for i in 0 upto count() 'each'
-			if self[i] == element 'found'
-				return true
-			end 'found'
+			if self[i] == element then return true
 		end 'each'
 		return false
 	end 'containsByElements'
 
 	export function containsSequenceByElements(sequence Self) returns bool
-		if sequence.count() == 0 'empty'
-			return true
-		end 'empty'
-		if sequence.count() > count() 'longer'
-			return false
-		end 'longer'
+		if sequence.count() == 0 then return true
+		if sequence.count() > count() then return false
 		for start in 0 to count() - sequence.count() 'each'
-			if matchesAt(sequence, start: start) 'found'
-				return true
-			end 'found'
+			if matchesAt(sequence, start: start) then return true
 		end 'each'
 		return false
 	end 'containsSequenceByElements'
 
 	function matchesAt(sequence Self, start Count) returns bool
 		for i in 0 upto sequence.count() 'each'
-			if self[try start + i otherwise panic("out of range")] != sequence[i] 'differ'
-				return false
-			end 'differ'
+			if self[try start + i otherwise panic("out of range")] != sequence[i] then return false
 		end 'each'
 		return true
 	end 'matchesAt'

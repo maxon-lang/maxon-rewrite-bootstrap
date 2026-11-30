@@ -67,15 +67,11 @@ public type CharacterSet
 
 	/// Returns true if the given character is in this set.
 	public function contains(c Character) returns bool
-		if chars.contains(c) 'exact'
-			return true
-		end 'exact'
+		if chars.contains(c) then return true
 		if categoryMask != 0 'category'
 			let cat = unicodeGeneralCategory(c.codepoint())
 			let bit = (categoryMask shr cat) and 1
-			if bit == 1 'match'
-				return true
-			end 'match'
+			if bit == 1 then return true
 		end 'category'
 		return false
 	end 'contains'
@@ -88,9 +84,7 @@ extension String
 	/// The String without the clusters of the set at either end.
 	public function trim(chars CharacterSet = CharacterSet.whitespacesAndNewlines) returns borrowed String
 		let (first, last) = trimBounds(chars, toEnd: true)
-		if last < first 'allTrimmed'
-			return sliceBytes(first, endPos: first)
-		end 'allTrimmed'
+		if last < first then return sliceBytes(first, endPos: first)
 		return sliceBytes(first, endPos: last)
 	end 'trim'
 
@@ -119,9 +113,7 @@ extension String
 			if not chars.contains(charAt(index)) 'kept'
 				if first == length 'firstKept'
 					first = index.bytePos()
-					if not toEnd 'startOnly'
-						return (first, last)
-					end 'startOnly'
+					if not toEnd then return (first, last)
 				end 'firstKept'
 				last = next.bytePos()
 			end 'kept'

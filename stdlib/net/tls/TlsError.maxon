@@ -53,9 +53,7 @@ function tlsPublicFailure(failure TlsHandshakeError, session TlsSession, refusal
 end 'tlsPublicFailure'
 
 function tlsSessionFailure(failure TlsHandshakeError, session TlsSession) returns tlserror.TlsError
-	if failure == TlsHandshakeError.alertReceived 'fromPeer'
-		return tlsReceivedAlertFailure(session.input.receivedAlert)
-	end 'fromPeer'
+	if failure == TlsHandshakeError.alertReceived then return tlsReceivedAlertFailure(session.input.receivedAlert)
 	let alert = try failure.sentAlert() otherwise panic("tlsSessionFailure: every failure but alertReceived names the alert it sent")
 	return tlserror.TlsError.protocolError(alert)
 end 'tlsSessionFailure'

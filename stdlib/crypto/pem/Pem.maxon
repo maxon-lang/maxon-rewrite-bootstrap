@@ -73,26 +73,18 @@ type PemScanner
 			return
 		end 'outside'
 		if pemMatchesAt(line, offset: 0, pattern: endPrefix) 'ends'
-			if not isEndOfBlock(line, boundaryLength: pemBoundaryLength(line)) 'mismatch'
-				throw PemError.labelMismatch
-			end 'mismatch'
+			if not isEndOfBlock(line, boundaryLength: pemBoundaryLength(line)) then throw PemError.labelMismatch
 			try closeBlock()
 			return
 		end 'ends'
-		if pemMatchesAt(line, offset: 0, pattern: beginPrefix) 'nestedBegin'
-			throw PemError.unterminatedBlock
-		end 'nestedBegin'
+		if pemMatchesAt(line, offset: 0, pattern: beginPrefix) then throw PemError.unterminatedBlock
 		for byte in line 'eachBodyByte'
-			if not pemIsBodyWhitespace(byte) 'kept'
-				body.push(byte)
-			end 'kept'
+			if not pemIsBodyWhitespace(byte) then body.push(byte)
 		end 'eachBodyByte'
 	end 'accept'
 
 	export function finish() returns PemBlocks throws PemError
-		if inBlock 'unterminated'
-			throw PemError.unterminatedBlock
-		end 'unterminated'
+		if inBlock then throw PemError.unterminatedBlock
 		return blocks.clone()
 	end 'finish'
 
@@ -134,23 +126,17 @@ end 'PemScanner'
 
 function pemBoundaryLength(line ByteArray) returns Count
 	var kept = line.count()
-	if kept > 0 and (line.get(kept - 1)) == PemCarriageReturn 'carriageReturn'
-		kept = kept - 1
-	end 'carriageReturn'
+	if kept > 0 and (line.get(kept - 1)) == PemCarriageReturn then kept = kept - 1
 	while kept > 0 'trim'
 		let last = try line.get(kept - 1) otherwise panic("kept never exceeds the line length")
-		if last != PemSpace and last != PemTab 'notBlank'
-			break
-		end 'notBlank'
+		if last != PemSpace and last != PemTab then break
 		kept = kept - 1
 	end 'trim'
 	return kept
 end 'pemBoundaryLength'
 
 function pemMatchesAt(line ByteArray, offset ElementIndex, pattern ByteArray) returns bool
-	if line.count() < (try offset + pattern.count() otherwise panic("out of range")) 'tooShort'
-		return false
-	end 'tooShort'
+	if line.count() < (try offset + pattern.count() otherwise panic("out of range")) then return false
 	for (iter, expected) in pattern.enumerated() 'eachByte'
 		if (try line.get(offset + iter) otherwise panic("the line holds the whole pattern at this offset")) != expected 'differs'
 			return false
@@ -210,9 +196,7 @@ public type Pem
 	/// One block in the strict RFC 7468 layout: the BEGIN line, base64 in lines of 64 characters, and
 	/// the END line, each ending in LF. A label `decode` could not read back is `invalidLabel`.
 	public static function encode(label String, data ByteArray) returns String throws PemError
-		if not pemIsValidLabel(label.toByteArray()) 'invalid'
-			throw PemError.invalidLabel
-		end 'invalid'
+		if not pemIsValidLabel(label.toByteArray()) then throw PemError.invalidLabel
 		let symbols = base64.Base64.encode(data)
 		var text = ByteArray.create(0)
 		var column = 0 as Count
@@ -225,9 +209,7 @@ public type Pem
 				column = 0
 			end 'fullLine'
 		end 'eachSymbol'
-		if column > 0 'lastLine'
-			text.push(PemLineFeed)
-		end 'lastLine'
+		if column > 0 then text.push(PemLineFeed)
 		pemAppendBoundary(text, prefix: PemEndPrefix, label: label)
 		return String.from(text)
 	end 'encode'

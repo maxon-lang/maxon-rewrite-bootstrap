@@ -182,9 +182,7 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 	// maxGrowth is how many inserts an empty table of a capacity takes: one group keeps a slot empty to end a probe, and
 	// more keep groupSlots - maxGroupLoad of every groupSlots.
 	static function maxGrowth(capacity TableCount) returns TableCount
-		if capacity <= groupSlots 'oneGroup'
-			return try capacity - 1 otherwise panic("Map: a table has a group")
-		end 'oneGroup'
+		if capacity <= groupSlots then return try capacity - 1 otherwise panic("Map: a table has a group")
 		return capacity * maxGroupLoad / groupSlots
 	end 'maxGrowth'
 
@@ -215,14 +213,10 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 			var hits = matchControl(word, control: wanted)
 			while hits != 0 'candidates'
 				let slot = slotAt(group, index: firstMatch(hits))
-				if groups.first(slot) == key 'found'
-					return slot
-				end 'found'
+				if groups.first(slot) == key then return slot
 				hits = withoutFirst(hits)
 			end 'candidates'
-			if matchEmpty(word) != 0 or step >= mask 'absent'
-				throw MapError.keyNotFound
-			end 'absent'
+			if matchEmpty(word) != 0 or step >= mask then throw MapError.keyNotFound
 			step = step + 1
 			group = nextGroup(group, step: step, mask: mask)
 		end 'probe'
@@ -241,14 +235,10 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 			var hits = matchControl(word, control: wanted)
 			while hits != 0 'candidates'
 				let slot = slotAt(group, index: firstMatch(hits))
-				if groups.first(slot) == key 'found'
-					return groups.second(slot).clone()
-				end 'found'
+				if groups.first(slot) == key then return groups.second(slot).clone()
 				hits = withoutFirst(hits)
 			end 'candidates'
-			if matchEmpty(word) != 0 or step >= mask 'absent'
-				throw MapError.keyNotFound
-			end 'absent'
+			if matchEmpty(word) != 0 or step >= mask then throw MapError.keyNotFound
 			step = step + 1
 			group = nextGroup(group, step: step, mask: mask)
 		end 'probe'
@@ -261,12 +251,8 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 		var step = 0 as GroupIndex
 		while true 'probe'
 			let open = matchEmptyOrDeleted(control(group))
-			if open != 0 'found'
-				return slotAt(group, index: firstMatch(open))
-			end 'found'
-			if step >= mask 'full'
-				panic("Map: a table has an empty or a deleted slot wherever an insert probes")
-			end 'full'
+			if open != 0 then return slotAt(group, index: firstMatch(open))
+			if step >= mask then panic("Map: a table has an empty or a deleted slot wherever an insert probes")
 			step = step + 1
 			group = nextGroup(group, step: step, mask: mask)
 		end 'probe'
@@ -330,9 +316,7 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 	// worth it; an entry's probe passes a tombstone only in a group that is full and is not the entry's own.
 	function pruneTombstones(mutates self, seed MapHash)
 		let capacity = capacity()
-		if tombstones() * pruneShare < capacity 'few'
-			return
-		end 'few'
+		if tombstones() * pruneShare < capacity then return
 		var needed = Array.filled(mask + 1, value: false)
 		for g in 0 to mask 'groups'
 			let group = g as GroupIndex
@@ -344,16 +328,12 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 				var probe = firstGroup(hash, mask: mask)
 				var step = 0 as GroupIndex
 				while probe != group 'passes'
-					if matchEmptyOrDeleted(control(probe)) != 0 'tombstone'
-						needed[probe] = true
-					end 'tombstone'
+					if matchEmptyOrDeleted(control(probe)) != 0 then needed[probe] = true
 					step = try step + 1 otherwise panic("Map: a probe that misses its entry's group")
 					probe = nextGroup(probe, step: step, mask: mask)
 				end 'passes'
 			end 'entries'
-			if matchEmpty(control(group)) != 0 'open'
-				needed[group] = true
-			end 'open'
+			if matchEmpty(control(group)) != 0 then needed[group] = true
 		end 'groups'
 		var freed = 0 as TableCount
 		for g in 0 to mask 'count'
@@ -365,9 +345,7 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 				end 'each'
 			end 'spare'
 		end 'count'
-		if freed * pruneShare < capacity 'notWorth'
-			return
-		end 'notWorth'
+		if freed * pruneShare < capacity then return
 		for g in 0 to mask 'prune'
 			if not needed[g] 'spare'
 				var deleted = matchEmptyOrDeleted(control(g))
@@ -383,22 +361,16 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 	// fullFrom is the first slot at or after from that holds an entry, and throws exhausted where none does.
 	function fullFrom(from TableCount) returns TableSlot throws IterationError
 		var g = (from / groupSlots) as Count
-		if g > mask 'past'
-			throw IterationError.exhausted
-		end 'past'
+		if g > mask then throw IterationError.exhausted
 		let group = g as GroupIndex
 		let below = (from and slotInGroupMask) * controlByteBits
 		var full = matchFull(control(group)) and not ((1 as ControlWord shl below) - 1)
-		if full != 0 'here'
-			return slotAt(group, index: firstMatch(full))
-		end 'here'
+		if full != 0 then return slotAt(group, index: firstMatch(full))
 		g = g + 1
 		while g <= mask 'groups'
 			let next = g as GroupIndex
 			full = matchFull(control(next))
-			if full != 0 'found'
-				return slotAt(next, index: firstMatch(full))
-			end 'found'
+			if full != 0 then return slotAt(next, index: firstMatch(full))
 			g = g + 1
 		end 'groups'
 		throw IterationError.exhausted
@@ -458,9 +430,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 
 	// tableOf is the index in tables of the table that holds the keys of hash.
 	function tableOf(hash MapHash) returns Count
-		if tableDirectory.count() <= 1 'one'
-			return 0
-		end 'one'
+		if tableDirectory.count() <= 1 then return 0
 		return tableDirectory[(hash shr (hashBits - globalDepth)) as Count]
 	end 'tableOf'
 
@@ -515,9 +485,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 				continue 'room'
 			end 'small'
 			let slot = tables[t].vacancy(hash)
-			if not tables[t].isDeleted(slot) and tables[t].growthLeft == 0 'full'
-				tables[t].pruneTombstones(seed)
-			end 'full'
+			if not tables[t].isDeleted(slot) and tables[t].growthLeft == 0 then tables[t].pruneTombstones(seed)
 			if tables[t].isDeleted(slot) or tables[t].growthLeft > 0 'roomy'
 				tables[t].place(slot, key: key, value: value, hash: hash)
 				storedCount = try storedCount + 1 otherwise panic("Map: more entries than slots")
@@ -585,9 +553,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 
 	/// Get the value for a key, throws if not found
 	public function get(key Key) returns Value throws MapError where Value implements Copyable, Key implements Copyable
-		if storedCount == 0 'empty'
-			throw MapError.keyNotFound
-		end 'empty'
+		if storedCount == 0 then throw MapError.keyNotFound
 		let hash = hashOf(key)
 		let t = tableOf(hash)
 		return try tables[t].valueOf(key, hash: hash)
@@ -595,9 +561,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 
 	/// Check if key exists in the map
 	public function contains(key Key) returns bool where Key implements Copyable
-		if storedCount == 0 'empty'
-			return false
-		end 'empty'
+		if storedCount == 0 then return false
 		let hash = hashOf(key)
 		let t = tableOf(hash)
 		_ = try tables[t].find(key, hash: hash) otherwise return false
@@ -606,9 +570,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 
 	/// Remove key from map, returns true if key was present
 	public function remove(mutates self, key Key) returns bool where Key implements Droppable and Copyable, Value implements Droppable
-		if storedCount == 0 'empty'
-			return false
-		end 'empty'
+		if storedCount == 0 then return false
 		let hash = hashOf(key)
 		let t = tableOf(hash)
 		let slot = try tables[t].find(key, hash: hash) otherwise return false

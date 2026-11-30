@@ -33,9 +33,7 @@ type TlsClientOffer
 		let scan = TlsExtensionScan.ofBlock(hello.extensions().clone())
 		var versions = scan.supportedVersions.clone()
 		var shareGroups = TlsGroupCodeArray.create(0)
-		if versions.isEmpty() 'implicit'
-			versions.push(tlsLegacyVersion)
-		end 'implicit'
+		if versions.isEmpty() then versions.push(tlsLegacyVersion)
 		for share in scan.clientShares 'eachShare'
 			shareGroups.push(share.group)
 		end 'eachShare'
@@ -83,12 +81,8 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	end 'create'
 
 	function receive(mutates self, record ByteArray) throws TlsHandshakeError
-		if ended 'ended'
-			panic("TlsClientHandshake: a record was given to a handshake that ended")
-		end 'ended'
-		if not (try storedSession.isOpen()) 'ignored'
-			return
-		end 'ignored'
+		if ended then panic("TlsClientHandshake: a record was given to a handshake that ended")
+		if not (try storedSession.isOpen()) then return
 		try process(record) otherwise (error) 'failed'
 			storedSession.abort(error)
 			throw error
@@ -98,9 +92,7 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	// process is TlsSession.process, here, where the handshake that dispatches each message owns the session.
 	function process(mutates self, record ByteArray) throws TlsHandshakeError
 		let buffersMessages = try storedSession.accept(record)
-		if not buffersMessages 'nothingBuffered'
-			return
-		end 'nothingBuffered'
+		if not buffersMessages then return
 		while true 'eachMessage'
 			match try storedSession.input.nextMessage() 'slot'
 				complete(message) then try dispatch(message)
@@ -163,12 +155,8 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	end 'onRetriedServerHello'
 
 	function acceptRetriedHello(mutates self, raw ByteArray, read TlsReadHello, retrySuite Tls13CipherSuite) throws TlsHandshakeError
-		if read.isRetry 'again'
-			throw TlsHandshakeError.unexpectedMessage
-		end 'again'
-		if read.suite != retrySuite 'changedSuite'
-			throw TlsHandshakeError.illegalParameter
-		end 'changedSuite'
+		if read.isRetry then throw TlsHandshakeError.unexpectedMessage
+		if read.suite != retrySuite then throw TlsHandshakeError.illegalParameter
 		try acceptServerHello(raw, read: read)
 	end 'acceptRetriedHello'
 
@@ -179,12 +167,8 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 		let protocol = try selectProtocol(hello, scan: scan, retried: retried)
 		let code = hello.cipherSuite
 		let selected = try tlsServerSuite(code, protocol: protocol)
-		if not offer.suites.contains(code) 'suite'
-			throw TlsHandshakeError.illegalParameter
-		end 'suite'
-		if hello.compressionMethod != tlsNullCompression 'compression'
-			throw TlsHandshakeError.illegalParameter
-		end 'compression'
+		if not offer.suites.contains(code) then throw TlsHandshakeError.illegalParameter
+		if hello.compressionMethod != tlsNullCompression then throw TlsHandshakeError.illegalParameter
 		if protocol == TlsProtocol.tls13 and not hello.legacySessionIdEcho().equals(offer.sessionId) 'sessionId'
 			throw TlsHandshakeError.illegalParameter
 		end 'sessionId'
@@ -217,23 +201,17 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 		end 'legacy' else 'unsupported'
 			throw TlsHandshakeError.protocolVersion
 		end 'unsupported'
-		if retried and protocol != TlsProtocol.tls13 'changed'
-			throw TlsHandshakeError.illegalParameter
-		end 'changed'
+		if retried and protocol != TlsProtocol.tls13 then throw TlsHandshakeError.illegalParameter
 		return protocol
 	end 'selectProtocol'
 
 	function acceptHelloRetryRequest(mutates self, raw ByteArray, read TlsReadHello) throws TlsHandshakeError
 		let scan = TlsExtensionScan.ofBlock(read.hello.extensions())
-		if scan.selectedGroups.isEmpty() and scan.cookies.isEmpty() 'changesNothing'
-			throw TlsHandshakeError.illegalParameter
-		end 'changesNothing'
+		if scan.selectedGroups.isEmpty() and scan.cookies.isEmpty() then throw TlsHandshakeError.illegalParameter
 		let replacement = try replacementShares(scan)
 		var modified = TlsExtensionArray.create(0)
 		for item in tlsExtensionsOf(firstHello.extensions()) 'eachExtension'
-			if item.extensionType() == TlsExtensionKind.cookie.code() 'staleCookie'
-				continue
-			end 'staleCookie'
+			if item.extensionType() == TlsExtensionKind.cookie.code() then continue
 			if not replacement.isEmpty() and item.extensionType() == TlsExtensionKind.keyShare.code() 'replaced'
 				modified.push(TlsExtension.clientKeyShares(replacement.clone()))
 			end 'replaced' else 'kept'
@@ -273,9 +251,7 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 		let scan = TlsExtensionScan.ofBlock(read.hello.extensions())
 		let share = try scan.serverShares.first() otherwise throw TlsHandshakeError.missingExtension
 		let suite = read.suite
-		if not offer.shareGroups.contains(share.group) 'unsent'
-			throw TlsHandshakeError.illegalParameter
-		end 'unsent'
+		if not offer.shareGroups.contains(share.group) then throw TlsHandshakeError.illegalParameter
 		storedSession.negotiation = TlsNegotiation.keyed(suite, group: share.group)
 		storedSession.transcript.append(raw)
 		try storedSession.input.requireKeyBoundary()
@@ -296,9 +272,7 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 		let extensions = try tlsDecodeEncryptedExtensions(raw)
 		let scan = TlsExtensionScan.ofExtensions(extensions)
 		for item in extensions 'eachExtension'
-			if not offer.scan.types.contains(item.extensionType()) 'unoffered'
-				throw TlsHandshakeError.unsupportedExtension
-			end 'unoffered'
+			if not offer.scan.types.contains(item.extensionType()) then throw TlsHandshakeError.unsupportedExtension
 			if item.extensionType() == TlsExtensionKind.applicationLayerProtocolNegotiation.code() 'protocol'
 				try storedSession.acceptApplicationProtocol(scan.applicationProtocols.clone(), offered: offer.scan.applicationProtocols)
 			end 'protocol'
@@ -327,9 +301,7 @@ public type TlsClientHandshake implements TlsEndpoint, TlsMessageHandler
 	end 'acceptCertificateRequest'
 
 	function acceptCertificate(mutates self, raw ByteArray, request TlsCertificateRequest, context ByteArray, entries TlsCertificateEntryArray) throws TlsHandshakeError
-		if context.count() != 0 'context'
-			throw TlsHandshakeError.illegalParameter
-		end 'context'
+		if context.count() != 0 then throw TlsHandshakeError.illegalParameter
 		let chain = try tlsCertificateChain(entries, offered: offer.scan.types)
 		let leaf = try tlsAuthenticateChain(chain, host: config.peerName, peer: peer, session: storedSession)
 		storedSession.peerVerified = peer.authenticates()

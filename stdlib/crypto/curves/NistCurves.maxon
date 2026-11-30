@@ -176,9 +176,7 @@ function nistBytesFromLimbs(limbs WorkspaceLimbs) returns ByteArray
 end 'nistBytesFromLimbs'
 
 function nistHexDigit(symbol Byte) returns Byte
-	if symbol >= nistHexLetterStart 'letter'
-		return symbol - nistHexLetterBase
-	end 'letter'
+	if symbol >= nistHexLetterStart then return symbol - nistHexLetterBase
 	return try symbol - nistHexDigitBase otherwise panic("out of range")
 end 'nistHexDigit'
 
@@ -207,18 +205,14 @@ end 'nistMontgomeryInverse'
 
 function nistDerSpan(der ByteArray, position ElementIndex, tag Byte) returns NistSpan throws NistRefusal
 	let found = try nistByte(der, index: position)
-	if found != tag 'wrongTag'
-		throw NistRefusal.invalidEncoding
-	end 'wrongTag'
+	if found != tag then throw NistRefusal.invalidEncoding
 	let lengthStart = try position + 1 otherwise panic("out of range")
 	let first = try nistByte(der, index: lengthStart)
 	if first < nistDerLongForm 'shortForm'
 		return try nistDerBounded(der, start: try lengthStart + 1 otherwise panic("out of range"), length: first as ElementIndex)
 	end 'shortForm'
 	let lengthBytes = (first - nistDerLongForm) as ElementIndex
-	if lengthBytes == 0 or lengthBytes > nistDerLengthBytesLimit 'unsupportedLength'
-		throw NistRefusal.invalidEncoding
-	end 'unsupportedLength'
+	if lengthBytes == 0 or lengthBytes > nistDerLengthBytesLimit then throw NistRefusal.invalidEncoding
 	var length = 0 as ElementIndex
 	for offset in 1 to lengthBytes 'eachLengthByte'
 		let byte = try nistByte(der, index: try lengthStart + offset otherwise panic("out of range"))
@@ -231,40 +225,28 @@ function nistDerSpan(der ByteArray, position ElementIndex, tag Byte) returns Nis
 end 'nistDerSpan'
 
 function nistDerBounded(der ByteArray, start ElementIndex, length ElementIndex) returns NistSpan throws NistRefusal
-	if (try start + length otherwise panic("out of range")) > der.count() 'truncated'
-		throw NistRefusal.invalidEncoding
-	end 'truncated'
+	if (try start + length otherwise panic("out of range")) > der.count() then throw NistRefusal.invalidEncoding
 	return (start, try start + length otherwise panic("out of range"))
 end 'nistDerBounded'
 
 function nistDerInteger(der ByteArray, position ElementIndex) returns NistSpan throws NistRefusal
 	let (start, limit) = try nistDerSpan(der, position: position, tag: nistDerIntegerTag)
-	if start == limit 'empty'
-		throw NistRefusal.invalidEncoding
-	end 'empty'
+	if start == limit then throw NistRefusal.invalidEncoding
 	let lead = try nistByte(der, index: start)
-	if lead >= nistDerSignBit 'negative'
-		throw NistRefusal.invalidEncoding
-	end 'negative'
+	if lead >= nistDerSignBit then throw NistRefusal.invalidEncoding
 	if lead == nistZeroByte and (try limit - start otherwise panic("out of range")) > 1 'leadingZero'
 		let next = try nistByte(der, index: try start + 1 otherwise panic("out of range"))
-		if next < nistDerSignBit 'paddedInteger'
-			throw NistRefusal.invalidEncoding
-		end 'paddedInteger'
+		if next < nistDerSignBit then throw NistRefusal.invalidEncoding
 	end 'leadingZero'
 	return (start, limit)
 end 'nistDerInteger'
 
 function nistParseSignature(der ByteArray) returns (ByteArray, ByteArray) throws NistRefusal
 	let (start, limit) = try nistDerSpan(der, position: 0, tag: nistDerSequenceTag)
-	if limit != der.count() 'trailingBytes'
-		throw NistRefusal.invalidEncoding
-	end 'trailingBytes'
+	if limit != der.count() then throw NistRefusal.invalidEncoding
 	let (rStart, rEnd) = try nistDerInteger(der, position: start)
 	let (sStart, sEnd) = try nistDerInteger(der, position: rEnd)
-	if sEnd != limit 'extraElements'
-		throw NistRefusal.invalidEncoding
-	end 'extraElements'
+	if sEnd != limit then throw NistRefusal.invalidEncoding
 	let r = try der.slice(rStart, endIndex: rEnd) otherwise panic("nist: integer span checked against the input")
 	let s = try der.slice(sStart, endIndex: sEnd) otherwise panic("nist: integer span checked against the input")
 	return (r, s)
@@ -273,12 +255,8 @@ end 'nistParseSignature'
 function nistDerEncodedInteger(value WorkspaceLimbs) returns ByteArray
 	var content = ByteArray.create(0)
 	for byte in nistBytesFromLimbs(value) 'eachByte'
-		if content.isEmpty() and byte == nistZeroByte 'leadingZero'
-			continue
-		end 'leadingZero'
-		if content.isEmpty() and byte >= nistDerSignBit 'signPad'
-			content.push(nistZeroByte)
-		end 'signPad'
+		if content.isEmpty() and byte == nistZeroByte then continue
+		if content.isEmpty() and byte >= nistDerSignBit then content.push(nistZeroByte)
 		content.push(byte)
 	end 'eachByte'
 	return der.derElement(nistDerIntegerTag, contents: content)
@@ -418,9 +396,7 @@ type NistModulus
 			let limb = workspaceLimbAt(self.exponent, index: try self.exponent.count() - 1 - step otherwise panic("out of range"))
 			for offset in 1 to nistLimbBits 'eachBit'
 				multiply(ws, dst: dst, a: dst, b: dst)
-				if ((limb shr (nistLimbBits - offset)) and nistOne) == nistOne 'setBit'
-					multiply(ws, dst: dst, a: dst, b: a)
-				end 'setBit'
+				if ((limb shr (nistLimbBits - offset)) and nistOne) == nistOne then multiply(ws, dst: dst, a: dst, b: a)
 			end 'eachBit'
 		end 'eachLimb'
 	end 'inverted'
@@ -639,30 +615,22 @@ type NistCurve implements CombPoints
 	end 'buildGeneratorTable'
 
 	export function scalar(value WorkspaceLimbs) returns WorkspaceLimbs throws NistRefusal
-		if nistIsZero(value) or not self.scalarField.isBelow(value) 'outOfRange'
-			throw NistRefusal.invalidEncoding
-		end 'outOfRange'
+		if nistIsZero(value) or not self.scalarField.isBelow(value) then throw NistRefusal.invalidEncoding
 		return value.clone()
 	end 'scalar'
 
 	function decodeScalar(bytes ByteArray) returns WorkspaceLimbs throws NistRefusal
-		if bytes.count() != self.scalarBytes 'wrongLength'
-			throw NistRefusal.invalidEncoding
-		end 'wrongLength'
+		if bytes.count() != self.scalarBytes then throw NistRefusal.invalidEncoding
 		return try scalar(nistLimbsFromBytes(bytes, start: 0, count: self.scalarBytes))
 	end 'decodeScalar'
 
 	function signatureScalar(content ByteArray) returns WorkspaceLimbs throws NistRefusal
 		var padded = ByteArray.create(self.scalarBytes, zeroed: false)
 		for byte in content 'eachByte'
-			if padded.isEmpty() and byte == nistZeroByte 'leadingZero'
-				continue
-			end 'leadingZero'
+			if padded.isEmpty() and byte == nistZeroByte then continue
 			padded.push(byte)
 		end 'eachByte'
-		if padded.count() > self.scalarBytes 'tooLong'
-			throw NistRefusal.invalidEncoding
-		end 'tooLong'
+		if padded.count() > self.scalarBytes then throw NistRefusal.invalidEncoding
 		while padded.count() < self.scalarBytes 'eachPad'
 			padded.insert(0, value: nistZeroByte)
 		end 'eachPad'
@@ -674,14 +642,10 @@ type NistCurve implements CombPoints
 			throw NistRefusal.invalidEncoding
 		end 'wrongLength'
 		let tag = try nistByte(bytes, index: 0)
-		if tag != nistUncompressedTag 'notUncompressed'
-			throw NistRefusal.invalidEncoding
-		end 'notUncompressed'
+		if tag != nistUncompressedTag then throw NistRefusal.invalidEncoding
 		let x = nistLimbsFromBytes(bytes, start: nistPointTagBytes, count: self.scalarBytes)
 		let y = nistLimbsFromBytes(bytes, start: nistPointTagBytes + self.scalarBytes, count: self.scalarBytes)
-		if not self.primeField.isBelow(x) or not self.primeField.isBelow(y) 'nonCanonical'
-			throw NistRefusal.invalidEncoding
-		end 'nonCanonical'
+		if not self.primeField.isBelow(x) or not self.primeField.isBelow(y) then throw NistRefusal.invalidEncoding
 		let field = self.primeField.clone()
 		var ws = workspace(0)
 		let xm = nistFirstFreeSlot
@@ -739,9 +703,7 @@ type NistCurve implements CombPoints
 		self.comb.buildTable(ws, points: self, table: tableAt(0), base: nistPointBSlot)
 		self.comb.buildTable(ws, points: self, table: tableAt(1), base: nistPointCSlot)
 		self.comb.multiply(ws, points: self, table: tableAt(0), scalars: CombScalars from [order.slots.read(orderWs, slot: first), order.slots.read(orderWs, slot: second)], looked: nistLookedSlot, result: nistPointASlot)
-		if nistIsZero(self.primeField.slots.read(ws, slot: nistPointASlot + 2)) 'infinity'
-			return false
-		end 'infinity'
+		if nistIsZero(self.primeField.slots.read(ws, slot: nistPointASlot + 2)) then return false
 		let (x, _) = affine(ws, point: nistPointASlot)
 		return nistEqual(order.reduceOnce(x), b: r)
 	end 'verifies'
@@ -751,9 +713,7 @@ type NistCurve implements CombPoints
 		let order = self.scalarField.clone()
 		let (x, _) = multiplyGenerator(k)
 		let r = order.reduceOnce(x)
-		if nistIsZero(r) 'zeroR'
-			throw NistRefusal.rejectedNonce
-		end 'zeroR'
+		if nistIsZero(r) then throw NistRefusal.rejectedNonce
 		var ws = order.workspace(nistFieldSlots, squared: self.orderSquared)
 		let kMontgomery = nistFirstFreeSlot
 		let kInverse = nistFirstFreeSlot + 1
@@ -770,9 +730,7 @@ type NistCurve implements CombPoints
 		order.multiply(ws, dst: hashMontgomery, a: kInverse, b: hashMontgomery)
 		order.multiply(ws, dst: hashMontgomery, a: hashMontgomery, b: nistUnitSlot)
 		let s = order.slots.read(ws, slot: hashMontgomery)
-		if nistIsZero(s) 'zeroS'
-			throw NistRefusal.rejectedNonce
-		end 'zeroS'
+		if nistIsZero(s) then throw NistRefusal.rejectedNonce
 		var content = nistDerEncodedInteger(r)
 		content.append(nistDerEncodedInteger(s))
 		return der.derElement(nistDerSequenceTag, contents: content)

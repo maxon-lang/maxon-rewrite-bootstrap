@@ -400,9 +400,7 @@ public type X509Attribute
 
 	/// `CN`, `O`, `OU` or `C` for 2.5.4.3, 2.5.4.10, 2.5.4.11 and 2.5.4.6; `absent` for any other type.
 	public function shortName() returns String throws X509FieldError
-		if not hasShortName 'unnamed'
-			throw X509FieldError.absent
-		end 'unnamed'
+		if not hasShortName then throw X509FieldError.absent
 		return storedShortName.clone()
 	end 'shortName'
 
@@ -461,9 +459,7 @@ public type X509BasicConstraints
 
 	/// The pathLenConstraint.
 	public function pathLength() returns X509PathLength throws X509FieldError
-		if not hasPathLength 'unlimited'
-			throw X509FieldError.absent
-		end 'unlimited'
+		if not hasPathLength then throw X509FieldError.absent
 		return storedPathLength
 	end 'pathLength'
 
@@ -588,12 +584,8 @@ export type X509Extensions
 		let oid = try x509Reader2.readObjectIdentifier()
 		let critical = try x509Critical(parts)
 		let value = try parts.get(parts.count() - 1) otherwise panic("an extension has a value")
-		if x509Tag(value) != x509TagOctetString 'notOctets'
-			throw X509Error.invalidEncoding
-		end 'notOctets'
-		if seen.contains(oid) 'repeated'
-			throw X509Error.duplicateExtension
-		end 'repeated'
+		if x509Tag(value) != x509TagOctetString then throw X509Error.invalidEncoding
+		if seen.contains(oid) then throw X509Error.duplicateExtension
 		seen.push(oid.clone())
 		var x509Reader3 = X509Reader.over(value)
 		let content = try x509Reader3.readOctetString()
@@ -636,9 +628,7 @@ export type X509Extensions
 		var whole = try X509Reader.whole(value)
 		for field in try whole.sequenceElements() 'eachField'
 			let number = try x509AuthorityField(field)
-			if hasLast and number <= last 'order'
-				throw X509Error.invalidEncoding
-			end 'order'
+			if hasLast and number <= last then throw X509Error.invalidEncoding
 			last = number
 			hasLast = true
 			if number == x509KeyIdentifierTag 'keyIdentifier'
@@ -684,25 +674,19 @@ public type Certificate
 
 	/// The basicConstraints extension.
 	public function basicConstraints() returns X509BasicConstraints throws X509FieldError
-		if not extensions.hasBasicConstraints 'missing'
-			throw X509FieldError.absent
-		end 'missing'
+		if not extensions.hasBasicConstraints then throw X509FieldError.absent
 		return extensions.basicConstraints.clone()
 	end 'basicConstraints'
 
 	/// The keyUsage bits that are set.
 	public function keyUsage() returns X509KeyUsages throws X509FieldError
-		if not extensions.hasKeyUsage 'missing'
-			throw X509FieldError.absent
-		end 'missing'
+		if not extensions.hasKeyUsage then throw X509FieldError.absent
 		return extensions.keyUsage.clone()
 	end 'keyUsage'
 
 	/// The extKeyUsage purposes, dotted decimal, in encoded order.
 	public function extendedKeyUsage() returns StringArray throws X509FieldError
-		if not extensions.hasExtendedKeyUsage 'missing'
-			throw X509FieldError.absent
-		end 'missing'
+		if not extensions.hasExtendedKeyUsage then throw X509FieldError.absent
 		var purposes = StringArray.create(0)
 		for purpose in extensions.extendedKeyUsage 'eachPurpose'
 			purposes.push(x509DottedOid(purpose))
@@ -711,9 +695,7 @@ public type Certificate
 	end 'extendedKeyUsage'
 
 	export function allows(purpose X509Purpose) returns bool
-		if not extensions.hasExtendedKeyUsage 'unrestricted'
-			return true
-		end 'unrestricted'
+		if not extensions.hasExtendedKeyUsage then return true
 		let identifier = match purpose 'identifier'
 			serverAuth gives x509OidServerAuth
 			clientAuth gives x509OidClientAuth
@@ -723,33 +705,25 @@ public type Certificate
 
 	/// The subjectAltName extension.
 	public function subjectAltName() returns X509SubjectAltName throws X509FieldError
-		if not extensions.hasSubjectAltName 'missing'
-			throw X509FieldError.absent
-		end 'missing'
+		if not extensions.hasSubjectAltName then throw X509FieldError.absent
 		return extensions.subjectAltName.clone()
 	end 'subjectAltName'
 
 	/// The keyIdentifier of the authorityKeyIdentifier extension.
 	public function authorityKeyId() returns ByteArray throws X509FieldError
-		if not extensions.hasAuthorityKeyId 'missing'
-			throw X509FieldError.absent
-		end 'missing'
+		if not extensions.hasAuthorityKeyId then throw X509FieldError.absent
 		return extensions.authorityKeyId.clone()
 	end 'authorityKeyId'
 
 	/// The subjectKeyIdentifier extension.
 	public function subjectKeyId() returns ByteArray throws X509FieldError
-		if not extensions.hasSubjectKeyId 'missing'
-			throw X509FieldError.absent
-		end 'missing'
+		if not extensions.hasSubjectKeyId then throw X509FieldError.absent
 		return extensions.subjectKeyId.clone()
 	end 'subjectKeyId'
 
 	/// The nameConstraints extension.
 	public function nameConstraints() returns X509NameConstraints throws X509FieldError
-		if not extensions.hasNameConstraints 'missing'
-			throw X509FieldError.absent
-		end 'missing'
+		if not extensions.hasNameConstraints then throw X509FieldError.absent
 		return extensions.nameConstraints.clone()
 	end 'nameConstraints'
 
@@ -783,17 +757,13 @@ type X509Reader
 	static function whole(bytes ByteArray) returns X509Reader throws X509Error
 		var reader = X509Reader.over(bytes)
 		_ = try reader.element()
-		if not reader.der.isAtEnd() 'trailing'
-			throw X509Error.invalidEncoding
-		end 'trailing'
+		if not reader.der.isAtEnd() then throw X509Error.invalidEncoding
 		return X509Reader.over(bytes)
 	end 'whole'
 
 	export function element(mutates self) returns ByteArray throws X509Error
 		let header = try der.peekHeader() otherwise throw X509Error.invalidEncoding
-		if header.tagNumber >= x509HighTagNumber 'highTagNumber'
-			throw X509Error.invalidEncoding
-		end 'highTagNumber'
+		if header.tagNumber >= x509HighTagNumber then throw X509Error.invalidEncoding
 		return try der.readElement() otherwise throw X509Error.invalidEncoding
 	end 'element'
 
@@ -826,9 +796,7 @@ type X509Reader
 
 	export function readObjectIdentifier(mutates self) returns ByteArray throws X509Error
 		let content = try der.readObjectIdentifier() otherwise throw X509Error.invalidEncoding
-		if not x509HasBoundedArcs(content) 'arcTooLarge'
-			throw X509Error.invalidEncoding
-		end 'arcTooLarge'
+		if not x509HasBoundedArcs(content) then throw X509Error.invalidEncoding
 		return content
 	end 'readObjectIdentifier'
 
@@ -889,9 +857,7 @@ type X509FieldCursor
 	end 'take'
 
 	function takeTagged(mutates self, tag Byte) returns ByteArray throws X509Error
-		if not nextHasTag(tag) 'otherTag'
-			throw X509Error.invalidEncoding
-		end 'otherTag'
+		if not nextHasTag(tag) then throw X509Error.invalidEncoding
 		return try take()
 	end 'takeTagged'
 
@@ -977,9 +943,7 @@ type X509PathSearch
 
 	export function run(mutates self, leaf X509Candidate) returns ByteArrays throws X509VerifyError
 		let found = try search(X509Chain from [leaf.clone()])
-		if not found 'noChain'
-			throw failure
-		end 'noChain'
+		if not found then throw failure
 		var chain = ByteArrays.create(0)
 		for link in accepted 'eachLink'
 			chain.push(link.der.clone())
@@ -988,22 +952,16 @@ type X509PathSearch
 	end 'run'
 
 	export function search(mutates self, chain X509Chain) returns bool throws X509VerifyError
-		if chain.count() == x509MaxChain 'longest'
-			return false
-		end 'longest'
+		if chain.count() == x509MaxChain then return false
 		let viaRoot = try searchAmong(chain, pool: roots.clone())
-		if viaRoot 'found'
-			return true
-		end 'found'
+		if viaRoot then return true
 		return try searchAmong(chain, pool: intermediates.clone())
 	end 'search'
 
 	function searchAmong(mutates self, chain X509Chain, pool X509Candidates) returns bool throws X509VerifyError
 		for candidate in pool 'eachCandidate'
 			let found = try extend(chain, candidate: candidate)
-			if found 'found'
-				return true
-			end 'found'
+			if found then return true
 		end 'eachCandidate'
 		return false
 	end 'searchAmong'
@@ -1013,15 +971,11 @@ type X509PathSearch
 		if not x509IssuedBy(child.certificate, issuer: candidate.certificate) or x509Repeats(chain, candidate: candidate) 'skipped'
 			return false
 		end 'skipped'
-		if attempts == x509MaxSignatureChecks 'budget'
-			throw X509VerifyError.signatureCheckLimitExceeded
-		end 'budget'
+		if attempts == x509MaxSignatureChecks then throw X509VerifyError.signatureCheckLimitExceeded
 		attempts = attempts + 1
 		var longer = chain.clone()
 		longer.push(candidate.clone())
-		if candidate.isRoot 'complete'
-			return accept(longer)
-		end 'complete'
+		if candidate.isRoot then return accept(longer)
 		return try search(longer)
 	end 'extend'
 
@@ -1057,9 +1011,7 @@ type X509PathSearch
 
 	function signatureOutcome(mutates self, child X509Candidate, issuer X509Candidate) returns X509SignatureOutcome
 		for link in checkedLinks 'eachLink'
-			if link.child == child.der and link.issuer == issuer.der 'cached'
-				return link.outcome.clone()
-			end 'cached'
+			if link.child == child.der and link.issuer == issuer.der then return link.outcome.clone()
 		end 'eachLink'
 		var outcome = X509SignatureOutcome.verified
 		try x509CheckSignature(child.certificate, issuer: issuer.certificate) otherwise (error) 'refused'
@@ -1090,14 +1042,10 @@ public type X509
 		let publicKey = try x509PublicKey(try cursor.take())
 		try x509UniqueIdentifiers(cursor, version: version)
 		let extensions = try x509Extensions(cursor, version: version)
-		if not cursor.isAtEnd() 'unexpectedField'
-			throw X509Error.invalidEncoding
-		end 'unexpectedField'
+		if not cursor.isAtEnd() then throw X509Error.invalidEncoding
 		var x509Reader3 = X509Reader.over(try top.get(x509SignatureValuePart) otherwise panic("a certificate has three elements"))
 		let signature = try x509Reader3.readBitString()
-		if signature.unusedBits != 0 'partialOctet'
-			throw X509Error.invalidEncoding
-		end 'partialOctet'
+		if signature.unusedBits != 0 then throw X509Error.invalidEncoding
 		let fields = X509TbsFields.create(version, serialNumber: serialNumber, signatureAlgorithm: algorithm, issuer: issuer, subject: subject, validity: validity, publicKey: publicKey)
 		return Certificate.create(fields, extensions: extensions, tbsCertificate: tbs, signature: signature.bytes())
 	end 'parse'
@@ -1114,21 +1062,15 @@ public type X509
 	export static function verifyUnder(leaf ByteArray, intermediates ByteArrays, anchors frozen with X509RootPool, host X509VerifyHost, now UnixSeconds, purpose X509Purpose) returns ByteArrays throws X509VerifyError
 		let target = try x509PeerHost(host, purpose: purpose)
 		let certificate = try X509.parse(leaf) otherwise (error) 'unparsed'
-			if error == X509Error.unsupportedAlgorithm 'algorithm'
-				throw X509VerifyError.unsupportedAlgorithm
-			end 'algorithm'
+			if error == X509Error.unsupportedAlgorithm then throw X509VerifyError.unsupportedAlgorithm
 			throw X509VerifyError.invalidCertificate
 		end 'unparsed'
 		try x509CheckValidity(certificate, now: now)
-		if not certificate.allows(purpose) 'leafUsage'
-			throw X509VerifyError.incompatibleKeyUsage
-		end 'leafUsage'
+		if not certificate.allows(purpose) then throw X509VerifyError.incompatibleKeyUsage
 		if purpose == X509Purpose.serverAuth and not x509HostMatches(certificate, host: target) 'otherHost'
 			throw X509VerifyError.hostnameMismatch
 		end 'otherHost'
-		if anchors.der().contains(leaf) 'trustedLeaf'
-			return ByteArrays from [leaf.clone()]
-		end 'trustedLeaf'
+		if anchors.der().contains(leaf) then return ByteArrays from [leaf.clone()]
 		let candidates = x509Pool(intermediates, isRoot: false, excluded: anchors.der())
 		var search = X509PathSearch.create(anchors.parsed(), intermediates: candidates, host: target, purpose: purpose, now: now)
 		return try search.run(X509Candidate.create(certificate, der: leaf, isRoot: false))
@@ -1142,14 +1084,10 @@ end 'x509Tag'
 function x509TopElements(der ByteArray) returns ByteArrays throws X509Error
 	var input = X509Reader.over(der)
 	let certificate = try input.element()
-	if not input.der.isAtEnd() or x509Tag(certificate) != x509TagSequence 'outer'
-		throw X509Error.invalidEncoding
-	end 'outer'
+	if not input.der.isAtEnd() or x509Tag(certificate) != x509TagSequence then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(certificate)
 	let top = try x509Reader.sequenceElements()
-	if top.count() != x509CertificateParts 'parts'
-		throw X509Error.invalidEncoding
-	end 'parts'
+	if top.count() != x509CertificateParts then throw X509Error.invalidEncoding
 	let first = top.get(x509TbsPart)
 	let second = top.get(x509SignatureAlgorithmPart)
 	let third = top.get(x509SignatureValuePart)
@@ -1164,23 +1102,15 @@ function x509IsSmallInteger(content ByteArray, value Byte) returns bool
 end 'x509IsSmallInteger'
 
 function x509Version(mutates cursor X509FieldCursor) returns CertificateVersion throws X509Error
-	if not cursor.nextHasTag(x509TagVersion) 'versionOne'
-		return x509FirstVersion
-	end 'versionOne'
+	if not cursor.nextHasTag(x509TagVersion) then return x509FirstVersion
 	var x509Reader = X509Reader.over(try cursor.take())
 	let inner = try x509Reader.explicitElements(x509VersionExplicitTag)
 	let integer = try inner.get(0) otherwise throw X509Error.invalidEncoding
-	if inner.count() != 1 or x509Tag(integer) != x509TagInteger 'shape'
-		throw X509Error.invalidEncoding
-	end 'shape'
+	if inner.count() != 1 or x509Tag(integer) != x509TagInteger then throw X509Error.invalidEncoding
 	var x509Reader2 = X509Reader.over(integer)
 	let value = try x509Reader2.readSignedInteger()
-	if x509IsSmallInteger(value, value: x509VersionOne) 'defaultEncoded'
-		throw X509Error.invalidEncoding
-	end 'defaultEncoded'
-	if not x509IsSmallInteger(value, value: x509VersionThree) 'otherVersion'
-		throw X509Error.unsupportedVersion
-	end 'otherVersion'
+	if x509IsSmallInteger(value, value: x509VersionOne) then throw X509Error.invalidEncoding
+	if not x509IsSmallInteger(value, value: x509VersionThree) then throw X509Error.unsupportedVersion
 	return x509ThirdVersion
 end 'x509Version'
 
@@ -1206,9 +1136,7 @@ end 'x509AlgorithmParts'
 
 function x509SignatureField(inner ByteArray, outer ByteArray) returns X509SignatureAlgorithm throws X509Error
 	let (oid, parameters) = try x509AlgorithmParts(inner)
-	if inner != outer 'mismatch'
-		throw X509Error.invalidEncoding
-	end 'mismatch'
+	if inner != outer then throw X509Error.invalidEncoding
 	if oid == x509OidRsassaPss 'pss'
 		return try x509PssAlgorithm(try parameters.get(0) otherwise throw X509Error.unsupportedAlgorithm)
 	end 'pss'
@@ -1225,48 +1153,26 @@ function x509IsNullParameters(parameters ByteArrays) returns bool
 end 'x509IsNullParameters'
 
 function x509PlainSignatureAlgorithm(oid ByteArray) returns X509SignatureAlgorithm throws X509Error
-	if oid == x509OidEcdsaWithSha256 'ecdsaSha256'
-		return X509SignatureAlgorithm.ecdsaWithSha256
-	end 'ecdsaSha256'
-	if oid == x509OidEcdsaWithSha384 'ecdsaSha384'
-		return X509SignatureAlgorithm.ecdsaWithSha384
-	end 'ecdsaSha384'
-	if oid == x509OidSha256WithRsaEncryption 'rsaSha256'
-		return X509SignatureAlgorithm.sha256WithRsaEncryption
-	end 'rsaSha256'
-	if oid == x509OidSha384WithRsaEncryption 'rsaSha384'
-		return X509SignatureAlgorithm.sha384WithRsaEncryption
-	end 'rsaSha384'
-	if oid == x509OidSha512WithRsaEncryption 'rsaSha512'
-		return X509SignatureAlgorithm.sha512WithRsaEncryption
-	end 'rsaSha512'
-	if oid == x509OidEd25519 'ed25519'
-		return X509SignatureAlgorithm.ed25519
-	end 'ed25519'
+	if oid == x509OidEcdsaWithSha256 then return X509SignatureAlgorithm.ecdsaWithSha256
+	if oid == x509OidEcdsaWithSha384 then return X509SignatureAlgorithm.ecdsaWithSha384
+	if oid == x509OidSha256WithRsaEncryption then return X509SignatureAlgorithm.sha256WithRsaEncryption
+	if oid == x509OidSha384WithRsaEncryption then return X509SignatureAlgorithm.sha384WithRsaEncryption
+	if oid == x509OidSha512WithRsaEncryption then return X509SignatureAlgorithm.sha512WithRsaEncryption
+	if oid == x509OidEd25519 then return X509SignatureAlgorithm.ed25519
 	throw X509Error.unsupportedAlgorithm
 end 'x509PlainSignatureAlgorithm'
 
 function x509HashAlgorithm(element ByteArray) returns sha2.HashAlgorithm throws X509Error
 	let (oid, parameters) = try x509AlgorithmParts(element)
-	if not parameters.isEmpty() and not x509IsNullParameters(parameters) 'parameters'
-		throw X509Error.unsupportedAlgorithm
-	end 'parameters'
-	if oid == x509OidSha256 'sha256'
-		return sha2.HashAlgorithm.sha256
-	end 'sha256'
-	if oid == x509OidSha384 'sha384'
-		return sha2.HashAlgorithm.sha384
-	end 'sha384'
-	if oid == x509OidSha512 'sha512'
-		return sha2.HashAlgorithm.sha512
-	end 'sha512'
+	if not parameters.isEmpty() and not x509IsNullParameters(parameters) then throw X509Error.unsupportedAlgorithm
+	if oid == x509OidSha256 then return sha2.HashAlgorithm.sha256
+	if oid == x509OidSha384 then return sha2.HashAlgorithm.sha384
+	if oid == x509OidSha512 then return sha2.HashAlgorithm.sha512
 	throw X509Error.unsupportedAlgorithm
 end 'x509HashAlgorithm'
 
 function x509PssFields(parameters ByteArray) returns X509TaggedFields throws X509Error
-	if x509Tag(parameters) != x509TagSequence 'notSequence'
-		throw X509Error.invalidEncoding
-	end 'notSequence'
+	if x509Tag(parameters) != x509TagSequence then throw X509Error.invalidEncoding
 	var fields = X509TaggedFields.create(0)
 	var x509Reader = X509Reader.over(parameters)
 	for item in try x509Reader.sequenceElements() 'eachField'
@@ -1277,21 +1183,15 @@ end 'x509PssFields'
 
 function x509PssField(item ByteArray, previous X509TaggedFields) returns X509TaggedField throws X509Error
 	let tag = x509Tag(item)
-	if tag < x509PssFirstTag or tag > x509PssLastTag 'tag'
-		throw X509Error.invalidEncoding
-	end 'tag'
+	if tag < x509PssFirstTag or tag > x509PssLastTag then throw X509Error.invalidEncoding
 	let number = (tag - x509PssFirstTag) as Count
 	if not previous.isEmpty() 'ordered'
 		let last = try previous.get(previous.count() - 1) otherwise panic("a non-empty list has a last field")
-		if number <= last.0 'order'
-			throw X509Error.invalidEncoding
-		end 'order'
+		if number <= last.0 then throw X509Error.invalidEncoding
 	end 'ordered'
 	var x509Reader = X509Reader.over(item)
 	let inner = try x509Reader.explicitElements(number as der.DerTagNumber)
-	if inner.count() != 1 'explicit'
-		throw X509Error.invalidEncoding
-	end 'explicit'
+	if inner.count() != 1 then throw X509Error.invalidEncoding
 	let field = inner.get(0)
 	try x509CheckPssFieldShape(number, field: field)
 	return (number, field)
@@ -1306,15 +1206,11 @@ function x509CheckPssFieldShape(number Count, field ByteArray) throws X509Error
 		end 'maskHash'
 		return
 	end 'algorithm'
-	if x509Tag(field) != x509TagInteger 'notInteger'
-		throw X509Error.invalidEncoding
-	end 'notInteger'
+	if x509Tag(field) != x509TagInteger then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(field)
 	let value = try x509Reader.readSignedInteger()
 	let defaultValue = x509DefaultSaltLength if number == x509PssSaltField else x509DefaultTrailerField
-	if x509IsSmallInteger(value, value: defaultValue) 'defaultEncoded'
-		throw X509Error.invalidEncoding
-	end 'defaultEncoded'
+	if x509IsSmallInteger(value, value: defaultValue) then throw X509Error.invalidEncoding
 end 'x509CheckPssFieldShape'
 
 union X509FieldLookup
@@ -1324,9 +1220,7 @@ end 'X509FieldLookup'
 
 function x509LookupTaggedField(fields X509TaggedFields, number Count) returns X509FieldLookup
 	for field in fields 'eachField'
-		if field.0 == number 'found'
-			return X509FieldLookup.present(field.1.clone())
-		end 'found'
+		if field.0 == number then return X509FieldLookup.present(field.1.clone())
 	end 'eachField'
 	return X509FieldLookup.missing
 end 'x509LookupTaggedField'
@@ -1354,12 +1248,8 @@ function x509PssAlgorithm(parameters ByteArray) returns X509SignatureAlgorithm t
 	try x509CheckMaskGeneration(maskField, hash: hash)
 	var x509Reader = X509Reader.over(saltField)
 	let salt = try x509Reader.readSignedInteger()
-	if not x509IsSmallInteger(salt, value: hash.digestBytes() as Byte) 'saltLength'
-		throw X509Error.unsupportedAlgorithm
-	end 'saltLength'
-	if x509HasTaggedField(fields, number: x509PssTrailerField) 'trailer'
-		throw X509Error.unsupportedAlgorithm
-	end 'trailer'
+	if not x509IsSmallInteger(salt, value: hash.digestBytes() as Byte) then throw X509Error.unsupportedAlgorithm
+	if x509HasTaggedField(fields, number: x509PssTrailerField) then throw X509Error.unsupportedAlgorithm
 	return match hash 'algorithm'
 		sha256 gives X509SignatureAlgorithm.rsassaPssSha256
 		sha384 gives X509SignatureAlgorithm.rsassaPssSha384
@@ -1373,15 +1263,11 @@ function x509CheckMaskGeneration(field ByteArray, hash sha2.HashAlgorithm) throw
 	if oid != x509OidMgf1 or parameters.count() != 1 or x509Tag(maskHash) != x509TagSequence 'notMgf1'
 		throw X509Error.unsupportedAlgorithm
 	end 'notMgf1'
-	if (try x509HashAlgorithm(maskHash)) != hash 'otherHash'
-		throw X509Error.unsupportedAlgorithm
-	end 'otherHash'
+	if (try x509HashAlgorithm(maskHash)) != hash then throw X509Error.unsupportedAlgorithm
 end 'x509CheckMaskGeneration'
 
 function x509Name(element ByteArray) returns X509Name throws X509Error
-	if x509Tag(element) != x509TagSequence 'notSequence'
-		throw X509Error.invalidEncoding
-	end 'notSequence'
+	if x509Tag(element) != x509TagSequence then throw X509Error.invalidEncoding
 	var attributes = X509Attributes.create(0)
 	var x509Reader = X509Reader.over(element)
 	for relativeName in try x509Reader.sequenceElements() 'eachRelativeName'
@@ -1391,14 +1277,10 @@ function x509Name(element ByteArray) returns X509Name throws X509Error
 end 'x509Name'
 
 function x509AppendRelativeName(relativeName ByteArray, mutates attributes X509Attributes) throws X509Error
-	if x509Tag(relativeName) != x509TagSet 'notSet'
-		throw X509Error.invalidEncoding
-	end 'notSet'
+	if x509Tag(relativeName) != x509TagSet then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(relativeName)
 	let members = try x509Reader.setElements()
-	if members.isEmpty() or not x509IsSetOrdered(members) 'members'
-		throw X509Error.invalidEncoding
-	end 'members'
+	if members.isEmpty() or not x509IsSetOrdered(members) then throw X509Error.invalidEncoding
 	for member in members 'eachMember'
 		attributes.push(try x509Attribute(member))
 	end 'eachMember'
@@ -1407,9 +1289,7 @@ end 'x509AppendRelativeName'
 function x509IsSetOrdered(members ByteArrays) returns bool
 	for (iter, member) in members.enumerated() 'eachMember'
 		let following = try members.get(iter + 1) otherwise return true
-		if x509PaddedGreater(member, right: following) 'descending'
-			return false
-		end 'descending'
+		if x509PaddedGreater(member, right: following) then return false
 	end 'eachMember'
 	return true
 end 'x509IsSetOrdered'
@@ -1419,17 +1299,13 @@ function x509PaddedGreater(left ByteArray, right ByteArray) returns bool
 	for index in 0 upto length 'eachOctet'
 		let a = try left.get(index) otherwise 0
 		let b = try right.get(index) otherwise 0
-		if a != b 'differs'
-			return a > b
-		end 'differs'
+		if a != b then return a > b
 	end 'eachOctet'
 	return false
 end 'x509PaddedGreater'
 
 function x509Attribute(member ByteArray) returns X509Attribute throws X509Error
-	if x509Tag(member) != x509TagSequence 'notSequence'
-		throw X509Error.invalidEncoding
-	end 'notSequence'
+	if x509Tag(member) != x509TagSequence then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(member)
 	let parts = try x509Reader.sequenceElements()
 	let attributeType = try parts.get(0) otherwise throw X509Error.invalidEncoding
@@ -1444,27 +1320,17 @@ function x509Attribute(member ByteArray) returns X509Attribute throws X509Error
 end 'x509Attribute'
 
 function x509ShortName(oid ByteArray) returns String throws X509FieldError
-	if oid == x509OidCommonName 'commonName'
-		return "CN"
-	end 'commonName'
-	if oid == x509OidOrganization 'organization'
-		return "O"
-	end 'organization'
-	if oid == x509OidOrganizationalUnit 'organizationalUnit'
-		return "OU"
-	end 'organizationalUnit'
-	if oid == x509OidCountry 'country'
-		return "C"
-	end 'country'
+	if oid == x509OidCommonName then return "CN"
+	if oid == x509OidOrganization then return "O"
+	if oid == x509OidOrganizationalUnit then return "OU"
+	if oid == x509OidCountry then return "C"
 	throw X509FieldError.absent
 end 'x509ShortName'
 
 function x509Validity(element ByteArray) returns (UnixSeconds, UnixSeconds) throws X509Error
 	var x509Reader = X509Reader.over(element)
 	let times = try x509Reader.sequenceElements()
-	if times.count() != x509ValidityParts 'shape'
-		throw X509Error.invalidEncoding
-	end 'shape'
+	if times.count() != x509ValidityParts then throw X509Error.invalidEncoding
 	let notBefore = try x509Time(times.get(0))
 	let notAfter = try x509Time(times.get(1))
 	return (notBefore, notAfter)
@@ -1472,17 +1338,13 @@ end 'x509Validity'
 
 function x509Time(element ByteArray) returns UnixSeconds throws X509Error
 	let tag = x509Tag(element)
-	if tag != x509TagUtcTime and tag != x509TagGeneralizedTime 'notTime'
-		throw X509Error.invalidEncoding
-	end 'notTime'
+	if tag != x509TagUtcTime and tag != x509TagGeneralizedTime then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(element)
 	return try x509Reader.readTime()
 end 'x509Time'
 
 function x509PublicKey(element ByteArray) returns X509PublicKey throws X509Error
-	if x509Tag(element) != x509TagSequence 'notSequence'
-		throw X509Error.invalidEncoding
-	end 'notSequence'
+	if x509Tag(element) != x509TagSequence then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(element)
 	let items = try x509Reader.sequenceElements()
 	let identifier = try items.get(0) otherwise throw X509Error.invalidEncoding
@@ -1494,27 +1356,17 @@ function x509PublicKey(element ByteArray) returns X509PublicKey throws X509Error
 	var x509Reader2 = X509Reader.over(key)
 	let bits = try x509Reader2.readBitString()
 	let algorithm = try x509KeyAlgorithm(oid, parameters: parameters)
-	if bits.unusedBits != 0 'partialOctet'
-		throw X509Error.invalidEncoding
-	end 'partialOctet'
+	if bits.unusedBits != 0 then throw X509Error.invalidEncoding
 	try x509CheckKeyBytes(bits.bytes(), algorithm: algorithm)
 	return X509PublicKey.create(algorithm, der: element, keyBytes: bits.bytes())
 end 'x509PublicKey'
 
 function x509KeyAlgorithm(oid ByteArray, parameters ByteArrays) returns X509KeyAlgorithm throws X509Error
-	if oid == rsa.rsaEncryptionOid and x509IsNullParameters(parameters) 'rsa'
-		return X509KeyAlgorithm.rsa
-	end 'rsa'
-	if oid == x509OidEd25519 and parameters.isEmpty() 'ed25519'
-		return X509KeyAlgorithm.ed25519
-	end 'ed25519'
+	if oid == rsa.rsaEncryptionOid and x509IsNullParameters(parameters) then return X509KeyAlgorithm.rsa
+	if oid == x509OidEd25519 and parameters.isEmpty() then return X509KeyAlgorithm.ed25519
 	let curve = try parameters.get(0) otherwise throw X509Error.unsupportedAlgorithm
-	if oid == x509OidEcPublicKey and curve == x509ParametersP256 'p256'
-		return X509KeyAlgorithm.ecP256
-	end 'p256'
-	if oid == x509OidEcPublicKey and curve == x509ParametersP384 'p384'
-		return X509KeyAlgorithm.ecP384
-	end 'p384'
+	if oid == x509OidEcPublicKey and curve == x509ParametersP256 then return X509KeyAlgorithm.ecP256
+	if oid == x509OidEcPublicKey and curve == x509ParametersP384 then return X509KeyAlgorithm.ecP384
 	throw X509Error.unsupportedAlgorithm
 end 'x509KeyAlgorithm'
 
@@ -1525,9 +1377,7 @@ function x509CheckKeyBytes(key ByteArray, algorithm X509KeyAlgorithm) throws X50
 		ecP384 gives x509IsUncompressedPoint(key, length: x509P384PointBytes)
 		ed25519 gives key.count() == x509Ed25519KeyBytes
 	end 'form'
-	if not isWellFormed 'malformed'
-		throw X509Error.invalidEncoding
-	end 'malformed'
+	if not isWellFormed then throw X509Error.invalidEncoding
 end 'x509CheckKeyBytes'
 
 function x509IsUncompressedPoint(key ByteArray, length Count) returns bool
@@ -1558,53 +1408,35 @@ function x509UniqueIdentifiers(mutates cursor X509FieldCursor, version Certifica
 end 'x509UniqueIdentifiers'
 
 function x509UniqueIdentifier(mutates cursor X509FieldCursor, tag Byte, tagNumber der.DerTagNumber, version CertificateVersion) throws X509Error
-	if not cursor.nextHasTag(tag) 'absent'
-		return
-	end 'absent'
-	if version == x509FirstVersion 'versionOne'
-		throw X509Error.invalidEncoding
-	end 'versionOne'
+	if not cursor.nextHasTag(tag) then return
+	if version == x509FirstVersion then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(try cursor.take())
 	_ = try x509Reader.readImplicitBitString(tagNumber)
 end 'x509UniqueIdentifier'
 
 function x509Extensions(mutates cursor X509FieldCursor, version CertificateVersion) returns X509Extensions throws X509Error
 	var extensions = X509Extensions.create()
-	if not cursor.nextHasTag(x509TagExtensions) 'none'
-		return extensions
-	end 'none'
-	if version == x509FirstVersion 'versionOne'
-		throw X509Error.invalidEncoding
-	end 'versionOne'
+	if not cursor.nextHasTag(x509TagExtensions) then return extensions
+	if version == x509FirstVersion then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(try cursor.take())
 	let wrapper = try x509Reader.explicitElements(x509ExtensionsExplicitTag)
 	let list = try wrapper.get(0) otherwise throw X509Error.invalidEncoding
-	if wrapper.count() != 1 or x509Tag(list) != x509TagSequence 'wrapper'
-		throw X509Error.invalidEncoding
-	end 'wrapper'
+	if wrapper.count() != 1 or x509Tag(list) != x509TagSequence then throw X509Error.invalidEncoding
 	var x509Reader2 = X509Reader.over(list)
 	let items = try x509Reader2.sequenceElements()
-	if items.isEmpty() 'empty'
-		throw X509Error.invalidEncoding
-	end 'empty'
+	if items.isEmpty() then throw X509Error.invalidEncoding
 	for item in items 'eachExtension'
-		if x509Tag(item) != x509TagSequence 'notSequence'
-			throw X509Error.invalidEncoding
-		end 'notSequence'
+		if x509Tag(item) != x509TagSequence then throw X509Error.invalidEncoding
 		try extensions.record(item)
 	end 'eachExtension'
 	return extensions
 end 'x509Extensions'
 
 function x509Critical(parts ByteArrays) returns bool throws X509Error
-	if parts.count() != x509ExtensionParts 'defaulted'
-		return false
-	end 'defaulted'
+	if parts.count() != x509ExtensionParts then return false
 	let flag = parts.get(1)
 	var x509Reader = X509Reader.over(flag)
-	if x509Tag(flag) != x509TagBoolean or not (try x509Reader.readBoolean()) 'notCritical'
-		throw X509Error.invalidEncoding
-	end 'notCritical'
+	if x509Tag(flag) != x509TagBoolean or not (try x509Reader.readBoolean()) then throw X509Error.invalidEncoding
 	return true
 end 'x509Critical'
 
@@ -1617,26 +1449,20 @@ function x509BasicConstraints(value ByteArray) returns X509BasicConstraints thro
 	if cursor.nextHasTag(x509TagBoolean) 'flag'
 		var x509Reader = X509Reader.over(try cursor.take())
 		isCertificateAuthority = try x509Reader.readBoolean()
-		if not isCertificateAuthority 'defaultEncoded'
-			throw X509Error.invalidEncoding
-		end 'defaultEncoded'
+		if not isCertificateAuthority then throw X509Error.invalidEncoding
 	end 'flag'
 	if cursor.nextHasTag(x509TagInteger) 'limit'
 		var x509Reader2 = X509Reader.over(try cursor.take())
 		pathLength = try x509PathLength(try x509Reader2.readSignedInteger())
 		hasPathLength = true
 	end 'limit'
-	if not cursor.isAtEnd() 'shape'
-		throw X509Error.invalidEncoding
-	end 'shape'
+	if not cursor.isAtEnd() then throw X509Error.invalidEncoding
 	return X509BasicConstraints.create(isCertificateAuthority, pathLength: pathLength, hasPathLength: hasPathLength)
 end 'x509BasicConstraints'
 
 function x509PathLength(content ByteArray) returns X509PathLength throws X509Error
 	let first = try content.get(0) otherwise panic("an INTEGER has a first octet")
-	if first >= x509SignBit or content.count() > x509LargestPathLengthBytes 'outOfRange'
-		throw X509Error.invalidEncoding
-	end 'outOfRange'
+	if first >= x509SignBit or content.count() > x509LargestPathLengthBytes then throw X509Error.invalidEncoding
 	var value = 0 as X509PathLength
 	for octet in content 'eachOctet'
 		value = try (value shl x509BitsPerByte) + (octet as X509PathLength) otherwise panic("out of range")
@@ -1649,13 +1475,9 @@ function x509KeyUsage(value ByteArray) returns X509KeyUsages throws X509Error
 	let bits = try whole.readBitString()
 	var usages = X509KeyUsages.create(0)
 	for usage in X509KeyUsage.allCases 'eachUsage'
-		if x509BitIsSet(bits, index: usage.ordinal) 'set'
-			usages.push(usage)
-		end 'set'
+		if x509BitIsSet(bits, index: usage.ordinal) then usages.push(usage)
 	end 'eachUsage'
-	if usages.isEmpty() 'noBits'
-		throw X509Error.invalidEncoding
-	end 'noBits'
+	if usages.isEmpty() then throw X509Error.invalidEncoding
 	return usages
 end 'x509KeyUsage'
 
@@ -1669,15 +1491,11 @@ function x509ExtendedKeyUsage(value ByteArray) returns ByteArrays throws X509Err
 	let items = try whole.sequenceElements()
 	var purposes = ByteArrays.create(0)
 	for item in items 'eachPurpose'
-		if x509Tag(item) != x509TagObjectIdentifier 'notOid'
-			throw X509Error.invalidEncoding
-		end 'notOid'
+		if x509Tag(item) != x509TagObjectIdentifier then throw X509Error.invalidEncoding
 		var x509Reader = X509Reader.over(item)
 		purposes.push(try x509Reader.readObjectIdentifier())
 	end 'eachPurpose'
-	if purposes.isEmpty() 'empty'
-		throw X509Error.invalidEncoding
-	end 'empty'
+	if purposes.isEmpty() then throw X509Error.invalidEncoding
 	return purposes
 end 'x509ExtendedKeyUsage'
 
@@ -1701,9 +1519,7 @@ end 'x509GeneralName'
 
 function x509Ascii(content ByteArray) returns String throws X509Error
 	for octet in content 'eachOctet'
-		if octet >= x509AsciiLimit 'notAscii'
-			throw X509Error.invalidEncoding
-		end 'notAscii'
+		if octet >= x509AsciiLimit then throw X509Error.invalidEncoding
 	end 'eachOctet'
 	return String.from(content)
 end 'x509Ascii'
@@ -1712,9 +1528,7 @@ function x509SubjectAltName(value ByteArray) returns X509SubjectAltName throws X
 	var whole = try X509Reader.whole(value)
 	let items = try whole.sequenceElements()
 	var names = X509SubjectAltName.create()
-	if items.isEmpty() 'empty'
-		throw X509Error.invalidEncoding
-	end 'empty'
+	if items.isEmpty() then throw X509Error.invalidEncoding
 	for item in items 'eachName'
 		try x509AppendAltName(item, names: names)
 	end 'eachName'
@@ -1738,9 +1552,7 @@ end 'x509AppendAltName'
 
 function x509AuthorityField(field ByteArray) returns Count throws X509Error
 	let tag = x509Tag(field)
-	if tag == x509TagKeyIdentifier 'keyIdentifier'
-		return x509KeyIdentifierTag
-	end 'keyIdentifier'
+	if tag == x509TagKeyIdentifier then return x509KeyIdentifierTag
 	if tag == x509TagAuthorityCertIssuer 'issuer'
 		var x509Reader = X509Reader.over(field)
 		_ = try x509Reader.explicitElements(x509AuthorityCertIssuerTag)
@@ -1760,9 +1572,7 @@ function x509NameConstraints(value ByteArray, critical bool) returns X509NameCon
 	var constraints = X509NameConstraints.create()
 	var hasSkipped = false
 	var lastTag = 0 as Byte
-	if fields.isEmpty() 'empty'
-		throw X509Error.invalidEncoding
-	end 'empty'
+	if fields.isEmpty() then throw X509Error.invalidEncoding
 	for field in fields 'eachField'
 		let tag = x509Tag(field)
 		if (tag != x509TagPermittedSubtrees and tag != x509TagExcludedSubtrees) or tag <= lastTag 'tag'
@@ -1775,17 +1585,13 @@ function x509NameConstraints(value ByteArray, critical bool) returns X509NameCon
 		let skipped = try x509AppendSubtrees(try x509Reader.explicitElements(number), constraints: constraints, isPermitted: isPermitted)
 		hasSkipped = hasSkipped or skipped
 	end 'eachField'
-	if hasSkipped and critical 'unsupportedForm'
-		throw X509Error.unhandledCriticalExtension
-	end 'unsupportedForm'
+	if hasSkipped and critical then throw X509Error.unhandledCriticalExtension
 	return constraints
 end 'x509NameConstraints'
 
 function x509AppendSubtrees(subtrees ByteArrays, mutates constraints X509NameConstraints, isPermitted bool) returns bool throws X509Error
 	var hasSkipped = false
-	if subtrees.isEmpty() 'empty'
-		throw X509Error.invalidEncoding
-	end 'empty'
+	if subtrees.isEmpty() then throw X509Error.invalidEncoding
 	for subtree in subtrees 'eachSubtree'
 		if not (try x509AppendSubtree(subtree, constraints: constraints, isPermitted: isPermitted)) 'skipped'
 			hasSkipped = true
@@ -1795,22 +1601,16 @@ function x509AppendSubtrees(subtrees ByteArrays, mutates constraints X509NameCon
 end 'x509AppendSubtrees'
 
 function x509AppendSubtree(subtree ByteArray, mutates constraints X509NameConstraints, isPermitted bool) returns bool throws X509Error
-	if x509Tag(subtree) != x509TagSequence 'notSequence'
-		throw X509Error.invalidEncoding
-	end 'notSequence'
+	if x509Tag(subtree) != x509TagSequence then throw X509Error.invalidEncoding
 	var x509Reader = X509Reader.over(subtree)
 	let parts = try x509Reader.sequenceElements()
 	let base = try parts.get(0) otherwise throw X509Error.invalidEncoding
-	if parts.count() != 1 'bounds'
-		throw X509Error.invalidEncoding
-	end 'bounds'
+	if parts.count() != 1 then throw X509Error.invalidEncoding
 	let number = try x509GeneralName(base)
 	if number == x509DnsNameTag 'dnsName'
 		var x509Reader2 = X509Reader.over(base)
 		let name = try x509Ascii(try x509Reader2.readImplicit(number))
-		if not x509IsSubtreeName(name) 'syntax'
-			throw X509Error.invalidEncoding
-		end 'syntax'
+		if not x509IsSubtreeName(name) then throw X509Error.invalidEncoding
 		constraints.addDnsName(name, isPermitted: isPermitted)
 		return true
 	end 'dnsName'
@@ -1832,9 +1632,7 @@ function x509IsMask(range ByteArray) returns bool
 		let octet = range.get(index)
 		for bit in 0 upto x509BitsPerByte 'eachBit'
 			let isSet = (octet and (x509HighBit shr bit)) != 0
-			if isSet and hasZero 'gap'
-				return false
-			end 'gap'
+			if isSet and hasZero then return false
 			hasZero = hasZero or not isSet
 		end 'eachBit'
 	end 'eachOctet'
@@ -1857,12 +1655,8 @@ function x509DottedOid(content ByteArray) returns String
 end 'x509DottedOid'
 
 function x509ArcText(arc X509OidArc, isFirst bool) returns String
-	if not isFirst 'later'
-		return ".{arc}"
-	end 'later'
-	if arc >= x509ThirdRootOffset 'jointIsoItu'
-		return "{x509JointIsoItuArc}.{arc - x509ThirdRootOffset}"
-	end 'jointIsoItu'
+	if not isFirst then return ".{arc}"
+	if arc >= x509ThirdRootOffset then return "{x509JointIsoItuArc}.{arc - x509ThirdRootOffset}"
 	return "{arc / x509ArcsPerRoot}.{arc mod x509ArcsPerRoot}"
 end 'x509ArcText'
 
@@ -1870,12 +1664,8 @@ function x509HasBoundedArcs(content ByteArray) returns bool
 	var octets = 0 as Count
 	for octet in content 'eachOctet'
 		octets = try octets + 1 otherwise panic("out of range")
-		if octets > x509MaxArcOctets 'tooLong'
-			return false
-		end 'tooLong'
-		if (octet and x509ArcContinuation) == 0 'lastOctet'
-			octets = 0
-		end 'lastOctet'
+		if octets > x509MaxArcOctets then return false
+		if (octet and x509ArcContinuation) == 0 then octets = 0
 	end 'eachOctet'
 	return true
 end 'x509HasBoundedArcs'
@@ -1884,17 +1674,13 @@ function x509Pool(ders ByteArrays, isRoot bool, excluded ByteArrays) returns X50
 	var pool = X509Candidates.create(0)
 	for der in ders 'eachCertificate'
 		let certificate = try X509.parse(der) otherwise continue
-		if not excluded.contains(der) 'kept'
-			pool.push(X509Candidate.create(certificate, der: der, isRoot: isRoot))
-		end 'kept'
+		if not excluded.contains(der) then pool.push(X509Candidate.create(certificate, der: der, isRoot: isRoot))
 	end 'eachCertificate'
 	return pool
 end 'x509Pool'
 
 function x509IssuedBy(child Certificate, issuer Certificate) returns bool
-	if child.issuer.der() != issuer.subject().der() 'otherName'
-		return false
-	end 'otherName'
+	if child.issuer.der() != issuer.subject().der() then return false
 	let authority = try child.authorityKeyId() otherwise return true
 	let subject = try issuer.subjectKeyId() otherwise return true
 	return authority == subject
@@ -1910,12 +1696,8 @@ function x509Repeats(chain X509Chain, candidate X509Candidate) returns bool
 end 'x509Repeats'
 
 function x509CheckValidity(certificate Certificate, now UnixSeconds) throws X509VerifyError
-	if now < certificate.notBefore 'early'
-		throw X509VerifyError.notYetValid
-	end 'early'
-	if now > certificate.notAfter 'late'
-		throw X509VerifyError.expired
-	end 'late'
+	if now < certificate.notBefore then throw X509VerifyError.notYetValid
+	if now > certificate.notAfter then throw X509VerifyError.expired
 end 'x509CheckValidity'
 
 function x509CheckIssuer(issuer Certificate, below Count, leaf Certificate, host X509Host, purpose X509Purpose, now UnixSeconds) throws X509VerifyError
@@ -1931,9 +1713,7 @@ function x509CheckIssuer(issuer Certificate, below Count, leaf Certificate, host
 	end 'tooDeep'
 	let names = try issuer.nameConstraints() otherwise X509NameConstraints.create()
 	try x509CheckNameConstraints(names, leaf: leaf, host: host)
-	if not issuer.allows(purpose) 'issuerUsage'
-		throw X509VerifyError.incompatibleKeyUsage
-	end 'issuerUsage'
+	if not issuer.allows(purpose) then throw X509VerifyError.incompatibleKeyUsage
 end 'x509CheckIssuer'
 
 function x509CheckSignature(child Certificate, issuer Certificate) throws X509VerifyError
@@ -1951,9 +1731,7 @@ function x509CheckSignature(child Certificate, issuer Certificate) throws X509Ve
 		rsassaPssSha512 gives try x509VerifyRsa(key, hash: sha2.HashAlgorithm.sha512, isPss: true, message: message, signature: signature)
 		ed25519 gives try x509VerifyEd25519(key, message: message, signature: signature)
 	end 'verify'
-	if not isValid 'forged'
-		throw X509VerifyError.badSignature
-	end 'forged'
+	if not isValid then throw X509VerifyError.badSignature
 end 'x509CheckSignature'
 
 function x509VerifyEcdsa(key X509PublicKey, curve curves.EcdsaCurve, message ByteArray, signature ByteArray) returns bool throws X509VerifyError
@@ -1962,16 +1740,12 @@ function x509VerifyEcdsa(key X509PublicKey, curve curves.EcdsaCurve, message Byt
 		ecP384 gives curves.EcdsaCurve.p384
 		default throws X509VerifyError.badSignature
 	end 'curve'
-	if keyCurve != curve 'pairing'
-		throw X509VerifyError.unsupportedAlgorithm
-	end 'pairing'
+	if keyCurve != curve then throw X509VerifyError.unsupportedAlgorithm
 	return try curves.Ecdsa.verify(curve, publicKey: key.keyBytes(), message: message, signature: signature) otherwise false
 end 'x509VerifyEcdsa'
 
 function x509VerifyRsa(key X509PublicKey, hash sha2.HashAlgorithm, isPss bool, message ByteArray, signature ByteArray) returns bool throws X509VerifyError
-	if key.algorithm != X509KeyAlgorithm.rsa 'family'
-		throw X509VerifyError.badSignature
-	end 'family'
+	if key.algorithm != X509KeyAlgorithm.rsa then throw X509VerifyError.badSignature
 	var derReader = der.DerReader.create(key.keyBytes())
 	var integers = try derReader.enterSequence() otherwise panic("a parsed RSA key is an RSAPublicKey")
 	let bits = rsa.rsaBitLength(try integers.readInteger() otherwise panic("a parsed RSA key has a positive modulus"))
@@ -1985,9 +1759,7 @@ function x509VerifyRsa(key X509PublicKey, hash sha2.HashAlgorithm, isPss bool, m
 end 'x509VerifyRsa'
 
 function x509VerifyEd25519(key X509PublicKey, message ByteArray, signature ByteArray) returns bool throws X509VerifyError
-	if key.algorithm != X509KeyAlgorithm.ed25519 'family'
-		throw X509VerifyError.badSignature
-	end 'family'
+	if key.algorithm != X509KeyAlgorithm.ed25519 then throw X509VerifyError.badSignature
 	return try curves.Ed25519.verify(key.keyBytes(), message: message, signature: signature) otherwise false
 end 'x509VerifyEd25519'
 
@@ -2026,21 +1798,15 @@ function x509HostAddress(host X509Host) returns ByteArray throws X509Malformatio
 end 'x509HostAddress'
 
 function x509CheckDnsName(labels ByteArrays, constraints X509NameConstraints) throws X509VerifyError
-	if labels.isEmpty() 'empty'
-		throw X509VerifyError.nameConstraintViolation
-	end 'empty'
+	if labels.isEmpty() then throw X509VerifyError.nameConstraintViolation
 	for subtree in constraints.excludedDnsNames() 'eachExcluded'
 		if x509DnsSubtreeMatches(labels, subtree: subtree, isExcluded: true) 'excluded'
 			throw X509VerifyError.nameConstraintViolation
 		end 'excluded'
 	end 'eachExcluded'
-	if constraints.permittedDnsNames().isEmpty() 'unrestricted'
-		return
-	end 'unrestricted'
+	if constraints.permittedDnsNames().isEmpty() then return
 	for subtree in constraints.permittedDnsNames() 'eachPermitted'
-		if x509DnsSubtreeMatches(labels, subtree: subtree, isExcluded: false) 'permitted'
-			return
-		end 'permitted'
+		if x509DnsSubtreeMatches(labels, subtree: subtree, isExcluded: false) then return
 	end 'eachPermitted'
 	throw X509VerifyError.nameConstraintViolation
 end 'x509CheckDnsName'
@@ -2048,9 +1814,7 @@ end 'x509CheckDnsName'
 function x509DnsSubtreeMatches(labels ByteArrays, subtree String, isExcluded bool) returns bool
 	let mustHaveSubdomain = subtree.startsWith(".")
 	let wanted = try x509ConstraintLabels(subtree) otherwise panic("a parsed dNSName subtree has labels")
-	if labels.count() < wanted.count() or (mustHaveSubdomain and labels.count() == wanted.count()) 'tooShort'
-		return false
-	end 'tooShort'
+	if labels.count() < wanted.count() or (mustHaveSubdomain and labels.count() == wanted.count()) then return false
 	let offset = labels.count() - wanted.count()
 	for (iter, label) in wanted.enumerated() 'eachLabel'
 		let position = try offset + iter otherwise panic("out of range")
@@ -2064,39 +1828,27 @@ end 'x509DnsSubtreeMatches'
 
 function x509CheckIpAddress(address ByteArray, constraints X509NameConstraints) throws X509VerifyError
 	for range in constraints.excludedIpRanges() 'eachExcluded'
-		if x509InRange(address, range: range) 'excluded'
-			throw X509VerifyError.nameConstraintViolation
-		end 'excluded'
+		if x509InRange(address, range: range) then throw X509VerifyError.nameConstraintViolation
 	end 'eachExcluded'
-	if constraints.permittedIpRanges().isEmpty() 'unrestricted'
-		return
-	end 'unrestricted'
+	if constraints.permittedIpRanges().isEmpty() then return
 	for range in constraints.permittedIpRanges() 'eachPermitted'
-		if x509InRange(address, range: range) 'permitted'
-			return
-		end 'permitted'
+		if x509InRange(address, range: range) then return
 	end 'eachPermitted'
 	throw X509VerifyError.nameConstraintViolation
 end 'x509CheckIpAddress'
 
 function x509InRange(address ByteArray, range ByteArray) returns bool
-	if range.count() != (try x509RangeHalves * address.count() otherwise panic("out of range")) 'otherFamily'
-		return false
-	end 'otherFamily'
+	if range.count() != (try x509RangeHalves * address.count() otherwise panic("out of range")) then return false
 	for (iter, octet) in address.enumerated() 'eachOctet'
 		let network = try range.get(iter) otherwise panic("the range is twice the address")
 		let mask = try range.get(iter + address.count()) otherwise panic("the range is twice the address")
-		if (octet and mask) != (network and mask) 'outside'
-			return false
-		end 'outside'
+		if (octet and mask) != (network and mask) then return false
 	end 'eachOctet'
 	return true
 end 'x509InRange'
 
 function x509Lowercase(octet Byte) returns Byte
-	if octet >= x509AsciiUpperA and octet <= x509AsciiUpperZ 'upper'
-		return octet + x509AsciiCaseOffset
-	end 'upper'
+	if octet >= x509AsciiUpperA and octet <= x509AsciiUpperZ then return octet + x509AsciiCaseOffset
 	return octet
 end 'x509Lowercase'
 
@@ -2117,20 +1869,14 @@ end 'x509Split'
 
 function x509NameLabels(bytes ByteArray) returns ByteArrays throws X509Malformation
 	let labels = x509Split(bytes, separator: x509Dot)
-	if bytes.isEmpty() 'everything'
-		return ByteArrays.create(0)
-	end 'everything'
-	if not x509AreNameLabels(labels) 'malformed'
-		throw X509Malformation.malformed
-	end 'malformed'
+	if bytes.isEmpty() then return ByteArrays.create(0)
+	if not x509AreNameLabels(labels) then throw X509Malformation.malformed
 	return labels
 end 'x509NameLabels'
 
 function x509AreNameLabels(labels ByteArrays) returns bool
 	for label in labels 'eachLabel'
-		if label.isEmpty() or not x509IsVisibleAscii(label) 'malformed'
-			return false
-		end 'malformed'
+		if label.isEmpty() or not x509IsVisibleAscii(label) then return false
 	end 'eachLabel'
 	return true
 end 'x509AreNameLabels'
@@ -2154,17 +1900,13 @@ end 'x509ConstraintLabels'
 
 function x509IsVisibleAscii(label ByteArray) returns bool
 	for octet in label 'eachOctet'
-		if octet < x509FirstVisibleAscii or octet > x509LastVisibleAscii 'invisible'
-			return false
-		end 'invisible'
+		if octet < x509FirstVisibleAscii or octet > x509LastVisibleAscii then return false
 	end 'eachOctet'
 	return true
 end 'x509IsVisibleAscii'
 
 function x509IsHostLabel(label ByteArray) returns bool
-	if label.isEmpty() or label.count() > x509MaxLabelBytes 'length'
-		return false
-	end 'length'
+	if label.isEmpty() or label.count() > x509MaxLabelBytes then return false
 	for octet in label 'eachOctet'
 		if not ((octet >= x509AsciiLowerA and octet <= x509AsciiLowerZ) or (octet >= x509AsciiZero and octet <= x509AsciiNine) or octet == x509Hyphen) 'symbol'
 			return false
@@ -2175,9 +1917,7 @@ end 'x509IsHostLabel'
 
 function x509AreHostLabels(labels ByteArrays) returns bool
 	for label in labels 'eachLabel'
-		if not x509IsHostLabel(label) 'invalid'
-			return false
-		end 'invalid'
+		if not x509IsHostLabel(label) then return false
 	end 'eachLabel'
 	return true
 end 'x509AreHostLabels'
@@ -2214,9 +1954,7 @@ function x509Host(host String) returns X509Host
 	end 'ipv6'
 	let name = x509WithoutTrailingDot(bytes)
 	let labels = x509Split(name, separator: x509Dot)
-	if name.isEmpty() or name.count() > x509MaxNameBytes or not x509AreHostLabels(labels) 'invalid'
-		return X509Host.invalid
-	end 'invalid'
+	if name.isEmpty() or name.count() > x509MaxNameBytes or not x509AreHostLabels(labels) then return X509Host.invalid
 	return X509Host.dnsName(labels)
 end 'x509Host'
 
@@ -2239,9 +1977,7 @@ end 'x509WithoutTrailingDot'
 function x509Ipv4(bytes ByteArray) returns ByteArray throws X509Malformation
 	let parts = x509Split(bytes, separator: x509Dot)
 	var address = ByteArray.create(0)
-	if parts.count() != x509Ipv4Parts 'parts'
-		throw X509Malformation.malformed
-	end 'parts'
+	if parts.count() != x509Ipv4Parts then throw X509Malformation.malformed
 	for part in parts 'eachPart'
 		address.push(try x509Ipv4Octet(part))
 	end 'eachPart'
@@ -2255,14 +1991,10 @@ function x509Ipv4Octet(part ByteArray) returns Byte throws X509Malformation
 	end 'shape'
 	var value = 0 as X509DecimalOctet
 	for symbol in part 'eachDigit'
-		if symbol < x509AsciiZero or symbol > x509AsciiNine 'notDigit'
-			throw X509Malformation.malformed
-		end 'notDigit'
+		if symbol < x509AsciiZero or symbol > x509AsciiNine then throw X509Malformation.malformed
 		value = try value * x509DecimalBase + ((symbol - x509AsciiZero) as X509DecimalOctet) otherwise panic("out of range")
 	end 'eachDigit'
-	if value > x509MaxOctet 'large'
-		throw X509Malformation.malformed
-	end 'large'
+	if value > x509MaxOctet then throw X509Malformation.malformed
 	return value as Byte
 end 'x509Ipv4Octet'
 
@@ -2271,9 +2003,7 @@ function x509Ipv6(bytes ByteArray) returns ByteArray throws X509Malformation
 	let last = try parts.get(parts.count() - 1) otherwise panic("a split has a part")
 	let hasTail = last.contains(x509Dot)
 	var tail = ByteArray.create(0)
-	if hasTail 'ipv4Tail'
-		tail = try x509Ipv4(last)
-	end 'ipv4Tail'
+	if hasTail then tail = try x509Ipv4(last)
 	let gaps = x509InnerGaps(parts)
 	try x509CheckGaps(parts, gaps: gaps)
 	var address = ByteArray.create(0)
@@ -2285,9 +2015,7 @@ function x509Ipv6(bytes ByteArray) returns ByteArray throws X509Malformation
 		end 'hextet'
 	end 'eachPart'
 	address.append(tail)
-	if address.count() != x509Ipv6AddressBytes 'length'
-		throw X509Malformation.malformed
-	end 'length'
+	if address.count() != x509Ipv6AddressBytes then throw X509Malformation.malformed
 	return address
 end 'x509Ipv6'
 
@@ -2314,25 +2042,17 @@ end 'x509CheckGaps'
 function x509FillGap(mutates address ByteArray, parts ByteArrays, tailBytes Count) throws X509Malformation
 	var present = tailBytes
 	for part in parts 'eachPart'
-		if not part.isEmpty() 'hextet'
-			present = try present + x509HextetBytes otherwise panic("out of range")
-		end 'hextet'
+		if not part.isEmpty() then present = try present + x509HextetBytes otherwise panic("out of range")
 	end 'eachPart'
-	if tailBytes > 0 'tailPart'
-		present = try present - x509HextetBytes otherwise panic("out of range")
-	end 'tailPart'
-	if present >= x509Ipv6AddressBytes 'noRoom'
-		throw X509Malformation.malformed
-	end 'noRoom'
+	if tailBytes > 0 then present = try present - x509HextetBytes otherwise panic("out of range")
+	if present >= x509Ipv6AddressBytes then throw X509Malformation.malformed
 	for _ in present upto x509Ipv6AddressBytes 'eachZero'
 		address.push(0)
 	end 'eachZero'
 end 'x509FillGap'
 
 function x509AppendHextet(mutates address ByteArray, part ByteArray) throws X509Malformation
-	if part.isEmpty() or part.count() > x509MaxHextetDigits 'length'
-		throw X509Malformation.malformed
-	end 'length'
+	if part.isEmpty() or part.count() > x509MaxHextetDigits then throw X509Malformation.malformed
 	var value = 0 as der.DerLength
 	for symbol in part 'eachDigit'
 		value = try value * x509HexBase + ((try x509HexDigit(symbol)) as der.DerLength) otherwise panic("out of range")
@@ -2342,9 +2062,7 @@ function x509AppendHextet(mutates address ByteArray, part ByteArray) throws X509
 end 'x509AppendHextet'
 
 function x509HexDigit(symbol Byte) returns Byte throws X509Malformation
-	if symbol >= x509AsciiZero and symbol <= x509AsciiNine 'decimal'
-		return symbol - x509AsciiZero
-	end 'decimal'
+	if symbol >= x509AsciiZero and symbol <= x509AsciiNine then return symbol - x509AsciiZero
 	if symbol >= x509AsciiLowerA and symbol <= x509AsciiLowerF 'letter'
 		return symbol - x509AsciiLowerA + x509HexLetterOffset
 	end 'letter'
@@ -2363,18 +2081,14 @@ end 'x509HostMatches'
 
 function x509AnyPatternMatches(patterns StringArray, labels ByteArrays) returns bool
 	for pattern in patterns 'eachPattern'
-		if x509PatternMatches(pattern, labels: labels) 'matched'
-			return true
-		end 'matched'
+		if x509PatternMatches(pattern, labels: labels) then return true
 	end 'eachPattern'
 	return false
 end 'x509AnyPatternMatches'
 
 function x509PatternMatches(pattern String, labels ByteArrays) returns bool
 	let bytes = pattern.toByteArray()
-	if bytes.isEmpty() or bytes.count() > x509MaxNameBytes 'length'
-		return false
-	end 'length'
+	if bytes.isEmpty() or bytes.count() > x509MaxNameBytes then return false
 	var parts = x509Split(bytes, separator: x509Dot)
 	let first = try parts.get(0) otherwise panic("a split has a part")
 	if first == ByteArray from [x509Asterisk] 'wildcard'

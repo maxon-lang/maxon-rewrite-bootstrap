@@ -23,9 +23,7 @@ public type Cell uses T
 
 	/// Puts `item` in the cell; panics when it is full.
 	public function fill(mutates self, item T) where T implements Copyable
-		if self.cells.count() > 0 'alreadyFull'
-			panic("Cell '{self.name}' is already full")
-		end 'alreadyFull'
+		if self.cells.count() > 0 then panic("Cell '{self.name}' is already full")
 		self.cells.push(item.clone())
 	end 'fill'
 

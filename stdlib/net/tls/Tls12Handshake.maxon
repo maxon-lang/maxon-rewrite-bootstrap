@@ -79,9 +79,7 @@ type Tls12Secrets
 	end 'sendFinished'
 
 	function requireFinished(sender Tls12Sender, session TlsSession, verifyData ByteArray) throws TlsHandshakeError
-		if verifyData.count() != tls12VerifyDataBytes 'length'
-			throw TlsHandshakeError.decodeError
-		end 'length'
+		if verifyData.count() != tls12VerifyDataBytes then throw TlsHandshakeError.decodeError
 		if not sha2.constantTimeEqual(verifyData, b: try finishedData(sender, session: session)) 'forged'
 			throw TlsHandshakeError.decryptError
 		end 'forged'

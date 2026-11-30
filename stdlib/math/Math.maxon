@@ -105,9 +105,7 @@ public type Math
 	public static function sin(x FullRangeFloat) returns FullRangeFloat
 		// Returning `x` rather than the literal 0.0 is what makes sin(-0.0) == -0.0, as IEEE 754
 		// requires of every odd function. (cos needs no such care: it is even, and cos(-0.0) is 1.0.)
-		if x == 0.0 'zero'
-			return x
-		end 'zero'
+		if x == 0.0 then return x
 		let angle = Math.reduceToPiRange(x)
 		// Taylor series for sin(x):
 		// sin(x) = x - x^3/3! + x^5/5! - x^7/7! + ...
@@ -138,9 +136,7 @@ public type Math
 	/// Uses Taylor series: cos(x) = 1 - x^2/2! + x^4/4! - x^6/6! + ...
 	public static function cos(x FullRangeFloat) returns FullRangeFloat
 		// Handle zero case
-		if x == 0.0 'zero'
-			return 1.0
-		end 'zero'
+		if x == 0.0 then return 1.0
 		let angle = Math.reduceToPiRange(x)
 		// Taylor series for cos(x):
 		// cos(x) = 1 - x^2/2! + x^4/4! - x^6/6! + ...
@@ -169,9 +165,7 @@ public type Math
 	/// Uses Taylor series: e^x = 1 + x + x^2/2! + x^3/3! + ...
 	public static function exp(x FullRangeFloat) returns FullRangeFloat
 		// Handle special cases
-		if x == 0.0 'zero'
-			return 1.0
-		end 'zero'
+		if x == 0.0 then return 1.0
 		// ⚠ IEEE 754: exp(+inf) is +inf and exp(-inf) is +0. Both guards are LOAD-BEARING for the
 		// same reason `log`'s is — the reduction loop below halves `val` until it is <= 1.0, and
 		// inf/2.0 is inf, so either infinity spins forever (the negative one after `val = -val`).
@@ -183,19 +177,13 @@ public type Math
 		//
 		// NaN needs no guard and gets none: every comparison with one is false, so the reduction
 		// loop is skipped and the series propagates it.
-		if Math.isPositiveInfinity(x) 'positiveInfinity'
-			return x
-		end 'positiveInfinity'
-		if Math.isNegativeInfinity(x) 'negativeInfinity'
-			return 0.0
-		end 'negativeInfinity'
+		if Math.isPositiveInfinity(x) then return x
+		if Math.isNegativeInfinity(x) then return 0.0
 		// For large positive x, use exp(x) = exp(x/2)^2 repeatedly
 		// For large negative x, use exp(x) = 1/exp(-x)
 		var val = x
 		let is_negative = val < 0.0
-		if is_negative 'neg'
-			val = -val
-		end 'neg'
+		if is_negative then val = -val
 		// Reduce val to a smaller range using exp(val) = exp(val/2)^2
 		var reduction_count = 0 as ElementIndex
 		while val > 1.0 'reduce'
@@ -331,9 +319,7 @@ public type Math
 	/// Shared by `log` and `log2`; `log10` inherits both answers through its divide of `log`
 	/// (-inf/ln10 is -inf, NaN/ln10 is NaN).
 	static function nonPositiveLogResult(x FullRangeFloat) returns FullRangeFloat
-		if x == 0.0 'zero'
-			return Math.negativeInfinity()
-		end 'zero'
+		if x == 0.0 then return Math.negativeInfinity()
 		return Math.quietNaN()
 	end 'nonPositiveLogResult'
 
@@ -342,9 +328,7 @@ public type Math
 	public static function log(x FullRangeFloat) returns FullRangeFloat
 		// ⭐ NOT a sentinel 0.0, which `log(1.0)` also returns — a caller could then not tell a valid
 		// answer from an invalid argument. IEEE 754's answers collide with nothing.
-		if x <= 0.0 'nonPositive'
-			return Math.nonPositiveLogResult(x)
-		end 'nonPositive'
+		if x <= 0.0 then return Math.nonPositiveLogResult(x)
 		// IEEE 754: log(+inf) is +inf. LOAD-BEARING, not a courtesy — `normalize_down` below halves x
 		// until it drops under 1.0, and inf/2.0 is inf, so an infinity never leaves that loop. Deleting
 		// this guard does not print a wrong number, it HANGS. And the argument is reachable in one
@@ -352,16 +336,12 @@ public type Math
 		//
 		// The question is put to the BITS because there is no way to write `+inf` as a comparand —
 		// the same absence of a literal that makes the constants above necessary.
-		if Math.isPositiveInfinity(x) 'positiveInfinity'
-			return x
-		end 'positiveInfinity'
+		if Math.isPositiveInfinity(x) then return x
 		// ⚠ NaN falls through on purpose and comes back NaN by ARITHMETIC: every comparison with a NaN
 		// is false, so both normalization loops are skipped and `lnBySeries` propagates it. Written
 		// down because "correct by accident" is exactly the property that stops being true when
 		// someone reorders the guards above, and nothing here would say so.
-		if x == 1.0 'one'
-			return 0.0
-		end 'one'
+		if x == 1.0 then return 0.0
 		// For values far from 1, use log(x) = log(x/2^n) + n*log(2)
 		// to bring x closer to 1 where Taylor series converges faster
 		var n = 0 as FullRangeInt
@@ -394,18 +374,14 @@ public type Math
 		// `x` can be, and the exact cases are recovered by comparing against that power.
 		let answer = Math.log(x) / mathLn10
 		// Every comparison with a NaN is false, so NaN and both infinities return `answer` unchanged.
-		if not (answer > -0.5 and answer < mathLargestExactDecimalExponent + 0.5) 'outsideExactPowers'
-			return answer
-		end 'outsideExactPowers'
+		if not (answer > -0.5 and answer < mathLargestExactDecimalExponent + 0.5) then return answer
 		let exponent = trunc(round(answer))
 		// Each product is a power of ten a double holds exactly, so no step rounds.
 		var power = 1.0 as FullRangeFloat
 		for _ in 0 upto exponent 'raise'
 			power = power * 10.0
 		end 'raise'
-		if x == power 'exactPower'
-			return exponent as FullRangeFloat
-		end 'exactPower'
+		if x == power then return exponent as FullRangeFloat
 		return answer
 	end 'log10'
 
@@ -416,16 +392,12 @@ public type Math
 		// every power of two come back an exact integer. But the two share the special-case answer —
 		// and the guard is load-bearing here for a second reason: `normalize_up` below multiplies by
 		// 2.0 until y reaches 1.0, which a zero or a negative never does.
-		if x <= 0.0 'nonPositive'
-			return Math.nonPositiveLogResult(x)
-		end 'nonPositive'
+		if x <= 0.0 then return Math.nonPositiveLogResult(x)
 		// IEEE 754: log2(+inf) is +inf — and the same non-termination `log` has, for the same reason:
 		// `normalize_down` below halves x until it drops under 2.0, and inf/2.0 is inf. Deleting this
 		// guard HANGS. NaN needs no guard and gets none: every comparison with one is false, so both
 		// normalization loops are skipped and the series propagates it (see `log`'s note).
-		if Math.isPositiveInfinity(x) 'positiveInfinity'
-			return x
-		end 'positiveInfinity'
+		if Math.isPositiveInfinity(x) then return x
 		// Decompose: log2(x) = n + log2(y) where y in [1.0, 2.0)
 		// Powers of 2 normalize to y=1.0 exactly, giving exact integer results. That is also why the
 		// there is no `x == 1.0` shortcut here: y stays 1.0, z is 0, the series is 0 and
@@ -461,9 +433,7 @@ public type Math
 		// Returning `x` rather than the literal 0.0 keeps tan(-0.0) == -0.0, as IEEE 754 requires.
 		// The general path would preserve it anyway — sin(-0.0)/cos(-0.0) is -0.0/1.0 — so this is
 		// the shortcut being made to agree with the arithmetic it stands in for.
-		if x == 0.0 'zero'
-			return x
-		end 'zero'
+		if x == 0.0 then return x
 		// tan(x) = sin(x) / cos(x)
 		let s = Math.sin(x)
 		let c = Math.cos(x)
@@ -471,9 +441,7 @@ public type Math
 		// cos(x) is very small near these points
 		if c == 0.0 'div_zero'
 			// Return a large value with correct sign
-			if s > 0.0 'positive'
-				return 1000000000.0
-			end 'positive'
+			if s > 0.0 then return 1000000000.0
 			return -1000000000.0
 		end 'div_zero'
 		// `c` is guarded non-zero just above (its sign is unknown, so no single float ranged type
@@ -498,9 +466,7 @@ public type Math
 	/// it is never odd anywhere in that range — so this answers false, which is what IEEE 754
 	/// requires and not an artefact of the test.
 	static function isOddIntegerValue(value FullRangeFloat) returns bool
-		if not Math.isIntegerValue(value) 'notAnInteger'
-			return false
-		end 'notAnInteger'
+		if not Math.isIntegerValue(value) then return false
 		return not Math.isIntegerValue(value / 2.0)
 	end 'isOddIntegerValue'
 
@@ -513,13 +479,9 @@ public type Math
 	/// rather than the oscillation the bare sequence suggests.
 	static function powOfInfiniteExponent(base FullRangeFloat, exponent FullRangeFloat) returns FullRangeFloat
 		let magnitude = abs(base)
-		if magnitude == 1.0 'unitMagnitude'
-			return 1.0
-		end 'unitMagnitude'
+		if magnitude == 1.0 then return 1.0
 		let exponentIsPositive = Math.isPositiveInfinity(exponent)
-		if magnitude > 1.0 'growing'
-			return Math.positiveInfinity() if exponentIsPositive else 0.0
-		end 'growing'
+		if magnitude > 1.0 then return Math.positiveInfinity() if exponentIsPositive else 0.0
 		return 0.0 if exponentIsPositive else Math.positiveInfinity()
 	end 'powOfInfiniteExponent'
 
@@ -566,35 +528,21 @@ public type Math
 	/// infinity and no NaN ever reaches `log`.
 	public static function pow(base FullRangeFloat, exponent FullRangeFloat) returns FullRangeFloat
 		// Any x to the power of either zero is 1.0 — NaN and the infinities included.
-		if exponent == 0.0 'exponentZero'
-			return 1.0
-		end 'exponentZero'
+		if exponent == 0.0 then return 1.0
 		// 1.0 to any power is 1.0, a NaN exponent included.
-		if base == 1.0 'baseOne'
-			return 1.0
-		end 'baseOne'
+		if base == 1.0 then return 1.0
 		// With those two spent, either NaN gives NaN. Both are tested here so that neither can reach
 		// a comparison below, where every answer about a NaN is silently false.
-		if Math.isNaN(base) or Math.isNaN(exponent) 'notANumber'
-			return Math.quietNaN()
-		end 'notANumber'
-		if Math.isInfinite(exponent) 'infiniteExponent'
-			return Math.powOfInfiniteExponent(base, exponent: exponent)
-		end 'infiniteExponent'
+		if Math.isNaN(base) or Math.isNaN(exponent) then return Math.quietNaN()
+		if Math.isInfinite(exponent) then return Math.powOfInfiniteExponent(base, exponent: exponent)
 		// The two extreme bases share one table, and this is where the direction is chosen — the
 		// caller is the only party that has already asked which kind of base it holds.
-		if Math.isInfinite(base) 'infiniteBase'
-			return Math.powOfExtremeBase(base, exponent: exponent, baseIsInfinite: true)
-		end 'infiniteBase'
-		if base == 0.0 'zeroBase'
-			return Math.powOfExtremeBase(base, exponent: exponent, baseIsInfinite: false)
-		end 'zeroBase'
+		if Math.isInfinite(base) then return Math.powOfExtremeBase(base, exponent: exponent, baseIsInfinite: true)
+		if base == 0.0 then return Math.powOfExtremeBase(base, exponent: exponent, baseIsInfinite: false)
 		if base < 0.0 'negativeBase'
 			// A negative base has no real power at a fractional exponent — there is no real number
 			// whose square is negative — and IEEE 754 answers NaN rather than picking a branch cut.
-			if not Math.isIntegerValue(exponent) 'nonIntegerExponent'
-				return Math.quietNaN()
-			end 'nonIntegerExponent'
+			if not Math.isIntegerValue(exponent) then return Math.quietNaN()
 			// ⭐ At an INTEGER exponent it is an ordinary computation, and a sentinel `0.0` here would
 			// not be a rejected input dressed as a value but a WRONG ANSWER to a valid question:
 			// `pow(-2.0, exponent: 3.0)` is -8.0.
@@ -654,22 +602,16 @@ public type Math
 	public static function atan(z FullRangeFloat) returns FullRangeFloat
 		// Returning `z` rather than the literal 0.0 is what makes atan(-0.0) == -0.0, as IEEE 754
 		// requires and as the oddness fold below claims.
-		if z == 0.0 'zero'
-			return z
-		end 'zero'
+		if z == 0.0 then return z
 		// atan is odd, so the negative half of the domain is the positive half mirrored. Folding it
 		// here rather than mirroring every reduction below keeps the identity atan(-z) == -atan(z)
 		// exact to the last bit: every operation the series performs is sign-symmetric, so the
 		// mirrored computation is bit-identical, which a separately-written negative path could
 		// only approximate.
-		if z < 0.0 'negative'
-			return -Math.atan(-z)
-		end 'negative'
+		if z < 0.0 then return -Math.atan(-z)
 		// For z > 1, atan(z) = π/2 - atan(1/z) lands the reciprocal in (0, 1). `z > 1` here, so the
 		// divide is safe; no float ranged type expresses "magnitude > 1", so it rides `try`.
-		if z > 1.0 'reciprocal'
-			return mathPiHalf - Math.atan((1.0 / z))
-		end 'reciprocal'
+		if z > 1.0 then return mathPiHalf - Math.atan((1.0 / z))
 		// For tan(π/8) < z <= 1, the angle-difference identity
 		//     atan(z) = π/4 + atan((z - 1) / (z + 1))
 		// maps the argument onto [-tan(π/8), 0]. Without it the series is handed arguments near 1,
@@ -736,17 +678,13 @@ public type Math
 				// defines it from the two SIGNS rather than leaving it undefined: ±π when x is
 				// negative zero, ±0 when x is positive zero, taking the sign from y either way.
 				if Math.hasNegativeSignBit(x) 'x_negative_zero'
-					if y_is_negative 'negative_half_turn'
-						return -mathPi
-					end 'negative_half_turn'
+					if y_is_negative then return -mathPi
 					return mathPi
 				end 'x_negative_zero'
 				// Returning `y` rather than a literal is what carries y's own zero sign out.
 				return y
 			end 'both_zero'
-			if y_is_negative 'y_neg'
-				return -mathPiHalf
-			end 'y_neg'
+			if y_is_negative then return -mathPiHalf
 			return mathPiHalf
 		end 'x_zero'
 		// `x` is guarded non-zero above. Its SIGN is still unknown, so no single float ranged type
@@ -760,9 +698,7 @@ public type Math
 		// that keeps the result inside [-π, π]. The choice is y's SIGN BIT and not `y >= 0.0`,
 		// which would route a -0.0 y to +π — the ratio it produces is +0.0, indistinguishable by
 		// comparison from the -0.0 that a +0.0 y produces, and the two want opposite half turns.
-		if y_is_negative 'y_negative'
-			return principal - mathPi
-		end 'y_negative'
+		if y_is_negative then return principal - mathPi
 		return principal + mathPi
 	end 'atan2'
 end 'Math'

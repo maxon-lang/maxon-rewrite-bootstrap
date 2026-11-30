@@ -47,9 +47,7 @@ type Wire
 			self.outcome = Outcome.broken
 			return
 		end 'gone'
-		if dateAt != NoDateField 'dated'
-			__Builtins.httpDateInto(self.out.managed, dateAt)
-		end 'dated'
+		if dateAt != NoDateField then __Builtins.httpDateInto(self.out.managed, dateAt)
 		if body.isEmpty() 'alone'
 			_ = try self.client.sendAll(self.out) otherwise 'unsent'
 				self.outcome = Outcome.broken
@@ -323,9 +321,7 @@ let KeptAliveField = "Connection: keep-alive\r\n"
 let ClosingField = "Connection: close\r\n"
 
 function connectionField(keeps bool, minorVersion Count) returns String
-	if not keeps 'closes'
-		return ClosingField
-	end 'closes'
+	if not keeps then return ClosingField
 	return KeptAliveField if minorVersion == 0 else ""
 end 'connectionField'
 
@@ -390,9 +386,7 @@ end 'writeAnswerHead'
 function writeBodilessHead(mutates out ByteArray, code StatusCode, carries bool, field String) returns Count
 	out.truncate(0)
 	let dateAt = writeStatusLine(out, code: code)
-	if carries 'typed'
-		writeText(out, text: BodilessFields)
-	end 'typed'
+	if carries then writeText(out, text: BodilessFields)
 	writeText(out, text: field)
 	writeText(out, text: HttpLineBreak)
 	return dateAt

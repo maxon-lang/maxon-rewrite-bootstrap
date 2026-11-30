@@ -55,9 +55,7 @@ public type Tls12Prf
 	/// `length` bytes of `P_hash(secret, label ‖ seed)` over SHA-256 or SHA-384.
 	public static function prf(hash sha2.HashAlgorithm, secret ByteArray, label String, seed ByteArray, length Tls12PrfLength) returns ByteArray throws Tls12PrfError
 		try tls12RequireHash(hash)
-		if not tlsIsPrintableAscii(label) 'label'
-			throw Tls12PrfError.invalidLabel
-		end 'label'
+		if not tlsIsPrintableAscii(label) then throw Tls12PrfError.invalidLabel
 		return tls12Expand(hash, secret: secret, label: label, seed: seed, length: length)
 	end 'prf'
 
@@ -75,9 +73,7 @@ public type Tls12Prf
 	/// of every message through the ClientKeyExchange.
 	public static function extendedMasterSecret(suite Tls12CipherSuite, preMasterSecret ByteArray, sessionHash ByteArray) returns ByteArray throws Tls12PrfError
 		try tls12RequirePreMasterSecret(preMasterSecret)
-		if sessionHash.count() != suite.hashAlgorithm().digestBytes() 'sessionHash'
-			throw Tls12PrfError.invalidSessionHashLength
-		end 'sessionHash'
+		if sessionHash.count() != suite.hashAlgorithm().digestBytes() then throw Tls12PrfError.invalidSessionHashLength
 		return tls12Expand(suite.hashAlgorithm(), secret: preMasterSecret, label: tls12ExtendedMasterSecretLabel, seed: sessionHash, length: tls12MasterSecretBytes)
 	end 'extendedMasterSecret'
 
@@ -126,21 +122,15 @@ function tls12RequireHash(hash sha2.HashAlgorithm) throws Tls12PrfError
 end 'tls12RequireHash'
 
 function tls12RequirePreMasterSecret(preMasterSecret ByteArray) throws Tls12PrfError
-	if preMasterSecret.count() == 0 'empty'
-		throw Tls12PrfError.invalidPreMasterSecretLength
-	end 'empty'
+	if preMasterSecret.count() == 0 then throw Tls12PrfError.invalidPreMasterSecretLength
 end 'tls12RequirePreMasterSecret'
 
 function tls12RequireMasterSecret(masterSecret ByteArray) throws Tls12PrfError
-	if masterSecret.count() != tls12MasterSecretBytes 'length'
-		throw Tls12PrfError.invalidMasterSecretLength
-	end 'length'
+	if masterSecret.count() != tls12MasterSecretBytes then throw Tls12PrfError.invalidMasterSecretLength
 end 'tls12RequireMasterSecret'
 
 function tls12RequireRandom(random ByteArray) throws Tls12PrfError
-	if random.count() != tls12RandomBytes 'length'
-		throw Tls12PrfError.invalidRandomLength
-	end 'length'
+	if random.count() != tls12RandomBytes then throw Tls12PrfError.invalidRandomLength
 end 'tls12RequireRandom'
 
 function tls12Part(block ByteArray, start ElementIndex, length Count) returns ByteArray

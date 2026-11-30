@@ -32,46 +32,34 @@ public type URL implements core.Equatable, core.Stringable
 	/// The host without the brackets of an IP literal, the address a socket connects to. Throws
 	/// `fieldNotPresent` for a URL without an authority.
 	public function host() returns String throws URLError
-		if not hasHost 'absent'
-			throw URLError.fieldNotPresent
-		end 'absent'
+		if not hasHost then throw URLError.fieldNotPresent
 		return urlBareHost(storedHost)
 	end 'host'
 
 	/// The host as the authority spells it, an IP literal keeping its brackets: the form a `Host` header
 	/// and a serialized URL carry. Throws `fieldNotPresent` for a URL without an authority.
 	public function authorityHost() returns String throws URLError
-		if not hasHost 'absent'
-			throw URLError.fieldNotPresent
-		end 'absent'
+		if not hasHost then throw URLError.fieldNotPresent
 		return storedHost.clone()
 	end 'authorityHost'
 
 	public function port() returns NetworkPort throws URLError
-		if not hasPort 'absent'
-			throw URLError.fieldNotPresent
-		end 'absent'
+		if not hasPort then throw URLError.fieldNotPresent
 		return storedPort
 	end 'port'
 
 	public function userinfo() returns String throws URLError
-		if not hasUserinfo 'absent'
-			throw URLError.fieldNotPresent
-		end 'absent'
+		if not hasUserinfo then throw URLError.fieldNotPresent
 		return storedUserinfo.clone()
 	end 'userinfo'
 
 	public function query() returns String throws URLError
-		if not hasQuery 'absent'
-			throw URLError.fieldNotPresent
-		end 'absent'
+		if not hasQuery then throw URLError.fieldNotPresent
 		return storedQuery.clone()
 	end 'query'
 
 	public function fragment() returns String throws URLError
-		if not hasFragment 'absent'
-			throw URLError.fieldNotPresent
-		end 'absent'
+		if not hasFragment then throw URLError.fieldNotPresent
 		return storedFragment.clone()
 	end 'fragment'
 
@@ -81,9 +69,7 @@ public type URL implements core.Equatable, core.Stringable
 		// 1. Trim whitespace
 		let trimmed = input.trim()
 		// 2. Empty check
-		if trimmed.isEmpty() 'empty'
-			throw URLError.emptyInput
-		end 'empty'
+		if trimmed.isEmpty() then throw URLError.emptyInput
 		// 3. Validate percent-encoding
 		try urlValidatePercentEncoding(trimmed)
 		let len = trimmed.byteLength()
@@ -107,24 +93,18 @@ public type URL implements core.Equatable, core.Stringable
 		let urlBytes = trimmed.addressableBytes()
 		// First byte: if it's ':', that's invalid (://missing-scheme)
 		let firstByte = trimmed.byteAtOrPanic(0)
-		if urlByteIsOneOf(firstByte, bytes: SchemeColon) 'colonFirst'
-			throw URLError.invalidScheme
-		end 'colonFirst'
+		if urlByteIsOneOf(firstByte, bytes: SchemeColon) then throw URLError.invalidScheme
 		// A scheme's ':' comes before the first '/', '?' or '#'.
 		let schemeLimit = urlFirstOfBytes(trimmed, from: 0, until: len as BytePos, bytes: AuthorityEndBytes)
 		let colonPos = urlFirstOfBytes(trimmed, from: 0, until: schemeLimit, bytes: SchemeColon)
 		let foundColon = colonPos < schemeLimit
 		if foundColon and colonPos > 0 'hasScheme'
 			// Validate scheme: first char must be alpha
-			if not urlIsAlpha(firstByte) 'notAlpha'
-				throw URLError.invalidScheme
-			end 'notAlpha'
+			if not urlIsAlpha(firstByte) then throw URLError.invalidScheme
 			// Remaining chars must be valid scheme chars
 			var vi = 1 as BytePos
 			while vi < colonPos 'validateScheme'
-				if not urlIsSchemeChar(trimmed.byteAtOrPanic(vi as Count)) 'badChar'
-					throw URLError.invalidScheme
-				end 'badChar'
+				if not urlIsSchemeChar(trimmed.byteAtOrPanic(vi as Count)) then throw URLError.invalidScheme
 				vi = vi + 1
 			end 'validateScheme'
 			// Extract and lowercase the scheme
@@ -205,9 +185,7 @@ public type URL implements core.Equatable, core.Stringable
 
 	export static function forAbsoluteForm(scheme String, target String) returns URL throws URLError
 		let prefix = "{scheme}{SchemeAuthorityMark}"
-		if not target.toLower().startsWith(prefix) 'anotherScheme'
-			throw URLError.invalidScheme
-		end 'anotherScheme'
+		if not target.toLower().startsWith(prefix) then throw URLError.invalidScheme
 		let afterScheme = urlByteRange(target, from: prefix.byteLength() as BytePos, until: target.byteLength() as BytePos)
 		let authorityEnd = urlFirstOfBytes(afterScheme, from: 0, until: afterScheme.byteLength() as BytePos, bytes: AuthorityEndBytes)
 		let authority = urlByteRange(afterScheme, from: 0, until: authorityEnd)
@@ -224,26 +202,16 @@ public type URL implements core.Equatable, core.Stringable
 
 	public function toString() returns String
 		var result = ""
-		if not scheme.isEmpty() 'hasScheme'
-			result = "{scheme}:"
-		end 'hasScheme'
+		if not scheme.isEmpty() then result = "{scheme}:"
 		if hasHost 'hasAuthority'
 			result = "{result}//"
-			if hasUserinfo 'hasUser'
-				result = "{result}{storedUserinfo}@"
-			end 'hasUser'
+			if hasUserinfo then result = "{result}{storedUserinfo}@"
 			result = "{result}{storedHost}"
-			if hasPort 'hasPort'
-				result = "{result}:{storedPort}"
-			end 'hasPort'
+			if hasPort then result = "{result}:{storedPort}"
 		end 'hasAuthority'
 		result = "{result}{path}"
-		if hasQuery 'hasQ'
-			result = "{result}?{storedQuery}"
-		end 'hasQ'
-		if hasFragment 'hasFrag'
-			result = "{result}#{storedFragment}"
-		end 'hasFrag'
+		if hasQuery then result = "{result}?{storedQuery}"
+		if hasFragment then result = "{result}#{storedFragment}"
 		return result
 	end 'toString'
 
@@ -251,9 +219,7 @@ public type URL implements core.Equatable, core.Stringable
 
 	public static function resolve(base URL, reference String) returns URL throws URLError
 		// Base must have a scheme
-		if base.scheme.isEmpty() 'noBaseScheme'
-			throw URLError.relativeWithoutBase
-		end 'noBaseScheme'
+		if base.scheme.isEmpty() then throw URLError.relativeWithoutBase
 		// Empty reference returns base (with fragment cleared)
 		if reference.isEmpty() 'emptyRef'
 			return URL{scheme: base.scheme.clone(), path: base.path.clone(), storedUserinfo: base.storedUserinfo.clone(), storedHost: base.storedHost.clone(), storedPort: base.storedPort, storedQuery: base.storedQuery.clone(), storedFragment: "", hasHost: base.hasHost, hasUserinfo: base.hasUserinfo, hasPort: base.hasPort, hasQuery: base.hasQuery, hasFragment: false}
@@ -334,51 +300,27 @@ public type URL implements core.Equatable, core.Stringable
 	// --- Equatable ---
 
 	public function equals(other URL) returns bool
-		if scheme != other.scheme 'schemeDiff'
-			return false
-		end 'schemeDiff'
-		if path != other.path 'pathDiff'
-			return false
-		end 'pathDiff'
-		if hasHost != other.hasHost 'hasHostDiff'
-			return false
-		end 'hasHostDiff'
+		if scheme != other.scheme then return false
+		if path != other.path then return false
+		if hasHost != other.hasHost then return false
 		if hasHost 'compareHost'
-			if storedHost != other.storedHost 'hostDiff'
-				return false
-			end 'hostDiff'
+			if storedHost != other.storedHost then return false
 		end 'compareHost'
-		if hasPort != other.hasPort 'hasPortDiff'
-			return false
-		end 'hasPortDiff'
+		if hasPort != other.hasPort then return false
 		if hasPort 'comparePort'
-			if storedPort != other.storedPort 'portDiff'
-				return false
-			end 'portDiff'
+			if storedPort != other.storedPort then return false
 		end 'comparePort'
-		if hasUserinfo != other.hasUserinfo 'hasUIDiff'
-			return false
-		end 'hasUIDiff'
+		if hasUserinfo != other.hasUserinfo then return false
 		if hasUserinfo 'compareUI'
-			if storedUserinfo != other.storedUserinfo 'uiDiff'
-				return false
-			end 'uiDiff'
+			if storedUserinfo != other.storedUserinfo then return false
 		end 'compareUI'
-		if hasQuery != other.hasQuery 'hasQDiff'
-			return false
-		end 'hasQDiff'
+		if hasQuery != other.hasQuery then return false
 		if hasQuery 'compareQ'
-			if storedQuery != other.storedQuery 'qDiff'
-				return false
-			end 'qDiff'
+			if storedQuery != other.storedQuery then return false
 		end 'compareQ'
-		if hasFragment != other.hasFragment 'hasFragDiff'
-			return false
-		end 'hasFragDiff'
+		if hasFragment != other.hasFragment then return false
 		if hasFragment 'compareFrag'
-			if storedFragment != other.storedFragment 'fragDiff'
-				return false
-			end 'fragDiff'
+			if storedFragment != other.storedFragment then return false
 		end 'compareFrag'
 		return true
 	end 'equals'
@@ -471,28 +413,18 @@ type URLOriginForm
 end 'URLOriginForm'
 
 function urlHostAuthorityOf(authority String) returns URLHostAuthority throws URLError
-	if authority.isEmpty() 'noHost'
-		throw URLError.invalidHost
-	end 'noHost'
+	if authority.isEmpty() then throw URLError.invalidHost
 	let hostEnd = try urlHostEndOf(authority)
 	let host = authority.slice(authority.startIndex(), endIndex: hostEnd).clone()
-	if hostEnd.bytePos() == authority.byteLength() 'noPort'
-		return URLHostAuthority.create(host, port: 0, hasPort: false)
-	end 'noPort'
+	if hostEnd.bytePos() == authority.byteLength() then return URLHostAuthority.create(host, port: 0, hasPort: false)
 	let portStart = try authority.indexAfter(hostEnd) otherwise panic("urlHostAuthorityOf: a host ending before the authority's end has a character after it")
-	if not authority.slice(hostEnd, endIndex: portStart).equals(PortSeparator) 'trailingAfterHost'
-		throw URLError.invalidHost
-	end 'trailingAfterHost'
-	if portStart.bytePos() == authority.byteLength() 'emptyPort'
-		return URLHostAuthority.create(host, port: 0, hasPort: false)
-	end 'emptyPort'
+	if not authority.slice(hostEnd, endIndex: portStart).equals(PortSeparator) then throw URLError.invalidHost
+	if portStart.bytePos() == authority.byteLength() then return URLHostAuthority.create(host, port: 0, hasPort: false)
 	return URLHostAuthority.create(host, port: try urlPortOf(authority, from: portStart.bytePos() as BytePos), hasPort: true)
 end 'urlHostAuthorityOf'
 
 function urlBareHost(spelled String) returns String
-	if not spelled.startsWith(IpLiteralOpen) 'notALiteral'
-		return spelled.clone()
-	end 'notALiteral'
+	if not spelled.startsWith(IpLiteralOpen) then return spelled.clone()
 	return urlByteRange(spelled, from: IpLiteralDelimiterBytes, until: try spelled.byteLength() - IpLiteralDelimiterBytes otherwise panic("out of range"))
 end 'urlBareHost'
 
@@ -504,51 +436,37 @@ function urlHostEndOf(authority String) returns StringIndex throws URLError
 		return try authority.indexAfter(close) otherwise panic("urlHostEndOf: a `]` the search found has an index after it")
 	end 'ipLiteral'
 	let hostEnd = try authority.findFirst(PortSeparator) otherwise authority.endIndex()
-	if hostEnd.bytePos() == 0 'emptyHost'
-		throw URLError.invalidHost
-	end 'emptyHost'
+	if hostEnd.bytePos() == 0 then throw URLError.invalidHost
 	try urlRequireComponent(authority, from: 0, until: hostEnd.bytePos() as BytePos, extra: NoExtraBytes) otherwise throw URLError.invalidHost
 	return hostEnd
 end 'urlHostEndOf'
 
 function urlRequireIpLiteral(inside String) throws URLError
-	if inside.isEmpty() 'empty'
-		throw URLError.invalidHost
-	end 'empty'
+	if inside.isEmpty() then throw URLError.invalidHost
 	let first = inside.byteAtOrPanic(0)
 	if first == FutureVersionLower or first == FutureVersionUpper 'future'
 		try urlRequireIpFuture(inside)
 		return
 	end 'future'
-	if not urlIsIpv6Address(inside) 'notIpv6'
-		throw URLError.invalidHost
-	end 'notIpv6'
+	if not urlIsIpv6Address(inside) then throw URLError.invalidHost
 end 'urlRequireIpLiteral'
 
 function urlRequireIpFuture(inside String) throws URLError
 	let separator = try inside.findFirst(FutureVersionSeparator) otherwise throw URLError.invalidHost
 	let separatorAt = separator.bytePos()
 	let len = inside.byteLength()
-	if separatorAt < 2 or (try separatorAt + 1 otherwise panic("out of range")) == len 'emptyPart'
-		throw URLError.invalidHost
-	end 'emptyPart'
+	if separatorAt < 2 or (try separatorAt + 1 otherwise panic("out of range")) == len then throw URLError.invalidHost
 	for pos in 1 upto separatorAt 'eachVersionDigit'
-		if not urlIsHexDigit(inside.byteAtOrPanic(pos)) 'notHex'
-			throw URLError.invalidHost
-		end 'notHex'
+		if not urlIsHexDigit(inside.byteAtOrPanic(pos)) then throw URLError.invalidHost
 	end 'eachVersionDigit'
 	for pos in try separatorAt + 1 otherwise panic("out of range") upto len 'eachAddressByte'
-		if not urlIsComponentByte(inside.byteAtOrPanic(pos), extra: FutureExtraBytes) 'notAnAddressByte'
-			throw URLError.invalidHost
-		end 'notAnAddressByte'
+		if not urlIsComponentByte(inside.byteAtOrPanic(pos), extra: FutureExtraBytes) then throw URLError.invalidHost
 	end 'eachAddressByte'
 end 'urlRequireIpFuture'
 
 function urlIsIpv6Address(text String) returns bool
 	let halves = text.split(Ipv6Compression)
-	if halves.count() > 2 'twoCompressions'
-		return false
-	end 'twoCompressions'
+	if halves.count() > 2 then return false
 	let compressed = halves.count() == 2
 	let left = try halves.get(0) otherwise panic("urlIsIpv6Address: a split answers at least one part")
 	let right = try halves.get(1) otherwise ""
@@ -559,26 +477,18 @@ function urlIsIpv6Address(text String) returns bool
 end 'urlIsIpv6Address'
 
 function urlIpv6WordsOf(half String, endsTheAddress bool) returns Ipv6WordCount throws URLError
-	if half.isEmpty() 'noGroups'
-		return 0
-	end 'noGroups'
+	if half.isEmpty() then return 0
 	let groups = half.split(Ipv6GroupSeparator)
-	if groups.count() > Ipv6FullWords 'tooManyGroups'
-		throw URLError.invalidHost
-	end 'tooManyGroups'
+	if groups.count() > Ipv6FullWords then throw URLError.invalidHost
 	var words = 0 as Ipv6WordCount
 	for (iter, group) in groups.enumerated() 'eachGroup'
 		if endsTheAddress and (try iter + 1 otherwise panic("out of range")) == groups.count() and urlIsIpv4Address(group) 'embeddedIpv4'
 			words = try words + Ipv6WordsPerEmbeddedIpv4 otherwise panic("out of range")
 			continue
 		end 'embeddedIpv4'
-		if group.isEmpty() or group.byteLength() > Ipv6MaxGroupDigits 'notAGroup'
-			throw URLError.invalidHost
-		end 'notAGroup'
+		if group.isEmpty() or group.byteLength() > Ipv6MaxGroupDigits then throw URLError.invalidHost
 		for b in group.bytes() 'eachDigit'
-			if not urlIsHexDigit(b) 'notHex'
-				throw URLError.invalidHost
-			end 'notHex'
+			if not urlIsHexDigit(b) then throw URLError.invalidHost
 		end 'eachDigit'
 		words = try words + 1 otherwise panic("out of range")
 	end 'eachGroup'
@@ -587,22 +497,16 @@ end 'urlIpv6WordsOf'
 
 function urlIsIpv4Address(text String) returns bool
 	let octets = text.split(Ipv4OctetSeparator)
-	if octets.count() != Ipv4Octets 'notFourOctets'
-		return false
-	end 'notFourOctets'
+	if octets.count() != Ipv4Octets then return false
 	for octet in octets 'eachOctet'
-		if not urlIsDecOctet(octet) 'notAnOctet'
-			return false
-		end 'notAnOctet'
+		if not urlIsDecOctet(octet) then return false
 	end 'eachOctet'
 	return true
 end 'urlIsIpv4Address'
 
 function urlIsDecOctet(octet String) returns bool
 	let len = octet.byteLength()
-	if len > 1 and octet.byteAtOrPanic(0) == UrlDecimalZeroByte 'leadingZero'
-		return false
-	end 'leadingZero'
+	if len > 1 and octet.byteAtOrPanic(0) == UrlDecimalZeroByte then return false
 	return match urlDecimalWithin(octet, from: 0, until: len as BytePos, bound: Ipv4MaxOctet) 'octet'
 		value gives true
 		notADecimal or
@@ -619,9 +523,7 @@ function urlPortOf(authority String, from BytePos) returns NetworkPort throws UR
 end 'urlPortOf'
 
 function urlOriginFormOf(target String) returns URLOriginForm throws URLError
-	if not target.startsWith(UrlOriginFormRoot) 'notAnAbsolutePath'
-		throw URLError.invalidPath
-	end 'notAnAbsolutePath'
+	if not target.startsWith(UrlOriginFormRoot) then throw URLError.invalidPath
 	let len = target.byteLength()
 	if let mark = try target.findFirst(QueryMark) 'hasQuery'
 		let markAt = mark.bytePos()
@@ -639,15 +541,11 @@ function urlRequireComponent(text String, from BytePos, until BytePos, extra Str
 	while pos < until 'scan'
 		let b = text.byteAtOrPanic(pos as Count)
 		if b == UrlPercentByte 'escape'
-			if not urlPercentTripletAt(text, at: pos, until: until) 'notAnEscape'
-				throw URLError.invalidEncoding
-			end 'notAnEscape'
+			if not urlPercentTripletAt(text, at: pos, until: until) then throw URLError.invalidEncoding
 			pos = try pos + UrlPercentTripletBytes otherwise panic("out of range")
 			continue
 		end 'escape'
-		if not urlIsComponentByte(b, extra: extra) 'notAComponentByte'
-			throw URLError.invalidEncoding
-		end 'notAComponentByte'
+		if not urlIsComponentByte(b, extra: extra) then throw URLError.invalidEncoding
 		pos = pos + 1
 	end 'scan'
 end 'urlRequireComponent'

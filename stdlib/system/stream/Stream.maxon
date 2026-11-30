@@ -126,13 +126,9 @@ public type StreamReader uses Source where Source implements ByteSource
 				at(length) then return streamTextBefore(length, cap: cap)
 				absent then scanned = try self.unreadBytes() - overlap otherwise 0
 			end 'found'
-			if scanned > cap 'pastTheCap'
-				return UntilRead.pastTheCap
-			end 'pastTheCap'
+			if scanned > cap then return UntilRead.pastTheCap
 			try self.fill()
-			if self.atEnd 'ended'
-				return UntilRead.ended
-			end 'ended'
+			if self.atEnd then return UntilRead.ended
 		end 'seeking'
 		panic("StreamReader.seekDelimiter: the search loop returns when it finds the delimiter, passes the cap or meets the end")
 	end 'seekDelimiter'
@@ -151,16 +147,12 @@ public type StreamReader uses Source where Source implements ByteSource
 	end 'lineOf'
 
 	function finalLine(mutates self) returns LineRead throws StreamError
-		if self.unreadBytes() == 0 'nothingLeft'
-			return LineRead.ended
-		end 'nothingLeft'
+		if self.unreadBytes() == 0 then return LineRead.ended
 		return LineRead.line(String.from(try self.readToEnd()))
 	end 'finalLine'
 
 	function fill(mutates self) throws StreamError
-		if self.atEnd 'finished'
-			return
-		end 'finished'
+		if self.atEnd then return
 		let arrived = try self.source.readSome(StreamChunkBytes)
 		if arrived.isEmpty() 'sourceEnded'
 			self.atEnd = true
@@ -171,9 +163,7 @@ public type StreamReader uses Source where Source implements ByteSource
 end 'StreamReader'
 
 function streamTextBefore(length BytePos, cap LineCap) returns UntilRead
-	if length > cap 'pastTheCap'
-		return UntilRead.pastTheCap
-	end 'pastTheCap'
+	if length > cap then return UntilRead.pastTheCap
 	return UntilRead.text(length)
 end 'streamTextBefore'
 
@@ -235,14 +225,10 @@ end 'ByteBacklog'
 
 function streamFind(bytes ByteArray, needle String, from BytePos) returns StreamFound
 	let width = needle.byteLength()
-	if width == 0 'noNeedle'
-		panic("streamFind: the delimiter is empty")
-	end 'noNeedle'
+	if width == 0 then panic("streamFind: the delimiter is empty")
 	let total = bytes.count()
 	let past = try from + width otherwise return StreamFound.absent
-	if total < past 'tooShort'
-		return StreamFound.absent
-	end 'tooShort'
+	if total < past then return StreamFound.absent
 	let first = needle.byteAt(0)
 	let lastStart = try total - width otherwise panic("streamFind: the needle is longer than the bytes searched")
 	for position in from to lastStart 'eachStart'
@@ -258,9 +244,7 @@ function streamMatchesAt(bytes ByteArray, position BytePos, needle String) retur
 	for offset in 1 upto needle.byteLength() 'eachByte'
 		let at = try position + offset otherwise return false
 		let candidate = try bytes.get(at) otherwise panic("streamMatchesAt: {at} is inside the bytes searched")
-		if candidate != needle.byteAt(offset) 'differs'
-			return false
-		end 'differs'
+		if candidate != needle.byteAt(offset) then return false
 	end 'eachByte'
 	return true
 end 'streamMatchesAt'

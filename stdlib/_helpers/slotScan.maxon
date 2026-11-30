@@ -63,9 +63,7 @@ export typealias TableCapacity = int(0 to 9223372036854775808) implements Count
 /// `SlotState` that a fourth state would break in a file that has to be edited anyway.
 export function findNextOccupied(mutates states SlotStateCursor, capacity TableCapacity, from TableSlotIndex) returns TableSlotIndex throws IterationError
 	let limit = capacity as TableSlotIndex
-	if from >= limit 'pastTheLastSlot'
-		throw IterationError.exhausted
-	end 'pastTheLastSlot'
+	if from >= limit then throw IterationError.exhausted
 	let origin = states.index() as ElementIndex
 	var i = from
 	try states.seek(i as ElementIndex) otherwise panic("findNextOccupied: states.seek OOB — from is below capacity")
@@ -75,9 +73,7 @@ export function findNextOccupied(mutates states SlotStateCursor, capacity TableC
 			Empty gives false
 			Deleted gives false
 		end 'so'
-		if isOccupied 'found'
-			return i
-		end 'found'
+		if isOccupied then return i
 		i = i + 1
 		if i < limit 'moreSlots'
 			try states.advance() otherwise panic("findNextOccupied: states.advance OOB — i is below capacity")

@@ -121,9 +121,7 @@ extension File
 		let writer = try FileWriter.openNew(path)
 		try writer.writeAllText(content) otherwise (e) 'unwritten'
 			try File.delete(path) otherwise (cleanup) 'kept'
-				if cleanup == FileDeleteError.notFound 'nothingLeft'
-					throw e
-				end 'nothingLeft'
+				if cleanup == FileDeleteError.notFound then throw e
 				throw FileWriteError.partialFileLeft
 			end 'kept'
 			throw e

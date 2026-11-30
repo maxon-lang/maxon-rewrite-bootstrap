@@ -56,9 +56,7 @@ type TlsPlaintextCipher implements TlsRecordCipher
 	end 'create'
 
 	function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
-		if plaintext.count() > tlsMaxPlaintextBytes 'overflow'
-			throw TlsRecordError.recordOverflow
-		end 'overflow'
+		if plaintext.count() > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
 		var record = tlsRecordHeader(contentType, version: nextVersion, bodyBytes: plaintext.count())
 		record.append(plaintext)
 		nextVersion = tlsRecordVersion
@@ -109,16 +107,12 @@ export type TlsTls12Cipher implements TlsRecordCipher
 end 'TlsTls12Cipher'
 
 function tlsOpenProtected(mutates opener Opener, record ByteArray) uses Opener returns TlsOpenedRecord throws TlsRecordError where Opener implements TlsRecordOpener
-	if tlsIsChangeCipherSpec(record) 'unprotected'
-		return try tlsOpenPlaintext(record)
-	end 'unprotected'
+	if tlsIsChangeCipherSpec(record) then return try tlsOpenPlaintext(record)
 	return try opener.open(record)
 end 'tlsOpenProtected'
 
 function tlsIsChangeCipherSpec(record ByteArray) returns bool
-	if record.count() <= tlsRecordTypeOffset 'empty'
-		return false
-	end 'empty'
+	if record.count() <= tlsRecordTypeOffset then return false
 	let contentType = try TlsContentType.fromRawValue(tlsRecordByte(record, offset: tlsRecordTypeOffset)) otherwise return false
 	return contentType == TlsContentType.changeCipherSpec
 end 'tlsIsChangeCipherSpec'
@@ -161,9 +155,7 @@ export type TlsRecordWriter
 	end 'writeAlert'
 
 	export function writeChangeCipherSpecOnce(mutates self)
-		if changeCipherSpecWritten 'written'
-			return
-		end 'written'
+		if changeCipherSpecWritten then return
 		var record = tlsRecordHeader(TlsContentType.changeCipherSpec, version: tlsRecordVersion, bodyBytes: tlsChangeCipherSpecBytes)
 		record.push(tlsChangeCipherSpecBody as Byte)
 		records.push(record)
@@ -180,17 +172,13 @@ export type TlsRecordWriter
 		var start = 0 as ElementIndex
 		while true 'eachFragment'
 			var stop = try start + tlsMaxPlaintextBytes otherwise panic("out of range")
-			if stop > data.count() 'lastFragment'
-				stop = data.count()
-			end 'lastFragment'
+			if stop > data.count() then stop = data.count()
 			let sealed = try cipher.seal(contentType, plaintext: tlsRecordPart(data, start: start, endIndex: stop)) otherwise (failure) 'refused'
 				throw tlsRecordFailure(failure)
 			end 'refused'
 			records.push(sealed)
 			start = stop
-			if start == data.count() 'finished'
-				return
-			end 'finished'
+			if start == data.count() then return
 		end 'eachFragment'
 	end 'writeFragments'
 end 'TlsRecordWriter'
@@ -296,37 +284,27 @@ public type TlsRecordInput
 	end 'maxMessageBytes'
 
 	export function nextMessage(mutates self) returns TlsHandshakeSlot throws TlsHandshakeError
-		if pendingBytes() < tlsHandshakeHeaderBytes 'noHeader'
-			return TlsHandshakeSlot.incomplete
-		end 'noHeader'
+		if pendingBytes() < tlsHandshakeHeaderBytes then return TlsHandshakeSlot.incomplete
 		let messageType = tlsRecordByte(buffer, offset: consumed + tlsHandshakeTypeOffset)
 		let length = _helpers.readOrderedWord(buffer, off: try consumed + tlsHandshakeLengthOffset otherwise panic("out of range"), width: tlsHandshakeLengthBytes, limit: buffer.count(), order: _helpers.ByteOrder.bigEndian) as Count
 		// Refused from the header alone: waiting for the body would let an unauthenticated peer make the
 		// connection buffer up to 16 MiB. The canra tls-handshake vectors pin the alert, internal_error.
-		if length > maxMessageBytes(messageType) 'oversized'
-			throw TlsHandshakeError.internalError
-		end 'oversized'
+		if length > maxMessageBytes(messageType) then throw TlsHandshakeError.internalError
 		let total = try tlsHandshakeHeaderBytes + length otherwise panic("out of range")
-		if pendingBytes() < total 'partial'
-			return TlsHandshakeSlot.incomplete
-		end 'partial'
+		if pendingBytes() < total then return TlsHandshakeSlot.incomplete
 		let message = tlsRecordPart(buffer, start: consumed, endIndex: try consumed + total otherwise panic("out of range"))
 		consumed = try consumed + total otherwise panic("out of range")
 		if consumed == buffer.count() 'drained'
 			buffer.clear()
 			consumed = 0
 		end 'drained'
-		if not isHandshakeType(messageType, expected: TlsHandshakeType.helloRequest) 'advances'
-			uselessRecords = 0
-		end 'advances'
+		if not isHandshakeType(messageType, expected: TlsHandshakeType.helloRequest) then uselessRecords = 0
 		return TlsHandshakeSlot.complete(message)
 	end 'nextMessage'
 
 	export function noteUseless(mutates self) throws TlsHandshakeError
 		uselessRecords = try uselessRecords + 1 otherwise panic("out of range")
-		if uselessRecords > tlsMaxUselessRecords 'tooMany'
-			throw TlsHandshakeError.unexpectedMessage
-		end 'tooMany'
+		if uselessRecords > tlsMaxUselessRecords then throw TlsHandshakeError.unexpectedMessage
 	end 'noteUseless'
 
 	function ignoredRecord(mutates self) returns TlsInboundEvent throws TlsHandshakeError
@@ -335,9 +313,7 @@ public type TlsRecordInput
 	end 'ignoredRecord'
 
 	export function requireKeyBoundary() throws TlsHandshakeError
-		if pendingBytes() != 0 'spanning'
-			throw TlsHandshakeError.unexpectedMessage
-		end 'spanning'
+		if pendingBytes() != 0 then throw TlsHandshakeError.unexpectedMessage
 	end 'requireKeyBoundary'
 
 	function acceptChangeCipherSpec(mutates self, body ByteArray) returns TlsInboundEvent throws TlsHandshakeError
@@ -361,20 +337,14 @@ public type TlsRecordInput
 	end 'installStagedCipher'
 
 	function acceptAlert(mutates self, body ByteArray) returns TlsInboundEvent throws TlsHandshakeError
-		if pendingBytes() != 0 'insideMessage'
-			throw TlsHandshakeError.unexpectedMessage
-		end 'insideMessage'
-		if body.count() != tlsAlertBodyBytes 'bodyLength'
-			throw TlsHandshakeError.decodeError
-		end 'bodyLength'
+		if pendingBytes() != 0 then throw TlsHandshakeError.unexpectedMessage
+		if body.count() != tlsAlertBodyBytes then throw TlsHandshakeError.decodeError
 		let level = tlsRecordByte(body, offset: tlsAlertLevelOffset)
 		let description = tlsRecordByte(body, offset: tlsAlertDescriptionOffset)
 		receivedAlert = TlsReceivedAlert.described(description)
 		let alert = try tlserror.TlsAlert.fromRawValue(description) otherwise return try acceptOtherAlert(level)
 		if alert == tlserror.TlsAlert.closeNotify 'closing'
-			if not established 'early'
-				throw TlsHandshakeError.alertReceived
-			end 'early'
+			if not established then throw TlsHandshakeError.alertReceived
 			return TlsInboundEvent.closeNotify
 		end 'closing'
 		if version == TlsInboundVersion.tls13 and alert == tlserror.TlsAlert.userCanceled 'canceled'
@@ -385,16 +355,12 @@ public type TlsRecordInput
 
 	function acceptOtherAlert(mutates self, level Byte) returns TlsInboundEvent throws TlsHandshakeError
 		let parsed = try TlsAlertLevel.fromRawValue(level) otherwise throw TlsHandshakeError.alertReceived
-		if version == TlsInboundVersion.tls12 and parsed == TlsAlertLevel.warning 'warning'
-			return try ignoredRecord()
-		end 'warning'
+		if version == TlsInboundVersion.tls12 and parsed == TlsAlertLevel.warning then return try ignoredRecord()
 		throw TlsHandshakeError.alertReceived
 	end 'acceptOtherAlert'
 
 	function acceptHandshake(mutates self, body ByteArray) returns TlsInboundEvent throws TlsHandshakeError
-		if body.count() == 0 or awaitsStagedCipher() 'unexpected'
-			throw TlsHandshakeError.unexpectedMessage
-		end 'unexpected'
+		if body.count() == 0 or awaitsStagedCipher() then throw TlsHandshakeError.unexpectedMessage
 		if consumed > 0 'compact'
 			buffer = tlsRecordPart(buffer, start: consumed, endIndex: buffer.count())
 			consumed = 0
@@ -404,9 +370,7 @@ public type TlsRecordInput
 	end 'acceptHandshake'
 
 	function acceptApplicationData(mutates self, consumes body ByteArray) returns TlsInboundEvent throws TlsHandshakeError
-		if not established or pendingBytes() != 0 'misplaced'
-			throw TlsHandshakeError.unexpectedMessage
-		end 'misplaced'
+		if not established or pendingBytes() != 0 then throw TlsHandshakeError.unexpectedMessage
 		uselessRecords = 0
 		return TlsInboundEvent.applicationData(body)
 	end 'acceptApplicationData'

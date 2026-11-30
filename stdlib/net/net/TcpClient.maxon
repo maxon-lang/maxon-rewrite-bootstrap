@@ -65,17 +65,13 @@ public type TcpClient implements stream.ByteSource
 			let sent = try socket.sendFrom(bytes, offset: totalSent, count: remaining if remaining < SendSliceBytes else SendSliceBytes) otherwise (e) 'sendErr'
 				// The deadline is a PREDICATE on the socket, not a variant of the builtin error: it says
 				// whether the call that just failed ran out of time rather than out of connection.
-				if socket.timedOut() 'late'
-					throw NetworkError.timedOut
-				end 'late'
+				if socket.timedOut() then throw NetworkError.timedOut
 				match e 'matchSend'
 					bufferOutOfBounds then panic("TcpClient.send: sendFrom OOB — loop invariant violated")
 					default throws NetworkError.sendFailed
 				end 'matchSend'
 			end 'sendErr'
-			if sent == 0 'closed'
-				throw NetworkError.connectionClosed
-			end 'closed'
+			if sent == 0 then throw NetworkError.connectionClosed
 			totalSent = try totalSent + sent otherwise panic("out of range")
 			remaining = try remaining - sent otherwise panic("out of range")
 		end 'send_loop'
@@ -91,9 +87,7 @@ public type TcpClient implements stream.ByteSource
 		var managed = managedBlock
 		let received = try socket.recv(managed) otherwise 'recvErr'
 			// See `send` for why the deadline crosses as a predicate.
-			if socket.timedOut() 'late'
-				throw stream.StreamError.timedOut
-			end 'late'
+			if socket.timedOut() then throw stream.StreamError.timedOut
 			throw stream.StreamError.failed(ReceiveFailedReason)
 		end 'recvErr'
 		managed.setLength(received)
@@ -155,9 +149,7 @@ export function lingerForThePeer(mutates connection TcpClient)
 	var drained = 0 as BytePos
 	while drained < LingerDrainBytes 'drain'
 		let chunk = try connection.readSome(LingerReadBytes) otherwise return
-		if chunk.isEmpty() 'peerClosed'
-			return
-		end 'peerClosed'
+		if chunk.isEmpty() then return
 		drained = try drained + chunk.count() otherwise panic("out of range")
 	end 'drain'
 end 'lingerForThePeer'
@@ -230,12 +222,8 @@ public extension TcpClient
 		let received = try __Builtins.socketTryRead(socket.word, managed, room) otherwise 'recvErr'
 			throw stream.StreamError.failed("receiving from the socket failed")
 		end 'recvErr'
-		if received == wouldBlockWord 'none'
-			return ReadAttempt.wouldBlock
-		end 'none'
-		if received == 0 'end'
-			return ReadAttempt.ended
-		end 'end'
+		if received == wouldBlockWord then return ReadAttempt.wouldBlock
+		if received == 0 then return ReadAttempt.ended
 		managed.setLength(received)
 		return ReadAttempt.bytes(ByteArray.init(managed))
 	end 'readAvailable'
@@ -245,9 +233,7 @@ public extension TcpClient
 	public function trySend(mutates self, data String) returns BytePos throws NetworkError
 		let bytes = data.addressableBytes()
 		let length = bytes.length()
-		if length == 0 'empty'
-			return 0
-		end 'empty'
+		if length == 0 then return 0
 		let sent = try __Builtins.socketTrySend(socket.word, bytes, 0, length) otherwise 'sendErr'
 			throw NetworkError.sendFailed
 		end 'sendErr'
@@ -278,18 +264,12 @@ public extension TcpClient
 		let held = buffer.count()
 		let wanted = held + (most as Count)
 		let room = try buffer.capacity() as Count otherwise 0
-		if room < wanted 'grow'
-			buffer.reserve(wanted as ElementIndex)
-		end 'grow'
+		if room < wanted then buffer.reserve(wanted as ElementIndex)
 		let received = try __Builtins.socketTryRead(socket.word, buffer.managed, most as Count) otherwise 'recvErr'
 			throw stream.StreamError.failed("receiving from the socket failed")
 		end 'recvErr'
-		if received == wouldBlockWord 'none'
-			return ReadInto.wouldBlock
-		end 'none'
-		if received == 0 'end'
-			return ReadInto.ended
-		end 'end'
+		if received == wouldBlockWord then return ReadInto.wouldBlock
+		if received == 0 then return ReadInto.ended
 		return ReadInto.read(received)
 	end 'readAvailableInto'
 
@@ -308,9 +288,7 @@ public extension TcpClient
 		var sentOfSecond = 0 as BytePos
 		while sentOfFirst < firstLength 'together'
 			let sent = try __Builtins.socketSendPair(socket.word, first, sentOfFirst as Count, second) otherwise throw self.sendFailure()
-			if sent == 0 'closed'
-				throw NetworkError.connectionClosed
-			end 'closed'
+			if sent == 0 then throw NetworkError.connectionClosed
 			let leftOfFirst = firstLength - sentOfFirst
 			if sent < leftOfFirst 'partOfTheHead'
 				sentOfFirst = try sentOfFirst + sent otherwise panic("sendPair: more of the head sent than it holds")
@@ -323,9 +301,7 @@ public extension TcpClient
 		while sentOfSecond < secondLength 'rest'
 			let left = secondLength - sentOfSecond
 			let sent = try socket.sendFrom(second, offset: sentOfSecond, count: left if left < SendSliceBytes else SendSliceBytes) otherwise throw self.sendFailure()
-			if sent == 0 'closed'
-				throw NetworkError.connectionClosed
-			end 'closed'
+			if sent == 0 then throw NetworkError.connectionClosed
 			sentOfSecond = try sentOfSecond + sent otherwise panic("sendPair: more of the body sent than it holds")
 		end 'rest'
 		return try firstLength + secondLength otherwise panic("sendPair: a response longer than a position")
@@ -367,9 +343,7 @@ public extension TcpClient
 		while at < length 'sending'
 			let left = length - at
 			let sent = try socket.sendFrom(bytes.managed, offset: at, count: left if left < SendSliceBytes else SendSliceBytes) otherwise throw self.sendFailure()
-			if sent == 0 'closed'
-				throw NetworkError.connectionClosed
-			end 'closed'
+			if sent == 0 then throw NetworkError.connectionClosed
 			at = try at + sent otherwise panic("sendAll: more sent than there was")
 		end 'sending'
 		return length
@@ -384,9 +358,7 @@ public extension TcpClient
 		while true 'slices'
 			try self.setWriteDeadline(deadlineMs)
 			let sent = try source.file.sendOn(socket.word, count: SendFileSliceBytes) otherwise throw self.sendFailure()
-			if sent == 0 'end'
-				return total
-			end 'end'
+			if sent == 0 then return total
 			total = try total + sent otherwise panic("sendFile: a file longer than a position")
 		end 'slices'
 		return total

@@ -29,9 +29,7 @@ end 'poly1305Select'
 public type Poly1305
 	/// The 16-byte tag of `message` under a 32-byte one-time `key`. A key must never tag two messages.
 	public static function mac(key ByteArray, message ByteArray) returns ByteArray throws Poly1305Error
-		if key.count() != poly1305KeyBytes 'keyLength'
-			throw Poly1305Error.invalidKeyLength
-		end 'keyLength'
+		if key.count() != poly1305KeyBytes then throw Poly1305Error.invalidKeyLength
 		let r0 = poly1305ReadHalf(key, off: 0, limit: poly1305KeyBytes) and poly1305LowClamp
 		let r1 = poly1305ReadHalf(key, off: poly1305HalfBlockBytes, limit: poly1305KeyBytes) and poly1305HighClamp
 		var h0 = poly1305ZeroWord

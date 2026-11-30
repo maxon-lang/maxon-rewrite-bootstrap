@@ -76,15 +76,11 @@ export service Acceptor implements services.Ends
 	end 'create'
 
 	export function acceptable(mutates self)
-		if self.listening == Listening.armed 'told'
-			self.acceptWaiting(self.handle)
-		end 'told'
+		if self.listening == Listening.armed then self.acceptWaiting(self.handle)
 	end 'acceptable'
 
 	export function retryAccept(mutates self)
-		if self.listening == Listening.retrying 'due'
-			self.acceptWaiting(self.handle)
-		end 'due'
+		if self.listening == Listening.retrying then self.acceptWaiting(self.handle)
 	end 'retryAccept'
 
 	/// The connection at `slot` has ended.
@@ -96,21 +92,15 @@ export service Acceptor implements services.Ends
 		self.freeSlots.push(slot)
 		self.openCount = try self.openCount - 1 otherwise panic("Acceptor.ended: a connection ended that was never counted open")
 		if self.phase != AcceptorPhase.serving 'stopping'
-			if self.openCount == 0 'last'
-				self.stop()
-			end 'last'
+			if self.openCount == 0 then self.stop()
 			return
 		end 'stopping'
-		if self.listening == Listening.capped 'belowTheCap'
-			self.acceptWaiting(self.handle)
-		end 'belowTheCap'
+		if self.listening == Listening.capped then self.acceptWaiting(self.handle)
 	end 'ended'
 
 	/// Stop serving: close the listener, tell every connection to stop, and close those still open `deadlineMs` later.
 	export function stopServing(mutates self, deadlineMs net.SocketDeadlineMs)
-		if self.phase != AcceptorPhase.serving 'already'
-			return
-		end 'already'
+		if self.phase != AcceptorPhase.serving then return
 		self.phase = AcceptorPhase.stopping
 		self.closeListener()
 		self.disarmRetry()
@@ -133,9 +123,7 @@ export service Acceptor implements services.Ends
 
 	/// The stop's deadline has passed: close every connection still open.
 	export function stopDeadline(mutates self)
-		if self.phase != AcceptorPhase.stopping 'notStopping'
-			return
-		end 'notStopping'
+		if self.phase != AcceptorPhase.stopping then return
 		self.phase = AcceptorPhase.closing
 		for i in 0 upto self.slots.count() 'each'
 			match self.slots[i] 'slot'

@@ -108,9 +108,7 @@ export service Conn implements services.Ends
 			var me = OwnHandle.held(self.handle)
 			self.readRequest(true, me: me)
 		end 'reading'
-		if self.phase == ConnPhase.closed 'over'
-			self.stop()
-		end 'over'
+		if self.phase == ConnPhase.closed then self.stop()
 	end 'readable'
 
 	// The timer of the phase has fired: an idle wait, a linger, or a head that never began ends in a close; a request that
@@ -118,9 +116,7 @@ export service Conn implements services.Ends
 	// so what the linger reads now is read without arming it.
 	export function timedOut(mutates self)
 		// A deferred answer runs on no timer of the connection's: the fire is of the phase before it.
-		if self.phase == ConnPhase.deferred 'deferred'
-			return
-		end 'deferred'
+		if self.phase == ConnPhase.deferred then return
 		// An idle wait past its grace gives the buffer back and goes on for the rest of the wait.
 		if self.phase == ConnPhase.idle and self.idleRestMs > 0 'grace'
 			self.arrived = ByteArray.create(0)
@@ -142,12 +138,8 @@ export service Conn implements services.Ends
 		end 'quiet'
 		var me = OwnHandle.held(self.handle)
 		self.refuse(StatusCode.requestTimeout, me: me)
-		if self.phase != ConnPhase.closed 'lingering'
-			self.readRequest(false, me: me)
-		end 'lingering'
-		if self.phase == ConnPhase.closed 'over'
-			self.stop()
-		end 'over'
+		if self.phase != ConnPhase.closed then self.readRequest(false, me: me)
+		if self.phase == ConnPhase.closed then self.stop()
 	end 'timedOut'
 
 	/// The server stops: close at once while no request has begun to arrive, and otherwise after its answer.
@@ -161,29 +153,21 @@ export service Conn implements services.Ends
 		if self.phase == ConnPhase.idle or (self.phase == ConnPhase.readingHead and self.arrived.count() == self.consumed) 'idle'
 			self.close()
 		end 'idle'
-		if self.phase == ConnPhase.closed 'over'
-			self.stop()
-		end 'over'
+		if self.phase == ConnPhase.closed then self.stop()
 	end 'stopGracefully'
 
 	/// The answer deferred by the request being answered has come from its responder: write it, and go on as after any answer.
 	/// A connection that is not waiting for one has closed, and the answer goes nowhere.
 	@policy(services.Keep) export function deliver(mutates self, answer Deferred)
-		if self.phase != ConnPhase.deferred 'notWaiting'
-			return
-		end 'notWaiting'
+		if self.phase != ConnPhase.deferred then return
 		let taken = exchange(self.waiting, value: Waiting.none)
 		var me = OwnHandle.held(self.handle)
 		match consumes taken 'waiting'
 			answer(answering, requestEnd) then self.writeDeferred(answer, answering: answering, requestEnd: requestEnd, me: me)
 			none then panic("Conn.deliver: a deferred connection waits for an answer")
 		end 'waiting'
-		if self.phase != ConnPhase.closed 'reading'
-			self.readRequest(true, me: me)
-		end 'reading'
-		if self.phase == ConnPhase.closed 'over'
-			self.stop()
-		end 'over'
+		if self.phase != ConnPhase.closed then self.readRequest(true, me: me)
+		if self.phase == ConnPhase.closed then self.stop()
 	end 'deliver'
 
 	// writeDeferred writes an answer deferred, which is kept only where its request said so and the server is not stopping.
@@ -226,9 +210,7 @@ export service Conn implements services.Ends
 			end 'read'
 			self.advance(me)
 			// A connection that waits for an answer deferred reads nothing more until it comes.
-			if self.phase == ConnPhase.closed or self.phase == ConnPhase.deferred 'done'
-				return
-			end 'done'
+			if self.phase == ConnPhase.closed or self.phase == ConnPhase.deferred then return
 			if ended 'cutShort'
 				if self.phase != ConnPhase.lingering and self.arrived.count() > self.consumed 'partial'
 					_ = self.answerStatus(StatusCode.badRequest)
@@ -237,9 +219,7 @@ export service Conn implements services.Ends
 				return
 			end 'cutShort'
 			if blocked 'nothingMore'
-				if arming 'arm'
-					self.armReadable(me)
-				end 'arm'
+				if arming then self.armReadable(me)
 				return
 			end 'nothingMore'
 		end 'reading'
@@ -251,9 +231,7 @@ export service Conn implements services.Ends
 	function advance(mutates self, mutates me OwnHandle)
 		while true 'requests'
 			if self.phase == ConnPhase.idle 'idle'
-				if self.arrived.count() == self.consumed 'nothing'
-					return
-				end 'nothing'
+				if self.arrived.count() == self.consumed then return
 				// The head deadline of a request after an idle wait runs from its first byte, which is now.
 				self.phase = ConnPhase.readingHead
 				self.headDue = true
@@ -263,19 +241,13 @@ export service Conn implements services.Ends
 				return
 			end 'lingering'
 			if self.phase == ConnPhase.readingHead 'head'
-				if not self.parseHead(me) 'more'
-					return
-				end 'more'
+				if not self.parseHead(me) then return
 			end 'head'
 			if self.phase == ConnPhase.readingBody 'body'
 				self.bodyIfWhole(me)
-				if self.phase == ConnPhase.readingBody 'more'
-					return
-				end 'more'
+				if self.phase == ConnPhase.readingBody then return
 			end 'body'
-			if self.phase == ConnPhase.closed or self.phase == ConnPhase.deferred 'stopped'
-				return
-			end 'stopped'
+			if self.phase == ConnPhase.closed or self.phase == ConnPhase.deferred then return
 		end 'requests'
 	end 'advance'
 
@@ -284,9 +256,7 @@ export service Conn implements services.Ends
 		self.lingered = try self.lingered + (try self.arrived.count() - self.consumed otherwise 0) otherwise self.config.lingerBytes as Count
 		self.arrived.truncate(0)
 		self.consumed = 0
-		if self.lingered >= (self.config.lingerBytes as Count) 'enough'
-			self.close()
-		end 'enough'
+		if self.lingered >= (self.config.lingerBytes as Count) then self.close()
 	end 'drop'
 
 	// parseHead reads the head out of what has come, once it is whole: a request with a body goes on to read it, under the body
@@ -302,9 +272,7 @@ export service Conn implements services.Ends
 		end 'parse'
 		if not whole 'more'
 			self.compact()
-			if self.headDue 'due'
-				self.arm(self.config.headDeadlineMs.clone(), me: me)
-			end 'due'
+			if self.headDue then self.arm(self.config.headDeadlineMs.clone(), me: me)
 		end 'more'
 		self.headDue = false
 		return whole
@@ -351,9 +319,7 @@ export service Conn implements services.Ends
 	// answered: the requests in the bytes that have come are read in place, one after another, and their bytes are dropped
 	// once, here or where the last is answered, so that each byte is copied at most once whatever the number of requests.
 	function compact(mutates self)
-		if self.consumed == 0 'none'
-			return
-		end 'none'
+		if self.consumed == 0 then return
 		self.arrived = try self.arrived.slice(self.consumed as ElementIndex, endIndex: self.arrived.count() as ElementIndex) otherwise panic("Conn.compact: the request being read lies in what has come")
 		self.consumed = 0
 	end 'compact'
@@ -365,9 +331,7 @@ export service Conn implements services.Ends
 			chunked(_, _) gives true
 			none gives false
 		end 'pending'
-		if not whole 'more'
-			return
-		end 'more'
+		if not whole then return
 		let taken = exchange(self.pending, value: PendingHead.none)
 		match consumes taken 'pending'
 			reading(head, bodyStart, bodyEnd) then self.answer(head, bodyStart: bodyStart, bodyEnd: bodyEnd, requestEnd: bodyEnd, me: me)
@@ -576,9 +540,7 @@ end 'Conn'
 // moved is the timer reset to `ms` from now, or armed anew with the connection's timedOut where it is spent.
 function moved(consumes timer services.Timer, ms clock.DurationMs, mutates me OwnHandle) returns services.Timer
 	var moving = timer
-	if not moving.reset(ms) 'spent'
-		moving.rearm(ms, message: timedOutPost(me))
-	end 'spent'
+	if not moving.reset(ms) then moving.rearm(ms, message: timedOutPost(me))
 	return moving
 end 'moved'
 
@@ -595,8 +557,6 @@ let ExpectationFailedStatus = 417
 
 // reasonOf is a status's reason phrase, 417's among them.
 function reasonOf(code StatusCode) returns String
-	if code.number() == ExpectationFailedStatus 'expectation'
-		return "Expectation Failed"
-	end 'expectation'
+	if code.number() == ExpectationFailedStatus then return "Expectation Failed"
 	return reasonPhraseOf(code)
 end 'reasonOf'

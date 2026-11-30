@@ -644,9 +644,7 @@ end 'AesState'
 
 function aesXorLane(mutates output ByteArray, data ByteArray, at ElementIndex, lane AesWord)
 	let total = data.count()
-	if at >= total 'finished'
-		return
-	end 'finished'
+	if at >= total then return
 	// A whole lane is one 8-byte word access; only the final partial lane goes byte by byte. Both
 	// branches depend on the public data length alone.
 	if (try at + aesLaneBytes otherwise panic("out of range")) <= total 'whole'
@@ -742,9 +740,7 @@ export function aesRequireKeyLength(key ByteArray) throws AesError
 end 'aesRequireKeyLength'
 
 function aesRequireBlock(block ByteArray) throws AesError
-	if block.count() != aesBlockBytes 'blockLength'
-		throw AesError.invalidBlockLength
-	end 'blockLength'
+	if block.count() != aesBlockBytes then throw AesError.invalidBlockLength
 end 'aesRequireBlock'
 
 function aesOutputIsShort(output ByteArray, at ElementIndex) returns bool
@@ -752,9 +748,7 @@ function aesOutputIsShort(output ByteArray, at ElementIndex) returns bool
 end 'aesOutputIsShort'
 
 function aesHoldBlock(mutates output ByteArray, at ElementIndex)
-	if aesOutputIsShort(output, at: at) 'short'
-		output.resize(try at + aesBlockBytes otherwise panic("out of range"))
-	end 'short'
+	if aesOutputIsShort(output, at: at) then output.resize(try at + aesBlockBytes otherwise panic("out of range"))
 end 'aesHoldBlock'
 
 export type AesBitsliced
@@ -812,9 +806,7 @@ export type AesBitsliced
 	end 'xorKeyStreamPastFirstBlock'
 
 	function streamNonceWords(nonce ByteArray, firstCounter Count, streamBlocks Count) returns AesPair throws AesKeyStreamError
-		if nonce.count() != aesNonceBytes 'nonceLength'
-			throw AesKeyStreamError.invalidNonceLength
-		end 'nonceLength'
+		if nonce.count() != aesNonceBytes then throw AesKeyStreamError.invalidNonceLength
 		if (try firstCounter + streamBlocks otherwise panic("out of range")) > aesCounterLimit 'overflow'
 			throw AesKeyStreamError.counterOverflow
 		end 'overflow'

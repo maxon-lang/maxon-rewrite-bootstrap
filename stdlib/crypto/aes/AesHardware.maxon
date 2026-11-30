@@ -51,9 +51,7 @@
 	end 'aesHardwareDecryptInto'
 
 	function aesHardwareCounterBlock(nonce ByteArray, firstCounter AesCounter, streamBlocks Count) returns ByteArray throws AesKeyStreamError
-		if nonce.count() != aesNonceBytes 'nonceLength'
-			throw AesKeyStreamError.invalidNonceLength
-		end 'nonceLength'
+		if nonce.count() != aesNonceBytes then throw AesKeyStreamError.invalidNonceLength
 		let first = firstCounter as Count
 		// `aesCtrXor` wraps its counter word without a signal, so a stream that would wrap is refused here.
 		if (try first + streamBlocks otherwise panic("out of range")) > aesCounterLimit 'overflow'

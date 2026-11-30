@@ -101,9 +101,7 @@ public union HttpFieldName implements core.Equatable, core.Hashable, InitableFro
 	/// The name `name`, or `invalidName` where it is empty or holds a byte that is no token's; the common case where it spells
 	/// a common name, in any case.
 	public static function of(name String) returns HttpFieldName throws HttpFieldError
-		if not isToken(name) 'notAToken'
-			throw HttpFieldError.invalidName
-		end 'notAToken'
+		if not isToken(name) then throw HttpFieldError.invalidName
 		return HttpFieldName.init(name)
 	end 'of'
 
@@ -151,9 +149,7 @@ public union HttpFieldName implements core.Equatable, core.Hashable, InitableFro
 
 	/// Whether `other` is the same name: the same common case, or two custom names whose text is the same without regard to case.
 	public function equals(other HttpFieldName) returns bool
-		if self.ordinal != other.ordinal 'cases'
-			return false
-		end 'cases'
+		if self.ordinal != other.ordinal then return false
 		return match self 'mine'
 			custom(mine) gives other.isCustomNamed(mine.text)
 			accept or
@@ -331,90 +327,36 @@ end 'HttpFieldName'
 
 // nameAt is the name whose text is the bytes from start to upTo: the common case it spells in any case, or custom with the text.
 function nameAt(bytes ByteArray, start Count, upTo Count) returns HttpFieldName
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Accept") 'accept'
-		return HttpFieldName.accept
-	end 'accept'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Accept-Encoding") 'acceptEncoding'
-		return HttpFieldName.acceptEncoding
-	end 'acceptEncoding'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Accept-Language") 'acceptLanguage'
-		return HttpFieldName.acceptLanguage
-	end 'acceptLanguage'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Authorization") 'authorization'
-		return HttpFieldName.authorization
-	end 'authorization'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Cache-Control") 'cacheControl'
-		return HttpFieldName.cacheControl
-	end 'cacheControl'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Connection") 'connection'
-		return HttpFieldName.connection
-	end 'connection'
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Accept") then return HttpFieldName.accept
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Accept-Encoding") then return HttpFieldName.acceptEncoding
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Accept-Language") then return HttpFieldName.acceptLanguage
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Authorization") then return HttpFieldName.authorization
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Cache-Control") then return HttpFieldName.cacheControl
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Connection") then return HttpFieldName.connection
 	if namesMatch(bytes, start: start, upTo: upTo, name: "Content-Disposition") 'contentDisposition'
 		return HttpFieldName.contentDisposition
 	end 'contentDisposition'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Content-Encoding") 'contentEncoding'
-		return HttpFieldName.contentEncoding
-	end 'contentEncoding'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Content-Length") 'contentLength'
-		return HttpFieldName.contentLength
-	end 'contentLength'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Content-Type") 'contentType'
-		return HttpFieldName.contentType
-	end 'contentType'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Cookie") 'cookie'
-		return HttpFieldName.cookie
-	end 'cookie'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Date") 'date'
-		return HttpFieldName.date
-	end 'date'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "ETag") 'etag'
-		return HttpFieldName.etag
-	end 'etag'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Expires") 'expires'
-		return HttpFieldName.expires
-	end 'expires'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Host") 'host'
-		return HttpFieldName.host
-	end 'host'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "If-Modified-Since") 'ifModifiedSince'
-		return HttpFieldName.ifModifiedSince
-	end 'ifModifiedSince'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "If-None-Match") 'ifNoneMatch'
-		return HttpFieldName.ifNoneMatch
-	end 'ifNoneMatch'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Last-Modified") 'lastModified'
-		return HttpFieldName.lastModified
-	end 'lastModified'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Location") 'location'
-		return HttpFieldName.location
-	end 'location'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Origin") 'origin'
-		return HttpFieldName.origin
-	end 'origin'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Range") 'range'
-		return HttpFieldName.range
-	end 'range'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Referer") 'referer'
-		return HttpFieldName.referer
-	end 'referer'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Server") 'server'
-		return HttpFieldName.server
-	end 'server'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Set-Cookie") 'setCookie'
-		return HttpFieldName.setCookie
-	end 'setCookie'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Transfer-Encoding") 'transferEncoding'
-		return HttpFieldName.transferEncoding
-	end 'transferEncoding'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "User-Agent") 'userAgent'
-		return HttpFieldName.userAgent
-	end 'userAgent'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "Vary") 'vary'
-		return HttpFieldName.vary
-	end 'vary'
-	if namesMatch(bytes, start: start, upTo: upTo, name: "X-Forwarded-For") 'xForwardedFor'
-		return HttpFieldName.xForwardedFor
-	end 'xForwardedFor'
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Content-Encoding") then return HttpFieldName.contentEncoding
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Content-Length") then return HttpFieldName.contentLength
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Content-Type") then return HttpFieldName.contentType
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Cookie") then return HttpFieldName.cookie
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Date") then return HttpFieldName.date
+	if namesMatch(bytes, start: start, upTo: upTo, name: "ETag") then return HttpFieldName.etag
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Expires") then return HttpFieldName.expires
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Host") then return HttpFieldName.host
+	if namesMatch(bytes, start: start, upTo: upTo, name: "If-Modified-Since") then return HttpFieldName.ifModifiedSince
+	if namesMatch(bytes, start: start, upTo: upTo, name: "If-None-Match") then return HttpFieldName.ifNoneMatch
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Last-Modified") then return HttpFieldName.lastModified
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Location") then return HttpFieldName.location
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Origin") then return HttpFieldName.origin
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Range") then return HttpFieldName.range
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Referer") then return HttpFieldName.referer
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Server") then return HttpFieldName.server
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Set-Cookie") then return HttpFieldName.setCookie
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Transfer-Encoding") then return HttpFieldName.transferEncoding
+	if namesMatch(bytes, start: start, upTo: upTo, name: "User-Agent") then return HttpFieldName.userAgent
+	if namesMatch(bytes, start: start, upTo: upTo, name: "Vary") then return HttpFieldName.vary
+	if namesMatch(bytes, start: start, upTo: upTo, name: "X-Forwarded-For") then return HttpFieldName.xForwardedFor
 	let text = try bytes.slice(start as ElementIndex, endIndex: upTo as ElementIndex) otherwise panic("nameAt: a name lies in its bytes")
 	return HttpFieldName.custom(HttpCustomName.over(String.from(text)))
 end 'nameAt'
@@ -463,9 +405,7 @@ public union HttpFieldValue implements core.Equatable, core.Hashable, InitableFr
 	/// The value `value`, or `invalidValue` where it holds a CR, an LF or a NUL; the common case where it is a common value.
 	public static function of(value String) returns HttpFieldValue throws HttpFieldError
 		for b in value.bytes() 'eachByte'
-			if b == CarriageReturnByte or b == LineFeedByte or b == NulByte 'endsALine'
-				throw HttpFieldError.invalidValue
-			end 'endsALine'
+			if b == CarriageReturnByte or b == LineFeedByte or b == NulByte then throw HttpFieldError.invalidValue
 		end 'eachByte'
 		return HttpFieldValue.init(value)
 	end 'of'
@@ -495,9 +435,7 @@ public union HttpFieldValue implements core.Equatable, core.Hashable, InitableFr
 
 	/// Whether `other` is the same value: the same common case, or two values of the same text.
 	public function equals(other HttpFieldValue) returns bool
-		if self.ordinal != other.ordinal 'cases'
-			return false
-		end 'cases'
+		if self.ordinal != other.ordinal then return false
 		return match self 'mine'
 			text(mine) gives other.isText(mine.text)
 			plainText or
@@ -563,33 +501,21 @@ end 'HttpFieldValue'
 
 // valueAt is the value whose text is the bytes from start to upTo: the common case it is exactly, or text with the bytes.
 function valueAt(bytes ByteArray, start Count, upTo Count) returns HttpFieldValue
-	if bytesAre(bytes, start: start, upTo: upTo, text: "text/plain; charset=utf-8") 'plainText'
-		return HttpFieldValue.plainText
-	end 'plainText'
-	if bytesAre(bytes, start: start, upTo: upTo, text: "text/html; charset=utf-8") 'html'
-		return HttpFieldValue.html
-	end 'html'
-	if bytesAre(bytes, start: start, upTo: upTo, text: "text/css; charset=utf-8") 'css'
-		return HttpFieldValue.css
-	end 'css'
+	if bytesAre(bytes, start: start, upTo: upTo, text: "text/plain; charset=utf-8") then return HttpFieldValue.plainText
+	if bytesAre(bytes, start: start, upTo: upTo, text: "text/html; charset=utf-8") then return HttpFieldValue.html
+	if bytesAre(bytes, start: start, upTo: upTo, text: "text/css; charset=utf-8") then return HttpFieldValue.css
 	if bytesAre(bytes, start: start, upTo: upTo, text: "text/javascript; charset=utf-8") 'javascript'
 		return HttpFieldValue.javascript
 	end 'javascript'
-	if bytesAre(bytes, start: start, upTo: upTo, text: "application/json") 'json'
-		return HttpFieldValue.json
-	end 'json'
+	if bytesAre(bytes, start: start, upTo: upTo, text: "application/json") then return HttpFieldValue.json
 	if bytesAre(bytes, start: start, upTo: upTo, text: "application/octet-stream") 'octetStream'
 		return HttpFieldValue.octetStream
 	end 'octetStream'
 	if bytesAre(bytes, start: start, upTo: upTo, text: "application/x-www-form-urlencoded") 'formUrlEncoded'
 		return HttpFieldValue.formUrlEncoded
 	end 'formUrlEncoded'
-	if bytesAre(bytes, start: start, upTo: upTo, text: "no-cache") 'noCache'
-		return HttpFieldValue.noCache
-	end 'noCache'
-	if bytesAre(bytes, start: start, upTo: upTo, text: "no-store") 'noStore'
-		return HttpFieldValue.noStore
-	end 'noStore'
+	if bytesAre(bytes, start: start, upTo: upTo, text: "no-cache") then return HttpFieldValue.noCache
+	if bytesAre(bytes, start: start, upTo: upTo, text: "no-store") then return HttpFieldValue.noStore
 	let text = try bytes.slice(start as ElementIndex, endIndex: upTo as ElementIndex) otherwise panic("valueAt: a value lies in its bytes")
 	return HttpFieldValue.text(HttpCustomValue.over(String.from(text)))
 end 'valueAt'

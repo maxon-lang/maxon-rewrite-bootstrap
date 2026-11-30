@@ -318,9 +318,7 @@ public type TlsHandshakeCodec
 		var body = TlsReader.over(try header.readVectorBytes(TlsLengthPrefix.uint24, minimum: tlsAnyLength))
 		try header.finish()
 		let kind = try TlsHandshakeType.fromRawValue(typeCode) otherwise throw TlsCodecError.unexpectedMessage
-		if not kind.isDefinedIn(protocol) 'undefined'
-			throw TlsCodecError.unexpectedMessage
-		end 'undefined'
+		if not kind.isDefinedIn(protocol) then throw TlsCodecError.unexpectedMessage
 		let decoded = try decodeBody(kind, protocol: protocol, body: body)
 		try body.finish()
 		return decoded
@@ -397,12 +395,8 @@ function decodeServerHello(mutates body TlsReader) returns TlsHandshakeMessage t
 end 'decodeServerHello'
 
 function serverHelloContext(raws TlsRawExtensionArray, isRetry bool) returns TlsExtensionContext
-	if isRetry 'retry'
-		return TlsExtensionContext.helloRetryRequest
-	end 'retry'
-	if tlsHasSupportedVersions(raws) 'tls13'
-		return TlsExtensionContext.serverHello
-	end 'tls13'
+	if isRetry then return TlsExtensionContext.helloRetryRequest
+	if tlsHasSupportedVersions(raws) then return TlsExtensionContext.serverHello
 	return TlsExtensionContext.serverHello12
 end 'serverHelloContext'
 
@@ -484,9 +478,7 @@ function decodeKeyUpdate(mutates body TlsReader) returns TlsHandshakeMessage thr
 end 'decodeKeyUpdate'
 
 function decodeServerKeyExchange(mutates body TlsReader) returns TlsHandshakeMessage throws TlsCodecError
-	if (try body.readUnsigned(TlsWireWidth.uint8)) != tlsNamedCurveType 'curveType'
-		throw TlsCodecError.illegalParameter
-	end 'curveType'
+	if (try body.readUnsigned(TlsWireWidth.uint8)) != tlsNamedCurveType then throw TlsCodecError.illegalParameter
 	let tried2 = try body.readUnsigned(TlsWireWidth.uint16)
 	let namedGroup = try tried2 as TlsGroupCode otherwise panic("out of range")
 	let publicKey = try body.readVectorBytes(TlsLengthPrefix.uint8, minimum: tlsNonEmpty)

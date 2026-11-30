@@ -8,12 +8,8 @@ extension Character implements Hashable, Equatable, Comparable, Cloneable
 	end 'hash'
 
 	public function compare(other Character) returns Ordering
-		if self < other 'before'
-			return Ordering.lessThan
-		end 'before'
-		if self > other 'after'
-			return Ordering.greaterThan
-		end 'after'
+		if self < other then return Ordering.lessThan
+		if self > other then return Ordering.greaterThan
 		return Ordering.equalTo
 	end 'compare'
 end 'Character'

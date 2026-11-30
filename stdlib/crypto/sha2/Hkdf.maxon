@@ -31,9 +31,7 @@ public function hkdf(algorithm HashAlgorithm, salt ByteArray, inputKeyMaterial B
 end 'hkdf'
 
 function hkdfRequireLength(algorithm HashAlgorithm, length HkdfOutputLength) throws HkdfError
-	if length > hkdfMaxBlocks * algorithm.digestBytes() 'tooLong'
-		throw HkdfError.outputTooLong
-	end 'tooLong'
+	if length > hkdfMaxBlocks * algorithm.digestBytes() then throw HkdfError.outputTooLong
 end 'hkdfRequireLength'
 
 function hkdfBlocks(algorithm HashAlgorithm, pseudoRandomKey ByteArray, info ByteArray, length HkdfOutputLength) returns ByteArray

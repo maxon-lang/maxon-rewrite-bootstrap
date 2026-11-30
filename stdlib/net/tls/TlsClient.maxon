@@ -31,17 +31,13 @@ public type TlsClientOptions
 
 	/// The DER roots a server chain must end in, in place of the system's.
 	public function setTrustedRoots(mutates self, roots RootCertificates) throws tlserror.TlsError
-		if roots.isEmpty() 'none'
-			throw tlserror.TlsError.invalidConfiguration
-		end 'none'
+		if roots.isEmpty() then throw tlserror.TlsError.invalidConfiguration
 		trust = TlsTrust.custom(tlsCertificates(roots))
 	end 'setTrustedRoots'
 
 	/// The name to verify and send in place of the host.
 	public function setServerName(mutates self, name String) throws tlserror.TlsError
-		if name.byteLength() == 0 'empty'
-			throw tlserror.TlsError.invalidConfiguration
-		end 'empty'
+		if name.byteLength() == 0 then throw tlserror.TlsError.invalidConfiguration
 		serverName = TlsServerName.named(name.clone())
 	end 'setServerName'
 

@@ -117,9 +117,7 @@ type TlsRecordState
 	end 'create'
 
 	function sequence() returns TlsSequenceNumber throws TlsRecordError
-		if exhausted 'exhausted'
-			throw TlsRecordError.sequenceNumberExhausted
-		end 'exhausted'
+		if exhausted then throw TlsRecordError.sequenceNumberExhausted
 		return next
 	end 'sequence'
 
@@ -212,16 +210,12 @@ public type Tls13RecordProtection implements TlsRecordOpener
 		let header = tlsRecordPart(record, start: 0, endIndex: tlsRecordHeaderBytes)
 		let body = tlsRecordPart(record, start: tlsRecordHeaderBytes, endIndex: record.count())
 		let inner = try state.open(state.xorNonce(sequenceNumber), sealed: body, additionalData: header)
-		if inner.count() > tlsMaxInnerPlaintextBytes 'innerLength'
-			throw TlsRecordError.recordOverflow
-		end 'innerLength'
+		if inner.count() > tlsMaxInnerPlaintextBytes then throw TlsRecordError.recordOverflow
 		var typeIndex = inner.count()
 		while typeIndex > 0 and tlsRecordByte(inner, offset: typeIndex - 1) == 0 'padding'
 			typeIndex = typeIndex - 1
 		end 'padding'
-		if typeIndex == 0 'allPadding'
-			throw TlsRecordError.unexpectedMessage
-		end 'allPadding'
+		if typeIndex == 0 then throw TlsRecordError.unexpectedMessage
 		let contentType = try tlsProtectedType(tlsRecordByte(inner, offset: typeIndex - 1))
 		state.advance()
 		return TlsOpenedRecord.create(contentType, plaintext: tlsRecordPart(inner, start: 0, endIndex: typeIndex - 1))
@@ -245,9 +239,7 @@ public type Tls12RecordProtection implements TlsRecordOpener
 	public function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
 		let sequenceNumber = try state.sequence()
 		try tlsRequireProtectedType(contentType)
-		if plaintext.count() > tlsMaxPlaintextBytes 'overflow'
-			throw TlsRecordError.recordOverflow
-		end 'overflow'
+		if plaintext.count() > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
 		try tlsRequireContent(contentType, plaintext: plaintext)
 		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: plaintext.count())
 		var body = tls12ExplicitNonce(sequenceNumber, bytes: state.tls12ExplicitBytes())
@@ -281,47 +273,33 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		let nonce = state.tls12Nonce(sequenceNumber, explicit: explicit)
 		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: try sealed.count() - tlsTagBytes otherwise panic("out of range"))
 		let plaintext = try state.open(nonce, sealed: sealed, additionalData: additionalData)
-		if plaintext.count() > tlsMaxPlaintextBytes 'plaintextLength'
-			throw TlsRecordError.recordOverflow
-		end 'plaintextLength'
+		if plaintext.count() > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
 		state.advance()
 		return TlsOpenedRecord.create(contentType, plaintext: plaintext)
 	end 'open'
 end 'Tls12RecordProtection'
 
 function tlsRequireKeyMaterial(key ByteArray, iv ByteArray, keyBytes TlsKeyBytes, ivBytes TlsIvBytes) throws TlsRecordError
-	if key.count() != keyBytes 'key'
-		throw TlsRecordError.invalidKeyLength
-	end 'key'
-	if iv.count() != ivBytes 'iv'
-		throw TlsRecordError.invalidIvLength
-	end 'iv'
+	if key.count() != keyBytes then throw TlsRecordError.invalidKeyLength
+	if iv.count() != ivBytes then throw TlsRecordError.invalidIvLength
 end 'tlsRequireKeyMaterial'
 
 function tlsRequireProtectedType(contentType TlsContentType) throws TlsRecordError
-	if not contentType.isProtectable() 'unprotectable'
-		throw TlsRecordError.invalidContentType
-	end 'unprotectable'
+	if not contentType.isProtectable() then throw TlsRecordError.invalidContentType
 end 'tlsRequireProtectedType'
 
 function tlsRequireContent(contentType TlsContentType, plaintext ByteArray) throws TlsRecordError
-	if plaintext.count() == 0 and contentType != TlsContentType.applicationData 'empty'
-		throw TlsRecordError.emptyFragment
-	end 'empty'
+	if plaintext.count() == 0 and contentType != TlsContentType.applicationData then throw TlsRecordError.emptyFragment
 end 'tlsRequireContent'
 
 function tlsProtectedType(code Byte) returns TlsContentType throws TlsRecordError
 	let contentType = try TlsContentType.fromRawValue(code) otherwise throw TlsRecordError.unexpectedMessage
-	if not contentType.isProtectable() 'unprotectable'
-		throw TlsRecordError.unexpectedMessage
-	end 'unprotectable'
+	if not contentType.isProtectable() then throw TlsRecordError.unexpectedMessage
 	return contentType
 end 'tlsProtectedType'
 
 function tlsRequireFraming(record ByteArray) throws TlsRecordError
-	if record.count() < tlsRecordHeaderBytes 'short'
-		throw TlsRecordError.decodeError
-	end 'short'
+	if record.count() < tlsRecordHeaderBytes then throw TlsRecordError.decodeError
 	let declared = _helpers.readOrderedWord(record, off: tlsRecordLengthOffset, width: tlsRecordFieldBytes, limit: record.count(), order: _helpers.ByteOrder.bigEndian)
 	if declared != (try (record.count() - tlsRecordHeaderBytes) as OrderedWord otherwise panic("out of range")) 'length'
 		throw TlsRecordError.decodeError
