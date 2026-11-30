@@ -43,36 +43,41 @@ public interface TlsEndpoint requires service
 	function peerRefusal(mutates self) returns TlsPeerRefusal
 end 'TlsEndpoint'
 
-// TlsEndedPeer is the peer of a handshake that has ended (tlsTakePeerRefusal): every use of it panics, so nothing can be
-// authenticated through a handshake that gave its peer up.
-type TlsEndedPeer implements TlsPeerAuthenticator
-	export static function create() returns TlsEndedPeer
+// TlsPeerPlaceholder holds a handshake's place of its peer while tlsPeerRefusalOf has the peer out, which it is for no more
+// than the cast: every use of it panics, so a slip that left it there could authenticate nothing.
+type TlsPeerPlaceholder implements TlsPeerAuthenticator
+	export static function create() returns TlsPeerPlaceholder
 		return Self{}
 	end 'create'
 
 	function verifyChain(mutates self, leaf ByteArray, intermediates ByteArrays, host x509.X509VerifyHost) throws TlsHandshakeError
-		panic("TlsHandshake: the peer of a handshake that ended was asked to verify a chain")
+		panic("TlsHandshake: the place of a peer that was out was asked to verify a chain")
 	end 'verifyChain'
 
 	function verifySignature(scheme TlsSignatureScheme, key x509.X509PublicKey, message ByteArray, signature ByteArray) throws TlsHandshakeError
-		panic("TlsHandshake: the peer of a handshake that ended was asked to verify a signature")
+		panic("TlsHandshake: the place of a peer that was out was asked to verify a signature")
 	end 'verifySignature'
 
 	function authenticates() returns bool
-		panic("TlsHandshake: the peer of a handshake that ended was asked whether it authenticates")
+		panic("TlsHandshake: the place of a peer that was out was asked whether it authenticates")
 	end 'authenticates'
-end 'TlsEndedPeer'
+end 'TlsPeerPlaceholder'
 
-// tlsTakePeerRefusal is why the peer refused the other side's chain, for TlsEndpoint.peerRefusal. The peer is an interface
-// value, which a cast takes the value out of (and a cast that fails consumes), so the peer is moved out, read as the
-// TlsX509Peer it is, and put back; one of another type gives no refusal and is not put back. That is safe: the sole caller
-// is the stream's refuse(), after which the handshake never runs, and a stream's peer is the TlsX509Peer that TlsClient or
-// TlsListener built. The handshake is ended all the same, and its peer is a TlsEndedPeer, which panics at any use.
-function tlsTakePeerRefusal(mutates peer TlsPeerAuthenticator) returns TlsPeerRefusal
-	let held = exchange(peer, value: TlsEndedPeer.create())
-	let x509 = try held as TlsX509Peer otherwise return TlsPeerRefusal.none
-	return x509.refusal.clone()
-end 'tlsTakePeerRefusal'
+// tlsPeerRefusalOf is why the peer refused the other side's chain, for TlsEndpoint.peerRefusal. A cast takes a value out of
+// an interface value, and the operand of a cast must be a local for its failure to leave the value there, so the peer is
+// moved out of its field into one (TlsPeerPlaceholder in its place for that moment), cast to the TlsX509Peer it is, read,
+// and put back; a peer of another type, which the failed cast leaves in the local, is put back as it was and refused
+// nothing. The handshake keeps its peer either way.
+function tlsPeerRefusalOf(mutates peer TlsPeerAuthenticator) returns TlsPeerRefusal
+	let held = exchange(peer, value: TlsPeerPlaceholder.create())
+	let x509 = try held as TlsX509Peer otherwise 'other'
+		peer = held
+		return TlsPeerRefusal.none
+	end 'other'
+	let refusal = x509.refusal.clone()
+	peer = x509
+	return refusal
+end 'tlsPeerRefusalOf'
 
 interface TlsMessageHandler
 	function dispatch(mutates self, message ByteArray) throws TlsHandshakeError

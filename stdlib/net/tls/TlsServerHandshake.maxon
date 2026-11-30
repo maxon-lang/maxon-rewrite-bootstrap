@@ -43,8 +43,6 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 	var peer as TlsPeerAuthenticator
 	var storedSession as TlsSession
 	var phase as TlsServerPhase
-	// ended is whether the handshake has given its peer's refusal (peerRefusal), after which it runs no more.
-	var ended as bool
 	// tls12 is the TLS 1.2 flow, which is made only once the peer's hello settles on TLS 1.2, so that a TLS 1.3 handshake
 	// holds no second copy of the configuration and the entropy.
 	var tls12 as Tls12ServerSlot
@@ -54,11 +52,10 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 			throw TlsHandshakeError.internalError
 		end 'configuration'
 		let session = TlsSession.create(TlsRole.server, firstRecordVersion: tlsRecordVersion)
-		return Self{config: config.clone(), entropy: entropy.clone(), peer: peer, storedSession: session, ended: false, phase: TlsServerPhase.awaitingClientHello, tls12: Tls12ServerSlot.none}
+		return Self{config: config.clone(), entropy: entropy.clone(), peer: peer, storedSession: session, phase: TlsServerPhase.awaitingClientHello, tls12: Tls12ServerSlot.none}
 	end 'create'
 
 	function receive(mutates self, record ByteArray) throws TlsHandshakeError
-		if ended then panic("TlsServerHandshake: a record was given to a handshake that ended")
 		if not (try storedSession.isOpen()) then return
 		try process(record) otherwise (error) 'failed'
 			storedSession.abort(error)
@@ -82,10 +79,10 @@ public type TlsServerHandshake implements TlsEndpoint, TlsMessageHandler
 		return storedSession
 	end 'session'
 
-	// peerRefusal ends the handshake: its peer is read and given up (tlsTakePeerRefusal).
+	// peerRefusal is why the peer refused the other side's chain, read from the peer, which the handshake keeps
+	// (tlsPeerRefusalOf).
 	function peerRefusal(mutates self) returns TlsPeerRefusal
-		ended = true
-		return tlsTakePeerRefusal(peer)
+		return tlsPeerRefusalOf(peer)
 	end 'peerRefusal'
 
 	function dispatch(mutates self, message ByteArray) throws TlsHandshakeError

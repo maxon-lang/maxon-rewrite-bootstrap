@@ -7656,9 +7656,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   A stream that maxon lets die is closed by its close here, which sends close_notify, where maxon's dropped stream closes
   its socket without one, so a peer that maxon's test shows a truncation sees a clean end instead.
   - maxon's stream reads why the peer refused the other side's chain from the `TlsX509Peer` it shares with its handshake;
-    here the stream asks its endpoint (`TlsEndpoint.peerRefusal(mutates self)`), which takes its peer out, casts it back to
-    the `TlsX509Peer` it is (a cast takes the value out of an interface value), reads the refusal, and ends the handshake:
-    receiving on it, and any use of the peer left in its place, panics.
+    here the stream asks its endpoint (`TlsEndpoint.peerRefusal(mutates self)`), which takes its peer out into a local,
+    casts it back to the `TlsX509Peer` it is (a cast takes the value out of an interface value, and a failed cast of a
+    local leaves it there), reads the refusal, and puts the peer back either way.
   - The trust store is left out (`SystemRoots`, `TrustSource`, `TrustStore`): the system's roots will come from a service of
     their own, and until then options that trust them, `TlsClientOptions.create()`'s, fail the connection with
     `trustStoreUnavailable` once it is dialled; a program gives a client or a listener its roots, maxon's
