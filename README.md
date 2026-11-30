@@ -4595,7 +4595,12 @@ end 'main'
   may change, as on a record (`E2013`). Interface values are not compared (`E3005`).
 - **Getting the value back.** `x as Square` takes the value out of the interface value `x`, which the cast consumes, when
   it holds a `Square`, and fails with `CastError.otherType` when it holds a value of another type, so a `try` covers it
-  (`E3057`), as any operation that can fail. A type that does not implement the interface is `E3009`.
+  (`E3057`), as any operation that can fail. A type that does not implement the interface is `E3009`. **The cast moves the
+  value only when it succeeds**: where `x` is a local (`ast.recoveredLocal`), a failed cast leaves the interface value in
+  it, so the `otherwise` of `try x as Square otherwise ...` may read it, move it (put it back where it came from) or let it
+  die at the end of its scope, and a `try x as Square` that passes the failure on drops it as the failure leaves; after
+  the statement, on the path where the cast succeeded, `x` is moved. A cast of any other operand, a call's result or a
+  field, drops the interface value where the cast fails, as any value in flight is dropped where an operation fails.
 - **Which interfaces.** One whose requirement names `Self`, or is static, is a bound and nothing else (`E3905`, in the
   verify stage, when every interface has its requirements); one with associated types is a value type with them bound
   (`Seq with Integer`), or bare (`Seq`), a value of any type that implements it whatever that type binds them to, through

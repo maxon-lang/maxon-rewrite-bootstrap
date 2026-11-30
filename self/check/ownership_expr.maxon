@@ -712,6 +712,11 @@ function visitKindOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	end 'spawn'
 	if k == ast.NodeKind.castExpr 'cast'
 		let operand = ast.castExprE(ms.tree(), id: e)
+		if ast.recoveredLocal(ms.types, reads: p.types, tree: ms.tree(), typing: o.c.typing, e: e) != ast.noLocal 'recovered'
+			// The value leaves the local only where the cast succeeds: where it fails, the local still holds it.
+			let kept = failed(o, p: p, ms: ms, e: e, s: s)
+			return consume(o, p: p, ms: ms, e: operand, dest: OwnDest.of(OwnDestKind.destCast), s: kept)
+		end 'recovered'
 		if typeHasKind(p, ms: ms, t: ownType(o, node: e), kind: ast.TypeKind.interfaceTy) or typeHasKind(p, ms: ms, t: ownType(o, node: operand), kind: ast.TypeKind.interfaceTy) 'interface'
 			// A cast to an interface puts the value in a new box, and a cast of an interface value to a type takes it out of
 			// its box, so the operand moves either way.
@@ -854,9 +859,16 @@ function failed(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, 
 	var fails = ast.failNone
 	var slot as Count
 	if o.c.typing.arith.find(e as Count, slot: slot) then fails = o.c.typing.arith.valueAt(slot).fails
-	if fails != ast.failNone then failure(o, p: p, ms: ms, site: offsetOfOwn(o, p: p, ms: ms, node: e), s: s)
+	if fails != ast.failNone or recovers(o, p: p, ms: ms, e: e) then failure(o, p: p, ms: ms, site: offsetOfOwn(o, p: p, ms: ms, node: e), s: s)
 	return s
 end 'failed'
+
+// recovers is whether e is a cast that takes a value out of an interface value, which fails where the value is of another
+// type whatever the ranges are: the range analysis records no failure of its own for it.
+function recovers(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	if ms.tree().kindOf(e) != ast.NodeKind.castExpr then return false
+	return ast.castRecovers(ms.types, reads: p.types, src: ownType(o, node: ast.castExprE(ms.tree(), id: e)), target: ownType(o, node: e))
+end 'recovers'
 
 // condExprOwn moves from each branch alone: the value it gives is a fresh one, so a place in a branch is moved.
 function condExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState

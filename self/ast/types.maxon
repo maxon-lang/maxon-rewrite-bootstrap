@@ -1969,6 +1969,18 @@ export function castRecovers(tt TypeSlot, reads TypeTable, src TypeID, target Ty
 	return typeKind(tt, reads: reads, t: src) == TypeKind.interfaceTy and typeKind(tt, reads: reads, t: target) != TypeKind.interfaceTy
 end 'castRecovers'
 
+// recoveredLocal is the local whose interface value the cast e takes a value out of, where the operand is the name of one
+// that the function owns: the cast moves the value out of it only where it succeeds, and one that fails leaves the local
+// holding its value (README, "Interface values", "Getting the value back"). It is noLocal for any other cast.
+export function recoveredLocal(tt TypeSlot, reads TypeTable, tree Tree, typing Typing, e NodeID) returns LocalID
+	let operand = through(tree, e: castExprE(tree, id: e))
+	if tree.kindOf(operand) != NodeKind.nameExpr then return noLocal
+	if not castRecovers(tt, reads: reads, src: nodeType(typing, node: operand), target: nodeType(typing, node: e)) then return noLocal
+	let name = typing.names.expect(operand as Count, what: "name")
+	if name.kind != NameKind.nameLocal or name.refit != 0 or typing.locals[name.local as Count].isCapture then return noLocal
+	return name.local
+end 'recoveredLocal'
+
 // sharesOnCopy is whether a value of the type is never moved: a function value whose closure is immutable, so that every
 // place that would take it takes another value that shares the closure. A value of a type that mutates its captures has
 // state of its own in its closure, so it has one owner and moves as a record does.

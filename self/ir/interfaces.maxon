@@ -197,11 +197,13 @@ function isRecoveryCast(l Lowerer, p ast.Project, ms ast.ModuleState, e ast.Node
 end 'isRecoveryCast'
 
 // lowerRecoveryCast takes the value out of the interface value inner, which the cast consumes, when the box holds a value
-// of the type target, and frees the box; otherwise the cast fails with CastError.otherType, and the box is dropped with
-// what it holds, as any value in flight is where an operation fails.
+// of the type target, and frees the box; otherwise the cast fails with CastError.otherType. A box that a local holds stays
+// there on the failure, and leaves it only on the success (ast.recoveredLocal); any other is dropped with what it holds,
+// as any value in flight is where an operation fails.
 function lowerRecoveryCast(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, inner ast.NodeID, target ast.TypeID) returns Reg
 	let mark = l.pending.count()
-	let box = lowerExpr(l, p: p, ms: ms, e: inner)
+	let slot = recoveredSlot(l, p: p, ms: ms, e: e)
+	var box = load(l, slot: slotIndex(slot)) if slot != noSlot else lowerExpr(l, p: p, ms: ms, e: inner)
 	let ty = applyType(l, p: p, ms: ms, t: target)
 	let iface = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: inner))
 	let holds = newReg(l, kind: IrKind.kindScalar)
@@ -211,6 +213,10 @@ function lowerRecoveryCast(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	let pass = l.b.newBlock()
 	l.b.terminate(l.cur, t: newBranch(holds, ifTrue: pass, ifFalse: fail))
 	l.cur = pass
+	if slot != noSlot 'taken'
+		box = newReg(l, kind: slotKind(l, slot: slotIndex(slot)))
+		emit(l, i: newMoveSlot(box, slot: slotIndex(slot)))
+	end 'taken'
 	let addr = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newFieldAddr(addr, obj: box, offset: ifaceValueOffset))
 	let kind = holderKind(l, p: p, ms: ms, t: ty)
@@ -225,6 +231,16 @@ function lowerRecoveryCast(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	popPending(l, n: mark)
 	return unboxed(l, p: p, ms: ms, v: v, t: ty)
 end 'lowerRecoveryCast'
+
+// recoveredSlot is the slot of the local that the recovery cast e takes its value out of (ast.recoveredLocal), or noSlot
+// where its operand is no such local.
+function recoveredSlot(l Lowerer, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Index
+	let local = ast.recoveredLocal(ms.types, reads: p.types, tree: p.modules[l.mi].tree, typing: p.typings[l.mi], e: e)
+	if local == ast.noLocal then return noSlot
+	let loc = localEntry(p, module: l.fnModule, id: local)
+	if not loc.isParam then return indexOf(slotOf(loc))
+	return ownerOf(l, id: local, isSelf: loc.isSelf)
+end 'recoveredSlot'
 
 // receiverConv is how a call through an interface value gives the method the value its box holds, for a method whose
 // receiver has the convention conv.
