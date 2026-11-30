@@ -219,6 +219,8 @@ end 'sha256Blocks'
 		__Raw.storeWord32(state, offset: shaWordBytes * 5, value: sf as Count)
 		__Raw.storeWord32(state, offset: shaWordBytes * 6, value: sg as Count)
 		__Raw.storeWord32(state, offset: shaWordBytes * 7, value: sh as Count)
+		// The sums are words of the message, and of the key under HMAC: the next allocation must not be handed them.
+		fillBytes(scratch, count: shaConstantsAt, value: 0)
 		free(scratch)
 	end 'shaCompressSse'
 
