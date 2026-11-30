@@ -171,6 +171,7 @@ taken on `eric-pc` and whose cell was corrected.
 | 2026-11-29 | 27fa572c | The interpreter has the service table's ended record, and every entry given a handle checks its generation in one place | 193733 | 2110 | 2090 | 1965 | 7254391 | 640.8 | 665.8 | desky x64-windows |  |
 | 2026-11-29 | 7ed8710f | The README's one Maxon example that the single-line form says the same is written in it | 182441 | 2259 | 2353 | 2124 | 7254391 | 639.9 | 662.4 | desky x64-windows | C2 +8.1%, ms per 1000 lines +14.8% |
 | 2026-11-29 | b50ac001 | The two https run tests write their single-statement ifs on one line | 182450 | 1413 | 1398 | 1276 | 6922024 | 648.1 | — | joyces-macbook-pro.local arm64-macos |  |
+| 2026-11-29 | 1b31a7ff | A service's completion steps its generation by an atomic exchange, so a watch registered as it completes is never lost | 182450 | 1995 | 1965 | 1926 | 7254775 | 633.3 | 656.3 | desky x64-windows |  |
 
 ## Self-build A/B and the run-time checks in the compiler
 
