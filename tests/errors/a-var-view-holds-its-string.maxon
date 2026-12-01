@@ -1,4 +1,4 @@
-// A var bound to a view holds the String it views for its scope, through every view it is given.
+// A var bound to a view holds the String it views until its last use, through every view it is given.
 function main() returns ExitCode
 	var line = " a, b "
 	var rest = line.trim()

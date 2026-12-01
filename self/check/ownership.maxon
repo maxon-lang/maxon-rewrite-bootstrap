@@ -8,6 +8,10 @@ export enum OwnFactKind
 	factUninitialised
 	// factPartlyMoved is a local that lost some of its fields, which the fact's moves list.
 	factPartlyMoved
+	// factLentChanged is a let bound to a borrowed result whose lender was changed or moved at the fact's site, the place's
+	// text the fact's destination's name and the call it is bound to the fact's moved: a read of it from here on would read
+	// what the change left, so the change is refused there (readRoot), and a binding of it again ends the fact.
+	factLentChanged
 end 'OwnFactKind'
 
 export enum OwnDestKind
@@ -406,8 +410,8 @@ export enum OwnProjectionKind
 	// projectBorrow is a place that a value that holds a borrow, bound to a local, borrows: nothing may change or move it
 	// while the local's scope lasts (README, "Borrowing values").
 	projectBorrow
-	// projectLent is a place that a let bound to a borrowed result lends from, a view of a String's bytes among them:
-	// nothing may change or move it while the let's scope lasts (README, "Ownership").
+	// projectLent is a place that a let bound to a borrowed result lends from, a view of a String's bytes among them: a
+	// change or a move of it makes the let stale, which a later read of the let refuses (README, "Ownership").
 	projectLent
 	// projectDrain is the array that a `for x in xs.drain()` moves the elements out of: nothing may read, change or move it
 	// while the body runs, since its slots up to the variable's are empty and its count is the walk's.
@@ -434,19 +438,40 @@ export type OwnProjection
 	export var bound as ast.NodeID
 	// at is, for a place an expression holds, that expression, where a use of the place after it moved is reported.
 	export var at as ast.NodeID
+	// lender is, for a let bound to a borrowed result or to what a lent tuple holds, the let, which holds the place until
+	// its last use rather than for its scope (requireNotProjected); ast.noLocal for every other hold.
+	export var lender as ast.LocalID
 
 	export static function make(consumes subject AccessPath, place ast.NodeID, kind OwnProjectionKind, ty ast.TypeID) returns OwnProjection
-		return OwnProjection{subject: subject, place: place, kind: kind, ty: ty, holder: "", bound: 0 as ast.NodeID, at: place}
+		return OwnProjection{subject: subject, place: place, kind: kind, ty: ty, holder: "", bound: 0 as ast.NodeID, at: place, lender: ast.noLocal}
 	end 'make'
 
 	export static function capture(consumes subject AccessPath, kind OwnProjectionKind, ty ast.TypeID, consumes holder String) returns OwnProjection
-		return OwnProjection{subject: subject, place: 0 as ast.NodeID, kind: kind, ty: ty, holder: holder, bound: 0 as ast.NodeID, at: 0 as ast.NodeID}
+		return OwnProjection{subject: subject, place: 0 as ast.NodeID, kind: kind, ty: ty, holder: holder, bound: 0 as ast.NodeID, at: 0 as ast.NodeID, lender: ast.noLocal}
 	end 'capture'
 
-	export static function lent(consumes subject AccessPath, ty ast.TypeID, consumes holder String, bound ast.NodeID) returns OwnProjection
-		return OwnProjection{subject: subject, place: 0 as ast.NodeID, kind: OwnProjectionKind.projectLent, ty: ty, holder: holder, bound: bound, at: 0 as ast.NodeID}
+	// lent is the hold of the place subject by the let local, bound to bound: a borrowed result (projectLent), or what a
+	// lent tuple holds (projectBorrow).
+	export static function lent(consumes subject AccessPath, kind OwnProjectionKind, ty ast.TypeID, consumes holder String, bound ast.NodeID, local ast.LocalID) returns OwnProjection
+		return OwnProjection{subject: subject, place: 0 as ast.NodeID, kind: kind, ty: ty, holder: holder, bound: bound, at: 0 as ast.NodeID, lender: local}
 	end 'lent'
 end 'OwnProjection'
+
+// OwnStale is a change of a place that a let bound to a borrowed result holds, found where nothing else holds the let: the
+// let is stale from there on, which a read of it would refuse (factLentChanged). The change is queued until the call that
+// makes it has all its arguments, which must not include the let, and its state is known (applyStale).
+export type OwnStale
+	export var local as ast.LocalID
+	export var site as diag.U32
+	export var place as String
+	export var bound as ast.NodeID
+
+	export static function make(local ast.LocalID, site diag.U32, consumes place String, bound ast.NodeID) returns OwnStale
+		return OwnStale{local: local, site: site, place: place, bound: bound}
+	end 'make'
+end 'OwnStale'
+
+export typealias OwnStales = Array with OwnStale
 
 // OwnBorrows is what a function value borrows, which it may not outlive: the variables its closure captured as borrows
 // (mutable is whether it changes each), or, for a borrowed function value of unknown origin, the parameter or the capture
@@ -633,9 +658,15 @@ export type Ownership
 	// has an error of its own: a function whose ownership is wrong has no ends to write, and a certain error halts it
 	// (dropFindingsBesideErrors).
 	export var ownerFound as diag.ErrorList
+	// stale are the changes of places that lets bound to borrowed results hold, queued until the call that makes each has
+	// passed its arguments or the statement ends (applyStale).
+	export var stale as OwnStales
+	// arguing is how many calls are passing their arguments around the code being checked: a change made outside every one
+	// makes the lets it leaves stale at once (consume), and one inside waits for its call to have them all (passArguments).
+	export var arguing as Count
 
 	export static function make(consumes c Checker, consumes errs diag.ErrorList) returns Ownership
-		return Ownership{c: c, errs: errs, fn: ast.noFunc, frames: OwnFrames.create(0), projections: OwnProjections.create(0), setParams: ast.LocalIDList.create(0), initialising: ast.LocalIDList.create(0), accesses: CallAccesses.create(0), obliged: OwnObligedList.create(0), partials: 0 as Count, errsMark: 0 as Count, catches: OwnCatches.create(0), inFlight: ast.NodeIDList.create(0), lenders: OwnLenders.create(0), borrowingMatches: ast.NodeIDList.create(0), holders: OwnHolders.create(0), mutableHeld: false, draining: 0 as Count, drainPart: 0 as ast.NodeID, closureTy: ast.noType, borrowing: BoolIntMap.new(), guarded: ast.noFunc, probing: false, parallels: ParallelScopes.create(0), bindings: 0 as Count, bindingsFn: ast.noFunc, exitValue: 0 as ast.NodeID, scopeBody: 0 as diag.U32, endsBlock: false, leavingMatch: 0 as ast.NodeID, handedOn: ast.LocalIDList.create(0), linearDrains: OwnDrains.create(0), ownerFound: diag.ErrorList.create(0)}
+		return Ownership{c: c, errs: errs, fn: ast.noFunc, frames: OwnFrames.create(0), projections: OwnProjections.create(0), setParams: ast.LocalIDList.create(0), initialising: ast.LocalIDList.create(0), accesses: CallAccesses.create(0), obliged: OwnObligedList.create(0), partials: 0 as Count, errsMark: 0 as Count, catches: OwnCatches.create(0), inFlight: ast.NodeIDList.create(0), lenders: OwnLenders.create(0), borrowingMatches: ast.NodeIDList.create(0), holders: OwnHolders.create(0), mutableHeld: false, draining: 0 as Count, drainPart: 0 as ast.NodeID, closureTy: ast.noType, borrowing: BoolIntMap.new(), guarded: ast.noFunc, probing: false, parallels: ParallelScopes.create(0), bindings: 0 as Count, bindingsFn: ast.noFunc, exitValue: 0 as ast.NodeID, scopeBody: 0 as diag.U32, endsBlock: false, leavingMatch: 0 as ast.NodeID, handedOn: ast.LocalIDList.create(0), linearDrains: OwnDrains.create(0), ownerFound: diag.ErrorList.create(0), stale: OwnStales.create(0), arguing: 0 as Count}
 	end 'make'
 end 'Ownership'
 
@@ -745,6 +776,8 @@ function resetOwn(mutates o Ownership, fid ast.FuncID)
 	o.handedOn = ast.LocalIDList.create(0)
 	o.linearDrains = OwnDrains.create(0)
 	o.ownerFound = diag.ErrorList.create(0)
+	o.stale = OwnStales.create(0)
+	o.arguing = 0 as Count
 end 'resetOwn'
 
 // run checks a function, or the body of a behaviour in it, which has the bounds of the function around it. paramSites are

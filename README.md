@@ -4401,9 +4401,15 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   word, lowered as before.
 - **A `let` bound to a borrowed result borrows it** (`check.bindsLent`): `let t = s.trim()` or `let e = entryOf(table)`
   binds the place, or the view (see "Text"), with no copy, and owns nothing, so nothing drops at its end. It is read as a
-  `let` parameter is: moving it anywhere is `E3900`, whose fix is `.clone()`. For
-  its scope it holds what the call lends from, so changing or moving that is `E3186`, whose fix copies what the `let` is
-  bound to. Each place lent must outlive the statement: one made there, such as `name().trim()`, is `E3927`, fixed the
+  `let` parameter is: moving it anywhere is `E3900`, whose fix is `.clone()`. Until
+  its last use it holds what the call lends from, as a lend in Hylo ends at its last use: changing or moving that makes
+  the `let` stale, and the change is `E3186` only where the `let` is read again on some path, a later iteration of a loop
+  among them ("which is still used at line N", or "used again in the next iteration"), whose fix copies what the `let` is
+  bound to; binding it again (the next pass of a loop) ends that. The change is refused at once where the `let` is still
+  held: passed to the call that makes the change, captured by a closure or held by a value that holds a borrow that lives,
+  lent to an `async` call's coroutine until its await, or the subject, the collection or an operand of the code around the
+  change. The rule is the moved-value facts' (`OwnFactKind.factLentChanged`, `check.requireNotProjected`, `applyStale`,
+  `readRoot`), so nothing is computed but where a lender changes, and nothing changes at run time. Each place lent must outlive the statement: one made there, such as `name().trim()`, is `E3927`, fixed the
   same way; a literal and a constant outlive it. A result lent from such a `let` lies in what the `let` holds, so it holds
   that in its place (`check.boundPaths`).
 - **A try over a call that lends a managed place, with a value on a failure, lends one or the other** (`ast.isLentTry`):
@@ -4416,7 +4422,7 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   and a change in place goes in a try that leaves on a failure, as a try block does. Moving it out is `E3900`/`E3901`, whose
   fix copies the whole try, `(try ... otherwise "none").clone()`; a scalar read out is a value, as it is from any place.
 - **A `var` bound to a borrowed result is a view** (`ast.LocalEntry.isView`): it borrows as such a `let` does, owns nothing
-  and holds what its binding lends from for its scope, and it may be assigned another borrowed result that lends only
+  and holds what its binding lends from until its last use, as such a `let` does, and it may be assigned another borrowed result that lends only
   from within what it holds or from itself, as a parser narrows what is left to read with `rest = rest.sliceBytes(n,
   endPos: rest.byteLength())`: no copy, no allocation, and nothing drops. A result lent from another place, which the
   `var` could outlive, is `E3927`, any other value, which would need an owner, is `E3901`, and changing it in place
@@ -4926,7 +4932,7 @@ end 'main'
   one is moved out of an owned tuple, and no pass has a rule of its own for tuples. A tuple that is lent rather than owned (an
   element, the variable of a loop that lends it, a part of a borrowed parameter or receiver, the result of a call that
   returns borrowed) gives each name a borrow of its element instead, a `let` that owns nothing and holds what the element
-  lies in for its scope (`check.lentLetOwn`): moving one is `E3900` (`.clone()` is the fix), and a `var` takes a copy, as
+  lies in until its last use (`check.lentLetOwn`): moving one is `E3900` (`.clone()` is the fix), and a `var` takes a copy, as
   `var x = a[i]` does. The names count against the elements: `E2015` for a declaration and `E3005` for an assignment.
 - **A tuple of lent places is lent.** A function that `returns borrowed (K, V)` may return a tuple written of places it may
   lend (`return (keys.current(), values.current())`, `return (a, b)` of the receiver's fields) and scalars, which a borrow of
@@ -6687,6 +6693,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 
 ### Where it differs from Maxon
 
+- **A lend ends at its last use.** A `let` or a `var` bound to a borrowed result holds what it is lent from until it is
+  read for the last time on every path, as Hylo's projections do, where maxon shares the value (a copy on write): the
+  lender may change after that, and a change before a later read is `E3186` at the change, naming the line of the read
+  (see "Ownership"). A `for` over a collection, a match binding, a closure and a value that holds a borrow still hold
+  for their scope.
 - **An if may be one line.** `if count == 0 then return` is the block if with that one statement (see "The subset"), with
   no label, `end` or `else`; maxon has no such form, and its `then` belongs to match arms alone. The statement is a simple
   one, never a declaration or a block, and a single-line if is no arm's action (`E2049`, as a block if is).
@@ -6893,7 +6904,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **A slice of a String is a view, and keeping one takes a copy.** `sliceBytes`, `slice`, `sliceLength`, `trim`,
   `trimStart` and `trimEnd` lend a view of the bytes of the String they are called on, made with no allocation and no copy,
   where maxon's give a String of their own (see "Ownership" and "Text"). A view is read, compared, interpolated, sliced
-  again, passed to a `let` parameter and bound to a `let` or a `var`, which holds the String it views for its scope and,
+  again, passed to a `let` parameter and bound to a `let` or a `var`, which holds the String it views until its last use and,
   for a `var`, may be given another view of it; storing it in a
   field or an element, returning it or passing it `consumes` (a service's message among them) is `E3901`
   (`E3900` from a `let` that holds one, or where the String is itself borrowed), and changing or moving the String while a `let` views it is `E3186`. Each names the copy, `.clone()`, which `fix` (that `specs.ps1` runs)

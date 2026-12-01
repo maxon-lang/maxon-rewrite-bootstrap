@@ -24,7 +24,8 @@ end 'walkScope'
 
 function stmt(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, consumes s OwnState) returns OwnState
 	let mark = o.inFlight.count()
-	let out = visitStmtOwn(o, p: p, ms: ms, st: st, s: s)
+	let visited = visitStmtOwn(o, p: p, ms: ms, st: st, s: s)
+	let out = applyStale(o, p: p, ms: ms, mark: 0 as Count, args: ast.NodeIDList.create(0), s: visited)
 	land(o, mark: mark)
 	return endPending(out)
 end 'stmt'
@@ -124,8 +125,9 @@ end 'letStmtOwn'
 
 // lentLetOwn checks a let that borrows what it is bound to (check.bindsLent): a borrowed result, such as a view of a
 // String's bytes, or what a destructuring of a lent tuple makes (check/destructure.maxon), an element of the tuple or the
-// tuple a call lends. It borrows that place instead of moving it, and holds what the place borrows from for as long as its
-// scope lasts, as a value that holds a borrow holds what it borrows. It owns nothing, so nothing drops.
+// tuple a call lends. It borrows that place instead of moving it, and holds what the place borrows from until its last use:
+// a change of what it holds makes it stale (requireNotProjected), which a later read refuses (readRoot), and binding it
+// again, as the next pass of a loop does, ends that. It owns nothing, so nothing drops.
 function lentLetOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, sym ast.LocalID, init ast.NodeID, consumes s OwnState) returns OwnState
 	let out = expr(o, p: p, ms: ms, e: init, s: s)
 	let name = o.c.typing.locals[sym as Count].name.clone()
@@ -135,9 +137,9 @@ function lentLetOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	let lent = boundPaths(o, p: p, ms: ms, e: init)
 	for i in 0 upto lent.count() 'each'
 		if call != 0 'result'
-			o.projections.push(OwnProjection.lent(lent[i].clone(), ty: ty, holder: "'{name}'", bound: init))
+			o.projections.push(OwnProjection.lent(lent[i].clone(), kind: OwnProjectionKind.projectLent, ty: ty, holder: "'{name}'", bound: init, local: sym))
 		end 'result' else 'tuple'
-			o.projections.push(OwnProjection.capture(lent[i].clone(), kind: OwnProjectionKind.projectBorrow, ty: ty, holder: "'{name}'"))
+			o.projections.push(OwnProjection.lent(lent[i].clone(), kind: OwnProjectionKind.projectBorrow, ty: ty, holder: "'{name}'", bound: 0 as ast.NodeID, local: sym))
 		end 'tuple'
 	end 'each'
 	return without(out, l: sym)
@@ -274,8 +276,14 @@ function assignStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	return assignToOwn(o, p: p, ms: ms, st: st, target: written, s: s)
 end 'assignStmtOwn'
 
-// assignToOwn checks the assignment st of its value to target, its target or the place a try before it covers.
+// assignToOwn checks the assignment st of its value to target, its target or the place a try before it covers. A change
+// it made to what a let bound to a borrowed result holds makes the let stale after it (applyStale).
 function assignToOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, target ast.NodeID, consumes s OwnState) returns OwnState
+	let assigned = assignTo(o, p: p, ms: ms, st: st, target: target, s: s)
+	return applyStale(o, p: p, ms: ms, mark: 0 as Count, args: ast.NodeIDList.create(0), s: assigned)
+end 'assignToOwn'
+
+function assignTo(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, target ast.NodeID, consumes s OwnState) returns OwnState
 	let value = ast.assignStmtValue(ms.tree(), id: st)
 	let site = offsetOfOwn(o, p: p, ms: ms, node: st)
 	requireStoredBorrows(o, p: p, ms: ms, target: target, value: value, site: site)
@@ -353,7 +361,7 @@ function assignToOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 		return subscript(o, p: p, ms: ms, e: target, s: out)
 	end 'index'
 	panic("ownership: unhandled assignment target")
-end 'assignToOwn'
+end 'assignTo'
 
 // changedThroughProjection is the rest of an assignment of a part of a borrowed result: where its function lends the place
 // to be changed, the value the part held is dropped and of, what holds the part, is evaluated, which checks the call that

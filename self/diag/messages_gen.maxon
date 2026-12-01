@@ -725,6 +725,21 @@ export function movedInEarlierIteration(name String) returns String
 	return "use of moved value '{name}': it was moved in an earlier iteration of this loop"
 end 'movedInEarlierIteration'
 
+// The text of errExclusivity for: '{lender}' is lent to '{holder}', which is still used at line {line}, so '{lender}' cannot be changed or moved here; {advice}
+export function lentStillUsed(lender String, holder String, line String, advice String) returns String
+	return "'{lender}' is lent to '{holder}', which is still used at line {line}, so '{lender}' cannot be changed or moved here; {advice}"
+end 'lentStillUsed'
+
+// The text of errExclusivity for: '{lender}' is lent to '{holder}', which is used again in the next iteration, at line {line}, so '{lender}' cannot be changed or moved here; {advice}
+export function lentUsedNextIteration(lender String, holder String, line String, advice String) returns String
+	return "'{lender}' is lent to '{holder}', which is used again in the next iteration, at line {line}, so '{lender}' cannot be changed or moved here; {advice}"
+end 'lentUsedNextIteration'
+
+// The text of errExclusivity for: '{lender}' is lent to '{holder}', and {why}, so '{lender}' cannot be changed or moved here; {advice}
+export function lentHeldHere(lender String, holder String, why String, advice String) returns String
+	return "'{lender}' is lent to '{holder}', and {why}, so '{lender}' cannot be changed or moved here; {advice}"
+end 'lentHeldHere'
+
 // The text of errDuplicateDefinition for: duplicate definition of '{name}' — already declared as `{keyword} {name}`
 export function duplicateDefinition(name String, keyword String) returns String
 	return "duplicate definition of '{name}' — already declared as `{keyword} {name}`"

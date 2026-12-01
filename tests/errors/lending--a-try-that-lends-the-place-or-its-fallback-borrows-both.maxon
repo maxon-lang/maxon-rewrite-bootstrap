@@ -2,9 +2,9 @@
 // expect-error: E3186 at 61:2
 // expect-error: E3186 at 65:2
 // expect-error: E2013 at 67:7
-// expect-error: E3186 at 67:11
-// A try that lends a place or its fallback borrows both for as long as what it is bound to lives: changing the receiver or
-// the fallback's owner meanwhile is E3186. It lends either only to be read (E2013), and moving it out is E3901.
+// A try that lends a place or its fallback borrows both until the last use of what it is bound to: changing the receiver
+// or the fallback's owner before a later read is E3186, and the change of the receiver at the end, after the last use of
+// both, is not. It lends either only to be read (E2013), and moving it out is E3901.
 typealias Integer = int(i64.min to i64.max)
 
 typealias Names = Array with String

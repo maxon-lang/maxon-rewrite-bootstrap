@@ -1163,7 +1163,7 @@ function main() returns ExitCode
 	var total = 0 as Val
 	var more = true
 	while more 'walk'
-		let entry = it.current().clone()
+		let entry = it.current()
 		total = try total + entry.0 * entry.1 otherwise panic("out of range")
 		try it.advance() otherwise 'exhausted'
 			more = false

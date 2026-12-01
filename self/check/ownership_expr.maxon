@@ -8,10 +8,14 @@ function copiesAtMove(dest OwnDestKind) returns bool
 end 'copiesAtMove'
 
 // readRoot is a use of a local's value, which needs one to exist.
-function readRoot(mutates o Ownership, p ast.Project, ms ast.ModuleState, l ast.LocalID, site diag.U32, consumes s OwnState) returns OwnState
+function readRoot(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, l ast.LocalID, site diag.U32, consumes s OwnState) returns OwnState
 	if s.dead or not s.has(l) then return s
 	let fact = s.factOf(l)
 	if fact.said then return s
+	if fact.kind == OwnFactKind.factLentChanged 'stale'
+		staleRead(o, p: p, ms: ms, l: l, site: site, fact: fact)
+		return saidOf(s, l: l)
+	end 'stale'
 	let name = o.c.typing.locals[l as Count].name.clone()
 	if fact.kind == OwnFactKind.factMoved and promiseUsedAgain(o, p: p, site: site, fact: fact) 'awaited'
 		return without(s, l: l)
@@ -34,6 +38,36 @@ function readRoot(mutates o Ownership, p ast.Project, ms ast.ModuleState, l ast.
 	end 'partly'
 	return without(s, l: l)
 end 'readRoot'
+
+// staleRead refuses, at the change, the change of a place that the let l bound to a borrowed result holds, which fact
+// records, now that l is read at site, after the change on some path: in a later iteration of a loop where the read comes
+// first in the source.
+function staleRead(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, l ast.LocalID, site diag.U32, fact OwnFact)
+	let holder = o.c.typing.locals[l as Count].name.clone()
+	let line = "{lineOf(o, p: p, ms: ms, site: site)}"
+	let advice = lentAdvice(o, p: p, ms: ms, holder: holder, bound: fact.moved)
+	let fix = lentFix(o, p: p, ms: ms, bound: fact.moved)
+	if site <= fact.site and fact.aroundLoop 'loop'
+		failFixed(o, p: p, site: fact.site, code: diag.errExclusivity, msg: diag.lentUsedNextIteration(fact.dest.name.clone(), holder: holder.clone(), line: line, advice: advice), fix: fix)
+		return
+	end 'loop'
+	failFixed(o, p: p, site: fact.site, code: diag.errExclusivity, msg: diag.lentStillUsed(fact.dest.name.clone(), holder: holder, line: line, advice: advice), fix: fix)
+end 'staleRead'
+
+// lentAdvice is how a change of what the let holder, bound to the borrowed result bound, holds is made right: a copy of
+// what it is bound to, where that can be copied, or the change made after the let's last use.
+function lentAdvice(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, holder String, bound ast.NodeID) returns String
+	let after = "change it after the last use of '{holder}'"
+	if bound == 0 then return after
+	if not canCopy(o, p: p, ms: ms, t: ownType(o, node: bound)) then return after
+	return "copy what '{holder}' is bound to with '.clone()', or {after}"
+end 'lentAdvice'
+
+// lentFix is the copy of what a let is bound to, the borrowed result bound, where it can be copied.
+function lentFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, bound ast.NodeID) returns diag.Fix
+	if bound == 0 then return diag.Fix.none()
+	return cloneFixIf(o, p: p, ms: ms, e: bound, t: ownType(o, node: bound))
+end 'lentFix'
 
 // saidOf is s with the use of the moved value in l reported.
 function saidOf(consumes s OwnState, l ast.LocalID) returns OwnState
@@ -165,7 +199,11 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	let released = releaseHolder(o, p: p, root: path.root, site: site, dest: dest, s: out)
 	var copied = 0 as ast.NodeID
 	if copiesAtMove(dest.kind) and canCopy(o, p: p, ms: ms, t: t) then copied = e
-	return withFact(released, fact: OwnFact.movedAt(path.root, site: site, e: copied, dest: dest))
+	let moved = withFact(released, fact: OwnFact.movedAt(path.root, site: site, e: copied, dest: dest))
+	// A move outside every call's arguments leaves the lets that held the value stale at once: what reads one later in the
+	// statement, a payload of a match on the value among it, reads what moved.
+	if o.arguing == 0 then return applyStale(o, p: p, ms: ms, mark: 0 as Count, args: ast.NodeIDList.create(0), s: moved)
+	return moved
 end 'consume'
 
 // copiedOnConsume is whether consuming a value of type t copies it, leaving the place it was read from as it was: a
@@ -529,16 +567,160 @@ function isForVariable(tree ast.Tree, l ast.LocalEntry) returns bool
 end 'isForVariable'
 
 // requireNotProjected refuses a change or a move of a place while a binding of an enclosing match, or a place that an
-// enclosing expression holds, still borrows part of it.
+// enclosing expression holds, still borrows part of it. A let bound to a borrowed result holds what it is lent from only
+// until its last use: the change makes it stale (lentChanged), unless something still holds the let itself.
 function requireNotProjected(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, path AccessPath, site diag.U32)
 	for i in 0 upto o.projections.count() 'each'
 		if not projectionOverlaps(o, p: p, ms: ms, index: i, path: path) then continue 'each'
 		if o.projections[i].kind == OwnProjectionKind.projectCapture and path.steps.count() > 0 then continue 'each'
 		let pr = o.projections[i].clone()
+		if pr.lender != ast.noLocal 'lent'
+			if lentChanged(o, p: p, ms: ms, pr: pr, site: site) then return
+			continue 'each'
+		end 'lent'
 		projectionConflict(o, p: p, ms: ms, pr: pr, path: path, site: site)
 		return
 	end 'each'
 end 'requireNotProjected'
+
+// lentChanged is a change at site of the place that the let pr.lender, bound to a borrowed result, holds. Where something
+// holds the let itself, the change is refused at once, and lentChanged says so; otherwise the let, and each let that it
+// lends to in turn, is queued to be stale once the call that makes the change has all its arguments (applyStale).
+function lentChanged(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, pr OwnProjection, site diag.U32) returns bool
+	let lender = pathText(o, p: p, ms: ms, path: pr.subject)
+	var stale = ast.LocalIDList.create(0)
+	stale.push(pr.lender)
+	var next = 0 as Count
+	while next < stale.count() 'lets'
+		let local = stale[next]
+		let why = heldWhy(o, p: p, ms: ms, local: local)
+		if why != "" 'held'
+			let holder = o.c.typing.locals[local as Count].name.clone()
+			let advice = lentAdvice(o, p: p, ms: ms, holder: holder.clone(), bound: pr.bound)
+			let fix = lentFix(o, p: p, ms: ms, bound: pr.bound)
+			failFixed(o, p: p, site: site, code: diag.errExclusivity, msg: diag.lentHeldHere(lender.clone(), holder: holder, why: why, advice: advice), fix: fix)
+			return true
+		end 'held'
+		o.stale.push(OwnStale.make(local, site: site, place: lender.clone(), bound: pr.bound if local == pr.lender else 0 as ast.NodeID))
+		lendsOn(o, p: p, ms: ms, local: local, into: stale)
+		next = next + 1
+	end 'lets'
+	return false
+end 'lentChanged'
+
+// lendsOn adds to into each let bound to a borrowed result that holds a place of the let local, which a change that makes
+// local stale makes stale as well, as a let lent from a lent tuple's element holds the element.
+function lendsOn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID, mutates into ast.LocalIDList)
+	let at = AccessPath.at(local)
+	for j in 0 upto o.projections.count() 'each'
+		let other = o.projections[j].lender
+		if other == ast.noLocal or into.contains(other) then continue 'each'
+		if projectionOverlaps(o, p: p, ms: ms, index: j, path: at) then into.push(other)
+	end 'each'
+end 'lendsOn'
+
+// heldWhy says what holds the let local, bound to a borrowed result, while code runs that would leave it stale, or is
+// empty where nothing does: a hold of the code around it (an argument of an enclosing call, the subject of a match, the
+// collection of a loop, an operand, a part of a string, a capture, a value that holds a borrow), a closure passed to an
+// enclosing call that captured it, or a function value or a value holding a borrow bound to a local whose roots hold it.
+function heldWhy(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID) returns String
+	let name = o.c.typing.locals[local as Count].name.clone()
+	let at = AccessPath.at(local)
+	for j in 0 upto o.projections.count() 'each'
+		if o.projections[j].lender != ast.noLocal then continue 'each'
+		if projectionOverlaps(o, p: p, ms: ms, index: j, path: at) then return heldText(o.projections[j].kind, name: name, holder: o.projections[j].holder)
+		let node = o.projections[j].at
+		if node != 0 and capturedBy(o, p: p, ms: ms, e: node, local: local) then return "'{name}' is captured by the closure passed to this call"
+	end 'each'
+	for h in 0 upto o.holders.count() 'holders'
+		if o.holders[h].borrows.roots.contains(local) 'holder'
+			return "'{name}' is borrowed by '{o.c.typing.locals[o.holders[h].local as Count].name}', which lives until its scope ends"
+		end 'holder'
+	end 'holders'
+	return ""
+end 'heldWhy'
+
+// heldText is what a hold of kind, by holder where it names one, does with the let name while the change runs.
+function heldText(kind OwnProjectionKind, name String, holder String) returns String
+	return match kind 'k'
+		projectMatch gives "'{name}' is the subject of an enclosing match"
+		projectArgument gives "'{name}' is passed to this call as well"
+		projectTarget gives "'{name}' is the target of an enclosing assignment"
+		projectOperand gives "'{name}' is an operand of an enclosing comparison"
+		projectCollection gives "'{name}' is the collection of an enclosing subscript"
+		projectPart gives "'{name}' is a part of an enclosing string"
+		projectLoop gives "an enclosing loop walks '{name}'"
+		projectCapture gives "'{name}' is borrowed by {holder}, which lives until its scope ends"
+		projectMutableCapture gives "'{name}' is borrowed to be changed by {holder}, which lives until its scope ends"
+		projectBorrow gives "'{name}' is borrowed by {holder}, which lives until its scope ends"
+		projectLent gives "'{name}' is lent on here"
+		projectDrain gives "'{name}' is drained by an enclosing loop"
+	end 'k'
+end 'heldText'
+
+// capturedBy is whether the expression e is a function value, a closure or a cast of one, that borrows the let local.
+function capturedBy(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, local ast.LocalID) returns bool
+	let k = ms.tree().kindOf(e)
+	if k != ast.NodeKind.closureExpr and k != ast.NodeKind.castExpr then return false
+	return borrowsOf(o, p: p, ms: ms, e: e).roots.contains(local)
+end 'capturedBy'
+
+// passesLent is whether a call takes a borrow of the let local among the arguments args: an argument that is a place of
+// it, a result lent from it, or a function value that borrows it.
+function passesLent(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, args ast.NodeIDList, local ast.LocalID) returns bool
+	for arg in args 'each'
+		if arg == 0 then continue 'each'
+		let path = pathOf(o, p: p, ms: ms, e: arg)
+		if path.isPlace() and path.root == local then return true
+		if projectionOf(o, ms: ms, e: arg) != 0 'lent'
+			let lent = lentPaths(o, p: p, ms: ms, e: arg)
+			for i in 0 upto lent.count() 'paths'
+				if lent[i].root == local then return true
+			end 'paths'
+		end 'lent'
+		if capturedBy(o, p: p, ms: ms, e: arg, local: local) then return true
+	end 'each'
+	return false
+end 'passesLent'
+
+// applyStale makes stale each let queued since mark (lentChanged): from here on a read of it is refused at the change.
+// The change is refused at once where the call that makes it, whose receiver and arguments args are, takes the let as
+// well, or a coroutine reads it until its promise is awaited.
+function applyStale(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, mark Count, args ast.NodeIDList, consumes s OwnState) returns OwnState
+	if o.stale.count() <= mark then return s
+	var out = s
+	for i in mark upto o.stale.count() 'each'
+		let st = o.stale[i].clone()
+		let holder = o.c.typing.locals[st.local as Count].name.clone()
+		var why = ""
+		if passesLent(o, p: p, ms: ms, args: args, local: st.local) 'passed'
+			why = "'{holder}' is passed to this call as well"
+		end 'passed' else if lentToCoroutine(out, local: st.local) 'coroutine'
+			why = "'{holder}' is lent to the coroutine of an `async` call until its promise is awaited"
+		end 'coroutine'
+		if why != "" 'held'
+			let advice = lentAdvice(o, p: p, ms: ms, holder: holder.clone(), bound: st.bound)
+			let fix = lentFix(o, p: p, ms: ms, bound: st.bound)
+			failFixed(o, p: p, site: st.site, code: diag.errExclusivity, msg: diag.lentHeldHere(st.place.clone(), holder: holder, why: why, advice: advice), fix: fix)
+			continue 'each'
+		end 'held'
+		if out.dead then continue 'each'
+		if out.has(st.local) and out.factOf(st.local).kind == OwnFactKind.factLentChanged then continue 'each'
+		var fact = OwnFact.make(st.local, site: st.site, kind: OwnFactKind.factLentChanged, dest: OwnDest.make(OwnDestKind.destVariable, name: st.place.clone()))
+		fact.moved = st.bound
+		out = withFact(out, fact: fact)
+	end 'each'
+	truncate(o.stale, mark: mark)
+	return out
+end 'applyStale'
+
+// lentToCoroutine is whether the coroutine of an async call reads the let local until its promise is awaited.
+function lentToCoroutine(s OwnState, local ast.LocalID) returns bool
+	for i in 0 upto s.lends.count() 'each'
+		if s.lends[i].root == local then return true
+	end 'each'
+	return false
+end 'lentToCoroutine'
 
 // projectionOverlaps is whether the projection at index holds a place that overlaps path, finding the path of the place it
 // holds first.
@@ -794,7 +976,7 @@ function textPartOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSt
 	return out
 end 'textPartOwn'
 
-function nameExprOwn(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState
+function nameExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState
 	let kind = ownName(o, node: e).kind
 	let site = offsetOfOwn(o, p: p, ms: ms, node: e)
 	if ownName(o, node: e).refit != 0 'refit'
@@ -947,6 +1129,8 @@ function passArguments(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	end 'exclusive'
 	let held = o.projections.count()
 	let arguments = o.inFlight.count()
+	let staleMark = o.stale.count()
+	o.arguing = try o.arguing + 1 otherwise panic("ownership: calls nested past a word")
 	let outer = exchange(o.initialising, value: ast.LocalIDList.create(0))
 	var out = s
 	let n = call.ordered.count()
@@ -979,6 +1163,12 @@ function passArguments(mutates o Ownership, p ast.Project, mutates ms ast.Module
 		end 'more'
 	end 'args'
 	release(o, mark: held)
+	o.arguing = try o.arguing - 1 otherwise panic("ownership: a call ended its arguments twice")
+	if o.stale.count() > staleMark 'stale'
+		var passed = call.ordered.clone()
+		if receiver != 0 then passed.push(receiver)
+		out = applyStale(o, p: p, ms: ms, mark: staleMark, args: passed, s: out)
+	end 'stale'
 	requireAbsorbedBorrows(o, p: p, ms: ms, site: site, call: call, receiver: receiver)
 	if fails 'fails'
 		// The callee has its arguments by now, and ends them itself when it fails.

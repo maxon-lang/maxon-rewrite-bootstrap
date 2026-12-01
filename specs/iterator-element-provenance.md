@@ -303,7 +303,7 @@ function main() returns ExitCode
 		total = try total + read(c) otherwise panic("out of range")
 	end 'each'
 	var it = try frozen.createIterator() otherwise return 2
-	let head = it.current().clone()
+	let head = it.current()
 	total = try total + head.n otherwise panic("out of range")
 	try it.advance() otherwise return 3
 	total = try total + read(it.current()) otherwise panic("out of range")

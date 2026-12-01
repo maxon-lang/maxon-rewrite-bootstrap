@@ -53,7 +53,7 @@ function main() returns ExitCode
 	try list.insert(1, value: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") otherwise 'oob'
 		return 2
 	end 'oob'
-	let middle = (try list.get(1) otherwise "?").clone()
+	let middle = try list.get(1) otherwise "?"
 	print("{middle} {list.count()}\n")
 	list.clear()
 	print("{list.count()}\n")
