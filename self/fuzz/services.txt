@@ -293,13 +293,13 @@ function main() returns ExitCode
 		let settled = pick(i, n0: n0, n1: n1, n2: n2, n3: n3) as Walker.handle
 		try settled.settle() otherwise ignore
 	end 'settle'
-	for p in counts 'counts'
+	for p in counts.drain() 'counts'
 		_ = try await p otherwise continue 'counts'
 	end 'counts'
-	for p in tallies 'tallies'
+	for p in tallies.drain() 'tallies'
 		_ = try await p otherwise continue 'tallies'
 	end 'tallies'
-	for p in parks 'parks'
+	for p in parks.drain() 'parks'
 		_ = try await p otherwise continue 'parks'
 	end 'parks'
 	let h0 = n0.handle
