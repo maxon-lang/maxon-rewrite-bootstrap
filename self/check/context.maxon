@@ -504,6 +504,15 @@ export function otherwiseValueOutOfRange(p ast.Project, ms ast.ModuleState, valu
 	return diag.otherwiseOutOfRange(value, alias: alias, low: ast.typeEntry(ms.types, reads: p.types, t: target).minVal.toString(), high: ast.typeEntry(ms.types, reads: p.types, t: target).maxVal.toString())
 end 'otherwiseValueOutOfRange'
 
+// refusesByValueOnly is whether a value of src that does not go where a target is expected is refused for its value alone,
+// a constant or an anonymous range outside the integer type target: maxon's range analysis refuses each such argument
+// of a call, where it refuses a call at its first argument of the wrong type.
+export function refusesByValueOnly(p ast.Project, ms ast.ModuleState, src ast.TypeID, target ast.TypeID) returns bool
+	if src == ast.noType or target == ast.noType then return false
+	let sk = ast.typeKind(ms.types, reads: p.types, t: src)
+	return (sk == ast.TypeKind.constInt or typeIsAnonInt(ms.types, reads: p.types, t: src)) and ast.typeKind(ms.types, reads: p.types, t: target) == ast.TypeKind.intRange
+end 'refusesByValueOnly'
+
 export function intRangeHolds(tt ast.TypeSlot, reads ast.TypeTable, dst ast.TypeID, v ast.I128) returns bool
 	return v.ge(ast.typeEntry(tt, reads: reads, t: dst).minVal) and v.le(ast.typeEntry(tt, reads: reads, t: dst).maxVal)
 end 'intRangeHolds'
@@ -801,7 +810,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	end 'lossy'
 	let tName = ast.typeName(ms.types, reads: p.types, t: target)
 	let castTarget = castName(p, ms: ms, target: target)
-	if (sk == ast.TypeKind.constInt or typeIsAnonInt(ms.types, reads: p.types, t: src)) and dk == ast.TypeKind.intRange 'valueFit'
+	if refusesByValueOnly(p, ms: ms, src: src, target: target) 'valueFit'
 		// A constant that does not fit is wrong whatever converts it, and an anonymous range goes in by the cast that the
 		// range analysis proves where the value is used.
 		var fit = diag.Fix.none()

@@ -426,6 +426,7 @@ arrays.md: error.set-int-into-string-array
 arrays.md: error.set-negative-index-is-refused
 arrays.md: error.set-negative-index-is-refused-at-the-door
 arrays.md: error.set-string-into-int-array
+arrays.md: error.slice-negative-end-is-refused @x64-windows,x64-linux
 arrays.md: error.slice-negative-start-is-refused
 arrays.md: every-mutator-detaches-a-view
 arrays.md: five-elements

@@ -150,6 +150,7 @@ end 'checkArgExpecting'
 // bindOrdered checks each of a call's arguments, in the order of the parameters, against its parameter, typing it first
 // unless it was typed already, and tells whether every one passed.
 function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, argsChecked bool, payload bool, mutates errs diag.ErrorList) returns bool
+	var passed = true
 	for i in 0 upto specs.count() 'each'
 		if ordered[i] == 0 then continue 'each'
 		if specs[i].refused 'refused'
@@ -162,12 +163,30 @@ function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 				return false
 			end 'failed'
 		end 'type'
-		if not coerceArg(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: payload, errs: errs) 'badArg'
-			return false
-		end 'badArg'
+		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: payload, passed: passed, errs: errs) then return false
 	end 'each'
-	return true
+	return passed
 end 'bindOrdered'
+
+// coerceEachArg checks each of a call's typed arguments, in the order of the parameters, against its parameter, and tells
+// whether every one passed.
+function coerceEachArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, payload bool, mutates errs diag.ErrorList) returns bool
+	var passed = true
+	for i in 0 upto specs.count() 'each'
+		if ordered[i] == 0 then continue 'each'
+		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: payload, passed: passed, errs: errs) then return false
+	end 'each'
+	return passed
+end 'coerceEachArg'
+
+// coerceArgGoesOn checks one argument against its parameter, clearing passed where it does not fit, and tells whether the
+// call's other arguments are checked: past a value refused for its value alone, as maxon's range analysis refuses each, and
+// not past one of the wrong type, at which maxon stops the call.
+function coerceArgGoesOn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, value ast.NodeID, callee String, spec ast.ParamSpec, payload bool, mutates passed bool, mutates errs diag.ErrorList) returns bool
+	if coerceArg(c, p: p, ms: ms, call: call, value: value, callee: callee, spec: spec, payload: payload, errs: errs) then return true
+	passed = false
+	return refusesByValueOnly(p, ms: ms, src: ast.nodeType(c.typing, node: value), target: spec.ty)
+end 'coerceArgGoesOn'
 
 // recordDefaults records a call of a function with a parameter that has a default as a use: a call that leaves the
 // argument out runs the default, which is code of the function's module, so finding the instances follows the call to

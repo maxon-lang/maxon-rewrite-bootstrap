@@ -1134,13 +1134,8 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'checkAfter'
 	if not declares(c, p: p, ms: ms, f: target) 'pending'
 		queuePending(c, call: call, callee: callee, fn: target, specs: specs)
-	end 'pending' else 'bound'
-		for i in 0 upto specs.count() 'each'
-			if ordered[i] == 0 then continue 'each'
-			if not coerceArg(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: false, errs: errs) 'badArg'
-				return ast.noType
-			end 'badArg'
-		end 'each'
+	end 'pending' else if not coerceEachArg(c, p: p, ms: ms, call: call, callee: callee, specs: specs, ordered: ordered, payload: false, errs: errs) 'bound'
+		return ast.noType
 	end 'bound'
 	return ast.substituteType(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).retTy, params: generics, args: args)
 end 'callGeneric'
@@ -1238,11 +1233,7 @@ function constructCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		resolved = instantiateGeneric(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), orig: ut, args: args, errs: errs)
 		if resolved == ast.noType then return ast.noType
 		specs = payloadSpecs(p, ms: ms, ut: resolved, caseIndex: caseIndex)
-		for i in 0 upto specs.count() 'each'
-			if not coerceArg(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: true, errs: errs) 'badArg'
-				return ast.noType
-			end 'badArg'
-		end 'each'
+		if not coerceEachArg(c, p: p, ms: ms, call: call, callee: callee, specs: specs, ordered: ordered, payload: true, errs: errs) then return ast.noType
 	end 'generic'
 	info.ordered = ordered
 	info.unionTy = resolved
