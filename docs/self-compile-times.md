@@ -319,6 +319,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | e6a999df | ArrayView, part 2: for and enumerated over a view, slice of a view, equals, contains, indexOf, word reads and generic inference | 185560 | 1436 | 1473 | 1398 | 7493032 | 713.0 | — | joyces-macbook-pro.local arm64-macos |  | 950 |
 | 2026-12-01 | c9dd56d1 | Directory.systemTemporaryPath, rt.os.temporaryPath: the system's directory of temporary files as Go's os.TempDir names it, landed unused | 185601 | 2068 | 2118 | 2025 | 7721847 | 699.6 | 727.0 | desky x64-windows |  | 1427 |
 | 2026-12-01 | e4022113 | Slice, landing 2: Array.slice gives an ArrayView, fix copies a kept slice with .toArray(), findFirst for arrays and views | 185763 | 1426 | 1465 | 1409 | 7500584 | 703.4 | — | joyces-macbook-pro.local arm64-macos |  | 944 |
+| 2026-12-01 | 22e119a2 | Managed slots emptied at the block that dominates their uses, out of loops, not in the prologue | 185989 | 2040 | 2126 | 2014 | 7735351 | 711.5 | 740.3 | desky x64-windows |  | 1413 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
