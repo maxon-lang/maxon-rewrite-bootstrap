@@ -107,16 +107,16 @@ function ghashFoldSpill(word GhashWord) returns GhashWord
 	return (word shl (ghashWordBits - ghashTapLow)) xor (word shl (ghashWordBits - ghashTapMid)) xor (word shl (ghashWordBits - ghashTapHigh))
 end 'ghashFoldSpill'
 
-function ghashReadWord(source ByteArray, at ElementIndex) returns GhashWord
+function ghashReadWord(source ArrayView with Byte, at ElementIndex) returns GhashWord
 	return (try __Builtins.readBigEndian(source, at, aesGcmWordBytes) otherwise panic("aesgcm: a word inside an array the caller sized is missing")) as GhashWord
 end 'ghashReadWord'
 
-function ghashBlockWords(data ByteArray, blockStart ElementIndex) returns GhashBlock
+function ghashBlockWords(data ArrayView with Byte, blockStart ElementIndex) returns GhashBlock
 	return ghashBlockWordsUntil(data, blockStart: blockStart, limit: data.count())
 end 'ghashBlockWords'
 
 // ghashBlockWordsUntil is the block of the data's bytes from blockStart, a byte at or past limit read as zero.
-function ghashBlockWordsUntil(data ByteArray, blockStart ElementIndex, limit ElementIndex) returns GhashBlock
+function ghashBlockWordsUntil(data ArrayView with Byte, blockStart ElementIndex, limit ElementIndex) returns GhashBlock
 	if (try blockStart + aesGcmBlockBytes otherwise panic("out of range")) <= limit 'whole'
 		let high = ghashReadWord(data, at: blockStart)
 		let low = ghashReadWord(data, at: try blockStart + aesGcmWordBytes otherwise panic("out of range"))
@@ -172,7 +172,7 @@ type GhashKey
 		return (t3, u2)
 	end 'multiply'
 
-	function absorb(startHigh GhashWord, startLow GhashWord, data ByteArray) returns GhashBlock
+	function absorb(startHigh GhashWord, startLow GhashWord, data ArrayView with Byte) returns GhashBlock
 		var high = startHigh
 		var low = startLow
 		var blockStart = 0 as ElementIndex
@@ -186,7 +186,7 @@ type GhashKey
 	end 'absorb'
 
 	// absorbRange is absorb of the data's bytes from from to until, read where they are.
-	function absorbRange(startHigh GhashWord, startLow GhashWord, data ByteArray, from ElementIndex, until ElementIndex) returns GhashBlock
+	function absorbRange(startHigh GhashWord, startLow GhashWord, data ArrayView with Byte, from ElementIndex, until ElementIndex) returns GhashBlock
 		var high = startHigh
 		var low = startLow
 		var blockStart = from
@@ -224,7 +224,7 @@ type AesGcmSoftware
 		return Self{cipher: cipher, hashKey: GhashKey.create(hashSubkey)}
 	end 'create'
 
-	export function seal(nonce ByteArray, plaintext ByteArray, additionalData ByteArray) returns ByteArray
+	export function seal(nonce ArrayView with Byte, plaintext ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray
 		var sealed = ByteArray.create(try plaintext.count() + aesGcmTagBytes otherwise panic("out of range"), zeroed: false)
 		let (firstLane, secondLane) = applyBehindMask(nonce, data: plaintext, output: sealed)
 		let (tagHigh, tagLow) = authenticate(additionalData, ciphertext: sealed, firstLane: firstLane, secondLane: secondLane)
@@ -235,7 +235,7 @@ type AesGcmSoftware
 	// The plaintext is decrypted before the tag is known, which is what lets the tag mask share the
 	// first software batch. It stays local until `aeadRequireTag` passes: a throw drops it, so no path
 	// hands back unauthenticated bytes.
-	export function open(nonce ByteArray, ciphertext ByteArray, received ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
+	export function open(nonce ArrayView with Byte, ciphertext ArrayView with Byte, received ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray throws aead.AeadError
 		var plaintext = ByteArray.create(ciphertext.count(), zeroed: false)
 		let (firstLane, secondLane) = applyBehindMask(nonce, data: ciphertext, output: plaintext)
 		let (tagHigh, tagLow) = authenticate(additionalData, ciphertext: ciphertext, firstLane: firstLane, secondLane: secondLane)
@@ -247,7 +247,7 @@ type AesGcmSoftware
 
 	// The tag mask is the key-stream block at counter 1. The software cipher computes it in the same
 	// four-block batch as the first data blocks, so that short messages cost one batch rather than two.
-	function applyBehindMask(nonce ByteArray, data ByteArray, mutates output ByteArray) returns AesPair
+	function applyBehindMask(nonce ArrayView with Byte, data ArrayView with Byte, mutates output ByteArray) returns AesPair
 		let lanes = try cipher.xorKeyStreamPastFirstBlock(nonce, counter: aesGcmTagMaskCounter, data: data, output: output) otherwise (failure) 'refused'
 			match failure 'reason'
 				invalidNonceLength then panic("AesGcm: xorKeyStreamPastFirstBlock refused a nonce that aeadRequireNonce accepted")
@@ -259,7 +259,7 @@ type AesGcmSoftware
 
 	// sealInPlace seals buffer's bytes from from to until where they are and writes the tag from until, which the caller has
 	// made sure lie in the buffer: no copy is made.
-	export function sealInPlace(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray)
+	export function sealInPlace(nonce ArrayView with Byte, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ArrayView with Byte)
 		let (firstLane, secondLane) = applyBehindMaskInPlace(nonce, buffer: buffer, from: from, until: until)
 		let (tagHigh, tagLow) = authenticateRange(additionalData, buffer: buffer, from: from, until: until, firstLane: firstLane, secondLane: secondLane)
 		var tag = ByteArray.create(aesGcmTagBytes, zeroed: false)
@@ -269,7 +269,7 @@ type AesGcmSoftware
 
 	// openInPlace opens buffer's bytes from from to until, a ciphertext and its tag, where they are: the ciphertext is hashed,
 	// then decrypted where it lies, and a tag that does not match zeroes the bytes before it and throws authenticationFailed.
-	export function openInPlace(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws aead.AeadError
+	export function openInPlace(nonce ArrayView with Byte, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ArrayView with Byte) throws aead.AeadError
 		let textEnd = try until - aesGcmTagBytes otherwise panic("AesGcm: the range holds a tag")
 		let (hashHigh, hashLow) = hashKey.absorbRange(ghashZeroWord, startLow: ghashZeroWord, data: additionalData, from: 0, until: additionalData.count())
 		let (textHigh, textLow) = hashKey.absorbRange(hashHigh, startLow: hashLow, data: buffer, from: from, until: textEnd)
@@ -284,7 +284,7 @@ type AesGcmSoftware
 		end 'forged'
 	end 'openInPlace'
 
-	function applyBehindMaskInPlace(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns AesPair
+	function applyBehindMaskInPlace(nonce ArrayView with Byte, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns AesPair
 		let lanes = try cipher.xorKeyStreamPastFirstBlockInPlace(nonce, counter: aesGcmTagMaskCounter, buffer: buffer, from: from, until: until) otherwise (failure) 'refused'
 			match failure 'reason'
 				invalidNonceLength then panic("AesGcm: xorKeyStreamPastFirstBlockInPlace refused a nonce that aeadRequireNonce accepted")
@@ -294,14 +294,14 @@ type AesGcmSoftware
 		return lanes
 	end 'applyBehindMaskInPlace'
 
-	function authenticateRange(additionalData ByteArray, buffer ByteArray, from ElementIndex, until ElementIndex, firstLane AesWord, secondLane AesWord) returns GhashBlock
+	function authenticateRange(additionalData ArrayView with Byte, buffer ArrayView with Byte, from ElementIndex, until ElementIndex, firstLane AesWord, secondLane AesWord) returns GhashBlock
 		let (afterAdditionalHigh, afterAdditionalLow) = hashKey.absorbRange(ghashZeroWord, startLow: ghashZeroWord, data: additionalData, from: 0, until: additionalData.count())
 		let (afterCiphertextHigh, afterCiphertextLow) = hashKey.absorbRange(afterAdditionalHigh, startLow: afterAdditionalLow, data: buffer, from: from, until: until)
 		let (digestHigh, digestLow) = hashKey.finish(afterCiphertextHigh, low: afterCiphertextLow, additionalBytes: additionalData.count(), ciphertextBytes: try until - from otherwise panic("out of range"))
 		return (digestHigh xor ghashReverseBytes(firstLane as GhashWord), digestLow xor ghashReverseBytes(secondLane as GhashWord))
 	end 'authenticateRange'
 
-	export function authenticate(additionalData ByteArray, ciphertext ByteArray, firstLane AesWord, secondLane AesWord) returns GhashBlock
+	export function authenticate(additionalData ArrayView with Byte, ciphertext ArrayView with Byte, firstLane AesWord, secondLane AesWord) returns GhashBlock
 		let (afterAdditionalHigh, afterAdditionalLow) = hashKey.absorb(ghashZeroWord, startLow: ghashZeroWord, data: additionalData)
 		let (afterCiphertextHigh, afterCiphertextLow) = hashKey.absorb(afterAdditionalHigh, startLow: afterAdditionalLow, data: ciphertext)
 		let (digestHigh, digestLow) = hashKey.finish(afterCiphertextHigh, low: afterCiphertextLow, additionalBytes: additionalData.count(), ciphertextBytes: ciphertext.count())
@@ -352,7 +352,7 @@ public type AesGcm implements aead.Aead
 		end 'backing'
 	end 'usesHardware'
 
-	public function seal(nonce ByteArray, plaintext ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
+	public function seal(nonce ArrayView with Byte, plaintext ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray throws aead.AeadError
 		var sealed = ByteArray.create(try plaintext.count() + aesGcmTagBytes otherwise panic("out of range"), zeroed: false)
 		try sealInto(sealed, at: 0, nonce: nonce, plaintext: plaintext, additionalData: additionalData)
 		return sealed
@@ -362,17 +362,14 @@ public type AesGcm implements aead.Aead
 	/// `output` ends with the tag, and a gap before `at` is zero-filled. `nonce`, `plaintext` and
 	/// `additionalData` are read as they were at the call, `output` itself included. The errors are
 	/// `seal`'s, and `output` is left as it was when one is thrown.
-	public function sealInto(mutates output ByteArray, at ElementIndex, nonce ByteArray, plaintext ByteArray, additionalData ByteArray) throws aead.AeadError
+	public function sealInto(mutates output ByteArray, at ElementIndex, nonce ArrayView with Byte, plaintext ArrayView with Byte, additionalData ArrayView with Byte) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
 		try aead.aeadRequirePlaintextLength(plaintext, limit: aesGcmMaxPlaintextBytes)
-		if aead.aeadSharesOutput(output, nonce: nonce, plaintext: plaintext, additionalData: additionalData) 'shared'
-			sealDetachedInto(output, at: at, nonce: nonce.clone(), plaintext: plaintext.clone(), additionalData: additionalData.clone())
-			return
-		end 'shared'
+		// The inputs are views or arrays the checker holds apart from output (E3186), so the routine reads them as they were.
 		sealDetachedInto(output, at: at, nonce: nonce, plaintext: plaintext, additionalData: additionalData)
 	end 'sealInto'
 
-	function sealDetachedInto(mutates output ByteArray, at ElementIndex, nonce ByteArray, plaintext ByteArray, additionalData ByteArray)
+	function sealDetachedInto(mutates output ByteArray, at ElementIndex, nonce ArrayView with Byte, plaintext ArrayView with Byte, additionalData ArrayView with Byte)
 		match backing 'backing'
 			bitsliced(software) then sealIntoSoftware(output, at: at, software: software, nonce: nonce, plaintext: plaintext, additionalData: additionalData)
 			#if arch(x64) or arch(arm64)
@@ -381,7 +378,7 @@ public type AesGcm implements aead.Aead
 		end 'backing'
 	end 'sealDetachedInto'
 
-	public function open(nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
+	public function open(nonce ArrayView with Byte, sealed ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
 		match backing 'backing'
 			bitsliced(software) then return try openSoftware(software, nonce: nonce, sealed: sealed, additionalData: additionalData)
@@ -395,7 +392,7 @@ public type AesGcm implements aead.Aead
 	/// bytes from `until`; the buffer is never grown. A range longer than the cipher takes is
 	/// `plaintextTooLong`, and a nonce not of 12 bytes `invalidNonceLength`; on any error `buffer` is exactly
 	/// as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
-	public function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+	public function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ArrayView with Byte, additionalData ArrayView with Byte) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
 		try aead.aeadRequireLength(from, until: until, limit: aesGcmMaxPlaintextBytes)
 		match backing 'backing'
@@ -414,7 +411,7 @@ public type AesGcm implements aead.Aead
 	/// is written, a nonce not of 12 bytes (`invalidNonceLength`), a range shorter than a tag
 	/// (`authenticationFailed`) or longer than the cipher takes (`plaintextTooLong`), leaves `buffer`
 	/// exactly as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
-	public function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+	public function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ArrayView with Byte, additionalData ArrayView with Byte) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: aesGcmNonceBytes)
 		try aead.aeadRequireLength(from, until: until, limit: try aesGcmMaxPlaintextBytes + aesGcmTagBytes otherwise panic("out of range"))
 		if until - from < aesGcmTagBytes then throw aead.AeadError.authenticationFailed
@@ -428,31 +425,31 @@ public type AesGcm implements aead.Aead
 
 	// sealRangeSoftware and openRangeSoftware are the in-place forms on the bitsliced cipher, the path of a processor without
 	// the AES instructions and of the interpreter, on the bytes where they lie: no copy is made.
-	function sealRangeSoftware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, software AesGcmSoftware, nonce ByteArray, additionalData ByteArray)
+	function sealRangeSoftware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, software AesGcmSoftware, nonce ArrayView with Byte, additionalData ArrayView with Byte)
 		software.sealInPlace(nonce, buffer: buffer, from: from, until: until, additionalData: additionalData)
 	end 'sealRangeSoftware'
 
-	function openRangeSoftware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, software AesGcmSoftware, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+	function openRangeSoftware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, software AesGcmSoftware, nonce ArrayView with Byte, additionalData ArrayView with Byte) throws aead.AeadError
 		try software.openInPlace(nonce, buffer: buffer, from: from, until: until, additionalData: additionalData)
 	end 'openRangeSoftware'
 
 	#if arch(x64) or arch(arm64)
-		function openRangeHardware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, keys AesGcmKeyBlock, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+		function openRangeHardware(mutates buffer ByteArray, from ElementIndex, until ElementIndex, keys AesGcmKeyBlock, nonce ArrayView with Byte, additionalData ArrayView with Byte) throws aead.AeadError
 			if not aesGcmHardwareOpenRange(buffer, from: from, until: until, keys: keys, nonce: nonce, additionalData: additionalData) then throw aead.AeadError.authenticationFailed
 		end 'openRangeHardware'
 
-		function openHardware(keys AesGcmKeyBlock, nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
+		function openHardware(keys AesGcmKeyBlock, nonce ArrayView with Byte, sealed ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray throws aead.AeadError
 			let ciphertextBytes = try aead.aeadCiphertextBytes(sealed, tagBytes: aesGcmTagBytes, plaintextLimit: aesGcmMaxPlaintextBytes)
 			return try aesGcmHardwareOpen(keys, nonce: nonce, sealed: sealed, additionalData: additionalData, ciphertextBytes: ciphertextBytes)
 		end 'openHardware'
 	#endif
 
-	function sealIntoSoftware(mutates output ByteArray, at ElementIndex, software AesGcmSoftware, nonce ByteArray, plaintext ByteArray, additionalData ByteArray)
+	function sealIntoSoftware(mutates output ByteArray, at ElementIndex, software AesGcmSoftware, nonce ArrayView with Byte, plaintext ArrayView with Byte, additionalData ArrayView with Byte)
 		output.resize(at)
 		output.append(software.seal(nonce, plaintext: plaintext, additionalData: additionalData))
 	end 'sealIntoSoftware'
 
-	function openSoftware(software AesGcmSoftware, nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
+	function openSoftware(software AesGcmSoftware, nonce ArrayView with Byte, sealed ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray throws aead.AeadError
 		let parts = try aead.aeadSplitSealed(sealed, tagBytes: aesGcmTagBytes, plaintextLimit: aesGcmMaxPlaintextBytes)
 		return try software.open(nonce, ciphertext: parts.ciphertext, received: parts.tag, additionalData: additionalData)
 	end 'openSoftware'

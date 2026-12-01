@@ -100,7 +100,7 @@ public type RequestHead
 
 	/// The request target, as it was sent.
 	public function target() returns String
-		return String.from(try self.bytes.slice(self.targetStart as ElementIndex, endIndex: self.targetEnd as ElementIndex).toArray() otherwise panic("RequestHead.target: the target lies in the head"))
+		return String.from(try self.bytes.slice(self.targetStart as ElementIndex, endIndex: self.targetEnd as ElementIndex) otherwise panic("RequestHead.target: the target lies in the head"))
 	end 'target'
 
 	/// How many field lines the head has.
@@ -154,7 +154,7 @@ public type RequestHead
 		for f in 0 upto lines 'each'
 			let at = f * FieldWords
 			if name.matchesAt(self.bytes, start: self.fields[at], upTo: self.fields[at + 1]) 'named'
-				let value = String.from(try self.bytes.slice(self.fields[at + 2] as ElementIndex, endIndex: self.fields[at + 3] as ElementIndex).toArray() otherwise panic("RequestHead.field: a value lies in the head"))
+				let value = String.from(try self.bytes.slice(self.fields[at + 2] as ElementIndex, endIndex: self.fields[at + 3] as ElementIndex) otherwise panic("RequestHead.field: a value lies in the head"))
 				joined = "{joined}, {value}" if seen else value
 				seen = true
 			end 'named'

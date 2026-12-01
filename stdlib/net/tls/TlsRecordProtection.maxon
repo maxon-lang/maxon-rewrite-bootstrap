@@ -166,7 +166,7 @@ type TlsRecordState
 
 	// sealInPlace seals record's bytes from from to until where they are and writes the tag into the 16 bytes after them,
 	// which the record has room for: the record is built in its own bytes, with no plaintext or sealed array of its own.
-	function sealInPlace(nonce ByteArray, mutates record ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray)
+	function sealInPlace(nonce ArrayView with Byte, mutates record ByteArray, from ElementIndex, until ElementIndex, additionalData ArrayView with Byte)
 		requires from <= until
 		requires until <= record.count() - tlsTagBytes
 
@@ -178,7 +178,7 @@ type TlsRecordState
 
 	// openIn opens the sealed bytes of buffer from from to until where they are (the AEAD's openInPlace), leaving the
 	// plaintext in the bytes before the tag; a forgery leaves the buffer as it was.
-	function openIn(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws TlsRecordError
+	function openIn(nonce ArrayView with Byte, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ArrayView with Byte) throws TlsRecordError
 		requires from <= until
 		requires until <= buffer.count()
 
@@ -190,7 +190,7 @@ type TlsRecordState
 		end 'refused'
 	end 'openIn'
 
-	function openInWith(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws aead.AeadError
+	function openInWith(nonce ArrayView with Byte, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ArrayView with Byte) throws aead.AeadError
 		requires from <= until
 		requires until <= buffer.count()
 
@@ -249,12 +249,11 @@ public type Tls13RecordProtection implements TlsRecordOpener
 		if (try record.count() - tlsRecordHeaderBytes otherwise panic("out of range")) > tlsMaxCiphertext13Bytes 'ciphertextLength'
 			throw TlsRecordError.recordOverflow
 		end 'ciphertextLength'
-		let header = tlsRecordPart(record, start: 0, endIndex: tlsRecordHeaderBytes)
 		// The body is copied once and opened in that copy where it lies (the AEAD's open in place): the copy is the plaintext,
-		// with no body or sealed array cut out of the record first.
+		// which the call gives, and the header is the additional data where it lies in the record, a view.
 		var inner = try record.slice(tlsRecordHeaderBytes, endIndex: record.count()).toArray() otherwise panic("open: the framing was checked")
 		let sealedEnd = inner.count()
-		try state.openIn(state.xorNonce(sequenceNumber), buffer: inner, from: 0, until: sealedEnd, additionalData: header)
+		try state.openIn(state.xorNonce(sequenceNumber), buffer: inner, from: 0, until: sealedEnd, additionalData: try record.slice(0, endIndex: tlsRecordHeaderBytes) otherwise panic("open: the framing was checked"))
 		inner.truncate(try sealedEnd - tlsTagBytes otherwise panic("TlsRecordProtection: an opened record holds its tag"))
 		if inner.count() > tlsMaxInnerPlaintextBytes then throw TlsRecordError.recordOverflow
 		var typeIndex = inner.count()

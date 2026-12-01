@@ -7091,9 +7091,11 @@ their rule).
   seal (`Tls13RecordProtection` and `Tls12RecordProtection`, whose writer seals each fragment from its slice), whose open
   reads the explicit nonce in the record and opens one copy of the body in place. They reach a built-in that takes an
   array's buffer and an offset (the hashes' blocks) through the view's raw `source()` and `start()`, which only the library
-  may call (`E3185`). A parameter the function keeps or returns, or hands to a built-in that reads an array's whole buffer
-  (the AES-GCM routines' nonce, additional data and data, `String.from`), stays an array, and so does one an interface
-  requires as an array (`aead.Aead`'s `seal`, `open` and in-place forms).
+  may call (`E3185`), or straight to a built-in whose read parameter takes a view (a span entry: the AES-GCM and ChaCha20
+  routines, `String.from`). The requirements of `aead.Aead` take views too: the nonce, the additional data and the text
+  that `seal`, `open`, `sealInPlace` and `openInPlace` only read are `let ArrayView with Byte`, so `AesGcm` and
+  `ChaCha20Poly1305`, and a program's own conformer, write views there, and a caller passing arrays is unchanged. A
+  parameter the function keeps or returns stays an array.
 - **`Awaitable` is a built-in interface maxon lacks.** A bound that only a promise meets (see "Generics"), so a library
   collection of promises can offer `awaitAny` (`Slots with T`, `stdlib/collections/slots`); maxon has `awaitAny` only on an
   array of promises.

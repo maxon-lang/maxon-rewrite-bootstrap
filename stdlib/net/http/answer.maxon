@@ -357,7 +357,7 @@ function nameAt(bytes ByteArray, start Count, upTo Count) returns HttpFieldName
 	if namesMatch(bytes, start: start, upTo: upTo, name: "User-Agent") then return HttpFieldName.userAgent
 	if namesMatch(bytes, start: start, upTo: upTo, name: "Vary") then return HttpFieldName.vary
 	if namesMatch(bytes, start: start, upTo: upTo, name: "X-Forwarded-For") then return HttpFieldName.xForwardedFor
-	let text = try bytes.slice(start as ElementIndex, endIndex: upTo as ElementIndex).toArray() otherwise panic("nameAt: a name lies in its bytes")
+	let text = try bytes.slice(start as ElementIndex, endIndex: upTo as ElementIndex) otherwise panic("nameAt: a name lies in its bytes")
 	return HttpFieldName.custom(HttpCustomName.over(String.from(text)))
 end 'nameAt'
 
@@ -516,7 +516,7 @@ function valueAt(bytes ByteArray, start Count, upTo Count) returns HttpFieldValu
 	end 'formUrlEncoded'
 	if bytesAre(bytes, start: start, upTo: upTo, text: "no-cache") then return HttpFieldValue.noCache
 	if bytesAre(bytes, start: start, upTo: upTo, text: "no-store") then return HttpFieldValue.noStore
-	let text = try bytes.slice(start as ElementIndex, endIndex: upTo as ElementIndex).toArray() otherwise panic("valueAt: a value lies in its bytes")
+	let text = try bytes.slice(start as ElementIndex, endIndex: upTo as ElementIndex) otherwise panic("valueAt: a value lies in its bytes")
 	return HttpFieldValue.text(HttpCustomValue.over(String.from(text)))
 end 'valueAt'
 

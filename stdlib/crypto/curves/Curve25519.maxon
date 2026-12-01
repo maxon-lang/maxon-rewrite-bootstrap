@@ -883,8 +883,8 @@ public type Ed25519
 		var scalars = ed25519ScalarWorkspace()
 		scalarLoadBytes(scalars, slot: ed25519SignatureSlot, bytes: signature, first: ed25519SignatureScalarStart, wordCount: curve25519ScalarWordCount)
 		if not scalarBelowOrder(scalars, slot: ed25519SignatureSlot) then return false
-		let rBytes = try signature.slice(0, endIndex: ed25519SignatureScalarStart).toArray() otherwise panic("ed25519: signature length checked")
-		var hashed = rBytes.clone()
+		let rBytes = try signature.slice(0, endIndex: ed25519SignatureScalarStart) otherwise panic("ed25519: signature length checked")
+		var hashed = rBytes.toArray()
 		hashed.append(publicKey.clone())
 		hashed.append(message.clone())
 		_ = scalarReduceDigest(scalars, digest: sha2.sha512(hashed))
@@ -901,7 +901,7 @@ public type Ed25519
 				edwardsAdd(ws, result: curve25519SumSlot, p: curve25519SumSlot, q: curve25519NegatedSlot)
 			end 'keyBit'
 		end 'eachBit'
-		return edwardsEncode(ws, point: curve25519SumSlot).equals(rBytes)
+		return rBytes.equals(edwardsEncode(ws, point: curve25519SumSlot))
 	end 'verify'
 
 	/// The 32-byte public key of a 32-byte private key.

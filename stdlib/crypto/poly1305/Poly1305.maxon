@@ -142,7 +142,7 @@ type Poly1305Aead
 	var h1 as Poly1305Word
 	var h2 as Poly1305Word
 
-	export static function start(key ByteArray, additionalData ByteArray) returns Poly1305Aead
+	export static function start(key ByteArray, additionalData ArrayView with Byte) returns Poly1305Aead
 		let r0 = poly1305ReadHalf(key, off: 0, limit: poly1305KeyBytes) and poly1305LowClamp
 		let r1 = poly1305ReadHalf(key, off: poly1305HalfBlockBytes, limit: poly1305KeyBytes) and poly1305HighClamp
 		let (h0, h1, h2) = poly1305Absorb(r0, r1: r1, start0: poly1305ZeroWord, start1: poly1305ZeroWord, start2: poly1305ZeroWord, data: additionalData, from: 0, until: additionalData.count())
@@ -165,7 +165,7 @@ end 'Poly1305Aead'
 // poly1305Absorb is the accumulator h0, h1, h2 after the data's bytes from from to until, a block at a time, a short last
 // block padded with zeros to a whole one and read as a full one, as ChaCha20-Poly1305 pads each of its parts. Its block is
 // mac's, written out again: mac's loop on a call of a shared one measured some 8% slower a byte in a TLS transfer.
-function poly1305Absorb(r0 Poly1305Word, r1 Poly1305Word, start0 Poly1305Word, start1 Poly1305Word, start2 Poly1305Word, data ByteArray, from ElementIndex, until ElementIndex) returns (Poly1305Word, Poly1305Word, Poly1305Word)
+function poly1305Absorb(r0 Poly1305Word, r1 Poly1305Word, start0 Poly1305Word, start1 Poly1305Word, start2 Poly1305Word, data ArrayView with Byte, from ElementIndex, until ElementIndex) returns (Poly1305Word, Poly1305Word, Poly1305Word)
 	var h0 = start0
 	var h1 = start1
 	var h2 = start2
@@ -257,7 +257,7 @@ end 'poly1305Carry'
 
 // poly1305ReadHalf is the 8 bytes at `off` as a little-endian word, a byte at or past `limit` zero and the
 // `poly1305PadByte` at `limit` when it falls in them: the 1 a short last block is read with.
-function poly1305ReadHalf(source ByteArray, off ElementIndex, limit ElementIndex) returns Poly1305Word
+function poly1305ReadHalf(source ArrayView with Byte, off ElementIndex, limit ElementIndex) returns Poly1305Word
 	let word = _helpers.readOrderedWord(source, off: off, width: poly1305HalfBlockBytes, limit: limit, order: _helpers.ByteOrder.littleEndian) as Poly1305Word
 	if limit >= off and limit < (try off + poly1305HalfBlockBytes otherwise panic("out of range")) 'marker'
 		return word or (try (poly1305PadByte as Poly1305Word) shl ((limit - off) * poly1305BitsPerByte) otherwise panic("out of range"))

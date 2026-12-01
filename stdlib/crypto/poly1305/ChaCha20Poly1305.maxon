@@ -42,7 +42,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 		return Self{key: key.clone()}
 	end 'create'
 
-	public function seal(nonce ByteArray, plaintext ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
+	public function seal(nonce ArrayView with Byte, plaintext ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		try aead.aeadRequirePlaintextLength(plaintext, limit: chaCha20Poly1305MaxPlaintextBytes)
 		var sealed = apply(nonce, counter: chaCha20Poly1305FirstDataBlock, data: plaintext)
@@ -51,7 +51,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 		return sealed
 	end 'seal'
 
-	public function open(nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
+	public function open(nonce ArrayView with Byte, sealed ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		let parts = try aead.aeadSplitSealed(sealed, tagBytes: chaCha20Poly1305TagBytes, plaintextLimit: chaCha20Poly1305MaxPlaintextBytes)
 		let expected = authenticate(nonce, additionalData: additionalData, ciphertext: parts.ciphertext)
@@ -63,7 +63,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 	/// bytes from `until`; the buffer is never grown. A range longer than the cipher takes is
 	/// `plaintextTooLong`, and a nonce not of 12 bytes `invalidNonceLength`; on any error `buffer` is exactly
 	/// as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
-	public function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+	public function sealInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ArrayView with Byte, additionalData ArrayView with Byte) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		try aead.aeadRequireLength(from, until: until, limit: chaCha20Poly1305MaxPlaintextBytes)
 		// One pass: each stretch of the plaintext is encrypted and then hashed while it is at hand.
@@ -89,7 +89,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 	/// is written, a nonce not of 12 bytes (`invalidNonceLength`), a range shorter than a tag
 	/// (`authenticationFailed`) or longer than the cipher takes (`plaintextTooLong`), leaves `buffer`
 	/// exactly as given. The range is the caller's obligation (the rule of the offset forms, `aead.Aead`).
-	public function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ByteArray, additionalData ByteArray) throws aead.AeadError
+	public function openInPlace(mutates buffer ByteArray, from ElementIndex, until ElementIndex, nonce ArrayView with Byte, additionalData ArrayView with Byte) throws aead.AeadError
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		try aead.aeadRequireLength(from, until: until, limit: try chaCha20Poly1305MaxPlaintextBytes + chaCha20Poly1305TagBytes otherwise panic("out of range"))
 		if until - from < chaCha20Poly1305TagBytes then throw aead.AeadError.authenticationFailed
@@ -114,11 +114,11 @@ public type ChaCha20Poly1305 implements aead.Aead
 		end 'forged'
 	end 'openInPlace'
 
-	function oneTimeKey(nonce ByteArray) returns ByteArray
+	function oneTimeKey(nonce ArrayView with Byte) returns ByteArray
 		return apply(nonce, counter: chaCha20Poly1305OneTimeKeyBlock, data: ByteArray.create(chaCha20Poly1305KeyBytes))
 	end 'oneTimeKey'
 
-	function applyInPlace(nonce ByteArray, counter chacha.ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex)
+	function applyInPlace(nonce ArrayView with Byte, counter chacha.ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex)
 		requires from <= until
 		requires until <= buffer.count()
 
@@ -131,7 +131,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 		end 'refused'
 	end 'applyInPlace'
 
-	export function apply(nonce ByteArray, counter chacha.ChaCha20Counter, data ByteArray) returns ByteArray
+	export function apply(nonce ArrayView with Byte, counter chacha.ChaCha20Counter, data ArrayView with Byte) returns ByteArray
 		let transformed = try chacha.ChaCha20.xorKeyStream(key, nonce: nonce, counter: counter, data: data) otherwise (failure) 'refused'
 			match failure 'reason'
 				invalidKeyLength then panic("ChaCha20Poly1305: xorKeyStream refused a key that create accepted")
@@ -142,13 +142,13 @@ public type ChaCha20Poly1305 implements aead.Aead
 		return transformed
 	end 'apply'
 
-	export function authenticate(nonce ByteArray, additionalData ByteArray, ciphertext ByteArray) returns ByteArray
+	export function authenticate(nonce ArrayView with Byte, additionalData ArrayView with Byte, ciphertext ArrayView with Byte) returns ByteArray
 		let zeros = ByteArray.create(chaCha20Poly1305KeyBytes)
 		let oneTimeKey = apply(nonce, counter: chaCha20Poly1305OneTimeKeyBlock, data: zeros)
 		var input = ByteArray.create(try additionalData.count() + ciphertext.count() + chaCha20Poly1305PaddingBlockBytes * 2 + chaCha20Poly1305LengthFieldBytes * 2 otherwise panic("out of range"), zeroed: false)
-		input.append(additionalData.clone())
+		input.append(additionalData.toArray())
 		chaCha20Poly1305PadToBlock(input)
-		input.append(ciphertext.clone())
+		input.append(ciphertext.toArray())
 		chaCha20Poly1305PadToBlock(input)
 		input.appendWord64(additionalData.count() as Word64)
 		input.appendWord64(ciphertext.count() as Word64)

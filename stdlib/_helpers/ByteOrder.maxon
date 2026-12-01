@@ -29,7 +29,7 @@ function byteOrderWordFitsBelow(off ElementIndex, width ByteWordWidth, limit Ele
 	return limit >= width and off <= limit - width
 end 'byteOrderWordFitsBelow'
 
-function readBigEndianInOneAccess(source ByteArray, off ElementIndex, width ByteWordWidth) returns OrderedWord throws ArrayError
+function readBigEndianInOneAccess(source ArrayView with Byte, off ElementIndex, width ByteWordWidth) returns OrderedWord throws ArrayError
 	return match width 'width'
 		2 gives try __Builtins.readBigEndian(source, off, 2)
 		4 gives try __Builtins.readBigEndian(source, off, 4)
@@ -38,7 +38,7 @@ function readBigEndianInOneAccess(source ByteArray, off ElementIndex, width Byte
 	end 'width'
 end 'readBigEndianInOneAccess'
 
-function readLittleEndianInOneAccess(source ByteArray, off ElementIndex, width ByteWordWidth) returns OrderedWord throws ArrayError
+function readLittleEndianInOneAccess(source ArrayView with Byte, off ElementIndex, width ByteWordWidth) returns OrderedWord throws ArrayError
 	return match width 'width'
 		2 gives try __Builtins.readLittleEndian(source, off, 2)
 		4 gives try __Builtins.readLittleEndian(source, off, 4)
@@ -80,7 +80,7 @@ export function appendOrderedWord(mutates output ByteArray, word OrderedWord, wi
 end 'appendOrderedWord'
 
 /// The `width` bytes at `off` as a word, in `order`; a byte at or past `limit` reads as zero.
-export function readOrderedWord(source ByteArray, off ElementIndex, width ByteWordWidth, limit ElementIndex, order ByteOrder) returns OrderedWord
+export function readOrderedWord(source ArrayView with Byte, off ElementIndex, width ByteWordWidth, limit ElementIndex, order ByteOrder) returns OrderedWord
 	if byteOrderMovesInOneAccess(width) and byteOrderWordFitsBelow(off, width: width, limit: limit) 'oneAccess'
 		return match order 'order'
 			bigEndian gives try readBigEndianInOneAccess(source, off: off, width: width) otherwise panic("readOrderedWord: a word inside the limit the caller sized is missing")

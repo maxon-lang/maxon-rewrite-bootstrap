@@ -577,7 +577,7 @@ end 'JsonParser'
 // =============================================================================
 
 function numberFromBytes(bytes ByteArray, start BytePos, endPos BytePos) returns JsonFloat throws JsonError
-	let slice = try bytes.slice(start, endIndex: endPos).toArray() otherwise throw JsonError.invalidNumber
+	let slice = try bytes.slice(start, endIndex: endPos) otherwise throw JsonError.invalidNumber
 	let value = try float.fromString(String.from(slice)) otherwise throw JsonError.invalidNumber
 	return value as JsonFloat
 end 'numberFromBytes'
