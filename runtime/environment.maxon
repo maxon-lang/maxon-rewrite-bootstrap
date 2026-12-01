@@ -45,6 +45,20 @@ end 'appendBytesOf'
 		appendBytesOf(bytes, address: entry, length: cLength(entry))
 		return environmentEntryFound
 	end 'appendEnvironmentEntry'
+
+	let temporaryDirectoryVariable = "TMPDIR"
+
+	let defaultTemporaryDirectory = "/tmp"
+
+	// osTemporaryPath is the directory of temporary files as Go's os.TempDir names it: TMPDIR, or /tmp where it is unset or
+	// empty. It never fails.
+	function osTemporaryPath(errorAddress Count) returns String
+		var unset = 0 as Count
+		let named = osEnvironmentVariable(temporaryDirectoryVariable, errorAddress: __Raw.addressOf(unset))
+		succeed(errorAddress)
+		if unset != 0 or __Raw.stringLength(named) == 0 then return defaultTemporaryDirectory
+		return named
+	end 'osTemporaryPath'
 #endif
 
 #if os(Windows)

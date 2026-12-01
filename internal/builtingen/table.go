@@ -1452,6 +1452,9 @@ var tableFunctions = []function{
 	{Owner: "Directory", Name: "create", Static: true, Params: []string{"path FilePath"}, Result: "Bool", Intrinsic: "DirectoryCreate"},
 	// list gives the path of each entry, the directory's path joined to its name.
 	{Owner: "Directory", Name: "currentPath", Static: true, Result: "FilePath", Intrinsic: "DirectoryCurrentPath"},
+	// systemTemporaryPath is the directory of temporary files as Go's os.TempDir names it (GetTempPathW on Windows, TMPDIR or
+	// /tmp elsewhere), which the library's Directory.temporary gives.
+	{Owner: "Directory", Name: "systemTemporaryPath", Static: true, Result: "FilePath", Throws: "ProcessIntrospectionError", Intrinsic: "DirectorySystemTemporaryPath", Raw: &rawSurface{What: "the system's directory of temporary files is asked of the runtime", Instead: "use 'Directory.temporary()'"}},
 	// delete removes an empty directory: one that still holds an entry is refused (notEmpty), and a file or a link there is deleteFailed.
 	{Owner: "Directory", Name: "delete", Static: true, Params: []string{"path FilePath"}, Throws: "DirectoryDeleteError", Intrinsic: "DirectoryDelete"},
 	{Owner: "Directory", Name: "list", Static: true, Params: []string{"path FilePath"}, Result: "Array with FilePath", Throws: "DirectoryListError", Intrinsic: "DirectoryList"},
@@ -2073,6 +2076,7 @@ var entries = []entry{
 	{"OsEnvironmentVariable", "rt.os.environmentVariable", "Os", roleCall, "(name String, error) -> String"},
 	{"OsExecutablePath", "rt.os.executablePath", "Os", roleCall, "(error) -> String: the full path of the running executable"},
 	{"OsCurrentPath", "rt.os.currentPath", "Os", roleCall, "() -> String: the working directory, panicking when Windows cannot give it"},
+	{"OsTemporaryPath", "rt.os.temporaryPath", "Os", roleCall, "(error) -> String: the directory of temporary files as Go's os.TempDir names it, which only Windows may fail to give"},
 	{"OsProcessId", "rt.os.processId", "Os", roleCall, "() -> Count: the id of the running process"},
 	{"OsSetExitCode", "rt.os.setExitCode", "Os", roleCall, "(code): the code the process ends with when main returns, in place of main's"},
 	{"OsExitAtOnce", "rt.os.exitAtOnce", "Os", roleCall, "(code): ends the process with the code at once, freeing nothing"},
@@ -2436,6 +2440,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsEnvironmentVariable", "osEnvironmentVariable(name String, errorAddress Count) String"},
 	{"OsExecutablePath", "osExecutablePath(errorAddress Count) String"},
 	{"OsCurrentPath", "osCurrentPath() String"},
+	{"OsTemporaryPath", "osTemporaryPath(errorAddress Count) String"},
 	{"OsProcessId", "osProcessId() Count"},
 	{"OsSetExitCode", "osSetExitCode(code Count)"},
 	{"OsExitAtOnce", "osExitAtOnce(code Count)"},

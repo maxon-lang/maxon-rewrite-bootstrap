@@ -827,6 +827,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryOsCurrentPath(vm, f: f, x: x)
 		return
 	end 'rtOsCurrentPath'
+	if symbol == ir.Rt.rtOsTemporaryPath 'rtOsTemporaryPath'
+		try entryOsTemporaryPath(vm, f: f, x: x)
+		return
+	end 'rtOsTemporaryPath'
 	if symbol == ir.Rt.rtOsProcessId 'rtOsProcessId'
 		entryOsProcessId(vm, f: f, x: x)
 		return

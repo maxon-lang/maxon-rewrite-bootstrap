@@ -564,6 +564,7 @@ export enum Intrinsic
 	intrDirectoryIsDirectory
 	intrDirectoryCreate
 	intrDirectoryCurrentPath
+	intrDirectorySystemTemporaryPath
 	intrDirectoryDelete
 	intrDirectoryList
 	intrSubprocessRun
@@ -1202,6 +1203,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
+		intrDirectorySystemTemporaryPath or
 		intrDirectoryDelete or
 		intrDirectoryList or
 		intrSubprocessRun or
@@ -1737,6 +1739,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
+		intrDirectorySystemTemporaryPath or
 		intrDirectoryDelete or
 		intrDirectoryList or
 		intrSubprocessRun or
@@ -2301,6 +2304,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
+		intrDirectorySystemTemporaryPath or
 		intrDirectoryDelete or
 		intrDirectoryList or
 		intrSubprocessRun or
@@ -2805,6 +2809,7 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
+		intrDirectorySystemTemporaryPath or
 		intrDirectoryDelete or
 		intrDirectoryList or
 		intrSubprocessRun or
@@ -3452,6 +3457,9 @@ export function rawMemberSurface(b Builtins, owner TypeID, name String) returns 
 	if owner == b.fileTy and name == "modeWord" 'fileModeWord'
 		return table.Option.some(RawSurface.make("a file's mode is read as a word", instead: "use 'File.mode(path)' or 'File.linkMode(path)'"))
 	end 'fileModeWord'
+	if owner == b.directoryTy and name == "systemTemporaryPath" 'directorySystemTemporaryPath'
+		return table.Option.some(RawSurface.make("the system's directory of temporary files is asked of the runtime", instead: "use 'Directory.temporary()'"))
+	end 'directorySystemTemporaryPath'
 	return table.Option.none
 end 'rawMemberSurface'
 
@@ -5132,15 +5140,17 @@ function declareDirectoryMethods(mutates tt TypeSlot, reads TypeTable, mutates f
 	ps3.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.directoryTy, op: Intrinsic.intrDirectoryCreate, name: "create", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ps3, listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.directoryTy, op: Intrinsic.intrDirectoryCurrentPath, name: "currentPath", isStatic: true, selfConv: Convention.convLet, ret: b.filePathTy, params: ParamSpecList.create(0), listed: true)
-	var ps4 = ParamSpecList.create(0)
-	ps4.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
-	let f5 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.directoryTy, op: Intrinsic.intrDirectoryDelete, name: "delete", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps4, listed: true)
-	ft.lists[funcList(ft, f: f5)][funcIndex(ft, f: f5)].errTy = b.directoryDeleteErrorTy
-	let ty6 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
-	var ps7 = ParamSpecList.create(0)
-	ps7.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
-	let f8 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.directoryTy, op: Intrinsic.intrDirectoryList, name: "list", isStatic: true, selfConv: Convention.convLet, ret: ty6, params: ps7, listed: true)
-	ft.lists[funcList(ft, f: f8)][funcIndex(ft, f: f8)].errTy = b.directoryListErrorTy
+	let f4 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.directoryTy, op: Intrinsic.intrDirectorySystemTemporaryPath, name: "systemTemporaryPath", isStatic: true, selfConv: Convention.convLet, ret: b.filePathTy, params: ParamSpecList.create(0), listed: true)
+	ft.lists[funcList(ft, f: f4)][funcIndex(ft, f: f4)].errTy = b.processIntrospectionErrorTy
+	var ps5 = ParamSpecList.create(0)
+	ps5.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
+	let f6 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.directoryTy, op: Intrinsic.intrDirectoryDelete, name: "delete", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps5, listed: true)
+	ft.lists[funcList(ft, f: f6)][funcIndex(ft, f: f6)].errTy = b.directoryDeleteErrorTy
+	let ty7 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
+	var ps8 = ParamSpecList.create(0)
+	ps8.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
+	let f9 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.directoryTy, op: Intrinsic.intrDirectoryList, name: "list", isStatic: true, selfConv: Convention.convLet, ret: ty7, params: ps8, listed: true)
+	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].errTy = b.directoryListErrorTy
 end 'declareDirectoryMethods'
 
 function declareSubprocessMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)

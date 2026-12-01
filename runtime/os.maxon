@@ -376,6 +376,13 @@ let infoNotReportedFlag = 4
 	// made to hold.
 	let longPathUnits = 32768
 
+	// A drive's root, `C:\`, is the one path whose separator at the end osTemporaryPath keeps: its units, and where its colon is.
+	let driveRootUnits = 3 as Count
+
+	let driveRootColonIndex = 1 as Count
+
+	let driveColonUnit = 0x3A as Count
+
 	// maxEnvironmentReads is how many times a variable's value is read again when it grows between the call that sizes it
 	// and the one that reads it.
 	let maxEnvironmentReads = 4
@@ -666,6 +673,27 @@ let nanosPerFileTimeStep = 100 as Count
 		free(buffer)
 		return text
 	end 'osCurrentPath'
+
+	// osTemporaryPath is the directory of temporary files as GetTempPathW names it, which Go's os.TempDir asks: without the
+	// separator at its end unless it is a drive's root. GetTempPath2W is not asked, since older Windows lacks it and an import
+	// is bound when the program loads.
+	function osTemporaryPath(errorAddress Count) returns String
+		let buffer = alloc(longPathUnits * wideUnitBytes)
+		enterBlocking()
+		var units = dword(__Raw.callImport2("GetTempPathW", arg1: longPathUnits, arg2: buffer))
+		exitBlocking()
+		if units == 0 or units >= longPathUnits 'failed'
+			free(buffer)
+			failWith(errorAddress, errorCase: pathUnavailable)
+			return noString()
+		end 'failed'
+		let isDriveRoot = units == driveRootUnits and unitAt(buffer, index: driveRootColonIndex) == driveColonUnit
+		if not isDriveRoot and unitAt(buffer, index: units - 1) == pathSeparator then units = units - 1
+		let text = stringOfUnits(buffer, units: units)
+		free(buffer)
+		succeed(errorAddress)
+		return text
+	end 'osTemporaryPath'
 
 	// The clocks that a program reads bracket their calls into kernel32: the monitor never stops a thread in a DLL's code, so
 	// a green thread that reads the clock over and over would seldom take its ask, and in the bracket the monitor takes its

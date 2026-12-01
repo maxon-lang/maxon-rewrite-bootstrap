@@ -148,6 +148,12 @@ function entryOsExecutablePath(mutates vm Vm, f ir.IrFunction, x ir.Instr) throw
 	end 'found'
 end 'entryOsExecutablePath'
 
+// entryOsTemporaryPath halts: the interpreter would ask the host's Directory.systemTemporaryPath, which the compiler that builds
+// it (the seed) does not have until the seed is renewed, so a program that asks says `// native-only` until then.
+function entryOsTemporaryPath(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "Directory.systemTemporaryPath is not run by the interpreter until the seed has it: mark the program native-only")
+end 'entryOsTemporaryPath'
+
 // entryOsExecutablePathBytes is the path the compiler's own runtime gives, as bytes, and no bytes where it gives none.
 function entryOsExecutablePathBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let path = try Process.executablePath() otherwise 'unavailable'
