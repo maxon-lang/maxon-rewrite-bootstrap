@@ -194,6 +194,7 @@ error E3005: <fragment>:21:10: argument type mismatch for 'm': expected 'Meters'
 ```
 
 <!-- test: error.sibling-aliases-with-no-common-ancestor -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so the comparison of two values of a type parameter that no bound makes Comparable is refused in the body, beside the call's refusal (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 ```maxon
 typealias Apples = int(0 to 100)
@@ -219,6 +220,7 @@ error E3180: <fragment>:16:10: the arguments of 'larger' give type parameter 'T'
 ```
 
 <!-- test: error.two-files-same-range-limits-give-no-one-type -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so the comparison of two values of a type parameter that no bound makes Comparable is refused in the body, beside the call's refusal (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 Three files in three directories each declare an unmarked `Limit`: `a/a.maxon` and `b/b.maxon` over one
 range, `c/c.maxon` over another. The first two are still two declarations, so a value of each gives `T`

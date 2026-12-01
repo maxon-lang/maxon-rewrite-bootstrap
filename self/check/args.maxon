@@ -422,6 +422,7 @@ end 'infer'
 function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList, mutates args ast.TypeIDList, mutates errs diag.ErrorList)
 	for pi in 0 upto params.count() 'params'
 		var joined = ast.noType
+		var aliases = 0 as Count
 		for i in 0 upto specs.count() 'given'
 			if ordered[i] == 0 or specs[i].ty != params[pi] then continue 'given'
 			let given = ast.nodeType(c.typing, node: ordered[i])
@@ -439,8 +440,10 @@ function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.N
 				return
 			end 'none'
 			joined = common
+			aliases = aliases + 1
 		end 'given'
-		if joined != ast.noType then args[pi] = joined
+		// One type given is fixed where the parameter's types name it, in their order, as any type argument is.
+		if aliases > 0 then args[pi] = joined
 	end 'params'
 end 'joinDirectArgs'
 
