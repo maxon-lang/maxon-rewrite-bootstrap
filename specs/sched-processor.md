@@ -181,12 +181,12 @@ typealias CountedPromise = Promise with Counted
 typealias CountedPromiseArray = Array with CountedPromise
 
 function main() returns ExitCode
-	let promises = CountedPromiseArray.create(0)
+	var promises = CountedPromiseArray.create(0)
 	for i in 0 upto 32 'spawn'
 		promises.push(async step(i))
 	end 'spawn'
 	var total = 0 as Counted
-	for p in promises 'await'
+	for p in promises.drain() 'await'
 		total = total + await p
 	end 'await'
 	if total == 1488 'expected'

@@ -224,7 +224,7 @@ function firstOf() returns Tally
 	jobs.push(async delayed(1, answer: 2))
 	let ready = jobs.awaitAny()
 	var sum = 0 as Tally
-	for job in jobs 'eachJob'
+	for job in jobs.drain() 'eachJob'
 		sum = try sum + await job otherwise panic("out of range")
 	end 'eachJob'
 	return try ready as Tally * 100 + sum otherwise panic("out of range")
@@ -236,7 +236,7 @@ function main() returns ExitCode
 	jobs.push(async delayed(1, answer: 4))
 	let ready = jobs.awaitAny()
 	var sum = 0 as Tally
-	for job in jobs 'eachJob'
+	for job in jobs.drain() 'eachJob'
 		sum = try sum + await job otherwise panic("out of range")
 	end 'eachJob'
 	let inner = async firstOf()

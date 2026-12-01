@@ -186,7 +186,11 @@ rewrites only each test's `maxon` block (every `// --- file:` section of it) thr
 the rest, with line endings made LF. One file is rewritten first: `tls-interop.md`'s three listener tests have the listener send its line first and give
 `s_client` no input (`cmd/convert/interop.go`), where maxon's have `s_client` send a line from its standard input, which
 on Windows it reads only after its socket has been idle for a second; maxon's file stays as it is, and the rewrite warns
-and leaves the file whole if a replacement no longer matches. A test whose conversion warned, or whose source minimaxon cannot parse, carries one
+and leaves the file whole if a replacement no longer matches. A `for p in ps 'label'` whose body awaits `p` is written `for p in ps.drain() 'label'`
+(`cmd/convert/promisedrains.go`), since maxon's await of the loop variable takes the promise out of its slot at run time and
+minimaxon has no run-time take: only where `ps` is a local bound once in the function by `let` (which becomes `var`) or `var`,
+before the loop and outside every loop around it, is no parameter, and is named neither in the body nor after the loop's end;
+any other loop stays as it is and its test skips by that difference. A test whose conversion warned, or whose source minimaxon cannot parse, carries one
 `<!-- skip: kind -->` line per kind of warning after its test marker; the runner skips and counts it, and every other test
 runs. `--check` over the specs, and the summary at the end of a conversion, give the tests converted cleanly and skipped and
 the kinds by tests blocked, most blocking first. Then `fix specs` applies the fixes that minimaxon's language differences
@@ -6150,18 +6154,16 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   interpreter's clock.
 - **Promises in containers and fields.** A promise held by an array, a record, a tuple or a union's payload is dropped
   with its holder, which cancels it (`partLacks`: a promise part is `Droppable`, a promise of its own in a local is
-  must-use); a store into a promise field drops what the field held. A read of a promise out of storage that is consumed
-  (awaited, cancelled, stored, passed to a `consumes` parameter, returned) takes it out of its slot, which is left empty
-  (`ast.Typing.slotTakes`, lowered by `ir.takeFromSlot`): an element of an array, a field of a `var` the function owns
-  or of a `mutates` parameter or receiver, and the variable of a `for` over such an array, which names each element's slot
-  in turn and is spent for the pass by its take. The holder stays whole, its drop skips an empty slot, and a second take
-  of one slot is maxon's run-time abort 118 (`promiseSlotConsumedTwice`). `pop` and `remove` give a promise outright. A
+  must-use); a store into a promise field drops what the field held. A promise leaves an array only by a door that removes
+  it, `pop`, `remove(at)`, `swapRemove(at)` or `drain()`, or is kept in a `Slots` and taken with `take(at)`: an await of
+  `ps[i]` or of the variable of a `for` over the array moves out of an element, which is refused (`E3901`, `E3900` for a
+  borrowed array) with that advice, and no slot of an array of promises is ever empty. A
   drop cancels every promise of an array or a record before it waits for any, so none of them that has not started
   starts. A value that holds a promise is not
   put in an interface value (`E3919`), which crosses with what its box holds, and does not cross (`E3171`, `E3216`,
   `E3217`).
 - **`promises.awaitAny()`** on an `Array with Promise with ...` gives the `ElementIndex` of the first promise that has
-  finished, an empty slot holding none, and else waits, registered as the waiter of every one through one selector, as
+  finished, and else waits, registered as the waiter of every one through one selector, as
   Go's select shares one sudog among its cases (`rt.async.awaitAny`); it consumes none. It is a wait on another party
   (`E3221` in a message or a factory), as maxon has it; on an array of anything else it is `E3004`.
 - Not yet: `get(i)`, `first()` and `last()` of an array of promises as reads of a slot (maxon's), which want `T`
@@ -7236,10 +7238,15 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   after its cancel comes before what the caller prints after it. So does the drop of a promise in a container, which
   cancels it as `p.cancel()` does, where maxon's returns at once; an array's or a record's drop cancels all of its
   promises before it waits for one, so a coroutine there that has not started never starts, but in a container of
-  containers a coroutine that has not started may start while the drop waits for one before it that has. A second take
-  of one slot is found at run time (abort 118) where maxon's check refuses the ones it can see (`E3141`), and a value
+  containers a coroutine that has not started may start while the drop waits for one before it that has. A value
   that holds a promise is not put in an interface value (`E3919`), where maxon walks its conformers at the doors that
   share it.
+- **A promise leaves an array only by a door that removes it.** maxon moves a promise out of an array slot at run time
+  (an await of `ps[i]`, or of the variable of a `for` over the array), leaving the slot empty, and aborts with 118 at a
+  second take of one slot; minimaxon has no run-time take: a promise leaves an array by `pop`, `remove`, `swapRemove` or
+  `drain`, or is kept in a `Slots` and taken with `take`, and the move out of an element is refused (`E3901`) with that
+  advice. `cmd/convert` writes a loop that awaits every element as a walk of the array's drain where nothing else can
+  tell; a test it cannot rewrite so skips by this difference.
 
 - `Clock.nowNanos()` is a built-in and the rest of `Clock` the library's (`stdlib/system/clock`), so `Clock.nowMs()` and the others need no more than naming. Natively a reading is the
   performance counter (`QueryPerformanceCounter`) in nanoseconds; the interpreter's clock moves by 1000 ns at each reading, so a run is deterministic.

@@ -2313,7 +2313,7 @@ function main() returns ExitCode
 		let exe = MxExecutable.path(try FilePath.from("/bin/echo") otherwise return 7)
 	#endif
 	let count = 4
-	let promises = SubPArray.create(0)
+	var promises = SubPArray.create(0)
 	var i = 0 as FullRangeInt
 	while i < count 'spawn'
 		let argv = StringArray.create(0)
@@ -2326,7 +2326,7 @@ function main() returns ExitCode
 		i = i + 1
 	end 'spawn'
 	var j = 0 as FullRangeInt
-	for p in promises 'drain'
+	for p in promises.drain() 'drain'
 		let r = try await p otherwise return 2
 		if not r.succeeded() 'check-success'
 			return 3
@@ -2406,7 +2406,7 @@ function main() returns ExitCode
 	#else
 		let exe = MxExecutable.path(try FilePath.from("/bin/sleep") otherwise return 7)
 	#endif
-	let promises = SubPArray.create(0)
+	var promises = SubPArray.create(0)
 	let start = Clock.nowMs()
 	var spawned = 0 as ChildTally
 	while spawned < ChildCount 'spawn'
@@ -2416,7 +2416,7 @@ function main() returns ExitCode
 	var awaited = 0 as ChildTally
 	var firstCompletion = 0 as DurationMs
 	var lastCompletion = 0 as DurationMs
-	for p in promises 'drain'
+	for p in promises.drain() 'drain'
 		let r = try await p otherwise return 2
 		if not r.succeeded() 'check-success'
 			return 3

@@ -106,8 +106,8 @@ function main() returns ExitCode
 		fed.push(async feed(keepers[s].handle, s: s))
 	end 'feed'
 	var replied = 0 as Count
-	for s in 0 upto services 'await'
-		replied = try replied + await fed[s] otherwise panic("the count passes a word")
+	for done in fed.drain() 'await'
+		replied = try replied + await done otherwise panic("the count passes a word")
 	end 'await'
 	var sent = 0 as Count
 	var want = 0 as Count

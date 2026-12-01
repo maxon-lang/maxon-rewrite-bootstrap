@@ -713,7 +713,7 @@ end 'kick'
 function main() returns ExitCode
 	var promises = IntPromiseArray.create(0)
 	kick(promises)
-	for p in promises 'each'
+	for p in promises.drain() 'each'
 		print("awaited {await p}\n")
 	end 'each'
 	return 0

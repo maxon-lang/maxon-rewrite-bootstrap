@@ -33,7 +33,7 @@ function main() returns ExitCode
 	var values = 0 as Amount
 	var zeros = 0 as Amount
 	var busy = 0 as Amount
-	for p in replies 'await'
+	for p in replies.drain() 'await'
 		_ = try await p otherwise (e) 'failed'
 			match e 'why'
 				zero then zeros = try zeros + 1 otherwise 0

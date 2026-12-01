@@ -742,11 +742,11 @@ end 'countAfterYield'
 function main() returns ExitCode
 	let items = TallyArray.create(0)
 	items.push(1)
-	let promises = TallyPromiseArray.create(0)
+	var promises = TallyPromiseArray.create(0)
 	promises.push(async countAfterYield(items.clone()))
 	items.push(2)
 	items.push(3)
-	for promise in promises 'each'
+	for promise in promises.drain() 'each'
 		print("{await promise}\n")
 	end 'each'
 	print("{items.count()}\n")
@@ -782,10 +782,10 @@ end 'waitForFlag'
 
 function main() returns ExitCode
 	let flag = Flag.create(false)
-	let promises = FlagPromiseArray.create(0)
+	var promises = FlagPromiseArray.create(0)
 	promises.push(async waitForFlag(flag.clone()))
 	flag.publish(true)
-	for promise in promises 'each'
+	for promise in promises.drain() 'each'
 		print("{await promise}\n")
 	end 'each'
 	return 0
@@ -1239,7 +1239,7 @@ function main() returns ExitCode
 	var promises = TallyPromiseArray.create(0)
 	promises.push(async countAfterYield(live.clone()))
 	live.items.push(1)
-	for promise in promises 'each'
+	for promise in promises.drain() 'each'
 		print("{await promise}\n")
 	end 'each'
 	return 0

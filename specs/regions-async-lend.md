@@ -903,7 +903,7 @@ function main() returns ExitCode
 	var inFlight = TallyPromises.create(0)
 	let token = Token.create(5) as Token
 	inFlight.push(async inspect(token))
-	for promise in inFlight 'eachPromise'
+	for promise in inFlight.drain() 'eachPromise'
 		let answer = await promise
 		print("{answer}\n")
 	end 'eachPromise'

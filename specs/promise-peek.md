@@ -219,7 +219,7 @@ function makeValue() returns Integer
 end 'makeValue'
 
 function main() returns ExitCode
-	let arr = IntPromiseArray.create(0)
+	var arr = IntPromiseArray.create(0)
 	arr.push(async makeValue())
 	arr.push(async makeValue())
 	let first = try arr.get(0) otherwise panic("both promises were just pushed")
@@ -232,7 +232,7 @@ function main() returns ExitCode
 		score = score + 2
 	end 'twoDistinctThreads'
 	var sum = 0 as Integer
-	for p in arr 'each'
+	for p in arr.drain() 'each'
 		sum = sum + await p
 	end 'each'
 	if sum == 84 'bothRan'

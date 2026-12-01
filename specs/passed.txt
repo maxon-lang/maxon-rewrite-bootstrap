@@ -594,7 +594,6 @@ async-await.md: async-await.a-parameter-stored-on-one-branch-only-runs-clean
 async-await.md: async-await.a-popped-promise-can-be-stored-in-a-field
 async-await.md: async-await.a-promise-a-helper-returned-can-be-stored-in-a-field
 async-await.md: async-await.a-promise-a-helper-returned-can-be-stored-in-an-array
-async-await.md: async-await.a-promise-a-helper-returned-can-be-stored-in-an-array-held-by-a-field
 async-await.md: async-await.a-promise-awaiting-function-called-through-a-function-value-awaits-the-promise
 async-await.md: async-await.a-promise-parameter-can-be-stored-by-a-parenthesised-assignment
 async-await.md: async-await.a-promise-parameter-can-be-stored-by-an-instance-method
@@ -656,7 +655,6 @@ async-await.md: async-await.error.qualified-spawn-instance-receiver
 async-await.md: async-await.error.qualified-spawn-union-case
 async-await.md: async-await.error.storage-erases-error-type
 async-await.md: async-await.error.storage-names-wrong-error-type
-async-await.md: async-await.linear.await-aliased-loop-element
 async-await.md: async-await.linear.await-in-exclusive-branches
 async-await.md: async-await.linear.await-in-ternary-arms
 async-await.md: async-await.linear.rearm-after-await
@@ -837,12 +835,8 @@ await-any-waits.md: await-any-waits.error.a-message-that-selects-over-replies-is
 await-any.md: await-any.leaves-the-others-awaitable
 await-any.md: await-any.over-a-mixed-array-of-sleeps
 await-any.md: await-any.over-service-replies
-await-any.md: await-any.replies-racing-the-registration-across-many-rounds
-await-any.md: await-any.replies-racing-the-registration-at-one-processor
 await-any.md: await-any.returns-the-first-completed-index
 await-any.md: await-any.selects-from-inside-an-async-body
-await-any.md: await-any.sixteen-replies-completing-out-of-order-across-many-rounds
-await-any.md: await-any.sixteen-replies-completing-out-of-order-at-one-processor
 base64.md: base64.decode
 base64.md: base64.decode-refuses-what-encode-cannot-produce
 base64.md: base64.encode
@@ -10631,11 +10625,7 @@ wide-spill-frames.md: wide-incoming-argument-past-the-scaled-imm12
 windows-wide-text.md: a-path-holding-a-nul-names-no-file
 windows-wide-text.md: an-argument-handed-to-a-child-reaches-it-in-utf16
 windows-wide-text.md: an-environment-variable-handed-to-a-child-reaches-it-in-utf16
-with-iterator.md: withIterator.a-loop-that-breaks-before-awaiting-drops-every-promise-once
 with-iterator.md: withIterator.a-promise-array-it-never-awaits-is-dropped-once
-with-iterator.md: withIterator.awaits-every-promise-of-an-array
-with-iterator.md: withIterator.awaits-every-service-reply-of-an-array
-with-iterator.md: withIterator.awaits-only-some-promises-of-an-array
 with-iterator.md: withIterator.basic
 with-iterator.md: withIterator.bytes
 with-iterator.md: withIterator.empty-array

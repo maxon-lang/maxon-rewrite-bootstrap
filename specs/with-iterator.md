@@ -180,6 +180,7 @@ d
 ```
 
 <!-- test: withIterator.awaits-every-promise-of-an-array -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 Each element a `withIterator` loop binds out of an array of promises is awaited exactly once in the body, so
 every coroutine is consumed by the time the loop ends and the array drops nothing still owed an await.
 ```maxon
@@ -202,7 +203,7 @@ function slowTally(n Tally) returns Tally throws WaitError
 end 'slowTally'
 
 function main() returns ExitCode
-	var promises = TallyPromiseArray.create(0)
+	let promises = TallyPromiseArray.create(0)
 	promises.push(async slowTally(1))
 	promises.push(async slowTally(2))
 	for (position, promise) in promises.enumerated() 'each'
@@ -221,6 +222,7 @@ end 'main'
 ```
 
 <!-- test: withIterator.awaits-every-service-reply-of-an-array -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 The same loop over replies to a service's throwing message, whose promise type names the handler's own error
 type, `MathError`.
 ```maxon
@@ -241,26 +243,25 @@ service Calc
 		return Self{calls: 0}
 	end 'create'
 
-	export function divide(mutates self, n Tally, by Tally) returns Tally throws MathError
-		self.calls = try self.calls + 1 otherwise panic("out of range")
+	export function divide(n Tally, by Tally) returns Tally throws MathError
+		self.calls = self.calls + 1
 		if by == 0 'zero'
 			throw MathError.divideByZero
 		end 'zero'
-		return (n / by)
+		return try (n / by) otherwise throw MathError.divideByZero
 	end 'divide'
 end 'Calc'
 
 function main() returns ExitCode
 	let calc = spawn Calc.create()
-	var replies = ReplyPromiseArray.create(0)
+	let replies = ReplyPromiseArray.create(0)
 	replies.push(try calc.divide(10, by: 2) otherwise panic("an open mailbox with room takes the send"))
 	replies.push(try calc.divide(10, by: 0) otherwise panic("an open mailbox with room takes the send"))
 	for (position, reply) in replies.enumerated() 'each'
 		let value = try await reply otherwise 0
 		print("{position}: {value}\n")
 	end 'each'
-	calc.handle.shutdown()
-	calc.wait()
+	calc.shutdown()
 	return 0
 end 'main'
 ```
@@ -303,6 +304,7 @@ end 'main'
 ```
 
 <!-- test: withIterator.awaits-only-some-promises-of-an-array -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 A named promise the body awaits on one iteration and not the others is the array's until it is awaited: the
 awaited one empties its slot, and the array drops the rest once.
 ```maxon
@@ -318,17 +320,17 @@ function slowTally(n Tally) returns Tally
 end 'slowTally'
 
 function main() returns ExitCode
-	var promises = TallyPromiseArray.create(0)
+	let promises = TallyPromiseArray.create(0)
 	promises.push(async slowTally(1))
 	promises.push(async slowTally(2))
 	promises.push(async slowTally(4))
 	var total = 0 as Tally
 	for (position, promise) in promises.enumerated() 'each'
 		if position == 1 'second'
-			total = try total + (await promise) otherwise panic("out of range")
+			total = total + (await promise)
 		end 'second'
 	end 'each'
-	return try total as ExitCode otherwise panic("out of range")
+	return total as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -336,6 +338,7 @@ end 'main'
 ```
 
 <!-- test: withIterator.a-loop-that-breaks-before-awaiting-drops-every-promise-once -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 ```maxon
 typealias Tally = int(0 to u64.max)
 
@@ -349,7 +352,7 @@ function slowTally(n Tally) returns Tally
 end 'slowTally'
 
 function main() returns ExitCode
-	var promises = TallyPromiseArray.create(0)
+	let promises = TallyPromiseArray.create(0)
 	promises.push(async slowTally(1))
 	promises.push(async slowTally(2))
 	var total = 0 as Tally
@@ -357,9 +360,9 @@ function main() returns ExitCode
 		if position == 1 'second'
 			break
 		end 'second'
-		total = try total + (await promise) otherwise panic("out of range")
+		total = total + (await promise)
 	end 'each'
-	return try total as ExitCode otherwise panic("out of range")
+	return total as ExitCode
 end 'main'
 ```
 ```exitcode

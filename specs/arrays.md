@@ -3429,12 +3429,12 @@ function plain(n Integer) returns Integer
 end 'plain'
 
 function main() returns ExitCode
-	let ps = IntPromiseArray.create(0)
+	var ps = IntPromiseArray.create(0)
 	ps.push(async plain(4))
 	ps.push(async plain(5))
 	let first = try ps.get(0) otherwise panic("two were pushed")
 	var sum = await first
-	for p in ps 'drain'
+	for p in ps.drain() 'drain'
 		sum = sum + await p
 	end 'drain'
 	return sum as ExitCode

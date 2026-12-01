@@ -224,7 +224,7 @@ function main() returns ExitCode
 		h.wait()
 	end 'eachChurner'
 	var held = 0 as Integer
-	for r in replies 'eachReply'
+	for r in replies.drain() 'eachReply'
 		held = try held + (await r) otherwise panic("out of range")
 	end 'eachReply'
 	print("held={held} names={roster.count()}\n")

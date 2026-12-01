@@ -94,10 +94,6 @@ let abortNameStart = " ("
 
 let abortNameEnd = ")\n"
 
-// promiseSlotConsumedTwice is the abort of a promise read out of a slot of a container or a field that an earlier read
-// emptied, which the compiler could not see was the same slot.
-let promiseSlotConsumedTwice = 118 as Count
-
 // A fatal error, maxon's RuntimeFatal: a program's misuse of the runtime that no handler can catch, which writes `fatal error:
 // <reason>` to standard error and exits with fatalExitCode.
 let fatalPrefix = "fatal error: "

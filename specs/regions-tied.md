@@ -1515,7 +1515,7 @@ end 'dispatch'
 function main() returns ExitCode
 	var drains = PromiseArray.create(0)
 	dispatch(drains)
-	for drained in drains 'each'
+	for drained in drains.drain() 'each'
 		print("{await drained}\n")
 	end 'each'
 	return 0

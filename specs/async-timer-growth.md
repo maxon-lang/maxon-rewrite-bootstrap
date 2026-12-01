@@ -54,7 +54,7 @@ function main() returns ExitCode
 		i = i + 1
 	end 'spawn'
 	var sum = 0 as Integer
-	for p in arr 'each'
+	for p in arr.drain() 'each'
 		sum = try sum + await p otherwise panic("out of range")
 	end 'each'
 	print("sum={sum}")

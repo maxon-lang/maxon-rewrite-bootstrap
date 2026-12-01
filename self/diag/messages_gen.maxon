@@ -725,6 +725,11 @@ export function movedInEarlierIteration(name String) returns String
 	return "use of moved value '{name}': it was moved in an earlier iteration of this loop"
 end 'movedInEarlierIteration'
 
+// The text of errMoveOutOfField for: take it out with remove, swapRemove, pop or drain, or keep it in a Slots and take it
+export function takeOutOfCollection() returns String
+	return "take it out with remove, swapRemove, pop or drain, or keep it in a Slots and take it"
+end 'takeOutOfCollection'
+
 // The text of errExclusivity for: '{lender}' is lent to '{holder}', which is still used at line {line}, so '{lender}' cannot be changed or moved here; {advice}
 export function lentStillUsed(lender String, holder String, line String, advice String) returns String
 	return "'{lender}' is lent to '{holder}', which is still used at line {line}, so '{lender}' cannot be changed or moved here; {advice}"

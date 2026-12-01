@@ -4711,7 +4711,7 @@ function main() returns ExitCode
 		replies.push(try h.bump(step) otherwise panic("an open mailbox with room takes the send"))
 	end 'eachSend'
 	var total = 0 as Integer
-	for r in replies 'eachReply'
+	for r in replies.drain() 'eachReply'
 		total = await r
 	end 'eachReply'
 	let result = try total as ExitCode otherwise panic("out of range")

@@ -637,9 +637,6 @@ export type Typing
 	export var funcUses as NodeUsesMap
 	export var fieldUses as NodeUsesMap
 	export var consumed as NodeBoolMap
-	// slotTakes are the reads of a promise out of an element or a field that a consume empties: the slot is left empty, and
-	// its holder keeps its other parts, as maxon's read of a promise out of storage names its slot.
-	export var slotTakes as NodeBoolMap
 	// lendsPlace are the methods, by their declarations' nodes, that lend a place in self at its address, as the module's
 	// check proved of each (check.lendsInSelf, ast.lendsByAddress).
 	export var lendsPlace as NodeBoolMap
@@ -720,7 +717,7 @@ export type Typing
 		let sub = NodeBoolMap.new()
 		let wt = FuncWaitingMap.new()
 		let up = FuncKindMap.new()
-		return Typing{module: module, types: tm, arith: am, names: nm, members: mm, calls: cm, structLits: sm, patterns: pm, arms: ak, closures: clm, iterations: im, hooks: hk, jumps: jm, locals: ls, nodeLocals: nlm, indexes: ixm, drains: drm, expansions: exm, funcLocals: flm, funcUses: fum, fieldUses: fdum, consumed: con, slotTakes: st, lendsPlace: lp, lentTries: lt, boxes: bx, staticInstances: si, ownerHandles: NodeTypeMap.new(), rawReads: rr, subscripts: sub, mergedStops: NodeSlotMap.new(), waiting: wt, boundCalls: FuncBoundCallsMap.new(), paramCalls: FuncParamsMap.new(), unseen: FuncFlagMap.new(), unpoliced: up, declared: false}
+		return Typing{module: module, types: tm, arith: am, names: nm, members: mm, calls: cm, structLits: sm, patterns: pm, arms: ak, closures: clm, iterations: im, hooks: hk, jumps: jm, locals: ls, nodeLocals: nlm, indexes: ixm, drains: drm, expansions: exm, funcLocals: flm, funcUses: fum, fieldUses: fdum, consumed: con, lendsPlace: lp, lentTries: lt, boxes: bx, staticInstances: si, ownerHandles: NodeTypeMap.new(), rawReads: rr, subscripts: sub, mergedStops: NodeSlotMap.new(), waiting: wt, boundCalls: FuncBoundCallsMap.new(), paramCalls: FuncParamsMap.new(), unseen: FuncFlagMap.new(), unpoliced: up, declared: false}
 	end 'new'
 
 	export function allocLocal(mutates self, consumes entry LocalEntry) returns LocalID

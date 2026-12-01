@@ -362,12 +362,12 @@ function readForm(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 end 'readForm'
 
 // slotsMayBeEmpty is whether a slot below the count of the array may hold no element, which a read of it then tests for: a
-// slot array's, whose operations empty and fill slots, and an array's of promises, whose element an await takes out and
-// leaves empty, as maxon's does (takeFromSlot). No other array has one: an array's and a fixed array's operations fill
-// every slot below the count or move the count below it, a buffer is only ever an array's, and an element is moved out of
-// an array by no expression (E3901), so the README's account of an array's representation holds of every slot.
+// slot array's, whose operations empty and fill slots. No other array has one: an array's and a fixed array's operations
+// fill every slot below the count or move the count below it, a buffer is only ever an array's, and an element is moved out
+// of an array by no expression (E3901), only by a door that removes it, so the README's account of an array's
+// representation holds of every slot.
 function slotsMayBeEmpty(p ast.Project, ms ast.ModuleState, box ArrayBox) returns bool
-	return ast.originOf(ms.types, reads: p.types, t: box.ty) == p.builtins.slotArrayOrigin or ast.isPromiseType(ms.types, reads: p.types, t: arrayElem(p, ms: ms, box: box))
+	return ast.originOf(ms.types, reads: p.types, t: box.ty) == p.builtins.slotArrayOrigin
 end 'slotsMayBeEmpty'
 
 // arrayClearSlot drops the element at an index and leaves its slot empty, 0, which fails with indexOutOfBounds past the

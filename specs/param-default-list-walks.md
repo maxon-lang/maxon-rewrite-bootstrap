@@ -661,10 +661,10 @@ end 'Hub'
 
 function main() returns ExitCode
 	let hub = Hub.create()
-	let pending = IntPromiseArray.create(0)
+	var pending = IntPromiseArray.create(0)
 	hub.relay(sink: keep, pending: pending, p: async work())
 	var sum = 0 as Integer
-	for q in pending 'drain'
+	for q in pending.drain() 'drain'
 		sum = sum + await q
 	end 'drain'
 	print("{sum}\n")

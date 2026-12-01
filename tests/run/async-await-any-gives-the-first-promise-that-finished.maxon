@@ -1,6 +1,6 @@
 // awaitAny waits until a promise of an array of them has finished and gives the index of the first that has, consuming
-// none: each is still awaited after, the winner too. A slot that a take left empty holds no promise and is skipped, so a
-// loop can drain an array in the order its promises finish. Replies of services are promises like any other.
+// none: each is still awaited after, the winner too, once a door that removes it takes it out, so a loop that removes each
+// winner drains an array in the order its promises finish. Replies of services are promises like any other.
 //> first=1
 //> order=1,2,0
 //> reply=2
@@ -35,7 +35,7 @@ function main() returns ExitCode
 	var order = ""
 	for round in 0 upto 3 'drain'
 		let at = naps.awaitAny() as Count
-		let tag = await naps[at]
+		let tag = await (try naps.remove(at) otherwise panic("awaitAny gives an index inside the array"))
 		order = "{order}," if round > 0 else order
 		order = "{order}{tag}"
 	end 'drain'
@@ -46,8 +46,8 @@ function main() returns ExitCode
 	replies.push(try slow.echo(1) otherwise panic("the mailbox has room"))
 	replies.push(try quick.echo(2) otherwise panic("the mailbox has room"))
 	let won = replies.awaitAny() as Count
-	print("reply={await replies[won]}\n")
-	_ = await replies[replies.awaitAny() as Count]
+	print("reply={await (try replies.remove(won) otherwise panic("awaitAny gives an index inside the array"))}\n")
+	_ = await (try replies.remove(replies.awaitAny() as Count) otherwise panic("awaitAny gives an index inside the array"))
 	quick.handle.shutdown()
 	quick.wait()
 	slow.handle.shutdown()

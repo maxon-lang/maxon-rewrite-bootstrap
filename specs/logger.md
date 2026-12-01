@@ -437,13 +437,13 @@ end 'Setter'
 typealias ApplyReplyArray = Array with Promise with Integer
 
 function main() returns ExitCode
-	let replies = ApplyReplyArray.create(0)
+	var replies = ApplyReplyArray.create(0)
 	for i in 0 upto 8 'spawnEach'
 		let setter = spawn Setter.create("g{i}", quiet: i mod 2 == 1)
 		replies.push(try setter.apply() otherwise panic("send apply"))
 	end 'spawnEach'
 	var applied = 0 as Integer
-	for r in replies 'awaitEach'
+	for r in replies.drain() 'awaitEach'
 		applied = applied + (await r)
 	end 'awaitEach'
 	for i in 0 upto 8 'reportEach'

@@ -52,7 +52,7 @@ function main() returns ExitCode
 	end 'after'
 	var zero = "no"
 	var handled = 0 as Amount
-	for p in replies 'await'
+	for p in replies.drain() 'await'
 		_ = try await p otherwise (e) 'failed'
 			match e 'why'
 				zero then zero = "zero"
@@ -71,7 +71,7 @@ function main() returns ExitCode
 	o.handle.stopNow()
 	o.wait()
 	var answered = 0 as Amount
-	for p in queued 'owner'
+	for p in queued.drain() 'owner'
 		_ = try await p otherwise (e) 'failed'
 			match e 'why'
 				zero then panic("only the work of 0 is refused as zero")

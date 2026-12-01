@@ -1842,7 +1842,7 @@ function main() returns ExitCode
 	var seen = DrawnSet.create()
 	var lines = 0 as Tally
 	var spelled = true
-	for reply in replies 'collect'
+	for reply in replies.drain() 'collect'
 		let text = await reply
 		for line in text.split("\n") 'eachLine'
 			if line != "" 'aDraw'

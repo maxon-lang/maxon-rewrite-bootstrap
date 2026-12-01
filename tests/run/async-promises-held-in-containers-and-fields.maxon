@@ -1,6 +1,5 @@
-// A promise can be held in an array, a field or a union's payload, and each read of one that is consumed takes it out of
-// the slot that held it, which is left empty: an element, a field of a var or of a mutates receiver, and the variable of a
-// for over an array, which names each element's slot in turn. pop and remove take one out whole. A holder dropped with
+// A promise can be held in an array, a field or a union's payload, and leaves its holder only by a door that takes it out:
+// pop, remove and drain of an array, and a method that consumes the record whose field holds it. A holder dropped with
 // promises in it cancels them: a coroutine that has not started never runs.
 //> sum=6
 //> second=20
@@ -27,14 +26,12 @@ end 'loud'
 
 type Pending
 	var next as TagPromise
-	var count as Tag
 
 	static function make(consumes next TagPromise) returns Self
-		return Self{next: next, count: 0}
+		return Self{next: next}
 	end 'make'
 
-	function take(mutates self) returns Tag
-		self.count = try self.count + 1 otherwise 0
+	function take(consumes self) returns Tag
 		return await self.next
 	end 'take'
 end 'Pending'
@@ -53,16 +50,16 @@ function main() returns ExitCode
 	naps.push(async nap(5, tag: 2))
 	naps.push(async nap(15, tag: 3))
 	var sum = 0 as Tag
-	for p in naps 'drain'
+	for p in naps.drain() 'drain'
 		sum = try sum + await p otherwise 0
 	end 'drain'
 	print("sum={sum}\n")
 	var two = TagPromises.create(0)
 	two.push(async nap(1, tag: 10))
 	two.push(async nap(1, tag: 20))
-	let second = await two[1]
+	let second = await two.remove(1)
 	print("second={second}\n")
-	_ = await two[0]
+	_ = await two.remove(0)
 	var pending = Pending.make(async nap(1, tag: 7))
 	print("pending={pending.take()}\n")
 	var stack = TagPromises.create(0)
@@ -76,6 +73,6 @@ function main() returns ExitCode
 	left.push(async nap(1, tag: 2))
 	let gone = left.remove(0)
 	gone.cancel()
-	print("left={await left[0]}\n")
+	print("left={await left.remove(0)}\n")
 	return 0
 end 'main'

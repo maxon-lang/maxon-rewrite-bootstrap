@@ -928,7 +928,7 @@ function attempt() returns (Integer, Integer) throws Attempt
 	replies.push(try c.rank() otherwise panic("an open mailbox with room takes the send"))
 	let first = replies.awaitAny()
 	var sum = 0 as Integer
-	for p in replies 'drainthemall'
+	for p in replies.drain() 'drainthemall'
 		sum = try sum + (await p) otherwise panic("out of range")
 	end 'drainthemall'
 	if Scheduler.counters().preempts != (try c0 + 1 otherwise panic("out of range")) 'late'
@@ -1013,7 +1013,7 @@ service Doubler
 end 'Doubler'
 
 function main() returns ExitCode
-	let replies = ReplyPromiseArray.create(0)
+	var replies = ReplyPromiseArray.create(0)
 	replies.reserve(spawnCount)
 	for index in 0 upto spawnCount 'spawnDoublers'
 		let doubler = spawn Doubler.create(index as Integer)
@@ -1021,7 +1021,7 @@ function main() returns ExitCode
 	end 'spawnDoublers'
 	let afterSpawns = Scheduler.counters()
 	var sum = 0 as Integer
-	for reply in replies 'awaitDoublers'
+	for reply in replies.drain() 'awaitDoublers'
 		sum = sum + (await reply)
 	end 'awaitDoublers'
 	print("preempted={afterSpawns.preempts > 0} ran={afterSpawns.recycledThreads > 0} sum={sum}\n")

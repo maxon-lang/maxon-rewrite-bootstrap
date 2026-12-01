@@ -129,14 +129,14 @@ function main() returns ExitCode
 		kept.push(async survivor(k))
 	end 'spawnKeep'
 	var total = 0 as Integer
-	for c in churns 'awaitChurn'
+	for c in churns.drain() 'awaitChurn'
 		total = try total + await c otherwise panic("out of range")
 	end 'awaitChurn'
 	if total != 2400 'churnLost'
 		return 1
 	end 'churnLost'
 	var strings = StringArray.create(0)
-	for p in kept 'awaitKeep'
+	for p in kept.drain() 'awaitKeep'
 		strings.push(await p)
 	end 'awaitKeep'
 	for (iter, s) in strings.enumerated() 'check'
@@ -793,13 +793,13 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var roundBytes = 0 as Tally
 	for _ in 0 upto Rounds 'eachRound'
-		let replies = TallyPromiseArray.create(0)
+		var replies = TallyPromiseArray.create(0)
 		for i in 0 upto ServiceCount 'sendEach'
 			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
-		for p in replies 'join'
+		for p in replies.drain() 'join'
 			roundBytes = roundBytes + (await p)
 		end 'join'
 	end 'eachRound'
@@ -991,7 +991,7 @@ function main() returns ExitCode
 			let next = (handles[(i + 1) mod ServiceCount as Count]).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
-		for p in replies 'join'
+		for p in replies.drain() 'join'
 			roundBytes = try roundBytes + (await p) otherwise panic("out of range")
 		end 'join'
 		sweeps = await sweeping
@@ -1189,13 +1189,13 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var roundBytes = 0 as Tally
 	for _ in 0 upto Rounds 'eachRound'
-		let replies = TallyPromiseArray.create(0)
+		var replies = TallyPromiseArray.create(0)
 		for i in 0 upto ServiceCount 'sendEach'
 			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
-		for p in replies 'join'
+		for p in replies.drain() 'join'
 			roundBytes = roundBytes + (await p)
 		end 'join'
 	end 'eachRound'
@@ -1411,14 +1411,14 @@ function main() returns ExitCode
 	var roundBytes = 0 as Tally
 	var sweeps = 0 as Tally
 	for _ in 0 upto Rounds 'eachRound'
-		let replies = TallyPromiseArray.create(0)
+		var replies = TallyPromiseArray.create(0)
 		let sweeping = try scavenger.sweep(SweepsPerRound) otherwise panic("churn: the scavenger's mailbox holds a round")
 		for i in 0 upto ServiceCount 'sendEach'
 			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
-		for p in replies 'join'
+		for p in replies.drain() 'join'
 			roundBytes = roundBytes + (await p)
 		end 'join'
 		sweeps = await sweeping

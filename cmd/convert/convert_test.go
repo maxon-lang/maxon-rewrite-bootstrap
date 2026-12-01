@@ -589,6 +589,38 @@ func TestConvertWritesOwnerArrays(t *testing.T) {
 	}
 }
 
+// TestConvertDrainsPromiseLoops covers maxon's for over an array of promises that awaits its variable, which takes each
+// promise out of its slot at run time: the loop walks the array's drain where the array is a local bound once outside every
+// loop around it and named nowhere after the loop, a let becomes a var, and every other loop is left as it is.
+func TestConvertDrainsPromiseLoops(t *testing.T) {
+	fires := "function main() returns ExitCode\n\tlet ps = Ps.create(0)\n\tps.push(async f())\n\tvar sum = 0 as Num\n\tfor p in ps 'each'\n\t\tif sum < 9 'small'\n\t\t\tsum = sum + await p\n\t\tend 'small'\n\tend 'each'\n\treturn sum as ExitCode\nend 'main'\n"
+	want := "function main() returns ExitCode\n\tvar ps = Ps.create(0)\n\tps.push(async f())\n\tvar sum = 0 as Num\n\tfor p in ps.drain() 'each'\n\t\tif sum < 9 'small'\n\t\t\tsum = sum + await p\n\t\tend 'small'\n\tend 'each'\n\treturn sum as ExitCode\nend 'main'\n"
+	if res := Convert("test.maxon", fires, specProgram); res.Text != want {
+		t.Fatalf("got:\n%q\nwant:\n%q", res.Text, want)
+	}
+	kept := map[string]string{
+		"a parameter":       "function wait(ps Ps) returns Num\n\tvar sum = 0 as Num\n\tfor p in ps 'each'\n\t\tsum = sum + await p\n\tend 'each'\n\treturn sum\nend 'wait'\n",
+		"a field":           "function main() returns ExitCode\n\tvar h = Holder.make()\n\tfor p in h.ps 'each'\n\t\t_ = await p\n\tend 'each'\n\treturn 0\nend 'main'\n",
+		"a use after":       "function main() returns ExitCode\n\tvar ps = Ps.create(0)\n\tfor p in ps 'each'\n\t\t_ = await p\n\tend 'each'\n\treturn ps.count() as ExitCode\nend 'main'\n",
+		"a nested rebind":   "function main() returns ExitCode\n\tvar ps = Ps.create(0)\n\tfor round in 0 upto 3 'rounds'\n\t\tps.push(async f())\n\t\tfor p in ps 'each'\n\t\t\t_ = await p\n\t\tend 'each'\n\tend 'rounds'\n\treturn 0\nend 'main'\n",
+		"no await":          "function main() returns ExitCode\n\tvar ps = Ps.create(0)\n\tfor p in ps 'each'\n\t\tp.cancel()\n\tend 'each'\n\treturn 0\nend 'main'\n",
+		"named in the body": "function main() returns ExitCode\n\tvar ps = Ps.create(0)\n\tfor p in ps 'each'\n\t\t_ = await p\n\t\tprint(\"{ps.count()}\")\n\tend 'each'\n\treturn 0\nend 'main'\n",
+	}
+	for name, in := range kept {
+		if res := Convert("test.maxon", in, specProgram); strings.Contains(res.Text, "drain()") {
+			t.Errorf("%s: drained:\n%s", name, res.Text)
+		}
+	}
+	interpolated := Convert("test.maxon", "function main() returns ExitCode\n\tvar ps = Ps.create(0)\n\tfor p in ps 'each'\n\t\tprint(\"{await p}\\n\")\n\tend 'each'\n\treturn 0\nend 'main'\n", specProgram)
+	if !strings.Contains(interpolated.Text, "for p in ps.drain() 'each'") {
+		t.Errorf("an await in an interpolation:\n%s", interpolated.Text)
+	}
+	inner := "function main() returns ExitCode\n\tfor round in 0 upto 3 'rounds'\n\t\tlet ps = Ps.create(0)\n\t\tps.push(async f())\n\t\tfor p in ps 'each'\n\t\t\t_ = await p\n\t\tend 'each'\n\tend 'rounds'\n\treturn 0\nend 'main'\n"
+	if res := Convert("test.maxon", inner, specProgram); !strings.Contains(res.Text, "\t\tvar ps = Ps.create(0)\n") || !strings.Contains(res.Text, "for p in ps.drain() 'each'") {
+		t.Errorf("an array bound inside the outer loop is drained:\n%s", res.Text)
+	}
+}
+
 // TestConvertDropsMailboxCapacity covers the mailbox that has no capacity: a spawn's capacity, a send's sendTimeout and a
 // mailboxFull arm go, and any other use of the case is warned.
 func TestConvertDropsMailboxCapacity(t *testing.T) {

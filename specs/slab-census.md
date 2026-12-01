@@ -736,12 +736,12 @@ function liveBytes() returns HeapBytes
 end 'liveBytes'
 
 function main() returns ExitCode
-	let spawned = PromiseArray.create(0)
+	var spawned = PromiseArray.create(0)
 	for i in 0 upto Workers 'spawn'
 		spawned.push(async churn(i))
 	end 'spawn'
 	let kept = Bufs.create(0)
-	for p in spawned 'awaitAll'
+	for p in spawned.drain() 'awaitAll'
 		kept.push(await p)
 	end 'awaitAll'
 	if kept.count() != Workers 'populationLost'
@@ -1697,14 +1697,14 @@ function main() returns ExitCode
 	var roundBytes = 0 as Tally
 	var reads = 0 as Tally
 	for _ in 0 upto Rounds 'eachRound'
-		let replies = TallyPromiseArray.create(0)
+		var replies = TallyPromiseArray.create(0)
 		for i in 0 upto ServiceCount 'sendEach'
 			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
 		reads = reads + readWhileChurning()
-		for p in replies 'join'
+		for p in replies.drain() 'join'
 			roundBytes = roundBytes + (await p)
 		end 'join'
 	end 'eachRound'

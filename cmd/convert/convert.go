@@ -109,6 +109,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 	if kind == specProgram {
 		warnDroppedLibrary(lines, names.ownLog, addWarn)
 	}
+	drainPromiseLoops(lines)
 	dropDiscardsOfExistingValues(lines, names, addWarn)
 	transformLines(lines, addWarn)
 	if kind == specProgram {

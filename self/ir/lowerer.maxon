@@ -197,9 +197,9 @@ end 'WriteBack'
 
 export typealias WriteBackList = Array with WriteBack
 
-// SlotLoop is a for over an array whose variable names the slot of each element in turn: the local of the variable, the
-// slots that hold the array and the index, and the array's box, through which a take of a promise out of the variable
-// empties the element's slot (takeFromSlot).
+// SlotLoop is a parallel for over an array whose variable names the slot of each element in turn: the local of the
+// variable, the slots that hold the array and the index, and the array's box, through which an assignment to the variable
+// stores into the element.
 export type SlotLoop
 	export var local as ast.LocalID
 	export var held as Count
@@ -276,8 +276,6 @@ export type Lowerer
 	// writeBacks are the elements of byte arrays that the calls being lowered take by address, each through a slot that
 	// holds it until the call returns.
 	export var writeBacks as WriteBackList
-	// slotLoops are the fors around the code being lowered whose variable names an element's slot, innermost last.
-	export var slotLoops as SlotLoopList
 	// parallelSlots are the parallel fors over arrays around the code being lowered, innermost last: an assignment to the
 	// variable of one stores into the element it is lent.
 	export var parallelSlots as SlotLoopList
@@ -295,7 +293,7 @@ export type Lowerer
 	export var wipes as WipeList
 
 	export static function new(consumes instances InstanceSet) returns Lowerer
-		return Lowerer{module: 0 as diag.ModuleID, mi: 0 as Count, fnModule: 0 as diag.ModuleID, fn: ast.noFunc, origin: ast.noFunc, b: Builder.new(), instances: instances, bindParams: ast.TypeIDList.create(0), bindArgs: ast.TypeIDList.create(0), bindWitnesses: ast.WitnessList.create(0), jumps: JumpFrameList.create(0), cur: 0 as BlockID, scopes: ScopeList.create(0), ownerSlots: OwnerSlotList.create(0), selfOwner: noSlot, lentElements: 0, args: RegList.create(0), handlers: HandlerList.create(0), pending: PendingList.create(0), operators: OperatorFrameList.create(0), writeBacks: WriteBackList.create(0), slotLoops: SlotLoopList.create(0), parallelSlots: SlotLoopList.create(0), slotWords: Array.create(0), slotAreas: Array.create(0), resultWords: 0, chunk: ChunkState.none(), wipes: WipeList.create(0)}
+		return Lowerer{module: 0 as diag.ModuleID, mi: 0 as Count, fnModule: 0 as diag.ModuleID, fn: ast.noFunc, origin: ast.noFunc, b: Builder.new(), instances: instances, bindParams: ast.TypeIDList.create(0), bindArgs: ast.TypeIDList.create(0), bindWitnesses: ast.WitnessList.create(0), jumps: JumpFrameList.create(0), cur: 0 as BlockID, scopes: ScopeList.create(0), ownerSlots: OwnerSlotList.create(0), selfOwner: noSlot, lentElements: 0, args: RegList.create(0), handlers: HandlerList.create(0), pending: PendingList.create(0), operators: OperatorFrameList.create(0), writeBacks: WriteBackList.create(0), parallelSlots: SlotLoopList.create(0), slotWords: Array.create(0), slotAreas: Array.create(0), resultWords: 0, chunk: ChunkState.none(), wipes: WipeList.create(0)}
 	end 'new'
 end 'Lowerer'
 

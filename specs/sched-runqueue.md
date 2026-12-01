@@ -329,7 +329,7 @@ function main() returns ExitCode
 	replies.push(try c.rank() otherwise panic("an open mailbox with room takes the send"))
 	let first = replies.awaitAny()
 	var sum = 0 as Integer
-	for p in replies 'drainthemall'
+	for p in replies.drain() 'drainthemall'
 		sum = try sum + (await p) otherwise panic("out of range")
 	end 'drainthemall'
 	print("first={first} sum={sum}\n")

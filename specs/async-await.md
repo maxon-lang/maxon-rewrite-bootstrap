@@ -730,7 +730,7 @@ function park(consumes p IntPromise) returns Integer
 	var pending = IntPromiseArray.create(0)
 	pending.push(p)
 	var sum = 0 as Integer
-	for q in pending 'drain'
+	for q in pending.drain() 'drain'
 		sum = try sum + await q otherwise panic("out of range")
 	end 'drain'
 	return sum
@@ -876,7 +876,7 @@ function main() returns ExitCode
 	pending.push(ask())
 	pending.push(ask())
 	var sum = 0 as Integer
-	for p in pending 'drain'
+	for p in pending.drain() 'drain'
 		sum = try sum + await p otherwise panic("out of range")
 	end 'drain'
 	print("{sum}\n")
@@ -929,6 +929,7 @@ end 'main'
 ```
 
 <!-- test: async-await.a-promise-a-helper-returned-can-be-stored-in-an-array-held-by-a-field -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 A container held in a field is the same storage.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -955,11 +956,11 @@ type Holder
 end 'Holder'
 
 function main() returns ExitCode
-	var holder = Holder.create()
+	let holder = Holder.create()
 	holder.pending.push(ask())
 	var sum = 0 as Integer
 	for p in holder.pending 'drain'
-		sum = try sum + await p otherwise panic("out of range")
+		sum = sum + await p
 	end 'drain'
 	print("{sum}\n")
 	return 0
@@ -1296,7 +1297,7 @@ function main() returns ExitCode
 	let moved = source.pop()
 	sink.push(moved)
 	var sum = 0 as Integer
-	for p in sink 'drain'
+	for p in sink.drain() 'drain'
 		sum = try sum + await p otherwise panic("out of range")
 	end 'drain'
 	print("{sum}\n")
@@ -1333,7 +1334,7 @@ function main() returns ExitCode
 	let f = keep
 	f(pending, async work())
 	var sum = 0 as Integer
-	for q in pending 'drain'
+	for q in pending.drain() 'drain'
 		sum = try sum + await q otherwise panic("out of range")
 	end 'drain'
 	print("{sum}\n")
@@ -1402,10 +1403,10 @@ function drive(sink Sink, pending IntPromiseArray)
 end 'drive'
 
 function main() returns ExitCode
-	let pending = IntPromiseArray.create(0)
+	var pending = IntPromiseArray.create(0)
 	drive(keep, pending: pending)
 	var sum = 0 as Integer
-	for q in pending 'drain'
+	for q in pending.drain() 'drain'
 		sum = sum + await q
 	end 'drain'
 	print("{sum}\n")
@@ -1741,9 +1742,9 @@ function ask() returns IntPromise
 end 'ask'
 
 function gather(p IntPromise) returns Integer
-	let pending = IntPromiseArray from [p, ask(), async work()]
+	var pending = IntPromiseArray from [p, ask(), async work()]
 	var sum = 0 as Integer
-	for q in pending 'drain'
+	for q in pending.drain() 'drain'
 		sum = sum + await q
 	end 'drain'
 	return sum
@@ -2078,10 +2079,10 @@ function relay(sink Sink, pending IntPromiseArray, p IntPromise)
 end 'relay'
 
 function main() returns ExitCode
-	let pending = IntPromiseArray.create(0)
+	var pending = IntPromiseArray.create(0)
 	relay(keep, pending: pending, p: async work())
 	var sum = 0 as Integer
-	for q in pending 'drain'
+	for q in pending.drain() 'drain'
 		sum = sum + await q
 	end 'drain'
 	print("{sum}\n")
@@ -2574,6 +2575,7 @@ hellohello
 ```
 
 <!-- test: async-await.linear.await-aliased-loop-element -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 The `for p in promises` idiom with an ALIAS inside the loop. Every iteration re-arms `p` — and
 therefore `q` — so the single `await q` is one await per promise, not N awaits of one. This is
 the case an over-eager linearity check breaks: the alias makes `p` and `q` one green thread, and
@@ -2592,7 +2594,7 @@ function makeText(i Idx) returns String
 end 'makeText'
 
 function main() returns ExitCode
-	var promises = StrPromiseArray.create(0)
+	let promises = StrPromiseArray.create(0)
 	for i in 0 upto 3 'spawn'
 		promises.push(async makeText(i))
 	end 'spawn'
@@ -2786,7 +2788,7 @@ function main() returns ExitCode
 	arr.push(async compute(20))
 	arr.push(async compute(12))
 	var sum = 0 as Integer
-	for p in arr 'each'
+	for p in arr.drain() 'each'
 		sum = try sum + await p otherwise panic("out of range")
 	end 'each'
 	return try sum as ExitCode otherwise panic("out of range")
@@ -2826,7 +2828,7 @@ function main() returns ExitCode
 	arr.push(async work(20))
 	arr.push(async work(-1))
 	var sum = 0 as Integer
-	for p in arr 'each'
+	for p in arr.drain() 'each'
 		sum = try sum + try await p otherwise 0 otherwise panic("out of range")
 	end 'each'
 	return try sum as ExitCode otherwise panic("out of range")
@@ -2869,7 +2871,7 @@ function main() returns ExitCode
 	arr.push(async work(20))
 	arr.push(async work(-1))
 	var sum = 0 as Integer
-	for p in arr 'each'
+	for p in arr.drain() 'each'
 		sum = try sum + try await p otherwise 0 otherwise panic("out of range")
 	end 'each'
 	return try sum as ExitCode otherwise panic("out of range")
@@ -2904,7 +2906,7 @@ function joinArgs(label String, args StringArray) returns String
 end 'joinArgs'
 
 function main() returns ExitCode
-	let promises = StrPromiseArray.create(0)
+	var promises = StrPromiseArray.create(0)
 	for i in 0 upto 8 'spawn'
 		let argv = StringArray.create(0)
 		argv.push("arg{i}.a")
@@ -2912,7 +2914,7 @@ function main() returns ExitCode
 		promises.push(async joinArgs("L{i}", args: argv.clone()))
 	end 'spawn'
 	var total = 0 as ExitCode
-	for p in promises 'await'
+	for p in promises.drain() 'await'
 		let s = await p
 		if not s.isEmpty() 'good'
 			total = total + 1
@@ -3276,7 +3278,7 @@ function main() returns ExitCode
 	promises.push(async drainThunk(1))
 	promises.push(async drainThunk(2))
 	var total = 0 as Count
-	for p in promises 'each'
+	for p in promises.drain() 'each'
 		let lines = try await p otherwise 'died'
 			continue
 		end 'died'
@@ -3597,7 +3599,7 @@ typealias IntPromiseArray = Array with IntPromise
 function main() returns ExitCode
 	var promises = IntPromiseArray.create(0)
 	promises.push(async nosuch(1))
-	for p in promises 'each'
+	for p in promises.drain() 'each'
 		_ = await p
 	end 'each'
 	return 0

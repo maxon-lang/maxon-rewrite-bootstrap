@@ -52,10 +52,8 @@ function main() returns ExitCode
 	for k in 0 upto tasks 'tasks'
 		dones.push(async pump(tally.handle))
 	end 'tasks'
-	var at = 0 as Count
-	while at < dones.count() 'wait'
-		_ = await dones[at]
-		at = at + 1
+	for done in dones.drain() 'wait'
+		_ = await done
 	end 'wait'
 	let total = try await tally.total() otherwise 0
 	let senders = tasks + 1

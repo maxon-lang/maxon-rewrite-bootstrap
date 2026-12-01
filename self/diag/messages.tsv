@@ -151,6 +151,7 @@ ternaryNonBoolCondition	ErrMatchTypeMismatch	ternary expression requires a bool 
 operatorRequiresConformance	ErrTypeMismatch	Operator '{op}' requires type parameter '{typeParamName}' to be constrained with 'where {typeParamName} is {interfaceName}'
 useOfMovedValue	ErrUseAfterMove	use of moved value '{name}': its ownership moved to another binding at an earlier bind or assignment
 movedInEarlierIteration	ErrUseAfterMove	use of moved value '{name}': it was moved in an earlier iteration of this loop
+takeOutOfCollection	ErrMoveOutOfField	take it out with remove, swapRemove, pop or drain, or keep it in a Slots and take it
 lentStillUsed	ErrExclusivity	'{lender}' is lent to '{holder}', which is still used at line {line}, so '{lender}' cannot be changed or moved here; {advice}
 lentUsedNextIteration	ErrExclusivity	'{lender}' is lent to '{holder}', which is used again in the next iteration, at line {line}, so '{lender}' cannot be changed or moved here; {advice}
 lentHeldHere	ErrExclusivity	'{lender}' is lent to '{holder}', and {why}, so '{lender}' cannot be changed or moved here; {advice}

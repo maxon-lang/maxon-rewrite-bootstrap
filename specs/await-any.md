@@ -179,7 +179,7 @@ function main() returns ExitCode
 		score = score + 3
 	end 'themiddleonefinishedfirst'
 	var sum = 0 as Integer
-	for p in arr 'drainthemall'
+	for p in arr.drain() 'drainthemall'
 		sum = try sum + await p otherwise panic("out of range")
 	end 'drainthemall'
 	if sum == 4 'everypromisewasstillawaitable'
@@ -272,7 +272,7 @@ function main() returns ExitCode
 		score = score + 1
 	end 'aselectiswithoutsideeffect'
 	var sum = 0 as Integer
-	for p in arr 'awaiteveryone'
+	for p in arr.drain() 'awaiteveryone'
 		sum = try sum + await p otherwise panic("out of range")
 	end 'awaiteveryone'
 	if sum == 60 'allthreewerestillthere'
@@ -314,7 +314,7 @@ function main() returns ExitCode
 		score = score + 3
 	end 'theearliestdeadlinewon'
 	var sum = 0 as Integer
-	for p in arr 'drainthemall'
+	for p in arr.drain() 'drainthemall'
 		sum = try sum + await p otherwise panic("out of range")
 	end 'drainthemall'
 	if sum == 6 'everysleeperwasstillawaitable'
@@ -381,7 +381,7 @@ function main() returns ExitCode
 		score = score + 3
 	end 'thequickreplywonthoughitwassentsecond'
 	var sum = 0 as Integer
-	for p in ps 'drainbothreplies'
+	for p in ps.drain() 'drainbothreplies'
 		sum = try sum + (await p) otherwise panic("out of range")
 	end 'drainbothreplies'
 	if sum == 3 'bothrepliessurvivedtheselect'
@@ -426,7 +426,7 @@ function selectOver() returns Integer
 	ps.push(async inner(4))
 	let ready = ps.awaitAny()
 	var sum = 0 as Integer
-	for p in ps 'all'
+	for p in ps.drain() 'all'
 		sum = try sum + await p otherwise panic("out of range")
 	end 'all'
 	return try sum + (ready as Integer) otherwise panic("out of range")
@@ -537,6 +537,7 @@ end 'main'
 ```
 
 <!-- test: await-any.replies-racing-the-registration-across-many-rounds -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 <!-- procs: 4 -->
 ⭐⭐ **A SELECT WHOSE SLOTS COMPLETE ON OTHER PROCESSORS WHILE IT REGISTERS.** Each round sends one message to
 each of four services and selects over the four replies. At four processors the services answer on their
@@ -573,8 +574,8 @@ service Echo
 		return Self{served: 0}
 	end 'create'
 
-	export function value(mutates self, v Integer) returns Integer
-		self.served = try self.served + 1 otherwise panic("out of range")
+	export function value(v Integer) returns Integer
+		self.served = self.served + 1
 		return v
 	end 'value'
 end 'Echo'
@@ -588,23 +589,19 @@ function main() returns ExitCode
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
-		var replies = ReplyPromiseArray.create(0)
+		let replies = ReplyPromiseArray.create(0)
 		for (slot, echo) in echoes.enumerated() 'sendEach'
 			replies.push(try echo.value((r as Integer) * services + (slot as Integer)) otherwise panic("send value"))
 		end 'sendEach'
 		let ready = replies.awaitAny()
 		for (slot, p) in replies.enumerated() 'drain'
 			if slot == ready and p.isComplete() 'theNamedSlotHadCompleted'
-				completedPicks = try completedPicks + 1 otherwise panic("out of range")
+				completedPicks = completedPicks + 1
 			end 'theNamedSlotHadCompleted'
-			sum = try sum + (await p) otherwise panic("out of range")
+			sum = sum + (await p)
 		end 'drain'
 	end 'eachRound'
 	print("picks={completedPicks} sum={sum}\n")
-	for echo3 in echoes.drain() 'echoesDrained'
-		echo3.handle.shutdown()
-		echo3.wait()
-	end 'echoesDrained'
 	return 0
 end 'main'
 ```
@@ -616,6 +613,7 @@ picks=300 sum=719400
 ```
 
 <!-- test: await-any.replies-racing-the-registration-at-one-processor -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 **THE ONE-PROCESSOR TWIN OF `replies-racing-the-registration-across-many-rounds`.** With one processor the
@@ -643,8 +641,8 @@ service Echo
 		return Self{served: 0}
 	end 'create'
 
-	export function value(mutates self, v Integer) returns Integer
-		self.served = try self.served + 1 otherwise panic("out of range")
+	export function value(v Integer) returns Integer
+		self.served = self.served + 1
 		return v
 	end 'value'
 end 'Echo'
@@ -658,23 +656,19 @@ function main() returns ExitCode
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
-		var replies = ReplyPromiseArray.create(0)
+		let replies = ReplyPromiseArray.create(0)
 		for (slot, echo) in echoes.enumerated() 'sendEach'
 			replies.push(try echo.value((r as Integer) * services + (slot as Integer)) otherwise panic("send value"))
 		end 'sendEach'
 		let ready = replies.awaitAny()
 		for (slot, p) in replies.enumerated() 'drain'
 			if slot == ready and p.isComplete() 'theNamedSlotHadCompleted'
-				completedPicks = try completedPicks + 1 otherwise panic("out of range")
+				completedPicks = completedPicks + 1
 			end 'theNamedSlotHadCompleted'
-			sum = try sum + (await p) otherwise panic("out of range")
+			sum = sum + (await p)
 		end 'drain'
 	end 'eachRound'
 	print("picks={completedPicks} sum={sum}\n")
-	for echo3 in echoes.drain() 'echoesDrained'
-		echo3.handle.shutdown()
-		echo3.wait()
-	end 'echoesDrained'
 	return 0
 end 'main'
 ```
@@ -686,6 +680,7 @@ picks=300 sum=719400
 ```
 
 <!-- test: await-any.sixteen-replies-completing-out-of-order-across-many-rounds -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 <!-- procs: 4 -->
 ⭐⭐ **A SELECT OVER SIXTEEN SLOTS LOCKS ALL SIXTEEN IN ONE ADDRESS ORDER, WHATEVER ORDER THE ARRAY HOLDS
 THEM IN.** Each round sends one message to each of sixteen services and selects over the sixteen replies.
@@ -728,11 +723,11 @@ service Echo
 		return Self{served: 0}
 	end 'create'
 
-	export function value(mutates self, v Integer, spins Integer) returns Integer
+	export function value(v Integer, spins Integer) returns Integer
 		for _ in 0 upto spins 'dawdle'
 			Scheduler.yield()
 		end 'dawdle'
-		self.served = try self.served + 1 otherwise panic("out of range")
+		self.served = self.served + 1
 		return v
 	end 'value'
 end 'Echo'
@@ -746,25 +741,21 @@ function main() returns ExitCode
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
-		var replies = ReplyPromiseArray.create(0)
+		let replies = ReplyPromiseArray.create(0)
 		for (slot, echo) in echoes.enumerated() 'sendEach'
-			let s = try slot as Integer otherwise panic("out of range")
-			let spins = try (s * slotStride + (r as Integer) * roundStride) mod services otherwise panic("out of range")
+			let s = slot as Integer
+			let spins = (s * slotStride + (r as Integer) * roundStride) mod services
 			replies.push(try echo.value((r as Integer) * services + s, spins: spins) otherwise panic("send value"))
 		end 'sendEach'
 		let ready = replies.awaitAny()
 		for (slot, p) in replies.enumerated() 'drain'
 			if slot == ready and p.isComplete() 'theNamedSlotHadCompleted'
-				completedPicks = try completedPicks + 1 otherwise panic("out of range")
+				completedPicks = completedPicks + 1
 			end 'theNamedSlotHadCompleted'
-			sum = try sum + (await p) otherwise panic("out of range")
+			sum = sum + (await p)
 		end 'drain'
 	end 'eachRound'
 	print("picks={completedPicks} sum={sum}\n")
-	for echo3 in echoes.drain() 'echoesDrained'
-		echo3.handle.shutdown()
-		echo3.wait()
-	end 'echoesDrained'
 	return 0
 end 'main'
 ```
@@ -776,6 +767,7 @@ picks=400 sum=20476800
 ```
 
 <!-- test: await-any.sixteen-replies-completing-out-of-order-at-one-processor -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 **THE ONE-PROCESSOR TWIN OF `sixteen-replies-completing-out-of-order-across-many-rounds`.** With one
@@ -807,11 +799,11 @@ service Echo
 		return Self{served: 0}
 	end 'create'
 
-	export function value(mutates self, v Integer, spins Integer) returns Integer
+	export function value(v Integer, spins Integer) returns Integer
 		for _ in 0 upto spins 'dawdle'
 			Scheduler.yield()
 		end 'dawdle'
-		self.served = try self.served + 1 otherwise panic("out of range")
+		self.served = self.served + 1
 		return v
 	end 'value'
 end 'Echo'
@@ -825,25 +817,21 @@ function main() returns ExitCode
 	var sum = 0 as Integer
 	var completedPicks = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
-		var replies = ReplyPromiseArray.create(0)
+		let replies = ReplyPromiseArray.create(0)
 		for (slot, echo) in echoes.enumerated() 'sendEach'
-			let s = try slot as Integer otherwise panic("out of range")
-			let spins = try (s * slotStride + (r as Integer) * roundStride) mod services otherwise panic("out of range")
+			let s = slot as Integer
+			let spins = (s * slotStride + (r as Integer) * roundStride) mod services
 			replies.push(try echo.value((r as Integer) * services + s, spins: spins) otherwise panic("send value"))
 		end 'sendEach'
 		let ready = replies.awaitAny()
 		for (slot, p) in replies.enumerated() 'drain'
 			if slot == ready and p.isComplete() 'theNamedSlotHadCompleted'
-				completedPicks = try completedPicks + 1 otherwise panic("out of range")
+				completedPicks = completedPicks + 1
 			end 'theNamedSlotHadCompleted'
-			sum = try sum + (await p) otherwise panic("out of range")
+			sum = sum + (await p)
 		end 'drain'
 	end 'eachRound'
 	print("picks={completedPicks} sum={sum}\n")
-	for echo3 in echoes.drain() 'echoesDrained'
-		echo3.handle.shutdown()
-		echo3.wait()
-	end 'echoesDrained'
 	return 0
 end 'main'
 ```

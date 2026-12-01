@@ -231,14 +231,14 @@ function main() returns ExitCode
 	var outstanding = 0 as Integer
 	var sum = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
-		let replies = ReplyPromiseArray.create(0)
+		var replies = ReplyPromiseArray.create(0)
 		for _ in 0 upto workersPerRound 'spawnEach'
 			let worker = spawn Worker.create()
 			replies.push(try worker.work(r) otherwise panic("an open mailbox with room takes the send"))
 			try worker.linger(r) otherwise panic("an open mailbox with room takes the send")
 			worker.shutdown()
 		end 'spawnEach'
-		for p in replies 'collect'
+		for p in replies.drain() 'collect'
 			sum = sum + (await p)
 		end 'collect'
 		outstanding = outstanding + (__Builtins.gtQuiesce() as Integer)
@@ -312,14 +312,14 @@ function main() returns ExitCode
 	var outstanding = 0 as Integer
 	var sum = 0 as Integer
 	for r in 0 upto rounds 'eachRound'
-		let replies = ReplyPromiseArray.create(0)
+		var replies = ReplyPromiseArray.create(0)
 		for _ in 0 upto workersPerRound 'spawnEach'
 			let worker = spawn Worker.create()
 			replies.push(try worker.work(r) otherwise panic("an open mailbox with room takes the send"))
 			try worker.linger(r) otherwise panic("an open mailbox with room takes the send")
 			worker.shutdown()
 		end 'spawnEach'
-		for p in replies 'collect'
+		for p in replies.drain() 'collect'
 			sum = sum + (await p)
 		end 'collect'
 		outstanding = outstanding + (__Builtins.gtQuiesce() as Integer)
