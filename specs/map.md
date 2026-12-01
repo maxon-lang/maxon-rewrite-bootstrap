@@ -1255,8 +1255,8 @@ function main() returns ExitCode
 		churn.push(65)
 		i = i + 1
 	end 'allocate'
-	let a = (try m.get(b"alpha") otherwise panic("the file-scope literal lost a key")).clone()
-	let b = (try m.get(b"beta") otherwise panic("the file-scope literal lost a key")).clone()
+	let a = try m.get(b"alpha") otherwise panic("the file-scope literal lost a key")
+	let b = try m.get(b"beta") otherwise panic("the file-scope literal lost a key")
 	print("{a}/{b} count {m.count()} churn {churn.count()}")
 	return 0
 end 'main'

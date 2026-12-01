@@ -13,7 +13,7 @@ export function begin(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	end 'deferring'
 	l.b.keepsSpans = p.keepsSpans
 	l.b.start(fn, name: name, paramCount: paramCount)
-	l.b.f.lendsResult = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).result == ast.ResultConv.resultBorrowed and not ast.lendsByAddress(p, typing: p.typings[l.mi], module: l.module, ft: ms.funcs, funcReads: p.funcs, f: fn)
+	l.b.f.lendsResult = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).result == ast.ResultConv.resultBorrowed and (l.lentElements > 0 or not ast.lendsByAddress(p, typing: p.typings[l.mi], module: l.module, ft: ms.funcs, funcReads: p.funcs, f: fn))
 	l.fn = fn
 	l.origin = fn
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).genericOrigin != ast.noFunc 'instance'

@@ -1007,8 +1007,8 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "capacity", Result: "ReportedCapacity", Intrinsic: "ArrayCapacity"},
 	// get and set have a twin that cannot fail, for the call whose index the checker proved below the count. get, first and last
 	// lend the element where it is, which the array still owns: a copy is the caller's, written .clone().
-	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "ArrayGetProven"},
-	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Intrinsic: "ArrayGetProven", Field: "ArrayGetProven", Requires: requiresIndexBelow},
+	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Place: true, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "ArrayGetProven"},
+	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Place: true, Intrinsic: "ArrayGetProven", Field: "ArrayGetProven", Requires: requiresIndexBelow},
 	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "ArraySetProven"},
 	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Field: "ArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
 	{Owner: "Array", Name: "push", Self: "mutates", Params: []string{"consumes value Element"}, Intrinsic: "ArrayPush", Count: countGrowOne},
@@ -1047,10 +1047,10 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "contains", Params: []string{"element Element"}, Result: "Bool", Intrinsic: "ArrayContains", Checked: true},
 	{Owner: "Array", Name: "containsSequence", Params: []string{"sequence Self"}, Result: "Bool", Intrinsic: "ArrayContainsSequence", Checked: true},
 	{Owner: "Array", Name: "equals", Params: []string{"other Self"}, Result: "Bool", Intrinsic: "ArrayEquals", Checked: true},
-	{Owner: "Array", Name: "first", Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayFirst", Requires: requiresNonEmpty, Proven: "ArrayFirstProven"},
-	{Owner: "Array", Name: "first", Result: "Element", Lends: true, Intrinsic: "ArrayFirstProven", Field: "ArrayFirstProven", Requires: requiresNonEmpty},
-	{Owner: "Array", Name: "last", Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayLast", Requires: requiresNonEmpty, Proven: "ArrayLastProven"},
-	{Owner: "Array", Name: "last", Result: "Element", Lends: true, Intrinsic: "ArrayLastProven", Field: "ArrayLastProven", Requires: requiresNonEmpty},
+	{Owner: "Array", Name: "first", Result: "Element", Lends: true, Place: true, Throws: "ArrayError", Intrinsic: "ArrayFirst", Requires: requiresNonEmpty, Proven: "ArrayFirstProven"},
+	{Owner: "Array", Name: "first", Result: "Element", Lends: true, Place: true, Intrinsic: "ArrayFirstProven", Field: "ArrayFirstProven", Requires: requiresNonEmpty},
+	{Owner: "Array", Name: "last", Result: "Element", Lends: true, Place: true, Throws: "ArrayError", Intrinsic: "ArrayLast", Requires: requiresNonEmpty, Proven: "ArrayLastProven"},
+	{Owner: "Array", Name: "last", Result: "Element", Lends: true, Place: true, Intrinsic: "ArrayLastProven", Field: "ArrayLastProven", Requires: requiresNonEmpty},
 	// readWord64, readWord32 and readWord16 of a ByteArray are String's (the word of the bytes from the argument on, byte at
 	// the argument least significant on every target) and fail with indexOutOfBounds where the room is not inside count(); the
 	// checker holds them to an array of bytes (checkArrayReadWordArgs), as it does byteAt.
@@ -1088,7 +1088,7 @@ var tableFunctions = []function{
 	// array is made of a raw buffer, so a library collection takes an array literal as its slots with no copy.
 	{Owner: "SlotArray", Name: "adopt", Static: true, Params: []string{"consumes array Array with T"}, Result: "Self", Intrinsic: "ArrayFromMemory"},
 	{Owner: "SlotArray", Name: "count", Result: "Count", Intrinsic: "ArrayCount"},
-	{Owner: "SlotArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayGet"},
+	{Owner: "SlotArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Lends: true, Place: true, Throws: "ArrayError", Intrinsic: "ArrayGet"},
 	{Owner: "SlotArray", Name: "push", Self: "mutates", Params: []string{"consumes value T"}, Intrinsic: "ArrayPush"},
 	{Owner: "SlotArray", Name: "isFilled", Params: []string{"at ElementIndex"}, Result: "Bool", Intrinsic: "ArrayIsFilled"},
 	{Owner: "SlotArray", Name: "clearSlot", Self: "mutates", Params: []string{"at ElementIndex"}, Bounds: []string{"T Droppable"}, Throws: "ArrayError", Intrinsic: "ArrayClearSlot"},
@@ -1113,8 +1113,8 @@ var tableFunctions = []function{
 	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"count ElementIndex"}, Result: "Self", Intrinsic: "FixedArrayCreateCounted", Field: "FixedArrayCreateCounted", Checked: true},
 	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"count ElementIndex", "consumes value Element"}, Result: "Self", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayFilled", Field: "FixedArrayCreateCountedFilled"},
 	{Owner: "FixedArray", Name: "count", Result: "Count", Intrinsic: "FixedArrayCount", Measure: measureCount},
-	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "FixedArrayGetProven"},
-	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Intrinsic: "ArrayGetProven", Field: "FixedArrayGetProven", Requires: requiresIndexBelow},
+	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Place: true, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "FixedArrayGetProven"},
+	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Place: true, Intrinsic: "ArrayGetProven", Field: "FixedArrayGetProven", Requires: requiresIndexBelow},
 	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "FixedArraySetProven"},
 	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Field: "FixedArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
 	{Owner: "FixedArray", Name: "refill", Self: "mutates", Params: []string{"consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "FixedArrayRefill", Count: countKeep},
@@ -1177,8 +1177,8 @@ var tableFunctions = []function{
 	{Owner: "GroupMemory", Name: "groups", Result: "Count", Intrinsic: "GroupsCount"},
 	{Owner: "GroupMemory", Name: "control", Params: []string{"group ElementIndex"}, Result: "Count", Intrinsic: "GroupsControl"},
 	{Owner: "GroupMemory", Name: "setControl", Self: "mutates", Params: []string{"group ElementIndex", "value Count"}, Intrinsic: "GroupsSetControl"},
-	{Owner: "GroupMemory", Name: "first", Params: []string{"at ElementIndex"}, Result: "A", Lends: true, Intrinsic: "GroupsFirst"},
-	{Owner: "GroupMemory", Name: "second", Params: []string{"at ElementIndex"}, Result: "B", Lends: true, Intrinsic: "GroupsSecond"},
+	{Owner: "GroupMemory", Name: "first", Params: []string{"at ElementIndex"}, Result: "A", Lends: true, Place: true, Intrinsic: "GroupsFirst"},
+	{Owner: "GroupMemory", Name: "second", Params: []string{"at ElementIndex"}, Result: "B", Lends: true, Place: true, Intrinsic: "GroupsSecond"},
 	{Owner: "GroupMemory", Name: "put", Self: "mutates", Params: []string{"at ElementIndex", "consumes first A", "consumes second B"}, Bounds: []string{"A Droppable", "B Droppable"}, Intrinsic: "GroupsPut"},
 	{Owner: "GroupMemory", Name: "setSecond", Self: "mutates", Params: []string{"at ElementIndex", "consumes value B"}, Bounds: []string{"B Droppable"}, Intrinsic: "GroupsSetSecond"},
 	{Owner: "GroupMemory", Name: "takeFirst", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "A", Intrinsic: "GroupsTakeFirst"},

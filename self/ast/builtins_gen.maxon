@@ -3797,6 +3797,7 @@ function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	ps16.push(ParamSpec.make("index", ty: b.elementIndexTy, conv: Convention.convLet))
 	let f17 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayGet, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p15, params: ps16, listed: true)
 	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].lendsPlace = true
 	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].errTy = b.arrayErrorTy
 	b.arrayGetFunc = f17
 	let p18 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
@@ -3804,6 +3805,7 @@ function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	ps19.push(ParamSpec.make("index", ty: b.elementIndexTy, conv: Convention.convLet))
 	let f20 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayGetProven, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p18, params: ps19, listed: false)
 	ft.lists[funcList(ft, f: f20)][funcIndex(ft, f: f20)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f20)][funcIndex(ft, f: f20)].lendsPlace = true
 	b.arrayGetProvenFunc = f20
 	let p21 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	var ps22 = ParamSpecList.create(0)
@@ -3922,20 +3924,24 @@ function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	let p79 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	let f80 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirst, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p79, params: ParamSpecList.create(0), listed: true)
 	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].lendsPlace = true
 	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].errTy = b.arrayErrorTy
 	b.arrayFirstFunc = f80
 	let p81 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	let f82 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirstProven, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p81, params: ParamSpecList.create(0), listed: false)
 	ft.lists[funcList(ft, f: f82)][funcIndex(ft, f: f82)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f82)][funcIndex(ft, f: f82)].lendsPlace = true
 	b.arrayFirstProvenFunc = f82
 	let p83 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	let f84 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLast, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p83, params: ParamSpecList.create(0), listed: true)
 	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].lendsPlace = true
 	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].errTy = b.arrayErrorTy
 	b.arrayLastFunc = f84
 	let p85 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	let f86 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLastProven, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p85, params: ParamSpecList.create(0), listed: false)
 	ft.lists[funcList(ft, f: f86)][funcIndex(ft, f: f86)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f86)][funcIndex(ft, f: f86)].lendsPlace = true
 	b.arrayLastProvenFunc = f86
 	var ps87 = ParamSpecList.create(0)
 	ps87.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
@@ -4026,6 +4032,7 @@ function declareSlotArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates f
 	ps8.push(ParamSpec.make("index", ty: b.elementIndexTy, conv: Convention.convLet))
 	let f9 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayGet, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p7, params: ps8, listed: true)
 	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].lendsPlace = true
 	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].errTy = b.arrayErrorTy
 	let p10 = typeEntry(tt, reads: reads, t: b.slotArrayOrigin).typeParams[0]
 	var ps11 = ParamSpecList.create(0)
@@ -4098,6 +4105,7 @@ function declareFixedArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates 
 	ps16.push(ParamSpec.make("index", ty: b.elementIndexTy, conv: Convention.convLet))
 	let f17 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fixedArrayOrigin, op: Intrinsic.intrArrayGet, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p15, params: ps16, listed: true)
 	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].lendsPlace = true
 	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].errTy = b.arrayErrorTy
 	b.fixedArrayGetFunc = f17
 	let p18 = typeEntry(tt, reads: reads, t: b.fixedArrayOrigin).typeParams[0]
@@ -4105,6 +4113,7 @@ function declareFixedArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates 
 	ps19.push(ParamSpec.make("index", ty: b.elementIndexTy, conv: Convention.convLet))
 	let f20 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fixedArrayOrigin, op: Intrinsic.intrArrayGetProven, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p18, params: ps19, listed: false)
 	ft.lists[funcList(ft, f: f20)][funcIndex(ft, f: f20)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f20)][funcIndex(ft, f: f20)].lendsPlace = true
 	b.fixedArrayGetProvenFunc = f20
 	let p21 = typeEntry(tt, reads: reads, t: b.fixedArrayOrigin).typeParams[0]
 	var ps22 = ParamSpecList.create(0)
@@ -4276,11 +4285,13 @@ function declareGroupMemoryMethods(mutates tt TypeSlot, reads TypeTable, mutates
 	ps6.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
 	let f7 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.groupMemoryOrigin, op: Intrinsic.intrGroupsFirst, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p5, params: ps6, listed: true)
 	ft.lists[funcList(ft, f: f7)][funcIndex(ft, f: f7)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f7)][funcIndex(ft, f: f7)].lendsPlace = true
 	let p8 = typeEntry(tt, reads: reads, t: b.groupMemoryOrigin).typeParams[1]
 	var ps9 = ParamSpecList.create(0)
 	ps9.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
 	let f10 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.groupMemoryOrigin, op: Intrinsic.intrGroupsSecond, name: "second", isStatic: false, selfConv: Convention.convLet, ret: p8, params: ps9, listed: true)
 	ft.lists[funcList(ft, f: f10)][funcIndex(ft, f: f10)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f10)][funcIndex(ft, f: f10)].lendsPlace = true
 	let p11 = typeEntry(tt, reads: reads, t: b.groupMemoryOrigin).typeParams[0]
 	let p12 = typeEntry(tt, reads: reads, t: b.groupMemoryOrigin).typeParams[1]
 	var ps13 = ParamSpecList.create(0)

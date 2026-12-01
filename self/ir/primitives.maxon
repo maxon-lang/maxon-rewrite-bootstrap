@@ -466,13 +466,31 @@ end 'lowerFixedArrayCount'
 // array or a fixed array: the read a subscript proved inside the array makes (arrayRead).
 function lowerArrayGetProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return provenLendAt(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
+	return provenLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: args[0])
 end 'lowerArrayGetProven'
 
-// provenLendAt lends the element at an index that the checker proved inside the count.
-function provenLendAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns Reg
+// provenLendAt lends the element at an index that the checker proved inside the count: its place, where the call lends with
+// the caller's access (lendsElementPlace), or its value.
+function provenLendAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, box ArrayBox, arr Reg, index Reg) returns Reg
+	if lendsElementPlace(l, p: p, ms: ms, c: c) then return arrayLend(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false)
 	return arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false, read: SlotRead.slotLent)
 end 'provenLendAt'
+
+// lendsElementPlace is whether the call lends the element at its address, with the access its caller has to the collection
+// (ast.lendsByAddress): an array's, a fixed array's and a slot array's get, first and last, which a field write, a mutates
+// argument and a mutating receiver go through. A buffer's get gives the element's value.
+function lendsElementPlace(l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite) returns bool
+	return lendsByAddressAt(l, p: p, ms: ms, node: c.node)
+end 'lendsElementPlace'
+
+// elementLendAt lends the element at an index: its place or its value, as provenLendAt does. Past the end it fails with
+// indexOutOfBounds, and at an empty slot of a slot array with emptySlot, as maxon's get does, before any place is lent.
+function elementLendAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, box ArrayBox, arr Reg, index Reg) returns Reg
+	if not lendsElementPlace(l, p: p, ms: ms, c: c) then return arrayLendAt(l, p: p, ms: ms, box: box, arr: arr, index: index)
+	arrayInBounds(l, p: p, ms: ms, box: box, arr: arr, index: index)
+	if slotsMayBeEmpty(p, ms: ms, box: box) then _ = arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false, read: SlotRead.slotFailing)
+	return arrayLend(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false)
+end 'elementLendAt'
 
 // lowerArraySetProven replaces the element at an index that the checker proved inside the count.
 function lowerArraySetProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
@@ -532,7 +550,7 @@ end 'lowerArrayIsEmpty'
 // lowerArrayGet lends the element at index, which fails with indexOutOfBounds past the end, as maxon's get does.
 function lowerArrayGet(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayLendAt(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
+	return elementLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: args[0])
 end 'lowerArrayGet'
 
 // lowerManagedByteAt is a buffer's get, of the buffer of bytes that the checker holds byteAt to.
@@ -745,7 +763,7 @@ end 'lowerArraySlice'
 function lowerArrayFirst(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let first = konst(l, value: 0 as Word)
-	return arrayLendAt(l, p: p, ms: ms, box: a, arr: recv, index: first)
+	return elementLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: first)
 end 'lowerArrayFirst'
 
 // lowerArrayLast lends the last element; the index of an empty array wraps above its length, so it fails with indexOutOfBounds.
@@ -753,14 +771,14 @@ function lowerArrayLast(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let n = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
 	let last = lastIndex(l, n: n)
-	return arrayLendAt(l, p: p, ms: ms, box: a, arr: recv, index: last)
+	return elementLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: last)
 end 'lowerArrayLast'
 
 // lowerArrayFirstProven lends the first element of an array that the checker proved is not empty.
 function lowerArrayFirstProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let first = konst(l, value: 0 as Word)
-	return provenLendAt(l, p: p, ms: ms, box: a, arr: recv, index: first)
+	return provenLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: first)
 end 'lowerArrayFirstProven'
 
 // lowerArrayLastProven lends the last element of an array that the checker proved is not empty.
@@ -768,7 +786,7 @@ function lowerArrayLastProven(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let n = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
 	let last = lastIndex(l, n: n)
-	return provenLendAt(l, p: p, ms: ms, box: a, arr: recv, index: last)
+	return provenLendAt(l, p: p, ms: ms, c: c, box: a, arr: recv, index: last)
 end 'lowerArrayLastProven'
 
 function lowerArrayContains(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

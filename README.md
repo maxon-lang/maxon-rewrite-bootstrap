@@ -7175,7 +7175,13 @@ their rule).
   `enterBackgroundPriority` included, where maxon's sets the calling thread's alone.
 - **A read of an element lends it.** `get`, `first` and `last` of an array, a fixed array, a slot array and a buffer, a
   `Map`'s `get`, where maxon's copies the value out, and a cursor's `peek`, lend the element where it is, which the collection still owns, as maxon's `get` reads a noncopyable
-  element in place, where maxon's copy any other element out: a copy is written, `.clone()`, and a value that owns nothing
+  element in place, where maxon's copy any other element out. The lend of an array's, a fixed array's, a slot array's and a
+  `Map`'s element has the caller's access to the collection: on a `var` or a `mutates` collection a field written through
+  it (`try boxes.get(i).n = v`), a `mutates` argument (`bump(try boxes.get(i))`, a byte of a byte array written back
+  where it lies) and a mutating method's receiver (`try boxes.get(i).items.push(v)`) change the element in place, where
+  maxon's change the copy it read; through a `let` it is only read (`E2013`), as is what a `try` with a value fallback
+  gives. Two such lends of one collection to one call overlap (`E3186`), as `a[i]` and `a[j]` do, and the collection is
+  not changed while one lives (`E3186`). A copy is written, `.clone()`, and a value that owns nothing
   (an integer, a `Byte`, a bool, a payload-free enum, a float) is read as a value, as a scalar is everywhere. So an element
   of any type can be read, a promise included, and none is moved out by a read: maxon's read of a promise out of an array
   moves it out at run time, which is not done here, and an element leaves an array by `pop`, `remove(at)` or `drain()`. A

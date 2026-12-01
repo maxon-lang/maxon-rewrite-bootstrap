@@ -1,8 +1,8 @@
-// A write through a place a call lends only to be read is refused with no fix: an assignment to it, `get(i).n = 1`, and an
-// argument of a mutates parameter, `bump(get(i))`. A copy would take the change, which the program meant for the place, and
-// lose it, so fix leaves the program as it was and the refusal first.
+// A write through a place a call lends only to be read, a get of a let array, is refused with no fix: an assignment to it,
+// `get(i).n = 1`, and an argument of a mutates parameter, `bump(get(i))`. A copy would take the change, which the program
+// meant for the place, and lose it, so fix leaves the program as it was and the refusal first.
 
-let lentWriteProgram = "type Box\n\texport var n as Count\n\n\tstatic function make() returns Self\n\t\treturn Self\{n: 0\}\n\tend 'make'\nend 'Box'\n\ntypealias Boxes = Array with Box\n\nfunction bump(mutates b Box)\n\tb.n = try b.n + 1 otherwise 0\nend 'bump'\n\nfunction set(mutates boxes Boxes)\n\t(try boxes.get(0) otherwise panic(\"there\")).n = 1\nend 'set'\n\nfunction main() returns ExitCode\n\tvar boxes = Boxes.create(0)\n\tboxes.push(Box.make())\n\tbump(try boxes.get(0) otherwise panic(\"there\"))\n\tset(boxes)\n\treturn 0\nend 'main'\n"
+let lentWriteProgram = "type Box\n\texport var n as Count\n\n\tstatic function make() returns Self\n\t\treturn Self\{n: 0\}\n\tend 'make'\nend 'Box'\n\ntypealias Boxes = Array with Box\n\nfunction bump(mutates b Box)\n\tb.n = try b.n + 1 otherwise 0\nend 'bump'\n\nfunction set(boxes Boxes)\n\t(try boxes.get(0) otherwise panic(\"there\")).n = 1\nend 'set'\n\nfunction main() returns ExitCode\n\tlet boxes = Boxes from [Box.make()]\n\tbump(try boxes.get(0) otherwise panic(\"there\"))\n\tset(boxes)\n\treturn 0\nend 'main'\n"
 
 test 'a write through a lent place gets no copy'
 	let outcome = fixSource("lent.maxon", text: lentWriteProgram)

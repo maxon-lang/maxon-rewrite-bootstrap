@@ -166,7 +166,18 @@ function pairLend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	let d = newReg(l, kind: kindOf(l, p: p, ms: ms, t: g.half(half)))
 	emit(l, i: newLoadAt(d, addr: addr, filled: false))
 	requireFilled(l, p: p, ms: ms, site: g.site, elem: g.half(half), element: d, index: at, read: SlotRead.slotLent)
-	return d
+	// A half is lent at its address, with the caller's access to the buffer, as an array's element is (lendsElementPlace):
+	// the address of its word, or of a record a variable holds by the address of its words, those words, which the half
+	// points to.
+	if not lendsElementPlace(l, p: p, ms: ms, c: c) then return d
+	return match held(l, p: p, ms: ms, t: g.half(half)) 'holding'
+		heldAddress(_) gives d
+		heldWord gives addr
+		heldString gives addr
+		heldBox gives addr
+		heldInline(_) gives panic("ir: a half of a group held in place")
+		heldPacked gives panic("ir: a half of a group held in a byte")
+	end 'holding'
 end 'pairLend'
 
 function lowerGroupsFirst(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

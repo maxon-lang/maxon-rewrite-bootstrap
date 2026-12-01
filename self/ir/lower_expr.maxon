@@ -955,7 +955,11 @@ end 'callResult'
 // is the requirement's. A
 // value held in place is the address of its words already, so the callee returns that, and a place of it is the caller's
 // own word that holds it (heldPlace), as every place of a value held in place is.
-function lendsByAddressAt(l Lowerer, p ast.Project, ms ast.ModuleState, node ast.NodeID) returns bool
+function lendsByAddressAt(l Lowerer, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID) returns bool
+	// A call that lends a tuple is given its elements' borrows in a frame area instead (ast.lentTupleElements), whatever the
+	// generic function it is an instance of lends: a Map's get of tuple values, a buffer's half of a tuple.
+	let lent = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: node))
+	if ast.isTupleType(ms.types, reads: p.types, t: lent) then return false
 	let info = callInfoAt(p, module: l.module, node: node)
 	if info.kind == ast.CallKind.callBound 'requirement'
 		return ast.lendsByAddress(p, typing: p.typings[l.mi], module: l.module, ft: ms.funcs, funcReads: p.funcs, f: info.method)
