@@ -12,12 +12,14 @@ service Sink
 		return Self{seen: 0}
 	end 'create'
 
-	@policy(Refuse) export function take(mutates self, n Amount) returns Amount
+	@policy Refuse
+	export function take(mutates self, n Amount) returns Amount
 		self.seen = try self.seen + 1 otherwise 0
 		return n
 	end 'take'
 
-	@policy(Keep) export function count() returns Amount
+	@policy Keep
+	export function count() returns Amount
 		return self.seen
 	end 'count'
 end 'Sink'

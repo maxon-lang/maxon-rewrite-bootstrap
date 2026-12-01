@@ -1,5 +1,5 @@
 /// What becomes of the work of a message kind when its service is behind: the policy its type names with
-/// `@policy(T)` before the message's `export function`. The runtime asks a policy only while the service is
+/// `@policy T` on the line above the message's `export function`. The runtime asks a policy only while the service is
 /// behind, so a send to a service that keeps up costs what it does without one. `Message` is the message union of the
 /// service, `Api.Message`, a case for each of its message kinds, whose payload is the message's arguments: `admit` is lent
 /// the message that arrives, which its sender still owns, and may read it but never keep it.
@@ -16,7 +16,7 @@ end 'CoalescingPolicy'
 /// A policy that also sheds, on the receiver: its `shed` runs at the start of a message of the service while the service
 /// is behind, once for the messages queued since it last ran, single-threaded as a handler is, and marks which of the queued
 /// messages of its kinds are not handled. A policy with state of its own is a field of the service, set by its factory, and
-/// named by `@policy(self.field)`; its `shed` changes that field and nothing else of the service.
+/// named by `@policy self.field`; its `shed` changes that field and nothing else of the service.
 public interface SheddingPolicy uses Message extends OverloadPolicy
 	function shed(mutates self, pending PendingView with Message)
 end 'SheddingPolicy'
@@ -129,7 +129,7 @@ end 'Latest'
 /// the service cannot crowd the others out. The share is the most messages a client may keep for all of them to fit in a
 /// turn, and at least one; a client under it keeps every message. The key function its factory is given names the client of
 /// a message, read from its arguments. A policy with state is a field of its service, set by the service's factory, `var fair
-/// as PerClientFair with Api.Message` and `Self{fair: PerClientFair.create(clientOf)}`, and named by `@policy(self.fair)`.
+/// as PerClientFair with Api.Message` and `Self{fair: PerClientFair.create(clientOf)}`, and named by `@policy self.fair`.
 public type PerClientFair uses Message implements SheddingPolicy with Message
 	public typealias Key = function(Message) returns Count
 	typealias Counts = Array with Count

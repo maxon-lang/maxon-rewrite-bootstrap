@@ -68,7 +68,8 @@ service Tally
 		return Self{seen: 0}
 	end 'create'
 
-	@policy(Refuse) export function record(mutates self) returns Seen
+	@policy Refuse
+	export function record(mutates self) returns Seen
 		self.seen = try self.seen + 1 otherwise 0
 		return self.seen
 	end 'record'

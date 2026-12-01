@@ -174,7 +174,8 @@ export service Conn implements services.Ends
 
 	/// The answer deferred by the request being answered has come from its responder: write it, and go on as after any answer.
 	/// A connection that is not waiting for one has closed, and the answer goes nowhere.
-	@policy(services.Keep) export function deliver(mutates self, answer Deferred)
+	@policy services.Keep
+	export function deliver(mutates self, answer Deferred)
 		if self.phase != ConnPhase.deferred then return
 		let taken = exchange(self.waiting, value: Waiting.none)
 		var me = OwnHandle.held(self.handle)
@@ -202,7 +203,8 @@ export service Conn implements services.Ends
 	end 'writeDeferred'
 
 	/// The server's stop deadline has passed: close now.
-	@policy(services.Keep) export function closeNow(mutates self)
+	@policy services.Keep
+	export function closeNow(mutates self)
 		self.close()
 		self.stop()
 	end 'closeNow'

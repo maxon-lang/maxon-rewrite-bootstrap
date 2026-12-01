@@ -20,7 +20,8 @@ service Sink
 		return Self{ended: 0}
 	end 'create'
 
-	@policy(DropNewest) export function take(mutates self, consumes token Token)
+	@policy DropNewest
+	export function take(mutates self, consumes token Token)
 		token.close()
 		self.ended = try self.ended + 1 otherwise 0
 	end 'take'

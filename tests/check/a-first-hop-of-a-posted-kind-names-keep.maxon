@@ -29,7 +29,8 @@ service Log
 		return Self{store: store}
 	end 'create'
 
-	@policy(Keep) export function record(mutates self, id Amount)
+	@policy Keep
+	export function record(mutates self, id Amount)
 		try self.store.put(id) otherwise ignore
 	end 'record'
 end 'Log'

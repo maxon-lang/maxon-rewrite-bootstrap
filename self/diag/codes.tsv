@@ -180,7 +180,7 @@ ErrLoopInvariant	E3945	-	halts	A while loop's invariant, after 'requires', is no
 ErrPolicyMisplaced	E3946	-	halts	An '@policy' annotation stands before a function that is no export instance method of a service, the only function a send runs.
 ErrPolicyNotAPolicy	E3947	-	halts	The type an '@policy' annotation names does not implement OverloadPolicy.
 ErrPolicyWithReply	E3948	-	halts	A message that has a reply names a policy that throws messages away unanswered or replaces them: Latest, DropNewest or another CoalescingPolicy.
-ErrPolicyStateNotHeld	E3949	-	halts	An '@policy' annotation names a SheddingPolicy type that has fields: the state its shed changes is a field of the service, named by '@policy(self.field)'.
+ErrPolicyStateNotHeld	E3949	-	halts	An '@policy' annotation names a SheddingPolicy type that has fields: the state its shed changes is a field of the service, named by '@policy self.field'.
 ErrPolicyReadsOtherMessages	E3950	-	halts	The policy an '@policy' annotation names reads the message union of another type than the one whose message it names: a policy is lent the messages of its own service.
 ErrPolicyCoalescesAndSheds	E3951	-	halts	The policy an '@policy' annotation names is both a CoalescingPolicy and a SheddingPolicy: a message of a coalescing kind waits in its kind's pending word, which a later send replaces, so a view cannot lend it to shed.
 ErrStopNowUndeclared	E3952	-	halts	A stopNow() stops a service whose type does not implement StopsNow, whose senders' awaits are not told they may fail with serviceStopped.

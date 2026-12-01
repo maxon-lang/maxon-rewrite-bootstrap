@@ -14,7 +14,8 @@ service Gauge
 		return Self{last: 0, label: "", handled: 0}
 	end 'create'
 
-	@policy(Latest) export function set(mutates self, value Amount, consumes name String)
+	@policy Latest
+	export function set(mutates self, value Amount, consumes name String)
 		if value < self.last then print("older value {value} after {self.last}\n")
 		self.last = value
 		self.label = name

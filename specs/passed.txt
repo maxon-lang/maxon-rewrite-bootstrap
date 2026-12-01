@@ -556,23 +556,23 @@ associated-types.md: error.existential-return-claim-cannot-be-resolved-in-the-de
 associated-types.md: error.extends.a-clause-binding-one-inherited-name-two-ways-is-refused
 associated-types.md: error.extends.no-sibling-conformance-leaves-the-inherited-name-unbound
 associated-types.md: error.extends.wrong-signature-under-an-inherited-binding-names-the-substituted-type
-associated-types.md: error.surplus-parenthesized-argument-against-no-uses @x64-windows,x64-linux
+associated-types.md: error.surplus-parenthesized-argument-against-no-uses
 associated-types.md: error.surplus-parenthesized-argument-on-unresolvable-interface
 associated-types.md: error.surplus-parenthesized-conformance-argument
 associated-types.md: error.two-alias-spellings-of-one-generic-instance-do-not-conform
-associated-types.md: error.w61.interface-alias-naming-another-interface-alias @x64-windows,x64-linux
+associated-types.md: error.w61.interface-alias-naming-another-interface-alias
 associated-types.md: error.w61.wrong-signature-under-an-expanded-alias-names-the-expanded-type
 associated-types.md: forward-interface-comma-still-opens-a-sibling-conformance
-associated-types.md: forward-interface-with-no-uses-clause @x64-windows,x64-linux
+associated-types.md: forward-interface-with-no-uses-clause
 associated-types.md: implicit-self-field-access
 associated-types.md: interface-declared-below-its-conformance
-associated-types.md: interface-declared-in-a-later-file @x64-windows,x64-linux
+associated-types.md: interface-declared-in-a-later-file
 associated-types.md: method-call-syntax
 associated-types.md: missing-type-binding-error
 associated-types.md: mixed-bound-and-unbound-interfaces
 associated-types.md: multiple-associated-types
 associated-types.md: partial-implementation-error
-associated-types.md: surplus-conformance-argument-is-ignored @x64-windows,x64-linux
+associated-types.md: surplus-conformance-argument-is-ignored
 associated-types.md: two-alias-spellings-of-one-generic-instance-meet-through-as
 associated-types.md: w61.conformer-names-the-alias-differently
 associated-types.md: w61.expansion-descends-into-a-nested-instance-argument
@@ -10520,7 +10520,7 @@ where-clause-associated-binding.md: associated-binding.the-constraint-settles-a-
 where-clause-associated-binding.md: associated-binding.two-instances-of-one-generic-conformer-get-their-own-tables
 where-clause-associated-binding.md: error.a-constraint-over-one-files-limit-is-not-met-by-another-files-limit-of-the-same-range
 where-clause-associated-binding.md: error.a-constraint-over-one-files-limit-is-not-met-by-another-files-wider-or-narrower-limit
-where-clause-associated-binding.md: error.a-where-constraint-cannot-bind-more-than-the-interface-declares @x64-windows,x64-linux
+where-clause-associated-binding.md: error.a-where-constraint-cannot-bind-more-than-the-interface-declares
 where-clause-associated-binding.md: error.the-type-argument-binds-the-associated-type-to-something-else
 where-clauses.md: a-where-constraint-names-an-interface-through-its-directory
 where-clauses.md: error.a-where-constraint-is-checked-at-an-INFERRED-instantiation

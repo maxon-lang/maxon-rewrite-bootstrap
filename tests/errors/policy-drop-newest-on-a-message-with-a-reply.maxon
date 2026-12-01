@@ -9,7 +9,8 @@ service Store
 		return Self{last: 0}
 	end 'create'
 
-	@policy(DropNewest) export function put(mutates self, value Count) throws Rejected
+	@policy DropNewest
+	export function put(mutates self, value Count) throws Rejected
 		self.last = value
 	end 'put'
 end 'Store'

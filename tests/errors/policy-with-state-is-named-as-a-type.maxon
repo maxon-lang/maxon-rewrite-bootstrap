@@ -17,7 +17,8 @@ service Sink
 		return Self{seen: 0}
 	end 'create'
 
-	@policy(Every) export function take(mutates self, n Count)
+	@policy Every
+	export function take(mutates self, n Count)
 		self.seen = n
 	end 'take'
 end 'Sink'

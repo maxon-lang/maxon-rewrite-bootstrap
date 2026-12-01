@@ -11,7 +11,8 @@ export service Ledger
 		return Self{total: 0}
 	end 'create'
 
-	@policy(Keep) export function read() returns Amount
+	@policy Keep
+	export function read() returns Amount
 		return self.total
 	end 'read'
 end 'Ledger'

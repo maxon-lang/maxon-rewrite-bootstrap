@@ -8,11 +8,13 @@ service Feed
 		return Self{sampler: Halve.create(), seen: 0}
 	end 'create'
 
-	@policy(Oldest) export function update(mutates self, n Count)
+	@policy Oldest
+	export function update(mutates self, n Count)
 		self.seen = n
 	end 'update'
 
-	@policy(self.sampler) export function sample(mutates self, n Count)
+	@policy self.sampler
+	export function sample(mutates self, n Count)
 		self.seen = n
 	end 'sample'
 end 'Feed'

@@ -32,7 +32,8 @@ service Adder implements Sink
 		return Self{sum: 0}
 	end 'create'
 
-	@policy(Queued) export function put(mutates self, value Count)
+	@policy Queued
+	export function put(mutates self, value Count)
 		self.sum = try self.sum + value otherwise 1000
 	end 'put'
 

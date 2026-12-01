@@ -1,6 +1,6 @@
-// Overload policies (README, "Overload policies"): `@policy(T)` before a message names what becomes of the work of its kind
-// while its service is behind. T implements the library's OverloadPolicy; Keep is what a kind with no policy does, so it is
-// recorded as none and compiles as one. A kind whose policy is a CoalescingPolicy gets a pending word of its type's.
+// Overload policies (README, "Overload policies"): `@policy T` on the line above a message names what becomes of the work of
+// its kind while its service is behind. T implements the library's OverloadPolicy; Keep is what a kind with no policy does, so
+// it is recorded as none and compiles as one. A kind whose policy is a CoalescingPolicy gets a pending word of its type's.
 
 // sendErrorOf is what a send of the message handler fails with: the error the compiler made for a kind that takes a value that
 // cannot be dropped, which gives the arguments back (declareSendError), SendBusyError where it has a reply and a policy other
@@ -209,7 +209,7 @@ function funcTitle(p ast.Project, ms ast.ModuleState, f ast.FuncID) returns Stri
 end 'funcTitle'
 
 // policyMenu lists the policies of the library, one line each, for the error that asks a kind to name one.
-let policyMenu = "\n  @policy(Keep)        every message is handled; the source waits (clients wait, the kernel's buffers fill)\n  @policy(Refuse)      a new message is not handled; its sender gets 'busy' at once and can answer \"try later\"\n  @policy(DropNewest)  a new message is thrown away and counted; for telemetry\n  @policy(DropOldest)  the longest-waiting message is thrown away, so the newest is handled\n  @policy(Latest)      only the newest message is kept; an older undelivered one is replaced"
+let policyMenu = "\n  @policy Keep         every message is handled; the source waits (clients wait, the kernel's buffers fill)\n  @policy Refuse       a new message is not handled; its sender gets 'busy' at once and can answer \"try later\"\n  @policy DropNewest   a new message is thrown away and counted; for telemetry\n  @policy DropOldest   the longest-waiting message is thrown away, so the newest is handled\n  @policy Latest       only the newest message is kept; an older undelivered one is replaced"
 
 // fedFromOutside is the text of E3957 for a first hop of the kind, a kind with no policy, from the posted kind, made by via
 // where that is a function of another module that sends it, or noFunc for a send written here.
@@ -221,9 +221,9 @@ function fedFromOutside(p ast.Project, ms ast.ModuleState, kind ast.FuncID, post
 	let by = "" if via == ast.noFunc else ", in a send that '{funcTitle(p, ms: ms, f: via)}' makes"
 	// A send through an interface handle sends a requirement, which names no policy, to services the sender does not know.
 	if ast.typeKind(ms.types, reads: p.types, t: owner) == ast.TypeKind.interfaceTy 'requirement'
-		return "'{receiver}.{name}' is sent through '{receiver}.handle' with work from a source that cannot be slowed ('{source}', which the runtime posts{by}), and an interface handle does not say what each service behind it does with that work when it falls behind: send it through the service's own handle, and put an '@policy(...)' before its 'export function {name}'"
+		return "'{receiver}.{name}' is sent through '{receiver}.handle' with work from a source that cannot be slowed ('{source}', which the runtime posts{by}), and an interface handle does not say what each service behind it does with that work when it falls behind: send it through the service's own handle, and put an '@policy' line above its 'export function {name}'"
 	end 'requirement'
-	return "'{receiver}.{name}' receives work from a source that cannot be slowed ('{source}', which the runtime posts{by}), so '{receiver}' must say what happens to that work when it falls behind. Put one of these before 'export function {name}' (or your own, '@policy(YourType)', a type that implements 'OverloadPolicy'):{policyMenu}"
+	return "'{receiver}.{name}' receives work from a source that cannot be slowed ('{source}', which the runtime posts{by}), so '{receiver}' must say what happens to that work when it falls behind. Put one of these on the line above 'export function {name}' (or your own, '@policy YourType', a type that implements 'OverloadPolicy'):{policyMenu}"
 end 'fedFromOutside'
 
 // publishUnpoliced keeps in the module's typing a kind with no policy that each of its functions sends, by its body or a

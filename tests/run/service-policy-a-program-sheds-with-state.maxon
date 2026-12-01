@@ -1,5 +1,5 @@
 // A program's own shedding policy with state is a field of the service, set by its factory and named by
-// `@policy(self.field)`: its shed runs on the receiver at the start of a message while the service is behind, sees each
+// `@policy self.field`: its shed runs on the receiver at the start of a message while the service is behind, sees each
 // queued message of its kinds once, and changes its own fields. Every message is handled or shed, never both.
 // schedules: 6
 //> handled and shed: 1000
@@ -36,7 +36,8 @@ service Sampler
 		return Self{sampler: sampler, handled: 0}
 	end 'create'
 
-	@policy(self.sampler) export function sample(mutates self, n Amount)
+	@policy self.sampler
+	export function sample(mutates self, n Amount)
 		self.handled = try self.handled + 1 otherwise 0
 	end 'sample'
 

@@ -20,7 +20,8 @@ service Worker
 		return Self{done: 0, cheap: 0}
 	end 'create'
 
-	@policy(TwoTurns) export function work(mutates self, n Amount) returns Amount
+	@policy TwoTurns
+	export function work(mutates self, n Amount) returns Amount
 		if underLoad() then self.cheap = try self.cheap + 1 otherwise 0
 		self.done = try self.done + 1 otherwise 0
 		return n

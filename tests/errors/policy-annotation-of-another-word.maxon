@@ -5,7 +5,8 @@ type Sink
 		return Self{seen: 0}
 	end 'create'
 
-	@limit(Refuse) export function take(mutates self, n Count)
+	@limit Refuse
+	export function take(mutates self, n Count)
 		self.seen = n
 	end 'take'
 end 'Sink'

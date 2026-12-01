@@ -13,7 +13,8 @@ service Ledger
 		return Self{total: 0}
 	end 'create'
 
-	@policy(Keep) export function read() returns Amount
+	@policy Keep
+	export function read() returns Amount
 		return self.total
 	end 'read'
 end 'Ledger'
@@ -40,4 +41,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E3210 at 32:2
+// expect-error: E3210 at 33:2

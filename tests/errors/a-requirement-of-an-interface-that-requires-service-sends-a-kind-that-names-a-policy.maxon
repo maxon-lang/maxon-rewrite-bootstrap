@@ -1,5 +1,5 @@
 // A method that meets a requirement of an interface that requires service may be fed from outside the program, so each message
-// it sends names what becomes of it while its receiver is behind (E3957): `@policy(Keep)` is the answer that changes nothing.
+// it sends names what becomes of it while its receiver is behind (E3957): `@policy Keep` is the answer that changes nothing.
 // The send is refused at the send, in the method or in a function of its module that it calls.
 export typealias Amount = int(0 to 1000000)
 

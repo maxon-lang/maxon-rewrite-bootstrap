@@ -18,7 +18,8 @@ service Api
 		return Self{fair: PerClientFair.create(clientOf), handled: 0, quietHandled: 0}
 	end 'create'
 
-	@policy(self.fair) export function handle(mutates self, client Count, n Amount)
+	@policy self.fair
+	export function handle(mutates self, client Count, n Amount)
 		self.handled = try self.handled + 1 otherwise 0
 		if client == quiet then self.quietHandled = try self.quietHandled + 1 otherwise 0
 	end 'handle'

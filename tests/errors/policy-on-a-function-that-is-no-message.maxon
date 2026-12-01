@@ -1,7 +1,8 @@
 type Sink
 	var seen as Count
 
-	@policy(Refuse) static function create() returns Self
+	@policy Refuse
+	static function create() returns Self
 		return Self{seen: 0}
 	end 'create'
 end 'Sink'

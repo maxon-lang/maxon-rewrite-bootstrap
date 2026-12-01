@@ -46,7 +46,8 @@ service Shedder
 		return Self{told: 0}
 	end 'create'
 
-	@policy(DropOldest) export function tick(mutates self, n Amount)
+	@policy DropOldest
+	export function tick(mutates self, n Amount)
 		self.told = try self.told + n otherwise 0
 	end 'tick'
 

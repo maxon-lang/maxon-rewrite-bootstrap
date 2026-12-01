@@ -5,7 +5,8 @@ service Gauge
 		return Self{last: 0}
 	end 'create'
 
-	@policy(Latest) export function set(mutates self, value Count) returns Count
+	@policy Latest
+	export function set(mutates self, value Count) returns Count
 		self.last = value
 		return value
 	end 'set'

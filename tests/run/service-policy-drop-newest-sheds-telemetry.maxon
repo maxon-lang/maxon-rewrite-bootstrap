@@ -12,7 +12,8 @@ service Metrics
 		return Self{counted: 0, last: ""}
 	end 'create'
 
-	@policy(DropNewest) export function count(mutates self, consumes name String)
+	@policy DropNewest
+	export function count(mutates self, consumes name String)
 		self.counted = try self.counted + 1 otherwise 0
 		self.last = name
 	end 'count'

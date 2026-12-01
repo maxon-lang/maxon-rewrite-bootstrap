@@ -147,31 +147,38 @@ service Node implements StopsNow, Walker
 		self.pass(left, at: at, edges: edges, policy: keeps, n0: n0, n1: n1, n2: n2, n3: n3)
 	end 'walk'
 
-	@policy(Refuse) export function walkRefused(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
+	@policy Refuse
+	export function walkRefused(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
 		self.pass(left, at: at, edges: edges, policy: refuses, n0: n0, n1: n1, n2: n2, n3: n3)
 	end 'walkRefused'
 
-	@policy(DropNewest) export function walkDropped(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
+	@policy DropNewest
+	export function walkDropped(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
 		self.pass(left, at: at, edges: edges, policy: dropsNewest, n0: n0, n1: n1, n2: n2, n3: n3)
 	end 'walkDropped'
 
-	@policy(Latest) export function walkLatest(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
+	@policy Latest
+	export function walkLatest(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
 		self.pass(left, at: at, edges: edges, policy: latest, n0: n0, n1: n1, n2: n2, n3: n3)
 	end 'walkLatest'
 
-	@policy(DropOldest) export function walkOldest(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
+	@policy DropOldest
+	export function walkOldest(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
 		self.pass(left, at: at, edges: edges, policy: dropsOldest, n0: n0, n1: n1, n2: n2, n3: n3)
 	end 'walkOldest'
 
-	@policy(self.sampler) export function walkSampled(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
+	@policy self.sampler
+	export function walkSampled(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
 		self.pass(left, at: at, edges: edges, policy: sampled, n0: n0, n1: n1, n2: n2, n3: n3)
 	end 'walkSampled'
 
-	@policy(self.fair) export function walkFair(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
+	@policy self.fair
+	export function walkFair(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
 		self.pass(left, at: at, edges: edges, policy: fairs, n0: n0, n1: n1, n2: n2, n3: n3)
 	end 'walkFair'
 
-	@policy(SpentFirst) export function walkSpent(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
+	@policy SpentFirst
+	export function walkSpent(mutates self, left Amount, at Amount, edges ByteArray, n0 Node.handle, n1 Node.handle, n2 Node.handle, n3 Node.handle)
 		self.pass(left, at: at, edges: edges, policy: byHops, n0: n0, n1: n1, n2: n2, n3: n3)
 	end 'walkSpent'
 
@@ -179,7 +186,8 @@ service Node implements StopsNow, Walker
 		return self.handled
 	end 'count'
 
-	@policy(DropOldest) export function tally() returns Amount
+	@policy DropOldest
+	export function tally() returns Amount
 		return self.handled
 	end 'tally'
 

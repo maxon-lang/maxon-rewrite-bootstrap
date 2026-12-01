@@ -6192,7 +6192,8 @@ xs.enumerated() 'l'`), which the compiler accepts beside `parallel for` until th
 
 An attribute is `@word` or `@word operand` on a line of its own directly above what it applies to, with no brackets: the
 operand follows the word after one space and runs to the end of the line (`@workers(n)` is refused, as the call of an attribute
-the language has none of; `@workers (n)` is an operand in brackets). A parallel loop takes one, `@workers n`, on the line
+the language has none of; `@workers (n)` is an operand in brackets). Every attribute is minimaxon's own: a message of a
+service takes `@policy T` (see "Overload policies"), and a parallel loop takes one, `@workers n`, on the line
 above it, which caps how many of its chunks run at once, the caller's among them: the loop runs on at most min(n, the
 runtime's processors) processors, reserving none, as Go's `errgroup.SetLimit` limits the work in flight. Its operand is a
 `WorkerCount`, a count from 1, evaluated once before anything of the loop, where the loop's variable is not in scope; a
@@ -6359,7 +6360,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   return of `main` run every message queued, and a factory is always run, so none of those loses one. A linear kind therefore has these
   rules, which Droppable parameters do not share, and each is refused at its declaration:
   - every parameter that cannot be dropped is `consumes`, a message's and a factory's (`E3966`, with the fix that writes it);
-  - it names no policy but `@policy(Keep)` (`E3967`, at the annotation, naming the parameter and its type; `Refuse`, `DropNewest`,
+  - it names no policy but `@policy Keep` (`E3967`, at the annotation, naming the parameter and its type; `Refuse`, `DropNewest`,
     `DropOldest`, `Latest`, `PerClientFair` and a program's own all may drop a message), and its service does not implement `StopsNow`
     (`E3969`, naming the kind: an ordinary end drains the queue);
   - no posted message names it (`E3968`, beside `E3955`, at the post: a source of posted messages cancels or outlives them);
@@ -6389,7 +6390,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   a typealias of the module's own is fine. The name is no text of its own: the error is made from the message's declaration, so
   the build cache's module summary and key already hold it, in the shown text that names the message and the types of its
   parameters, and in the summaries of the modules that declare those types. A library author who passes an `HttpExchange` to a
-  connection's message writes the parameter `consumes`, the kind with no policy or `@policy(Keep)`, and a handler at each send, or a
+  connection's message writes the parameter `consumes`, the kind with no policy or `@policy Keep`, and a handler at each send, or a
   function that throws the error.
 - **Backpressure** is the runtime's, Pony's (`runtime/service.maxon`), and no program chooses a number. A service is
   behind while a send finds a turn's worth (64, the runtime's turn) of its messages queued, counting its own; once a turn
@@ -6442,7 +6443,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
   runs the brute force of them (see "Tests").
 - **Overload policies** (`stdlib/services/Overload.maxon`, `self/check/policies.maxon`, `lowerPolicySend` in
   `self/ir/services.maxon`): a message kind says what becomes of its work while its service is behind by naming a policy
-  before its `export function`, `@policy(Refuse) export function handle(request Request) returns Response`; a kind that
+  on the line above its `export function`, `@policy Refuse` over `export function handle(request Request) returns
+  Response`, an attribute (see "The parallel loop" for the rule of all of them); a kind that
   names none, or `Keep`, compiles as it did, and its senders are slowed. A policy is a type that implements the library's
   `OverloadPolicy with Api.Message`, whose `static function admit(arrival Arrival, message Api.Message) returns Admission`
   runs at the send, only while the service is behind, sees `arrival.count` (the messages the service holds),
@@ -6476,8 +6478,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
   `Api.Message` wherever a type is written, and `Api.Message.handle(request)` makes one, for a test of a policy's admit. The
   interfaces are generic over it (`OverloadPolicy uses Message`), so a program's own policy for its own service implements
   `OverloadPolicy with Api.Message`, and a library policy is generic, `type DropOldest uses Message implements
-  SheddingPolicy with Message`: `@policy(T)` that names a generic policy bare is the instance at the message union of the
-  type it is written in, `@policy(DropOldest)` is `DropOldest with Api.Message`, and a field that holds one names it,
+  SheddingPolicy with Message`: `@policy T` that names a generic policy bare is the instance at the message union of the
+  type it is written in, `@policy DropOldest` is `DropOldest with Api.Message`, and a field that holds one names it,
   `var fair as PerClientFair with Api.Message`. A policy is lent messages and never owns one: admit's `message` is a `let`
   parameter of what its sender still holds, and `pending.message(i)` `returns borrowed`, a place in the queue, so keeping
   either, in the policy's state, in a collection or by passing it on to own, is `E3900`, and `.clone()` makes a copy that
@@ -6497,7 +6499,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   them, `pending.turnSize`, `pending.message(i)` (the message, lent where it waits), `pending.shed(i)`, `pending.keep(i)` and
   `pending.isShed(i)`, which fail with `indexOutOfBounds` past `count`. A message marked shed is not handled: its behaviour drops what it holds when it reaches the head, and it keeps
   its sender's order. `DropOldest` queues every message and sheds the oldest of its kinds until a turn of them is left. A
-  policy with state is a field of the service that its factory sets, named by `@policy(self.field)` (`E3018` for a field
+  policy with state is a field of the service that its factory sets, named by `@policy self.field` (`E3018` for a field
   the type lacks, `E3947` for one whose type is no policy); its `shed` changes that field and no other, and a shedding
   type with fields named as a type is `E3949`. A policy that is both a CoalescingPolicy and a SheddingPolicy is `E3951`: a
   message of a coalescing kind waits in its kind's pending word, which the next send replaces, so no view could lend it. A
@@ -6517,7 +6519,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   `h.post(Conn.Message.readable())` or `h.post(Sup.Message.childStopped(id))`, is fed by a source that cannot be slowed, the
   event queue or the end of a child, so the work its handler passes on must say what becomes of it while its receiver is
   behind. A send made in the handler of a posted kind, or in a function of the module the handler calls, walked as the
-  wait inference walks, is a first hop, and the kind it sends must name a policy: any `@policy(T)` or `@policy(self.field)`,
+  wait inference walks, is a first hop, and the kind it sends must name a policy: any `@policy T` or `@policy self.field`,
   `Keep` included when written (`E3957`, at the send, with the menu of the library's policies, one line each). A function
   of another module is judged by what its module's check published (`ast.Typing.unpoliced`, beside `waiting`: a kind
   with no policy it sends, by its body or its calls), and refused at the call of it; the receiver's policy is read from
@@ -6546,7 +6548,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   - calls nothing the check cannot see into: a call through a function value, through an interface that does not require
     service, or of a method of a type parameter that stays one is `E3221`, as it is in a message; a call through an interface
     that requires service is not one;
-  - sends only kinds that name a policy, `@policy(Keep)` among them (`E3957`, at the send, as for a posted kind's first hop):
+  - sends only kinds that name a policy, `@policy Keep` among them (`E3957`, at the send, as for a posted kind's first hop):
     its own sends, those of the module's functions it calls, and, for a function of another module, what that module
     published. A send through an `I.handle` names no policy and is refused.
 
@@ -7055,11 +7057,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `E3192` (a message parameter named `sendTimeout`) do not exist; `cmd/convert` drops a spawn's capacity, a send's
   `sendTimeout:` and a `mailboxFull` arm, and a spec test that is about a full mailbox or a timed send is skipped with
   that reason.
-- **A message kind may name an overload policy**, `@policy(T)` before its `export function`, which maxon has no form
+- **A message kind may name an overload policy**, `@policy T` on the line above its `export function`, which maxon has no form
   for: what becomes of its work while the service is behind (see "Overload policies"). A send of a kind with a reply and
   a policy other than `Keep` fails with `SendBusyError` (`serviceStopped`, `busy`), where maxon's send of any kind fails
   with the message's `sendError`; every other send fails with `SendError` as before. A policy with state is a field of
-  the service, `@policy(self.field)`. A type a message of which names a policy has a message union, `Api.Message`, that the
+  the service, `@policy self.field`. A type a message of which names a policy has a message union, `Api.Message`, that the
   compiler declares, which a policy reads its messages as (see "The message union"). The policies are the library's
   (`stdlib/service`), and maxon's spec tests name none.
 - **A service may be stopped at once**, which maxon has no form for: `self.stopNow()` or `h.stopNow()` ends a service whose
@@ -8486,13 +8488,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   and whoever holds the responder answers by one of `respond`, `respondWith`, `fail` and `abandon`, each of which ends it, so a
   responder dropped unanswered is refused at compile time (`E3919`); maxon's responder is linear too, but its answer may fail
   (`HttpResponderError.notSent`, which hands the responder back) and here it does not: an answer is a message to the
-  connection (`Conn.deliver`, `@policy(Keep)`) that keeps no reply, the connection writes it and a failed send is the
+  connection (`Conn.deliver`, `@policy Keep`) that keeps no reply, the connection writes it and a failed send is the
   connection's, and an answer to a connection that has ended goes nowhere. While it waits, the connection reads nothing and
   runs no timer (a deadline on the deferred work is the answering service's), so a request pipelined behind the deferred one
   is answered after it, in order; a stop lets it wait for the answer, and its deadline closes it. The connection's own handle
   is taken once per message, and an exchange lends it to `respondLater`, so only a deferred answer costs a count of it.
   A responder may be sent to a service in a message, under the rules of a kind that carries a value that cannot be dropped:
-  the kind takes it `consumes` (`E3966`), names no policy or `@policy(Keep)` (`E3967`), is not posted (`E3968`), and is
+  the kind takes it `consumes` (`E3966`), names no policy or `@policy Keep` (`E3967`), is not posted (`E3968`), and is
   sent through the service's own handle, not an interface's (`E3177`). The service does not implement StopsNow (`E3969`).
   So a service that receives responders is a Keep service that is never stopped at once. A send to it that fails gives
   the responder back to the sender in the message's own error (`Auth.check.sendError`, case `serviceStopped`), which

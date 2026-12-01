@@ -13,7 +13,8 @@ service Feed
 		return Self{handled: 0, newest: 0}
 	end 'create'
 
-	@policy(DropOldest) export function update(mutates self, n Amount, consumes label String)
+	@policy DropOldest
+	export function update(mutates self, n Amount, consumes label String)
 		self.handled = try self.handled + 1 otherwise 0
 		self.newest = n
 	end 'update'

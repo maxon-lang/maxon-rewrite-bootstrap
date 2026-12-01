@@ -12,6 +12,8 @@ let ownersFlag = "--owners"
 
 let singleLineIfFlag = "--single-line-if"
 
+let attributesFlag = "--attributes"
+
 // expectsErrorText is what a program of the corpus that expects a diagnostic says.
 let expectsErrorText = "// expect-error:"
 
@@ -55,6 +57,15 @@ function rewriteCommand(rest CommandNames) returns ExitCode
 		if rest.get(1) == ownersFlag then return rewriteOwners(roots)
 		return rewriteServices(roots)
 	end 'rooted'
+	if rest.count() >= 3 and rest.get(1) == attributesFlag 'attributes'
+		var paths = ast.StringList.create(0)
+		var at = 0 as Count
+		for argument in rest 'paths'
+			if at >= 2 then paths.push(argument.clone())
+			at = increment(at)
+		end 'paths'
+		return rewriteAttributes(paths)
+	end 'attributes'
 	if rest.count() >= 3 and rest.get(1) == singleLineIfFlag 'lineIf'
 		var paths = ast.StringList.create(0)
 		var check = false
@@ -175,6 +186,118 @@ function singleLineIfEditsOfFile(file String, text String, mutates skipped Count
 	end 'refused'
 	return edits
 end 'singleLineIfEditsOfFile'
+
+// rewriteAttributes is `rewrite --attributes`: it moves each attribute written in brackets at the start of a line, before
+// what it applies to (`@policy(T) export function ...`), to a line of its own above it, with its operand after a space
+// (`@policy T`), in the .maxon, .maxtest and .md files under paths and in any other file a path names itself (the program
+// text of the fuzz lanes). A bracket that does not close on its line, or nothing after it, leaves the line as it is.
+function rewriteAttributes(paths ast.StringList) returns ExitCode
+	var files = ast.StringList.create(0)
+	for path in paths 'roots'
+		if not isReadable(path) 'unreadable'
+			printError("cannot read {path}\n")
+			return diagnosticsExitCode
+		end 'unreadable'
+		if project.isDirectoryPath(path) 'directory'
+			collectSourceFiles(path, files: files)
+		end 'directory' else 'file'
+			files.push(path.clone())
+		end 'file'
+	end 'roots'
+	var moved = 0 as Count
+	var changedFiles = 0 as Count
+	for file in files 'files'
+		let filePath = try FilePath.from(file) otherwise panic("rewrite: {file} is not a path")
+		let text = try File.readText(filePath) otherwise panic("rewrite: cannot read {file}")
+		var count as Count
+		let written = attributesOnOwnLines(text, count: count)
+		if count == 0 then continue 'files'
+		moved = try moved + count otherwise panic("rewrite: more edits than memory")
+		changedFiles = increment(changedFiles)
+		try File.writeText(filePath, content: written) otherwise (e) 'refused'
+			ast.unwritableOutput(file, reason: ast.writeRefusal(e))
+		end 'refused'
+	end 'files'
+	print("moved {moved} attributes to lines of their own in {changedFiles} files\n")
+	return 0
+end 'rewriteAttributes'
+
+// attributesOnOwnLines is text with each line that starts with an attribute in brackets and goes on after it written as two:
+// the attribute with its operand after a space, then the rest at the same indentation; count is how many it wrote.
+function attributesOnOwnLines(text String, sets count Count) returns String
+	count = 0
+	var out = ""
+	var start = 0 as Count
+	let length = text.byteLength()
+	while start < length 'lines'
+		var stop = start
+		while stop < length and text.byteAt(stop) != newlineByte 'scan'
+			stop = increment(stop)
+		end 'scan'
+		let line = text.sliceBytes(start, endPos: stop)
+		let split = attributeSplit(line)
+		if split > 0 'attribute'
+			out = "{out}{attributeOnItsLine(line, close: split)}"
+			count = increment(count)
+		end 'attribute' else 'other'
+			out = "{out}{line}"
+		end 'other'
+		if stop < length then out = "{out}\n"
+		start = increment(stop)
+	end 'lines'
+	return out
+end 'attributesOnOwnLines'
+
+// attributeSplit is where the closing bracket of a line's leading attribute in brackets is, `@word(operand)` after the
+// indentation with a space and more after it, or 0 for a line that does not start with one.
+function attributeSplit(line String) returns Count
+	var at = 0 as Count
+	while at < line.byteLength() and line.byteAt(at) == tabByte 'indent'
+		at = increment(at)
+	end 'indent'
+	if at >= line.byteLength() or line.byteAt(at) != atByte then return 0
+	at = increment(at)
+	let wordStart = at
+	while at < line.byteLength() and isWordByte(line.byteAt(at)) 'word'
+		at = increment(at)
+	end 'word'
+	if at == wordStart or at >= line.byteLength() or line.byteAt(at) != openParenByte then return 0
+	var depth = 0 as Count
+	while at < line.byteLength() 'operand'
+		let b = line.byteAt(at)
+		if b == openParenByte then depth = increment(depth)
+		if b == closeParenByte 'close'
+			depth = try depth - 1 otherwise 0
+			if depth == 0 'closed'
+				let after = increment(at)
+				if after >= line.byteLength() or line.byteAt(after) != spaceByte or increment(after) >= line.byteLength() then return 0
+				return at
+			end 'closed'
+		end 'close'
+		at = increment(at)
+	end 'operand'
+	return 0
+end 'attributeSplit'
+
+// attributeOnItsLine writes a line whose leading attribute in brackets closes at close as the attribute on a line of its own
+// and the rest under it at the same indentation.
+function attributeOnItsLine(line String, close Count) returns String
+	var indent = 0 as Count
+	while line.byteAt(indent) == tabByte 'indent'
+		indent = increment(indent)
+	end 'indent'
+	var open = indent
+	while line.byteAt(open) != openParenByte 'word'
+		open = increment(open)
+	end 'word'
+	let tabs = line.sliceBytes(0, endPos: indent)
+	let word = line.sliceBytes(indent, endPos: open)
+	let operand = line.sliceBytes(increment(open), endPos: close)
+	let rest = line.sliceBytes(increment(increment(close)), endPos: line.byteLength())
+	return "{tabs}{word} {operand}\n{tabs}{rest}"
+end 'attributeOnItsLine'
+
+let atByte = 64 as Byte
 
 // lineAtOffset is the line, counted from 1, that the byte at offset of text is on.
 function lineAtOffset(text String, offset Count) returns Count

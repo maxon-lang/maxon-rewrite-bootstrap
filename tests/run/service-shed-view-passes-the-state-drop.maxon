@@ -15,7 +15,8 @@ service Sampler
 		return Self{seen: 0, parked: Parked.create(0)}
 	end 'create'
 
-	@policy(DropOldest) export function sample(mutates self, value Count)
+	@policy DropOldest
+	export function sample(mutates self, value Count)
 		self.seen = value
 	end 'sample'
 

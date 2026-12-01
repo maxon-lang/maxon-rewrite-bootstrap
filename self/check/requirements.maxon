@@ -123,7 +123,7 @@ function sendWithoutPolicyText(p ast.Project, ms ast.ModuleState, kind ast.FuncI
 	let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: kind).name.clone()
 	let by = "" if via == ast.noFunc else ", in a send that '{methodTitle(p, ms: ms, f: via)}' makes"
 	if ast.typeKind(ms.types, reads: p.types, t: owner) == ast.TypeKind.interfaceTy 'requirement'
-		return "it sends '{receiver}.{name}' through '{receiver}.handle'{by}, which does not say what each service behind it does with that work when it falls behind: send it through the service's own handle, and put an '@policy(...)' before its 'export function {name}'"
+		return "it sends '{receiver}.{name}' through '{receiver}.handle'{by}, which does not say what each service behind it does with that work when it falls behind: send it through the service's own handle, and put an '@policy' line above its 'export function {name}'"
 	end 'requirement'
-	return "it sends '{receiver}.{name}'{by}, which names no policy, so '{receiver}' must say what happens to that work when it falls behind. Put one of these before 'export function {name}' (or your own, '@policy(YourType)', a type that implements 'OverloadPolicy'):{policyMenu}"
+	return "it sends '{receiver}.{name}'{by}, which names no policy, so '{receiver}' must say what happens to that work when it falls behind. Put one of these on the line above 'export function {name}' (or your own, '@policy YourType', a type that implements 'OverloadPolicy'):{policyMenu}"
 end 'sendWithoutPolicyText'

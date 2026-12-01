@@ -564,10 +564,10 @@ export type FuncEntry
 	// records it in its module's typing (Typing.lendsPlace).
 	export var lendsPlace as bool
 	export var errTy as TypeID
-	// policy is, for a message of a service, the overload policy its kind names (`@policy(T)`), or noType for none and for
+	// policy is, for a message of a service, the overload policy its kind names (`@policy T`), or noType for none and for
 	// Keep, which compile alike; pendingSlot is, where the policy is a CoalescingPolicy, the kind's pending word among its
 	// type's, plus 1, and noPendingSlot otherwise. policyField is, for a policy a field of the service holds
-	// (`@policy(self.field)`), the field's index plus 1, and noPolicyField for one the annotation names as a type. shedPolicy
+	// (`@policy self.field`), the field's index plus 1, and noPolicyField for one the annotation names as a type. shedPolicy
 	// is, where the policy is a SheddingPolicy, which of its type's shedding policies it is, from 1, and noShedPolicy
 	// otherwise. policyWritten is whether the kind's declaration names a policy, Keep included, which a kind whose message
 	// a source that cannot be slowed feeds must (README, "Overload policies").
