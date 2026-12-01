@@ -1063,7 +1063,7 @@ function main() returns ExitCode
 	print("beforeAnyRan={beforeAnyRan}\n")
 	var k = 0 as Integer
 	while k < 300 'sendEach'
-		let sink = (try sinks[k as Count] otherwise panic("sinks.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+		let sink = (sinks[k as Count]).handle
 		try sink.bump() otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
@@ -1286,7 +1286,7 @@ function main() returns ExitCode
 	let pushedBefore = Scheduler.counters().globalPushes
 	var k = 0 as Integer
 	while k < leafCount 'sendEach'
-		let leaf = (try leaves[k as Count] otherwise panic("leaves.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+		let leaf = (leaves[k as Count]).handle
 		// A temporary argument moves, so each leaf gets its own reference to the collector.
 		try leaf.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
@@ -1527,7 +1527,7 @@ function main() returns ExitCode
 	while r < 100 'eachRound'
 		var k = 0 as Integer
 		while k < 12 'eachWorker'
-			let worker = (try workers[k as Count] otherwise panic("workers.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+			let worker = (workers[k as Count]).handle
 			try worker.go() otherwise panic("an open mailbox with room takes the send")
 			k = k + 1
 		end 'eachWorker'

@@ -54,17 +54,17 @@ end 'isSocketType'
 // opensSocket is whether code makes a socket: a connect, a bind, an accept or an adoption.
 function opensSocket(code Tokens) returns bool
 	var k = 0 as Count
-	while (try k + 2 otherwise panic("out of range")) < code.count() 'tokens'
+	while (k + 2) < code.count() 'tokens'
 		let owner = textAt(code, at: k)
-		let member = textAt(code, at: try k + 2 otherwise panic("out of range"))
-		if textAt(code, at: try k + 1 otherwise panic("out of range")) == "." 'member'
+		let member = textAt(code, at: k + 2)
+		if textAt(code, at: k + 1) == "." 'member'
 			if owner == "TcpClient" and (member == "connect" or member == "adopt") then return true
 			if (owner == "TcpListener" or owner == "TlsListener") and member == "bind" then return true
 			if owner == "TlsClient" and member == "connect" then return true
 			if owner == "__ManagedSocket" and (member == "tcpConnect" or member == "bindListener") then return true
-			if member == "accept" and textAt(code, at: try k + 3 otherwise panic("out of range")) == "(" then return true
+			if member == "accept" and textAt(code, at: k + 3) == "(" then return true
 		end 'member'
-		k = try k + 1 otherwise panic("out of range")
+		k = k + 1
 	end 'tokens'
 	return false
 end 'opensSocket'
@@ -452,11 +452,11 @@ function cancelBeforeLentExits(consumes lines SourceLines, names StringArray) re
 		var lent = false
 		let texts = codeTexts(c)
 		var k = 4 as Count
-		while (try k + 1 otherwise panic("out of range")) < texts.count() 'arguments'
-			let before = try texts.get(try k - 1 otherwise panic("out of range")) otherwise panic("out of range")
-			let after = try texts.get(try k + 1 otherwise panic("out of range")) otherwise panic("out of range")
-			if names.contains(try texts.get(k) otherwise panic("out of range")) and (before == "(" or before == "," or before == ":") and (after == ")" or after == ",") then lent = true
-			k = try k + 1 otherwise panic("out of range")
+		while (k + 1) < texts.count() 'arguments'
+			let before = texts.get(k - 1)
+			let after = texts.get(k + 1)
+			if names.contains(texts.get(k)) and (before == "(" or before == "," or before == ":") and (after == ")" or after == ",") then lent = true
+			k = k + 1
 		end 'arguments'
 		if not lent then continue 'lines'
 		let promise = textAt(c, at: 1)
@@ -733,12 +733,12 @@ function hoistInlineExits(consumes lines SourceLines) returns SourceLines
 		while true 'hoist'
 			var at = Found.nowhere()
 			var k = 1 as Count
-			while (try k + 1 otherwise panic("out of range")) < l.code.count() 'find'
-				if textAt(l.code, at: k) == "(" and textAt(l.code, at: try k + 1 otherwise panic("out of range")) == "try" 'found'
+			while (k + 1) < l.code.count() 'find'
+				if textAt(l.code, at: k) == "(" and textAt(l.code, at: k + 1) == "try" 'found'
 					at = Found.of(k)
 					break 'find'
 				end 'found'
-				k = try k + 1 otherwise panic("out of range")
+				k = k + 1
 			end 'find'
 			if not at.found then break 'hoist'
 			let closeAt = findMatchingParen(l.code, openIdx: at.at)

@@ -149,12 +149,12 @@ end 'SpawnBinding'
 function spawnBinding(code Tokens) returns SpawnBinding
 	if code.count() < 4 or (textAt(code, at: 0) != "let" and textAt(code, at: 0) != "var") or kindAt(code, at: 1) != TokKind.ident then return SpawnBinding.make(false, name: "", at: 0)
 	var k = 2 as Count
-	while (try k + 1 otherwise panic("out of range")) < code.count() 'tokens'
+	while (k + 1) < code.count() 'tokens'
 		if textAt(code, at: k) == "=" 'equals'
-			if kindAt(code, at: try k + 1 otherwise panic("out of range")) == TokKind.ident and textAt(code, at: try k + 1 otherwise panic("out of range")) == "spawn" then return SpawnBinding.make(true, name: textAt(code, at: 1), at: try k + 1 otherwise panic("out of range"))
+			if kindAt(code, at: k + 1) == TokKind.ident and textAt(code, at: k + 1) == "spawn" then return SpawnBinding.make(true, name: textAt(code, at: 1), at: k + 1)
 			return SpawnBinding.make(false, name: "", at: 0)
 		end 'equals'
-		k = try k + 1 otherwise panic("out of range")
+		k = k + 1
 	end 'tokens'
 	return SpawnBinding.make(false, name: "", at: 0)
 end 'spawnBinding'
@@ -173,18 +173,18 @@ function stopsThroughHandle(mutates lines SourceLines, from Count, name String)
 	let stop = scopeEnd(lines, from: from, depth: (try lines.get(from) otherwise panic("out of range")).indent.byteLength())
 	for j in try from + 1 otherwise panic("out of range") upto stop 'lines'
 		var k = 0 as Count
-		while (try k + 4 otherwise panic("out of range")) < (try lines.get(j) otherwise panic("out of range")).code.count() 'tokens'
+		while (k + 4) < (try lines.get(j) otherwise panic("out of range")).code.count() 'tokens'
 			let code = (try lines.get(j) otherwise panic("out of range")).code.clone()
 			let at = k
-			k = try k + 1 otherwise panic("out of range")
-			let method = textAt(code, at: try at + 2 otherwise panic("out of range"))
-			if textAt(code, at: at) != name or textAt(code, at: try at + 1 otherwise panic("out of range")) != "." or (method != "shutdown" and method != "stopNow") or textAt(code, at: try at + 3 otherwise panic("out of range")) != "(" or textAt(code, at: try at + 4 otherwise panic("out of range")) != ")" then continue 'tokens'
+			k = k + 1
+			let method = textAt(code, at: at + 2)
+			if textAt(code, at: at) != name or textAt(code, at: at + 1) != "." or (method != "shutdown" and method != "stopNow") or textAt(code, at: at + 3) != "(" or textAt(code, at: at + 4) != ")" then continue 'tokens'
 			if at > 0 and textAt(code, at: at - 1) == "." then continue 'tokens'
-			if not namedAfter(lines, line: j, at: try at + 5 otherwise panic("out of range"), stop: stop, name: name) then continue 'tokens'
-			var out = tokensBetween(code, start: 0, stop: try at + 1 otherwise panic("out of range"))
+			if not namedAfter(lines, line: j, at: at + 5, stop: stop, name: name) then continue 'tokens'
+			var out = tokensBetween(code, start: 0, stop: at + 1)
 			out.push(punct("."))
 			out.push(ident(handleMember))
-			out.append(tokensFrom(code, start: try at + 1 otherwise panic("out of range")))
+			out.append(tokensFrom(code, start: at + 1))
 			setCode(lines, at: j, code: out)
 		end 'tokens'
 	end 'lines'
@@ -208,14 +208,14 @@ function clonesAsHandles(mutates lines SourceLines, from Count, name String)
 	let stop = scopeEnd(lines, from: from, depth: (try lines.get(from) otherwise panic("out of range")).indent.byteLength())
 	for j in try from + 1 otherwise panic("out of range") upto stop 'lines'
 		var k = 0 as Count
-		while (try k + 4 otherwise panic("out of range")) < (try lines.get(j) otherwise panic("out of range")).code.count() 'tokens'
+		while (k + 4) < (try lines.get(j) otherwise panic("out of range")).code.count() 'tokens'
 			let code = (try lines.get(j) otherwise panic("out of range")).code.clone()
 			let at = k
-			k = try k + 1 otherwise panic("out of range")
-			if textAt(code, at: at) != name or (at > 0 and textAt(code, at: at - 1) == ".") or textAt(code, at: try at + 1 otherwise panic("out of range")) != "." or textAt(code, at: try at + 2 otherwise panic("out of range")) != "clone" or textAt(code, at: try at + 3 otherwise panic("out of range")) != "(" or textAt(code, at: try at + 4 otherwise panic("out of range")) != ")" then continue 'tokens'
-			var out = tokensBetween(code, start: 0, stop: try at + 2 otherwise panic("out of range"))
+			k = k + 1
+			if textAt(code, at: at) != name or (at > 0 and textAt(code, at: at - 1) == ".") or textAt(code, at: at + 1) != "." or textAt(code, at: at + 2) != "clone" or textAt(code, at: at + 3) != "(" or textAt(code, at: at + 4) != ")" then continue 'tokens'
+			var out = tokensBetween(code, start: 0, stop: at + 2)
 			out.push(ident(handleMember))
-			out.append(tokensFrom(code, start: try at + 5 otherwise panic("out of range")))
+			out.append(tokensFrom(code, start: at + 5))
 			setCode(lines, at: j, code: out)
 		end 'tokens'
 	end 'lines'
@@ -366,15 +366,15 @@ end 'getFallbackEnd'
 function ownerArrayUses(toks Tokens, name String) returns Tokens
 	var code = toks.clone()
 	var k = 0 as Count
-	while (try k + 3 otherwise panic("out of range")) < code.count() 'tokens'
+	while (k + 3) < code.count() 'tokens'
 		let at = k
-		k = try k + 1 otherwise panic("out of range")
-		if kindAt(code, at: at) != TokKind.ident or textAt(code, at: at) != name or (at > 0 and textAt(code, at: at - 1) == ".") or textAt(code, at: try at + 1 otherwise panic("out of range")) != "." or textAt(code, at: try at + 3 otherwise panic("out of range")) != "(" then continue 'tokens'
-		let method = textAt(code, at: try at + 2 otherwise panic("out of range"))
+		k = k + 1
+		if kindAt(code, at: at) != TokKind.ident or textAt(code, at: at) != name or (at > 0 and textAt(code, at: at - 1) == ".") or textAt(code, at: at + 1) != "." or textAt(code, at: at + 3) != "(" then continue 'tokens'
+		let method = textAt(code, at: at + 2)
 		if method == "push" 'push'
 			let owner = pushedOwner(code, k: at)
 			if owner != "" 'owner'
-				var out = tokensBetween(code, start: 0, stop: try at + 4 otherwise panic("out of range"))
+				var out = tokensBetween(code, start: 0, stop: at + 4)
 				out.push(ident(owner))
 				out.push(punct(")"))
 				code = out

@@ -9,9 +9,9 @@ function pinMaxonSuites(consumes lines SourceLines) returns SourceLines
 	var reads = false
 	for l in lines 'find'
 		var at = 0 as Count
-		while (try at + 1 otherwise panic("out of range")) < l.code.count() 'tokens'
-			if textAt(l.code, at: at) == "cipherSuite" and textAt(l.code, at: try at + 1 otherwise panic("out of range")) == "(" then reads = true
-			at = try at + 1 otherwise panic("out of range")
+		while (at + 1) < l.code.count() 'tokens'
+			if textAt(l.code, at: at) == "cipherSuite" and textAt(l.code, at: at + 1) == "(" then reads = true
+			at = at + 1
 		end 'tokens'
 	end 'find'
 	if not reads then return lines

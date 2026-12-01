@@ -491,7 +491,7 @@ function isSorted(a IntArray) returns bool
 	end 'trivial'
 	var i = 1 as Count
 	while i < n 'scan'
-		let prev = try a.get(i - 1) otherwise return false
+		let prev = a.get(i - 1)
 		let curr = a.get(i)
 		if prev > curr 'oop'
 			return false
@@ -698,7 +698,7 @@ function main() returns ExitCode
 	var ok = true
 	var i = 1 as Count
 	while i < a.count() 'check'
-		let prev = try a.get(i - 1) otherwise return 99
+		let prev = a.get(i - 1)
 		let curr = a.get(i)
 		if prev.key == curr.key 'sameKey'
 			if prev.tag > curr.tag 'outOfOrder'

@@ -196,22 +196,22 @@ end 'namesACase'
 // noteHandlerNames records the names that `otherwise (e)` and `else (e)` bind to an error.
 function noteHandlerNames(toks Tokens, mutates names Names)
 	var i = 0 as Count
-	while (try i + 3 otherwise panic("out of range")) < toks.count() 'each'
+	while (i + 3) < toks.count() 'each'
 		let word = textAt(toks, at: i)
-		if (word == "otherwise" or word == "else") and textAt(toks, at: try i + 1 otherwise panic("out of range")) == "(" and kindAt(toks, at: try i + 2 otherwise panic("out of range")) == TokKind.ident and textAt(toks, at: try i + 3 otherwise panic("out of range")) == ")" then names.insert(textAt(toks, at: try i + 2 otherwise panic("out of range")))
-		i = try i + 1 otherwise panic("out of range")
+		if (word == "otherwise" or word == "else") and textAt(toks, at: i + 1) == "(" and kindAt(toks, at: i + 2) == TokKind.ident and textAt(toks, at: i + 3) == ")" then names.insert(textAt(toks, at: i + 2))
+		i = i + 1
 	end 'each'
 end 'noteHandlerNames'
 
 // matchSubject is the name a line `match name 'label'` matches on, or empty when the line opens no match on a name.
 function matchSubject(toks Tokens) returns String
 	var i = 0 as Count
-	while (try i + 2 otherwise panic("out of range")) < toks.count() 'each'
+	while (i + 2) < toks.count() 'each'
 		if isWordAt(toks, at: i, word: "match") 'match'
-			if kindAt(toks, at: try i + 1 otherwise panic("out of range")) == TokKind.ident and kindAt(toks, at: try i + 2 otherwise panic("out of range")) == TokKind.label then return textAt(toks, at: try i + 1 otherwise panic("out of range"))
+			if kindAt(toks, at: i + 1) == TokKind.ident and kindAt(toks, at: i + 2) == TokKind.label then return textAt(toks, at: i + 1)
 			return ""
 		end 'match'
-		i = try i + 1 otherwise panic("out of range")
+		i = i + 1
 	end 'each'
 	return ""
 end 'matchSubject'

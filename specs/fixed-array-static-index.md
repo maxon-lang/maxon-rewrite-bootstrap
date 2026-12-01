@@ -76,13 +76,13 @@ function main() returns ExitCode
 	var v = Vec4.create()
 	var i = 0 as Int
 	while i < 4 'fill'
-		try v.set(i as ElementIndex, value: i * 11) otherwise panic("test invariant: set OOB")
+		v.set(i as ElementIndex, value: i * 11)
 		i = i + 1
 	end 'fill'
 	var total = 0 as Int
 	var r = 2 as Int
 	while r < 3 'read'
-		total = try total + (try v.get(r as ElementIndex) otherwise 0) otherwise panic("out of range")
+		total = try total + (v.get(r as ElementIndex)) otherwise panic("out of range")
 		r = r + 1
 	end 'read'
 	return try total as ExitCode otherwise panic("out of range")
@@ -121,7 +121,7 @@ function main() returns ExitCode
 	var v = Vec3.create()
 	var i = 0 as Int
 	while i < 3 'fill'
-		try v.set(i as ElementIndex, value: 4) otherwise panic("test invariant: set OOB")
+		v.set(i as ElementIndex, value: 4)
 		i = i + 1
 	end 'fill'
 	var total = 0 as Int

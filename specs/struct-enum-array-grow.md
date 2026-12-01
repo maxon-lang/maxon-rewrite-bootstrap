@@ -109,7 +109,7 @@ function main() returns ExitCode
 	var entries = EntryArray.create(0)
 	var i = 0 as Integer
 	while i < 10 'fill'
-		let e = Entry.create(i, tag: Tag.number(try i * 10 otherwise panic("out of range")))
+		let e = Entry.create(i, tag: Tag.number(i * 10))
 		entries.push(e)
 		i = i + 1
 	end 'fill'

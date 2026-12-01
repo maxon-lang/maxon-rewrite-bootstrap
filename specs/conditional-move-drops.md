@@ -886,7 +886,7 @@ function main() returns ExitCode
 		var j = 0 as Integer
 		while j < 2 'inner'
 			j = j + 1
-			s = build(try 100 * i + j otherwise panic("out of range"))
+			s = build(100 * i + j)
 		end 'inner'
 		s = build(i)
 		let u = s

@@ -307,7 +307,7 @@ function main() returns ExitCode
 	var v = Vec10.create()
 	var i = 0 as Int
 	while i < 10 'fill'
-		try v.set(i as ElementIndex, value: i * 10) otherwise panic("test invariant: set OOB")
+		v.set(i as ElementIndex, value: i * 10)
 		i = i + 1
 	end 'fill'
 	let first = v.get(0)

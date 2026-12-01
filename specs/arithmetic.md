@@ -129,7 +129,7 @@ function divLoop(n Integer) returns Integer
 	var sum = 0 as Integer
 	var i = 1 as Integer
 	while i <= n 'loop'
-		sum = try sum + trunc(try (50 / i) otherwise panic("divLoop: i was 0")) otherwise panic("out of range")
+		sum = try sum + trunc((50 / i)) otherwise panic("out of range")
 		i = try i + 1 otherwise panic("out of range")
 	end 'loop'
 	return sum

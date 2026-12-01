@@ -4438,6 +4438,15 @@ what it touches, is forgotten. The effects are summed over every statement whate
 at the start of every iteration, after the body's end and after a `continue`: one scan decides the top, with no
 iteration.
 
+A counter of a `while` loop keeps a bound at the top too (`rangeCountersAtTop`): a local integer that the condition bounds
+from above, `i + k < bound` or `i + k <= bound` (k a constant of 0 or more, the sum under a `try` that panics on a failure,
+or one side of an `and`), and that the body changes only by steps up, `i = i + c` with c a constant of 0 or more (under
+such a `try` or not), outside any loop inside it, in an if or not. A trip runs only where the condition
+held at its top, so at the top of the next the counter lies at most at the bound's highest less k, less one for `<`, plus
+the steps' constants, joined with where it was entered: `while i + 2 < toks.count()` with `i = i + 1` in the body needs a
+`try` on neither sum. A change of the counter of any other form, a step in a loop inside, or an opaque effect leaves it its
+type's span, as above.
+
 A `while` loop may state an invariant after its condition, `while lo < hi requires hi <= xs.count() 'search'`: comparisons
 joined by `and`, each with `<`, `<=`, `>`, `>=` or `==` between sides that are an integer place or a count, moved by a
 constant or not, or a constant (anything else is `E3945`). The analysis proves it where the loop is entered, at the end of

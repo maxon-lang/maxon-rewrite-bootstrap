@@ -71,9 +71,9 @@ end 'withIteratorCall'
 // callsWithIterator is whether the line calls a `withIterator()`.
 function callsWithIterator(toks Tokens) returns bool
 	var i = 1 as Count
-	while (try i + 2 otherwise panic("out of range")) < toks.count() 'scan'
-		if textAt(toks, at: try i - 1 otherwise panic("out of range")) == "." and textAt(toks, at: i) == withIteratorMethod and textAt(toks, at: try i + 1 otherwise panic("out of range")) == "(" and textAt(toks, at: try i + 2 otherwise panic("out of range")) == ")" then return true
-		i = try i + 1 otherwise panic("out of range")
+	while (i + 2) < toks.count() 'scan'
+		if textAt(toks, at: i - 1) == "." and textAt(toks, at: i) == withIteratorMethod and textAt(toks, at: i + 1) == "(" and textAt(toks, at: i + 2) == ")" then return true
+		i = i + 1
 	end 'scan'
 	return false
 end 'callsWithIterator'

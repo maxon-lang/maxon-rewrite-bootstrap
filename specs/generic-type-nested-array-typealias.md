@@ -2064,7 +2064,7 @@ function main() returns ExitCode
 	var sc = StringContainer.create()
 	let owned = "heap-built element number {seed} long enough to escape any small-string envelope"
 	sc.stash(owned)
-	let second = "heap-built element number {try seed + 1 otherwise panic("out of range")} long enough to escape any small-string envelope"
+	let second = "heap-built element number {seed + 1} long enough to escape any small-string envelope"
 	sc.stash(second)
 	if sc.count() == 2 'check'
 		return 0
@@ -2681,7 +2681,7 @@ function main() returns ExitCode
 	end 'grow'
 	var sc = StringContainer.create()
 	sc.stashIf("heap-built element number {seed} long enough to escape any small-string envelope", keep: true)
-	sc.stashIf("heap-built element number {try seed + 1 otherwise panic("out of range")} long enough to escape any small-string envelope", keep: false)
+	sc.stashIf("heap-built element number {seed + 1} long enough to escape any small-string envelope", keep: false)
 	if sc.count() == 1 'check'
 		return 0
 	end 'check'
@@ -2737,7 +2737,7 @@ function main() returns ExitCode
 	end 'grow'
 	var sv = StringVault.create()
 	sv.stashIf("heap-built element number {seed} long enough to escape any small-string envelope", keep: true)
-	sv.stashIf("heap-built element number {try seed + 1 otherwise panic("out of range")} long enough to escape any small-string envelope", keep: false)
+	sv.stashIf("heap-built element number {seed + 1} long enough to escape any small-string envelope", keep: false)
 	if sv.count() == 1 'check'
 		return 0
 	end 'check'
@@ -2945,7 +2945,7 @@ function main() returns ExitCode
 	var sc = StringContainer.create()
 	let owned = "heap-built element number {seed} long enough to escape any small-string envelope"
 	sc.add(owned)
-	let second = "heap-built element number {try seed + 1 otherwise panic("out of range")} long enough to escape any small-string envelope"
+	let second = "heap-built element number {seed + 1} long enough to escape any small-string envelope"
 	sc.add(second)
 	if sc.count() == 2 'check'
 		return 0

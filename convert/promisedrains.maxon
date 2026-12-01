@@ -75,9 +75,9 @@ function awaitsName(lines SourceLines, from Count, to Count, name String) return
 		if l.removed then continue 'lines'
 		let code = l.code.clone()
 		var k = 0 as Count
-		while (try k + 1 otherwise panic("out of range")) < code.count() 'awaits'
-			if textAt(code, at: k) == "await" and kindAt(code, at: try k + 1 otherwise panic("out of range")) == TokKind.ident and textAt(code, at: try k + 1 otherwise panic("out of range")) == name and textAt(code, at: try k + 2 otherwise panic("out of range")) != "." then return true
-			k = try k + 1 otherwise panic("out of range")
+		while (k + 1) < code.count() 'awaits'
+			if textAt(code, at: k) == "await" and kindAt(code, at: k + 1) == TokKind.ident and textAt(code, at: k + 1) == name and textAt(code, at: k + 2) != "." then return true
+			k = k + 1
 		end 'awaits'
 		for t in code 'strings'
 			if t.kind == TokKind.string and interpolatesAwait(t.text, name: name) then return true

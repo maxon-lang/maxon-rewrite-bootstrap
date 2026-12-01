@@ -21,7 +21,7 @@ function sumFields(line String) returns Count
 		if comma == rest.byteLength() 'last'
 			rest = rest.sliceBytes(comma, endPos: comma)
 		end 'last' else 'more'
-			rest = rest.sliceBytes(try comma + 1 otherwise comma, endPos: rest.byteLength())
+			rest = rest.sliceBytes(comma + 1, endPos: rest.byteLength())
 		end 'more'
 	end 'fields'
 	return total

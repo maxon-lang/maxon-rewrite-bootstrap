@@ -227,7 +227,7 @@ function convertBlockComments(src String) returns String
 		end 'line'
 		let lineEnd = i
 		let hasNewline = i < toks.count()
-		if hasNewline then i = try i + 1 otherwise panic("out of range")
+		if hasNewline then i = i + 1
 		let lineToks = tokensBetween(toks, start: lineStart, stop: lineEnd)
 		var hasBlock = false
 		for t in lineToks 'find'
@@ -367,16 +367,16 @@ function joinBracketLines(src String) returns String
 					bracketDepth = 0
 				end 'neverClosed' else 'continued'
 					// Skip leading whitespace on the continuation line and join with a single space.
-					while (try i + 1 otherwise panic("out of range")) < toks.count() and (kindAt(toks, at: try i + 1 otherwise panic("out of range")) == TokKind.space or kindAt(toks, at: try i + 1 otherwise panic("out of range")) == TokKind.newline) 'skip'
-						i = try i + 1 otherwise panic("out of range")
+					while (i + 1) < toks.count() and (kindAt(toks, at: i + 1) == TokKind.space or kindAt(toks, at: i + 1) == TokKind.newline) 'skip'
+						i = i + 1
 					end 'skip'
-					if kindAt(toks, at: try i + 1 otherwise panic("out of range")) == TokKind.lineComment and (try i + 1 otherwise panic("out of range")) < toks.count() 'comment'
-						i = try i + 1 otherwise panic("out of range")
+					if kindAt(toks, at: i + 1) == TokKind.lineComment and (i + 1) < toks.count() 'comment'
+						i = i + 1
 						continue 'tokens'
 					end 'comment'
 					if out.byteLength() > 0 and not out.endsWith(" ") and not out.endsWith("\t") and not out.endsWith("\n") then out = "{out} "
 					atLineStart = false
-					i = try i + 1 otherwise panic("out of range")
+					i = i + 1
 					continue 'tokens'
 				end 'continued'
 			end 'newline'

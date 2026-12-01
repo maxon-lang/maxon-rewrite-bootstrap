@@ -499,3 +499,146 @@ function rangeRequireInvariant(mutates r Ranges, p ast.Project, ms ast.ModuleSta
 	let node = broken if at == 0 else at
 	rangeRaiseFixed(r, p: p, ms: ms, node: node, code: diag.errLoopInvariant, msg: "the loop invariant '{exprText(ms.tree(), e: broken)}' is not known {where}, or leave it out of 'requires'", fix: unrequireFix(ms.tree(), s: loop))
 end 'rangeRequireInvariant'
+
+// A counter of a while loop: a local the condition bounds from above, `i + k < bound` or `i + k <= bound` (k a constant
+// of 0 or more, the sum under a try that panics on a failure too, as one side of an `and` of the condition too), that the body changes only by steps up, `i = i + c` with c a
+// constant of 0 or more, outside any loop inside, a try around the sum that panics on a failure included. A trip runs only
+// where the condition held at its top, so the counter there lay below the bound less k, and the steps of the trip add at
+// most the sum of their constants: at the top of the next trip the counter lies below the bound's highest less k plus that
+// sum, which joined with where it was entered is its span at the top (rangeCountersAtTop), so the condition's own `i + k`
+// and the steps cannot fail where that fits the type. The bound is read at the top of the loop, where it is what it is at
+// the start of every trip.
+type LoopCounter
+	export var place as Place
+	export var node as ast.NodeID
+	export var entered as Span
+	export var offset as ast.I128
+	export var strict as bool
+	export var bound as ast.NodeID
+
+	static function make(consumes place Place, node ast.NodeID, consumes entered Span, consumes offset ast.I128, strict bool, bound ast.NodeID) returns LoopCounter
+		return LoopCounter{place: place, node: node, entered: entered, offset: offset, strict: strict, bound: bound}
+	end 'make'
+end 'LoopCounter'
+
+typealias LoopCounters = Array with LoopCounter
+
+// rangeLoopCounters are the counters that the condition of the while loop s bounds, with their spans where the loop is
+// entered, before rangeLoopTop forgets what the body changes.
+function rangeLoopCounters(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID) returns LoopCounters
+	var out = LoopCounters.create(0)
+	if r.fn == ast.noFunc or isDead(r, s: r.st) then return out
+	counterTerms(r, p: p, ms: ms, c: ast.whileStmtCond(ms.tree(), id: s), out: out)
+	return out
+end 'rangeLoopCounters'
+
+function counterTerms(mutates r Ranges, p ast.Project, ms ast.ModuleState, c ast.NodeID, mutates out LoopCounters)
+	let e = ast.through(ms.tree(), e: c)
+	if ms.tree().kindOf(e) != ast.NodeKind.binaryExpr then return
+	let op = ast.binaryExprOp(ms.tree(), id: e)
+	if op == "and" 'both'
+		counterTerms(r, p: p, ms: ms, c: ast.binaryExprL(ms.tree(), id: e), out: out)
+		counterTerms(r, p: p, ms: ms, c: ast.binaryExprR(ms.tree(), id: e), out: out)
+		return
+	end 'both'
+	if op != "<" and op != "<=" then return
+	var name = ast.through(ms.tree(), e: ast.binaryExprL(ms.tree(), id: e))
+	if ms.tree().kindOf(name) == ast.NodeKind.tryExpr and ast.panicsOnFailure(ms.tree(), e: name) then name = ast.through(ms.tree(), e: ast.tryExprE(ms.tree(), id: name))
+	var offset = ast.I128.zero()
+	if ms.tree().kindOf(name) == ast.NodeKind.binaryExpr and ast.binaryExprOp(ms.tree(), id: name) == "+" 'moved'
+		let k = rangePeek(r, p: p, ms: ms, s: r.st, e: ast.binaryExprR(ms.tree(), id: name))
+		if not k.lo.eq(k.hi) or k.lo.isNeg() then return
+		offset = k.lo.clone()
+		name = ast.through(ms.tree(), e: ast.binaryExprL(ms.tree(), id: name))
+	end 'moved'
+	if ms.tree().kindOf(name) != ast.NodeKind.nameExpr or not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: name)) then return
+	if not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: ast.binaryExprR(ms.tree(), id: e))) then return
+	var place as Place
+	match consumes rangePlaceOf(r, p: p, ms: ms, e: name) 'place'
+		some(q) then place = q
+		none then return
+	end 'place'
+	if not place.isLocal() then return
+	let entered = rangeSpanAt(r, p: p, ms: ms, s: r.st, place: place, t: typeOf(r, e: name))
+	out.push(LoopCounter.make(place, node: name, entered: entered, offset: offset, strict: op == "<", bound: ast.binaryExprR(ms.tree(), id: e)))
+end 'counterTerms'
+
+// rangeCountersAtTop gives each counter of the while loop s its span at the top, once rangeLoopTop made the top: where every
+// change the scan found of it is one of the steps of the body, the span it was entered with joined with the bound's highest
+// less its offset, less one for a strict bound, plus the steps of a trip.
+function rangeCountersAtTop(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, counters LoopCounters)
+	if counters.isEmpty() or isDead(r, s: r.st) then return
+	let loop = rangeLoopOf(r, p: p, ms: ms, s: s)
+	for counter in counters 'each'
+		let writes = r.scans.writesTo(loop, q: counter.place, mutable: r.mutable)
+		if not writes.isSome() then continue 'each'
+		var steps = CounterSteps.new()
+		counterSteps(r, p: p, ms: ms, body: ast.whileStmtBodyRef(ms.tree(), id: s), counter: counter, steps: steps)
+		if not steps.ok or steps.count != writes.unwrap() then continue 'each'
+		var top = rangePeek(r, p: p, ms: ms, s: r.st, e: counter.bound).hi.sub(counter.offset).add(steps.sum)
+		if counter.strict then top = top.sub(ast.I128.one())
+		let reach = Span.make(counter.entered.lo.clone(), hi: ast.maxI128(counter.entered.hi, b: top))
+		let cur = rangeSpanAt(r, p: p, ms: ms, s: r.st, place: counter.place, t: typeOf(r, e: counter.node))
+		var st = r.st
+		let from = r.st
+		rangeRefineAt(r, st: st, from: from, place: counter.place, cur: cur, next: cur.clamp(reach))
+		r.st = st
+	end 'each'
+end 'rangeCountersAtTop'
+
+// CounterSteps are the steps of a counter that a walk of a body found: how many, the sum of their constants, and whether
+// every change of the counter it met is one.
+type CounterSteps
+	export var count as Count
+	export var sum as ast.I128
+	export var ok as bool
+
+	static function new() returns CounterSteps
+		return CounterSteps{count: 0 as Count, sum: ast.I128.zero(), ok: true}
+	end 'new'
+end 'CounterSteps'
+
+// counterSteps walks the statements of a body, and of the ifs in it, for the steps of the counter. A loop inside is not
+// walked, so a step there is left out of the count, which then differs from the scan's.
+function counterSteps(mutates r Ranges, p ast.Project, ms ast.ModuleState, body diag.U32, counter LoopCounter, mutates steps CounterSteps)
+	for i in 0 upto ms.tree().listLen(body) 'each'
+		let st = ms.tree().listAt(body, index: i) as ast.NodeID
+		let k = ms.tree().kindOf(st)
+		if k == ast.NodeKind.ifStmt 'if'
+			counterSteps(r, p: p, ms: ms, body: ast.ifStmtThenRef(ms.tree(), id: st), counter: counter, steps: steps)
+			if ast.ifStmtHasElse(ms.tree(), id: st) then counterSteps(r, p: p, ms: ms, body: ast.ifStmtElseRef(ms.tree(), id: st), counter: counter, steps: steps)
+		end 'if' else if k == ast.NodeKind.assignStmt 'assign'
+			counterStep(r, p: p, ms: ms, s: st, counter: counter, steps: steps)
+		end 'assign'
+	end 'each'
+end 'counterSteps'
+
+// counterStep counts the assignment s if it is a step of the counter: `i = i + c` or `i = c + i`, c a constant of 0 or
+// more, or that sum under a try that panics on a failure. An assignment of the counter of any other form is no step.
+function counterStep(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, counter LoopCounter, mutates steps CounterSteps)
+	let target = rangePlaceOf(r, p: p, ms: ms, e: ast.assignStmtTarget(ms.tree(), id: s))
+	if not target.isSome() or not target.unwrap().same(counter.place) then return
+	var v = ast.through(ms.tree(), e: ast.assignStmtValue(ms.tree(), id: s))
+	if ms.tree().kindOf(v) == ast.NodeKind.tryExpr and ast.panicsOnFailure(ms.tree(), e: v) then v = ast.through(ms.tree(), e: ast.tryExprE(ms.tree(), id: v))
+	if ms.tree().kindOf(v) != ast.NodeKind.binaryExpr or ast.binaryExprOp(ms.tree(), id: v) != "+" 'other'
+		steps.ok = false
+		return
+	end 'other'
+	let left = ast.binaryExprL(ms.tree(), id: v)
+	let right = ast.binaryExprR(ms.tree(), id: v)
+	var constant = right
+	if not namesPlace(r, p: p, ms: ms, e: left, place: counter.place) 'swapped'
+		if not namesPlace(r, p: p, ms: ms, e: right, place: counter.place) 'neither'
+			steps.ok = false
+			return
+		end 'neither'
+		constant = left
+	end 'swapped'
+	let c = rangePeek(r, p: p, ms: ms, s: r.st, e: constant)
+	if not c.lo.eq(c.hi) or c.lo.isNeg() 'notConstant'
+		steps.ok = false
+		return
+	end 'notConstant'
+	steps.count = try steps.count + 1 otherwise panic("ranges: more steps than memory")
+	steps.sum = steps.sum.add(c.lo)
+end 'counterStep'

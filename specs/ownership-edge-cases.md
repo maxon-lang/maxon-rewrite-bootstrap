@@ -209,7 +209,7 @@ function main() returns ExitCode
 		end 'stop'
 		i = i + 1
 	end 'loop'
-	return try i as ExitCode otherwise panic("out of range")
+	return i
 end 'main'
 ```
 ```exitcode
@@ -2657,10 +2657,10 @@ function main() returns ExitCode
 	var result = 0 as Integer
 	var i = 0 as Integer
 	while i < 3 'outer'
-		let p = Pair.create(i, b: try i * 10 otherwise panic("out of range"))
+		let p = Pair.create(i, b: i * 10)
 		var j = 0 as Integer
 		while j < 3 'inner'
-			let q = Pair.create(j, b: try j * 10 otherwise panic("out of range"))
+			let q = Pair.create(j, b: j * 10)
 			if p.a == 1 'check'
 				if q.a == 2 'found'
 					result = try p.b + q.b otherwise panic("out of range")

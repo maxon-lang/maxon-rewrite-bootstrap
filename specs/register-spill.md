@@ -969,9 +969,9 @@ function loopConst(p Integer) returns Integer
 	var i = 0 as Integer
 	while i < 3 'loop'
 		let pre = try acc + a1 + a2 + a3 + a4 + a5 otherwise panic("out of range")
-		let d1 = try c - i otherwise panic("out of range")
+		let d1 = c - i
 		let r = sink(i)
-		let d2 = try c - i otherwise panic("out of range")
+		let d2 = c - i
 		acc = try pre + d1 + d2 + r + a1 + a2 + a3 + a4 + a5 otherwise panic("out of range")
 		i = i + 1
 	end 'loop'

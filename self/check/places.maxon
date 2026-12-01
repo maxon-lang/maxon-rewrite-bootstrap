@@ -635,6 +635,19 @@ type LoopScans
 	// (countGrow), only down (countShrink), or any way (countChange). A count moves as the effects on its collection say;
 	// anything else that the place of an effect overlaps may become anything, and so may whatever may be assigned where the
 	// body is opaque.
+	// writesTo is how many of the effects of the loop change the place q, or none where the loop runs code that may change q
+	// unseen (an opaque effect, of a q that may be assigned).
+	function writesTo(loop Count, q Place, mutable ByteArray) returns table.Option with Count
+		let scan = try loops.get(loop) otherwise panic("ranges: the loop {loop} was never scanned")
+		var n = 0 as Count
+		for (i, e) in effects.enumerated() 'effects'
+			if i < scan.first or i >= scan.past then continue 'effects'
+			if e.opaque and (try mutable.get(q.root) otherwise 1) != 0 then return table.Option.none
+			if not e.opaque and e.at.overlaps(q) then n = try n + 1 otherwise panic("ranges: more effects than memory")
+		end 'effects'
+		return table.Option.some(n)
+	end 'writesTo'
+
 	function effectOn(loop Count, q Place, mutable ByteArray) returns ast.CountEffect
 		var out = ast.CountEffect.countKeep
 		for i in loops[loop].first upto loops[loop].past 'effects'

@@ -40,7 +40,7 @@ function main() returns ExitCode
 	while x < 5 'loop'
 		x = x + 1
 	end 'loop'
-	return try x as ExitCode otherwise panic("out of range")
+	return x
 end 'main'
 ```
 ```exitcode
@@ -391,7 +391,7 @@ function main() returns ExitCode
 	while i < 3 'outer'
 		var j = 0 as FullRangeInt
 		while j < 3 'inner'
-			if (try (i + j) mod 2 otherwise panic("out of range")) == 0 'even'
+			if (i + j) mod 2 == 0 'even'
 				result = try result + 1 otherwise panic("out of range")
 			end 'even'
 			j = j + 1

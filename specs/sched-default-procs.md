@@ -188,7 +188,7 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+		let h = (hs[k as Count]).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
@@ -272,7 +272,7 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+		let h = (hs[k as Count]).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
@@ -354,7 +354,7 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+		let h = (hs[k as Count]).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
@@ -430,7 +430,7 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+		let h = (hs[k as Count]).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'

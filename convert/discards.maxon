@@ -99,14 +99,14 @@ end 'DiscardAt'
 // any other form is left to the compiler, which decides by what each call resolves to.
 function existingDiscardAt(toks Tokens) returns DiscardAt
 	var i = 0 as Count
-	while (try i + 2 otherwise panic("out of range")) < toks.count() 'starts'
+	while (i + 2) < toks.count() 'starts'
 		let start = i
-		i = try i + 1 otherwise panic("out of range")
+		i = i + 1
 		if start > 0 and textAt(toks, at: start - 1) != "then" then continue 'starts'
 		let bound = textAt(toks, at: start) == "let"
-		let at = (try start + 1 otherwise panic("out of range")) if bound else start
-		if (try at + 2 otherwise panic("out of range")) >= toks.count() or textAt(toks, at: at) != "_" or textAt(toks, at: try at + 1 otherwise panic("out of range")) != "=" then continue 'starts'
-		if isExistingValue(tokensFrom(toks, start: try at + 2 otherwise panic("out of range"))) then return DiscardAt.make(true, at: start, bound: bound)
+		let at = (start + 1) if bound else start
+		if (at + 2) >= toks.count() or textAt(toks, at: at) != "_" or textAt(toks, at: at + 1) != "=" then continue 'starts'
+		if isExistingValue(tokensFrom(toks, start: at + 2)) then return DiscardAt.make(true, at: start, bound: bound)
 		return DiscardAt.make(false, at: 0, bound: false)
 	end 'starts'
 	return DiscardAt.make(false, at: 0, bound: false)

@@ -299,10 +299,10 @@ function interpolatedWords(literal String) returns StringArray
 			depth = depth - 1
 		end 'close' else if depth > 0 and isIdentStart(c) 'word'
 			let start = i
-			while (try i + 1 otherwise panic("out of range")) < n and isIdentPart(literal.byteAt(try i + 1 otherwise panic("out of range"))) 'part'
-				i = try i + 1 otherwise panic("out of range")
+			while (i + 1) < n and isIdentPart(literal.byteAt(i + 1)) 'part'
+				i = i + 1
 			end 'part'
-			words.push(literal.sliceBytes(start, endPos: try i + 1 otherwise panic("out of range")).clone())
+			words.push(literal.sliceBytes(start, endPos: i + 1).clone())
 		end 'word'
 		i = try i + 1 otherwise panic("out of range")
 	end 'bytes'

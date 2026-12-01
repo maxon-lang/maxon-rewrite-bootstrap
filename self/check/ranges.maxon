@@ -746,7 +746,9 @@ function rangeWhileStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s a
 		end 'form'
 		rangeRequireInvariant(r, p: p, ms: ms, loop: s, at: 0 as ast.NodeID, where: "where the loop is entered: establish it before the loop")
 	end 'entered'
+	let counters = rangeLoopCounters(r, p: p, ms: ms, s: s)
 	rangeLoopTop(r, p: p, ms: ms, s: s)
+	rangeCountersAtTop(r, p: p, ms: ms, s: s, counters: counters)
 	if invariant != 0 'assumed'
 		let entered = r.st
 		let since = r.written.count()

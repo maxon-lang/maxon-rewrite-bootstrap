@@ -1741,7 +1741,7 @@ function build() returns IntArray
 	var a = IntArray.create(0)
 	var i = 0 as Integer
 	while i < 10 'fill'
-		a.push(try i * 10 otherwise panic("out of range"))
+		a.push(i * 10)
 		i = i + 1
 	end 'fill'
 	return a

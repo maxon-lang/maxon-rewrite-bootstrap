@@ -387,7 +387,7 @@ function main() returns ExitCode
 	while i < 42 'loop'
 		i = i + 1
 	end 'loop'
-	return try i as ExitCode otherwise panic("out of range")
+	return i
 end 'main'
 ```
 ```exitcode

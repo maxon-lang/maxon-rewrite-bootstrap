@@ -119,10 +119,10 @@ function findPair(target Integer) returns Integer
 	while a < 30 'outerA'
 		var b = a
 		while b < 30 'innerB'
-			if (try a * b otherwise panic("out of range")) == target 'hit'
-				return try a * 100 + b otherwise panic("out of range")
+			if a * b == target 'hit'
+				return a * 100 + b
 			end 'hit'
-			if (try a * b otherwise panic("out of range")) > target 'over'
+			if a * b > target 'over'
 				break
 			end 'over'
 			b = b + 1

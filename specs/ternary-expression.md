@@ -345,7 +345,7 @@ function main() returns ExitCode
 	while i < (3 if lim else 1) 'l'
 		i = i + 1
 	end 'l'
-	return try i as ExitCode otherwise panic("out of range")
+	return i
 end 'main'
 ```
 ```exitcode
