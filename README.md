@@ -4439,6 +4439,7 @@ this one take it alike:
 public function sealInPlace(mutates buffer ByteArray, from Count, until Count)
 	requires from <= until
 	requires until <= buffer.count() - tagBytes
+
 	...
 end 'sealInPlace'
 ```
@@ -6808,8 +6809,11 @@ character that breaks the rule.
 - Exactly one blank line separates two top-level declarations, and a comment block after the last one. Inside a
   type, an enum or a union, exactly one blank line comes before each function (a method or a static function), unless
   it is the first line of the body; a comment above the function goes after the blank line. An interface lists its
-  functions, one signature per line, with no blank lines between them. There are no other blank lines: none between
-  fields or cases, none inside a function, none at the start or end of a file. A file ends with one newline, and has no
+  functions, one signature per line, with no blank lines between them. The leading clause lines of a body, its `requires`
+  lines and the CPU-level marker `__Raw.avx2Level()` after them, are followed by exactly one blank line before its first
+  statement, with none between them and none where nothing follows (an interface's function); the parser's
+  `followsLeadingClauses` decides it. There are no other blank lines: none between
+  fields or cases, none elsewhere inside a function, none at the start or end of a file. A file ends with one newline, and has no
   byte order mark (`E1903`, see "Source text"). A file of nothing but blank lines and comments declares nothing and has
   no blank-line layout to keep (a line of spaces is a blank line there), as in maxon, so a program of it is judged on what it lacks (`E3001`),
   and `fmt` still writes such a file in the layout.

@@ -7,6 +7,7 @@ typealias Counts = Array with Count
 
 function at(xs Counts, i Count) returns Count
 	requires i < xs.count()
+
 	return xs[i]
 end 'at'
 

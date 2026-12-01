@@ -19,6 +19,9 @@ enum BlankRule
 	// beforeFunction is afterDecl for a method or an interface's function that is not the first line of its body: a
 	// blank line sets each function apart, as between top-level declarations.
 	beforeFunction
+	// afterClauses is afterDecl for the first statement after the leading clause lines of a body (followsLeadingClauses): one
+	// blank line sets the clauses apart from the code.
+	afterClauses
 end 'BlankRule'
 
 // Gap is what the layout puts before a token.
@@ -119,6 +122,12 @@ let blankInBody = "a blank line is only allowed between declarations, and before
 let blankBeforeFunction = "expected a blank line before this function, which is not the first line of its type, enum or union"
 
 let blankAfterDeclaration = "expected a blank line after the declaration above"
+
+let blankAfterClauses = "expected a blank line after the clauses at the head of this body"
+
+// avx2MarkerName is the name of the CPU-level marker, `__Raw.avx2Level()`, which follows a body's requires lines and is one of
+// its clause lines.
+let avx2MarkerName = "avx2Level"
 
 // ParenScan is what the tokens from an opening parenthesis to its closing one say about the parenthesis.
 type ParenScan
@@ -546,6 +555,46 @@ type Parser
 		end 'space'
 	end 'checkLayout'
 
+	// followsLeadingClauses is whether the line that starts at pos is the first statement after the leading clause lines of its
+	// body: the lines just above it, at its own depth, are one or more `requires` lines, then at most the CPU-level marker, and
+	// the first of them opens the body. A body's last line, its `end`, follows nothing that needs a gap, and the requirements of
+	// an interface's function, which a dedent ends, are no body's.
+	function followsLeadingClauses() returns bool
+		if pos >= toks.count() then return false
+		let current = toks[pos].kind
+		if current == TokenKind.indent or current == TokenKind.dedent or current == TokenKind.kw_requires or current == TokenKind.kw_end then return false
+		if self.isAvx2Marker(pos) then return false
+		var lineEnd = before(pos)
+		var clauses = false
+		var marker = false
+		while true 'lines'
+			var first = lineEnd
+			while first > 0 and not isLineBoundary(toks[before(first)].kind) 'back'
+				first = before(first)
+			end 'back'
+			if toks[first].kind == TokenKind.kw_requires 'requires'
+				clauses = true
+			end 'requires' else if self.isAvx2Marker(first) and not clauses and not marker 'marker'
+				marker = true
+			end 'marker' else 'other'
+				return false
+			end 'other'
+			if first == 0 then return false
+			let boundary = toks[before(first)].kind
+			if boundary == TokenKind.indent then return clauses
+			if boundary != TokenKind.newline then return false
+			lineEnd = before(first)
+		end 'lines'
+		return false
+	end 'followsLeadingClauses'
+
+	// isAvx2Marker is whether the line whose first token is at first is the CPU-level marker `__Raw.avx2Level()`.
+	function isAvx2Marker(first Count) returns bool
+		let name = try first + 2 otherwise panic("a token past the count")
+		if name >= toks.count() then return false
+		return toks[first].kind == TokenKind.name and toks[name].kind == TokenKind.name and toks[name].text(src.text) == avx2MarkerName
+	end 'isAvx2Marker'
+
 	// blankLines checks the blank lines and comment lines between the last line and the one that starts at lineStart,
 	// against the rule parseProgram set for it. A formatting parser writes the lines the rule allows instead of refusing
 	// the others.
@@ -554,7 +603,9 @@ type Parser
 		blanks = BlankRule.noBlanks
 		if rule == BlankRule.noBlanks and prevKind == TokenKind.newline and self.startsFunction() 'function'
 			rule = BlankRule.beforeFunction
-		end 'function'
+		end 'function' else if rule == BlankRule.noBlanks and prevKind == TokenKind.newline and self.followsLeadingClauses() 'clauses'
+			rule = BlankRule.afterClauses
+		end 'clauses'
 		if self.gapHoldsDirective(lineStart) 'directives'
 			if formatting then try self.formatDirectiveGap(rule, lineStart: lineStart)
 			return
@@ -1022,6 +1073,7 @@ function lineFault(rule BlankRule, kept Count, blank bool, lastBlank bool) retur
 	if not blank and kept == 0 and rule == BlankRule.beforeFunction 'beforeFunction'
 		return Fault.make(BlankFault.missingBlank, message: blankBeforeFunction)
 	end 'beforeFunction'
+	if not blank and kept == 0 and rule == BlankRule.afterClauses then return Fault.make(BlankFault.missingBlank, message: blankAfterClauses)
 	return Fault.make(BlankFault.noFault, message: "")
 end 'lineFault'
 
@@ -1034,9 +1086,15 @@ function endFault(rule BlankRule, kept Count, lastBlank bool, atFileEnd bool) re
 	if rule == BlankRule.beforeFunction and kept == 0 'beforeFunction'
 		return Fault.make(BlankFault.missingBlank, message: blankBeforeFunction)
 	end 'beforeFunction'
+	if rule == BlankRule.afterClauses and kept == 0 then return Fault.make(BlankFault.missingBlank, message: blankAfterClauses)
 	if lastBlank and atFileEnd then return Fault.make(BlankFault.extraBlank, message: "the file ends with a blank line")
 	return Fault.make(BlankFault.noFault, message: "")
 end 'endFault'
+
+// isLineBoundary is whether a token of kind ends a line or opens or closes a block, which the first token of a line follows.
+function isLineBoundary(kind TokenKind) returns bool
+	return kind == TokenKind.newline or kind == TokenKind.indent or kind == TokenKind.dedent
+end 'isLineBoundary'
 
 // isBlankLine is whether a line holds nothing but whitespace.
 function isBlankLine(text String, from Count, until Count) returns bool

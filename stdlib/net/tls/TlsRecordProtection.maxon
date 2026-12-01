@@ -169,6 +169,7 @@ type TlsRecordState
 	function sealInPlace(nonce ByteArray, mutates record ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray)
 		requires from <= until
 		requires until <= record.count() - tlsTagBytes
+
 		match aead 'aead'
 			aesGcm(cipher) then try cipher.sealInPlace(record, from: from, until: until, nonce: nonce, additionalData: additionalData) otherwise panic("TlsRecordState: the AEAD refused a nonce or a range this layer sized")
 			chaCha20Poly1305(cipher) then try cipher.sealInPlace(record, from: from, until: until, nonce: nonce, additionalData: additionalData) otherwise panic("TlsRecordState: the AEAD refused a nonce or a range this layer sized")
@@ -189,6 +190,7 @@ type TlsRecordState
 	function openIn(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws TlsRecordError
 		requires from <= until
 		requires until <= buffer.count()
+
 		try openInWith(nonce, buffer: buffer, from: from, until: until, additionalData: additionalData) otherwise (failure) 'refused'
 			match failure 'reason'
 				authenticationFailed then throw TlsRecordError.badRecordMac
@@ -200,6 +202,7 @@ type TlsRecordState
 	function openInWith(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws aead.AeadError
 		requires from <= until
 		requires until <= buffer.count()
+
 		match aead 'aead'
 			aesGcm(cipher) then try cipher.openInPlace(buffer, from: from, until: until, nonce: nonce, additionalData: additionalData)
 			chaCha20Poly1305(cipher) then try cipher.openInPlace(buffer, from: from, until: until, nonce: nonce, additionalData: additionalData)
