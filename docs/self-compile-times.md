@@ -273,6 +273,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | a02d926b | The word read of a String and a ByteArray: Word64, Word32 and Word16, readWord64/32/16, byteSwapped; the tries it proves needless removed from self/, and the seeds renewed for it | 181201 | 2146 | 2117 | 1924 | 7503479 | 691.9 | 716.0 | desky x64-windows |  | 1357 |
 | 2026-11-30 | c5ba4a7b | inline: a body or a leaf that keeps frame slots is copied where each slot is renewed on every pass, stored before any read on every path from its entry and, where it owns what it holds, moved out or dropped on every ret and throw, its address going only to the body's calls (opt/slotcopies.maxon); the copy's slots are appended to the caller's frame, one set per site. SHA-2's digest readout through sha2DigestOfWords is copied and its width dispatch folds: SHA-256 Digest 121 to 87 ns, SHA-512 187 to 150 ns with 7d82e9e0 | 181335 | 1375 | 1432 | 1380 | 7320104 | 683.9 | — | joyces-macbook-pro.local arm64-macos |  | 965 |
 | 2026-11-30 | 8773157b | get, first, last and a cursor's peek lend the element; a scalar element read into a call is no place | 181362 | 1909 | 1998 | 1896 | 7507319 | 683.8 | 710.7 | desky x64-windows |  | 1360 |
+| 2026-11-30 | e26f9f15 | A scalar element read into a call is told by its subscript node before its path is made | 181364 | 1950 | 1938 | 1946 | 7507447 | 681.9 | 707.9 | desky x64-windows |  | 1366 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
