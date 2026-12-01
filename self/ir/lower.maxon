@@ -1109,6 +1109,7 @@ export function lowerFunction(p ast.Project, mutates ms ast.ModuleState, fn ast.
 	var f = lowerBody(l, p: p, ms: ms)
 	f.takeSignature(funcSignature(p, ms: ms, fid: fn))
 	f.linkReplaced = linkReplacedRuntime(p, ms: ms, fn: fn, module: l.fnModule)
+	f.level = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).level
 	instances = exchange(l.instances, value: InstanceSet.new())
 	return f
 end 'lowerFunction'

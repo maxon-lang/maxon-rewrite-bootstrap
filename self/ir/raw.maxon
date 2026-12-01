@@ -305,6 +305,44 @@ function lowerRawCopyBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState,
 	return konst(l, value: 0 as Word)
 end 'lowerRawCopyBytes'
 
+// lowerRawAvx2Level makes no code: the marker's meaning is the declaration's (the checker read it, check/levels.maxon), and
+// the function's level is on its entry. Its value is 0, as a store's is.
+function lowerRawAvx2Level(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return konst(l, value: 0 as Word)
+end 'lowerRawAvx2Level'
+
+// The most bytes of a frame buffer, which the function's frame holds as it does its slots: a page.
+let frameBufferLimit = 4097 as Count
+
+// frameBuffer is the address of a frame area of the bytes that the call's constant says, rounded up to words, which the
+// function's frame holds (FrameArea); a wiped one is zeroed wherever the function is left (unwind).
+function frameBuffer(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, wiped bool) returns Reg
+	let bytes = vectorConstant(p, ms: ms, l: l, c: c, index: 0, least: 1, limit: frameBufferLimit)
+	let words = (try bytes + wordBytes - 1 otherwise panic("lower: a frame buffer past memory")) / wordBytes
+	let d = newReg(l, kind: IrKind.kindScalar)
+	let area = l.b.frameArea(d, words: words)
+	let box = frameAreaBox(area)
+	emit(l, i: area)
+	if wiped then l.wipes.push(Wipe.make(box, words: words))
+	return d
+end 'frameBuffer'
+
+function lowerRawFrameBuffer(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return frameBuffer(l, p: p, ms: ms, c: c, wiped: false)
+end 'lowerRawFrameBuffer'
+
+function lowerRawFrameBufferWiped(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return frameBuffer(l, p: p, ms: ms, c: c, wiped: true)
+end 'lowerRawFrameBufferWiped'
+
+// emitWipes zeroes the frame buffers of the function that were made to be, at a place the function is left.
+export function emitWipes(mutates l Lowerer)
+	let wipes = l.wipes.clone()
+	for w in wipes 'wipes'
+		emit(l, i: newFrameWipe(w.words, box: w.box))
+	end 'wipes'
+end 'emitWipes'
+
 // lowerRawSpinPause gives 0 as its value, as a store does.
 function lowerRawSpinPause(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	emit(l, i: newSpinPause())

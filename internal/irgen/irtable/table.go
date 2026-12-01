@@ -181,9 +181,9 @@ var enums = []enum{
 	{Name: "Collection", Prefix: "Collection", Doc: "Collection is the box a Length or a LoadByte reads: an array's or a byte array's, which share one layout, or a\n// string's.", Cases: []enumCase{
 		{"Array", "array", noCase}, {"String", "string", noCase},
 	}},
-	{Name: "VecBinOp", Prefix: "Vec", Doc: "VecBinOp is the operation of a VecBin on two 128-bit vectors: the bitwise xor, and and or, the sum of each\n// 32-bit lane and of each 64-bit lane (wrapping), and the bytes of Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives\n// that byte of Left, and one of 128 or more gives 0; Right holds no other byte, where x64 and arm64 differ).", Cases: []enumCase{
+	{Name: "VecBinOp", Prefix: "Vec", Doc: "VecBinOp is the operation of a VecBin on two 128-bit vectors: the bitwise xor, and and or, the sum of each\n// 32-bit lane and of each 64-bit lane (wrapping), and the bytes of Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives\n// that byte of Left, and one of 128 or more gives 0; Right holds no other byte, where x64 and arm64 differ), and each\n// byte of the result is 255 where the bytes of Left and Right at its place are equal and 0 where they are not\n// (CompareBytesEqual), which VecMatchMask reads.", Cases: []enumCase{
 		{"Xor", "xor", noCase}, {"And", "and", noCase}, {"Or", "or", noCase}, {"AddLanes32", "addlanes32", noCase},
-		{"AddLanes64", "addlanes64", noCase}, {"ShuffleBytes", "shufflebytes", noCase},
+		{"AddLanes64", "addlanes64", noCase}, {"ShuffleBytes", "shufflebytes", noCase}, {"CompareBytesEqual", "comparebytesequal", noCase},
 	}},
 	{Name: "VecShiftOp", Prefix: "VecShift", Doc: "VecShiftOp is the operation of a VecShift: the whole vector shifted by Amount bytes toward its high or its low\n// end, zeros coming in, or each 64-bit lane or each 32-bit lane shifted by Amount bits.", Cases: []enumCase{
 		{"BytesUp", "bytesup", noCase}, {"BytesDown", "bytesdown", noCase},
@@ -403,6 +403,8 @@ var ops = []op{
 		Result: valueResult, Operands: []operand{reg("Low", fA), reg("High", fB)}, Text: "vecconst {Low}, {High}"},
 	{Name: "VecWord", Eval: noEval, Doc: "VecWord gives the 64-bit lane Lane (0, the low one, or 1) of the vector Src.", Result: valueResult,
 		Operands: []operand{reg("Src", fA), num("Lane")}, Text: "vecword {Src}, {Lane}"},
+	{Name: "VecMatchMask", Eval: noEval, Doc: "VecMatchMask gives a word whose bits say which bytes of the vector Src, each 0 or 255 as CompareBytesEqual makes them,\n// are 255: Stride bits for each byte, from the lowest bit for byte 0, all set where the byte is 255 and all clear where it\n// is 0. Stride is the target's (1 on x64, pmovmskb; 4 on arm64, shrn by 4 of the 16-bit lanes and fmov), and the word's other\n// bits are 0; for a vector with other bytes the word is the target's own.", Result: valueResult,
+		Operands: []operand{reg("Src", fA), num("Stride")}, Text: "vecmatchmask {Src}, {Stride}"},
 	{Name: "VecBin", Eval: noEval, Doc: "VecBin is Left Op Right on two vectors.", Result: valueResult,
 		Operands: []operand{{Name: "Op", Kind: kEnum, Field: fSub, Enum: "VecBinOp"}, reg("Left", fA), reg("Right", fB)},
 		Text:     "vec{Op} {Left}, {Right}"},
@@ -431,6 +433,8 @@ var ops = []op{
 		Result: valueResult, Operands: []operand{{Name: "Op", Kind: kEnum, Field: fSub, Enum: "VecShaOp"}, argsOp}, Text: "vecsha.{Op}({Args})"},
 	{Name: "Cpuid", Eval: noEval, Doc: "Cpuid gives the word that x64's cpuid of the leaf Leaf and the subleaf Subleaf writes to the register Register,\n// a constant: 0 for eax, 1 for ebx, 2 for ecx and 3 for edx; only x64's back end selects it.", Result: valueResult,
 		Operands: []operand{reg("Leaf", fA), reg("Subleaf", fB), num("Register")}, Text: "cpuid {Leaf}, {Subleaf}, {Register}"},
+	{Name: "Xgetbv", Eval: noEval, Doc: "Xgetbv gives the low 32 bits of the extended control register Index that x64's xgetbv reads (Index 0 is XCR0, the state\n// the operating system saves), which it faults on where cpuid's OSXSAVE bit is clear; only x64's back end selects it.", Result: valueResult,
+		Operands: []operand{reg("Index", fA)}, Text: "xgetbv {Index}"},
 	// A native build splits every element access (self/opt/buffers.maxon) into the read of the array's buffer, which
 	// common subexpression elimination and loop-invariant code motion then treat as they treat any read, and the access
 	// at the index; the interpreter never sees them.
@@ -488,6 +492,9 @@ var ops = []op{
 	{Name: "FrameArea", Eval: noEval, Doc: "FrameArea gives the address of Words words of the function's frame, from its frame box Box on through as many\n// boxes as they fill: the box of a tuple that a function lends, which the call passes it to fill with a borrow of each\n// element. It owns nothing, lives as long as the frame, and a lent tuple cannot outlive the scope it is lent to.",
 		Result: valueResult, Operands: []operand{{Name: "Words", Kind: kInt, Field: fC}, {Name: "Box", Kind: kFrameBox, Field: fImm}},
 		Text: "framearea {Words} in frame box {Box}"},
+	{Name: "FrameWipe", Eval: noEval, Doc: "FrameWipe writes zeros over the Words words of the frame area that starts at frame box Box, as a FrameArea of the same\n// words and box gives its address: the key material of a function's frame buffer, wiped before the function returns. It is a\n// write that nothing reads afterwards, which no pass may take for a dead store.",
+		Operands: []operand{{Name: "Words", Kind: kInt, Field: fC}, {Name: "Box", Kind: kFrameBox, Field: fImm}},
+		Effects:  []effect{effWrites}, Text: "framewipe {Words} in frame box {Box}"},
 	{Name: "CallWitness", Eval: noEval, Doc: "CallWitness calls the method in place Slot of the table of the interface value that is the first of Args, with\n// the value the box holds, given as Recv says, and the rest of Args.",
 		Result: optionalResult,
 		Operands: []operand{{Name: "Recv", Kind: kEnum, Field: fSub, Enum: "ReceiverConv"}, {Name: "Slot", Kind: kInt, Field: fC}, argsOp,

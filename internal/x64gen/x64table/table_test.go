@@ -14,7 +14,7 @@ import (
 // refEncode encodes a form the way the table says, independently of the assembler and of the Maxon that is generated
 // from the table: vals are the values of the form's parameters, in order.
 func refEncode(f form, vals []int64) []byte {
-	var regField, rmField, indexField, opcodeReg, base, index, disp, imm int64
+	var regField, rmField, indexField, opcodeReg, vvvv, base, index, disp, imm int64
 	var memory, indexed, ripMem, force bool
 	var scale int
 	var cc int64
@@ -34,6 +34,8 @@ func refEncode(f form, vals []int64) []byte {
 			case fieldOpcode:
 				opcodeReg = r
 				rmField = r
+			case fieldVvvv:
+				vvvv = r
 			}
 		case kindMem:
 			base, disp = take(), take()
@@ -52,12 +54,16 @@ func refEncode(f form, vals []int64) []byte {
 		}
 	}
 	out := append([]byte{}, f.prefix...)
-	rex := byte(rexBase | (regField>>3)<<2 | (indexField>>3)<<1 | rmField>>3)
-	if f.rexW {
-		rex |= rexWide
-	}
-	if rex != rexBase || force {
-		out = append(out, rex)
+	if f.vex != nil {
+		out = append(out, refVex(f, regField, indexField, rmField, vvvv)...)
+	} else {
+		rex := byte(rexBase | (regField>>3)<<2 | (indexField>>3)<<1 | rmField>>3)
+		if f.rexW {
+			rex |= rexWide
+		}
+		if rex != rexBase || force {
+			out = append(out, rex)
+		}
 	}
 	for i, op := range f.opcode {
 		if i == len(f.opcode)-1 {
@@ -97,6 +103,25 @@ func refEncode(f form, vals []int64) []byte {
 		}
 	}
 	return out
+}
+
+// refVex is the VEX prefix of a form, written from the Intel manual (vol. 2A, 2.3): the three-byte form C4 R'X'B'mmmmm,
+// W vvvv'Lpp, and the two-byte form C5 R'vvvv'Lpp where the map is 0F, W is clear and X and B are not needed.
+func refVex(f form, regField, indexField, rmField, vvvv int64) []byte {
+	r, x, b := byte(^(regField>>3)&1), byte(^(indexField>>3)&1), byte(^(rmField>>3)&1)
+	w := byte(0)
+	if f.rexW {
+		w = 1
+	}
+	l := byte(0)
+	if f.vex.long {
+		l = 1
+	}
+	nvvvv := byte(^vvvv & 0xF)
+	if f.vex.mmmmm == 1 && w == 0 && x == 1 && b == 1 {
+		return []byte{0xC5, r<<7 | nvvvv<<3 | l<<2 | byte(f.vex.pp)}
+	}
+	return []byte{0xC4, r<<7 | x<<6 | b<<5 | byte(f.vex.mmmmm), w<<7 | nvvvv<<3 | l<<2 | byte(f.vex.pp)}
 }
 
 func refMem(reg, base, disp int64) []byte {
@@ -449,6 +474,83 @@ var literal = []struct {
 	{"CmovccRegReg", []int64{0xC, 0, 1}, []byte{0x48, 0x0F, 0x4C, 0xC1}},
 	{"CmovccRegReg", []int64{0x2, 9, 12}, []byte{0x4D, 0x0F, 0x42, 0xCC}},
 	{"CmovccRegReg", []int64{0x4, 2, 15}, []byte{0x49, 0x0F, 0x44, 0xD7}},
+	// The search of bytes and xgetbv, as LLVM's assembler encodes them (clang 22): pcmpeqb xmm1, xmm2; xmm9, xmm10; xmm1,
+	// xmm9; xmm9, xmm2; pmovmskb eax, xmm1; r9d, xmm10; eax, xmm9; r12d, xmm1; ebx, xmm0; xgetbv.
+	{"PcmpeqbRegReg", []int64{1, 2}, []byte{0x66, 0x0F, 0x74, 0xCA}},
+	{"PcmpeqbRegReg", []int64{9, 10}, []byte{0x66, 0x45, 0x0F, 0x74, 0xCA}},
+	{"PcmpeqbRegReg", []int64{1, 9}, []byte{0x66, 0x41, 0x0F, 0x74, 0xC9}},
+	{"PcmpeqbRegReg", []int64{9, 2}, []byte{0x66, 0x44, 0x0F, 0x74, 0xCA}},
+	{"PmovmskbRegXmm", []int64{0, 1}, []byte{0x66, 0x0F, 0xD7, 0xC1}},
+	{"PmovmskbRegXmm", []int64{9, 10}, []byte{0x66, 0x45, 0x0F, 0xD7, 0xCA}},
+	{"PmovmskbRegXmm", []int64{0, 9}, []byte{0x66, 0x41, 0x0F, 0xD7, 0xC1}},
+	{"PmovmskbRegXmm", []int64{12, 1}, []byte{0x66, 0x44, 0x0F, 0xD7, 0xE1}},
+	{"PmovmskbRegXmm", []int64{3, 0}, []byte{0x66, 0x0F, 0xD7, 0xD8}},
+	{"Xgetbv", nil, []byte{0x0F, 0x01, 0xD0}},
+	// The VEX forms, as LLVM's assembler encodes them (clang 22) and its disassembler reads them back: the three-byte
+	// prefix of every BMI form (the maps 0F38 and 0F3A have no two-byte one), the registers r8 and up in each of the reg,
+	// r/m and vvvv fields, VEX.W for the 64-bit forms, and the two-byte prefix of the 0F map where the registers allow it.
+	// rorx rax, rcx, 7; r9, r12, 63; rax, r8, 1; r13, rbx, 33; and the 32-bit forms eax, ecx, 7; r9d, r12d, 31; r10d, edx, 5.
+	{"RorxRegRegImm8", []int64{0, 1, 7}, []byte{0xC4, 0xE3, 0xFB, 0xF0, 0xC1, 0x07}},
+	{"RorxRegRegImm8", []int64{9, 12, 63}, []byte{0xC4, 0x43, 0xFB, 0xF0, 0xCC, 0x3F}},
+	{"RorxRegRegImm8", []int64{0, 8, 1}, []byte{0xC4, 0xC3, 0xFB, 0xF0, 0xC0, 0x01}},
+	{"RorxRegRegImm8", []int64{13, 3, 33}, []byte{0xC4, 0x63, 0xFB, 0xF0, 0xEB, 0x21}},
+	{"Rorx32RegRegImm8", []int64{0, 1, 7}, []byte{0xC4, 0xE3, 0x7B, 0xF0, 0xC1, 0x07}},
+	{"Rorx32RegRegImm8", []int64{9, 12, 31}, []byte{0xC4, 0x43, 0x7B, 0xF0, 0xCC, 0x1F}},
+	{"Rorx32RegRegImm8", []int64{10, 2, 5}, []byte{0xC4, 0x63, 0x7B, 0xF0, 0xD2, 0x05}},
+	// shlx rax, rcx, rdx; r9, r12, r10; rax, r8, rdx; rcx, rbx, r15; eax, ecx, edx; r9d, r12d, r10d.
+	{"ShlxRegRegReg", []int64{0, 1, 2}, []byte{0xC4, 0xE2, 0xE9, 0xF7, 0xC1}},
+	{"ShlxRegRegReg", []int64{9, 12, 10}, []byte{0xC4, 0x42, 0xA9, 0xF7, 0xCC}},
+	{"ShlxRegRegReg", []int64{0, 8, 2}, []byte{0xC4, 0xC2, 0xE9, 0xF7, 0xC0}},
+	{"ShlxRegRegReg", []int64{1, 3, 15}, []byte{0xC4, 0xE2, 0x81, 0xF7, 0xCB}},
+	{"Shlx32RegRegReg", []int64{0, 1, 2}, []byte{0xC4, 0xE2, 0x69, 0xF7, 0xC1}},
+	{"Shlx32RegRegReg", []int64{9, 12, 10}, []byte{0xC4, 0x42, 0x29, 0xF7, 0xCC}},
+	// shrx rax, rcx, rdx; r9, r12, r10; r14, rbx, rax; eax, ecx, edx; r9d, r12d, r10d.
+	{"ShrxRegRegReg", []int64{0, 1, 2}, []byte{0xC4, 0xE2, 0xEB, 0xF7, 0xC1}},
+	{"ShrxRegRegReg", []int64{9, 12, 10}, []byte{0xC4, 0x42, 0xAB, 0xF7, 0xCC}},
+	{"ShrxRegRegReg", []int64{14, 3, 0}, []byte{0xC4, 0x62, 0xFB, 0xF7, 0xF3}},
+	{"Shrx32RegRegReg", []int64{0, 1, 2}, []byte{0xC4, 0xE2, 0x6B, 0xF7, 0xC1}},
+	{"Shrx32RegRegReg", []int64{9, 12, 10}, []byte{0xC4, 0x42, 0x2B, 0xF7, 0xCC}},
+	// sarx rax, rcx, rdx; r9, r12, r10; rax, r8, r11; eax, ecx, edx; r9d, r12d, r10d.
+	{"SarxRegRegReg", []int64{0, 1, 2}, []byte{0xC4, 0xE2, 0xEA, 0xF7, 0xC1}},
+	{"SarxRegRegReg", []int64{9, 12, 10}, []byte{0xC4, 0x42, 0xAA, 0xF7, 0xCC}},
+	{"SarxRegRegReg", []int64{0, 8, 11}, []byte{0xC4, 0xC2, 0xA2, 0xF7, 0xC0}},
+	{"Sarx32RegRegReg", []int64{0, 1, 2}, []byte{0xC4, 0xE2, 0x6A, 0xF7, 0xC1}},
+	{"Sarx32RegRegReg", []int64{9, 12, 10}, []byte{0xC4, 0x42, 0x2A, 0xF7, 0xCC}},
+	// andn rax, rcx, rdx; r9, r12, r10; rax, r8, rdx; rax, rcx, r9; r15, rbx, rsi; eax, ecx, edx; r9d, r12d, r10d.
+	{"AndnRegRegReg", []int64{0, 1, 2}, []byte{0xC4, 0xE2, 0xF0, 0xF2, 0xC2}},
+	{"AndnRegRegReg", []int64{9, 12, 10}, []byte{0xC4, 0x42, 0x98, 0xF2, 0xCA}},
+	{"AndnRegRegReg", []int64{0, 8, 2}, []byte{0xC4, 0xE2, 0xB8, 0xF2, 0xC2}},
+	{"AndnRegRegReg", []int64{0, 1, 9}, []byte{0xC4, 0xC2, 0xF0, 0xF2, 0xC1}},
+	{"AndnRegRegReg", []int64{15, 3, 6}, []byte{0xC4, 0x62, 0xE0, 0xF2, 0xFE}},
+	{"Andn32RegRegReg", []int64{0, 1, 2}, []byte{0xC4, 0xE2, 0x70, 0xF2, 0xC2}},
+	{"Andn32RegRegReg", []int64{9, 12, 10}, []byte{0xC4, 0x42, 0x18, 0xF2, 0xCA}},
+	// vzeroupper; vpxor xmm1, xmm2, xmm3; xmm9, xmm10, xmm11; xmm1, xmm9, xmm2; xmm9, xmm1, xmm2; xmm0, xmm15, xmm0.
+	{"Vzeroupper", nil, []byte{0xC5, 0xF8, 0x77}},
+	{"VpxorRegRegReg", []int64{1, 2, 3}, []byte{0xC5, 0xE9, 0xEF, 0xCB}},
+	{"VpxorRegRegReg", []int64{9, 10, 11}, []byte{0xC4, 0x41, 0x29, 0xEF, 0xCB}},
+	{"VpxorRegRegReg", []int64{1, 9, 2}, []byte{0xC5, 0xB1, 0xEF, 0xCA}},
+	{"VpxorRegRegReg", []int64{9, 1, 2}, []byte{0xC5, 0x71, 0xEF, 0xCA}},
+	{"VpxorRegRegReg", []int64{0, 15, 0}, []byte{0xC5, 0x81, 0xEF, 0xC0}},
+	// vpxor xmm1, xmm2, [rax]; xmm1, xmm2, [rsp+8]; xmm9, xmm10, [r13]; xmm3, xmm4, [r9+0x1000]; xmm0, xmm15, [rbp-16].
+	{"VpxorRegRegBaseDisp", []int64{1, 2, 0, 0}, []byte{0xC5, 0xE9, 0xEF, 0x08}},
+	{"VpxorRegRegBaseDisp", []int64{1, 2, 4, 8}, []byte{0xC5, 0xE9, 0xEF, 0x4C, 0x24, 0x08}},
+	{"VpxorRegRegBaseDisp", []int64{9, 10, 13, 0}, []byte{0xC4, 0x41, 0x29, 0xEF, 0x4D, 0x00}},
+	{"VpxorRegRegBaseDisp", []int64{3, 4, 9, 0x1000}, []byte{0xC4, 0xC1, 0x59, 0xEF, 0x99, 0x00, 0x10, 0x00, 0x00}},
+	{"VpxorRegRegBaseDisp", []int64{0, 15, 5, -16}, []byte{0xC5, 0x81, 0xEF, 0x45, 0xF0}},
+	// vmovups xmm1, [rax+rcx]; xmm1, [r13+r12+0x10]; xmm9, [rax+r9+0x1000]; xmm3, [rbp+rsi]; xmm9, [rbx+r10]; xmm2, [r8+rdi-8].
+	{"VmovupsRegBaseIndex1Disp", []int64{1, 0, 1, 0}, []byte{0xC5, 0xF8, 0x10, 0x0C, 0x08}},
+	{"VmovupsRegBaseIndex1Disp", []int64{1, 13, 12, 0x10}, []byte{0xC4, 0x81, 0x78, 0x10, 0x4C, 0x25, 0x10}},
+	{"VmovupsRegBaseIndex1Disp", []int64{9, 0, 9, 0x1000}, []byte{0xC4, 0x21, 0x78, 0x10, 0x8C, 0x08, 0x00, 0x10, 0x00, 0x00}},
+	{"VmovupsRegBaseIndex1Disp", []int64{3, 5, 6, 0}, []byte{0xC5, 0xF8, 0x10, 0x5C, 0x35, 0x00}},
+	{"VmovupsRegBaseIndex1Disp", []int64{9, 3, 10, 0}, []byte{0xC4, 0x21, 0x78, 0x10, 0x0C, 0x13}},
+	{"VmovupsRegBaseIndex1Disp", []int64{2, 8, 7, -8}, []byte{0xC4, 0xC1, 0x78, 0x10, 0x54, 0x38, 0xF8}},
+	// vmovups xmm1, [rax]; xmm1, [rsp+16]; xmm9, [rbp-32]; xmm1, [r9+0x1000]; xmm9, [r13]; xmm2, [r12+8].
+	{"VmovupsRegBaseDisp", []int64{1, 0, 0}, []byte{0xC5, 0xF8, 0x10, 0x08}},
+	{"VmovupsRegBaseDisp", []int64{1, 4, 16}, []byte{0xC5, 0xF8, 0x10, 0x4C, 0x24, 0x10}},
+	{"VmovupsRegBaseDisp", []int64{9, 5, -32}, []byte{0xC5, 0x78, 0x10, 0x4D, 0xE0}},
+	{"VmovupsRegBaseDisp", []int64{1, 9, 0x1000}, []byte{0xC4, 0xC1, 0x78, 0x10, 0x89, 0x00, 0x10, 0x00, 0x00}},
+	{"VmovupsRegBaseDisp", []int64{9, 13, 0}, []byte{0xC4, 0x41, 0x78, 0x10, 0x4D, 0x00}},
+	{"VmovupsRegBaseDisp", []int64{2, 12, 8}, []byte{0xC4, 0xC1, 0x78, 0x10, 0x54, 0x24, 0x08}},
 	// The fill between functions and the nops before a loop's head, as the Intel manual lists the recommended nop of each
 	// length (vol. 2B, NOP).
 	{"Int3", nil, []byte{0xCC}},
@@ -677,6 +779,49 @@ func TestGoldenBytesAreInTheSelfTest(t *testing.T) {
 		}
 		if !strings.Contains(string(source), `"`+hex.EncodeToString(want)+`"`) {
 			t.Errorf("self/backend/pe.maxtest has no check for %s, %x", call, want)
+		}
+	}
+}
+
+// selfLiterals are rows of literal whose bytes self/backend/pe.maxtest checks the generated Maxon against, the VEX prefix's
+// three-byte and two-byte forms among them: the generated Maxon chooses between them at run time, as it does a REX prefix.
+var selfLiterals = []struct {
+	form string
+	vals []int64
+}{
+	{"PcmpeqbRegReg", []int64{1, 9}},
+	{"PmovmskbRegXmm", []int64{12, 1}},
+	{"Xgetbv", nil},
+	{"RorxRegRegImm8", []int64{9, 12, 63}},
+	{"Rorx32RegRegImm8", []int64{10, 2, 5}},
+	{"ShlxRegRegReg", []int64{0, 8, 2}},
+	{"SarxRegRegReg", []int64{9, 12, 10}},
+	{"AndnRegRegReg", []int64{15, 3, 6}},
+	{"Vzeroupper", nil},
+	{"VpxorRegRegReg", []int64{1, 9, 2}},
+	{"VpxorRegRegReg", []int64{9, 10, 11}},
+	{"VpxorRegRegBaseDisp", []int64{3, 4, 9, 0x1000}},
+	{"VmovupsRegBaseIndex1Disp", []int64{1, 13, 12, 0x10}},
+	{"VmovupsRegBaseDisp", []int64{9, 5, -32}},
+}
+
+func TestLiteralBytesAreInTheSelfTest(t *testing.T) {
+	source, err := os.ReadFile("../../../self/backend/pe.maxtest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range selfLiterals {
+		found := false
+		for _, l := range literal {
+			if l.form == c.form && fmt.Sprint(l.vals) == fmt.Sprint(c.vals) {
+				found = true
+				if !strings.Contains(string(source), `"`+hex.EncodeToString(l.want)+`"`) {
+					t.Errorf("self/backend/pe.maxtest has no check for %s %v, %x", c.form, c.vals, l.want)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("literal has no row for %s %v", c.form, c.vals)
 		}
 	}
 }

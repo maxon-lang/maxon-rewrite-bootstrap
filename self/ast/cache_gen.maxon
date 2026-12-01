@@ -870,6 +870,7 @@ function storeFuncEntry(mutates w table.CacheWriter, v FuncEntry)
 	w.flag(v.alwaysThrows)
 	w.flag(v.throwsUndeclared)
 	storeArrayOfRequireTerm(w, v: v.preconditions)
+	w.word8(v.level.ordinal as table.Word64)
 end 'storeFuncEntry'
 
 extension FuncEntry
@@ -923,7 +924,8 @@ extension FuncEntry
 		let theAlwaysThrows = r.flag()
 		let theThrowsUndeclared = r.flag()
 		let thePreconditions = loadArrayOfRequireTerm(r)
-		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, paramsKnown: theParamsKnown, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared, preconditions: thePreconditions}
+		let theLevel = CpuLevel.allCases[r.word8() as Count]
+		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, paramsKnown: theParamsKnown, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared, preconditions: thePreconditions, level: theLevel}
 	end 'cacheLoad'
 end 'FuncEntry'
 

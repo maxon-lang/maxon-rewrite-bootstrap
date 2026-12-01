@@ -131,6 +131,8 @@ export type Selector
 	// which reads a thread's context and reaches the kernel its own way.
 	var arch as ast.TargetArch
 	var system as ast.TargetSystem
+	// level is the CPU level of the function being selected (README, "CPU levels"): the instructions its rules may pick.
+	var level as ast.CpuLevel
 	// harvest describes the locals of a function that keeps spans (locals.maxon).
 	var harvest as LocalHarvest
 	// sharedWords are the words that no one move sets which the function being selected makes once, on arm64.
@@ -143,7 +145,7 @@ export type Selector
 	var functionStart as Count
 
 	static function new(verifies bool, target ast.Target) returns Selector
-		return Selector{u: CodeUnit.new(), mir: MirFunction.new("", canThrow: false, arch: target.arch), defs: DefAtList.create(0), second: MRegList.create(0), stringTy: ast.noType, characterTy: ast.noType, args: MRegList.create(0), callArgs: MRegList.create(0), callFloats: Array.create(0), places: project.CountList.create(0), params: MRegList.create(0), paramPlaces: project.CountList.create(0), paramFloats: Array.create(0), paramWordAt: project.CountList.create(0), wordPositions: project.CountList.create(0), closureBody: false, calleeSymbols: CalleeSymbols.new(), canThrow: false, floatResult: false, fnSymbol: "", tables: TableSet.new(), due: ir.WitnessTableList.create(0), thunks: TableSet.new(), dueThunks: ast.FuncIDList.create(0), typeNames: TableSet.new(), typeSymbols: CalleeSymbols.new(), datums: TableSet.new(), readCount: project.CountList.create(0), reads: ir.RegList.create(0), irBlock: 0, irAt: 0, dead: DeadCode.new(), layout: BlockLayout.new(), allocator: Allocator.new(verifies, target: target), classes: ClassChoice.new(), arch: target.arch, system: target.system, harvest: LocalHarvest.new(), sharedWords: WordSharing.new(), spareInstrs: MInstrList.create(0), functionStart: functionAlignment}
+		return Selector{u: CodeUnit.new(), mir: MirFunction.new("", canThrow: false, arch: target.arch), defs: DefAtList.create(0), second: MRegList.create(0), stringTy: ast.noType, characterTy: ast.noType, args: MRegList.create(0), callArgs: MRegList.create(0), callFloats: Array.create(0), places: project.CountList.create(0), params: MRegList.create(0), paramPlaces: project.CountList.create(0), paramFloats: Array.create(0), paramWordAt: project.CountList.create(0), wordPositions: project.CountList.create(0), closureBody: false, calleeSymbols: CalleeSymbols.new(), canThrow: false, floatResult: false, fnSymbol: "", tables: TableSet.new(), due: ir.WitnessTableList.create(0), thunks: TableSet.new(), dueThunks: ast.FuncIDList.create(0), typeNames: TableSet.new(), typeSymbols: CalleeSymbols.new(), datums: TableSet.new(), readCount: project.CountList.create(0), reads: ir.RegList.create(0), irBlock: 0, irAt: 0, dead: DeadCode.new(), layout: BlockLayout.new(), allocator: Allocator.new(verifies, target: target), classes: ClassChoice.new(), arch: target.arch, system: target.system, level: ast.CpuLevel.baseline, harvest: LocalHarvest.new(), sharedWords: WordSharing.new(), spareInstrs: MInstrList.create(0), functionStart: functionAlignment}
 	end 'new'
 
 	// prepare names what the function's instructions ask for by handle: the symbols of its callees, and the drop and copy
@@ -153,6 +155,7 @@ export type Selector
 		stringTy = p.builtins.stringTy
 		characterTy = p.builtins.characterTy
 		floatResult = f.floatResult
+		level = f.level
 		calleeSymbols = CalleeSymbols.new()
 		for i in 0 upto f.callees.count() 'callees'
 			calleeSymbols.insert(f.callees[i] as Count, value: ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: f.callees[i]))
@@ -355,6 +358,11 @@ export type Selector
 	function newTempOf(mutates self, class RegClass) returns MReg
 		return mir.newVReg(class)
 	end 'newTempOf'
+
+	// avx2 is whether the function being selected is at level avx2, whose rules may pick BMI2's instructions.
+	function avx2() returns bool
+		return level == ast.CpuLevel.avx2
+	end 'avx2'
 
 	// inXmm is whether the class analysis gave the IR register r an xmm register.
 	function inXmm(r ir.Reg) returns bool

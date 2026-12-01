@@ -30,11 +30,11 @@ let bswapHighHalf = 32 as ir.Word
 // lowWordMask is the mask of a word's low 32 bits, which a 32-bit move applies on x64.
 let lowWordMask = 0xFFFFFFFF as ir.Word
 
-// arm64TurnRight is the lsb of the extr that turns a register with itself left by k of width bits: a turn right by the
-// rest of the width.
-function arm64TurnRight(k ir.Word, width ir.Word) returns ir.Word
+// turnRight is the count that turns a register of width bits right to what turning it left by k gives: the rest of the
+// width. It is the lsb of arm64's extr of a register with itself, and the immediate of x64's rorx.
+function turnRight(k ir.Word, width ir.Word) returns ir.Word
 	return try width - k otherwise panic("backend: a turn past the word")
-end 'arm64TurnRight'
+end 'turnRight'
 
 // vectorBytes is the size of a vector of the IR, which ext's byte positions count in, and laneShiftLimit the most its
 // 64-bit lanes shift by, which ushr's field takes the shift from.
@@ -77,6 +77,12 @@ end 'fitsImm8'
 function shiftsInWord(c ir.Word) returns bool
 	return c >= 0 and c < shiftBitCount
 end 'shiftsInWord'
+
+// frameWordDisp is the displacement of word number word of a frame area that starts at the displacement start, upward.
+function frameWordDisp(start Imm32, word Count) returns Imm32
+	let offset = try (word * wordBytes) as FullRangeInt otherwise panic("backend: a frame area past memory")
+	return try ((start as FullRangeInt) + offset) as Imm32 otherwise panic("backend: a frame area past 2 GiB")
+end 'frameWordDisp'
 
 // slotWords is how many words of the frame a slot of the IR takes: a String's two, the most a value takes, whatever the
 // slot holds.

@@ -89,6 +89,26 @@ let imm64Bytes = 8
 
 let rel32Bytes = 4
 
+let vexTwoByte = 0xC5
+
+let vexThreeByte = 0xC4
+
+let vexRegBit = 0x80
+
+let vexIndexBit = 0x40
+
+let vexRmBit = 0x20
+
+let vexWideBit = 0x80
+
+let vexLengthBit = 4
+
+let vexVvvvScale = 8
+
+let vexVvvvMask = 15
+
+let vexMap0F = 1
+
 function regLow3(r X64Register) returns Low3
 	return (r.rawValue mod lowRegisters) as Low3
 end 'regLow3'
@@ -115,6 +135,35 @@ function emitRex(mutates code ByteArray, wide bool, regField X64Register, indexF
 	if isExtended(rmField) then rex = rex or rexRm
 	if force or rex != rexBase then code.push(rex)
 end 'emitRex'
+
+// The number that a VEX prefix's vvvv field holds for a register: its complement, so that the field of no register is the
+// register 0's, 1111.
+function vexComplement(r X64Register) returns Nibble
+	return (vexVvvvMask - (r.rawValue mod conditionCodes)) as Nibble
+end 'vexComplement'
+
+// The VEX prefix replaces a legacy form's mandatory prefix, REX and escape bytes. Its two-byte form (C5) holds R, vvvv, L and
+// pp, and stands for the escape 0F with W clear and no X or B bit; any other is written in the three-byte form (C4), which
+// adds X, B, W and the map, as emitRex chooses by its operands. R, X and B are written inverted, so each is set for a register
+// below r8, and a vvvv that names no register is the register 0, whose complement is the field's 1111.
+function emitVex(mutates code ByteArray, wide bool, escape Low3, pp Low3, length256 bool, regField X64Register, indexField X64Register, rmField X64Register, vvvvField X64Register)
+	var last = ((vexComplement(vvvvField) * vexVvvvScale) as Byte) or (pp as Byte)
+	if length256 then last = last or vexLengthBit
+	if escape == vexMap0F and not wide and not isExtended(indexField) and not isExtended(rmField) 'short'
+		if not isExtended(regField) then last = last or vexRegBit
+		code.push(vexTwoByte)
+		code.push(last)
+		return
+	end 'short'
+	var first = escape as Byte
+	if not isExtended(regField) then first = first or vexRegBit
+	if not isExtended(indexField) then first = first or vexIndexBit
+	if not isExtended(rmField) then first = first or vexRmBit
+	if wide then last = last or vexWideBit
+	code.push(vexThreeByte)
+	code.push(first)
+	code.push(last)
+end 'emitVex'
 
 function writeModRmReg(mutates code ByteArray, regBits Low3, rm X64Register)
 	code.push(modRegister + regBits * regFieldScale + regLow3(rm))
@@ -1492,11 +1541,142 @@ export function encodeSha256msg2RegReg(mutates code ByteArray, dest X64Register,
 	writeModRmReg(code, regBits: regLow3(dest), rm: src)
 end 'encodeSha256msg2RegReg'
 
+// pcmpeqb dest, src: 66 0F 74 /r.
+export function encodePcmpeqbRegReg(mutates code ByteArray, dest X64Register, src X64Register)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: dest, indexField: X64Register.rax, rmField: src, force: false)
+	code.push(0x0F)
+	code.push(0x74)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodePcmpeqbRegReg'
+
+// pmovmskb dest, src: 66 0F D7 /r.
+export function encodePmovmskbRegXmm(mutates code ByteArray, dest X64Register, src X64Register)
+	code.push(0x66)
+	emitRex(code, wide: false, regField: dest, indexField: X64Register.rax, rmField: src, force: false)
+	code.push(0x0F)
+	code.push(0xD7)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodePmovmskbRegXmm'
+
+// xgetbv : 0F 01 D0.
+export function encodeXgetbv(mutates code ByteArray)
+	code.push(0x0F)
+	code.push(0x01)
+	code.push(0xD0)
+end 'encodeXgetbv'
+
 // cpuid : 0F A2.
 export function encodeCpuid(mutates code ByteArray)
 	code.push(0x0F)
 	code.push(0xA2)
 end 'encodeCpuid'
+
+// vzeroupper : VEX.LZ.0F.W0 77.
+export function encodeVzeroupper(mutates code ByteArray)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: false, regField: X64Register.rax, indexField: X64Register.rax, rmField: X64Register.rax, vvvvField: X64Register.rax)
+	code.push(0x77)
+end 'encodeVzeroupper'
+
+// vpxor dest, left, right: VEX.LZ.66.0F.W0 EF /r.
+export function encodeVpxorRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, right X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: false, regField: dest, indexField: X64Register.rax, rmField: right, vvvvField: left)
+	code.push(0xEF)
+	writeModRmReg(code, regBits: regLow3(dest), rm: right)
+end 'encodeVpxorRegRegReg'
+
+// vpxor dest, left, [base + disp]: VEX.LZ.66.0F.W0 EF /r.
+export function encodeVpxorRegRegBaseDisp(mutates code ByteArray, dest X64Register, left X64Register, base X64Register, disp Imm32)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: false, regField: dest, indexField: X64Register.rax, rmField: base, vvvvField: left)
+	code.push(0xEF)
+	writeMem(code, regBits: regLow3(dest), base: base, disp: disp)
+end 'encodeVpxorRegRegBaseDisp'
+
+// vmovups dest, [base + index*1 + disp]: VEX.LZ.0F.W0 10 /r.
+export function encodeVmovupsRegBaseIndex1Disp(mutates code ByteArray, dest X64Register, base X64Register, index X64Register, disp Imm32)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: false, regField: dest, indexField: index, rmField: base, vvvvField: X64Register.rax)
+	code.push(0x10)
+	writeMemIndex(code, regBits: regLow3(dest), base: base, index: index, scaleBits: 0, disp: disp)
+end 'encodeVmovupsRegBaseIndex1Disp'
+
+// vmovups dest, [base + disp]: VEX.LZ.0F.W0 10 /r.
+export function encodeVmovupsRegBaseDisp(mutates code ByteArray, dest X64Register, base X64Register, disp Imm32)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: false, regField: dest, indexField: X64Register.rax, rmField: base, vvvvField: X64Register.rax)
+	code.push(0x10)
+	writeMem(code, regBits: regLow3(dest), base: base, disp: disp)
+end 'encodeVmovupsRegBaseDisp'
+
+// rorx dest, src, imm: VEX.LZ.F2.0F3A.W1 F0 /r.
+export function encodeRorxRegRegImm8(mutates code ByteArray, dest X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: true, escape: 3, pp: 3, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: X64Register.rax)
+	code.push(0xF0)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+	writeImm8(code, value: imm)
+end 'encodeRorxRegRegImm8'
+
+// rorx dest, src, imm: VEX.LZ.F2.0F3A.W0 F0 /r.
+export function encodeRorx32RegRegImm8(mutates code ByteArray, dest X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 3, pp: 3, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: X64Register.rax)
+	code.push(0xF0)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+	writeImm8(code, value: imm)
+end 'encodeRorx32RegRegImm8'
+
+// shlx dest, src, count: VEX.LZ.66.0F38.W1 F7 /r.
+export function encodeShlxRegRegReg(mutates code ByteArray, dest X64Register, src X64Register, count X64Register)
+	emitVex(code, wide: true, escape: 2, pp: 1, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: count)
+	code.push(0xF7)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeShlxRegRegReg'
+
+// shlx dest, src, count: VEX.LZ.66.0F38.W0 F7 /r.
+export function encodeShlx32RegRegReg(mutates code ByteArray, dest X64Register, src X64Register, count X64Register)
+	emitVex(code, wide: false, escape: 2, pp: 1, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: count)
+	code.push(0xF7)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeShlx32RegRegReg'
+
+// shrx dest, src, count: VEX.LZ.F2.0F38.W1 F7 /r.
+export function encodeShrxRegRegReg(mutates code ByteArray, dest X64Register, src X64Register, count X64Register)
+	emitVex(code, wide: true, escape: 2, pp: 3, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: count)
+	code.push(0xF7)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeShrxRegRegReg'
+
+// shrx dest, src, count: VEX.LZ.F2.0F38.W0 F7 /r.
+export function encodeShrx32RegRegReg(mutates code ByteArray, dest X64Register, src X64Register, count X64Register)
+	emitVex(code, wide: false, escape: 2, pp: 3, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: count)
+	code.push(0xF7)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeShrx32RegRegReg'
+
+// sarx dest, src, count: VEX.LZ.F3.0F38.W1 F7 /r.
+export function encodeSarxRegRegReg(mutates code ByteArray, dest X64Register, src X64Register, count X64Register)
+	emitVex(code, wide: true, escape: 2, pp: 2, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: count)
+	code.push(0xF7)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeSarxRegRegReg'
+
+// sarx dest, src, count: VEX.LZ.F3.0F38.W0 F7 /r.
+export function encodeSarx32RegRegReg(mutates code ByteArray, dest X64Register, src X64Register, count X64Register)
+	emitVex(code, wide: false, escape: 2, pp: 2, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: count)
+	code.push(0xF7)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeSarx32RegRegReg'
+
+// andn dest, clear, src: VEX.LZ.0F38.W1 F2 /r.
+export function encodeAndnRegRegReg(mutates code ByteArray, dest X64Register, clear X64Register, src X64Register)
+	emitVex(code, wide: true, escape: 2, pp: 0, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: clear)
+	code.push(0xF2)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeAndnRegRegReg'
+
+// andn dest, clear, src: VEX.LZ.0F38.W0 F2 /r.
+export function encodeAndn32RegRegReg(mutates code ByteArray, dest X64Register, clear X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 2, pp: 0, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: clear)
+	code.push(0xF2)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeAndn32RegRegReg'
 
 // int3 : CC.
 export function encodeInt3(mutates code ByteArray)
@@ -1796,7 +1976,25 @@ export enum X64Form
 	sha256rnds2RegReg
 	sha256msg1RegReg
 	sha256msg2RegReg
+	pcmpeqbRegReg
+	pmovmskbRegXmm
+	xgetbv
 	cpuid
+	vzeroupper
+	vpxorRegRegReg
+	vpxorRegRegBaseDisp
+	vmovupsRegBaseIndex1Disp
+	vmovupsRegBaseDisp
+	rorxRegRegImm8
+	rorx32RegRegImm8
+	shlxRegRegReg
+	shlx32RegRegReg
+	shrxRegRegReg
+	shrx32RegRegReg
+	sarxRegRegReg
+	sarx32RegRegReg
+	andnRegRegReg
+	andn32RegRegReg
 	int3
 	nop1
 	nop2
@@ -2029,17 +2227,35 @@ export function encodeMachineForm(mutates code ByteArray, form FormID, a X64Regi
 		154 then encodeSha256rnds2RegReg(code, dest: a, src: c)
 		155 then encodeSha256msg1RegReg(code, dest: a, src: c)
 		156 then encodeSha256msg2RegReg(code, dest: a, src: c)
-		157 then encodeCpuid(code)
-		158 then encodeInt3(code)
-		159 then encodeNop1(code)
-		160 then encodeNop2(code)
-		161 then encodeNop3(code)
-		162 then encodeNop4(code)
-		163 then encodeNop5(code)
-		164 then encodeNop6(code)
-		165 then encodeNop7(code)
-		166 then encodeNop8(code)
-		167 then encodeNop9(code)
+		157 then encodePcmpeqbRegReg(code, dest: a, src: c)
+		158 then encodePmovmskbRegXmm(code, dest: a, src: b)
+		159 then encodeXgetbv(code)
+		160 then encodeCpuid(code)
+		161 then encodeVzeroupper(code)
+		162 then encodeVpxorRegRegReg(code, dest: a, left: b, right: c)
+		163 then encodeVpxorRegRegBaseDisp(code, dest: a, left: b, base: c, disp: aux)
+		164 then encodeVmovupsRegBaseIndex1Disp(code, dest: a, base: b, index: c, disp: aux)
+		165 then encodeVmovupsRegBaseDisp(code, dest: a, base: b, disp: aux)
+		166 then encodeRorxRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of RorxRegRegImm8 does not fit it"))
+		167 then encodeRorx32RegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of Rorx32RegRegImm8 does not fit it"))
+		168 then encodeShlxRegRegReg(code, dest: a, src: b, count: c)
+		169 then encodeShlx32RegRegReg(code, dest: a, src: b, count: c)
+		170 then encodeShrxRegRegReg(code, dest: a, src: b, count: c)
+		171 then encodeShrx32RegRegReg(code, dest: a, src: b, count: c)
+		172 then encodeSarxRegRegReg(code, dest: a, src: b, count: c)
+		173 then encodeSarx32RegRegReg(code, dest: a, src: b, count: c)
+		174 then encodeAndnRegRegReg(code, dest: a, clear: b, src: c)
+		175 then encodeAndn32RegRegReg(code, dest: a, clear: b, src: c)
+		176 then encodeInt3(code)
+		177 then encodeNop1(code)
+		178 then encodeNop2(code)
+		179 then encodeNop3(code)
+		180 then encodeNop4(code)
+		181 then encodeNop5(code)
+		182 then encodeNop6(code)
+		183 then encodeNop7(code)
+		184 then encodeNop8(code)
+		185 then encodeNop9(code)
 		default then panic("backend: a machine instruction of a form of no x64 form")
 	end 'form'
 end 'encodeMachineForm'

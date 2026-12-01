@@ -403,16 +403,10 @@ function emitShift(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let done = sel.mir.addBlock()
 	sel.target(chooseCmpRegImm(shiftBitCount), a: count, b: noMReg, c: noMReg, aux: 0, imm: shiftBitCount)
 	sel.branchTo(MCond.greaterEqual, block: big)
-	sel.copy(x64PhysReg(rcx), src: count)
-	var form = X64Form.sarRegCl
-	if left 'left'
-		form = X64Form.shlRegCl
-	end 'left' else if unsigned 'unsignedRight'
-		form = X64Form.shrRegCl
-	end 'unsignedRight'
-	let shifted = sel.define(form, b: x, c: noMReg, aux: 0, imm: 0)
+	if not sel.avx2() then sel.copy(x64PhysReg(rcx), src: count)
+	let shifted = shiftedBy(sel, left: left, unsigned: unsigned, x: x, count: count)
 	if checkLeft 'verify'
-		let back = sel.define(X64Form.shrRegCl if unsigned else X64Form.sarRegCl, b: shifted, c: noMReg, aux: 0, imm: 0)
+		let back = shiftedBy(sel, left: false, unsigned: unsigned, x: shifted, count: count)
 		sel.target(X64Form.cmpRegReg, a: back, b: x, c: noMReg, aux: 0, imm: 0)
 		sel.failTo(MCond.notEqual, block: ir.binFail(ins).unwrap())
 	end 'verify'
@@ -431,6 +425,23 @@ function emitShift(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	end 'zero'
 	sel.join(done, r: ins.dst)
 end 'emitShift'
+
+// shiftedBy is x shifted by the count, which is below the word's bits, left or right, as an unsigned word or a signed one:
+// shl, shr or sar by cl, which emitShift has put the count in, and at level avx2 shlx, shrx or sarx, which take it in any
+// register and leave the flags alone.
+function shiftedBy(mutates sel Selector, left bool, unsigned bool, x MReg, count MReg) returns MReg
+	let bmi2 = sel.avx2()
+	let form = shiftForm(left, unsigned: unsigned, bmi2: bmi2)
+	if bmi2 then return sel.define(form, b: x, c: count, aux: 0, imm: 0)
+	return sel.define(form, b: x, c: noMReg, aux: 0, imm: 0)
+end 'shiftedBy'
+
+// shiftForm is the form of the shift that a direction and a sign pick: by cl, or by any register with BMI2.
+function shiftForm(left bool, unsigned bool, bmi2 bool) returns X64Form
+	if left then return X64Form.shlxRegRegReg if bmi2 else X64Form.shlRegCl
+	if unsigned then return X64Form.shrxRegRegReg if bmi2 else X64Form.shrRegCl
+	return X64Form.sarxRegRegReg if bmi2 else X64Form.sarRegCl
+end 'shiftForm'
 
 // emitUnsignedToFloat converts an unsigned word with cvtsi2sd, which reads a signed one: a word past i64.max is halved
 // first, keeping its low bit so that it rounds as the whole would, and the double doubled.
@@ -555,9 +566,23 @@ end 'emitFrameBox'
 // emitFrameArea gives the address of a frame area, which starts at the word of its last frame box that is lowest, and lies
 // upward from there through the boxes before it, as a box's words do.
 function emitFrameArea(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	let last = try ir.frameAreaBox(ins) + ir.frameAreaBoxes(ir.frameAreaWords(ins)) - 1 otherwise panic("backend: a frame area past memory")
-	sel.target(X64Form.leaRegBaseDisp, a: vregOf(ins.dst), b: x64PhysReg(rbp), c: noMReg, aux: frameBoxDisp(fn, box: last), imm: 0)
+	sel.target(X64Form.leaRegBaseDisp, a: vregOf(ins.dst), b: x64PhysReg(rbp), c: noMReg, aux: frameAreaDisp(fn, box: ir.frameAreaBox(ins), words: ir.frameAreaWords(ins)), imm: 0)
 end 'emitFrameArea'
+
+// frameAreaDisp is where a frame area of words words from the frame box box starts below the frame pointer: at the lowest
+// word of its last box.
+function frameAreaDisp(fn ir.IrFunction, box Count, words Count) returns Imm32
+	let last = try box + ir.frameAreaBoxes(words) - 1 otherwise panic("backend: a frame area past memory")
+	return frameBoxDisp(fn, box: last)
+end 'frameAreaDisp'
+
+// emitFrameWipe writes zeros over a frame area, a word at a time.
+function emitFrameWipe(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	let start = frameAreaDisp(fn, box: ir.frameWipeBox(ins), words: ir.frameWipeWords(ins))
+	for w in 0 upto ir.frameWipeWords(ins) 'words'
+		sel.storeImm(x64PhysReg(rbp), disp: frameWordDisp(start, word: w), value: 0)
+	end 'words'
+end 'emitFrameWipe'
 
 function emitDropSlot(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.dropPlace(x64PhysReg(rbp), disp: slotDisp(ir.dropSlotSlot(ins)), ty: ir.dropSlotTy(fn, x: ins))
@@ -634,6 +659,13 @@ function emitCpuid(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.target(X64Form.cpuid, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
 	sel.takeFrom(ins.dst, r: cpuidAnswer(ir.cpuidRegister(ins)))
 end 'emitCpuid'
+
+// emitXgetbv is xgetbv of the register in ecx, whose low word is the answer in eax (edx, the high word, is clobbered).
+function emitXgetbv(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	sel.copy(x64PhysReg(rcx), src: vregOf(ir.xgetbvIndex(ins)))
+	sel.target(X64Form.xgetbv, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	sel.takeFrom(ins.dst, r: rax)
+end 'emitXgetbv'
 
 // cpuidAnswer is the register of cpuid's answer that a number names: eax, ebx, ecx and edx in that order.
 function cpuidAnswer(number Count) returns X64Register

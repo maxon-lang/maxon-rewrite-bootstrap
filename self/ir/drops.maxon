@@ -27,6 +27,8 @@ export function unwind(mutates l Lowerer, p ast.Project, ms ast.ModuleState, dep
 			shrinkWith(l, p: p, ms: ms, box: walk.box, arr: arr, keep: none, drop: walk.drop)
 		end 'drain'
 	end 'scopes'
+	// Leaving the function takes the frame buffers that were to be wiped, after everything that read them.
+	if depth == 0 and l.wipes.count() > 0 then emitWipes(l)
 end 'unwind'
 
 // pushDrainScope opens the scope of a walk of a drain over the array that slot holds: leaving it, however the walk ends,

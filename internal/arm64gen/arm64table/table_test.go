@@ -285,8 +285,9 @@ func goldenCases() []goldenCase {
 	return out
 }
 
-// assemblerless are the forms the assembler has no way to write with a distance of 0, which the literal words prove.
-var assemblerless = map[string]bool{"Adrp": true, "Adr": true, "LdrswIdx4": true, "TableEntry": true}
+// assemblerless are the forms the assembler has no way to write with a distance of 0, or came after the assembler was
+// removed (the search of bytes: LLVM's encodings), which the literal words prove.
+var assemblerless = map[string]bool{"Adrp": true, "Adr": true, "LdrswIdx4": true, "TableEntry": true, "CmeqVec16": true, "ShrnVec8BBy4": true}
 
 // literal are words of the Arm Architecture Reference Manual's encodings, written out by hand: the forms the assembler
 // does not write, and the encodings that the generated Maxon is checked against in self/backend/arm64.maxtest.
@@ -323,6 +324,12 @@ var literal = []struct {
 	{"AddRegImm", []int64{29, 31, 0}, 0x910003FD},
 	{"AndRegMask", []int64{31, 1, -16}, 0x927CEC3F},
 	{"Ret", nil, 0xD65F03C0},
+	// The search of bytes, as LLVM's assembler encodes them (clang 22, aarch64): cmeq v0.16b, v1.16b, v2.16b; v31.16b,
+	// v30.16b, v29.16b; shrn v0.8b, v1.8h, #4; v31.8b, v30.8h, #4.
+	{"CmeqVec16", []int64{0, 1, 2}, 0x6E228C20},
+	{"CmeqVec16", []int64{31, 30, 29}, 0x6E3D8FDF},
+	{"ShrnVec8BBy4", []int64{0, 1}, 0x0F0C8420},
+	{"ShrnVec8BBy4", []int64{31, 30}, 0x0F0C87DF},
 }
 
 func TestFormsEncodeAsTheAssemblerDid(t *testing.T) {

@@ -1,6 +1,10 @@
 // The AES and AES-GCM routines of maxon's library on the processor's instructions (__Builtins.aes* and cpuHasAes): each a
 // call of its runtime entry, whose source is runtime/aes.maxon, with the call's arguments as they are.
 
+function lowerCpuHasAvx2(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtCpuHasAvx2, kind: IrKind.kindScalar, args: RegList.create(0))
+end 'lowerCpuHasAvx2'
+
 function lowerCpuHasAes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtCpuHasAes, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerCpuHasAes'

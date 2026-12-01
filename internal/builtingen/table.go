@@ -763,6 +763,15 @@ func rawFunctions() []function {
 		raw("vectorOr", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorOr"),
 		raw("vectorAddLanes32", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorAddLanes32"),
 		raw("vectorAddLanes64", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorAddLanes64"),
+		// The search of bytes: compareBytesEqual gives a vector whose byte is 255 where the bytes of left and right at its
+		// place are equal and 0 where they are not (pcmpeqb, cmeq .16b), and matchMask a word of the bytes it made 255: a run
+		// of matchStride() bits for each, the low bits for byte 0 (x64 pmovmskb: 1 bit; arm64 shrn by 4 of the 16-bit lanes
+		// and fmov: 4 bits), all set for a byte of 255 and all clear for one of 0. It is defined for the result of
+		// compareBytesEqual alone, whose bytes are each 0 or 255. The lowest match is trailingZeros(mask) / stride, and one
+		// match is cleared by mask and not (unit shl bit), unit being (1 shl stride) - 1.
+		raw("vectorCompareBytesEqual", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorCompareBytesEqual"),
+		raw("vectorMatchMask", []string{"value Vector128"}, "Count", "RawVectorMatchMask"),
+		raw("vectorMatchStride", nil, "Count", "RawVectorMatchStride"),
 		raw("vectorShuffleBytes", []string{"value Vector128", "picks Vector128"}, "Vector128", "RawVectorShuffleBytes"),
 		raw("vectorShiftBytesUp", []string{"value Vector128", "bytes Count"}, "Vector128", "RawVectorShiftBytesUp"),
 		raw("vectorShiftBytesDown", []string{"value Vector128", "bytes Count"}, "Vector128", "RawVectorShiftBytesDown"),
@@ -813,6 +822,19 @@ func rawFunctions() []function {
 		// the word of the data that the runtime keeps what it found of the processor's features in, 0 until it looks.
 		raw("cpuid", []string{"leaf Count", "subleaf Count", "register Count"}, "Count", "RawCpuid"),
 		raw("cpuFeaturesAddress", nil, "Count", "RawCpuFeaturesAddress"),
+		// x64's xgetbv of the extended control register a Count names (the operating system's saved state, which cpuid's
+		// OSXSAVE bit must say it keeps first), the word of eax; and the marker of a function at level avx2, a call that
+		// makes no code and stands first in a function's body (README, "CPU levels"), whose instruction selection may then use
+		// BMI1, BMI2 and AVX2.
+		raw("xgetbv", []string{"index Count"}, "Count", "RawXgetbv"),
+		raw("avx2Level", nil, "", "RawAvx2Level"),
+		// frameBuffer is the address of bytes bytes (a constant, 1 to 4096) of the calling function's own frame, which lives
+		// until the function returns, with no allocation or free: the same area at every run of the call, and an area of its
+		// own for each call of the function, a recursion's among them. Its bytes are not zeroed at the start. frameBufferWiped
+		// is the same area, overwritten with zeros before the function returns by any way out, a throw among them, which no
+		// optimization removes: the place of key material.
+		raw("frameBuffer", []string{"bytes Count"}, "Count", "RawFrameBuffer"),
+		raw("frameBufferWiped", []string{"bytes Count"}, "Count", "RawFrameBufferWiped"),
 		raw("heapAddress", nil, "Count", "RawHeapAddress"),
 		raw("stdoutAddress", nil, "Count", "RawStdoutAddress"),
 		raw("stderrAddress", nil, "Count", "RawStderrAddress"),
@@ -1445,6 +1467,10 @@ var tableFunctions = []function{
 	// written into an output from an index, which may be the data itself, or XORed into a range of a buffer in place. A key,
 	// a nonce or an output of the wrong size, a range outside its buffer, or a counter the data would wrap, ends the program.
 	{Owner: "Builtins", Name: "cpuHasChaCha", Static: true, Result: "Bool", Intrinsic: "CpuHasChaCha", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
+	// Whether the processor and the operating system run what a function at level avx2 uses (README, "CPU levels"): AVX2,
+	// BMI1 and BMI2, and the operating system saves the vector registers (XGETBV). The condition of an `if` that guards a call
+	// of such a function, which is a compile error anywhere else.
+	{Owner: "Builtins", Name: "cpuHasAvx2", Static: true, Result: "Bool", Intrinsic: "CpuHasAvx2", Instead: "a library routine, which picks its own tier"},
 	{Owner: "Builtins", Name: "chacha20Xor", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count", "_ ByteBuffer"}, Intrinsic: "ChaCha20Xor", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
 	// The platform's verification of a certificate chain (runtime/trust.maxon): on macOS, Security.framework's trust
 	// evaluation of the chain under the SSL policy, as Go's systemVerify asks it, which writes the chain the platform built
@@ -1749,6 +1775,7 @@ var entries = []entry{
 	{"CpuHasSha512", "rt.sha.cpuHas512", "Source", roleCall, "() -> bool: whether the processor has the SHA-512 instructions, which the first ask probes"},
 	{"Sha512Blocks", "rt.sha.blocks512", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the 128-byte blocks of the data from at compressed into the 64-byte state"},
 	{"CpuHasChaCha", "rt.chacha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the vector instructions of the ChaCha20 routine, which the first ask probes"},
+	{"CpuHasAvx2", "rt.aes.cpuHasAvx2", "Source", roleCall, "() -> bool: whether the processor and the operating system run AVX2, BMI1 and BMI2, which the first ask probes; false on arm64"},
 	{"ChaCha20Xor", "rt.chacha.xor", "Source", roleCall, "(output ByteArray, at, key, nonce, counter, data): the data XORed with the key stream, written from at"},
 	{"SystemRootsStatus", "rt.trust.rootsStatus", "Source", roleCall, "() -> status: the system roots' load's status, rootsUnloaded until a load"},
 	{"SystemRootsLoad", "rt.trust.rootsLoad", "Source", roleCall, "(der ByteArray, failure) -> status: the roots of the chain of DER, each an 8-byte length and its DER, indexed and kept once for the process, or the failure where none is; the status of whichever load was kept"},
@@ -2112,6 +2139,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"CpuHasSha512", "cpuHasSha512() Bool"},
 	{"Sha512Blocks", "sha512Blocks(state Count, data Count, dataAt Count, blocks Count)"},
 	{"CpuHasChaCha", "cpuHasChaCha() Bool"},
+	{"CpuHasAvx2", "cpuHasAvx2() Bool"},
 	{"ChaCha20Xor", "chacha20Xor(output Count, outputAt Count, key Count, nonce Count, counter Count, data Count)"},
 	{"SystemRootsStatus", "systemRootsStatus() Count"},
 	{"SystemRootsLoad", "systemRootsLoad(der Count, failure Count) Count"},

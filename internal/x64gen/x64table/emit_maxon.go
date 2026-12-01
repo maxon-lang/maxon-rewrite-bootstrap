@@ -91,6 +91,37 @@ function emitRex(mutates code ByteArray, wide bool, regField X64Register, indexF
 	end 'needed'
 end 'emitRex'
 
+// The number that a VEX prefix's vvvv field holds for a register: its complement, so that the field of no register is the
+// register 0's, 1111.
+function vexComplement(r X64Register) returns Nibble
+	return (vexVvvvMask - (r.rawValue mod conditionCodes)) as Nibble
+end 'vexComplement'
+
+// The VEX prefix replaces a legacy form's mandatory prefix, REX and escape bytes. Its two-byte form (C5) holds R, vvvv, L and
+// pp, and stands for the escape 0F with W clear and no X or B bit; any other is written in the three-byte form (C4), which
+// adds X, B, W and the map, as emitRex chooses by its operands. R, X and B are written inverted, so each is set for a register
+// below r8, and a vvvv that names no register is the register 0, whose complement is the field's 1111.
+function emitVex(mutates code ByteArray, wide bool, escape Low3, pp Low3, length256 bool, regField X64Register, indexField X64Register, rmField X64Register, vvvvField X64Register)
+	var last = ((vexComplement(vvvvField) * vexVvvvScale) as Byte) or (pp as Byte)
+	if length256 'length'
+		last = last or vexLengthBit
+	end 'length'
+	if escape == vexMap0F and not wide and not isExtended(indexField) and not isExtended(rmField) 'short'
+		if not isExtended(regField) then last = last or vexRegBit
+		code.push(vexTwoByte)
+		code.push(last)
+		return
+	end 'short'
+	var first = escape as Byte
+	if not isExtended(regField) then first = first or vexRegBit
+	if not isExtended(indexField) then first = first or vexIndexBit
+	if not isExtended(rmField) then first = first or vexRmBit
+	if wide then last = last or vexWideBit
+	code.push(vexThreeByte)
+	code.push(first)
+	code.push(last)
+end 'emitVex'
+
 function writeModRmReg(mutates code ByteArray, regBits Low3, rm X64Register)
 	code.push(modRegister + regBits * regFieldScale + regLow3(rm))
 end 'writeModRmReg'
@@ -237,6 +268,9 @@ func operandText(o operand) string {
 
 // encodingText is the bytes of a form as the manuals write them: prefix, REX.W, opcode and ModRM.
 func encodingText(f form) string {
+	if f.vex != nil {
+		return vexEncodingText(f)
+	}
 	var parts []string
 	for _, p := range f.prefix {
 		parts = append(parts, fmt.Sprintf("%02X", p))
@@ -255,6 +289,28 @@ func encodingText(f form) string {
 		}
 		parts = append(parts, text)
 	}
+	switch f.modrm {
+	case modOperands:
+		parts = append(parts, "/r")
+	case modDigit:
+		parts = append(parts, fmt.Sprintf("/%d", f.digit))
+	}
+	return strings.Join(parts, " ")
+}
+
+// vexEncodingText is the bytes of a VEX form as the manuals write them: VEX.L.pp.map.W, the opcode and ModRM.
+func vexEncodingText(f form) string {
+	length := "LZ"
+	if f.vex.long {
+		length = "256"
+	}
+	pp := map[int]string{vexPrefixNone: "", vexPrefix66: ".66", vexPrefixF3: ".F3", vexPrefixF2: ".F2"}[f.vex.pp]
+	escape := map[int]string{vexMap0F: "0F", vexMap0F38: "0F38", vexMap0F3A: "0F3A"}[f.vex.mmmmm]
+	w := "W0"
+	if f.rexW {
+		w = "W1"
+	}
+	parts := []string{fmt.Sprintf("VEX.%s%s.%s.%s", length, pp, escape, w), fmt.Sprintf("%02X", f.opcode[0])}
 	switch f.modrm {
 	case modOperands:
 		parts = append(parts, "/r")
@@ -317,7 +373,11 @@ func emitForm(b *strings.Builder, f form) {
 	for _, p := range f.prefix {
 		fmt.Fprintf(b, "\tcode.push(0x%02X)\n", p)
 	}
-	emitRexCall(b, f)
+	if f.vex != nil {
+		emitVexCall(b, f)
+	} else {
+		emitRexCall(b, f)
+	}
 	emitOpcode(b, f)
 	emitModRm(b, f)
 	for _, o := range f.operands {
@@ -333,7 +393,27 @@ func emitForm(b *strings.Builder, f form) {
 
 // emitRexCall writes the REX prefix of a form, if any operand or the width can set a bit of it.
 func emitRexCall(b *strings.Builder, f form) {
-	regField, indexField, rmField := rax, rax, rax
+	regField, indexField, rmField := fieldRegisters(f)
+	var forced []string
+	for _, o := range f.operands {
+		if o.byteReg {
+			forced = append(forced, "needsByteRex("+o.name+")")
+		}
+	}
+	force := "false"
+	if len(forced) > 0 {
+		force = strings.Join(forced, " or ")
+	}
+	if !f.rexW && regField == rax && indexField == rax && rmField == rax {
+		return
+	}
+	fmt.Fprintf(b, "\temitRex(code, wide: %t, regField: %s, indexField: %s, rmField: %s, force: %s)\n", f.rexW, regField, indexField, rmField, force)
+}
+
+// fieldRegisters are the registers a form's operands put in the fields of a REX or a VEX prefix: those of the reg field, the
+// index and the r/m field of a memory operand, and the opcode's, each rax where the form has none.
+func fieldRegisters(f form) (regField, indexField, rmField string) {
+	regField, indexField, rmField = rax, rax, rax
 	if o, ok := f.in(fieldReg); ok {
 		regField = o.name
 	}
@@ -349,20 +429,18 @@ func emitRexCall(b *strings.Builder, f form) {
 	if o, ok := f.in(fieldOpcode); ok {
 		rmField = o.name
 	}
-	var forced []string
-	for _, o := range f.operands {
-		if o.byteReg {
-			forced = append(forced, "needsByteRex("+o.name+")")
-		}
+	return regField, indexField, rmField
+}
+
+// emitVexCall writes the VEX prefix of a form, from its operands and its spec.
+func emitVexCall(b *strings.Builder, f form) {
+	regField, indexField, rmField := fieldRegisters(f)
+	vvvvField := rax
+	if o, ok := f.in(fieldVvvv); ok {
+		vvvvField = o.name
 	}
-	force := "false"
-	if len(forced) > 0 {
-		force = strings.Join(forced, " or ")
-	}
-	if !f.rexW && regField == rax && indexField == rax && rmField == rax {
-		return
-	}
-	fmt.Fprintf(b, "\temitRex(code, wide: %t, regField: %s, indexField: %s, rmField: %s, force: %s)\n", f.rexW, regField, indexField, rmField, force)
+	fmt.Fprintf(b, "\temitVex(code, wide: %t, escape: %d, pp: %d, length256: %t, regField: %s, indexField: %s, rmField: %s, vvvvField: %s)\n",
+		f.rexW, f.vex.mmmmm, f.vex.pp, f.vex.long, regField, indexField, rmField, vvvvField)
 }
 
 func emitOpcode(b *strings.Builder, f form) {

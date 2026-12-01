@@ -254,7 +254,7 @@ func checkForm(f form) {
 	if len(f.opcode) == 0 {
 		fail("%s has no opcode", f.name)
 	}
-	var inReg, inRM, inOpcode, conds, immediates, rips int
+	var inReg, inRM, inOpcode, inVvvv, conds, immediates, rips int
 	for _, o := range f.operands {
 		switch o.field {
 		case fieldReg:
@@ -263,6 +263,11 @@ func checkForm(f form) {
 			inRM++
 		case fieldOpcode:
 			inOpcode++
+		case fieldVvvv:
+			inVvvv++
+			if o.kind != kindReg || o.byteReg {
+				fail("%s: the vvvv field holds a register and nothing else", f.name)
+			}
 		case fieldNone:
 		default:
 			fail("%s: operand %s is in no known field", f.name, o.name)
@@ -293,9 +298,10 @@ func checkForm(f form) {
 			fail("%s: an xmm register is a register in the reg or r/m field, and never a byte register", f.name)
 		}
 	}
-	if inReg > 1 || inRM > 1 || inOpcode > 1 || conds > 1 || immediates > 1 {
+	if inReg > 1 || inRM > 1 || inOpcode > 1 || inVvvv > 1 || conds > 1 || immediates > 1 {
 		fail("%s has two operands in one place", f.name)
 	}
+	checkVex(f, inVvvv > 0, inOpcode > 0)
 	switch f.modrm {
 	case modNone:
 		if inReg+inRM > 0 {
@@ -317,6 +323,29 @@ func checkForm(f form) {
 	}
 	if inOpcode+conds > 1 {
 		fail("%s adds two operands to its opcode", f.name)
+	}
+}
+
+// checkVex refuses a VEX form that the prefix cannot say: its mandatory prefix and escape are the prefix's own, so the form
+// writes none; its opcode is one byte; and a vvvv operand is only a VEX form's, since a legacy encoding has no field for it.
+func checkVex(f form, inVvvv, inOpcode bool) {
+	if f.vex == nil {
+		if inVvvv {
+			fail("%s has an operand in the vvvv field and no VEX prefix", f.name)
+		}
+		return
+	}
+	if len(f.prefix) != 0 || len(f.opcode) != 1 {
+		fail("%s is a VEX form: its prefix and escape are the VEX prefix's, and its opcode is one byte", f.name)
+	}
+	if f.vex.pp < vexPrefixNone || f.vex.pp > vexPrefixF2 || f.vex.mmmmm < vexMap0F || f.vex.mmmmm > vexMap0F3A {
+		fail("%s has a VEX prefix of pp %d and map %d, which no VEX prefix says", f.name, f.vex.pp, f.vex.mmmmm)
+	}
+	if inOpcode {
+		fail("%s is a VEX form with a register in its opcode", f.name)
+	}
+	if _, ok := f.withKind(kindCond); ok {
+		fail("%s is a VEX form with a condition in its opcode", f.name)
 	}
 }
 

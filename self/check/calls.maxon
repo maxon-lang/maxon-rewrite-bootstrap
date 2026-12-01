@@ -987,6 +987,8 @@ function callFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		return ast.noType
 	end 'outsideRuntime'
 	if refusesRawCall(c, p: p, ms: ms, call: call, target: target, errs: errs) then return ast.noType
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic == ast.Intrinsic.intrRawAvx2Level and refusesLevelMarker(c, p: p, ms: ms, call: call, errs: errs) then return ast.noType
+	if refusesLevelCall(c, p: p, ms: ms, call: call, target: target, errs: errs) then return ast.noType
 	if not requireVisible(c, p: p, ms: ms, node: call, target: target, errs: errs) then return ast.noType
 	if kind != ast.CallKind.callSend and ast.defers(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target)) 'deferring'
 		refuseDirectDeferrer(c, p: p, ms: ms, call: call, target: target, errs: errs)

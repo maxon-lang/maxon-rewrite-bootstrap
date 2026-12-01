@@ -164,6 +164,13 @@ export type Leaves
 			self.dropBody(f.decl)
 			return
 		end 'linked'
+		// A function above the baseline level is never copied: into a function below its level the copy would run its
+		// instructions on a processor that may lack them (as a leaf of the runtime is never copied into a preemptible one,
+		// Preemptible), and none is needed yet into one of its own, so it stays one call.
+		if f.level != ast.CpuLevel.baseline 'elevated'
+			self.dropBody(f.decl)
+			return
+		end 'elevated'
 		if not measure(f, hot: hot, cold: cold, calls: calls) 'neither'
 			self.dropBody(f.decl)
 		end 'neither' else if isLeafSize(hot, cold: cold, calls: calls) 'leaf'

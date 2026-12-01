@@ -109,7 +109,9 @@ export function motionOf(x ir.Instr) returns Motion
 		opVecAesMix or
 		opVecClmul or
 		opVecSha or
-		opCpuid gives Motion.pure
+		opVecMatchMask or
+		opCpuid or
+		opXgetbv gives Motion.pure
 		opBin gives binMotion(x)
 		opLength gives lengthMotion(x)
 		opNeg gives Motion.check if ir.instrCanFail(x) else Motion.pure
@@ -161,6 +163,7 @@ export function motionOf(x ir.Instr) returns Motion
 		opCallValue or
 		opFrameBox or
 		opFrameArea or
+		opFrameWipe or
 		opCallWitness or
 		opDropSlot or
 		opDropAt or

@@ -671,6 +671,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrCpuHasSha512 then return lowerCpuHasSha512(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSha512Blocks then return lowerSha512Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCpuHasChaCha then return lowerCpuHasChaCha(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrCpuHasAvx2 then return lowerCpuHasAvx2(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrChaCha20Xor then return lowerChaCha20Xor(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSystemRootsStatus 'intrSystemRootsStatus'
 		return lowerSystemRootsStatus(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -923,6 +924,15 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawVectorAddLanes64 'intrRawVectorAddLanes64'
 		return lowerRawVectorAddLanes64(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorAddLanes64'
+	if op == ast.Intrinsic.intrRawVectorCompareBytesEqual 'intrRawVectorCompareBytesEqual'
+		return lowerRawVectorCompareBytesEqual(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorCompareBytesEqual'
+	if op == ast.Intrinsic.intrRawVectorMatchMask 'intrRawVectorMatchMask'
+		return lowerRawVectorMatchMask(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorMatchMask'
+	if op == ast.Intrinsic.intrRawVectorMatchStride 'intrRawVectorMatchStride'
+		return lowerRawVectorMatchStride(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorMatchStride'
 	if op == ast.Intrinsic.intrRawVectorShuffleBytes 'intrRawVectorShuffleBytes'
 		return lowerRawVectorShuffleBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorShuffleBytes'
@@ -1017,6 +1027,14 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawCpuFeaturesAddress 'intrRawCpuFeaturesAddress'
 		return lowerRawCpuFeaturesAddress(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawCpuFeaturesAddress'
+	if op == ast.Intrinsic.intrRawXgetbv then return lowerRawXgetbv(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawAvx2Level then return lowerRawAvx2Level(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrRawFrameBuffer 'intrRawFrameBuffer'
+		return lowerRawFrameBuffer(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawFrameBuffer'
+	if op == ast.Intrinsic.intrRawFrameBufferWiped 'intrRawFrameBufferWiped'
+		return lowerRawFrameBufferWiped(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawFrameBufferWiped'
 	if op == ast.Intrinsic.intrRawHeapAddress 'intrRawHeapAddress'
 		return lowerRawHeapAddress(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawHeapAddress'
@@ -1368,6 +1386,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrCpuHasSha512 then return false
 	if op == ast.Intrinsic.intrSha512Blocks then return false
 	if op == ast.Intrinsic.intrCpuHasChaCha then return false
+	if op == ast.Intrinsic.intrCpuHasAvx2 then return false
 	if op == ast.Intrinsic.intrChaCha20Xor then return false
 	if op == ast.Intrinsic.intrSystemRootsStatus then return false
 	if op == ast.Intrinsic.intrSystemRootsLoad then return false
@@ -1466,6 +1485,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrRawVectorOr then return false
 	if op == ast.Intrinsic.intrRawVectorAddLanes32 then return false
 	if op == ast.Intrinsic.intrRawVectorAddLanes64 then return false
+	if op == ast.Intrinsic.intrRawVectorCompareBytesEqual then return false
+	if op == ast.Intrinsic.intrRawVectorMatchMask then return false
+	if op == ast.Intrinsic.intrRawVectorMatchStride then return false
 	if op == ast.Intrinsic.intrRawVectorShuffleBytes then return false
 	if op == ast.Intrinsic.intrRawVectorShiftBytesUp then return false
 	if op == ast.Intrinsic.intrRawVectorShiftBytesDown then return false
@@ -1498,6 +1520,10 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrRawVectorSha512Su1 then return false
 	if op == ast.Intrinsic.intrRawCpuid then return false
 	if op == ast.Intrinsic.intrRawCpuFeaturesAddress then return false
+	if op == ast.Intrinsic.intrRawXgetbv then return false
+	if op == ast.Intrinsic.intrRawAvx2Level then return false
+	if op == ast.Intrinsic.intrRawFrameBuffer then return false
+	if op == ast.Intrinsic.intrRawFrameBufferWiped then return false
 	if op == ast.Intrinsic.intrRawHeapAddress then return false
 	if op == ast.Intrinsic.intrRawStdoutAddress then return false
 	if op == ast.Intrinsic.intrRawStderrAddress then return false

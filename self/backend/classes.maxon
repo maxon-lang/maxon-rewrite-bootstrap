@@ -160,7 +160,8 @@ export type ClassChoice
 			opVecStore then self.wantsGpr(ir.vecStoreAddr(x))
 			opVecFromWords then self.wantsGprBoth(ir.vecFromWordsLow(x), b: ir.vecFromWordsHigh(x))
 			opVecConst then self.wantsGprBoth(ir.vecConstLow(x), b: ir.vecConstHigh(x))
-			opVecWord then self.wantsGpr(x.dst)
+			opVecWord or
+			opVecMatchMask then self.wantsGpr(x.dst)
 			opVecZero or
 			opVecBin or
 			opVecShift or
@@ -174,6 +175,7 @@ export type ClassChoice
 			opVecClmul or
 			opVecSha then return
 			opCpuid or
+			opXgetbv or
 			opStr or
 			opDatum or
 			opSlotAddr or
@@ -227,6 +229,7 @@ export type ClassChoice
 			opBox or
 			opFrameBox or
 			opFrameArea or
+			opFrameWipe or
 			opIsType or
 			opDrop or
 			opDropSlot or

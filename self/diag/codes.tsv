@@ -207,6 +207,9 @@ ErrRequiresForm	E3975	-	halts	A function's 'requires' line is not a conjunction 
 ErrRequiresUnproven	E3976	-	halts	A call of a function that states a precondition with 'requires' does not prove a comparison of it from what the range analysis knows of the arguments where the call is made.
 ErrRequiresRestated	E3977	-	halts	A method that meets an interface's requirement states 'requires' lines of its own: it inherits the requirement's, which every caller through the interface proves, and may add none.
 ErrRequiresUse	E3978	-	halts	A function that states a precondition with 'requires' is used where no call of it proves the precondition: as a function value, or as a message of a service.
+ErrLevelMarkerMisplaced	E3979	-	halts	The marker __Raw.avx2Level(), which puts a function at level avx2, is anywhere but the first statement of the own body of a function that is no method, message or generic (after its 'requires' lines): a caller reads the level from the declaration.
+ErrLevelCall	E3980	-	halts	A function at level avx2, whose code runs only on a processor with AVX2, BMI1 and BMI2, is called from a function below that level, outside the then-branch of an 'if' on __Builtins.cpuHasAvx2() written as the condition itself.
+ErrLevelValue	E3981	-	halts	A function at level avx2 is named as a function value, whose calls no guard on the processor covers: it is called directly, inside the then-branch of an 'if' on __Builtins.cpuHasAvx2(), or from a function at level avx2.
 ErrInvalidFieldAccess	E4006	invalidFieldAccess	halts	A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 ErrTypeCycle	E4014	irTypeCycle	halts	A type contains itself.
 ErrRegisterPressure	E5001	registerPressure	halts	A loop holds more values at once than the target has registers of their class, so a load or store would land in the loop.

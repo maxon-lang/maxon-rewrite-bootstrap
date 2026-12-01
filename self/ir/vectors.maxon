@@ -115,6 +115,38 @@ function lowerRawVectorAddLanes64(mutates l Lowerer, p ast.Project, ms ast.Modul
 	return vectorBin(l, op: VecBinOp.vecAddLanes64, args: args)
 end 'lowerRawVectorAddLanes64'
 
+function lowerRawVectorCompareBytesEqual(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorBin(l, op: VecBinOp.vecCompareBytesEqual, args: args)
+end 'lowerRawVectorCompareBytesEqual'
+
+// The bits of the word of VecMatchMask that each byte of the vector has: x64's pmovmskb gives one, and arm64's shrn by 4 of
+// the 16-bit lanes with fmov four. A caller finds the lowest match as trailingZeros(mask) / stride.
+let matchStrideX64 = 1 as Count
+
+let matchStrideArm64 = 4 as Count
+
+function matchStride(p ast.Project) returns Count
+	return match p.target.arch 'arch'
+		x64 gives matchStrideX64
+		arm64 gives matchStrideArm64
+	end 'arch'
+end 'matchStride'
+
+// argOf is the register of the argument at index of an intrinsic call, which its row says it has.
+function argOf(args RegList, index Count) returns Reg
+	return try args.get(index) otherwise panic("lower: an intrinsic call with fewer arguments than its row")
+end 'argOf'
+
+function lowerRawVectorMatchMask(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let d = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newVecMatchMask(d, src: argOf(args, index: 0), stride: matchStride(p)))
+	return d
+end 'lowerRawVectorMatchMask'
+
+function lowerRawVectorMatchStride(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return konst(l, value: try matchStride(p) as Word otherwise panic("lower: a stride past a word"))
+end 'lowerRawVectorMatchStride'
+
 function lowerRawVectorShuffleBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return vectorBin(l, op: VecBinOp.vecShuffleBytes, args: args)
 end 'lowerRawVectorShuffleBytes'
@@ -287,6 +319,12 @@ function lowerRawCpuid(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c C
 	emit(l, i: newCpuid(d, leaf: args[0], subleaf: args[1], register: vectorConstant(p, ms: ms, l: l, c: c, index: 2, least: 0, limit: cpuidRegisters)))
 	return d
 end 'lowerRawCpuid'
+
+function lowerRawXgetbv(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let d = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newXgetbv(d, index: argOf(args, index: 0)))
+	return d
+end 'lowerRawXgetbv'
 
 function lowerRawCpuFeaturesAddress(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return globalAddress(l, symbol: Rt.rtCpuFeatures)

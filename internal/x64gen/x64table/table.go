@@ -63,6 +63,26 @@ const (
 	oneByteNop = 0x90
 	// int3Opcode is the one-byte trap.
 	int3Opcode = 0xCC
+	// The VEX prefix: its two forms' first bytes, and the bits of the bytes after. R, X, B and vvvv are written
+	// inverted, so a bit that is set says that the register is below r8, and a vvvv field of 1111 is the one that names
+	// no register. vexMap0F is the map of the plain 0F escape, which the two-byte form stands for; the other two are the
+	// escapes 0F 38 and 0F 3A.
+	vexTwoByte    = 0xC5
+	vexThreeByte  = 0xC4
+	vexRegBit     = 0x80
+	vexIndexBit   = 0x40
+	vexRmBit      = 0x20
+	vexWideBit    = 0x80
+	vexLengthBit  = 0x04
+	vexVvvvScale  = 8
+	vexVvvvMask   = 15
+	vexMap0F      = 1
+	vexMap0F38    = 2
+	vexMap0F3A    = 3
+	vexPrefixNone = 0
+	vexPrefix66   = 1
+	vexPrefixF3   = 2
+	vexPrefixF2   = 3
 )
 
 // constant is a name and the value that the generated Maxon gives it.
@@ -101,6 +121,16 @@ var constants = []constant{
 	{"imm32Bytes", imm32Bytes},
 	{"imm64Bytes", imm64Bytes},
 	{"rel32Bytes", rel32Bytes},
+	{"vexTwoByte", vexTwoByte},
+	{"vexThreeByte", vexThreeByte},
+	{"vexRegBit", vexRegBit},
+	{"vexIndexBit", vexIndexBit},
+	{"vexRmBit", vexRmBit},
+	{"vexWideBit", vexWideBit},
+	{"vexLengthBit", vexLengthBit},
+	{"vexVvvvScale", vexVvvvScale},
+	{"vexVvvvMask", vexVvvvMask},
+	{"vexMap0F", vexMap0F},
 }
 
 // registers are the general registers in the order of their encoding numbers, which is the order of maxon's X64Register,
@@ -161,6 +191,7 @@ const (
 	fieldReg                 // the reg field of the ModRM byte
 	fieldRM                  // the r/m field of the ModRM byte, and its SIB and displacement for a memory operand
 	fieldOpcode              // the low three bits of the last opcode byte, with REX.B for r8 and up
+	fieldVvvv                // the vvvv field of a VEX prefix: the register that a three-operand form reads beside its r/m operand
 )
 
 // operand is one operand of a form. A register's name is its parameter in Maxon; a memory operand has the parameters
@@ -221,16 +252,27 @@ type effects struct {
 	setsFlags, readsFlags, readsMemory, writesMemory bool
 }
 
+// vexSpec is what a VEX prefix says of a form beyond its operands: the implied mandatory prefix (pp), the implied escape
+// bytes (mmmmm: the map), and the vector length (L; 0 for a scalar or a general register).
+type vexSpec struct {
+	pp, mmmmm int
+	long      bool
+}
+
 // form is one instruction with one shape of operands.
 type form struct {
 	name     string // "MovRegReg": the encoder is encodeMovRegReg
 	mnemonic string
 	operands []operand
-	// prefix are mandatory prefix bytes, which come before REX.
+	// prefix are mandatory prefix bytes, which come before REX. A VEX form has none: its prefix holds what they imply.
 	prefix []byte
-	rexW   bool
+	// rexW is REX.W, or the W bit of a VEX prefix.
+	rexW bool
+	// vex, where set, makes the form's prefix a VEX prefix: it takes the place of the mandatory prefix, REX and the escape
+	// bytes of the opcode.
+	vex *vexSpec
 	// opcode includes the 0F escape. With an operand in fieldOpcode or of kindCond the last byte is the base that the
-	// operand is added to.
+	// operand is added to. A VEX form's is its last byte alone: the map is the prefix's.
 	opcode []byte
 	modrm  modrm
 	digit  int
@@ -670,7 +712,66 @@ func buildForms() []form {
 			opcode: []byte{opcodeHigh, 0x80}, effects: readsFlag,
 		},
 	)
-	return append(append(fs, sseForms()...), fillForms()...)
+	return append(append(append(fs, sseForms()...), vexForms()...), fillForms()...)
+}
+
+// vexForms are the forms of BMI1 and BMI2 that take general registers: a rotate by an immediate, the shifts by a count in
+// any register, and the and of one register with the complement of another. Each is a three-operand form, whose result
+// register is its own and whose second source is in the VEX prefix's vvvv field, so none is two-address and none
+// needs rcx; the shifts and the rotate leave the flags alone. The 32-bit forms are the ones with VEX.W clear, which
+// clear the upper half of their result as every 32-bit instruction does.
+func vexForms() []form {
+	scalar := func(pp, mmmmm int) *vexSpec { return &vexSpec{pp: pp, mmmmm: mmmmm} }
+	rorx := func(name string, wide bool) form {
+		return form{
+			name: name, mnemonic: "rorx", operands: []operand{reg("dest", fieldReg, write), reg("src", fieldRM, read), imm8()},
+			rexW: wide, vex: scalar(vexPrefixF2, vexMap0F3A), opcode: []byte{0xF0}, modrm: modOperands, effects: noEffects,
+		}
+	}
+	// The shifts are one opcode, F7, of three prefixes: shlx 66, sarx F3, shrx F2.
+	shiftx := func(name, mnemonic string, pp int, wide bool) form {
+		return form{
+			name: name, mnemonic: mnemonic, operands: []operand{reg("dest", fieldReg, write), reg("src", fieldRM, read), reg("count", fieldVvvv, read)},
+			rexW: wide, vex: scalar(pp, vexMap0F38), opcode: []byte{0xF7}, modrm: modOperands, effects: noEffects,
+		}
+	}
+	// andn gives the second operand without the bits of the first: the first is the vvvv register, and it sets the sign and
+	// zero flags of its result and clears the carry and overflow flags.
+	andn := func(name string, wide bool) form {
+		return form{
+			name: name, mnemonic: "andn", operands: []operand{reg("dest", fieldReg, write), reg("clear", fieldVvvv, read), reg("src", fieldRM, read)},
+			rexW: wide, vex: scalar(vexPrefixNone, vexMap0F38), opcode: []byte{0xF2}, modrm: modOperands, effects: flags,
+		}
+	}
+	// The forms of the 0F map, whose prefix is two bytes where the registers allow: the first of the vector twins that a
+	// function at level avx2 is to use, and vzeroupper, which it writes before a call and a return once it holds a 256-bit
+	// value.
+	vexVector := func(name, mnemonic string, op byte, operands []operand, e effects) form {
+		return form{name: name, mnemonic: mnemonic, operands: operands, vex: scalar(vexPrefix66, vexMap0F), opcode: []byte{op}, modrm: modOperands, effects: e}
+	}
+	return []form{
+		{name: "Vzeroupper", mnemonic: "vzeroupper", vex: scalar(vexPrefixNone, vexMap0F), opcode: []byte{0x77}, effects: noEffects},
+		vexVector("VpxorRegRegReg", "vpxor", 0xEF, []operand{xmm("dest", fieldReg, write), xmm("left", fieldVvvv, read), xmm("right", fieldRM, read)}, noEffects),
+		vexVector("VpxorRegRegBaseDisp", "vpxor", 0xEF, []operand{xmm("dest", fieldReg, write), xmm("left", fieldVvvv, read), mem()}, reads),
+		{
+			name: "VmovupsRegBaseIndex1Disp", mnemonic: "vmovups", operands: []operand{xmm("dest", fieldReg, write), memIndex(byteScale)},
+			vex: scalar(vexPrefixNone, vexMap0F), opcode: []byte{0x10}, modrm: modOperands, effects: reads,
+		},
+		{
+			name: "VmovupsRegBaseDisp", mnemonic: "vmovups", operands: []operand{xmm("dest", fieldReg, write), mem()},
+			vex: scalar(vexPrefixNone, vexMap0F), opcode: []byte{0x10}, modrm: modOperands, effects: reads,
+		},
+		rorx("RorxRegRegImm8", true),
+		rorx("Rorx32RegRegImm8", false),
+		shiftx("ShlxRegRegReg", "shlx", vexPrefix66, true),
+		shiftx("Shlx32RegRegReg", "shlx", vexPrefix66, false),
+		shiftx("ShrxRegRegReg", "shrx", vexPrefixF2, true),
+		shiftx("Shrx32RegRegReg", "shrx", vexPrefixF2, false),
+		shiftx("SarxRegRegReg", "sarx", vexPrefixF3, true),
+		shiftx("Sarx32RegRegReg", "sarx", vexPrefixF3, false),
+		andn("AndnRegRegReg", true),
+		andn("Andn32RegRegReg", false),
+	}
 }
 
 // fillForms fill code up to a boundary. int3 fills a gap that nothing runs, between functions, so that a stray jump into
@@ -802,6 +903,19 @@ func sseForms() []form {
 		},
 		sha("Sha256msg1RegReg", "sha256msg1", 0xCC),
 		sha("Sha256msg2RegReg", "sha256msg2", 0xCD),
+		// The search of bytes: pcmpeqb makes a byte of 255 where the bytes of its two vectors are equal and 0 where they are
+		// not, and pmovmskb gathers the top bit of each byte of its vector into the low 16 bits of a general register.
+		commutative(packed("PcmpeqbRegReg", "pcmpeqb", 0x74)),
+		{
+			name: "PmovmskbRegXmm", mnemonic: "pmovmskb", operands: []operand{reg("dest", fieldReg, write), xmm("src", fieldRM, read)},
+			prefix: []byte{operandSizePrefix}, opcode: []byte{opcodeHigh, 0xD7}, modrm: modOperands, effects: noEffects,
+		},
+		// xgetbv reads the extended control register that ecx names into edx:eax: the state the operating system saves, which
+		// cpuid's OSXSAVE bit says it may be asked for. ecx is left as it was.
+		{
+			name: "Xgetbv", mnemonic: "xgetbv", opcode: []byte{opcodeHigh, 0x01, 0xD0}, effects: noEffects,
+			fixedUses: []string{"rcx"}, fixedDefs: []string{"rax", "rdx"},
+		},
 		// cpuid reads the leaf in eax and the subleaf in ecx, and writes the four registers of its answer.
 		{
 			name: "Cpuid", mnemonic: "cpuid", opcode: []byte{opcodeHigh, 0xA2}, effects: noEffects,

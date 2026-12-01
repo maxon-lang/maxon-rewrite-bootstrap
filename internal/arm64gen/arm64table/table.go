@@ -475,6 +475,12 @@ func vectorForms() []form {
 		three("AndVec16", "and", 0x4E201C00),
 		three("AddVec4S", "add", 0x4EA08400),
 		three("AddVec2D", "add", 0x4EE08400),
+		// cmeq makes a byte 255 where the bytes of its two vectors are equal and 0 where they are not; shrn by 4 of the
+		// 16-bit lanes narrows each to the 8 bits from its bit 4, so the 16 bytes of a cmeq become 8, each holding the low
+		// nibble of one byte and the high nibble of the one before it, which for a cmeq's bytes of 0 and 255 is a nibble
+		// for each byte: the word that fmov takes them in has four bits for each.
+		three("CmeqVec16", "cmeq", 0x6E208C00),
+		twoReg("ShrnVec8BBy4", "shrn", 0x0F0C8400, vec("dest", rdAt, write), vec("src", rnAt, read)),
 		// tbl of one table register: each byte of right indexes left's bytes, and one past 15 gives 0.
 		three("TblVec16", "tbl", 0x4E000000),
 		{name: "ExtVec16", mnemonic: "ext", opcode: 0x6E000000, operands: []operand{

@@ -27,6 +27,11 @@ let featureSha512 = 64 as Count
 
 let featureSha512Probed = 128 as Count
 
+// That the processor and the operating system run what a function at level avx2 uses: AVX2, BMI1 and BMI2, with the vector
+// registers saved (cpuid's OSXSAVE and AVX bits, XGETBV's XCR0 holding the SSE and AVX state, leaf 7's BMI1, AVX2 and BMI2
+// bits). arm64 has none.
+let featureAvx2 = 256 as Count
+
 #if arch(x64)
 	// cpuid's leaf 1 says in ecx (its register 2, written as a literal, which the lowering reads from the call) whether
 	// AES-NI, PCLMULQDQ, SSSE3 and SSE4.1 are there, and leaf 7 in ebx (its register 1) whether SHA is.
@@ -177,6 +182,12 @@ end 'cpuFeatures'
 function cpuHasAes() returns bool
 	return (cpuFeatures() and featureAes) != 0
 end 'cpuHasAes'
+
+// cpuHasAvx2 is __Builtins.cpuHasAvx2: whether the processor and the operating system run AVX2, BMI1 and BMI2. The bit is
+// the probe's to set, and probeCpu sets it with the XGETBV that the seed does not compile yet.
+function cpuHasAvx2() returns bool
+	return (cpuFeatures() and featureAvx2) != 0
+end 'cpuHasAvx2'
 
 #if arch(x64)
 	function probeCpu() returns Count

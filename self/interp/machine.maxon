@@ -295,6 +295,21 @@ type Machine implements ir.InstrVisitor, ir.TermVisitor
 		panic("interp: cpuid, which only the runtime's source has")
 	end 'visitCpuid'
 
+	function visitXgetbv(mutates self, f ir.IrFunction, x ir.Instr)
+		panic("interp: xgetbv, which only the runtime's source has")
+	end 'visitXgetbv'
+
+	// The byte search is the runtime's source alone, as every vector operation is, so the interpreter has no stride of its own:
+	// lowering gives the target's.
+	function visitVecMatchMask(mutates self, f ir.IrFunction, x ir.Instr)
+		panic("interp: a vector operation, which only the runtime's source has")
+	end 'visitVecMatchMask'
+
+	// A frame buffer that is wiped is made by __Raw.frameBufferWiped, which only the runtime's source calls.
+	function visitFrameWipe(mutates self, f ir.IrFunction, x ir.Instr)
+		panic("interp: a wiped frame buffer, which only the runtime's source has")
+	end 'visitFrameWipe'
+
 	function visitLoadWord(mutates self, f ir.IrFunction, x ir.Instr)
 		try execLoadWord(vm, x: x) otherwise ignore
 	end 'visitLoadWord'

@@ -5,6 +5,11 @@ function entryCpuHasAes(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveNum(vm, x: x, n: ir.wordOfBits(0 as Count))
 end 'entryCpuHasAes'
 
+// The interpreter has no AVX2 either: a function at level avx2 is never guarded in, and runs only natively.
+function entryCpuHasAvx2(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	giveNum(vm, x: x, n: ir.wordOfBits(0 as Count))
+end 'entryCpuHasAvx2'
+
 function entryAesExpandKey(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw aesRefused(vm)
 end 'entryAesExpandKey'

@@ -403,6 +403,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryCpuHasChaCha(vm, f: f, x: x)
 		return
 	end 'rtCpuHasChaCha'
+	if symbol == ir.Rt.rtCpuHasAvx2 'rtCpuHasAvx2'
+		entryCpuHasAvx2(vm, f: f, x: x)
+		return
+	end 'rtCpuHasAvx2'
 	if symbol == ir.Rt.rtChaCha20Xor 'rtChaCha20Xor'
 		try entryChaCha20Xor(vm, f: f, x: x)
 		return

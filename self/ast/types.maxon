@@ -86,6 +86,14 @@ export enum TypeKind
 	end 'isBuiltin'
 end 'TypeKind'
 
+// CpuLevel is the processor a function's code may assume (README, "CPU levels"): every x64 processor the compiler targets, or
+// one with AVX2, BMI1 and BMI2, whose instructions instruction selection may then pick. A function is at level avx2 by
+// calling __Raw.avx2Level() first in its body, and may be called only where the program knows the processor has them.
+export enum CpuLevel
+	baseline
+	avx2
+end 'CpuLevel'
+
 export enum Convention
 	convLet
 	convMutates
@@ -617,9 +625,12 @@ export type FuncEntry
 	// preconditions are the comparisons of the function's precondition: its 'requires' lines, or for a method that meets an
 	// interface's requirement the requirement's, which it inherits. Every call proves them and the body knows them.
 	export var preconditions as RequireTermList
+	// level is the CPU level of the function: avx2 where its body starts with the marker __Raw.avx2Level() (after its
+	// 'requires' lines), which the checker reads at the declaration so that a call of it, in any function, is judged against it.
+	export var level as CpuLevel
 
 	export static function make(consumes name String, consumes visibility String, module diag.ModuleID, nodeID NodeID) returns FuncEntry
-		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, throwsUndeclared: false, preconditions: RequireTermList.create(0)}
+		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, throwsUndeclared: false, preconditions: RequireTermList.create(0), level: CpuLevel.baseline}
 	end 'make'
 end 'FuncEntry'
 

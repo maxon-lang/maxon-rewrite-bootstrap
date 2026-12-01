@@ -122,6 +122,18 @@ export type DrainWalk
 	end 'make'
 end 'DrainWalk'
 
+// Wipe is a frame buffer that is zeroed before the function returns: the frame box it starts at and its words.
+export type Wipe
+	export var box as Count
+	export var words as Count
+
+	export static function make(box Count, words Count) returns Wipe
+		return Wipe{box: box, words: words}
+	end 'make'
+end 'Wipe'
+
+export typealias WipeList = Array with Wipe
+
 export typealias ScopeList = Array with Scope
 
 // TryHandler is a try being lowered: where the failures of what it covers go. A failure leaves the scopes and the values
@@ -278,9 +290,12 @@ export type Lowerer
 	export var resultWords as Count
 	// chunk is the state of the lowering of a parallel loop's chunk, inactive for any other function.
 	export var chunk as ChunkState
+	// wipes are the frame buffers of the function that __Raw.frameBufferWiped made, each written with zeros wherever the
+	// function is left (unwind).
+	export var wipes as WipeList
 
 	export static function new(consumes instances InstanceSet) returns Lowerer
-		return Lowerer{module: 0 as diag.ModuleID, mi: 0 as Count, fnModule: 0 as diag.ModuleID, fn: ast.noFunc, origin: ast.noFunc, b: Builder.new(), instances: instances, bindParams: ast.TypeIDList.create(0), bindArgs: ast.TypeIDList.create(0), bindWitnesses: ast.WitnessList.create(0), jumps: JumpFrameList.create(0), cur: 0 as BlockID, scopes: ScopeList.create(0), ownerSlots: OwnerSlotList.create(0), selfOwner: noSlot, lentElements: 0, args: RegList.create(0), handlers: HandlerList.create(0), pending: PendingList.create(0), operators: OperatorFrameList.create(0), writeBacks: WriteBackList.create(0), slotLoops: SlotLoopList.create(0), parallelSlots: SlotLoopList.create(0), slotWords: Array.create(0), slotAreas: Array.create(0), resultWords: 0, chunk: ChunkState.none()}
+		return Lowerer{module: 0 as diag.ModuleID, mi: 0 as Count, fnModule: 0 as diag.ModuleID, fn: ast.noFunc, origin: ast.noFunc, b: Builder.new(), instances: instances, bindParams: ast.TypeIDList.create(0), bindArgs: ast.TypeIDList.create(0), bindWitnesses: ast.WitnessList.create(0), jumps: JumpFrameList.create(0), cur: 0 as BlockID, scopes: ScopeList.create(0), ownerSlots: OwnerSlotList.create(0), selfOwner: noSlot, lentElements: 0, args: RegList.create(0), handlers: HandlerList.create(0), pending: PendingList.create(0), operators: OperatorFrameList.create(0), writeBacks: WriteBackList.create(0), slotLoops: SlotLoopList.create(0), parallelSlots: SlotLoopList.create(0), slotWords: Array.create(0), slotAreas: Array.create(0), resultWords: 0, chunk: ChunkState.none(), wipes: WipeList.create(0)}
 	end 'new'
 end 'Lowerer'
 

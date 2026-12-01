@@ -254,8 +254,14 @@ function neverComesBack(c Checker, p ast.Project, ms ast.ModuleState, whole ast.
 end 'neverComesBack'
 
 function checkIf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
-	if not requireBool(c, p: p, ms: ms, e: ast.ifStmtCond(ms.tree(), id: s), keyword: "if", errs: errs) then return
+	let cond = ast.ifStmtCond(ms.tree(), id: s)
+	if not requireBool(c, p: p, ms: ms, e: cond, keyword: "if", errs: errs) then return
+	// The then-branch of an `if` on the probe itself runs only where the processor has what a function at level avx2 uses.
+	let guards = c.hasLevels and isAvx2Probe(c, ms: ms, cond: cond)
+	let outer = c.guardFn
+	if guards then c.guardFn = c.fn
 	checkBlock(c, p: p, ms: ms, body: ast.ifStmtThenRef(ms.tree(), id: s), errs: errs)
+	if guards then c.guardFn = outer
 	if ast.ifStmtHasElse(ms.tree(), id: s) 'else'
 		checkBlock(c, p: p, ms: ms, body: ast.ifStmtElseRef(ms.tree(), id: s), errs: errs)
 	end 'else'

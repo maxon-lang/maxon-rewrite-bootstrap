@@ -594,6 +594,15 @@ export let errRequiresRestated = "E3977"
 // A function that states a precondition with 'requires' is used where no call of it proves the precondition: as a function value, or as a message of a service.
 export let errRequiresUse = "E3978"
 
+// The marker __Raw.avx2Level(), which puts a function at level avx2, is anywhere but the first statement of the own body of a function that is no method, message or generic (after its 'requires' lines): a caller reads the level from the declaration.
+export let errLevelMarkerMisplaced = "E3979"
+
+// A function at level avx2, whose code runs only on a processor with AVX2, BMI1 and BMI2, is called from a function below that level, outside the then-branch of an 'if' on __Builtins.cpuHasAvx2() written as the condition itself.
+export let errLevelCall = "E3980"
+
+// A function at level avx2 is named as a function value, whose calls no guard on the processor covers: it is called directly, inside the then-branch of an 'if' on __Builtins.cpuHasAvx2(), or from a function at level avx2.
+export let errLevelValue = "E3981"
+
 // A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 export let errInvalidFieldAccess = "E4006"
 

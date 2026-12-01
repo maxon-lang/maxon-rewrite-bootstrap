@@ -822,6 +822,14 @@ function emitArm64FrameArea(mutates sel Selector, fn ir.IrFunction, ins ir.Instr
 	sel.copy(vregOf(ins.dst), src: at)
 end 'emitArm64FrameArea'
 
+// emitArm64FrameWipe writes zeros over a frame area, a word at a time, from the zero register.
+function emitArm64FrameWipe(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	let start = arm64FrameBoxDisp(fn, box: ir.frameWipeBox(ins))
+	for w in 0 upto ir.frameWipeWords(ins) 'words'
+		sel.storeImm(arm64PhysReg(arm64FramePointer), disp: frameWordDisp(start, word: w), value: 0)
+	end 'words'
+end 'emitArm64FrameWipe'
+
 function emitArm64DropSlot(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.dropPlace(arm64PhysReg(arm64FramePointer), disp: arm64SlotDisp(ir.dropSlotSlot(ins)), ty: ir.dropSlotTy(fn, x: ins))
 end 'emitArm64DropSlot'

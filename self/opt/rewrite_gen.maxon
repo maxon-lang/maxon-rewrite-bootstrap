@@ -63,6 +63,7 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opVecFromWords then return false
 	if op == ir.Opcode.opVecConst then return false
 	if op == ir.Opcode.opVecWord then return false
+	if op == ir.Opcode.opVecMatchMask then return false
 	if op == ir.Opcode.opVecBin then return false
 	if op == ir.Opcode.opVecShift then return false
 	if op == ir.Opcode.opVecShuffleDwords then return false
@@ -75,6 +76,7 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opVecClmul then return false
 	if op == ir.Opcode.opVecSha then return false
 	if op == ir.Opcode.opCpuid then return false
+	if op == ir.Opcode.opXgetbv then return false
 	if op == ir.Opcode.opBuffer then return false
 	if op == ir.Opcode.opElemAt then return false
 	if op == ir.Opcode.opElemAddrAt then return false
@@ -94,6 +96,7 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opBox then return false
 	if op == ir.Opcode.opFrameBox then return false
 	if op == ir.Opcode.opFrameArea then return false
+	if op == ir.Opcode.opFrameWipe then return false
 	if op == ir.Opcode.opCallWitness then return false
 	if op == ir.Opcode.opIsType then return false
 	if op == ir.Opcode.opDrop then return false

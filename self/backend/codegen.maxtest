@@ -549,6 +549,91 @@ test 'a big-endian word of 4 bytes is a swap of 32 bits'
 	if downBytes >= otherBytes then panic("a swap brought down by 32 is {downBytes} bytes of code, and by 33 {otherBytes}")
 end 'a big-endian word of 4 bytes is a swap of 32 bits'
 
+// bmiFunction gives the sum of a turn of 64 bits and of 32 bits of its first parameter, its shifts left, right and right as a
+// signed word by its second, and the first without the bits of the second: each of the forms that a function at level avx2
+// takes BMI2's instructions for, at the level that level says.
+function bmiFunction(decl ast.FuncID, level ast.CpuLevel) returns ir.IrFunction
+	var b = ir.FnBuilder.new(decl, name: "bmi", paramCount: 2)
+	b.f.level = level
+	let x = b.reg()
+	b.emit(ir.newLoadParam(x, param: 0))
+	let y = b.reg()
+	b.emit(ir.newLoadParam(y, param: 1))
+	let turned = b.reg()
+	b.emit(ir.newRotateLeft(turned, src: x, amount: 13))
+	let turned32 = b.reg()
+	b.emit(ir.newRotateLeft32(turned32, src: x, amount: 7))
+	let left = b.bin(ir.BinOp.binShl, left: x, right: y, unsigned: true, fail: ir.noBlock)
+	let right = b.bin(ir.BinOp.binShr, left: x, right: y, unsigned: true, fail: ir.noBlock)
+	let signed = b.bin(ir.BinOp.binShr, left: x, right: y, unsigned: false, fail: ir.noBlock)
+	let complement = b.reg()
+	b.emit(ir.newNot(complement, src: y))
+	let cleared = b.bin(ir.BinOp.binAnd, left: x, right: complement, unsigned: false, fail: ir.noBlock)
+	var sum = b.add(turned, right: turned32)
+	sum = b.add(sum, right: left)
+	sum = b.add(sum, right: right)
+	sum = b.add(sum, right: signed)
+	sum = b.add(sum, right: cleared)
+	b.finish(ir.newRet(sum))
+	return b.f
+end 'bmiFunction'
+
+// codeOf is the code that f is selected and encoded to.
+function codeOf(mutates p ast.Project, consumes f ir.IrFunction) returns ByteArray
+	var ms = ast.lendProject(p)
+	var forms = AsWritten.new()
+	var clock = EmitClock.off()
+	var errs = diag.ErrorList.create(0)
+	let unit = emitModule(p, ms: ms, fns: ir.oneFunction(f), forms: forms, verifies: true, clock: clock, errs: errs)
+	ast.giveBack(p, ms: ms)
+	if errs.count() > 0 then panic("backend: a function of a test is refused")
+	return unit.asm.code.clone()
+end 'codeOf'
+
+// codeByte is the byte of code at an offset.
+function codeByte(code ByteArray, at Count) returns Count
+	return (try code.get(at) otherwise panic("backend: an offset past the code")) as Count
+end 'codeByte'
+
+// vexCount is how many times code holds a three-byte VEX prefix of the map escape, the prefix pp and the opcode: an
+// instruction of BMI2, whose bytes no other instruction of the baseline's code gives at these places.
+function vexCount(code ByteArray, escape Count, pp Count, opcode Count) returns Count
+	let vexThree = 0xC4 as Count
+	var found = 0 as Count
+	if code.count() < 4 then return found
+	let last = try code.count() - 3 otherwise panic("backend: code shorter than a prefix")
+	for at in 0 upto last 'scan'
+		let first = at + 1
+		let second = at + 2
+		let third = at + 3
+		if codeByte(code, at: at) == vexThree and (codeByte(code, at: first) and 0x1F) == escape and (codeByte(code, at: second) and 3) == pp and codeByte(code, at: third) == opcode 'found'
+			found = try found + 1 otherwise panic("backend: more matches than memory")
+		end 'found'
+	end 'scan'
+	return found
+end 'vexCount'
+
+// A function at level avx2 turns by rorx, shifts by shlx, shrx and sarx, and clears by andn, where the baseline's turns by rol,
+// shifts by cl and clears by not and and: the same function at the baseline level has none of the five.
+test 'a function at level avx2 takes BMI2 instructions'
+	var p = ast.Project.new("self")
+	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
+	let high = addFunction(p, name: "high", errTy: ast.noType)
+	let low = addFunction(p, name: "low", errTy: ast.noType)
+	let elevated = codeOf(p, f: bmiFunction(high, level: ast.CpuLevel.avx2))
+	let baseline = codeOf(p, f: bmiFunction(low, level: ast.CpuLevel.baseline))
+	let rorx = vexCount(elevated, escape: 3, pp: 3, opcode: 0xF0)
+	let shlx = vexCount(elevated, escape: 2, pp: 1, opcode: 0xF7)
+	let shrx = vexCount(elevated, escape: 2, pp: 3, opcode: 0xF7)
+	let sarx = vexCount(elevated, escape: 2, pp: 2, opcode: 0xF7)
+	let andn = vexCount(elevated, escape: 2, pp: 0, opcode: 0xF2)
+	if rorx != 2 or shlx != 1 or shrx != 1 or sarx != 1 or andn != 1 'selected'
+		panic("a function at level avx2 has {rorx} rorx, {shlx} shlx, {shrx} shrx, {sarx} sarx and {andn} andn, not 2, 1, 1, 1 and 1")
+	end 'selected'
+	let other = vexCount(baseline, escape: 3, pp: 3, opcode: 0xF0) + vexCount(baseline, escape: 2, pp: 1, opcode: 0xF7) + vexCount(baseline, escape: 2, pp: 3, opcode: 0xF7) + vexCount(baseline, escape: 2, pp: 2, opcode: 0xF7) + vexCount(baseline, escape: 2, pp: 0, opcode: 0xF2)
+	if other != 0 then panic("a function at the baseline level has {other} instructions of BMI2")
+end 'a function at level avx2 takes BMI2 instructions'
+
 test 'equal vector constants share one piece on a vector boundary'
 	var data = DataSection.new()
 	_ = data.wordOffset(5)

@@ -184,6 +184,9 @@
 // their operand into rdx:rax.
 (bin.mulhi.unsigned x y) => (Copy rax x) (MulReg y) (Copy r rdx)
 (bin.mulhi x y) => (Copy rax x) (ImulReg y) (Copy r rdx)
+// At level avx2 a value and another's complement, where nothing else reads the complement, is one andn.
+(bin.and x n:(not y)) && sel.avx2() and sel.fuses(fn, r: n) => (AndnRegRegReg r y x)
+(bin.and n:(not y) x) && sel.avx2() and sel.fuses(fn, r: n) => (AndnRegRegReg r y x)
 // A mask of the low 32 bits, which no immediate of and holds, is a 32-bit move, and of a sum that only it reads, the sum's
 // 32-bit add, whose low bits no operand's high bits reach.
 (bin.and a:(bin.add.!checked x y) (const [c])) && c == lowWordMask and sel.fuses(fn, r: a) => (Add32RegReg x y)
@@ -212,6 +215,10 @@
 (trailingZeros x) => (TzcntRegReg r x)
 // bswap reverses the bytes of its register in place.
 (byteSwap x) => (BswapReg x)
+// At level avx2 (README, "CPU levels") the function has BMI2: a rotate by a constant is rorx, which writes a register of its
+// own and leaves the flags alone.
+(rotateLeft x [k]) && sel.avx2() => (RorxRegRegImm8 r x [turnRight(k, width: 64)])
+(rotateLeft32 x [k]) && sel.avx2() => (Rorx32RegRegImm8 r x [turnRight(k, width: 32)])
 (rotateLeft x [k]) => (RolRegImm8 x [k])
 (rotateLeft32 x [k]) => (Rol32RegImm8 x [k])
 
@@ -244,6 +251,9 @@
 (vecBin.addlanes32 x y) => (PadddRegReg x y)
 (vecBin.addlanes64 x y) => (PaddqRegReg x y)
 (vecBin.shufflebytes x y) => (PshufbRegReg x y)
+// The search of bytes: pcmpeqb, and pmovmskb's one bit for each byte, the stride that lowering gives an x64 target.
+(vecBin.comparebytesequal x y) => (PcmpeqbRegReg x y)
+(vecMatchMask x [_]) => (PmovmskbRegXmm r x)
 (vecShift.bytesup x [n]) => (PslldqRegImm8 x [n])
 (vecShift.bytesdown x [n]) => (PsrldqRegImm8 x [n])
 (vecShift.lanesleft x [n]) => (PsllqRegImm8 x [n])
@@ -263,6 +273,7 @@
 // AES and SHA-256 instructions have no x64 form, and the runtime's source has them only under #if arch(arm64).
 (vecSha) => (emitVecSha)
 (cpuid) => (emitCpuid)
+(xgetbv) => (emitXgetbv)
 (vecAesArm) => (emitArm64Operation)
 (vecAesMix) => (emitArm64Operation)
 // A comparison with 0 is a test, which sets the flags as cmp does; a constant that fits is compared as an immediate.
@@ -319,6 +330,7 @@
 (box) => (emitBox)
 (frameBox) => (emitFrameBox)
 (frameArea) => (emitFrameArea)
+(frameWipe) => (emitFrameWipe)
 (drop) => (emitDropValue)
 (dropSlot) => (emitDropSlot)
 (dropAt) => (emitDropAt)
