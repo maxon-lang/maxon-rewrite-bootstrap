@@ -322,6 +322,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 22e119a2 | Managed slots emptied at the block that dominates their uses, out of loops, not in the prologue | 185989 | 2040 | 2126 | 2014 | 7735351 | 711.5 | 740.3 | desky x64-windows |  | 1413 |
 | 2026-12-01 | a61051b5 | The splits and peels of a function's loops are bounded by the instructions they add, and its full unrolls by a count of four | 186014 | 2776 | 2717 | 2654 | 7735671 | 691.2 | 716.8 | eric-pc x64-windows |  | 1943 |
 | 2026-12-01 | 5cba9d90 | Caller-location defaults: a parameter whose whole default is __line__ or __file__ is the position of the call that leaves it out | 186147 | 2069 | 2076 | 2029 | 7740855 | 706.0 | 733.5 | desky x64-windows |  | 1472 |
+| 2026-12-01 | 8182e9ff | Testing.maxon graduates with Expect: the assertion library takes the caller's file and line by __file__ and __line__ | 186125 | 2051 | 2053 | 2022 | 7738935 | 709.0 | 735.4 | desky x64-windows |  | 1450 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
