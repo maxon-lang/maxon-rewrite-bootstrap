@@ -12,3 +12,11 @@ end 'entryChaCha20Xor'
 function entryChaCha20XorRange(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw trap(vm, message: "the interpreter has no vector instructions: a call of __Builtins.chacha20XorRange runs only natively")
 end 'entryChaCha20XorRange'
+
+function entryChaCha20XorSpans(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw trap(vm, message: "the interpreter has no vector instructions: a call of __Builtins.chacha20Xor runs only natively")
+end 'entryChaCha20XorSpans'
+
+function entryChaCha20XorRangeSpans(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw trap(vm, message: "the interpreter has no vector instructions: a call of __Builtins.chacha20XorRange runs only natively")
+end 'entryChaCha20XorRangeSpans'

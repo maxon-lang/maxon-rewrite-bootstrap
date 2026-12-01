@@ -1204,12 +1204,17 @@ function osWriteTextMode(path String, content String, executable bool, errorAddr
 	writeContent(path, data: __Raw.stringBytes(content), length: __Raw.stringLength(content), executable: executable, errorAddress: errorAddress)
 end 'osWriteTextMode'
 
-// osWriteBinaryMode replaces a file with the bytes of a byte array, as osWriteTextMode does.
+// osWriteBinaryMode is osWriteBinaryModeSpan of the whole byte array, until the seed lowers spans.
 function osWriteBinaryMode(path String, content Count, executable bool, errorAddress Count)
-	let data = __Raw.loadWord(content, offset: osBytesDataOffset)
-	let length = __Raw.loadWord(content, offset: osBytesLengthOffset)
-	writeContent(path, data: data, length: length, executable: executable, errorAddress: errorAddress)
+	osWriteBinaryModeSpan(path, content: content, at: 0, count: __Raw.loadWord(content, offset: osBytesLengthOffset), executable: executable, errorAddress: errorAddress)
 end 'osWriteBinaryMode'
+
+// osWriteBinaryModeSpan replaces a file with the count bytes of a byte array from at, a span that lies in it, as
+// osWriteTextMode does.
+function osWriteBinaryModeSpan(path String, content Count, at Count, count Count, executable bool, errorAddress Count)
+	let data = __Raw.wrappingAdd(__Raw.loadWord(content, offset: osBytesDataOffset), right: at)
+	writeContent(path, data: data, length: count, executable: executable, errorAddress: errorAddress)
+end 'osWriteBinaryModeSpan'
 
 // osReadText is the whole content of a file as a String: the bytes of readFileRoom, which each system has its own.
 function osReadText(path String, errorAddress Count) returns String

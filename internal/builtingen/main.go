@@ -421,6 +421,71 @@ func (f fn) checkColumns() {
 	if f.Proven != "" && f.Throws == "" {
 		fail("%s: Proven names the row that cannot fail where this one can, and this one throws nothing", key)
 	}
+	checkSpans(f, key)
+}
+
+// spanReads are the let array parameters of a row, which take a view where the row has Spans.
+func spanReads(f fn) int {
+	n := 0
+	for i, p := range f.params {
+		if takesView(f, i, p) {
+			n++
+		}
+	}
+	return n
+}
+
+// takesView is whether parameter i of a row with Spans takes a view: a let parameter of an array, a byte buffer among them,
+// that the row does not read Whole.
+func takesView(f fn, i int, p param) bool {
+	return f.Spans != "" && isLetArray(p) && !slices.Contains(f.Whole, i)
+}
+
+func isLetArray(p param) bool {
+	return p.conv == "let" && p.ty.name == "Array"
+}
+
+// checkSpans holds a row's Spans to a let array parameter and to an entry the IR calls whose function takes each such
+// argument as three words, the span's array, start and count.
+func checkSpans(f fn, key string) {
+	if f.Spans == "" {
+		if len(f.Whole) != 0 {
+			fail("%s: Whole names the let array parameters a span entry takes whole, and the row has no Spans", key)
+		}
+		return
+	}
+	for _, i := range f.Whole {
+		if i < 0 || i >= len(f.params) || !isLetArray(f.params[i]) {
+			fail("%s: Whole names argument %d, which is no let array parameter", key, i)
+		}
+	}
+	reads := spanReads(f)
+	if reads == 0 {
+		fail("%s: Spans names a span entry, and the row has no let array parameter to take a view", key)
+	}
+	if f.Spans == spansInline {
+		return
+	}
+	var found *entry
+	for i := range entries {
+		if entries[i].Name == f.Spans {
+			found = &entries[i]
+		}
+	}
+	if found == nil || found.Role != roleCall {
+		fail("%s: Spans names %s, which is no entry the IR calls", key, f.Spans)
+	}
+	for _, r := range runtimeFunctions {
+		if r.Entry == f.Spans {
+			_, list, _ := strings.Cut(r.Sig, "(")
+			list, _, _ = strings.Cut(list, ")")
+			if len(strings.Split(list, ",")) < 3*reads {
+				fail("%s: the span entry %s takes fewer words than three for each of the row's %d let array parameters", key, f.Spans, reads)
+			}
+			return
+		}
+	}
+	fail("%s: Spans names %s, which no function of the runtime defines", key, f.Spans)
 }
 
 // provenCheckedField is the field of the Builtins record that holds the row that has a twin, which provenTwin looks it up

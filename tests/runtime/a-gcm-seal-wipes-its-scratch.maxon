@@ -51,17 +51,18 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// testSeal seals the text, by aesGcmSeal or, not wiping, by the pass it makes, then stores the vector registers and
-// gives how many words of the stack below its own the calls left that are not zero, past the slack at the top. It calls
-// nothing between the seal and the scan but the store of the registers, whose one word lies in the slack.
+// testSeal seals the text, by aesGcmSealSpans (the entry aesGcmSeal wraps) or, not wiping, by the pass it makes, then
+// stores the vector registers and gives how many words of the stack below its own the calls left that are not zero,
+// past the slack at the top. It calls nothing between the seal and the scan but the store of the registers, whose one
+// word lies in the slack.
 function testSeal(output Count, keyBlock Count, nonce Count, additional Count, text Count, registers Count, wiping bool) returns Count
 	var marker = 0 as Count
 	let top = __Raw.addressOf(marker)
 	let depth = __Raw.calleeStackDepth()
 	if wiping 'wiping'
-		aesGcmSeal(output, outputAt: 0, keyBlock: keyBlock, nonce: nonce, additionalData: additional, plaintext: text)
+		aesGcmSealSpans(output, outputAt: 0, keyBlock: keyBlock, nonce: nonce, nonceAt: 0, nonceCount: aesGcmNonceBytes, additionalData: additional, additionalAt: 0, additionalCount: testAdditionalBytes, plaintext: text, plaintextAt: 0, plaintextCount: testTextBytes)
 	end 'wiping' else 'leaving'
-		_ = aesGcmPass(output, outputAt: 0, keyBlock: keyBlock, nonce: nonce, additionalData: additional, source: text, opening: false)
+		_ = aesGcmPass(output, outputAt: 0, keyBlock: keyBlock, nonce: collectionData(nonce), nonceBytes: aesGcmNonceBytes, additionalData: collectionData(additional), additionalBytes: testAdditionalBytes, source: collectionData(text), sourceBytes: testTextBytes, opening: false)
 	end 'leaving'
 	let count = __Raw.storeVectorRegisters(registers)
 	__Raw.storeWord(registers, offset: testVectorRegistersBytes, value: count)

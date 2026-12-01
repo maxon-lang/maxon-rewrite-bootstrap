@@ -78,8 +78,12 @@ function bytesFill(array Count, count Count, value Byte)
 	fillBytes(at, count: count, value: value)
 end 'bytesFill'
 
-// bytesToString is a new string of the bytes of the array, which the caller owns.
+// bytesToString is bytesToStringSpan of the whole array, until the seed lowers spans.
 function bytesToString(array Count) returns String
-	let length = collectionLength(array)
-	return stringOfBytes(collectionData(array), length: length)
+	return bytesToStringSpan(array, at: 0, count: collectionLength(array))
 end 'bytesToString'
+
+// bytesToStringSpan is a new string of the count bytes of the array from at, a span that lies in it, which the caller owns.
+function bytesToStringSpan(array Count, at Count, count Count) returns String
+	return stringOfBytes(collectionPlace(array, index: at, elementBytes: byteBytes), length: count)
+end 'bytesToStringSpan'

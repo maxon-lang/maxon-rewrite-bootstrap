@@ -473,6 +473,13 @@ end 'lowerManagedFileClose'
 function lowerFileWriteBinary(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let path = pathText(l, path: args[0])
 	let executable = isExecutable(l, mode: args[2])
+	// A view of the content (argument 1) goes to the span entry, as its array, start and count.
+	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtOsWriteBinaryModeSpan)) 'view'
+		var spanned = spannedArgs(l, p: p, ms: ms, c: c, args: argsOf2(path, b: args[1]), reads: spanReads(Rt.rtOsWriteBinaryModeSpan))
+		spanned.push(executable)
+		_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsWriteBinaryModeSpan, args: spanned)
+		return konst(l, value: 0 as Word)
+	end 'view'
 	_ = failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: noReg, symbol: Rt.rtOsWriteBinaryMode, args: argsOf3(path, b: args[1], c: executable))
 	return konst(l, value: 0 as Word)
 end 'lowerFileWriteBinary'

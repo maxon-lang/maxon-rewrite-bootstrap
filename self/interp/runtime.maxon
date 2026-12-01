@@ -943,6 +943,25 @@ function entryBytesToString(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws H
 	giveRef(vm, x: x, o: made)
 end 'entryBytesToString'
 
+// entryBytesToStringSpan is entryBytesToString of a span, the source array, the index of its first byte and its count, as
+// the interpreter models a view.
+function entryBytesToStringSpan(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let bytes = try spanBytes(vm, f: f, x: x, index: 0, what: "a toString")
+	let made = newString(vm, text: String.from(bytes))
+	giveRef(vm, x: x, o: made)
+end 'entryBytesToStringSpan'
+
+// spanBytes is a copy of the bytes of the span that the arguments from index on give: the source array, the index of the
+// span's first byte in it and its count. A span outside its array stops the program.
+function spanBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr, index Count, what String) returns ByteArray throws Halt
+	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: index), kind: kindBytes, what: what)
+	let at = ir.bitsOfWord(argNum(vm, f: f, x: x, i: try index + 1 otherwise panic("out of range")))
+	let count = ir.bitsOfWord(argNum(vm, f: f, x: x, i: try index + 2 otherwise panic("out of range")))
+	let length = vm.h.buffers[vm.h.oData[b]].count()
+	if at > length or count > length - at then throw trap(vm, message: "a span of {count} bytes from {at} outside an array of {length}")
+	return copiedBytes(vm.h.buffers[vm.h.oData[b]], start: at, stop: try at + count otherwise panic("interp: a span past memory"))
+end 'spanBytes'
+
 // copyObject is a deep copy of an object: a new object for each one inside it, in the same order. A string literal is never
 // freed, so it is shared.
 function copyObject(mutates vm Vm, o Count) returns Count throws Halt

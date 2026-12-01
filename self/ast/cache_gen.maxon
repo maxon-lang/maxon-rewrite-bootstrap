@@ -2044,6 +2044,7 @@ function storeParamSpec(mutates w table.CacheWriter, v ParamSpec)
 	w.flag(v.hasCaseDefault)
 	w.word64(v.defaultCase as table.Word64)
 	w.flag(v.byteBuffer)
+	w.flag(v.takesView)
 	w.word64(v.brand as table.Word64)
 	w.flag(v.takesSelf)
 	w.flag(v.refused)
@@ -2061,10 +2062,11 @@ extension ParamSpec
 		let theHasCaseDefault = r.flag()
 		let theDefaultCase = r.word64() as Count
 		let theByteBuffer = r.flag()
+		let theTakesView = r.flag()
 		let theBrand = r.word64() as Brand
 		let theTakesSelf = r.flag()
 		let theRefused = r.flag()
-		return ParamSpec{name: theName, ty: theTy, conv: theConv, defaultExpr: theDefaultExpr, callerLocation: theCallerLocation, labelled: theLabelled, mayOmitLabel: theMayOmitLabel, hasCaseDefault: theHasCaseDefault, defaultCase: theDefaultCase, byteBuffer: theByteBuffer, brand: theBrand, takesSelf: theTakesSelf, refused: theRefused}
+		return ParamSpec{name: theName, ty: theTy, conv: theConv, defaultExpr: theDefaultExpr, callerLocation: theCallerLocation, labelled: theLabelled, mayOmitLabel: theMayOmitLabel, hasCaseDefault: theHasCaseDefault, defaultCase: theDefaultCase, byteBuffer: theByteBuffer, takesView: theTakesView, brand: theBrand, takesSelf: theTakesSelf, refused: theRefused}
 	end 'cacheLoad'
 end 'ParamSpec'
 

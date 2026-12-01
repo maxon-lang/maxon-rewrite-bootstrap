@@ -178,3 +178,40 @@ func TestColumnRefusals(t *testing.T) {
 		refuses(t, withRows(row("", "freeze", ""), func(f *function) { f.Count = countKeep }), "describe a method")
 	})
 }
+
+// TestSpansOfTheTable holds the rows whose let array parameters take a view to their span entries, the parameters the span
+// entries take as spans, and the rows that cannot have one.
+func TestSpansOfTheTable(t *testing.T) {
+	tb := load()
+	spans := map[string]string{}
+	reads := map[string]int{}
+	for _, f := range tb.fns {
+		if f.Spans != "" {
+			spans[f.Owner+"."+f.Name] = f.Spans
+			reads[f.Owner+"."+f.Name] = spanReads(f)
+		}
+	}
+	want := map[string]struct {
+		spans string
+		reads int
+	}{
+		"Builtins.aesGcmInit": {"AesGcmInitSpans", 1}, "Builtins.aesGcmSeal": {"AesGcmSealSpans", 3}, "Builtins.aesGcmOpen": {"AesGcmOpenSpans", 3},
+		"Builtins.aesGcmSealRange": {"AesGcmSealRangeSpans", 2}, "Builtins.aesGcmOpenRange": {"AesGcmOpenRangeSpans", 2},
+		"Builtins.chacha20Xor": {"ChaCha20XorSpans", 3}, "Builtins.chacha20XorRange": {"ChaCha20XorRangeSpans", 2},
+		"String.from": {"BytesToStringSpan", 1}, "File.writeBinary": {"OsWriteBinaryModeSpan", 1},
+		"Builtins.readBigEndian": {spansInline, 1}, "Builtins.readLittleEndian": {spansInline, 1},
+	}
+	if len(spans) != len(want) {
+		t.Errorf("%d rows have Spans, want %d: %v", len(spans), len(want), spans)
+	}
+	for key, w := range want {
+		if spans[key] != w.spans || reads[key] != w.reads {
+			t.Errorf("%s has Spans %q over %d parameters, want %q over %d", key, spans[key], reads[key], w.spans, w.reads)
+		}
+	}
+	refuses(t, withRows(row("Builtins", "cpuHasAes", ""), func(f *function) { f.Spans = "AesGcmSealSpans" }), "no let array parameter")
+	refuses(t, withRows(row("Builtins", "aesGcmSeal", ""), func(f *function) { f.Spans = "AesGcmSeal" + "Twin" }), "no entry the IR calls")
+	refuses(t, withRows(row("Builtins", "aesGcmSeal", ""), func(f *function) { f.Spans = "BytesToStringSpan" }), "fewer words than three")
+	refuses(t, withRows(row("Builtins", "aesGcmSeal", ""), func(f *function) { f.Whole = []int{1} }), "Whole names argument 1")
+	refuses(t, withRows(row("Builtins", "aesGcmInit", ""), func(f *function) { f.Spans = ""; f.Whole = []int{1} }), "has no Spans")
+}

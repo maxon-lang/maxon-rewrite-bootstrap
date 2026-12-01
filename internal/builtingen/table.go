@@ -700,7 +700,19 @@ type function struct {
 	// Proven is the Field of the row that does what this row does where the call has proved Requires: the same method of
 	// the same type, with no Throws.
 	Proven string
+	// Spans names the entry (an entry's Name) that a call goes to in place of the row's own where an argument of a let array
+	// parameter is a view (ArrayView with the array's element), which the row then takes: the lowering gives each such
+	// argument as a span, a view's array, start and count, or an array's box, 0 and its count. spansInline is a row lowered in
+	// line, which reads a view's run where it lies. The row's own entry stays, a wrapper of the span entry, until the seed
+	// lowers spans; after a renewal the span entry is the row's one.
+	Spans string
+	// Whole are the let array parameters of a row with Spans that its span entry still takes whole, as the row's own entry
+	// does, and so that take no view: AES-GCM's key block, which aesGcmInit makes and whose length gives the round count.
+	Whole []int
 }
+
+// spansInline is the Spans of a row whose lowering reads a view argument in line, with no entry of its own.
+const spansInline = "inline"
 
 // The values of the columns of a function row that say what a call needs and does to a count. Each is the lowerCamelCase
 // spelling of a case of the enum the generator writes for it, with the column's prefix.
@@ -1259,7 +1271,7 @@ var tableFunctions = []function{
 	// methods (slice, sliceLength and the trims) lend a view of the receiver's bytes, which the caller copies to keep.
 	{Owner: "String", Name: "sliceBytes", Params: []string{"start Count", "endPos Count"}, Result: "String", Lends: true, Intrinsic: "StringSliceBytes"},
 	{Owner: "String", Name: "toByteArray", Result: "Array with Byte", Intrinsic: "StringToByteArray"},
-	{Owner: "String", Name: "from", Static: true, Params: []string{"bytes Array with Byte"}, Result: "String", Intrinsic: "StringFrom"},
+	{Owner: "String", Name: "from", Static: true, Params: []string{"bytes Array with Byte"}, Result: "String", Intrinsic: "StringFrom", Spans: "BytesToStringSpan"},
 	// byteAtOrPanic is byteAt for a caller that checked the index, as maxon's library names it; byteAt here traps past the
 	// end already.
 	{Owner: "String", Name: "byteAtOrPanic", Params: []string{"index Count"}, Result: "Byte", Intrinsic: "StringByteAt"},
@@ -1440,7 +1452,7 @@ var tableFunctions = []function{
 	// readBinary is maxon's: the whole content of a file as bytes, read as readText reads it.
 	{Owner: "File", Name: "readBinary", Static: true, Params: []string{"path FilePath"}, Result: "Array with Byte", Throws: "FileReadError", Intrinsic: "FileReadBinary"},
 	{Owner: "File", Name: "writeText", Static: true, Params: []string{"path FilePath", "content String", "mode FilePermission = normal"}, Throws: "FileWriteError", Intrinsic: "FileWriteText"},
-	{Owner: "File", Name: "writeBinary", Static: true, Params: []string{"path FilePath", "content Array with Byte", "mode FilePermission = normal"}, Throws: "FileWriteError", Intrinsic: "FileWriteBinary"},
+	{Owner: "File", Name: "writeBinary", Static: true, Params: []string{"path FilePath", "content Array with Byte", "mode FilePermission = normal"}, Throws: "FileWriteError", Intrinsic: "FileWriteBinary", Spans: "OsWriteBinaryModeSpan"},
 	{Owner: "File", Name: "rename", Static: true, Params: []string{"from FilePath", "to FilePath"}, Throws: "FileRenameError", Intrinsic: "FileRename"},
 	// renameNew is maxon's: a rename onto a destination that must not be there, the check and the move one step, so that of two
 	// renames onto one path exactly one wins and the other throws alreadyExists.
@@ -1639,11 +1651,11 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "aesEncryptBlock", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ElementIndex"}, Intrinsic: "AesEncryptBlock", Instead: "an Aes's encryptBlock(block)"},
 	{Owner: "Builtins", Name: "aesDecryptBlock", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ElementIndex"}, Intrinsic: "AesDecryptBlock", Instead: "an Aes's decryptBlock(block)"},
 	{Owner: "Builtins", Name: "aesCtrXor", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count", "_ Count"}, Intrinsic: "AesCtrXor", Instead: "an Aes's xorKeyStream(nonce, counter, data)"},
-	{Owner: "Builtins", Name: "aesGcmInit", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmInit", Instead: "AesGcm.create(key)"},
-	{Owner: "Builtins", Name: "aesGcmSeal", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmSeal", Instead: "an AesGcm's seal(nonce, plaintext, additionalData)"},
-	{Owner: "Builtins", Name: "aesGcmOpen", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Result: "Bool", Intrinsic: "AesGcmOpen", Instead: "an AesGcm's open(nonce, sealed, additionalData)"},
-	{Owner: "Builtins", Name: "aesGcmSealRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmSealRange", Instead: "an AesGcm's sealInPlace(buffer, from:, until:, nonce:, additionalData:)"},
-	{Owner: "Builtins", Name: "aesGcmOpenRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Result: "Bool", Intrinsic: "AesGcmOpenRange", Instead: "an AesGcm's openInPlace(buffer, from:, until:, nonce:, additionalData:)"},
+	{Owner: "Builtins", Name: "aesGcmInit", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmInit", Spans: "AesGcmInitSpans", Instead: "AesGcm.create(key)"},
+	{Owner: "Builtins", Name: "aesGcmSeal", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmSeal", Spans: "AesGcmSealSpans", Whole: []int{2}, Instead: "an AesGcm's seal(nonce, plaintext, additionalData)"},
+	{Owner: "Builtins", Name: "aesGcmOpen", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Result: "Bool", Intrinsic: "AesGcmOpen", Spans: "AesGcmOpenSpans", Whole: []int{2}, Instead: "an AesGcm's open(nonce, sealed, additionalData)"},
+	{Owner: "Builtins", Name: "aesGcmSealRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Intrinsic: "AesGcmSealRange", Spans: "AesGcmSealRangeSpans", Whole: []int{3}, Instead: "an AesGcm's sealInPlace(buffer, from:, until:, nonce:, additionalData:)"},
+	{Owner: "Builtins", Name: "aesGcmOpenRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer"}, Result: "Bool", Intrinsic: "AesGcmOpenRange", Spans: "AesGcmOpenRangeSpans", Whole: []int{3}, Instead: "an AesGcm's openInPlace(buffer, from:, until:, nonce:, additionalData:)"},
 	// SHA-256 on the processor's instructions (SHA-NI on x64, the SHA2 extension on arm64), runtime/sha.maxon: whether the
 	// processor has them, and a count of 64-byte blocks of a buffer from an index compressed into a 32-byte state of eight
 	// little-endian words. A state of another size, or blocks past the end, ends the program.
@@ -1665,7 +1677,7 @@ var tableFunctions = []function{
 	// BMI1 and BMI2, and the operating system saves the vector registers (XGETBV). The condition of an `if` that guards a call
 	// of such a function, which is a compile error anywhere else.
 	{Owner: "Builtins", Name: "cpuHasAvx2", Static: true, Result: "Bool", Intrinsic: "CpuHasAvx2", Instead: "a library routine, which picks its own tier"},
-	{Owner: "Builtins", Name: "chacha20Xor", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count", "_ ByteBuffer"}, Intrinsic: "ChaCha20Xor", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
+	{Owner: "Builtins", Name: "chacha20Xor", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count", "_ ByteBuffer"}, Intrinsic: "ChaCha20Xor", Spans: "ChaCha20XorSpans", Instead: "ChaCha20.xorKeyStream(key, nonce:, counter:, data:)"},
 	// The platform's verification of a certificate chain (runtime/trust.maxon): on macOS, Security.framework's trust
 	// evaluation of the chain under the SSL policy, as Go's systemVerify asks it, which writes the chain the platform built
 	// into the output and answers 0 for a chain it trusts; elsewhere, and where the platform cannot be asked, trustCannotAsk.
@@ -1675,7 +1687,7 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "systemRootsLoad", Static: true, Params: []string{"_ ByteBuffer", "_ Count"}, Result: "Count", Intrinsic: "SystemRootsLoad", Instead: "TlsClientOptions with the system's trust"},
 	{Owner: "Builtins", Name: "systemRootsFind", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer"}, Result: "Count", Intrinsic: "SystemRootsFind", Instead: "TlsClientOptions with the system's trust"},
 	{Owner: "Builtins", Name: "platformVerifyChain", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ByteBuffer", "_ Count"}, Result: "Count", Intrinsic: "PlatformVerifyChain", Instead: "TlsClientOptions with the system's trust"},
-	{Owner: "Builtins", Name: "chacha20XorRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count"}, Intrinsic: "ChaCha20XorRange", Instead: "ChaCha20.xorKeyStreamInPlace(key, nonce:, counter:, buffer:, from:, until:)"},
+	{Owner: "Builtins", Name: "chacha20XorRange", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ ByteBuffer", "_ ByteBuffer", "_ Count"}, Intrinsic: "ChaCha20XorRange", Spans: "ChaCha20XorRangeSpans", Instead: "ChaCha20.xorKeyStreamInPlace(key, nonce:, counter:, buffer:, from:, until:)"},
 	// The counters of the heap (runtime/heap.maxon) that maxon's HeapStats reads: the allocations, frees and bytes of the
 	// running thread's heap and of every thread's; mm* are the process's, since every allocation here is a managed box.
 	// The counts by tag answer 0, as maxon's do outside a --debugstream build, and scavengeMemory runs a release pass of the
@@ -1703,8 +1715,8 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "hashCharacter", Static: true, Params: []string{"_ Character", "_ HashDigest"}, Result: "HashDigest", Intrinsic: "HashCharacter", Instead: "the character's hash()"},
 	// The ordered words of maxon's library: a read of the 2, 4 or 8 bytes at an index of an array, the first the most
 	// significant or the least, and an append of a word's low bytes in that order.
-	{Owner: "Builtins", Name: "readBigEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadBigEndian", Instead: "readOrderedWord", Checked: true},
-	{Owner: "Builtins", Name: "readLittleEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadLittleEndian", Instead: "readOrderedWord", Checked: true},
+	{Owner: "Builtins", Name: "readBigEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadBigEndian", Instead: "readOrderedWord", Checked: true, Spans: spansInline},
+	{Owner: "Builtins", Name: "readLittleEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadLittleEndian", Instead: "readOrderedWord", Checked: true, Spans: spansInline},
 	{Owner: "Builtins", Name: "appendBigEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ Word64", "_ Count"}, Intrinsic: "AppendBigEndian", Instead: "appendOrderedWord", Checked: true},
 	{Owner: "Builtins", Name: "appendLittleEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ Word64", "_ Count"}, Intrinsic: "AppendLittleEndian", Instead: "appendOrderedWord", Checked: true},
 	// The rows of an open file under the library's __ManagedFile (stdlib/system/file/managedFile.maxon), whose word they give and take:
@@ -1960,11 +1972,16 @@ var entries = []entry{
 	{"AesEncryptBlock", "rt.aes.encryptBlock", "Source", roleCall, "(output ByteArray, at, schedule, input ByteArray, at): one block encrypted"},
 	{"AesDecryptBlock", "rt.aes.decryptBlock", "Source", roleCall, "(output ByteArray, at, schedule, input ByteArray, at): one block decrypted"},
 	{"AesCtrXor", "rt.aes.ctrXor", "Source", roleCall, "(buffer ByteArray, at, schedule, counter block, counter offset, blocks): a group of counter-mode blocks XORed in place"},
-	{"AesGcmInit", "rt.aes.gcmInit", "Source", roleCall, "(key block ByteArray, schedule): the powers of the hash subkey and the round keys"},
-	{"AesGcmSeal", "rt.aes.gcmSeal", "Source", roleCall, "(output ByteArray, at, key block, nonce, additional data, plain text): the cipher text and its tag"},
-	{"AesGcmOpen", "rt.aes.gcmOpen", "Source", roleCall, "(output ByteArray, at, key block, nonce, additional data, sealed) -> bool: the plain text, and whether the tag is right"},
-	{"AesGcmSealRange", "rt.aes.gcmSealRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data): the bytes from from to until sealed in place, the tag written from until"},
-	{"AesGcmOpenRange", "rt.aes.gcmOpenRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data) -> bool: whether the tag that ends the bytes from from to until is right, and only then their cipher text opened in place"},
+	{"AesGcmInit", "rt.aes.gcmInit", "Source", roleCall, "(key block ByteArray, schedule): the powers of the hash subkey and the round keys; a wrapper of AesGcmInitSpans, until the seed lowers spans"},
+	{"AesGcmInitSpans", "rt.aes.gcmInitSpans", "Source", roleCall, "(key block ByteArray, schedule span): the powers of the hash subkey and the round keys"},
+	{"AesGcmSeal", "rt.aes.gcmSeal", "Source", roleCall, "(output ByteArray, at, key block, nonce, additional data, plain text): the cipher text and its tag; a wrapper of AesGcmSealSpans, until the seed lowers spans"},
+	{"AesGcmSealSpans", "rt.aes.gcmSealSpans", "Source", roleCall, "(output ByteArray, at, key block, nonce span, additional data span, plain text span): the cipher text and its tag"},
+	{"AesGcmOpen", "rt.aes.gcmOpen", "Source", roleCall, "(output ByteArray, at, key block, nonce, additional data, sealed) -> bool: the plain text, and whether the tag is right; a wrapper of AesGcmOpenSpans, until the seed lowers spans"},
+	{"AesGcmOpenSpans", "rt.aes.gcmOpenSpans", "Source", roleCall, "(output ByteArray, at, key block, nonce span, additional data span, sealed span) -> bool: the plain text, and whether the tag is right"},
+	{"AesGcmSealRange", "rt.aes.gcmSealRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data): the bytes from from to until sealed in place, the tag written from until; a wrapper of AesGcmSealRangeSpans, until the seed lowers spans"},
+	{"AesGcmSealRangeSpans", "rt.aes.gcmSealRangeSpans", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce span, additional data span): the bytes from from to until sealed in place, the tag written from until"},
+	{"AesGcmOpenRange", "rt.aes.gcmOpenRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data) -> bool: whether the tag that ends the bytes from from to until is right, and only then their cipher text opened in place; a wrapper of AesGcmOpenRangeSpans, until the seed lowers spans"},
+	{"AesGcmOpenRangeSpans", "rt.aes.gcmOpenRangeSpans", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce span, additional data span) -> bool: whether the tag is right, and only then the cipher text opened in place"},
 	{"CpuHasSha", "rt.sha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the SHA-256 instructions, which the first ask probes"},
 	{"CpuHasSha256", "rt.sha.cpuHas256", "Source", roleCall, "() -> bool: whether the processor has the SHA-256 instructions, which the first ask probes"},
 	{"Sha256Blocks", "rt.sha.blocks256", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the blocks of the data from at compressed into the state"},
@@ -1972,12 +1989,14 @@ var entries = []entry{
 	{"Sha512Blocks", "rt.sha.blocks512", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the 128-byte blocks of the data from at compressed into the 64-byte state"},
 	{"CpuHasChaCha", "rt.chacha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the vector instructions of the ChaCha20 routine, which the first ask probes"},
 	{"CpuHasAvx2", "rt.aes.cpuHasAvx2", "Source", roleCall, "() -> bool: whether the processor and the operating system run AVX2, BMI1 and BMI2, which the first ask probes; false on arm64"},
-	{"ChaCha20Xor", "rt.chacha.xor", "Source", roleCall, "(output ByteArray, at, key, nonce, counter, data): the data XORed with the key stream, written from at"},
+	{"ChaCha20Xor", "rt.chacha.xor", "Source", roleCall, "(output ByteArray, at, key, nonce, counter, data): the data XORed with the key stream, written from at; a wrapper of ChaCha20XorSpans, until the seed lowers spans"},
+	{"ChaCha20XorSpans", "rt.chacha.xorSpans", "Source", roleCall, "(output ByteArray, at, key span, nonce span, counter, data span): the data XORed with the key stream, written from at"},
 	{"SystemRootsStatus", "rt.trust.rootsStatus", "Source", roleCall, "() -> status: the system roots' load's status, rootsUnloaded until a load"},
 	{"SystemRootsLoad", "rt.trust.rootsLoad", "Source", roleCall, "(der ByteArray, failure) -> status: the roots of the chain of DER, each an 8-byte length and its DER, indexed and kept once for the process, or the failure where none is; the status of whichever load was kept"},
 	{"SystemRootsFind", "rt.trust.rootsFind", "Source", roleCall, "(output ByteArray, subject ByteArray) -> count: the DER of every root whose raw subject is the bytes, each an 8-byte length and its DER, appended to the output"},
 	{"PlatformVerifyChain", "rt.trust.verifyChain", "Source", roleCall, "(output ByteArray, chain ByteArray, host ByteArray, at) -> status: the platform's verification of the chain, each certificate an 8-byte length and its DER, the leaf first, for the host (none when empty) at the Unix time at (the clock when 0), the chain it built written to the output the same way; 0 trusted, the platform's code negated otherwise, trustCannotAsk where it cannot be asked"},
-	{"ChaCha20XorRange", "rt.chacha.xorRange", "Source", roleCall, "(buffer ByteArray, from, until, key, nonce, counter): the bytes from from to until XORed in place with the key stream"},
+	{"ChaCha20XorRange", "rt.chacha.xorRange", "Source", roleCall, "(buffer ByteArray, from, until, key, nonce, counter): the bytes from from to until XORed in place with the key stream; a wrapper of ChaCha20XorRangeSpans, until the seed lowers spans"},
+	{"ChaCha20XorRangeSpans", "rt.chacha.xorRangeSpans", "Source", roleCall, "(buffer ByteArray, from, until, key span, nonce span, counter): the bytes from from to until XORed in place with the key stream"},
 	{"BytesReadWord", "rt.bytes.readWord", "Source", roleCall, "(ByteArray, at, width, bigEndian, error) -> the width bytes from at as a word, the first the most significant where bigEndian; past the end sets the error to indexOutOfBounds"},
 	{"BytesAppendWord", "rt.bytes.appendWord", "Source", roleCall, "(ByteArray, word, width, bigEndian): appends the word's low width bytes, the most significant first where bigEndian"},
 	{"BytesWriteWord", "rt.bytes.writeWord", "Source", roleCall, "(ByteArray, at, word, width): writes the word's low width bytes over those from at on, the least significant first, which the caller checked are inside the array"},
@@ -2074,7 +2093,8 @@ var entries = []entry{
 	{"BytesRemove", "rt.bytes.remove", "Bytes", roleCall, "(ByteArray, index) -> byte"},
 	{"BytesAppend", "rt.bytes.append", "Bytes", roleCall, "(ByteArray, other ByteArray)"},
 	{"BytesAppendStr", "rt.bytes.appendStr", "Bytes", roleCall, "(ByteArray, text String)"},
-	{"BytesToString", "rt.bytes.toString", "Bytes", roleCall, "(ByteArray) -> String"},
+	{"BytesToString", "rt.bytes.toString", "Bytes", roleCall, "(ByteArray) -> String; a wrapper of BytesToStringSpan, until the seed lowers spans"},
+	{"BytesToStringSpan", "rt.bytes.toStringSpan", "Bytes", roleCall, "(span of a ByteArray: array, at, count) -> String"},
 	{"BytesFill", "rt.bytes.fill", "Bytes", roleCall, "(ByteArray, count, byte): appends count copies of a byte, making the room once and writing them in one pass, as as many inserts at the end would: what create(n), resize and filled of a byte array are"},
 
 	// An OS entry that can fail takes last the address of a word, its error, which it sets to the case plus 1 of the
@@ -2114,7 +2134,8 @@ var entries = []entry{
 	{"OsReadText", "rt.os.readText", "Os", roleCall, "(path String, error) -> String"},
 	{"OsReadBinary", "rt.os.readBinary", "Os", roleCall, "(path String, error) -> ByteArray: the whole content of a file, which osReadText reads as a String"},
 	{"OsWriteTextMode", "rt.os.writeTextMode", "Os", roleCall, "(path String, content String, executable, error): executable is whether a file that the write creates gets the executable mode"},
-	{"OsWriteBinaryMode", "rt.os.writeBinaryMode", "Os", roleCall, "(path String, content ByteArray, executable, error): executable is whether a file that the write creates gets the executable mode"},
+	{"OsWriteBinaryMode", "rt.os.writeBinaryMode", "Os", roleCall, "(path String, content ByteArray, executable, error): executable is whether a file that the write creates gets the executable mode; a wrapper of OsWriteBinaryModeSpan, until the seed lowers spans"},
+	{"OsWriteBinaryModeSpan", "rt.os.writeBinaryModeSpan", "Os", roleCall, "(path String, content span, executable, error): the bytes of the span written as osWriteBinaryMode writes"},
 	{"OsRename", "rt.os.rename", "Os", roleCall, "(from String, to String, error): replaces what is at to"},
 	{"OsRenameNew", "rt.os.renameNew", "Os", roleCall, "(from String, to String, error): fails alreadyExists where something is at to, the check and the move one step"},
 	{"OsDelete", "rt.os.delete", "Os", roleCall, "(path String, error)"},
@@ -2334,10 +2355,15 @@ var runtimeFunctions = []runtimeFunction{
 	{"AesDecryptBlock", "aesDecryptBlock(output Count, outputAt Count, schedule Count, input Count, inputAt Count)"},
 	{"AesCtrXor", "aesCtrXor(buffer Count, bufferAt Count, schedule Count, counterBlock Count, counterOffset Count, blocks Count)"},
 	{"AesGcmInit", "aesGcmInit(keyBlock Count, schedule Count)"},
+	{"AesGcmInitSpans", "aesGcmInitSpans(keyBlock Count, schedule Count, scheduleAt Count, scheduleCount Count)"},
 	{"AesGcmSeal", "aesGcmSeal(output Count, outputAt Count, keyBlock Count, nonce Count, additionalData Count, plaintext Count)"},
+	{"AesGcmSealSpans", "aesGcmSealSpans(output Count, outputAt Count, keyBlock Count, nonce Count, nonceAt Count, nonceCount Count, additionalData Count, additionalAt Count, additionalCount Count, plaintext Count, plaintextAt Count, plaintextCount Count)"},
 	{"AesGcmOpen", "aesGcmOpen(output Count, outputAt Count, keyBlock Count, nonce Count, additionalData Count, sealed Count) Bool"},
+	{"AesGcmOpenSpans", "aesGcmOpenSpans(output Count, outputAt Count, keyBlock Count, nonce Count, nonceAt Count, nonceCount Count, additionalData Count, additionalAt Count, additionalCount Count, sealed Count, sealedAt Count, sealedCount Count) Bool"},
 	{"AesGcmSealRange", "aesGcmSealRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count)"},
+	{"AesGcmSealRangeSpans", "aesGcmSealRangeSpans(buffer Count, from Count, until Count, keyBlock Count, nonce Count, nonceAt Count, nonceCount Count, additionalData Count, additionalAt Count, additionalCount Count)"},
 	{"AesGcmOpenRange", "aesGcmOpenRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count) Bool"},
+	{"AesGcmOpenRangeSpans", "aesGcmOpenRangeSpans(buffer Count, from Count, until Count, keyBlock Count, nonce Count, nonceAt Count, nonceCount Count, additionalData Count, additionalAt Count, additionalCount Count) Bool"},
 	{"CpuHasSha", "cpuHasSha() Bool"},
 	{"CpuHasSha256", "cpuHasSha256() Bool"},
 	{"Sha256Blocks", "sha256Blocks(state Count, data Count, dataAt Count, blocks Count)"},
@@ -2346,11 +2372,13 @@ var runtimeFunctions = []runtimeFunction{
 	{"CpuHasChaCha", "cpuHasChaCha() Bool"},
 	{"CpuHasAvx2", "cpuHasAvx2() Bool"},
 	{"ChaCha20Xor", "chacha20Xor(output Count, outputAt Count, key Count, nonce Count, counter Count, data Count)"},
+	{"ChaCha20XorSpans", "chacha20XorSpans(output Count, outputAt Count, key Count, keyAt Count, keyCount Count, nonce Count, nonceAt Count, nonceCount Count, counter Count, data Count, dataAt Count, dataCount Count)"},
 	{"SystemRootsStatus", "systemRootsStatus() Count"},
 	{"SystemRootsLoad", "systemRootsLoad(der Count, failure Count) Count"},
 	{"SystemRootsFind", "systemRootsFind(output Count, subject Count) Count"},
 	{"PlatformVerifyChain", "platformVerifyChain(output Count, chain Count, host Count, at Count) Count"},
 	{"ChaCha20XorRange", "chacha20XorRange(buffer Count, from Count, until Count, key Count, nonce Count, counter Count)"},
+	{"ChaCha20XorRangeSpans", "chacha20XorRangeSpans(buffer Count, from Count, until Count, key Count, keyAt Count, keyCount Count, nonce Count, nonceAt Count, nonceCount Count, counter Count)"},
 	{"BytesReadWord", "bytesReadWord(array Count, at Count, width Count, bigEndian Bool, errorAddress Count) Count"},
 	{"BytesAppendWord", "bytesAppendWord(array Count, word Count, width Count, bigEndian Bool)"},
 	{"BytesWriteWord", "bytesWriteWord(array Count, at Count, word Count, width Count)"},
@@ -2443,6 +2471,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"BytesAppend", "bytesAppend(array Count, other Count)"},
 	{"BytesAppendStr", "bytesAppendStr(array Count, text String)"},
 	{"BytesToString", "bytesToString(array Count) String"},
+	{"BytesToStringSpan", "bytesToStringSpan(array Count, at Count, count Count) String"},
 	{"BytesFill", "bytesFill(array Count, count Count, value Byte)"},
 	{"OsArgs", "osArgs() Count"},
 	{"OsEnvironmentVariable", "osEnvironmentVariable(name String, errorAddress Count) String"},
@@ -2479,6 +2508,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsReadBinary", "osReadBinary(path String, errorAddress Count) Count"},
 	{"OsWriteTextMode", "osWriteTextMode(path String, content String, executable Bool, errorAddress Count)"},
 	{"OsWriteBinaryMode", "osWriteBinaryMode(path String, content Count, executable Bool, errorAddress Count)"},
+	{"OsWriteBinaryModeSpan", "osWriteBinaryModeSpan(path String, content Count, at Count, count Count, executable Bool, errorAddress Count)"},
 	{"OsRename", "osRename(source String, destination String, errorAddress Count)"},
 	{"OsRenameNew", "osRenameNew(source String, destination String, errorAddress Count)"},
 	{"OsDelete", "osDelete(path String, errorAddress Count)"},

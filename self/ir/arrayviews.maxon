@@ -384,3 +384,41 @@ end 'lowerArrayViewSource'
 function lowerArrayViewStart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return viewWord(l, view: recv, word: viewStartWord)
 end 'lowerArrayViewStart'
+
+// isViewArg is whether the argument at index of a call is a view, which a built-in's let array parameter with a span entry
+// takes (ast.ParamSpec.takesView).
+function isViewArg(l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, index Count) returns bool
+	return ast.originOf(ms.types, reads: p.types, t: exprType(p, module: l.module, node: c.ordered[index])) == p.builtins.arrayViewOrigin
+end 'isViewArg'
+
+// viewArgIn is whether any argument of a call that reads names (bit i for argument i, the let array parameters of a row with
+// a span entry) is a view, so that the call goes to the span entry; a call of arrays alone goes to the row's own entry.
+function viewArgIn(l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, reads Count) returns bool
+	for i in 0 upto c.ordered.count() 'each'
+		if ((reads shr i) and 1) != 0 and isViewArg(l, p: p, ms: ms, c: c, index: i) then return true
+	end 'each'
+	return false
+end 'viewArgIn'
+
+// spannedArgs is the arguments of a call to a span entry: each that reads names given as its span, a view's array, start and
+// count, or an array's box, 0 and its count; the others as they are.
+function spannedArgs(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, args RegList, reads Count) returns RegList
+	var spanned = RegList.create(0)
+	for i in 0 upto args.count() 'each'
+		let arg = argAt(args, index: i)
+		if ((reads shr i) and 1) == 0 'plain'
+			spanned.push(arg)
+		end 'plain' else if isViewArg(l, p: p, ms: ms, c: c, index: i) 'view'
+			spanned.push(viewSource(l, view: arg))
+			spanned.push(viewWord(l, view: arg, word: viewStartWord))
+			spanned.push(viewWord(l, view: arg, word: viewCountWord))
+		end 'view' else 'array'
+			let count = newReg(l, kind: IrKind.kindScalar)
+			emit(l, i: newLength(count, src: arg, of: Collection.collectionArray))
+			spanned.push(arg)
+			spanned.push(konst(l, value: 0 as Word))
+			spanned.push(count)
+		end 'array'
+	end 'each'
+	return spanned
+end 'spannedArgs'

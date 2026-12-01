@@ -123,7 +123,10 @@ function registerStdFunc(mutates ft FuncSlot, funcReads FuncTable, mutates std P
 		let pName = params[i].name.clone()
 		let pTy = params[i].ty
 		let pConv = params[i].conv
-		fn.params.push(ParamSpec.make(pName, ty: pTy, conv: pConv))
+		var spec = ParamSpec.make(pName, ty: pTy, conv: pConv)
+		// A let array parameter of a row with a span entry takes a view (ParamSpec.takesView).
+		spec.takesView = params[i].takesView
+		fn.params.push(spec)
 		fn.paramTypes.push(pTy)
 	end 'eachP'
 	if declareInStd 'addStd'

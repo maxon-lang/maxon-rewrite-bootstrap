@@ -113,6 +113,12 @@ func (m *maxonBody) params(f fn, generic string) string {
 		if p.byteBuffer {
 			maker = "ofByteBuffer"
 		}
+		if takesView(f, i, p) {
+			maker = "viewable"
+			if p.byteBuffer {
+				maker = "ofByteBufferView"
+			}
+		}
 		m.line("%s.push(ParamSpec.%s(%q, ty: %s, conv: %s))", v, maker, p.name, types[i], maxonConv(p.conv))
 	}
 	return v
@@ -560,8 +566,28 @@ func emitMaxonRt(t table) string {
 		fmt.Fprintf(&sb, "\tif r == Rt.rt%s 'rt%s'\n\t\treturn RtUnit.rtUnit%s\n\tend 'rt%s'\n", e.Name, e.Name, e.Unit, e.Name)
 	}
 	sb.WriteString("\tpanic(\"ir: rtNone is defined by no unit\")\nend 'rtUnit'\n")
+	emitMaxonSpanReads(&sb, t)
 	emitMaxonRtFunctions(&sb, t)
 	return sb.String()
+}
+
+// emitMaxonSpanReads writes spanReads: for the span entry of a row (Spans), the arguments of the row that the entry takes as
+// spans, bit i for argument i, which the lowering gives as a view's array, start and count or an array's box, 0 and count.
+func emitMaxonSpanReads(sb *strings.Builder, t table) {
+	sb.WriteString("\n// spanReads is, for the span entry of a built-in (the table's Spans), the arguments of a call that it takes as spans: bit i\n// for argument i.\nexport function spanReads(r Rt) returns Count\n")
+	for _, f := range t.fns {
+		if f.Spans == "" || f.Spans == spansInline {
+			continue
+		}
+		mask := 0
+		for i, p := range f.params {
+			if takesView(f, i, p) {
+				mask |= 1 << i
+			}
+		}
+		fmt.Fprintf(sb, "\tif r == Rt.rt%s then return %d\n", f.Spans, mask)
+	}
+	sb.WriteString("\tpanic(\"ir: {rtText(r)} is no span entry\")\nend 'spanReads'\n")
 }
 
 // emitMaxonRtFunctions writes the functions of the runtime's source that define entries, with their signatures, which the

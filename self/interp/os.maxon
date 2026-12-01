@@ -376,6 +376,15 @@ function entryOsWriteBinaryMode(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 	try writeBinaryEntry(vm, f: f, x: x, mode: writeMode(vm, f: f, x: x, i: 2))
 end 'entryOsWriteBinaryMode'
 
+// entryOsWriteBinaryModeSpan is entryOsWriteBinaryMode of a span of the content, its array, start and count.
+function entryOsWriteBinaryModeSpan(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let pathAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
+	let path = programPath(vm, text: vm.h.texts[pathAt].clone())
+	let content = try spanBytes(vm, f: f, x: x, index: 1, what: "a file's content")
+	let word = writeBytes(path, content: content, mode: writeMode(vm, f: f, x: x, i: 4))
+	try errorWord(vm, f: f, x: x, word: word)
+end 'entryOsWriteBinaryModeSpan'
+
 function entryOsRename(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let fromAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
 	let source = programPath(vm, text: vm.h.texts[fromAt].clone())

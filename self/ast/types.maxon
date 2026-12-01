@@ -240,6 +240,9 @@ export type ParamSpec
 	// byteBuffer is whether a built-in's parameter of type ByteArray takes a FixedArray with Byte of any count as well, whose
 	// box is an array's: maxon's hardware crypto routines and hashBytes take either.
 	export var byteBuffer as bool
+	// takesView is whether a built-in's let parameter of an array takes an ArrayView of its element as well: a row with a span
+	// entry (Spans), whose lowering gives the view as a span.
+	export var takesView as bool
 	// brand is the typealias of a generic instance that the parameter's type is written with (Brand), or noBrand, and takesSelf
 	// whether the type is written `Self`, which takes the brand of the value the method is called on.
 	export var brand as Brand
@@ -249,27 +252,35 @@ export type ParamSpec
 	export var refused as bool
 
 	export static function make(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
 	end 'make'
 
 	export static function withDefault(consumes name String, ty TypeID, conv Convention, defaultExpr NodeID, callerLocation CallerLocation) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, callerLocation: callerLocation, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, callerLocation: callerLocation, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
 	end 'withDefault'
 
 	export static function withCaseDefault(consumes name String, ty TypeID, conv Convention, defaultCase Count) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
 	end 'withCaseDefault'
 
 	export static function labelledFirst(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
 	end 'labelledFirst'
 
 	export static function ofByteBuffer(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, takesView: false, brand: noBrand, takesSelf: false, refused: false}
 	end 'ofByteBuffer'
 
+	export static function ofByteBufferView(consumes name String, ty TypeID, conv Convention) returns ParamSpec
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, takesView: true, brand: noBrand, takesSelf: false, refused: false}
+	end 'ofByteBufferView'
+
+	export static function viewable(consumes name String, ty TypeID, conv Convention) returns ParamSpec
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: true, brand: noBrand, takesSelf: false, refused: false}
+	end 'viewable'
+
 	export static function omittingLabel(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
 	end 'omittingLabel'
 
 	// hasDefault is whether a call may leave the argument out.

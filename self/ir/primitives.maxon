@@ -859,6 +859,11 @@ end 'lowerStringToByteArray'
 
 // lowerStringFrom is a string of a copy of the bytes, which the call only reads.
 function lowerStringFrom(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	// A view of bytes goes to the span entry.
+	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtBytesToStringSpan)) 'spans'
+		let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtBytesToStringSpan))
+		return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtBytesToStringSpan, kind: IrKind.kindManaged, args: spanned)
+	end 'spans'
 	let a = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), t: c.info.paramSpecs[0].ty)
 	return arrayText(l, p: p, ms: ms, box: a, arr: args[0])
 end 'lowerStringFrom'

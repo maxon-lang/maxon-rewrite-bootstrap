@@ -1435,11 +1435,19 @@ function requireApartFromClosure(mutates o Ownership, p ast.Project, ms ast.Modu
 	end 'roots'
 end 'requireApartFromClosure'
 
-function addAccess(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, conv ast.Convention)
+function addAccess(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, conv ast.Convention)
 	let lent = lentPaths(o, p: p, ms: ms, e: e)
 	for i in 0 upto lent.count() 'each'
 		o.accesses.push(CallAccess.make(e, path: lent[i].clone(), conv: conv))
 	end 'each'
+	// A view that the argument makes (a slice, which borrows its array) reaches the places it borrows through the call too, so
+	// a view of what another argument passes mutates is refused as the place itself would be.
+	if lent.count() == 0 and ast.originOf(ms.types, reads: p.types, t: ownType(o, node: e)) == p.builtins.arrayViewOrigin 'view'
+		let b = valueBorrows(o, p: p, ms: ms, e: e)
+		for r in 0 upto b.roots.count() 'roots'
+			o.accesses.push(CallAccess.make(e, path: AccessPath.at(b.roots[r]), conv: conv))
+		end 'roots'
+	end 'view'
 end 'addAccess'
 
 function overlapMessage(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, a CallAccess, b CallAccess) returns String
