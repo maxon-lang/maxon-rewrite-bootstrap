@@ -628,7 +628,7 @@ type Parser
 	function blankLines(mutates self, lineStart Count) throws SyntaxError
 		var rule = blanks
 		blanks = BlankRule.noBlanks
-		if rule == BlankRule.noBlanks and prevKind == TokenKind.newline and self.startsFunction() 'function'
+		if rule == BlankRule.noBlanks and prevKind == TokenKind.newline and self.startsFunction() and not self.followsAttributeLine() 'function'
 			rule = BlankRule.beforeFunction
 		end 'function' else if rule == BlankRule.noBlanks and prevKind == TokenKind.newline and self.followsLeadingClauses() 'clauses'
 			rule = BlankRule.afterClauses
@@ -862,10 +862,38 @@ type Parser
 		let k = toks[first].kind
 		let next = try first + 1 otherwise panic("the tokens are too many")
 		if k == TokenKind.at 'annotated'
-			// A message's '@policy(T)' takes parentheses, which a binding's '@heap' does not.
+			// A message's '@policy(T)' takes parentheses, which a binding's '@heap' does not; a message's attribute on a line of
+			// its own above it, '@policy T', starts the function the next line declares.
 			let third = try first + 2 otherwise panic("the tokens are too many")
-			return next < toks.count() and toks[next].kind == TokenKind.name and third < toks.count() and toks[third].kind == TokenKind.lParen and self.lineOpensBody(first)
+			if next >= toks.count() or toks[next].kind != TokenKind.name or third >= toks.count() then return false
+			if toks[third].kind == TokenKind.lParen then return self.lineOpensBody(first)
+			var line = third
+			while line < toks.count() and toks[line].kind != TokenKind.newline 'attribute'
+				line = after(line)
+			end 'attribute'
+			if line >= toks.count() then return false
+			return self.declaresFunctionAt(after(line))
 		end 'annotated'
+		return self.declaresFunctionAt(first)
+	end 'startsFunction'
+
+	// followsAttributeLine is whether the line before this one is an attribute, `@word operand`, which the line it stands above
+	// follows with no blank line between.
+	function followsAttributeLine() returns bool
+		if pos < 2 then return false
+		var i = before(pos)
+		while i > 0 and not isLineBoundary(toks[before(i)].kind) 'back'
+			i = before(i)
+		end 'back'
+		return toks[i].kind == TokenKind.at
+	end 'followsAttributeLine'
+
+	// declaresFunctionAt is whether the line that starts at the token first declares a function: its visibility, `static`
+	// or `function`, and a body.
+	function declaresFunctionAt(first Count) returns bool
+		if first >= toks.count() then return false
+		let k = toks[first].kind
+		let next = first + 1
 		if k == TokenKind.kw_export or k == TokenKind.kw_public 'visibility'
 			if next >= toks.count() then return false
 			let following = toks[next].kind
@@ -874,7 +902,7 @@ type Parser
 			return false
 		end 'other'
 		return self.lineOpensBody(first)
-	end 'startsFunction'
+	end 'declaresFunctionAt'
 
 	// lineOpensBody is whether the line starting at the token at first is followed by an indented body.
 	function lineOpensBody(first Count) returns bool
