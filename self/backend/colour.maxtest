@@ -559,7 +559,7 @@ function runKernel(mutates p ast.Project, label String, entry ast.FuncID, consum
 	let cost = loopCost(kernel, depth: depth, skip: skip)
 	var fns = oneMir(kernel)
 	fns.push(mirDouble())
-	let double = try fns.count() - 1 otherwise panic("no functions")
+	let double = fns.count() - 1
 	_ = colourOf(label, fn: fns[double], calleeSaved: calleeSaved)
 	linkAndRun(p, fns: fns, entry: entry, name: "minimaxon_colour_{label}.exe", expectedCode: expectedCode)
 	return cost
@@ -642,7 +642,7 @@ function testColourHall(mutates p ast.Project)
 	expectCount("hallcalls", what: "spills", got: spillCodeCounts(callsFn).spills, want: 0)
 	var fns = oneMir(callsFn)
 	fns.push(mirDouble())
-	let double = try fns.count() - 1 otherwise panic("no functions")
+	let double = fns.count() - 1
 	_ = colourOf("hallcalls", fn: fns[double], calleeSaved: calleeSavedFive())
 	linkAndRun(p, fns: fns, entry: calls, name: "minimaxon_colour_hallcalls.exe", expectedCode: hallCallsExpected())
 	let across = addFunction(p, name: "main", errTy: ast.noType)

@@ -40,7 +40,7 @@ type List
 	function pushFront(mutates self, value Integer)
 		let node = Node.create(value, next: self.head)
 		self.nodes.push(node)
-		self.head = try (self.nodes.count() as Integer) - 1 otherwise panic("out of range")
+		self.head = (self.nodes.count() as Integer) - 1
 	end 'pushFront'
 
 	function walk()

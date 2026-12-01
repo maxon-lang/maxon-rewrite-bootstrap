@@ -183,8 +183,8 @@ end 'tlsPlatformHostBytes'
 function tlsWithoutTrailingDot(bytes ByteArray) returns ByteArray
 	var name = bytes.clone()
 	if name.isEmpty() then return name
-	let last = try name.count() - 1 otherwise panic("a name that is not empty has a last byte")
-	if (try name.get(last) otherwise 0) == 0x2E then name.truncate(last)
+	let last = name.count() - 1
+	if (name.get(last)) == 0x2E then name.truncate(last)
 	return name
 end 'tlsWithoutTrailingDot'
 

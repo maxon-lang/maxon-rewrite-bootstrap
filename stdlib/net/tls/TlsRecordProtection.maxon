@@ -388,7 +388,7 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		if (until - bodyStart) < (try explicitBytes + tlsTagBytes otherwise panic("out of range")) then throw TlsRecordError.badRecordMac
 		let sealedStart = try bodyStart + explicitBytes otherwise panic("out of range")
 		if sealedStart > until then panic("TlsRecordProtection: the record holds its explicit nonce and tag")
-		let plaintextEnd = try until - tlsTagBytes otherwise panic("out of range")
+		let plaintextEnd = until - tlsTagBytes
 		let nonce = state.tls12Nonce(sequenceNumber, explicit: tlsRecordPart(buffer, start: bodyStart, endIndex: sealedStart))
 		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: try plaintextEnd - sealedStart otherwise panic("out of range"))
 		try state.openIn(nonce, buffer: buffer, from: sealedStart, until: until, additionalData: additionalData)
@@ -423,16 +423,14 @@ function tlsRequireFramingIn(buffer ByteArray, from ElementIndex, until ElementI
 	if from > until or until > buffer.count() then panic("tlsRequireFramingIn: a record outside its buffer")
 	if until - from < tlsRecordHeaderBytes then throw TlsRecordError.decodeError
 	let declared = _helpers.readOrderedWord(buffer, off: from + tlsRecordLengthOffset, width: tlsRecordFieldBytes, limit: until, order: _helpers.ByteOrder.bigEndian)
-	if declared != (try (until - from - tlsRecordHeaderBytes) as OrderedWord otherwise panic("out of range")) then throw TlsRecordError.decodeError
+	if declared != ((until - from - tlsRecordHeaderBytes) as OrderedWord) then throw TlsRecordError.decodeError
 	return from + tlsRecordHeaderBytes
 end 'tlsRequireFramingIn'
 
 function tlsRequireFraming(record ByteArray) throws TlsRecordError
 	if record.count() < tlsRecordHeaderBytes then throw TlsRecordError.decodeError
 	let declared = record.readWord16(tlsRecordLengthOffset).byteSwapped() as OrderedWord
-	if declared != (try (record.count() - tlsRecordHeaderBytes) as OrderedWord otherwise panic("out of range")) 'length'
-		throw TlsRecordError.decodeError
-	end 'length'
+	if declared != ((record.count() - tlsRecordHeaderBytes) as OrderedWord) then throw TlsRecordError.decodeError
 end 'tlsRequireFraming'
 
 function tlsRecordHeader(contentType TlsContentType, version TlsRecordVersion, bodyBytes Count) returns ByteArray

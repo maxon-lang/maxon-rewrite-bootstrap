@@ -577,8 +577,7 @@ function rangeLetStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast
 	let init = ast.letStmtInit(ms.tree(), id: s)
 	let place = Place.local(slotOf(r, local: local))
 	if init != 0 'init'
-		let v = rangeEval(r, p: p, ms: ms, e: init)
-		rangeAssignTo(r, p: p, ms: ms, place: place, value: init, v: v, t: ty)
+		rangeAssignValue(r, p: p, ms: ms, place: place, value: init, t: ty)
 		return
 	end 'init'
 	var v = Span.make(ast.I128.zero(), hi: ast.I128.zero())
@@ -603,9 +602,20 @@ function rangeAssign(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.
 end 'rangeAssign'
 
 function rangeAssignPlace(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, target ast.NodeID, value ast.NodeID)
-	let v = rangeEval(r, p: p, ms: ms, e: value)
-	rangeAssignTo(r, p: p, ms: ms, place: place, value: value, v: v, t: typeOf(r, e: target))
+	rangeAssignValue(r, p: p, ms: ms, place: place, value: value, t: typeOf(r, e: target))
 end 'rangeAssignPlace'
+
+// rangeAssignValue walks the expression value and gives it to a place of the type t. A conditional expression of integers is
+// given to the place by each of its arms, as the branches of an 'if' that assign it are: 'let window = at if at + 8 <= size
+// else size - 8' leaves the window as far below the size as each arm does.
+function rangeAssignValue(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, value ast.NodeID, t ast.TypeID)
+	if ms.tree().kindOf(value) == ast.NodeKind.condExpr and ast.isIntType(ms.types, reads: p.types, t: t) and not ast.isBitPattern(ms.types, reads: p.types, t: t) 'arms'
+		_ = rangeCondValue(r, p: p, ms: ms, e: value, target: table.Option.some(place.clone()), t: t)
+		return
+	end 'arms'
+	let v = rangeEval(r, p: p, ms: ms, e: value)
+	rangeAssignTo(r, p: p, ms: ms, place: place, value: value, v: v, t: t)
+end 'rangeAssignValue'
 
 // rangeAssignTo gives a place of the type t the value of the expression value, which has the span v. Where the value is a
 // place moved by a constant and the sum is exact, the place is that much above it afterwards: 'n = xs.count()' leaves n equal
@@ -883,7 +893,7 @@ function rangeEnterTry(mutates r Ranges, p ast.Project, ms ast.ModuleState, site
 	var failures = 0 as Count
 	var proofs = 0 as Count
 	if r.handlers.count() > 0 'counted'
-		let top = try r.handlers.count() - 1 otherwise panic("ranges: no handler")
+		let top = r.handlers.count() - 1
 		failures = r.handlers[top].failures
 		proofs = r.handlers[top].proofs
 	end 'counted'

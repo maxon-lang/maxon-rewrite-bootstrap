@@ -437,9 +437,7 @@ function main() returns ExitCode
 	var arr = NodeArray.create(0)
 	arr.push(Node.create(1))
 	arr.push(Node.create(2))
-	let popped = try arr.remove(arr.count() - 1) otherwise 'err'
-		return 99
-	end 'err'
+	let popped = arr.remove(arr.count() - 1)
 	return try (arr.count() as Integer) + popped.id - popped.id otherwise panic("out of range")
 end 'main'
 ```
@@ -522,7 +520,7 @@ function fill() returns Integer
 	arr.push(Item.create(10))
 	arr.push(Item.create(20))
 	arr.push(Item.create(30))
-	return try arr.count() as Integer otherwise panic("out of range")
+	return arr.count()
 end 'fill'
 
 function main() returns ExitCode
@@ -1084,7 +1082,7 @@ function fill() returns Integer
 	var b = Bucket.create(EntryArray.create(0))
 	b.items.push(Entry.create(10))
 	b.items.push(Entry.create(20))
-	return try b.items.count() as Integer otherwise panic("out of range")
+	return b.items.count()
 end 'fill'
 
 function main() returns ExitCode

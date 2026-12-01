@@ -69,7 +69,7 @@ function grow(n Count) returns Count throws ArithmeticError
 	end 'none'
 	let again = try notes.pop() otherwise panic("the array is empty")
 	print("{again.text} {kept[0].text} {notes.count()}\n")
-	return try notes.count() + kept.count()
+	return notes.count() + kept.count()
 end 'grow'
 
 function slots() returns Count throws ArithmeticError

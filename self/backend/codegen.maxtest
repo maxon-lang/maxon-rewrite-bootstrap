@@ -605,7 +605,7 @@ function vexCount(code ByteArray, escape Count, pp Count, opcode Count) returns 
 	let vexThree = 0xC4 as Count
 	var found = 0 as Count
 	if code.count() < 4 then return found
-	let last = try code.count() - 3 otherwise panic("backend: code shorter than a prefix")
+	let last = code.count() - 3
 	for at in 0 upto last 'scan'
 		let first = at + 1
 		let second = at + 2

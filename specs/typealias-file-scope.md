@@ -1233,7 +1233,7 @@ typealias Bag = Array with String
 export function useB() returns Integer
 	var b = Bag.create(0)
 	b.push("x")
-	return try b.count() as Integer otherwise panic("out of range")
+	return b.count()
 end 'useB'
 
 export typealias Integer = int(i64.min to i64.max)

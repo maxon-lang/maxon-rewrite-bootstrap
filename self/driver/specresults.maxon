@@ -183,8 +183,8 @@ function readReplayedResults(path String) returns ReplayedRead
 	if not text.isSome() then return ReplayedRead.unreadable("{path} cannot be read")
 	let lines = splitLines(text.unwrap())
 	if lines.count() < resultsFrameLines then return ReplayedRead.unreadable("{path} is not a file of results")
-	let tests = try lines.count() - resultsFrameLines otherwise panic("test: a file of results has fewer lines than its frame")
-	let trailerAt = try lines.count() - 2 otherwise panic("test: a file of results has no trailer")
+	let tests = lines.count() - resultsFrameLines
+	let trailerAt = lines.count() - 2
 	if lines[0] != resultsHeader or lines[trailerAt] != "{resultsTrailerPrefix}{tests}" or lines[trailerAt + 1] != "" 'whole'
 		return ReplayedRead.unreadable("{path} is not a whole file of results: the run that wrote it did not end")
 	end 'whole'

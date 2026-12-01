@@ -252,9 +252,10 @@ type RangeState
 	end 'gap'
 
 	// least is the least that hi - lo can be by the relations, along a chain of at most three of them from hi down to lo:
-	// each says one place lies at least its gap above the next, so the gaps add. Gaps are bounded by the spans of the
-	// words and counts they relate, so three of them add far inside an I128.
+	// each says one place lies at least its gap above the next, so the gaps add, and 0 for one place. Gaps are bounded by the
+	// spans of the words and counts they relate, so three of them add far inside an I128.
 	function least(hi Place, lo Place) returns table.Option with ast.I128
+		if hi.same(lo) then return table.Option.some(ast.I128.zero())
 		var found = false
 		var best = ast.I128.zero()
 		for i in 0 upto relations.count() 'first'
@@ -332,10 +333,7 @@ type RangeState
 	// none where either side has no place or no chain relates them.
 	function sidesGap(hi CompareSide, lo CompareSide) returns table.Option with ast.I128
 		if not hi.at.isSome() or not lo.at.isSome() then return table.Option.none
-		let h = hi.place()
-		let l = lo.place()
-		if h.same(l) then return table.Option.some(ast.I128.zero())
-		return self.least(h, lo: l)
+		return self.least(hi.place(), lo: lo.place())
 	end 'sidesGap'
 
 	// provesAbove is whether every value the state describes has hi - lo >= gap, for two sides moved by their constants: by
@@ -821,6 +819,16 @@ type States
 		list.push(RangeState.make(n, dead: false, kept: false))
 		return id
 	end 'state'
+
+	// knownAt is what the state s knows of an integer place, if anything beyond its type, and leastAt the least that hi - lo can
+	// be in it by the relations: the queries of a state that is not the one being changed.
+	function knownAt(s Count, place Place) returns table.Option with Span
+		return try list.get(s).at(place) otherwise panic("ranges: a state past the arena's")
+	end 'knownAt'
+
+	function leastAt(s Count, hi Place, lo Place) returns table.Option with ast.I128
+		return try list.get(s).least(hi, lo: lo) otherwise panic("ranges: a state past the arena's")
+	end 'leastAt'
 
 	function copyOf(mutates self, s Count) returns Count
 		var out = list[s].clone()

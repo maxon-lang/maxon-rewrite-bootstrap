@@ -717,7 +717,7 @@ function leaveFrame(mutates vm Vm, n ir.Word, r ir.Word, err ir.Word, errRef ir.
 		vm.threads[vm.cur].errR = errRef
 		return
 	end 'base'
-	vm.top = vm.frames[try vm.frames.count() - 1 otherwise panic("interp: no frames")]
+	vm.top = vm.frames[vm.frames.count() - 1]
 	loadTop(vm)
 	if dst >= 0 'gives'
 		let at = try vm.regBase + (dst as Count) otherwise panic("interp: a register past memory")

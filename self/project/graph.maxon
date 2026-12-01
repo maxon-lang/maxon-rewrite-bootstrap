@@ -95,7 +95,7 @@ export function checkAcyclic(g Graph, p ast.Project) returns table.Option with d
 	var path = ModIDList.create(0)
 	path.push(start)
 	while true 'walk'
-		let last = ast.modIndex(path[try path.count() - 1 otherwise 0 as Count])
+		let last = ast.modIndex(path[path.count() - 1])
 		var found = false
 		var nextMod = 0 as diag.ModuleID
 		for i in 0 upto g.deps[last].count() 'out'

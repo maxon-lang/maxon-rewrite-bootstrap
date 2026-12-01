@@ -498,7 +498,7 @@ end 'leaveTryEntry'
 function failure(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, s OwnState)
 	if s.dead or o.catches.count() == 0 then return
 	if o.inFlight.count() > 0 'inFlight'
-		let e = o.inFlight[try o.inFlight.count() - 1 otherwise 0 as Count]
+		let e = o.inFlight[o.inFlight.count() - 1]
 		if lacksOnlyByOwners(o, p: p, ms: ms, t: ownType(o, node: e)) 'owner'
 			ownerDropped(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), msg: "a failure at line {lineOf(o, p: p, ms: ms, site: site)} would drop this value before what takes it runs, but '{ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))}' is or holds the owner of a service, which is never dropped; compute what can fail first, into a variable")
 		end 'owner' else 'linear'

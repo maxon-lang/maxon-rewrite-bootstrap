@@ -281,9 +281,7 @@ export function sortErrors(mutates errs ErrorList)
 	// Two stages that refuse one name at one place say the same thing once: the order makes them neighbours.
 	var kept = ErrorList.create(0)
 	for i in 0 upto n 'unique'
-		if kept.count() > 0 and not errorBefore(kept[try kept.count() - 1 otherwise panic("kept holds an error")], b: errs[i]) 'again'
-			continue 'unique'
-		end 'again'
+		if kept.count() > 0 and not errorBefore(kept[kept.count() - 1], b: errs[i]) then continue 'unique'
 		kept.push(errs[i].clone())
 	end 'unique'
 	if kept.count() != n then errs = kept

@@ -201,7 +201,7 @@ export service Acceptor implements services.Ends
 	function takeSlot(mutates self) returns Count
 		let reused = try self.freeSlots.pop() otherwise 'none'
 			self.slots.push(ConnSlot.free)
-			return try self.slots.count() - 1 otherwise panic("Acceptor.takeSlot: a slot was just pushed")
+			return self.slots.count() - 1
 		end 'none'
 		return reused
 	end 'takeSlot'

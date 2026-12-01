@@ -83,7 +83,7 @@ typealias IntArray = Array with Integer
 function grow(p IntArray) returns Integer
 	var a = p.clone()
 	a.push(9)
-	return try a.count() as Integer otherwise panic("out of range")
+	return a.count()
 end 'grow'
 
 function main() returns ExitCode

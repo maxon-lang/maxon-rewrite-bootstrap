@@ -58,7 +58,7 @@ function main() returns ExitCode
 		if op < 3 or table.count() < 8 'make'
 			table.push(filled(step, length: length))
 		end 'make' else 'drop'
-			let place = try (seed / 16) mod table.count() otherwise 0
+			let place = (seed / 16) mod table.count()
 			let gone = try table.remove(place) otherwise panic("an index below the count")
 			if not intact(gone) 'gonetorn'
 				torn = try torn + 1 otherwise panic("a count past a word")

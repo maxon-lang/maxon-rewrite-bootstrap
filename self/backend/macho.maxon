@@ -493,7 +493,7 @@ function pushMachOName(mutates w ByteArray, name String)
 		panic("macho: the name {name} is longer than {machoNameFieldBytes} bytes")
 	end 'long'
 	w.append(name.toByteArray())
-	pushZeros(w, n: try machoNameFieldBytes - name.byteLength() otherwise panic("macho: a name past its field"))
+	pushZeros(w, n: machoNameFieldBytes - name.byteLength())
 end 'pushMachOName'
 
 // pushCommandString writes a load command's string and its NUL, which start nameOffset bytes into it, and pads the

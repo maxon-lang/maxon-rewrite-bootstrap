@@ -133,7 +133,7 @@ type Accumulator
 
 	function addAndCount(mutates self, value Integer) returns Integer
 		self.items.push(value)
-		return try self.items.count() as Integer otherwise panic("out of range")
+		return self.items.count()
 	end 'addAndCount'
 
 	static function create(items IntArray) returns Self

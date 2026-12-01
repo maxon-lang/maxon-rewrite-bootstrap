@@ -1084,7 +1084,7 @@ function park(consumes p IntPromise) returns Integer
 	var pending = IntPromiseArray.create(0)
 	pending.push(p)
 	pending.push(p)
-	return try pending.count() as Integer otherwise panic("out of range")
+	return pending.count() as Integer
 end 'park'
 
 function main() returns ExitCode

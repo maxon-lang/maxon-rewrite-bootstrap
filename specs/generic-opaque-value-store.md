@@ -992,7 +992,7 @@ type Bag uses Element
 	static function stash(b EBox, into EBoxArray) returns Integer where Element implements Copyable
 		var target = into.clone()
 		target.push(b.clone())
-		return try target.count() as Integer otherwise panic("out of range")
+		return target.count()
 	end 'stash'
 end 'Bag'
 

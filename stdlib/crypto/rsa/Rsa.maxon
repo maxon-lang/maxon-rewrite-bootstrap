@@ -365,7 +365,7 @@ type RsaMontgomery
 		var table = RsaLimbTable.create(0)
 		table.push(toMontgomery(rsaOne(modulus.count())))
 		for _ in 1 upto rsaTableEntries 'eachEntry'
-			let previous = try table.get(table.count() - 1) otherwise panic("the table starts with one entry")
+			let previous = table.get(table.count() - 1)
 			table.push(multiply(previous, right: factor))
 		end 'eachEntry'
 		return table

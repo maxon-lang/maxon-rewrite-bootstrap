@@ -164,7 +164,7 @@ export function lingerForThePeer(mutates connection TcpClient)
 	while drained < LingerDrainBytes 'drain'
 		let chunk = try connection.readSome(LingerReadBytes) otherwise return
 		if chunk.isEmpty() then return
-		drained = try drained + chunk.count() otherwise panic("out of range")
+		drained = drained + chunk.count()
 	end 'drain'
 end 'lingerForThePeer'
 

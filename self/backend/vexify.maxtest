@@ -67,7 +67,7 @@ end 'xmmCopies'
 function countThree(code ByteArray, first Count, second Count, third Count) returns Count
 	var found = 0 as Count
 	if code.count() < 3 then return found
-	let last = try code.count() - 2 otherwise panic("backend: code shorter than three bytes")
+	let last = code.count() - 2
 	for at in 0 upto last 'scan'
 		let nextAt = at + 1
 		let thirdAt = at + 2

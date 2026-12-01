@@ -90,7 +90,7 @@ export type ValueTree
 	// add puts a node in the tree and gives its index.
 	export function add(mutates self, consumes node ValueNode) returns Count
 		nodes.push(node)
-		return try nodes.count() - 1 otherwise panic("debugger: an empty tree")
+		return nodes.count() - 1
 	end 'add'
 end 'ValueTree'
 

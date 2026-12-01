@@ -403,7 +403,7 @@ typealias IntArray = Array with Integer
 
 function grow(mutates d IntArray) returns Integer
 	d.push(9)
-	return try d.count() as Integer otherwise panic("out of range")
+	return d.count()
 end 'grow'
 
 function main() returns ExitCode

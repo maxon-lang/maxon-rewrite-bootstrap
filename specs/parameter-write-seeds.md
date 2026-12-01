@@ -388,7 +388,7 @@ function grow(d IntArray, flag bool) returns Integer
 		target.push(try d.get(0) otherwise 0)
 	end 'copyOne'
 	target.push(9)
-	return try target.count() as Integer otherwise panic("out of range")
+	return target.count() as Integer
 end 'grow'
 
 function main() returns ExitCode

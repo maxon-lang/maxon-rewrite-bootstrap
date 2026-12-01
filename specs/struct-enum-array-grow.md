@@ -558,7 +558,7 @@ function useProject(mutates p Project) returns Integer
 	p.db.deps.push(1)
 	p.db.deps.push(2)
 	p.db.deps.push(3)
-	return try p.db.deps.count() as Integer otherwise panic("out of range")
+	return p.db.deps.count()
 end 'useProject'
 
 function main() returns ExitCode

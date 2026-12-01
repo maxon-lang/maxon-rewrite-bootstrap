@@ -42,7 +42,7 @@ export function graphReversePostorder(succStart Array with Count, succ Array wit
 	reached[0] = true
 	walk.open[0] = true
 	while walk.stack.count() > 0 'walk'
-		let top = try walk.stack.count() - 1 otherwise panic("ir: an empty walk")
+		let top = walk.stack.count() - 1
 		let node = walk.stack[top]
 		let at = walk.cursor[top]
 		if at < succStart[plusOne(node)] 'more'

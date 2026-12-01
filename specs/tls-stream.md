@@ -3715,7 +3715,7 @@ function element(tag Byte, body ByteArray) returns ByteArray
 	end 'tooLong'
 	var encoded = ByteArray.create(0)
 	encoded.push(tag)
-	encoded.push(try body.count() as Byte otherwise panic("out of range"))
+	encoded.push(body.count() as Byte)
 	encoded.append(body.clone())
 	return encoded
 end 'element'

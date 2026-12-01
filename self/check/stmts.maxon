@@ -1395,7 +1395,7 @@ end 'endCatching'
 // recordFailure notes that the code being checked can fail with the error e, for the try that catches it.
 function recordFailure(mutates c Checker, e ast.TypeID)
 	if c.tries.count() == 0 then return
-	let last = try c.tries.count() - 1 otherwise 0 as Count
+	let last = c.tries.count() - 1
 	for i in 0 upto c.tries[last].errors.count() 'seen'
 		if c.tries[last].errors[i] == e then return
 	end 'seen'

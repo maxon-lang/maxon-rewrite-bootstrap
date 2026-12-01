@@ -39,7 +39,7 @@ function main() returns ExitCode
 			try l.insert(at, value: step) otherwise panic("an index up to the count")
 			model.insert(at, value: step)
 		end 'insert' else if op == 4 and not model.isEmpty() 'remove'
-			let place = try at mod model.count() otherwise 0
+			let place = at mod model.count()
 			let a = try l.remove(place) otherwise panic("an index below the count")
 			let b = try model.remove(place) otherwise panic("an index below the count")
 			if a != b 'removed'

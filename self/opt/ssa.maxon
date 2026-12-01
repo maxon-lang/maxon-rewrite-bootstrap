@@ -355,7 +355,7 @@ export type Ssa
 		extending = true
 		self.enter(f, s: 0)
 		while stack.count() > 0 'walk'
-			let top = try stack.count() - 1 otherwise panic("opt: an empty walk")
+			let top = stack.count() - 1
 			let s = stack[top]
 			let at = cursor[top]
 			if at < analysis.domStart[plusOne(s)] 'child'

@@ -93,7 +93,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		try aead.aeadRequireLength(from, until: until, limit: try chaCha20Poly1305MaxPlaintextBytes + chaCha20Poly1305TagBytes otherwise panic("out of range"))
 		if until - from < chaCha20Poly1305TagBytes then throw aead.AeadError.authenticationFailed
-		let textEnd = try until - chaCha20Poly1305TagBytes otherwise panic("ChaCha20Poly1305: the range holds a tag")
+		let textEnd = until - chaCha20Poly1305TagBytes
 		// One pass: each stretch of the ciphertext is hashed and then decrypted while it is at hand, and a tag that does not
 		// match zeroes what was decrypted, so no unauthenticated plaintext is given back.
 		var mac = Poly1305Aead.start(oneTimeKey(nonce), additionalData: additionalData)
@@ -106,7 +106,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 			applyInPlace(nonce, counter: counter, buffer: buffer, from: at, until: stretchEnd)
 			at = stretchEnd
 		end 'stretches'
-		let expected = mac.tag(additionalData.count(), textBytes: try textEnd - from otherwise panic("out of range"))
+		let expected = mac.tag(additionalData.count(), textBytes: textEnd - from)
 		let received = try buffer.slice(textEnd, endIndex: until) otherwise panic("ChaCha20Poly1305: the tag lies in the range")
 		try aead.aeadRequireTag(expected, received: received) otherwise (failure) 'forged'
 			aead.aeadZeroRange(buffer, from: from, until: textEnd)

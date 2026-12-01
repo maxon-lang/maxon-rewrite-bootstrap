@@ -510,7 +510,7 @@ function fillArray() returns Integer
 	arr.push(Item.create(1))
 	arr.push(Item.create(2))
 	arr.push(Item.create(3))
-	return try arr.count() as Integer otherwise panic("out of range")
+	return arr.count()
 end 'fillArray'
 
 function main() returns ExitCode

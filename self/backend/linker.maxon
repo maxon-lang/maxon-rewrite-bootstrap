@@ -139,8 +139,8 @@ function newLinkUnit(u CodeUnit) returns LinkUnit
 		end 'copy'
 	end 'some'
 	pieces.push(u.data.bytes.count())
-	let sectionCount = try sections.count() - 1 otherwise panic("link: no sections")
-	let pieceCount = try pieces.count() - 1 otherwise panic("link: no pieces")
+	let sectionCount = sections.count() - 1
+	let pieceCount = pieces.count() - 1
 	return LinkUnit.make(sections, sectionStarts: sectionStarts, pieces: pieces, liveCode: falses(sectionCount), liveData: falses(pieceCount), readOnly: readOnly, wide: wide, codeAt: zeros(sectionCount), dataAt: zeros(pieceCount), targets: zeros(u.asm.symbolFixups.count()), dataPieces: zeros(u.asm.dataFixups.count()))
 end 'newLinkUnit'
 

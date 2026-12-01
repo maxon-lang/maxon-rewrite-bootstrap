@@ -190,7 +190,7 @@ function main() returns ExitCode
 	if files.count() >= 1 'ok'
 		return 42
 	end 'ok'
-	return try files.count() as ExitCode otherwise panic("out of range")
+	return files.count()
 end 'main'
 ```
 ```exitcode

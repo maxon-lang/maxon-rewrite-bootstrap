@@ -1227,7 +1227,7 @@ function wrongOutcomes(keyBlock ByteArray, nonce ByteArray, plain ByteArray, add
 	if bytes > 0 and opens(keyBlock, nonce: nonce, additional: additional, sealed: flipped(expected, at: bytes - 1)) 'ciphertextAccepted'
 		wrong = wrong + 1
 	end 'ciphertextAccepted'
-	if additional.count() > 0 and opens(keyBlock, nonce: nonce, additional: flipped(additional, at: try additional.count() - 1 otherwise panic("out of range")), sealed: expected) 'additionalAccepted'
+	if additional.count() > 0 and opens(keyBlock, nonce: nonce, additional: flipped(additional, at: additional.count() - 1), sealed: expected) 'additionalAccepted'
 		wrong = wrong + 1
 	end 'additionalAccepted'
 	return wrong

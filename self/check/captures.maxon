@@ -90,7 +90,7 @@ function enterNested(mutates c Checker, fid ast.FuncID) returns Count
 	c.outers.push(level)
 	var frame = ClosureFrame.make(fid)
 	c.closureFrames.push(frame)
-	let bi = try c.closureFrames.count() - 1 otherwise panic("a body is entered without its frame")
+	let bi = c.closureFrames.count() - 1
 	c.activeClosure = bi
 	c.inClosure = true
 	c.fn = fid

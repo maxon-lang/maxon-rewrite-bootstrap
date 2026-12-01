@@ -90,7 +90,7 @@ function decodeChunks(mutates bytes ByteArray, mutates body ChunkedBody, maxBody
 			moveDown(bytes, from: body.next, to: body.decodedEnd, count: taken)
 			body.decodedEnd = try body.decodedEnd + taken otherwise panic("decodeChunks: a body past the largest position")
 			body.next = try body.next + taken otherwise panic("decodeChunks: a body past the largest position")
-			body.left = try body.left - taken otherwise panic("decodeChunks: more of a chunk taken than it holds")
+			body.left = body.left - taken
 			if body.left == 0 then body.part = ChunkPart.dataEnd
 		end 'data'
 		if body.part == ChunkPart.dataEnd 'dataEnd'

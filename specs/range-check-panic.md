@@ -1819,7 +1819,7 @@ function main() returns ExitCode
 	xs.push(30)
 	var total = 0 as Integer
 	for i in 0 upto xs.count() 'each'
-		let g = try i as NonNeg otherwise panic("out of range")
+		let g = i as NonNeg
 		total = try total + (g as Integer) otherwise panic("out of range")
 	end 'each'
 	print("total={total}\n")
@@ -3828,7 +3828,7 @@ function afterNonZero(n Slot) returns Slot
 end 'afterNonZero'
 
 function selfDifference(a Slot) returns Slot
-	return try a - a otherwise panic("out of range")
+	return a - a
 end 'selfDifference'
 
 function main() returns ExitCode

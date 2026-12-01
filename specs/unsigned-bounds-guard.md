@@ -212,7 +212,7 @@ function main() returns ExitCode
 	a.push(11)
 	a.push(22)
 	a.push(33)
-	let n = try a.count() as Int otherwise panic("out of range")
+	let n = a.count() as Int
 	if readAt(a, i: -n) != -7 'minusCount'
 		return 1
 	end 'minusCount'

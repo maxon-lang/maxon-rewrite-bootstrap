@@ -56,7 +56,7 @@ type Deliveries
 		by.push(0)
 		run.push(0)
 		most.push(0)
-		return try sender.count() - 1 otherwise panic("interp: a pair that was not made")
+		return sender.count() - 1
 	end 'pairOf'
 
 	// send counts a message of a pair that behaviour from sent, 0 for a task, and gives its place among the pair's messages,

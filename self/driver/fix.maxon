@@ -621,7 +621,7 @@ function editsOfFile(edits diag.FixEdits, file String) returns syntax.Edits
 		if edits[i].file != file then continue 'each'
 		out.push(syntax.Edit.make(edits[i].fileBegin, until: edits[i].fileUntil, replacement: edits[i].text.clone()))
 		var j = 0 as Count
-		j = try out.count() - 1 otherwise panic("fix: no edit after a push")
+		j = out.count() - 1
 		while j > 0 'shift'
 			let prev = j - 1
 			if out[j].begin >= out[prev].begin then break 'shift'

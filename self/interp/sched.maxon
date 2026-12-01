@@ -328,7 +328,7 @@ function restoreThread(mutates vm Vm, t Count)
 	vm.ticked = vm.threads[t].ticked
 	vm.top = 0
 	if vm.frames.count() > 0 'frames'
-		vm.top = vm.frames[try vm.frames.count() - 1 otherwise panic("interp: no frames")]
+		vm.top = vm.frames[vm.frames.count() - 1]
 		loadTop(vm)
 	end 'frames'
 end 'restoreThread'

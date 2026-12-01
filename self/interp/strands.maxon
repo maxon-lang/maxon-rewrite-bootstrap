@@ -1395,9 +1395,7 @@ function entryServiceViewOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 	if queue.count() == 0 or queue[0] != vm.threads[vm.cur].behaviour 'head'
 		panic("interp: a view of a service whose message that starts is not first in its queue")
 	end 'head'
-	if vm.h.shareds[at].pending[slot] == 0 'tail'
-		vm.h.shareds[at].pending[slot] = queue[try queue.count() - 1 otherwise panic("interp: a view of an empty queue")]
-	end 'tail'
+	if vm.h.shareds[at].pending[slot] == 0 then vm.h.shareds[at].pending[slot] = queue[queue.count() - 1]
 	let last = vm.h.shareds[at].pending[slot]
 	var held = project.CountList.create(0)
 	for i in 0 upto queue.count() 'queue'

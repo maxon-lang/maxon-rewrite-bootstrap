@@ -503,7 +503,7 @@ end 'derCheckInteger'
 function derBitString(content ByteArray) returns DerBitString throws DerError
 	if content.isEmpty() then throw DerError.invalidBitString
 	let unused = content.get(0)
-	let last = try content.get(content.count() - 1) otherwise panic("a non-empty BIT STRING has a last octet")
+	let last = content.get(content.count() - 1)
 	if unused > derMaxUnusedBits or (unused > 0 and content.count() == 1) or (last and ((1 shl unused) - 1)) != 0 'badPadding'
 		throw DerError.invalidBitString
 	end 'badPadding'

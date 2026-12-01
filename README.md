@@ -4128,8 +4128,11 @@ and its twin, which cannot fail and is one load. The twin is the call that the r
 what it needs, as `at + 8 <= text.byteLength()`. What proves it is the facts the analysis follows of the count of a collection:
 the condition of a loop (`while at + 8 <= size`), an invariant that bounds the offset
 (`while at + 8 <= text.byteLength() requires at <= text.byteLength()`), a guard, a copy of the length in a local, the
-overlapping read of the tail at `size - 8` where `size >= 8`, and a `requires at <= text.byteLength() - 8` of the function
-that reads. A String's `byteLength()` is followed as an array's `count()` is (the `Measure` column of its row, `isMeasuredType`
+overlapping read of the tail at `size - 8` where `size >= 8` (and at `text.byteLength() - 8` after
+`if text.byteLength() < 8 then return`), a difference (`size - at >= 16`), one guard on the start of a block that covers every
+read at the start plus a scaled index inside it (`blockOff + 64 <= bytes.count()` for `bytes.readWord32(blockOff + wi * 4)` with
+`wi < 16`: the index lies no further above `blockOff` than the span of the added part reaches), and a `requires at <=
+text.byteLength() - 8` of the function that reads. A String's `byteLength()` is followed as an array's `count()` is (the `Measure` column of its row, `isMeasuredType`
 of a String, and `lowerPlace` reading the column in place of a method's name), so a `requires` line may state it (`E3975` before),
 and `x.byteLength() - 1` after a guard, or a sum with a byte length, needs no `try`. The requirement is one that takes the width
 of its row (`requiresRoom`, `Width`: argument 0 plus the width at most the count), which a later write of a word reuses.
@@ -4395,7 +4398,10 @@ and knows:
   continues, the right operand of `and` and `or`, the branches of `x if c else y`, the arms of a `match` on ranges),
   and a `for` variable's bounds;
 - the span of a field up to two deep (`c.n`, `self.total`, `p.pos.x`) that a condition narrowed;
-- that one place is at least another (`a >= b`, `a > b`), which `a - b` reads;
+- that one place is at least another (`a >= b`, `a > b`), which `a - b` reads, and how far above it, as a constant says
+  (`a >= b + 8`, and `a - b >= 8`, a difference of two places that cannot fail compared with a constant or a span). A
+  place that a conditional expression gives, `let w = at if at + 8 <= size else size - 8`, lies as far below `size` as each
+  arm puts it, as the branches of an `if` that assign it do, so `size - w >= 8`;
 - a constant's exact value.
 
 What is known where a loop is entered stays known at its top unless the loop's body may falsify it, and a place loses
@@ -4462,10 +4468,12 @@ preconditions is not a function value and not a message of a service (`E3978`), 
 `requires` line anywhere but at the start of a function's own body is `E3974`
 (`tests/run/a-function-s-requires-lines-are-proven-at-each-call-and-known-in-its-body.maxon`).
 
-A count is not narrowed by a test of itself: after `if buffer.count() >= 16`, `buffer.count() - 16` may still fail (`E3057`),
-so a guard written `if length <= buffer.count() - 16` does not compile. What proves `until <= buffer.count() - n` is a guard
-that compares the place with the count, `if until + n <= buffer.count()`, whose sum cannot fail where `until` has a bounded
-type (a record's length) or is known below the count: it records how far the count lies above `until`, which is the line.
+A count a test narrowed is what a call that reads it gives: after `if buffer.count() < 16 then return`, `buffer.count() - 16`
+cannot fail, and `if length <= buffer.count() - 16` compiles after such a guard. What proves `until <= buffer.count() - n` is a
+guard that compares the place with the count, `if until + n <= buffer.count()`, whose sum cannot fail where `until` has a bounded
+type (a record's length) or is known below the count: it records how far the count lies above `until`, which is the line. So
+does a guard that compares the difference of the two with a constant, `if buffer.count() - until >= n` where the subtraction
+cannot fail, as `n <= buffer.count() - until`, `buffer.count() - until > n - 1` and the `else` of `buffer.count() - until < n` do.
 
 Not yet: a side that combines two places (`i + j`, `xs.count() - i`), a call other than `count()`, a function with
 preconditions as a function value or a message, and the lines shown where a method is hovered or documented.

@@ -149,7 +149,7 @@ export type Hasher
 			word = littleWordAt(text, at: i)
 			length = length + 8
 			self.take()
-			i = try i + bytesPerWord otherwise panic("table: a word past the text")
+			i = i + bytesPerWord
 		end 'words'
 		while i < finish 'rest'
 			self.addByte(text.byteAt(i))

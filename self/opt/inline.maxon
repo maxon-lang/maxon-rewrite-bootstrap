@@ -286,7 +286,7 @@ function calleesFirst(fns ir.IrFunctionList, slot Count) returns Array with Coun
 		stack.push(root)
 		cursor.push(0)
 		while stack.count() > 0 'walk'
-			let top = try stack.count() - 1 otherwise panic("opt: an empty walk")
+			let top = stack.count() - 1
 			let i = stack[top]
 			var next = noPlace
 			var k = cursor[top]

@@ -575,7 +575,7 @@ export type X509Extensions
 		var x509Reader2 = X509Reader.over(identifier)
 		let oid = try x509Reader2.readObjectIdentifier()
 		let critical = try x509Critical(parts)
-		let value = try parts.get(parts.count() - 1) otherwise panic("an extension has a value")
+		let value = parts.get(parts.count() - 1)
 		if x509Tag(value) != x509TagOctetString then throw X509Error.invalidEncoding
 		if seen.contains(oid) then throw X509Error.duplicateExtension
 		seen.push(oid.clone())
@@ -1198,7 +1198,7 @@ function x509PssField(item ByteArray, previous X509TaggedFields) returns X509Tag
 	if tag < x509PssFirstTag or tag > x509PssLastTag then throw X509Error.invalidEncoding
 	let number = (tag - x509PssFirstTag) as Count
 	if not previous.isEmpty() 'ordered'
-		let last = try previous.get(previous.count() - 1) otherwise panic("a non-empty list has a last field")
+		let last = previous.get(previous.count() - 1)
 		if number <= last.0 then throw X509Error.invalidEncoding
 	end 'ordered'
 	var x509Reader = X509Reader.over(item)
@@ -1996,9 +1996,7 @@ export function x509IsIpAddress(host String) returns bool
 end 'x509IsIpAddress'
 
 export function x509WithoutTrailingDot(bytes ByteArray) returns ByteArray
-	if bytes.isEmpty() or (try bytes.get(bytes.count() - 1) otherwise panic("the host is not empty")) != x509Dot 'noDot'
-		return bytes.clone()
-	end 'noDot'
+	if bytes.isEmpty() or (bytes.get(bytes.count() - 1)) != x509Dot then return bytes.clone()
 	return try bytes.slice(0, endIndex: bytes.count() - 1) otherwise panic("the dot is inside the host")
 end 'x509WithoutTrailingDot'
 

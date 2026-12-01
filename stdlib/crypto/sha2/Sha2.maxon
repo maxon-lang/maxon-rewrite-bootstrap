@@ -474,7 +474,7 @@ public type Digest
 		let lengthBytes = algorithm.lengthFieldBytes()
 		// The padding is grown in one step to the block that leaves room for the length, and compressed where it lies.
 		pending.push(paddingMarkerByte)
-		let filled = try pending.count() + lengthBytes otherwise panic("out of range")
+		let filled = pending.count() + lengthBytes
 		let paddedBytes = try ((filled + blockBytes - 1) / blockBytes) * blockBytes otherwise panic("out of range")
 		pending.growFilled(try (paddedBytes - messageLengthBytes) as ElementIndex otherwise panic("out of range"), value: paddingFillByte)
 		pending.appendWord64((try (consumed * bitsPerByte) as Word64 otherwise panic("out of range")).byteSwapped())

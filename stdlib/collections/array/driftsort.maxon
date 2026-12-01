@@ -285,7 +285,7 @@ export extension Array
 			// new one, then pop-merge while existing top runs have power
 			// >= this new boundary's power.
 			if stack.count() > 0 'havePrev'
-				let prev = try stack.get(stack.count() - 1) otherwise panic("driftsortRange: stack.get OOB")
+				let prev = stack.get(stack.count() - 1)
 				let p = self.nodePowerBetween(prev.startIndex, s2: curStart, n2: runLen, n: n)
 				// Patch prev's power to record the boundary between prev and
 				// newRun. Preserve prev.sorted — a logical (unsorted) prev must
@@ -294,12 +294,12 @@ export extension Array
 				if not prev.sorted 'prevLogical'
 					prevWithPower = SortRun.initLogical(prev.startIndex, length: prev.length, power: p)
 				end 'prevLogical'
-				try stack.set(stack.count() - 1, value: prevWithPower) otherwise panic("driftsortRange: stack.set OOB")
+				stack.set(stack.count() - 1, value: prevWithPower)
 				// While the run two-from-top has a power >= top's power, merge top into it.
 				while stack.count() >= 2 'popMerge'
-					let topIdx = try stack.count() - 1 otherwise panic("out of range")
-					let top = try stack.get(topIdx) otherwise panic("driftsortRange: top get OOB")
-					let below = try stack.get(topIdx - 1) otherwise panic("driftsortRange: below get OOB")
+					let topIdx = stack.count() - 1
+					let top = stack.get(topIdx)
+					let below = stack.get(topIdx - 1)
 					if below.power < top.power then break
 					// Merge top into below. The boundary power of the merged
 					// pair against `newRun` is the same as `top.power` since
