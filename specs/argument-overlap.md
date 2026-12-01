@@ -49,21 +49,22 @@ they name one record.
 ## Tests
 
 <!-- test: an-array-handed-twice-to-a-callee-that-clears-one-parameter -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 `look` reads an element out of `a` and clears `b`, and both are `x`. The element is counted, so it
 survives the clear, and both parameters and the caller see the one array emptied.
 ```maxon
 typealias StringArray = Array with String
 
-function look(a StringArray, mutates b StringArray)
+function look(a StringArray, b StringArray)
 	let s = try a.get(0) otherwise ""
 	b.clear()
 	print("[{s}] {a.count()} {b.count()}\n")
 end 'look'
 
 function main() returns ExitCode
-	var x = StringArray.create(0)
+	let x = StringArray.create(0)
 	x.push("hello {40 + 2} world, long enough for the heap")
-	look(x.clone(), b: x)
+	look(x, b: x)
 	print("{x.count()}\n")
 	return 0
 end 'main'

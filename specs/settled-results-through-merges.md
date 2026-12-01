@@ -170,6 +170,7 @@ end 'main'
 ```
 
 <!-- test: a-binding-rebound-beside-a-parameter-is-writable-through-a-callee -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 `current` is the parameter `head` on the way in and a fresh block on each pass; `append` writes it either way.
 
 ```maxon
@@ -183,11 +184,11 @@ type Block
 	export var hits as Count
 
 	static function create(id Count, label frozen with ByteArray) returns Block
-		return Self{id: id, label: thaw(label), hits: 0}
+		return Self{id: id, label: label, hits: 0}
 	end 'create'
 
-	function touch(mutates self)
-		self.hits = try self.hits + 1 otherwise panic("out of range")
+	function touch()
+		self.hits = self.hits + 1
 	end 'touch'
 end 'Block'
 
@@ -198,13 +199,13 @@ type Module
 		return Self{blocks: BlockArray.create(0, zeroed: false)}
 	end 'create'
 
-	function add(mutates self, label frozen with ByteArray) returns Block
-		let made = Block.create(try self.blocks.count() as Count otherwise panic("out of range"), label: label)
-		self.blocks.push(made.clone())
+	function add(label frozen with ByteArray) returns Block
+		let made = Block.create(self.blocks.count() as Count, label: label)
+		self.blocks.push(made)
 		return made
 	end 'add'
 
-	function append(mutates block Block)
+	function append(block Block)
 		block.touch()
 	end 'append'
 end 'Module'
@@ -216,14 +217,14 @@ type Pass
 		return Self{module: Module.create()}
 	end 'create'
 
-	function cascade(mutates self, head Block, rounds Count)
-		var current = head.clone()
+	function cascade(head Block, rounds Count)
+		var current = head
 		for i in 0 upto rounds 'eachRound'
 			self.module.append(current)
 			if i == 1 'repeat'
 				self.module.append(current)
 			end 'repeat' else 'advance'
-				let next = self.module.add(freeze(b"next"))
+				let next = self.module.add(b"next")
 				current = next
 			end 'advance'
 		end 'eachRound'
@@ -231,8 +232,8 @@ type Pass
 end 'Pass'
 
 function main() returns ExitCode
-	var pass = Pass.create()
-	let head = pass.module.add(freeze(b"head"))
+	let pass = Pass.create()
+	let head = pass.module.add(b"head")
 	pass.cascade(head, rounds: 3)
 	print("{head.hits}\n")
 	return 0
@@ -246,6 +247,7 @@ end 'main'
 ```
 
 <!-- test: a-field-is-written-through-a-binding-rebound-beside-a-parameter -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 The same rebinding, written through directly rather than handed to a callee.
 
 ```maxon
@@ -259,7 +261,7 @@ type Block
 	export var hits as Count
 
 	static function create(id Count, label frozen with ByteArray) returns Block
-		return Self{id: id, label: thaw(label), hits: 0}
+		return Self{id: id, label: label, hits: 0}
 	end 'create'
 end 'Block'
 
@@ -270,9 +272,9 @@ type Module
 		return Self{blocks: BlockArray.create(0, zeroed: false)}
 	end 'create'
 
-	function add(mutates self, label frozen with ByteArray) returns Block
-		let made = Block.create(try self.blocks.count() as Count otherwise panic("out of range"), label: label)
-		self.blocks.push(made.clone())
+	function add(label frozen with ByteArray) returns Block
+		let made = Block.create(self.blocks.count() as Count, label: label)
+		self.blocks.push(made)
 		return made
 	end 'add'
 end 'Module'
@@ -284,14 +286,14 @@ type Pass
 		return Self{module: Module.create()}
 	end 'create'
 
-	function mark(mutates self, head Block, rounds Count)
-		var current = head.clone()
+	function mark(head Block, rounds Count)
+		var current = head
 		for i in 0 upto rounds 'eachRound'
 			current.hits = 5
 			if i == 1 'repeat'
 				current.hits = 6
 			end 'repeat' else 'advance'
-				let next = self.module.add(freeze(b"next"))
+				let next = self.module.add(b"next")
 				current = next
 			end 'advance'
 		end 'eachRound'
@@ -299,8 +301,8 @@ type Pass
 end 'Pass'
 
 function main() returns ExitCode
-	var pass = Pass.create()
-	let head = pass.module.add(freeze(b"head"))
+	let pass = Pass.create()
+	let head = pass.module.add(b"head")
 	pass.mark(head, rounds: 3)
 	print("{head.hits}\n")
 	return 0

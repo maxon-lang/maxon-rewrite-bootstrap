@@ -1266,6 +1266,7 @@ borrowed=1 field=1 same=true
 ```
 
 <!-- test: field-record-is-seen-through-a-parameter-across-the-write -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 `through` is handed the column and the holder separately, and writes through the holder. The column it
 was given is the very record that write lands on, so it reads the new count — and nothing in `through`
 or in `add` names the column and the field together.
@@ -1281,19 +1282,19 @@ type Holder
 		return Self{sites: IntArray.create(0)}
 	end 'create'
 
-	function add(mutates self, x Integer)
+	function add(x Integer)
 		sites.push(x)
 	end 'add'
 end 'Holder'
 
-function through(col IntArray, mutates holder Holder) returns Integer
+function through(col IntArray, holder Holder) returns Integer
 	holder.add(1)
-	return try col.count() as Integer otherwise panic("out of range")
+	return col.count()
 end 'through'
 
 function main() returns ExitCode
-	var h = Holder.create()
-	let seen = through(h.sites.clone(), holder: h)
+	let h = Holder.create()
+	let seen = through(h.sites, holder: h)
 	print("param saw={seen} field={h.sites.count()}")
 	return 0
 end 'main'

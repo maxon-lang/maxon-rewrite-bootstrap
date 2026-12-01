@@ -328,6 +328,7 @@ end 'main'
 ```
 
 <!-- test: a-record-another-holder-also-names-is-swapped-out-and-kept -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 The `Holder` was built around a `Log` that `main` still names. Swapping the field leaves that second holder with the old record, and the `let` field keeps it: a write through `shared` is read through `kept`.
 
 ```maxon
@@ -340,8 +341,8 @@ type Told
 		return Self{names: NameList.create(0)}
 	end 'create'
 
-	function note(mutates self, name frozen with ByteArray)
-		self.names.push(thaw(name))
+	function note(name frozen with ByteArray)
+		self.names.push(name)
 	end 'note'
 end 'Told'
 
@@ -357,7 +358,7 @@ type KeepLog
 	export let log as Log
 
 	static function create(log Log) returns Self
-		return Self{log: log.clone()}
+		return Self{log: log}
 	end 'create'
 end 'KeepLog'
 
@@ -365,27 +366,27 @@ type Holder
 	var log as Log
 
 	static function create(log Log) returns Self
-		return Self{log: log.clone()}
+		return Self{log: log}
 	end 'create'
 
-	function note(mutates self, name frozen with ByteArray)
+	function note(name frozen with ByteArray)
 		self.log.told.note(name)
 	end 'note'
 
-	function closeWhole(mutates self) returns KeepLog
-		let old = self.log.clone()
+	function closeWhole() returns KeepLog
+		let old = self.log
 		self.log = Log.create()
 		return KeepLog.create(old)
 	end 'closeWhole'
 end 'Holder'
 
 function main() returns ExitCode
-	var shared = Log.create()
-	var holder = Holder.create(shared)
-	holder.note(freeze(b"a"))
+	let shared = Log.create()
+	let holder = Holder.create(shared)
+	holder.note(b"a")
 	let kept = holder.closeWhole()
-	shared.told.note(freeze(b"b"))
-	return try kept.log.told.names.count() as ExitCode otherwise panic("out of range")
+	shared.told.note(b"b")
+	return kept.log.told.names.count() as ExitCode
 end 'main'
 ```
 ```exitcode

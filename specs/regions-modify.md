@@ -2496,6 +2496,7 @@ error E3207: <fragment>:27:36: 'take' is spawned with `async`, and 'a' is isolat
 ```
 
 <!-- test: a-swap-through-a-two-source-call-result-holder-is-judged-once-the-call-settles -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 `either` may hand back `a` or `b`, so `swap` through its result is judged by what the call settles: both arguments are mutable locals, so the swap is accepted.
 
 ```maxon
@@ -2518,14 +2519,13 @@ type Pair
 end 'Pair'
 
 function either(a Pair, b Pair, flag bool) returns Pair
-	return a.clone() if flag else b.clone()
+	return a if flag else b
 end 'either'
 
 function main() returns ExitCode
 	let x = Pair.create()
 	let y = Pair.create()
-	var box = either(x, b: y, flag: true).part.clone()
-	let old = exchange(box, value: Box.create(1))
+	let old = exchange(either(x, b: y, flag: true).part, value: Box.create(1))
 	print("{old.n} {x.part.n}\n")
 	return 0
 end 'main'

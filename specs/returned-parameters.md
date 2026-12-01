@@ -279,6 +279,7 @@ end 'main'
 ```
 
 <!-- test: two-parameters-naming-one-record-return-the-first-counted -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 `first` returns its first parameter and is called with one record as both arguments, so the one record is
 returned counted and each parameter name is a borrow.
 ```maxon
@@ -286,16 +287,16 @@ typealias Tally = int(0 to u64.max)
 
 typealias TallyArray = Array with Tally
 
-function first(a TallyArray, mutates b TallyArray) returns TallyArray
+function first(a TallyArray, b TallyArray) returns TallyArray
 	b.push(a.count() as Tally)
-	return a.clone()
+	return a
 end 'first'
 
 function main() returns ExitCode
-	var cells = TallyArray.create(0)
+	let cells = TallyArray.create(0)
 	cells.push(4)
-	var out = first(cells.clone(), b: cells)
-	out = first(out.clone(), b: out)
+	var out = first(cells, b: cells)
+	out = first(out, b: out)
 	print("{out.count()} {cells.count()}\n")
 	return 0
 end 'main'

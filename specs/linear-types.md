@@ -804,6 +804,7 @@ error E3223: <fragment>:24:2: this drops '_', a linear value that was never cons
 ```
 
 <!-- test: rebinding-the-name-of-a-live-linear-value-is-refused -->
+<!-- skip: language difference: a name is bound once in a scope, so a second let of a name is E3006, where maxon allows it and refuses it only while the first holds a live linear value (E3223) (README, Where it differs from Maxon: A name is bound once in a scope) -->
 <!-- positions: moved -->
 
 ```maxon

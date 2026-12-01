@@ -370,6 +370,7 @@ end 'main'
 ```
 
 <!-- test: two-names-for-one-record -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 Control for aliasing. `a` and `b` are one record, not a view: a hoisted length or buffer read through
 one name must be the record's, so writes through `a` are read back through `b`.
 ```maxon
@@ -377,19 +378,19 @@ typealias Word = int(i64.min to i64.max)
 
 typealias WordArray = Array with Word
 
-function crossWrite(mutates a WordArray, b WordArray, n Count) returns Word
+function crossWrite(a WordArray, b WordArray, n Count) returns Word
 	var t = 0 as Word
 	for i in 0 upto n 'each'
 		try a.set(i, value: (i + 10) as Word) otherwise panic("crossWrite: i < n")
-		t = try t + (try b.get(i) otherwise panic("crossWrite: i < n")) otherwise panic("out of range")
+		t = t + (try b.get(i) otherwise panic("crossWrite: i < n"))
 	end 'each'
 	return t
 end 'crossWrite'
 
 function main() returns ExitCode
-	var a = WordArray.create(0)
+	let a = WordArray.create(0)
 	a.resize(4)
-	if crossWrite(a, b: a.clone(), n: 4) != 46 'sum'
+	if crossWrite(a, b: a, n: 4) != 46 'sum'
 		return 1
 	end 'sum'
 	return 0

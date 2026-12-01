@@ -7273,6 +7273,9 @@ their rule).
   cycle of such dependencies is `E2012` (see "Modules"), as Go refuses an import cycle, where maxon resolves the names of
   modules that name each other. A program moves what the modules share to a third module that both name. The order in which
   modules settle and the build cache's keys (see "Build cache") rest on the graph having no cycle.
+- **A name is bound once in a scope.** A second `let` or `var` of a name in the scope that already binds it is `E3006`; a
+  new value takes a new name, or an assignment to a `var`, as Go's `:=` refuses a name its scope declares. maxon allows the
+  second `let`, which shadows the first, and refuses it only while the first holds a linear value (`E3223`).
 - **The log library is minimaxon's own** (see "The log library"), where maxon's `Log` sits on a program-wide default: there
   is no static `Log.`, no `default LogSink`, no `setDefault` and no `Log.default()`, and a program makes a `LogRoot`, a
   `Logger.console()` or a `Logger.file(path)` and passes `Logger`s. Only `LogLevel`, `LogLevels`, the level names, the quoting

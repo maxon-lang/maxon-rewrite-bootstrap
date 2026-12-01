@@ -1827,6 +1827,7 @@ error E3005: <fragment>:11:2: argument type mismatch for 'k': expected 'Real', g
 ```
 
 <!-- test: pass-by-reference.an-expression-handed-to-a-mutable-record-parameter-reaches-the-shared-record -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 ### `mutable` on a record parameter is the write-through capability, not a reference to the caller's variable
 The record is shared, not copied, so the callee's field store reaches the caller's object and no variable is needed for the write to land: a call's result is accepted where a `var` is required for a value-type `mutable` parameter.
 ```maxon
@@ -1848,7 +1849,7 @@ type Shelf
 	end 'create'
 
 	function first() returns Row
-		return self.row.clone()
+		return self.row
 	end 'first'
 
 	function total() returns Count
@@ -1862,8 +1863,7 @@ end 'fill'
 
 function main() returns ExitCode
 	let shelf = Shelf.create()
-	var row = shelf.first()
-	fill(row)
+	fill(shelf.first())
 	print("{shelf.total()}\n")
 	return 0
 end 'main'

@@ -11739,6 +11739,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-sh-same-scope-rebind -->
+<!-- skip: language difference: a name is bound once in a scope, so a second let of a name is E3006, where maxon allows it and refuses it only while the first holds a live linear value (E3223) (README, Where it differs from Maxon: A name is bound once in a scope) -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3223. Model program `sh-same-scope-rebind` of redteamAC.hand_ac6, in capmodel `reggio/REPORTRTAC.txt`.
 

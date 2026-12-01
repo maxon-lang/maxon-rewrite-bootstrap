@@ -1143,6 +1143,7 @@ end 'main'
 ```
 
 <!-- test: let-binding-capabilities.a-tuple-of-let-fields-passed-to-a-function-that-writes-it-is-accepted -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 `bump` writes through its tuple parameter, and the tuple holding `p`'s `let` fields may be passed to it.
 
 ```maxon
@@ -1161,22 +1162,21 @@ type Pair
 	export let right as Box
 
 	static function create(left Box, right Box) returns Self
-		return Self{left: left.clone(), right: right.clone()}
+		return Self{left: left, right: right}
 	end 'create'
 end 'Pair'
 
 function ends(p Pair) returns (Box, Box)
-	return (p.left.clone(), p.right.clone())
+	return (p.left, p.right)
 end 'ends'
 
-function bump(mutates t (Box, Box))
+function bump(t (Box, Box))
 	t.0.n = 9
 end 'bump'
 
 function main() returns ExitCode
 	let p = Pair.create(Box.create(1), right: Box.create(2))
-	var value = ends(p)
-	bump(value)
+	bump(ends(p))
 	print("{p.left.n}\n")
 	return 0
 end 'main'
