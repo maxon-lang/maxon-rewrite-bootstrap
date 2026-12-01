@@ -342,6 +342,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | ea2050f8 | Scratch bytes of the running OS thread: library-tier rows that lend a byte array to format a log record into with no allocation | 189847 | 2079 | 2129 | 2129 | 7909240 | 719.5 | 746.7 | desky x64-windows |  | 1530 |
 | 2026-12-01 | fd886489 | The log library, stdlib/system/log: loggers that carry their own floor, so a refused call is one compare, over the runtime's sinks | 189850 | 2075 | 2242 | 2120 | 7909304 | 707.1 | 732.2 | desky x64-windows |  | 1470 |
 | 2026-12-01 | d8bd0229 | The value of a message that returns and throws nothing, or of a handle's shutdown, is maxon's E2015 | 189889 | 1486 | 1499 | 1477 | 7678124 | 710.7 | — | joyces-macbook-pro.local arm64-macos |  | 992 |
+| 2026-12-01 | 9448e13f | A let bound to a top-level or static let laid out in the data is lent it, as a let bound to get is lent an element | 190106 | 1461 | 1492 | 1509 | 7685676 | 723.7 | — | joyces-macbook-pro.local arm64-macos |  | 996 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
