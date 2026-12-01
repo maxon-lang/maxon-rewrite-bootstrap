@@ -9,10 +9,10 @@ public function hmac(algorithm HashAlgorithm, key ByteArray, message ByteArray) 
 	return HmacKey.create(algorithm, key: key).mac(message)
 end 'hmac'
 
-// HmacKey is what every HMAC under one key starts from, as Go's hmac keeps it: the key's two masked blocks, and, for SHA-256
-// where the processor has the SHA instructions, the state of the inner and of the outer hash after its block, so that a MAC
-// of a short message is two compressions of its own, one of the message and one of the inner digest. A key used more than
-// once is made once (hkdfBlocks, TLS's key schedule, RFC 6979's nonce).
+// HmacKey is what every HMAC under one key starts from, as Go's hmac keeps it: the key's two masked blocks, and the state of
+// the inner and of the outer hash after its block, so that a MAC of a short message is two compressions of its own, one of the
+// message and one of the inner digest. A key used more than once is made once (hkdfBlocks, TLS's key schedule, RFC 6979's
+// nonce).
 export type HmacKey
 	export let algorithm as HashAlgorithm
 	let innerBlock as ByteArray
@@ -25,20 +25,17 @@ export type HmacKey
 		let blockKey = hmacBlockKey(algorithm, key: key, blockBytes: blockBytes)
 		let innerBlock = hmacMaskedKey(blockKey, mask: hmacInnerPadByte, blockBytes: blockBytes)
 		let outerBlock = hmacMaskedKey(blockKey, mask: hmacOuterPadByte, blockBytes: blockBytes)
-		if algorithm == HashAlgorithm.sha256 and sha256HardwareAvailable() 'hardware'
-			let innerState = sha256HardwareAfterBlock(innerBlock)
-			let outerState = sha256HardwareAfterBlock(outerBlock)
-			return Self{algorithm: algorithm, innerBlock: innerBlock, outerBlock: outerBlock, innerState: innerState, outerState: outerState}
-		end 'hardware'
-		return Self{algorithm: algorithm, innerBlock: innerBlock, outerBlock: outerBlock, innerState: ByteArray.create(0), outerState: ByteArray.create(0)}
+		let innerState = sha2AfterBlock(algorithm, block: innerBlock)
+		let outerState = sha2AfterBlock(algorithm, block: outerBlock)
+		return Self{algorithm: algorithm, innerBlock: innerBlock, outerBlock: outerBlock, innerState: innerState, outerState: outerState}
 	end 'create'
 
 	/// The HMAC of `message` under the key.
 	export function mac(message ByteArray) returns ByteArray
-		if self.innerState.count() != 0 and message.count() <= sha256OneShotBytes and sha256HardwareAvailable() 'oneShot'
+		if message.count() <= self.algorithm.oneShotBytes() 'oneShot'
 			let blockBytes = self.algorithm.blockBytes()
-			let inner = sha256HardwareFrom(self.innerState, consumed: blockBytes, prefix: ByteArray.create(0), data: message)
-			return sha256HardwareFrom(self.outerState, consumed: blockBytes, prefix: ByteArray.create(0), data: inner)
+			let inner = sha2From(self.algorithm, start: self.innerState.clone(), consumed: blockBytes, data: message)
+			return sha2From(self.algorithm, start: self.outerState.clone(), consumed: blockBytes, data: inner)
 		end 'oneShot'
 		var inner = Digest.create(self.algorithm)
 		inner.update(self.innerBlock)

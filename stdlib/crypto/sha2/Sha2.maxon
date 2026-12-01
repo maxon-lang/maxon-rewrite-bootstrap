@@ -18,6 +18,8 @@ typealias Sha512RotateAmount = int(1 to 63)
 
 typealias Sha2StateSlot = int(0 to 7)
 
+typealias Sha2DigestWords = int(6 to 8) implements Count
+
 typealias Sha2WordBytes = int(4 to 8) implements Count
 
 export typealias DigestByteTally = int(0 to u64.max) implements Count
@@ -27,6 +29,8 @@ public typealias HashBlockBytes = int(64 to 128) implements Count
 public typealias HashDigestBytes = int(32 to 64) implements Count
 
 typealias LengthFieldBytes = int(8 to 16) implements Count
+
+export typealias OneShotMessageBytes = int(0 to 512) implements Count
 
 let sha2BlockWords = 16
 
@@ -76,11 +80,21 @@ let sha256KTable = Sha256Constants from [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe
 
 let sha512KTable = Sha512Constants from [0x428a2f98d728ae22, 0x7137449123ef65cd, 0xb5c0fbcfec4d3b2f, 0xe9b5dba58189dbbc, 0x3956c25bf348b538, 0x59f111f1b605d019, 0x923f82a4af194f9b, 0xab1c5ed5da6d8118, 0xd807aa98a3030242, 0x12835b0145706fbe, 0x243185be4ee4b28c, 0x550c7dc3d5ffb4e2, 0x72be5d74f27b896f, 0x80deb1fe3b1696b1, 0x9bdc06a725c71235, 0xc19bf174cf692694, 0xe49b69c19ef14ad2, 0xefbe4786384f25e3, 0x0fc19dc68b8cd5b5, 0x240ca1cc77ac9c65, 0x2de92c6f592b0275, 0x4a7484aa6ea6e483, 0x5cb0a9dcbd41fbd4, 0x76f988da831153b5, 0x983e5152ee66dfab, 0xa831c66d2db43210, 0xb00327c898fb213f, 0xbf597fc7beef0ee4, 0xc6e00bf33da88fc2, 0xd5a79147930aa725, 0x06ca6351e003826f, 0x142929670a0e6e70, 0x27b70a8546d22ffc, 0x2e1b21385c26c926, 0x4d2c6dfc5ac42aed, 0x53380d139d95b3df, 0x650a73548baf63de, 0x766a0abb3c77b2a8, 0x81c2c92e47edaee6, 0x92722c851482353b, 0xa2bfe8a14cf10364, 0xa81a664bbc423001, 0xc24b8b70d0f89791, 0xc76c51a30654be30, 0xd192e819d6ef5218, 0xd69906245565a910, 0xf40e35855771202a, 0x106aa07032bbd1b8, 0x19a4c116b8d2d0c8, 0x1e376c085141ab53, 0x2748774cdf8eeb99, 0x34b0bcb5e19b48a8, 0x391c0cb3c5c95a63, 0x4ed8aa4ae3418acb, 0x5b9cca4f7763e373, 0x682e6ff3d6b2b8a3, 0x748f82ee5defb2fc, 0x78a5636f43172f60, 0x84c87814a1f0ab72, 0x8cc702081a6439ec, 0x90befffa23631e28, 0xa4506cebde82bde9, 0xbef9a3f7b2c67915, 0xc67178f2e372532b, 0xca273eceea26619c, 0xd186b8c721c0c207, 0xeada7dd6cde0eb1e, 0xf57d4f7fee6ed178, 0x06f067aa72176fba, 0x0a637dc5a2c898a6, 0x113f9804bef90dae, 0x1b710b35131c471b, 0x28db77f523047d84, 0x32caab7b40c72493, 0x3c9ebe0a15c9bebc, 0x431d67c49c100d4c, 0x4cc5d4becb3e42b6, 0x597f299cfc657e2a, 0x5fcb6fab3ad6faec, 0x6c44198c4a475817]
 
-function sha2ReadBlock(mutates schedule Sha2Schedule, padded ByteArray, blockOff ElementIndex, wordBytes Sha2WordBytes)
+// sha256ReadBlock and sha512ReadBlock read the 16 words of the block at blockOff, each with its highest byte first: SHA-256's
+// of 32 bits and SHA-512's of 64. The block is inside the message, which the caller sized.
+function sha256ReadBlock(mutates schedule Sha2Schedule, padded ByteArray, blockOff ElementIndex)
 	for wi in 0 upto sha2BlockWords 'readWords'
-		schedule.set(wi, value: _helpers.readOrderedWord(padded, off: try blockOff + wi * wordBytes otherwise panic("out of range"), width: wordBytes as _helpers.ByteWordWidth, limit: padded.count(), order: _helpers.ByteOrder.bigEndian) as Sha2Word)
+		let word = try padded.readWord32(blockOff + wi * sha256WordBytes) otherwise panic("Sha2: a block past the message")
+		schedule.set(wi, value: word.byteSwapped() as Sha2Word)
 	end 'readWords'
-end 'sha2ReadBlock'
+end 'sha256ReadBlock'
+
+function sha512ReadBlock(mutates schedule Sha2Schedule, padded ByteArray, blockOff ElementIndex)
+	for wi in 0 upto sha2BlockWords 'readWords'
+		let word = try padded.readWord64(blockOff + wi * sha512WordBytes) otherwise panic("Sha2: a block past the message")
+		schedule.set(wi, value: word.byteSwapped() as Sha2Word)
+	end 'readWords'
+end 'sha512ReadBlock'
 
 function sha2AddIntoState(mutates state Sha2State, slot Sha2StateSlot, addend Sha2Word, mask Sha2Word)
 	let current = state.get(slot as ElementIndex)
@@ -123,7 +137,7 @@ end 'sha2Maj'
 // The extend and round loops are forked per word size because the sigma functions and round counts
 // differ. Passing those as function values would cost a call every round of the hot loop.
 function sha256Compress(mutates state Sha2State, mutates schedule Sha2Schedule, padded ByteArray, blockOff ElementIndex)
-	sha2ReadBlock(schedule, padded: padded, blockOff: blockOff, wordBytes: sha256WordBytes)
+	sha256ReadBlock(schedule, padded: padded, blockOff: blockOff)
 	for wi in sha2BlockWords upto sha256RoundCount 'extend'
 		let wm2 = schedule.get(wi - 2)
 		let wm7 = schedule.get(wi - 7)
@@ -183,7 +197,7 @@ function sha512SmSigma1(v Sha2Word) returns Sha2Word
 end 'sha512SmSigma1'
 
 function sha512Compress(mutates state Sha2State, mutates schedule Sha2Schedule, padded ByteArray, blockOff ElementIndex)
-	sha2ReadBlock(schedule, padded: padded, blockOff: blockOff, wordBytes: sha512WordBytes)
+	sha512ReadBlock(schedule, padded: padded, blockOff: blockOff)
 	for wi in sha2BlockWords upto sha512RoundCount 'extend'
 		let wm2 = schedule.get(wi - 2)
 		let wm7 = schedule.get(wi - 7)
@@ -222,9 +236,14 @@ function sha512Compress(mutates state Sha2State, mutates schedule Sha2Schedule, 
 	sha2AddIntoState(state, slot: 7, addend: hv, mask: sha512WordMask)
 end 'sha512Compress'
 
-function sha256InitialState() returns Sha2State
-	return Sha2State from [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
-end 'sha256InitialState'
+// The state of a hash is its eight words, each in wordBytes bytes and the lowest byte first, as the processor's rounds hold
+// them: the software rounds take the same bytes, so a state goes from either to the other, and a digest is read out of it the
+// same way whichever compressed it. The initial states are FIPS 180-4's words so laid out.
+let sha256InitialBytes = ByteArray from [0x67, 0xe6, 0x09, 0x6a, 0x85, 0xae, 0x67, 0xbb, 0x72, 0xf3, 0x6e, 0x3c, 0x3a, 0xf5, 0x4f, 0xa5, 0x7f, 0x52, 0x0e, 0x51, 0x8c, 0x68, 0x05, 0x9b, 0xab, 0xd9, 0x83, 0x1f, 0x19, 0xcd, 0xe0, 0x5b]
+
+let sha384InitialBytes = ByteArray from [0xd8, 0x9e, 0x05, 0xc1, 0x5d, 0x9d, 0xbb, 0xcb, 0x07, 0xd5, 0x7c, 0x36, 0x2a, 0x29, 0x9a, 0x62, 0x17, 0xdd, 0x70, 0x30, 0x5a, 0x01, 0x59, 0x91, 0x39, 0x59, 0x0e, 0xf7, 0xd8, 0xec, 0x2f, 0x15, 0x31, 0x0b, 0xc0, 0xff, 0x67, 0x26, 0x33, 0x67, 0x11, 0x15, 0x58, 0x68, 0x87, 0x4a, 0xb4, 0x8e, 0xa7, 0x8f, 0xf9, 0x64, 0x0d, 0x2e, 0x0c, 0xdb, 0xa4, 0x4f, 0xfa, 0xbe, 0x1d, 0x48, 0xb5, 0x47]
+
+let sha512InitialBytes = ByteArray from [0x08, 0xc9, 0xbc, 0xf3, 0x67, 0xe6, 0x09, 0x6a, 0x3b, 0xa7, 0xca, 0x84, 0x85, 0xae, 0x67, 0xbb, 0x2b, 0xf8, 0x94, 0xfe, 0x72, 0xf3, 0x6e, 0x3c, 0xf1, 0x36, 0x1d, 0x5f, 0x3a, 0xf5, 0x4f, 0xa5, 0xd1, 0x82, 0xe6, 0xad, 0x7f, 0x52, 0x0e, 0x51, 0x1f, 0x6c, 0x3e, 0x2b, 0x8c, 0x68, 0x05, 0x9b, 0x6b, 0xbd, 0x41, 0xfb, 0xab, 0xd9, 0x83, 0x1f, 0x79, 0x21, 0x7e, 0x13, 0x19, 0xcd, 0xe0, 0x5b]
 
 export function sha256HardwareAvailable() returns bool
 	#if arch(x64) or arch(arm64)
@@ -245,35 +264,13 @@ export function sha512HardwareAvailable() returns bool
 end 'sha512HardwareAvailable'
 
 // sha2HardwareAvailable is whether the algorithm can compress on the processor's instructions.
-function sha2HardwareAvailable(algorithm HashAlgorithm) returns bool
+export function sha2HardwareAvailable(algorithm HashAlgorithm) returns bool
 	return match algorithm 'width'
 		sha256 gives sha256HardwareAvailable()
 		sha384 or
 		sha512 gives sha512HardwareAvailable()
 	end 'width'
 end 'sha2HardwareAvailable'
-
-// sha2HardwareInitialState is the state as the processor's rounds hold it: its eight words, each in wordBytes bytes, the
-// lowest first.
-function sha2HardwareInitialState(initial Sha2State, wordBytes Sha2WordBytes) returns ByteArray
-	var bytes = ByteArray.create(sha256StateWords * wordBytes, zeroed: false)
-	for word in initial 'eachWord'
-		_helpers.appendOrderedWord(bytes, word: word as OrderedWord, width: wordBytes as _helpers.ByteWordWidth, order: _helpers.ByteOrder.littleEndian)
-	end 'eachWord'
-	return bytes
-end 'sha2HardwareInitialState'
-
-// sha256HardwareInitialBytes is sha2HardwareInitialState of SHA-256's initial state: its eight words, each in four bytes,
-// the lowest first, as the processor's rounds hold them.
-let sha256HardwareInitialBytes = ByteArray from [0x67, 0xe6, 0x09, 0x6a, 0x85, 0xae, 0x67, 0xbb, 0x72, 0xf3, 0x6e, 0x3c, 0x3a, 0xf5, 0x4f, 0xa5, 0x7f, 0x52, 0x0e, 0x51, 0x8c, 0x68, 0x05, 0x9b, 0xab, 0xd9, 0x83, 0x1f, 0x19, 0xcd, 0xe0, 0x5b]
-
-function sha384InitialState() returns Sha2State
-	return Sha2State from [0xcbbb9d5dc1059ed8, 0x629a292a367cd507, 0x9159015a3070dd17, 0x152fecd8f70e5939, 0x67332667ffc00b31, 0x8eb44a8768581511, 0xdb0c2e0d64f98fa7, 0x47b5481dbefa4fa4]
-end 'sha384InitialState'
-
-function sha512InitialState() returns Sha2State
-	return Sha2State from [0x6a09e667f3bcc908, 0xbb67ae8584caa73b, 0x3c6ef372fe94f82b, 0xa54ff53a5f1d36f1, 0x510e527fade682d1, 0x9b05688c2b3e6c1f, 0x1f83d9abfb41bd6b, 0x5be0cd19137e2179]
-end 'sha512InitialState'
 
 /// A SHA-2 function, as `Digest`, `hmac` and the HKDF functions take it.
 public enum HashAlgorithm
@@ -314,14 +311,117 @@ public enum HashAlgorithm
 			sha512 gives sha512LengthFieldBytes
 		end 'width'
 	end 'lengthFieldBytes'
+
+	// initialBytes is the state a hash of the algorithm starts from, a copy of the module's constant.
+	function initialBytes() returns ByteArray
+		return match self 'width'
+			sha256 gives sha256InitialBytes
+			sha384 gives sha384InitialBytes
+			sha512 gives sha512InitialBytes
+		end 'width'
+	end 'initialBytes'
+
+	// oneShotBytes is the longest message that sha2From hashes: four blocks, the padding's marker and
+	// length field at least in the last. A longer one is fed to a Digest, whose blocks are compressed from the message where
+	// they lie, with no copy of the whole.
+	export function oneShotBytes() returns OneShotMessageBytes
+		return self.blockBytes() * oneShotBlocks - self.lengthFieldBytes() - 1
+	end 'oneShotBytes'
 end 'HashAlgorithm'
+
+let oneShotBlocks = 4
+
+// sha2Blocks compresses blocks blocks of padded from blockOff into state, on the processor's rounds where hardware says so.
+function sha2Blocks(algorithm HashAlgorithm, hardware bool, mutates state ByteArray, padded ByteArray, blockOff ElementIndex, blocks Count)
+	#if arch(x64) or arch(arm64)
+		if hardware 'hardware'
+			match algorithm 'instructions'
+				sha256 then __Builtins.sha256Blocks(state, padded, blockOff, blocks)
+				sha384 or
+				sha512 then __Builtins.sha512Blocks(state, padded, blockOff, blocks)
+			end 'instructions'
+			return
+		end 'hardware'
+	#endif
+	if blocks == 0 then return
+	// The software rounds hold the state in words while they run, and their schedule: made only where they run, once for
+	// every block of the call.
+	var words = Sha2State.create()
+	match algorithm 'load'
+		sha256 then sha256LoadWords(words, state: state)
+		sha384 or
+		sha512 then sha512LoadWords(words, state: state)
+	end 'load'
+	var schedule = Sha2Schedule.create()
+	let blockBytes = algorithm.blockBytes()
+	var offset = blockOff
+	for _ in 0 upto blocks 'eachBlock'
+		match algorithm 'compression'
+			sha256 then sha256Compress(words, schedule: schedule, padded: padded, blockOff: offset)
+			sha384 or
+			sha512 then sha512Compress(words, schedule: schedule, padded: padded, blockOff: offset)
+		end 'compression'
+		offset = try offset + blockBytes otherwise panic("out of range")
+	end 'eachBlock'
+	state.clear()
+	for word in words 'store'
+		match algorithm 'width'
+			sha256 then state.appendWord32((word and sha256WordMask) as Word32)
+			sha384 or
+			sha512 then state.appendWord64(word as Word64)
+		end 'width'
+	end 'store'
+end 'sha2Blocks'
+
+// sha256LoadWords and sha512LoadWords set words to the eight words of a state: SHA-256's of 32 bits, the others' of 64.
+function sha256LoadWords(mutates words Sha2State, state ByteArray)
+	if state.count() < sha256StateWords * sha256WordBytes then panic("Sha2: a state shorter than its words")
+	for slot in 0 upto sha256StateWords 'load'
+		words.set(slot, value: state.readWord32(slot * sha256WordBytes) as Sha2Word)
+	end 'load'
+end 'sha256LoadWords'
+
+function sha512LoadWords(mutates words Sha2State, state ByteArray)
+	if state.count() < sha256StateWords * sha512WordBytes then panic("Sha2: a state shorter than its words")
+	for slot in 0 upto sha256StateWords 'load'
+		words.set(slot, value: state.readWord64(slot * sha512WordBytes) as Sha2Word)
+	end 'load'
+end 'sha512LoadWords'
+
+// sha2DigestOf is the digest a state holds: its first words, as many as the digest takes, each with its highest byte first.
+// SHA-256's words are 32 bits and the others' 64.
+function sha2DigestOf(algorithm HashAlgorithm, state ByteArray) returns ByteArray
+	return match algorithm 'width'
+		sha256 gives sha256DigestOf(state)
+		sha384 gives sha512DigestOf(state, words: sha384DigestBytes / sha512WordBytes)
+		sha512 gives sha512DigestOf(state, words: sha512DigestBytes / sha512WordBytes)
+	end 'width'
+end 'sha2DigestOf'
+
+function sha256DigestOf(state ByteArray) returns ByteArray
+	if state.count() < sha256DigestBytes then panic("Sha2: a state shorter than its digest")
+	var digest = ByteArray.create(sha256DigestBytes, zeroed: false)
+	for slot in 0 upto sha256StateWords 'eachWord'
+		digest.appendWord32(state.readWord32(slot * sha256WordBytes).byteSwapped())
+	end 'eachWord'
+	return digest
+end 'sha256DigestOf'
+
+function sha512DigestOf(state ByteArray, words Sha2DigestWords) returns ByteArray
+	if state.count() < sha512DigestBytes then panic("Sha2: a state shorter than its digest")
+	var digest = ByteArray.create(words * sha512WordBytes, zeroed: false)
+	for slot in 0 upto (words as Count) 'eachWord'
+		digest.appendWord64(state.readWord64(slot * sha512WordBytes).byteSwapped())
+	end 'eachWord'
+	return digest
+end 'sha512DigestOf'
 
 /// A SHA-2 hash fed in chunks. The digest depends only on the bytes passed to `update`, never on
 /// how they were split.
 public type Digest
 	export var algorithm as HashAlgorithm
-	export var state as Sha2State
-	var hardwareState as ByteArray
+	export var state as ByteArray
+	var hardware as bool
 	export var pending as ByteArray
 	export var consumed as DigestByteTally
 	export var finished as bool
@@ -332,26 +432,16 @@ public type Digest
 	end 'create'
 
 	export static function build(algorithm HashAlgorithm, software bool) returns Digest
-		let initial = match algorithm 'initial'
-			sha256 gives sha256InitialState()
-			sha384 gives sha384InitialState()
-			sha512 gives sha512InitialState()
-		end 'initial'
 		let hardware = not software and sha2HardwareAvailable(algorithm)
-		let hardwareState = sha2HardwareInitialState(initial, wordBytes: algorithm.wordBytes()) if hardware else ByteArray.create(0)
 		let pending = ByteArray.create((algorithm.blockBytes() * pendingCapacityBlocks) as ElementIndex, zeroed: false)
-		return Digest{algorithm: algorithm, state: initial, hardwareState: hardwareState, pending: pending, consumed: 0, finished: false}
+		return Digest{algorithm: algorithm, state: algorithm.initialBytes(), hardware: hardware, pending: pending, consumed: 0, finished: false}
 	end 'build'
 
 	// copied is a Digest that holds what this one has taken in and goes on apart from it: a running hash's digest so far is
 	// its copy's finalize.
 	export function copied() returns Digest
-		return Digest{algorithm: algorithm, state: state.clone(), hardwareState: hardwareState.clone(), pending: pending.clone(), consumed: consumed, finished: finished}
+		return Digest{algorithm: algorithm, state: state.clone(), hardware: hardware, pending: pending.clone(), consumed: consumed, finished: finished}
 	end 'copied'
-
-	export function usesHardware() returns bool
-		return hardwareState.count() != 0
-	end 'usesHardware'
 
 	/// Feed `data` into the hash. It panics after `finalize`.
 	public function update(mutates self, data ByteArray)
@@ -365,12 +455,12 @@ public type Digest
 			buffer(data, firstIndex: 0, limit: taken)
 			offset = taken
 			if pending.count() == blockBytes 'filled'
-				compress(pending.clone(), blockOff: 0, blocks: 1)
+				sha2Blocks(algorithm, hardware: hardware, state: state, padded: pending, blockOff: 0, blocks: 1)
 				pending.clear()
 			end 'filled'
 		end 'topUp'
 		let wholeBlocks = try ((data.count() - offset) / blockBytes) as Count otherwise panic("out of range")
-		compress(data, blockOff: offset, blocks: wholeBlocks)
+		sha2Blocks(algorithm, hardware: hardware, state: state, padded: data, blockOff: offset, blocks: wholeBlocks)
 		offset = try offset + wholeBlocks * blockBytes otherwise panic("out of range")
 		buffer(data, firstIndex: offset, limit: data.count())
 	end 'update'
@@ -382,86 +472,29 @@ public type Digest
 		finished = true
 		let blockBytes = algorithm.blockBytes()
 		let lengthBytes = algorithm.lengthFieldBytes()
-		// The padding is grown in one step to the block that leaves room for the length, and the pending bytes are moved out for
-		// the compression: the hash ends here, so they are not needed again.
+		// The padding is grown in one step to the block that leaves room for the length, and compressed where it lies.
 		pending.push(paddingMarkerByte)
 		let filled = try pending.count() + lengthBytes otherwise panic("out of range")
 		let paddedBytes = try ((filled + blockBytes - 1) / blockBytes) * blockBytes otherwise panic("out of range")
 		pending.growFilled(try (paddedBytes - messageLengthBytes) as ElementIndex otherwise panic("out of range"), value: paddingFillByte)
-		_helpers.appendOrderedWord(pending, word: try (consumed * bitsPerByte) as OrderedWord otherwise panic("out of range"), width: messageLengthBytes, order: _helpers.ByteOrder.bigEndian)
-		let padded = exchange(pending, value: ByteArray.create(0))
-		compress(padded, blockOff: 0, blocks: padded.count() / blockBytes)
-		if usesHardware() then loadHardwareState()
-		let digestBytes = algorithm.digestBytes()
-		let wordBytes = algorithm.wordBytes()
-		var digest = ByteArray.create(digestBytes, zeroed: false)
-		for word in state 'eachWord'
-			if digest.count() == digestBytes then break
-			_helpers.appendOrderedWord(digest, word: word as OrderedWord, width: wordBytes as _helpers.ByteWordWidth, order: _helpers.ByteOrder.bigEndian)
-		end 'eachWord'
-		return digest
+		pending.appendWord64((try (consumed * bitsPerByte) as Word64 otherwise panic("out of range")).byteSwapped())
+		sha2Blocks(algorithm, hardware: hardware, state: state, padded: pending, blockOff: 0, blocks: pending.count() / blockBytes)
+		return sha2DigestOf(algorithm, state: state)
 	end 'finalize'
 
 	function requireOpen(operation String)
 		if finished then panic("Digest.{operation} was called after finalize")
 	end 'requireOpen'
 
+	// buffer keeps the bytes of data from firstIndex to below limit for the next block, by one copy.
 	export function buffer(mutates self, data ByteArray, firstIndex ElementIndex, limit ElementIndex)
-		for index in firstIndex upto limit 'eachByte'
-			pending.push(try data.get(index) otherwise panic("Digest: buffered byte past the data the caller sized"))
-		end 'eachByte'
+		pending.append(try data.slice(firstIndex, endIndex: limit) otherwise panic("Digest: buffered bytes past the data the caller sized"))
 	end 'buffer'
-
-	function compress(mutates self, padded ByteArray, blockOff ElementIndex, blocks Count)
-		#if arch(x64) or arch(arm64)
-			if usesHardware() 'hardware'
-				match algorithm 'instructions'
-					sha256 then __Builtins.sha256Blocks(hardwareState, padded, blockOff, blocks)
-					sha384 or
-					sha512 then __Builtins.sha512Blocks(hardwareState, padded, blockOff, blocks)
-				end 'instructions'
-				return
-			end 'hardware'
-		#endif
-		if blocks == 0 then return
-		// The software rounds' scratch, made only where they run: a digest on the processor's rounds never has one.
-		var schedule = Sha2Schedule.create()
-		let blockBytes = algorithm.blockBytes()
-		var offset = blockOff
-		for _ in 0 upto blocks 'eachBlock'
-			match algorithm 'compression'
-				sha256 then sha256Compress(state, schedule: schedule, padded: padded, blockOff: offset)
-				sha384 or
-				sha512 then sha512Compress(state, schedule: schedule, padded: padded, blockOff: offset)
-			end 'compression'
-			offset = try offset + blockBytes otherwise panic("out of range")
-		end 'eachBlock'
-	end 'compress'
-
-	function loadHardwareState(mutates self)
-		let wordBytes = algorithm.wordBytes()
-		for slot in 0 upto sha256StateWords 'eachWord'
-			let word = _helpers.readOrderedWord(hardwareState, off: slot * wordBytes, width: wordBytes as _helpers.ByteWordWidth, limit: hardwareState.count(), order: _helpers.ByteOrder.littleEndian) as Sha2Word
-			state.set(slot, value: word)
-		end 'eachWord'
-	end 'loadHardwareState'
 end 'Digest'
 
-// sha256OneShotBytes is the longest message, its prefix included, that sha256HardwareOnce hashes: four blocks, the
-// padding's nine bytes at least in the last. A longer one is fed to a Digest, whose blocks are compressed from the
-// message where they lie, with no copy of the whole.
-let sha256OneShotBytes = 247
-
-let sha256OneShotBlockShift = 6
-
-let sha256PaddingBytes = 9
-
-// sha2Once is the digest of data. A short SHA-256 message, where the processor has the SHA instructions, is hashed in one
-// shot (sha256HardwareOnce); any other by a Digest.
+// sha2Once is the digest of data: a short message in one shot (sha2From), any other by a Digest.
 export function sha2Once(algorithm HashAlgorithm, data ByteArray) returns ByteArray
-	if algorithm == HashAlgorithm.sha256 and data.count() <= sha256OneShotBytes and sha256HardwareAvailable() 'oneShot'
-		return sha256HardwareOnce(ByteArray.create(0), data: data)
-	end 'oneShot'
+	if data.count() <= algorithm.oneShotBytes() then return sha2From(algorithm, start: algorithm.initialBytes(), consumed: 0, data: data)
 	var digest = Digest.create(algorithm)
 	digest.update(data)
 	return digest.finalize()
@@ -475,49 +508,32 @@ export function sha2OfMessages(algorithm HashAlgorithm, messages ByteArrays) ret
 	return digest.finalize()
 end 'sha2OfMessages'
 
-// sha256HardwareOnce is the SHA-256 digest of prefix and then data, together at most sha256OneShotBytes, by the
-// processor's rounds (sha256HardwareFrom from the initial state).
-export function sha256HardwareOnce(prefix ByteArray, data ByteArray) returns ByteArray
-	return sha256HardwareFrom(sha256HardwareInitialBytes, consumed: 0, prefix: prefix, data: data)
-end 'sha256HardwareOnce'
-
-// sha256HardwareFrom is the SHA-256 digest of a message whose first consumed bytes, whole blocks, left the processor's state
-// start, and whose rest is prefix and then data, together at most sha256OneShotBytes: the rest and its padding are laid out
-// once in a buffer of their own (the marker, the zeros grown in one step, the length in bits of the whole message), the
-// blocks compressed by one call on a copy of start, and the digest read out of the state, a word at a time. A Digest's fixed
-// cost is what this leaves out: its state, its schedule and its pending bytes made, the message buffered a byte at a time,
-// and the pending bytes cloned for the compression.
-export function sha256HardwareFrom(start ByteArray, consumed Count, prefix ByteArray, data ByteArray) returns ByteArray
-	let length = try prefix.count() + data.count() otherwise panic("sha256HardwareFrom: a message past memory")
-	let total = try consumed + length otherwise panic("sha256HardwareFrom: a message past memory")
-	let blocks = try (length + sha256PaddingBytes + sha256BlockBytes - 1) shr sha256OneShotBlockShift otherwise panic("out of range")
-	let paddedBytes = try blocks shl sha256OneShotBlockShift otherwise panic("out of range")
+// sha2From is the digest of a message whose first consumed bytes, whole blocks, left the state start, and whose rest is data,
+// at most the algorithm's oneShotBytes: the rest and its padding are laid out once in a buffer of their own (the marker, the
+// zeros grown in one step, the length in bits of the whole message), the blocks compressed into start by one call, on the
+// processor's rounds where it has them, and the digest read out of it. A Digest's fixed cost is what this leaves out: the
+// Digest and its pending bytes made, and the message buffered before its compression.
+export function sha2From(algorithm HashAlgorithm, consumes start ByteArray, consumed Count, data ByteArray) returns ByteArray
+	let blockBytes = algorithm.blockBytes()
+	let total = try consumed + data.count() otherwise panic("sha2From: a message past memory")
+	let blocks = try (data.count() + algorithm.lengthFieldBytes() + blockBytes) / blockBytes otherwise panic("out of range")
+	let paddedBytes = try blocks * blockBytes otherwise panic("out of range")
 	var padded = ByteArray.create(paddedBytes as ElementIndex, zeroed: false)
-	padded.append(prefix)
 	padded.append(data)
 	padded.push(paddingMarkerByte)
 	padded.growFilled(try (paddedBytes - messageLengthBytes) as ElementIndex otherwise panic("out of range"), value: paddingFillByte)
-	_helpers.appendOrderedWord(padded, word: try (total * bitsPerByte) as OrderedWord otherwise panic("out of range"), width: messageLengthBytes, order: _helpers.ByteOrder.bigEndian)
-	var state = start.clone()
-	#if arch(x64) or arch(arm64)
-		__Builtins.sha256Blocks(state, padded, 0, blocks)
-	#endif
-	var digest = ByteArray.create(sha256DigestBytes, zeroed: false)
-	for slot in 0 upto sha256StateWords 'eachWord'
-		let word = _helpers.readOrderedWord(state, off: slot * sha256WordBytes, width: sha256WordBytes, limit: state.count(), order: _helpers.ByteOrder.littleEndian)
-		_helpers.appendOrderedWord(digest, word: word, width: sha256WordBytes, order: _helpers.ByteOrder.bigEndian)
-	end 'eachWord'
-	return digest
-end 'sha256HardwareFrom'
+	padded.appendWord64((try (total * bitsPerByte) as Word64 otherwise panic("out of range")).byteSwapped())
+	var state = start
+	sha2Blocks(algorithm, hardware: sha2HardwareAvailable(algorithm), state: state, padded: padded, blockOff: 0, blocks: blocks)
+	return sha2DigestOf(algorithm, state: state)
+end 'sha2From'
 
-// sha256HardwareAfterBlock is the processor's state after one block from the initial state: an HMAC key's masked block.
-export function sha256HardwareAfterBlock(block ByteArray) returns ByteArray
-	var state = sha256HardwareInitialBytes.clone()
-	#if arch(x64) or arch(arm64)
-		__Builtins.sha256Blocks(state, block, 0, 1)
-	#endif
+// sha2AfterBlock is the state after one block from the initial state: an HMAC key's masked block.
+export function sha2AfterBlock(algorithm HashAlgorithm, block ByteArray) returns ByteArray
+	var state = algorithm.initialBytes()
+	sha2Blocks(algorithm, hardware: sha2HardwareAvailable(algorithm), state: state, padded: block, blockOff: 0, blocks: 1)
 	return state
-end 'sha256HardwareAfterBlock'
+end 'sha2AfterBlock'
 
 /// The 32-byte SHA-256 digest of `data`.
 public function sha256(data ByteArray) returns ByteArray

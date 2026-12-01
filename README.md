@@ -7039,6 +7039,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   maxon's runtime zeroes its scratch with a call of its own and has no way to hold such an area in a frame) and `vectorCompareBytesEqual`, `vectorMatchMask` and
   `vectorMatchStride` (the search of bytes on 128-bit vectors, whose mask has a stride that depends on the target); none is reachable from a program, and a function at level avx2 reached
   where the processor lacks the instructions is the fault (`#UD`) that the call rule keeps out of every program that compiles.
+- **A scalar element read by a subscript into a call that changes the same array is accepted,** the owner's ruling, where
+  maxon refuses it with `E3186`: `a.push(a[0])` and `a.insert(0, value: a[i])` read the scalar before the call runs, so
+  nothing of the array is lent across it (`check.readsScalarElement`). A String or record element, and a field passed to its
+  own record's method (`b.assign(b.v)`), stay refused as maxon refuses them.
 - **`Array` and `__ManagedMemory` have `swapRemove(at)`,** the owner's addition to both, which maxon has on neither: a remove in
   constant time that moves the last element into the gap, so the order of the rest changes. It throws as `remove` does, and
   an `Array`'s has a proven twin as `remove`'s (see "Proven accesses"). An element leaves an array only by such a removing door.
