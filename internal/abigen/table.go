@@ -721,7 +721,9 @@ var layouts = []layoutConst{
 		"where a green thread holds the lock of its timer (Go's t.mu): 1 while a thread holds it. It guards its wake (greenWhenOffset) and the when its slot says (greenTimerKeyedOffset), and the clear of its state word's address after a wait with a deadline, against the claim of the deadline's wake; it comes after the lock of the heap its timer is on."},
 	{"greenTimerKeyedOffset", 69, false, toRuntime,
 		"where a green thread holds when the slot of its timer on a heap says it is due, written under that heap's lock and its timer lock."},
-	{"greenBytes", 70, false, toRuntime,
+	{"greenMutexNextOffset", 70, false, toRuntime,
+		"where a green thread parked on a mutex's semaphore holds the next of the green threads parked there (mutex.maxon), under the semaphore's lock; read only while it is on that queue."},
+	{"greenBytes", 71, false, toRuntime,
 		"the size of a green thread's record."},
 
 	// A selector: the record of an awaitAny that waits, which every promise it waits on names as its waiter, tagged, as the

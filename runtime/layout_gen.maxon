@@ -801,8 +801,11 @@ let greenTimerLockOffset = 544 as Count
 // greenTimerKeyedOffset is where a green thread holds when the slot of its timer on a heap says it is due, written under that heap's lock and its timer lock.
 let greenTimerKeyedOffset = 552 as Count
 
+// greenMutexNextOffset is where a green thread parked on a mutex's semaphore holds the next of the green threads parked there (mutex.maxon), under the semaphore's lock; read only while it is on that queue.
+let greenMutexNextOffset = 560 as Count
+
 // greenBytes is the size of a green thread's record.
-let greenBytes = 560 as Count
+let greenBytes = 568 as Count
 
 // selectorGreenOffset is where a selector holds the green thread that waits.
 let selectorGreenOffset = 0 as Count
