@@ -528,6 +528,21 @@ func (m *maxonBody) errorType(f fn, id string) {
 
 // emitMaxonRt writes self/ir's Rt, numbered in the order of the table's entries. Its symbols are self's: an entry that
 // the runtime's source defines is linked by its function's link name.
+// emitArrayEffect writes the predicate name of the entries whose Arrays column is effect.
+func emitArrayEffect(sb *strings.Builder, name, what, effect string) {
+	fmt.Fprintf(sb, "\n// %s is whether a call of the entry symbol %s (the Arrays column of the table).\nexport function %s(symbol Rt) returns bool\n", name, what, name)
+	var terms []string
+	for _, e := range entries {
+		if e.Arrays == effect {
+			terms = append(terms, "symbol == Rt.rt"+e.Name)
+		}
+	}
+	if len(terms) == 0 {
+		terms = []string{"false"}
+	}
+	fmt.Fprintf(sb, "\treturn %s\nend '%s'\n", strings.Join(terms, " or "), name)
+}
+
 func emitMaxonRt(t table) string {
 	var sb strings.Builder
 	sb.WriteString(maxonHeader)
@@ -556,6 +571,8 @@ func emitMaxonRt(t table) string {
 		fmt.Fprintf(&sb, "\t\t%d gives Rt.rt%s\n", i+1, e.Name)
 	}
 	sb.WriteString("\t\tdefault panic(\"ir: a number that is no runtime symbol\")\n\tend 'code'\nend 'rtOf'\n")
+	emitArrayEffect(&sb, "onlyReads", "only reads an array it is given", arraysRead)
+	emitArrayEffect(&sb, "writesInPlace", "writes elements of an array it is given where they lie and does nothing else to its box: it never grows,\n// frees, keeps or replaces it", arraysWrite)
 
 	sb.WriteString("\n// RtUnit is where a runtime symbol is defined.\nexport enum RtUnit\n")
 	for _, u := range units {

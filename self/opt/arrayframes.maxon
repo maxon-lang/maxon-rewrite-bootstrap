@@ -234,9 +234,9 @@ function isFill(symbol ir.Rt) returns bool
 end 'isFill'
 
 // leavesAlone is whether a call of the entry symbol leaves the box of an array it is given where it is, with its buffer:
-// it reads, or writes an element that is there.
+// it reads, or writes elements that are there, as the table's Arrays column says (ir.onlyReads, ir.writesInPlace).
 function leavesAlone(symbol ir.Rt) returns bool
-	return ir.onlyReads(symbol) or symbol == ir.Rt.rtBytesSet
+	return ir.onlyReads(symbol) or ir.writesInPlace(symbol)
 end 'leavesAlone'
 
 // readsInPlace is whether an instruction of the operation reads the array it names, if it does, only as the box that holds

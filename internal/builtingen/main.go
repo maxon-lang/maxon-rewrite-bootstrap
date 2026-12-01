@@ -237,6 +237,9 @@ func load() table {
 		if e.Role != roleCall && e.Role != roleInternal && e.Role != roleGlobal {
 			fail("entry %s has the role %q", e.Name, e.Role)
 		}
+		if !slices.Contains(arrayEffects, e.Arrays) {
+			fail("entry %s says %q of the arrays it is given, which is none of %v", e.Name, e.Arrays, arrayEffects)
+		}
 	}
 	t.rtFuncs = loadRuntimeFunctions()
 	checkRawLibraryTypes()
