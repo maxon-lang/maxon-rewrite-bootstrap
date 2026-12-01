@@ -312,6 +312,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 295c96c5 | __Raw.vectorMatchStride() is a MatchStride, an integer from 1 to 4, so that trailingZeros(mask) / stride needs no try | 184604 | 2659 | 2660 | 2637 | 7681015 | 682.8 | 706.9 | eric-pc x64-windows |  | 1923 |
 | 2026-12-01 | 3f65fb29 | Directory.temporary() throws TemporaryDirectoryError.unnamed on Windows where no variable names a directory, in place of a literal C:\Windows | 184607 | 2027 | 2038 | 2004 | 7681079 | 688.8 | 712.7 | desky x64-windows |  | 1409 |
 | 2026-12-01 | 15c73a5f | macOS reads a link's own mode again, through the imports its seed knows | 184607 | 1435 | 1437 | 1416 | 7454760 | 694.9 | — | joyces-macbook-pro.local arm64-macos |  | 945 |
+| 2026-12-01 | 385e87b0 | A read of an element lends it with the caller's access: get, first and last of an array, a fixed array and a slot array, and a Map's get, change the element where it lies through a var | 184654 | 1426 | 1441 | 1394 | 7456936 | 697.7 | — | joyces-macbook-pro.local arm64-macos |  | 926 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
