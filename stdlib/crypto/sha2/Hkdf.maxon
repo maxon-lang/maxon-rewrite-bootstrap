@@ -57,7 +57,7 @@ function hkdfBlocks(key HmacKey, info ByteArray, length HkdfOutputLength) return
 		if block.count() <= wanted 'whole'
 			output.append(block.clone())
 		end 'whole' else 'partial'
-			output.append(try block.slice(0, endIndex: wanted).toArray() otherwise panic("hkdf: a block is longer than the bytes still wanted"))
+			output.append(block.slice(0, endIndex: wanted).toArray())
 		end 'partial'
 	end 'eachBlock'
 	return output

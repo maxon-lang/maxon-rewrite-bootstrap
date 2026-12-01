@@ -98,7 +98,7 @@ function main() returns ExitCode
 	let c0 = try c.get(0) otherwise 0
 	let c1 = try c.get(1) otherwise 0
 	let c2 = try c.get(2) otherwise 0
-	let s = try n.slice(1, endIndex: 3) otherwise panic("slice 1..3 is in bounds")
+	let s = n.slice(1, endIndex: 3)
 	let s0 = try s.get(0) otherwise 0
 	let s1 = try s.get(1) otherwise 0
 	var b = Bytes.create(0)

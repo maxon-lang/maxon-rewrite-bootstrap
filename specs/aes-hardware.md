@@ -1062,7 +1062,7 @@ function bytesFor(seed Count, count Count) returns ByteArray
 end 'bytesFor'
 
 function flipped(sealed ByteArray, at Count) returns ByteArray
-	var forged = try sealed.slice(0, endIndex: sealed.count()).toArray() otherwise panic("a copy of the whole array")
+	var forged = sealed.slice(0, endIndex: sealed.count()).toArray()
 	let original = try forged.get(at) otherwise panic("the forged byte lies inside the array")
 	try forged.set(at, value: original xor 1) otherwise panic("the forged byte lies inside the array")
 	return forged
@@ -1193,7 +1193,7 @@ function bodyOf(array ByteArray, bodyBytes Count) returns ByteArray
 end 'bodyOf'
 
 function flipped(bytes ByteArray, at Count) returns ByteArray
-	var forged = try bytes.slice(0, endIndex: bytes.count()).toArray() otherwise panic("a copy of the whole array")
+	var forged = bytes.slice(0, endIndex: bytes.count()).toArray()
 	let original = try forged.get(at) otherwise panic("the forged byte lies inside the array")
 	try forged.set(at, value: original xor 1) otherwise panic("the forged byte lies inside the array")
 	return forged

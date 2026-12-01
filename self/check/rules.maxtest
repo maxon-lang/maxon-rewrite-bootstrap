@@ -577,8 +577,8 @@ function provenAccess(st RangeState, holder Count, index table.Option with Count
 	let count = placeCount(holderPlace(holder))
 	let known = spanOf(st, p: count)
 	return match index 'index'
-		some(i) gives provesPrecondition(requirement, least: countAbove(st, count: count, known: known, i: quantityPlace(i)), lowest: spanOf(st, p: quantityPlace(i)).lo, width: width)
-		none gives provesPrecondition(requirement, least: known.lo.clone(), lowest: ast.I128.zero(), width: width)
+		some(i) gives provesPrecondition(requirement, least: countAbove(st, count: count, known: known, i: quantityPlace(i)), lowest: spanOf(st, p: quantityPlace(i)).lo, width: width, between: ast.I128.zero())
+		none gives provesPrecondition(requirement, least: known.lo.clone(), lowest: ast.I128.zero(), width: width, between: ast.I128.zero())
 	end 'index'
 end 'provenAccess'
 

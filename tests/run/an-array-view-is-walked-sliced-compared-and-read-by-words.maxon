@@ -47,7 +47,7 @@ function main() returns ExitCode
 	names.push("ab")
 	names.push("cd")
 	names.push("ef")
-	let tail = try names.slice(1, endIndex: 3) otherwise panic("a run of the names")
+	let tail = names.slice(1, endIndex: 3)
 	for name in tail 'names'
 		print("{name} ")
 	end 'names'

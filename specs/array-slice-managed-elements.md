@@ -37,7 +37,7 @@ function makeSlice() returns ItemArray throws ArrayError
 	src.push(Item.create("first item long enough for heap allocation", value: 10))
 	src.push(Item.create("second item long enough for heap allocation", value: 20))
 	src.push(Item.create("third item long enough for heap allocation", value: 30))
-	return try src.slice(0, endIndex: 2).toArray()
+	return src.slice(0, endIndex: 2).toArray()
 // src is freed when this function returns
 end 'makeSlice'
 
@@ -72,7 +72,7 @@ function makeSlice() returns OpArray throws ArrayError
 	src.push(Op.add(10))
 	src.push(Op.sub(20))
 	src.push(Op.add(30))
-	return try src.slice(1, endIndex: 3).toArray()
+	return src.slice(1, endIndex: 3).toArray()
 end 'makeSlice'
 
 function main() returns ExitCode
@@ -115,7 +115,7 @@ function main() returns ExitCode
 	src.push(Item.create("alpha item long enough for heap alloc", value: 10))
 	src.push(Item.create("beta item long enough for heap alloc", value: 20))
 	src.push(Item.create("gamma item long enough for heap alloc", value: 30))
-	let sub = try src.slice(0, endIndex: 2).toArray() otherwise return 98
+	let sub = src.slice(0, endIndex: 2).toArray()
 	// Mutate the ORIGINAL after slicing — an independent deep clone is unaffected.
 	src.push(Item.create("delta item long enough for heap alloc", value: 40))
 	if sub.count() != 2 'badSubCount'
@@ -159,7 +159,7 @@ function makeSlice() returns NodeArray throws ArrayError
 	src.push(Node.leaf("first leaf node name long enough for heap"))
 	src.push(Node.branch(42))
 	src.push(Node.leaf("third leaf node name long enough for heap"))
-	return try src.slice(0, endIndex: 2).toArray()
+	return src.slice(0, endIndex: 2).toArray()
 // src is freed when this function returns
 end 'makeSlice'
 
@@ -195,7 +195,7 @@ function main() returns ExitCode
 	src.push(10)
 	src.push(20)
 	src.push(30)
-	let sub = try src.slice(1, endIndex: 3) otherwise return 98
+	let sub = src.slice(1, endIndex: 3)
 	if sub.count() != 2 'badCount'
 		return 99
 	end 'badCount'

@@ -4281,8 +4281,9 @@ end 'forms'
   (`ExprStmt.Diverges`). The fact travels to other modules in the entry, so in the module summary and the build cache.
 - **Proven accesses.** A `get` or a `set` of an `Array` or a `FixedArray`, and a `remove` or a `swapRemove` of an `Array` (a call whose built-in
   row says `Requires`), whose index the range analysis proves below the collection's count, and a `first`, a `last` or a `pop`
-  of an `Array` the analysis proves is not empty, cannot fail: it compiles to its twin that cannot (`ast.provenTwin`), the
-  access with no compare and no failure block, and needs no `try`. A proven `pop`, `remove` or `swapRemove` moves the count down by exactly
+  of an `Array` the analysis proves is not empty, and a `slice(start, endIndex: e)` of an `Array` whose run it proves inside
+  the array (`requiresRange`: `start` at least 0, `start <= e` and `e <= xs.count()`), cannot fail: it compiles to its twin
+  that cannot (`ast.provenTwin`), the access with no compare and no failure block, and needs no `try`. A proven `pop`, `remove` or `swapRemove` moves the count down by exactly
   one, so `if xs.count() >= 2` proves two pops and `while not xs.isEmpty()` a pop each iteration, and a `push` moves it up by
   exactly one, so a count nothing bounds is at least 1 after one; a checked one moves it down by an amount not known, which is
   true of both its exits. The analysis follows
@@ -4296,13 +4297,17 @@ end 'forms'
   follows chains of up to three relations (two places between), adding their gaps, and an operand of an arithmetic or an
   index is cut by its relations to places whose spans are known: an index below a count is below 2^62, so `i + 1` cannot
   overflow, and `n - 1` cannot go below 0 where `n` lies above an index. An index may be a place moved by a constant
-  (`xs.get(i + 1)`, `xs.get(n - 1)`). A `for i in a upto b` whose bound `b` is a count or a local, or one moved by a
+  (`xs.get(i + 1)`, `xs.get(n - 1)`). A requirement on two arguments asks how far one lies above the other
+  (`check.rangeGapBetween`): the larger of what their spans give and, where each is an exact place moved by a constant
+  and neither place changed since the arguments were evaluated, the places' least gap by the relations moved by the two
+  constants, so `slice(i, endIndex: i + 4)` and `slice(a, endIndex: b)` after `if a <= b` are ordered. A `for i in a upto b` whose bound `b` is a count or a local, or one moved by a
   constant, that the loop's body only raises or leaves alone (a `var` it does not assign, an array it pushes to) gives its
   body `b - i >= 1`, and a start `a` that the body only lowers or leaves alone gives `i - a >= 0`; what is known where the
   loop is entered stays at its top unless the body may falsify it ("Checked arithmetic"). A state keeps at most 32 relations. Every rule is checked by brute force against what the operations do to
   values (`self/check/rules.maxtest`). An access that is not proven where no
   `try` covers it is `E3057`, which says what it needs (`'xs.get(i)' needs i < xs.count()`) and names the guard and the
-  `try` that would give it (`'xs.pop()' needs xs.count() > 0`). A `try` that covers nothing that can fail, as one that covers only proven accesses, is `E3944` (see
+  `try` that would give it (`'xs.pop()' needs xs.count() > 0`); a slice names the facts of its run that are not known
+  (`a <= b`, `b <= xs.count()`). A `try` that covers nothing that can fail, as one that covers only proven accesses, is `E3944` (see
   "Checked arithmetic"). A subscript `a[i]` of an `Array` or a `FixedArray` asks what a `get` at its index asks, where
   its element is read or its address taken (for an assignment `a[i] = v`, after `v` is computed); where it is proven, the
   element is read or written with no check, and elsewhere it traps outside the array as before, so nothing a program may

@@ -52,7 +52,7 @@ end 'isWordAt'
 // tokensFrom is the tokens from start on.
 function tokensFrom(toks Tokens, start ElementIndex) returns Tokens
 	if start >= toks.count() then return Tokens.create(0)
-	return try toks.slice(start, endIndex: toks.count()).toArray() otherwise Tokens.create(0)
+	return toks.slice(start, endIndex: toks.count()).toArray()
 end 'tokensFrom'
 
 // tokensBetween is the tokens from start up to stop.
@@ -60,7 +60,7 @@ function tokensBetween(toks Tokens, start ElementIndex, stop ElementIndex) retur
 	var last = stop
 	if last > toks.count() then last = toks.count()
 	if start >= last then return Tokens.create(0)
-	return try toks.slice(start, endIndex: last).toArray() otherwise Tokens.create(0)
+	return toks.slice(start, endIndex: last).toArray()
 end 'tokensBetween'
 
 // lineAt is the line at at, which the caller has within the lines.

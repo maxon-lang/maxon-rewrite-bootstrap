@@ -71,18 +71,32 @@ end 'viewElementChecked'
 // lowerArrayMakeView is the view of the elements of an array from start up to endIndex, which fails with
 // indexOutOfBounds where start is past endIndex or endIndex past the count, as slice does; it copies nothing.
 function lowerArrayMakeView(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let box = arrayOfCall(l, p: p, ms: ms, c: c)
+	return arrayView(l, p: p, ms: ms, c: c, recv: recv, args: args, checked: true)
+end 'lowerArrayMakeView'
+
+// lowerArrayMakeViewProven is the view of the elements of an array from start up to endIndex, a run that the checker proved
+// inside the array's count, with no test.
+function lowerArrayMakeViewProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return arrayView(l, p: p, ms: ms, c: c, recv: recv, args: args, checked: false)
+end 'lowerArrayMakeViewProven'
+
+// arrayView is the view of the elements of an array from start up to endIndex, the call's two arguments: checked, it fails
+// with indexOutOfBounds where start is past endIndex or endIndex past the count.
+function arrayView(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList, checked bool) returns Reg
 	let start = args[0]
 	let endIndex = args[1]
-	let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
-	failUnless(l, p: p, ms: ms, cond: ordered, errorCase: ast.errorIndexOutOfBounds)
-	let length = arrayLength(l, p: p, ms: ms, box: box, arr: recv)
-	let within = compare(l, op: CmpOp.cmpLe, a: endIndex, b: length, unsigned: true)
-	failUnless(l, p: p, ms: ms, cond: within, errorCase: ast.errorIndexOutOfBounds)
+	if checked 'checked'
+		let box = arrayOfCall(l, p: p, ms: ms, c: c)
+		let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
+		failUnless(l, p: p, ms: ms, cond: ordered, errorCase: ast.errorIndexOutOfBounds)
+		let length = arrayLength(l, p: p, ms: ms, box: box, arr: recv)
+		let within = compare(l, op: CmpOp.cmpLe, a: endIndex, b: length, unsigned: true)
+		failUnless(l, p: p, ms: ms, cond: within, errorCase: ast.errorIndexOutOfBounds)
+	end 'checked'
 	let count = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newBin(count, op: BinOp.binSub, left: endIndex, right: start, unsigned: true, fail: noBlock))
 	return newView(l, arr: recv, start: start, count: count)
-end 'lowerArrayMakeView'
+end 'arrayView'
 
 function lowerArrayViewCount(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return viewWord(l, view: recv, word: viewCountWord)

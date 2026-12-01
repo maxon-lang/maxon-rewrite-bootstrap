@@ -57,6 +57,7 @@ func TestTwinsOfTheTable(t *testing.T) {
 	for key, want := range map[string]string{
 		"Array.get": "ArrayGetProven", "Array.set": "ArraySetProven", "FixedArray.get": "FixedArrayGetProven", "FixedArray.set": "FixedArraySetProven",
 		"Array.pop": "ArrayPopProven", "Array.remove": "ArrayRemoveProven", "Array.swapRemove": "ArraySwapRemoveProven", "Array.first": "ArrayFirstProven", "Array.last": "ArrayLastProven",
+		"Array.slice": "ArrayMakeViewProven",
 	} {
 		if twins[key] != want {
 			t.Errorf("%s has the twin %q, want %q", key, twins[key], want)
@@ -87,6 +88,9 @@ func TestColumnsOfTheTable(t *testing.T) {
 		{"ArrayResize", requiresNone, countChange, measureNone},
 		{"ArrayDropEmpty", requiresNone, countChange, measureNone},
 		{"EnumHash", requiresNone, countKeep, measureNone},
+		{"ArrayMakeView", requiresRange, countKeep, measureNone},
+		{"ArrayMakeViewProven", requiresRange, countKeep, measureNone},
+		{"ArrayViewSlice", requiresNone, countKeep, measureNone},
 	} {
 		in, ok := byName[c.intrinsic]
 		if !ok || in.requires != c.requires || in.count != c.count || in.measure != c.measure {
@@ -167,6 +171,9 @@ func TestColumnRefusals(t *testing.T) {
 	})
 	t.Run("count changed by a row that does not mutate", func(t *testing.T) {
 		refuses(t, withRows(row("Array", "slice", ""), func(f *function) { f.Count = countShrink }), "no row of it mutates or consumes its receiver")
+	})
+	t.Run("range requirement without two indexes", func(t *testing.T) {
+		refuses(t, withRows(row("Array", "count", ""), func(f *function) { f.Requires = requiresRange }), "names arguments 0 and 1")
 	})
 	t.Run("index requirement without an index", func(t *testing.T) {
 		refuses(t, withRows(row("Array", "count", ""), func(f *function) { f.Requires = requiresIndexBelow }), "names argument 0")

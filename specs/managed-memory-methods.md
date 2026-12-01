@@ -96,7 +96,7 @@ function main() returns ExitCode
 	arr.push(30)
 	arr.push(40)
 	arr.push(50)
-	let sliced = try arr.slice(1, endIndex: 4) otherwise return 99
+	let sliced = arr.slice(1, endIndex: 4)
 	return try sliced.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -1310,7 +1310,7 @@ function main() returns ExitCode
 	arr.push(11)
 	arr.push(22)
 	arr.push(33)
-	var sub = try arr.slice(0, endIndex: 2).toArray() otherwise panic("slice: 0..2 of a length-3 array")
+	var sub = arr.slice(0, endIndex: 2).toArray()
 	try sub.managed.set(1, value: 99) otherwise return 1
 	try sub.managed.set(2, value: 99) otherwise 'pastTheDetachedCapacity'
 		let parent = arr.get(1)
@@ -1466,7 +1466,7 @@ function main() returns ExitCode
 	arr.push(11)
 	arr.push(22)
 	arr.push(33)
-	let sub = try arr.slice(0, endIndex: 2).toArray() otherwise panic("slice: 0..2 of a length-3 array")
+	let sub = arr.slice(0, endIndex: 2).toArray()
 	try arr.managed.set(0, value: 99) otherwise panic("set: index 0 of a length-3 buffer")
 	let viewed = try sub.get(0) otherwise panic("get: index 0 of a length-2 view")
 	let owner = arr.get(0)

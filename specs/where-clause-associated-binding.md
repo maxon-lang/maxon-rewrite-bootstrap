@@ -847,7 +847,7 @@ type Bag uses T implements Equatable
 	end 'create'
 
 	function equals(other Self) returns bool
-		let copy = try other.items.slice(0, endIndex: other.items.count()) otherwise return false
+		let copy = other.items.slice(0, endIndex: other.items.count())
 		return copy.count() == items.count()
 	end 'equals'
 end 'Bag'

@@ -7,6 +7,10 @@ union Unchecked
 	// the collection's count the analysis did not prove: width is how many elements it covers from the index on, and count how
 	// the collection's count is written, count() or byteLength().
 	access(receiver ast.NodeID, index ast.NodeID, requirement ast.Precondition, width Count, count String)
+	// run is a call that needs the run of the collection receiver from the argument start up to the argument endIndex
+	// inside the collection's count, which the analysis did not prove: ordered is whether it proved start at most endIndex,
+	// and within whether it proved endIndex at most the count.
+	run(receiver ast.NodeID, start ast.NodeID, endIndex ast.NodeID, ordered bool, within bool, count String)
 	operation(op String, fails Byte, node ast.NodeID, ty ast.TypeID)
 	cast(ty ast.TypeID)
 	// recovered is a cast of a value of the interface iface to the type ty, which fails when it holds another.
@@ -514,19 +518,25 @@ function rangeCallExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 	if call.kind == ast.CallKind.callValue then _ = rangeEval(r, p: p, ms: ms, e: ast.callExprCallee(ms.tree(), id: e))
 	var first = noSpan()
 	var afterFirst = r.written.count()
+	var second = noSpan()
+	var afterSecond = r.written.count()
 	for i in 0 upto call.ordered.count() 'args'
 		if call.ordered[i] != 0 'given'
 			let span = rangeEval(r, p: p, ms: ms, e: call.ordered[i])
 			if i == 0 'first'
 				first = span
 				afterFirst = r.written.count()
-			end 'first'
+			end 'first' else if i == 1 'second'
+				second = span
+				afterSecond = r.written.count()
+			end 'second'
 		end 'given'
 	end 'args'
 	rangeProvePreconditions(r, p: p, ms: ms, e: e, info: call, receiver: receiver, since: sinceArgs)
 	var chosen = ast.Intrinsic.intrNone
 	if receiver != 0 'receiver'
-		chosen = rangeAccess(r, p: p, ms: ms, e: e, info: call, receiver: receiver, index: first, since: afterFirst)
+		let args = AccessArguments.make(first, sinceFirst: afterFirst, second: second, sinceSecond: afterSecond)
+		chosen = rangeAccess(r, p: p, ms: ms, e: e, info: call, receiver: receiver, args: args)
 	end 'receiver'
 	let access = chosen != ast.Intrinsic.intrNone
 	for i in 0 upto call.ordered.count() 'changes'
@@ -616,7 +626,7 @@ end 'rangeAwait'
 // stays the checked call, whose failure a try must cover. A constant index outside a fixed array that states its count is
 // an error of its own. It gives the intrinsic of the row this walk chose, whose count effect is the call's, an exact one
 // only where the twin was chosen, or intrNone for a call that is no access.
-function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, info ast.CallInfo, receiver ast.NodeID, index Span, since Count) returns ast.Intrinsic
+function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, info ast.CallInfo, receiver ast.NodeID, args AccessArguments) returns ast.Intrinsic
 	let requirement = ast.intrinsicRequires(info.intrinsic)
 	if requirement == ast.Precondition.requiresNone or not isMeasuredType(p, ms: ms, t: typeOf(r, e: receiver)) 'other'
 		return ast.Intrinsic.intrNone
@@ -627,7 +637,10 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		none panic("ranges: the built-in '{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).name}' has a precondition but no twin that cannot fail")
 	end 'twin'
 	let width = ast.intrinsicWidth(info.intrinsic)
-	let proven = rangeProves(r, p: p, ms: ms, at: indexArgument(info), receiver: receiver, requirement: requirement, width: width, index: index, since: since)
+	let index = args.first.clone()
+	let endAt = argumentAt(info, i: 1)
+	let proof = rangeProof(r, p: p, ms: ms, at: indexArgument(info), receiver: receiver, requirement: requirement, index: index, since: args.sinceFirst, endAt: endAt, endSpan: args.second, endSince: args.sinceSecond)
+	let proven = not isDead(r, s: r.st) and provesPrecondition(requirement, least: proof.least, lowest: proof.lowest, width: width, between: proof.between)
 	if not r.probing 'record'
 		var chosen = info.clone()
 		chosen.fn = checked
@@ -651,9 +664,29 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		rangeFallible(r, p: p, ms: ms, site: e, err: p.builtins.arrayErrorTy, why: Unchecked.index(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).name.clone(), count: count))
 		return checkedIntrinsic
 	end 'stated'
-	rangeFallible(r, p: p, ms: ms, site: e, err: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).errTy, why: Unchecked.access(receiver, index: indexArgument(info), requirement: requirement, width: width, count: countText(p, ms: ms, t: t)))
+	let err = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).errTy
+	if requirement == ast.Precondition.requiresRange 'run'
+		let ordered = not proof.lowest.isNeg() and not proof.between.isNeg()
+		let why = Unchecked.run(receiver, start: indexArgument(info), endIndex: endAt, ordered: ordered, within: not proof.least.isNeg(), count: countText(p, ms: ms, t: t))
+		rangeFallible(r, p: p, ms: ms, site: e, err: err, why: why)
+		return checkedIntrinsic
+	end 'run'
+	rangeFallible(r, p: p, ms: ms, site: e, err: err, why: Unchecked.access(receiver, index: indexArgument(info), requirement: requirement, width: width, count: countText(p, ms: ms, t: t)))
 	return checkedIntrinsic
 end 'rangeAccess'
+
+// AccessArguments is what the walk knows of the first two arguments of a call where they were evaluated: the span of each,
+// and the count of the places written when it had been.
+type AccessArguments
+	export var first as Span
+	export var sinceFirst as Count
+	export var second as Span
+	export var sinceSecond as Count
+
+	static function make(consumes first Span, sinceFirst Count, consumes second Span, sinceSecond Count) returns AccessArguments
+		return AccessArguments{first: first, sinceFirst: sinceFirst, second: second, sinceSecond: sinceSecond}
+	end 'make'
+end 'AccessArguments'
 
 // countText is how a program writes the count of a collection of the type t: byteLength() for a String's bytes, count() for an
 // array's elements.
@@ -672,9 +705,16 @@ end 'rangeProvenCovered'
 
 // indexArgument is the first argument of a call, the index of an access, or 0 for a call with none.
 function indexArgument(info ast.CallInfo) returns ast.NodeID
-	if info.ordered.count() == 0 then return 0 as ast.NodeID
-	return info.ordered[0]
+	return argumentAt(info, i: 0)
 end 'indexArgument'
+
+// argumentAt is the argument i of a call, or 0 for a call with no such argument.
+function argumentAt(info ast.CallInfo, i Count) returns ast.NodeID
+	for (k, arg) in info.ordered.enumerated() 'args'
+		if k == i then return arg
+	end 'args'
+	return 0 as ast.NodeID
+end 'argumentAt'
 
 // statesItsCount is whether the collection type t is a fixed array whose type states its count.
 function statesItsCount(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
@@ -690,12 +730,35 @@ function checkedAccessFunc(p ast.Project, ms ast.ModuleState, info ast.CallInfo,
 	return ast.typeEntry(ms.types, reads: p.types, t: origin).findMethod(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name).unwrap()
 end 'checkedAccessFunc'
 
-// rangeProves is whether the state proves the precondition of an access on the collection receiver: that the index, the
-// expression at whose value has the span index, lies inside the collection's count, or the width elements from it on do, or,
-// for an access with no index (at 0), that the count is not 0. The count's span and how far the count is known to lie above the index's place decide it, as
-// they are where the index was evaluated: a fact on either that changed since is not used.
+// rangeProves is whether the state proves the precondition of an access on the collection receiver that needs one index:
+// that the index, the expression at whose value has the span index, lies inside the collection's count, or the width elements
+// from it on do, or, for an access with no index (at 0), that the count is not 0.
 function rangeProves(r Ranges, p ast.Project, ms ast.ModuleState, at ast.NodeID, receiver ast.NodeID, requirement ast.Precondition, width Count, index Span, since Count) returns bool
 	if isDead(r, s: r.st) then return false
+	let proof = rangeProof(r, p: p, ms: ms, at: at, receiver: receiver, requirement: requirement, index: index, since: since, endAt: 0 as ast.NodeID, endSpan: noSpan(), endSince: since)
+	return provesPrecondition(requirement, least: proof.least, lowest: proof.lowest, width: width, between: proof.between)
+end 'rangeProves'
+
+// Proof is what the state proves of the arguments of an access against its collection's count: least, the least that the
+// count lies above the argument it bounds (the index, the end of a run, or 0 for an access with neither), lowest, the
+// index's lowest value, and between, for a run, the least of its end less its start, and 0 for any other access.
+type Proof
+	export var least as ast.I128
+	export var lowest as ast.I128
+	export var between as ast.I128
+
+	static function make(consumes least ast.I128, consumes lowest ast.I128, consumes between ast.I128) returns Proof
+		return Proof{least: least, lowest: lowest, between: between}
+	end 'make'
+end 'Proof'
+
+// rangeProof is what the state proves of an access on the collection receiver, whose index at has the span index and was
+// evaluated when since places had been written, and, for a run (requiresRange), whose end, the expression endAt, has the span
+// endSpan and was evaluated when endSince had been. The count's span and how far the count is known to lie above the index's
+// place, or the end's, decide least, as they are where that argument was evaluated: a fact on either that changed since is
+// not used.
+function rangeProof(r Ranges, p ast.Project, ms ast.ModuleState, at ast.NodeID, receiver ast.NodeID, requirement ast.Precondition, index Span, since Count, endAt ast.NodeID, endSpan Span, endSince Count) returns Proof
+	if isDead(r, s: r.st) then return Proof.make(ast.I128.one().neg(), lowest: ast.I128.one().neg(), between: ast.I128.one().neg())
 	var count = Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount))
 	let t = ast.contentType(ms.types, reads: p.types, t: typeOf(r, e: receiver))
 	if statesItsCount(p, ms: ms, t: t) 'stated'
@@ -703,13 +766,43 @@ function rangeProves(r Ranges, p ast.Project, ms ast.ModuleState, at ast.NodeID,
 	end 'stated'
 	var value = index.clone()
 	if at != 0 then value = rangeTightened(r, p: p, ms: ms, e: at, v: index, since: since)
-	var least = count.lo.sub(value.hi)
+	var bound = at
+	var bounded = value.clone()
+	var boundSince = since
+	var between = ast.I128.zero()
+	if requirement == ast.Precondition.requiresRange and endAt != 0 'run'
+		bound = endAt
+		bounded = rangeTightened(r, p: p, ms: ms, e: endAt, v: endSpan, since: endSince)
+		boundSince = endSince
+		between = rangeGapBetween(r, p: p, ms: ms, hi: endAt, hiSpan: bounded, lo: at, loSpan: value, since: since)
+	end 'run'
+	var least = count.lo.sub(bounded.hi)
 	match consumes rangePlaceOf(r, p: p, ms: ms, e: receiver) 'collection'
-		some(q) then least = rangeCountAbove(r, p: p, ms: ms, count: placeCount(q), stated: count, index: value, at: at, since: since)
+		some(q) then least = rangeCountAbove(r, p: p, ms: ms, count: placeCount(q), stated: count, index: bounded, at: bound, since: boundSince)
 		none then break
 	end 'collection'
-	return provesPrecondition(requirement, least: least, lowest: value.lo, width: width)
-end 'rangeProves'
+	return Proof.make(least, lowest: value.lo.clone(), between: between)
+end 'rangeProof'
+
+// rangeGapBetween is the least of hi - lo, two integer expressions whose values have the spans hiSpan and loSpan: the larger
+// of what the spans give, hiSpan's lowest less loSpan's highest, and what the relations give where each is a place moved by a
+// constant, the least of the one place less the other, moved by the two constants (0 for one place). since is the count of the
+// places written when the first of the two was evaluated: a relation is not used where a place changed since, or where a sum
+// may have wrapped.
+function rangeGapBetween(r Ranges, p ast.Project, ms ast.ModuleState, hi ast.NodeID, hiSpan Span, lo ast.NodeID, loSpan Span, since Count) returns ast.I128
+	let bySpans = hiSpan.lo.sub(loSpan.hi)
+	let above = rangeOffsetOf(r, p: p, ms: ms, e: hi)
+	let below = rangeOffsetOf(r, p: p, ms: ms, e: lo)
+	if not above.isSome() or not below.isSome() then return bySpans
+	let a = above.unwrap()
+	let b = below.unwrap()
+	if not a.exact or not b.exact then return bySpans
+	if changedIn(a.at, written: r.written, since: since) or changedIn(b.at, written: r.written, since: since) then return bySpans
+	return match consumes r.states.leastAt(r.st, hi: a.at, lo: b.at) 'gap'
+		some(g) gives ast.maxI128(bySpans, b: g.add(a.by).sub(b.by))
+		none gives bySpans.clone()
+	end 'gap'
+end 'rangeGapBetween'
 
 // rangeCountAbove is the least that the count of a collection lies above the index of the span index, which the
 // expression at evaluates, or above 0 for an access with no index: from the count's span, within stated, what its type says
@@ -1249,6 +1342,7 @@ function uncheckedStart(t ast.Tree, why Unchecked, site ast.NodeID) returns diag
 		call(_) gives callFailureStart(t, call: site)
 		index(_, _) gives t.startOf(site)
 		access(_, _, _, _, _) gives t.startOf(site)
+		run(_, _, _, _, _, _) gives t.startOf(site)
 		operation(_, _, _, _) gives t.startOf(site)
 		cast(_) gives t.startOf(site)
 		recovered(_, _) gives t.startOf(site)
@@ -1278,6 +1372,7 @@ function uncheckedFix(p ast.Project, ms ast.ModuleState, t ast.Tree, why Uncheck
 		call(_) gives tryFix(t, e: site)
 		index(_, _) gives tryFix(t, e: site)
 		access(_, _, _, _, _) gives tryFix(t, e: site)
+		run(_, _, _, _, _, _) gives tryFix(t, e: site)
 		operation(_, _, _, _) gives tryFix(t, e: site)
 		cast(_) gives tryFix(t, e: site)
 		recovered(_, _) gives tryFix(t, e: site)
@@ -1295,6 +1390,7 @@ function coveringFix(r Ranges, p ast.Project, ms ast.ModuleState, why Unchecked,
 		call(_) gives true
 		index(_, _) gives true
 		access(_, _, _, _, _) gives true
+		run(_, _, _, _, _, _) gives true
 		operation(_, _, _, _) gives true
 		cast(_) gives true
 		recovered(_, _) gives true
@@ -1329,6 +1425,7 @@ function ownTryFix(p ast.Project, ms ast.ModuleState, why Unchecked, site ast.No
 		thrown gives diag.Fix.none()
 		index(_, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
 		access(_, _, _, _, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
+		run(_, _, _, _, _, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
 		operation(_, _, _, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
 		cast(_) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
 		recovered(_, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
@@ -1342,6 +1439,7 @@ function uncheckedText(r Ranges, p ast.Project, ms ast.ModuleState, why Unchecke
 		call(name) gives diag.throwingCallRequiresTry(name)
 		index(method, count) gives "{diag.throwingCallRequiresTry(method)} — its index is not proven inside the fixed array's {count} elements; wrap it as `try … otherwise …`, or give the index a ranged type within `int(0 to {ast.I128.fromCount(count).sub(ast.I128.one()).toString()})`"
 		access(receiver, index, requirement, width, count) gives accessText(ms.tree(), call: site, receiver: receiver, index: index, requirement: requirement, width: width, measure: count)
+		run(receiver, start, endIndex, ordered, within, count) gives runText(ms.tree(), call: site, receiver: receiver, start: start, endIndex: endIndex, ordered: ordered, within: within, measure: count)
 		operation(op, fails, node, ty) gives "{failureText(p, ms: ms, op: op, fails: fails, ty: ty)}{operandFix(guardAdvice(ms.tree(), fails: fails, e: node))}"
 		cast(ty) gives castText(p, ms: ms, ty: ty)
 		recovered(iface, ty) gives "the value of '{nameOfType(p, ms: ms, t: iface)}' may hold a value of another type than '{nameOfType(p, ms: ms, t: ty)}', and then the cast fails with CastError.otherType; handle the failure with 'try'"
@@ -1360,9 +1458,27 @@ function accessText(t ast.Tree, call ast.NodeID, receiver ast.NodeID, index ast.
 		requiresIndexBelow gives "{exprText(t, e: index)} < {count}"
 		requiresNonEmpty gives "{count} > 0"
 		requiresRoom gives "{exprText(t, e: index)} + {width} <= {count}"
+		requiresRange gives panic("ranges: a run's error is runText's")
 	end 'requirement'
-	return "'{written}' needs {needs}, which is not known here: guard it with 'if {needs}', or check it with 'try {written} otherwise …'"
+	return needsText(written, needs: needs)
 end 'accessText'
+
+// needsText is the error for the access written whose precondition needs is not known where no try covers it.
+function needsText(written String, needs String) returns String
+	return "'{written}' needs {needs}, which is not known here: guard it with 'if {needs}', or check it with 'try {written} otherwise …'"
+end 'needsText'
+
+// runText is the error for a call at call that needs the run from start up to endIndex inside the collection receiver's
+// count where no try covers it: the facts of the two that are not proven.
+function runText(t ast.Tree, call ast.NodeID, receiver ast.NodeID, start ast.NodeID, endIndex ast.NodeID, ordered bool, within bool, measure String) returns String
+	let count = "{receiverText(t, call: call, receiver: receiver)}.{measure}"
+	let order = "{exprText(t, e: start)} <= {exprText(t, e: endIndex)}"
+	let inside = "{exprText(t, e: endIndex)} <= {count}"
+	var needs = "{order} and {inside}"
+	if ordered then needs = inside
+	if within and not ordered then needs = order
+	return needsText(exprText(t, e: call), needs: needs)
+end 'runText'
 
 // receiverText is the text of the receiver of a method call: what stands before the dot of the callee, which is where the
 // member starts, since the extent of a bare name runs on through the dotted words after it.

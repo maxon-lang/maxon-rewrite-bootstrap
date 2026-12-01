@@ -40,7 +40,7 @@ end 'readAll'
 function inOrder(got ByteArray, head String) returns bool
 	let headLength = head.byteLength()
 	if got.count() != headLength + BodyBytes then return false
-	if String.from(try got.slice(0, endIndex: headLength).toArray() otherwise return false) != head then return false
+	if String.from(got.slice(0, endIndex: headLength).toArray()) != head then return false
 	for i in 0 upto BodyBytes 'body'
 		if (try got.get((headLength + i) as ElementIndex) otherwise return false) != (97 + i mod 26) as Byte 'differs'
 			return false

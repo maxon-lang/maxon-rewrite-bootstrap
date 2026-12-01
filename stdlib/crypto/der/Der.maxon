@@ -303,9 +303,7 @@ public type DerReader
 		let content = try readSignedInteger()
 		let first = try content.get(0) otherwise panic("a minimal INTEGER has a first octet")
 		if first >= derSignBit then throw DerError.negativeInteger
-		if first == 0 and content.count() > 1 'signOctet'
-			return try content.slice(1, endIndex: content.count()).toArray() otherwise panic("the sign octet precedes at least one octet")
-		end 'signOctet'
+		if first == 0 and content.count() > 1 then return content.slice(1, endIndex: content.count()).toArray()
 		return content
 	end 'readInteger'
 
@@ -507,7 +505,7 @@ function derBitString(content ByteArray) returns DerBitString throws DerError
 	if unused > derMaxUnusedBits or (unused > 0 and content.count() == 1) or (last and ((1 shl unused) - 1)) != 0 'badPadding'
 		throw DerError.invalidBitString
 	end 'badPadding'
-	let bits = try content.slice(1, endIndex: content.count()).toArray() otherwise panic("the unused-bits octet is inside the content")
+	let bits = content.slice(1, endIndex: content.count()).toArray()
 	return DerBitString.create(bits, unusedBits: unused as DerUnusedBits)
 end 'derBitString'
 

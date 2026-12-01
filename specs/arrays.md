@@ -1865,7 +1865,7 @@ typealias IntArray = Array with Integer
 
 function main() returns ExitCode
 	let empty = IntArray.create(0)
-	var e = try empty.slice(0, endIndex: 0).toArray() otherwise return 1
+	var e = empty.slice(0, endIndex: 0).toArray()
 	e.push(5)
 	let v = e.get(0)
 	if v == 5 and e.count() == 1 and empty.count() == 0 'ok'
@@ -1892,7 +1892,7 @@ typealias IntArray = Array with Integer
 
 function emptyViewOfAnArrayThatGrew() returns IntArray
 	var src = IntArray.create(0)
-	let view = try src.slice(0, endIndex: 0).toArray() otherwise panic("an empty slice of an empty array is in bounds")
+	let view = src.slice(0, endIndex: 0).toArray()
 	src.push(1)
 	src.push(2)
 	src.push(3)

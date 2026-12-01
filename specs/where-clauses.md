@@ -3899,7 +3899,7 @@ type Box uses T
 
 	function copyCount() returns Val where T implements Copyable
 		let local = items.clone()
-		let c = try local.slice(0, endIndex: local.count()) otherwise return 0
+		let c = local.slice(0, endIndex: local.count())
 		return try c.count() as Val otherwise panic("out of range")
 	end 'copyCount'
 
@@ -3942,7 +3942,7 @@ type Box uses T
 
 	function copyCount() returns Val where T implements Copyable
 		let local = items.clone()
-		let c = try local.slice(0, endIndex: local.count()) otherwise return 0
+		let c = local.slice(0, endIndex: local.count())
 		return try c.count() as Val otherwise panic("out of range")
 	end 'copyCount'
 

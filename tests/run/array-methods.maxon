@@ -44,7 +44,7 @@ function main() returns ExitCode
 	people.push("ada")
 	people.push("bob")
 	people.push("cy")
-	let part = try people.slice(1, endIndex: 3).toArray() otherwise NameArray.create(0)
+	let part = people.slice(1, endIndex: 3).toArray()
 	print("{names(part)} {people.first()} {people.last()}\n")
 	people.truncate(1)
 	print("{names(people)}\n")

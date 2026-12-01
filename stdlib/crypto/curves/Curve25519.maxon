@@ -883,7 +883,7 @@ public type Ed25519
 		var scalars = ed25519ScalarWorkspace()
 		scalarLoadBytes(scalars, slot: ed25519SignatureSlot, bytes: signature, first: ed25519SignatureScalarStart, wordCount: curve25519ScalarWordCount)
 		if not scalarBelowOrder(scalars, slot: ed25519SignatureSlot) then return false
-		let rBytes = try signature.slice(0, endIndex: ed25519SignatureScalarStart) otherwise panic("ed25519: signature length checked")
+		let rBytes = signature.slice(0, endIndex: ed25519SignatureScalarStart)
 		var hashed = rBytes.toArray()
 		hashed.append(publicKey.clone())
 		hashed.append(message.clone())

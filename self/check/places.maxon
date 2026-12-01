@@ -697,14 +697,16 @@ function fallsOnly(e ast.CountEffect) returns bool
 end 'fallsOnly'
 
 // provesPrecondition is whether an access's precondition is proved, where least is the least that the collection's count
-// lies above the index, or above 0 for an access with no index, lowest the index's lowest value, and width how many elements
-// the access covers from the index on: then the call is the twin that cannot fail, and its count effect, an exact step, holds.
-function provesPrecondition(requirement ast.Precondition, least ast.I128, lowest ast.I128, width Count) returns bool
+// lies above the index, or above the end of a run, or above 0 for an access with neither, lowest the index's (the run's start's)
+// lowest value, width how many elements the access covers from the index on, and between the least that a run's end lies
+// above its start: then the call is the twin that cannot fail, and its count effect, an exact step, holds.
+function provesPrecondition(requirement ast.Precondition, least ast.I128, lowest ast.I128, width Count, between ast.I128) returns bool
 	return match requirement 'requirement'
 		requiresNone gives panic("ranges: an access with no precondition")
 		requiresNonEmpty gives least.ge(ast.I128.one())
 		requiresIndexBelow gives not lowest.isNeg() and least.ge(ast.I128.one())
 		requiresRoom gives not lowest.isNeg() and least.ge(ast.I128.fromCount(width))
+		requiresRange gives not lowest.isNeg() and not between.isNeg() and not least.isNeg()
 	end 'requirement'
 end 'provesPrecondition'
 

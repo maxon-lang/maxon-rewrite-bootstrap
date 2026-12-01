@@ -683,7 +683,7 @@ type function struct {
 	// Raw makes a method a door of maxon's raw surface, which only the library tiers may call (E3185).
 	Raw *rawSurface
 	// Requires is what a call must have proved for it to leave through no failure exit: one of requirements, argument 0
-	// below the receiver's count or the receiver not empty. Like Count and Measure it is a fact about the intrinsic, so the
+	// below the receiver's count, the receiver not empty, or a run of its arguments inside the count. Like Count and Measure it is a fact about the intrinsic, so the
 	// rows of one intrinsic that say it say the same, and a row that leaves it out takes what another row of the intrinsic
 	// says, or none.
 	Requires string
@@ -723,6 +723,9 @@ const (
 	// requiresRoom is argument 0 plus the row's Width at most the receiver's count: the elements that the access covers
 	// are all inside it.
 	requiresRoom = "room"
+	// requiresRange is a run from argument 0 up to argument 1 inside the receiver's count: argument 0 at least 0, argument 0
+	// at most argument 1, and argument 1 at most the count.
+	requiresRange = "range"
 
 	countKeep      = "keep"
 	countGrow      = "grow"
@@ -738,7 +741,7 @@ const (
 
 // requirements, countEffects and measures are the values of the columns, in the order of their enums.
 var (
-	requirements = []string{requiresNone, requiresIndexBelow, requiresNonEmpty, requiresRoom}
+	requirements = []string{requiresNone, requiresIndexBelow, requiresNonEmpty, requiresRoom, requiresRange}
 	countEffects = []string{countKeep, countGrow, countGrowOne, countShrink, countShrinkOne, countChange}
 	measures     = []string{measureNone, measureCount, measureIsEmpty}
 )
@@ -1055,7 +1058,8 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "resize", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArrayResize", Checked: true},
 	// slice is a view of the elements from start up to endIndex, which fails with indexOutOfBounds where they are not a run of
 	// the array; it copies nothing, so it has no Copyable bound, where maxon's slice copies: toArray() is the copy.
-	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Throws: "ArrayError", Intrinsic: "ArrayMakeView"},
+	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Throws: "ArrayError", Intrinsic: "ArrayMakeView", Requires: requiresRange, Proven: "ArrayMakeViewProven"},
+	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Intrinsic: "ArrayMakeViewProven", Field: "ArrayMakeViewProven", Requires: requiresRange},
 	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
 	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// hashesAsStorage and storageHash are maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self),

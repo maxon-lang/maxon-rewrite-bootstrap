@@ -401,6 +401,10 @@ func (f fn) checkColumns() {
 		if f.Width == 0 {
 			fail("%s: Requires %s says no Width", key, f.Requires)
 		}
+	case requiresRange:
+		if len(f.params) < 2 || f.params[0].ty.name != "ElementIndex" || f.params[1].ty.name != "ElementIndex" {
+			fail("%s: Requires %s names arguments 0 and 1, which are not both an ElementIndex", key, f.Requires)
+		}
 	case "", requiresNone, requiresNonEmpty:
 	default:
 		panic("builtingen: a requirement that checkColumns does not handle: " + f.Requires)

@@ -358,7 +358,7 @@ typealias IntArray = Array with Int
 
 function main() returns ExitCode
 	let arr = IntArray.create(0)
-	var sub = try arr.slice(0, endIndex: 0).toArray() otherwise panic("slice: 0..0 of an empty array")
+	var sub = arr.slice(0, endIndex: 0).toArray()
 	var refused = false
 	try sub.managed.set(0, value: 5) otherwise 'outOfRange'
 		refused = true

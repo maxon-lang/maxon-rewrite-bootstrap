@@ -67,7 +67,7 @@ function main() returns ExitCode
 	tokens.push(Token.make("ab"))
 	tokens.push(Token.make("abcd"))
 	tokens.push(Token.make("abc"))
-	let tail = try tokens.slice(1, endIndex: 3) otherwise panic("a run of the tokens")
+	let tail = tokens.slice(1, endIndex: 3)
 	print("{longest(tail)} {longest(tokens)} {(try tail.first() otherwise panic("a first")).name}\n")
 	let w = windowOf(a)
 	print("{w.v.count()} {try w.v.last() otherwise 0} {w.tag} {total(w.v)}\n")

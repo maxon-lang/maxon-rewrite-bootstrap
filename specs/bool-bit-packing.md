@@ -371,7 +371,7 @@ function main() returns ExitCode
 	arr.push(true)
 	arr.push(false)
 	arr.push(true)
-	let sliced = try arr.slice(1, endIndex: 4) otherwise return 99
+	let sliced = arr.slice(1, endIndex: 4)
 	var sum = 0 as ExitCode
 	let v0 = try sliced.get(0) otherwise true
 	let v1 = try sliced.get(1) otherwise false
