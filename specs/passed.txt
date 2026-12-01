@@ -4857,6 +4857,7 @@ library-tier-surface.md: the-managed-socket-type-compiles-in-the-library-tier
 linear-types.md: a-behaviour-matches-its-own-linear-union-parameter-in-both-branches
 linear-types.md: a-closure-that-builds-a-linear-value-cannot-fill-a-mapped-array
 linear-types.md: a-conditional-expression-whose-arms-build-the-value-is-accepted
+linear-types.md: a-consumed-linear-union-falls-through-into-a-payload-free-arm @arm64-macos
 linear-types.md: a-consuming-receiver-handed-on-in-a-loop-is-refused-on-the-next-lap
 linear-types.md: a-default-arm-over-a-linear-union-covers-cases-with-no-linear-payload
 linear-types.md: a-default-that-throws-over-a-linear-union-does-not-drop-the-scrutinee

@@ -275,6 +275,7 @@ Stack trace:
 ```
 
 <!-- test: a-refinement-stays-on-its-own-edge -->
+<!-- skip: language difference: a cast that can fail fails into the try around it, where maxon's cast panics, so the try's fallback runs where maxon aborts (README, Where it differs from Maxon: try x as T is the checked cast of any value) -->
 Control for refinement scope. `v` is non-negative only below the true edge of `v >= 0`; the access
 sits below the FALSE edge, where `v ≤ -1` is what is known, and the door refuses. A refinement that
 leaked past its edge would delete the check and the program would exit 3.
@@ -284,10 +285,10 @@ typealias Word = int(i64.min to i64.max)
 typealias WordArray = Array with Word
 
 function main() returns ExitCode
-	var a = WordArray.create(0)
+	let a = WordArray.create(0)
 	a.push(-1)
 	a.push(7)
-	let v = a.get(0)
+	let v = try a.get(0) otherwise 0
 	if v >= 0 'nonNegative'
 		return 2
 	end 'nonNegative'

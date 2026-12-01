@@ -23,22 +23,31 @@ function lowerMatch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		let arm = p.modules[l.mi].tree.listAt(armsRef, index: a) as ast.NodeID
 		let patternsRef = ast.matchArmPatternsRef(p.modules[l.mi].tree, id: arm)
 		var body = carried
+		let fallen = carried != noBlock
 		if body == noBlock then body = l.b.newBlock()
 		carried = noBlock
+		// An arm the one before falls into takes the subject apart only where its own patterns enter it: the arm before
+		// took it apart already, so the path that falls in joins the body past that.
+		var entry = body
+		if fallen and takesApart then entry = l.b.newBlock()
 		let next = l.b.newBlock()
 		let last = a + 1 == p.modules[l.mi].tree.listLen(armsRef)
 		if ast.matchArmIsDefault(p.modules[l.mi].tree, id: arm) or (last and closedSubject(p, ms: ms, st: st)) 'default'
-			goTo(l, target: body)
+			goTo(l, target: entry)
 		end 'default' else 'patterns'
 			for i in 0 upto p.modules[l.mi].tree.listLen(patternsRef) 'each'
-				testPattern(l, p: p, ms: ms, pat: p.modules[l.mi].tree.listAt(patternsRef, index: i) as ast.NodeID, st: st, subject: subject, body: body)
+				testPattern(l, p: p, ms: ms, pat: p.modules[l.mi].tree.listAt(patternsRef, index: i) as ast.NodeID, st: st, subject: subject, body: entry)
 			end 'each'
 			goTo(l, target: next)
 		end 'patterns'
-		l.cur = body
+		l.cur = entry
 		if takesApart 'takeApart'
 			pushScope(l, block: true)
 			takeApart(l, p: p, ms: ms, arm: arm, subject: subject, st: st)
+			if fallen 'join'
+				goTo(l, target: body)
+				l.cur = body
+			end 'join'
 		end 'takeApart' else 'borrow'
 			borrowPayloads(l, p: p, ms: ms, arm: arm, subject: subject, st: st)
 		end 'borrow'
