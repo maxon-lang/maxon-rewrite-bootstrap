@@ -1211,6 +1211,16 @@ function lazyArgumentChange(consumes what String) returns String
 	return "the argument of a lazy parameter runs only where the callee reads the parameter, so it may only read the caller's places, and this one {what}; bind the value with 'let' before the call and pass the name"
 end 'lazyArgumentChange'
 
+// refusedLazyChange refuses an argument of a lazy parameter that passes the place e to a parameter that changes it, and says
+// whether it did. A value made for the call is no place of the caller, so the rule of the parameter it is passed to judges it.
+function refusedLazyChange(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, site diag.U32, to String) returns bool
+	if o.lazyArgs == 0 then return false
+	let path = pathOf(o, p: p, ms: ms, e: e)
+	if not path.isPlace() then return false
+	fail(o, p: p, site: site, code: diag.errLazyArgumentChanges, msg: lazyArgumentChange("passes '{pathText(o, p: p, ms: ms, path: path)}' to {to}"))
+	return true
+end 'refusedLazyChange'
+
 // refuseInLazyArgument refuses a try, an await or a closure in an argument of a lazy parameter, the node e of kind k: the
 // argument runs inside the callee, which neither hands the caller's failure on nor waits, and a closure there would outlive
 // what it borrows.
@@ -1375,10 +1385,7 @@ end 'closureCaptures'
 function mutatesArgument(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, dest OwnDest, consumes s OwnState) returns OwnState
 	let out = eval(o, p: p, ms: ms, e: e, s: s)
 	let site = offsetOfOwn(o, p: p, ms: ms, node: e)
-	if o.lazyArgs > 0 'lazy'
-		fail(o, p: p, site: site, code: diag.errLazyArgumentChanges, msg: lazyArgumentChange("passes it to the 'mutates' parameter '{dest.name}'"))
-		return out
-	end 'lazy'
+	if refusedLazyChange(o, p: p, ms: ms, e: e, site: site, to: "the 'mutates' parameter '{dest.name}'") then return out
 	if changesProjection(o, p: p, ms: ms, e: e, site: site, what: "passed to the 'mutates' parameter '{dest.name}'") 'projection'
 		return out
 	end 'projection'
@@ -1430,10 +1437,7 @@ end 'functionLocalIDs'
 // initialise is an argument for a sets parameter: a variable that has no value yet, which has one afterwards.
 function initialise(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, dest OwnDest, consumes s OwnState) returns OwnState
 	let site = offsetOfOwn(o, p: p, ms: ms, node: e)
-	if o.lazyArgs > 0 'lazy'
-		fail(o, p: p, site: site, code: diag.errLazyArgumentChanges, msg: lazyArgumentChange("passes it to the 'sets' parameter '{dest.name}'"))
-		return s
-	end 'lazy'
+	if refusedLazyChange(o, p: p, ms: ms, e: e, site: site, to: "the 'sets' parameter '{dest.name}'") then return s
 	var local = ast.noLocal
 	if ms.tree().kindOf(e) == ast.NodeKind.nameExpr 'name'
 		let name = ownName(o, node: e)

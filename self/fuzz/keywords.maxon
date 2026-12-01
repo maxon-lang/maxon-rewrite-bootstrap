@@ -33,6 +33,8 @@ let kwIgnore = "ignore"
 
 let kwIn = "in"
 
+let kwLazy = "lazy"
+
 let kwLet = "let"
 
 let kwMatch = "match"

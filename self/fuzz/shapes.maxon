@@ -228,6 +228,37 @@ end 'Sibling'
 
 typealias SiblingList = Array with Sibling
 
+// The ways a function with a lazy parameter reads it: on no path, on one of two, on both of two, on its one path, and, in a
+// careless program, twice on one path.
+let readsNone = 0 as Count
+
+let readsOneOfTwo = 1 as Count
+
+let readsBoth = 2 as Count
+
+let readsStraight = 3 as Count
+
+let readsTwice = 4 as Count
+
+let lazyShapes = 4 as Count
+
+// LazyFn is a function with a lazy parameter of type t, `function name(cond bool, lazy message T, mutates changed Count)`: the
+// bool picks the path that reads, a default makes the argument optional, and the Count, when it has one, is changed before any
+// read, so an argument that reads the place passed for it reads what the change left.
+type LazyFn
+	var name as String
+	var t as Count
+	var hasDefault as bool
+	var changes as bool
+	var hasRet as bool
+
+	static function make(consumes name String, t Count, hasDefault bool, changes bool, hasRet bool) returns LazyFn
+		return LazyFn{name: name, t: t, hasDefault: hasDefault, changes: changes, hasRet: hasRet}
+	end 'make'
+end 'LazyFn'
+
+typealias LazyFnList = Array with LazyFn
+
 // Action is a kind of statement the generator writes.
 enum Action
 	actDeclare
@@ -265,6 +296,7 @@ enum Action
 	actHeldCompare
 	actHeldIndex
 	actHeldInterpolation
+	actLazy
 end 'Action'
 
 typealias ActionList = Array with Action
@@ -322,6 +354,7 @@ function actionTable() returns WeightedList
 	t.push(Weighted.make(3, action: Action.actHeldCompare))
 	t.push(Weighted.make(4, action: Action.actHeldIndex))
 	t.push(Weighted.make(3, action: Action.actHeldInterpolation))
+	t.push(Weighted.make(4, action: Action.actLazy))
 	return t
 end 'actionTable'
 

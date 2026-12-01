@@ -195,6 +195,8 @@ type Generator
 	var records as RecordList
 	var unions as UnionList
 	var fns as FnList
+	// lazyFns are the functions with a lazy parameter, written before the others so that any of them may call one.
+	var lazyFns as LazyFnList
 	// aliases name the instances that the program writes as an expression, in the order it first does.
 	var aliases as project.CountList
 	var out as StringList
@@ -240,7 +242,7 @@ type Generator
 		tys.push(Ty.make(Kind.kBool, name: "", args: project.CountList.create(0), src: "bool"))
 		tys.push(Ty.make(Kind.kString, name: "", args: project.CountList.create(0), src: "String"))
 		tys.push(Ty.make(Kind.kByte, name: "", args: project.CountList.create(0), src: "Small"))
-		return Generator{rng: Rand.new(seed), tys: tys, tyIndex: TyIndex.new(), records: RecordList.create(0), unions: UnionList.create(0), fns: FnList.create(0), aliases: project.CountList.create(0), out: StringList.create(0), indent: 0, labels: 0, names: 0, scopes: Scopes.create(0), vars: VarList.create(0), store: PlaceList.create(0), hasRet: false, ret: 0, loop: 0, budget: 0, guards: StringList.create(0), pendingInit: project.CountList.create(0), carelessPercent: 0, arraysOnly: false, sharing: false, sinsLeft: 0, heldSin: false, inMain: false, tries: 0, sinning: false, recent: 0, recentOK: false, mainAt: 0}
+		return Generator{rng: Rand.new(seed), tys: tys, tyIndex: TyIndex.new(), records: RecordList.create(0), unions: UnionList.create(0), fns: FnList.create(0), lazyFns: LazyFnList.create(0), aliases: project.CountList.create(0), out: StringList.create(0), indent: 0, labels: 0, names: 0, scopes: Scopes.create(0), vars: VarList.create(0), store: PlaceList.create(0), hasRet: false, ret: 0, loop: 0, budget: 0, guards: StringList.create(0), pendingInit: project.CountList.create(0), carelessPercent: 0, arraysOnly: false, sharing: false, sinsLeft: 0, heldSin: false, inMain: false, tries: 0, sinning: false, recent: 0, recentOK: false, mainAt: 0}
 	end 'new'
 
 	// kindOf is the kind of a type.
@@ -1828,6 +1830,7 @@ type Generator
 			actHeldCompare then return self.actHeldCompare(depth)
 			actHeldIndex then return self.actHeldIndex(depth)
 			actHeldInterpolation then return self.actHeldInterpolation(depth)
+			actLazy then return self.actLazy(depth)
 		end 'action'
 	end 'runAction'
 
@@ -2990,6 +2993,201 @@ type Generator
 		return true
 	end 'actSet'
 
+	// writeLazyFunction writes a function with a lazy parameter, which it reads on none, one or both of two paths, or on its one
+	// path, and in a careless program twice on one. A read prints the value, copies it, or passes it on to the lazy parameter of
+	// one written before, which reads it in turn.
+	function writeLazyFunction(mutates self, index Count)
+		let name = "lazy{index}"
+		var t = tString
+		let n = self.pick(10)
+		if n >= 4 and n < 6 then t = tCount
+		if n == 6 then t = tBool
+		if n > 6 'other'
+			t = self.anyType()
+			if tys[t].kind == Kind.kSlotKey or tys[t].kind == Kind.kFrozen then t = tString
+		end 'other'
+		var defaultText = ""
+		if self.chance(40) 'default'
+			if t == tString then defaultText = " = {quoted("{name} default")}"
+			if t == tCount then defaultText = " = {literal(self.pick(10))} {kwAs} Count"
+			if t == tBool then defaultText = " = {kwTrue}"
+		end 'default'
+		let changes = self.chance(30)
+		let returnsCount = self.chance(40)
+		var header = "{kwFunction} {name}(cond bool, {kwLazy} message {tys[t].src}{defaultText}"
+		if changes then header = "{header}, {kwMutates} changed Count"
+		header = "{header})"
+		if returnsCount then header = "{header} {kwReturns} Count"
+		self.line(header)
+		self.indentMore()
+		let start = self.pick(10)
+		if changes then self.line("changed = {literal(start)} {kwAs} Count")
+		var shape = self.pick(lazyShapes)
+		if self.careless() then shape = readsTwice
+		if shape == readsNone 'none'
+			self.line(printedText("{name} reads nothing"))
+		end 'none' else if shape == readsOneOfTwo 'one'
+			let label = self.label()
+			self.line("{kwIf} cond {label}")
+			self.indentMore()
+			self.lazyRead(t)
+			self.indentLess()
+			self.line("{kwEnd} {label}")
+		end 'one' else if shape == readsBoth 'both'
+			let label = self.label()
+			let label2 = self.label()
+			self.line("{kwIf} cond {label}")
+			self.indentMore()
+			self.lazyRead(t)
+			self.indentLess()
+			self.line("{kwEnd} {label} {kwElse} {label2}")
+			self.indentMore()
+			self.lazyRead(t)
+			self.indentLess()
+			self.line("{kwEnd} {label2}")
+		end 'both' else if shape == readsStraight 'straight'
+			self.lazyRead(t)
+		end 'straight' else 'twice'
+			self.lazyRead(t)
+			self.lazyRead(t)
+		end 'twice'
+		let result = self.pick(10)
+		if returnsCount then self.line("{kwReturn} {literal(result)}")
+		self.indentLess()
+		self.line("{kwEnd} '{name}'")
+		self.blank()
+		lazyFns.push(LazyFn.make(name, t: t, hasDefault: defaultText != "", changes: changes, hasRet: returnsCount))
+	end 'writeLazyFunction'
+
+	// lazyRead writes a read of the lazy parameter `message` of type t.
+	function lazyRead(mutates self, t Count)
+		var earlier = project.CountList.create(0)
+		for i in 0 upto lazyFns.count() 'earlier'
+			if lazyFns[i].t == t then earlier.push(i)
+		end 'earlier'
+		if earlier.count() > 0 and self.chance(30) 'passed'
+			let at = earlier[self.pick(earlier.count())]
+			let f = lazyFns[at].clone()
+			var call = "{f.name}(cond, message: message"
+			if f.changes 'changes'
+				let k = self.fresh("k")
+				self.line("{kwVar} {k} = 0 {kwAs} Count")
+				call = "{call}, changed: {k}"
+			end 'changes'
+			self.writeCall("{call})", hasValue: f.hasRet)
+			return
+		end 'passed'
+		if self.scalar(t) 'scalar'
+			self.line(printed("message"))
+			return
+		end 'scalar'
+		if t == tString 'string'
+			var shown = "message"
+			if self.chance(halfTheTime) then shown = "message.byteLength()"
+			self.line(printed(shown))
+			return
+		end 'string'
+		let copy = self.fresh("c")
+		self.line("{kwLet} {copy} = message.clone()")
+		self.line(printedText("{copy} copied"))
+	end 'lazyRead'
+
+	// actLazy calls a function with a lazy parameter, passing a place, a call or the default. An adversarial program passes for
+	// the Count that the function changes a place that the lazy argument reads.
+	function actLazy(mutates self, depth Depth) returns bool
+		if lazyFns.count() == 0 then return false
+		let at = self.pick(lazyFns.count())
+		let f = lazyFns[at].clone()
+		var parts = StringList.create(0)
+		parts.push(self.boolExpr(1))
+		var roots = project.CountList.create(0)
+		if not f.hasDefault or self.chance(70) 'given'
+			let arg = self.lazyArgument(f.t, roots: roots)
+			if not arg.isSome() then return false
+			parts.push("message: {arg.unwrap()}")
+		end 'given'
+		if f.changes 'changes'
+			var changed = ""
+			if roots.count() > 0 and self.adversarial() 'overlapping'
+				let ps = self.places(tCount, mutable: true)
+				for i in 0 upto ps.count() 'places'
+					if roots.contains(store[ps[i]].root) 'reads'
+						changed = store[ps[i]].src.clone()
+						break 'places'
+					end 'reads'
+				end 'places'
+			end 'overlapping'
+			if changed == "" 'fresh'
+				let k = self.fresh("k")
+				let start = self.pick(10)
+				self.line("{kwVar} {k} = {literal(start)} {kwAs} Count")
+				_ = self.declare(k, t: tCount, owned: true, mutable: true)
+				changed = k.clone()
+			end 'fresh'
+			parts.push("changed: {changed}")
+		end 'changes'
+		self.writeCall("{f.name}({joinStrings(parts, separator: ", ")})", hasValue: f.hasRet)
+		return true
+	end 'actLazy'
+
+	// lazyArgument is an argument for a lazy parameter of type t that reads the caller's places, whose variables it adds to
+	// roots: a place, a call of a function whose arguments are places, a copy, or a string made of a place. A careless program
+	// passes any call, which may change or move what it reads.
+	function lazyArgument(mutates self, t Count, mutates roots project.CountList) returns table.Option with String
+		if self.careless() then return self.callReturning(t, depth: 1)
+		let form = self.pick(3)
+		if form == 1 'call'
+			let call = self.lazyCall(t, roots: roots)
+			if call.isSome() then return call
+		end 'call'
+		let ps = self.places(t, mutable: false)
+		if ps.count() > 0 'place'
+			let pl = ps[self.pick(ps.count())]
+			roots.push(store[pl].root)
+			if form == 2 and self.managed(t) then return table.Option.some("{store[pl].src}.clone()")
+			return table.Option.some(store[pl].src.clone())
+		end 'place'
+		if t == tString 'text'
+			let shown = self.places(tCount, mutable: false)
+			if shown.count() == 0 then return table.Option.some(quoted("lazy text"))
+			let pl = shown[self.pick(shown.count())]
+			roots.push(store[pl].root)
+			return table.Option.some(quoted("lazy {braced(store[pl].src)}"))
+		end 'text'
+		if t == tCount then return table.Option.some("{literal(self.pick(10))} {kwAs} Count")
+		if t == tBool then return table.Option.some(kwFalse.clone())
+		return table.Option.none
+	end 'lazyArgument'
+
+	// lazyCall is a call of a function that returns t and takes each of its parameters with no convention, a place for each.
+	function lazyCall(mutates self, t Count, mutates roots project.CountList) returns table.Option with String
+		var candidates = project.CountList.create(0)
+		for i in 0 upto fns.count() 'fns'
+			if not fns[i].hasRet or fns[i].ret != t then continue 'fns'
+			var plain = true
+			for k in 0 upto fns[i].params.count() 'params'
+				if fns[i].params[k].conv != "" then plain = false
+			end 'params'
+			if plain then candidates.push(i)
+		end 'fns'
+		if candidates.count() == 0 then return table.Option.none
+		let f = candidates[self.pick(candidates.count())]
+		let params = fns[f].params.clone()
+		var parts = StringList.create(0)
+		for k in 0 upto params.count() 'params'
+			let ps = self.places(params[k].t, mutable: false)
+			if ps.count() == 0 then return table.Option.none
+			let pl = ps[self.pick(ps.count())]
+			roots.push(store[pl].root)
+			if k == 0 'first'
+				parts.push(store[pl].src.clone())
+			end 'first' else 'labelled'
+				parts.push("{params[k].name}: {store[pl].src}")
+			end 'labelled'
+		end 'params'
+		return table.Option.some("{fns[f].name}({joinStrings(parts, separator: ", ")})")
+	end 'lazyCall'
+
 	// actTargetHold assigns to a part of an element with a value that changes the collection: the address of the element is
 	// taken before the value is computed, so the store would land where the element used to be.
 	function actTargetHold(mutates self, depth Depth) returns bool
@@ -3724,6 +3922,10 @@ type Generator
 		sharing = not arraysOnly or sharesNatively
 		self.declareTypes()
 		self.writeTypes()
+		let lazyCount = self.pick(3)
+		for i in 0 upto lazyCount 'lazy'
+			self.writeLazyFunction(i)
+		end 'lazy'
 		let functionCount = self.pickFrom(1, n: 4)
 		for i in 0 upto functionCount 'functions'
 			self.writeFunction(i)

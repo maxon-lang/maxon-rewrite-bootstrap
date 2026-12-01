@@ -3103,7 +3103,9 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   IR that is written to break each rule (and to schedule behaviours: their order, their interleaving, the counts). `minimaxon fuzz` (`self/fuzz`) writes random well-formed programs over records, unions,
   strings, the four conventions, calls with overlapping and disjoint arguments, match bindings, loops, generics with bounds,
   arrays, lists through maxon's value API (and a field of an element that get lends, written with a try before the target, often a byte-sized Small, and read again after the list changes shape), slot maps with slot keys, a borrowed place held while a later operand of the same expression changes or
-  consumes what it lies in, and frozen values. The checker refuses most of them, since the generator leans
+  consumes what it lies in, frozen values, and functions with a lazy parameter that read it on none, one or both of two paths,
+  or pass it on to another's, called with a place, a call or the default (an adversarial call passing for the Count the
+  function changes a place its lazy argument reads). The checker refuses most of them, since the generator leans
   on the edges of the rules: about two programs in five are careless and break rules throughout, and two in five of the rest
   break exactly one rule of sharing, once (a frozen value changed or taken apart or a method of it that changes it called, a borrowed
   place held across a later operand), so that a rule
