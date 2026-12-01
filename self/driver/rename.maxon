@@ -524,7 +524,7 @@ function templateParts(template String, args ArgSpans) returns table.Option with
 		end 'findClose'
 		if closing == template.byteLength() then return table.Option.none
 		if open > at then parts.push(TemplatePart.text(template.sliceBytes(at, endPos: open).clone()))
-		let found = args.get(template.sliceBytes(increment(open), endPos: closing))
+		let found = args.copied(template.sliceBytes(increment(open), endPos: closing))
 		if not found.isSome() then return table.Option.none
 		let span = found.unwrap()
 		parts.push(TemplatePart.argument(span.begin, until: span.until))
@@ -605,7 +605,7 @@ end 'nodeName'
 function typeName(p ast.Project, s Scan, id ast.NodeID, name String, qualifiers Count) returns RenameSites
 	for r in 0 upto s.rules.count() 'rules'
 		if not s.rules[r].isType or s.rules[r].old != name then continue 'rules'
-		let decl = p.resolutions[s.module].decls.get(id as Count)
+		let decl = p.resolutions[s.module].decls.copied(id as Count)
 		if not decl.isSome() then return RenameSites.create(0)
 		if decl.unwrap().module != diag.stdlibID then return RenameSites.create(0)
 		let place = s.text.at(p.modules[s.module].tree.startOf(id) as Count)
@@ -627,9 +627,9 @@ end 'typeName'
 
 // builtinMethod is the method name of the built-in type that a rule names, or of String, Character or a word.
 function builtinMethod(p ast.Project, owner String, name String) returns table.Option with ast.FuncID
-	if owner == "String" then return p.builtins.stringMethods.get(name)
-	if owner == "Character" then return p.builtins.characterMethods.get(name)
-	let ty = p.builtins.stdlibTypeMap.get(owner)
+	if owner == "String" then return p.builtins.stringMethods.copied(name)
+	if owner == "Character" then return p.builtins.characterMethods.copied(name)
+	let ty = p.builtins.stdlibTypeMap.copied(owner)
 	if not ty.isSome() then panic("rename: {owner} is no built-in type with methods")
 	let t = ty.unwrap()
 	if ast.hasPrimitiveMethods(p.builtins, t: t) then return ast.primitiveMethod(p.builtins, t: t, name: name)
@@ -659,8 +659,8 @@ end 'rulesFor'
 
 // callInfoOf is what the checker found of the call, which is unresolved when it did not reach the call.
 function callInfoOf(p ast.Project, module Count, id ast.NodeID) returns ast.CallInfo
-	let found = p.typings[module].calls.get(id as Count)
-	if found.isSome() then return found.unwrap()
+	var foundSlot as Count
+	if p.typings[module].calls.find(id as Count, slot: foundSlot) then return p.typings[module].calls.valueAt(foundSlot).clone()
 	return ast.CallInfo.make(ast.CallKind.callUnresolved, fn: ast.noFunc, receiverTy: ast.noType)
 end 'callInfoOf'
 
@@ -930,14 +930,14 @@ type Renamer
 	function store(mutates self, file String, edit RenameEdit)
 		var slot = files.count()
 		if fileIndex.has(file) 'known'
-			slot = fileIndex.get(file).unwrap()
+			slot = (try fileIndex.get(file) otherwise panic("table: no value was recorded for the key"))
 		end 'known' else 'fresh'
 			files.push(file.clone())
 			edits.push(RenameEdits.create(0))
 			index.push(EditSlots.new())
 			fileIndex.insert(file.clone(), value: slot)
 		end 'fresh'
-		let held = index[slot].get(edit.begin)
+		let held = index[slot].copied(edit.begin)
 		if held.isSome() 'again'
 			edits[slot][held.unwrap()] = edit.clone()
 		end 'again' else 'first'
@@ -1239,7 +1239,7 @@ function renameCommand(rest CommandNames) returns ExitCode
 	project.sortStrings(names)
 	var changed = 0 as Count
 	for i in 0 upto names.count() 'files'
-		let at = r.fileIndex.get(names[i]).unwrap()
+		let at = (try r.fileIndex.get(names[i]) otherwise panic("table: no value was recorded for the key"))
 		let text = readSourceText(names[i])
 		let out = renderEdits(text, edits: r.edits[at])
 		if out != text 'differs'

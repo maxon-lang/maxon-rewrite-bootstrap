@@ -449,10 +449,8 @@ export type Selector
 
 	// calleeSymbol is the link name of a function the function being selected calls or takes the code of.
 	function calleeSymbol(fid ast.FuncID) returns String
-		return match calleeSymbols.get(fid as Count) 'callee'
-			some(name) gives name.clone()
-			none gives panic("backend: a callee that prepare did not name")
-		end 'callee'
+		let name = try calleeSymbols.get(fid as Count) otherwise panic("backend: a callee that prepare did not name")
+		return name.clone()
 	end 'calleeSymbol'
 
 	// The helpers' own building blocks.
@@ -1155,10 +1153,8 @@ function emitIsType(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.callRegister(entry)
 	let named = sel.newTemp()
 	sel.copy(named, src: physOfNumber(internalResultOf(sel.arch)))
-	let symbol = match sel.typeSymbols.get(ir.isTypeTy(fn, x: ins) as Count) 'named'
-		some(name) gives name.clone()
-		none panic("backend: a cast to a type that prepare did not name")
-	end 'named'
+	let name = try sel.typeSymbols.get(ir.isTypeTy(fn, x: ins) as Count) otherwise panic("backend: a cast to a type that prepare did not name")
+	let symbol = name.clone()
 	let wanted = sel.address(symbol)
 	sel.compare(named, b: wanted)
 	sel.flagInto(ins.dst, cond: MCond.equal)

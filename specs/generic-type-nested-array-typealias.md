@@ -4746,7 +4746,7 @@ type Box uses T
 
 	static function at(m Index, k String) returns T where T implements Copyable
 		let b = try m.get(k) otherwise panic("has")
-		return b.v
+		return b.v.clone()
 	end 'at'
 end 'Box'
 

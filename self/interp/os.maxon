@@ -815,16 +815,6 @@ function entryDebugTerminate(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws 
 	debugPortNotInterpreted()
 end 'entryDebugTerminate'
 
-// The interpreter runs inside the process that interprets it, whose priority a program it runs is not to change or to read as
-// its own: a program that asks is marked native-only.
-function entryOsSetPriority(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	throw unmodelled(vm, what: "the interpreter does not change the compiler's priority: mark the program native-only")
-end 'entryOsSetPriority'
-
-function entryOsPriority(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	throw unmodelled(vm, what: "the interpreter does not read the compiler's priority as the program's: mark the program native-only")
-end 'entryOsPriority'
-
 // The interpreter runs inside the process that interprets it, whose priority a program it runs is not to change: a program that
 // asks is marked native-only.
 function entryOsEnterBackgroundPriority(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt

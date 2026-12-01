@@ -74,7 +74,6 @@ let aeadTagBytes = 16
 // is the requirement's own lines, which every caller proves (the rule of the offset forms, Aead).
 export function aeadRequireLength(from ElementIndex, until ElementIndex, limit Count) throws AeadError
 	requires from <= until
-
 	if until - from > limit then throw AeadError.plaintextTooLong
 end 'aeadRequireLength'
 

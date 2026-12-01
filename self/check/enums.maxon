@@ -12,10 +12,8 @@ let otherParam = "other"
 // giveEnumKeys gives the payload-free enum ed, of type tid, the methods and the conformances of a key that it does not
 // declare.
 function giveEnumKeys(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ed ast.EnumDecl, tid ast.TypeID)
-	match consumes ast.resolutionOf(p, ms: ms).keys.get(ed.id as Count) 'keys'
-		some(keys) then giveKeysOf(c, p: p, ms: ms, keys: keys, tid: tid)
-		none then return
-	end 'keys'
+	let keys = (try ast.resolutionOf(p, ms: ms).keys.get(ed.id as Count) otherwise return).clone()
+	giveKeysOf(c, p: p, ms: ms, keys: keys, tid: tid)
 end 'giveEnumKeys'
 
 function giveKeysOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, keys ast.KeyNames, tid ast.TypeID)
@@ -94,10 +92,8 @@ end 'declaresInstanceMethod'
 // grantedKeys are the interfaces of a key that the enum ed, of type tid, was given rather than said it implements: a member
 // it declares of one of them is held to the requirement by itself (E3130), since no clause of the author's is there to judge.
 function grantedKeys(c Checker, p ast.Project, ms ast.ModuleState, ed ast.EnumDecl, tid ast.TypeID) returns ast.TypeIDList
-	match consumes ast.resolutionOf(p, ms: ms).keys.get(ed.id as Count) 'keys'
-		some(keys) then return grantedOf(c, p: p, ms: ms, ed: ed, keys: keys)
-		none then return ast.TypeIDList.create(0)
-	end 'keys'
+	let keys = try ast.resolutionOf(p, ms: ms).keys.get(ed.id as Count) otherwise return ast.TypeIDList.create(0)
+	return grantedOf(c, p: p, ms: ms, ed: ed, keys: keys)
 end 'grantedKeys'
 
 function grantedOf(c Checker, p ast.Project, ms ast.ModuleState, ed ast.EnumDecl, keys ast.KeyNames) returns ast.TypeIDList

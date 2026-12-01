@@ -1471,13 +1471,6 @@ var tableFunctions = []function{
 	// runProcess is maxon's: it runs a whole command line through the host's shell (/bin/sh -c, or cmd /c on Windows), as C's
 	// system() does, with this process's standard streams, parks until the child exits and gives its exit code.
 	{Owner: "Builtins", Name: "runProcess", Static: true, Params: []string{"_ String"}, Result: "FullRangeInt", Throws: "RunProcessError", Intrinsic: "BuiltinsRunProcess", Instead: "Subprocess.run(executable, arguments: arguments)"},
-	// processSetPriority and processPriority are the floors of the library's Process.setPriority and Process.priority: the
-	// first sets the process's scheduling priority to a raw level of the host (a Windows priority class, or a nice value on Linux
-	// and macOS, which on Linux is set on every thread of the process) and gives 0, or 1 where the host refuses it for want of
-	// privilege, 2 where it refuses it otherwise, or 3 where threads kept starting while every thread was set; the second gives the
-	// raw level the host reports now.
-	{Owner: "Builtins", Name: "processSetPriority", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "ProcessSetPriority", Instead: "Process.setPriority(level)"},
-	{Owner: "Builtins", Name: "processPriority", Static: true, Result: "FullRangeInt", Intrinsic: "ProcessPriority", Instead: "Process.priority()"},
 	{Owner: "Builtins", Name: "processIsAlive", Static: true, Params: []string{"_ Natural"}, Result: "Bool", Intrinsic: "ProcessIsAlive", Instead: "Process.isAlive(pid)"},
 	{Owner: "Builtins", Name: "processNamespace", Static: true, Result: "ManagedMemory with Byte", Intrinsic: "ProcessNamespace", Instead: "Process.namespace()"},
 	{Owner: "Builtins", Name: "processEndDescendants", Static: true, Params: []string{"mutates _ ManagedMemory with Byte", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "ProcessEndDescendants", Instead: "Process.endDescendants()"},
@@ -2018,8 +2011,6 @@ var entries = []entry{
 	{"OsEnvironmentEntry", "rt.os.environmentEntry", "Os", roleCall, "(index) -> ByteArray: the NAME=VALUE entry of the process's environment at the index, in the order the system reports them; empty past the last entry, and one NUL byte where the system handed over no environment"},
 	{"OsEnterBackgroundPriority", "rt.os.enterBackgroundPriority", "Os", roleCall, "() -> Count: puts the process at background priority (Windows' below-normal class, a POSIX nice of 10) and answers the priority the system reports afterwards"},
 	{"OsEndChildrenWithProcess", "rt.os.endChildrenWithProcess", "Os", roleCall, "() -> bool: puts the process in a job that ends every process in it when the process ends, on Windows, and says whether it took; false elsewhere"},
-	{"OsSetPriority", "rt.os.setPriority", "Os", roleCall, "(level) -> Count: sets the process's scheduling priority to a raw level of the host, a Windows priority class or a nice value (on Linux on every thread), and gives 0, 1 for a refusal for want of privilege, 2 for another refusal, or 3 where threads kept starting"},
-	{"OsPriority", "rt.os.priority", "Os", roleCall, "() -> Count: the process's scheduling priority as the host reports it, a Windows priority class or a nice value"},
 	{"OsProcessIsAlive", "rt.os.processIsAlive", "Os", roleCall, "(pid) -> bool: whether a process of the id is running, false once it has ended, reaped or not, and for an id no host hands out"},
 	{"OsProcessNamespace", "rt.os.processNamespace", "Os", roleCall, "() -> ByteArray: the name of the pid space the process belongs to (Linux's /proc/self/ns/pid link, macOS's kern.bootsessionuuid, Windows' MachineGuid), empty where the host cannot say"},
 	{"OsEndDescendants", "rt.os.endDescendants", "Os", roleCall, "(buffer ByteArray, capacity) -> Count: ends every live descendant of the process and writes `<pid> <name>` lines of them into the buffer, giving the bytes the whole report needs, or the word of -1 where the host could not list every descendant or one did not end"},
@@ -2378,8 +2369,6 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsEnvironmentEntry", "osEnvironmentEntry(index Count) Count"},
 	{"OsEnterBackgroundPriority", "osEnterBackgroundPriority() Count"},
 	{"OsEndChildrenWithProcess", "osEndChildrenWithProcess() Bool"},
-	{"OsSetPriority", "osSetPriority(level Count) Count"},
-	{"OsPriority", "osPriority() Count"},
 	{"OsProcessIsAlive", "osProcessIsAlive(pid Count) Bool"},
 	{"OsProcessNamespace", "osProcessNamespace() Count"},
 	{"OsEndDescendants", "osEndDescendants(buffer Count, capacity Count) Count"},

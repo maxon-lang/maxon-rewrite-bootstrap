@@ -746,10 +746,11 @@ end 'buildModuleTable'
 // refuseOwner marks refused the type named owner, which declares a typealias twice in its body or its extensions, as a
 // refused member typealias refuses its type: a use of the type's members is a consequence of the duplicate.
 function refuseOwner(mutates ms ast.ModuleState, p ast.Project, modID diag.ModuleID, owner String)
-	match ms.parsed.names.get(owner) 'decl'
-		some(ord) then refuseDeclType(ms, p: p, ref: ast.DeclRef.make(modID, ordinal: ord))
-		none then break
-	end 'decl'
+	var declSlot as Count
+	if ms.parsed.names.find(owner, slot: declSlot) 'foundDecl'
+		let ord = ms.parsed.names.valueAt(declSlot)
+		refuseDeclType(ms, p: p, ref: ast.DeclRef.make(modID, ordinal: ord))
+	end 'foundDecl'
 end 'refuseOwner'
 
 function refuseDeclType(mutates ms ast.ModuleState, p ast.Project, ref ast.DeclRef)
@@ -856,10 +857,8 @@ function declaredByBody(m ast.ParsedModule, owner String, ord ast.DeclOrdinal) r
 		interfaceDecl(_) then panic("'{owner}' declares an interface where a typealias was declared")
 		extensionDecl(_) then panic("'{owner}' declares an extension where a typealias was declared")
 	end 'k'
-	match consumes m.names.get(owner) 'type'
-		some(typeOrd) then return ast.declaresAliasNode(m.decls[typeOrd as Count], id: id)
-		none then return false
-	end 'type'
+	let typeOrd = try m.names.get(owner) otherwise return false
+	return ast.declaresAliasNode(m.decls[typeOrd as Count], id: id)
 end 'declaredByBody'
 
 // fileNameAt is the name of the file of the module that holds the offset, without its directory.

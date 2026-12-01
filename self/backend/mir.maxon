@@ -524,9 +524,9 @@ export type MirFunction
 		if keepsSpans then spans.push(pos)
 	end 'emit'
 
-	// instrAt is a copy of instruction k.
-	export function instrAt(k Count) returns MInstr
-		return try instrs.get(k).clone() otherwise panic("backend: an instruction past the function's")
+	// instrAt lends instruction k where it lies.
+	export function instrAt(k Count) returns borrowed MInstr
+		return try instrs.get(k) otherwise panic("backend: an instruction past the function's")
 	end 'instrAt'
 
 	// spanAt is the span of instruction k, or ir.noSpan when the function keeps none.

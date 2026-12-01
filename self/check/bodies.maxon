@@ -202,10 +202,11 @@ function recordFieldUses(mutates c Checker, defaultExpr ast.NodeID)
 	end 'constant'
 	if not c.hasUses then panic("a call is checked outside a function or a field default")
 	if c.dead then return
-	match consumes c.typing.fieldUses.get(defaultExpr as Count) 'defaultUses'
-		some(calls) then recordAll(c, calls: calls)
-		none then break
-	end 'defaultUses'
+	var defaultUsesSlot as Count
+	if c.typing.fieldUses.find(defaultExpr as Count, slot: defaultUsesSlot) 'foundDefaultUses'
+		let calls = c.typing.fieldUses.valueAt(defaultUsesSlot).clone()
+		recordAll(c, calls: calls)
+	end 'foundDefaultUses'
 end 'recordFieldUses'
 
 function recordAll(mutates c Checker, calls ast.NodeIDList)
@@ -315,7 +316,7 @@ function placeInSelf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 			return c.typing.names.has(at as Count) and nameInfoOf(c.typing, node: at).kind == ast.NameKind.nameSelfField
 		end 'name'
 		if k == ast.NodeKind.memberExpr 'member'
-			if not c.typing.members.has(at as Count) or c.typing.members.get(at as Count).unwrap().kind != ast.MemberKind.memberField 'notField'
+			if not c.typing.members.has(at as Count) or (try c.typing.members.get(at as Count) otherwise panic("table: no value was recorded for the key")).kind != ast.MemberKind.memberField 'notField'
 				return false
 			end 'notField'
 			at = ast.through(ms.tree(), e: ast.memberExprObj(ms.tree(), id: at))
@@ -323,7 +324,7 @@ function placeInSelf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 		end 'member' else if k == ast.NodeKind.selfExpr 'self'
 			return steps > 0
 		end 'self' else if k == ast.NodeKind.callExpr and c.typing.calls.has(at as Count) 'call'
-			let info = c.typing.calls.get(at as Count).unwrap()
+			let info = (try c.typing.calls.get(at as Count) otherwise panic("table: no value was recorded for the key"))
 			if info.kind == ast.CallKind.callBound or not ast.lendsByAddress(p, typing: c.typing, module: c.modID, ft: ms.funcs, funcReads: p.funcs, f: info.fn) 'value'
 				return false
 			end 'value'

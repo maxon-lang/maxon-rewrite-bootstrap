@@ -48,7 +48,7 @@ function main() returns ExitCode
 	print("{before} {label}\n")
 	var names = CountStringMap.create()
 	names.upsert(1, value: "one")
-	let previous = try names.get(1) otherwise panic("the map has no such key")
+	let previous = (try names.get(1) otherwise panic("the map has no such key")).clone()
 	names.upsert(1, value: "uno")
 	let fresh = try names.get(2) otherwise "none"
 	print("{previous} {fresh} {(try names.get(1) otherwise panic("no such key"))} {names.count()}\n")

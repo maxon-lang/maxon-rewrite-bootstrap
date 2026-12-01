@@ -2,7 +2,6 @@
 export function sealInPlace(mutates buffer ByteArray, from Count, until Count) returns Count
 	requires from <= until
 	requires until <= buffer.count() - 16
-
 	var i = from
 	while i < until requires until <= buffer.count() - 16 'mark'
 		buffer[i] = 7

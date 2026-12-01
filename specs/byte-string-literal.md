@@ -194,8 +194,8 @@ end 'Info'
 
 function main() returns ExitCode
 	let m = [b"hello": Info.create(10), b"world": Info.create(20)]
-	let v1 = try m.get(b"hello") otherwise Info.create(0)
-	let v2 = try m.get(b"world") otherwise Info.create(0)
+	let v1 = (try m.get(b"hello") otherwise Info.create(0)).clone()
+	let v2 = (try m.get(b"world") otherwise Info.create(0)).clone()
 	print("{v1.value} {v2.value}")
 	return 0
 end 'main'

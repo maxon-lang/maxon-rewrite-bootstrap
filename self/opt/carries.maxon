@@ -94,7 +94,7 @@ export type CarryPairs
 		for k in block.first upto block.endAt 'copy'
 			let x = f.instrAt(k)
 			if isCarryOut(x) then outs = outs + 1
-			xs.push(x)
+			xs.push(x.clone())
 		end 'copy'
 		if outs == 0 then return false
 		resetPlaces(before, n: n, value: noCarryPlace)
@@ -124,8 +124,8 @@ export type CarryPairs
 	function pairOut(mutates self, mutates f ir.IrFunction, o Count) returns bool
 		let w = self.wordOf(f, o: o)
 		if w == noCarryPlace then return false
-		let out = self.instr(o)
-		let word = self.instr(w)
+		let out = self.instr(o).clone()
+		let word = self.instr(w).clone()
 		if w > o 'wordAfter'
 			// The word goes just before its out and reads the out's words.
 			self.setInstr(w, x: self.carryWord(f, word: word, out: out, words: ir.carryArgsStart(out)))
@@ -140,7 +140,7 @@ export type CarryPairs
 			// The out goes just after its word and reads the word's words.
 			let words = self.wordsOf(f, word: word, carryIn: carryIn)
 			self.setInstr(w, x: self.carryWord(f, word: word, out: out, words: words))
-			var up = out
+			var up = out.clone()
 			up.a = try words as ir.Reg otherwise panic("opt: an argument past the pool")
 			self.setInstr(o, x: up)
 			if not adjacent 'apart'
@@ -297,7 +297,7 @@ export type CarryPairs
 	// liftable is whether the instruction at place e may go above the instruction at place start: a constant, or a pure
 	// operation that is no carry instruction, that reads nothing defined from start on by an instruction that stays.
 	function liftable(mutates self, f ir.IrFunction, e Count, start Count) returns bool
-		let x = self.instr(e)
+		let x = self.instr(e).clone()
 		if x.op == ir.Opcode.opCarry then return false
 		let motion = motionOf(x)
 		if motion != Motion.constant and motion != Motion.pure then return false
@@ -324,13 +324,13 @@ export type CarryPairs
 		end 'keep'
 		for p in 0 upto n 'store'
 			let i = placeAt(order, i: p)
-			try f.instrs.set(first + p, value: self.instr(i)) otherwise panic("opt: an instruction past the function's")
+			try f.instrs.set(first + p, value: self.instr(i).clone()) otherwise panic("opt: an instruction past the function's")
 			if f.keepsSpans then try f.spans.set(first + p, value: try spans.get(i) otherwise panic("opt: a span past the block's")) otherwise panic("opt: a span past the function's")
 		end 'store'
 	end 'write'
 
-	function instr(i Count) returns ir.Instr
-		return try xs.get(i).clone() otherwise panic("opt: a place past the block's")
+	function instr(i Count) returns borrowed ir.Instr
+		return try xs.get(i) otherwise panic("opt: a place past the block's")
 	end 'instr'
 
 	function setInstr(mutates self, i Count, consumes x ir.Instr)
@@ -356,7 +356,7 @@ export type CarryPairs
 	function readBetween(mutates self, f ir.IrFunction, r ir.Reg, from Count, until Count) returns bool
 		for k in nextPlace(from) upto until 'between'
 			reads.clear()
-			ir.instrReads(f, x: self.instr(k), out: reads)
+			ir.instrReads(f, x: self.instr(k).clone(), out: reads)
 			if reads.contains(r) then return true
 		end 'between'
 		return false

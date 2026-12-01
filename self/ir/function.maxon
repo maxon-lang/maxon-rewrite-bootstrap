@@ -249,17 +249,18 @@ export type IrFunction
 		return r < lengthened.count() and lengthened[r]
 	end 'isLengthened'
 
-	// instrAt, blockAt and caseAt are a copy of instruction k, block b and case i of the function.
-	export function instrAt(k Count) returns Instr
-		return try instrs.get(k).clone() otherwise panic("ir: an instruction past the function's")
+	// instrAt, blockAt and caseAt lend instruction k, block b and case i of the function where they lie; a copy is
+	// .clone().
+	export function instrAt(k Count) returns borrowed Instr
+		return try instrs.get(k) otherwise panic("ir: an instruction past the function's")
 	end 'instrAt'
 
-	export function blockAt(b Count) returns Block
-		return try blocks.get(b).clone() otherwise panic("ir: a block past the function's")
+	export function blockAt(b Count) returns borrowed Block
+		return try blocks.get(b) otherwise panic("ir: a block past the function's")
 	end 'blockAt'
 
-	export function caseAt(i Count) returns SwitchCase
-		return try cases.get(i).clone() otherwise panic("ir: a case past the function's")
+	export function caseAt(i Count) returns borrowed SwitchCase
+		return try cases.get(i) otherwise panic("ir: a case past the function's")
 	end 'caseAt'
 
 	// kindAt is the kind of the register r.

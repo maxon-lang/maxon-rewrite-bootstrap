@@ -47,11 +47,11 @@ public type HttpHeaders
 
 	/// Get a header value by name. Throws if not present.
 	public function get(name String) returns String throws HttpError
-		let key = name.clone()
-		let val = try headers.get(key.toLower()) otherwise 'notFound'
+		let key = name.toLower()
+		let val = try headers.get(key) otherwise 'notFound'
 			throw HttpError.invalidResponse
 		end 'notFound'
-		return val
+		return val.clone()
 	end 'get'
 
 	/// Check if a header is present.

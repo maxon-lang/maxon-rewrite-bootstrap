@@ -716,10 +716,7 @@ end 'checkIteration'
 
 // iterationOf is how the for s walks the iteration protocol, which checkIteration recorded.
 function iterationOf(c Checker, s ast.NodeID) returns ast.IterationInfo
-	return match consumes c.typing.iterations.get(s as Count) 'hit'
-		some(info) gives info
-		none panic("check: the for at node {s} walks no iteration protocol")
-	end 'hit'
+	return try c.typing.iterations.get(s as Count).clone() otherwise panic("check: the for at node {s} walks no iteration protocol")
 end 'iterationOf'
 
 // failNotIterable refuses a for over a value of type t that has no iteration protocol, in maxon's words. A value whose
@@ -1455,7 +1452,7 @@ function mergedAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	if ms.tree().kindOf(covered) != ast.NodeKind.awaitExpr then return ast.noType
 	let send = ast.through(ms.tree(), e: ast.awaitExprE(ms.tree(), id: covered))
 	if not c.typing.calls.has(send as Count) then return ast.noType
-	let info = c.typing.calls.get(send as Count).unwrap()
+	let info = (try c.typing.calls.get(send as Count) otherwise panic("table: no value was recorded for the key"))
 	if info.kind != ast.CallKind.callSend or ast.isInterfaceHandle(ms.types, reads: p.types, t: info.receiverTy) or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).policy != ast.noType 'notPlainSend'
 		return ast.noType
 	end 'notPlainSend'

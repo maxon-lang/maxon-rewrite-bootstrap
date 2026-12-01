@@ -37,11 +37,7 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 			let argsStart = ir.callArgsStart(f.instrs[k])
 			let argsCount = ir.callArgsCount(f.instrs[k])
 			if argsCount < 2 then continue 'instrs'
-			let target = vm.prog.fnByFunc.get(ir.callCallee(f, x: f.instrs[k]) as Count)
-			let callee = match consumes target 'callee'
-				some(found) gives found
-				none gives panic("interp: a call of a function that has no IR")
-			end 'callee'
+			let callee = try vm.prog.fnByFunc.get(ir.callCallee(f, x: f.instrs[k]) as Count) otherwise panic("interp: a call of a function that has no IR")
 			let last = argsCount - 1
 			for i in 0 upto last 'args'
 				if ownsArgument(vm.prog.fnConvs[callee][i]) then continue 'args'

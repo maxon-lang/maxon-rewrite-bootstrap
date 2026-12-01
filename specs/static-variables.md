@@ -2913,7 +2913,7 @@ end 'Op'
 let opMap = [b"add": Op.add(5), b"nop": Op.nop]
 
 function main() returns ExitCode
-	let op = try opMap.get(b"add") otherwise Op.nop
+	let op = (try opMap.get(b"add") otherwise Op.nop).clone()
 	return match op 'check'
 		add(v) gives try v as ExitCode otherwise panic("out of range")
 		nop gives 99

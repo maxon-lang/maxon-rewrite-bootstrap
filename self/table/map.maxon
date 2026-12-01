@@ -4,6 +4,11 @@ enum SlotState
 	deleted = 2
 end 'SlotState'
 
+// MapMiss is the failure of a map's get of a key it holds no value for.
+export enum MapMiss implements Error
+	keyNotFound
+end 'MapMiss'
+
 typealias States = Array with SlotState
 
 typealias Strings = Array with String
@@ -147,19 +152,26 @@ export type StringMap uses V
 		return self.find(key, slot: slot)
 	end 'has'
 
-	// get is a copy of the value of key, for a caller that keeps it; a caller that only reads it reads it in place with find
-	// and valueAt.
-	export function get(key String) returns Option with V where V implements Copyable
+	// get lends the value of key where it lies, which the map still owns, and fails with keyNotFound where it holds none; a
+	// caller that keeps the value copies it, .clone().
+	export function get(key String) returns borrowed V throws MapMiss
+		var slot as Count
+		if not self.find(key, slot: slot) then throw MapMiss.keyNotFound
+		return vals.lendSlot(slot)
+	end 'get'
+
+	// copied is a copy of the value of key, or none, for a caller that keeps it as an Option; a reader is lent it by get.
+	export function copied(key String) returns Option with V where V implements Copyable
 		var slot as Count
 		if self.find(key, slot: slot) then return Option.some(vals.lendSlot(slot).clone())
 		return Option.none
-	end 'get'
+	end 'copied'
 
-	// getOr is a copy of the value of key, or of fallback where the map holds none.
-	export function getOr(key String, fallback V) returns V where V implements Copyable
+	// getOr lends the value of key where it lies, or fallback, which the caller lent, where the map holds none.
+	export function getOr(key String, fallback V) returns borrowed V
 		var slot as Count
-		if self.find(key, slot: slot) then return vals.lendSlot(slot).clone()
-		return fallback.clone()
+		if self.find(key, slot: slot) then return vals.lendSlot(slot)
+		return fallback
 	end 'getOr'
 
 	function grow(mutates self, newCap Count) where V implements Droppable
@@ -315,19 +327,26 @@ export type IntMap uses V
 		return vals.lendSlot(slot)
 	end 'expect'
 
-	// get is a copy of the value of key, for a caller that keeps it; a caller that only reads it reads it in place with find
-	// and valueAt.
-	export function get(key Count) returns Option with V where V implements Copyable
+	// get lends the value of key where it lies, which the map still owns, and fails with keyNotFound where it holds none; a
+	// caller that keeps the value copies it, .clone().
+	export function get(key Count) returns borrowed V throws MapMiss
+		var slot as Count
+		if not self.find(key, slot: slot) then throw MapMiss.keyNotFound
+		return vals.lendSlot(slot)
+	end 'get'
+
+	// copied is a copy of the value of key, or none, for a caller that keeps it as an Option; a reader is lent it by get.
+	export function copied(key Count) returns Option with V where V implements Copyable
 		var slot as Count
 		if self.find(key, slot: slot) then return Option.some(vals.lendSlot(slot).clone())
 		return Option.none
-	end 'get'
+	end 'copied'
 
-	// getOr is a copy of the value of key, or of fallback where the map holds none.
-	export function getOr(key Count, fallback V) returns V where V implements Copyable
+	// getOr lends the value of key where it lies, or fallback, which the caller lent, where the map holds none.
+	export function getOr(key Count, fallback V) returns borrowed V
 		var slot as Count
-		if self.find(key, slot: slot) then return vals.lendSlot(slot).clone()
-		return fallback.clone()
+		if self.find(key, slot: slot) then return vals.lendSlot(slot)
+		return fallback
 	end 'getOr'
 
 	function grow(mutates self, newCap Count) where V implements Droppable

@@ -1266,10 +1266,9 @@ end 'argument'
 // mutating closure, borrows to change: either is held while the closure lives, which is where it is bound or passed. Its
 // body is checked as a function of its own.
 function closureOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState
-	return match consumes o.c.typing.closures.get(e as Count) 'closure'
-		some(info) gives closureCaptures(o, p: p, ms: ms, e: e, info: info, s: s)
-		none gives s
-	end 'closure'
+	var closureSlot as Count
+	if o.c.typing.closures.find(e as Count, slot: closureSlot) then return closureCaptures(o, p: p, ms: ms, e: e, info: o.c.typing.closures.valueAt(closureSlot).clone(), s: s)
+	return s
 end 'closureOwn'
 
 function closureCaptures(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, info ast.ClosureInfo, consumes s OwnState) returns OwnState
@@ -1342,10 +1341,9 @@ end 'isFactoryOfPlaces'
 // functionLocalIDs are the locals that the function being checked declares.
 function functionLocalIDs(o Ownership, p ast.Project, ms ast.ModuleState) returns ast.LocalIDList
 	if o.fn == ast.noFunc then return ast.LocalIDList.create(0)
-	return match o.c.typing.funcLocals.get(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).nodeID as Count) 'locals'
-		some(ids) gives ids.clone()
-		none gives ast.LocalIDList.create(0)
-	end 'locals'
+	var localsSlot as Count
+	if o.c.typing.funcLocals.find(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).nodeID as Count, slot: localsSlot) then return o.c.typing.funcLocals.valueAt(localsSlot).clone()
+	return ast.LocalIDList.create(0)
 end 'functionLocalIDs'
 
 // initialise is an argument for a sets parameter: a variable that has no value yet, which has one afterwards.
@@ -1486,10 +1484,7 @@ function memberExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.Module
 end 'memberExprOwn'
 
 function structLitOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes s OwnState) returns OwnState
-	let lit = match consumes o.c.typing.structLits.get(e as Count) 'hit'
-		some(info) gives info
-		none panic("ownership: the struct literal at node {e} was not recorded by the bodies check")
-	end 'hit'
+	let lit = (try o.c.typing.structLits.get(e as Count) otherwise panic("ownership: the struct literal at node {e} was not recorded by the bodies check")).clone()
 	let orig = ast.originOf(ms.types, reads: p.types, t: lit.ty)
 	let factory = o.fn != ast.noFunc and isDeferringFactory(p, ms: ms, fid: o.fn)
 	var out = s

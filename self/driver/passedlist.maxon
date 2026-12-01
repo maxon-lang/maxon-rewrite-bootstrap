@@ -120,7 +120,7 @@ end 'unitedScope'
 function withOneRowToATest(rows PassedRows) returns PassedRows
 	var scopes = ScopeIndex.new()
 	for row in rows 'scopes'
-		let held = scopes.get(row.key)
+		let held = scopes.copied(row.key)
 		if held.isSome() 'repeated'
 			scopes.insert(row.key.clone(), value: unitedScope(held.unwrap(), second: row.scope))
 		end 'repeated' else 'first'
@@ -132,7 +132,7 @@ function withOneRowToATest(rows PassedRows) returns PassedRows
 	for row in rows 'rows'
 		if not emitted.has(row.key) 'first'
 			emitted.insert(row.key.clone(), value: setMember)
-			united.push(PassedRow.make(row.key.clone(), scope: scopes.getOr(row.key, fallback: "")))
+			united.push(PassedRow.make(row.key.clone(), scope: scopes.getOr(row.key, fallback: "").clone()))
 		end 'first'
 	end 'rows'
 	return united

@@ -31,10 +31,7 @@ type ProjectQualifications
 	function add(mutates self, file String, offset Count, qualifier String)
 		var at = files.count()
 		if index.has(file) 'known'
-			at = match consumes index.get(file) 'slot'
-				some(slot) gives slot
-				none panic("qualify: a file that is known and has no slot")
-			end 'slot'
+			at = try index.get(file) otherwise panic("qualify: a file that is known and has no slot")
 		end 'known' else 'fresh'
 			files.push(file.clone())
 			found.push(Qualifications.create(0))
@@ -45,10 +42,9 @@ type ProjectQualifications
 
 	// ofFile is the qualifications of the file, none when it has none.
 	function ofFile(file String) returns Qualifications
-		return match consumes index.get(file) 'slot'
-			some(slot) gives try found.get(slot).clone() otherwise panic("qualify: a slot past the files")
-			none gives Qualifications.create(0)
-		end 'slot'
+		var slotSlot as Count
+		if index.find(file, slot: slotSlot) then return try found.get(index.valueAt(slotSlot)).clone() otherwise panic("qualify: a index.valueAt(slotSlot) past the files")
+		return Qualifications.create(0)
 	end 'ofFile'
 end 'ProjectQualifications'
 
@@ -157,10 +153,7 @@ function qualifyCommand(rest CommandNames) returns ExitCode
 		var names = found.files.clone()
 		project.sortStrings(names)
 		for f in 0 upto names.count() 'files'
-			let at = match consumes found.index.get(names[f]) 'slot'
-				some(slot) gives slot
-				none panic("qualify: a file without qualifications")
-			end 'slot'
+			let at = try found.index.get(names[f]) otherwise panic("qualify: a file without qualifications")
 			if not applyQualifications(names[f], items: found.found[at]) 'failed'
 				printError("cannot write {names[f]}\n")
 				return diagnosticsExitCode

@@ -49,10 +49,7 @@ function addTables(mutates prog Program, f ir.IrFunction)
 		if not prog.tables.has(f.tables[i].symbol) 'new'
 			var methods = project.CountList.create(0)
 			for j in 0 upto f.tables[i].methods.count() 'methods'
-				let fi = match consumes prog.fnByFunc.get(f.tables[i].methods[j] as Count) 'fn'
-					some(index) gives index
-					none gives panic("interp: a method of a table has no IR")
-				end 'fn'
+				let fi = try prog.fnByFunc.get(f.tables[i].methods[j] as Count) otherwise panic("interp: a method of a table has no IR")
 				methods.push(fi)
 			end 'methods'
 			prog.tables.insert(f.tables[i].symbol.clone(), value: prog.tableMethods.count())
@@ -86,10 +83,7 @@ function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Pr
 			addTables(prog, f: modules[m][k])
 		end 'tableFunctions'
 	end 'tableModules'
-	prog.mainFn = match consumes prog.fnByFunc.get(entry as Count) 'main'
-		some(fi) gives fi
-		none gives panic("interp: main has no IR")
-	end 'main'
+	prog.mainFn = try prog.fnByFunc.get(entry as Count) otherwise panic("interp: main has no IR")
 end 'prepareProgram'
 
 // Outcome is what a run did. A program that panics or traps has an exit code like the executable's; a violation is separate from

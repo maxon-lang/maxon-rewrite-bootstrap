@@ -289,10 +289,8 @@ end 'mainDecl'
 
 // entryOrdinal is where the module declares its entry function, or none where it declares no function of that name.
 function entryOrdinal(p ast.Project, modIdx Count) returns table.Option with ast.DeclOrdinal
-	match consumes p.modules[modIdx].names.get(entryFunction) 'named'
-		some(ord) then return onlyIfFunction(p, modIdx: modIdx, ord: ord)
-		none then return table.Option.none
-	end 'named'
+	let ord = try p.modules[modIdx].names.get(entryFunction) otherwise return table.Option.none
+	return onlyIfFunction(p, modIdx: modIdx, ord: ord)
 end 'entryOrdinal'
 
 function onlyIfFunction(p ast.Project, modIdx Count, ord ast.DeclOrdinal) returns table.Option with ast.DeclOrdinal

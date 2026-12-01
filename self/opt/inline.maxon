@@ -1417,7 +1417,7 @@ function pushSuccessors(mutates plan InlinePlan, f ir.IrFunction, b Count)
 		let fail = ir.failTarget(f.instrAt(k))
 		if fail != ir.noBlock then pushSuccessor(plan, to: ir.blockIndex(fail))
 	end 'instrs'
-	let t = block.term
+	let t = block.term.clone()
 	match t.kind 'kind'
 		termNone then panic("opt: a block of {f.name} has no terminator")
 		termJump then pushSuccessor(plan, to: ir.blockIndex(ir.jumpTarget(t)))

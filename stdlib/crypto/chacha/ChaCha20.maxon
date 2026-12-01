@@ -159,7 +159,6 @@ public type ChaCha20
 	export static function xorKeyStreamInPlace(key ByteArray, nonce ByteArray, counter ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex) throws ChaCha20Error
 		requires from <= until
 		requires until <= buffer.count()
-
 		if key.count() != chaChaKeyBytes then throw ChaCha20Error.invalidKeyLength
 		if nonce.count() != chaChaNonceBytes then throw ChaCha20Error.invalidNonceLength
 		let blocks = (until - from + chaChaBlockBytes - 1) shr chaChaBlockShift

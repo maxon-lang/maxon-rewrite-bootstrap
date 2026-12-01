@@ -45,10 +45,9 @@ end 'begin'
 // functionLocals are the locals of the function whose body the lowerer is lowering, by handle.
 function functionLocals(l Lowerer, p ast.Project, ms ast.ModuleState) returns ast.LocalIDList
 	let node = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: l.origin).nodeID
-	return match consumes p.typings[ast.modIndex(l.fnModule)].funcLocals.get(node as Count) 'hit'
-		some(ids) gives ids
-		none gives ast.LocalIDList.create(0)
-	end 'hit'
+	var hitSlot as Count
+	if p.typings[ast.modIndex(l.fnModule)].funcLocals.find(node as Count, slot: hitSlot) then return p.typings[ast.modIndex(l.fnModule)].funcLocals.valueAt(hitSlot).clone()
+	return ast.LocalIDList.create(0)
 end 'functionLocals'
 
 // slotOf is the slot of a local that is not a parameter, which the checker numbered from 0.

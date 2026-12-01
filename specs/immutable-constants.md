@@ -1310,7 +1310,7 @@ function firstOf(names NameArray) returns frozen with ByteArray
 end 'firstOf'
 
 function lookup(byPath NameMap, path ByteArray) returns frozen with ByteArray
-	return freeze(try byPath.get(path) otherwise panic("lookup: the caller passes a stored path"))
+	return freeze(try byPath.get(path).clone() otherwise panic("lookup: the caller passes a stored path"))
 end 'lookup'
 
 function copyAll(names NameArray) returns NameArray
@@ -1353,7 +1353,7 @@ typealias PathMap = Map with (ByteArray, PathArray)
 function main() returns ExitCode
 	var byName = PathMap.create()
 	byName.upsert(Spelling, value: PathArray.create(0))
-	var sharers = try byName.get(Spelling) otherwise panic("main: the key was just inserted")
+	var sharers = (try byName.get(Spelling) otherwise panic("main: the key was just inserted")).clone()
 	sharers.push(Declaring)
 	print("{sharers.count()}\n")
 	return 0
@@ -2213,9 +2213,9 @@ end 'Token'
 function collect(tokens TokenArray) returns LinesMap
 	var built = LinesMap.create()
 	for tok in tokens 'eachToken'
-		var lines = try built.get(tok.value) otherwise CountArray.create(0)
+		var lines = (try built.get(tok.value) otherwise CountArray.create(0)).clone()
 		lines.push(1)
-		built.upsert(tok.value.clone(), value: lines)
+		built.upsert(tok.value.clone(), value: lines.clone())
 	end 'eachToken'
 	return built
 end 'collect'

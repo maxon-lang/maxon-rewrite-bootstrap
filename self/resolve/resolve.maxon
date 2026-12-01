@@ -238,10 +238,8 @@ end 'libraryLookup'
 function hiddenInLibrary(r Resolver, p ast.Project, name String) returns LookupResult
 	for m in 0 upto p.modules.count() 'modules'
 		if not p.modules[m].isLibrary then continue 'modules'
-		match p.modules[m].names.get(name) 'declared'
-			some(ord) then return hiddenLibraryDecl(r, p: p, ref: ast.DeclRef.make(p.modules[m].id, ordinal: ord))
-			none then continue 'modules'
-		end 'declared'
+		let ord = try p.modules[m].names.get(name) otherwise continue 'modules'
+		return hiddenLibraryDecl(r, p: p, ref: ast.DeclRef.make(p.modules[m].id, ordinal: ord))
 	end 'modules'
 	return LookupResult.miss()
 end 'hiddenInLibrary'
@@ -268,20 +266,19 @@ function hiddenInProgram(r Resolver, p ast.Project, name String) returns table.O
 	if programDeclares(r, p: p, name: name) then return table.Option.none
 	for m in 0 upto p.modules.count() 'modules'
 		if p.modules[m].isLibrary or p.modules[m].id == r.modID then continue 'modules'
-		match p.modules[m].names.get(name) 'declared'
-			some(ord) then return table.Option.some(ast.DeclRef.make(p.modules[m].id, ordinal: ord))
-			none then break
-		end 'declared'
+		var declaredSlot as Count
+		if p.modules[m].names.find(name, slot: declaredSlot) 'foundDeclared'
+			let ord = p.modules[m].names.valueAt(declaredSlot)
+			return table.Option.some(ast.DeclRef.make(p.modules[m].id, ordinal: ord))
+		end 'foundDeclared'
 	end 'modules'
 	return table.Option.none
 end 'hiddenInProgram'
 
 // declaresVisibly is whether module declares name where the resolver's module sees it.
 function declaresVisibly(r Resolver, p ast.Project, module diag.ModuleID, name String) returns bool
-	match p.modules[ast.modIndex(module)].names.get(name) 'declared'
-		some(ord) then return isDeclVisible(r, p: p, ref: ast.DeclRef.make(module, ordinal: ord))
-		none then return false
-	end 'declared'
+	let ord = try p.modules[ast.modIndex(module)].names.get(name) otherwise return false
+	return isDeclVisible(r, p: p, ref: ast.DeclRef.make(module, ordinal: ord))
 end 'declaresVisibly'
 
 // libraryModuleLookup is libraryLookup in the one library module module.
@@ -380,8 +377,8 @@ end 'libraryDeclaring'
 
 // declaredIn is the declaration that the module, or the built-ins, declares by name.
 function declaredIn(p ast.Project, module diag.ModuleID, name String) returns table.Option with ast.DeclOrdinal
-	if module == diag.stdlibID then return p.stdlib.names.get(name)
-	return p.modules[ast.modIndex(module)].names.get(name)
+	if module == diag.stdlibID then return p.stdlib.names.copied(name)
+	return p.modules[ast.modIndex(module)].names.copied(name)
 end 'declaredIn'
 
 // nameOffset is the offset of the name at place of a qualified name whose names' offsets are offs, or the head's where there
@@ -504,10 +501,13 @@ end 'enterTypeParams'
 function enterConstraints(mutates r Resolver, p ast.Project, owner String, s Surface, constraints ast.ConstraintList, ofExtension bool, mutates errs diag.ErrorList)
 	for i in 0 upto constraints.count() 'cons'
 		let c = constraints[i].clone()
-		match r.typeParams.get(c.param) 'hit'
-			some(slot) then r.res.bindTypeParam(c.id, slot: slot)
-			none then reportUnknownTP(r, c: c, owner: owner, ofExtension: ofExtension, errs: errs)
-		end 'hit'
+		var hitSlot as Count
+		if r.typeParams.find(c.param, slot: hitSlot) 'hit'
+			let slot = r.typeParams.valueAt(hitSlot)
+			r.res.bindTypeParam(c.id, slot: slot)
+		end 'hit' else 'noHit'
+			reportUnknownTP(r, c: c, owner: owner, ofExtension: ofExtension, errs: errs)
+		end 'noHit'
 		let bCount = r.tree.listLen(c.bounds)
 		for bi in 0 upto bCount 'bnd'
 			let bNode = r.tree.listAt(c.bounds, index: bi) as ast.NodeID
@@ -948,10 +948,8 @@ function resolveNameExpr(mutates r Resolver, p ast.Project, id ast.NodeID, mutat
 	end 'root'
 	if not isNameBound(r, name: n) 'free'
 		if r.typeParams.has(n) 'parameter'
-			match r.typeParams.get(n) 'slot'
-				some(slot) then r.res.bindTypeParam(id, slot: slot)
-				none then panic("the type parameter '{n}' has no slot")
-			end 'slot'
+			let slot = try r.typeParams.get(n) otherwise panic("the type parameter '{n}' has no slot")
+			r.res.bindTypeParam(id, slot: slot)
 			return
 		end 'parameter'
 		let off = r.tree.startOf(id)
@@ -986,9 +984,9 @@ function staticConstOf(p ast.Project, ref ast.DeclRef, owner String, statics ast
 			let qualified = ast.nestedAliasName(owner, name: member)
 			var ord as table.Option with ast.DeclOrdinal
 			if ref.module == diag.stdlibID 'std'
-				ord = p.stdlib.names.get(qualified)
+				ord = p.stdlib.names.copied(qualified)
 			end 'std' else 'own'
-				ord = p.modules[ast.modIndex(ref.module)].names.get(qualified)
+				ord = p.modules[ast.modIndex(ref.module)].names.copied(qualified)
 			end 'own'
 			match consumes ord 'declared'
 				some(o) then return table.Option.some(ast.DeclRef.make(ref.module, ordinal: o))
@@ -1369,10 +1367,13 @@ function requireExposableAt(mutates r Resolver, p ast.Project, s Surface, positi
 	for i in 0 upto r.tree.listLen(elemsRef) 'elems'
 		requireExposableAt(r, p: p, s: s, position: position, tr: r.tree.listAt(elemsRef, index: i) as ast.NodeID, depth: depth, errs: errs)
 	end 'elems'
-	match r.res.decls.get(tr as Count) 'bound'
-		some(ref) then reportIfHiddenUnlessExpanded(r, p: p, s: s, position: position, ref: ref, depth: depth, errs: errs)
-		none then requireServiceExposable(r, p: p, s: s, position: position, tr: tr, errs: errs)
-	end 'bound'
+	var boundSlot as Count
+	if r.res.decls.find(tr as Count, slot: boundSlot) 'bound'
+		let ref = r.res.decls.valueAt(boundSlot).clone()
+		reportIfHiddenUnlessExpanded(r, p: p, s: s, position: position, ref: ref, depth: depth, errs: errs)
+	end 'bound' else 'noBound'
+		requireServiceExposable(r, p: p, s: s, position: position, tr: tr, errs: errs)
+	end 'noBound'
 	let argsRef = ast.typeRefTypeArgsRef(r.tree, id: tr)
 	for i in 0 upto r.tree.listLen(argsRef) 'args'
 		requireExposableAt(r, p: p, s: s, position: position, tr: r.tree.listAt(argsRef, index: i) as ast.NodeID, depth: depth, errs: errs)
@@ -1647,16 +1648,12 @@ end 'resolveTypeDecl'
 // static lets.
 function resolveNestedAliases(mutates r Resolver, p ast.Project, ms ast.ModuleState, owner String, aliases ast.AliasDeclList, statics ast.ConstDeclList, s Surface, mutates errs diag.ErrorList)
 	for i in 0 upto aliases.count() 'scope'
-		match consumes p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: aliases[i].name)) 'declared'
-			some(ord) then r.members.insert(aliases[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
-			none then panic("the typealias '{aliases[i].name}' of '{owner}' is not among the declarations of its module")
-		end 'declared'
+		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: aliases[i].name)) otherwise panic("the typealias '{aliases[i].name}' of '{owner}' is not among the declarations of its module")
+		r.members.insert(aliases[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
 	end 'scope'
 	for i in 0 upto statics.count() 'staticScope'
-		match consumes p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: statics[i].name)) 'declared'
-			some(ord) then r.members.insert(statics[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
-			none then panic("the static let '{statics[i].name}' of '{owner}' is not among the declarations of its module")
-		end 'declared'
+		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: statics[i].name)) otherwise panic("the static let '{statics[i].name}' of '{owner}' is not among the declarations of its module")
+		r.members.insert(statics[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
 	end 'staticScope'
 	for i in 0 upto aliases.count() 'targets'
 		let a = aliases[i].clone()
@@ -1680,10 +1677,11 @@ function resolveEnumDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 		resolveRawValue(r, p: p, ms: ms, raw: ed.cases[i].raw, errs: errs)
 		// A record that backs the cases is handed out by rawValue, so it is held to the enum's surface.
 		if ed.cases[i].raw != 0 and r.tree.kindOf(ed.cases[i].raw) == ast.NodeKind.structLitExpr 'record'
-			match r.res.decls.get(ed.cases[i].raw as Count) 'bound'
-				some(ref) then holdRefToSurface(r, p: p, s: s, position: "in its backing record", ref: ref, errs: errs)
-				none then break
-			end 'bound'
+			var boundSlot as Count
+			if r.res.decls.find(ed.cases[i].raw as Count, slot: boundSlot) 'foundBound'
+				let ref = r.res.decls.valueAt(boundSlot).clone()
+				holdRefToSurface(r, p: p, s: s, position: "in its backing record", ref: ref, errs: errs)
+			end 'foundBound'
 		end 'record'
 	end 'cs'
 	resolveEnumKeys(r, p: p, ed: ed)
@@ -1747,7 +1745,7 @@ end 'resolveUnionDecl'
 // extendedDecl is the declaration an extension extends, when its target names one.
 function extendedDecl(r Resolver, xd ast.ExtensionDecl) returns table.Option with ast.DeclRef
 	if xd.isInt then return table.Option.none
-	return r.res.decls.get(xd.target as Count)
+	return r.res.decls.copied(xd.target as Count)
 end 'extendedDecl'
 
 // extendedName is the name an extension's end label repeats: the extended type's, whether or not it is qualified.
@@ -1861,10 +1859,8 @@ function enterExtensionStatics(mutates r Resolver, p ast.Project, xd ast.Extensi
 	end 'extended'
 	let owner = ast.extensionOwnerName(r.tree, xd: xd)
 	for i in 0 upto xd.statics.count() 'own'
-		match consumes p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: xd.statics[i].name)) 'declared'
-			some(ord) then r.members.insert(xd.statics[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
-			none then panic("the static let '{xd.statics[i].name}' of an extension of '{owner}' is not among the declarations of its module")
-		end 'declared'
+		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: xd.statics[i].name)) otherwise panic("the static let '{xd.statics[i].name}' of an extension of '{owner}' is not among the declarations of its module")
+		r.members.insert(xd.statics[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
 	end 'own'
 end 'enterExtensionStatics'
 
@@ -1958,10 +1954,11 @@ function refuseLibraryCollisions(mutates r Resolver, p ast.Project, mutates errs
 		let name = ast.declName(p, ref: ref)
 		for m in 0 upto own 'earlier'
 			if not p.modules[m].isLibrary then continue 'earlier'
-			match p.modules[m].names.get(name) 'declared'
-				some(ord) then refuseCollision(r, p: p, ref: ref, other: ast.DeclRef.make(p.modules[m].id, ordinal: ord), errs: errs)
-				none then break
-			end 'declared'
+			var declaredSlot as Count
+			if p.modules[m].names.find(name, slot: declaredSlot) 'foundDeclared'
+				let ord = p.modules[m].names.valueAt(declaredSlot)
+				refuseCollision(r, p: p, ref: ref, other: ast.DeclRef.make(p.modules[m].id, ordinal: ord), errs: errs)
+			end 'foundDeclared'
 		end 'earlier'
 	end 'decls'
 end 'refuseLibraryCollisions'
@@ -2087,10 +2084,13 @@ end 'noteAliasReach'
 // a value, which the module's constants give, and a qualified name the resolve did not bind is one the check finds.
 function reachOfTypeRef(r Resolver, p ast.Project, tr ast.NodeID, mutates reach ast.AliasReach)
 	if ast.typeRefCount(r.tree, id: tr) != 0 then reach.local = true
-	match consumes r.res.decls.get(tr as Count) 'bound'
-		some(ref) then reachOfDecl(r, p: p, ref: ref, reach: reach)
-		none then reach.local = reach.local or r.tree.listLen(ast.typeRefQualifierRef(r.tree, id: tr)) > 0
-	end 'bound'
+	var boundSlot as Count
+	if r.res.decls.find(tr as Count, slot: boundSlot) 'bound'
+		let ref = r.res.decls.valueAt(boundSlot)
+		reachOfDecl(r, p: p, ref: ref, reach: reach)
+	end 'bound' else 'noBound'
+		reach.local = reach.local or r.tree.listLen(ast.typeRefQualifierRef(r.tree, id: tr)) > 0
+	end 'noBound'
 	let argsRef = ast.typeRefTypeArgsRef(r.tree, id: tr)
 	for i in 0 upto r.tree.listLen(argsRef) 'args'
 		reachOfTypeRef(r, p: p, tr: r.tree.listAt(argsRef, index: i) as ast.NodeID, reach: reach)
@@ -2166,7 +2166,7 @@ function shadowedAliases(r Resolver, p ast.Project) returns ShadowedAliases
 		let name = p.modules[m].decls[i].name()
 		if ast.isNestedAlias(name) then continue 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many decls")
-		let first = p.modules[m].names.get(name).unwrap() as Count
+		let first = (try p.modules[m].names.get(name) otherwise panic("table: no value was recorded for the key")) as Count
 		if first == i then continue 'each'
 		let file = ast.findFileIndex(p.modules[m].files, offset: p.modules[m].decls[i].offset(r.tree))
 		if file != ast.findFileIndex(p.modules[m].files, offset: p.modules[m].decls[first].offset(r.tree)) then found.push(ShadowedAlias.make(file, name: name, ordinal: ord))

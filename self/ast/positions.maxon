@@ -298,18 +298,15 @@ end 'hiddenElsewhere'
 // declaresConstant is whether what the module declares under the name is a module-level 'let' or 'var', which maxon does not
 // find from where its visibility does not reach, so its bare name stays unknown there.
 function declaresConstant(module Module, name String) returns bool
-	return match module.names.get(name) 'declared'
-		some(ordinal) gives module.decls[ordinal as Count].isConst()
-		none gives false
-	end 'declared'
+	var declaredSlot as Count
+	if module.names.find(name, slot: declaredSlot) then return module.decls[module.names.valueAt(declaredSlot) as Count].isConst()
+	return false
 end 'declaresConstant'
 
 // levelOf is the visibility of the declaration that the module declares under the name.
 function levelOf(module Module, name String) returns Visibility
-	return match module.names.get(name) 'declared'
-		some(ordinal) gives module.decls[ordinal as Count].level()
-		none panic("positions: module '{module.path}' declares no '{name}'")
-	end 'declared'
+	let ordinal = try module.names.get(name) otherwise panic("positions: module '{module.path}' declares no '{name}'")
+	return module.decls[ordinal as Count].level()
 end 'levelOf'
 
 export function locateError(mods ModuleList, mutates e diag.CompileError)

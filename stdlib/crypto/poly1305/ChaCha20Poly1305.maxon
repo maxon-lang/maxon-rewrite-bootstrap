@@ -121,7 +121,6 @@ public type ChaCha20Poly1305 implements aead.Aead
 	function applyInPlace(nonce ByteArray, counter chacha.ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex)
 		requires from <= until
 		requires until <= buffer.count()
-
 		try chacha.ChaCha20.xorKeyStreamInPlace(key, nonce: nonce, counter: counter, buffer: buffer, from: from, until: until) otherwise (failure) 'refused'
 			match failure 'reason'
 				invalidKeyLength then panic("ChaCha20Poly1305: xorKeyStreamInPlace refused a key that create accepted")

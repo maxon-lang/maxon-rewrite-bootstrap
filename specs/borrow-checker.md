@@ -93,7 +93,7 @@ function intern(mutates lookup ByteArrayMap, name String) returns ByteArray
 		lookup.upsert(name.clone(), value: bytes.clone())
 		return bytes
 	end 'fresh'
-	return existing
+	return existing.clone()
 end 'intern'
 
 function main() returns ExitCode

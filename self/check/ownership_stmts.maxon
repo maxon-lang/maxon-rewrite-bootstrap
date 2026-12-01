@@ -669,10 +669,8 @@ function lentTupleOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 		let fnName = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).name.clone()
 		fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errUnsupported, msg: "'{fnName}' lends a tuple to be changed, which is not supported yet; lend each place from a method of its own")
 	end 'changing'
-	let elements = match consumes o.c.typing.structLits.get(e as Count) 'lit'
-		some(lit) gives lit.ordered
-		none panic("ownership: the tuple at node {e} was not typed")
-	end 'lit'
+	let lit = try o.c.typing.structLits.get(e as Count) otherwise panic("ownership: the tuple at node {e} was not typed")
+	let elements = lit.ordered.clone()
 	var out = s
 	for i in 0 upto elements.count() 'each'
 		out = expr(o, p: p, ms: ms, e: elements[i], s: out)
@@ -926,10 +924,7 @@ function drainsLeftByFailure(o Ownership, catch Count) returns Count
 end 'drainsLeftByFailure'
 
 function iterationOwn(o Ownership, node ast.NodeID) returns ast.IterationInfo
-	return match consumes o.c.typing.iterations.get(node as Count) 'hit'
-		some(info) gives info
-		none panic("ownership: the for at node {node} walks no iteration protocol")
-	end 'hit'
+	return try o.c.typing.iterations.get(node as Count).clone() otherwise panic("ownership: the for at node {node} walks no iteration protocol")
 end 'iterationOwn'
 
 function isTrue(tree ast.Tree, e ast.NodeID) returns bool

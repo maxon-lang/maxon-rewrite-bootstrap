@@ -61,7 +61,7 @@ function slotRenewed(f ir.IrFunction, slot Count) returns bool
 			if (state and slotUnstored) != 0 then return false
 			if x.op == ir.Opcode.opMoveSlot or x.op == ir.Opcode.opDropSlot then state = state and slotUnstored
 		end 'instrs'
-		let t = block.term
+		let t = block.term.clone()
 		if t.kind == ir.TermKind.termNone then return false
 		if t.kind == ir.TermKind.termRet or t.kind == ir.TermKind.termThrow 'exit'
 			if (state and slotHolds) != 0 then return false

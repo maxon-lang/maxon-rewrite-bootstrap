@@ -442,7 +442,7 @@ type FuzzTally
 
 	// reject counts programs that the checker refused, by the code of the first diagnostic of each.
 	function reject(mutates self, code String, programs Count)
-		let seen = rejectedCounts.get(code)
+		let seen = rejectedCounts.copied(code)
 		if seen.isSome() 'again'
 			rejectedCounts.insert(code.clone(), value: try seen.unwrap() + programs otherwise panic("fuzz: more programs than memory"))
 		end 'again' else 'first'
@@ -461,7 +461,7 @@ type FuzzTally
 	function line() returns String
 		var text = "{workerTally}{accepted} {trapped} {timedOut} {failures} {compared} {comparedConcurrent} {concurrent} {behaviours} {accesses} {proven} {planted}"
 		for i in 0 upto rejectedCodes.count() 'codes'
-			let count = rejectedCounts.get(rejectedCodes[i]).unwrap()
+			let count = (try rejectedCounts.get(rejectedCodes[i]) otherwise panic("table: no value was recorded for the key"))
 			text = "{text} {rejectedCodes[i]}:{count}"
 		end 'codes'
 		return text
@@ -746,7 +746,7 @@ function fuzzSummary(mutates tally FuzzTally, options FuzzOptions) returns ExitC
 	var total = 0 as Count
 	var parts = ast.StringList.create(0)
 	for i in 0 upto tally.rejectedCodes.count() 'codes'
-		let count = tally.rejectedCounts.get(tally.rejectedCodes[i]).unwrap()
+		let count = (try tally.rejectedCounts.get(tally.rejectedCodes[i]) otherwise panic("table: no value was recorded for the key"))
 		total = try total + count otherwise panic("fuzz: more programs than memory")
 		parts.push("{tally.rejectedCodes[i]}:{count}")
 	end 'codes'

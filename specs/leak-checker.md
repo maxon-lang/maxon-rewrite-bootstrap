@@ -144,7 +144,7 @@ typealias TypeMap = Map with (String, ReturnType)
 
 function dispatch(m TypeMap, key String) returns MaxonType
 	var resultType = MaxonType.integer
-	if let rt = try m.get(key) 'haveRT'
+	if let rt = try m.get(key).clone() 'haveRT'
 		resultType = match rt 'unwrap'
 			void gives MaxonType.integer
 			value(inner) gives inner.clone()

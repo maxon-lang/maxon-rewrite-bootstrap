@@ -229,10 +229,9 @@ end 'rangeValue'
 
 // functionLocals are the locals that the bodies check declared in a function.
 function functionLocals(r Ranges, p ast.Project, ms ast.ModuleState, fid ast.FuncID) returns ast.LocalIDList
-	return match r.typing.funcLocals.get(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).nodeID as Count) 'locals'
-		some(ids) gives ids.clone()
-		none gives ast.LocalIDList.create(0)
-	end 'locals'
+	var localsSlot as Count
+	if r.typing.funcLocals.find(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).nodeID as Count, slot: localsSlot) then return r.typing.funcLocals.valueAt(localsSlot).clone()
+	return ast.LocalIDList.create(0)
 end 'functionLocals'
 
 // rangeFunction analyses the body of a function, or of a behaviour, which runs later: neither what is known around it
@@ -485,7 +484,7 @@ function memberInfoOf(r Ranges, e ast.NodeID) returns borrowed ast.MemberInfo
 end 'memberInfoOf'
 
 function nodeLocalOf(r Ranges, node ast.NodeID) returns table.Option with ast.LocalID
-	return r.typing.nodeLocals.get(node as Count)
+	return r.typing.nodeLocals.copied(node as Count)
 end 'nodeLocalOf'
 
 // rangeSpanAt is what is known of an integer place in the state s: a count nothing else bounds lies below maxElementCount.

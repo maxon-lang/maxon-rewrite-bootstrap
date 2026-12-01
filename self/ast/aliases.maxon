@@ -77,10 +77,8 @@ function isGenericOwned(m ParsedModule, name String) returns bool
 end 'isGenericOwned'
 
 function typeParamCountOf(m ParsedModule, name String) returns Count
-	match consumes m.names.get(name) 'declared'
-		some(ord) then return typeParamCountOfDecl(m.decls[ord as Count])
-		none then return 0
-	end 'declared'
+	let ord = try m.names.get(name) otherwise return 0
+	return typeParamCountOfDecl(m.decls[ord as Count])
 end 'typeParamCountOf'
 
 function typeParamCountOfDecl(d Decl) returns Count

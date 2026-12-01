@@ -18,10 +18,11 @@ function borrowsOf(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 		return out
 	end 'cond'
 	if k == ast.NodeKind.closureExpr 'closure'
-		match consumes o.c.typing.closures.get(e as Count) 'info'
-			some(info) then closureBorrows(o, info: info, closure: e, out: out)
-			none then break
-		end 'info'
+		var infoSlot as Count
+		if o.c.typing.closures.find(e as Count, slot: infoSlot) 'foundInfo'
+			let info = o.c.typing.closures.valueAt(infoSlot)
+			closureBorrows(o, info: info, closure: e, out: out)
+		end 'foundInfo'
 		return out
 	end 'closure'
 	if k != ast.NodeKind.nameExpr then return out

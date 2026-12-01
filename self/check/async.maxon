@@ -14,10 +14,7 @@ function checkAsync(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let result = typeCall(c, p: p, ms: ms, call: call, errs: errs)
 	if result == ast.noType then return ast.noType
 	recordType(c, e: call, t: result)
-	let info = match consumes c.typing.calls.get(call as Count) 'info'
-		some(i) gives i
-		none panic("check: an async call was typed without a record of what it calls")
-	end 'info'
+	let info = (try c.typing.calls.get(call as Count) otherwise panic("check: an async call was typed without a record of what it calls")).clone()
 	if not requireStartable(c, p: p, ms: ms, e: e, call: call, info: info, result: result, errs: errs) 'refused'
 		return ast.noType
 	end 'refused'

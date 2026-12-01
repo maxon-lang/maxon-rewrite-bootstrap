@@ -83,10 +83,8 @@ function aliasSelf(c Checker, p ast.Project, mutates ms ast.ModuleState, a ast.A
 end 'aliasSelf'
 
 function selfOfOwner(c Checker, p ast.Project, mutates ms ast.ModuleState, ownerName String) returns ast.TypeID
-	match consumes p.modules[c.modIdx].names.get(ownerName) 'declared'
-		some(ord) then return selfOfDecl(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
-		none then panic("the owner '{ownerName}' of a nested typealias is not declared")
-	end 'declared'
+	let ord = try p.modules[c.modIdx].names.get(ownerName) otherwise panic("the owner '{ownerName}' of a nested typealias is not declared")
+	return selfOfDecl(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 end 'selfOfOwner'
 
 function selfOfDecl(p ast.Project, mutates ms ast.ModuleState, ref ast.DeclRef) returns ast.TypeID

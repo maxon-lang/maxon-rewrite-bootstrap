@@ -624,7 +624,7 @@ export type Cse
 		if at == ir.noDef then return table.Option.none
 		let x = f.instrAt(at as Count)
 		if x.op != op then return table.Option.none
-		return table.Option.some(x)
+		return table.Option.some(x.clone())
 	end 'definedBy'
 
 	// constantCount is the number that a constant gives r, if it gives one and it is no less than 0.

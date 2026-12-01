@@ -528,11 +528,9 @@ export type ParsedModule
 	export function indexDecl(mutates self, ord DeclOrdinal) returns table.Option with DeclOrdinal
 		if decls[ord as Count].isExtension() then return table.Option.none
 		let n = decls[ord as Count].name()
-		let prev = names.get(n)
-		match prev 'dup'
-			some(_) then return prev
-			none then names.insert(n, value: ord)
-		end 'dup'
+		var dupSlot as Count
+		if names.find(n, slot: dupSlot) then return table.Option.some(names.valueAt(dupSlot))
+		names.insert(n, value: ord)
 		return table.Option.none
 	end 'indexDecl'
 

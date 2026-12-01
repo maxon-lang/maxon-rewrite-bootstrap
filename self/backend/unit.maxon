@@ -423,10 +423,11 @@ export type DataSection
 
 	// wordOffset is where a word of the bits given is, put there once however often it is asked for.
 	export function wordOffset(mutates self, bits Count) returns Count
-		match words.get(bits) 'known'
-			some(at) then return at
-			none then break
-		end 'known'
+		var knownSlot as Count
+		if words.find(bits, slot: knownSlot) 'foundKnown'
+			let at = words.valueAt(knownSlot)
+			return at
+		end 'foundKnown'
 		let at = self.startPiece(true)
 		for _ in 0 upto wordBytes 'room'
 			bytes.push(0)
@@ -444,10 +445,11 @@ export type DataSection
 	// it is asked for: aligned to a word, so a word-at-a-time read of them stays in the piece. The empty literal takes a
 	// byte all the same, since its address, never 0, is what tells it from an empty place.
 	export function textOffset(mutates self, text String) returns Count
-		match literals.get(text) 'known'
-			some(at) then return at
-			none then break
-		end 'known'
+		var knownSlot as Count
+		if literals.find(text, slot: knownSlot) 'foundKnown'
+			let at = literals.valueAt(knownSlot)
+			return at
+		end 'foundKnown'
 		let at = self.startPiece(true)
 		bytes.append(text.toByteArray())
 		if text.byteLength() == 0 then bytes.push(0)
@@ -458,10 +460,11 @@ export type DataSection
 	// inlineOffset is where the two words of a literal that holds its bytes in them are, first and second, put there once
 	// however often they are asked for: two loads make the literal where the moves of the words would take up to eight.
 	export function inlineOffset(mutates self, text String, first Count, second Count) returns Count
-		match inlines.get(text) 'known'
-			some(at) then return at
-			none then break
-		end 'known'
+		var knownSlot as Count
+		if inlines.find(text, slot: knownSlot) 'foundKnown'
+			let at = inlines.valueAt(knownSlot)
+			return at
+		end 'foundKnown'
 		let at = self.startPiece(true)
 		var word = first
 		for _ in 0 upto wordBytes 'first'
@@ -480,10 +483,11 @@ export type DataSection
 	// countedTextOffset is where a text is, as the length and then the bytes, which the entry stubs read themselves, put
 	// there once however often it is asked for.
 	export function countedTextOffset(mutates self, text String) returns Count
-		match strings.get(text) 'known'
-			some(at) then return at
-			none then break
-		end 'known'
+		var knownSlot as Count
+		if strings.find(text, slot: knownSlot) 'foundKnown'
+			let at = strings.valueAt(knownSlot)
+			return at
+		end 'foundKnown'
 		let at = self.startPiece(true)
 		var length = text.byteLength()
 		for _ in 0 upto wordBytes 'length'

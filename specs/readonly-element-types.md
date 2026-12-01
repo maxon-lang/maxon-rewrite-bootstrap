@@ -97,7 +97,7 @@ function main() returns ExitCode
 	let late = freeze(Counter.create(2))
 	try index.insert("c", value: thaw(late)) otherwise return 1
 	index.upsert("a", value: thaw(freeze(Counter.create(7))))
-	let seen = try index.get("a") otherwise return 1
+	let seen = (try index.get("a") otherwise return 1).clone()
 	let gone = index.remove("b")
 	var total = try seen.n + shared.n otherwise panic("out of range")
 	if gone 'removed'

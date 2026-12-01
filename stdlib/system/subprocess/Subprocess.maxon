@@ -769,7 +769,7 @@ function appendInheritedEntries(mutates out ByteArray, overrides EnvMap) throws 
 	let inherited = try Process.currentEnvironmentEntries() otherwise throw MxSubprocessError.spawnFailed("this process's environment could not be read, so no child can inherit it")
 	for entry in inherited 'eachInherited'
 		let key = Process.envNameKey(Process.envEntryName(entry))
-		if let name = try pending.get(key) 'overridden'
+		if let name = try pending.get(key).clone() 'overridden'
 			appendEnvEntry(out, vars: overrides, name: name)
 			_ = pending.remove(key)
 		end 'overridden' else 'kept'

@@ -135,10 +135,11 @@ end 'newSharedBox'
 
 // literal is a string in the executable: it is never freed, and no one owns it.
 function literal(mutates vm Vm, text String) returns Count
-	match vm.h.literals.get(text) 'known'
-		some(o) then return o
-		none then break
-	end 'known'
+	var knownSlot as Count
+	if vm.h.literals.find(text, slot: knownSlot) 'foundKnown'
+		let o = vm.h.literals.valueAt(knownSlot)
+		return o
+	end 'foundKnown'
 	let o = newString(vm, text: text.clone())
 	vm.h.oImmortal[o] = true
 	vm.h.literals.insert(text.clone(), value: o)
@@ -148,10 +149,11 @@ end 'literal'
 // constantObject is a constant of the executable's data (ir.Datum): made once, its boxes and the strings they hold are
 // immortal, and no one owns them.
 function constantObject(mutates vm Vm, d ir.Datum) returns Count
-	match vm.h.constants.get(d.symbol) 'known'
-		some(o) then return o
-		none then break
-	end 'known'
+	var knownSlot as Count
+	if vm.h.constants.find(d.symbol, slot: knownSlot) 'foundKnown'
+		let o = vm.h.constants.valueAt(knownSlot)
+		return o
+	end 'foundKnown'
 	var objects = project.CountList.create(0)
 	for i in 0 upto d.boxes.count() 'make'
 		let o = match d.boxes[i].shape 'shape'

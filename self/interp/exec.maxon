@@ -430,11 +430,7 @@ function argumentObject(vm Vm, i Count) returns Count
 end 'argumentObject'
 
 function execCall(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let found = vm.prog.fnByFunc.get(ir.callCallee(f, x: x) as Count)
-	let callee = match consumes found 'callee'
-		some(fi) gives fi
-		none gives panic("interp: a callee has no IR")
-	end 'callee'
+	let callee = try vm.prog.fnByFunc.get(ir.callCallee(f, x: x) as Count) otherwise panic("interp: a callee has no IR")
 	let start = ir.callArgsStart(x)
 	let count = ir.callArgsCount(x)
 	clearArguments(vm)
@@ -523,10 +519,7 @@ let boxValueWord = (ir.ifaceValueOffset / wordBytes) as Count
 
 // tableIndex is the index among the program's tables of the table that a box names by its symbol.
 function tableIndex(vm Vm, t ir.WitnessTable) returns ir.Word
-	let index = match consumes vm.prog.tables.get(t.symbol) 'table'
-		some(i) gives i
-		none gives panic("interp: the table {t.symbol} was not indexed")
-	end 'table'
+	let index = try vm.prog.tables.get(t.symbol) otherwise panic("interp: the table {t.symbol} was not indexed")
 	return try index as ir.Word otherwise panic("interp: a table past a word")
 end 'tableIndex'
 

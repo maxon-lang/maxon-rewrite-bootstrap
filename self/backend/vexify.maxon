@@ -17,10 +17,10 @@ end 'vexify'
 // vexifyX64 is the pass over the instructions of an x64 function: the SSE forms are the ones with twins.
 function vexifyX64(mutates fn MirFunction)
 	for k in 0 upto fn.instrs.count() 'instrs'
-		var x = fn.instrAt(k)
+		var x = fn.instrAt(k).clone()
 		if x.kind == MKind.target and hasVexTwin(x.form) 'twin'
 			x.form = vexTwin(x.form)
-			fn.instrs.set(k, value: x)
+			fn.instrs.set(k, value: x.clone())
 		end 'twin'
 	end 'instrs'
 end 'vexifyX64'

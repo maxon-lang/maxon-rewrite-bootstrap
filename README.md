@@ -1772,7 +1772,11 @@ compiler's own data is laid out to keep copies down (`.claude/skills/write-self`
   (`stmts+=stmt`, `args+=arg`) is pushed on a stack of its own as it is parsed and moved out once into the list array.
 - A fact that every node has is an array indexed by `NodeID`; `table.IntMap` and `table.StringMap` are for sparse keys.
 - A value is read in place where it can be: `ast.declName` and `ast.declLevel` read one field of a declaration where it is,
-  and a map lends its value (`find` and `valueAt`, `expect`) where `get` would copy it, since every record is a box of its own.
+  and a map lends its value, since every record is a box of its own: `get(key)` lends it and throws `MapMiss.keyNotFound` for
+  a key it holds none of, `getOr(key, fallback:)` lends it or the fallback, which the caller lent, and `find` and `valueAt`
+  name its slot; `copied(key)` is the one copy, as an `Option`, for a caller that keeps it as one. The accessors of a list
+  of records lend the record where it lies too (`IrFunction.instrAt`, `blockAt`, `caseAt`, `MirFunction.instrAt`), and a
+  caller that keeps one writes `.clone()`.
   A map's slots hold no `Option`: the slots without an entry are empty, in a `__SlotArray`. A pass that writes a list of
   instructions in another order moves them in place with `table.arrange`, and one that rewrites them in order drains them
   (`for x in old.drain()`), rather than copying each. Hot paths take `mutates`
@@ -4435,7 +4439,6 @@ this one take it alike:
 public function sealInPlace(mutates buffer ByteArray, from Count, until Count)
 	requires from <= until
 	requires until <= buffer.count() - tagBytes
-
 	...
 end 'sealInPlace'
 ```
@@ -5637,7 +5640,8 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   never an abort: `empty` (a take or a get of an empty slot, so a second take of a slot is a handled failure), `full` and
   `outOfRange` past the last slot.
 - **The Map is the library's** (`stdlib/collections/map/Map.maxon`), on the design of Go's map: `Map with (K, V)` where `K implements Hashable and Equatable`,
-  with maxon's API: `create()`, `insert(k, value: v)` (`MapError.keyAlreadyExists`), `upsert`, `get(k)` (a copy,
+  with maxon's API: `create()`, `insert(k, value: v)` (`MapError.keyAlreadyExists`), `upsert`, `get(k)` (which lends the value
+  where it lies, the map's still, so any value can be read, one that cannot be copied too; a copy is `.clone()`;
   `MapError.keyNotFound`), `contains`, `remove`, `count()`, `getCapacity()` and `createIterator()`. A key's 32-bit `hash()` is
   spread to 64 bits under the map's seed (`__Builtins.hashSeed()`, which `MAXON_HASH_SEED` pins). A map of at most eight entries is
   one group; past that it is tables of at most 1024 slots, each a `__GroupMemory with (K, V)` (see the table above) of groups of a
@@ -5950,9 +5954,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `Process.isAlive(pid)` | `bool`, maxon's (the library's, over `__Builtins.processIsAlive`): whether a process of the id is running, false for 0, for an id past 2^31 - 1 and for a process that has ended, whether or not its parent has waited for it (`kill(pid, 0)` and the process's state, a zombie being one that has ended, on Linux and macOS; `OpenProcess` and a wait that times out on Windows, where an id off the granule of four is none) | — |
 | `Process.namespace()` | `String`, maxon's (over `__Builtins.processNamespace`): the name of the pid space the process belongs to, empty where the host cannot say: the target of `/proc/self/ns/pid` on Linux, `kern.bootsessionuuid` on macOS, the `MachineGuid` of `HKLM\SOFTWARE\Microsoft\Cryptography` on Windows | — |
 | `Process.endDescendants()` | `DescendantProcessArray`, maxon's (over `__Builtins.processEndDescendants`, `runtime/process.maxon`): ends every live descendant of the process, detached ones included, waits until each has ended (at most five seconds after the kills, past which it panics) and answers each as a `DescendantProcess` (`pid`, and `name`, the host's name of its executable with each byte outside printable ASCII a `?`). A program that calls it tracks its descendants from its start, decided before `main` runs as maxon arms it at bring-up: Linux makes it the subreaper of its orphans (`PR_SET_CHILD_SUBREAPER`), Windows puts it in a job that nothing it starts can leave, with one inside it that a detached child breaks away from; macOS finds what the parents it lists lead to (see "Where it differs from Maxon"). Any other program that starts a child tracks them where its environment holds `MAXON_TRACK_DESCENDANTS=A<token>`, and one that starts none does nothing for it at start (the link leaves the decision out), turns the `A` into a `D` for its children, and when main and everything it started have finished, ends what it left running and writes `@@maxon-spec@@!<pid> <name>\t<token>` of each to standard error, as maxon's harness gate does | — |
-| `Process.enterBackgroundPriority()` | `FullRangeInt` (maxon's `BackgroundPriority`), the priority the system reports after the call lowered the process's own: Windows' priority class, 16384 (`BELOW_NORMAL_PRIORITY_CLASS`, `SetPriorityClass`, read back by `GetPriorityClass`), and a nice value, 10, on Linux (`setpriority(PRIO_PROCESS, 0, 10)`, read back by `getpriority`, which the kernel answers as 20 minus the nice value) and on macOS (libSystem's `setpriority` and `getpriority`); the processes and threads started afterwards inherit it, and on Linux, which keeps a nice value for each thread, every thread already running is set too (`Process.setPriority`'s walk; macOS and Windows keep it for the process). Asking twice sinks no further. The interpreter does not change its host's priority, so a program that asks is `// native-only` | — |
-| `Process.setPriority(level)` | sets the process's scheduling priority to a `ProcessPriority`, `idle`, `background`, `normal` or `high`, the same on every host: Windows' priority classes IDLE (0x40), BELOW_NORMAL (0x4000), NORMAL (0x20) and ABOVE_NORMAL (0x8000), and nice values 19, 10, 0 and -10 on Linux and macOS (no realtime or high class). It throws `ProcessPriorityError`: `notPermitted` where the host refuses it for want of privilege (on Linux and macOS a level above the process's own, so a process that lowered itself rises again only with privilege), `refused` for any other refusal, and `unsettled` on Linux where threads kept starting through eight walks of `/proc/self/task`; nothing is substituted for a refused level. On Linux, which keeps a nice value for each thread (`setpriority(PRIO_PROCESS, 0)` sets the calling thread's alone, Go's `syscall.Setpriority`), the calling thread is set first, so that a refusal for want of privilege changes nothing, then every thread the directory lists, walk after walk until one finds every thread at the level; macOS keeps the nice value for the process, Windows the class. `// native-only` in the interpreter | — |
-| `Process.priority()` | `PriorityReading`: `level(priority)` where the host's value is one of the levels, or `other(raw)` with the host's raw value (a priority class, or a nice value), never a nearest level | — |
+| `Process.enterBackgroundPriority()` | `FullRangeInt` (maxon's `BackgroundPriority`), the priority the system reports after the call lowered the process's own: Windows' priority class, 16384 (`BELOW_NORMAL_PRIORITY_CLASS`, `SetPriorityClass`, read back by `GetPriorityClass`), and a nice value, 10, on Linux (`setpriority(PRIO_PROCESS, 0, 10)`, read back by `getpriority`, which the kernel answers as 20 minus the nice value) and on macOS (libSystem's `setpriority` and `getpriority`); the processes and threads started afterwards inherit it (on Linux a thread already running keeps its value; macOS scopes it to the process). Asking twice sinks no further. The interpreter does not change its host's priority, so a program that asks is `// native-only` | — |
 | `Clock.nowNanos()` | `InstantNanos`, the monotonic clock in nanoseconds; only differences of two readings mean anything (see "Where it differs from Maxon"). The library's `stdlib/system/clock` extends `Clock` with maxon's `nowMs`, `osTickMs`, `threadCpuTicks`, `elapsedMs`, `elapsedNanos` and `remainingMs`, and declares `WallClock` and `CivilDate` | — |
 | `Scheduler.processorCount()` | `Count`, the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the machine's processors (`GetActiveProcessorCount`); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
 | `Scheduler.counters()` | `SchedulerCounters`, maxon's: the scheduler's counts of its events (`steals`, `retakes`, `syscalls`, `preempts`, `parkWakes`, `netpollBlocks`, `idleProcessors`, ...), each a `SchedulerEventCount` read on its own; asking runs the scheduler (see "Main with or without the scheduler" and the `Scheduler` bullet of "Where it differs from Maxon") | — |
@@ -6804,11 +6806,8 @@ character that breaks the rule.
 - Exactly one blank line separates two top-level declarations, and a comment block after the last one. Inside a
   type, an enum or a union, exactly one blank line comes before each function (a method or a static function), unless
   it is the first line of the body; a comment above the function goes after the blank line. An interface lists its
-  functions, one signature per line, with no blank lines between them. The leading clause lines of a body, its `requires`
-  lines and the CPU-level marker `__Raw.avx2Level()` after them, are followed by exactly one blank line before its first
-  statement, with none between them and none where nothing follows (an interface's function); the parser's
-  `followsLeadingClauses` decides it. There are no other blank lines: none between
-  fields or cases, none elsewhere inside a function, none at the start or end of a file. A file ends with one newline, and has no
+  functions, one signature per line, with no blank lines between them. There are no other blank lines: none between
+  fields or cases, none inside a function, none at the start or end of a file. A file ends with one newline, and has no
   byte order mark (`E1903`, see "Source text"). A file of nothing but blank lines and comments declares nothing and has
   no blank-line layout to keep (a line of spaces is a blank line there), as in maxon, so a program of it is judged on what it lacks (`E3001`),
   and `fmt` still writes such a file in the layout.
@@ -7105,12 +7104,8 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **More commands run at background priority.** Maxon lowers only `spec-test`, which puts itself at background priority
   (`Process.enterBackgroundPriority()`) once its worker branch is past, so its workers and test binaries inherit it.
   minimaxon does so for `test`, `selftest`, `fuzz`, `build` and `check` as well, and its gate lowers itself the same way.
-- **A process sets its scheduling priority to one of four levels and reads it back** (`Process.setPriority`, `Process.priority`),
-  the owner's addition: maxon has only `enterBackgroundPriority`, which lowers it to one level. The levels mean the same on
-  every host, a level the host refuses is a typed error and never a substitute, and on Linux every thread of the process is set,
-  `enterBackgroundPriority` included, where maxon's sets the calling thread's alone.
-- **A read of an element lends it.** `get`, `first` and `last` of an array, a fixed array, a slot array and a buffer, and a
-  cursor's `peek`, lend the element where it is, which the collection still owns, as maxon's `get` reads a noncopyable
+- **A read of an element lends it.** `get`, `first` and `last` of an array, a fixed array, a slot array and a buffer, a
+  `Map`'s `get`, where maxon's copies the value out, and a cursor's `peek`, lend the element where it is, which the collection still owns, as maxon's `get` reads a noncopyable
   element in place, where maxon's copy any other element out: a copy is written, `.clone()`, and a value that owns nothing
   (an integer, a `Byte`, a bool, a payload-free enum, a float) is read as a value, as a scalar is everywhere. So an element
   of any type can be read, a promise included, and none is moved out by a read: maxon's read of a promise out of an array

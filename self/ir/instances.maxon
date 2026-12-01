@@ -243,10 +243,11 @@ end 'instantiateMethod'
 function visitUses(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, fn ast.FuncID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
 	let node = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).nodeID
 	var recorded = ast.NodeIDList.create(0)
-	match consumes p.typings[ast.modIndex(module)].funcUses.get(node as Count) 'recorded'
-		some(list) then recorded = list
-		none then break
-	end 'recorded'
+	var recordedSlot as Count
+	if p.typings[ast.modIndex(module)].funcUses.find(node as Count, slot: recordedSlot) 'foundRecorded'
+		let list = p.typings[ast.modIndex(module)].funcUses.valueAt(recordedSlot)
+		recorded = list.clone()
+	end 'foundRecorded'
 	return visitSites(p, ms: ms, module: module, recorded: recorded, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, found: found, errs: errs)
 end 'visitUses'
 
@@ -321,17 +322,13 @@ end 'visitSites'
 // site has none of its own here.
 function visitConstant(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
 	if not p.typings[ast.modIndex(module)].names.has(site as Count) then return true
-	let info = p.typings[ast.modIndex(module)].names.get(site as Count).unwrap()
+	let info = (try p.typings[ast.modIndex(module)].names.get(site as Count) otherwise panic("table: no value was recorded for the key"))
 	if info.kind != ast.NameKind.nameConst or info.decl.module == diag.stdlibID then return true
-	let instance = p.typings[ast.modIndex(module)].staticInstances.get(site as Count)
+	let instance = p.typings[ast.modIndex(module)].staticInstances.copied(site as Count)
 	if info.decl.module == module and not instance.isSome() then return true
 	let ref = info.decl.clone()
 	let owner = ref.module
-	var calls = ast.NodeIDList.create(0)
-	match consumes p.typings[ast.modIndex(owner)].fieldUses.get(ast.constValueNode(p, ref: ref) as Count) 'uses'
-		some(list) then calls = list
-		none then return true
-	end 'uses'
+	let calls = try p.typings[ast.modIndex(owner)].fieldUses.get(ast.constValueNode(p, ref: ref) as Count) otherwise return true
 	if instance.isSome() 'perInstance'
 		let origin = ast.declConst(p, ms: ms, ref: ref).unwrap().instanceOf
 		let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: origin).typeParams)
@@ -351,10 +348,8 @@ function visitDefaults(p ast.Project, mutates ms ast.ModuleState, module diag.Mo
 		let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).module
 		if owner == diag.stdlibID then continue 'each'
 		var calls = ast.NodeIDList.create(0)
-		match consumes p.typings[ast.modIndex(owner)].fieldUses.get(info.paramSpecs[i].defaultExpr as Count) 'defaultUses'
-			some(list) then calls = list
-			none then continue 'each'
-		end 'defaultUses'
+		let list = try p.typings[ast.modIndex(owner)].fieldUses.get(info.paramSpecs[i].defaultExpr as Count) otherwise continue 'each'
+		calls = list.clone()
 		let params = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).generics)
 		let args = applyAll(ms.types, reads: p.types, ts: info.typeArgs, params: bindParams, args: bindArgs)
 		if not visitSites(p, ms: ms, module: owner, recorded: calls, bindParams: params, bindArgs: args, bindWitnesses: bindWitnesses, found: found, errs: errs) 'deep'

@@ -345,10 +345,11 @@ end 'rangeEval'
 // rangeClosure analyses the body of a closure as a function of its own: it runs when it is called, so nothing known where
 // it is made reaches into it. A closure the bodies check gave no function has nothing to follow.
 function rangeClosure(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID)
-	match consumes r.typing.closures.get(e as Count) 'closure'
-		some(info) then rangeClosureOf(r, p: p, ms: ms, info: info)
-		none then break
-	end 'closure'
+	var closureSlot as Count
+	if r.typing.closures.find(e as Count, slot: closureSlot) 'foundClosure'
+		let info = r.typing.closures.valueAt(closureSlot).clone()
+		rangeClosureOf(r, p: p, ms: ms, info: info)
+	end 'foundClosure'
 end 'rangeClosure'
 
 // rangeClosureOf forgets what is known of each variable the closure borrows to change, which its calls change wherever
@@ -375,10 +376,8 @@ function rangeStrLit(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 end 'rangeStrLit'
 
 function rangeStructLit(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Span
-	let ordered = match consumes r.typing.structLits.get(e as Count) 'lit'
-		some(info) gives info.ordered
-		none panic("ranges: the record literal at node {e} was typed without a record of its fields")
-	end 'lit'
+	let info = try r.typing.structLits.get(e as Count) otherwise panic("ranges: the record literal at node {e} was typed without a record of its fields")
+	let ordered = info.ordered.clone()
 	for i in 0 upto ordered.count() 'fields'
 		if ordered[i] != 0 then _ = rangeEval(r, p: p, ms: ms, e: ordered[i])
 	end 'fields'

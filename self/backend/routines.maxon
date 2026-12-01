@@ -88,8 +88,8 @@ export type RoutineSet
 	end 'new'
 
 	function known(kind RoutineKind, ty ast.TypeID) returns table.Option with String
-		if kind == RoutineKind.dropRoutine then return dropSymbols.get(ty as Count)
-		return copySymbols.get(ty as Count)
+		if kind == RoutineKind.dropRoutine then return dropSymbols.copied(ty as Count)
+		return copySymbols.copied(ty as Count)
 	end 'known'
 
 	function remember(mutates self, kind RoutineKind, ty ast.TypeID, symbol String)

@@ -15,10 +15,7 @@ end 'checkRuntimeFunctions'
 
 function checkRuntimeFunction(p ast.Project, module Count, want ir.RtFunction, mutates errs diag.ErrorList)
 	let m = p.modules[module].id
-	let ord = match p.modules[module].names.get(want.name) 'declared'
-		some(found) gives found
-		none gives noDeclaration
-	end 'declared'
+	let ord = p.modules[module].names.getOr(want.name, fallback: noDeclaration)
 	let fid = runtimeFunctionID(p, module: m, ord: ord)
 	if fid == ast.noFunc 'missing'
 		diag.pushLocatedError(errs, code: diag.errUnknownFunction, message: "the runtime declares no function '{want.name}', which the compiler calls for {ir.rtText(want.entry)}; declare it as '{runtimeSignature(p, want: want)}'", file: p.modules[module].dir.clone(), line: 1, col: 1)

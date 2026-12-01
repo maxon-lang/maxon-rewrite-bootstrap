@@ -10,16 +10,13 @@ function isPurePlace(tree ast.Tree, typing ast.Typing, e ast.NodeID) returns boo
 	let k = tree.kindOf(e)
 	if k == ast.NodeKind.selfExpr then return true
 	if k == ast.NodeKind.nameExpr 'name'
-		return match typing.names.get(e as Count) 'hit'
-			some(info) gives info.kind == ast.NameKind.nameLocal or info.kind == ast.NameKind.nameSelfField
-			none gives false
-		end 'hit'
+		var hitSlot as Count
+		if typing.names.find(e as Count, slot: hitSlot) then return typing.names.valueAt(hitSlot).kind == ast.NameKind.nameLocal or typing.names.valueAt(hitSlot).kind == ast.NameKind.nameSelfField
+		return false
 	end 'name'
 	if k == ast.NodeKind.memberExpr 'member'
-		let isField = match typing.members.get(e as Count) 'hit'
-			some(info) gives info.kind == ast.MemberKind.memberField
-			none gives false
-		end 'hit'
+		var hitSlot as Count
+		let isField = typing.members.find(e as Count, slot: hitSlot) and typing.members.valueAt(hitSlot).kind == ast.MemberKind.memberField
 		return isField and isPurePlace(tree, typing: typing, e: ast.memberExprObj(tree, id: e))
 	end 'member'
 	if k == ast.NodeKind.indexExpr 'index'
@@ -83,10 +80,9 @@ function placeLends(c Checker, tree ast.Tree, e ast.NodeID) returns bool
 	if k == ast.NodeKind.memberExpr then return placeLends(c, tree: tree, e: ast.memberExprObj(tree, id: e))
 	if k == ast.NodeKind.selfExpr then return receiverLends(c)
 	if k == ast.NodeKind.nameExpr 'name'
-		return match c.typing.names.get(e as Count) 'hit'
-			some(info) gives (info.kind == ast.NameKind.nameLocal and isBorrowed(c.typing.locals[info.local as Count])) or (info.kind == ast.NameKind.nameSelfField and (receiverLends(c) if info.local == ast.noLocal else isBorrowed(c.typing.locals[info.local as Count])))
-			none gives false
-		end 'hit'
+		var hitSlot as Count
+		if c.typing.names.find(e as Count, slot: hitSlot) then return (c.typing.names.valueAt(hitSlot).kind == ast.NameKind.nameLocal and isBorrowed(c.typing.locals[c.typing.names.valueAt(hitSlot).local as Count])) or (c.typing.names.valueAt(hitSlot).kind == ast.NameKind.nameSelfField and (receiverLends(c) if c.typing.names.valueAt(hitSlot).local == ast.noLocal else isBorrowed(c.typing.locals[c.typing.names.valueAt(hitSlot).local as Count])))
+		return false
 	end 'name'
 	panic("destructure: a place of kind {k.name} is no pure place")
 end 'placeLends'
@@ -160,10 +156,11 @@ function bindElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'bareNumber'
 	bindLet(c, p: p, ms: ms, s: bound, name: name, t: t, isVar: isVar, off: offsetOf(c, p: p, ms: ms, node: at), errs: errs)
 	if source.lends and not isVar 'lent'
-		match c.typing.nodeLocals.get(bound as Count) 'local'
-			some(local) then c.typing.locals[local as Count].projected = ast.isManagedType(ms.types, reads: p.types, t: t)
-			none then break
-		end 'local'
+		var localSlot as Count
+		if c.typing.nodeLocals.find(bound as Count, slot: localSlot) 'foundLocal'
+			let local = c.typing.nodeLocals.valueAt(localSlot)
+			c.typing.locals[local as Count].projected = ast.isManagedType(ms.types, reads: p.types, t: t)
+		end 'foundLocal'
 	end 'lent'
 	syn.push(bound)
 end 'bindElement'

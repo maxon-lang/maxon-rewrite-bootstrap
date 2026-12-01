@@ -252,10 +252,8 @@ end 'isQualifiedName'
 // of too (resolve's namesModuleTypeMember read the qualifier as the module): `url.URL.parse(s)` where the local url's type has
 // a member URL could mean either, so neither is chosen.
 function checkShadowedQualifier(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, name String, mutates errs diag.ErrorList) returns bool
-	match ast.resolutionOf(p, ms: ms).shadowingLocals.get(e as Count) 'shadowing'
-		some(module) then return not localHasMember(c, p: p, ms: ms, e: e, local: module, member: name, errs: errs)
-		none then return true
-	end 'shadowing'
+	let module = try ast.resolutionOf(p, ms: ms).shadowingLocals.get(e as Count) otherwise return true
+	return not localHasMember(c, p: p, ms: ms, e: e, local: module, member: name, errs: errs)
 end 'checkShadowedQualifier'
 
 function localHasMember(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, local String, member String, mutates errs diag.ErrorList) returns bool
@@ -406,10 +404,11 @@ end 'checkDeclaredName'
 // have ended yet: finding the instances follows the read to them (ir.visitSites).
 function typeOfConstant(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, consumes ref ast.DeclRef, consumes value ast.ConstValue, mutates errs diag.ErrorList) returns ast.TypeID
 	if value.instanceOf != ast.noType 'perInstance'
-		match consumes c.typing.staticInstances.get(e as Count) 'instance'
-			some(instance) then return typeOfInstanceConstant(c, p: p, ms: ms, e: e, ref: ref, value: value, instance: instance)
-			none then break
-		end 'instance'
+		var instanceSlot as Count
+		if c.typing.staticInstances.find(e as Count, slot: instanceSlot) 'foundInstance'
+			let instance = c.typing.staticInstances.valueAt(instanceSlot)
+			return typeOfInstanceConstant(c, p: p, ms: ms, e: e, ref: ref, value: value, instance: instance)
+		end 'foundInstance'
 		if ast.originOf(ms.types, reads: p.types, t: c.owner) != value.instanceOf 'bare'
 			failBareInstanceStatic(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), qualified: ast.declName(p, ref: ref), origin: value.instanceOf, errs: errs)
 			return ast.noType
@@ -419,10 +418,11 @@ function typeOfConstant(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'perInstance'
 	if c.hasUses 'reader'
 		if ref.module == c.modID 'here'
-			match consumes c.typing.fieldUses.get(ast.constValueNode(p, ref: ref) as Count) 'uses'
-				some(calls) then recordAll(c, calls: calls)
-				none then break
-			end 'uses'
+			var usesSlot as Count
+			if c.typing.fieldUses.find(ast.constValueNode(p, ref: ref) as Count, slot: usesSlot) 'foundUses'
+				let calls = c.typing.fieldUses.valueAt(usesSlot).clone()
+				recordAll(c, calls: calls)
+			end 'foundUses'
 		end 'here' else if ref.module != diag.stdlibID 'elsewhere'
 			recordUse(c, call: e)
 		end 'elsewhere'
@@ -708,14 +708,14 @@ function caseRawConstant(c Checker, p ast.Project, mutates ms ast.ModuleState, e
 	if owner == ast.noType then return ast.noType
 	let orig = ast.originOf(ms.types, reads: p.types, t: owner)
 	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind != ast.RawKind.integer then return ast.noType
-	let info = c.typing.members.get(e as Count).unwrap()
+	let info = (try c.typing.members.get(e as Count) otherwise panic("table: no value was recorded for the key"))
 	return ast.internConstInt(ms.types, reads: p.types, val: ast.typeEntry(ms.types, reads: p.types, t: orig).cases[info.enumCase].rawValue.clone())
 end 'caseRawConstant'
 
 // caseOwner is the enum or union that the case e names belongs to, where e names a case of that kind of type, and noType otherwise.
 function caseOwner(c Checker, e ast.NodeID, kind ast.MemberKind) returns ast.TypeID
 	if not c.typing.members.has(e as Count) then return ast.noType
-	let info = c.typing.members.get(e as Count).unwrap()
+	let info = (try c.typing.members.get(e as Count) otherwise panic("table: no value was recorded for the key"))
 	if info.kind != kind then return ast.noType
 	return info.ownerTy
 end 'caseOwner'

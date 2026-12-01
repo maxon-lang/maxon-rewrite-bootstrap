@@ -272,10 +272,8 @@ type DebugTypes
 
 	// idOfRef is the type id of the entry ref, which closeRef has described.
 	function idOfRef(ref Count) returns mxdbg.MxdbgIndex
-		return match found.get(ref) 'found'
-			some(place) gives mxdbg.mxdbgWord(idOf[place])
-			none gives panic("backend: the debug info names a type it did not describe")
-		end 'found'
+		let place = try found.get(ref) otherwise panic("backend: the debug info names a type it did not describe")
+		return mxdbg.mxdbgWord(idOf[place])
 	end 'idOfRef'
 
 	// idOfType is the type id of t as a variable holds it, which close has described.
@@ -285,10 +283,8 @@ type DebugTypes
 
 	// isAddressOfType is whether the word a variable of the type t holds is an address (ir.holding), which close has described.
 	function isAddressOfType(t ast.TypeID) returns bool
-		return match found.get(refOf(t, inPlace: false)) 'found'
-			some(place) gives addresses[place]
-			none gives panic("backend: the debug info names a type it did not describe")
-		end 'found'
+		let place = try found.get(refOf(t, inPlace: false)) otherwise panic("backend: the debug info names a type it did not describe")
+		return addresses[place]
 	end 'isAddressOfType'
 
 	// writeInto adds the sealed types and their fields to w, in the order of their ids.

@@ -308,7 +308,7 @@ export type Switches
 	// a comparison in b makes.
 	function parseTest(f ir.IrFunction, b Count) returns SwitchTest
 		let block = f.blockAt(b)
-		let t = block.term
+		let t = block.term.clone()
 		if t.kind != ir.TermKind.termBranch then return SwitchTest.none()
 		let defined = countAt(definedAt, i: regIndex(ir.branchCond(t)))
 		if defined == 0 then return SwitchTest.none()
@@ -533,7 +533,7 @@ export type Switches
 		let each = self.armsOfRuns()
 		for a in 0 upto each.count() 'arms'
 			let arm = countAt(each, i: a)
-			let yes = edgeAt(arms, i: prevCount(arm))
+			let yes = edgeAt(arms, i: prevCount(arm)).clone()
 			if plusOne(a) == each.count() and covered == span 'last'
 				self.jumpTo(f, block: cur, e: yes)
 				return
@@ -686,8 +686,8 @@ export type Switches
 		if n <= maxRangeRuns 'chain'
 			var cur = block
 			for i in from upto upTo 'runs'
-				let run = runAt(runs, i: i)
-				let yes = edgeAt(arms, i: prevCount(run.arm))
+				let run = runAt(runs, i: i).clone()
+				let yes = edgeAt(arms, i: prevCount(run.arm)).clone()
 				if plusOne(i) < upTo 'more'
 					let next = self.newBlock(f)
 					self.testRun(f, block: cur, tested: tested, run: run, yes: yes, no: plainEdge(next))
@@ -701,7 +701,7 @@ export type Switches
 		let mid = sum(from, b: n / 2)
 		let left = self.newBlock(f)
 		let right = self.newBlock(f)
-		let pivot = self.constReg(f, block: block, v: runAt(runs, i: mid).lo)
+		let pivot = self.constReg(f, block: block, v: runAt(runs, i: mid).lo.clone())
 		let below = self.compare(f, block: block, op: ir.CmpOp.cmpLt, left: tested, right: pivot, unsigned: false)
 		self.branchTo(f, block: block, cond: below, yes: plainEdge(left), no: plainEdge(right))
 		self.emitTree(f, block: left, tested: tested, fb: fb, from: from, upTo: mid)
@@ -735,12 +735,12 @@ export type Switches
 		let first = f.cases.count()
 		var next = runAt(runs, i: 0).lo
 		for r in 0 upto runs.count() 'runs'
-			let run = runAt(runs, i: r)
+			let run = runAt(runs, i: r).clone()
 			while next < run.lo 'gap'
 				self.pushCase(f, v: next, e: fb)
 				next = next + 1
 			end 'gap'
-			let e = edgeAt(arms, i: prevCount(run.arm))
+			let e = edgeAt(arms, i: prevCount(run.arm)).clone()
 			while next <= run.hi 'values'
 				self.pushCase(f, v: next, e: e)
 				next = try next + 1 otherwise panic("opt: a table past the largest word")
@@ -907,12 +907,12 @@ function regAt(a ir.RegList, i Count) returns ir.Reg
 	return try a.get(i) otherwise panic("opt: a register past its list")
 end 'regAt'
 
-function edgeAt(a SwitchEdges, i Count) returns SwitchEdge
-	return try a.get(i).clone() otherwise panic("opt: an arm past its list")
+function edgeAt(a SwitchEdges, i Count) returns borrowed SwitchEdge
+	return try a.get(i) otherwise panic("opt: an arm past its list")
 end 'edgeAt'
 
-function runAt(a SwitchRuns, i Count) returns SwitchRun
-	return try a.get(i).clone() otherwise panic("opt: a run past its list")
+function runAt(a SwitchRuns, i Count) returns borrowed SwitchRun
+	return try a.get(i) otherwise panic("opt: a run past its list")
 end 'runAt'
 
 function setCount(mutates a Array with Count, i Count, v Count)

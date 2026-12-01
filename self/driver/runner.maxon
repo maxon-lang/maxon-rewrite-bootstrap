@@ -604,10 +604,8 @@ service Board
 	// copy's compile when that ended without a run, and else runs the first copy's executable.
 	function startCopy(mutates self, bench frozen with Bench, index Count)
 		sayStart(bench, index: index)
-		match consumes compiles.get(copiesOf(bench, index: index).first) 'compiled'
-			some(shared) then self.takeShared(bench, index: index, shared: shared)
-			none then panic("test: a copy of a repeated program starts before the first has compiled")
-		end 'compiled'
+		let shared = (try compiles.get(copiesOf(bench, index: index).first) otherwise panic("test: a copy of a repeated program starts before the first has compiled")).clone()
+		self.takeShared(bench, index: index, shared: shared.clone())
 	end 'startCopy'
 
 	function takeShared(mutates self, bench frozen with Bench, index Count, consumes shared SharedCompile)

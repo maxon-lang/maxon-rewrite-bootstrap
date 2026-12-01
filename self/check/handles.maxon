@@ -186,10 +186,7 @@ function callInterfaceSend(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	if failedSince(errs, mark: mark) then return ast.noType
 	let result = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callSend, target: sig, hasGiven: false, given: ast.TypeIDList.create(0), errs: errs)
 	if result == ast.noType then return ast.noType
-	var info = match consumes c.typing.calls.get(call as Count) 'info'
-		some(i) gives i
-		none panic("check: a send was typed without a record of what it calls")
-	end 'info'
+	var info = (try c.typing.calls.get(call as Count) otherwise panic("check: a send was typed without a record of what it calls")).clone()
 	if not requireNoFrozenContents(c, p: p, ms: ms, call: call, info: info, errs: errs) then return ast.noType
 	movesEveryArgument(info)
 	info.receiverTy = handle

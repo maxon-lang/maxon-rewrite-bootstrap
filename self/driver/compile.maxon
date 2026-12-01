@@ -518,16 +518,10 @@ function hiddenInLibrary(mutates p ast.Project, mutates errs diag.ErrorList)
 		let from = errs[i].site.module
 		if from == diag.stdlibID or ast.modIndex(from) >= p.modules.count() or p.modules[ast.modIndex(from)].isLibrary then continue 'errors'
 		var level = ast.Visibility.unexported
-		var owner = match hidden.get(name) 'owner'
-			some(at) gives at
-			none gives p.modules.count()
-		end 'owner'
+		var owner = hidden.getOr(name, fallback: p.modules.count())
 		if owner == p.modules.count() and not p.modules[ast.modIndex(from)].stagedInLibrary 'export'
 			level = ast.Visibility.exported
-			owner = match exported.get(name) 'exporter'
-				some(at) gives at
-				none gives p.modules.count()
-			end 'exporter'
+			owner = exported.getOr(name, fallback: p.modules.count())
 		end 'export'
 		if owner < p.modules.count() 'hidden'
 			errs[i].code = diag.errNotExported.clone()

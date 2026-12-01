@@ -743,10 +743,8 @@ end 'nestedTypeNamed'
 // declaration of that name.
 function typeParamNamed(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.TypeID
 	if ms.tree().kindOf(e) != ast.NodeKind.nameExpr then return ast.noType
-	match ast.resolutionOf(p, ms: ms).typeParamSlots.get(e as Count) 'slot'
-		some(slot) then return typeParamOfNode(c, p: p, ms: ms, node: ast.resolutionOf(p, ms: ms).typeParams[slot].id)
-		none then return ast.noType
-	end 'slot'
+	let slot = try ast.resolutionOf(p, ms: ms).typeParamSlots.get(e as Count) otherwise return ast.noType
+	return typeParamOfNode(c, p: p, ms: ms, node: ast.resolutionOf(p, ms: ms).typeParams[slot].id)
 end 'typeParamNamed'
 
 // callOnTypeParam refuses a call written on a type parameter's name: a static requirement has no receiver to dispatch

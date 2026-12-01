@@ -34,10 +34,10 @@ function main() returns ExitCode
 	m.upsert("one", value: Cell.make(1, label: "first"))
 	m.upsert("two", value: Cell.make(2, label: "second"))
 	print("{m.count()} {m.contains("one")} {m.contains("three")} {(m.count() == 0)}\n")
-	var entry1 = try m.get("one") otherwise panic("no such key")
+	var entry1 = (try m.get("one") otherwise panic("no such key")).clone()
 	entry1.n = 10
 	m.upsert("one", value: entry1)
-	var entry2 = try m.get("two") otherwise panic("no such key")
+	var entry2 = (try m.get("two") otherwise panic("no such key")).clone()
 	bump(entry2)
 	m.upsert("two", value: entry2)
 	print("{(try m.get("one") otherwise panic("no such key")).n} {(try m.get("one") otherwise panic("no such key")).label} {(try m.get("two") otherwise panic("no such key")).n}\n")
@@ -49,7 +49,7 @@ function main() returns ExitCode
 	m.upsert("t2o", value: Cell.make(4, label: "same key again"))
 	print("{m.count()} {(try m.get("t2o") otherwise panic("no such key")).n}\n")
 	let copied = m.clone()
-	var entry3 = try m.get("one") otherwise panic("no such key")
+	var entry3 = (try m.get("one") otherwise panic("no such key")).clone()
 	entry3.n = 0
 	m.upsert("one", value: entry3)
 	print("{(try m.get("one") otherwise panic("no such key")).n} {(try copied.get("one") otherwise panic("no such key")).n} {copied.count()}\n")

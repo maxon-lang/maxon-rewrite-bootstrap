@@ -435,10 +435,11 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		return d
 	end 'field'
 	if name.kind == ast.NameKind.nameConst 'const'
-		match consumes p.typings[l.mi].staticInstances.get(e as Count) 'instance'
-			some(instance) then return lowerInstanceConstant(l, p: p, ms: ms, name: name, instance: instance)
-			none then break
-		end 'instance'
+		var instanceSlot as Count
+		if p.typings[l.mi].staticInstances.find(e as Count, slot: instanceSlot) 'foundInstance'
+			let instance = p.typings[l.mi].staticInstances.valueAt(instanceSlot)
+			return lowerInstanceConstant(l, p: p, ms: ms, name: name, instance: instance)
+		end 'foundInstance'
 		match consumes constantDatum(p, ms: ms, name: name) 'datum'
 			some(d) then return datumReg(l, d: d)
 			none then break

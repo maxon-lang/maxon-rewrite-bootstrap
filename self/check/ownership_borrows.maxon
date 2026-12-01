@@ -67,10 +67,8 @@ function addValueBorrows(o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		return
 	end 'call'
 	if k == ast.NodeKind.structLitExpr or k == ast.NodeKind.tupleExpr 'literal'
-		match consumes o.c.typing.structLits.get(e as Count) 'lit'
-			some(lit) then addPartBorrows(o, p: p, ms: ms, parts: lit.ordered, out: out)
-			none then panic("ownership: the record literal at node {e} was not typed")
-		end 'lit'
+		let lit = try o.c.typing.structLits.get(e as Count) otherwise panic("ownership: the record literal at node {e} was not typed")
+		addPartBorrows(o, p: p, ms: ms, parts: lit.ordered, out: out)
 		return
 	end 'literal'
 	// A value made any other way holds a borrow that is not followed: what it borrows is not known here.

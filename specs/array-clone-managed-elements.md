@@ -764,7 +764,7 @@ function main() returns ExitCode
 	var src = BoxMap.create()
 	src.upsert(1, value: Box.create(1))
 	let c = src.clone()
-	var e = try c.get(1) otherwise return 91
+	var e = (try c.get(1) otherwise return 91).clone()
 	e.n = 9
 	let s = try src.get(1) otherwise return 92
 	print("{s.n}\n")

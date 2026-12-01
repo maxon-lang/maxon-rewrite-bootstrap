@@ -12,7 +12,6 @@ typealias Counts = Array with Count
 function sealInPlace(mutates buffer ByteArray, from Count, until Count) returns Count
 	requires from <= until
 	requires until <= buffer.count() - 16
-
 	return until - from
 end 'sealInPlace'
 
@@ -22,13 +21,11 @@ end 'sealRecord'
 
 function at(xs Counts, i Count) returns Count
 	requires i < xs.count()
-
 	return xs[i]
 end 'at'
 
 function weaker(xs Counts, i Count) returns Count
 	requires i <= xs.count()
-
 	return at(xs, i: i)
 end 'weaker'
 
@@ -38,7 +35,6 @@ type Window
 
 	function first() returns Count
 		requires start < data.count()
-
 		return data[start]
 	end 'first'
 end 'Window'

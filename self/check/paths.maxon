@@ -306,7 +306,7 @@ function addLentPaths(o Ownership, p ast.Project, ms ast.ModuleState, e ast.Node
 		addLentPaths(o, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: n), paths: paths)
 		let fallback = ast.tryFallback(ms.tree(), e: n)
 		if o.c.typing.nodeLocals.has(fallback as Count) 'held'
-			paths.push(AccessPath.at(o.c.typing.nodeLocals.get(fallback as Count).unwrap()))
+			paths.push(AccessPath.at(try o.c.typing.nodeLocals.get(fallback as Count) otherwise panic("table: no local was recorded for the node")))
 		end 'held' else 'fallback'
 			addLentPaths(o, p: p, ms: ms, e: fallback, paths: paths)
 		end 'fallback'

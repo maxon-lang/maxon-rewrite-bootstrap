@@ -51,7 +51,7 @@ export type ArrayFrames
 		if not any then return false
 		editor.begin(f)
 		for k in 0 upto f.instrs.count() 'rewrite'
-			let x = f.instrAt(k)
+			let x = f.instrAt(k).clone()
 			if x.op == ir.Opcode.opCallRuntime 'call'
 				let symbol = ir.callRuntimeSymbol(x)
 				if isNew(symbol) and self.promoted(x.dst) 'allocation'

@@ -274,10 +274,7 @@ end 'giveEnding'
 
 // functionOf is the index of the function that a declaration has IR for.
 function functionOf(vm Vm, id ast.FuncID) returns Count
-	return match consumes vm.prog.fnByFunc.get(id as Count) 'found'
-		some(fi) gives fi
-		none gives panic("interp: a function has no IR")
-	end 'found'
+	return try vm.prog.fnByFunc.get(id as Count) otherwise panic("interp: a function has no IR")
 end 'functionOf'
 
 function entryFrozenGet(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt

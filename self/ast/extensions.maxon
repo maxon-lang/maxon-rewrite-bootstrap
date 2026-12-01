@@ -68,9 +68,9 @@ export function bodyAlias(p Project, ms ModuleState, t TypeID, member String) re
 	let key = nestedAliasName(typeEntry(ms.types, reads: p.types, t: origin).name, name: member)
 	var found as table.Option with DeclOrdinal
 	if owner.module == diag.stdlibID 'std'
-		found = p.stdlib.names.get(key)
+		found = p.stdlib.names.copied(key)
 	end 'std' else 'module'
-		found = p.modules[modIndex(owner.module)].names.get(key)
+		found = p.modules[modIndex(owner.module)].names.copied(key)
 	end 'module'
 	match consumes found 'declared'
 		some(ord) then return aliasOfBody(p, owner: owner, ref: DeclRef.make(owner.module, ordinal: ord))

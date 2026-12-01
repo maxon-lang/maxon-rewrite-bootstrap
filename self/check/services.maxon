@@ -20,10 +20,7 @@ function checkSpawn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let result = typeCall(c, p: p, ms: ms, call: call, errs: errs)
 	if result == ast.noType then return ast.noType
 	recordType(c, e: call, t: result)
-	var info = match consumes c.typing.calls.get(call as Count) 'info'
-		some(i) gives i
-		none panic("check: a spawn was typed without a record of what it calls")
-	end 'info'
+	var info = (try c.typing.calls.get(call as Count) otherwise panic("check: a spawn was typed without a record of what it calls")).clone()
 	if info.kind != ast.CallKind.callStatic or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).ownerTy != result 'notOwn'
 		refuseSpawnTarget(c, p: p, ms: ms, e: e, errs: errs)
 		return ast.noType
@@ -128,10 +125,7 @@ function callSend(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	end 'notMessage'
 	let result = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callSend, target: method, hasGiven: false, given: ast.TypeIDList.create(0), errs: errs)
 	if result == ast.noType then return ast.noType
-	var info = match consumes c.typing.calls.get(call as Count) 'info'
-		some(i) gives i
-		none panic("check: a send was typed without a record of what it calls")
-	end 'info'
+	var info = (try c.typing.calls.get(call as Count) otherwise panic("check: a send was typed without a record of what it calls")).clone()
 	if not requireNoFrozenContents(c, p: p, ms: ms, call: call, info: info, errs: errs) then return ast.noType
 	movesEveryArgument(info)
 	info.receiverTy = handle
@@ -218,10 +212,7 @@ function callSelfStop(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		noteStateEnd(c, p: p, ms: ms, call: call)
 		// The behaviour is queued on the service whose message stops it, a handle of the type.
 		let handle = serviceHandleType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), state: content, errs: errs)
-		var info = match consumes c.typing.calls.get(call as Count) 'info'
-			some(i) gives i
-			none panic("check: a stop was typed without a record of what it calls")
-		end 'info'
+		var info = (try c.typing.calls.get(call as Count) otherwise panic("check: a stop was typed without a record of what it calls")).clone()
 		info.receiverTy = handle
 		c.typing.calls.insert(call as Count, value: info)
 	end 'stop'
@@ -232,10 +223,7 @@ end 'callSelfStop'
 // service's last: of a state that can hold a Reply, or whose type implements Ends, it ends the state, so its finish closes
 // what it holds, and the Replies it holds fail their senders' awaits then, as maxon's do when the service finishes.
 function noteStateEnd(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID)
-	var info = match consumes c.typing.calls.get(call as Count) 'info'
-		some(i) gives i
-		none panic("check: a stop was typed without a record of what it calls")
-	end 'info'
+	var info = (try c.typing.calls.get(call as Count) otherwise panic("check: a stop was typed without a record of what it calls")).clone()
 	info.body = serviceBody(c, p: p, ms: ms, node: call)
 	c.typing.calls.insert(call as Count, value: info)
 end 'noteStateEnd'
@@ -343,13 +331,11 @@ function postedMessageType(p ast.Project, ms ast.ModuleState) returns ast.TypeID
 	let found = ast.libraryModuleNamed(p, name: ast.libraryServiceModule)
 	if not found.isSome() then return ast.noType
 	let library = found.unwrap()
-	return match consumes p.modules[ast.modIndex(library)].names.get(ast.libraryPostedName) 'name'
-		some(o) gives match consumes ast.declType(p, ms: ms, ref: ast.DeclRef.make(library, ordinal: o)) 'type'
-			some(t) gives t
-			none gives ast.noType
-		end 'type'
+	let o = try p.modules[ast.modIndex(library)].names.get(ast.libraryPostedName) otherwise return ast.noType
+	return match consumes ast.declType(p, ms: ms, ref: ast.DeclRef.make(library, ordinal: o)) 'type'
+		some(t) gives t
 		none gives ast.noType
-	end 'name'
+	end 'type'
 end 'postedMessageType'
 
 // postedUnion is the message union of the service of a handle, which a message posted to it is a value of: the union its
@@ -412,11 +398,11 @@ let noWrittenCase = 0xFFFFFFFF as Count
 function writtenCase(c Checker, ms ast.ModuleState, e ast.NodeID) returns Count
 	let k = ms.tree().kindOf(e)
 	if k == ast.NodeKind.callExpr and c.typing.calls.has(e as Count) 'call'
-		let info = c.typing.calls.get(e as Count).unwrap()
+		let info = (try c.typing.calls.get(e as Count) otherwise panic("table: no value was recorded for the key"))
 		if info.kind == ast.CallKind.callUnionCtor then return info.unionCase
 	end 'call'
 	if k == ast.NodeKind.memberExpr and c.typing.members.has(e as Count) 'member'
-		let member = c.typing.members.get(e as Count).unwrap()
+		let member = try c.typing.members.get(e as Count) otherwise panic("check: a member that was recorded is missing")
 		if member.kind == ast.MemberKind.memberUnionCase then return member.enumCase
 	end 'member'
 	return noWrittenCase
@@ -818,10 +804,10 @@ end 'verifyHoldersOf'
 // call that a statement makes.
 function requireReplyHandled(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, mutates errs diag.ErrorList)
 	if ms.tree().kindOf(call) != ast.NodeKind.callExpr then return
-	let info = match consumes c.typing.calls.get(call as Count) 'info'
-		some(i) gives i
-		none gives ast.CallInfo.make(ast.CallKind.callUnresolved, fn: ast.noFunc, receiverTy: ast.noType)
-	end 'info'
+	// A call with no record is unresolved, which is no send.
+	var infoSlot as Count
+	if not c.typing.calls.find(call as Count, slot: infoSlot) then return
+	let info = c.typing.calls.valueAt(infoSlot)
 	if info.kind == ast.CallKind.callSend and info.replyKept 'replies'
 		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name.clone()
 		failAt(c, p: p, ms: ms, node: call, code: diag.errReplyDropped, msg: "the message '{name}' replies, and its reply is neither awaited nor kept: await it with 'try await', keep it with 'let p = try ...', or drop it on purpose with '_ = try ...'", errs: errs)

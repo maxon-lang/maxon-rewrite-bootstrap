@@ -567,10 +567,9 @@ end 'defineSymbol'
 
 // lookupSymbol is the id of the definition of a symbol, or 0 for none.
 function lookupSymbol(symbols SymbolIds, symbol String) returns Count
-	return match symbols.get(symbol) 'id'
-		some(id) gives id
-		none gives 0
-	end 'id'
+	var idSlot as Count
+	if symbols.find(symbol, slot: idSlot) then return symbols.valueAt(idSlot)
+	return 0
 end 'lookupSymbol'
 
 // defineSymbols enters what the unit defines into the table, and where each definition is.

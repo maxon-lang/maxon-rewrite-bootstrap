@@ -229,9 +229,11 @@ function refusesUnwritable(c Checker, p ast.Project, ms ast.ModuleState, call as
 		return true
 	end 'computed'
 	if k != ast.NodeKind.nameExpr then return false
-	let local = match c.typing.names.get(value as Count) 'info'
-		some(info) gives info.local if info.kind == ast.NameKind.nameLocal else ast.noLocal
-		none gives ast.noLocal
+	var local = ast.noLocal
+	var infoSlot as Count
+	if c.typing.names.find(value as Count, slot: infoSlot) 'info'
+		let info = c.typing.names.valueAt(infoSlot)
+		if info.kind == ast.NameKind.nameLocal then local = info.local
 	end 'info'
 	if local != ast.noLocal and c.typing.locals[local as Count].isCapture 'capture'
 		var outer = capturedFrom(c, inner: local)
@@ -601,18 +603,20 @@ function keepVerifiedUses(mutates c Checker)
 	if not wasInside or c.recorded.count() == 0 then return
 	var kept = ast.NodeIDList.create(0)
 	if c.usesField 'field'
-		match consumes c.typing.fieldUses.get(c.usesNode as Count) 'earlier'
-			some(calls) then kept = calls
-			none then break
-		end 'earlier'
+		var earlierSlot as Count
+		if c.typing.fieldUses.find(c.usesNode as Count, slot: earlierSlot) 'foundEarlier'
+			let calls = c.typing.fieldUses.valueAt(earlierSlot)
+			kept = calls.clone()
+		end 'foundEarlier'
 		kept.append(c.recorded.clone())
 		c.typing.fieldUses.insert(c.usesNode as Count, value: kept)
 		return
 	end 'field'
-	match consumes c.typing.funcUses.get(c.usesNode as Count) 'earlier'
-		some(calls) then kept = calls
-		none then break
-	end 'earlier'
+	var earlierSlot as Count
+	if c.typing.funcUses.find(c.usesNode as Count, slot: earlierSlot) 'foundEarlier'
+		let calls = c.typing.funcUses.valueAt(earlierSlot)
+		kept = calls.clone()
+	end 'foundEarlier'
 	kept.append(c.recorded.clone())
 	c.typing.funcUses.insert(c.usesNode as Count, value: kept)
 end 'keepVerifiedUses'
@@ -626,10 +630,8 @@ function checkBoundBuiltinArgs(mutates c Checker, p ast.Project, mutates ms ast.
 end 'checkBoundBuiltinArgs'
 
 function setCallOrdered(mutates c Checker, call ast.NodeID, ordered ast.NodeIDList)
-	match consumes c.typing.calls.get(call as Count) 'info'
-		some(known) then c.typing.calls.insert(call as Count, value: withOrdered(known, ordered: ordered))
-		none then panic("the call at node {call} was verified without a record of what it is")
-	end 'info'
+	let known = try c.typing.calls.get(call as Count) otherwise panic("the call at node {call} was verified without a record of what it is")
+	c.typing.calls.insert(call as Count, value: withOrdered(known.clone(), ordered: ordered))
 end 'setCallOrdered'
 
 function withOrdered(consumes info ast.CallInfo, ordered ast.NodeIDList) returns ast.CallInfo

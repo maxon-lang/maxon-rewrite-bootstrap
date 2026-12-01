@@ -50,10 +50,11 @@ function constRefs(p ast.Project, ms ast.ModuleState, tree ast.Tree, res ast.Res
 	if e == 0 then return
 	let k = tree.kindOf(e)
 	if k == ast.NodeKind.nameExpr 'name'
-		match consumes res.decls.get(e as Count) 'bound'
-			some(ref) then pushIfConstant(p, ms: ms, ref: ref, out: out)
-			none then break
-		end 'bound'
+		var boundSlot as Count
+		if res.decls.find(e as Count, slot: boundSlot) 'foundBound'
+			let ref = res.decls.valueAt(boundSlot)
+			pushIfConstant(p, ms: ms, ref: ref.clone(), out: out)
+		end 'foundBound'
 		return
 	end 'name'
 	if k == ast.NodeKind.strLit 'str'
@@ -79,10 +80,8 @@ function staticReadBy(p ast.Project, ms ast.ModuleState, tree ast.Tree, res ast.
 	if tree.kindOf(obj) != ast.NodeKind.nameExpr then return table.Option.none
 	var nt = familyNamed(p, name: ast.nameExprName(tree, id: obj))
 	if nt == ast.noType 'declared'
-		match consumes res.decls.get(obj as Count) 'bound'
-			some(ref) then nt = declaredOrNone(p, ms: ms, ref: ref)
-			none then return table.Option.none
-		end 'bound'
+		let ref = try res.decls.get(obj as Count) otherwise return table.Option.none
+		nt = declaredOrNone(p, ms: ms, ref: ref)
 	end 'declared'
 	if nt == ast.noType then return table.Option.none
 	let member = ast.memberExprName(tree, id: e)
@@ -375,10 +374,8 @@ function constOwner(c Checker, p ast.Project, mutates ms ast.ModuleState, ord as
 end 'constOwner'
 
 function ownerSelfType(c Checker, p ast.Project, mutates ms ast.ModuleState, typeName String) returns ast.TypeID
-	match consumes p.modules[c.modIdx].names.get(typeName) 'declared'
-		some(ord) then return ast.selfType(ms.types, reads: p.types, declTy: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord)))
-		none then panic("the type '{typeName}' of a static let is not among the declarations of its module")
-	end 'declared'
+	let ord = try p.modules[c.modIdx].names.get(typeName) otherwise panic("the type '{typeName}' of a static let is not among the declarations of its module")
+	return ast.selfType(ms.types, reads: p.types, declTy: declTypeOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord)))
 end 'ownerSelfType'
 
 // constRefsUnlessAbandoned adds to out the constants that the value of cd reads, which has none where a syntax error abandoned

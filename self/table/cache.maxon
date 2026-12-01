@@ -51,10 +51,13 @@ export type CacheWriter
 
 	// text stores a string as its place in the entry's table, which it adds the string to the first time.
 	export function text(mutates self, value String)
-		match places.get(value) 'place'
-			some(at) then self.word32(at as Word64)
-			none then self.addText(value)
-		end 'place'
+		var placeSlot as Count
+		if places.find(value, slot: placeSlot) 'place'
+			let at = places.valueAt(placeSlot)
+			self.word32(at as Word64)
+		end 'place' else 'noPlace'
+			self.addText(value)
+		end 'noPlace'
 	end 'text'
 
 	function addText(mutates self, value String)

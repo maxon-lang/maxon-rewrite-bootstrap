@@ -25,7 +25,7 @@ function getValue(m StringMap, key String) returns String throws TestError
 	let entry = try m.get(key) otherwise 'missing'
 		throw TestError.notFound
 	end 'missing'
-	return entry
+	return entry.clone()
 end 'getValue'
 
 function main() returns ExitCode
@@ -66,7 +66,7 @@ function getEntry(m EntryMap, key String) returns Entry throws TestError
 	let entry = try m.get(key) otherwise 'missing'
 		throw TestError.notFound
 	end 'missing'
-	return entry
+	return entry.clone()
 end 'getEntry'
 
 function main() returns ExitCode

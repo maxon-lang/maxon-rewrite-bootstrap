@@ -20,11 +20,7 @@ function irLocal(mutates p ast.Project, fn ast.FuncID, name String, ty ast.TypeI
 	var typing = thaw(p.typings[0])
 	let id = typing.allocLocal(entry)
 	let node = ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: fn).nodeID
-	var ids = ast.LocalIDList.create(0)
-	match consumes typing.funcLocals.get(node as Count) 'known'
-		some(list) then ids = list
-		none then break
-	end 'known'
+	var ids = typing.funcLocals.getOr(node as Count, fallback: ast.LocalIDList.create(0)).clone()
 	ids.push(id)
 	typing.funcLocals.insert(node as Count, value: ids)
 	p.typings[0] = freeze(typing)

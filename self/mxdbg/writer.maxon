@@ -60,10 +60,11 @@ export type MxdbgWriter
 	// intern is the index of the name text: the empty one writes nothing to the pool.
 	function intern(mutates self, text String) returns MxdbgIndex
 		if text.byteLength() == 0 then return 0
-		match interned.get(text) 'held'
-			some(name) then return name
-			none then break
-		end 'held'
+		var heldSlot as Count
+		if interned.find(text, slot: heldSlot) 'foundHeld'
+			let name = interned.valueAt(heldSlot)
+			return name
+		end 'foundHeld'
 		let name = mxdbgWord(nameOffs.count())
 		nameOffs.push(mxdbgWord(stringPool.count()))
 		nameLens.push(mxdbgWord(text.byteLength()))

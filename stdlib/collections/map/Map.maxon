@@ -226,7 +226,7 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 	// valueOf is the value of key, whose hash is hash, and throws keyNotFound where the table holds no such key. It probes as
 	// find does but reads the value in the slot where the key matches, as Go's mapaccess does in its own loop: a lookup
 	// that took find's slot would walk back from the map to the table and the slot for the value.
-	function valueOf(key Key, hash MapHash) returns Value throws MapError where Value implements Copyable
+	function valueOf(key Key, hash MapHash) returns borrowed Value throws MapError
 		let wanted = controlOf(hash)
 		var group = firstGroup(hash, mask: mask)
 		var step = 0 as GroupIndex
@@ -235,7 +235,7 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 			var hits = matchControl(word, control: wanted)
 			while hits != 0 'candidates'
 				let slot = slotAt(group, index: firstMatch(hits))
-				if groups.first(slot) == key then return groups.second(slot).clone()
+				if groups.first(slot) == key then return groups.second(slot)
 				hits = withoutFirst(hits)
 			end 'candidates'
 			if matchEmpty(word) != 0 or step >= mask then throw MapError.keyNotFound
@@ -560,8 +560,8 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		tables.push(right)
 	end 'split'
 
-	/// Get the value for a key, throws if not found
-	public function get(key Key) returns Value throws MapError where Value implements Copyable
+	/// Lend the value for a key where it lies, which the map still owns; throws if not found. A copy is `.clone()`.
+	public function get(key Key) returns borrowed Value throws MapError
 		if storedCount == 0 then throw MapError.keyNotFound
 		let hash = hashOf(key)
 		let t = tableOf(hash)
