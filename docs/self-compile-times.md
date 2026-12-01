@@ -266,6 +266,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 6b316009 | Skip rows for four tests that need MachinePin or show a recorded difference | 178666 | 1986 | 2010 | 1940 | 7439223 | 678.9 | 705.5 | desky x64-windows |  | 1366 |
 | 2026-11-30 | ec231ad5 | CPU levels: a VEX encoder, BMI2 forms at level avx2, the call rule as a compile error, xgetbv, frame buffers, the search of bytes | 179579 | 2576 | 2591 | 2548 | 7466487 | 666.9 | 690.5 | eric-pc x64-windows |  | 1865 |
 | 2026-11-30 | 30acbf8e | CPU levels: the VEX twins of the xmm forms, the vexify pass, VEX copies, spills and saves and vzeroupper at level avx2 | 180135 | 2604 | 2598 | 2545 | 7483319 | 664.4 | 693.2 | eric-pc x64-windows |  | 1863 |
+| 2026-11-30 | 6857bd3a | The bound fix writes Copyable in place of a Droppable the constraint names, as Copyable includes it | 180159 | 2148 | 2017 | 2008 | 7484983 | 680.4 | 704.5 | desky x64-windows | C2 +3.3% | 1411 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
