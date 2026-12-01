@@ -1448,7 +1448,7 @@ type Box uses T
 		return Self{item: v.clone()}
 	end 'create'
 
-	function put(mutates self, v T) where T implements Droppable and Copyable
+	function put(mutates self, v T) where T implements Copyable
 		self.item = v.clone()
 	end 'put'
 end 'Box'

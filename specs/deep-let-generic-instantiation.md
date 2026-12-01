@@ -56,7 +56,7 @@ type Registry uses Key where Key implements Hashable and Equatable
 		return Self{seen: KeySet.create()}
 	end 'create'
 
-	function remember(mutates self, keys KeyArray) where Key implements Droppable and Copyable
+	function remember(mutates self, keys KeyArray) where Key implements Copyable
 		for key in keys 'eachKey'
 			self.seen.insert(key.clone())
 		end 'eachKey'
@@ -378,7 +378,7 @@ type Pair uses Item
 		return Self{first: one.clone(), second: two.clone()}
 	end 'create'
 
-	function mirror(mutates self, extra Item) returns Item where Item implements Droppable and Copyable
+	function mirror(mutates self, extra Item) returns Item where Item implements Copyable
 		self.second = self.first.clone()
 		return extra.clone()
 	end 'mirror'
@@ -419,7 +419,7 @@ type Pair uses Item
 		return Self{first: one.clone(), second: two.clone()}
 	end 'create'
 
-	function mirror(mutates self, extra Item) returns Item where Item implements Droppable and Copyable
+	function mirror(mutates self, extra Item) returns Item where Item implements Copyable
 		self.second = self.first.clone()
 		return extra.clone()
 	end 'mirror'
@@ -449,7 +449,7 @@ type Pair uses Item
 		return Self{first: one.clone(), second: two.clone()}
 	end 'create'
 
-	function mirror(mutates self) where Item implements Droppable and Copyable
+	function mirror(mutates self) where Item implements Copyable
 		self.second = self.first.clone()
 	end 'mirror'
 end 'Pair'
@@ -489,7 +489,7 @@ type Pair uses Item
 		return Self{first: one.clone(), second: two.clone()}
 	end 'create'
 
-	function mirror(mutates self) where Item implements Droppable and Copyable
+	function mirror(mutates self) where Item implements Copyable
 		self.second = self.first.clone()
 	end 'mirror'
 end 'Pair'
@@ -518,7 +518,7 @@ interface Mirrored
 	function agrees() returns bool
 end 'Mirrored'
 
-type Pair uses Item implements Mirrored where Item implements Equatable and Droppable and Copyable
+type Pair uses Item implements Mirrored where Item implements Equatable and Copyable
 	let first as Item
 	var second as Item
 
@@ -588,7 +588,7 @@ interface Mirrored
 	function mirror(mutates self)
 end 'Mirrored'
 
-type Pair uses Item implements Mirrored where Item implements Droppable and Copyable
+type Pair uses Item implements Mirrored where Item implements Copyable
 	let first as Item
 	var second as Item
 
@@ -644,7 +644,7 @@ interface Mirrored
 	function mirror(mutates self)
 end 'Mirrored'
 
-type Pair uses Item implements Mirrored where Item implements Droppable and Copyable
+type Pair uses Item implements Mirrored where Item implements Copyable
 	let first as Item
 	var second as Item
 
@@ -692,7 +692,7 @@ interface Mirrored
 	function mirror(mutates self)
 end 'Mirrored'
 
-type Pair uses Item implements Mirrored where Item implements Droppable and Copyable
+type Pair uses Item implements Mirrored where Item implements Copyable
 	let first as Item
 	var second as Item
 

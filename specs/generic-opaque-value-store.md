@@ -414,7 +414,7 @@ type Holder uses T
 		return self.mixed.yAt(0)
 	end 'original'
 
-	function copied() returns T where T implements Droppable and Copyable
+	function copied() returns T where T implements Copyable
 		return self.mixed.snapshot().yAt(0)
 	end 'copied'
 end 'Holder'
@@ -1472,7 +1472,7 @@ type Cell uses T
 		return self.v.clone()
 	end 'fetch'
 
-	static function poke(mutates into Self, mutates donor Self) where T implements Droppable and Copyable
+	static function poke(mutates into Self, mutates donor Self) where T implements Copyable
 		donor.v = into.fetch()
 	end 'poke'
 end 'Cell'
@@ -1634,7 +1634,7 @@ type Holder uses T
 		return Self{one: Inner.create(v)}
 	end 'create'
 
-	static function peek(h Self) returns Int where T implements Droppable and Copyable
+	static function peek(h Self) returns Int where T implements Copyable
 		let f = function() gives h.one.get()
 		_ = f()
 		return 1
@@ -1953,7 +1953,7 @@ type Cell uses T
 		return Self{v: v.clone()}
 	end 'create'
 
-	function takeFrom(mutates self, other Self) where T implements Droppable and Copyable
+	function takeFrom(mutates self, other Self) where T implements Copyable
 		self.v = other.v.clone()
 	end 'takeFrom'
 end 'Cell'
@@ -2113,7 +2113,7 @@ type Cell uses T
 		return Self{v: v.clone()}
 	end 'make'
 
-	static function copyVia(v T) returns Self where T implements Droppable and Copyable
+	static function copyVia(v T) returns Self where T implements Copyable
 		return Self{v: Self.make(v).v.clone()}
 	end 'copyVia'
 end 'Cell'
@@ -5218,7 +5218,7 @@ type Outer uses T, U
 	typealias M = Mid with (T, U)
 	var n as Integer
 
-	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Copyable
+	function build(t T, u U) returns Integer where T implements Copyable, U implements Copyable
 		let m = M.create(t, z: u)
 		return try n + m.tag otherwise panic("out of range")
 	end 'build'
@@ -5294,7 +5294,7 @@ type Outer uses T, U
 	typealias M = Mid with (T, U)
 	var n as Integer
 
-	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Copyable
+	function build(t T, u U) returns Integer where T implements Copyable, U implements Copyable
 		let m = M.create(t, z: u)
 		return try n + m.tag otherwise panic("out of range")
 	end 'build'
@@ -5365,7 +5365,7 @@ type Outer uses T, U
 	typealias M = Mid with (T, U)
 	var n as Integer
 
-	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Copyable
+	function build(t T, u U) returns Integer where T implements Copyable, U implements Copyable
 		let m = M.create(t, z: u)
 		return try n + m.tag otherwise panic("out of range")
 	end 'build'
@@ -5427,7 +5427,7 @@ type Holder uses T
 		return Self{cell: Cell.create(value)}
 	end 'create'
 
-	function replace(mutates self, next Cell) where T implements Droppable and Copyable
+	function replace(mutates self, next Cell) where T implements Copyable
 		self.cell = next.clone()
 	end 'replace'
 end 'Holder'
@@ -5486,7 +5486,7 @@ type Holder uses T
 		return Self{cell: Cell.create(value)}
 	end 'create'
 
-	function replace(mutates self, next Cell) where T implements Droppable and Copyable
+	function replace(mutates self, next Cell) where T implements Copyable
 		self.cell = next.clone()
 	end 'replace'
 end 'Holder'
@@ -5538,7 +5538,7 @@ type Outer uses T
 		return Self{bag: TBag.create(x)}
 	end 'create'
 
-	function reset(mutates self, x T) where T implements Droppable and Copyable
+	function reset(mutates self, x T) where T implements Copyable
 		self.bag = TBag.create(x)
 	end 'reset'
 
@@ -5593,7 +5593,7 @@ type Outer uses T
 		return Self{bag: TBag.create(x)}
 	end 'create'
 
-	function reset(mutates self, x T) where T implements Droppable and Copyable
+	function reset(mutates self, x T) where T implements Copyable
 		self.bag = TBag.create(x)
 	end 'reset'
 
@@ -5649,7 +5649,7 @@ type Bag uses E
 		return Self{pair: (EBox.create(x), 1)}
 	end 'create'
 
-	function swap(mutates self, p EPair) where E implements Droppable and Copyable
+	function swap(mutates self, p EPair) where E implements Copyable
 		self.pair = p.clone()
 	end 'swap'
 
@@ -5721,7 +5721,7 @@ type Holder uses K, V
 
 	// The drop under test: this body is shared, so the tuple it takes back is typed
 	// at the parameters and the reference its first slot holds is a descriptor read.
-	function second() returns V where K implements Droppable and Copyable, V implements Copyable
+	function second() returns V where K implements Copyable, V implements Copyable
 		let p = pair()
 		return p.1
 	end 'second'
@@ -5773,7 +5773,7 @@ type Holder uses K, V
 		return (k.clone(), v.clone())
 	end 'pair'
 
-	function second() returns V where K implements Droppable and Copyable, V implements Copyable
+	function second() returns V where K implements Copyable, V implements Copyable
 		let p = pair()
 		return p.1
 	end 'second'
@@ -6039,7 +6039,7 @@ type Registry uses Value
 		return Self{entries: ValueMap.create()}
 	end 'create'
 
-	function put(mutates self, key String, item Value) where Value implements Droppable and Copyable
+	function put(mutates self, key String, item Value) where Value implements Copyable
 		self.entries.upsert(key.clone(), value: item.clone())
 	end 'put'
 
@@ -6094,7 +6094,7 @@ type Wrapper uses T
 		return Self{inner: Inner.create(c)}
 	end 'create'
 
-	function put(mutates self, next WrapperCell) where T implements Droppable and Copyable
+	function put(mutates self, next WrapperCell) where T implements Copyable
 		self.inner.c = next.clone()
 	end 'put'
 end 'Wrapper'
@@ -6123,7 +6123,7 @@ type Cell uses T
 		return Self{v: v.clone()}
 	end 'create'
 
-	function takeFrom(mutates self, item T) where T implements Droppable and Copyable
+	function takeFrom(mutates self, item T) where T implements Copyable
 		v = item.clone()
 	end 'takeFrom'
 end 'Cell'
@@ -6162,7 +6162,7 @@ type Cell uses T
 		return Self{v: v.clone()}
 	end 'create'
 
-	function takeFrom(mutates self, other Self) where T implements Droppable and Copyable
+	function takeFrom(mutates self, other Self) where T implements Copyable
 		v = other.v.clone()
 	end 'takeFrom'
 end 'Cell'
@@ -6210,7 +6210,7 @@ type Wrapper uses T
 		return Self{inner: Inner.create(v)}
 	end 'create'
 
-	function put(mutates self, item T) where T implements Droppable and Copyable
+	function put(mutates self, item T) where T implements Copyable
 		self.inner.v = item.clone()
 	end 'put'
 
@@ -6253,7 +6253,7 @@ type Cell uses T
 		return Self{v: v.clone()}
 	end 'create'
 
-	function overwrite(mutates other Self, item T) where T implements Droppable and Copyable
+	function overwrite(mutates other Self, item T) where T implements Copyable
 		other.v = item.clone()
 	end 'overwrite'
 end 'Cell'
@@ -6302,7 +6302,7 @@ type Wrapper uses T
 		return Self{inner: Inner.create(v)}
 	end 'create'
 
-	function putInto(mutates other Self, item T) where T implements Droppable and Copyable
+	function putInto(mutates other Self, item T) where T implements Copyable
 		other.inner.v = item.clone()
 	end 'putInto'
 
@@ -6362,11 +6362,11 @@ type Wrapper uses T, U
 		return self.inner.v.clone()
 	end 'peekValue'
 
-	function put(mutates self, item U) where U implements Droppable and Copyable
+	function put(mutates self, item U) where U implements Copyable
 		self.inner.v = item.clone()
 	end 'put'
 
-	function putInto(mutates other Self, item U) where U implements Droppable and Copyable
+	function putInto(mutates other Self, item U) where U implements Copyable
 		other.inner.v = item.clone()
 	end 'putInto'
 end 'Wrapper'
@@ -6426,7 +6426,7 @@ type Outer uses T
 		return Self{a: Mid.create(v)}
 	end 'create'
 
-	function put(mutates self, item T) where T implements Droppable and Copyable
+	function put(mutates self, item T) where T implements Copyable
 		self.a.b.v = item.clone()
 	end 'put'
 
@@ -6486,7 +6486,7 @@ type Wrapper uses T
 		return Self{inner: Inner.create(cell)}
 	end 'create'
 
-	static function put(mutates target Self, next Cell) where T implements Droppable and Copyable
+	static function put(mutates target Self, next Cell) where T implements Copyable
 		target.inner.cell = next.clone()
 	end 'put'
 end 'Wrapper'
@@ -6515,7 +6515,7 @@ type Cell uses T
 		return Self{v: v.clone()}
 	end 'create'
 
-	static function overwrite(mutates target Self, item T) where T implements Droppable and Copyable
+	static function overwrite(mutates target Self, item T) where T implements Copyable
 		target.v = item.clone()
 	end 'overwrite'
 end 'Cell'
@@ -6574,7 +6574,7 @@ type Outer uses T
 		return held.clone()
 	end 'make'
 
-	function probe() returns Count where T implements Droppable and Copyable
+	function probe() returns Count where T implements Copyable
 		return self.make().stash()
 	end 'probe'
 end 'Outer'
@@ -7314,12 +7314,12 @@ type Outer uses T
 		return Inner.make(self.seed)
 	end 'helper'
 
-	function viaImplicit() returns T where T implements Droppable and Copyable
+	function viaImplicit() returns T where T implements Copyable
 		let w = helper()
 		return w.get()
 	end 'viaImplicit'
 
-	function viaSelf() returns T where T implements Droppable and Copyable
+	function viaSelf() returns T where T implements Copyable
 		let w = self.helper()
 		return w.get()
 	end 'viaSelf'

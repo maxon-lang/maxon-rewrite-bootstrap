@@ -711,6 +711,7 @@ async-promise-drop.md: async-promise-drop.a-container-drops-its-un-awaited-eleme
 async-promise-drop.md: async-promise-drop.a-field-rearmed-between-awaits-answers-both
 async-promise-drop.md: async-promise-drop.a-let-field-takes-a-fresh-spawn-and-a-last-use-promise
 async-promise-drop.md: async-promise-drop.a-local-that-rebinds-a-promise-parameters-name
+async-promise-drop.md: async-promise-drop.a-map-value-that-is-a-tuple-holding-a-spawn @x64-windows,x64-linux
 async-promise-drop.md: async-promise-drop.a-move-out-hands-the-thread-over
 async-promise-drop.md: async-promise-drop.a-peeked-promise-argument-is-dropped-by-the-caller
 async-promise-drop.md: async-promise-drop.a-peeked-promise-argument-stays-with-the-caller
@@ -5086,6 +5087,10 @@ managed-memory-shift-swap.md: swap-managed-elements-keeps-both-alive
 managed-memory-shift-swap.md: swap-out-of-range-is-index-out-of-bounds
 managed-memory-shift-swap.md: swap-two-byte-slots
 managed-memory-shift-swap.md: swapping-managed-elements-through-a-whole-reversal
+map-promise-values.md: a-map-literal-record-holding-a-promise-is-reclaimed-at-scope-exit @x64-windows,x64-linux
+map-promise-values.md: a-map-literal-union-carrying-a-promise-is-reclaimed-at-scope-exit @x64-windows,x64-linux
+map-promise-values.md: a-map-upserted-record-holding-a-promise-is-reclaimed-at-scope-exit @x64-windows,x64-linux
+map-promise-values.md: a-map-upserted-union-carrying-a-promise-is-reclaimed-at-scope-exit @x64-windows,x64-linux
 map-struct-bytearray.md: map-struct-with-bytearray-field
 map-struct-bytearray.md: multi-file-struct-param-after-global-branch
 map-struct-bytearray.md: struct-field-access-in-untaken-if-branch
@@ -8552,7 +8557,9 @@ slice-memory.md: slice-cleanup-decrefs-parent
 slice-memory.md: slice-copy-increfs-parent
 slice-memory.md: slice-parent-outlives-original
 slice-memory.md: static-string-slice
+slot.md: a-slot-holds-a-unique-value-and-moves-it-out @x64-windows,x64-linux
 slot.md: a-slot-is-filled-read-and-taken
+slot.md: a-unique-element-read-through-a-container-call-and-a-moved-out-one-both-run @x64-windows,x64-linux
 slot.md: replace-and-clear-empty-or-refill-a-slot
 socket-inheritance.md: socket-inheritance.a-connected-socket-closes-while-a-spawned-child-lives
 socket-inheritance.md: socket-inheritance.an-accepted-socket-closes-while-a-spawned-child-lives

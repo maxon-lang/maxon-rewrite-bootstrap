@@ -58,7 +58,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = Nested.create(CellA.create(self.left))
 		g.bump(1)
 		return g.total()
@@ -127,7 +127,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = Nested.create(CellA.create(self.left))
 		g.bump(1)
 		return g.total()
@@ -197,7 +197,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = Nested.create(CellA.create(self.left))
 		g.bump(1)
 		return g.total()
@@ -259,7 +259,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = Nested.create(CellCell.create(CellA.create(self.left)))
 		g.bump(1)
 		return g.total()
@@ -329,7 +329,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = Nested.create(CellCell.create(CellA.create(self.left)))
 		g.bump(1)
 		return g.total()
@@ -400,7 +400,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = Nested.create(CellCell.create(CellA.create(self.left)))
 		g.bump(1)
 		return g.total()
@@ -461,11 +461,11 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellA.create(self.left))
 	end 'build'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = self.build()
 		g.bump(1)
 		return g.total()
@@ -534,11 +534,11 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellA.create(self.left))
 	end 'build'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = self.build()
 		g.bump(1)
 		return g.total()
@@ -608,11 +608,11 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellA.create(self.left))
 	end 'build'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = self.build()
 		g.bump(1)
 		return g.total()
@@ -674,11 +674,11 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellCell.create(CellA.create(self.left)))
 	end 'build'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = self.build()
 		g.bump(1)
 		return g.total()
@@ -748,11 +748,11 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellCell.create(CellA.create(self.left)))
 	end 'build'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = self.build()
 		g.bump(1)
 		return g.total()
@@ -823,11 +823,11 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellCell.create(CellA.create(self.left)))
 	end 'build'
 
-	function run() returns Tally where A implements Droppable and Copyable
+	function run() returns Tally where A implements Copyable
 		var g = self.build()
 		g.bump(1)
 		return g.total()
@@ -884,7 +884,7 @@ type Wrap uses A
 	typealias Nested = Gen with CellA
 	var slot as Nested
 
-	static function create(left A) returns Self where A implements Droppable and Copyable
+	static function create(left A) returns Self where A implements Copyable
 		return Self{slot: Nested.create(CellA.create(left))}
 	end 'create'
 
@@ -952,7 +952,7 @@ type Wrap uses A
 	typealias Nested = Gen with CellA
 	var slot as Nested
 
-	static function create(left A) returns Self where A implements Droppable and Copyable
+	static function create(left A) returns Self where A implements Copyable
 		return Self{slot: Nested.create(CellA.create(left))}
 	end 'create'
 
@@ -1021,7 +1021,7 @@ type Wrap uses A
 	typealias Nested = Gen with CellA
 	var slot as Nested
 
-	static function create(left A) returns Self where A implements Droppable and Copyable
+	static function create(left A) returns Self where A implements Copyable
 		return Self{slot: Nested.create(CellA.create(left))}
 	end 'create'
 
@@ -1082,7 +1082,7 @@ type Wrap uses A
 	typealias Nested = Gen with CellCell
 	var slot as Nested
 
-	static function create(left A) returns Self where A implements Droppable and Copyable
+	static function create(left A) returns Self where A implements Copyable
 		return Self{slot: Nested.create(CellCell.create(CellA.create(left)))}
 	end 'create'
 
@@ -1151,7 +1151,7 @@ type Wrap uses A
 	typealias Nested = Gen with CellCell
 	var slot as Nested
 
-	static function create(left A) returns Self where A implements Droppable and Copyable
+	static function create(left A) returns Self where A implements Copyable
 		return Self{slot: Nested.create(CellCell.create(CellA.create(left)))}
 	end 'create'
 
@@ -1221,7 +1221,7 @@ type Wrap uses A
 	typealias Nested = Gen with CellCell
 	var slot as Nested
 
-	static function create(left A) returns Self where A implements Droppable and Copyable
+	static function create(left A) returns Self where A implements Copyable
 		return Self{slot: Nested.create(CellCell.create(CellA.create(left)))}
 	end 'create'
 
@@ -1286,7 +1286,7 @@ type Wrap uses A
 		return Self{left: left.clone(), slot: Nested.create(CellA.create(left))}
 	end 'create'
 
-	function run(mutates self) returns Tally where A implements Droppable and Copyable
+	function run(mutates self) returns Tally where A implements Copyable
 		self.slot = Nested.create(CellA.create(self.left))
 		self.slot.bump(1)
 		return self.slot.total()
@@ -1356,7 +1356,7 @@ type Wrap uses A
 		return Self{left: left.clone(), slot: Nested.create(CellA.create(left))}
 	end 'create'
 
-	function run(mutates self) returns Tally where A implements Droppable and Copyable
+	function run(mutates self) returns Tally where A implements Copyable
 		self.slot = Nested.create(CellA.create(self.left))
 		self.slot.bump(1)
 		return self.slot.total()
@@ -1427,7 +1427,7 @@ type Wrap uses A
 		return Self{left: left.clone(), slot: Nested.create(CellA.create(left))}
 	end 'create'
 
-	function run(mutates self) returns Tally where A implements Droppable and Copyable
+	function run(mutates self) returns Tally where A implements Copyable
 		self.slot = Nested.create(CellA.create(self.left))
 		self.slot.bump(1)
 		return self.slot.total()
@@ -1490,7 +1490,7 @@ type Wrap uses A
 		return Self{left: left.clone(), slot: Nested.create(CellCell.create(CellA.create(left)))}
 	end 'create'
 
-	function run(mutates self) returns Tally where A implements Droppable and Copyable
+	function run(mutates self) returns Tally where A implements Copyable
 		self.slot = Nested.create(CellCell.create(CellA.create(self.left)))
 		self.slot.bump(1)
 		return self.slot.total()
@@ -1561,7 +1561,7 @@ type Wrap uses A
 		return Self{left: left.clone(), slot: Nested.create(CellCell.create(CellA.create(left)))}
 	end 'create'
 
-	function run(mutates self) returns Tally where A implements Droppable and Copyable
+	function run(mutates self) returns Tally where A implements Copyable
 		self.slot = Nested.create(CellCell.create(CellA.create(self.left)))
 		self.slot.bump(1)
 		return self.slot.total()
@@ -1633,7 +1633,7 @@ type Wrap uses A
 		return Self{left: left.clone(), slot: Nested.create(CellCell.create(CellA.create(left)))}
 	end 'create'
 
-	function run(mutates self) returns Tally where A implements Droppable and Copyable
+	function run(mutates self) returns Tally where A implements Copyable
 		self.slot = Nested.create(CellCell.create(CellA.create(self.left)))
 		self.slot.bump(1)
 		return self.slot.total()
@@ -1694,7 +1694,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellA.create(self.left))
 	end 'build'
 end 'Wrap'
@@ -1763,7 +1763,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellA.create(self.left))
 	end 'build'
 end 'Wrap'
@@ -1833,7 +1833,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellA.create(self.left))
 	end 'build'
 end 'Wrap'
@@ -1895,7 +1895,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellCell.create(CellA.create(self.left)))
 	end 'build'
 end 'Wrap'
@@ -1965,7 +1965,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellCell.create(CellA.create(self.left)))
 	end 'build'
 end 'Wrap'
@@ -2036,7 +2036,7 @@ type Wrap uses A
 		return Self{left: left.clone()}
 	end 'create'
 
-	function build() returns Nested where A implements Droppable and Copyable
+	function build() returns Nested where A implements Copyable
 		return Nested.create(CellCell.create(CellA.create(self.left)))
 	end 'build'
 end 'Wrap'

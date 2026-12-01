@@ -226,7 +226,7 @@ type Bag uses Element
 		items.push(value.clone())
 	end 'add'
 
-	function put(mutates self, i Idx, value Element) where Element implements Droppable and Copyable
+	function put(mutates self, i Idx, value Element) where Element implements Copyable
 		try items.set(i, value: value.clone()) otherwise panic("Bag.put: index out of range")
 	end 'put'
 

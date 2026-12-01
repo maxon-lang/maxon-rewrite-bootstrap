@@ -545,7 +545,7 @@ end 'Tagged'
 export extension Tagged
 	export typealias WrappedTag = Wrapped with Tag
 
-	function wrapped() returns WrappedTag where Tag implements Droppable and Copyable
+	function wrapped() returns WrappedTag where Tag implements Copyable
 		return WrappedTag.create(self.tag())
 	end 'wrapped'
 end 'Tagged'

@@ -837,7 +837,7 @@ type Bag uses Element
 		return Self{chain: EChain.create(x)}
 	end 'create'
 
-	function probe() returns Int where Element implements Droppable and Copyable
+	function probe() returns Int where Element implements Copyable
 		let c = chain.peer().plain()
 		return c.slotSize()
 	end 'probe'
@@ -899,7 +899,7 @@ type Bag uses Element
 		return Self{chain: EChain.create(x)}
 	end 'create'
 
-	function probe() returns Int where Element implements Droppable and Copyable
+	function probe() returns Int where Element implements Copyable
 		let c = chain.peer()
 		return c.slotSize()
 	end 'probe'
@@ -968,7 +968,7 @@ type Bag uses Element
 		return Self{a: EMiddle.create(x)}
 	end 'create'
 
-	function probe() returns Int where Element implements Droppable and Copyable
+	function probe() returns Int where Element implements Copyable
 		let c = self.a.b.peer()
 		return c.slotSize()
 	end 'probe'

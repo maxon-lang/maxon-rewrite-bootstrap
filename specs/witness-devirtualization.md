@@ -190,7 +190,7 @@ type Slot uses T
 		return Self{item: fallback.clone()}
 	end 'choose'
 
-	function replace(mutates self, next T) where T implements Droppable and Copyable
+	function replace(mutates self, next T) where T implements Copyable
 		self.item = next.clone()
 	end 'replace'
 
@@ -245,7 +245,7 @@ type Slot uses T
 		return Self{item: fallback.clone()}
 	end 'choose'
 
-	function replace(mutates self, next T) where T implements Droppable and Copyable
+	function replace(mutates self, next T) where T implements Copyable
 		self.item = next.clone()
 	end 'replace'
 
@@ -307,7 +307,7 @@ type Slot uses T
 		return Self{item: fallback.clone()}
 	end 'choose'
 
-	function replace(mutates self, next T) where T implements Droppable and Copyable
+	function replace(mutates self, next T) where T implements Copyable
 		self.item = next.clone()
 	end 'replace'
 

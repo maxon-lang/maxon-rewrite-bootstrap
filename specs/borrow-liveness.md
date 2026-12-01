@@ -3824,7 +3824,7 @@ type Box uses T
 		return Self{item: item.clone()}
 	end 'create'
 
-	function store(mutates self, replacement T) returns bool where T implements Droppable and Copyable
+	function store(mutates self, replacement T) returns bool where T implements Copyable
 		self.item = replacement.clone()
 		return true
 	end 'store'

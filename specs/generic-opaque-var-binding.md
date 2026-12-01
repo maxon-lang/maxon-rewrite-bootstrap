@@ -317,7 +317,7 @@ type Box uses Item
 		return self.stored.clone()
 	end 'fresh'
 
-	function bornOwnedThenIf(fallback Item, flag bool) returns Item where Item implements Droppable and Copyable
+	function bornOwnedThenIf(fallback Item, flag bool) returns Item where Item implements Copyable
 		var chosen = self.fresh()
 		if flag 'taken'
 			chosen = fallback.clone()
@@ -549,7 +549,7 @@ type Box uses Item
 		return Self{stored: stored.clone()}
 	end 'create'
 
-	function pick(v Item, which Count) returns Item where Item implements Droppable and Copyable
+	function pick(v Item, which Count) returns Item where Item implements Copyable
 		let chosen = match which 'arm'
 			0 gives Self.create(v).stored.clone()
 			default gives self.stored.clone()
@@ -621,7 +621,7 @@ type Box uses Item
 		return Self{stored: stored.clone()}
 	end 'create'
 
-	function pick(v Item, which Count) returns Item where Item implements Droppable and Copyable
+	function pick(v Item, which Count) returns Item where Item implements Copyable
 		let chosen = match which 'arm'
 			0 gives ItemCell.create(v).value.clone()
 			default gives self.stored.clone()
@@ -684,7 +684,7 @@ type Box uses Item
 		return Self{stored: stored.clone()}
 	end 'create'
 
-	function pick(v Item, which Count) returns Item where Item implements Droppable and Copyable
+	function pick(v Item, which Count) returns Item where Item implements Copyable
 		let chosen = Self.create(v).stored.clone() if which == 0 else self.stored.clone()
 		return chosen
 	end 'pick'

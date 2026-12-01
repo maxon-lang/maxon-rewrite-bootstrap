@@ -624,7 +624,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -656,7 +656,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -712,7 +712,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -754,7 +754,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -784,7 +784,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -830,7 +830,7 @@ type OddRingA uses A, B
 		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
-	function replace(mutates self, a A, b B) where A implements Droppable and Copyable, B implements Droppable and Copyable
+	function replace(mutates self, a A, b B) where A implements Copyable, B implements Copyable
 		self.first = a.clone()
 		self.second = b.clone()
 	end 'replace'
@@ -849,7 +849,7 @@ type OddRingB uses A, B
 		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
-	function replace(mutates self, a A, b B) where A implements Droppable and Copyable, B implements Droppable and Copyable
+	function replace(mutates self, a A, b B) where A implements Copyable, B implements Copyable
 		self.first = a.clone()
 		self.second = b.clone()
 	end 'replace'
@@ -868,7 +868,7 @@ type OddRingC uses A, B
 		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
-	function replace(mutates self, a A, b B) where A implements Droppable and Copyable, B implements Droppable and Copyable
+	function replace(mutates self, a A, b B) where A implements Copyable, B implements Copyable
 		self.first = a.clone()
 		self.second = b.clone()
 	end 'replace'
@@ -921,7 +921,7 @@ type ScalarRingA uses A, B
 		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
-	function replace(mutates self, a A, b B) where A implements Droppable and Copyable, B implements Droppable and Copyable
+	function replace(mutates self, a A, b B) where A implements Copyable, B implements Copyable
 		self.first = a.clone()
 		self.second = b.clone()
 	end 'replace'
@@ -940,7 +940,7 @@ type ScalarRingB uses A, B
 		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
-	function replace(mutates self, a A, b B) where A implements Droppable and Copyable, B implements Droppable and Copyable
+	function replace(mutates self, a A, b B) where A implements Copyable, B implements Copyable
 		self.first = a.clone()
 		self.second = b.clone()
 	end 'replace'
@@ -959,7 +959,7 @@ type ScalarRingC uses A, B
 		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
-	function replace(mutates self, a A, b B) where A implements Droppable and Copyable, B implements Droppable and Copyable
+	function replace(mutates self, a A, b B) where A implements Copyable, B implements Copyable
 		self.first = a.clone()
 		self.second = b.clone()
 	end 'replace'
@@ -1012,7 +1012,7 @@ type EvenRingA uses A, B
 		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
-	function replace(mutates self, a A, b B) where A implements Droppable and Copyable, B implements Droppable and Copyable
+	function replace(mutates self, a A, b B) where A implements Copyable, B implements Copyable
 		self.first = a.clone()
 		self.second = b.clone()
 	end 'replace'
@@ -1031,7 +1031,7 @@ type EvenRingB uses A, B
 		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
-	function replace(mutates self, a A, b B) where A implements Droppable and Copyable, B implements Droppable and Copyable
+	function replace(mutates self, a A, b B) where A implements Copyable, B implements Copyable
 		self.first = a.clone()
 		self.second = b.clone()
 	end 'replace'
@@ -1081,7 +1081,7 @@ type CutOuterA uses P
 		return Self{last: spare.clone(), below: Down.create(item)}
 	end 'create'
 
-	function push(mutates self, next P, spare P) where P implements Droppable and Copyable
+	function push(mutates self, next P, spare P) where P implements Copyable
 		self.last = spare.clone()
 		self.below.replace(next)
 	end 'push'
@@ -1095,7 +1095,7 @@ type CutInnerA uses Q
 		return Self{held: item.clone()}
 	end 'create'
 
-	function replace(mutates self, next Q) where Q implements Droppable and Copyable
+	function replace(mutates self, next Q) where Q implements Copyable
 		self.held = next.clone()
 	end 'replace'
 
@@ -1140,7 +1140,7 @@ type CutInnerB uses Q
 		return Self{held: item.clone()}
 	end 'create'
 
-	function replace(mutates self, next Q) where Q implements Droppable and Copyable
+	function replace(mutates self, next Q) where Q implements Copyable
 		self.held = next.clone()
 	end 'replace'
 
@@ -1158,7 +1158,7 @@ type CutOuterB uses P
 		return Self{last: spare.clone(), below: Down.create(item)}
 	end 'create'
 
-	function push(mutates self, next P, spare P) where P implements Droppable and Copyable
+	function push(mutates self, next P, spare P) where P implements Copyable
 		self.last = spare.clone()
 		self.below.replace(next)
 	end 'push'
@@ -1204,7 +1204,7 @@ type CutOuterC uses P
 		return Self{last: spare.clone(), below: Down.create(item)}
 	end 'create'
 
-	function push(mutates self, next P, spare P) where P implements Droppable and Copyable
+	function push(mutates self, next P, spare P) where P implements Copyable
 		self.last = spare.clone()
 		self.below.replace(next)
 	end 'push'
@@ -1218,7 +1218,7 @@ type CutInnerC uses Q
 		return Self{held: item.clone()}
 	end 'create'
 
-	function replace(mutates self, next Q) where Q implements Droppable and Copyable
+	function replace(mutates self, next Q) where Q implements Copyable
 		self.held = next.clone()
 	end 'replace'
 
@@ -1263,7 +1263,7 @@ type CutInnerD uses Q
 		return Self{held: item.clone()}
 	end 'create'
 
-	function replace(mutates self, next Q) where Q implements Droppable and Copyable
+	function replace(mutates self, next Q) where Q implements Copyable
 		self.held = next.clone()
 	end 'replace'
 
@@ -1281,7 +1281,7 @@ type CutOuterD uses P
 		return Self{last: spare.clone(), below: Down.create(item)}
 	end 'create'
 
-	function push(mutates self, next P, spare P) where P implements Droppable and Copyable
+	function push(mutates self, next P, spare P) where P implements Copyable
 		self.last = spare.clone()
 		self.below.replace(next)
 	end 'push'
@@ -1318,7 +1318,7 @@ type CutOuterE uses P
 		return Self{last: spare.clone(), below: Down.create(item)}
 	end 'create'
 
-	function push(mutates self, next P, spare P) where P implements Droppable and Copyable
+	function push(mutates self, next P, spare P) where P implements Copyable
 		self.last = spare.clone()
 		self.below.replace(next)
 	end 'push'
@@ -1332,7 +1332,7 @@ type CutInnerE uses Q
 		return Self{held: item.clone()}
 	end 'create'
 
-	function replace(mutates self, next Q) where Q implements Droppable and Copyable
+	function replace(mutates self, next Q) where Q implements Copyable
 		self.held = next.clone()
 	end 'replace'
 
@@ -1398,7 +1398,7 @@ type CutOuterF uses P
 		return Self{last: spare.clone(), below: Down.create(item)}
 	end 'create'
 
-	function push(mutates self, next P, spare P) where P implements Droppable and Copyable
+	function push(mutates self, next P, spare P) where P implements Copyable
 		self.last = spare.clone()
 		self.below.replace(next)
 	end 'push'
@@ -1412,7 +1412,7 @@ type CutInnerF uses Q
 		return Self{held: item.clone()}
 	end 'create'
 
-	function replace(mutates self, next Q) where Q implements Droppable and Copyable
+	function replace(mutates self, next Q) where Q implements Copyable
 		self.held = next.clone()
 	end 'replace'
 
@@ -1448,7 +1448,7 @@ type CutOuterW uses P
 		return Self{last: spare.clone()}
 	end 'create'
 
-	function push(mutates self, next P, spare P, extra P) returns P where P implements Droppable and Copyable
+	function push(mutates self, next P, spare P, extra P) returns P where P implements Copyable
 		self.last = spare.clone()
 		var d = Down.create(next)
 		d.replace(extra)
@@ -1464,7 +1464,7 @@ type CutInnerW uses Q
 		return Self{held: item.clone()}
 	end 'create'
 
-	function replace(mutates self, next Q) where Q implements Droppable and Copyable
+	function replace(mutates self, next Q) where Q implements Copyable
 		self.held = next.clone()
 	end 'replace'
 
@@ -2287,7 +2287,7 @@ type Box uses T
 		return Self{value: v.clone()}
 	end 'create'
 
-	function swap(mutates self, v T) where T implements Droppable and Copyable
+	function swap(mutates self, v T) where T implements Copyable
 		self.value = v.clone()
 	end 'swap'
 end 'Box'
@@ -2327,7 +2327,7 @@ type Box uses T
 		return Self{value: v.clone()}
 	end 'create'
 
-	function swap(mutates self, v T) where T implements Droppable and Copyable
+	function swap(mutates self, v T) where T implements Copyable
 		self.value = v.clone()
 	end 'swap'
 end 'Box'
@@ -2740,7 +2740,7 @@ type Box uses T
 	var item as T
 	var extra as Whole
 
-	static function create(item T, extra Whole) returns Self throws StartError where T implements Droppable and Copyable
+	static function create(item T, extra Whole) returns Self throws StartError where T implements Copyable
 		if extra < 0 'negative'
 			let holder = Holder.wrap(item)
 			if holder.held() > 0 'held'

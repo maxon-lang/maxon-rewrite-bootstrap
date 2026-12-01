@@ -1670,7 +1670,7 @@ type Inner uses W implements Cursor where W implements Probe
 	end 'current'
 end 'Inner'
 
-type Outer uses X, Y implements Bag with In where X implements Droppable and Copyable
+type Outer uses X, Y implements Bag with In where X implements Copyable
 	typealias Pairing = Wrap with (X, Y)
 	typealias In = Inner with Pairing
 	let x as X

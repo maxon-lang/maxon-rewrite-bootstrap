@@ -55,7 +55,7 @@ type Holder uses T where T implements Equatable
 		return Self{cell: cell.clone()}
 	end 'make'
 
-	function holds(other T) returns bool where T implements Droppable and Copyable
+	function holds(other T) returns bool where T implements Copyable
 		let mine = cell.get()
 		return mine == other
 	end 'holds'
@@ -113,7 +113,7 @@ type Holder uses T where T implements Equatable
 		return Self{cell: cell.clone()}
 	end 'make'
 
-	function holds(other T) returns bool where T implements Droppable and Copyable
+	function holds(other T) returns bool where T implements Copyable
 		let mine = cell.get()
 		return mine == other
 	end 'holds'

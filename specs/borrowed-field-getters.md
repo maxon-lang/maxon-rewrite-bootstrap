@@ -439,7 +439,7 @@ type Shelf uses Item
 		return self.held.clone()
 	end 'holding'
 
-	function replace(mutates self, next Item) where Item implements Droppable and Copyable
+	function replace(mutates self, next Item) where Item implements Copyable
 		self.held = next.clone()
 	end 'replace'
 end 'Shelf'

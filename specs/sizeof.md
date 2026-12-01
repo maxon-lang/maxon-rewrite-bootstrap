@@ -665,7 +665,7 @@ type Outer uses T
 		return held.clone()
 	end 'make'
 
-	function probe() returns Count where T implements Droppable and Copyable
+	function probe() returns Count where T implements Copyable
 		return self.make().size()
 	end 'probe'
 end 'Outer'

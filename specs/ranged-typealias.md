@@ -2562,7 +2562,7 @@ type Box uses T
 		return Self{v: seed.clone()}
 	end 'create'
 
-	function put(mutates self, value T) where T implements Droppable and Copyable
+	function put(mutates self, value T) where T implements Copyable
 		self.v = value.clone()
 	end 'put'
 end 'Box'
@@ -2676,7 +2676,7 @@ type Box uses T
 		return Self{v: seed.clone()}
 	end 'create'
 
-	function put(mutates self, value T) where T implements Droppable and Copyable
+	function put(mutates self, value T) where T implements Copyable
 		self.v = value.clone()
 	end 'put'
 end 'Box'
@@ -2715,7 +2715,7 @@ type Box uses T
 		return Self{v: seed.clone()}
 	end 'create'
 
-	function put(mutates self, value T) where T implements Droppable and Copyable
+	function put(mutates self, value T) where T implements Copyable
 		self.v = value.clone()
 	end 'put'
 end 'Box'
@@ -2746,7 +2746,7 @@ type Box uses T
 		return Self{v: seed.clone()}
 	end 'create'
 
-	function put(mutates self, value T) where T implements Droppable and Copyable
+	function put(mutates self, value T) where T implements Copyable
 		self.v = value.clone()
 	end 'put'
 end 'Box'
@@ -2813,7 +2813,7 @@ type Box uses T
 		return Self{v: seed.clone()}
 	end 'create'
 
-	function put(mutates self, value T) where T implements Droppable and Copyable
+	function put(mutates self, value T) where T implements Copyable
 		self.v = value.clone()
 	end 'put'
 

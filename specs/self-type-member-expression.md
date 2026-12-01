@@ -665,7 +665,7 @@ type Holder uses T
 		return Self{v: x.clone()}
 	end 'make'
 
-	function twin() returns T where T implements Droppable and Copyable
+	function twin() returns T where T implements Copyable
 		return Self.make(self.v).v.clone()
 	end 'twin'
 end 'Holder'

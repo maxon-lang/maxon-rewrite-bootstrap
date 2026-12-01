@@ -2865,7 +2865,7 @@ type Ring uses Element
 		return Self{slots: Slots.create(value: seed.clone())}
 	end 'create'
 
-	function replaceSecond(mutates self, value Element) where Element implements Droppable and Copyable
+	function replaceSecond(mutates self, value Element) where Element implements Copyable
 		slots.set(1, value: value.clone())
 	end 'replaceSecond'
 
@@ -2903,7 +2903,7 @@ type Ring uses Element
 		return Self{slots: Slots.create(value: seed.clone())}
 	end 'create'
 
-	function put(mutates self, index ElementIndex, value Element) where Element implements Droppable and Copyable
+	function put(mutates self, index ElementIndex, value Element) where Element implements Copyable
 		try slots.set(index, value: value.clone()) otherwise panic("put")
 	end 'put'
 

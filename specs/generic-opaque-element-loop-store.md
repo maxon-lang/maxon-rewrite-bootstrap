@@ -66,7 +66,7 @@ type Bag uses Element
 		return items.count()
 	end 'count'
 
-	function fillTo(mutates self, newLength Idx, value Element) where Element implements Droppable and Copyable
+	function fillTo(mutates self, newLength Idx, value Element) where Element implements Copyable
 		items.truncate(0)
 		items.reserve(newLength)
 		var n = 0 as Idx
@@ -125,7 +125,7 @@ type Bag uses Element
 		return items.count()
 	end 'count'
 
-	function fillTo(mutates self, newLength Idx, value Element) where Element implements Droppable and Copyable
+	function fillTo(mutates self, newLength Idx, value Element) where Element implements Copyable
 		items.truncate(0)
 		items.reserve(newLength)
 		var n = 0 as Idx
@@ -176,7 +176,7 @@ type Bag uses Element
 		return items.count()
 	end 'count'
 
-	function fillTo(mutates self, newLength Idx, value Element) where Element implements Droppable and Copyable
+	function fillTo(mutates self, newLength Idx, value Element) where Element implements Copyable
 		items.truncate(0)
 		items.reserve(newLength)
 		var n = 0 as Idx
@@ -232,7 +232,7 @@ type Bag uses Element
 		return items.count()
 	end 'count'
 
-	function fillTo(mutates self, newLength Idx, value Element) where Element implements Droppable and Copyable
+	function fillTo(mutates self, newLength Idx, value Element) where Element implements Copyable
 		items.truncate(0)
 		items.reserve(newLength)
 		var n = 0 as Idx
@@ -282,7 +282,7 @@ type Bag uses Element
 		return items.count()
 	end 'count'
 
-	function fillTo(mutates self, newLength Idx, value Element) returns Element where Element implements Droppable and Copyable
+	function fillTo(mutates self, newLength Idx, value Element) returns Element where Element implements Copyable
 		items.truncate(0)
 		items.reserve(newLength)
 		var n = 0 as Idx
@@ -333,7 +333,7 @@ type Bag uses Element
 		return Self{items: Items.create(0)}
 	end 'create'
 
-	function copyFrom(mutates self, other Items, upTo Idx) where Element implements Droppable and Copyable
+	function copyFrom(mutates self, other Items, upTo Idx) where Element implements Copyable
 		items.truncate(0)
 		items.reserve(upTo)
 		var n = 0 as Idx

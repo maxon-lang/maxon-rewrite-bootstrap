@@ -942,7 +942,7 @@ export type Box uses T
 		return Self{value: v.clone()}
 	end 'create'
 
-	export function swap(mutates self, v T) where T implements Droppable and Copyable
+	export function swap(mutates self, v T) where T implements Copyable
 		self.value = v.clone()
 	end 'swap'
 end 'Box'
@@ -1095,7 +1095,7 @@ export type Box uses T
 		return Self{value: v.clone()}
 	end 'create'
 
-	export function swap(mutates self, v T) where T implements Droppable and Copyable
+	export function swap(mutates self, v T) where T implements Copyable
 		self.value = v.clone()
 	end 'swap'
 end 'Box'
@@ -1158,7 +1158,7 @@ export type Box uses T
 		return Self{value: v.clone()}
 	end 'create'
 
-	export function swap(mutates self, v T) where T implements Droppable and Copyable
+	export function swap(mutates self, v T) where T implements Copyable
 		self.value = v.clone()
 	end 'swap'
 end 'Box'

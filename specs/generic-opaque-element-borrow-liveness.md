@@ -537,7 +537,7 @@ type Box uses T
 		return items.count()
 	end 'size'
 
-	function clearThenKeep(mutates self, item T) returns T where T implements Droppable and Copyable
+	function clearThenKeep(mutates self, item T) returns T where T implements Copyable
 		self.items.clear()
 		return item.clone()
 	end 'clearThenKeep'

@@ -1968,7 +1968,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'

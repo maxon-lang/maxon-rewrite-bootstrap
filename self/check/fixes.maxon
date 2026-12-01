@@ -1326,16 +1326,36 @@ export function boundFix(t ast.Tree, decl ast.NodeID, param String, bound String
 end 'boundFix'
 
 function boundEdits(t ast.Tree, place ast.BoundPlace, param String, bound String) returns diag.FixEdits
-	var text = ""
-	match place.form 'form'
-		newClause then text = " where {param} implements {bound}"
-		newConstraint then text = ", {param} implements {bound}"
-		moreBounds then text = " and {bound}"
-	end 'form'
 	var edits = diag.FixEdits.create(0)
-	edits.push(diag.FixEdit.insert(t.module, at: at32(place.at), text: text))
+	match place.form 'form'
+		newClause then edits.push(diag.FixEdit.insert(t.module, at: at32(place.at), text: " where {param} implements {bound}"))
+		newConstraint then edits.push(diag.FixEdit.insert(t.module, at: at32(place.at), text: ", {param} implements {bound}"))
+		moreBounds then edits.push(moreBoundsEdit(t, place: place, bound: bound))
+	end 'form'
 	return edits
 end 'boundEdits'
+
+// Copyable includes Droppable, so a constraint that gains Copyable gives up its Droppable for it rather than naming both.
+let copyableBound = "Copyable"
+
+let droppableBound = "Droppable"
+
+// moreBoundsEdit adds bound to the constraint of the parameter's own that place names: in place of the bound it includes
+// where the constraint names that one, and after its last bound otherwise.
+function moreBoundsEdit(t ast.Tree, place ast.BoundPlace, bound String) returns diag.FixEdit
+	if bound == copyableBound 'stronger'
+		var before = place.from
+		while before < place.at 'words'
+			let i = before + 1
+			let past = try i + droppableBound.byteLength() otherwise panic("fixes: an offset past a module")
+			if past <= place.at and isBlank(t.text.byteAt(before)) and (past == place.at or isBlank(t.text.byteAt(past))) and holdsAt(t.text, at: i, word: droppableBound) 'included'
+				return diag.FixEdit.make(t.module, begin: at32(i), until: at32(past), text: bound.clone())
+			end 'included'
+			before = i
+		end 'words'
+	end 'stronger'
+	return diag.FixEdit.insert(t.module, at: at32(place.at), text: " and {bound}")
+end 'moreBoundsEdit'
 
 // requiresServiceFix declares the interface iface as requiring service, at the end of the first line of its declaration,
 // after its extends and where clauses, in the module of the program that declares it: what E3221 names for a holder that

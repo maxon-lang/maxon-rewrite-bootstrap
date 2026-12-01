@@ -402,7 +402,7 @@ type Holder uses T
 		return Self{cell: cell.clone()}
 	end 'create'
 
-	function replace(mutates self, next Cell) where T implements Droppable and Copyable
+	function replace(mutates self, next Cell) where T implements Copyable
 		self.cell = next.clone()
 	end 'replace'
 end 'Holder'
@@ -475,11 +475,11 @@ type Bag uses Element
 		return Self{items: BoxArray{}, one: EBox.create(x, tag: 0)}
 	end 'create'
 
-	function replaceWith(mutates self, b EBox) where Element implements Droppable and Copyable
+	function replaceWith(mutates self, b EBox) where Element implements Copyable
 		one = b.clone()
 	end 'replaceWith'
 
-	function probe(mutates self, x Element) returns Integer where Element implements Droppable and Copyable
+	function probe(mutates self, x Element) returns Integer where Element implements Copyable
 		let b = EBox.create(x, tag: 3)
 		self.one = EBox.create(x, tag: 4)
 		return try b.tag + self.one.tag otherwise panic("out of range")
@@ -1057,7 +1057,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'

@@ -3736,7 +3736,7 @@ type Holder uses T where T implements Equatable
 		return x.clone()
 	end 'keep'
 
-	static function sameKept(a T, b T) returns bool where T implements Droppable and Copyable
+	static function sameKept(a T, b T) returns bool where T implements Copyable
 		return keep(a) == keep(b)
 	end 'sameKept'
 end 'Holder'

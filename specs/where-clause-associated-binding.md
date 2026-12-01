@@ -813,7 +813,7 @@ type Outer uses E where E implements Sized
 		return Self{e: e.clone()}
 	end 'create'
 
-	static function tally(b BoxE) returns Integer where E implements Droppable and Copyable
+	static function tally(b BoxE) returns Integer where E implements Copyable
 		return Inner.create(b).twice()
 	end 'tally'
 end 'Outer'

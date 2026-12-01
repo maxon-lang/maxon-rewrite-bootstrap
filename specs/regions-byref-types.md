@@ -588,7 +588,7 @@ type Box uses T
 		return Self{value: v.clone()}
 	end 'create'
 
-	function fill(mutates self, mutates v T) where T implements Droppable and Copyable
+	function fill(mutates self, mutates v T) where T implements Copyable
 		self.value = v.clone()
 	end 'fill'
 end 'Box'

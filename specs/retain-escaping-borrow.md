@@ -332,7 +332,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -375,11 +375,11 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 
-	function keep(mutates self) where Element implements Droppable and Copyable
+	function keep(mutates self) where Element implements Copyable
 		self.replace(self.saved.clone())
 	end 'keep'
 end 'Box'
@@ -429,13 +429,13 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	static function rebuilt(first Element, second Element) returns Self where Element implements Droppable and Copyable
+	static function rebuilt(first Element, second Element) returns Self where Element implements Copyable
 		var built = Self.create(first)
 		built.saved = second.clone()
 		return built
 	end 'rebuilt'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -484,7 +484,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -653,7 +653,7 @@ type Box uses T
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next T) where T implements Droppable and Copyable
+	function replace(mutates self, next T) where T implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -665,7 +665,7 @@ type Outer uses T
 		return Self{inner: Box.create(first)}
 	end 'create'
 
-	function swapInner(mutates self, next T) where T implements Droppable and Copyable
+	function swapInner(mutates self, next T) where T implements Copyable
 		self.inner.replace(next)
 	end 'swapInner'
 end 'Outer'
@@ -729,7 +729,7 @@ type Box uses T
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next T) where T implements Droppable and Copyable
+	function replace(mutates self, next T) where T implements Copyable
 		self.saved = next.clone()
 	end 'replace'
 end 'Box'
@@ -741,7 +741,7 @@ type Outer uses T
 		return Self{inner: Box.create(first)}
 	end 'create'
 
-	function swapInner(mutates self, next T) where T implements Droppable and Copyable
+	function swapInner(mutates self, next T) where T implements Copyable
 		self.inner.replace(next)
 	end 'swapInner'
 end 'Outer'
@@ -774,7 +774,7 @@ type Box uses Element
 		return Self{saved: first.clone()}
 	end 'create'
 
-	function replace(mutates self, next Element) where Element implements Droppable and Copyable
+	function replace(mutates self, next Element) where Element implements Copyable
 		saved = next.clone()
 	end 'replace'
 end 'Box'

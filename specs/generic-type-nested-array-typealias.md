@@ -458,7 +458,7 @@ type Container uses Element
 		self.items.push(item.clone())
 	end 'push'
 
-	function drainViaLocal() where Element implements Droppable and Copyable
+	function drainViaLocal() where Element implements Copyable
 		var arr = self.items.clone()
 		_ = try arr.pop() otherwise return
 	end 'drainViaLocal'
@@ -1988,7 +1988,7 @@ type Container uses Element
 		return Self{sink: ElementSink.create()}
 	end 'create'
 
-	function add(mutates self, item Element) where Element implements Droppable and Copyable
+	function add(mutates self, item Element) where Element implements Copyable
 		_ = self.sink.push(item)
 	end 'add'
 end 'Container'
@@ -4694,14 +4694,14 @@ type Box uses T
 	var v as T
 	typealias Slot = Holder with Self
 
-	static function replaced(v T, w T) returns T where T implements Droppable and Copyable
+	static function replaced(v T, w T) returns T where T implements Copyable
 		var s = Slot.of(Self{v: v.clone()})
 		s.put(Self{v: w.clone()})
 		let b = s.take()
 		return b.v
 	end 'replaced'
 
-	static function wrap(v T) returns Slot where T implements Droppable and Copyable
+	static function wrap(v T) returns Slot where T implements Copyable
 		return Slot.of(Self{v: v.clone()})
 	end 'wrap'
 
@@ -4738,7 +4738,7 @@ type Box uses T
 	var v as T
 	typealias Index = Map with String, Self
 
-	static function index(k String, v T) returns Index where T implements Droppable and Copyable
+	static function index(k String, v T) returns Index where T implements Copyable
 		var m = Index.create()
 		m.upsert(k.clone(), value: Self{v: v.clone()})
 		return m

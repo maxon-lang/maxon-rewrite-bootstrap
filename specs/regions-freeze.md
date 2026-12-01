@@ -2169,11 +2169,11 @@ type Run uses T
 	typealias TNode = Node with T
 	typealias TNodes = Array with TNode
 
-	static function leaf(item T) returns TNode where T implements Droppable and Copyable
+	static function leaf(item T) returns TNode where T implements Copyable
 		return TNode.create(item, kids: TNodes.create(0))
 	end 'leaf'
 
-	static function tree(root T, child T) returns TNode where T implements Droppable and Copyable
+	static function tree(root T, child T) returns TNode where T implements Copyable
 		var kids = TNodes.create(0)
 		kids.push(TNode.create(child, kids: TNodes.create(0)))
 		return TNode.create(root, kids: kids)
