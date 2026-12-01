@@ -16,7 +16,3 @@ String.maxon | core | extension String implements
 # FilePath.maxon has graduated (stdlib/files.txt): no run applies this line. It records the layout the conversion gave the file,
 # whose conformance half core/FilePath.maxon is edited by hand now.
 FilePath.maxon | core | extension FilePath implements | canonicalForCompare comparisonSpelling equals hash
-# Subprocess.maxon has graduated (stdlib/files.txt): no run applies its line. It records the layout the conversion gave the
-# file: Process.isAlive and DescendantProcess name maxon's Pid, which Subprocess.maxon declares, and the subprocess module names the
-# process module (Process.currentEnvironmentEntries), so the id's type went where both find it, and is in system/process/Process.maxon now.
-Subprocess.maxon | system/process | typealias Pid

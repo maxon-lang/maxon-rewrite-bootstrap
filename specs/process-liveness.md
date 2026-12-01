@@ -23,7 +23,7 @@ sources (`<!-- tier: stdlib -->`).
 <!-- test: process-liveness.this-process-is-alive -->
 ```maxon
 function main() returns ExitCode
-	if Process.isAlive(Process.id() as Pid) 'alive'
+	if Process.isAlive(Process.id()) 'alive'
 		return 3
 	end 'alive'
 	return 1
@@ -245,7 +245,7 @@ typealias ProbeWord = int(0 to 10)
 
 function main() returns ExitCode
 	let small = 7 as ProbeWord
-	if Process.isAlive(Process.id() as Pid) 'alive'
+	if Process.isAlive(Process.id()) 'alive'
 		return (small - 4) as ExitCode
 	end 'alive'
 	return 1
@@ -270,7 +270,7 @@ end 'ProbeWord'
 
 function main() returns ExitCode
 	let probe = ProbeWord.create()
-	if Process.isAlive(Process.id() as Pid) 'alive'
+	if Process.isAlive(Process.id()) 'alive'
 		return probe.count as ExitCode
 	end 'alive'
 	return 1

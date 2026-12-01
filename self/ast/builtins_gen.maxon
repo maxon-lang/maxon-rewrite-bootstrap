@@ -3617,6 +3617,7 @@ function declareStdAliases(mutates tt TypeSlot, reads TypeTable, mutates std Par
 	b.sourceLineNumberTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "SourceLineNumber", lo: I128.one(), hi: I128.fromCount(2147483647 as Count))
 	b.fileSizeTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "FileSize", lo: I128.zero(), hi: I128.u64Max())
 	b.timestampTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Timestamp", lo: I128.zero(), hi: I128.u64Max())
+	b.pidTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Pid", lo: I128.zero(), hi: I128.u64Max())
 	b.schedulerEventCountTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "SchedulerEventCount", lo: I128.zero(), hi: I128.u64Max())
 end 'declareStdAliases'
 
@@ -5119,7 +5120,7 @@ function declareProcessMethods(mutates tt TypeSlot, reads TypeTable, mutates ft 
 	ft.lists[funcList(ft, f: f2)][funcIndex(ft, f: f2)].errTy = b.processIntrospectionErrorTy
 	let f3 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.processTy, op: Intrinsic.intrProcessExecutablePath, name: "executablePath", isStatic: true, selfConv: Convention.convLet, ret: b.filePathTy, params: ParamSpecList.create(0), listed: true)
 	ft.lists[funcList(ft, f: f3)][funcIndex(ft, f: f3)].errTy = b.processIntrospectionErrorTy
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.processTy, op: Intrinsic.intrProcessId, name: "id", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.processTy, op: Intrinsic.intrProcessId, name: "id", isStatic: true, selfConv: Convention.convLet, ret: b.pidTy, params: ParamSpecList.create(0), listed: true)
 	var ps4 = ParamSpecList.create(0)
 	ps4.push(ParamSpec.make("code", ty: b.exitCodeTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.processTy, op: Intrinsic.intrProcessSetExitCode, name: "setExitCode", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps4, listed: true)
@@ -5856,13 +5857,13 @@ function declareBuiltinsMethods(mutates tt TypeSlot, reads TypeTable, mutates ft
 	ps168.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	ps168.push(ParamSpec.make("_", ty: ty167, conv: Convention.convMutates))
 	ps168.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f169 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedFileReadAppending, name: "fileReadAppending", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps168, listed: true)
+	let f169 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedFileReadAppending, name: "fileReadAppending", isStatic: true, selfConv: Convention.convLet, ret: b.fileSizeTy, params: ps168, listed: true)
 	ft.lists[funcList(ft, f: f169)][funcIndex(ft, f: f169)].errTy = b.managedFileErrorTy
 	let ty170 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps171 = ParamSpecList.create(0)
 	ps171.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	ps171.push(ParamSpec.make("_", ty: ty170, conv: Convention.convLet))
-	let f172 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedFileWrite, name: "fileWrite", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps171, listed: true)
+	let f172 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedFileWrite, name: "fileWrite", isStatic: true, selfConv: Convention.convLet, ret: b.fileSizeTy, params: ps171, listed: true)
 	ft.lists[funcList(ft, f: f172)][funcIndex(ft, f: f172)].errTy = b.managedFileErrorTy
 	var ps173 = ParamSpecList.create(0)
 	ps173.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
@@ -5870,7 +5871,7 @@ function declareBuiltinsMethods(mutates tt TypeSlot, reads TypeTable, mutates ft
 	ft.lists[funcList(ft, f: f174)][funcIndex(ft, f: f174)].errTy = b.managedFileErrorTy
 	var ps175 = ParamSpecList.create(0)
 	ps175.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f176 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedFileSize, name: "fileSize", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps175, listed: true)
+	let f176 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedFileSize, name: "fileSize", isStatic: true, selfConv: Convention.convLet, ret: b.fileSizeTy, params: ps175, listed: true)
 	ft.lists[funcList(ft, f: f176)][funcIndex(ft, f: f176)].errTy = b.managedFileErrorTy
 	var ps177 = ParamSpecList.create(0)
 	ps177.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))

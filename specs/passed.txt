@@ -2878,11 +2878,16 @@ filepath.md: filepath-equality
 filepath.md: filepath-extension
 filepath.md: filepath-extension-maxon
 filepath.md: filepath-extension-none
+filepath.md: filepath-file-url-empty-path
+filepath.md: filepath-file-url-escapes-are-decoded
+filepath.md: filepath-file-url-from
+filepath.md: filepath-file-url-init
+filepath.md: filepath-file-url-unix-path
 filepath.md: filepath-filename
 filepath.md: filepath-filename-fwd
 filepath.md: filepath-from-method
 filepath.md: filepath-from-string
-filepath.md: filepath-from-throws-invalid @arm64-macos
+filepath.md: filepath-from-throws-invalid
 filepath.md: filepath-from-valid-ok
 filepath.md: filepath-hidden-file
 filepath.md: filepath-inequality
@@ -2894,11 +2899,11 @@ filepath.md: filepath-join-chain
 filepath.md: filepath-join-empty-base
 filepath.md: filepath-join-filepath
 filepath.md: filepath-join-trailing-sep
-filepath.md: filepath-malformed-url @arm64-macos
+filepath.md: filepath-malformed-url
 filepath.md: filepath-normalize
 filepath.md: filepath-normalize-folds-dot-segments
 filepath.md: filepath-normalize-stops-at-the-root
-filepath.md: filepath-not-file-url @arm64-macos
+filepath.md: filepath-not-file-url
 filepath.md: filepath-parent
 filepath.md: filepath-parent-drive-relative-throws
 filepath.md: filepath-parent-fwd
@@ -7074,6 +7079,7 @@ process-executable-path.md: process-executable-path.is-not-empty
 process-executable-path.md: process-executable-path.is-stable-across-calls
 process-executable-path.md: process-executable-path.names-a-file-that-exists
 process-id.md: process-id.arity-checked
+process-id.md: process-id.differs-from-a-child @x64-windows,x64-linux
 process-id.md: process-id.fits-in-a-dword
 process-id.md: process-id.is-positive
 process-id.md: process-id.is-stable-across-calls

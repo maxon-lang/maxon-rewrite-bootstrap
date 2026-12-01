@@ -403,10 +403,10 @@ public type MxCollectedOutput
 	public var status as TerminationStatus
 	public var stdout as String
 	public var stderr as String
-	public var pid as process.Pid
+	public var pid as Pid
 	public var durationMs as clock.DurationMs
 
-	public static function create(status TerminationStatus, stdout String, stderr String, pid process.Pid, durationMs clock.DurationMs) returns MxCollectedOutput
+	public static function create(status TerminationStatus, stdout String, stderr String, pid Pid, durationMs clock.DurationMs) returns MxCollectedOutput
 		return MxCollectedOutput{status: status.clone(), stdout: stdout.clone(), stderr: stderr.clone(), pid: pid, durationMs: durationMs}
 	end 'create'
 
@@ -478,7 +478,7 @@ public type Configuration
 	/// tree a deadline ends. Throws `detachRefused` on Windows when the job this
 	/// program runs in does not allow breakaway, and `spawnFailed` on Linux when
 	/// the child cannot start its own session.
-	public function runDetached() returns process.Pid throws MxSubprocessError
+	public function runDetached() returns Pid throws MxSubprocessError
 		return try MxSubprocess.runDetachedConfiguration(self)
 	end 'runDetached'
 end 'Configuration'
@@ -527,7 +527,7 @@ public type MxSubprocess
 		__Builtins.subprocessReleaseHandle(handle)
 		let statusKind = try ResultStatusKind.fromRawValue(statusKindRaw) otherwise panic("MxSubprocess.runConfiguration: runtime returned unexpected statusKind raw={statusKindRaw}")
 		let status = try terminationStatusFromKind(statusKind, statusCode: try statusCode as ExitInt otherwise panic("out of range"), durationMs: durationMs, stdout: stdout, stderr: stderr, osError: osError)
-		return MxCollectedOutput.create(status, stdout: stdout, stderr: stderr, pid: try pid as process.Pid otherwise panic("out of range"), durationMs: durationMs)
+		return MxCollectedOutput.create(status, stdout: stdout, stderr: stderr, pid: try pid as Pid otherwise panic("out of range"), durationMs: durationMs)
 	end 'runConfiguration'
 
 	/// Spawn detached. Uses the same 15-arg layout as `subprocessSpawn` with
@@ -535,7 +535,7 @@ public type MxSubprocess
 	/// attached handle, -1 for a failed spawn, or -2 for a detach the job this
 	/// program runs in refuses. stdin/stdout/stderr are forced to discard so the
 	/// child doesn't inherit pipe ends the caller would have to drain.
-	public static function runDetachedConfiguration(config Configuration) returns process.Pid throws MxSubprocessError
+	public static function runDetachedConfiguration(config Configuration) returns Pid throws MxSubprocessError
 		let operands = try SpawnOperands.prepare(config.executable, arguments: config.arguments, workingDirectory: config.workingDirectory, environment: config.environment)
 		let emptyCStr = subprocessEmptyCString()
 		let flags = attachedFlagsFor(config.platformOptions) or SpawnFlag.detach.rawValue
@@ -545,7 +545,7 @@ public type MxSubprocess
 		if pid < 0 'unknownAnswer'
 			panic("MxSubprocess.runDetachedConfiguration: the runtime answered {pid}, which is none of a process id, {SpawnFailedAnswer} and {DetachRefusedAnswer}")
 		end 'unknownAnswer'
-		return pid as process.Pid
+		return pid as Pid
 	end 'runDetachedConfiguration'
 end 'MxSubprocess'
 
@@ -1129,11 +1129,11 @@ public type StreamingSubprocess is noncopyable
 	end 'endTree'
 
 	/// The child's operating-system process id. Throws once the handle is released.
-	public function processId() returns process.Pid throws MxSubprocessError
+	public function processId() returns Pid throws MxSubprocessError
 		try requireLive()
 		let pid = __Builtins.subprocessGetPid(try handle as FullRangeInt otherwise panic("out of range"))
 		if pid < 0 then throw MxSubprocessError.ioFailed("the runtime holds no process id for this child")
-		return pid as process.Pid
+		return pid as Pid
 	end 'processId'
 
 	/// Has the child exited? Answers without blocking and WITHOUT killing it.

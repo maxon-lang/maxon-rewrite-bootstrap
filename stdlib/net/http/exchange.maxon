@@ -272,7 +272,7 @@ end 'closeFile'
 function restOf(opened file.FileStreamReader) returns Count throws __ManagedFileError
 	let size = try opened.source.file.size()
 	let position = try opened.source.file.position()
-	let left = try size - position otherwise 0
+	let left = try (size as Count) - position otherwise 0
 	return try left + (opened.unreadBytes() as Count) otherwise panic("restOf: a file longer than a count")
 end 'restOf'
 

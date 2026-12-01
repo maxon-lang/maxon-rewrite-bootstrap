@@ -30,6 +30,7 @@ function isBuiltinName(name String) returns bool
 	if name == "SourceLineNumber" then return true
 	if name == "FileSize" then return true
 	if name == "Timestamp" then return true
+	if name == "Pid" then return true
 	if name == "SchedulerEventCount" then return true
 	if name == "Array" then return true
 	if name == "FixedArray" then return true

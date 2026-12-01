@@ -831,12 +831,10 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `stdlib/`, group included) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`), and the word `graduated` last on the line of a file that has graduated; `stdlib/split.txt`
   is the record of the declarations of a converted file that went to another module than the file's, which the converter's `--split`
   moved while a file with such a line was converted (the conformance halves of `String.maxon`, `Array.maxon` and
-  `FilePath.maxon` are the core's, the methods stay; maxon's `Pid` went from `Subprocess.maxon` to `system/process`, since
-  `Process` names it and the subprocess module names the process module): each of those files has graduated, so no run reads
+  `FilePath.maxon` are the core's, the methods stay): each of those files has graduated, so no run reads
   the table and the flag is gone. Its lines stay as the record of the layout the conversions gave (the conformance halves are
   `stdlib/core/String.maxon`, `stdlib/core/Array.maxon` and `stdlib/core/FilePath.maxon`, the methods
-  `stdlib/text/string/String.maxon`, `stdlib/collections/array/Array.maxon` and `stdlib/system/filepath/FilePath.maxon`, and `Pid` is in
-  `stdlib/system/process/Process.maxon`). `.\stdlib.ps1 <maxon's stdlib directory>` (`go run
+  `stdlib/text/string/String.maxon`, `stdlib/collections/array/Array.maxon` and `stdlib/system/filepath/FilePath.maxon`). `.\stdlib.ps1 <maxon's stdlib directory>` (`go run
   ./cmd/gate stdlib`, on every host) regenerates them, then applies the compiler's `fix` to them as `specs.ps1` does to the
   spec tests (a `let` that is changed becomes a `var`, a name of another library module is qualified, and a call of a member
   that an extension of another library module adds makes the caller name that module, by a function that has a parameter of one of its types);
@@ -894,9 +892,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   `envEntryName`, `envEntryValue`, `envNameKey`) and its constants. Its `endDescendants` passes its report to
   `__Builtins.processEndDescendants` as `report.managed`, where maxon's file writes `report.managed.toCString()`.
   `Subprocess.maxon` has every name of maxon's file that minimaxon can have, or has it built in (`RunProcessError`, the
-  error of `__Builtins.runProcess`, is the compiler's own), and its `Pid`, which maxon's file declares, is in `process/Process.maxon`
-  (the conversion wrote it to a file of its own there, by the route of `stdlib/split.txt`, and it is folded into `Process.maxon` now
-  with its comment, as `Process` and the subprocess module both name it). The five types that the compiler also builds in
+  error of `__Builtins.runProcess`, is the compiler's own), and its `Pid`, which maxon's file declares, is built in, as `Process.id()` gives one. The five types that the compiler also builds in
   are written with the prefix `Mx` in the file (`MxSubprocess`, `MxExecutable`, `MxCollectedOutput`, `MxSubprocessError`,
   `MxWaitDeadline`), a field and parameters of maxon's file that are named `stream` are `which` (a module's name is not read
   past a name of that spelling), its `for (iter, argument) in arguments.withIterator()` is `for (iter, argument) in
@@ -6102,7 +6098,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `CommandLine.args()` | `Array with String`, the program's own name first | — |
 | `Process.environmentVariable(name)` | `String` | `ProcessIntrospectionError.variableUnset` |
 | `Process.executablePath()` | `FilePath`, the running executable's full path (`GetModuleFileNameW`) | `ProcessIntrospectionError.pathUnavailable` |
-| `Process.id()` | `Count`, the running process's id (`GetCurrentProcessId`); maxon's `Pid` is the same unsigned 64-bit integer | — |
+| `Process.id()` | `Pid`, the running process's id (`GetCurrentProcessId`), a built-in unsigned 64-bit integer as maxon's | — |
 | `Process.setExitCode(code)` | — (the process ends with the last code set in place of `main`'s; see "Where it differs from Maxon") | — |
 | `Process.exit(code)` | — (never returns: the process ends at once with the code, nothing dropped and nothing else finishing; the ordinary end is a return from `main`; see "Where it differs from Maxon") | — |
 | `Process.isAlive(pid)` | `bool`, maxon's (the library's, over `__Builtins.processIsAlive`): whether a process of the id is running, false for 0, for an id past 2^31 - 1 and for a process that has ended, whether or not its parent has waited for it (`kill(pid, 0)` and the process's state, a zombie being one that has ended, on Linux and macOS; `OpenProcess` and a wait that times out on Windows, where an id off the granule of four is none) | — |
@@ -6182,7 +6178,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   it with maxon's `currentEnvironmentEntries()` (`StringArray`, one `NAME=VALUE` entry per element in the order the system
   reports them, `environmentUnreadable` where it hands over none), `envEntryName(entry)`, `envEntryValue(entry)` (an entry
   divides at its first `=` after byte 0, as a Windows entry `=C:=C:\dir` is named `=C:`), `envNameKey(name)` (lowercased on
-  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace` and `endDescendants` (above), `DescendantProcess`, `DescendantProcessArray` and maxon's `Pid`, which maxon's `Subprocess.maxon` declares and the conversion moved there. The walk is `__Builtins.osEnvironmentEntry(index)`
+  Windows, as given elsewhere), `EnvNameValueSeparator` and `BackgroundPriority`, and with `isAlive`, `namespace` and `endDescendants` (above), `DescendantProcess` and `DescendantProcessArray`. The walk is `__Builtins.osEnvironmentEntry(index)`
   (`rt.os.environmentEntry`, `runtime/environment.maxon`), a fresh buffer of bytes for the entry at an index, empty past the
   last and one NUL byte where the system has no environment, neither of which an entry is: `GetEnvironmentStringsW` on
   Windows, converted from UTF-16 entry by entry, and on Linux and macOS the vector of entries the process started with.
@@ -8424,8 +8420,7 @@ their rule).
   `"70000"`, an `int`'s `"9223372036854775808"`, a float's `"1e309"`) is `outOfRange`, and `invalidFormat` is a text that
   is not written as the type's values are, so a program tells the two apart.
 - `try p.get(k).n = v` is minimaxon's: a try before an assignment's target covers the call that lends the place and passes
-- **`Process.id()` gives a `Count`, not a `Pid`**, since it is a built-in and `Pid` is the library's (`stdlib/system/process`):
-  the two are the same unsigned 64-bit integer, which a program casts between. `__Builtins.processIsAlive` takes the id as a
+- `__Builtins.processIsAlive` takes the id as a
   word of no sign, where maxon's takes a signed one, so a `Pid` goes into it whole and a negative constant is refused (`E3005`)
   where maxon answers false; `Process.isAlive` answers false for any id past 2^31 - 1, as maxon's does.
   `Process.currentEnvironmentEntries()` and the rest of the environment functions are maxon's, but the interpreter has no way to

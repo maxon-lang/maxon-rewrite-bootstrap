@@ -44,6 +44,7 @@ var primTypes = []primType{
 	{"UnixSeconds", "b.unixSecondsTy"},
 	{"UnixNanos", "b.unixNanosTy"},
 	{"FileSize", "b.fileSizeTy"},
+	{"Pid", "b.pidTy"},
 	{"Timestamp", "b.timestampTy"},
 	{"SchedulerEventCount", "b.schedulerEventCountTy"},
 	{"SourceLineNumber", "b.sourceLineNumberTy"},
@@ -145,6 +146,8 @@ var stdAliases = []stdAlias{
 	{Name: "SourceLineNumber", Field: "sourceLineNumberTy", Lo: "I128.one()", Hi: "I128.fromCount(2147483647 as Count)"},
 	{Name: "FileSize", Field: "fileSizeTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 	{Name: "Timestamp", Field: "timestampTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
+	// Pid is maxon's (stdlib/Subprocess.maxon): a process id, which Process.id gives, an unsigned 64-bit integer.
+	{Name: "Pid", Field: "pidTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 	// SchedulerEventCount is maxon's (stdlib/Scheduler.maxon): a count of the scheduler's events, which SchedulerCounters'
 	// fields are.
 	{Name: "SchedulerEventCount", Field: "schedulerEventCountTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
@@ -1383,8 +1386,8 @@ var tableFunctions = []function{
 	{Owner: "CommandLine", Name: "args", Static: true, Result: "Array with String", Intrinsic: "CommandLineArgs"},
 	{Owner: "Process", Name: "environmentVariable", Static: true, Params: []string{"name String"}, Result: "String", Throws: "ProcessIntrospectionError", Intrinsic: "ProcessEnvironmentVariable"},
 	{Owner: "Process", Name: "executablePath", Static: true, Result: "FilePath", Throws: "ProcessIntrospectionError", Intrinsic: "ProcessExecutablePath"},
-	// id is maxon's Process.id, whose Pid is an unsigned 64-bit integer, which Count is.
-	{Owner: "Process", Name: "id", Static: true, Result: "Count", Intrinsic: "ProcessId"},
+	// id is maxon's Process.id, a Pid.
+	{Owner: "Process", Name: "id", Static: true, Result: "Pid", Intrinsic: "ProcessId"},
 	// setExitCode is how a behaviour, which runs after main has returned, decides the code the process ends with.
 	{Owner: "Process", Name: "setExitCode", Static: true, Params: []string{"code ExitCode"}, Intrinsic: "ProcessSetExitCode"},
 	// exit ends the process at once with the code, as Rust's process::exit and Go's os.Exit do: nothing is dropped, no
@@ -1744,13 +1747,13 @@ var tableFunctions = []function{
 	// The read appends to the buffer after its length, up to most bytes, within its capacity (readFailed past it), and gives the
 	// count, 0 at the end of the file; the write writes the whole buffer. Either parks the green thread on a handle that waits on
 	// the event queue and is a plain call in the blocking bracket on any other.
-	{Owner: "Builtins", Name: "fileReadAppending", Static: true, Params: []string{"_ Count", "mutates _ ManagedMemory with Byte", "_ Count"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileReadAppending", Instead: "File"},
-	{Owner: "Builtins", Name: "fileWrite", Static: true, Params: []string{"_ Count", "_ ManagedMemory with Byte"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileWrite", Instead: "File"},
+	{Owner: "Builtins", Name: "fileReadAppending", Static: true, Params: []string{"_ Count", "mutates _ ManagedMemory with Byte", "_ Count"}, Result: "FileSize", Throws: "ManagedFileError", Intrinsic: "ManagedFileReadAppending", Instead: "File"},
+	{Owner: "Builtins", Name: "fileWrite", Static: true, Params: []string{"_ Count", "_ ManagedMemory with Byte"}, Result: "FileSize", Throws: "ManagedFileError", Intrinsic: "ManagedFileWrite", Instead: "File"},
 	// The sync forces the file's data to its device and throws writeFailed with what the system reports, as Go's Sync does: the
 	// handle stays open whether or not it throws.
 	{Owner: "Builtins", Name: "fileSync", Static: true, Params: []string{"_ Count"}, Throws: "ManagedFileError", Intrinsic: "ManagedFileSync", Instead: "File"},
 	// The size of an open file and its position, which a server reads to state the length of what it sends of the file.
-	{Owner: "Builtins", Name: "fileSize", Static: true, Params: []string{"_ Count"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileSize", Instead: "File"},
+	{Owner: "Builtins", Name: "fileSize", Static: true, Params: []string{"_ Count"}, Result: "FileSize", Throws: "ManagedFileError", Intrinsic: "ManagedFileSize", Instead: "File"},
 	{Owner: "Builtins", Name: "filePosition", Static: true, Params: []string{"_ Count"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFilePosition", Instead: "File"},
 	{Owner: "Builtins", Name: "fileClose", Static: true, Params: []string{"_ Count"}, Throws: "ManagedFileError", Intrinsic: "ManagedFileClose", Instead: "File"},
 	// writeStandard writes the bytes to standard output (stream 0) or standard error (stream 1) as they are, unbuffered as print
