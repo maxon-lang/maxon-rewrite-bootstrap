@@ -316,6 +316,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 5e19ad0e | A while loop's counter keeps its bound at the top of the next trip | 184801 | 1441 | 1436 | 1406 | 7465384 | 697.9 | — | joyces-macbook-pro.local arm64-macos |  | 962 |
 | 2026-12-01 | 9b80a97b | fix copies a consumed receiver where its name ends, not after the method's name | 184806 | 1423 | 1448 | 1397 | 7465768 | 702.2 | — | joyces-macbook-pro.local arm64-macos |  | 942 |
 | 2026-12-01 | 5b9408a5 | ArrayView, part 1: a built-in ArrayView with T, a lent read-only view of a run of an array that owns nothing | 185145 | 1405 | 1470 | 1407 | 7478184 | 713.4 | — | joyces-macbook-pro.local arm64-macos |  | 957 |
+| 2026-12-01 | e6a999df | ArrayView, part 2: for and enumerated over a view, slice of a view, equals, contains, indexOf, word reads and generic inference | 185560 | 1436 | 1473 | 1398 | 7493032 | 713.0 | — | joyces-macbook-pro.local arm64-macos |  | 950 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
