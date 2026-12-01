@@ -255,6 +255,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 7db7a9c2 | arm64: two loads or stores are paired only where store-to-load forwarding keeps (arm64PairForwards) | 177986 | 1385 | 1356 | 1412 | 7211880 | 678.6 | — | joyces-macbook-pro.local arm64-macos | C2 +6.3%, ms per 1000 lines +6.0% | 919 |
 | 2026-11-30 | 896ffe5a | ir: an append of a slice made for it alone is the slice's bounds checks and one span appended from its source: no array for the slice and one copy (appendSliceOf), for every element type | 178051 | 1350 | 1362 | 1371 | 7214184 | 682.5 | — | joyces-macbook-pro.local arm64-macos |  | 915 |
 | 2026-11-30 | 14cd8c72 | A raw surface type named by a typealias outside the library tiers is refused there and kept (E3185), so each use of its surface is refused at its own door and a use of the alias is not refused again | 178045 | 2041 | 2021 | 1998 | 7410999 | 667.8 | 691.4 | desky x64-windows |  | 1346 |
+| 2026-11-30 | e7adf39f | The range analysis and the ownership pass run on each sound body of a module with an error, and the verify's errors are reported past a failure | 178237 | 1930 | 1952 | 1902 | 7417335 | 670.5 | 695.7 | desky x64-windows |  | 1352 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
