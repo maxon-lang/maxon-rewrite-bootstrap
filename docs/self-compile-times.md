@@ -317,6 +317,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 9b80a97b | fix copies a consumed receiver where its name ends, not after the method's name | 184806 | 1423 | 1448 | 1397 | 7465768 | 702.2 | — | joyces-macbook-pro.local arm64-macos |  | 942 |
 | 2026-12-01 | 5b9408a5 | ArrayView, part 1: a built-in ArrayView with T, a lent read-only view of a run of an array that owns nothing | 185145 | 1405 | 1470 | 1407 | 7478184 | 713.4 | — | joyces-macbook-pro.local arm64-macos |  | 957 |
 | 2026-12-01 | e6a999df | ArrayView, part 2: for and enumerated over a view, slice of a view, equals, contains, indexOf, word reads and generic inference | 185560 | 1436 | 1473 | 1398 | 7493032 | 713.0 | — | joyces-macbook-pro.local arm64-macos |  | 950 |
+| 2026-12-01 | c9dd56d1 | Directory.systemTemporaryPath, rt.os.temporaryPath: the system's directory of temporary files as Go's os.TempDir names it, landed unused | 185601 | 2068 | 2118 | 2025 | 7721847 | 699.6 | 727.0 | desky x64-windows |  | 1427 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
