@@ -9349,6 +9349,7 @@ temporary-borrow-lifetime.md: a-var-binding-of-a-borrow-out-of-a-temporary
 temporary-borrow-lifetime.md: both-ternary-arms-give-a-borrow-out-of-their-own-temporary
 temporary-borrow-lifetime.md: control-a-borrow-out-of-a-match-arms-payload-binding
 temporary-borrow-lifetime.md: control-a-trivial-element-out-of-a-temporary-is-copied
+temporary-borrow-lifetime.md: control-an-arm-giving-a-read-of-an-immutable-global @x64-windows,x64-linux
 temporary-borrow-lifetime.md: control-an-element-borrowed-out-of-a-bound-container
 temporary-borrow-lifetime.md: control-pop-out-of-a-temporary-is-an-owned-move-out
 temporary-borrow-lifetime.md: element-borrowed-out-of-a-temporary-array
@@ -9936,6 +9937,7 @@ tuples.md: error.a-tuple-range-bound-names-the-tuple-type
 tuples.md: error.a-tuple-returned-as-a-scalar-names-the-tuple-type
 tuples.md: error.a-tuple-scrutinee-names-the-tuple-type
 tuples.md: error.a-tuple-ternary-condition-names-the-tuple-type
+tuples.md: error.a-tuple-typealias-keeps-its-element-brands @x64-windows,x64-linux
 tuples.md: error.an-interpolated-tuple-names-the-tuple-type
 tuples.md: error.destructure-arity-mismatch
 tuples.md: error.destructure-of-a-non-tuple

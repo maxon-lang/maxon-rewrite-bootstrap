@@ -1105,9 +1105,25 @@ export function joinTypes(c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		let joined = joinFunctions(p, ms: ms, a: a, b: b)
 		if joined != ast.noType then return joined
 	end 'functions'
+	let columns = joinBareColumns(p, ms: ms, a: a, b: b)
+	if columns != ast.noType then return columns
 	failJoin(c, p: p, ms: ms, off: off, clash: clash, a: a, b: b, errs: errs)
 	return ast.noType
 end 'joinTypes'
+
+// joinBareColumns is the join of two arrays of numbers that no alias names, as two array literals of bare numbers give
+// (`[7] if k > 2 else [8, 9]`): an array of the range both span, as maxon merges them, and noType for any other two types.
+function joinBareColumns(p ast.Project, mutates ms ast.ModuleState, a ast.TypeID, b ast.TypeID) returns ast.TypeID
+	if ast.originOf(ms.types, reads: p.types, t: a) != p.builtins.arrayOrigin or ast.originOf(ms.types, reads: p.types, t: b) != p.builtins.arrayOrigin then return ast.noType
+	let ea = ast.typeArgAt(ms.types, reads: p.types, t: a, index: 0)
+	let eb = ast.typeArgAt(ms.types, reads: p.types, t: b, index: 0)
+	if not typeIsAnonInt(ms.types, reads: p.types, t: ea) or not typeIsAnonInt(ms.types, reads: p.types, t: eb) then return ast.noType
+	let lo = ast.minI128(rangeLo(ms.types, reads: p.types, t: ea), b: rangeLo(ms.types, reads: p.types, t: eb))
+	let hi = ast.maxI128(rangeHi(ms.types, reads: p.types, t: ea), b: rangeHi(ms.types, reads: p.types, t: eb))
+	var args = ast.TypeIDList.create(0)
+	args.push(ast.internIntRange(ms.types, reads: p.types, aliasName: "", minVal: lo, maxVal: hi, inferred: true))
+	return ast.instantiateType(ms.types, reads: p.types, origin: p.builtins.arrayOrigin, args: args)
+end 'joinBareColumns'
 
 export function boundsOfParam(p ast.Project, ms ast.ModuleState, boundedFn ast.FuncID, paramTy ast.TypeID) returns ast.TypeIDList
 	var out = ast.TypeIDList.create(0)

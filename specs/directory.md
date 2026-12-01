@@ -851,7 +851,7 @@ never entered. The link is a junction on Windows and a symbolic link elsewhere.
 let linkToolTimeoutMs = 30000
 
 function plantDirectoryLink(link FilePath, target FilePath) returns bool
-	var arguments = StringArray.create(0)
+	let arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("/c")
 		arguments.push("mklink")
@@ -865,7 +865,7 @@ function plantDirectoryLink(link FilePath, target FilePath) returns bool
 		arguments.push("{link}")
 		let tool = "ln"
 	#endif
-	let result = try MxSubprocess.run(MxExecutable.name(tool), arguments: arguments, deadline: MxWaitDeadline.within(linkToolTimeoutMs)) otherwise return false
+	let result = try Subprocess.run(Executable.name(tool), arguments: arguments, deadline: WaitDeadline.within(linkToolTimeoutMs)) otherwise return false
 	return result.succeeded()
 end 'plantDirectoryLink'
 
@@ -919,21 +919,21 @@ let accessToolTimeoutMs = 30000
 #endif
 
 function runAccessTool(tool String, arguments StringArray) returns bool
-	let result = try MxSubprocess.run(MxExecutable.name(tool.clone()), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise return false
+	let result = try Subprocess.run(Executable.name(tool), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise return false
 	return result.succeeded()
 end 'runAccessTool'
 
 function hostRefusesListing(directory FilePath) returns bool
-	var arguments = StringArray.create(0)
+	let arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("-NoProfile")
 		arguments.push("-Command")
 		arguments.push("try \{ [void][System.IO.Directory]::GetFileSystemEntries('{directory}'); exit 0 \} catch [System.UnauthorizedAccessException] \{ exit {listerRefusedExit} \}")
-		let result = try MxSubprocess.run(MxExecutable.name("powershell"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's lister did not run")
+		let result = try Subprocess.run(Executable.name("powershell"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's lister did not run")
 	#else
 		arguments.push("-r")
 		arguments.push("{directory}")
-		let result = try MxSubprocess.run(MxExecutable.name("test"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's lister did not run")
+		let result = try Subprocess.run(Executable.name("test"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's lister did not run")
 	#endif
 	if result.succeeded() 'listable'
 		return false
@@ -945,17 +945,17 @@ function hostRefusesListing(directory FilePath) returns bool
 end 'hostRefusesListing'
 
 function tokenBypassesDenial() returns bool
-	var arguments = StringArray.create(0)
+	let arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("/priv")
 		arguments.push("/fo")
 		arguments.push("csv")
 		arguments.push("/nh")
-		let result = try MxSubprocess.run(MxExecutable.name("whoami"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's privilege report did not run")
+		let result = try Subprocess.run(Executable.name("whoami"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's privilege report did not run")
 		return result.succeeded() and (result.stdout.contains("SeBackupPrivilege") or result.stdout.contains("SeRestorePrivilege"))
 	#else
 		arguments.push("-u")
-		let result = try MxSubprocess.run(MxExecutable.name("id"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's privilege report did not run")
+		let result = try Subprocess.run(Executable.name("id"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's privilege report did not run")
 		return result.succeeded() and result.stdout.trim() == "0"
 	#endif
 end 'tokenBypassesDenial'
@@ -1057,21 +1057,21 @@ let waitForBusyMs = 60000
 #endif
 
 function runAccessTool(tool String, arguments StringArray) returns bool
-	let result = try MxSubprocess.run(MxExecutable.name(tool.clone()), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise return false
+	let result = try Subprocess.run(Executable.name(tool), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise return false
 	return result.succeeded()
 end 'runAccessTool'
 
 function hostRefusesListing(directory FilePath) returns bool
-	var arguments = StringArray.create(0)
+	let arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("-NoProfile")
 		arguments.push("-Command")
 		arguments.push("try \{ [void][System.IO.Directory]::GetFileSystemEntries('{directory}'); exit 0 \} catch [System.UnauthorizedAccessException] \{ exit {listerRefusedExit} \}")
-		let result = try MxSubprocess.run(MxExecutable.name("powershell"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's lister did not run")
+		let result = try Subprocess.run(Executable.name("powershell"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's lister did not run")
 	#else
 		arguments.push("-r")
 		arguments.push("{directory}")
-		let result = try MxSubprocess.run(MxExecutable.name("test"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's lister did not run")
+		let result = try Subprocess.run(Executable.name("test"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's lister did not run")
 	#endif
 	if result.succeeded() 'listable'
 		return false
@@ -1083,17 +1083,17 @@ function hostRefusesListing(directory FilePath) returns bool
 end 'hostRefusesListing'
 
 function tokenBypassesDenial() returns bool
-	var arguments = StringArray.create(0)
+	let arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("/priv")
 		arguments.push("/fo")
 		arguments.push("csv")
 		arguments.push("/nh")
-		let result = try MxSubprocess.run(MxExecutable.name("whoami"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's privilege report did not run")
+		let result = try Subprocess.run(Executable.name("whoami"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's privilege report did not run")
 		return result.succeeded() and (result.stdout.contains("SeBackupPrivilege") or result.stdout.contains("SeRestorePrivilege"))
 	#else
 		arguments.push("-u")
-		let result = try MxSubprocess.run(MxExecutable.name("id"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's privilege report did not run")
+		let result = try Subprocess.run(Executable.name("id"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's privilege report did not run")
 		return result.succeeded() and result.stdout.trim() == "0"
 	#endif
 end 'tokenBypassesDenial'
@@ -1389,7 +1389,7 @@ denial binds this process, then restores access and removes what it made. A deni
 let accessToolTimeoutMs = 30000
 
 function runAccessTool(tool String, arguments StringArray) returns bool
-	let result = try MxSubprocess.run(MxExecutable.name(tool.clone()), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise return false
+	let result = try Subprocess.run(Executable.name(tool), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise return false
 	return result.succeeded()
 end 'runAccessTool'
 
@@ -1409,10 +1409,10 @@ function setMode(mode String, directory FilePath) returns bool
 end 'setMode'
 
 function hostRefusesWriting(directory FilePath) returns bool
-	var arguments = StringArray.create(0)
+	let arguments = StringArray.create(0)
 	arguments.push("-w")
 	arguments.push("{directory}")
-	let result = try MxSubprocess.run(MxExecutable.name("test"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's access test did not run")
+	let result = try Subprocess.run(Executable.name("test"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's access test did not run")
 	if result.succeeded() 'writable'
 		return false
 	end 'writable'
@@ -1423,9 +1423,9 @@ function hostRefusesWriting(directory FilePath) returns bool
 end 'hostRefusesWriting'
 
 function isRoot() returns bool
-	var arguments = StringArray.create(0)
+	let arguments = StringArray.create(0)
 	arguments.push("-u")
-	let result = try MxSubprocess.run(MxExecutable.name("id"), arguments: arguments, deadline: MxWaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's identity report did not run")
+	let result = try Subprocess.run(Executable.name("id"), arguments: arguments, deadline: WaitDeadline.within(accessToolTimeoutMs)) otherwise panic("the host's identity report did not run")
 	return result.succeeded() and result.stdout.trim() == "0"
 end 'isRoot'
 

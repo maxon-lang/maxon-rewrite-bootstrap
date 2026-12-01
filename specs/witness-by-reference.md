@@ -826,6 +826,7 @@ error E2013: <fragment>:41:13: 'x' is a let and cannot be passed to a `mutable` 
 ```
 
 <!-- test: witness-by-reference.error.a-narrow-var-at-an-associated-type-formal-is-refused-at-the-call -->
+<!-- skip: language difference: a generic body is checked once, so a bound names the associated types of its interface (E2056 for a bare bound) and its body cannot pass a value of a concrete type to one, where maxon checks the body of each instance with the conformer's binding (README, Where it differs from Maxon: a bound names its associated types) -->
 <!-- positions: moved -->
 A requirement formal that names an associated type declares no alias of its own, so each conformer binds it and may write any value of the type it binds, which a variable naming a ranged alias cannot be shown to hold.
 ```maxon
@@ -876,6 +877,7 @@ error E3005: <fragment>:30:17: argument type mismatch for 'n': expected 'Item', 
 ```
 
 <!-- test: witness-by-reference.a-var-read-back-through-the-interface-is-written-at-an-associated-type-formal -->
+<!-- skip: language difference: a generic body is checked once, so a bound names the associated types of its interface (E2056 for a bare bound) and its body cannot pass a value of a concrete type to one, where maxon checks the body of each instance with the conformer's binding (README, Where it differs from Maxon: a bound names its associated types) -->
 A variable whose type is the associated type itself, read back through the interface, is the type the conformer binds, so the formal takes it.
 ```maxon
 typealias Wide = int(0 to 10000)
@@ -931,6 +933,7 @@ done
 ```
 
 <!-- test: witness-by-reference.a-string-var-at-an-associated-type-formal-is-written-in-the-caller -->
+<!-- skip: language difference: a generic body is checked once, so a bound names the associated types of its interface (E2056 for a bare bound) and its body cannot pass a value of a concrete type to one, where maxon checks the body of each instance with the conformer's binding (README, Where it differs from Maxon: a bound names its associated types) -->
 A variable that names no ranged alias has no range for a conformer's write to leave, so an associated-type formal takes it.
 ```maxon
 interface Sink uses Item
@@ -941,7 +944,7 @@ type NameSink implements Sink with String
 	export var last as String
 
 	static function create(last String) returns Self
-		return Self{last: last.clone()}
+		return Self{last: last}
 	end 'create'
 
 	function put(mutates n String)

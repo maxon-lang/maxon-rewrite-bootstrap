@@ -12,14 +12,15 @@ export function brandOfFieldTypeRef(p ast.Project, mutates ms ast.ModuleState, t
 end 'brandOfFieldTypeRef'
 
 function brandOfDeclaredType(p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, t ast.TypeID, nested bool) returns ast.Brand
-	if tr != 0 and ast.typeRefIsTuple(ms.tree(), id: tr) then return declareTupleBrand(p, ms: ms, tr: tr, t: t)
+	if tr != 0 and ast.typeRefIsTuple(ms.tree(), id: tr) then return declareTupleBrand(p, ms: ms, tr: tr, t: t, at: tr)
 	return brandOfWrittenType(p, ms: ms, tr: tr, t: t, nested: nested)
 end 'brandOfDeclaredType'
 
 // declareTupleBrand records the brands of the items of the tuple type written at tr, which resolved to t, where any carries
 // one, and is the tuple's brand then (ast.tupleBrandOf), as maxon's tuple of brands keeps them: an item read out of a value
-// of it carries its brand, and a tuple of other brands does not go where it is declared.
-function declareTupleBrand(p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, t ast.TypeID) returns ast.Brand
+// of it carries its brand, and a tuple of other brands does not go where it is declared. They are recorded at the node at:
+// the tuple type's own, or the declaration of a typealias of it (tupleAliasItemBrand).
+function declareTupleBrand(p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, t ast.TypeID, at ast.NodeID) returns ast.Brand
 	let items = ast.typeRefElemsRef(ms.tree(), id: tr)
 	let count = ms.tree().listLen(items)
 	if count != tupleItemCount(p, ms: ms, t: t) then return ast.noBrand
@@ -29,11 +30,11 @@ function declareTupleBrand(p ast.Project, mutates ms ast.ModuleState, tr ast.Nod
 		let itemTy = tupleItemType(p, ms: ms, t: t, index: i)
 		let b = brandOfDeclaredType(p, ms: ms, tr: item, t: itemTy, nested: false)
 		if b != ast.noBrand 'branded'
-			ms.tables.setTupleItemBrand(tr, index: i, b: b)
+			ms.tables.setTupleItemBrand(at, index: i, b: b)
 			any = true
 		end 'branded'
 	end 'items'
-	return ast.tupleBrandOf(ms.module, node: tr) if any else ast.noBrand
+	return ast.tupleBrandOf(ms.module, node: at) if any else ast.noBrand
 end 'declareTupleBrand'
 
 function brandOfWrittenType(p ast.Project, ms ast.ModuleState, tr ast.NodeID, t ast.TypeID, nested bool) returns ast.Brand
@@ -54,14 +55,35 @@ function brandOfAlias(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, nested
 		some(t) gives t
 		none gives ast.noType
 	end 'target'
+	if target != ast.noType and ast.isTupleType(ms.types, reads: p.types, t: target) and tupleAliasCarries(p, ms: ms, ref: ref, t: target) then return ast.brandOfDecl(ref)
 	if target == ast.noType or not ast.isBrandable(ms.types, reads: p.types, t: target) then return ast.noBrand
 	return ast.brandOfDecl(ref)
 end 'brandOfAlias'
 
+// tupleAliasCarries is whether the typealias ref of the tuple type t records a brand for an item (declareElemBrand).
+function tupleAliasCarries(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, t ast.TypeID) returns bool
+	for i in 0 upto tupleItemCount(p, ms: ms, t: t) 'items'
+		if tupleAliasItemBrand(p, ms: ms, ref: ref, index: i) != ast.noBrand then return true
+	end 'items'
+	return false
+end 'tupleAliasCarries'
+
+// tupleAliasItemBrand is the brand of the item at index of the tuple that the typealias ref names, as its declaration records it.
+function tupleAliasItemBrand(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, index Count) returns ast.Brand
+	return ast.recordedTupleItemBrand(p, ms: ms, module: ref.module, node: ast.declNodeID(p, ref: ref), index: index)
+end 'tupleAliasItemBrand'
+
 // declareElemBrand records the brand of the elements of the typealias ad, which ref declares, where it is a brand whose
 // instance writes its element through a typealias that is one (ast.ModuleTables.elemBrands).
 function declareElemBrand(p ast.Project, mutates ms ast.ModuleState, ad ast.AliasDecl, ref ast.DeclRef)
-	if ad.instance == 0 or ast.typeRefIsTuple(ms.tree(), id: ad.instance) then return
+	if ad.instance == 0 then return
+	if ast.typeRefIsTuple(ms.tree(), id: ad.instance) 'tuple'
+		match ast.declType(p, ms: ms, ref: ref) 'target'
+			some(t) then _ = declareTupleBrand(p, ms: ms, tr: ad.instance, t: t, at: ad.id)
+			none then break
+		end 'target'
+		return
+	end 'tuple'
 	let args = ast.typeRefTypeArgsRef(ms.tree(), id: ad.instance)
 	if ms.tree().listLen(args) == 0 or brandOfAlias(p, ms: ms, ref: ref, nested: false) == ast.noBrand then return
 	let target = brandTarget(p, ms: ms, b: ast.brandOfDecl(ref))
@@ -176,15 +198,30 @@ end 'memberBrand'
 // carry a brand and they are two typealiases of one instance. A value that carries none fits any brand, and any value fits a place of none.
 function brandsConflict(c Checker, p ast.Project, ms ast.ModuleState, expected ast.Brand, got ast.Brand) returns bool
 	if expected == ast.noBrand or got == ast.noBrand or expected == got then return false
-	if ast.isTupleBrand(expected) or ast.isTupleBrand(got) 'tuple'
-		if not ast.isTupleBrand(expected) or not ast.isTupleBrand(got) then return false
-		for i in 0 upto tupleBrandItems(p, ms: ms, b: expected) 'items'
+	if isTupleKind(p, ms: ms, b: expected) or isTupleKind(p, ms: ms, b: got) 'tuple'
+		if not isTupleKind(p, ms: ms, b: expected) or not isTupleKind(p, ms: ms, b: got) then return false
+		for i in 0 upto tupleKindItems(p, ms: ms, b: expected) 'items'
 			if brandsConflict(c, p: p, ms: ms, expected: itemBrandOf(c, p: p, ms: ms, b: expected, index: i), got: itemBrandOf(c, p: p, ms: ms, b: got, index: i)) then return true
 		end 'items'
 		return false
 	end 'tuple'
 	return brandTarget(p, ms: ms, b: expected) == brandTarget(p, ms: ms, b: got)
 end 'brandsConflict'
+
+// isTupleKind is whether b is the brand of a tuple: a tuple's own (ast.isTupleBrand), or a typealias of a tuple whose items
+// carry brands.
+function isTupleKind(p ast.Project, ms ast.ModuleState, b ast.Brand) returns bool
+	if ast.isTupleBrand(b) then return true
+	if b == ast.noBrand or ast.isViewBrand(b) then return false
+	let target = brandTarget(p, ms: ms, b: b)
+	return target != ast.noType and ast.isTupleType(ms.types, reads: p.types, t: target)
+end 'isTupleKind'
+
+// tupleKindItems is the number of items of the tuple of brand b (isTupleKind).
+function tupleKindItems(p ast.Project, ms ast.ModuleState, b ast.Brand) returns Count
+	if ast.isTupleBrand(b) then return tupleBrandItems(p, ms: ms, b: b)
+	return tupleItemCount(p, ms: ms, t: brandTarget(p, ms: ms, b: b))
+end 'tupleKindItems'
 
 // tupleBrandItems is the number of items of the tuple type that the tuple brand b names, as its module wrote it.
 function tupleBrandItems(p ast.Project, ms ast.ModuleState, b ast.Brand) returns Count
@@ -216,7 +253,10 @@ end 'literalTupleBrand'
 // itemBrandOf is the brand of the item at index of a value of the tuple brand b: the one the item of a tuple literal of the
 // module carries, and else the one its module recorded for the tuple type (ast.tupleItemBrandOf).
 function itemBrandOf(c Checker, p ast.Project, ms ast.ModuleState, b ast.Brand, index Count) returns ast.Brand
-	if not ast.isTupleBrand(b) then return ast.noBrand
+	if not ast.isTupleBrand(b) 'alias'
+		if isTupleKind(p, ms: ms, b: b) then return tupleAliasItemBrand(p, ms: ms, ref: ast.brandDecl(b), index: index)
+		return ast.noBrand
+	end 'alias'
 	let node = ast.tupleBrandNode(b)
 	if ast.tupleBrandModule(b) == c.modID and ms.tree().kindOf(node) == ast.NodeKind.tupleExpr 'literal'
 		let items = ast.tupleExprElemsRef(ms.tree(), id: node)
@@ -285,14 +325,13 @@ end 'brandSpelling'
 function refusesBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, expected ast.Brand, wrong Mismatch, at diag.U32, mutates errs diag.ErrorList) returns bool
 	if expected == ast.noBrand then return false
 	if e != 0 and ms.tree().kindOf(e) == ast.NodeKind.collectionLitExpr then return refusesElementBrands(c, p: p, ms: ms, literal: e, expected: ast.elemBrandOf(p, ms: ms, b: expected), errs: errs)
-	if e != 0 and ms.tree().kindOf(e) == ast.NodeKind.tupleExpr and ast.isTupleBrand(expected) 'tupleLiteral'
+	if e != 0 and ms.tree().kindOf(e) == ast.NodeKind.tupleExpr and isTupleKind(p, ms: ms, b: expected) 'tupleLiteral'
 		return refusesTupleLiteralBrands(c, p: p, ms: ms, literal: e, expected: expected, wrong: wrong, at: at, errs: errs)
 	end 'tupleLiteral'
 	let got = brandOf(c, p: p, ms: ms, e: e)
 	if not brandsConflict(c, p: p, ms: ms, expected: expected, got: got) then return false
-	if ast.isTupleBrand(expected) 'tuple'
-		let t = ast.nodeType(c.typing, node: e)
-		checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(tupleBrandName(c, p: p, ms: ms, b: expected, t: t), got: tupleBrandName(c, p: p, ms: ms, b: got, t: t), castable: false), errs: errs)
+	if isTupleKind(p, ms: ms, b: expected) 'tuple'
+		checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(brandNameAt(c, p: p, ms: ms, b: expected, e: e), got: brandNameAt(c, p: p, ms: ms, b: got, e: e), castable: false), errs: errs)
 		return true
 	end 'tuple'
 	var fix = diag.Fix.none()
@@ -320,8 +359,7 @@ function refusesTupleLiteralBrands(c Checker, p ast.Project, ms ast.ModuleState,
 		end 'branded'
 	end 'items'
 	if not clashes then return false
-	let t = ast.nodeType(c.typing, node: literal)
-	checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(tupleBrandName(c, p: p, ms: ms, b: expected, t: t), got: "({ast.joinNames(names, sep: ", ")})", castable: false), errs: errs)
+	checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(brandNameAt(c, p: p, ms: ms, b: expected, e: literal), got: "({ast.joinNames(names, sep: ", ")})", castable: false), errs: errs)
 	return true
 end 'refusesTupleLiteralBrands'
 

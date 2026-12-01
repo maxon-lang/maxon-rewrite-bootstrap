@@ -557,13 +557,17 @@ end 'elemBrandOf'
 // module wrote records it (ModuleTables.tupleBrands), and noBrand where the item carries none.
 export function tupleItemBrandOf(p Project, ms ModuleState, b Brand, index Count) returns Brand
 	if not isTupleBrand(b) then return noBrand
-	let module = tupleBrandModule(b)
-	let node = tupleBrandNode(b)
+	return recordedTupleItemBrand(p, ms: ms, module: tupleBrandModule(b), node: tupleBrandNode(b), index: index)
+end 'tupleItemBrandOf'
+
+// recordedTupleItemBrand is the brand that module recorded for the item at index of the tuple at node: a tuple type written
+// in a declaration, or the declaration of a typealias of a tuple (ModuleTables.tupleBrands).
+export function recordedTupleItemBrand(p Project, ms ModuleState, module diag.ModuleID, node NodeID, index Count) returns Brand
 	if module == diag.stdlibID then return p.stdlib.tables.tupleItemBrand(node, index: index)
 	if module == ms.module then return ms.tables.tupleItemBrand(node, index: index)
 	p.modules[modIndex(module)].tables.requireHeld()
 	return p.modules[modIndex(module)].tables.tupleItemBrand(node, index: index)
-end 'tupleItemBrandOf'
+end 'recordedTupleItemBrand'
 
 export function setDeclType(mutates ms ModuleState, ref DeclRef, t TypeID)
 	requireOwn(ms, module: ref.module)

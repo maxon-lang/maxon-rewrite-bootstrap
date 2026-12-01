@@ -1645,6 +1645,7 @@ end 'main'
 ```
 
 <!-- test: associated-types.assoc-bound-to-exitcode-through-type-parameter -->
+<!-- skip: language difference: a generic body is checked once, so a bound names the associated types of its interface (E2056 for a bare bound) and its body cannot pass a value of a concrete type to one, where maxon checks the body of each instance with the conformer's binding (README, Where it differs from Maxon: a bound names its associated types) -->
 An associated type bound to `ExitCode` — the one narrow (`u32`) type a Maxon signature can name — as a
 requirement's PARAMETER, dispatched through a constrained type parameter. The formal's own spelling
 (`Element`) says nothing about its width; `implements Taker with ExitCode` is what makes the argument a
@@ -1661,7 +1662,7 @@ type Runner implements Taker with ExitCode
 	let base as Integer
 
 	function take(e ExitCode) returns Integer
-		return try base + (e as Integer) otherwise panic("out of range")
+		return base + (e as Integer)
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -1684,7 +1685,7 @@ end 'Box'
 typealias RunnerBox = Box with Runner
 
 function main() returns ExitCode
-	return try RunnerBox.create(Runner.create(20)).run(11) as ExitCode otherwise panic("out of range")
+	return RunnerBox.create(Runner.create(20)).run(11) as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -1727,6 +1728,7 @@ end 'main'
 ```
 
 <!-- test: associated-types.assoc-bound-to-float-takes-an-int-actual -->
+<!-- skip: language difference: a generic body is checked once, so a bound names the associated types of its interface (E2056 for a bare bound) and its body cannot pass a value of a concrete type to one, where maxon checks the body of each instance with the conformer's binding (README, Where it differs from Maxon: a bound names its associated types) -->
 An associated type bound to `float`, given an INTEGER actual. The requirement spells `Element`, so the
 parser's own float widening — which keys on a formal SPELLED `float` — cannot see that this argument
 must become an f64; the lowering resolves the binding and widens there, through the same
@@ -1744,7 +1746,7 @@ type Runner implements Taker with float
 	let base as Integer
 
 	function take(e Real) returns Integer
-		return try base + (20 if e > 19.0 else 0) otherwise panic("out of range")
+		return base + (20 if e > 19.0 else 0)
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -1767,7 +1769,7 @@ end 'Box'
 typealias RunnerBox = Box with Runner
 
 function main() returns ExitCode
-	return try RunnerBox.create(Runner.create(20)).run() as ExitCode otherwise panic("out of range")
+	return RunnerBox.create(Runner.create(20)).run() as ExitCode
 end 'main'
 
 typealias Real = float(f64.min to f64.max)
@@ -1815,6 +1817,7 @@ end 'main'
 ```
 
 <!-- test: associated-types.assoc-bound-to-float-takes-a-float-actual -->
+<!-- skip: language difference: a generic body is checked once, so a bound names the associated types of its interface (E2056 for a bare bound) and its body cannot pass a value of a concrete type to one, where maxon checks the body of each instance with the conformer's binding (README, Where it differs from Maxon: a bound names its associated types) -->
 The FALSE-REJECT CONTROL for the two refusals below, and for the widening above: an associated type
 bound to `float` in a PARAMETER position, given a float actual, is a correct program and must keep
 compiling. A rule that refused associated types in ABI positions outright would take this with it.
@@ -1830,7 +1833,7 @@ type Runner implements Taker with float
 	let base as Integer
 
 	function take(e Real) returns Integer
-		return try base + (20 if e > 19.0 else 0) otherwise panic("out of range")
+		return base + (20 if e > 19.0 else 0)
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -1853,7 +1856,7 @@ end 'Box'
 typealias RunnerBox = Box with Runner
 
 function main() returns ExitCode
-	return try RunnerBox.create(Runner.create(20)).run() as ExitCode otherwise panic("out of range")
+	return RunnerBox.create(Runner.create(20)).run() as ExitCode
 end 'main'
 
 typealias Real = float(f64.min to f64.max)

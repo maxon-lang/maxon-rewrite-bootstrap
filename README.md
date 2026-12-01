@@ -4862,7 +4862,8 @@ elements, as `push` judges it, but for an element written from a literal itself 
 tuple keeps the brands of its items: a parameter, a field or a result written `(Xs, Item)` records them in declare
 (`ast.ModuleTables.tupleBrands`, `ast.tupleBrandOf`), a tuple literal carries those of its items, an item read out of one or
 bound by a destructuring carries its brand, and a tuple of other brands does not go where one is declared (`E3005`, naming
-both tuples, `'(Xs, Item)'`). Not yet: the brands of a typealias of a tuple (`typealias XPair = (Xs, Item)`). A
+both tuples, `'(Xs, Item)'`). A typealias of such a tuple (`typealias XPair = (Xs, Item)`) is a brand of its own, named
+`XPair` in messages, whose items' brands its declaration records. A
 `var` of no brand takes the brand of its first branded store and keeps it; where that first store is of another `var` of no
 brand yet, it takes the brand that `var` settles on, settled at the end of the function in the order of the first stores (a
 `var` whose source is the one being settled takes the brand of its own first branded store). `return` re-brands as it
@@ -7786,6 +7787,14 @@ their rule).
   `E3963` are not raised for an interface value; the spec tests that expect them are skipped with that reason). A function
   value in the box crosses into a service, which a message can call only through the interface's methods (`E3221`, unless the
   interface requires service).
+- A bound names its associated types: `where T implements Taker with E` (a type parameter of the declaration's own, or a
+  type the declaration knows, `Taker with ExitCode`), and a bare `where T implements Taker` is `E2056`. A generic body is
+  checked once, so a call through the bound takes and gives values of `E`, never of a concrete type: where maxon's body over
+  a bare bound passes an `ExitCode` to `self.item.take(c)` and checks each instance with the conformer's binding, a program
+  here declares `type Box uses T, E where T implements Taker with E` and gives `run` a parameter of `E`, or binds
+  `Taker with ExitCode` where it means that conformer. The owner's decision Q2 (a bare bound whose projections `T.Element` are
+  opaque in the body, checked once) is not built: no program it would accept differently is among maxon's spec tests, which
+  pass concrete values there (those tests are skipped with this reason).
 - Associated types held at an interface (see "Interface values"): maxon holds an associated type at an interface for the
   whole program wherever a use site writes it so (`Bag with Cursor`), and refuses every conformer of the interface whose
   binding there does not implement that interface (`E3126`), or that binds the interface itself (`E3120`), and the holding
