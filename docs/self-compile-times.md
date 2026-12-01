@@ -280,6 +280,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 5d929354 | A generic type that grows through another base is E3184 at its field, before E4014; growth through a function-typed field has a finite layout (Stage 3 of the generics plan) | 182906 | 2023 | 2098 | 2009 | 7579383 | 686.5 | 711.9 | desky x64-windows | C2 +3.3% | 1464 |
 | 2026-11-30 | fb252e40 | words: a ByteArray writes words, writeWord64/32/16(at, value:) over its bytes from at on and appendWord64/32/16(value) after the last, little-endian on every target as readWord reads, checked rows and proven twins on requiresRoom; rt.bytes.writeWord and rt.bytes.appendWord written in place by the backend for a constant width (one store, and for an append the capacity test), so the library's ordered append takes the same path; stdlib's ordered reads and appends of a constant 2, 4 or 8 bytes over whole words moved to the new doors | 183234 | 1389 | 1390 | 1364 | 7400232 | 693.4 | — | joyces-macbook-pro.local arm64-macos |  | 928 |
 | 2026-11-30 | 5f0bbfa5 | A promise leaves an array only by a door that removes it: the run-time slot take and abort 118 are gone | 183174 | 1400 | 1423 | 1381 | 7397288 | 698.2 | — | joyces-macbook-pro.local arm64-macos |  | 935 |
+| 2026-11-30 | a81cd808 | grammar: `parallel` alone begins a parallel loop, the `for` after it optional | 183178 | 1422 | 1420 | 1406 | 7397544 | 688.4 | — | joyces-macbook-pro.local arm64-macos |  | 941 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
