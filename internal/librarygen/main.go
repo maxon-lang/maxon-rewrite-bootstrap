@@ -1,5 +1,5 @@
 // Command librarygen writes the spec runner's table of the library's directories (self/driver/librarydirs_gen.maxon) from
-// stdlib/files.txt, through internal/listing, the one reader of the listing that cmd/gate and cmd/convert read it with: the
+// stdlib/files.txt, through internal/listing, the one reader of the listing that cmd/gate and the converter (convert/) read it with: the
 // module of minimaxon's library that each directory of maxon's library goes to, where all of the directory's listed files go
 // to one. A spec test marked `tier: stdlib/<maxon's directory>` is staged in that module (self/driver/spec.maxon).
 // `go generate ./internal/librarygen` runs it.

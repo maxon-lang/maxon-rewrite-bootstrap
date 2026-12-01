@@ -55,17 +55,17 @@ Run it in the worktree of the branch to land, with the work committed (a changed
    1. fetches and rebases onto `origin/main`, **without the lock**. A conflict in a file that no tool merges aborts the
       rebase and exits 1, naming the files. If main moved since the tip was checked, it chooses what to repeat by the files
       of your commits and of the commits you were rebased over (**after a round's recheck passed, only of the commits main
-      gained since the main that recheck ran on**: your changes to `stdlib/`, `cmd/convert/` or `cmd/gate/` are the full gate
+      gained since the main that recheck ran on**: your changes to `stdlib/`, `convert/` or `cmd/gate/` are the full gate
       once and are not again a reason for it when later commits touch none of them, so the last round, which holds the lock,
       rarely needs the full gate; a hand-written file your commits share with the new ones still is), prints the **tier** and why, and repeats it: **i**, no
-      common file and neither side touches `stdlib/`, `cmd/convert/` or `cmd/gate/`: `library regenerates` (with
+      common file and neither side touches `stdlib/`, `convert/` or `cmd/gate/`: `library regenerates` (with
       `--maxon-stdlib`) and the Go tests; **ii**, both sides touch `self/` or `runtime/`: tier i plus the compiler built and
       the corpus; **ii+regenerated**, the only files in common are ones that a generator or the regeneration of `specs/`
       writes (`*_gen.*`, `specs/passed.txt`, `specs/*.md` but the README, `self/driver/skips.tsv`): tier ii with them
       written again from the merged inputs (`go generate`, then the regeneration of `specs/` when it is called for, needing
       `--maxon-specs`) and the spec step with the listed passes required, and what the regeneration changed goes into your
       commit; **iii**, a common hand-written file (`README.md` merged cleanly does not count) or either side touches
-      `stdlib/`, `cmd/convert/` or `cmd/gate/`: the full focused gate, whose generators and regeneration of `specs/` write
+      `stdlib/`, `convert/` or `cmd/gate/`: the full focused gate, whose generators and regeneration of `specs/` write
       those files again too: what they changed (`specs/passed.txt` without the scopes a union made full, `specs/*.md`,
       `*_gen.*`) is amended into your commit and printed, and any other tracked file the checks changed stops the
       landing. A rebase conflict in those written-again files is
@@ -151,12 +151,12 @@ By the paths changed: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go f
 and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too (Go tests read them: the stage rule of
 `internal/entryreads`); `internal/`, a generator's input (`codes.tsv`, `messages.tsv`, `skips.tsv`, `Maxon.g4`,
 `runtime/hashfold.maxon`, `runtime/textops.maxon`) or a `*_gen.*` file adds the generators, which fail on a stale generated file; `runtime/`, `self/backend/`, `self/ir/`, `self/interp/` or a test program that uses the scheduler adds the
-behaviours (`--worker-counts=1,2,4`); `cmd/convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, `self/driver/fix*.maxon`,
+behaviours (`--worker-counts=1,2,4`); `convert/`, `self/driver/skips*`, `stdlib/`, `specs/`, `self/driver/fix*.maxon`,
 `qualify.maxon`, `self/check/` or `self/diag/codes.tsv`/`messages.tsv` (what `fix` writes them by) adds the regeneration of
-`specs/` (`gate specs`); `specs/`, `stdlib/`, `cmd/convert/`, `self/interp/` or `self/driver/` puts `--interpret` on the spec
-step; `cmd/convert/builtins_gen.go` alone counts for neither (the converter reads its tables only for the library's files,
+`specs/` (`gate specs`); `specs/`, `stdlib/`, `convert/`, `self/interp/` or `self/driver/` puts `--interpret` on the spec
+step; `convert/builtins_gen.maxon` alone counts for neither (the converter reads its tables only for the library's files,
 never for a spec, whichever row builtingen changed: `TestSpecConversionNeverReadsTheBuiltinTables`), and the plan's line says
-so; `stdlib/`, `cmd/convert/` or the front end (`self/check/`, `resolve/`, `ast/`, `syntax/`, `diag/`, `project/`, `driver/`,
+so; `stdlib/`, `convert/` or the front end (`self/check/`, `resolve/`, `ast/`, `syntax/`, `diag/`, `project/`, `driver/`,
 whose diagnostics the conversion's fix applies) adds the check that the library regenerates from maxon's (it converts the files
 of `stdlib/files.txt` that have not graduated and runs the curves' generated tables, so a hand edit of a graduated file in
 `stdlib/` still calls for it: `fix` and the tables compile the whole library); `self/opt/`, `self/ir/`,

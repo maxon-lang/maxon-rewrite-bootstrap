@@ -7,7 +7,7 @@ the maxon repository, from the root of this one, once `.\check.ps1` has built `b
 .\specs.ps1 C:\Users\Eric\Dev\maxon\specs
 ```
 
-`specs.ps1` runs `go run ./cmd/convert --specs --out=specs`, then `bin\minimaxon.exe fix specs`, and then `bin\minimaxon.exe test specs
+`specs.ps1` runs `go run ./cmd/gate specs`, which builds the converter (`convert/`) with `bin\minimaxon.exe` and runs it as `convert --specs --out=specs`, then `bin\minimaxon.exe fix specs`, and then `bin\minimaxon.exe test specs
 --skip-passed --record-passed`, which runs the tests that `passed.txt` does not list and adds those that pass to it.
 
 `SOURCE` pins the maxon specs the directory is converted from, in one line, `tree <hash> commit <commit>`: the git tree hash
@@ -67,7 +67,7 @@ project`, for E3008), and is otherwise left as it was. A test that runs a progra
 collection, E3186) gets `<!-- skip: language difference: a loop holds the collection it walks -->`. Prose and expectation
 blocks are not touched.
 
-`go run ./cmd/convert --specs --check C:\Users\Eric\Dev\maxon\specs` prints the tests converted cleanly and skipped, and
+`bin\convert.exe --specs --check C:\Users\Eric\Dev\maxon\specs` (after `bin\minimaxon.exe build convert -o bin\convert.exe`) prints the tests converted cleanly and skipped, and
 the kinds of warning by the number of tests they block, most blocking first.
 
 ## The list of passed tests

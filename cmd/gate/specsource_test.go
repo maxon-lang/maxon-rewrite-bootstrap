@@ -23,7 +23,7 @@ func TestConvertSpecsRefusesAnotherSourceBeforeDeleting(t *testing.T) {
 		}
 	}
 	pinned := specsource.Pin{Tree: strings.Repeat("0", 40), Commit: "ba3b9618af1ee04753ad46b726d900e7038f8c77"}
-	if err := specsource.Write("specs", pinned); err != nil {
+	if err := os.WriteFile(filepath.Join("specs", specsource.FileName), []byte(pinned.String()+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	err := convertSpecs("no-compiler", source, false)

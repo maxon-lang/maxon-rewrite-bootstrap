@@ -22,7 +22,7 @@ import (
 // FileName is the name of the pin's file in the converted specs directory.
 const FileName = "SOURCE"
 
-// AdvanceFlag is the flag of cmd/convert and of `gate specs` that lets a conversion move the pin to another source.
+// AdvanceFlag is the flag of the converter (convert/) and of `gate specs` that lets a conversion move the pin to another source.
 const AdvanceFlag = "--advance-source"
 
 // unknownCommit stands for the commit of a source that is not a clean git checkout, such as an archive.
@@ -191,9 +191,4 @@ func Check(source, outDir string, advance bool) (Pin, error) {
 	}
 	return Pin{}, fmt.Errorf("the specs are pinned to maxon's specs tree %s (commit %s) in %s, but %s holds tree %s (commit %s): convert from a checkout of the pinned specs, or pass %s to move the pin to this source on purpose",
 		recorded.Tree, recorded.Commit, filepath.Join(outDir, FileName), source, pin.Tree, pin.Commit, AdvanceFlag)
-}
-
-// Write records a pin in outDir.
-func Write(outDir string, pin Pin) error {
-	return os.WriteFile(filepath.Join(outDir, FileName), []byte(pin.String()+"\n"), 0o644)
 }

@@ -114,7 +114,7 @@ func TestFocusedChoosesBehavioursForATestThatUsesTheScheduler(t *testing.T) {
 }
 
 func TestFocusedChoosesTheRegenerationForTheConversionsInputs(t *testing.T) {
-	for _, path := range []string{"cmd/convert/main.go", "self/driver/skips.tsv", "stdlib/bytes/bytes.maxon", "specs/ints.md"} {
+	for _, path := range []string{"convert/main.maxon", "self/driver/skips.tsv", "stdlib/bytes/bytes.maxon", "specs/ints.md"} {
 		if got := chosenNames(t, path); !slices.Contains(got, specsRegenerates) {
 			t.Errorf("%s chose %v, want the regeneration of the specs", path, got)
 		}
@@ -151,7 +151,7 @@ func TestFocusedChoosesTheRegenerationForTheConversionsInputs(t *testing.T) {
 	}
 }
 
-// builtins_gen.go is rewritten by builtingen for any row of the table of built-ins, a runtime-only __Raw one included, and the
+// convert/builtins_gen.maxon is rewritten by builtingen for any row of the table of built-ins, a runtime-only __Raw one included, and the
 // conversion of the specs reads none of it (TestSpecConversionNeverReadsTheBuiltinTables): its change alone calls for neither
 // the regeneration nor the spec step under the interpreter, and the plan says why.
 func TestFocusedSkipsTheRegenerationForTheBuiltinTablesAlone(t *testing.T) {
@@ -174,7 +174,7 @@ func TestFocusedSkipsTheRegenerationForTheBuiltinTablesAlone(t *testing.T) {
 			skipped = n
 		}
 	}
-	if !strings.Contains(skipped, "builtins_gen.go does not count: "+libraryOnlyWhy) {
+	if !strings.Contains(skipped, "builtins_gen.maxon does not count: "+libraryOnlyWhy) {
 		t.Errorf("the plan's line for the regeneration is %q, want it to say why the change does not count", skipped)
 	}
 	if len(matching(changed, interpretChange)) > 0 {
@@ -184,7 +184,7 @@ func TestFocusedSkipsTheRegenerationForTheBuiltinTablesAlone(t *testing.T) {
 
 // Anything else that the conversion reads still calls for the regeneration, with the tables' file beside it too.
 func TestFocusedRegeneratesWhenTheTablesChangeWithAnInputOfTheConversion(t *testing.T) {
-	for _, other := range []string{"cmd/convert/convert.go", "cmd/convert/reserved_gen.go", "self/driver/skips.tsv", "stdlib/bytes/bytes.maxon", "specs/ints.md"} {
+	for _, other := range []string{"convert/convert.maxon", "convert/reserved_gen.maxon", "self/driver/skips.tsv", "stdlib/bytes/bytes.maxon", "specs/ints.md"} {
 		changed := []string{libraryOnlyTables, other}
 		run, _, _ := plan(testCandidates(false), changed, focusedOptions{})
 		var why string
@@ -193,15 +193,15 @@ func TestFocusedRegeneratesWhenTheTablesChangeWithAnInputOfTheConversion(t *test
 				why = p.why
 			}
 		}
-		if !strings.HasPrefix(why, "changed: "+other) || !strings.Contains(why, "builtins_gen.go does not count") {
+		if !strings.HasPrefix(why, "changed: "+other) || !strings.Contains(why, "builtins_gen.maxon does not count") {
 			t.Errorf("%s with %s: the regeneration's line is %q, want it to run for %s and say that the tables do not count", libraryOnlyTables, other, why, other)
 		}
 		if len(matching(changed, interpretChange)) != 1 {
 			t.Errorf("%s with %s: the interpreter's paths are %v, want only %s", libraryOnlyTables, other, matching(changed, interpretChange), other)
 		}
 	}
-	if len(matching([]string{libraryOnlyTables}, goChange)) != 1 || len(matching([]string{libraryOnlyTables}, generatorChange)) != 1 {
-		t.Errorf("the tables' file is a Go file that a generator writes: it still calls for the Go steps and the generators")
+	if len(matching([]string{libraryOnlyTables}, goTestsChange)) != 1 || len(matching([]string{libraryOnlyTables}, generatorChange)) != 1 {
+		t.Errorf("the tables' file is a file of the converter that a generator writes: it still calls for the Go tests and the generators")
 	}
 }
 
@@ -280,7 +280,7 @@ func TestFocusedLeavesOutWhatCIRuns(t *testing.T) {
 
 // The spec step says whether it runs under the interpreter, by the paths that changed.
 func TestFocusedInterpretsSpecsOnlyForTheirInputs(t *testing.T) {
-	for path, want := range map[string]bool{"README.md": false, "runtime/x.maxon": false, "specs/ints.md": true, "stdlib/a/b.maxon": true, "cmd/convert/x.go": true, "self/interp/os.maxon": true, "self/driver/test.maxon": true} {
+	for path, want := range map[string]bool{"README.md": false, "runtime/x.maxon": false, "specs/ints.md": true, "stdlib/a/b.maxon": true, "convert/x.maxon": true, "self/interp/os.maxon": true, "self/driver/test.maxon": true} {
 		if got := len(matching([]string{path}, interpretChange)) > 0; got != want {
 			t.Errorf("%s: interprets %v, want %v", path, got, want)
 		}

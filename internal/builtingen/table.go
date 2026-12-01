@@ -68,7 +68,7 @@ var rawPrimTypes = []struct {
 
 // rawLibraryTypes are the types of maxon's raw surface that the library declares, where maxon's compiler does: a type of the
 // name that a module of the library declares is named only in the library tiers (E3185), as a type of the table is. File is
-// the library's file that declares it, whose functions are its Members, which builtingen holds to the file; cmd/convert keeps
+// the library's file that declares it, whose functions are its Members, which builtingen holds to the file; the converter (convert/) keeps
 // a declaration of maxon's library over the type where it calls only those.
 var rawLibraryTypes = []struct {
 	Name    string
@@ -1033,7 +1033,7 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
 	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// hashesAsStorage and storageHash are maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self),
-	// which cmd/convert wrote as them while Array.maxon was converted, and which stdlib/core/Array.maxon calls now: whether the
+	// which the converter (convert/) wrote as them while Array.maxon was converted, and which stdlib/core/Array.maxon calls now: whether the
 	// array hashes as the fold of the bytes of its storage (ast.storageHashes), and that fold under a seed, the library's alone.
 	{Owner: "Array", Name: "hashesAsStorage", Result: "Bool", Intrinsic: "ArrayHashesAsStorage", Raw: &rawSurface{What: "an array is asked whether it hashes as its storage", Instead: "use 'hash()'"}},
 	{Owner: "Array", Name: "storageHash", Params: []string{"seed HashDigest"}, Result: "HashDigest", Intrinsic: "ArrayStorageHash", Raw: &rawSurface{What: "the storage of an array is hashed", Instead: "use 'hash()'"}},

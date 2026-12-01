@@ -18,7 +18,7 @@ import (
 // takes, and, once the file is complete and edited by hand from then on, the word `graduated` (graduatedMarker). A module
 // is written as its directory under stdlib/, in slashes, whole (`crypto/chacha`, `core`): the path of a module that a group
 // directory holds, never a group directory or the root, which hold no file. The same is the module column of
-// the listing that cmd/convert reads (--listing), which takes a graduated file as converted and present, as its rule for
+// the listing that the converter (convert/) reads (--listing), which takes a graduated file as converted and present, as its rule for
 // `export` needs. stdlib/split.txt, which routed declarations of a file to other modules, is a record of the layout that
 // the conversion gave the files that have graduated, and no run reads it.
 var stdlibListing = filepath.Join("stdlib", "files.txt")
@@ -68,7 +68,7 @@ func parseStdlibListing(text string) ([]stdlibEntry, error) {
 	return entries, nil
 }
 
-// regenerateStdlib writes stdlib/ again from maxon's standard library: cmd/convert converts each file that stdlib/files.txt
+// regenerateStdlib writes stdlib/ again from maxon's standard library: the converter (convert/) converts each file that stdlib/files.txt
 // names and has not graduated into its module, then the compiler's fix command applies the fixes of what minimaxon's language
 // differences raise in it, as for the spec tests (a `let` that is changed becomes a `var`, a name of another library module is
 // qualified). The files are never edited here, and a file of stdlib/ that no line names is minimaxon's own, as is a graduated
@@ -97,8 +97,8 @@ func convertStdlib(compiler, maxonStdlib string, say func(env []string, name str
 	defer os.RemoveAll(scratch)
 	// The conversion lays out what it writes with the same compiler, whatever the environment names.
 	env := []string{converterCompilerVariable + "=" + compiler}
-	converter := filepath.Join(scratch, "convert"+filepath.Ext(compiler))
-	if err := quiet(nil, "go", "build", "-o", converter, "./cmd/convert"); err != nil {
+	converter, err := converterProgram(compiler)
+	if err != nil {
 		return err
 	}
 	converted := filepath.Join(scratch, "converted")

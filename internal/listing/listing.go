@@ -1,7 +1,7 @@
 // Package listing reads stdlib/files.txt, the listing of the files of maxon's library that minimaxon's library holds: a line
 // is `file module [name] [graduated]`, the file's path in maxon's library, the module's directory under stdlib/ in slashes
 // (`text/string`), the name of the file there when it is not the file's own, and `graduated` for a file that is written by
-// hand now. cmd/gate's regeneration of the library, cmd/convert's rule of export and the generated table of the spec runner's
+// hand now. cmd/gate's regeneration of the library, the converter's rule of export and the generated table of the spec runner's
 // tiers (internal/librarygen) all read it here.
 package listing
 

@@ -9,7 +9,7 @@ import (
 
 // combTablesFile is the library's file of the curves' fixed-base tables and Montgomery moduli: the values that maxon's
 // library builds once per process and keeps in its registry (helpers/crypto/CombCache.maxon), which the conversion calls as
-// combTable(curve) and combModuli(curve) (cmd/convert, registrycache.go). They are derived from the curves' public constants
+// combTable(curve) and combModuli(curve). They are derived from the curves' public constants
 // only, so the regeneration computes them once with maxon's own build code and writes them as constants of the module.
 var combTablesFile = filepath.Join("stdlib", "crypto", "curves", "CombTables.maxon")
 

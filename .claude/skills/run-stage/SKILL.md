@@ -24,7 +24,7 @@ spawns no agents.
   file paths (never pasted contents), reads big files only by search and line ranges, passes large intermediate results
   through scratch files, and returns a short summary. A fresh subagent per task; do not reuse one across tasks.
 - **A repetitive multi-file change is made by a tool first**: a command of the compiler or plain Go in `cmd/<name>/`
-  (as `cmd/convert` is), run once, reviewed by its diff. Hand edits across many files are a sign the tool is missing.
+  (as the converter is), run once, reviewed by its diff. Hand edits across many files are a sign the tool is missing.
 - **Open decisions go to the user**, batched in one message, the recommended option first, before delegating any work
   that depends on them.
 
@@ -35,7 +35,7 @@ spawns no agents.
 - Compatible with current maxon (`C:\Users\Eric\Dev\maxon`: `maxon-bin/`, `stdlib/`, `specs/`, `docs/`) except deliberate
   minimaxon changes, recorded in README "Where it differs from Maxon". Where maxon code is not converted it is still
   the reference for behaviour, edge cases and names.
-- Maxon code and tests are reused through `cmd/convert`; converted files are regenerated, never hand-edited.
+- Maxon code and tests are reused through the converter; converted files are regenerated, never hand-edited.
 - Byte-identical output is never a goal. Gates are functional: the suites pass with 0 leaks.
 - Testing is minimal (see "Before a commit"). A test is added only when a bug would otherwise come back or nothing in
   the corpus covers a feature. No test-first rule.

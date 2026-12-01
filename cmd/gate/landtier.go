@@ -59,7 +59,7 @@ var compiledTogetherPaths = under("self/", "runtime/", "stdlib/")
 
 // fullGatePaths are what the gate's own checks of the library and of the tools read: a side that changes one changes what
 // the others are checked by.
-var fullGatePaths = under("stdlib/", "cmd/convert/", "cmd/gate/")
+var fullGatePaths = under("stdlib/", "convert/", "cmd/gate/")
 
 const (
 	skipTable = "self/driver/skips.tsv"

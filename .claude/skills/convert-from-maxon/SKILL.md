@@ -1,11 +1,11 @@
 ---
 name: convert-from-maxon
-description: How to pull code and tests from the maxon repository (c:\Users\Eric\Dev\maxon) into minimaxon with cmd/convert. Use when bringing a stdlib file, a self-contained maxon-bin piece or a spec test into self/ or the corpus, when triaging convert warnings, or when changing cmd/convert itself.
+description: How to pull code and tests from the maxon repository (c:\Users\Eric\Dev\maxon) into minimaxon with the converter (convert/). Use when bringing a stdlib file, a self-contained maxon-bin piece or a spec test into self/ or the corpus, when triaging convert warnings, or when changing the converter itself.
 ---
 
 # Converting from maxon
 
-Maxon code and tests come through `cmd/convert`, not by hand (plan, "Reuse"). The converter rewrites maxon's syntax and
+Maxon code and tests come through the converter (`convert/`, a Maxon program of its own), not by hand (plan, "Reuse"). The converter rewrites maxon's syntax and
 layout into minimaxon's and marks what minimaxon cannot say. Where a piece is not converted it is still the reference
 for behaviour, edge cases and names, unless the difference is a deliberate change recorded in README "Where it differs
 from Maxon".
@@ -17,15 +17,15 @@ for a missing feature, to `self/`), then the file is regenerated.
 complete (it has every name of maxon's file that minimaxon can have, and what its specs still fail is outside it) it
 graduates, one group directory at a time: write `graduated` at the end of its line of `stdlib/files.txt`. From then on the
 file is hand-edited and the regeneration (`stdlib.ps1`, `gate stdlib`, the gate's "library regenerates") neither converts,
-writes nor compares it; keep its line in the listing, since `cmd/convert/visibility.go` reads the listing as the files
+writes nor compares it; keep its line in the listing, since `convert/library.maxon` reads the listing as the files
 converted and present, and a file that left it makes the files still converted over-export. Landing a graduation also
-deletes each conversion rule keyed to a type or function name whose last converted user has graduated (with its Go test),
+deletes each conversion rule keyed to a type or function name whose last converted user has graduated (with its test in `convert/convert.maxtest`),
 and the docs that describe it (README "The standard library", AGENTS.md); prove the library's IR is unchanged (`build
 <program> --emit-ir` before and after, on a program that reaches every module of the group) and that `gate specs` loses no
 test. A file that was split by `stdlib/split.txt` graduates with its other half (`String.maxon`: `text/string/String.maxon`
 and `core/String.maxon`; `Array.maxon`: `collections/array/Array.maxon` and `core/Array.maxon`; `FilePath.maxon`: `system/filepath/FilePath.maxon` and
 `core/FilePath.maxon`; `Subprocess.maxon`: its `Pid` went to `system/process`; the routes stay in the table as the record of the
-layout, and no run reads it any more: `cmd/convert --split` went with the last file that had a route), and a side file that only existed to survive the
+layout, and no run reads it any more: the converter's `--split` went with the last file that had a route), and a side file that only existed to survive the
 regeneration is folded into the file of the type it extends (`String`'s `Comparable` and iterator in `core/String.maxon`,
 `split` in `text/string/String.maxon`, `trim` by a `CharacterSet` in `text/characterset/CharacterSet.maxon`, `Array`'s
 `Cloneable` and element-wise `equals` in `core/Array.maxon`, `TcpClient`'s keepalive, readiness and sending in
@@ -34,15 +34,15 @@ regeneration is folded into the file of the type it extends (`String`'s `Compara
 the graduated group's modules use graduates with it (`_helpers/slotScan.maxon`, used by `map` and `set`). A generated file
 of a graduated group (`crypto/curves/CombTables.maxon`) stays generated and
 compared. Never convert a graduated file again: to bring in what maxon changed, read maxon's file and edit the graduated
-one. To find the rules that a graduation leaves without a user, build `cmd/convert` with `go build -cover`, run it with
-`GOCOVERDIR` over the files that stay converted and over the spec conversion, and again over the files that graduate: what
-only the second run covered is dead once they have graduated. Coverage sees code, not the entries of a table (a name in
-`extendedBuiltinRecords`, `extendedBuiltinEnums`, `builtinParamTypes`, `localsHidingModules`, `fileEndings`, which went with `File.maxon`, `FilePath.maxon` and `HeapStats.maxon`, as did `dropUnprovidedMembers` and the tables of the built-in's methods and of the library's raw members that only it read (`builtinMethods`, `libraryRawMembers`, which builtingen wrote); the rule that exported a helper's `public` and kept the codec's names `public` went with `httpHelpers.maxon`, and `Process` of `extendedBuiltinRecords` and the rule that left out a conditional region of built-in names (maxon's `ExitCode`) with `Process.maxon`; `renameBesideBuiltins` (the file's side of the `Mx` prefix), `namesHidingModules` (a field named `stream` is `which`) and the `toString().cstr()` of a path went with `Subprocess.maxon`, while the program's side of the prefix, `typeNamesHere`, `rewriteWithIterator` and `spawnedTypeAfter` stay for the spec conversion): search `cmd/convert` for each name the graduating files
+one. To find the rules that a graduation leaves without a user, turn a candidate rule off in `convert/`, build it again and
+convert the files that stay converted and the specs: a rule whose removal changes neither is dead once the files have
+graduated. Search for the names, not only the rules: the entries of a table (a name in
+`extendedBuiltinRecords`, `extendedBuiltinEnums`, `builtinParamTypes`, `localsHidingModules`, `fileEndings`, which went with `File.maxon`, `FilePath.maxon` and `HeapStats.maxon`, as did `dropUnprovidedMembers` and the tables of the built-in's methods and of the library's raw members that only it read (`builtinMethods`, `libraryRawMembers`, which builtingen wrote); the rule that exported a helper's `public` and kept the codec's names `public` went with `httpHelpers.maxon`, and `Process` of `extendedBuiltinRecords` and the rule that left out a conditional region of built-in names (maxon's `ExitCode`) with `Process.maxon`; `renameBesideBuiltins` (the file's side of the `Mx` prefix), `namesHidingModules` (a field named `stream` is `which`) and the `toString().cstr()` of a path went with `Subprocess.maxon`, while the program's side of the prefix, `typeNamesHere`, `rewriteWithIterator` and `spawnedTypeAfter` stay for the spec conversion): search `convert/` for each name the graduating files
 declare, delete the entries, and prove that converting what stays (each file of `files.txt` that has not graduated, with
 `--listing`) and the spec conversion (`--specs`) write the same bytes before and after, (an entry the spec conversion needs stays:
 `CivilDate` of `unsupportedExtensionTargets`, `typeNamesHere`, and, found by turning each off and comparing the spec conversion,
-`rewriteFileBuffers` with `fileCallLabels` and `dropRawBufferCasts`). A rule that coverage finds no user of but that is not keyed to a name
-(`dropBuiltinDeclarations`, `dropLiteralMarkers`, the cases of `visibility.go`) is a general rule of the tool and stays. The groups `crypto/`, `text/` and
+`rewriteFileBuffers` with `fileCallLabels` and `dropRawBufferCasts`). A rule that has no user left but that is not keyed to a name
+(`dropBuiltinDeclarations`, `dropLiteralMarkers`, the cases of `library.maxon`) is a general rule of the tool and stays. The groups `crypto/`, `text/` and
 `collections/` have graduated, and so have the files at the library's root (the `core`'s `Interfaces.maxon`, `Hash.maxon`,
 `Hasher.maxon`, `PrimitiveExtensions.maxon` and `StringHash.maxon`, `_helpers/ByteOrder.maxon` and `math/Math.maxon`), and
 the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`, `Process.maxon`, `Subprocess.maxon`,
@@ -51,29 +51,28 @@ the complete files of `system/` (`Clock.maxon`, `Sleep.maxon`, `Directory.maxon`
 the core's half) and `HeapStats.maxon` of `system/`, and maxon's `helpers/string/unicodeCategory.maxon` and `helpers/string/grapheme.maxon` (in
 `text/characterset` and `text/unicode`; the generated `unicodeCategory_gen.maxon` that the first replaced is gone): `HttpClient.maxon` of `net/http/` and the TLS helpers of `net/tls` (maxon's `helpers/tls`) have graduated too: what is still
 converted is `Testing.maxon`, of which only `TestFailure` is kept (`providedDeclarations`). `split.txt`'s routes of the graduated
-files (`String.maxon`, `Array.maxon`, `FilePath.maxon` and `Pid` out of `Subprocess.maxon`) stay as the record, and nothing reads them. A rule can have a user that coverage of the files only shows when
+files (`String.maxon`, `Array.maxon`, `FilePath.maxon` and `Pid` out of `Subprocess.maxon`) stay as the record, and nothing reads them. A rule can have a user that only shows when
 the spec conversion is run too (`dropBufferCStrings`, which `Process.maxon` needed and a spec test still does, and
 `rewriteWithIterator`, which `Subprocess.maxon` needed and `FilePath.maxon` and many spec tests still do): run both.
 
 ## Running the tool
 
-Go may not be on `PATH`; it is at `C:\Program Files\Go\bin`. The tool lays out what it converts with the compiler's
-`fmt`, so build `bin\minimaxon.exe` first (`.\build.ps1`), or name a compiler in the environment variable `MINIMAXON`. Run
-from `c:\Users\Eric\Dev\minimaxon`:
+The tool lays out what it converts with the compiler's `fmt`, so build `bin\minimaxon.exe` first (`.\build.ps1`), or name a
+compiler in the environment variable `MINIMAXON`, then the tool itself (the gate builds it the same way, once in each run that
+converts). Run from `c:\Users\Eric\Dev\minimaxon`:
 
 ```powershell
-go run ./cmd/convert --out=C:\temp\conv C:\Users\Eric\Dev\maxon\stdlib\Math.maxon   # one file, to a scratch dir
-go run ./cmd/convert --check C:\Users\Eric\Dev\maxon\stdlib                          # each warning kind, its count and files
+bin\minimaxon.exe build convert -o bin\convert.exe
+bin\convert.exe --out=C:\temp\conv C:\Users\Eric\Dev\maxon\stdlib\Math.maxon   # one file, to a scratch dir
+bin\convert.exe --check C:\Users\Eric\Dev\maxon\stdlib                          # each warning kind, its count and files
 ```
 
 `stdlib/` as a whole, but for the files that have graduated, is regenerated from `stdlib/files.txt` by `.\stdlib.ps1 C:\Users\Eric\Dev\maxon\stdlib` (on Linux
 `go run ./cmd/gate stdlib <maxon's stdlib directory>`): it converts each listed file into its module (the module's directory
 under `stdlib/`, group directory included: `crypto/chacha`), then runs the
 compiler's `fix` over `stdlib/`. `gate stdlib --check <directory>` (the gate's step "library regenerates" when
-`MAXON_STDLIB` names it) fails when the regeneration differs from what is committed, so a change to `cmd/convert`
+`MAXON_STDLIB` names it) fails when the regeneration differs from what is committed, so a change to `convert/`
 regenerates and commits the library in the same change.
-
-(Build it once with `go build -o <scratchpad>\convert.exe ./cmd/convert` for repeated runs; keep the exe out of the repo.)
 
 - Input: files or directories (directories are walked for `*.maxon`, skipping dot-directories, sorted by path). No path or
   `-` reads stdin and writes stdout. A single file with no flag writes stdout.
@@ -87,8 +86,8 @@ regenerates and commits the library in the same change.
   warning still goes to stderr, so `2>$null` leaves the summary, the list of what blocks the most files.
 - Warnings go to stderr as `file:line: warning: message`; the same message is left in the output as an inline
   `// TODO: message` comment on that line, so a converted file shows what blocks it.
-- The output is passed through the strict formatter (`syntax.Format`). If the formatter rejects it, the unformatted
-  candidate is written (`Result.Formatted` is false); treat that as a failure to fix in the tool, not as a file to keep.
+- The output is passed through the compiler's strict formatter (`fmt`). If the formatter rejects it, the unformatted
+  candidate is written (`ConvertResult.formatted` is false); treat that as a failure to fix in the tool, not as a file to keep.
 - Without `--specs` the tool handles `.maxon` only; `--specs` converts maxon's spec files (see "Spec tests").
 
 ## Where outputs go
@@ -116,8 +115,8 @@ Each warning is one of two kinds. Decide per message, not per file.
    first, and nothing else. Leave the file out, or skip
    that test, until the feature lands in `self/`'s plan. Do not hand-edit the TODO away.
 2. **A rewrite the tool should do.** The construct exists in minimaxon in another form, or the tool misses it: a
-   reserved word used as a name ("rename it"), a layout the formatter rejects, a shape `convert_test.go` does not
-   cover. Fix `cmd/convert`, run `go test ./cmd/convert`, then regenerate. Add a `convert_test.go` case only when the
+   reserved word used as a name ("rename it"), a layout the formatter rejects, a shape `convert/convert.maxtest` does not
+   cover. Fix `convert/`, run `bin\minimaxon.exe test convert`, then regenerate. Add a `convert.maxtest` case only when the
    construct is not covered or the bug would come back.
    Many files that get a warning for the same construct mean a tool fix, not many edits.
 
@@ -142,8 +141,8 @@ maxon's `docs/SPECS.md`.
 `specs/` holds them converted, regenerated from maxon, never edited. From the repository root:
 
 ```powershell
-Remove-Item specs\*.md -Exclude README.md; go run ./cmd/convert --specs --out=specs C:\Users\Eric\Dev\maxon\specs
-go run ./cmd/convert --specs --check C:\Users\Eric\Dev\maxon\specs   # what blocks the rest, without writing
+go run ./cmd/gate specs C:\Users\Eric\Dev\maxon\specs   # convert, fix and record, as specs.ps1 does
+bin\convert.exe --specs --check C:\Users\Eric\Dev\maxon\specs   # what blocks the rest, without writing
 ```
 
 - `--specs` converts each test's ```` ```maxon ```` block (each `// --- file:` section of it) through the source
@@ -167,4 +166,4 @@ go run ./cmd/convert --specs --check C:\Users\Eric\Dev\maxon\specs   # what bloc
 ## Finish
 
 Before a commit, `.\check.ps1` passes: it formats and applies `go fix` first, then runs every check and stops at the
-first failure. Commit only when asked, on `main`. A change to what `cmd/convert` does updates the README line that describes it.
+first failure. Commit only when asked, on `main`. A change to what the converter does updates the README line that describes it.

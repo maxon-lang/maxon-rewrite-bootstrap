@@ -226,7 +226,7 @@ Windows. A server reads them to state the length of the rest of a file it sends 
 
 The scheduler is Go's (`runtime/proc.go`, Go 1.14 on for preemption), starting from maxon's runtime, which implements the
 same design in its compiler (`maxon-bin/Compiler/Runtime/SchedRuntime.maxon`, `GtRuntime.maxon`, `NetpollRuntime.maxon`);
-maxon's is code that emits IR, so it is the reference rather than a source `cmd/convert` takes. The names follow Go's:
+maxon's is code that emits IR, so it is the reference rather than a source the converter takes. The names follow Go's:
 `findRunnable`, `execute`, `runqPut`, `runqGet`, `runqSteal`, `globalGet`, `startThreadFor` (startm), `stopThread` (stopm),
 `wakeProc` (wakep), `handOffProc` (handoffp), `retake`, `preemptOne`, `enterBlocking` and `exitBlocking`. A behaviour is a
 green thread like any other: it is preempted after 10 ms and its processor is handed off in a blocking call, as a

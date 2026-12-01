@@ -16,7 +16,7 @@ with every program.
   command-line splitter (`Compiler/Runtime/CommandLineRuntime.maxon`), UTF-8 and UTF-16 conversion
   (`Compiler/Runtime/HostTextRuntime.maxon`), the error messages (`Compiler/ErrorCodeRegistry.maxon`), and stdlib
   files (`stdlib/Map.maxon` in place of `self/table/`).
-- If it fits `self/`'s architecture, convert it with `cmd/convert` (skill `convert-from-maxon`). Converted files are
+- If it fits `self/`'s architecture, convert it with the converter (skill `convert-from-maxon`). Converted files are
   regenerated, never hand-edited.
 - If it does not fit, or needs a feature the compiler lacks, it is still the reference: follow its behaviour, edge
   cases and names unless README "Where it differs from Maxon" records a deliberate change.

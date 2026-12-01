@@ -344,7 +344,7 @@ func wslCommand(compiler string, args ...string) (string, []string) {
 	return "wsl.exe", words
 }
 
-// regenerateSpecs regenerates specs/ from maxon's spec tests: cmd/convert converts their syntax, then the compiler's fix
+// regenerateSpecs regenerates specs/ from maxon's spec tests: the converter (convert/) converts their syntax, then the compiler's fix
 // command applies the fix of each diagnostic that minimaxon's language differences raise (README, "Where it differs from
 // Maxon"), on every target's branches of a test. The compiler is bin/minimaxon, built first when it is not of the sources
 // as they are (currentCompiler). The run at the end runs every test (replayed when it can, specRun) and writes specs/passed.txt again: the
@@ -427,7 +427,7 @@ const recordCommand = "go run ./cmd/gate specs " + recordFlag
 // or if the last conversion did not end, they run, and the stamp is written last.
 func convertSpecsIfStale(compiler, maxonSpecs string, advance bool) error {
 	conversionStamp := filepath.Join(binDirName, "specs-conversion.stamp")
-	inputs := []string{maxonSpecs, filepath.Join("cmd", "convert"), "go.mod", compiler, "runtime", "stdlib", filepath.Join("self", "driver", "skips.tsv")}
+	inputs := []string{maxonSpecs, converterSource, compiler, "runtime", "stdlib", filepath.Join("self", "driver", "skips.tsv")}
 	stampOf := func() (string, string, error) {
 		read, err := pathsDigest(inputs, nil)
 		if err != nil {
@@ -500,11 +500,15 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 		return err
 	}
 	defer removeStepOutputs(binDirName, layoutScratchDir)
-	args := []string{"run", "./cmd/convert", "--specs", "--out=specs", "--layout-cache=" + abs(layoutCachePath), "--layout-key=" + key, "--layout-dir=" + abs(layoutScratchDir)}
+	converter, err := converterProgram(compiler)
+	if err != nil {
+		return err
+	}
+	args := []string{"--specs", "--out=specs", "--layout-cache=" + abs(layoutCachePath), "--layout-key=" + key, "--layout-dir=" + abs(layoutScratchDir)}
 	if advance {
 		args = append(args, specsource.AdvanceFlag)
 	}
-	if err := run(env, "go", append(args, maxonSpecs)...); err != nil {
+	if err := run(env, converter, append(args, maxonSpecs)...); err != nil {
 		return err
 	}
 	return fixSpecs(env, compiler, "specs")

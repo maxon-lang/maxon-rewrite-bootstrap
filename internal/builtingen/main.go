@@ -7,7 +7,6 @@ package main
 
 import (
 	"fmt"
-	"go/format"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -83,11 +82,7 @@ func generateText() (outs []output, err error) {
 		}
 	}()
 	t := load()
-	names, err := format.Source([]byte(emitConvert(t)))
-	if err != nil {
-		return nil, err
-	}
-	outs = append(outs, output{maxonFile, []byte(emitMaxon(t))}, output{maxonRecordFile, []byte(emitMaxonBuiltinsRecord(t))}, output{maxonRtFile, []byte(emitMaxonRt(t))}, output{maxonIntrinsicsFile, []byte(emitMaxonIntrinsics(t))}, output{maxonCheckFile, []byte(emitMaxonCheck(t))}, output{maxonInterpFile, []byte(emitMaxonInterp(t))}, output{interpTextOpsFile, []byte(emitSharedRuntime(runtimeTextOpsFile, "text operations"))}, output{syntaxTextOpsFile, []byte(emitSharedRuntime(runtimeTextOpsFile, "text operations"))}, output{interpUcdFile, []byte(emitSharedRuntime(runtimeUcdFile, "UCD tables"))}, output{interpHashFoldFile, []byte(emitSharedRuntime(runtimeHashFoldFile, "hash fold"))}, output{convertFile, names}, output{maxonConvertFile, []byte(emitMaxonConvert(t))})
+	outs = append(outs, output{maxonFile, []byte(emitMaxon(t))}, output{maxonRecordFile, []byte(emitMaxonBuiltinsRecord(t))}, output{maxonRtFile, []byte(emitMaxonRt(t))}, output{maxonIntrinsicsFile, []byte(emitMaxonIntrinsics(t))}, output{maxonCheckFile, []byte(emitMaxonCheck(t))}, output{maxonInterpFile, []byte(emitMaxonInterp(t))}, output{interpTextOpsFile, []byte(emitSharedRuntime(runtimeTextOpsFile, "text operations"))}, output{syntaxTextOpsFile, []byte(emitSharedRuntime(runtimeTextOpsFile, "text operations"))}, output{interpUcdFile, []byte(emitSharedRuntime(runtimeUcdFile, "UCD tables"))}, output{interpHashFoldFile, []byte(emitSharedRuntime(runtimeHashFoldFile, "hash fold"))}, output{maxonConvertFile, []byte(emitMaxonConvert(t))})
 	return outs, nil
 }
 
@@ -788,7 +783,7 @@ func (t table) symbolOf(e entry) string {
 var libraryFunction = regexp.MustCompile(`^\s+(?:public\s+|export\s+)?(?:static\s+)?function\s+(\w+)\(`)
 
 // checkRawLibraryTypes holds the Members of each of rawLibraryTypes to the functions that its library file declares, so that what
-// cmd/convert takes the type to have is what the library has.
+// the converter (convert/) takes the type to have is what the library has.
 func checkRawLibraryTypes() {
 	for _, r := range rawLibraryTypes {
 		data, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(r.File)))

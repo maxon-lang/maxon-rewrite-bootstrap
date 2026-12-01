@@ -1,6 +1,6 @@
 // Package lineif writes Maxon's block ifs that the single-line form says the same in that form (README, "The subset"), by
 // the rule that `minimaxon rewrite --single-line-if` follows (self/syntax/lineif.maxon), over text in fmt's layout, where
-// an if is three lines of a known shape. cmd/convert and the generators that write Maxon put their output through it.
+// an if is three lines of a known shape. The converter (convert/) and the generators that write Maxon put their output through it.
 package lineif
 
 import (

@@ -1,12 +1,11 @@
 // Command grammargen generates the parser, the token kinds, and the AST nodes, keywords and visitors of self/ from
-// self/syntax/Maxon.g4, and the keywords cmd/convert reserves. `go generate ./internal/grammargen` runs it.
+// self/syntax/Maxon.g4, and the keywords the converter (convert/) reserves. `go generate ./internal/grammargen` runs it.
 package main
 
 //go:generate go run .
 
 import (
 	"fmt"
-	"go/format"
 	"os"
 	"path/filepath"
 
@@ -66,15 +65,10 @@ func generateText(file string, src []byte) (outs []output, err error) {
 	g := parseGrammar(file, string(src))
 	m := buildModel(g)
 	a := analyze(m)
-	reserved, err := format.Source([]byte(emitReserved(m)))
-	if err != nil {
-		return nil, fmt.Errorf("%s does not parse as Go: %w", reservedFile, err)
-	}
 	return []output{
 		{maxonNodesFile, []byte(emitMaxonNodes(m))},
 		{maxonTokensFile, []byte(emitMaxonTokens(m))},
 		{maxonParserFile, []byte(emitMaxonParser(m, a))},
-		{reservedFile, reserved},
 		{maxonReservedFile, []byte(emitMaxonReserved(m))},
 	}, nil
 }

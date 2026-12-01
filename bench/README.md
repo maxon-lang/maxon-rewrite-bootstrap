@@ -493,14 +493,14 @@ key and the signature are generated test values written into the file). Each lin
 milliseconds it took; the programs check nothing and have no `//>` lines, so they are not in `tests/bench`.
 
 `bench/crypto/maxon/` holds maxon's source of each, which no step of the gate compiles; the minimaxon files are its conversion
-(`cmd/convert`, then `minimaxon fix`, which only changes a let to a var and adds the tries of checked arithmetic). Build and run
+(the converter, `convert/`, then `minimaxon fix`, which only changes a let to a var and adds the tries of checked arithmetic). Build and run
 each three times on an otherwise idle machine:
 
     maxon build bench/crypto/maxon/aes-gcm.maxon --output=<dir>/aes-gcm-maxon      # from outside maxon's checkout
     bin/minimaxon build bench/crypto/aes-gcm.maxon -o <dir>/aes-gcm-minimaxon
     (the same for crypto.maxon; on Windows bin\minimaxon.exe and maxon.exe)
 
-To convert again: `MINIMAXON=$PWD/bin/minimaxon go run ./cmd/convert bench/crypto/maxon/aes-gcm.maxon > bench/crypto/aes-gcm.maxon`,
+To convert again: `bin/minimaxon build convert -o bin/convert`, `MINIMAXON=$PWD/bin/minimaxon bin/convert bench/crypto/maxon/aes-gcm.maxon > bench/crypto/aes-gcm.maxon`,
 then `bin/minimaxon fix bench/crypto/aes-gcm.maxon`.
 
 On the Mac (arm64-macos, M-series, best of 3), after 2cd8b340:

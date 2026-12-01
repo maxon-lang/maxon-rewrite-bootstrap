@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 )
 
-// layoutCachePath is where a conversion of the specs keeps the layout of each snippet it formatted (cmd/convert,
+// layoutCachePath is where a conversion of the specs keeps the layout of each snippet it formatted (convert/,
 // --layout-cache), and layoutScratchDir where the snippets are written for the compiler to format. The directory is not
 // the one of temporary files, in which Windows took ten times as long to read the files just written there.
 var (

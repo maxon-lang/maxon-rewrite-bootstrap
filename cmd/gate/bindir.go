@@ -42,16 +42,17 @@ var binOwners = []binOwner{
 	{[]string{"minimaxon", "minimaxon.exe", "minimaxon.stamp"}, "compiler.go: the compiler of every command, and the stamp of what it was built from", keptByOwner},
 	{[]string{"minimaxon-arm64-linux"}, "CI (.github/workflows): the compiler that the arm64 job downloads and runs the suites on", keptByOwner},
 	{[]string{"envrun", "envrun.exe"}, "suites.go: cmd/envrun, built for each run of the spec tests and the behaviours", keptByOwner},
+	{[]string{converterSource, converterSource + ".exe"}, "converter.go: convert/, built once in each run of the gate that converts the library or the specs", keptByOwner},
 	{[]string{"spec-results.txt", "spec-results.stamp"}, "suites.go (specRun): the results of the last full spec run and what they follow", keptByOwner},
 	{[]string{"specs-conversion.stamp"}, "seed.go (convertSpecsIfStale): what the last conversion of specs/ read and wrote", keptByOwner},
 	{[]string{"specs-fixed"}, "fixcache.go: what fix made of each spec file, one generation of it, replaced in place", keptByOwner},
-	{[]string{"specs-layout.cache"}, "cmd/convert (layoutcache.go): the layouts of the snippets of the last conversion, which writes it whole", keptByOwner},
+	{[]string{"specs-layout.cache"}, "convert/ (layoutcache.maxon): the layouts of the snippets of the last conversion, which writes it whole", keptByOwner},
 	{[]string{"http-*", "idle-*", "slice-*", "timers*"}, "bench/*/run.sh: the benchmarks' programs, built on each run", keptByOwner},
 
 	{[]string{"c[0-3]", "c[0-3].exe", "c[1-3]-x64-linux"}, "seed.go (chain): the compilers that build one another to prove a compiler reproduces itself", perStep},
 	{[]string{"seed-x64-linux", "seed-arm64-macos", "seed-stage"}, "seed.go: the seeds and the staged sources of a renewal", perStep},
 	{[]string{"selftest-*"}, "suites.go (otherSelftest): the compiler built for another target to run its tests", perStep},
-	{[]string{"specs-layout", "specs-layout.cache.tmp"}, "cmd/convert: the snippets written for fmt, and the cache while it is being written", perStep},
+	{[]string{"specs-layout", "specs-layout.cache.tmp"}, "convert/: the snippets written for fmt, and the cache while it is being written", perStep},
 	{[]string{"specs-fix-stage"}, "fixcache.go: the spec files that go through fix together", perStep},
 	{[]string{specTestOutputs}, "the spec tests (specs/subprocess.md), which write in the directory of the compiler that runs them", perStep},
 	{[]string{"selftime-*"}, "selftime.go: the compilers of a timing run", perStep},
@@ -112,7 +113,7 @@ func cleanBin(dir string, keep ...string) {
 // laneFlag has `gate suites` run one lane of the suites, which is how the lanes of a run at once are started.
 const laneFlag = "--lane="
 
-// converterCompilerVariable names the compiler that cmd/convert lays out what it converts with (cmd/convert, compilerVar).
+// converterCompilerVariable names the compiler that the converter lays out what it converts with (convert/layout.maxon, compilerVariable).
 const converterCompilerVariable = "MINIMAXON"
 
 // isLane is whether the command is one lane of a run of the suites that another process started: it holds no lock of its

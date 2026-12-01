@@ -182,9 +182,8 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 	mm := func(args ...string) error { return quiet(nil, r.compiler, args...) }
 	steps := []laneStep{
 		{step{"envrun", buildEnvRunner}, "prelude"},
-		// cmd/convert lays out what it converts with the compiler's fmt.
 		{step{"Go tests", func() error {
-			return quiet([]string{converterCompilerVariable + "=" + r.compiler}, "go", "test", "./...")
+			return quiet(nil, "go", "test", "./...")
 		}}, "checks"},
 		// The one test that runs git is built only with its tag, so that the Go tests above do not pay for it at each run.
 		{step{realGitStep, func() error {

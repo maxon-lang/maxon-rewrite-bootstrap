@@ -455,7 +455,7 @@ func TestClassifyLanding(t *testing.T) {
 		{"a common file outside the compiler", []string{"tests/run/t.maxon"}, []string{"tests/run/t.maxon"}, tierFull},
 		{"the library on the landing's side", []string{"stdlib/text/a.maxon"}, []string{"docs/b.md"}, tierFull},
 		{"the library on main's side", []string{"docs/b.md"}, []string{"stdlib/text/a.maxon"}, tierFull},
-		{"the converter", []string{"cmd/convert/main.go"}, []string{"docs/b.md"}, tierFull},
+		{"the converter", []string{"convert/main.maxon"}, []string{"docs/b.md"}, tierFull},
 		{"the gate", []string{"docs/b.md"}, []string{"cmd/gate/main.go"}, tierFull},
 		{"the README alone in common", []string{"README.md", "docs/a.md"}, []string{"README.md"}, tierLibrary},
 		{"the skip table alone in common", []string{"self/driver/skips.tsv"}, []string{"self/driver/skips.tsv"}, tierRegenerated},
@@ -468,7 +468,7 @@ func TestClassifyLanding(t *testing.T) {
 		{"a generator's input is written by hand", []string{"self/diag/codes.tsv", "self/diag/codes_gen.maxon"}, []string{"self/diag/codes.tsv", "self/diag/codes_gen.maxon"}, tierFull},
 		{"the skip table with another common file", []string{"self/driver/skips.tsv", "self/check/a.maxon"}, []string{"self/driver/skips.tsv", "self/check/a.maxon"}, tierFull},
 		{"generated files in common and the library on main's side", []string{"specs/passed.txt"}, []string{"specs/passed.txt", "stdlib/text/a.maxon"}, tierFull},
-		{"generated files in common and the converter on the landing's side", []string{"specs/passed.txt", "cmd/convert/convert.go"}, []string{"specs/passed.txt"}, tierFull},
+		{"generated files in common and the converter on the landing's side", []string{"specs/passed.txt", "convert/convert.maxon"}, []string{"specs/passed.txt"}, tierFull},
 	} {
 		if got, why := classifyLanding(c.own, c.over, false); got != c.want || why == "" {
 			t.Errorf("%s: tier %s (%q), want %s", c.name, got, why, c.want)
@@ -488,9 +488,9 @@ func TestClassifyLandingAfterACheckedRecheck(t *testing.T) {
 	}{
 		{"the library on the landing's side", []string{"stdlib/text/a.maxon"}, []string{"docs/b.md"}, tierFull, tierLibrary},
 		{"the gate on the landing's side", []string{"cmd/gate/land.go", "docs/a.md"}, []string{"internal/x/y.go"}, tierFull, tierLibrary},
-		{"the converter on the landing's side", []string{"cmd/convert/main.go"}, []string{"docs/b.md"}, tierFull, tierLibrary},
+		{"the converter on the landing's side", []string{"convert/main.maxon"}, []string{"docs/b.md"}, tierFull, tierLibrary},
 		{"the library on main's side", []string{"docs/b.md"}, []string{"stdlib/text/a.maxon"}, tierFull, tierFull},
-		{"the converter on main's side", []string{"docs/b.md"}, []string{"cmd/convert/main.go"}, tierFull, tierFull},
+		{"the converter on main's side", []string{"docs/b.md"}, []string{"convert/main.maxon"}, tierFull, tierFull},
 		{"a hand-written file in common", []string{"stdlib/text/a.maxon", "tests/run/t.maxon"}, []string{"tests/run/t.maxon"}, tierFull, tierFull},
 		{"the library on both sides", []string{"stdlib/text/a.maxon"}, []string{"stdlib/text/a.maxon"}, tierFull, tierFull},
 		{"a generated file in common", []string{"stdlib/text/a.maxon", "specs/passed.txt"}, []string{"specs/passed.txt"}, tierFull, tierRegenerated},

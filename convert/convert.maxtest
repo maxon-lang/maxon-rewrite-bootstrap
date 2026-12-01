@@ -1,4 +1,4 @@
-// The conversion's rules on small programs and spec files, from cmd/convert's Go tests.
+// The conversion's rules on small programs and spec files.
 
 function specConverted(src String) returns SpecResult
 	var run = Run.create()

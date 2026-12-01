@@ -15,7 +15,7 @@ language subset, the pipeline, the packages and the IR; read it before changing 
   error codes, and runtime behaviour such as Win32 calls and command-line splitting. A new difference is a language
   change made on purpose and recorded in that README section, never an accident of implementation. A language change
   gets no shim and no deprecation period.
-- **Reuse maxon's code and tests.** Pull code from the maxon repository with `cmd/convert` wherever it fits rather than
+- **Reuse maxon's code and tests.** Pull code from the maxon repository with the converter (`convert/`) wherever it fits rather than
   writing it again, and regenerate converted files instead of hand-editing them. Conversion is part of implementing a
   file, not an ongoing process: once a converted file is complete in minimaxon it graduates (the word `graduated` ends
   its line of `stdlib/files.txt`), leaves the conversion and is hand-edited from then on, and the regeneration neither
@@ -102,7 +102,7 @@ builds a C3 identical to it).
   to the host that recorded it (`file.md: test @x64-windows`, until every platform that runs it has passed it; README, "Tests"),
   drops a listed test only where the conversion now skips it, and keeps one that fails. A host is held only to the rows that
   are unscoped or name it, and scopes are written by the runner, never by hand. A language change that makes a listed
-  test wrong changes its status through the conversion's skips (`self/driver/skips.tsv`, `cmd/convert`), never by an
+  test wrong changes its status through the conversion's skips (`self/driver/skips.tsv`, `convert/`), never by an
   edit of the list.
 - **Determinism.** Never let the iteration order of a map, in the compiler or a generator, reach output, diagnostics,
   or the order in which registers, slots, blocks, strings or symbols are allocated: iterate lists or sorted keys, and
@@ -146,7 +146,7 @@ builds a C3 identical to it).
 - **Automate repetitive work with tools.** A change that repeats across many files (renaming built-ins, renumbering
   error codes, rewriting `tests/` and `self/`, importing maxon code or specs) is done by a tool, not by hand. A tool
   that will be run again is a command of the compiler (`self/driver`, as `rewrite`, `qualify` and `rename` are) or
-  goes in `cmd/<name>/` as plain Go with no dependencies, as `cmd/convert` does; a one-off goes in the scratch
+  goes in `cmd/<name>/` as plain Go with no dependencies, as `cmd/gate` does, or is a Maxon program of its own, as `convert/` is; a one-off goes in the scratch
   directory.
 - **Scratch files stay out of the repository**: logs, generated test projects, diffs and notes go in the system temp
   directory or your session's scratch directory.

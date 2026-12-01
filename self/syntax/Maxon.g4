@@ -1,6 +1,6 @@
 // The syntax of the language minimaxon compiles, and the AST it parses into. internal/grammargen turns this file
 // into the parser (parser_gen.maxon), the token kinds and the lexer's DFA (tokens_gen.maxon), the AST nodes and
-// keywords (self/ast/nodes_gen.maxon), and the keywords cmd/convert reserves. Regenerate with `go generate ./internal/...`
+// keywords (self/ast/nodes_gen.maxon), and the keywords the converter (convert/) reserves. Regenerate with `go generate ./internal/...`
 // after editing it.
 //
 // The notation is a subset of ANTLR 4. What each construct means here:
