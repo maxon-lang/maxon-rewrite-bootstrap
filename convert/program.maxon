@@ -16,7 +16,6 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 		end 'library'
 		dropBuiltinDeclarations(lines)
 		if root != "" 'visibility'
-			keepProvidedDeclarations(file, lines: lines)
 			exportDeclarationsNamedElsewhere(lines, named: namedByOtherModules(run, root: root, file: file))
 		end 'visibility'
 	end 'source'

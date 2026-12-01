@@ -218,7 +218,7 @@ function checkInterpolation(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	let off = offsetOf(c, p: p, ms: ms, node: part)
 	if not requireSigned64(c, off: off, t: t, p: p, ms: ms, errs: errs) then return false
 	if interpolatesItself(p, ms: ms, t: t) then return true
-	let takesText = spec.present and not (spec.quotes and zeroArgumentMethod(p, ms: ms, t: t, name: toStringMethod) != ast.noFunc)
+	let takesText = spec.present and not (spec.quotes and protocolCallTaking(c, p: p, ms: ms, t: t, name: toStringMethod, takesText: false).found)
 	let hook = protocolCallTaking(c, p: p, ms: ms, t: t, name: toStringMethod, takesText: takesText)
 	if hook.found and hook.thrown == ast.noType and hook.result == p.builtins.stringTy 'text'
 		if not requireProtocolVisible(c, p: p, ms: ms, s: part, call: hook, errs: errs) then return false

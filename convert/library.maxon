@@ -99,15 +99,6 @@ function blockEnd(lines SourceLines, start Count, indent String) returns Count
 	return try lines.count() - 1 otherwise panic("out of range")
 end 'blockEnd'
 
-// commentsAbove is the first of the comment lines right above the line at, or at itself where there are none.
-function commentsAbove(lines SourceLines, at Count) returns Count
-	var first = at
-	while first > 0 and (try lines.get(first - 1) otherwise panic("out of range")).code.count() == 0 and (try lines.get(first - 1) otherwise panic("out of range")).comment != "" 'up'
-		first = first - 1
-	end 'up'
-	return first
-end 'commentsAbove'
-
 // isLiteralMarker is whether a name is one of the marker interfaces by which maxon's compiler finds the type a literal makes
 // (BuiltinStringLiteral, BuiltinDictionaryLiteral and the others of maxon's Builtins.maxon): minimaxon's literals make its
 // built-in types, and a map literal the library's Map, so a library type does not implement one.
@@ -199,58 +190,6 @@ function exportMembersNamingHelpers(mutates lines SourceLines, helpers NamesByNa
 		end 'export'
 	end 'lines'
 end 'exportMembersNamingHelpers'
-
-// providedDeclarations are, by the file's name, the only top-level declarations of a file of maxon's library that
-// minimaxon's library has. Testing.maxon gives TestFailure, which a test declaration throws (README, "Conditional
-// compilation, tests and annotations"); its Expect waits for the caller-location defaults it takes, and __TestReport,
-// TestScratch and the cown torture speak to `maxon test`'s runner, where minimaxon's runner is its own.
-function providedDeclarations(fileName String) returns StringArray
-	var names = StringArray.create(0)
-	if fileName == "Testing.maxon" then names.push("TestFailure")
-	return names
-end 'providedDeclarations'
-
-// keepProvidedDeclarations leaves out every line of a file that providedDeclarations names but those of the declarations it
-// lists, each with the comments above it.
-function keepProvidedDeclarations(file String, mutates lines SourceLines)
-	let provided = providedDeclarations(baseName(file))
-	if provided.count() == 0 then return
-	var keep = Flags.create(0)
-	for _ in 0 upto lines.count() 'flags'
-		keep.push(false)
-	end 'flags'
-	var i = 0 as Count
-	while i < lines.count() 'lines'
-		let l = lines.get(i)
-		if l.indent != "" or l.code.count() == 0 or not provided.contains(topLevelName(l.code)) 'other'
-			i = i + 1
-			continue 'lines'
-		end 'other'
-		let last = declarationEnd(lines, start: i)
-		if not last.found 'notDeclaration'
-			i = i + 1
-			continue 'lines'
-		end 'notDeclaration'
-		for k in commentsAbove(lines, at: i) to last.at 'keep'
-			try keep.set(k, value: true) otherwise panic("out of range")
-		end 'keep'
-		i = try last.at + 1 otherwise panic("out of range")
-	end 'lines'
-	for k in 0 upto lines.count() 'drop'
-		if not (try keep.get(k) otherwise panic("out of range")) then markRemoved(lines, at: k)
-	end 'drop'
-end 'keepProvidedDeclarations'
-
-// topLevelName is the name a top-level type, enum, union, typealias, constant or function that is not public declares, or
-// empty. A public function is an entry point of the library, which keepProvidedDeclarations does not name.
-function topLevelName(toks Tokens) returns String
-	let i = skipModifiers(toks)
-	if (try i + 1 otherwise panic("out of range")) >= toks.count() then return ""
-	let word = textAt(toks, at: i)
-	if word == "type" or word == "enum" or word == "union" or word == "typealias" or word == "let" or word == "var" then return textAt(toks, at: try i + 1 otherwise panic("out of range"))
-	if word == "function" and not hasModifier(tokensBetween(toks, start: 0, stop: i), word: "public") then return textAt(toks, at: try i + 1 otherwise panic("out of range"))
-	return ""
-end 'topLevelName'
 
 // hasModifier says whether the modifiers of a declaration (the tokens before its word) include the word.
 function hasModifier(modifiers Tokens, word String) returns bool

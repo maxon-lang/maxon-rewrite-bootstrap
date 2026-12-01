@@ -935,7 +935,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   TLS helpers of `net/tls` graduated after it, the seventeen files of maxon's `helpers/tls` at once, and the rules that only
   they needed went with them (the trust store's `dropTlsSessions`, `requireServiceOfTlsInterfaces`,
   `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `tls.go` keeps the spec conversion's
-  `pinMaxonSuites`. What is still converted is `Testing.maxon`, of which only `TestFailure` is kept (`providedDeclarations`). The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
+  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
   for the spec conversion.
   What the spec conversion still uses of what the graduated files needed: the five
   types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
@@ -7022,7 +7022,7 @@ looked for, and the link makes an entry that calls every test in module and sour
 printed and a `FAIL` line. A test body handles every error it raises, as maxon's: an operation that can fail needs no `try`
 there, and a bare `try` passes any error type, and a failure that reaches the end of the body ends the executable of tests with a
 panic that names the test, which the runner prints as that test's failure. The library's `TestFailure`
-(`stdlib/testing/Testing.maxon`) is the error an assertion throws; its `Expect` is not yet ported.
+(`stdlib/testing/Testing.maxon`) is the error an assertion throws, and its `Expect` the assertion library a test body calls: each matcher prints its report to stderr at the call and throws `TestFailure.assertion`, with the caller's file and line from `__file__` and `__line__` (see "Default parameter values, static fields, default throws and fallthrough"). Its generic matchers need their type to be `Stringable` as well as `Equatable` or `Comparable`, since a generic body is checked once against its bounds (as maxon's, which checks each instance, needs it of the types it is called on).
 
 No attribute stands on a binding: maxon's `@heap` before a `let` or a `var` is not taken (see "Where it differs from
 Maxon"), and the attributes the language has, `@policy` and `@workers`, are minimaxon's own (see "The parallel loop" for
@@ -7401,7 +7401,7 @@ their rule).
 - Conditional compilation and tests (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch
   be any run of tokens); the targets are x64 Windows and x64 Linux, so `os(Windows)` or `os(Linux)` and `arch(x64)` are the conditions
-  that hold, and `debugstream` is never on. A `test` runs nowhere: there is no `maxon test` and not yet an `Expect` (`TestFailure` is ported), a test is
+  that hold, and `debugstream` is never on. A `test` runs nowhere: there is no `maxon test` (`TestFailure` and `Expect` are ported), a test is
   checked and left out of the program, and a `.maxtest` file is read only where a project names its files itself (a spec
   test).
   There is no top-level `default` (`default Key = value`, which Maxon reads with `Key.current()` and `Key.register(value)`): it

@@ -1076,7 +1076,6 @@ end 'main'
 ```
 
 <!-- test: error.expect-close-takes-floats -->
-<!-- skip: not yet: Expect is not ported, since its matchers take the caller-location defaults, and there is no maxon test, so a test block is checked and left out of the program (README, Where it differs from Maxon: Conditional compilation, tests and annotations) -->
 ```maxon
 function main() returns ExitCode
 	try Expect.close("a", expected: "b", within: 0.1) otherwise ignore
@@ -1475,7 +1474,6 @@ error E3193: <fragment>:16:10: 'describe' is an instance method of 'Tally' and n
 ```
 
 <!-- test: a-generic-in-another-file-compares-and-quotes-the-callers-file-private-enum -->
-<!-- skip: not yet: Expect is not ported, since its matchers take the caller-location defaults, and there is no maxon test, so a test block is checked and left out of the program (README, Where it differs from Maxon: Conditional compilation, tests and annotations) -->
 `Expect.equal` is declared in `stdlib/` and renders both values with `:q`. Rendering an enum value is a
 conversion the language makes, not a name the generic's author wrote, so the caller's unmarked
 `Shade` is no visibility question.

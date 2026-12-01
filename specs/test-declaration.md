@@ -291,7 +291,6 @@ end 'main'
 ```
 
 <!-- test: survives-dead-function-elimination -->
-<!-- skip: not yet: Expect is not ported, since its matchers take the caller-location defaults, and there is no maxon test, so a test block is checked and left out of the program (README, Where it differs from Maxon: Conditional compilation, tests and annotations) -->
 Nothing in the program calls a test, so dead-function elimination would drop it. Tests are
 roots instead.
 

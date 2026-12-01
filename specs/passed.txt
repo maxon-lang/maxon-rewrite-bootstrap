@@ -3554,6 +3554,7 @@ generic-functions.md: error.an-argument-from-an-undefined-call-is-the-only-repor
 generic-functions.md: error.an-inferred-count-is-nominal
 generic-functions.md: error.an-undeclared-argument-is-reported-once
 generic-functions.md: error.an-uninferable-type-parameter
+generic-functions.md: error.expect-close-takes-floats @x64-windows,x64-linux
 generic-functions.md: error.sibling-aliases-with-no-common-ancestor
 generic-functions.md: error.the-common-ancestor-is-neither-argument
 generic-functions.md: error.two-files-of-one-directory-declare-a-generic-beside-another-directorys-generic-of-one-name
@@ -9411,20 +9412,43 @@ test-declaration.md: implied-throws-accepts-bare-try
 test-declaration.md: implied-try-bare-assertion-compiles
 test-declaration.md: multi-word-name-round-trip
 test-declaration.md: namespace-qualified-name
+test-declaration.md: survives-dead-function-elimination @x64-windows,x64-linux
 test-declaration.md: test-stays-an-ordinary-identifier
 test-uncaught-throw.md: bare-try-on-a-boxed-foreign-error-compiles
 test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
 test-uncaught-throw.md: error.function-does-not-relax
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
+test-uncaught-throw.md: implied-try-argument-of-explicit-try @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-await
+test-uncaught-throw.md: implied-try-await-as-a-for-range-bound @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-await-receiver-of-an-explicit-try
+test-uncaught-throw.md: implied-try-bounds-of-a-parenthesized-range-target @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-boxed-foreign-error
+test-uncaught-throw.md: implied-try-cast-operand-as-a-for-range-bound @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-chain-receiver
+test-uncaught-throw.md: implied-try-explicit-try-of-a-range-checked-division @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-explicit-try-of-a-rebranded-call @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-for-source-iteration-error-is-absorbed @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-foreign-error
+test-uncaught-throw.md: implied-try-iteration-error-in-a-for-range-bound @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-managed-temporary
+test-uncaught-throw.md: implied-try-operand-of-a-parenthesized-target @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-reinterpreted-element-as-a-for-range-bound @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-runtime-callee
+test-uncaught-throw.md: implied-try-true-arm-of-a-for-source-ternary @x64-windows,x64-linux
 test-uncaught-throw.md: implied-try-value-position
 test-uncaught-throw.md: implied-try-witness-dispatch
+testing-assertions.md: a-failing-equal-on-an-alias-prints-both-values @x64-windows,x64-linux
+testing-assertions.md: caller-line-is-the-call-site @x64-windows,x64-linux
+testing-assertions.md: equal-infers-its-type-with-no-cast @x64-windows,x64-linux
+testing-assertions.md: error.forgotten-try @x64-windows,x64-linux
+testing-assertions.md: error.forgotten-try-names-the-callee-by-its-source-name @x64-windows,x64-linux
+testing-assertions.md: every-matcher-passes @x64-windows,x64-linux
+testing-assertions.md: every-matcher-reports-its-failure @x64-windows,x64-linux
+testing-assertions.md: fail-is-the-escape-hatch @x64-windows,x64-linux
+testing-assertions.md: first-failure-stops-the-body @x64-windows,x64-linux
+testing-assertions.md: message-is-appended @x64-windows,x64-linux
+testing-assertions.md: the-thrown-error-is-testfailure-assertion @x64-windows,x64-linux
 thread-constant-branches.md: a-binding-handler-reads-the-flag-and-is-left-alone
 thread-constant-branches.md: a-block-handler-runs-on-a-real-failure
 thread-constant-branches.md: a-candidate-inside-an-orphaned-region
