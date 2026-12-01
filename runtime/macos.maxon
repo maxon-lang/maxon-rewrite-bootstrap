@@ -875,16 +875,17 @@
 		endDirectoryDelete(errorAddress, osError: osErrorOf(result), notDirectory: macosEnotdir, path: path)
 	end 'osDeleteDirectory'
 
-	// osFileMode is the word of a file's kind and permission bits (posixModeWord). The mode of a link itself (followLinks
-	// false) takes lstat, which the seed's backend does not import yet, so until a renewal it fails as infoFailed, as the
-	// interpreter's side halts, rather than reading the file a link names in its place.
+	// osFileMode is the word of a file's kind and permission bits (posixModeWord), of the link itself where followLinks is
+	// false: fstat of an fd that open gives of the link itself (O_SYMLINK), which reads what lstat reads. lstat comes in place of
+	// the open once the seeds import it (R3).
 	function osFileMode(path String, followLinks bool, errorAddress Count) returns Count
-		if not followLinks 'link'
-			failWith(errorAddress, errorCase: infoFailed)
-			return 0
-		end 'link'
 		let stat = newStat()
-		let result = statPath(path, stat: stat)
+		var result = 0 as Count
+		if followLinks 'follow'
+			result = statPath(path, stat: stat)
+		end 'follow' else 'link'
+			result = linkStat(path, stat: stat)
+		end 'link'
 		let osError = osErrorOf(result)
 		if osError != 0 'failed'
 			free(stat)
@@ -896,6 +897,19 @@
 		succeed(errorAddress)
 		return posixModeWord(mode)
 	end 'osFileMode'
+
+	// linkStat fills stat with what lstat reads of path: of a symbolic link, the link itself.
+	function linkStat(path String, stat Count) returns Count
+		let cPath = cPathOf(path)
+		enterBlocking()
+		let fd = checkedInt(__Raw.callImport3("open", arg1: cPath, arg2: macosOpenLinkItself, arg3: 0))
+		exitBlocking()
+		free(cPath)
+		if failed(fd) then return fd
+		let result = sysFstat(fd, stat: stat)
+		closeFd(fd)
+		return result
+	end 'linkStat'
 
 	// osReadLink is the text a symbolic link holds. It takes readlink, which the seed's backend does not import yet, so until a
 	// renewal it fails as linkFailed, as the interpreter's side halts.

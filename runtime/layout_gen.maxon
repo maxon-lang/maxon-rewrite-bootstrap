@@ -1410,6 +1410,9 @@ let macosOpenReadOnly = 16777216 as Count
 // macosOpenEventOnly is O_EVTONLY | O_CLOEXEC: an fd that names a file for its events alone, asking no access to read it, as a path is resolved through.
 let macosOpenEventOnly = 16809984 as Count
 
+// macosOpenLinkItself is O_EVTONLY | O_SYMLINK | O_NONBLOCK | O_CLOEXEC: an fd of a symbolic link itself rather than what it names, for its events alone, which never waits for a pipe's other end: fstat of it reads what lstat reads.
+let macosOpenLinkItself = 18907140 as Count
+
 // macosOpenReadWrite is O_RDWR, without O_CLOEXEC: an fd that an exec keeps, as a standard stream is.
 let macosOpenReadWrite = 2 as Count
 
