@@ -2112,8 +2112,18 @@ what a later pass such as reference counting or an optimization changes.
   of its body. The policy is maxon's leaf rule (`InlineLeaves`): a leaf calls no code of the program on its hot path (its
   blocks that do not end in a `trap`); a call of a runtime entry, a `drop` and a `copy` stay one call in the copy; it has at most `maxLeafOps` (24) instructions and
   terminators on its hot path, a parameter's read aside, or `maxColdArmLeafOps` (28) when it has cold blocks, which hold
-  at most `maxLeafColdOps` (12); it keeps no slot (a frame zeroes its slots once), holds no closure or behaviour body and
-  no refusal. Calling nothing, it is never recursive. The leaves are decided on the bodies as the fold left them and a call
+  at most `maxLeafColdOps` (12); a slot it keeps after SSA construction is renewed on every pass through it, holds no closure or behaviour body and
+  no refusal. A frame zeroes its slots once, at its entry, so a copy in a loop of its caller would meet what the last pass left
+  in a slot; a slot is therefore renewed (`opt.slotsRenewed`, `self/opt/slotcopies.maxon`) when, on every path from the
+  function's entry, it is stored before anything reads it (a load, its address, a move, a drop), and, where a store gave it
+  a value it owns, it is moved out or dropped, which leaves it empty, on every `ret` and `throw`; its address goes only to
+  the arguments of the function's calls (of the program or of the runtime), never to another instruction or an edge. The
+  proof is a scan of each slot's stores, reads and exits to a fixpoint over the edges, back edges among them, and any slot
+  it cannot show renewed keeps the copy refused. The copy's slots are appended to the caller's frame (`ir.relocationInto`
+  shifts their numbers), a set for each call site copied, so a site in a loop reuses one set on every iteration, and the
+  frame grows by at most the slots of what `maxCopiedOps` (2000) lets a function copy. SHA-2's digest readout, which fills
+  a local through `appendOrderedWord`'s `mutates` parameter in a loop of words, is copied where its width is a constant, so
+  the dispatch on the width folds away. Calling nothing, it is never recursive. The leaves are decided on the bodies as the fold left them and a call
   is replaced only outside a cold block; a function whose calls were all copies is a leaf from then on (maxon's
   `followPromotedLeaves`), so a module's functions are inlined into callees first (`opt.calleesFirst`), and a predicate over
   a helper, or `String.hash` over the fold of its bytes, is copied whole. A copy of one block that returns a
@@ -2125,7 +2135,7 @@ what a later pass such as reference counting or an optimization changes.
   calls of the leaves of the modules it names, directly or through others, are inlined as its own: its inline task waited for theirs (see "The modules
   phase"), which a generic's instance in the module needs, since its code calls into the module that declares the generic and what that names. On `self`, 7,226 calls are inlined, and the build of `self` by itself takes about 6% less time.
 - **Inlining of bodies** goes beyond the leaves, in the same pass, where the call makes the copy cheap. A *body* is a
-  function of a leaf's shape (no slot, closure, behaviour body or refusal, and no `CalleeStackDepth`, whose meaning is its
+  function of a leaf's shape (no slot that is not renewed, no closure, behaviour body or refusal, and no `CalleeStackDepth`, whose meaning is its
   own frame) over a leaf's size or with calls of its own, with at most `maxBodyOps` (300) on its hot path, a call of code
   of the program counted `callOps` (4) more, and `maxBodyColdOps` (128) in its cold blocks; another module copies a body
   only where every function it names has the same handle in every compile its module's summary gives (a built-in, one of

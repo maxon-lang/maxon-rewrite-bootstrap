@@ -6,8 +6,9 @@
 // closure or a witness, allocation or box, but for a call of a runtime entry, which stays one call in the copy, and a drop or
 // a copy of a value, which stays a call of its routine in the copy. Its size is its instructions and terminators, a parameter's
 // read aside since it becomes the call's argument: at most maxLeafOps on the hot path, or maxColdArmLeafOps when it has
-// blocks that end in a trap, whose own are at most maxLeafColdOps. It keeps no slot after SSA construction (a frame zeroes
-// its slots once, so a copy in a loop would see what the last pass left), holds no closure or behaviour body, and has
+// blocks that end in a trap, whose own are at most maxLeafColdOps. A slot it keeps after SSA construction is renewed on every
+// pass, stored before it is read and ended on every way out (slotcopies.maxon), since a frame zeroes its slots once and a copy
+// in a loop would otherwise see what the last pass left; it holds no closure or behaviour body, and has
 // nothing the backend refuses. Calling nothing, it is never recursive. As SSA construction leaves every function, no edge
 // enters its entry, so the copy's entry is entered only by the call it replaces.
 //
@@ -336,7 +337,8 @@ function measure(f ir.IrFunction, sets hot Count, sets cold Count, sets calls bo
 	hot = 0
 	cold = 0
 	calls = false
-	if f.slots.count() > 0 or f.bodies.count() > 0 or f.refusals.count() > 0 then return false
+	if f.bodies.count() > 0 or f.refusals.count() > 0 then return false
+	if f.slots.count() > 0 and not slotsRenewed(f) then return false
 	for b in 0 upto f.blocks.count() 'blocks'
 		let inCold = isColdBlock(f, b: b)
 		var ops = 1 as Count
