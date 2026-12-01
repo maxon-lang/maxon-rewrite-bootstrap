@@ -153,6 +153,10 @@ function refine(mutates o Optimizer, mutates f ir.IrFunction)
 	_ = o.buffers.split(f)
 	o.lap(OptPhase.buffers)
 	o.analysis.dominators(f)
+	if o.buffers.displace(f, defs: o.analysis.flow.defs) 'displaced'
+		threadAndFold(o, f: f, raises: true)
+		o.analysis.dominators(f)
+	end 'displaced'
 	o.facts.find(f, flow: o.analysis.flow)
 	o.lap(OptPhase.analyses)
 	if o.analysis.flow.retreatFrom.count() > 0 'loops'

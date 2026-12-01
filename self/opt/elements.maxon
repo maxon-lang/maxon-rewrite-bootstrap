@@ -77,14 +77,14 @@ export type ElementSlots
 				if ir.failTarget(f.instrs[k]) != ir.noBlock then return false
 				let op = f.instrs[k].op
 				if op == ir.Opcode.opElemAt 'read'
-					if not self.access(f, k: k, at: ir.elemAtData(f.instrs[k]), i: ir.elemAtIndex(f.instrs[k]), sh: ir.elemAtShift(f.instrs[k]), value: f.instrs[k].dst, store: false, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
+					if not self.access(f, k: k, at: ir.elemAtData(f.instrAt(k)), i: ir.elemAtIndex(f.instrAt(k)), sh: ir.elemAtShift(f.instrAt(k)), disp: ir.elemAtDisp(f.instrAt(k)), value: f.instrAt(k).dst, store: false, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
 						return false
 					end 'other'
 					continue 'instrs'
 				end 'read'
 				if op == ir.Opcode.opStoreAt and definingOp(f, defs: analysis.flow.defs, r: ir.storeAtAddr(f.instrs[k])) == ir.Opcode.opElemAddrAt 'write'
 					let a = try analysis.flow.defs.instr[regIndex(ir.storeAtAddr(f.instrs[k]))] as Count otherwise panic("opt: an address with no definition")
-					if not self.access(f, k: k, at: ir.elemAddrAtData(f.instrs[a]), i: ir.elemAddrAtIndex(f.instrs[a]), sh: ir.elemAddrAtShift(f.instrs[a]), value: ir.storeAtSrc(f.instrs[k]), store: true, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
+					if not self.access(f, k: k, at: ir.elemAddrAtData(f.instrAt(a)), i: ir.elemAddrAtIndex(f.instrAt(a)), sh: ir.elemAddrAtShift(f.instrAt(a)), disp: ir.elemAddrAtDisp(f.instrAt(a)), value: ir.storeAtSrc(f.instrAt(k)), store: true, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
 						return false
 					end 'other'
 					continue 'instrs'
@@ -110,9 +110,11 @@ export type ElementSlots
 		return stores
 	end 'decide'
 
-	// access records instruction k of loop l, which reads into or writes from value the element at index i of the buffer
-	// at, of 1 shl sh bytes, and says whether the loop may still keep its elements in slots.
-	function access(mutates self, f ir.IrFunction, k Count, at ir.Reg, i ir.Reg, sh Count, value ir.Reg, store bool, runs bool, l Count, analysis Analysis, facts LoopFacts) returns bool
+	// access records instruction k of loop l, which reads into or writes from value the element at index i plus disp of the
+	// buffer at, of 1 shl sh bytes, and says whether the loop may still keep its elements in slots. An element is named by
+	// its constant index alone, so a displaced one is no element of the loop's.
+	function access(mutates self, f ir.IrFunction, k Count, at ir.Reg, i ir.Reg, sh Count, disp ir.Word, value ir.Reg, store bool, runs bool, l Count, analysis Analysis, facts LoopFacts) returns bool
+		if disp != ir.noDisplacement then return false
 		if facts.loops.holds(l, node: analysis.flow.defs.seg[regIndex(at)]) or definingOp(f, defs: analysis.flow.defs, r: i) != ir.Opcode.opConst or f.regs[regIndex(value)] != ir.IrKind.kindScalar 'odd'
 			return false
 		end 'odd'
@@ -171,7 +173,7 @@ export type ElementSlots
 			let at = f.newReg(ir.IrKind.kindScalar)
 			editor.append(ph, x: ir.newConst(at, value: index[i]), span: ir.noSpan)
 			let v = f.newReg(ir.IrKind.kindScalar)
-			editor.append(ph, x: ir.newElemAt(v, data: data, index: at, shift: shift), span: ir.noSpan)
+			editor.append(ph, x: ir.newElemAt(v, data: data, index: at, shift: shift, disp: ir.noDisplacement), span: ir.noSpan)
 			editor.append(ph, x: ir.newStoreSlot(slot[i], src: v, borrow: false), span: ir.noSpan)
 		end 'slots'
 		for a in 0 upto accesses.count() 'accesses'
@@ -210,7 +212,7 @@ export type ElementSlots
 					let at = f.newReg(ir.IrKind.kindScalar)
 					editor.append(out, x: ir.newConst(at, value: index[e]), span: ir.noSpan)
 					let addr = f.newReg(ir.IrKind.kindScalar)
-					editor.append(out, x: ir.newElemAddrAt(addr, data: data, index: at, shift: shift), span: ir.noSpan)
+					editor.append(out, x: ir.newElemAddrAt(addr, data: data, index: at, shift: shift, disp: ir.noDisplacement), span: ir.noSpan)
 					let v = f.newReg(ir.IrKind.kindScalar)
 					editor.append(out, x: ir.newLoadSlot(v, slot: slot[e]), span: ir.noSpan)
 					editor.append(out, x: ir.newStoreAt(addr, src: v), span: ir.noSpan)

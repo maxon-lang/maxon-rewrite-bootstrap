@@ -86,7 +86,7 @@ var kindFields = map[kind][]field{
 	kRegs:     {fA},
 	kMoreRegs: {fC},
 	kSlot:     {fImm},
-	kInt:      {fImm, fC},
+	kInt:      {fImm, fC, fSub},
 	kWord:     {fImm},
 	kSymbol:   {fImm},
 	kEnum:     {fSub},

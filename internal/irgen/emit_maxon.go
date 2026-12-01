@@ -112,7 +112,13 @@ func maxonRead(o op, x operand) string {
 	switch x.Kind {
 	case kReg, kBlock, kWord:
 		return fld
-	case kSlot, kInt, kBody, kDatum, kFrameBox:
+	case kInt:
+		if x.Field == fSub {
+			// A byte is a count that always fits.
+			return fld + " as Count"
+		}
+		return toCount(fld, what)
+	case kSlot, kBody, kDatum, kFrameBox:
 		return toCount(fld, what)
 	case kSymbol:
 		return "rtOf(" + toCount(fld, what) + ")"

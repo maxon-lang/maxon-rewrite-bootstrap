@@ -84,9 +84,9 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opCpuid then return false
 	if op == ir.Opcode.opXgetbv then return false
 	if op == ir.Opcode.opBuffer then return false
-	if op == ir.Opcode.opElemAt then return false
-	if op == ir.Opcode.opElemAddrAt then return false
-	if op == ir.Opcode.opByteAt then return false
+	if op == ir.Opcode.opElemAt then return rewriteElemAt(fn, at: at, defs: defs, out: out, raises: raises)
+	if op == ir.Opcode.opElemAddrAt then return rewriteElemAddrAt(fn, at: at, defs: defs, out: out, raises: raises)
+	if op == ir.Opcode.opByteAt then return rewriteByteAt(fn, at: at, defs: defs, out: out, raises: raises)
 	if op == ir.Opcode.opStrPtr then return false
 	if op == ir.Opcode.opStrBytes then return false
 	if op == ir.Opcode.opStrWord then return false
@@ -210,10 +210,10 @@ function rewriteCmp(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates ou
 	if rule98(fn, at: at, defs: defs, out: out) then return true
 	if rule99(fn, at: at, defs: defs, out: out) then return true
 	if rule100(fn, at: at, defs: defs, out: out) then return true
-	if rule104(fn, at: at, defs: defs, out: out) then return true
-	if rule104v2(fn, at: at, defs: defs, out: out) then return true
-	if rule105(fn, at: at, defs: defs, out: out) then return true
-	if rule105v2(fn, at: at, defs: defs, out: out) then return true
+	if rule119(fn, at: at, defs: defs, out: out) then return true
+	if rule119v2(fn, at: at, defs: defs, out: out) then return true
+	if rule120(fn, at: at, defs: defs, out: out) then return true
+	if rule120v2(fn, at: at, defs: defs, out: out) then return true
 	return false
 end 'rewriteCmp'
 
@@ -229,6 +229,30 @@ function rewriteNot(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates ou
 	if rule56(fn, at: at, defs: defs, out: out) then return true
 	return false
 end 'rewriteNot'
+
+// rewriteElemAt applies the rules of elemAt.
+function rewriteElemAt(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite, raises bool) returns bool
+	if rule110(fn, at: at, defs: defs, out: out) then return true
+	if rule110v2(fn, at: at, defs: defs, out: out) then return true
+	if rule111(fn, at: at, defs: defs, out: out) then return true
+	return false
+end 'rewriteElemAt'
+
+// rewriteElemAddrAt applies the rules of elemAddrAt.
+function rewriteElemAddrAt(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite, raises bool) returns bool
+	if rule112(fn, at: at, defs: defs, out: out) then return true
+	if rule112v2(fn, at: at, defs: defs, out: out) then return true
+	if rule113(fn, at: at, defs: defs, out: out) then return true
+	return false
+end 'rewriteElemAddrAt'
+
+// rewriteByteAt applies the rules of byteAt.
+function rewriteByteAt(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite, raises bool) returns bool
+	if rule114(fn, at: at, defs: defs, out: out) then return true
+	if rule114v2(fn, at: at, defs: defs, out: out) then return true
+	if rule115(fn, at: at, defs: defs, out: out) then return true
+	return false
+end 'rewriteByteAt'
 
 // mayRaise is whether a rule of pressure.rules, which may raise register pressure, could match x: x has the operation
 // and the case of one.
@@ -1753,8 +1777,215 @@ function rule100(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out R
 	return true
 end 'rule100'
 
-// generic.rules:104: (cmp.ne (frameArea) (const [0])) => (const [1])
-function rule104(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:110: (elemAt d (bin.add.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: false, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAt d x [s] [displaced(k, by: c, below: false)])
+function rule110(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.elemAtData(fn.instrs[at])
+	let reg1 = ir.elemAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let vX = ir.binLeft(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vS = ir.elemAtShift(fn.instrs[at])
+	let vK = ir.elemAtDisp(fn.instrs[at])
+	if not (displaces(vK, by: vC, below: false, shift: vS) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newElemAt(dst, data: vD, index: vX, shift: vS, disp: displaced(vK, by: vC, below: false))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule110'
+
+// generic.rules:110: (elemAt d (bin.add.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: false, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAt d x [s] [displaced(k, by: c, below: false)])
+// with the operands swapped: (elemAt d (bin.add.!checked (const [c]) x) [s] [k])
+function rule110v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.elemAtData(fn.instrs[at])
+	let reg1 = ir.elemAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let reg3 = ir.binLeft(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vX = ir.binRight(fn.instrs[def2])
+	let vS = ir.elemAtShift(fn.instrs[at])
+	let vK = ir.elemAtDisp(fn.instrs[at])
+	if not (displaces(vK, by: vC, below: false, shift: vS) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newElemAt(dst, data: vD, index: vX, shift: vS, disp: displaced(vK, by: vC, below: false))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule110v2'
+
+// generic.rules:111: (elemAt d (bin.sub.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: true, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAt d x [s] [displaced(k, by: c, below: true)])
+function rule111(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.elemAtData(fn.instrs[at])
+	let reg1 = ir.elemAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binSub then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let vX = ir.binLeft(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vS = ir.elemAtShift(fn.instrs[at])
+	let vK = ir.elemAtDisp(fn.instrs[at])
+	if not (displaces(vK, by: vC, below: true, shift: vS) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newElemAt(dst, data: vD, index: vX, shift: vS, disp: displaced(vK, by: vC, below: true))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule111'
+
+// generic.rules:112: (elemAddrAt d (bin.add.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: false, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAddrAt d x [s] [displaced(k, by: c, below: false)])
+function rule112(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.elemAddrAtData(fn.instrs[at])
+	let reg1 = ir.elemAddrAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let vX = ir.binLeft(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vS = ir.elemAddrAtShift(fn.instrs[at])
+	let vK = ir.elemAddrAtDisp(fn.instrs[at])
+	if not (displaces(vK, by: vC, below: false, shift: vS) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newElemAddrAt(dst, data: vD, index: vX, shift: vS, disp: displaced(vK, by: vC, below: false))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule112'
+
+// generic.rules:112: (elemAddrAt d (bin.add.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: false, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAddrAt d x [s] [displaced(k, by: c, below: false)])
+// with the operands swapped: (elemAddrAt d (bin.add.!checked (const [c]) x) [s] [k])
+function rule112v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.elemAddrAtData(fn.instrs[at])
+	let reg1 = ir.elemAddrAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let reg3 = ir.binLeft(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vX = ir.binRight(fn.instrs[def2])
+	let vS = ir.elemAddrAtShift(fn.instrs[at])
+	let vK = ir.elemAddrAtDisp(fn.instrs[at])
+	if not (displaces(vK, by: vC, below: false, shift: vS) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newElemAddrAt(dst, data: vD, index: vX, shift: vS, disp: displaced(vK, by: vC, below: false))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule112v2'
+
+// generic.rules:113: (elemAddrAt d (bin.sub.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: true, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAddrAt d x [s] [displaced(k, by: c, below: true)])
+function rule113(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.elemAddrAtData(fn.instrs[at])
+	let reg1 = ir.elemAddrAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binSub then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let vX = ir.binLeft(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vS = ir.elemAddrAtShift(fn.instrs[at])
+	let vK = ir.elemAddrAtDisp(fn.instrs[at])
+	if not (displaces(vK, by: vC, below: true, shift: vS) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newElemAddrAt(dst, data: vD, index: vX, shift: vS, disp: displaced(vK, by: vC, below: true))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule113'
+
+// generic.rules:114: (byteAt d (bin.add.!checked x (const [c])) [k]) && displacesByte(k, by: c, below: false) and not isIndexSum(fn, defs: defs, r: x) => (byteAt d x [displaced(k, by: c, below: false)])
+function rule114(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.byteAtData(fn.instrs[at])
+	let reg1 = ir.byteAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let vX = ir.binLeft(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vK = ir.byteAtDisp(fn.instrs[at])
+	if not (displacesByte(vK, by: vC, below: false) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newByteAt(dst, data: vD, index: vX, disp: displaced(vK, by: vC, below: false))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule114'
+
+// generic.rules:114: (byteAt d (bin.add.!checked x (const [c])) [k]) && displacesByte(k, by: c, below: false) and not isIndexSum(fn, defs: defs, r: x) => (byteAt d x [displaced(k, by: c, below: false)])
+// with the operands swapped: (byteAt d (bin.add.!checked (const [c]) x) [k])
+function rule114v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.byteAtData(fn.instrs[at])
+	let reg1 = ir.byteAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let reg3 = ir.binLeft(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vX = ir.binRight(fn.instrs[def2])
+	let vK = ir.byteAtDisp(fn.instrs[at])
+	if not (displacesByte(vK, by: vC, below: false) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newByteAt(dst, data: vD, index: vX, disp: displaced(vK, by: vC, below: false))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule114v2'
+
+// generic.rules:115: (byteAt d (bin.sub.!checked x (const [c])) [k]) && displacesByte(k, by: c, below: true) and not isIndexSum(fn, defs: defs, r: x) => (byteAt d x [displaced(k, by: c, below: true)])
+function rule115(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let vD = ir.byteAtData(fn.instrs[at])
+	let reg1 = ir.byteAtIndex(fn.instrs[at])
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
+	let def2 = defOf(defs, r: reg1)
+	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binSub then return false
+	if ir.binHasFail(fn.instrs[def2]) then return false
+	let vX = ir.binLeft(fn.instrs[def2])
+	let reg3 = ir.binRight(fn.instrs[def2])
+	if not definedBy(fn, defs: defs, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = defOf(defs, r: reg3)
+	let vC = ir.constValue(fn.instrs[def4])
+	let vK = ir.byteAtDisp(fn.instrs[at])
+	if not (displacesByte(vK, by: vC, below: true) and not isIndexSum(fn, defs: defs, r: vX)) then return false
+	out.pre.clear()
+	let dst = fn.instrs[at].dst
+	out.instr = ir.newByteAt(dst, data: vD, index: vX, disp: displaced(vK, by: vC, below: true))
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'rule115'
+
+// generic.rules:119: (cmp.ne (frameArea) (const [0])) => (const [1])
+function rule119(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpNe then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opFrameArea) then return false
@@ -1768,11 +1999,11 @@ function rule104(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out R
 	out.instr = ir.newConst(dst, value: 1)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule104'
+end 'rule119'
 
-// generic.rules:104: (cmp.ne (frameArea) (const [0])) => (const [1])
+// generic.rules:119: (cmp.ne (frameArea) (const [0])) => (const [1])
 // with the operands swapped: (cmp.ne (const [0]) (frameArea))
-function rule104v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+function rule119v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpNe then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
@@ -1786,10 +2017,10 @@ function rule104v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out
 	out.instr = ir.newConst(dst, value: 1)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule104v2'
+end 'rule119v2'
 
-// generic.rules:105: (cmp.eq (frameArea) (const [0])) => (const [0])
-function rule105(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+// generic.rules:120: (cmp.eq (frameArea) (const [0])) => (const [0])
+function rule120(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opFrameArea) then return false
@@ -1803,11 +2034,11 @@ function rule105(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out R
 	out.instr = ir.newConst(dst, value: 0)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule105'
+end 'rule120'
 
-// generic.rules:105: (cmp.eq (frameArea) (const [0])) => (const [0])
+// generic.rules:120: (cmp.eq (frameArea) (const [0])) => (const [0])
 // with the operands swapped: (cmp.eq (const [0]) (frameArea))
-function rule105v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+function rule120v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
 	if ir.cmpOp(fn.instrs[at]) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(fn.instrs[at])
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
@@ -1821,7 +2052,7 @@ function rule105v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out
 	out.instr = ir.newConst(dst, value: 0)
 	out.kind = RewriteKind.rewriteToInstr
 	return true
-end 'rule105v2'
+end 'rule120v2'
 
 // pressure.rules:18: (bin.div.!unsigned x (const [c])) && signedPowerOfTwo(c) and c > 0 => (bin.shr (bin.add x (bin.shr.unsigned (bin.shr x (const [signPlace()])) (const [roundingShift(c)]))) (const [magnitudeLog2(c)]))
 function raisingRule18(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool

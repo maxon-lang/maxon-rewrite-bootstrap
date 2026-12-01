@@ -482,7 +482,7 @@ function elementReader(decl ast.FuncID, index ir.Word) returns ir.IrFunction
 	b.emit(ir.newLoadParam(buffer, param: 0))
 	let at = b.constant(index)
 	let element = b.reg()
-	b.emit(ir.newElemAt(element, data: buffer, index: at, shift: ir.wordElementShift))
+	b.emit(ir.newElemAt(element, data: buffer, index: at, shift: ir.wordElementShift, disp: ir.noDisplacement))
 	b.finish(ir.newRet(element))
 	return b.f
 end 'elementReader'
@@ -520,6 +520,46 @@ test 'an element at a constant index is a displacement'
 	let fieldBytes = codeSize(p, f: fieldReader(field, offset: 40))
 	if elementBytes != fieldBytes then panic("a read of the element at a constant index is {elementBytes} bytes of code, and of the word at its offset {fieldBytes}")
 end 'an element at a constant index is a displacement'
+
+// displacedReader reads the element of a word at the index it is given plus disp, of the buffer it is given.
+function displacedReader(decl ast.FuncID, disp ir.Word) returns ir.IrFunction
+	var b = ir.FnBuilder.new(decl, name: "reader", paramCount: 2)
+	let buffer = b.reg()
+	b.emit(ir.newLoadParam(buffer, param: 0))
+	let index = b.reg()
+	b.emit(ir.newLoadParam(index, param: 1))
+	let element = b.reg()
+	b.emit(ir.newElemAt(element, data: buffer, index: index, shift: ir.wordElementShift, disp: disp))
+	b.finish(ir.newRet(element))
+	return b.f
+end 'displacedReader'
+
+// An element read at an index plus a constant is one instruction on x64, whose indexed mode has a displacement: the read is
+// the read at the index with the displacement's one byte more, where an add of the index first would be four.
+test 'an element read at a displaced index is one x64 instruction'
+	var p = ast.Project.new("self")
+	p.target = ast.Target.linuxX64()
+	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
+	let plain = addFunction(p, name: "plain", errTy: ast.noType)
+	let displaced = addFunction(p, name: "displaced", errTy: ast.noType)
+	let plainBytes = codeSize(p, f: displacedReader(plain, disp: ir.noDisplacement))
+	let displacedBytes = codeSize(p, f: displacedReader(displaced, disp: 3))
+	if displacedBytes != plainBytes + 1 then panic("a read at the index plus 3 is {displacedBytes} bytes of code, and at the index {plainBytes}: it is not the one byte of a displacement more")
+end 'an element read at a displaced index is one x64 instruction'
+
+// arm64's register-offset load takes no displacement beside the index, so a read at the index plus a constant is the read at
+// the index and the one add of the constant before it.
+test 'an element read at a displaced index is the read and one add on arm64'
+	var p = ast.Project.new("self")
+	p.target = ast.Target.make(ast.TargetArch.arm64, system: ast.TargetSystem.linux)
+	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
+	let plain = addFunction(p, name: "plain", errTy: ast.noType)
+	let displaced = addFunction(p, name: "displaced", errTy: ast.noType)
+	let plainBytes = codeSize(p, f: displacedReader(plain, disp: ir.noDisplacement))
+	let displacedBytes = codeSize(p, f: displacedReader(displaced, disp: -3))
+	let instructionBytes = 4 as Count
+	if displacedBytes != plainBytes + instructionBytes then panic("a read at the index less 3 is {displacedBytes} bytes of code, and at the index {plainBytes}: it is not one instruction more")
+end 'an element read at a displaced index is the read and one add on arm64'
 
 // swappedReader reads 4 bytes at the address it is given and swaps the bytes of width bits of the word, which is shifted right by
 // down when that is not 0: the four bytes a swap of the whole word moved to the upper half, where down is 32.

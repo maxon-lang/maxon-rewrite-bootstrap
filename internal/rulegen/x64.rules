@@ -66,17 +66,18 @@
 (storeRaw.64 a:(bin.add.!checked x (const [c])) v) && fitsImm32(c) and sel.fuses(fn, r: a) => (StoreBaseDispReg x [c] v)
 (storeRaw.64 a:(bin.add.!checked x y) v) && sel.fuses(fn, r: a) => (StoreBaseIndex1DispReg x y [0] v)
 // An element's address that only the access right after it reads is the buffer and the index scaled by the word: an
-// element of a word; at a constant index it is the access's displacement, and the constant is moved to no register.
-(loadAt a:(elemAddrAt d (const [c]) [s])) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (MovsdRegBaseDisp r d [wordElementDisp(c)])
-(loadAt a:(elemAddrAt d (const [c]) [s])) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) => (LoadRegBaseDisp r d [wordElementDisp(c)])
-(storeAt a:(elemAddrAt d (const [c]) [s]) v) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) and sel.inXmm(v) => (MovsdBaseDispReg d [wordElementDisp(c)] v)
-(storeAt a:(elemAddrAt d (const [c]) [s]) v) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) => (StoreBaseDispReg d [wordElementDisp(c)] v)
-(loadAt a:(elemAddrAt d i [s])) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (MovsdRegBaseIndex8Disp r d i [0])
-(loadAt a:(elemAddrAt d i [s])) && s == wordElementShift and sel.fuses(fn, r: a) => (LoadRegBaseIndex8Disp r d i [0])
-(storeAt a:(elemAddrAt d i [s]) v) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(v) => (MovsdBaseIndex8DispReg d i [0] v)
-(storeAt a:(elemAddrAt d i [s]) v) && s == wordElementShift and sel.fuses(fn, r: a) => (StoreBaseIndex8DispReg d i [0] v)
-(loadByteAt a:(elemAddrAt d i [s])) && s == 0 and sel.fuses(fn, r: a) => (MovzxRegByteBaseIndex1Disp r d i [0])
-(storeByteAt a:(elemAddrAt d i [s]) v) && s == 0 and sel.fuses(fn, r: a) => (StoreBaseIndex1DispReg8 d i [0] v)
+// element of a word, whose displacement (optimizer: generic.rules) is the access's own beside the index; at a constant
+// index with none it is the access's displacement alone, and the constant is moved to no register.
+(loadAt a:(elemAddrAt d (const [c]) [s] [0])) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (MovsdRegBaseDisp r d [wordElementDisp(c)])
+(loadAt a:(elemAddrAt d (const [c]) [s] [0])) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) => (LoadRegBaseDisp r d [wordElementDisp(c)])
+(storeAt a:(elemAddrAt d (const [c]) [s] [0]) v) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) and sel.inXmm(v) => (MovsdBaseDispReg d [wordElementDisp(c)] v)
+(storeAt a:(elemAddrAt d (const [c]) [s] [0]) v) && s == wordElementShift and wordElementFits(c) and sel.fuses(fn, r: a) => (StoreBaseDispReg d [wordElementDisp(c)] v)
+(loadAt a:(elemAddrAt d i [s] [k])) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (MovsdRegBaseIndex8Disp r d i [wordElementDisp(k)])
+(loadAt a:(elemAddrAt d i [s] [k])) && s == wordElementShift and sel.fuses(fn, r: a) => (LoadRegBaseIndex8Disp r d i [wordElementDisp(k)])
+(storeAt a:(elemAddrAt d i [s] [k]) v) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(v) => (MovsdBaseIndex8DispReg d i [wordElementDisp(k)] v)
+(storeAt a:(elemAddrAt d i [s] [k]) v) && s == wordElementShift and sel.fuses(fn, r: a) => (StoreBaseIndex8DispReg d i [wordElementDisp(k)] v)
+(loadByteAt a:(elemAddrAt d i [s] [k])) && s == byteElementShift and sel.fuses(fn, r: a) => (MovzxRegByteBaseIndex1Disp r d i [k])
+(storeByteAt a:(elemAddrAt d i [s] [k]) v) && s == byteElementShift and sel.fuses(fn, r: a) => (StoreBaseIndex1DispReg8 d i [k] v)
 (loadAt a) && sel.inXmm(ins.dst) => (MovsdRegBaseDisp r a [0])
 (loadAt a) => (LoadRegBaseDisp r a [0])
 (storeAt a v) && sel.inXmm(v) => (MovsdBaseDispReg a [0] v)
@@ -132,11 +133,11 @@
 (strWord) => (emitStrWord)
 (strMake) => (emitStrMake)
 (elemAt) && isStringReg(fn, r: ins.dst) => (emitStringElemAt)
-(elemAt d (const [c]) [_]) && wordElementFits(c) and sel.inXmm(ins.dst) => (MovsdRegBaseDisp r d [wordElementDisp(c)])
-(elemAt d (const [c]) [_]) && wordElementFits(c) => (LoadRegBaseDisp r d [wordElementDisp(c)])
-(elemAt d i [_]) && sel.inXmm(ins.dst) => (MovsdRegBaseIndex8Disp r d i [0])
-(elemAt d i [_]) => (LoadRegBaseIndex8Disp r d i [0])
-(byteAt d i) => (MovzxRegByteBaseIndex1Disp r d i [0])
+(elemAt d (const [c]) [_] [0]) && wordElementFits(c) and sel.inXmm(ins.dst) => (MovsdRegBaseDisp r d [wordElementDisp(c)])
+(elemAt d (const [c]) [_] [0]) && wordElementFits(c) => (LoadRegBaseDisp r d [wordElementDisp(c)])
+(elemAt d i [_] [k]) && sel.inXmm(ins.dst) => (MovsdRegBaseIndex8Disp r d i [wordElementDisp(k)])
+(elemAt d i [_] [k]) => (LoadRegBaseIndex8Disp r d i [wordElementDisp(k)])
+(byteAt d i [k]) => (MovzxRegByteBaseIndex1Disp r d i [k])
 // An ordered word of the library's, read whole: the processor reads unaligned words, little-endian.
 (loadWord.array s i [w]) && w == loadBits8 => (LoadRegBaseDisp d s [arrayDataOffset]) (MovzxRegByteBaseIndex1Disp r d i [0])
 (loadWord.array s i [w]) && w == loadBits16 => (LoadRegBaseDisp d s [arrayDataOffset]) (LeaRegBaseIndex1Disp a d i [0]) (MovzxRegWordBaseDisp r a [0])
@@ -145,8 +146,8 @@
 // The bytes of a String are a word of its own (strbytes), where it holds them in its two words, so the optimizer splits a word of
 // a String into the address of its bytes and a load, and none reaches here whole.
 (loadWord.string) => (emitSplitStringWord)
-(elemAddrAt d (const [c]) [s]) && s == wordElementShift and wordElementFits(c) => (LeaRegBaseDisp r d [wordElementDisp(c)])
-(elemAddrAt d i [s]) && s == wordElementShift => (LeaRegBaseIndex8Disp r d i [0])
+(elemAddrAt d (const [c]) [s] [0]) && s == wordElementShift and wordElementFits(c) => (LeaRegBaseDisp r d [wordElementDisp(c)])
+(elemAddrAt d i [s] [k]) && s == wordElementShift => (LeaRegBaseIndex8Disp r d i [wordElementDisp(k)])
 (elemAddrAt) => (emitElemAddrAt)
 
 // Integer arithmetic. A checked operation goes to its failure block when the result does not fit: the carry flag says

@@ -82,17 +82,23 @@
 (loadAt a:(elemAddr arr i [s])) && s == wordElementShift and sel.fuses(fn, r: a) => (Ldr64Off d arr [arrayDataOffset]) (Ldr64Idx r d i)
 (storeAt a:(elemAddr arr i [s]) v) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(v) => (Ldr64Off d arr [arrayDataOffset]) (StrDIdx v d i)
 (storeAt a:(elemAddr arr i [s]) v) && s == wordElementShift and sel.fuses(fn, r: a) => (Ldr64Off d arr [arrayDataOffset]) (Str64Idx v d i)
-// At a constant index the element is the access's own offset, and the constant is moved to no register.
-(loadAt a:(elemAddrAt d (const [c]) [s])) && s == wordElementShift and wordElementFits(c) and arm64LdrDOffHolds(wordElementDisp(c) as FullRangeInt) and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (LdrDOff r d [wordElementDisp(c)])
-(loadAt a:(elemAddrAt d (const [c]) [s])) && s == wordElementShift and wordElementFits(c) and arm64Ldr64OffHolds(wordElementDisp(c) as FullRangeInt) and sel.fuses(fn, r: a) and not sel.inXmm(ins.dst) => (Ldr64Off r d [wordElementDisp(c)])
-(storeAt a:(elemAddrAt d (const [c]) [s]) v) && s == wordElementShift and wordElementFits(c) and arm64StrDOffHolds(wordElementDisp(c) as FullRangeInt) and sel.fuses(fn, r: a) and sel.inXmm(v) => (StrDOff v d [wordElementDisp(c)])
-(storeAt a:(elemAddrAt d (const [c]) [s]) v) && s == wordElementShift and wordElementFits(c) and arm64Str64OffHolds(wordElementDisp(c) as FullRangeInt) and sel.fuses(fn, r: a) and not sel.inXmm(v) => (Str64Off v d [wordElementDisp(c)])
-(loadAt a:(elemAddrAt d i [s])) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (LdrDIdx r d i)
-(loadAt a:(elemAddrAt d i [s])) && s == wordElementShift and sel.fuses(fn, r: a) => (Ldr64Idx r d i)
-(storeAt a:(elemAddrAt d i [s]) v) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(v) => (StrDIdx v d i)
-(storeAt a:(elemAddrAt d i [s]) v) && s == wordElementShift and sel.fuses(fn, r: a) => (Str64Idx v d i)
-(loadByteAt a:(elemAddrAt d i [s])) && s == 0 and sel.fuses(fn, r: a) => (LdrbIdx r d i)
-(storeByteAt a:(elemAddrAt d i [s]) v) && s == 0 and sel.fuses(fn, r: a) => (StrbIdx v d i)
+// At a constant index the element is the access's own offset, and the constant is moved to no register. The register-offset
+// access takes no displacement beside the index, so an access with one (optimizer: generic.rules) is the helper's, which adds
+// the displacement to the index first.
+(loadAt a:(elemAddrAt d (const [c]) [s] [0])) && s == wordElementShift and wordElementFits(c) and arm64LdrDOffHolds(wordElementDisp(c) as FullRangeInt) and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (LdrDOff r d [wordElementDisp(c)])
+(loadAt a:(elemAddrAt d (const [c]) [s] [0])) && s == wordElementShift and wordElementFits(c) and arm64Ldr64OffHolds(wordElementDisp(c) as FullRangeInt) and sel.fuses(fn, r: a) and not sel.inXmm(ins.dst) => (Ldr64Off r d [wordElementDisp(c)])
+(storeAt a:(elemAddrAt d (const [c]) [s] [0]) v) && s == wordElementShift and wordElementFits(c) and arm64StrDOffHolds(wordElementDisp(c) as FullRangeInt) and sel.fuses(fn, r: a) and sel.inXmm(v) => (StrDOff v d [wordElementDisp(c)])
+(storeAt a:(elemAddrAt d (const [c]) [s] [0]) v) && s == wordElementShift and wordElementFits(c) and arm64Str64OffHolds(wordElementDisp(c) as FullRangeInt) and sel.fuses(fn, r: a) and not sel.inXmm(v) => (Str64Off v d [wordElementDisp(c)])
+(loadAt a:(elemAddrAt d i [s] [0])) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(ins.dst) => (LdrDIdx r d i)
+(loadAt a:(elemAddrAt d i [s] [0])) && s == wordElementShift and sel.fuses(fn, r: a) => (Ldr64Idx r d i)
+(storeAt a:(elemAddrAt d i [s] [0]) v) && s == wordElementShift and sel.fuses(fn, r: a) and sel.inXmm(v) => (StrDIdx v d i)
+(storeAt a:(elemAddrAt d i [s] [0]) v) && s == wordElementShift and sel.fuses(fn, r: a) => (Str64Idx v d i)
+(loadByteAt a:(elemAddrAt d i [s] [0])) && s == byteElementShift and sel.fuses(fn, r: a) => (LdrbIdx r d i)
+(storeByteAt a:(elemAddrAt d i [s] [0]) v) && s == byteElementShift and sel.fuses(fn, r: a) => (StrbIdx v d i)
+(loadAt a:(elemAddrAt _ _ [s] [_])) && s == wordElementShift and sel.fuses(fn, r: a) => (emitArm64DisplacedLoadAt)
+(storeAt a:(elemAddrAt _ _ [s] [_]) _) && s == wordElementShift and sel.fuses(fn, r: a) => (emitArm64DisplacedStoreAt)
+(loadByteAt a:(elemAddrAt _ _ [s] [_])) && s == byteElementShift and sel.fuses(fn, r: a) => (emitArm64DisplacedLoadByteAt)
+(storeByteAt a:(elemAddrAt _ _ [s] [_]) _) && s == byteElementShift and sel.fuses(fn, r: a) => (emitArm64DisplacedStoreByteAt)
 (loadAt a) && sel.inXmm(ins.dst) => (LdrDOff r a [0])
 (loadAt a) => (Ldr64Off r a [0])
 (storeAt a v) && sel.inXmm(v) => (StrDOff v a [0])
@@ -144,11 +150,13 @@
 (strWord) => (emitStrWord)
 (strMake) => (emitStrMake)
 (elemAt) && isStringReg(fn, r: ins.dst) => (emitStringElemAt)
-(elemAt d (const [c]) [_]) && wordElementFits(c) and arm64LdrDOffHolds(wordElementDisp(c) as FullRangeInt) and sel.inXmm(ins.dst) => (LdrDOff r d [wordElementDisp(c)])
-(elemAt d (const [c]) [_]) && wordElementFits(c) and arm64Ldr64OffHolds(wordElementDisp(c) as FullRangeInt) and not sel.inXmm(ins.dst) => (Ldr64Off r d [wordElementDisp(c)])
-(elemAt d i [_]) && sel.inXmm(ins.dst) => (LdrDIdx r d i)
-(elemAt d i [_]) => (Ldr64Idx r d i)
-(byteAt d i) => (LdrbIdx r d i)
+(elemAt d (const [c]) [_] [0]) && wordElementFits(c) and arm64LdrDOffHolds(wordElementDisp(c) as FullRangeInt) and sel.inXmm(ins.dst) => (LdrDOff r d [wordElementDisp(c)])
+(elemAt d (const [c]) [_] [0]) && wordElementFits(c) and arm64Ldr64OffHolds(wordElementDisp(c) as FullRangeInt) and not sel.inXmm(ins.dst) => (Ldr64Off r d [wordElementDisp(c)])
+(elemAt d i [_] [0]) && sel.inXmm(ins.dst) => (LdrDIdx r d i)
+(elemAt d i [_] [0]) => (Ldr64Idx r d i)
+(elemAt) => (emitArm64DisplacedElemAt)
+(byteAt d i [0]) => (LdrbIdx r d i)
+(byteAt) => (emitArm64DisplacedByteAt)
 // An ordered word of the library's, read whole: the processor reads unaligned words, little-endian.
 (loadWord.array s i [w]) && w == loadBits8 => (Ldr64Off d s [arrayDataOffset]) (LdrbIdx r d i)
 (loadWord.array s i [w]) && w == loadBits16 => (Ldr64Off d s [arrayDataOffset]) (AddRegRegLsl a d i [0]) (LdrhOff r a [0])
@@ -157,7 +165,8 @@
 // The bytes of a String are a word of its own (strbytes), where it holds them in its two words, so the optimizer splits a word of
 // a String into the address of its bytes and a load, and none reaches here whole.
 (loadWord.string) => (emitSplitStringWord)
-(elemAddrAt d i [s]) => (AddRegRegLsl r d i [s])
+(elemAddrAt d i [s] [0]) => (AddRegRegLsl r d i [s])
+(elemAddrAt) => (emitElemAddrAt)
 
 // Integer arithmetic. A checked operation goes to its failure block when the result does not fit: the carry of an adds,
 // the borrow of a subs (lo) for an unsigned word, and the overflow flag for a signed one. An immediate that the 12 bits

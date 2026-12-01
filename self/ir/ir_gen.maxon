@@ -1764,34 +1764,37 @@ export function newBuffer(dst Reg, src Reg) returns Instr
 	return r
 end 'newBuffer'
 
-// ElemAt reads the element at Index of Data, the elements of an array that Buffer gave, of 1 shl Shift bytes,
-// where a Bounds has checked the index: a scalar, or a managed element or a String lent as LoadAt lends it.
-export function newElemAt(dst Reg, data Reg, index Reg, shift Count) returns Instr
+// ElemAt reads the element at Index plus Disp of Data, the elements of an array that Buffer gave, of 1 shl Shift
+// bytes, where a Bounds has checked the sum: a scalar, or a managed element or a String lent as LoadAt lends it.
+export function newElemAt(dst Reg, data Reg, index Reg, shift Count, disp Word) returns Instr
 	var r = Instr.make(Opcode.opElemAt)
 	r.dst = dst
 	r.a = data
 	r.b = index
-	r.imm = try shift as Word otherwise panic("ir: elemAt shift is out of range")
+	r.sub = try shift as Byte otherwise panic("ir: elemAt shift is out of range")
+	r.imm = disp
 	return r
 end 'newElemAt'
 
-// ElemAddrAt gives the address of the element at Index of Data, the elements of an array that Buffer gave, of
-// 1 shl Shift bytes, where a Bounds has checked the index: Data plus the index shifted, which reads no memory.
-export function newElemAddrAt(dst Reg, data Reg, index Reg, shift Count) returns Instr
+// ElemAddrAt gives the address of the element at Index plus Disp of Data, the elements of an array that Buffer gave, of
+// 1 shl Shift bytes, where a Bounds has checked the sum: Data plus the sum shifted, which reads no memory.
+export function newElemAddrAt(dst Reg, data Reg, index Reg, shift Count, disp Word) returns Instr
 	var r = Instr.make(Opcode.opElemAddrAt)
 	r.dst = dst
 	r.a = data
 	r.b = index
-	r.imm = try shift as Word otherwise panic("ir: elemAddrAt shift is out of range")
+	r.sub = try shift as Byte otherwise panic("ir: elemAddrAt shift is out of range")
+	r.imm = disp
 	return r
 end 'newElemAddrAt'
 
-// ByteAt reads the byte at Index of Data, the elements of a byte array that Buffer gave, where a Bounds has checked the index.
-export function newByteAt(dst Reg, data Reg, index Reg) returns Instr
+// ByteAt reads the byte at Index plus Disp of Data, the elements of a byte array that Buffer gave, where a Bounds has checked the sum.
+export function newByteAt(dst Reg, data Reg, index Reg, disp Word) returns Instr
 	var r = Instr.make(Opcode.opByteAt)
 	r.dst = dst
 	r.a = data
 	r.b = index
+	r.imm = disp
 	return r
 end 'newByteAt'
 
@@ -3111,8 +3114,13 @@ end 'elemAtIndex'
 
 export function elemAtShift(x Instr) returns Count
 	if x.op != Opcode.opElemAt then wrongInstr("elemAtShift", found: x.op)
-	return try x.imm as Count otherwise panic("ir: elemAt shift is out of range")
+	return x.sub as Count
 end 'elemAtShift'
+
+export function elemAtDisp(x Instr) returns Word
+	if x.op != Opcode.opElemAt then wrongInstr("elemAtDisp", found: x.op)
+	return x.imm
+end 'elemAtDisp'
 
 export function elemAddrAtData(x Instr) returns Reg
 	if x.op != Opcode.opElemAddrAt then wrongInstr("elemAddrAtData", found: x.op)
@@ -3126,8 +3134,13 @@ end 'elemAddrAtIndex'
 
 export function elemAddrAtShift(x Instr) returns Count
 	if x.op != Opcode.opElemAddrAt then wrongInstr("elemAddrAtShift", found: x.op)
-	return try x.imm as Count otherwise panic("ir: elemAddrAt shift is out of range")
+	return x.sub as Count
 end 'elemAddrAtShift'
+
+export function elemAddrAtDisp(x Instr) returns Word
+	if x.op != Opcode.opElemAddrAt then wrongInstr("elemAddrAtDisp", found: x.op)
+	return x.imm
+end 'elemAddrAtDisp'
 
 export function byteAtData(x Instr) returns Reg
 	if x.op != Opcode.opByteAt then wrongInstr("byteAtData", found: x.op)
@@ -3138,6 +3151,11 @@ export function byteAtIndex(x Instr) returns Reg
 	if x.op != Opcode.opByteAt then wrongInstr("byteAtIndex", found: x.op)
 	return x.b
 end 'byteAtIndex'
+
+export function byteAtDisp(x Instr) returns Word
+	if x.op != Opcode.opByteAt then wrongInstr("byteAtDisp", found: x.op)
+	return x.imm
+end 'byteAtDisp'
 
 export function strPtrSrc(x Instr) returns Reg
 	if x.op != Opcode.opStrPtr then wrongInstr("strPtrSrc", found: x.op)
@@ -6887,12 +6905,14 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 	if x.op == Opcode.opXgetbv then return "{resultText(x.dst)}xgetbv %{xgetbvIndex(x)}"
 	if x.op == Opcode.opBuffer then return "{resultText(x.dst)}buffer %{bufferSrc(x)}"
 	if x.op == Opcode.opElemAt 'opElemAt'
-		return "{resultText(x.dst)}elemat %{elemAtData(x)}, %{elemAtIndex(x)} shl {elemAtShift(x)}"
+		return "{resultText(x.dst)}elemat %{elemAtData(x)}, %{elemAtIndex(x)} shl {elemAtShift(x)} disp {elemAtDisp(x)}"
 	end 'opElemAt'
 	if x.op == Opcode.opElemAddrAt 'opElemAddrAt'
-		return "{resultText(x.dst)}elemaddrat %{elemAddrAtData(x)}, %{elemAddrAtIndex(x)} shl {elemAddrAtShift(x)}"
+		return "{resultText(x.dst)}elemaddrat %{elemAddrAtData(x)}, %{elemAddrAtIndex(x)} shl {elemAddrAtShift(x)} disp {elemAddrAtDisp(x)}"
 	end 'opElemAddrAt'
-	if x.op == Opcode.opByteAt then return "{resultText(x.dst)}byteat %{byteAtData(x)}, %{byteAtIndex(x)}"
+	if x.op == Opcode.opByteAt 'opByteAt'
+		return "{resultText(x.dst)}byteat %{byteAtData(x)}, %{byteAtIndex(x)} disp {byteAtDisp(x)}"
+	end 'opByteAt'
 	if x.op == Opcode.opStrPtr then return "{resultText(x.dst)}strptr %{strPtrSrc(x)}"
 	if x.op == Opcode.opStrBytes 'opStrBytes'
 		return "{resultText(x.dst)}strbytes %{strBytesSrc(x)} in frame box {strBytesBox(x)}"

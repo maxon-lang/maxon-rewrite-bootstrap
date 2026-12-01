@@ -1368,7 +1368,7 @@ a line that starts with `&&` or `=>` goes on with the rule before it, and `//` s
   IR's dead code removal takes out (see "The machine IR"). So `x64.rules` fuses a comparison into the branch on it (`cmp`
   and `jcc`, `test` against 0, a constant as an immediate), takes a constant as an immediate where a form has one (`add`,
   `sub`, `and`, `or`, `xor`, `cmp`, the three-address `imul`, the shifts), makes an address that a load or a store alone
-  reads, a base plus a constant or plus a register, the access's own `[base + disp]` or `[base + index + disp]`, an element of a word at a constant index (an `elemat`, or an access of an `elemaddrat`) the displacement of the access with no register for the constant, and
+  reads, a base plus a constant or plus a register, the access's own `[base + disp]` or `[base + index + disp]`, an element of a word at a constant index (an `elemat`, or an access of an `elemaddrat`) the displacement of the access with no register for the constant, an element access at an index that is a register plus or less a constant (`generic.rules` made the constant the access's displacement, in elements) the access's own displacement beside the index on x64, as `a[i - 3]` is `[base + 8*i - 24]` (arm64's register-offset access takes no displacement beside the index, so arm64 adds or subtracts the constant from the index first, one instruction, as before the constant moved into the access), and
   `emitBounds` compares an index with the length in the box where the check alone reads it.
 
 `rulegen` refuses, naming the rule and its line, a rule that names an operation, a case, a flag or an x64 form the tables do
@@ -2255,7 +2255,9 @@ what a later pass such as reference counting or an optimization changes.
     check, which an amount of 0 cannot fail, so it fails exactly when the side it came from would have.
   - **The split of the element accesses** (`self/opt/buffers.maxon`) makes each element read, element address and byte
     read of a byte array the read of the array's buffer (`buffer`) and the access at the index of it (`elemat`,
-    `elemaddrat`, `byteat`), so the buffer is a value that the passes below merge and move as any read: in
+    `elemaddrat`, `byteat`, each with a displacement in elements, which a rule of `generic.rules` (`displaces`: as far as x64's 32-bit field holds it, and never of a sum that is itself a sum of a constant, so that a rule rewrites an access once) makes of the
+    constant that the index is the sum or difference of, applied to the accesses the split made once the flow says where each index is
+    defined, so that `a[i - 3]` is `elemat %buf, %i shl 3 disp -3` and the sum that was is left to nothing), so the buffer is a value that the passes below merge and move as any read: in
     `a[i] = a[i] + x` the buffer is read once for the read and the store, and a loop that writes no memory reads it in its
     preheader. A byte read of a string needs no split: a String's first word is the address of its bytes, which the
     access indexes as it is. A store of an element changes no array's box, length or buffer (`opt.storesElement`), so

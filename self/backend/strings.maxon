@@ -260,7 +260,7 @@ end 'emitStringElemLoad'
 
 // emitStringElemAt reads a String element of a buffer that a Buffer read gave, whose bounds check has passed.
 function emitStringElemAt(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	let at = sel.elementAddress(vregOf(ir.elemAtData(ins)), index: vregOf(ir.elemAtIndex(ins)), shift: ir.elemAtShift(ins))
+	let at = sel.elementAddressAt(vregOf(ir.elemAtData(ins)), index: vregOf(ir.elemAtIndex(ins)), shift: ir.elemAtShift(ins), disp: ir.elemAtDisp(ins))
 	sel.loadString(ins.dst, base: at, disp: 0)
 end 'emitStringElemAt'
 

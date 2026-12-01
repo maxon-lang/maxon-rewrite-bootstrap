@@ -6,20 +6,28 @@
 // of a loop that changes no array's box. The interpreter runs the accesses whole, as the expansion makes them.
 //
 // The cost is one pass over the instructions of a function that accesses an element, each moved once.
+//
+// The accesses then take what their index is the sum or difference of with a constant as their displacement (displace),
+// once the flow of the split function says where each index is defined.
 
 export type BufferSplit
 	// held is, between functions, an empty list that keeps the room of the instructions of the last function split, which
 	// the next function's are written into, so that no list grows anew. spans are the spans of a function that keeps them.
 	var held as ir.InstrList
 	var spans as ir.SpanList
+	// accesses are the places in the function split of the accesses it made that have a displacement (ElemAt, ElemAddrAt,
+	// ByteAt), and rewrite is what a rule of generic.rules rewrites one to.
+	var accesses as Array with Count
+	var rewrite as Rewrite
 
 	export static function new() returns BufferSplit
-		return BufferSplit{held: ir.InstrList.create(0), spans: ir.SpanList.create(0)}
+		return BufferSplit{held: ir.InstrList.create(0), spans: ir.SpanList.create(0), accesses: Array.create(0), rewrite: Rewrite.new()}
 	end 'new'
 
 	// split splits the element accesses of f, and says whether it had one. Its instructions are held while the walk writes
 	// f's anew, and nothing between can fail or read f's instructions, so f is never left without them.
 	export function split(mutates self, mutates f ir.IrFunction) returns bool
+		accesses.clear()
 		if not accessesElement(f) then return false
 		var old = exchange(f.instrs, value: exchange(held, value: ir.InstrList.create(0)))
 		f.instrs.reserve(old.count())
@@ -28,7 +36,11 @@ export type BufferSplit
 		var k = 0 as Count
 		for x in old.drain() 'instrs'
 			walk.reach(f, k: k, written: f.instrs.count())
-			if not splitInto(f, x: x) then f.instrs.push(x)
+			if splitInto(f, x: x) 'made'
+				self.noteAccess(f)
+			end 'made' else 'kept'
+				f.instrs.push(x)
+			end 'kept'
 			if f.keepsSpans 'spans'
 				while spans.count() < f.instrs.count() 'span'
 					spans.push(f.spans[k])
@@ -41,7 +53,54 @@ export type BufferSplit
 		ir.takeSpans(f, laid: spans)
 		return true
 	end 'split'
+
+	// noteAccess keeps the place of the instruction that the split wrote last if it is an access that has a displacement.
+	function noteAccess(mutates self, f ir.IrFunction)
+		let last = try f.instrs.count() - 1 otherwise panic("opt: a split that wrote no instruction")
+		if hasDisplacement(f.instrAt(last).op) then accesses.push(last)
+	end 'noteAccess'
+
+	// displace gives each access that the split made, of f as it is split, the constant that its index is the sum or the
+	// difference of as its displacement, as far as the rules of generic.rules take it, where defs says where each register of
+	// f is defined, and says whether any did. Only the access changes: the sum stays for whatever else reads it, and the
+	// fold removes it where nothing does.
+	export function displace(mutates self, mutates f ir.IrFunction, defs ir.Defs) returns bool
+		var any = false
+		for at in accesses 'accesses'
+			if rewritesAccess(f, at: at, defs: defs, out: rewrite) 'folded'
+				try f.instrs.set(at, value: rewrite.instr.clone()) otherwise panic("opt: an access past the function's own")
+				any = true
+			end 'folded'
+		end 'accesses'
+		return any
+	end 'displace'
 end 'BufferSplit'
+
+// hasDisplacement is whether op is an access of an element at an index that a buffer's address is given, which has a
+// displacement.
+function hasDisplacement(op ir.Opcode) returns bool
+	return op == ir.Opcode.opElemAt or op == ir.Opcode.opElemAddrAt or op == ir.Opcode.opByteAt
+end 'hasDisplacement'
+
+// rewritesAccess is whether a rule of generic.rules rewrites the access at at of f, to what out then holds. The rule of an
+// access rewrites it to an access, with no instruction before it and no register in its place.
+function rewritesAccess(mutates f ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let op = f.instrAt(at).op
+	var folded = false
+	if op == ir.Opcode.opElemAt 'elem'
+		folded = rewriteElemAt(f, at: at, defs: defs, out: out, raises: true)
+	end 'elem' else if op == ir.Opcode.opElemAddrAt 'address'
+		folded = rewriteElemAddrAt(f, at: at, defs: defs, out: out, raises: true)
+	end 'address' else if op == ir.Opcode.opByteAt 'byte'
+		folded = rewriteByteAt(f, at: at, defs: defs, out: out, raises: true)
+	end 'byte' else 'other'
+		panic("opt: a place noted as an access holds another instruction")
+	end 'other'
+	if folded and (out.kind != RewriteKind.rewriteToInstr or out.pre.count() > 0) 'more'
+		panic("opt: a rule of an access rewrites it to more than an access")
+	end 'more'
+	return folded
+end 'rewritesAccess'
 
 // splitInto writes the instruction x after f's instructions, split, where it is an element access, and says whether it
 // was; the caller writes any other instruction as it is, moved there, since a value held in place that a call consumes is
@@ -54,14 +113,14 @@ function splitInto(mutates f ir.IrFunction, x ir.Instr) returns bool
 	if op == ir.Opcode.opElemLoad 'read'
 		let shift = ir.elemLoadShift(x)
 		let data = buffer(f, src: src)
-		f.instrs.push(ir.newElemAt(dst, data: data, index: index, shift: shift))
+		f.instrs.push(ir.newElemAt(dst, data: data, index: index, shift: shift, disp: ir.noDisplacement))
 	end 'read' else if op == ir.Opcode.opElemAddr 'address'
 		let shift = ir.elemAddrShift(x)
 		let data = buffer(f, src: src)
-		f.instrs.push(ir.newElemAddrAt(dst, data: data, index: index, shift: shift))
+		f.instrs.push(ir.newElemAddrAt(dst, data: data, index: index, shift: shift, disp: ir.noDisplacement))
 	end 'address' else if splitsByte(x) 'byte'
 		let data = buffer(f, src: src)
-		f.instrs.push(ir.newByteAt(dst, data: data, index: index))
+		f.instrs.push(ir.newByteAt(dst, data: data, index: index, disp: ir.noDisplacement))
 	end 'byte' else if op == ir.Opcode.opLoadWord 'word'
 		let data = bytesOf(f, src: src, of: ir.loadWordOf(x))
 		let at = f.newReg(ir.IrKind.kindScalar)
@@ -69,7 +128,7 @@ function splitInto(mutates f ir.IrFunction, x ir.Instr) returns bool
 		f.instrs.push(ir.newLoadRaw(dst, addr: at, width: ir.rawWidthOfBits(ir.loadWordWidth(x))))
 	end 'word' else if splitsStringByte(x) 'string'
 		let data = stringBytes(f, src: src)
-		f.instrs.push(ir.newByteAt(dst, data: data, index: index))
+		f.instrs.push(ir.newByteAt(dst, data: data, index: index, disp: ir.noDisplacement))
 	end 'string' else 'other'
 		return false
 	end 'other'

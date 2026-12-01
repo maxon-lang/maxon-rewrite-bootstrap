@@ -1122,3 +1122,7 @@ function recordPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	let at = arrayAddress(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: checked)
 	return heldPlace(l, words: at)
 end 'recordPlace'
+
+// noDisplacement is the displacement of an element access (ElemAt, ElemAddrAt, ByteAt) at the index it names, with no
+// constant added to it.
+export let noDisplacement = 0 as Word

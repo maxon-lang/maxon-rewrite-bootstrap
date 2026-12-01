@@ -615,7 +615,7 @@ export type Switches
 		let base = f.newReg(ir.IrKind.kindManaged)
 		editor.append(body, x: ir.newDatum(base, item: item), span: ir.noSpan)
 		let element = f.newReg(ir.IrKind.kindScalar)
-		editor.append(body, x: ir.newElemAt(element, data: base, index: index, shift: tableEntryShift), span: ir.noSpan)
+		editor.append(body, x: ir.newElemAt(element, data: base, index: index, shift: tableEntryShift, disp: ir.noDisplacement), span: ir.noSpan)
 		self.yieldTo(f, block: body, v: element, yield: yield)
 		self.branchTo(f, block: block, cond: inside, yes: plainEdge(body), no: fb)
 	end 'emitValueTable'

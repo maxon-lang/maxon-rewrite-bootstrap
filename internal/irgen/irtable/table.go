@@ -243,6 +243,12 @@ var (
 	widthOp   = operand{Name: "Width", Kind: kEnum, Field: fSub, Enum: "RawWidth"}
 	// collectionOp is the box a collection operation reads.
 	collectionOp = operand{Name: "Of", Kind: kEnum, Field: fSub, Enum: "Collection"}
+	// elemShiftOp and elemDispOp are the scale and the displacement of an access at an index of the address that a buffer
+	// gave (ElemAt, ElemAddrAt, ByteAt): the displacement is in elements and a word, negative for an index less a constant,
+	// so it is the immediate, and the scale, a small number, is in Sub, which common subexpression elimination compares
+	// and hashes as it does Imm.
+	elemShiftOp = operand{Name: "Shift", Kind: kInt, Field: fSub}
+	elemDispOp  = operand{Name: "Disp", Kind: kWord, Field: fImm}
 	// floatsOp and floatResultOp are a call's float signature: which of its arguments and whether its result are floats,
 	// as the static signature of what it calls says (README, "The machine IR").
 	floatsOp      = operand{Name: "Floats", Kind: kFloats, Field: fA, Text: " floats "}
@@ -459,12 +465,12 @@ var ops = []op{
 	// at the index; the interpreter never sees them.
 	{Name: "Buffer", Eval: noEval, Doc: "Buffer reads the address of the elements of Src, an array or a byte array, which a push that grows it moves.",
 		Result: valueResult, Operands: []operand{reg("Src", fA)}, Effects: []effect{effReads}, Text: "buffer {Src}"},
-	{Name: "ElemAt", Eval: noEval, Doc: "ElemAt reads the element at Index of Data, the elements of an array that Buffer gave, of 1 shl Shift bytes,\n// where a Bounds has checked the index: a scalar, or a managed element or a String lent as LoadAt lends it.",
-		Result: valueResult, Operands: []operand{reg("Data", fA), reg("Index", fB), num("Shift")}, Effects: []effect{effReads}, Text: "elemat {Data}, {Index} shl {Shift}"},
-	{Name: "ElemAddrAt", Eval: noEval, Doc: "ElemAddrAt gives the address of the element at Index of Data, the elements of an array that Buffer gave, of\n// 1 shl Shift bytes, where a Bounds has checked the index: Data plus the index shifted, which reads no memory.",
-		Result: valueResult, Operands: []operand{reg("Data", fA), reg("Index", fB), num("Shift")}, Text: "elemaddrat {Data}, {Index} shl {Shift}"},
-	{Name: "ByteAt", Eval: noEval, Doc: "ByteAt reads the byte at Index of Data, the elements of a byte array that Buffer gave, where a Bounds has checked the index.",
-		Result: valueResult, Operands: []operand{reg("Data", fA), reg("Index", fB)}, Effects: []effect{effReads}, Text: "byteat {Data}, {Index}"},
+	{Name: "ElemAt", Eval: noEval, Doc: "ElemAt reads the element at Index plus Disp of Data, the elements of an array that Buffer gave, of 1 shl Shift\n// bytes, where a Bounds has checked the sum: a scalar, or a managed element or a String lent as LoadAt lends it.",
+		Result: valueResult, Operands: []operand{reg("Data", fA), reg("Index", fB), elemShiftOp, elemDispOp}, Effects: []effect{effReads}, Text: "elemat {Data}, {Index} shl {Shift} disp {Disp}"},
+	{Name: "ElemAddrAt", Eval: noEval, Doc: "ElemAddrAt gives the address of the element at Index plus Disp of Data, the elements of an array that Buffer gave, of\n// 1 shl Shift bytes, where a Bounds has checked the sum: Data plus the sum shifted, which reads no memory.",
+		Result: valueResult, Operands: []operand{reg("Data", fA), reg("Index", fB), elemShiftOp, elemDispOp}, Text: "elemaddrat {Data}, {Index} shl {Shift} disp {Disp}"},
+	{Name: "ByteAt", Eval: noEval, Doc: "ByteAt reads the byte at Index plus Disp of Data, the elements of a byte array that Buffer gave, where a Bounds has checked the sum.",
+		Result: valueResult, Operands: []operand{reg("Data", fA), reg("Index", fB), elemDispOp}, Effects: []effect{effReads}, Text: "byteat {Data}, {Index} disp {Disp}"},
 	// A String is two words in one register (README, "The IR"): the address of its bytes and its word, which these give
 	// and make, so they move no memory; the runtime's String intrinsics are made of them.
 	{Name: "StrPtr", Eval: noEval, Doc: "StrPtr gives the address of the first byte of the string Src, its first word.",
