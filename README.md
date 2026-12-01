@@ -3963,7 +3963,7 @@ edit to `runtime/` rebuilds everything.
 - `async f(args)` and `await p`, `Promise with T` and `Promise with (T, E)`, `sleep(ms)` and `Scheduler.yield()` (see
   "Coroutines: async and await").
 - A statement after a `return`, a `throw`, a `break`, a `continue` or a `panic(...)` in its block is `E3071`, once for each
-  such statement, at the statement that follows it; a call of a function that never returns does not count, as in maxon.
+  such statement, at the statement that follows it; a call of a function that never returns does not count.
   Code after an `if`/`else` or `match` whose every branch returns or panics is allowed and type-checked, but never compiled
   (`ast.Live`): its calls make no instance of a generic. A `break` or `continue` inside a branch does not end the code after
   the `if` or `match`, since a `break` can leave a `match`.
@@ -4259,13 +4259,18 @@ end 'forms'
 - A call of a function that throws, and of an interface's method that does, is covered by a `try` (`E3057`). A `try`
   covers its whole expression, and a `try` block its whole body, except what a `try` inside covers with an `otherwise`
   of its own. A `throw` needs no `try`: it goes to the handler of the `try` block around it, or out of the function.
-- **Calls that never come back**, as maxon proves them of a body: a function diverges when it states no `throws`, writes no
-  `return` or `throw` anywhere (a closure in it included), and its last statement is a `panic`; it always throws when it
-  states a `throws`, writes no `return`, and its last statement is a `throw`. A call statement of the first written with a
-  bare name (`fatal(9)`, a sibling method's `abandon()`), or a `try` statement that passes on the failure of such a call of
-  the second (`try abandon()`), ends its block as a `panic` does: a function that ends in one needs no `return` (`E3013`), a
-  handler that ends in one leaves, and the statements after it are dead. The declare stage sets the facts on the function's
-  entry (`FuncEntry.diverges`, `alwaysThrows`) and the check of the body marks the statement (`ExprStmt.Diverges`).
+- **Calls that never come back.** A function diverges when it states no `throws`, writes no `return` or `throw` anywhere (a
+  closure in it included), and every path through its body ends in a `panic`, a `Process.exit` or a call of another
+  function that diverges, of its module or of another (see "Where it differs from Maxon"); it always throws when it states a
+  `throws`, writes no `return`, and its last statement is a `throw`. A call statement of the first, in any form (`fatal(9)`,
+  `cli.fail("bad")`, a sibling method's `abandon()`), or a `try` statement that passes on the failure of such a call of the
+  second (`try abandon()`), ends its block as a `panic` does: a function that ends in one needs no `return` (`E3013`), a
+  handler that ends in one leaves, and the statements after it are dead. A call of the first is also a value of any type,
+  as a `panic` is, so it can be an `otherwise`'s value (`try parse(s) otherwise fail("not a number")`). The declare stage
+  sets the facts on the function's entry (`FuncEntry.diverges`, `alwaysThrows`): what the body shows alone, then, until a
+  round finds no more, a function whose paths end in calls of ones already found (`check.inferDiverging`), reading a call
+  written with a function's name, bare or after its module's; the check of the body marks the statement
+  (`ExprStmt.Diverges`). The fact travels to other modules in the entry, so in the module summary and the build cache.
 - **Proven accesses.** A `get` or a `set` of an `Array` or a `FixedArray`, and a `remove` or a `swapRemove` of an `Array` (a call whose built-in
   row says `Requires`), whose index the range analysis proves below the collection's count, and a `first`, a `last` or a `pop`
   of an `Array` the analysis proves is not empty, cannot fail: it compiles to its twin that cannot (`ast.provenTwin`), the
@@ -8033,6 +8038,11 @@ their rule).
   `panic` does: code after it in its block is `E3071`, and a function that ends with it needs no return. The ordinary way to end
   a program is still to return from `main`, which ends the process at once, cutting off whatever else runs. maxon's
   library has none.
+- **A function that never comes back is inferred from its whole body.** maxon infers it only of a body whose last
+  statement is a `panic`, and a call of one ends its block only when written with a bare name. Here every path may end in
+  a `panic`, a `Process.exit` (which maxon's library has none of) or a call of another such function, of the module or of
+  another, a call in any form ends its block, and such a call can be an `otherwise`'s value, where maxon has no spelling
+  for a fallback that ends the process (see "Calls that never come back").
 - **There is no identity operator.** maxon's `a is b` and `a is not b` are not in the grammar, so after an operand `is`
   is a syntax error (`E2010`). A value has one owner here, so whether two names stand for one object says nothing a
   program can use; compare the values instead (`==`, or the fields of a record).

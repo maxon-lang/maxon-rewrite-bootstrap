@@ -224,17 +224,19 @@ function checkExprStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "only a call can stand alone as a statement; bind the value with 'let', or discard it with '_ ='", errs: errs)
 		return
 	end 'notCall'
-	// A bare name calls a function, or a method of the enclosing type, which the check makes a call on self.
-	let bare = k == ast.NodeKind.callExpr and ms.tree().kindOf(ast.callExprCallee(ms.tree(), id: e)) == ast.NodeKind.nameExpr
+	let inferred = c.divergingCalls.has(s as Count)
 	if checkExpr(c, p: p, ms: ms, e: whole, errs: errs) != ast.noType 'typed'
 		requireReplyHandled(c, p: p, ms: ms, call: e, errs: errs)
-		if bare and neverComesBack(c, p: p, ms: ms, whole: whole) then ast.setExprStmtDiverges(ms.ownTree, id: s)
+		let never = neverComesBack(c, p: p, ms: ms, whole: whole)
+		// inferDiverging marked the statement by the function the callee's name is bound to, which the typed call must be.
+		if inferred and not never then panic("check: a call that inferDiverging found never comes back calls a function that does")
+		if never then ast.setExprStmtDiverges(ms.ownTree, id: s)
 	end 'typed'
 end 'checkExprStmt'
 
-// neverComesBack is whether the expression of a statement is a call that never comes back, as maxon has it: a call of a
-// function whose body ends in a panic (FuncEntry.diverges), or, under a try that passes its failure on, of one that can only
-// throw (alwaysThrows). It is asked only of a call written with a bare name, as maxon asks it.
+// neverComesBack is whether the expression of a statement is a call that never comes back: a call of a function that never
+// does (FuncEntry.diverges), or, under a try that passes its failure on, of one that can only throw (alwaysThrows). maxon
+// asks it only of a call written with a bare name; here a call of any form (README, "Where it differs from Maxon").
 function neverComesBack(c Checker, p ast.Project, ms ast.ModuleState, whole ast.NodeID) returns bool
 	var call = whole
 	let tried = ms.tree().kindOf(whole) == ast.NodeKind.tryExpr
@@ -242,6 +244,21 @@ function neverComesBack(c Checker, p ast.Project, ms ast.ModuleState, whole ast.
 		if not ast.propagates(ms.tree(), e: whole) then return false
 		call = ast.tryExprE(ms.tree(), id: whole)
 	end 'try'
+	if tried then return callAlwaysThrows(c, p: p, ms: ms, call: call)
+	return callNeverReturns(c, p: p, ms: ms, call: call)
+end 'neverComesBack'
+
+// callNeverReturns is whether the expression e is a call of a function that never comes back (FuncEntry.diverges).
+function callNeverReturns(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns bool
+	return calledEntryFact(c, p: p, ms: ms, call: call, throws: false)
+end 'callNeverReturns'
+
+function callAlwaysThrows(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns bool
+	return calledEntryFact(c, p: p, ms: ms, call: call, throws: true)
+end 'callAlwaysThrows'
+
+// calledEntryFact is, of the function the call e calls, whether it can only throw (throws) or never comes back.
+function calledEntryFact(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, throws bool) returns bool
 	if ms.tree().kindOf(call) != ast.NodeKind.callExpr then return false
 	var slot as Count
 	if not c.typing.calls.find(call as Count, slot: slot) then return false
@@ -250,8 +267,8 @@ function neverComesBack(c Checker, p ast.Project, ms ast.ModuleState, whole ast.
 		return false
 	end 'notFunction'
 	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.typing.calls.valueAt(slot).fn)
-	return entry.alwaysThrows if tried else entry.diverges
-end 'neverComesBack'
+	return entry.alwaysThrows if throws else entry.diverges
+end 'calledEntryFact'
 
 function checkIf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
 	let cond = ast.ifStmtCond(ms.tree(), id: s)

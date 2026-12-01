@@ -34,15 +34,20 @@ export function exitsProcess(t Tree, e NodeID) returns bool
 	return t.kindOf(owner) == NodeKind.nameExpr and nameExprName(t, id: owner) == "Process"
 end 'exitsProcess'
 
-// bodyDiverges is whether a call of the function f never comes back, as maxon proves of a body: f states no throws, so no
-// try in it passes a failure on, no return or throw is written anywhere in it, and its last statement is a panic.
+// bodyDiverges is whether a call of the function f never comes back by what is written in it: it may (mayDiverge), and its
+// last statement ends every path in a panic or Process.exit. maxon asks the last statement to be a panic; a call of another
+// function that never comes back counts too once check.inferDiverging has marked it (README, "Where it differs from Maxon").
 export function bodyDiverges(t Tree, f FuncDecl) returns bool
-	let last = lastStatement(t, body: f.body)
-	if f.throwsRef != 0 or last == 0 or t.kindOf(last) != NodeKind.exprStmt or t.kindOf(exprStmtE(t, id: last)) != NodeKind.panicExpr 'tail'
-		return false
-	end 'tail'
-	return not writesExit(t, f: f, throws: true)
+	return mayDiverge(t, f: f) and terminates(t, s: lastStatement(t, body: f.body))
 end 'bodyDiverges'
+
+// mayDiverge is whether the function f could be one that never comes back, by what is written in it: it states no throws,
+// so no try in it passes a failure on, no return or throw is written anywhere in it, and it has a statement. Whether its last
+// statement ends every path is then the question, which the calls in it can answer only once their functions are known
+// (check.inferDiverging).
+export function mayDiverge(t Tree, f FuncDecl) returns bool
+	return f.throwsRef == 0 and lastStatement(t, body: f.body) != 0 and not writesExit(t, f: f, throws: true)
+end 'mayDiverge'
 
 // bodyAlwaysThrows is whether a call of the function f can only throw, as maxon proves of a body: f states a throws, no
 // return is written anywhere in it, and its last statement is a throw.
@@ -52,7 +57,7 @@ export function bodyAlwaysThrows(t Tree, f FuncDecl) returns bool
 	return not writesExit(t, f: f, throws: false)
 end 'bodyAlwaysThrows'
 
-function lastStatement(t Tree, body diag.U32) returns NodeID
+export function lastStatement(t Tree, body diag.U32) returns NodeID
 	let n = t.listLen(body)
 	if n == 0 then return 0 as NodeID
 	return t.listAt(body, index: n - 1) as NodeID

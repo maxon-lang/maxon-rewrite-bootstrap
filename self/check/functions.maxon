@@ -47,7 +47,9 @@ function newFuncEntry(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	fn.alwaysThrows = ast.bodyAlwaysThrows(ms.tree(), f: f)
 	fn.level = levelOfBody(ms, body: f.body)
 	if fn.level != ast.CpuLevel.baseline then c.hasLevels = true
+	let shown = fn.diverges
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: fn)
+	if not shown then noteDivergeCandidate(c, ms: ms, f: f, fid: fid, owner: ownerTy)
 	ast.setNodeFunc(ms, module: c.modID, node: f.id, f: fid)
 	if ownerTy == ast.noType then ast.setDeclFunc(ms, ref: ref, f: fid)
 	return fid
