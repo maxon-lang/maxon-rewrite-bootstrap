@@ -7594,7 +7594,8 @@ their rule).
   whose elements are `Stringable` and `findFirst(element)` of one whose elements are `Equatable` (`stdlib/collections/array`),
   the latter throwing `ArraySearchError.notFound` as a String's `findFirst` throws `StringError.notFound`;
   `Directory.temporary()` (`stdlib/system/directory`), the directory of temporary files as the system names it (TMP, TEMP,
-  USERPROFILE, then SystemRoot on Windows, as `GetTempPath` reads them; TMPDIR or `/tmp` elsewhere); and the UTF-8 decoder
+  USERPROFILE, then SystemRoot on Windows, throwing `TemporaryDirectoryError.unnamed` where none is set, until the library can call
+  `GetTempPathW` through the runtime, which a seed that has the row will allow; TMPDIR or `/tmp` elsewhere, as Go's `os.TempDir`); and the UTF-8 decoder
   of `stdlib/text/json/utf8.maxon` made public and strict, the one decoder the library and its users read with:
   `utf8SequenceWidth(s, pos:)` is the width of the well-formed sequence (RFC 3629) at a byte position, or 0 where none starts
   there, and `utf8ByteLengthAt` and `utf8DecodeAt` step by it and decode it, a byte that starts no well-formed sequence

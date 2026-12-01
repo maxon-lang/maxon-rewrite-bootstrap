@@ -5,9 +5,6 @@ let FirstBusyPauseMs = 1
 let LongestBusyPauseMs = 100
 
 #if os(Windows)
-	// The directory Windows is installed in unless its setup was told otherwise, for an environment that names none.
-	let DefaultWindowsDirectory = "C:\\Windows"
-
 	// The length of a drive's root, `C:\`, which keeps its separator.
 	let DriveRootLength = 3
 
@@ -18,6 +15,11 @@ let LongestBusyPauseMs = 100
 #else
 	let DefaultTemporaryDirectory = "/tmp"
 #endif
+
+/// Why `Directory.temporary` names no directory: `unnamed` is a system that gives none.
+public enum TemporaryDirectoryError implements Error
+	unnamed
+end 'TemporaryDirectoryError'
 
 enum RemovalScope
 	tree
@@ -32,17 +34,17 @@ end 'StuckAnswer'
 
 /// Static directory operations.
 extension Directory
-	/// The directory of temporary files. On Windows it is the first of the variables TMP, TEMP and USERPROFILE that is
-	/// set and not empty, and else the Windows directory (SystemRoot), as the system's GetTempPath finds it, without the
-	/// separator at its end unless it is a root; elsewhere it is TMPDIR, or /tmp where that is unset or empty. Whether the
-	/// directory exists is not asked.
-	public static function temporary() returns FilePath
+	/// The directory of temporary files. On Windows it is the first of the variables TMP, TEMP, USERPROFILE and SystemRoot
+	/// that is set and not empty, without the separator at its end unless it is a root, and throws `unnamed` where none is;
+	/// elsewhere it is TMPDIR, or /tmp where that is unset or empty, as Go's os.TempDir. Whether the directory exists is not
+	/// asked.
+	public static function temporary() returns FilePath throws TemporaryDirectoryError
 		#if os(Windows)
 			for name in ["TMP", "TEMP", "USERPROFILE", "SystemRoot"] 'variables'
 				let named = try Process.environmentVariable(name) otherwise ""
 				if named != "" then return FilePath.init(withoutTrailingSeparator(named))
 			end 'variables'
-			return FilePath.init(DefaultWindowsDirectory)
+			throw TemporaryDirectoryError.unnamed
 		#else
 			let named = try Process.environmentVariable("TMPDIR") otherwise ""
 			if named != "" then return FilePath.init(named)
