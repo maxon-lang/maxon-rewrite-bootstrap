@@ -2,15 +2,15 @@ abs.md: abs.a-generic-function-named-abs-is-the-one-called
 abs.md: abs.error-arg-named
 abs.md: abs.float
 abs.md: abs.negative-int-as-float
-abs.md: abs.rt-float @x64-windows,x64-linux
-abs.md: abs.rt-negative-int @x64-windows,x64-linux
-abs.md: abs.rt-zero @x64-windows,x64-linux
+abs.md: abs.rt-float
+abs.md: abs.rt-negative-int
+abs.md: abs.rt-zero
 abs.md: abs.zero
 acquire-state-doors.md: a-value-bound-through-a-try-with-a-handler-is-accepted
 advent.md: day1
 advent.md: day2
-advent.md: day4a @x64-windows,x64-linux
-advent.md: day4b @x64-windows,x64-linux
+advent.md: day4a
+advent.md: day4b
 aes-gcm.md: aes-gcm.open
 aes-gcm.md: aes-gcm.open-refuses-forgeries
 aes-gcm.md: aes-gcm.refuses-invalid-lengths
@@ -1178,7 +1178,7 @@ builtins-sleep.md: builtins-sleep.statement-position
 builtins-sleep.md: builtins-sleep.unknown-member-in-statement-position
 builtins-type.md: builtins-type.bits-to-float
 builtins-type.md: builtins-type.bits-to-float-round-trip
-builtins-type.md: builtins-type.command-line-count @x64-windows,x64-linux
+builtins-type.md: builtins-type.command-line-count
 builtins-type.md: builtins-type.direct-write-stdout
 builtins-type.md: builtins-type.directory-exists
 builtins-type.md: builtins-type.error.bits-to-float-bool-arg
@@ -1296,9 +1296,9 @@ cast-target-type-resolution.md: error.top-level-const-cast-to-undeclared-type
 ceil.md: ceil.exact
 ceil.md: ceil.negative
 ceil.md: ceil.positive
-ceil.md: ceil.rt-exact @x64-windows,x64-linux
-ceil.md: ceil.rt-negative @x64-windows,x64-linux
-ceil.md: ceil.rt-positive @x64-windows,x64-linux
+ceil.md: ceil.rt-exact
+ceil.md: ceil.rt-negative
+ceil.md: ceil.rt-positive
 chacha20-poly1305.md: chacha20-poly1305.open
 chacha20-poly1305.md: chacha20-poly1305.open-refuses-forgeries
 chacha20-poly1305.md: chacha20-poly1305.refuses-invalid-lengths
@@ -1586,23 +1586,23 @@ collection.md: map-set-with-declared-ranged-alias
 collection.md: map-single-element
 collection.md: map-struct-element-preserved
 collection.md: set-basic
-command-line-args.md: access-first-arg @x64-windows,x64-linux
-command-line-args.md: access-multiple-args @x64-windows,x64-linux
-command-line-args.md: arg-with-equals @x64-windows,x64-linux
-command-line-args.md: args-keep-spaces-and-utf8-bytes @x64-windows,x64-linux
+command-line-args.md: access-first-arg
+command-line-args.md: access-multiple-args
+command-line-args.md: arg-with-equals
+command-line-args.md: args-keep-spaces-and-utf8-bytes
 command-line-args.md: args-length-no-extra
-command-line-args.md: args-with-multiple-args @x64-windows,x64-linux
-command-line-args.md: args-with-one-arg @x64-windows,x64-linux
-command-line-args.md: argv-exec-parity @x64-windows,x64-linux
-command-line-args.md: empty-string-arg @x64-windows
+command-line-args.md: args-with-multiple-args
+command-line-args.md: args-with-one-arg
+command-line-args.md: argv-exec-parity
+command-line-args.md: empty-string-arg @x64-windows,arm64-macos
 command-line-args.md: executable-path
-command-line-args.md: iterate-args @x64-windows,x64-linux
-command-line-args.md: numeric-args @x64-windows,x64-linux
+command-line-args.md: iterate-args
+command-line-args.md: numeric-args
 command-line-args.md: optional-int-argument-absent
-command-line-args.md: optional-int-argument-position-beyond-the-arguments @x64-windows,x64-linux
-command-line-args.md: optional-int-argument-present @x64-windows,x64-linux
-command-line-args.md: optional-int-argument-reads-the-requested-position @x64-windows,x64-linux
-command-line-args.md: optional-int-argument-zero-is-a-count @x64-windows,x64-linux
+command-line-args.md: optional-int-argument-position-beyond-the-arguments
+command-line-args.md: optional-int-argument-present
+command-line-args.md: optional-int-argument-reads-the-requested-position
+command-line-args.md: optional-int-argument-zero-is-a-count
 common-subexpression-elimination.md: a-commutative-pair-is-one-expression-and-a-subtraction-is-not
 common-subexpression-elimination.md: a-division-is-never-reused
 common-subexpression-elimination.md: a-dominating-block-supplies-the-value
@@ -1742,7 +1742,7 @@ console-stdin.md: console-stdin.read-bytes-answers-an-empty-array-at-eof
 console-stdin.md: console-stdin.read-bytes-result-is-owned
 console-stdin.md: console-stdin.read-line-at-eof-answers-ended
 console-stdin.md: console-stdin.repeat-reads-at-eof-are-idempotent
-console-stdin.md: stdin-is-read-line-by-line-through-a-stream-reader @x64-windows,x64-linux
+console-stdin.md: stdin-is-read-line-by-line-through-a-stream-reader
 constant-string-slice.md: a-folded-slice-does-not-corrupt-a-deduped-literal
 constant-string-slice.md: a-folded-slice-is-still-copy-on-write
 constants.md: arithmetic-as-array-index
@@ -3426,9 +3426,9 @@ float-type.md: float.panic-in-a-float-returning-function
 float-type.md: unsigned-values-convert-to-float-at-runtime
 floor.md: floor.negative
 floor.md: floor.positive
-floor.md: floor.rt-negative @x64-windows,x64-linux
-floor.md: floor.rt-positive @x64-windows,x64-linux
-floor.md: floor.rt-with-ceil @x64-windows,x64-linux
+floor.md: floor.rt-negative
+floor.md: floor.rt-positive
+floor.md: floor.rt-with-ceil
 floor.md: floor.with-ceil
 fold-const-operands.md: a-non-identity-immediate-is-untouched
 fold-const-operands.md: add-zero-is-the-value
@@ -4160,7 +4160,7 @@ hasher.md: a-folded-word-never-forgets-the-state
 hasher.md: a-keyed-hasher-needs-a-seed-for-its-empty-state
 hasher.md: a-keyed-hasher-needs-a-seed-to-create
 hasher.md: a-pinned-process-draws-the-same-random-seeds-on-every-run
-hasher.md: a-pinned-seed-from-the-environment-is-not-readable-from-the-empty-fold @x64-windows,x64-linux
+hasher.md: a-pinned-seed-from-the-environment-is-not-readable-from-the-empty-fold
 hasher.md: a-pinned-seed-is-the-process-seed-in-every-process
 hasher.md: a-process-fold-cannot-be-resumed
 hasher.md: a-process-fold-finalizes-to-a-hash-value
@@ -4169,12 +4169,12 @@ hasher.md: a-process-fold-has-no-pure-combined-bytes-step
 hasher.md: a-process-fold-has-no-pure-combined-step
 hasher.md: a-process-fold-is-not-a-hash-digest
 hasher.md: a-process-fold-takes-no-seed
-hasher.md: a-program-that-never-hashes-does-not-read-the-hash-variables @x64-windows,x64-linux
+hasher.md: a-program-that-never-hashes-does-not-read-the-hash-variables
 hasher.md: a-pure-fold-nests-where-a-hasher-cannot
 hasher.md: a-seed-survives-its-bytes
-hasher.md: an-environment-assignment-reaches-the-program-under-a-read-only-shell-name @x64-windows,x64-linux
-hasher.md: an-environment-assignment-reaches-the-program-whatever-its-name @x64-windows,x64-linux
-hasher.md: concurrent-pinned-draws-never-repeat-an-index @x64-windows,x64-linux
+hasher.md: an-environment-assignment-reaches-the-program-under-a-read-only-shell-name
+hasher.md: an-environment-assignment-reaches-the-program-whatever-its-name
+hasher.md: concurrent-pinned-draws-never-repeat-an-index
 hasher.md: each-tier-is-its-own-hash
 hasher.md: equal-process-folds-finalize-equal
 hasher.md: every-random-seed-call-is-a-draw
@@ -5446,13 +5446,13 @@ max.md: max.equal-values
 max.md: max.first-larger
 max.md: max.fractional
 max.md: max.negative
-max.md: max.rt-basic @x64-windows,x64-linux
-max.md: max.rt-both-negative @x64-windows,x64-linux
-max.md: max.rt-equal @x64-windows,x64-linux
-max.md: max.rt-first-larger @x64-windows,x64-linux
-max.md: max.rt-fractional @x64-windows,x64-linux
-max.md: max.rt-negative @x64-windows,x64-linux
-max.md: max.rt-zero @x64-windows,x64-linux
+max.md: max.rt-basic
+max.md: max.rt-both-negative
+max.md: max.rt-equal
+max.md: max.rt-first-larger
+max.md: max.rt-fractional
+max.md: max.rt-negative
+max.md: max.rt-zero
 max.md: max.zero
 maxonignore.md: error.an-unmarked-directory-is-compiled
 maxonignore.md: prunes-a-marked-directory
@@ -5513,13 +5513,13 @@ min.md: min.error-first-arg-named
 min.md: min.error-second-arg-named
 min.md: min.fractional
 min.md: min.negative
-min.md: min.rt-basic @x64-windows,x64-linux
-min.md: min.rt-both-negative @x64-windows,x64-linux
-min.md: min.rt-equal @x64-windows,x64-linux
-min.md: min.rt-fractional @x64-windows,x64-linux
-min.md: min.rt-negative @x64-windows,x64-linux
-min.md: min.rt-second-smaller @x64-windows,x64-linux
-min.md: min.rt-zero @x64-windows,x64-linux
+min.md: min.rt-basic
+min.md: min.rt-both-negative
+min.md: min.rt-equal
+min.md: min.rt-fractional
+min.md: min.rt-negative
+min.md: min.rt-second-smaller
+min.md: min.rt-zero
 min.md: min.second-smaller
 min.md: min.zero
 missing-return-error.md: match-binding-return-plus-panic-arm
@@ -7465,12 +7465,12 @@ refcount-shared-borrow-root-phi-args.md: shared-borrow-root-break-edge
 reference-identity.md: an-immutable-container-accepts-a-constant
 reference-identity.md: clone-isolates-mutation
 reference-identity.md: static-array-of-literals
-regalloc.md: call-arg-parallel-copy @x64-windows,x64-linux
-regalloc.md: dialect-roundtrip @x64-windows,x64-linux
-regalloc.md: eviction-required @x64-windows,x64-linux
-regalloc.md: many-call-crossing @x64-windows,x64-linux
-regalloc.md: many-constants @x64-windows,x64-linux
-regalloc.md: scheduler-pressure @x64-windows,x64-linux
+regalloc.md: call-arg-parallel-copy
+regalloc.md: dialect-roundtrip
+regalloc.md: eviction-required
+regalloc.md: many-call-crossing
+regalloc.md: many-constants
+regalloc.md: scheduler-pressure
 regions-async-lend.md: a-field-of-a-local-handed-by-reference-is-written-by-the-coroutine
 regions-async-lend.md: a-holder-reassigned-after-its-await-in-a-loop-is-accepted
 regions-async-lend.md: a-lent-variable-reassigned-in-a-try-body-is-refused
@@ -8174,9 +8174,9 @@ round.md: round.a-declaration-takes-the-name-back
 round.md: round.basic
 round.md: round.halfway
 round.md: round.negative
-round.md: round.rt-basic @x64-windows,x64-linux
-round.md: round.rt-halfway @x64-windows,x64-linux
-round.md: round.rt-negative @x64-windows,x64-linux
+round.md: round.rt-basic
+round.md: round.rt-halfway
+round.md: round.rt-negative
 rsa.md: rsa.sign-pkcs1v15-computed
 rsa.md: rsa.sign-pkcs1v15-nist
 rsa.md: rsa.sign-pkcs1v15-refusals
@@ -8236,13 +8236,13 @@ sched-runqueue.md: sched-runqueue.ring-overflow-runs-every-spawned-service
 sched-runqueue.md: sched-runqueue.the-global-queue-is-consulted-within-sixty-one-slices
 sched-runqueue.md: sched-runqueue.the-last-spawned-thread-runs-first-at-one-processor
 sched-runqueue.md: sched-runqueue.the-ring-index-wraps-past-its-capacity
-sched-syscall-handoff.md: a-blocking-kernel-call-does-not-starve-an-unrelated-green-thread @x64-windows,x64-linux
-sched-syscall-handoff.md: a-blocking-kernel-call-on-main-hands-its-processor-off @x64-windows,x64-linux
+sched-syscall-handoff.md: a-blocking-kernel-call-does-not-starve-an-unrelated-green-thread
+sched-syscall-handoff.md: a-blocking-kernel-call-on-main-hands-its-processor-off
 sched-syscall-handoff.md: a-child-wait-parks-instead-of-holding-a-processor
 sched-syscall-handoff.md: a-print-enters-a-kernel-bracket
-sched-syscall-handoff.md: a-spare-processor-already-carries-the-sibling @x64-windows,x64-linux
+sched-syscall-handoff.md: a-spare-processor-already-carries-the-sibling
 sched-syscall-handoff.md: an-async-child-wait-leaves-the-sleeping-coroutine-running
-sched-syscall-handoff.md: sysmon-retakes-a-processor-from-a-blocking-call @x64-windows,x64-linux
+sched-syscall-handoff.md: sysmon-retakes-a-processor-from-a-blocking-call
 scheduler-processor-count.md: scheduler-processor-count.a-count-longer-than-thirty-two-bytes-is-read-whole
 scheduler-processor-count.md: scheduler-processor-count.a-count-with-a-leading-plus-is-taken
 scheduler-processor-count.md: scheduler-processor-count.a-count-with-trailing-text-is-ignored
@@ -8732,9 +8732,9 @@ source-location-defaults.md: method-call-sites
 source-location-defaults.md: ordinary-default-alongside
 sqrt.md: sqrt.basic
 sqrt.md: sqrt.precision
-sqrt.md: sqrt.rt-basic @x64-windows,x64-linux
-sqrt.md: sqrt.rt-precision @x64-windows,x64-linux
-sqrt.md: sqrt.rt-zero @x64-windows,x64-linux
+sqrt.md: sqrt.rt-basic
+sqrt.md: sqrt.rt-precision
+sqrt.md: sqrt.rt-zero
 sqrt.md: sqrt.zero
 stack-arguments.md: a-function-typed-parameter-costs-two-argument-slots
 stack-arguments.md: a-spawn-passes-its-overflow-arguments-on-the-new-threads-stack
@@ -9888,9 +9888,9 @@ top-level-name-scope.md: two-directories-each-declare-an-unmarked-typealias-let-
 trunc.md: error.trunc-is-a-full-range-int
 trunc.md: trunc.basic
 trunc.md: trunc.positive
-trunc.md: trunc.rt-negative @x64-windows,x64-linux
-trunc.md: trunc.rt-positive @x64-windows,x64-linux
-trunc.md: trunc.rt-zero @x64-windows,x64-linux
+trunc.md: trunc.rt-negative
+trunc.md: trunc.rt-positive
+trunc.md: trunc.rt-zero
 trunc.md: trunc.zero
 try-block-ownership.md: body-move-after-routed-call-error-live
 try-block-ownership.md: body-move-after-routed-call-ok-path

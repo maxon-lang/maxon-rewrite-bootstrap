@@ -763,6 +763,7 @@ end 'main'
 ```
 
 <!-- test: builtins-mm-counters.a-message-moves-no-tracked-allocation -->
+<!-- skip: language difference: minimaxon's heap is Go's page heap with per-thread size classes, so maxon's slab, census and raw-allocation figures have no counterpart -->
 <!-- tier: stdlib -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
@@ -788,8 +789,8 @@ service Adder
 		return Self{total: 0}
 	end 'create'
 
-	export function add(mutates self, n Integer)
-		self.total = try self.total + n otherwise panic("out of range")
+	export function add(n Integer)
+		self.total = self.total + n
 	end 'add'
 
 	export function read() returns Integer
@@ -817,13 +818,10 @@ function main() returns ExitCode
 	if warm == 0 and one == 0 and many == sumOfQueued 'everyMessageWasHandled'
 		score = score + 1
 	end 'everyMessageWasHandled'
-	if (try manyAfter - manyBefore otherwise panic("out of range")) == (try oneAfter - oneBefore otherwise panic("out of range")) 'aMessageMovesNoTrackedAllocation'
+	if manyAfter - manyBefore == oneAfter - oneBefore 'aMessageMovesNoTrackedAllocation'
 		score = score + 2
 	end 'aMessageMovesNoTrackedAllocation'
-	let result = score as ExitCode
-	c.handle.shutdown()
-	c.wait()
-	return result
+	return score as ExitCode
 end 'main'
 ```
 ```exitcode

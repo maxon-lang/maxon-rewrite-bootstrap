@@ -225,6 +225,7 @@ end 'main'
 ```
 
 <!-- test: a-cell-lent-to-a-coroutine-stays-on-the-heap-until-it-is-drained -->
+<!-- skip: language difference: a green thread's stack is fixed and never moves, so a cell lent to a coroutine stays in its caller's frame and allocates nothing, where maxon's relocating frames keep it on the heap; allocation counts are not part of what a program may rely on across compilers (README, Where it differs from Maxon: A frame area allocates nothing) -->
 `async` hands the coroutine the caller's own cell for a `mutable` parameter and runs on frames that grow by relocation, so a program with a coroutine keeps every parameter cell on the heap: the one live allocation after the await is the caller's `count`, which holds the coroutine's write.
 
 ```maxon
@@ -232,7 +233,7 @@ typealias Count = int(0 to 1000)
 
 function bump(mutates count Count) returns Count
 	Scheduler.yield()
-	count = try count + 1 otherwise panic("out of range")
+	count = count + 1
 	return count
 end 'bump'
 
@@ -241,7 +242,7 @@ function main() returns ExitCode
 	var count = 1 as Count
 	let pending = async bump(count)
 	let result = await pending
-	let live = try HeapStats.allocationsLive() - liveBefore otherwise panic("out of range")
+	let live = HeapStats.allocationsLive() - liveBefore
 	print("{result} {count} {live}\n")
 	return 0
 end 'main'

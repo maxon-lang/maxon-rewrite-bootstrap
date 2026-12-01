@@ -1583,13 +1583,14 @@ eager copy would. A buffer that lives in its record's own allocation is copied a
 [co-allocated-arrays](co-allocated-arrays.md) states.
 
 <!-- test: slice-capacity-is-a-view-until-written -->
+<!-- skip: language difference: an array's slice is a view, which owns nothing and reports no capacity of its own, and keeping one takes a copy (toArray, which fix writes), so its capacity is the copy's from the start (README, Where it differs from Maxon: An array's slice is a view) -->
 A slice reports a negative capacity — its buffer is not its own — until a write gives it a private one
 sized to its live elements. This is the one place the sharing is directly observable, and it is what says
 no buffer was allocated: an eager copy would report a grown positive capacity from the moment it was made.
 ```maxon
 function main() returns ExitCode
 	let arr = FullRangeIntArray from [10, 20, 30, 40, 50]
-	var sub = try arr.slice(1, endIndex: 4).toArray() otherwise return 1
+	let sub = try arr.slice(1, endIndex: 4) otherwise return 1
 	let notMine = -1
 	let asView = sub.capacity()
 	try sub.set(0, value: 99) otherwise panic("index 0 is in bounds")

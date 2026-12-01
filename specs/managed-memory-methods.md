@@ -272,6 +272,7 @@ end 'main'
 ```
 
 <!-- test: bounds-setlength-exceeds-capacity -->
+<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 ```maxon
 typealias Int = int(i64.min to i64.max)
@@ -279,9 +280,11 @@ typealias Int = int(i64.min to i64.max)
 typealias IntArray = Array with Int
 
 function main() returns ExitCode
-	var arr = IntArray.create(0)
+	let arr = IntArray.create(0)
 	arr.push(1)
-	arr.managed.setLength(100)
+	try arr.managed.setLength(100) otherwise 'overlen'
+		return 7
+	end 'overlen'
 	return 0
 end 'main'
 ```
