@@ -1461,7 +1461,8 @@ end 'initialise'
 // any other argument, receiver included, because the callee would then reach one place through two names.
 function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, call ast.CallInfo, receiver ast.NodeID)
 	o.accesses = CallAccesses.create(0)
-	if receiver != 0 then addAccess(o, p: p, ms: ms, e: receiver, conv: call.selfConv)
+	let views = takesViews(p, ms: ms, call: call)
+	if receiver != 0 then addAccess(o, p: p, ms: ms, e: receiver, conv: call.selfConv, views: views)
 	for i in 0 upto call.ordered.count() 'args'
 		if call.ordered[i] != 0 'given'
 			requireApartFromClosure(o, p: p, ms: ms, e: call.ordered[i])
@@ -1470,7 +1471,7 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 				// The callee gets a copy and reaches the place through no name: the argument only reads it, as a let does.
 				conv = ast.Convention.convLet
 			end 'copied'
-			if conv != ast.Convention.convLet or not readsScalarElement(o, p: p, ms: ms, e: call.ordered[i]) then addAccess(o, p: p, ms: ms, e: call.ordered[i], conv: conv)
+			if conv != ast.Convention.convLet or not readsScalarElement(o, p: p, ms: ms, e: call.ordered[i]) then addAccess(o, p: p, ms: ms, e: call.ordered[i], conv: conv, views: views)
 		end 'given'
 	end 'args'
 	for j in 1 upto o.accesses.count() 'later'
@@ -1526,14 +1527,31 @@ function requireApartFromClosure(mutates o Ownership, p ast.Project, ms ast.Modu
 	end 'roots'
 end 'requireApartFromClosure'
 
-function addAccess(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, conv ast.Convention)
+// takesViews is whether any argument of the call may be a view: a view goes only to a parameter of a view's type, or a
+// built-in's that takes one (ParamSpec.takesView), or is the receiver of a view's method. Asked once a call, so that the
+// test of each argument's type that addAccess makes is skipped by every call that passes none.
+function takesViews(p ast.Project, ms ast.ModuleState, call ast.CallInfo) returns bool
+	if isArrayView(p, ms: ms, t: call.receiverTy) then return true
+	for spec in call.paramSpecs 'specs'
+		if spec.takesView or isArrayView(p, ms: ms, t: spec.ty) then return true
+	end 'specs'
+	return false
+end 'takesViews'
+
+// isArrayView is whether a value of the type t may be a view: a view's type, or a type parameter, which a view may stand for.
+function isArrayView(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	if t == ast.noType then return false
+	return ast.originOf(ms.types, reads: p.types, t: t) == p.builtins.arrayViewOrigin or ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.typeParam
+end 'isArrayView'
+
+function addAccess(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, conv ast.Convention, views bool)
 	let lent = lentPaths(o, p: p, ms: ms, e: e)
 	for i in 0 upto lent.count() 'each'
 		o.accesses.push(CallAccess.make(e, path: lent[i].clone(), conv: conv))
 	end 'each'
 	// A view that the argument makes (a slice, which borrows its array) reaches the places it borrows through the call too, so
 	// a view of what another argument passes mutates is refused as the place itself would be.
-	if lent.count() == 0 and ast.originOf(ms.types, reads: p.types, t: ownType(o, node: e)) == p.builtins.arrayViewOrigin 'view'
+	if views and lent.count() == 0 and ast.originOf(ms.types, reads: p.types, t: ownType(o, node: e)) == p.builtins.arrayViewOrigin 'view'
 		let b = valueBorrows(o, p: p, ms: ms, e: e)
 		for r in 0 upto b.roots.count() 'roots'
 			o.accesses.push(CallAccess.make(e, path: AccessPath.at(b.roots[r]), conv: conv))
