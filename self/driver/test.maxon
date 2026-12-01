@@ -2,6 +2,24 @@
 
 let testsDirName = "tests"
 
+// specsDirName is the directory of maxon's spec tests, which spec-test runs when it is named no path, as maxon's does.
+let specsDirName = "specs"
+
+// The commands of the runners, maxon's: corpus runs the compiler's own corpus (tests/), spec-test the spec tests and test the
+// `test` declarations of a project's modules.
+let corpusCommandName = "corpus"
+
+let specTestCommandName = "spec-test"
+
+let testCommandName = "test"
+
+// TestMode is which of the runners' commands a run is.
+enum TestMode
+	corpus
+	specs
+	projectTests
+end 'TestMode'
+
 let modulesDir = "modules"
 
 // The programs of this directory are benchmarks: bench.ps1 builds and times them, and the runner leaves them out, since
@@ -556,7 +574,7 @@ end 'CorpusOptions'
 // file instead of running them, while every other test runs (self/driver/specresults.maxon): both may name the same file. --interpret, also for the spec files, runs each test that passes under the interpreter
 // as well, and fails it for an access left unchecked whose check fails: a proven access out of range, which the checker
 // proved in range and is not, or a read of an empty slot of an array, which has none.
-function testCommand(rest CommandNames, given Options) returns ExitCode
+function testCommand(rest CommandNames, given Options, mode TestMode) returns ExitCode
 	var options = SpecOptions.new()
 	var corpus = CorpusOptions.new()
 	var corpusFlags = false
@@ -661,11 +679,41 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			options.replayPath = afterPrefix(rest[i], prefix: replayResultsFlag).clone()
 			resultsFlagged = true
 			resultsPathless = resultsPathless or options.replayPath == ""
-		end 'replay' else if not hasPath 'path'
+		end 'replay' else if hasPrefix(rest[i], prefix: filterFlag) 'filter'
+			let pattern = afterPrefix(rest[i], prefix: filterFlag)
+			if pattern == "" 'empty'
+				printError("{specTestCommandName}: {filterFlag} takes a pattern that a test's <spec>/<test> label holds\n")
+				return usageExitCode
+			end 'empty'
+			options.filters.push(pattern.clone())
+		end 'filter' else if hasPrefix(rest[i], prefix: shardFlag) 'shard'
+			match consumes parseShard(afterPrefix(rest[i], prefix: shardFlag)) 'part'
+				some(value) then options.shard = value
+				none then return refusedShard(afterPrefix(rest[i], prefix: shardFlag))
+			end 'part'
+		end 'shard' else if not hasPath 'path'
 			path = rest[i].clone()
 			hasPath = true
 		end 'path'
 	end 'arguments'
+	if mode == TestMode.projectTests then return projectTests(path if hasPath else ".", options: given, compilesOnly: corpus.compilesOnly, includesManual: corpus.includesManual)
+	if mode == TestMode.specs and not hasPath 'nearest'
+		let nearest = project.nearestDirectory(specsDirName)
+		if not nearest.isSome() 'none'
+			printError("{specTestCommandName}: no directory of spec tests: name one, or run the compiler from a checkout that has specs\n")
+			return usageExitCode
+		end 'none'
+		path = nearest.unwrap()
+		hasPath = true
+	end 'nearest'
+	if mode == TestMode.specs and not isSpecPath(path) 'notSpecs'
+		printError("{specTestCommandName}: {path} is neither a spec file (.md) nor a directory of them\n")
+		return usageExitCode
+	end 'notSpecs'
+	if mode == TestMode.corpus and hasPath and isSpecPath(path) 'specs'
+		printError("{corpusCommandName}: {path} holds spec tests, which {specTestCommandName} runs\n")
+		return usageExitCode
+	end 'specs'
 	if (options.needsList() or options.changesCompiles() or resultsFlagged) and not (hasPath and isSpecPath(path)) 'listFlags'
 		printError("test: {recordPassedFlag}, {skipPassedFlag}, {requirePassedFlag}, {saveResultsFlag}, {replayResultsFlag}, {noSharedLibraryFlag} and {onlyErrorsFlag} are for the spec files: name the specs directory\n")
 		return usageExitCode
@@ -678,9 +726,6 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 		printError("test: {saveResultsFlag} and {replayResultsFlag} take the file of the results of every test: give it a path, and not {skipPassedFlag} or {onlyErrorsFlag}\n")
 		return usageExitCode
 	end 'results'
-	if hasPath and project.holdsModuleTests(path) 'modules'
-		return moduleTests(path, options: given, compilesOnly: corpus.compilesOnly, includesManual: corpus.includesManual)
-	end 'modules'
 	let width = RunWidth.of(runWorkers(), executables: executables)
 	// The executables of a target run through its runner, which the host has for its own target and, on Windows, for x64 Linux's.
 	let runner = commandRunner.clone() if commandRunner.isSome() else runnerFor(given.target)

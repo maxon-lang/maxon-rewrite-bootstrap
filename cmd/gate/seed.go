@@ -385,7 +385,7 @@ func regeneratedSpecs(h host, maxonSpecs string, advance bool) (string, string, 
 
 // recordSpecs writes specs/passed.txt again from a run of every spec test as specs/ are, with no conversion (`gate specs
 // --record`): the run of the regeneration, under the same pins of the hash's seed and tier (pinHashSeed) and with the
-// interpreter, so that what it records is what the gate's spec step requires. A run of `minimaxon test specs --record-passed`
+// interpreter, so that what it records is what the gate's spec step requires. A run of `minimaxon spec-test specs --record-passed`
 // by hand has none of the pins, and records what passes under the processor's own hash tier.
 func recordSpecs(h host) error {
 	pinHashSeed()

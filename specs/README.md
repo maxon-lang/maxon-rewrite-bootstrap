@@ -7,7 +7,7 @@ the maxon repository, from the root of this one, once `.\check.ps1` has built `b
 .\specs.ps1 C:\Users\Eric\Dev\maxon\specs
 ```
 
-`specs.ps1` runs `go run ./cmd/gate specs`, which builds the converter (`convert/`) with `bin\minimaxon.exe` and runs it as `convert --specs --out=specs`, then `bin\minimaxon.exe fix specs`, and then `bin\minimaxon.exe test specs
+`specs.ps1` runs `go run ./cmd/gate specs`, which builds the converter (`convert/`) with `bin\minimaxon.exe` and runs it as `convert --specs --out=specs`, then `bin\minimaxon.exe fix specs`, and then `bin\minimaxon.exe spec-test specs
 --skip-passed --record-passed`, which runs the tests that `passed.txt` does not list and adds those that pass to it.
 
 `SOURCE` pins the maxon specs the directory is converted from, in one line, `tree <hash> commit <commit>`: the git tree hash
@@ -72,16 +72,16 @@ the kinds of warning by the number of tests they block, most blocking first.
 
 ## The list of passed tests
 
-`minimaxon test specs` runs every spec test. The count of passed tests is the measure of Phases 2 to 4: each feature that
+`minimaxon spec-test specs` runs every spec test. The count of passed tests is the measure of Phases 2 to 4: each feature that
 lands unskips or fixes tests, so the numbers below only go up.
 
 `passed.txt` lists the tests that pass, one `file.md: test name` per line, sorted. Only the runner writes it. Until the
 parallel driver of Phase 3 makes the full run fast, a test that has passed is not run again: `.\check.ps1` runs
-`test specs --skip-passed`, which skips the listed tests without compiling them (the one reason `passed before
+`spec-test specs --skip-passed`, which skips the listed tests without compiling them (the one reason `passed before
 (specs/passed.txt)`), runs the rest and prints `NEW file.md: test` for each of those that passes now. `--record-passed` with
 `--skip-passed` then writes the list again as the old one plus those tests (`specs.ps1` does this after a regeneration);
 alone it is the full run that writes the list for the first time, and a usage error when the list exists. A regression in a
-listed test therefore shows only once Phase 3 brings the full run back, and plain `test specs` (a full run, which reads
+listed test therefore shows only once Phase 3 brings the full run back, and plain `spec-test specs` (a full run, which reads
 and writes nothing) is the way to see it before. The table below is the history of full runs; the gate's runs are shorter.
 
 | date | commit | passed | failed | skipped | wall time |

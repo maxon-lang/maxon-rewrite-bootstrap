@@ -145,7 +145,7 @@ a step added to the gate is either left out of the landing or given its rule the
 
 Always, on the rebased tip: build from the seed, `fmt --check self runtime tests stdlib`,
 `check self --tests --verify-reads`, `check runtime`, `check stdlib` (the host's target), `selftest`, the host corpus
-as the gate runs it, the spec step (`test specs --require-passed`) and the chain (C2 identical to C3).
+as the gate runs it, the spec step (`spec-test specs --require-passed`) and the chain (C2 identical to C3).
 
 By the paths changed: Go (`internal/`, `cmd/`, any `.go` file) adds gofmt, `go fix`, `go vet ./...` for windows, linux
 and darwin and `go test ./...`, which `self/`, `runtime/` or `stdlib/` adds alone too (Go tests read them: the stage rule of

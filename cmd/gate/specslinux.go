@@ -79,7 +79,7 @@ func recordScopedRowsOnLinux(h host, compiler string) error {
 	}
 	defer os.RemoveAll(dir)
 	defer removeStepOutputsMatching(binDirName, specTestOutputs)
-	out, err := output(nil, dir, compiler, "test", abs(specsDir), "--target="+linuxTarget, "--record-passed", onlyScopedElsewhereFlag, "--env-runner="+abs(envRunnerPath()))
+	out, err := output(nil, dir, compiler, "spec-test", abs(specsDir), "--target="+linuxTarget, "--record-passed", onlyScopedElsewhereFlag, "--env-runner="+abs(envRunnerPath()))
 	if err != nil {
 		return fmt.Errorf("%s\n%s: %w", out, specsOnLinuxStep, err)
 	}

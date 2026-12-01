@@ -138,7 +138,7 @@ func hostSkippedProgramsCompile(h host, compiler string, testArgs []string) erro
 		if t == h.target {
 			continue
 		}
-		args := slices.Concat([]string{"test", staged, "--compile-only"}, corpusFlags(t), testArgs)
+		args := slices.Concat([]string{"corpus", staged, "--compile-only"}, corpusFlags(t), testArgs)
 		if err := quiet(nil, compiler, args...); err != nil {
 			return err
 		}

@@ -189,10 +189,14 @@ type SpecOptions
 	var unshared as bool
 	// onlyErrors runs only the tests that expect a compile error (onlyErrorsFlag).
 	var onlyErrors as bool
+	// filters are the patterns of filterFlag, one of which the label of a test that runs holds, and shard the part of the spec
+	// files the run takes (shardFlag).
+	var filters as ast.StringList
+	var shard as SpecShard
 
-	// new is a run that does what a bare `test specs` does.
+	// new is a run that does what a bare `spec-test` does.
 	static function new() returns SpecOptions
-		return SpecOptions{verbose: false, record: false, skipPassed: false, requirePassed: false, savePath: "", replayPath: "", recordOnly: ast.StringList.create(0), onlyScopedElsewhere: false, unshared: false, onlyErrors: false}
+		return SpecOptions{verbose: false, record: false, skipPassed: false, requirePassed: false, savePath: "", replayPath: "", recordOnly: ast.StringList.create(0), onlyScopedElsewhere: false, unshared: false, onlyErrors: false, filters: ast.StringList.create(0), shard: SpecShard.whole()}
 	end 'new'
 
 	// sharesLibraryFor is whether a run of that many tests compiles the standard library once for all of them: the one place
@@ -1572,8 +1576,13 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 	var files = SpecFiles.create(0)
 	var jobs = Jobs.create(0)
 	let paths = specFiles(root)
-	for f in 0 upto paths.count() 'files'
-		addSpecJobs(paths[f], file: f, tally: tally, kept: kept, jobs: jobs, files: files)
+	let unmatched = unmatchedFilters(paths, filters: options.filters)
+	if unmatched.count() > 0 'unmatched'
+		printError("{specTestCommandName}: no test matched {joinWith(unmatched, separator: ", ")}\n")
+		return usageExitCode
+	end 'unmatched'
+	for specPath in paths 'files'
+		if options.shard.holds(fileStem(specPath)) then addSpecJobs(specPath, file: files.count(), tally: tally, kept: kept, filters: options.filters, jobs: jobs, files: files)
 	end 'files'
 	if options.replays() 'replayed'
 		let refusal = replayRefusal(jobs, kept: kept)
@@ -1641,11 +1650,13 @@ end 'specJobKey'
 
 // addSpecJobs reads the spec file at path, which is the run's file numbered file, and adds it to files and its tests to jobs. A
 // run that takes the passes from kept results gives each test its result from them (replayedResult).
-function addSpecJobs(path String, file Count, tally SpecRun, kept ReplayedResults, mutates jobs Jobs, mutates files SpecFiles)
+function addSpecJobs(path String, file Count, tally SpecRun, kept ReplayedResults, filters ast.StringList, mutates jobs Jobs, mutates files SpecFiles)
 	let text = readText(path)
 	let display = project.lastComponent(path)
+	let stem = fileStem(path)
 	let tests = parseSpec(text)
 	for i in 0 upto tests.count() 'tests'
+		if not chosenByFilters(filters, stem: stem, test: tests[i].name) then continue 'tests'
 		let key = "{display}: {tests[i].name}"
 		let listed = tally.leavesOutByList(key) or tally.leavesOutNoError(tests[i])
 		let replayed = replayedResult(kept, at: jobs.count(), key: key, reruns: tally.rerunsUnlessPassed(key))
@@ -1653,6 +1664,109 @@ function addSpecJobs(path String, file Count, tally SpecRun, kept ReplayedResult
 	end 'tests'
 	files.push(SpecFile.make(text, stem: fileStem(path)))
 end 'addSpecJobs'
+
+// filterFlag runs only the tests whose label, `<spec>/<test>` (the spec file's name without its extension), holds one of its
+// patterns, as maxon's `spec-test --filter=` does: repeatable, case-sensitive, and a pattern that selects no test refuses the run.
+let filterFlag = "--filter="
+
+// shardFlag runs only the K-th of N parts of the spec files (`--shard=K/N`, 1 <= K <= N <= mostShards), as maxon's does: a file is
+// in part (H mod N) + 1, H the first 64 bits, big-endian, of the SHA-256 of its name without its extension, so the parts are the
+// same on every host and partition the files. The filters are judged against every file before the run is cut.
+let shardFlag = "--shard="
+
+let mostShards = 256 as Count
+
+let shardSeparator = "/"
+
+// SpecShard is the part of the spec files a run takes (shardFlag): part index of count, the whole when count is 1.
+type SpecShard
+	var index as ShardNumber
+	var count as ShardNumber
+
+	static function whole() returns SpecShard
+		return SpecShard{index: 1, count: 1}
+	end 'whole'
+
+	static function of(index ShardNumber, count ShardNumber) returns SpecShard
+		return SpecShard{index: index, count: count}
+	end 'of'
+
+	// holds is whether the spec file of the name stem is in the part.
+	function holds(stem String) returns bool
+		if self.count == 1 then return true
+		let digest = backend.sha256(stem.toByteArray())
+		var part = 0 as Count
+		for at in 0 upto shardDigestBytes 'bytes'
+			let b = try digest.get(at) otherwise panic("test: a SHA-256 digest has 32 bytes")
+			let widened = try (part * byteValues) + (b as Count) otherwise panic("test: a part below 256 times 256 is far below the maximum")
+			part = widened mod (self.count as Count)
+		end 'bytes'
+		return part == (self.index as Count) - 1
+	end 'holds'
+end 'SpecShard'
+
+// ShardNumber is a part, or a count of parts, of the spec files.
+typealias ShardNumber = int(1 to 256)
+
+// shardDigestBytes are the bytes of the digest that place a spec file, its first 64 bits; byteValues is what a byte can be.
+let shardDigestBytes = 8 as Count
+
+let byteValues = 256 as Count
+
+// parseShard is the part that a value of shardFlag names, `K/N`, or nothing for a value that names none.
+function parseShard(value String) returns table.Option with SpecShard
+	let split = findText(value, needle: shardSeparator)
+	if not split.isSome() then return table.Option.none
+	let at = split.unwrap()
+	let index = parseCount(value.sliceBytes(0, endPos: at))
+	let count = parseCount(value.sliceBytes(offsetBy(at, by: 1), endPos: value.byteLength()))
+	if not index.isSome() or not count.isSome() then return table.Option.none
+	let k = index.unwrap()
+	let n = count.unwrap()
+	if k < 1 or n > mostShards or k > n then return table.Option.none
+	return table.Option.some(SpecShard.of(k as ShardNumber, count: n as ShardNumber))
+end 'parseShard'
+
+function refusedShard(value String) returns ExitCode
+	printError("{specTestCommandName}: {shardFlag}{value} names no part: give K/N with 1 <= K <= N <= {mostShards}\n")
+	return usageExitCode
+end 'refusedShard'
+
+// chosenByFilters is whether a run with the filters runs the test of the spec file of the name stem: every test, with none.
+function chosenByFilters(filters ast.StringList, stem String, test String) returns bool
+	if filters.count() == 0 then return true
+	let label = "{stem}/{test}"
+	for pattern in filters 'patterns'
+		if findText(label, needle: pattern).isSome() then return true
+	end 'patterns'
+	return false
+end 'chosenByFilters'
+
+// unmatchedFilters are the filters that select no test of the spec files at paths.
+function unmatchedFilters(paths ast.StringList, filters ast.StringList) returns ast.StringList
+	var unmatched = ast.StringList.create(0)
+	if filters.count() == 0 then return unmatched
+	var matched = ast.StringList.create(0)
+	for specPath in paths 'files'
+		let stem = fileStem(specPath)
+		for test in parseSpec(readText(specPath)) 'tests'
+			for pattern in filters 'patterns'
+				if findText("{stem}/{test.name}", needle: pattern).isSome() then matched.push(pattern.clone())
+			end 'patterns'
+		end 'tests'
+	end 'files'
+	for pattern in filters 'patterns'
+		if not listsText(matched, text: pattern) then unmatched.push(pattern.clone())
+	end 'patterns'
+	return unmatched
+end 'unmatchedFilters'
+
+function listsText(list ast.StringList, text String) returns bool
+	for item in list 'items'
+		if item == text then return true
+	end 'items'
+	return false
+end 'listsText'
 
 function readText(file String) returns String
 	let path = try FilePath.from(file) otherwise panic("test: {file} is not a path")

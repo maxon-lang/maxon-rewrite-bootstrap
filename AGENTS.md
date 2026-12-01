@@ -96,7 +96,7 @@ builds a C3 identical to it).
   `// expect-error: CODE [at L:C]`), programs that must only compile clean (`tests/check/`), claims about the optimized IR
   of a program's functions (`tests/ir/`, with `// expect-ir: <function> has no|has some|has N <op>` and `calls|does not call
   <symbol>`, names only, README "Tests") and multi-module projects (`tests/modules/<case>/`). Maxon's spec tests (`specs/`) are the corpus that measures progress: the count that passes
-  may only go up. The gate runs every spec test (`test specs --require-passed`) and fails when a test that
+  may only go up. The gate runs every spec test (`spec-test specs --require-passed`) and fails when a test that
   `specs/passed.txt` lists does not pass, so a regression in one stops the commit that makes it; a test that passes and
   is not listed is counted as new. `specs.ps1` writes the list again (`--record-passed`): it adds the new passes, each scoped
   to the host that recorded it (`file.md: test @x64-windows`, until every platform that runs it has passed it; README, "Tests"),

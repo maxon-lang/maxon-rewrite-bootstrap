@@ -72,7 +72,7 @@ const laneTimesVariable = "MINIMAXON_LANE_TIMES"
 // where the default (half the workers, at most 8) would run the three lanes' as many.
 const behavioursExecutables = "2"
 
-// suiteRun is one run of the suites: the compiler, the arguments for `minimaxon test`, and the lane this process runs, or
+// suiteRun is one run of the suites: the compiler, the arguments for `minimaxon corpus`, and the lane this process runs, or
 // "" for all of them.
 type suiteRun struct {
 	h        host
@@ -114,7 +114,7 @@ type laneStep struct {
 // suites runs every suite that holds a compiler to the repository's rules: the Go tests of the generators and tools, then
 // the compiler's own. The gate runs it on the compiler it builds from the seed, and the seed renewal on the compiler that
 // would become a seed, so the two cannot disagree about what a compiler must pass. args are `--lane=<name>` to run one
-// lane (how the lanes are started), `--concurrent` to run the lanes at once, and then the arguments for `minimaxon test`.
+// lane (how the lanes are started), `--concurrent` to run the lanes at once, and then the arguments for `minimaxon corpus`.
 //
 // The steps are in lanes that share nothing but the compiler and the checkout: `prelude` is what the others need and runs
 // first, `checks` the compiler's own suites and the generated programs, `builds` what is compiled and not run here,
@@ -232,7 +232,7 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		{step{specsUnsharedStep, func() error { return specsUnshared(r.compiler, r.everySpecUnshared) }}, "specs"},
 		// Test programs inherit stdin, so one that reads it would wait until the runner's deadline ends it: run gives none.
 		{step{"corpus", func() error {
-			return quiet(nil, r.compiler, slices.Concat([]string{"test", verifyIrFlag}, r.testArgs)...)
+			return quiet(nil, r.compiler, slices.Concat([]string{"corpus", verifyIrFlag}, r.testArgs)...)
 		}}, "native"},
 		{step{"behaviours", func() error { return r.behaviours() }}, "native-behaviours"},
 	}
@@ -389,7 +389,7 @@ func (r suiteRun) behavioursArgs() []string {
 }
 
 func (r suiteRun) behaviours(targetArgs ...string) error {
-	args := slices.Concat([]string{"test", "--behaviours"}, targetArgs, r.behavioursArgs(), r.testArgs)
+	args := slices.Concat([]string{"corpus", "--behaviours"}, targetArgs, r.behavioursArgs(), r.testArgs)
 	return quiet(nil, r.compiler, args...)
 }
 
@@ -497,7 +497,7 @@ func (r suiteRun) otherCorpus(t string) error {
 		}
 		return err
 	}
-	return quiet(nil, r.compiler, slices.Concat([]string{"test"}, corpusFlags(t), r.testArgs)...)
+	return quiet(nil, r.compiler, slices.Concat([]string{"corpus"}, corpusFlags(t), r.testArgs)...)
 }
 
 // otherSelftest runs the compiler's own tests with the compiler built for another target that the host runs. Its tests
@@ -574,16 +574,16 @@ var specsCompiledFor = map[string]string{
 // compilesFor compiles the corpus for a target, and every spec test where specsCompiledFor names the target for the host,
 // runs nothing, and fails at a compiler panic or a compile that does not go as it should: a program of the corpus must
 // compile, or give the error it expects, and a spec test must compile as its blocks say wherever the host's compile of it
-// does (`test specs --compile-only`).
+// does (`spec-test specs --compile-only`).
 func compilesFor(h host, compiler, t string, testArgs []string) error {
 	flags := append([]string{"--compile-only"}, corpusFlags(t)...)
-	if err := quiet(nil, compiler, slices.Concat([]string{"test"}, flags, testArgs)...); err != nil {
+	if err := quiet(nil, compiler, slices.Concat([]string{"corpus"}, flags, testArgs)...); err != nil {
 		return err
 	}
 	if specsCompiledFor[h.target] != t {
 		return nil
 	}
-	return quiet(nil, compiler, slices.Concat([]string{"test", "specs"}, flags)...)
+	return quiet(nil, compiler, slices.Concat([]string{"spec-test", "specs"}, flags)...)
 }
 
 // selfTestsCompileFor builds the executable of the compiler's own tests (selftest) for a target the host does not run, with
@@ -599,7 +599,7 @@ func selfTestsCompileFor(compiler, t string) error {
 // stops one compiling would show only when somebody next measures.
 func benchmarksCompile(compiler string, testArgs []string) error {
 	return eachTarget(func(t string) error {
-		return quiet(nil, compiler, append([]string{"test", filepath.Join("tests", "bench"), "--target=" + t, "--verify-ir", "--compile-only"}, testArgs...)...)
+		return quiet(nil, compiler, append([]string{"corpus", filepath.Join("tests", "bench"), "--target=" + t, "--verify-ir", "--compile-only"}, testArgs...)...)
 	})
 }
 
@@ -732,7 +732,7 @@ const (
 
 // specsUnsharedArgs are the arguments of the runner for the step.
 func specsUnsharedArgs(everyTest bool) []string {
-	args := []string{"test", abs("specs"), specRequireFlag, specNoSharedFlag, "--env-runner=" + abs(envRunnerPath())}
+	args := []string{"spec-test", abs("specs"), specRequireFlag, specNoSharedFlag, "--env-runner=" + abs(envRunnerPath())}
 	if !everyTest {
 		args = append(args, specOnlyErrorsFlag)
 	}
@@ -766,7 +766,7 @@ func specsUnshared(compiler string, everyTest bool) error {
 // A full spec run (--require-passed or --record-passed, and nothing else) keeps the result of every test in specResults
 // beside specStamp, the stamp of everything those results depend on, which is written only when the run ended and nothing
 // it depends on changed while it ran. A later full run whose stamp is the same takes the results from the file instead of
-// compiling and running every test again (`test specs --replay-results=`), but for the tests of the current specs/passed.txt
+// compiling and running every test again (`spec-test specs --replay-results=`), but for the tests of the current specs/passed.txt
 // that did not pass, which run again, and counts them against that list, which is why it is not in the stamp. A failure or a loss
 // that was by chance must not be the next run's, and only a test of the list can fail a run. Whatever is in doubt (no stamp, a different input, a run that did not
 // end, a file that is not of these tests) runs every test.
@@ -878,7 +878,7 @@ func specRunWith(tools specProcesses, compiler string, interpret bool, classifyi
 	defer os.RemoveAll(dir)
 	// The spec tests write beside the compiler that runs them, which is in bin/.
 	defer removeStepOutputsMatching(binDirName, specTestOutputs)
-	args := slices.Concat([]string{"test", abs("specs")}, runFlags, []string{specSaveFlag + abs(specResults)}, classifying)
+	args := slices.Concat([]string{"spec-test", abs("specs")}, runFlags, []string{specSaveFlag + abs(specResults)}, classifying)
 	if isFile(specResults) && stampHolds(specStamp, stamp) {
 		// The stamp goes while the run rewrites the results, so that a run that is killed leaves nothing to replay.
 		os.Remove(specStamp)

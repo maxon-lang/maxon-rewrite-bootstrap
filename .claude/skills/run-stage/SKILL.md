@@ -168,7 +168,7 @@ git worktree add --detach .claude/worktrees/<task> HEAD
 
 ## Parallel agents and the corpus
 
-- Every checkout's `minimaxon test` writes `%TEMP%\minimaxon\<test>.exe`, so agents running the corpus at the same
+- Every checkout's `minimaxon corpus` writes `%TEMP%\minimaxon\<test>.exe`, so agents running the corpus at the same
   time can fail one test with "cannot write ...exe: Access is denied". Say so in each brief (rerun once before treating
   it as real) until the path is made per-process.
 - Two parallel tasks must not both restructure the same logic. When one task moves code (a pass, a check) and another

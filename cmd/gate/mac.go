@@ -273,8 +273,8 @@ func corpusCommands(target, batchrun, mode, stage string, behavioursArgs, testAr
 		runner = append(runner, runnerRecordsFlag)
 	}
 	return [][]string{
-		slices.Concat([]string{"test", "--target=" + target, "--verify-ir"}, runner, testArgs),
-		slices.Concat([]string{"test", "--behaviours", "--target=" + target}, runner, behavioursArgs, testArgs),
+		slices.Concat([]string{"corpus", "--target=" + target, "--verify-ir"}, runner, testArgs),
+		slices.Concat([]string{"corpus", "--behaviours", "--target=" + target}, runner, behavioursArgs, testArgs),
 	}
 }
 
