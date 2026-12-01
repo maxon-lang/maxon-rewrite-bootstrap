@@ -340,6 +340,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | bfd17a2d | A frame array lent as a view to a reader that stays keeps its frame; ChaCha20-Poly1305's one-time key is made by the seal or the open | 189766 | 1466 | 1487 | 1466 | 7672748 | 708.5 | — | joyces-macbook-pro.local arm64-macos |  | 976 |
 | 2026-12-01 | 1cee4229 | ChaCha20-Poly1305's key and a short record share one group of the key stream, and nothing they use leaves the frame | 189774 | 1478 | 1514 | 1484 | 7673260 | 711.0 | — | joyces-macbook-pro.local arm64-macos |  | 993 |
 | 2026-12-01 | ea2050f8 | Scratch bytes of the running OS thread: library-tier rows that lend a byte array to format a log record into with no allocation | 189847 | 2079 | 2129 | 2129 | 7909240 | 719.5 | 746.7 | desky x64-windows |  | 1530 |
+| 2026-12-01 | fd886489 | The log library, stdlib/system/log: loggers that carry their own floor, so a refused call is one compare, over the runtime's sinks | 189850 | 2075 | 2242 | 2120 | 7909304 | 707.1 | 732.2 | desky x64-windows |  | 1470 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
