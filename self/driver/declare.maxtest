@@ -48,7 +48,7 @@ test 'declare'
 	expectDeclared("tests/modules/constants")
 	expectDeclared("tests/modules/generics")
 	expectDeclareError("tests/errors/typealias-names-itself.maxon", code: "E2012", line: 7, col: 29)
-	expectDeclareError("tests/errors/typealias-of-a-plain-type.maxon", code: "E3917", line: 3, col: 20)
+	expectDeclareError("tests/errors/typealias-of-a-plain-type.maxon", code: "E2015", line: 3, col: 20)
 	expectDeclareError("tests/errors/constant-cycle.maxon", code: "E2012", line: 3, col: 5)
 	expectDeclareError("tests/errors/constant-of-a-noncopyable-type.maxon", code: "E3918", line: 6, col: 5)
 	expectDeclareError("tests/errors/generic-duplicate-type-parameter.maxon", code: "E3006", line: 51, col: 29)

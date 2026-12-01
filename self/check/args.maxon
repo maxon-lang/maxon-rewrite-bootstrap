@@ -45,6 +45,11 @@ let positionalName = "_"
 function failArity(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, given Count, receivers Count, mutates errs diag.ErrorList)
 	let expectedCount = try specs.count() + receivers otherwise panic("an argument count overflows")
 	let givenCount = try given + receivers otherwise panic("an argument count overflows")
+	if given == 0 and receivers == 0 and specs.count() == 1 and specs[0].name == "count" and callee.endsWith(".create") 'capacity'
+		let written = calleeText(ms.tree(), call: call)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errArrayCreateWithoutCapacity, msg: "'{written}()' needs a capacity: write 'create(0)' for an empty array, 'create(n)' for n zero elements, or 'create(n, zeroed: false)' for an empty array with room for n", errs: errs)
+		return
+	end 'capacity'
 	failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: diag.argArityMismatch(callee, expected: "{expectedCount}", got: "{givenCount}"), errs: errs)
 end 'failArity'
 

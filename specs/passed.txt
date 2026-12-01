@@ -376,6 +376,7 @@ arrays.md: error.append-reads-the-element-alias-name-not-the-value-set
 arrays.md: error.append-wider-element-array-refuses-a-narrower-one
 arrays.md: error.appendMemory-names-its-own-parameter
 arrays.md: error.appendMemory-wider-element-array-refuses-a-narrower-one
+arrays.md: error.byte-array-create-without-a-capacity-is-refused @arm64-macos
 arrays.md: error.create-capacity-from-a-signed-domain-must-be-proven
 arrays.md: error.create-negative-capacity-is-refused
 arrays.md: error.create-with-capacity-cannot-hold-a-record-with-a-zero-excluding-field
@@ -400,6 +401,7 @@ arrays.md: error.create-with-capacity-zeroed-cannot-hold-a-word-union
 arrays.md: error.create-with-capacity-zeroed-cannot-hold-an-alias-that-excludes-zero
 arrays.md: error.create-with-capacity-zeroed-cannot-hold-an-enum-whose-raw-values-exclude-zero
 arrays.md: error.create-with-capacity-zeroed-cannot-hold-an-unknown-type
+arrays.md: error.create-without-a-capacity-is-refused @arm64-macos
 arrays.md: error.create-zeroed-must-be-a-literal
 arrays.md: error.get-negative-index-is-refused
 arrays.md: error.insert-float-into-int-array
@@ -1816,7 +1818,7 @@ countof.md: error.a-countof-of-a-type-another-file-hides-is-refused-in-a-body
 countof.md: error.a-countof-static-through-a-runtime-sized-alias
 countof.md: error.a-default-argument-reading-countof-Self-is-refused
 countof.md: error.a-growable-array-has-no-count-in-its-type
-countof.md: error.a-static-reading-the-count-through-a-bare-container-name-is-refused @x64-windows,x64-linux
+countof.md: error.a-static-reading-the-count-through-a-bare-container-name-is-refused
 countof.md: error.a-top-level-countof-of-a-growable-array
 countof.md: error.a-top-level-countof-of-a-runtime-sized-fixed-array
 countof.md: error.a-top-level-countof-of-a-type-another-file-hides-is-refused
@@ -3094,6 +3096,7 @@ first-class-functions.md: first-class-function.field-call
 first-class-functions.md: first-class-function.field-cross-file
 first-class-functions.md: first-class-function.field-nested-receiver
 first-class-functions.md: first-class-function.field-pass-and-return
+first-class-functions.md: first-class-function.field-read-statement-still-errors @arm64-macos
 first-class-functions.md: first-class-function.field-self-dispatch
 first-class-functions.md: first-class-function.field-string-result-called-as-statement-leak-free
 first-class-functions.md: first-class-function.field-value-called-as-statement-discarded
@@ -5108,6 +5111,7 @@ managed-memory-methods.md: error.an-inner-alias-return-over-a-byte-array-keeps-t
 managed-memory-methods.md: error.array-roster-names-managed-and-not-create
 managed-memory-methods.md: error.buffer-makeCharFromBytes-is-library-tier
 managed-memory-methods.md: error.buffer-toCString-is-library-tier
+managed-memory-methods.md: error.managed-field-alone-is-not-a-statement @arm64-macos
 managed-memory-methods.md: error.managed-field-as-a-value-does-not-mark-the-array
 managed-memory-methods.md: error.managed-field-chain-does-not-mark-the-array
 managed-memory-methods.md: error.managed-memory-mutator-is-not-an-array-method
@@ -6452,6 +6456,7 @@ nominal-typealias.md: error.a-signed-value-into-a-ranged-parameter-names-the-cas
 nominal-typealias.md: error.a-supertype-does-not-narrow-to-its-subtype
 nominal-typealias.md: error.a-ternary-over-unrelated-aliases
 nominal-typealias.md: error.a-user-struct-named-parsedint-is-still-a-record
+nominal-typealias.md: error.an-alias-of-an-alias-is-refused @arm64-macos
 nominal-typealias.md: error.an-alias-over-the-same-range-is-still-distinct
 nominal-typealias.md: error.an-aliased-index-into-array-get
 nominal-typealias.md: error.an-aliased-index-into-array-set
@@ -9739,6 +9744,7 @@ top-level-let.md: error.a-top-level-tuple-literal-in-an-array-of-scalars
 top-level-let.md: error.a-tuple-literal-in-an-array-of-scalars-in-a-body
 top-level-let.md: error.a-type-name-of-a-refused-alias-written-in-a-healthy-body-reports-only-the-refusal
 top-level-let.md: error.a-type-refused-in-one-file-and-written-in-a-healthy-file-reports-only-the-refusal
+top-level-let.md: error.a-typealias-of-an-unknown-type-written-at-several-declarations-reports-the-refusal-once @arm64-macos
 top-level-let.md: error.a-wrong-call-to-a-function-whose-body-failed-to-parse-reports-both
 top-level-let.md: error.an-exit-code-local-is-refused-where-a-ranged-alias-is-required
 top-level-let.md: error.an-unclosed-parameter-list-with-a-default-value-abandons-only-its-declaration
@@ -10600,10 +10606,10 @@ where-clauses.md: a-where-constraint-names-an-interface-through-its-directory
 where-clauses.md: error.a-where-constraint-is-checked-at-an-INFERRED-instantiation
 where-clauses.md: where-clauses.a-call-missing-its-descriptor-and-its-tables-is-refused-once
 where-clauses.md: where-clauses.a-child-requirement-and-an-inherited-one-reach-different-impls
-where-clauses.md: where-clauses.a-closure-written-for-a-descriptor-it-never-reads-leaves-its-static-a-non-carrier @x64-windows,x64-linux
+where-clauses.md: where-clauses.a-closure-written-for-a-descriptor-it-never-reads-leaves-its-static-a-non-carrier
 where-clauses.md: where-clauses.a-spawned-function-looks-up-a-signed-enum-key-in-a-shared-map-body
 where-clauses.md: where-clauses.a-static-at-the-argument-ceiling-with-conditional-witnesses-is-not-a-carrier
-where-clauses.md: where-clauses.a-static-calling-a-concrete-witness-method-is-not-a-carrier @x64-windows,x64-linux
+where-clauses.md: where-clauses.a-static-calling-a-concrete-witness-method-is-not-a-carrier
 where-clauses.md: where-clauses.a-static-calling-a-conditional-extension-method-on-a-type-parameter-instance
 where-clauses.md: where-clauses.a-static-calls-a-descriptor-method-on-a-run-instance
 where-clauses.md: where-clauses.a-static-calls-a-descriptor-method-on-a-run-instance-of-records
@@ -10614,7 +10620,7 @@ where-clauses.md: where-clauses.a-static-comparing-call-results-takes-the-call-s
 where-clauses.md: where-clauses.a-static-comparing-field-reads-takes-the-call-sites-tables
 where-clauses.md: where-clauses.a-static-comparing-integers-in-a-constrained-type-carries-no-tables
 where-clauses.md: where-clauses.a-static-comparing-type-parameter-values-for-equality-takes-the-call-sites-tables
-where-clauses.md: where-clauses.a-static-creating-a-closure-that-reads-nothing-is-not-a-carrier @x64-windows,x64-linux
+where-clauses.md: where-clauses.a-static-creating-a-closure-that-reads-nothing-is-not-a-carrier
 where-clauses.md: where-clauses.a-static-dispatching-in-a-generic-nothing-instantiates-compiles
 where-clauses.md: where-clauses.a-static-local-named-like-a-field-compares-as-its-own-type
 where-clauses.md: where-clauses.a-static-ordering-element-reads-takes-the-call-sites-tables
@@ -10622,7 +10628,7 @@ where-clauses.md: where-clauses.a-static-ordering-type-parameter-values-takes-th
 where-clauses.md: where-clauses.a-static-reading-a-witness-called-in-a-closure-passed-to-map
 where-clauses.md: where-clauses.a-static-takes-the-call-sites-tables-when-it-dispatches
 where-clauses.md: where-clauses.a-static-with-conditional-witnesses-called-in-a-closure-passed-to-map
-where-clauses.md: where-clauses.a-static-with-conditional-witnesses-that-carries-nothing-is-spawned @x64-windows,x64-linux
+where-clauses.md: where-clauses.a-static-with-conditional-witnesses-that-carries-nothing-is-spawned
 where-clauses.md: where-clauses.a-witness-only-static-called-through-self-from-an-instance-method
 where-clauses.md: where-clauses.and-violation
 where-clauses.md: where-clauses.concrete-static-beside-witness-dispatch

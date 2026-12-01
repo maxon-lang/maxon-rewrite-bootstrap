@@ -210,6 +210,17 @@ function requiresMisplacedText() returns String
 	return "a 'requires' line states a precondition of its function, so it stands in the function's own body before every other statement, where the whole body knows it: move it there, or test the condition with 'if' here"
 end 'requiresMisplacedText'
 
+// fieldReadOffName is whether e, the expression of the statement s, reads a field off a name, `h.op` or `a.b.c`, written
+// with no bracket before the name.
+function fieldReadOffName(tree ast.Tree, e ast.NodeID, s ast.NodeID) returns bool
+	if tree.kindOf(e) != ast.NodeKind.memberExpr then return false
+	var root = ast.memberExprObj(tree, id: e)
+	while tree.kindOf(root) == ast.NodeKind.memberExpr 'down'
+		root = ast.memberExprObj(tree, id: root)
+	end 'down'
+	return tree.kindOf(root) == ast.NodeKind.nameExpr and ast.exprStart(tree, e: root) == tree.startOf(s) as Count
+end 'fieldReadOffName'
+
 function checkExprStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
 	let whole = ast.exprStmtE(ms.tree(), id: s)
 	var e = whole
@@ -220,6 +231,12 @@ function checkExprStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		e = ast.tryExprE(ms.tree(), id: e)
 	end 'try'
 	let k = ms.tree().kindOf(e)
+	if not catches and fieldReadOffName(ms.tree(), e: e, s: s) 'name'
+		// maxon refuses a field read of a name standing alone as a statement of a kind it does not have, where a bare
+		// name or a read through brackets is a token it does not expect (E2001).
+		failAt(c, p: p, ms: ms, node: s, code: diag.errUnsupportedFeature, msg: "Unsupported: identifier statement: only a call can stand alone as a statement; bind the value with 'let', or discard it with '_ ='", errs: errs)
+		return
+	end 'name'
 	if not catches and k != ast.NodeKind.callExpr and k != ast.NodeKind.panicExpr and k != ast.NodeKind.awaitExpr and k != ast.NodeKind.spawnExpr 'notCall'
 		failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "only a call can stand alone as a statement; bind the value with 'let', or discard it with '_ ='", errs: errs)
 		return

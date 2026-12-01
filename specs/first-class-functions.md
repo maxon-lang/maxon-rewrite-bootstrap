@@ -1430,13 +1430,13 @@ typealias UnaryOp = function(Integer) returns Integer
 type Handler
 	export var op as UnaryOp
 
-	static function create(op UnaryOp) returns Self
+	static function create(consumes op UnaryOp) returns Self
 		return Self{op: op}
 	end 'create'
 end 'Handler'
 
 function inc(n Integer) returns Integer
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'inc'
 
 function main() returns ExitCode

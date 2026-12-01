@@ -140,6 +140,7 @@ ErrComparisonMethodWrites	E3187	comparisonMethodWritesItsParameter	goes-on	A met
 ErrReplyDropped	E3190	semanticServiceReplyDropped	halts	A message that replies is sent as a statement, so its reply is neither awaited, kept nor dropped on purpose.
 ErrInstanceMethodWithoutReceiver	E3193	semanticInstanceMethodCalledWithoutReceiver	halts	An instance method is called by its type's name or, in a static method, by its bare name, with no value to call it on.
 ErrFixedArrayCreateForm	E3194	fixedArrayCreateLengthForm	goes-on	A fixed array's create takes a length its type does not need, or lacks one it does.
+ErrArrayCreateWithoutCapacity	E3195	arrayCreateWithoutCapacity	goes-on	An array's create is called with no count.
 ErrFrozenChange	E3197	semanticWriteThroughReadOnly	goes-on	A write or a consuming call goes through the contents of a frozen value.
 ErrCapabilityConversion	E3210	semanticCapabilityConversionRefused	goes-on	A function value writes what it captured, which its function type does not allow.
 ErrTiedPromise	E3212	semanticTiedPromiseRefused	goes-on	The promise of an async call that was lent the caller's data is used for more than an await in its scope, or an exit leaves it unawaited.
