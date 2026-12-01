@@ -858,6 +858,11 @@ end 'hiddenOnBuiltin'
 // that one, so the error names it with its module and its fix writes the module.
 function unknownTypeFunction(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	let written = "{nameOfType(p, ms: ms, t: nt)}.{name}"
+	if ast.originOf(ms.types, reads: p.types, t: nt) == p.builtins.rawTy and not p.modules[c.modIdx].isRuntime 'raw'
+		// maxon refuses any call through __Raw outside the runtime, whether or not it names an intrinsic (E3152).
+		failAt(c, p: p, ms: ms, node: call, code: diag.errRawIntrinsicOutsideRuntime, msg: diag.rawIntrinsicOutsideRuntime(written), errs: errs)
+		return ast.noType
+	end 'raw'
 	if lacksForRefusal(c, p: p, ms: ms, call: call, t: nt, written: written, errs: errs) then return ast.noType
 	if refuseStaticOfNamedType(c, p: p, ms: ms, call: call, t: nt, name: name, errs: errs) then return ast.noType
 	let callee = ast.callExprCallee(ms.tree(), id: call)

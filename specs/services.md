@@ -11992,7 +11992,7 @@ type Holder
 	var h as SmallBoxHandle
 
 	static function create(h SmallBoxHandle) returns Self
-		return Self{h: h.clone()}
+		return Self{h: h}
 	end 'create'
 
 	function ask() returns Whole

@@ -388,13 +388,26 @@ function handleTypeOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		if ast.resolutionOf(p, ms: ms).memberRefs[i].node == tr and isHandleRef(p, ref: ast.resolutionOf(p, ms: ms).memberRefs[i]) 'hit'
 			let owner = ast.resolutionOf(p, ms: ms).memberRefs[i].owner.clone()
 			match consumes typeOfDecl(p, ms: ms, ref: owner) 'state'
-				some(state) then return table.Option.some(serviceOwnerType(c, p: p, ms: ms, off: ms.tree().startOf(tr), state: state, errs: errs) if ast.resolutionOf(p, ms: ms).memberRefs[i].member == ast.serviceOwnerMember else serviceHandleType(c, p: p, ms: ms, off: ms.tree().startOf(tr), state: state, errs: errs))
+				some(state) then return handleOrRefusal(c, p: p, ms: ms, tr: tr, state: state, owner: ast.resolutionOf(p, ms: ms).memberRefs[i].member == ast.serviceOwnerMember, errs: errs)
 				none then return table.Option.none
 			end 'state'
 		end 'hit'
 	end 'each'
 	return table.Option.none
 end 'handleTypeOf'
+
+// handleOrRefusal is the handle (or, where owner says so, the owner) of the service whose state is state, or maxon's E3011 for
+// a type that is no service, which nothing spawns, and so has neither.
+function handleOrRefusal(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, state ast.TypeID, owner bool, mutates errs diag.ErrorList) returns table.Option with ast.TypeID
+	let off = ms.tree().startOf(tr)
+	if ast.typeKind(ms.types, reads: p.types, t: state) == ast.TypeKind.record and not ast.typeEntry(ms.types, reads: p.types, t: state).isService 'plain'
+		let member = ast.serviceOwnerMember if owner else ast.serviceHandleMember
+		checkFail(c.modID, off: off, code: diag.errUnknownType, msg: "Unknown type '{nameOfType(p, ms: ms, t: state)}.{member}': '{nameOfType(p, ms: ms, t: state)}' is no service, so nothing spawns it", errs: errs)
+		return table.Option.some(ast.noType)
+	end 'plain'
+	if owner then return table.Option.some(serviceOwnerType(c, p: p, ms: ms, off: off, state: state, errs: errs))
+	return table.Option.some(serviceHandleType(c, p: p, ms: ms, off: off, state: state, errs: errs))
+end 'handleOrRefusal'
 
 // memberOwnerType is the type that Owner names in Owner.member, or none where it names something that declares no typealiases.
 function memberOwnerType(p ast.Project, ms ast.ModuleState, owner ast.DeclRef) returns table.Option with ast.TypeID

@@ -3239,6 +3239,7 @@ fixed-array.md: error.a-constant-length-above-the-largest-count
 fixed-array.md: error.a-constant-length-of-zero
 fixed-array.md: error.a-contested-alias-instantiation-that-excludes-zero-refuses-a-fixed-array-field
 fixed-array.md: error.a-fixed-array-from-head-another-file-keeps-private-is-refused
+fixed-array.md: error.a-handle-of-a-type-nothing-spawns-is-an-unknown-fixed-array-element @arm64-macos
 fixed-array.md: error.a-length-of-another-integer-type-names-the-cast
 fixed-array.md: error.a-let-fixed-array-read-outside-a-narrower-alias
 fixed-array.md: error.a-library-tier-fixed-array-field-is-refused-for-a-zero-excluding-instantiation
@@ -8116,6 +8117,7 @@ rsa.md: rsa.verify-pss
 rsa.md: rsa.verify-refusals
 runtime-park-waits.md: runtime-park-waits.a-messages-with-aliased-signatures-register-and-answer
 runtime-park-waits.md: runtime-park-waits.error.a-message-returning-an-inline-function-type-is-refused
+runtime-source-tier.md: raw-intrinsic-refused-outside-the-runtime-tier @arm64-macos
 safety.md: divide-by-zero
 safety.md: divide-by-zero-expression-form
 safety.md: error.divide-by-a-folded-mod-of-minus-one
