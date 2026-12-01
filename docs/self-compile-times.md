@@ -334,6 +334,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 6281f30b | An open to append on the three systems and a write of bytes to standard output and error: FileWriter.openAppend and __Builtins.writeStandard | 188618 | 2212 | 2141 | 2077 | 7865336 | 719.6 | 746.3 | desky x64-windows |  | 1443 |
 | 2026-12-01 | 32a76aff | A parameter's yes-or-no facts are bits of one word of ParamSpec | 188630 | 1463 | 1498 | 1457 | 7631020 | 711.9 | — | joyces-macbook-pro.local arm64-macos |  | 986 |
 | 2026-12-01 | 044ca79e | What an entry does to an array it is given is a column of the table, and an entry that writes elements in place keeps a frame area | 188633 | 1441 | 1480 | 1460 | 7631276 | 715.8 | — | joyces-macbook-pro.local arm64-macos |  | 977 |
+| 2026-12-01 | b1306768 | The runtime's log sinks, stream and file: a table of records under green threads' mutexes, and print under a joined stream's lock | 189008 | 2062 | 2075 | 2060 | 7881720 | 716.5 | 743.5 | desky x64-windows |  | 1427 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
