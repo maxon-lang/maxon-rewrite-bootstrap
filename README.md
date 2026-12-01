@@ -4924,7 +4924,7 @@ end 'wrap'
   top-level one, named `Pool.Items` in messages, with the type as its scope: the bare name spells it in the type's
   own body (a field, a signature, an expression such as `Items.create(0)`) and shadows a module typealias of the same name
   there, and the type's parameters are in scope in its target, so `Items` of `Pool with Element` is the instance at the
-  type's own parameter. Declaring one twice in a body is `E3061`. A field that holds the type again over a type built from its parameters (`var kids as Array with (Nest with (T, Cell with U))`) is `E3184`, since its instances never end. An `interface`'s body declares
+  type's own parameter. Declaring one twice in a body is `E3061`. A field that holds the type again over a type built from its parameters (`var kids as Array with (Nest with (T, Cell with U))`) is `E3184`, since its instances never end; so is one that holds another generic type over its own parameters that holds this one again, and the error is at the field, before the `E4014` of a type that contains itself. A field of a function type has a finite layout whatever its parameters and result name, so growth through one is no error. An `interface`'s body declares
   them the same way, over its own parameters, and a requirement spells one by its bare name; the interface's typealias is no member that
   `Holder.Items` names (`E3011`), and a type that implements the interface declares its own. Not supported: a typealias in an `enum`
   or a `union` (the parser's generic `E2010`, as in Maxon), and a ranged one in a generic type (a type for each instance, `E2015`).
@@ -4954,14 +4954,17 @@ end 'wrap'
   `larger(larger(3, b: 9), b: 5)` gives `int(3 to 9)`); a named alias still fixes `T` itself. Literals of no common word
   (`-1` beside `u64.max`), integers beside floats, and a parameter that another argument reaches inside its type (a
   closure's parameter over a literal array), fix nothing. With nothing else to go by the call is `E3179` (`E3162`
-  for a static called through a generic type's bare name).
+  for a static called through a generic type's bare name). A type parameter of a function that no parameter's type names is `E3179` at its declaration,
+  since no call could infer it; one that only the return type names stays allowed, a call taking it from where the result goes.
 - **Checked once.** A generic body is typed and checked for ownership once, where it is declared, whether or not
   anything instantiates it, and its errors are reported there and only there. Inside it a value of a type parameter
   has the methods of its bounds (`a.area()`, with `Self` read as the parameter; two bounds that declare one name
   are `E3114`) and what every type has: move and a borrow under any convention (a drop needs `Droppable`, see "Capabilities and
   destructors"). `clone()` only if the parameter is
-  bounded by `Copyable` (`where T implements Copyable`, `E3918` otherwise). Nothing else: no field, no operator, no
-  `match`, no interpolation. A `T` has only its bounds, so copying it and letting it die each need one.
+  bounded by `Copyable` (`where T implements Copyable`, `E3918` otherwise). Nothing else: no field, no
+  `match`. An operator on a value of a type parameter is its bound's: `==` and `!=` need `Equatable`, an ordering operator `Comparable`,
+  and an interpolation of one needs `Stringable`; without the bound the error is `E3005` for the operator and `E3016` for the interpolation,
+  and each names the bound as its fix. A `T` has only its bounds, so copying it and letting it die each need one.
 -  **Ownership over `T`.** A value of a type parameter is owned, movable and not a scalar, whatever `T` is instantiated
   with, so every rule of "Ownership" applies to it unchanged and an instance cannot break what was checked once. Binding
   it, passing it to a `consumes` parameter, returning it or storing it moves it (`E3102` after); a `let` or `mutates`
@@ -7885,12 +7888,13 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   maxon's wraps it to `i64.min` as the instruction does. So is a cast between a signed and an unsigned integer type: `as`
   checks the value and fails with `overflow` outside the target (`u64.max as Integer`), where maxon's reinterprets the bits.
   The spec tests that rely on the wrap or the reinterpretation are skipped with that reason.
-- **No `toString` on a built-in type.** `int` and its ranged and sized aliases, `float`, `bool` and `Character` have no `toString`, and
-  so are not `Stringable`: the interpolation `"{x}"`, with its format specifiers, is the one way to make the String of a
-  value, and the compiler writes each built-in type itself, from the value's own type (an unsigned 64-bit value as its
-  unsigned digits), measured and put in the one buffer of the interpolation with no String of its own. A call of
-  `x.toString()` on one is the unknown-member error (`E3004`), which `minimaxon fix` repairs to `"{x}"`, and `cmd/convert`
-  writes maxon's `x.toString()` as `"{x}"`. A type of the program that has a `toString()` giving a String is interpolated
+- **An interpolation of a built-in type is written by the compiler, not by a `toString`.** `int`, `float`, `bool` and `String` implement
+  `Stringable` in the library (`stdlib/core/PrimitiveExtensions.maxon`, `String.maxon`), so a type parameter bounded by it may be given one, and `bool`
+  is `Equatable`; `Character` has no `toString`, and so is not `Stringable`.
+  The interpolation `"{x}"`, with its format specifiers, is the one way to make the String of a value, and the compiler writes each
+  built-in type itself, from the value's own type (an unsigned 64-bit value as its unsigned digits), measured and put in the one
+  buffer of the interpolation with no String of its own, so the library's `toString` of those types is only what a bound calls.
+  `cmd/convert` writes maxon's `x.toString()` as `"{x}"`. A type of the program that has a `toString()` giving a String is interpolated
   by calling it, and may still be called. (`FilePath` keeps its `toString` until the next seed.)
 - **HeapStats reads only what the heap counts.** minimaxon's heap is Go's page heap with per-thread size classes
   (`runtime/heap.maxon`, `runtime/pages.maxon`), so maxon's slab, census and raw-allocation figures have no counterpart:

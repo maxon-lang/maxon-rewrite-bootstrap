@@ -584,7 +584,9 @@ function defineSymbols(mutates l LinkUnit, u CodeUnit, index Count, mutates symb
 		if not entered and copies.counts 'copy'
 			let part = containing(l.sectionStarts, offset: offset)
 			let next = try part + 1 otherwise panic("link: more sections than memory")
-			copies.noteCopy(try l.sectionStarts[next] - l.sectionStarts[part] otherwise panic("link: sections out of order"))
+			let sectionEnd = try l.sectionStarts.get(next) otherwise panic("link: a section without its end")
+			let sectionStart = try l.sectionStarts.get(part) otherwise panic("link: a section without its start")
+			copies.noteCopy(try sectionEnd - sectionStart otherwise panic("link: sections out of order"))
 		end 'copy'
 		id = try id + 1 otherwise panic("link: more symbols than memory")
 	end 'code'
