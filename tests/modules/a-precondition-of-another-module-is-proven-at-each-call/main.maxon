@@ -16,6 +16,7 @@ end 'Four'
 
 function viaInterface(x aead.Indexed, i Count) returns Count
 	requires i < 4
+
 	return x.valueAt(i: i)
 end 'viaInterface'
 
