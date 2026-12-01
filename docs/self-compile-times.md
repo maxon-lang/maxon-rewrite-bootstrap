@@ -292,6 +292,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 40e36050 | layout: one blank line after a body's leading clause lines, before its first statement | 183388 | 1403 | 1410 | 1404 | 7409000 | 689.3 | — | joyces-macbook-pro.local arm64-macos |  | 949 |
 | 2026-12-01 | ae18afde | parallel: `@workers n` above a parallel loop caps its chunks in flight; WorkerCount, a count from 1, is its operand and processorCount's result | 183556 | 1407 | 1409 | 1403 | 7417320 | 693.0 | — | joyces-macbook-pro.local arm64-macos |  | 936 |
 | 2026-12-01 | d284d22b | Attributes, step A(1): a message's @policy may stand on a line of its own above it, `@policy T` or `@policy self.field`, beside the old `@policy(T)` on its line | 183602 | 1435 | 1392 | 1407 | 7419240 | 698.4 | — | joyces-macbook-pro.local arm64-macos |  | 951 |
+| 2026-12-01 | 6ead7d66 | resolve: the sibling-alias check reads the declaration of a type reference as the rest of the resolver does | 183668 | 2136 | 2013 | 1998 | 7611063 | 698.2 | 724.1 | desky x64-windows |  | 1403 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
