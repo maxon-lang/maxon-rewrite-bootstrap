@@ -2,9 +2,11 @@
 // the slice's own bounds checks and one span appended straight from the source (ir/arrays.maxon, appendSliceOf): no array
 // is made for the slice, and its elements are copied once, where the slice and the append each copied them before.
 // expect-ir: bytesRange does not call rt.bytes.new
+// expect-ir: bytesRange does not call rt.bytes.newWith
 // expect-ir: bytesRange has 1 runtime
 // expect-ir: bytesRange calls rt.array.appendSpan
 // expect-ir: countsRange does not call rt.array.new
+// expect-ir: countsRange does not call rt.array.newWith
 // expect-ir: countsRange has 1 runtime
 // expect-ir: countsRange calls rt.array.appendSpan
 

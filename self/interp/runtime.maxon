@@ -328,6 +328,12 @@ function entryArrayNew(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveRef(vm, x: x, o: made)
 end 'entryArrayNew'
 
+// entryArrayNewWith is a new array with room for a count of elements, which the interpreter's arrays, growing as they are
+// pushed to, take as entryArrayNew's.
+function entryArrayNewWith(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	entryArrayNew(vm, f: f, x: x)
+end 'entryArrayNewWith'
+
 function entryArrayLen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let n = try arrayCount(vm, o: argRef(vm, f: f, x: x, i: 0))
 	giveNum(vm, x: x, n: n)
@@ -736,6 +742,11 @@ function entryBytesNew(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let made = newBytes(vm, buf: ByteArray.create(0))
 	giveRef(vm, x: x, o: made)
 end 'entryBytesNew'
+
+// entryBytesNewWith is entryArrayNewWith of a byte array.
+function entryBytesNewWith(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	entryBytesNew(vm, f: f, x: x)
+end 'entryBytesNewWith'
 
 function entryBytesLen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let n = try arrayCount(vm, o: argRef(vm, f: f, x: x, i: 0))

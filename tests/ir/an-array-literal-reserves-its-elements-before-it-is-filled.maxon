@@ -1,5 +1,7 @@
-// An array literal makes room for all its elements before it pushes them, so that no push grows the buffer.
-// expect-ir: primes calls rt.array.reserve
+// An array literal makes room for all its elements before it pushes them, so that no push grows the buffer: it is made
+// with that room (rt.array.newWith), its box and its buffer one allocation for so few.
+// expect-ir: primes calls rt.array.newWith
+// expect-ir: primes does not call rt.array.reserve
 //> 17
 
 typealias Counts = Array with Count

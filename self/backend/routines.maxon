@@ -732,6 +732,43 @@ function loadWordsLimit(mutates u CodeUnit, a ast.TargetArch, perLength Count)
 	end 'scaled'
 end 'loadWordsLimit'
 
+// freeBuffer frees the buffer of the array box that the argument is, unless the box holds it itself, right after its words
+// (runtime/arrays.maxon, heldInBox), when freeing the box frees it.
+function freeBuffer(mutates u CodeUnit, a ast.TargetArch)
+	let held = u.asm.newLabel()
+	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
+	rLoad(u, a: a, dst: rWork, base: rSecond, disp: arrayDataOffset)
+	rAddImm(u, a: a, dst: rSecond, imm: imm32Of(arrayHeaderBytes))
+	rCmp(u, a: a, left: rWork, right: rSecond)
+	rBranch(u, a: a, cond: MCond.equal, label: held)
+	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtFree)
+	u.asm.bind(held)
+end 'freeBuffer'
+
+// boxWithBuffer allocates the box of a copy and its buffer of the bytes the local at bytesDisp holds, above 0, and stores
+// them in the locals at headerDisp and bufferDisp: one allocation, the buffer right after the box's words, where the bytes
+// are at most arrayInlineBytes (runtime/arrays.maxon, heldInBox), and else two.
+function boxWithBuffer(mutates u CodeUnit, a ast.TargetArch, bytesDisp Imm32, headerDisp Imm32, bufferDisp Imm32)
+	let apart = u.asm.newLabel()
+	let made = u.asm.newLabel()
+	rLoad(u, a: a, dst: rWork, base: rFrame, disp: bytesDisp)
+	rCmpImm(u, a: a, left: rWork, imm: imm32Of(arrayInlineBytes))
+	rBranch(u, a: a, cond: MCond.above, label: apart)
+	rAddImm(u, a: a, dst: rWork, imm: imm32Of(arrayHeaderBytes))
+	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtAlloc)
+	rStore(u, a: a, base: rFrame, disp: headerDisp, src: rWork)
+	rAddImm(u, a: a, dst: rWork, imm: imm32Of(arrayHeaderBytes))
+	rStore(u, a: a, base: rFrame, disp: bufferDisp, src: rWork)
+	rJump(u, a: a, label: made)
+	u.asm.bind(apart)
+	allocate(u, a: a, bytes: arrayHeaderBytes)
+	rStore(u, a: a, base: rFrame, disp: headerDisp, src: rWork)
+	rLoad(u, a: a, dst: rWork, base: rFrame, disp: bytesDisp)
+	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtAlloc)
+	rStore(u, a: a, base: rFrame, disp: bufferDisp, src: rWork)
+	u.asm.bind(made)
+end 'boxWithBuffer'
+
 // dropArray drops each element of an array, or each word of a buffer of groups, by its type, and then the
 // buffer and the header.
 function dropArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID)
@@ -764,9 +801,7 @@ function dropArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 		rJump(u, a: a, label: top)
 		u.asm.bind(out)
 	end 'managed'
-	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
-	rLoad(u, a: a, dst: rWork, base: rSecond, disp: arrayDataOffset)
-	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtFree)
+	freeBuffer(u, a: a)
 	freeArgument(u, a: a)
 	u.asm.bind(done)
 	routineEpilogue(u, a: a)
@@ -1543,9 +1578,7 @@ function dropBytes(mutates u CodeUnit, a ast.TargetArch)
 	let done = u.asm.newLabel()
 	routinePrologue(u, a: a, locals: 0)
 	returnIfEmpty(u, a: a, done: done)
-	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
-	rLoad(u, a: a, dst: rWork, base: rSecond, disp: arrayDataOffset)
-	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtFree)
+	freeBuffer(u, a: a)
 	freeArgument(u, a: a)
 	u.asm.bind(done)
 	routineEpilogue(u, a: a)
@@ -1623,8 +1656,8 @@ function copyUnion(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 	routineReturn(u, a: a)
 end 'copyUnion'
 
-// copyArray makes a header and a buffer of exactly the length, with a copy of each element of an array, or of each word of
-// a buffer of groups, by its type.
+// copyArray makes a header and a buffer of exactly the length, one allocation where the buffer is small (boxWithBuffer),
+// with a copy of each element of an array, or of each word of a buffer of groups, by its type.
 function copyArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID)
 	let header = routineLocal0
 	let length = routineLocal1
@@ -1636,18 +1669,17 @@ function copyArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 	let starts = columnStarts(ms.types, reads: p.types, columns: columns)
 	let stride = starts[columns.count()]
 	let perLength = lengthWords(ms.types, reads: p.types, ty: ty, stride: stride)
+	let empty = u.asm.newLabel()
 	routinePrologue(u, a: a, locals: 6)
-	allocate(u, a: a, bytes: arrayHeaderBytes)
-	rStore(u, a: a, base: rFrame, disp: header, src: rWork)
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
 	rLoad(u, a: a, dst: rWork, base: rSecond, disp: arrayLengthOffset)
 	rStore(u, a: a, base: rFrame, disp: length, src: rWork)
 	rTest(u, a: a, left: rWork, right: rWork)
-	rBranch(u, a: a, cond: MCond.equal, label: done)
+	rBranch(u, a: a, cond: MCond.equal, label: empty)
 	rMovImm(u, a: a, dst: rThird, imm: try (perLength * wordBytes) as FullRangeInt otherwise panic("routines: an element past memory"))
 	rMul(u, a: a, dst: rWork, src: rThird)
-	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtAlloc)
-	rStore(u, a: a, base: rFrame, disp: buffer, src: rWork)
+	rStore(u, a: a, base: rFrame, disp: routineLocal4, src: rWork)
+	boxWithBuffer(u, a: a, bytesDisp: routineLocal4, headerDisp: header, bufferDisp: buffer)
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: header)
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: length)
 	rStore(u, a: a, base: rSecond, disp: arrayLengthOffset, src: rWork)
@@ -1690,6 +1722,10 @@ function copyArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 	rAddImm(u, a: a, dst: rWork, imm: imm32Of(stride))
 	rStore(u, a: a, base: rFrame, disp: index, src: rWork)
 	rJump(u, a: a, label: top)
+	// A copy of an empty array is a box alone, as a new one is.
+	u.asm.bind(empty)
+	allocate(u, a: a, bytes: arrayHeaderBytes)
+	rStore(u, a: a, base: rFrame, disp: header, src: rWork)
 	u.asm.bind(done)
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: header)
 	routineReturn(u, a: a)
@@ -1737,28 +1773,27 @@ function copyString(mutates u CodeUnit, a ast.TargetArch, checks bool)
 end 'copyString'
 
 // copyPlain is a copy of an array whose elements are copied as their bytes, elementBytes each (ir.plainElementBytes): a
-// header, and a buffer of the length's elements with the source's bytes in one copy.
+// header, and a buffer of the length's elements with the source's bytes in one copy, one allocation where the buffer is
+// small (boxWithBuffer).
 function copyPlain(mutates u CodeUnit, a ast.TargetArch, elementBytes Count)
 	let header = routineLocal0
 	let length = routineLocal1
 	let buffer = routineLocal2
 	let bytes = routineLocal3
+	let empty = u.asm.newLabel()
 	let done = u.asm.newLabel()
 	routinePrologue(u, a: a, locals: 4)
-	allocate(u, a: a, bytes: arrayHeaderBytes)
-	rStore(u, a: a, base: rFrame, disp: header, src: rWork)
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: routineArg)
 	rLoad(u, a: a, dst: rWork, base: rSecond, disp: arrayLengthOffset)
 	rStore(u, a: a, base: rFrame, disp: length, src: rWork)
 	rTest(u, a: a, left: rWork, right: rWork)
-	rBranch(u, a: a, cond: MCond.equal, label: done)
+	rBranch(u, a: a, cond: MCond.equal, label: empty)
 	if elementBytes != 1 'scaled'
 		rMovImm(u, a: a, dst: rThird, imm: try elementBytes as FullRangeInt otherwise panic("routines: an element past memory"))
 		rMul(u, a: a, dst: rWork, src: rThird)
 	end 'scaled'
 	rStore(u, a: a, base: rFrame, disp: bytes, src: rWork)
-	callRuntimeWithWork(u, a: a, entry: ir.Rt.rtAlloc)
-	rStore(u, a: a, base: rFrame, disp: buffer, src: rWork)
+	boxWithBuffer(u, a: a, bytesDisp: bytes, headerDisp: header, bufferDisp: buffer)
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: header)
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: length)
 	rStore(u, a: a, base: rSecond, disp: arrayLengthOffset, src: rWork)
@@ -1770,6 +1805,11 @@ function copyPlain(mutates u CodeUnit, a ast.TargetArch, elementBytes Count)
 	rLoad(u, a: a, dst: rCopyFrom, base: rCopyFrom, disp: arrayDataOffset)
 	rLoad(u, a: a, dst: rSecond, base: rFrame, disp: bytes)
 	rCopyBytes(u, a: a)
+	rJump(u, a: a, label: done)
+	// A copy of an empty array is a box alone, as a new one is.
+	u.asm.bind(empty)
+	allocate(u, a: a, bytes: arrayHeaderBytes)
+	rStore(u, a: a, base: rFrame, disp: header, src: rWork)
 	u.asm.bind(done)
 	rLoad(u, a: a, dst: rWork, base: rFrame, disp: header)
 	routineReturn(u, a: a)

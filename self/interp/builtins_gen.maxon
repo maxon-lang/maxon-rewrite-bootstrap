@@ -639,6 +639,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryArrayNew(vm, f: f, x: x)
 		return
 	end 'rtArrayNew'
+	if symbol == ir.Rt.rtArrayNewWith 'rtArrayNewWith'
+		entryArrayNewWith(vm, f: f, x: x)
+		return
+	end 'rtArrayNewWith'
 	if symbol == ir.Rt.rtArrayLen 'rtArrayLen'
 		try entryArrayLen(vm, f: f, x: x)
 		return
@@ -743,6 +747,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryBytesNew(vm, f: f, x: x)
 		return
 	end 'rtBytesNew'
+	if symbol == ir.Rt.rtBytesNewWith 'rtBytesNewWith'
+		entryBytesNewWith(vm, f: f, x: x)
+		return
+	end 'rtBytesNewWith'
 	if symbol == ir.Rt.rtBytesLen 'rtBytesLen'
 		try entryBytesLen(vm, f: f, x: x)
 		return

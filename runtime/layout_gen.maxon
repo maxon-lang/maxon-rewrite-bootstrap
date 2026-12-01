@@ -42,6 +42,9 @@ let arrayDataOffset = 16 as Count
 // arrayHeaderBytes is the size of the box of an array and of a byte array.
 let arrayHeaderBytes = 24 as Count
 
+// arrayInlineBytes is the most bytes of elements that a box made for a known count, or a copy, holds after its own words in the one allocation, its buffer the address right after them: a box and its elements up to 256 bytes, the last of the heap's word-sized classes, so the two are never rounded up to the next class.
+let arrayInlineBytes = 232 as Count
+
 // frozenCountOffset is where the box of a frozen value holds how many owners share it, stepped atomically; the value is dropped and the box freed when it reaches 0.
 let frozenCountOffset = 0 as Count
 

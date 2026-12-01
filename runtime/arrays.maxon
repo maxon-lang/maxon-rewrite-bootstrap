@@ -3,11 +3,40 @@
 // one set of routines takes the size of an element and the entries of each kind are thin functions over them. The
 // elements of an array are words that the caller owns once they are moved out; the routines only ever move bytes, and
 // never free an element.
+//
+// A box made for a count it is told (arrayNewWith), or by a copy, whose elements take at most arrayInlineBytes, holds them
+// itself: one allocation, its buffer the address right after its words (heldInBox), as maxon's managed memory co-allocates
+// a small buffer. Such a buffer is never freed, nor grown or handed to the heap as a block: when the array outgrows it,
+// its elements move to a buffer of the heap's and the bytes stay in the box unused. The box of an array made empty is
+// alone, and its first push gives it a buffer of the heap's.
 
 // arrayNew is a new empty array: no buffer yet.
 function arrayNew() returns Count
 	return alloc(arrayHeaderBytes)
 end 'arrayNew'
+
+// arrayNewWith is a new empty array with room for count elements of elementBytes bytes each: one allocation of the box and
+// the room where the room is at most arrayInlineBytes, and else a box and a buffer of the heap's, as a reserve gives.
+function arrayNewWith(count Count, elementBytes Count) returns Count
+	let bytes = collectionBytes(count, elementBytes: elementBytes)
+	if bytes == 0 then return alloc(arrayHeaderBytes)
+	if bytes > arrayInlineBytes 'apart'
+		let box = alloc(arrayHeaderBytes)
+		collectionMove(box, capacity: count, elementBytes: elementBytes)
+		return box
+	end 'apart'
+	// The room past the length is written before it is read (grownBox), so only the box's words are written here.
+	let box = allocUnzeroed(__Raw.wrappingAdd(arrayHeaderBytes, right: bytes))
+	__Raw.storeWord(box, offset: arrayLengthOffset, value: 0)
+	__Raw.storeWord(box, offset: arrayCapacityOffset, value: count)
+	__Raw.storeWord(box, offset: arrayDataOffset, value: __Raw.wrappingAdd(box, right: arrayHeaderBytes))
+	return box
+end 'arrayNewWith'
+
+// heldInBox is whether buffer is the room of the box itself, which arrayNewWith or a copy made with it.
+function heldInBox(box Count, buffer Count) returns bool
+	return buffer == __Raw.wrappingAdd(box, right: arrayHeaderBytes)
+end 'heldInBox'
 
 function arrayLength(array Count) returns Count
 	return collectionLength(array)
@@ -226,9 +255,18 @@ end 'collectionReserve'
 
 // collectionMove makes the buffer hold a larger capacity, its slots past the length not zeroed, since what grows the length
 // writes each slot it adds: in place where the heap can grow it, and else by moving the elements into a new buffer
-// (grownBox) and freeing the one it leaves: the elements moved to the new one, so only the buffer goes.
+// (grownBox) and freeing the one it leaves: the elements moved to the new one, so only the buffer goes. A buffer the box
+// holds itself (heldInBox) is left where it is, unused, for a new one of the heap's.
 function collectionMove(box Count, capacity Count, elementBytes Count)
 	let old = collectionData(box)
+	if heldInBox(box, buffer: old) 'outgrown'
+		// The elements leave the box's own room for a buffer of the heap's; the room is the box's, so it is not freed.
+		let buffer = allocUnzeroed(collectionBytes(capacity, elementBytes: elementBytes))
+		copyBytes(old, target: buffer, count: collectionBytes(collectionLength(box), elementBytes: elementBytes))
+		__Raw.storeWord(box, offset: arrayDataOffset, value: buffer)
+		__Raw.storeWord(box, offset: arrayCapacityOffset, value: capacity)
+		return
+	end 'outgrown'
 	let held = collectionBytes(__Raw.loadWord(box, offset: arrayCapacityOffset), elementBytes: elementBytes)
 	let length = collectionBytes(collectionLength(box), elementBytes: elementBytes)
 	let buffer = grownBox(old, held: held, kept: length, bytes: collectionBytes(capacity, elementBytes: elementBytes))

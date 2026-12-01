@@ -383,7 +383,8 @@ function stringArrayPush(array Count, room Count, textLength Count)
 		let data = alloc(collectionBytes(grown, elementBytes: elementBytes))
 		let old = __Raw.loadWord(array, offset: osArrayDataOffset)
 		if length != 0 then copyBytes(old, target: data, count: collectionBytes(length, elementBytes: elementBytes))
-		free(old)
+		// A buffer the box holds itself (heldInBox), as a copy of the array may, stays in it unused.
+		if not heldInBox(array, buffer: old) then free(old)
 		__Raw.storeWord(array, offset: osArrayDataOffset, value: data)
 		__Raw.storeWord(array, offset: osArrayCapacityOffset, value: grown)
 	end 'grow'

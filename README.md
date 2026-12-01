@@ -2656,6 +2656,21 @@ words, the length, the capacity and the address of its elements, which are 8-byt
 `rt.array.remove` hands the element it removes to the caller, who owns it. `rt.array.fill` appends a number of copies of a word that needs no copy of its own, and `rt.bytes.fill` of a byte, each making the room once and writing it in one pass, sixteen bytes to a store: an array of a scalar that `create(n)`, `resize`, `filled`, `growFilled` or `refill` makes or grows, and the words of a buffer of groups, are that one call, and so are the zeroed elements of an array of Strings (`rt.strs.fill`) or of records held in place (`rt.recs.fill`), whose zero is all zero bytes too (`ir.arrayFillZero`). Only an element that has a copy of its own (a String, a record, anything managed) is filled one copy at a time. `rt.array.shrink` sets the length of an array or a byte array and keeps the buffer: `clear` and `truncate` of an element that needs no drop are that one call, and of an element that owns something they drop each element in place, last first, in one loop in the IR (`arrayShrinkTo`), and then call it. A byte array has the same three words, with a buffer
 of one byte to an element; its copy and drop routines copy and free the buffer whole.
 
+**Co-allocated buffers.** An array or a byte array made for a count it is told, `create(n)`, `create(n, zeroed: false)`, a
+literal, a slice, a buffer of groups or `Directory.list`'s, is `rt.array.newWith` (or `rt.bytes.newWith`) in place of a new
+array and its reserve, and where its elements take at most `arrayInlineBytes` (232) bytes the box and the buffer are one
+allocation, the buffer the address right after the box's three words (`arrayNewWith`, `heldInBox`), so the pair is at most 256
+bytes, the last of the heap's word-sized classes, and is never rounded up to the next one; a copy of a non-empty array is one
+allocation by the same bound (`boxWithBuffer` in the copy routines). The address stays in the box's third word, so nothing
+that reads an element changes. A buffer held in its box is never freed, grown in place or handed to the heap as a block: when
+the array outgrows it, its elements move to a buffer of the heap's (`collectionMove`) and the bytes stay in the box unused,
+and a drop frees the buffer only when it is not the box's own (`freeBuffer`, and `stringArrayPush` of the runtime's arrays of
+strings). An array made empty is a box alone until its first push, as is a copy of an empty one: in a build of `self/` three
+quarters of the arrays made empty are dropped empty. A function's own array of a constant count stays a frame area
+(`self/opt/arrayframes.maxon` reads the count of `rt.array.newWith`), and the interpreter, whose objects stand for boxes
+whatever their buffers, counts one allocation for an array either way
+(`tests/run/an-array-made-for-a-small-count-is-one-allocation.maxon`).
+
 ### Frozen values and the engine under services in the IR
 
 A frozen value is a box with a count of owners, so it is the one kind of value that more than one place owns

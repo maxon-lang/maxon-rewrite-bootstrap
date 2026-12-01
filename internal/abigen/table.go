@@ -85,6 +85,8 @@ var layouts = []layoutConst{
 		"where the box of an array, and of a byte array, holds the address of its buffer, which has a word of 8 bytes to an element of an array and a byte to an element of a byte array."},
 	{"arrayHeaderBytes", 3, false, toRuntime | toSelfIR | toSelfBack,
 		"the size of the box of an array and of a byte array."},
+	{"arrayInlineBytes", 232, true, toRuntime | toSelfBack,
+		"the most bytes of elements that a box made for a known count, or a copy, holds after its own words in the one allocation, its buffer the address right after them: a box and its elements up to 256 bytes, the last of the heap's word-sized classes, so the two are never rounded up to the next class."},
 
 	// A closure is a counted box: a function value is one word, the address of it, and copying the value shares the box.
 	{"closureCountOffset", 0, false, toSelfBack,

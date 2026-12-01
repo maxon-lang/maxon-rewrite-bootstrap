@@ -5,6 +5,11 @@ function bytesNew() returns Count
 	return alloc(arrayHeaderBytes)
 end 'bytesNew'
 
+// bytesNewWith is a new empty byte array with room for count bytes (arrayNewWith).
+function bytesNewWith(count Count) returns Count
+	return arrayNewWith(count, elementBytes: byteBytes)
+end 'bytesNewWith'
+
 function bytesLength(array Count) returns Count
 	return collectionLength(array)
 end 'bytesLength'

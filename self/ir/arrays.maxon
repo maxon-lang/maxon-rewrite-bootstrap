@@ -10,7 +10,7 @@ end 'writtenInPlace'
 // what they reach, and gives a scalar or a new box. So it ends no read of the caller (opt.motionOf), and a value it is
 // lent may be a borrow of one that nothing else changes.
 export function onlyReads(symbol Rt) returns bool
-	return symbol == Rt.rtConcat or symbol == Rt.rtItoa or symbol == Rt.rtDecimalLength or symbol == Rt.rtStrJoinRoom or symbol == Rt.rtStrOwned or symbol == Rt.rtStrAscii or symbol == Rt.rtArrayCapacity or symbol == Rt.rtFtoa or symbol == Rt.rtFtoaExact or symbol == Rt.rtFmtInt or symbol == Rt.rtFmtPad or symbol == Rt.rtFmtQuoted or symbol == Rt.rtFmtFixed or symbol == Rt.rtStreq or symbol == Rt.rtStrLen or symbol == Rt.rtStrByteAt or symbol == Rt.rtStrView or symbol == Rt.rtStrCount or symbol == Rt.rtStrIsAscii or symbol == Rt.rtStrSingleByteGraphemes or symbol == Rt.rtStrGraphemeIndex or symbol == Rt.rtStrGraphemeBytePos or symbol == Rt.rtStrFind or symbol == Rt.rtStrFindLast or symbol == Rt.rtStrHasAffix or symbol == Rt.rtStrReplace or symbol == Rt.rtStrTrimFirst or symbol == Rt.rtStrTrimLast or symbol == Rt.rtStrMapCase or symbol == Rt.rtStrCodePointAt or symbol == Rt.rtStrCodePointNext or symbol == Rt.rtStrCodePointCount or symbol == Rt.rtStrUtf16Unit or symbol == Rt.rtStrUtf16Next or symbol == Rt.rtStrUtf16Count or symbol == Rt.rtHashWord or symbol == Rt.rtHashBytes or symbol == Rt.rtHashStringBytes or symbol == Rt.rtArrayNew or symbol == Rt.rtArrayLen or symbol == Rt.rtArrayElem or symbol == Rt.rtStrsElem or symbol == Rt.rtRecsElem or symbol == Rt.rtBytesNew or symbol == Rt.rtBytesLen or symbol == Rt.rtBytesGet or symbol == Rt.rtBytesToString or symbol == Rt.rtUcdByteAt or symbol == Rt.rtUcdI64At
+	return symbol == Rt.rtConcat or symbol == Rt.rtItoa or symbol == Rt.rtDecimalLength or symbol == Rt.rtStrJoinRoom or symbol == Rt.rtStrOwned or symbol == Rt.rtStrAscii or symbol == Rt.rtArrayCapacity or symbol == Rt.rtFtoa or symbol == Rt.rtFtoaExact or symbol == Rt.rtFmtInt or symbol == Rt.rtFmtPad or symbol == Rt.rtFmtQuoted or symbol == Rt.rtFmtFixed or symbol == Rt.rtStreq or symbol == Rt.rtStrLen or symbol == Rt.rtStrByteAt or symbol == Rt.rtStrView or symbol == Rt.rtStrCount or symbol == Rt.rtStrIsAscii or symbol == Rt.rtStrSingleByteGraphemes or symbol == Rt.rtStrGraphemeIndex or symbol == Rt.rtStrGraphemeBytePos or symbol == Rt.rtStrFind or symbol == Rt.rtStrFindLast or symbol == Rt.rtStrHasAffix or symbol == Rt.rtStrReplace or symbol == Rt.rtStrTrimFirst or symbol == Rt.rtStrTrimLast or symbol == Rt.rtStrMapCase or symbol == Rt.rtStrCodePointAt or symbol == Rt.rtStrCodePointNext or symbol == Rt.rtStrCodePointCount or symbol == Rt.rtStrUtf16Unit or symbol == Rt.rtStrUtf16Next or symbol == Rt.rtStrUtf16Count or symbol == Rt.rtHashWord or symbol == Rt.rtHashBytes or symbol == Rt.rtHashStringBytes or symbol == Rt.rtArrayNew or symbol == Rt.rtArrayNewWith or symbol == Rt.rtBytesNewWith or symbol == Rt.rtArrayLen or symbol == Rt.rtArrayElem or symbol == Rt.rtStrsElem or symbol == Rt.rtRecsElem or symbol == Rt.rtBytesNew or symbol == Rt.rtBytesLen or symbol == Rt.rtBytesGet or symbol == Rt.rtBytesToString or symbol == Rt.rtUcdByteAt or symbol == Rt.rtUcdI64At
 end 'onlyReads'
 
 // arrayOf is the runtime of the array type t, read through the binding and through a frozen value.
@@ -57,6 +57,23 @@ function arrayNew(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box Arra
 	end 'way'
 	return entry(l, p: p, site: box.site, symbol: symbol, kind: IrKind.kindManaged, args: RegList.create(0))
 end 'arrayNew'
+
+// arrayNewWith is a new empty array with room for count elements, which a lowering that knows how many it is about to put
+// in makes in place of a new array and its reserve: the runtime makes the box and the room one allocation where the room
+// is small (rt.array.newWith).
+function arrayNewWith(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, count Reg) returns Reg
+	let bytes = match elementWay(p, ms: ms, box: box) 'way'
+		heldPacked gives 0 as Count
+		heldInline(words) gives wordOffset(words)
+		heldString gives stringValueBytes
+		heldWord gives wordBytes
+		heldBox gives wordBytes
+		heldAddress(_) gives panic("ir: an element held as the address of words elsewhere")
+	end 'way'
+	if bytes == 0 then return entry(l, p: p, site: box.site, symbol: Rt.rtBytesNewWith, kind: IrKind.kindManaged, args: argsOf1(count))
+	let size = konst(l, value: try bytes as Word otherwise panic("lower: an element past a word"))
+	return entry(l, p: p, site: box.site, symbol: Rt.rtArrayNewWith, kind: IrKind.kindManaged, args: argsOf2(count, b: size))
+end 'arrayNewWith'
 
 // arrayReserve makes the buffer of an array hold count elements, where a lowering knows how many it is about to push: an
 // array of words reserves them, and an array of bytes grows as it is pushed to.
@@ -874,9 +891,9 @@ function arraySlice(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	let length = arrayLength(l, p: p, ms: ms, box: box, arr: arr)
 	let within = compare(l, op: CmpOp.cmpLe, a: endIndex, b: length, unsigned: true)
 	failUnless(l, p: p, ms: ms, cond: within, errorCase: ast.errorIndexOutOfBounds)
-	let out = arrayNew(l, p: p, ms: ms, box: box)
 	let span = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newBin(span, op: BinOp.binSub, left: endIndex, right: start, unsigned: true, fail: noBlock))
+	let out = arrayNewWith(l, p: p, ms: ms, box: box, count: span)
 	appendSpan(l, p: p, ms: ms, box: box, arr: out, other: arr, start: start, span: span)
 	return out
 end 'arraySlice'

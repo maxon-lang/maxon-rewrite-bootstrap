@@ -125,9 +125,9 @@ end 'lowerTrailingZeros'
 // with 0, and then each group's first word with the control word.
 function lowerGroupsCreate(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let g = groupsOfCall(l, p: p, ms: ms, c: c)
-	let out = entry(l, p: p, site: g.site, symbol: Rt.rtArrayNew, kind: IrKind.kindManaged, args: RegList.create(0))
 	let words = binary(l, op: BinOp.binMul, left: args[0], right: g.groupWords())
-	entryVoid(l, p: p, site: g.site, symbol: Rt.rtArrayReserve, args: argsOf2(out, b: words))
+	let size = konst(l, value: wordBytes as Word)
+	let out = entry(l, p: p, site: g.site, symbol: Rt.rtArrayNewWith, kind: IrKind.kindManaged, args: argsOf2(words, b: size))
 	let empty = konst(l, value: 0 as Word)
 	entryVoid(l, p: p, site: g.site, symbol: Rt.rtArrayFill, args: argsOf3(out, b: words, c: empty))
 	let groups = countedLoopBegin(l, limit: args[0])

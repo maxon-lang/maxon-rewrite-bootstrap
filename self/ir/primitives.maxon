@@ -267,8 +267,7 @@ end 'arrayTypeOf'
 function columnArray(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, ref diag.U32, element ast.TypeID) returns Reg
 	let t = arrayTypeOf(ms, p: p, element: element)
 	let box = arrayOf(l, p: p, ms: ms, site: site, t: t)
-	let arr = arrayNew(l, p: p, ms: ms, box: box)
-	reserveLiteral(l, p: p, ms: ms, box: box, arr: arr, count: p.modules[l.mi].tree.listLen(ref))
+	let arr = literalArray(l, p: p, ms: ms, box: box, count: p.modules[l.mi].tree.listLen(ref))
 	let mark = l.pending.count()
 	let flight = dropType(l, p: p, ms: ms, t: t)
 	l.pending.push(PendingDrop.ofReg(arr, ty: flight))
@@ -282,13 +281,12 @@ function columnArray(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	return arr
 end 'columnArray'
 
-// reserveLiteral makes a new array hold the count elements of a literal before they are pushed, so that no push grows it.
-function reserveLiteral(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, arr Reg, count Count)
-	if count > 0 'elements'
-		let n = konst(l, value: try count as Word otherwise panic("ir: a literal of more elements than a word counts"))
-		arrayReserve(l, p: p, ms: ms, box: box, arr: arr, count: n)
-	end 'elements'
-end 'reserveLiteral'
+// literalArray is a new array with room for the count elements of a literal before they are pushed, so that no push grows it.
+function literalArray(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, count Count) returns Reg
+	if count == 0 then return arrayNew(l, p: p, ms: ms, box: box)
+	let n = konst(l, value: try count as Word otherwise panic("ir: a literal of more elements than a word counts"))
+	return arrayNewWith(l, p: p, ms: ms, box: box, count: n)
+end 'literalArray'
 
 // lowerCollectionLit builds the collection of type ty from the literal at e.
 function lowerCollectionLit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, ty ast.TypeID) returns Reg
@@ -297,8 +295,7 @@ function lowerCollectionLit(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	let valuesRef = ast.collectionLitExprValuesRef(p.modules[l.mi].tree, id: e)
 	if p.modules[l.mi].tree.listLen(valuesRef) > 0 then return lowerMapLiteral(l, p: p, ms: ms, e: e, ty: ty)
 	let box = arrayOf(l, p: p, ms: ms, site: site, t: ty)
-	let collection = arrayNew(l, p: p, ms: ms, box: box)
-	reserveLiteral(l, p: p, ms: ms, box: box, arr: collection, count: p.modules[l.mi].tree.listLen(elemsRef))
+	let collection = literalArray(l, p: p, ms: ms, box: box, count: p.modules[l.mi].tree.listLen(elemsRef))
 	let mark = l.pending.count()
 	let flight = dropType(l, p: p, ms: ms, t: ty)
 	l.pending.push(PendingDrop.ofReg(collection, ty: flight))
@@ -388,8 +385,7 @@ end 'lowerArrayCreate'
 // lowerArrayEmptySlots is a slot array's create(n): n empty slots, all 0, as resize grows an array of a type parameter.
 function lowerArrayEmptySlots(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	let out = arrayNew(l, p: p, ms: ms, box: a)
-	arrayReserve(l, p: p, ms: ms, box: a, arr: out, count: args[0])
+	let out = arrayNewWith(l, p: p, ms: ms, box: a, count: args[0])
 	arrayGrowZero(l, p: p, ms: ms, box: a, arr: out, newLength: args[0])
 	return out
 end 'lowerArrayEmptySlots'
@@ -401,9 +397,7 @@ function lowerArrayCreateZeroed(mutates l Lowerer, p ast.Project, mutates ms ast
 		return arrayZeroed(l, p: p, ms: ms, c: c, count: args[0])
 	end 'zeroed'
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	let out = arrayNew(l, p: p, ms: ms, box: a)
-	arrayReserve(l, p: p, ms: ms, box: a, arr: out, count: args[0])
-	return out
+	return arrayNewWith(l, p: p, ms: ms, box: a, count: args[0])
 end 'lowerArrayCreateZeroed'
 
 // lowerManagedMemoryCreate is maxon's buffer of a stated capacity: an empty buffer with room for it, as create(n, zeroed: false)
@@ -415,9 +409,7 @@ function lowerManagedMemoryCreate(mutates l Lowerer, p ast.Project, mutates ms a
 	let stride = konst(l, value: bufferStride(p, ms: ms, box: a))
 	let laid = compare(l, op: CmpOp.cmpEq, a: stated, b: stride, unsigned: true)
 	failUnless(l, p: p, ms: ms, cond: laid, errorCase: ast.errorBufferInvalidAllocation)
-	let out = arrayNew(l, p: p, ms: ms, box: a)
-	arrayReserve(l, p: p, ms: ms, box: a, arr: out, count: capacity)
-	return out
+	return arrayNewWith(l, p: p, ms: ms, box: a, count: capacity)
 end 'lowerManagedMemoryCreate'
 
 // bufferStride is the bytes an element of the array takes in its buffer, which maxon's buffer states as its element size: a
@@ -437,11 +429,9 @@ end 'bufferStride'
 // (arrayFillZero).
 function arrayZeroed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, count Reg) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	let out = arrayNew(l, p: p, ms: ms, box: a)
-	if hasZero(p, ms: ms, t: arrayElem(p, ms: ms, box: a)) 'zero'
-		arrayReserve(l, p: p, ms: ms, box: a, arr: out, count: count)
-		arrayFillZero(l, p: p, ms: ms, box: a, arr: out, count: count)
-	end 'zero'
+	if not hasZero(p, ms: ms, t: arrayElem(p, ms: ms, box: a)) then return arrayNew(l, p: p, ms: ms, box: a)
+	let out = arrayNewWith(l, p: p, ms: ms, box: a, count: count)
+	arrayFillZero(l, p: p, ms: ms, box: a, arr: out, count: count)
 	return out
 end 'arrayZeroed'
 

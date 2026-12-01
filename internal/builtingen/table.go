@@ -1809,6 +1809,7 @@ var entries = []entry{
 	{"ServiceEnding", "rt.service.ending", "Source", roleCall, "(handle): gives a service whose state type implements Ends the code of its finish, the instruction's Routine, whose address the backend passes as a second word, which ends the state in place of its drop where the last owner of the service lets go of it with the state still in it"},
 
 	{"ArrayNew", "rt.array.new", "Arrays", roleCall, "() -> Array"},
+	{"ArrayNewWith", "rt.array.newWith", "Arrays", roleCall, "(count, elementBytes) -> Array: an empty array with room for count elements of elementBytes each, its box and its buffer one allocation where the elements take at most arrayInlineBytes"},
 	{"ArrayLen", "rt.array.len", "Arrays", roleCall, "(array) -> count"},
 	{"ArrayElem", "rt.array.elem", "Arrays", roleCall, "(array, index) -> address of the element"},
 	{"ArrayInsert", "rt.array.insert", "Arrays", roleCall, "(array, index, element): moves it in at index, which may be the length"},
@@ -1839,6 +1840,7 @@ var entries = []entry{
 	{"Share", "rt.share", "Shared", roleCall, "(frozen or cown) -> the same box: another owner, with the count raised by 1 in one locked step"},
 
 	{"BytesNew", "rt.bytes.new", "Bytes", roleCall, "() -> ByteArray"},
+	{"BytesNewWith", "rt.bytes.newWith", "Bytes", roleCall, "(count) -> ByteArray: an empty byte array with room for count bytes, as rt.array.newWith with an element of a byte"},
 	{"BytesLen", "rt.bytes.len", "Bytes", roleCall, "(ByteArray) -> count"},
 	{"BytesGet", "rt.bytes.get", "Bytes", roleCall, "(ByteArray, index) -> byte"},
 	{"BytesElem", "rt.bytes.elem", "Bytes", roleCall, "(ByteArray, index) -> address of the byte, which a place of a byte-sized type lent by address is (ir.lentWidth)"},
@@ -2172,6 +2174,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"FrozenGet", "frozenGet(frozen Count) Count"},
 	{"Share", "share(box Count) Count"},
 	{"ArrayNew", "arrayNew() Count"},
+	{"ArrayNewWith", "arrayNewWith(count Count, elementBytes Count) Count"},
 	{"ArrayLen", "arrayLength(array Count) Count"},
 	{"ArrayElem", "arrayElem(array Count, index Count) Count"},
 	{"ArrayInsert", "arrayInsert(array Count, index Count, element Count)"},
@@ -2195,6 +2198,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"ArrayShrink", "arrayShrink(array Count, length Count)"},
 	{"ArrayAppendSpan", "arrayAppendSpan(array Count, other Count, start Count, count Count, elementBytes Count)"},
 	{"BytesNew", "bytesNew() Count"},
+	{"BytesNewWith", "bytesNewWith(count Count) Count"},
 	{"BytesLen", "bytesLength(array Count) Count"},
 	{"BytesGet", "bytesGet(array Count, index Count) Byte"},
 	{"BytesElem", "bytesElem(array Count, index Count) Count"},
