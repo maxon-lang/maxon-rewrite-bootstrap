@@ -166,6 +166,7 @@ end 'main'
 ```
 
 <!-- test: the-current-element-of-a-cursor-over-a-let-array-is-written-by-a-callee -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The element is passed straight to `bump`, which writes it.
 
 ```maxon
@@ -181,19 +182,18 @@ end 'Counter'
 
 typealias Plain = Array with Counter
 
-function bump(mutates c Counter)
+function bump(c Counter)
 	c.n = 99
 end 'bump'
 
 function main() returns ExitCode
-	var items = Plain.create(0)
+	let items = Plain.create(0)
 	items.push(Counter.create(4))
 	let frozen = items
 	let it = try frozen.createIterator() otherwise return 2
-	var counter = it.current().clone()
-	bump(counter)
+	bump(it.current())
 	let first = try frozen.get(0) otherwise return 1
-	return try first.n as ExitCode otherwise panic("out of range")
+	return first.n as ExitCode
 end 'main'
 ```
 ```exitcode

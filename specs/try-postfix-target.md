@@ -563,6 +563,7 @@ bumped to 3
 ```
 
 <!-- test: a-parenthesized-try-receiver-reaches-a-method-through-a-field-as-a-statement -->
+<!-- skip: language difference: a read of an element lends it, so a method that changes what a get lends would change the element where it lies, which the read lends only to be read, where maxon's get copies the element and the change goes to the copy (README, Where it differs from Maxon: A read of an element lends it) -->
 `(try boxes.get(i) otherwise fallback).inner.note()` takes the element `try` yields, reads a field of it and calls a method of that, all as one statement.
 
 ```maxon
@@ -577,8 +578,8 @@ type Inner
 		return Self{n: 0}
 	end 'create'
 
-	function note(mutates self)
-		self.n = try self.n + 1 otherwise panic("out of range")
+	function note()
+		self.n = self.n + 1
 		print("noted {self.n}\n")
 	end 'note'
 end 'Inner'
@@ -593,12 +594,10 @@ end 'Box'
 
 function main() returns ExitCode
 	let fallback = Box.create()
-	var boxes = Boxes.create(0)
+	let boxes = Boxes.create(0)
 	boxes.push(Box.create())
-	var inner = ((boxes.get(0)).clone()).inner.clone()
-	inner.note()
-	var inner2 = ((try boxes.get(5) otherwise fallback).clone()).inner.clone()
-	inner2.note()
+	(try boxes.get(0) otherwise fallback).inner.note()
+	(try boxes.get(5) otherwise fallback).inner.note()
 	return 0
 end 'main'
 ```

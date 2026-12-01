@@ -251,15 +251,15 @@ function viewsBytes(o Ownership, p ast.Project, ms ast.ModuleState, call ast.Nod
 end 'viewsBytes'
 
 // changesProjection says whether e is a part of a borrowed result, which the change does not reach through a path of the
-// caller's, and refuses the change where the function lends the place only to be read. One that lends it to be changed
+// caller's, and refuses the change where the function lends the place only to be read. Its refusals carry no fix: a copy
+// would take the change, which the program meant for the place, and lose it silently. One that lends it to be changed
 // (lendsToChange) took its receiver mutates at the call, which the call's own checks hold to a writable, unlent place, and
 // whatever the change overlaps meets the holds of its lenders (lentPaths). what is how the change is said.
 function changesProjection(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, site diag.U32, what String) returns bool
 	let call = projectionOf(o, ms: ms, e: e)
 	if call == 0 then return false
 	if readsLentTry(o, ms: ms, e: e) 'fallback'
-		let copy = lentBaseCloneFix(o, p: p, ms: ms, e: e)
-		failFixed(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "a try that gives a value on a failure lends the place, or its fallback, only to be read, so what it gives cannot be {what}; change the place inside a try that leaves on a failure, as a try block does, or change a copy", fix: copy)
+		fail(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "a try that gives a value on a failure lends the place, or its fallback, only to be read, so what it gives cannot be {what}; change the place inside a try that leaves on a failure, as a try block does, or change a copy")
 		return true
 	end 'fallback'
 	if lendsWritably(o, p: p, ms: ms, call: call) then return true
@@ -275,16 +275,9 @@ function changesProjection(mutates o Ownership, p ast.Project, mutates ms ast.Mo
 		fail(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "'{name}' lends with the access its caller has to '{text}', which may only be read here, so what it gives cannot be {what}; call it on a 'var' or a 'mutates' parameter to change what it lends")
 		return true
 	end 'readOnly'
-	let copy = lentBaseCloneFix(o, p: p, ms: ms, e: e)
-	failFixed(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "'{name}' returns a borrowed place to be read, so what it gives cannot be {what}; change the place it borrows from instead, or change a copy: 'var x = {name}(...).clone()'", fix: copy)
+	fail(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "'{name}' returns a borrowed place to be read, so what it gives cannot be {what}; change the place it borrows from instead, or change a copy: 'var x = {name}(...).clone()'")
 	return true
 end 'changesProjection'
-
-// lentBaseCloneFix copies the borrowed result that e is, or selects a field or an element of: the call or the try that lends.
-function lentBaseCloneFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns diag.Fix
-	let base = lentBase(o, ms: ms, e: e)
-	return cloneFixIf(o, p: p, ms: ms, e: base, t: ownType(o, node: base))
-end 'lentBaseCloneFix'
 
 // lentBase is the expression whose borrowed result e is, or selects a field or an element of.
 function lentBase(o Ownership, ms ast.ModuleState, e ast.NodeID) returns ast.NodeID
@@ -1311,7 +1304,10 @@ function mutatesArgument(mutates o Ownership, p ast.Project, mutates ms ast.Modu
 	end 'temporary'
 	if not path.isPlace() 'fresh'
 		let skip = bindingsOffered(o)
-		let fix = bindFix(ms.tree(), e: e, base: bindingName(ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))), locals: o.c.typing.locals, ids: functionLocalIDs(o, p: p, ms: ms), factory: isFactoryOfPlaces(o, p: p, ms: ms, e: e), skip: skip)
+		// A borrowed result is the place the call lends, so a variable bound to its value would take the change and lose it;
+		// only a value made for the call is bound.
+		let lends = projectionOf(o, ms: ms, e: lentBase(o, ms: ms, e: e)) != 0
+		let fix = diag.Fix.none() if lends else bindFix(ms.tree(), e: e, base: bindingName(ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))), locals: o.c.typing.locals, ids: functionLocalIDs(o, p: p, ms: ms), factory: isFactoryOfPlaces(o, p: p, ms: ms, e: e), skip: skip)
 		if fix.isSome() then bindingOffered(o)
 		failFixed(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "the 'mutates' parameter '{dest.name}' changes its argument, so pass a variable, or a field or an element of one", fix: fix)
 		return out
