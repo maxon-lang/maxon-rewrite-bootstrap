@@ -1924,8 +1924,45 @@ export function isViewBrand(b Brand) returns bool
 	return (b as Count) >= viewSpan
 end 'isViewBrand'
 
+// tupleSpan sets the bit that tells the brand of a tuple whose items carry brands, which names the tuple type written in a
+// declaration of its module (tupleBrandOf), from the brand of a typealias.
+let tupleSpan = 2305843009213693952 as Count
+
+// tupleItemSpan is how many items of one tuple type the brands of its items are recorded for (tupleItemKey).
+let tupleItemSpan = 256 as Count
+
+// tupleBrandOf is the brand of the tuple type written at node in module, whose items' brands the module records.
+export function tupleBrandOf(module diag.ModuleID, node NodeID) returns Brand
+	let shifted = (module + 2) as Count
+	return (tupleSpan + (shifted * brandSpan) + (node as Count)) as Brand
+end 'tupleBrandOf'
+
+// isTupleBrand is whether b is the brand of a tuple (tupleBrandOf).
+export function isTupleBrand(b Brand) returns bool
+	return (b as Count) >= tupleSpan and (b as Count) < viewSpan
+end 'isTupleBrand'
+
+// tupleBrandModule is the module whose declaration wrote the tuple type of the tuple brand b.
+export function tupleBrandModule(b Brand) returns diag.ModuleID
+	let shifted = ((try (b as Count) - tupleSpan otherwise panic("ast: the brand {b} is of no tuple")) / brandSpan) as FullRangeInt
+	return try (shifted - 2) as diag.ModuleID otherwise panic("ast: the tuple brand {b} is of no module")
+end 'tupleBrandModule'
+
+// tupleBrandNode is the node of the tuple type of the tuple brand b in its module.
+export function tupleBrandNode(b Brand) returns NodeID
+	return ((b as Count) mod brandSpan) as NodeID
+end 'tupleBrandNode'
+
+// tupleItemKey is the key of the item at index of the tuple type written at node, among the brands of tuple items a module
+// records.
+export function tupleItemKey(node NodeID, index Count) returns Count
+	if index >= tupleItemSpan then panic("ast: a tuple of more than {tupleItemSpan} items")
+	return ((node as Count) * tupleItemSpan) + index
+end 'tupleItemKey'
+
 // brandDecl is the declaration of the typealias that b names.
 export function brandDecl(b Brand) returns DeclRef
+	if isTupleBrand(b) then panic("ast: the brand of a tuple names no typealias")
 	let shifted = (((b as Count) mod viewSpan) / brandSpan) as FullRangeInt
 	let module = try (shifted - 2) as diag.ModuleID otherwise panic("ast: the brand {b} is of no module")
 	let ordinal = ((b as Count) mod brandSpan) as DeclOrdinal

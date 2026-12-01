@@ -382,15 +382,15 @@ function witnessMatches(c Checker, p ast.Project, mutates ms ast.ModuleState, m 
 	end 'ofInterface'
 	if not sameSpecs(p, ms: ms, a: specs, b: wantSpecs) or not unnamedSlotMet(p, ms: ms, have: ret, want: wantReturn) or err != wantError then return false
 	if not meetsResult(p, ms: ms, have: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).result, want: wantResult, t: ret) then return false
-	return sameBrands(p, ms: ms, specs: specs, want: wantSpecs, ret: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).retBrand, wantRet: wantBrand)
+	return sameBrands(c, p: p, ms: ms, specs: specs, want: wantSpecs, ret: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).retBrand, wantRet: wantBrand)
 end 'witnessMatches'
 
 // sameBrands is whether a method whose parameters are specs and whose result carries the brand ret declares the brands of
 // the requirement it meets, as maxon's conformance compares them: where both declare a brand, the same one (brandsConflict).
-function sameBrands(p ast.Project, ms ast.ModuleState, specs ast.ParamSpecList, want ast.ParamSpecList, ret ast.Brand, wantRet ast.Brand) returns bool
-	if brandsConflict(p, ms: ms, expected: wantRet, got: ret) then return false
+function sameBrands(c Checker, p ast.Project, ms ast.ModuleState, specs ast.ParamSpecList, want ast.ParamSpecList, ret ast.Brand, wantRet ast.Brand) returns bool
+	if brandsConflict(c, p: p, ms: ms, expected: wantRet, got: ret) then return false
 	for i in 0 upto specs.count() 'each'
-		if brandsConflict(p, ms: ms, expected: want[i].brand, got: specs[i].brand) then return false
+		if brandsConflict(c, p: p, ms: ms, expected: want[i].brand, got: specs[i].brand) then return false
 	end 'each'
 	return true
 end 'sameBrands'

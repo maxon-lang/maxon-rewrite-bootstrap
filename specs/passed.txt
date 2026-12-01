@@ -9902,6 +9902,7 @@ tuples.md: basic-tuple
 tuples.md: destructure-match-result-then-compare
 tuples.md: duplicate-owned-element-co-owns
 tuples.md: error.a-bound-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
+tuples.md: error.a-destructured-tuple-element-keeps-its-brand @x64-windows,x64-linux
 tuples.md: error.a-destructuring-declaration-of-a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
 tuples.md: error.a-let-tuple-field-outside-a-narrower-alias
 tuples.md: error.a-let-tuple-field-write-is-refused
@@ -9918,9 +9919,11 @@ tuples.md: error.a-tuple-cast-refuses-an-integer-element-to-an-enum-as-the-scala
 tuples.md: error.a-tuple-condition-names-the-tuple-type
 tuples.md: error.a-tuple-dividend-names-the-tuple-type
 tuples.md: error.a-tuple-element-keeps-its-range
+tuples.md: error.a-tuple-element-read-keeps-its-brand @x64-windows,x64-linux
 tuples.md: error.a-tuple-in-a-character-set-literal-names-the-tuple-type
 tuples.md: error.a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
 tuples.md: error.a-tuple-literal-holding-a-call-nothing-declares-passed-at-a-tuple-parameter-is-undefined-at-that-call
+tuples.md: error.a-tuple-literal-of-another-brand-is-refused-at-a-tuple-parameter @x64-windows,x64-linux
 tuples.md: error.a-tuple-of-one-alias-does-not-pass-as-another
 tuples.md: error.a-tuple-operand-of-an-arithmetic-operator-names-the-tuple-type
 tuples.md: error.a-tuple-over-a-contested-alias-is-named-in-source-form
@@ -9938,6 +9941,8 @@ tuples.md: error.nested-tuple-name-does-not-depend-on-which-file-declares-it-swa
 tuples.md: error.not-of-a-tuple-names-the-tuple-type
 tuples.md: error.the-same-tuple-on-both-sides-of-an-operator-names-the-tuple-type
 tuples.md: error.two-different-tuples-on-an-operator-name-both-tuple-types
+tuples.md: error.two-tuples-differing-only-by-brand-name-the-brands @x64-windows,x64-linux
+tuples.md: error.two-tuples-differing-only-by-the-file-an-alias-brand-comes-from-name-each-one @x64-windows,x64-linux
 tuples.md: for-destructuring-map
 tuples.md: let-destructuring
 tuples.md: mixed-type-tuple

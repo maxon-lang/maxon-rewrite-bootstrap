@@ -3337,31 +3337,32 @@ end 'main'
 ```
 
 <!-- test: error.two-tuples-differing-only-by-the-file-an-alias-brand-comes-from-name-each-one -->
+<!-- positions: moved -->
 `pkg/lib.maxon` and `app/main.maxon` each declare an unmarked `Xs` over one and the same instance, and `Holder.pair` is a `(Xs, Item)` of `pkg/lib.maxon`'s. An exported field cannot be typed by an unmarked alias, even as a tuple's element, so the field is refused; the tuple it hands to `app/main.maxon`'s `takes` is a different `Xs` and is refused beside it, each named by the file it comes from.
 ```maxon
 // --- file: item/item.maxon
 export typealias Item = int(0 to 100)
 
 // --- file: pkg/lib.maxon
-typealias Xs = Array with Item
+typealias Xs = Array with item.Item
 
 export type Holder
-	export var pair as (Xs, Item)
+	export var pair as (Xs, item.Item)
 
 	export static function make() returns Holder
-		return Holder{pair: (Xs.create(0), 1 as Item)}
+		return Holder{pair: (Xs.create(0), 1 as item.Item)}
 	end 'make'
 end 'Holder'
 
 // --- file: app/main.maxon
-typealias Xs = Array with Item
+typealias Xs = Array with item.Item
 
-function takes(p (Xs, Item)) returns ExitCode
+function takes(p (Xs, item.Item)) returns ExitCode
 	return p.1 as ExitCode
 end 'takes'
 
 function main() returns ExitCode
-	return takes(Holder.make().pair)
+	return takes(pkg.Holder.make().pair)
 end 'main'
 ```
 ```maxoncstderr

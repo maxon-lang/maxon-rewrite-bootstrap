@@ -2237,6 +2237,7 @@ function storeTablesPart(mutates w table.CacheWriter, v TablesPart)
 	storeArrayOfExtConform(w, v: v.extConforms)
 	storeIntMapOfDeclRef(w, v: v.memberDecls)
 	storeIntMapOfBrand(w, v: v.elemBrands)
+	storeIntMapOfBrand(w, v: v.tupleBrands)
 end 'storeTablesPart'
 
 extension TablesPart
@@ -2254,7 +2255,8 @@ extension TablesPart
 		let theExtConforms = loadArrayOfExtConform(r)
 		let theMemberDecls = loadIntMapOfDeclRef(r)
 		let theElemBrands = loadIntMapOfBrand(r)
-		return TablesPart{declTypes: theDeclTypes, paramTypes: theParamTypes, declFuncs: theDeclFuncs, nodeFuncs: theNodeFuncs, declConsts: theDeclConsts, rawTypes: theRawTypes, localsAt: theLocalsAt, funcLocals: theFuncLocals, extMethods: theExtMethods, extAliases: theExtAliases, extConforms: theExtConforms, memberDecls: theMemberDecls, elemBrands: theElemBrands}
+		let theTupleBrands = loadIntMapOfBrand(r)
+		return TablesPart{declTypes: theDeclTypes, paramTypes: theParamTypes, declFuncs: theDeclFuncs, nodeFuncs: theNodeFuncs, declConsts: theDeclConsts, rawTypes: theRawTypes, localsAt: theLocalsAt, funcLocals: theFuncLocals, extMethods: theExtMethods, extAliases: theExtAliases, extConforms: theExtConforms, memberDecls: theMemberDecls, elemBrands: theElemBrands, tupleBrands: theTupleBrands}
 	end 'cacheLoad'
 end 'TablesPart'
 

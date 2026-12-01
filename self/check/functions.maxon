@@ -186,7 +186,8 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].errTy = ast.noType
 	end 'deferred' else 'plain'
 		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].retTy = ret
-		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].retBrand = brandOfTypeRef(p, ms: ms, tr: f.returnsRef, t: ret)
+		let retBrand = brandOfTypeRef(p, ms: ms, tr: f.returnsRef, t: ret)
+		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].retBrand = retBrand
 		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].errTy = err
 	end 'plain'
 	requireResultHoldsNoReply(c, p: p, ms: ms, f: f, nt: nt, ret: ret, errs: errs)

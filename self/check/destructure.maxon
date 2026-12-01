@@ -155,6 +155,9 @@ function bindElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		return
 	end 'bareNumber'
 	bindLet(c, p: p, ms: ms, s: bound, name: name, t: t, isVar: isVar, off: offsetOf(c, p: p, ms: ms, node: at), errs: errs)
+	// An element keeps the brand its tuple gives it, as a let of it would.
+	let brand = brandOf(c, p: p, ms: ms, e: elem)
+	if brand != ast.noBrand then setLocalBrand(c, node: bound, brand: brand)
 	if source.lends and not isVar 'lent'
 		var localSlot as Count
 		if c.typing.nodeLocals.find(bound as Count, slot: localSlot) 'foundLocal'
