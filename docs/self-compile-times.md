@@ -295,6 +295,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 6ead7d66 | resolve: the sibling-alias check reads the declaration of a type reference as the rest of the resolver does | 183668 | 2136 | 2013 | 1998 | 7611063 | 698.2 | 724.1 | desky x64-windows |  | 1403 |
 | 2026-12-01 | 9d23b46e | Attributes, step A(2): every @policy is written on a line of its own above its message, by the new `rewrite --attributes` | 183786 | 1425 | 1406 | 1420 | 7426664 | 697.7 | — | joyces-macbook-pro.local arm64-macos |  | 940 |
 | 2026-12-01 | 845ae5f4 | Range analysis: a conditional expression gives a place what each arm says, a difference of two places is compared like a sum, one guard on a block's start covers the reads at start plus a scaled index, and a count a test narrowed is what count() reads; the tries it proves needless removed from self/ and the converted specs, and the seeds renewed for it | 183941 | 1958 | 1992 | 2001 | 7624375 | 696.2 | 720.1 | desky x64-windows |  | 1416 |
+| 2026-12-01 | 8b94b72d | Loop heads are placed by the 32-byte fetch windows too: a head whose first 24 bytes would run into a second window is padded to the next window, or to the next line where that costs the loop a line (placeLoop) | 183974 | 2632 | 2650 | 2594 | 7662327 | 678.0 | 700.5 | eric-pc x64-windows |  | 1878 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
