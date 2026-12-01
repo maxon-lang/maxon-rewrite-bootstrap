@@ -347,6 +347,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | fd54fd78 | Skip rows for associated types held at an interface: a bare interface value at a bound place, the held-position refusal, and the dispatches E3120 refuses | 190154 | 2092 | 2128 | 2091 | 7920824 | 709.6 | 739.0 | desky x64-windows |  | 1493 |
 | 2026-12-01 | 96684a53 | Brands of tuple items: a tuple written or built of branded items keeps their brands, its items read or destructured keep theirs | 190358 | 2073 | 2178 | 2098 | 7929528 | 719.3 | 746.7 | desky x64-windows |  | 1507 |
 | 2026-12-01 | 4c0c3851 | opt: a copy of a constant is not its data where a box read out of the copy is changed | 190476 | 1556 | 1504 | 1480 | 7702828 | 716.7 | — | joyces-macbook-pro.local arm64-macos |  | 986 |
+| 2026-12-01 | 61de87a2 | Spec tests: a run with maxon's deadline goes through the library; frozen joins skip under their recorded reason | 190482 | 1576 | 1607 | 1544 | 7703340 | 713.4 | — | joyces-macbook-pro.local arm64-macos | C2 +4.4%, ms per 1000 lines +4.2% | 1058 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
