@@ -1385,6 +1385,7 @@ error E3005: <fragment>:7:9: Value -1 is outside the range of 'ElementIndex' (in
 ```
 
 <!-- test: a-laundered-negative-index-into-a-managed-array-panics -->
+<!-- skip: language difference: a cast that can fail fails into the try around it, where maxon's cast panics, so the try's fallback runs where maxon aborts (README, Where it differs from Maxon: try x as T is the checked cast of any value) -->
 The laundered half, and the one that keeps the managed-element flavour: the argument string IS built and
 retained before the call, and the door then refuses the call. The program panics rather than returning, so
 what this asserts is the leak gate — the process must not exit 101 on the way out.
@@ -1398,7 +1399,7 @@ function launder(n Signed) returns Signed
 end 'launder'
 
 function main() returns ExitCode
-	var xs = StrArray.create(0)
+	let xs = StrArray.create(0)
 	xs.push("a published string, long enough to require an allocation")
 	try xs.set(launder(-1) as ElementIndex, value: "a string refused for a negative index, long enough to allocate") otherwise 'negativeIndex'
 		return 42

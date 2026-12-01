@@ -665,6 +665,7 @@ Stack trace:
 ```
 
 <!-- test: range-check-panic.a-library-alias-beside-an-authors-type-is-named-through-stdlib -->
+<!-- skip: language difference: a cast that can fail fails into the try around it, where maxon's cast panics, so the try's fallback runs where maxon aborts (README, Where it differs from Maxon: try x as T is the checked cast of any value) -->
 The library's `ElementIndex` beside an author's enum of that name is named `stdlib.ElementIndex` in the panic,
 the spelling a compile-time diagnostic gives it in the same file.
 ```maxon

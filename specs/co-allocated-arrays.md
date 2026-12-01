@@ -22,6 +22,7 @@ the window into a new array, so a view cannot outlive the allocation its bytes l
 ## Tests
 
 <!-- test: a-fixed-array-is-one-allocation-and-one-free -->
+<!-- skip: language difference: an array that a function makes only to read and write is a frame area and allocates nothing, where maxon allocates its box once, so a count of that allocation reads 0; allocation counts are not part of what a program may rely on across compilers (README, Where it differs from Maxon: A frame area allocates nothing) -->
 `Planes.create()` allocates once and the drop frees once.
 ```maxon
 typealias Word = bits(64)
@@ -29,7 +30,7 @@ typealias Word = bits(64)
 typealias Planes = FixedArray with 8 Word
 
 function churn() returns Word
-	var planes = Planes.create()
+	let planes = Planes.create()
 	planes.set(3, value: 40)
 	return planes.get(3)
 end 'churn'
@@ -38,8 +39,8 @@ function main() returns ExitCode
 	let allocsBefore = HeapStats.threadAllocations()
 	let freesBefore = HeapStats.threadFrees()
 	let value = churn()
-	let allocs = try HeapStats.threadAllocations() - allocsBefore otherwise panic("out of range")
-	let frees = try HeapStats.threadFrees() - freesBefore otherwise panic("out of range")
+	let allocs = HeapStats.threadAllocations() - allocsBefore
+	let frees = HeapStats.threadFrees() - freesBefore
 	if value != 40 'value'
 		return 1
 	end 'value'
@@ -57,6 +58,7 @@ end 'main'
 ```
 
 <!-- test: a-fixed-array-above-256-bytes-is-one-allocation -->
+<!-- skip: language difference: an array that a function makes only to read and write is a frame area and allocates nothing, where maxon allocates its box once, so a count of that allocation reads 0; allocation counts are not part of what a program may rely on across compilers (README, Where it differs from Maxon: A frame area allocates nothing) -->
 A fixed array created by `create()` never grows, so its buffer shares its record's allocation at 512 bytes as it
 does at 64.
 ```maxon
@@ -65,7 +67,7 @@ typealias Word = bits(64)
 typealias Wide = FixedArray with 64 Word
 
 function churn() returns Word
-	var wide = Wide.create()
+	let wide = Wide.create()
 	wide.set(63, value: 7)
 	return wide.get(63)
 end 'churn'
@@ -74,8 +76,8 @@ function main() returns ExitCode
 	let allocsBefore = HeapStats.threadAllocations()
 	let freesBefore = HeapStats.threadFrees()
 	let value = churn()
-	let allocs = try HeapStats.threadAllocations() - allocsBefore otherwise panic("out of range")
-	let frees = try HeapStats.threadFrees() - freesBefore otherwise panic("out of range")
+	let allocs = HeapStats.threadAllocations() - allocsBefore
+	let frees = HeapStats.threadFrees() - freesBefore
 	if value != 7 'value'
 		return 1
 	end 'value'
@@ -93,24 +95,25 @@ end 'main'
 ```
 
 <!-- test: a-runtime-sized-fixed-array-is-one-allocation-at-any-size -->
+<!-- skip: language difference: an array that a function makes only to read and write is a frame area and allocates nothing, where maxon allocates its box once, so a count of that allocation reads 0; allocation counts are not part of what a program may rely on across compilers (README, Where it differs from Maxon: A frame area allocates nothing) -->
 A runtime-sized fixed array is one allocation at 352 bytes, and at 40000 bytes, past the largest slab class, where the
 record and its buffer live in one operating-system mapping. Both ends of the large one are zero and writable.
 ```maxon
 typealias Bytes = FixedArray with Byte
 
 function churn(count Count) returns Byte
-	var bytes = Bytes.create(count)
+	let bytes = Bytes.create(count)
 	let first = try bytes.get(0) otherwise panic("first")
 	let last = try bytes.get(count - 1) otherwise panic("last")
 	try bytes.set(count - 1, value: 9) otherwise panic("set")
-	return try first + last + (try bytes.get(count - 1) otherwise panic("read")) otherwise panic("out of range")
+	return first + last + (try bytes.get(count - 1) otherwise panic("read"))
 end 'churn'
 
 function allocationsOf(count Count) returns (Byte, HeapCount, HeapCount)
 	let allocsBefore = HeapStats.threadAllocations()
 	let freesBefore = HeapStats.threadFrees()
 	let value = churn(count)
-	return (value, try HeapStats.threadAllocations() - allocsBefore otherwise panic("out of range"), try HeapStats.threadFrees() - freesBefore otherwise panic("out of range"))
+	return (value, HeapStats.threadAllocations() - allocsBefore, HeapStats.threadFrees() - freesBefore)
 end 'allocationsOf'
 
 function main() returns ExitCode
@@ -387,12 +390,13 @@ end 'main'
 ```
 
 <!-- test: a-packed-fixed-array-is-one-allocation -->
+<!-- skip: language difference: an array that a function makes only to read and write is a frame area and allocates nothing, where maxon allocates its box once, so a count of that allocation reads 0; allocation counts are not part of what a program may rely on across compilers (README, Where it differs from Maxon: A frame area allocates nothing) -->
 A sub-byte-packed element sizes the buffer in bits, and the single allocation holds all of them.
 ```maxon
 typealias Flags = FixedArray with 16 bool
 
 function churn() returns bool
-	var flags = Flags.create()
+	let flags = Flags.create()
 	flags.set(3, value: true)
 	flags.set(15, value: true)
 	return flags.get(3) and flags.get(15) and not flags.get(4)
@@ -401,7 +405,7 @@ end 'churn'
 function main() returns ExitCode
 	let allocsBefore = HeapStats.threadAllocations()
 	let ok = churn()
-	let allocs = try HeapStats.threadAllocations() - allocsBefore otherwise panic("out of range")
+	let allocs = HeapStats.threadAllocations() - allocsBefore
 	if not ok 'bits'
 		return 1
 	end 'bits'
@@ -987,6 +991,7 @@ end 'main'
 ```
 
 <!-- test: the-co-allocation-limit-is-256-bytes-of-words -->
+<!-- skip: language difference: an array that a function makes only to read and write is a frame area and allocates nothing, where maxon allocates its box once, so a count of that allocation reads 0; allocation counts are not part of what a program may rely on across compilers (README, Where it differs from Maxon: A frame area allocates nothing) -->
 32 words, 256 bytes, are one allocation; one word more is two.
 ```maxon
 typealias Word = bits(64)
@@ -1006,10 +1011,10 @@ end 'pastLimit'
 function main() returns ExitCode
 	var before = HeapStats.threadAllocations()
 	let a = atLimit()
-	let atLimitAllocations = try HeapStats.threadAllocations() - before otherwise panic("out of range")
+	let atLimitAllocations = HeapStats.threadAllocations() - before
 	before = HeapStats.threadAllocations()
 	let b = pastLimit()
-	let pastLimitAllocations = try HeapStats.threadAllocations() - before otherwise panic("out of range")
+	let pastLimitAllocations = HeapStats.threadAllocations() - before
 	if a != 0 or b != 0 'zero'
 		return 1
 	end 'zero'

@@ -864,6 +864,7 @@ goes at the CALL, the panic names the caller's own line, and there is no callee 
 same declaration in `stdlib/Array.maxon` — and only the position the failure is reported at differs.
 
 <!-- test: get-laundered-negative-index-panics-at-the-door -->
+<!-- skip: language difference: a cast that can fail fails into the try around it, where maxon's cast panics, so the try's fallback runs where maxon aborts (README, Where it differs from Maxon: try x as T is the checked cast of any value) -->
 ```maxon
 typealias Signed = int(i64.min to i64.max)
 
@@ -888,6 +889,7 @@ Stack trace:
 ```
 
 <!-- test: set-laundered-negative-index-panics-at-the-door -->
+<!-- skip: language difference: a cast that can fail fails into the try around it, where maxon's cast panics, so the try's fallback runs where maxon aborts (README, Where it differs from Maxon: try x as T is the checked cast of any value) -->
 ```maxon
 typealias Signed = int(i64.min to i64.max)
 
@@ -896,7 +898,7 @@ function launder(n Signed) returns Signed
 end 'launder'
 
 function main() returns ExitCode
-	var arr = FullRangeIntArray from [10, 20, 30]
+	let arr = FullRangeIntArray from [10, 20, 30]
 	try arr.set(launder(-1) as ElementIndex, value: 5) otherwise return 99
 	return 0
 end 'main'

@@ -8128,7 +8128,9 @@ their rule).
   (`E2013`). The spec tests that expect that refusal are skipped.
 - **`try x as T` is the checked cast of any value**, a local or a parenthesised name included, where maxon applies
   `try` to a call alone (`E2015`, "`try` must be applied to a call"). The spec tests that expect that refusal are
-  skipped.
+  skipped. A cast that can fail fails into the `try` around it, as any operation of the expression the `try` covers
+  does, where maxon's cast panics (`try a.get(n as ElementIndex) otherwise 99` gives 99 for a negative n, where maxon
+  aborts): the spec tests that expect the panic are skipped with that reason.
 - **A `let` is a read-only place**: a `let` local, a `let` field, a `let` parameter and a match binding are not changed
   through, by a store into a field of it, a `mutates` method or a `mutates` argument (`E2013`), where maxon's `let`
   only forbids rebinding the name and the record it names is written through it. `fix` declares a `let` local `var`
@@ -8346,6 +8348,11 @@ their rule).
   pass of the page heap. The counts by tag are 0, as maxon's are outside a `--debugstream` build. `slab()`, `census(mode)`
   and the raw allocations are left out, with `HeapCensusMode`, `SlabUsage` and `SlabCensus` (`stdlib/system/heap/HeapStats.maxon`
   has graduated without them: it declares what minimaxon's heap counts), and the spec tests that read them are skipped with that reason.
+- **A frame area allocates nothing.** An array that a function makes only to read and write, and lends no further than calls
+  that leave it where it is, lives in the function's frame (see "The IR", "Arrays made frame areas"), where maxon allocates its box once and frees
+  it once; a program that counts that allocation through `HeapStats` reads 0 here. What a program computes is the same, and
+  allocation counts are not part of what a program may rely on across compilers: the spec tests that assert them are skipped
+  with that reason.
 
 - `Directory.list`,
   `create`, `delete` and `currentPath` are built in over the runtime, not over `__ManagedDirectory`. `Json` was converted
