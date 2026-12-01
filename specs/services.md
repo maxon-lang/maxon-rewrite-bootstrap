@@ -1283,6 +1283,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: a-send-error-is-declared-and-nameable -->
+<!-- skip: language difference: SendError is a built-in enum whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them, and <Service>.<message>.sendError names that error alone, where maxon names one for every kind (README, Where it differs from Maxon: Services) -->
 A message's send error is a declared type with a name an author can write: `Store.ping.sendError` in a
 `throws` clause, and its cases in a `match`. The mailbox runtime produces it — here a send after `shutdown()`
 — and `ping` takes no parameters, so `mailboxFull` and `serviceStopped` carry nothing.
@@ -1294,8 +1295,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function ping(mutates self)
-		self.n = try self.n + 1 otherwise panic("out of range")
+	export function ping()
+		self.n = self.n + 1
 	end 'ping'
 end 'Store'
 
@@ -2431,6 +2432,7 @@ ran 1024 last=s1023
 ```
 
 <!-- test: a-propagated-send-error-carries-its-arguments -->
+<!-- skip: language difference: SendError is a built-in enum whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them, and <Service>.<message>.sendError names that error alone, where maxon names one for every kind (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 A bare `try` propagates the send's error through a function declared to throw `Store.keep.sendError`, and
@@ -2443,8 +2445,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(mutates self, s String)
-		self.n = try self.n + 1 otherwise panic("out of range")
+	export function keep(s String)
+		self.n = self.n + 1
 		print("kept {s}\n")
 	end 'keep'
 end 'Store'
@@ -2559,6 +2561,7 @@ still holds first1
 ```
 
 <!-- test: a-propagated-send-error-hands-a-shared-argument-back-to-be-resent -->
+<!-- skip: language difference: SendError is a built-in enum whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them, and <Service>.<message>.sendError names that error alone, where maxon names one for every kind (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 `offer` shares its read-only parameter with the service and propagates the refusal with a bare `try`, through a
@@ -2578,10 +2581,10 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(mutates self, w frozen with Wrap)
+	export function keep(w frozen with Wrap)
 		match w 'm'
 			held(t) then print("kept {t}\n")
-			empty then self.n = try self.n + 100 otherwise panic("out of range")
+			empty then self.n = self.n + 100
 		end 'm'
 	end 'keep'
 end 'Store'
@@ -2601,8 +2604,8 @@ function main() returns ExitCode
 	let h = spawn Store.create()
 	let other = spawn Store.create()
 	let first = Wrap.held("first{1}")
-	try offer(h, w: freeze(first)) otherwise panic("a capacity of one takes the first send")
-	try offer(h, w: freeze(first)) otherwise (e) 'refused'
+	try offer(h, w: first) otherwise panic("a capacity of one takes the first send")
+	try offer(h, w: first) otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped then return 1
 		end 'why'
@@ -2712,6 +2715,7 @@ the original measures 1
 ```
 
 <!-- test: a-caught-send-error-can-be-thrown-on -->
+<!-- skip: language difference: SendError is a built-in enum whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them, and <Service>.<message>.sendError names that error alone, where maxon names one for every kind (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 The binding that caught a send's error owns it alone, so `throw e` hands it on to the caller, which gets the
@@ -2724,8 +2728,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(mutates self, s String)
-		self.n = try self.n + 1 otherwise panic("out of range")
+	export function keep(s String)
+		self.n = self.n + 1
 		print("kept {s}\n")
 	end 'keep'
 end 'Store'
@@ -2792,6 +2796,7 @@ error E3168: <fragment>:14:10: 'throws Store.ping.sendError' is declared but not
 ```
 
 <!-- test: a-send-error-may-be-thrown-from-a-value-the-function-was-handed -->
+<!-- skip: language difference: SendError is a built-in enum whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them, and <Service>.<message>.sendError names that error alone, where maxon names one for every kind (README, Where it differs from Maxon: Services) -->
 A send-error a function is handed may be thrown by it: the box the send failed on is counted, so the catcher and
 the function each hold a counted reference to it.
 ```maxon
@@ -2802,8 +2807,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(mutates self, s String)
-		self.n = try self.n + (s.byteLength() as Integer) otherwise panic("out of range")
+	export function keep(s String)
+		self.n = self.n + (s.byteLength() as Integer)
 	end 'keep'
 end 'Store'
 
@@ -10549,6 +10554,7 @@ error E3221: <fragment>:25:18: the message 'pong' may wait (it awaits a reply fr
 ```
 
 <!-- test: a-reply-error-type-with-one-member-is-nameable -->
+<!-- skip: language difference: SendError is a built-in enum whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them, and <Service>.<message>.sendError names that error alone, where maxon names one for every kind (README, Where it differs from Maxon: Services) -->
 ⭐ **A MESSAGE THAT THROWS NOTHING FAILS ONLY AT THE SEND, AND THAT ERROR HAS A NAME.** The awaited `total()` can
 fail only because the mailbox is full or the service has stopped, so its error type is `Calc.total.sendError` —
 the per-message type a `throws` clause can spell, which is what lets a bare `try` PROPAGATE it out of an
@@ -10574,10 +10580,7 @@ end 'fetch'
 function main() returns ExitCode
 	let h = spawn Calc.create()
 	let v = try fetch(h) otherwise 1
-	let result = try v as ExitCode otherwise panic("out of range")
-	h.handle.shutdown()
-	h.wait()
-	return result
+	return v as ExitCode
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)

@@ -347,7 +347,7 @@ let Live = 2000 as Tally
 let Rounds = 2000 as Tally
 
 function main() returns ExitCode
-	let s = TallySet.create()
+	var s = TallySet.create()
 	for i in 0 upto Live 'seed'
 		s.insert(i)
 	end 'seed'

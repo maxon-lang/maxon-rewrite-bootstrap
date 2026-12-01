@@ -186,6 +186,7 @@ end 'main'
 ```
 
 <!-- test: a-borrowed-send-error-is-rethrown-without-a-double-drop -->
+<!-- skip: language difference: SendError is a built-in enum whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them, and <Service>.<message>.sendError names that error alone, where maxon names one for every kind (README, Where it differs from Maxon: Services) -->
 `again` only borrows the send error it throws back; the catcher and the original owner each drop their own reference once.
 
 ```maxon
@@ -206,9 +207,9 @@ service Store
 		return Self{kept: 0}
 	end 'create'
 
-	export function keep(mutates self, consumes box Box)
+	export function keep(consumes box Box)
 		let n = box.n
-		self.kept = try self.kept + n otherwise panic("out of range")
+		self.kept = self.kept + n
 	end 'keep'
 end 'Store'
 

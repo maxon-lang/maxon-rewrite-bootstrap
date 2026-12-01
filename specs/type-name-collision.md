@@ -4208,6 +4208,7 @@ true
 ```
 
 <!-- test: an-authors-error-leaves-a-service-send-error-conforming -->
+<!-- skip: language difference: SendError is a built-in enum whose cases carry no payload, so a failed send gives its arguments no way back, unless its message takes a value that cannot be dropped, whose send fails with an error of its own that holds them, and <Service>.<message>.sendError names that error alone, where maxon names one for every kind (README, Where it differs from Maxon: Services) -->
 An author `Error` beside the library's. A service message's send error still conforms to the library's
 `Error`, so a function may declare `throws Calc.divide.sendError` and propagate it.
 ```maxon
@@ -4249,8 +4250,6 @@ function main() returns ExitCode
 	let h = spawn Calc.create()
 	let q = try divided(h) otherwise panic("cannot fail")
 	print("{q}\n")
-	h.handle.shutdown()
-	h.wait()
 	return 0
 end 'main'
 ```

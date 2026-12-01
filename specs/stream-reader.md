@@ -737,7 +737,7 @@ function serve(mutates listener TcpListener) returns String
 	return shown(request)
 end 'serve'
 
-function heard(reader TcpStreamReader) returns String throws StreamError
+function heard(mutates reader TcpStreamReader) returns String throws StreamError
 	let header = shown(try reader.readLine())
 	let body = String.from(try reader.readBytes(5))
 	let rest = shown(try reader.readLine())
@@ -752,19 +752,22 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 		peer.cancel()
 		return 2
 	end 'refused'
-	let reader = StreamReader.over(client)
+	var reader = StreamReader.over(client)
 	_ = try reader.source.send("GET /one\n") otherwise 'unsent'
 		peer.cancel()
+		try reader.source.close() otherwise ignore
 		return 3
 	end 'unsent'
 	let answer = try heard(reader) otherwise (e) 'unread'
 		peer.cancel()
 		print("read threw {e.name}\n")
+		try reader.source.close() otherwise ignore
 		return 4
 	end 'unread'
 	let served = await peer
 	print("client {answer}\n")
 	print("server {served}\n")
+	try reader.source.close() otherwise ignore
 	return 0
 end 'exchangeOver'
 

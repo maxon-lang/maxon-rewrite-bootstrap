@@ -806,6 +806,7 @@ end 'main'
 
 
 <!-- test: error.cross-file-generic-alias-cycle-is-a-type-cycle -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project, and a typealias is its module's, where maxon's E3091 for a cycle through type arguments rests on two files of a directory declaring its names -->
 <!-- positions: moved -->
 ⛔ **A CYCLE THROUGH A CONTESTED ARGUMENT IS A TYPE CYCLE.** The mint a contested argument gets is derived
 from that argument's instance, so each pass of the contest adds one nesting level — bounded on an acyclic

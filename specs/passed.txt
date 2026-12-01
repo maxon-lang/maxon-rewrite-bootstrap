@@ -8884,6 +8884,7 @@ stream-reader.md: a-line-longer-than-the-cap-is-refused-and-consumes-nothing
 stream-reader.md: a-stdin-feed-whose-childs-stdin-the-owner-closed-settles-without-writing
 stream-reader.md: a-stream-capture-keeps-the-first-failure-it-was-told-of
 stream-reader.md: a-tail-reads-the-output-that-is-left-when-the-stdin-watch-finishes-first
+stream-reader.md: a-tcp-connection-is-read-by-line-and-by-declared-length @arm64-macos
 stream-reader.md: releasing-a-child-whose-grandchild-holds-stdout-does-not-strand-the-reader
 streaming-subprocess-env.md: streaming-subprocess-env.inherit-updating-reaches-the-streaming-child
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.a-blank-line-is-a-line-and-not-the-end
