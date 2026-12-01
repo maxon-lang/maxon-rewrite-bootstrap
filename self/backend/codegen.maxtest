@@ -617,6 +617,7 @@ end 'vexCount'
 // shifts by cl and clears by not and and: the same function at the baseline level has none of the five.
 test 'a function at level avx2 takes BMI2 instructions'
 	var p = ast.Project.new("self")
+	p.target = ast.Target.linuxX64()
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
 	let high = addFunction(p, name: "high", errTy: ast.noType)
 	let low = addFunction(p, name: "low", errTy: ast.noType)
