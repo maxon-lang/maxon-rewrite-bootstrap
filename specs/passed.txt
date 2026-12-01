@@ -8761,6 +8761,8 @@ stdlib-user-shadows.md: stdlib-user-shadows.another-files-private-function-leave
 stdlib-user-shadows.md: stdlib-user-shadows.arithmetic-between-the-librarys-real-and-the-programs-own-real-is-refused
 stdlib-user-shadows.md: stdlib-user-shadows.both-declarations-serve-one-member-name-at-once
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-method-on-a-shadowed-library-type-is-named-as-written
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-static-on-a-shadowed-library-type-is-named-as-written @x64-windows,x64-linux
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-static-spawned-async-on-a-shadowed-library-type-is-named-as-written @x64-windows,x64-linux
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-result-declared-as-the-librarys-count-does-not-land-in-the-programs-own-count
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-type-the-library-keeps-private-is-hidden-bare-and-qualified
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-declaration-beside-a-shadow
@@ -9609,6 +9611,7 @@ top-level-let.md: error.a-program-that-folds-twice-with-an-explained-consequence
 top-level-let.md: error.a-refused-call-inside-a-record-literal-in-a-function-body-reports-the-call-alone
 top-level-let.md: error.a-refused-extension-hides-a-call-to-its-own-member-on-the-extended-type
 top-level-let.md: error.a-refused-extension-keeps-a-method-miss-on-a-list-not-built-from-the-extended-type
+top-level-let.md: error.a-refused-extension-keeps-a-missing-static-method-whose-argument-came-from-the-refused-producer @x64-windows,x64-linux
 top-level-let.md: error.a-refused-extension-keeps-an-undefined-call-on-an-unrelated-type
 top-level-let.md: error.a-refused-extension-supplying-a-required-method-reports-only-the-refusal
 top-level-let.md: error.a-refused-global-keeps-a-wrong-arity-call-to-a-same-named-method

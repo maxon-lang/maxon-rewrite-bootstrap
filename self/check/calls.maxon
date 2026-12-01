@@ -866,9 +866,28 @@ function unknownTypeFunction(c Checker, p ast.Project, ms ast.ModuleState, call 
 			diag.pushUnqualifiedErrorAt(errs, code: diag.errUnknownFunction, message: undefinedFunctionText(written), module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: call), name: ast.nameExprName(ms.tree(), id: head).clone(), at: offsetOf(c, p: p, ms: ms, node: head))
 			return ast.noType
 		end 'builtIn'
+		if ms.tree().kindOf(head) == ast.NodeKind.memberExpr or isQualifiedName(c, p: p, ms: ms, e: head) 'qualified'
+			// A type written through its module is resolved before the call, so maxon refuses a static it lacks as a member
+			// miss of that type (E4006), where a bare name is one undefined function.
+			var refusal = diag.CompileError.atSite(diag.errInvalidFieldAccess, message: diag.noMethodNamed(staticOwnerName(p, ms: ms, modIdx: c.modIdx, t: nt), method: name), site: diag.Site.make(c.modID, offset: offsetOf(c, p: p, ms: ms, node: call)))
+			refusal.fix = libraryNamingFix(c, p: p, name: name)
+			errs.push(refusal)
+			return ast.noType
+		end 'qualified'
 	end 'member'
 	return unknownFunction(c, p: p, ms: ms, call: call, name: written, qualifiers: 1 as Count, fix: libraryNamingFix(c, p: p, name: name), errs: errs)
 end 'unknownTypeFunction'
+
+// staticOwnerName is the type t as maxon names the owner of a static it lacks: its declared name, which a library type that the
+// module declares a type of the same name beside writes with `stdlib`.
+function staticOwnerName(p ast.Project, ms ast.ModuleState, modIdx Count, t ast.TypeID) returns String
+	let name = declaredNameOfType(p, ms: ms, t: t)
+	let module = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).decl.module
+	if module != diag.stdlibID and p.modules[ast.modIndex(module)].isLibrary and p.modules[modIdx].names.has(name) 'shadowed'
+		return "{ast.stdlibQualifier}.{name}"
+	end 'shadowed'
+	return name
+end 'staticOwnerName'
 
 // callOnValue types 'value.method(...)'.
 function callOnValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, receiver ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
