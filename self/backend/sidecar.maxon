@@ -129,12 +129,14 @@ type SourcePlace
 	end 'of'
 end 'SourcePlace'
 
-// writeRows writes the line table: a row where control enters a line is a line entry, the first of each function's too.
+// writeRows writes the line table: a row where control enters a line is a line entry, the first of each function's too, and
+// a row that repeats the span of the row before: the unit writes one where an exit begins.
 function writeRows(mutates w mxdbg.MxdbgWriter, p ast.Project, lines CodeLines, firstFile project.CountList)
 	var f = 0 as Count
 	var lastFunction = lines.functions.count()
 	var lastFile = mxdbg.MxdbgNoSourceFile
 	var lastLine = 0 as mxdbg.MxdbgIndex
+	var lastSpan = ir.noSpan
 	for r in 0 upto lines.rowOffsets.count() 'rows'
 		let offset = lines.rowOffsets[r]
 		while f < lines.functions.count() and lines.ends[f] <= offset 'function'
@@ -142,15 +144,17 @@ function writeRows(mutates w mxdbg.MxdbgWriter, p ast.Project, lines CodeLines, 
 		end 'function'
 		let entersFunction = f != lastFunction
 		lastFunction = f
-		let place = SourcePlace.of(p, span: lines.rowSpans[r], firstFile: firstFile)
+		let span = try lines.rowSpans.get(r) otherwise panic("backend: a row without a span")
+		let place = SourcePlace.of(p, span: span, firstFile: firstFile)
 		if place.file == mxdbg.MxdbgNoSourceFile then continue 'rows'
 		var flags = mxdbg.MxdbgLineFlagStatement
-		if entersFunction or place.file != lastFile or place.line != lastLine 'entry'
+		if entersFunction or place.file != lastFile or place.line != lastLine or span == lastSpan 'entry'
 			flags = flags or mxdbg.MxdbgLineFlagLineEntry
 		end 'entry'
 		w.addLine(mxdbg.mxdbgWord(offset), fileId: place.file, line: place.line, column: place.column, flags: flags)
 		lastFile = place.file
 		lastLine = place.line
+		lastSpan = span
 	end 'rows'
 end 'writeRows'
 

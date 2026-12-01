@@ -288,6 +288,14 @@ export type BlockLayout
 		end 'chain'
 	end 'markExit'
 
+	// startsExit is whether block b is laid out as an exit that a branch goes to: not one of the blocks that only an exit
+	// jumps on to, whose code goes on from the exit's.
+	function startsExit(b Count) returns bool
+		let side = try sideOf.get(b) otherwise panic("backend: a block past the function's")
+		let leaving = try exits.get(b) otherwise panic("backend: a block past the function's")
+		return leaving and side != notPlaced
+	end 'startsExit'
+
 	// skipsBlock is whether no chain of jumps puts block b in the layout, since it only jumps on.
 	function skipsBlock(b Count) returns bool
 		return try forwards.get(b) otherwise panic("backend: a block past the function's")

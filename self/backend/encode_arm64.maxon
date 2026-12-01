@@ -51,6 +51,7 @@ function arm64EncodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay Block
 	for pos in 0 upto lay.order.count() 'blocks'
 		let b = lay.order[pos]
 		u.asm.bind(b as LabelID)
+		if fn.keepsSpans and lay.startsExit(b as Count) then u.noteBlockStart()
 		lay.encodingPos = pos
 		var next = noNextBlock
 		if pos + 1 < lay.order.count() then next = lay.order[pos + 1] as ir.Index

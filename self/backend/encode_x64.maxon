@@ -45,6 +45,7 @@ function encodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayou
 			end 'loop'
 		end 'pad'
 		u.asm.bind(b as LabelID)
+		if notes and lay.startsExit(b as Count) then u.noteBlockStart()
 		var next = noNextBlock
 		if pos + 1 < lay.order.count() then next = lay.order[pos + 1] as ir.Index
 		var k = fn.blocks[b as Count].first
