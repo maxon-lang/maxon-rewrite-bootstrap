@@ -70,7 +70,9 @@ public type ChaCha20Poly1305 implements aead.Aead
 		try aead.aeadRequireNonce(nonce, nonceBytes: chaCha20Poly1305NonceBytes)
 		try aead.aeadRequireLength(from, until: until, limit: chaCha20Poly1305MaxPlaintextBytes)
 		// One pass: each stretch of the plaintext is encrypted and then hashed while it is at hand.
-		var mac = Poly1305Aead.start(oneTimeKey(nonce), additionalData: additionalData)
+		var oneTimeKey = ByteArray.create(chaCha20Poly1305KeyBytes)
+		fillOneTimeKey(nonce, stream: oneTimeKey)
+		var mac = Poly1305Aead.start(oneTimeKey, additionalData: additionalData)
 		var at = from
 		// The count is tested again each stretch: a call that mutates the buffer leaves the analysis nothing of its count.
 		while at < until and until <= buffer.count() 'stretches'
@@ -101,7 +103,9 @@ public type ChaCha20Poly1305 implements aead.Aead
 		let textEnd = until - chaCha20Poly1305TagBytes
 		// One pass: each stretch of the ciphertext is hashed and then decrypted while it is at hand, and a tag that does not
 		// match zeroes what was decrypted, so no unauthenticated plaintext is given back.
-		var mac = Poly1305Aead.start(oneTimeKey(nonce), additionalData: additionalData)
+		var oneTimeKey = ByteArray.create(chaCha20Poly1305KeyBytes)
+		fillOneTimeKey(nonce, stream: oneTimeKey)
+		var mac = Poly1305Aead.start(oneTimeKey, additionalData: additionalData)
 		var at = from
 		while at < textEnd and textEnd <= buffer.count() 'stretches'
 			var stretchEnd = at + chaCha20Poly1305StretchBytes
@@ -122,12 +126,11 @@ public type ChaCha20Poly1305 implements aead.Aead
 		end 'forged'
 	end 'openInPlace'
 
-	// oneTimeKey is the first block's key stream, made in the one array it is given back in.
-	function oneTimeKey(nonce ArrayView with Byte) returns ByteArray
-		var stream = ByteArray.create(chaCha20Poly1305KeyBytes)
+	// fillOneTimeKey writes the first block's key stream over stream, which the caller holds: an array of the key's bytes that a
+	// seal or an open makes, which stays in its frame.
+	function fillOneTimeKey(nonce ArrayView with Byte, mutates stream ByteArray)
 		applyInPlace(nonce, counter: chaCha20Poly1305OneTimeKeyBlock, buffer: stream, from: 0, until: stream.count())
-		return stream
-	end 'oneTimeKey'
+	end 'fillOneTimeKey'
 
 	function applyInPlace(nonce ArrayView with Byte, counter chacha.ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex)
 		requires from <= until

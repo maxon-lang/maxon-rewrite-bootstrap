@@ -10,7 +10,10 @@
 // The array may be held in a slot whose address the function lends to a call that stays (a local passed `mutates`): where the
 // slot is stored to once, with the array, and nothing but its loads, its address and its drop name it, a load of it is the
 // array as the allocation is, and its drop goes with the array's. An array, or the address of its slot, may be passed to a
-// direct call whose callee's parameter there leaves the array where it is (paramframes.maxon).
+// direct call whose callee's parameter there leaves the array where it is (paramframes.maxon). So may a view of it: a frame area
+// of the function that the array's box is stored in as its first word, lent (an `ArrayView` an argument makes), whose words
+// are only read, whose start and count are written, and which is passed only to such parameters; a read of its first word
+// is the array again.
 //
 // An array is kept on the heap when its address goes anywhere else (any other call that stays, a store, a block's argument, a
 // return), since a callee may free it, replace it through a place it was lent, or keep it, when a runtime entry that grows
@@ -37,6 +40,10 @@ export type ArrayFrames
 	// By register: the array, plus 1, whose slot's address it is, or noFrameArray. By slot: the array, plus 1, that is its one
 	// store, or noFrameArray, and how many stores name it.
 	var placeOfReg as Array with Count
+	// By register: the array, plus 1, whose view it is (a frame area that holds its box as its source), or noFrameArray; and
+	// whether a FrameArea defines it.
+	var viewOfReg as Array with Count
+	var isArea as Array with bool
 	var slotArray as Array with Count
 	var slotStores as Array with Count
 	var isConst as Array with bool
@@ -45,7 +52,7 @@ export type ArrayFrames
 	var editor as Editor
 
 	export static function new() returns ArrayFrames
-		return ArrayFrames{allocAt: Array.create(0), reserved: Array.create(0), filled: Array.create(0), elementBytes: Array.create(0), kept: Array.create(0), arrayOfReg: Array.create(0), placeOfReg: Array.create(0), slotArray: Array.create(0), slotStores: Array.create(0), isConst: Array.create(0), constOf: Array.create(0), scratch: ir.RegList.create(0), editor: Editor.new()}
+		return ArrayFrames{allocAt: Array.create(0), reserved: Array.create(0), filled: Array.create(0), elementBytes: Array.create(0), kept: Array.create(0), arrayOfReg: Array.create(0), placeOfReg: Array.create(0), viewOfReg: Array.create(0), isArea: Array.create(0), slotArray: Array.create(0), slotStores: Array.create(0), isConst: Array.create(0), constOf: Array.create(0), scratch: ir.RegList.create(0), editor: Editor.new()}
 	end 'new'
 
 	// promote makes a frame area of each array that f makes and that nothing but the reads of its elements and length and
@@ -55,6 +62,7 @@ export type ArrayFrames
 	export function promote(mutates self, mutates f ir.IrFunction, tt ast.TypeSlot, types ast.TypeTable, own Leaves, leaves LeavesList, reads Array with bool, first Count) returns bool
 		if not self.findArrays(f) then return false
 		self.findSlots(f)
+		self.findViews(f)
 		self.findUses(f, tt: tt, types: types, own: own, leaves: leaves, reads: reads, first: first)
 		var any = false
 		for a in 0 upto allocAt.count() 'arrays'
@@ -166,6 +174,60 @@ export type ArrayFrames
 		end 'names'
 	end 'findSlots'
 
+	// findViews finds the frame areas of f that are views of an array f makes: its box, or a load of it, stored in the first
+	// word, lent. A read of a view's first word is the array's box again; a frame area made a view of two arrays keeps both.
+	// The registers need not come in the order of the blocks that define them, so it runs until it finds no more.
+	function findViews(mutates self, f ir.IrFunction)
+		ir.resetCounts(viewOfReg, n: f.regs.count())
+		ir.resetFlags(isArea, n: f.regs.count())
+		for k in 0 upto f.instrs.count() 'areas'
+			let x = f.instrAt(k)
+			if x.op == ir.Opcode.opFrameArea then setFlag(isArea, i: regIndex(x.dst), v: true)
+		end 'areas'
+		var grew = true
+		while grew 'rounds'
+			grew = false
+			for k in 0 upto f.instrs.count() 'instrs'
+				let x = f.instrAt(k)
+				if self.viewStore(x) 'store'
+					let obj = regIndex(ir.storeFieldObj(x))
+					let a = countAt(arrayOfReg, i: regIndex(ir.storeFieldSrc(x)))
+					let held = countAt(viewOfReg, i: obj)
+					if held == a or a == noFrameArray then continue 'instrs'
+					if held != noFrameArray 'two'
+						setFlag(kept, i: a - 1, v: true)
+						setFlag(kept, i: held - 1, v: true)
+						continue 'instrs'
+					end 'two'
+					setCount(viewOfReg, i: obj, v: a)
+					grew = true
+				end 'store' else if x.op == ir.Opcode.opLoadField and ir.loadFieldOffset(x) == viewSourceOffset() 'source'
+					let a = countAt(viewOfReg, i: regIndex(ir.loadFieldObj(x)))
+					if a == noFrameArray or countAt(arrayOfReg, i: regIndex(x.dst)) == a then continue 'instrs'
+					setCount(arrayOfReg, i: regIndex(x.dst), v: a)
+					grew = true
+				end 'source'
+			end 'instrs'
+		end 'rounds'
+	end 'findViews'
+
+	// viewStore is whether x stores the box of an array f makes, lent, as the first word of a frame area of f.
+	function viewStore(x ir.Instr) returns bool
+		if x.op != ir.Opcode.opStoreField or ir.storeFieldOffset(x) != viewSourceOffset() or not ir.storeFieldBorrow(x) then return false
+		return countAt(arrayOfReg, i: regIndex(ir.storeFieldSrc(x))) != noFrameArray and boolAt(isArea, i: regIndex(ir.storeFieldObj(x)))
+	end 'viewStore'
+
+	// viewUse is whether x only reads the words of a view of an array, writes its start or its count, or stores the array's box
+	// as its source.
+	function viewUse(x ir.Instr) returns bool
+		if x.op == ir.Opcode.opLoadField then return countAt(viewOfReg, i: regIndex(ir.loadFieldObj(x))) != noFrameArray
+		if x.op != ir.Opcode.opStoreField then return false
+		if self.viewStore(x) then return true
+		let src = regIndex(ir.storeFieldSrc(x))
+		let untracked = countAt(arrayOfReg, i: src) == noFrameArray and countAt(placeOfReg, i: src) == noFrameArray and countAt(viewOfReg, i: src) == noFrameArray
+		return untracked and ir.storeFieldOffset(x) != viewSourceOffset() and countAt(viewOfReg, i: regIndex(ir.storeFieldObj(x))) != noFrameArray
+	end 'viewUse'
+
 	// findUses keeps each array that an instruction or a terminator of f reads as anything but the array of an element
 	// access, a length, a drop of elements with nothing to drop, a call of an entry that only reads, the reserve and
 	// the fill that give its room, the one store to its slot, or an argument of a call whose callee's parameter there leaves
@@ -180,6 +242,7 @@ export type ArrayFrames
 				continue 'instrs'
 			end 'direct'
 			if ir.instrNamesSlot(x) and self.slotUse(f, x: x, tt: tt, types: types) then continue 'instrs'
+			if self.viewUse(x) then continue 'instrs'
 			scratch.clear()
 			ir.instrReads(f, x: x, out: scratch)
 			if x.op == ir.Opcode.opCallRuntime 'call'
@@ -250,12 +313,13 @@ export type ArrayFrames
 			let r = regIndex(regAt(f.args, i: try start + j otherwise panic("opt: an argument past memory")))
 			var a = countAt(arrayOfReg, i: r)
 			if a == noFrameArray then a = countAt(placeOfReg, i: r)
+			if a == noFrameArray then a = countAt(viewOfReg, i: r)
 			if a == noFrameArray then continue 'args'
 			if not framedAt(callee, param: j, own: own, leaves: leaves, reads: reads, first: first) then setFlag(kept, i: a - 1, v: true)
 		end 'args'
 	end 'useArgs'
 
-	// keepReads keeps each array whose box, or whose slot's address, is among the registers in scratch.
+	// keepReads keeps each array whose box, slot's address or view is among the registers in scratch.
 	function keepReads(mutates self)
 		for i in 0 upto scratch.count() 'reads'
 			let a = countAt(arrayOfReg, i: regIndex(regAt(scratch, i: i)))
@@ -264,11 +328,14 @@ export type ArrayFrames
 		self.keepPlaces()
 	end 'keepReads'
 
-	// keepPlaces keeps each array whose slot's address is among the registers in scratch.
+	// keepPlaces keeps each array whose slot's address, or a view of which, is among the registers in scratch.
 	function keepPlaces(mutates self)
 		for i in 0 upto scratch.count() 'reads'
-			let a = countAt(placeOfReg, i: regIndex(regAt(scratch, i: i)))
+			let r = regIndex(regAt(scratch, i: i))
+			let a = countAt(placeOfReg, i: r)
 			if a != noFrameArray then setFlag(kept, i: a - 1, v: true)
+			let v = countAt(viewOfReg, i: r)
+			if v != noFrameArray then setFlag(kept, i: v - 1, v: true)
 		end 'reads'
 	end 'keepPlaces'
 

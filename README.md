@@ -2248,10 +2248,20 @@ what a later pass such as reference counting or an optimization changes.
   (`opt.Leaves.framed`), which the build cache keeps and the module's summary digests, not in the function's entry, whose
   segment is sealed when the declare ends, before any body is lowered. A local array passed `mutates` is held in a slot
   whose address goes to the call: a slot stored to once with the array, which nothing but its loads, its address passed
-  to such parameters and its drop names, is the array as its allocation is, and its drop goes. A ChaCha20-Poly1305
-  record's one-time key, whose stream `ChaCha20.xorKeyStreamInPlace` writes, is a frame area
+  to such parameters and its drop names, is the array as its allocation is, and its drop goes. A view parameter
+  (`ArrayView`, taken `let`) has the same fact, as every read-only byte parameter of the library is a view: the body
+  reads the view's words (its source box, its start, its count) and the elements through the box, and passes the view,
+  or a view it makes of the same array (a frame area whose first word, lent, is the box: a `slice` of it), only to such
+  parameters; a view stored in a record, returned, captured or written to refuses it. On the caller's side the view an
+  argument makes of a frame array, a frame area holding the box as its first word, may be read, have its start and count
+  written and be passed to such parameters, and a read of its first word is the array again. A ChaCha20-Poly1305
+  record's one-time key, which the seal or the open makes, whose stream `ChaCha20.xorKeyStreamInPlace` writes and which
+  `Poly1305Aead.start` reads as a view, is a frame area
   (`tests/ir/an-array-lent-through-two-calls-that-stay-that-only-write-its-elements-is-a-frame-area.maxon`; a helper that
-  pushes keeps it on the heap: `tests/ir/an-array-lent-to-a-call-whose-helper-pushes-to-it-stays-on-the-heap.maxon`).
+  pushes keeps it on the heap: `tests/ir/an-array-lent-to-a-call-whose-helper-pushes-to-it-stays-on-the-heap.maxon`; as
+  a view, `tests/ir/an-array-lent-as-a-view-through-calls-that-stay-that-only-read-it-is-a-frame-area.maxon`, and kept by a
+  callee that returns it in a record,
+  `tests/ir/an-array-lent-as-a-view-to-a-call-that-keeps-it-in-a-record-stays-on-the-heap.maxon`).
 - **The passes after inlining** run on each function of a module once every call of a leaf in it is replaced, in this
   order. What each may do with an operation is decided in one place, `opt.motionOf` (`self/opt/motion.maxon`), which names
   every operation: a constant, a pure operation, a division (pure but faulting on 0), a check, a read of memory that only
