@@ -1772,6 +1772,14 @@ var tableFunctions = []function{
 	// counts the bytes as logWrite does. W must declare write exactly so, not throwing (E3989): a requirement by name, which
 	// the table cannot state as a bound yet and which a table-declared interface may become without changing a caller. That
 	// open, write and take of one sink name the same W is the library tier's duty.
+	// The scratch bytes of the running OS thread (runtime/scratch.maxon), which the log formats a record into with no allocation:
+	// scratchBytes moves the thread's kept byte array out of a word of its heap's record, empty, or makes one with room for
+	// scratchRoomBytes (1024) where none is kept, as when a write that formats a record logs again before it gives its own
+	// back; returnScratchBytes gives one back, kept where the word is empty and its room is still at most scratchRoomBytes, and
+	// freed otherwise. The array is an owned value from the take to the give, so a green thread that parks between them on one
+	// OS thread and goes on on another holds it throughout, and one given back on another thread is kept or freed there.
+	{Owner: "Builtins", Name: "scratchBytes", Static: true, Result: "Array with Byte", Intrinsic: "ScratchBytes", Instead: "ByteArray.create"},
+	{Owner: "Builtins", Name: "returnScratchBytes", Static: true, Params: []string{"consumes bytes Array with Byte"}, Intrinsic: "ReturnScratchBytes", Instead: "ByteArray.create"},
 	{Owner: "LogSink", Name: "open", Static: true, Params: []string{"consumes writer W"}, Result: "Count", Intrinsic: "LogSinkOpen"},
 	{Owner: "LogSink", Name: "take", Static: true, Params: []string{"id Count"}, Result: "W", Intrinsic: "LogSinkTake"},
 	{Owner: "LogSink", Name: "write", Static: true, Params: []string{"id Count", "bytes Array with Byte"}, Intrinsic: "LogSinkWrite", Checked: true},
@@ -2289,6 +2297,8 @@ var entries = []entry{
 	{"LogEnter", "rt.log.enter", "Os", roleCall, "(id) -> writer: the sink's lock taken and the box of its custom writer lent, or 0 where the write is dropped and counted (the sink has ended, or its holder writes again); called only by the lowering of __LogSink.write, before its direct call of the writer's write", arraysChange},
 	{"LogLeave", "rt.log.leave", "Os", roleCall, "(id): the lock that rt.log.enter took given back, after the writer's write", arraysChange},
 	{"LogStandardWrite", "rt.log.standardWrite", "Source", roleInternal, "(stream, data, length): a write to a standard stream under its log sink's lock, which print and writeStandard call once a logger has joined them to it; the link puts rt.unbracketed in its place in a program without the scheduler, which has no log sink", arraysChange},
+	{"ScratchBytes", "rt.bytes.scratch", "Bytes", roleCall, "() -> ByteArray: the running OS thread's kept scratch bytes, empty, or a new byte array with room for scratchRoomBytes where it keeps none", arraysRead},
+	{"ReturnScratchBytes", "rt.bytes.returnScratch", "Bytes", roleCall, "(ByteArray): the scratch bytes given back, kept by the running OS thread where it keeps none and their room is at most scratchRoomBytes, freed otherwise", arraysChange},
 	{"OsStdoutWantsColor", "rt.os.stdoutWantsColor", "Os", roleCall, "() -> bool: whether standard output is a character device, NO_COLOR is unset and TERM is not dumb", arraysChange},
 	{"UcdByteAt", "rt.ucd.byteAt", "Runtime", roleCall, "(offset) -> the General_Category byte of the BMP code point at offset", arraysRead},
 	{"UcdI64At", "rt.ucd.i64At", "Runtime", roleCall, "(index) -> the packed supplementary General_Category range at index", arraysRead},
@@ -2657,6 +2667,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"LogEnter", "logEnter(id Count) Count"},
 	{"LogLeave", "logLeave(id Count)"},
 	{"LogStandardWrite", "logStandardWrite(stream Count, data Count, length Count)"},
+	{"ScratchBytes", "scratchBytes() Count"},
+	{"ReturnScratchBytes", "returnScratchBytes(bytes Count)"},
 	{"OsStdoutWantsColor", "osStdoutWantsColor() Bool"},
 	{"DebugLaunch", "debugLaunch(executable String, arguments Count, outputToError Bool, errorAddress Count) Count"},
 	{"DebugWaitEvent", "debugWaitEvent(budgetMs Count) Count"},

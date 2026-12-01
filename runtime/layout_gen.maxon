@@ -963,11 +963,14 @@ let heapLargeVictimOffset = 2312 as Count
 // heapPagesOffset is where a heap's record holds the process's page heap, its first arena, which every heap's record names.
 let heapPagesOffset = 2320 as Count
 
+// heapScratchOffset is where a heap's record holds the scratch byte array its thread keeps (runtime/scratch.maxon), or 0 while it keeps none: a word of the OS thread, which a green thread's take moves out.
+let heapScratchOffset = 2328 as Count
+
 // heapLargeSlotsOffset is where a heap's record holds its kept large blocks, a block's address or 0 a word each, to the end of the record.
-let heapLargeSlotsOffset = 2328 as Count
+let heapLargeSlotsOffset = 2336 as Count
 
 // heapRecordBytes is the size of a heap's record.
-let heapRecordBytes = 2584 as Count
+let heapRecordBytes = 2592 as Count
 
 // heapAlignBytes is the alignment of a heap's record, above every key.
 let heapAlignBytes = 512 as Count

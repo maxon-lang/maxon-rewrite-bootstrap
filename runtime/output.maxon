@@ -154,6 +154,7 @@ end 'panicIndex'
 function checkLeaks(code Count) returns Count
 	quiesceForCount(__Raw.threadContext())
 	sweepServiceTable(__Raw.threadContext())
+	sweepScratch(__Raw.threadContext())
 	let live = liveBoxes()
 	if live == 0 then return code
 	let handle = standardError()

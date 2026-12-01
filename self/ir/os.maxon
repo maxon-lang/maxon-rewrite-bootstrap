@@ -442,6 +442,18 @@ function lowerLogEnd(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c Cal
 	return lowerManagedFileHandleEntry(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtLogEnd)
 end 'lowerLogEnd'
 
+// lowerScratchBytes is the running OS thread's scratch byte array, moved out to the caller, by the runtime's entry.
+function lowerScratchBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtScratchBytes, kind: IrKind.kindManaged, args: RegList.create(0))
+end 'lowerScratchBytes'
+
+// lowerReturnScratchBytes gives the call's consumed byte array back to the runtime's entry, which keeps or frees it.
+function lowerReturnScratchBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let bytes = try args.get(0) otherwise panic("a return of scratch bytes takes the bytes, which the checker has seen")
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtReturnScratchBytes, args: argsOf1(bytes))
+	return konst(l, value: 0 as Word)
+end 'lowerReturnScratchBytes'
+
 // lowerManagedDirectoryResolve is the physical path of the bytes of the call's one argument, by the runtime's entry, as a new
 // byte array, which the library's __ManagedDirectory.resolve gives; the error word is a __ManagedDirectoryError's.
 function lowerManagedDirectoryResolve(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

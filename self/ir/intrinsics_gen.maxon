@@ -931,6 +931,10 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrLogWrite then return lowerLogWrite(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrLogDropped then return lowerLogDropped(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrLogEnd then return lowerLogEnd(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrScratchBytes then return lowerScratchBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrReturnScratchBytes 'intrReturnScratchBytes'
+		return lowerReturnScratchBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrReturnScratchBytes'
 	if op == ast.Intrinsic.intrLogSinkOpen then return lowerLogSinkOpen(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrLogSinkTake then return lowerLogSinkTake(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrLogSinkWrite then return lowerLogSinkWrite(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -1709,6 +1713,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrLogWrite then return false
 	if op == ast.Intrinsic.intrLogDropped then return false
 	if op == ast.Intrinsic.intrLogEnd then return false
+	if op == ast.Intrinsic.intrScratchBytes then return false
+	if op == ast.Intrinsic.intrReturnScratchBytes then return false
 	if op == ast.Intrinsic.intrLogSinkOpen then return false
 	if op == ast.Intrinsic.intrLogSinkTake then return false
 	if op == ast.Intrinsic.intrLogSinkWrite then return false

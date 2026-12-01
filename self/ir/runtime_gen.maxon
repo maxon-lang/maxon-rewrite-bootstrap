@@ -388,6 +388,8 @@ export enum Rt
 	rtLogEnter
 	rtLogLeave
 	rtLogStandardWrite
+	rtScratchBytes
+	rtReturnScratchBytes
 	rtOsStdoutWantsColor
 	rtUcdByteAt
 	rtUcdI64At
@@ -780,6 +782,8 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtLogEnter then return "runtime::logEnter"
 	if r == Rt.rtLogLeave then return "runtime::logLeave"
 	if r == Rt.rtLogStandardWrite then return "runtime::logStandardWrite"
+	if r == Rt.rtScratchBytes then return "runtime::scratchBytes"
+	if r == Rt.rtReturnScratchBytes then return "runtime::returnScratchBytes"
 	if r == Rt.rtOsStdoutWantsColor then return "runtime::osStdoutWantsColor"
 	if r == Rt.rtUcdByteAt then return "runtime::ucdBmpCategory"
 	if r == Rt.rtUcdI64At then return "runtime::ucdSuppEntry"
@@ -1173,6 +1177,8 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtLogEnter then return "rt.log.enter"
 	if r == Rt.rtLogLeave then return "rt.log.leave"
 	if r == Rt.rtLogStandardWrite then return "rt.log.standardWrite"
+	if r == Rt.rtScratchBytes then return "rt.bytes.scratch"
+	if r == Rt.rtReturnScratchBytes then return "rt.bytes.returnScratch"
 	if r == Rt.rtOsStdoutWantsColor then return "rt.os.stdoutWantsColor"
 	if r == Rt.rtUcdByteAt then return "rt.ucd.byteAt"
 	if r == Rt.rtUcdI64At then return "rt.ucd.i64At"
@@ -1567,6 +1573,8 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.log.enter")
 	texts.push("rt.log.leave")
 	texts.push("rt.log.standardWrite")
+	texts.push("rt.bytes.scratch")
+	texts.push("rt.bytes.returnScratch")
 	texts.push("rt.os.stdoutWantsColor")
 	texts.push("rt.ucd.byteAt")
 	texts.push("rt.ucd.i64At")
@@ -1960,9 +1968,11 @@ export function rtCode(r Rt) returns Count
 	if r == Rt.rtLogEnter then return 383
 	if r == Rt.rtLogLeave then return 384
 	if r == Rt.rtLogStandardWrite then return 385
-	if r == Rt.rtOsStdoutWantsColor then return 386
-	if r == Rt.rtUcdByteAt then return 387
-	if r == Rt.rtUcdI64At then return 388
+	if r == Rt.rtScratchBytes then return 386
+	if r == Rt.rtReturnScratchBytes then return 387
+	if r == Rt.rtOsStdoutWantsColor then return 388
+	if r == Rt.rtUcdByteAt then return 389
+	if r == Rt.rtUcdI64At then return 390
 	panic("ir: rtNone has no number")
 end 'rtCode'
 
@@ -2354,16 +2364,18 @@ export function rtOf(code Count) returns Rt
 		383 gives Rt.rtLogEnter
 		384 gives Rt.rtLogLeave
 		385 gives Rt.rtLogStandardWrite
-		386 gives Rt.rtOsStdoutWantsColor
-		387 gives Rt.rtUcdByteAt
-		388 gives Rt.rtUcdI64At
+		386 gives Rt.rtScratchBytes
+		387 gives Rt.rtReturnScratchBytes
+		388 gives Rt.rtOsStdoutWantsColor
+		389 gives Rt.rtUcdByteAt
+		390 gives Rt.rtUcdI64At
 		default panic("ir: a number that is no runtime symbol")
 	end 'code'
 end 'rtOf'
 
 // onlyReads is whether a call of the entry symbol only reads an array it is given (the Arrays column of the table).
 export function onlyReads(symbol Rt) returns bool
-	return symbol == Rt.rtConcat or symbol == Rt.rtItoa or symbol == Rt.rtDecimalLength or symbol == Rt.rtStrJoinRoom or symbol == Rt.rtStrOwned or symbol == Rt.rtStrAscii or symbol == Rt.rtFtoa or symbol == Rt.rtFtoaExact or symbol == Rt.rtFmtInt or symbol == Rt.rtFmtPad or symbol == Rt.rtFmtQuoted or symbol == Rt.rtFmtFixed or symbol == Rt.rtStreq or symbol == Rt.rtStrLen or symbol == Rt.rtStrByteAt or symbol == Rt.rtStrView or symbol == Rt.rtStrCount or symbol == Rt.rtStrIsAscii or symbol == Rt.rtStrSingleByteGraphemes or symbol == Rt.rtStrGraphemeIndex or symbol == Rt.rtStrGraphemeBytePos or symbol == Rt.rtStrFind or symbol == Rt.rtStrFindLast or symbol == Rt.rtStrHasAffix or symbol == Rt.rtStrReplace or symbol == Rt.rtStrTrimFirst or symbol == Rt.rtStrTrimLast or symbol == Rt.rtStrMapCase or symbol == Rt.rtStrCodePointAt or symbol == Rt.rtStrCodePointNext or symbol == Rt.rtStrCodePointCount or symbol == Rt.rtStrUtf16Unit or symbol == Rt.rtStrUtf16Next or symbol == Rt.rtStrUtf16Count or symbol == Rt.rtHashWord or symbol == Rt.rtHashBytes or symbol == Rt.rtHashStringBytes or symbol == Rt.rtBytesReadWord or symbol == Rt.rtArrayNew or symbol == Rt.rtArrayNewWith or symbol == Rt.rtArrayLen or symbol == Rt.rtArrayElem or symbol == Rt.rtArrayCapacity or symbol == Rt.rtStrsElem or symbol == Rt.rtRecsElem or symbol == Rt.rtBytesNew or symbol == Rt.rtBytesNewWith or symbol == Rt.rtBytesLen or symbol == Rt.rtBytesGet or symbol == Rt.rtBytesToString or symbol == Rt.rtLogWrite or symbol == Rt.rtUcdByteAt or symbol == Rt.rtUcdI64At
+	return symbol == Rt.rtConcat or symbol == Rt.rtItoa or symbol == Rt.rtDecimalLength or symbol == Rt.rtStrJoinRoom or symbol == Rt.rtStrOwned or symbol == Rt.rtStrAscii or symbol == Rt.rtFtoa or symbol == Rt.rtFtoaExact or symbol == Rt.rtFmtInt or symbol == Rt.rtFmtPad or symbol == Rt.rtFmtQuoted or symbol == Rt.rtFmtFixed or symbol == Rt.rtStreq or symbol == Rt.rtStrLen or symbol == Rt.rtStrByteAt or symbol == Rt.rtStrView or symbol == Rt.rtStrCount or symbol == Rt.rtStrIsAscii or symbol == Rt.rtStrSingleByteGraphemes or symbol == Rt.rtStrGraphemeIndex or symbol == Rt.rtStrGraphemeBytePos or symbol == Rt.rtStrFind or symbol == Rt.rtStrFindLast or symbol == Rt.rtStrHasAffix or symbol == Rt.rtStrReplace or symbol == Rt.rtStrTrimFirst or symbol == Rt.rtStrTrimLast or symbol == Rt.rtStrMapCase or symbol == Rt.rtStrCodePointAt or symbol == Rt.rtStrCodePointNext or symbol == Rt.rtStrCodePointCount or symbol == Rt.rtStrUtf16Unit or symbol == Rt.rtStrUtf16Next or symbol == Rt.rtStrUtf16Count or symbol == Rt.rtHashWord or symbol == Rt.rtHashBytes or symbol == Rt.rtHashStringBytes or symbol == Rt.rtBytesReadWord or symbol == Rt.rtArrayNew or symbol == Rt.rtArrayNewWith or symbol == Rt.rtArrayLen or symbol == Rt.rtArrayElem or symbol == Rt.rtArrayCapacity or symbol == Rt.rtStrsElem or symbol == Rt.rtRecsElem or symbol == Rt.rtBytesNew or symbol == Rt.rtBytesNewWith or symbol == Rt.rtBytesLen or symbol == Rt.rtBytesGet or symbol == Rt.rtBytesToString or symbol == Rt.rtLogWrite or symbol == Rt.rtScratchBytes or symbol == Rt.rtUcdByteAt or symbol == Rt.rtUcdI64At
 end 'onlyReads'
 
 // writesInPlace is whether a call of the entry symbol writes elements of an array it is given where they lie and does nothing else to its box: it never grows,
@@ -2770,6 +2782,8 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtLogEnter then return RtUnit.rtUnitOs
 	if r == Rt.rtLogLeave then return RtUnit.rtUnitOs
 	if r == Rt.rtLogStandardWrite then return RtUnit.rtUnitSource
+	if r == Rt.rtScratchBytes then return RtUnit.rtUnitBytes
+	if r == Rt.rtReturnScratchBytes then return RtUnit.rtUnitBytes
 	if r == Rt.rtOsStdoutWantsColor then return RtUnit.rtUnitOs
 	if r == Rt.rtUcdByteAt then return RtUnit.rtUnitRuntime
 	if r == Rt.rtUcdI64At then return RtUnit.rtUnitRuntime
@@ -4282,13 +4296,18 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params362.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtLogStandardWrite, name: "logStandardWrite", params: params362, result: b.voidTy))
 	let params363 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params363, result: b.boolTy))
+	fns.push(RtFunction.make(Rt.rtScratchBytes, name: "scratchBytes", params: params363, result: b.countTy))
 	var params364 = RtParamList.create(0)
-	params364.push(RtParam.make(ast.Convention.convLet, name: "offset", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtUcdByteAt, name: "ucdBmpCategory", params: params364, result: b.byteTy))
-	var params365 = RtParamList.create(0)
-	params365.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtUcdI64At, name: "ucdSuppEntry", params: params365, result: b.countTy))
+	params364.push(RtParam.make(ast.Convention.convLet, name: "bytes", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtReturnScratchBytes, name: "returnScratchBytes", params: params364, result: b.voidTy))
+	let params365 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params365, result: b.boolTy))
+	var params366 = RtParamList.create(0)
+	params366.push(RtParam.make(ast.Convention.convLet, name: "offset", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtUcdByteAt, name: "ucdBmpCategory", params: params366, result: b.byteTy))
+	var params367 = RtParamList.create(0)
+	params367.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtUcdI64At, name: "ucdSuppEntry", params: params367, result: b.countTy))
 	return fns
 end 'rtFunctions'
 
@@ -4682,6 +4701,8 @@ export function rtGivesString(r Rt) returns bool
 		rtLogEnter or
 		rtLogLeave or
 		rtLogStandardWrite or
+		rtScratchBytes or
+		rtReturnScratchBytes or
 		rtOsStdoutWantsColor or
 		rtUcdByteAt or
 		rtUcdI64At gives false

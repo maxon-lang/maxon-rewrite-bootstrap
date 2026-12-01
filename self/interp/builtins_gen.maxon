@@ -1363,6 +1363,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryLogLeave(vm, f: f, x: x)
 		return
 	end 'rtLogLeave'
+	if symbol == ir.Rt.rtScratchBytes 'rtScratchBytes'
+		entryScratchBytes(vm, f: f, x: x)
+		return
+	end 'rtScratchBytes'
+	if symbol == ir.Rt.rtReturnScratchBytes 'rtReturnScratchBytes'
+		try entryReturnScratchBytes(vm, f: f, x: x)
+		return
+	end 'rtReturnScratchBytes'
 	if symbol == ir.Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
 		entryOsStdoutWantsColor(vm, f: f, x: x)
 		return

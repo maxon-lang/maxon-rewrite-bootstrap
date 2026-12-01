@@ -3956,6 +3956,16 @@ names the sink by a typealias of its type (`typealias Sink = __LogSink with W`),
 (`self/interp/logsinks.maxon`), its standard streams captures, and shares `Logger.file`'s sinks by path, since its file layer asks no
 file its identity.
 
+**Scratch bytes.** A log record is formatted into the running OS thread's scratch bytes (`runtime/scratch.maxon`, the library-tier
+rows `__Builtins.scratchBytes` and `returnScratchBytes`), so writing one allocates nothing: a byte array with room for
+`scratchRoomBytes` (1024) that a word of the thread's heap record keeps between records. A take moves it out, empty, and leaves the
+word empty, so it is the taker's owned value until the give: whatever code it is lent to may grow or replace it, a green thread that
+parks between the two holds it on whichever thread it goes on, and a take while it is out, as by a writer that logs again from
+inside a write, makes a fresh one. A give keeps the array where the running thread keeps none and its room is still at most
+`scratchRoomBytes`, and frees it otherwise: a record longer than the room grows it onto the heap, and that array goes when it comes
+back. The runtime's code is never preempted, so the word needs no atomic, and a program that counts its allocations frees each kept
+array before it counts. The interpreter makes a new array at each take and frees it at the give.
+
 **Faults and the stack.** The executable's main thread has a 256 MB stack reserve (`peStackReserve` in
 `self/backend/pe.maxon`): the compiler's passes recurse once per level of nesting of an expression, except down a chain of
 operators, which each pass walks with a loop (`ast.leftChain`), so a sum of 200,000 terms needs no deep stack. A reserve is address space, committed a page at a time as the stack grows:

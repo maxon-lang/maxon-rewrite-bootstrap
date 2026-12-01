@@ -757,6 +757,17 @@ function entryBytesNewWith(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	entryBytesNew(vm, f: f, x: x)
 end 'entryBytesNewWith'
 
+// entryScratchBytes is a new empty byte array each time: the interpreter keeps no thread's scratch array, which only saves the
+// native runtime an allocation.
+function entryScratchBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	entryBytesNew(vm, f: f, x: x)
+end 'entryScratchBytes'
+
+// entryReturnScratchBytes frees the scratch array given back.
+function entryReturnScratchBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	try free(vm, o: argRef(vm, f: f, x: x, i: 0))
+end 'entryReturnScratchBytes'
+
 function entryBytesLen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let n = try arrayCount(vm, o: argRef(vm, f: f, x: x, i: 0))
 	giveNum(vm, x: x, n: n)
