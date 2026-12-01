@@ -335,6 +335,62 @@ function addNestedMembers(p Project, declaring diag.ModuleID, nested NestedAlias
 	end 'each'
 end 'addNestedMembers'
 
+typealias MemberCounts = table.StringMap with Count
+
+// indexFileScopeMembers files the typealiases of an instance or of a function that the body of a type with no type
+// parameters declares under their bare names: such a type has one instance, so its member names one type for the program, and
+// a file of the module writes it without the type, as maxon's registry of a directory's typealiases holds it. A member of a
+// generic type means a type for each instance, a ranged or tuple member has no name of this kind, and a name that two such
+// members share, or that a declaration of the module takes, names none of them.
+export function indexFileScopeMembers(mutates m ParsedModule)
+	var counts = MemberCounts.new()
+	for entry in m.nested 'count'
+		if not isFileScopeMember(m, nested: entry) then continue 'count'
+		var slot as Count
+		if counts.find(entry.member, slot: slot) 'again'
+			counts.insert(entry.member.clone(), value: try counts.valueAt(slot) + 1 otherwise panic("more members than memory"))
+		end 'again' else 'first'
+			counts.insert(entry.member.clone(), value: 1 as Count)
+		end 'first'
+	end 'count'
+	for entry in m.nested 'file'
+		if not isFileScopeMember(m, nested: entry) then continue 'file'
+		let named = try counts.get(entry.member) otherwise panic("a file-scope member was not counted")
+		if named == 1 and not m.names.has(entry.member) then m.fileScopeMembers.insert(entry.member.clone(), value: entry.ordinal)
+	end 'file'
+end 'indexFileScopeMembers'
+
+// isFileScopeMember is whether the typealias nested is one that indexFileScopeMembers files: in the body of a type with no type
+// parameters, and of a form that names an instance or a function.
+function isFileScopeMember(m ParsedModule, nested NestedAlias) returns bool
+	var ownerSlot as Count
+	if not m.names.find(nested.owner, slot: ownerSlot) then return false
+	var a as AliasDecl
+	var named = false
+	match m.decls[nested.ordinal as Count].clone() 'alias'
+		aliasDecl(ad) then a = ad.clone()
+		funcDecl(_) then panic("'{nested.owner}' declares a function where a typealias was declared")
+		constDecl(_) then panic("'{nested.owner}' declares a constant where a typealias was declared")
+		typeDecl(_) then panic("'{nested.owner}' declares a type where a typealias was declared")
+		enumDecl(_) then panic("'{nested.owner}' declares an enum where a typealias was declared")
+		unionDecl(_) then panic("'{nested.owner}' declares a union where a typealias was declared")
+		interfaceDecl(_) then panic("'{nested.owner}' declares an interface where a typealias was declared")
+		extensionDecl(_) then panic("'{nested.owner}' declares an extension where a typealias was declared")
+	end 'alias'
+	match m.decls[m.names.valueAt(ownerSlot) as Count].clone() 'owner'
+		typeDecl(td) then named = td.typeParams.count() == 0 and bodyHasAlias(td.aliases, id: a.id)
+		interfaceDecl(_) then break
+		enumDecl(_) then break
+		unionDecl(_) then break
+		funcDecl(_) then break
+		constDecl(_) then break
+		aliasDecl(_) then break
+		extensionDecl(_) then break
+	end 'owner'
+	if not named then return false
+	return a.fn != 0 or (a.instance != 0 and not typeRefIsTuple(m.tree, id: a.instance))
+end 'isFileScopeMember'
+
 // declaresAliasNode is whether the declaration is a type whose body declares the typealias with the node id.
 export function declaresAliasNode(d Decl, id NodeID) returns bool
 	return match d 'k'

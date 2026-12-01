@@ -423,10 +423,13 @@ export type Module
 	// nested are the typealiases that the module's type bodies and extensions declare, which a bare name finds in an extension of
 	// their owner.
 	export var nested as frozen with NestedAliasList
+	// fileScopeMembers are the typealiases of a type without type parameters that a bare name of the module finds
+	// (indexFileScopeMembers).
+	export var fileScopeMembers as frozen with DeclIndex
 	export var tables as ModuleTables
 
 	export static function new(id diag.ModuleID, consumes path String, consumes text String, consumes files FileSpanList) returns Module
-		return Module{id: id, path: path, dir: "", isRuntime: false, isLibrary: false, stagedInLibrary: false, stagedModule: "", isCompiler: false, sourceDigest: table.Digest.none(), filePaths: StringList.create(0), childNames: StringList.create(0), childIDs: Array.create(0), leaves: LibraryLeaves.new(), files: freeze(files), tree: freeze(Tree.new(id, text: text)), decls: freeze(DeclList.create(0)), names: freeze(DeclIndex.new()), nested: freeze(NestedAliasList.create(0)), tables: ModuleTables.new()}
+		return Module{id: id, path: path, dir: "", isRuntime: false, isLibrary: false, stagedInLibrary: false, stagedModule: "", isCompiler: false, sourceDigest: table.Digest.none(), filePaths: StringList.create(0), childNames: StringList.create(0), childIDs: Array.create(0), leaves: LibraryLeaves.new(), files: freeze(files), tree: freeze(Tree.new(id, text: text)), decls: freeze(DeclList.create(0)), names: freeze(DeclIndex.new()), nested: freeze(NestedAliasList.create(0)), fileScopeMembers: freeze(DeclIndex.new()), tables: ModuleTables.new()}
 	end 'new'
 
 	export function display() returns String
@@ -465,12 +468,13 @@ export type Module
 	// viewOf is the module as a task sees it that waited on the stages that made tree and, where parsed, on its parse: where it
 	// is, and those products, shared, with tables, a view of its tables.
 	export function viewOf(consumes viewTree frozen with Tree, parsed bool, consumes viewTables ModuleTables) returns Module
-		var view = Module{id: id, path: path.clone(), dir: dir.clone(), isRuntime: isRuntime, isLibrary: isLibrary, stagedInLibrary: stagedInLibrary, stagedModule: stagedModule.clone(), isCompiler: isCompiler, sourceDigest: sourceDigest.clone(), filePaths: filePaths.clone(), childNames: childNames.clone(), childIDs: childIDs.clone(), leaves: leaves.clone(), files: share(files), tree: viewTree, decls: share(decls), names: share(names), nested: share(nested), tables: viewTables}
+		var view = Module{id: id, path: path.clone(), dir: dir.clone(), isRuntime: isRuntime, isLibrary: isLibrary, stagedInLibrary: stagedInLibrary, stagedModule: stagedModule.clone(), isCompiler: isCompiler, sourceDigest: sourceDigest.clone(), filePaths: filePaths.clone(), childNames: childNames.clone(), childIDs: childIDs.clone(), leaves: leaves.clone(), files: share(files), tree: viewTree, decls: share(decls), names: share(names), nested: share(nested), fileScopeMembers: share(fileScopeMembers), tables: viewTables}
 		if not parsed 'unparsed'
 			view.files = freeze(FileSpanList.create(0))
 			view.decls = freeze(DeclList.create(0))
 			view.names = freeze(DeclIndex.new())
 			view.nested = freeze(NestedAliasList.create(0))
+			view.fileScopeMembers = freeze(DeclIndex.new())
 		end 'unparsed'
 		return view
 	end 'viewOf'
@@ -483,6 +487,7 @@ export type Module
 		decls = freeze(exchange(made.decls, value: DeclList.create(0)))
 		names = freeze(exchange(made.names, value: DeclIndex.new()))
 		nested = freeze(exchange(made.nested, value: NestedAliasList.create(0)))
+		fileScopeMembers = freeze(exchange(made.fileScopeMembers, value: DeclIndex.new()))
 		sourceDigest = made.sourceDigest.clone()
 	end 'takeParsed'
 end 'Module'
@@ -511,6 +516,9 @@ export type ParsedModule
 	export var decls as DeclList
 	export var names as DeclIndex
 	export var nested as NestedAliasList
+	// fileScopeMembers are the typealiases of an instance or a function that the body of a type without type parameters
+	// declares, by the bare name that any file of the module writes for them (indexFileScopeMembers).
+	export var fileScopeMembers as DeclIndex
 	// sourceDigest is the digest of the module's source (project.sourceDigest) when the parse was asked for it, and none otherwise.
 	export var sourceDigest as table.Digest
 	// nameUses are the names that the module's code writes, its interpolations included, in neither its comments nor the text of
@@ -518,7 +526,7 @@ export type ParsedModule
 	export var nameUses as NameUses
 
 	export static function new(id diag.ModuleID, consumes text String, consumes files FileSpanList) returns ParsedModule
-		return ParsedModule{files: files, tree: Tree.new(id, text: text), decls: DeclList.create(0), names: DeclIndex.new(), nested: NestedAliasList.create(0), sourceDigest: table.Digest.none(), nameUses: NameUses.create(0)}
+		return ParsedModule{files: files, tree: Tree.new(id, text: text), decls: DeclList.create(0), names: DeclIndex.new(), nested: NestedAliasList.create(0), fileScopeMembers: DeclIndex.new(), sourceDigest: table.Digest.none(), nameUses: NameUses.create(0)}
 	end 'new'
 
 	export function appendRawDecl(mutates self, consumes d Decl)

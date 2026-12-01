@@ -197,6 +197,10 @@ function bareLookup(r Resolver, p ast.Project, name String) returns LookupResult
 	if p.modules[ownIdx].names.find(name, slot: ownSlot) 'own'
 		return LookupResult.hit(ast.DeclRef.make(r.modID, ordinal: p.modules[ownIdx].names.valueAt(ownSlot)))
 	end 'own'
+	var fileScopeSlot as Count
+	if p.modules[ownIdx].fileScopeMembers.find(name, slot: fileScopeSlot) 'fileScope'
+		return LookupResult.hit(ast.DeclRef.make(r.modID, ordinal: p.modules[ownIdx].fileScopeMembers.valueAt(fileScopeSlot)))
+	end 'fileScope'
 	var stdSlot as Count
 	if p.stdlib.names.find(name, slot: stdSlot) 'std'
 		return LookupResult.hit(ast.DeclRef.make(diag.stdlibID, ordinal: p.stdlib.names.valueAt(stdSlot)))

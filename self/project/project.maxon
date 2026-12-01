@@ -741,6 +741,7 @@ function buildModuleTable(mutates ms ast.ModuleState, p ast.Project, modID diag.
 	for owner in owners 'owners'
 		refuseOwner(ms, p: p, modID: modID, owner: owner)
 	end 'owners'
+	ast.indexFileScopeMembers(ms.parsed)
 end 'buildModuleTable'
 
 // refuseOwner marks refused the type named owner, which declares a typealias twice in its body or its extensions, as a

@@ -2441,7 +2441,7 @@ end 'Holder'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	let b = Bag.create(0)
+	var b = Bag.create(0)
 	b.push(20)
 	b.push(22)
 	let h = Holder.create(1)
@@ -2487,7 +2487,7 @@ type Keeper
 	var held as Bag
 
 	static function create(held Bag) returns Keeper
-		return Keeper{held: held}
+		return Keeper{held: held.clone()}
 	end 'create'
 
 	function total() returns Num
@@ -2496,7 +2496,7 @@ type Keeper
 end 'Keeper'
 
 function makeBag() returns Bag
-	let b = Bag.create(0)
+	var b = Bag.create(0)
 	b.push(20)
 	b.push(22)
 	return b
@@ -2505,7 +2505,7 @@ end 'makeBag'
 function sumOf(b Bag) returns Num
 	var total = 0 as Num
 	for n in b 'each'
-		total = total + n
+		total = try total + n otherwise panic("out of range")
 	end 'each'
 	return total
 end 'sumOf'
