@@ -2038,6 +2038,7 @@ function storeParamSpec(mutates w table.CacheWriter, v ParamSpec)
 	w.word64(v.ty as table.Word64)
 	w.word8(v.conv.ordinal as table.Word64)
 	w.word32(v.defaultExpr as table.Word64)
+	w.word8(v.callerLocation.ordinal as table.Word64)
 	w.flag(v.labelled)
 	w.flag(v.mayOmitLabel)
 	w.flag(v.hasCaseDefault)
@@ -2054,6 +2055,7 @@ extension ParamSpec
 		let theTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theConv = Convention.allCases[r.word8() as Count]
 		let theDefaultExpr = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
+		let theCallerLocation = CallerLocation.allCases[r.word8() as Count]
 		let theLabelled = r.flag()
 		let theMayOmitLabel = r.flag()
 		let theHasCaseDefault = r.flag()
@@ -2062,7 +2064,7 @@ extension ParamSpec
 		let theBrand = r.word64() as Brand
 		let theTakesSelf = r.flag()
 		let theRefused = r.flag()
-		return ParamSpec{name: theName, ty: theTy, conv: theConv, defaultExpr: theDefaultExpr, labelled: theLabelled, mayOmitLabel: theMayOmitLabel, hasCaseDefault: theHasCaseDefault, defaultCase: theDefaultCase, byteBuffer: theByteBuffer, brand: theBrand, takesSelf: theTakesSelf, refused: theRefused}
+		return ParamSpec{name: theName, ty: theTy, conv: theConv, defaultExpr: theDefaultExpr, callerLocation: theCallerLocation, labelled: theLabelled, mayOmitLabel: theMayOmitLabel, hasCaseDefault: theHasCaseDefault, defaultCase: theDefaultCase, byteBuffer: theByteBuffer, brand: theBrand, takesSelf: theTakesSelf, refused: theRefused}
 	end 'cacheLoad'
 end 'ParamSpec'
 

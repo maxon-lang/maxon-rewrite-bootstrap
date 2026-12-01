@@ -2526,8 +2526,6 @@ error E3055: app/specs/namespace-qualified-resolution/error.contested-free-funct
 
 
 <!-- test: contested-free-function-caller-location-slots-are-not-renamed -->
-<!-- skip: the caller-location default '__file__' is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 **A CONTESTED FUNCTION'S CALLER-LOCATION SLOTS ARE SKIPPED BY THE RENAME, AND ITS HELPER SLOT IS NOT.**
 The sibling case above pins that a contested declaration's synthesized default helpers follow it onto
 its directory-qualified registration name. There is a SECOND kind of default —
@@ -2550,8 +2548,6 @@ declaration, while `__file__`/`__line__` prove the two skipped slots still answe
 // --- file: alpha/a.maxon
 export typealias AlphaSeverity = int(0 to 9)
 
-// TODO: the caller-location default '__file__' is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 export function note(tag String, level AlphaSeverity = 3, file String = __file__, at SourceLineNumber = __line__) returns SourceLineNumber
 	print("{tag} lvl={level} {file}:{at}\n")
 	return at
@@ -2564,8 +2560,6 @@ end 'fromAlpha'
 // --- file: beta/b.maxon
 export typealias BetaSeverity = int(0 to 9)
 
-// TODO: the caller-location default '__file__' is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 export function note(tag String, level BetaSeverity = 5, file String = __file__, at SourceLineNumber = __line__) returns SourceLineNumber
 	print("{tag} lvl={level} {file}:{at}\n")
 	return at
@@ -2583,7 +2577,7 @@ function main() returns ExitCode
 	let ia = alpha.fromAlpha()
 	let ib = beta.fromBeta()
 	print("sum={a}:{b}:{c}:{ia}:{ib}\n")
-	return (a * 10 + b) as ExitCode
+	return try (a * 10 + b) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

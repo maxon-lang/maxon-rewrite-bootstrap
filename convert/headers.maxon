@@ -151,10 +151,6 @@ function rewriteParamList(params Tokens, typeParams StringArray, mutates line So
 			out.append(g.clone())
 			continue 'groups'
 		end 'receiver'
-		// A caller-location default expands at the call site, which minimaxon has no form for.
-		for t in g 'location'
-			if t.text == "__line__" or t.text == "__file__" then w.warn(line, message: "the caller-location default '{t.text}' is not supported in minimaxon")
-		end 'location'
 		if textAt(g, at: 0) == "_" and g.count() > 2 and hasText(g, text: "=") then w.warn(line, message: "a defaulted discard parameter ('_') is not supported in minimaxon")
 		// `name mutable Type...` becomes `mutates name Type...`.
 		if g.count() >= 3 and kindAt(g, at: 0) == TokKind.ident and isWordAt(g, at: 1, word: "mutable") 'mutable'

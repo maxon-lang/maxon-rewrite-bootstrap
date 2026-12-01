@@ -175,6 +175,7 @@ requirementAsFunctionValue	ErrMethodAsFunctionValue	'{requirement}' is a require
 unboundAssociatedType	ErrConformance	Type '{typeName}' does not define required associated type '{associated}' from interface '{interfaceName}'
 undefinedReservedFunction	ErrUnknownFunction	call to undefined function '{name}': the '__' prefix names a compiler intrinsic, and no intrinsic of that name exists
 reservedFunctionValue	ErrReservedFunctionValue	reference to undefined function '{name}': the '__' prefix names a compiler intrinsic, and no intrinsic of that name exists
+callerLocationOutsideDefault	ErrCallerLocationOutsideDefault	'{name}' is only valid as a function parameter's default value, where it expands to the caller's location at each call site. Declare a parameter such as 'at SourceLineNumber = __line__' or 'from String = __file__' and read the value from there.
 typeDoesNotConform	ErrTypeMismatch	Type '{typeName}' does not conform to {interfaceName}
 throwingFunctionAsValue	ErrFunctionValueThrows	Cannot use throwing function '{name}' as a value: it throws '{errorType}', and a function type cannot express 'throws'. Wrap the call in a non-throwing function that handles the error with 'try'.
 destructureArity	ErrUnsupportedFeature	Unsupported: a destructuring binding of {names} names against a tuple of {elements} elements (every element must be named)

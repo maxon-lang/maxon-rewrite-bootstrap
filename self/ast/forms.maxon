@@ -30,3 +30,38 @@ export function matchArmThrows(t Tree, id NodeID) returns bool
 	let action = matchArmAction(t, id: id)
 	return action != 0 and t.kindOf(action) == NodeKind.throwStmt
 end 'matchArmThrows'
+
+// callerLineName is the word that, as the whole default of a parameter, stands for the line of the name that the call leaving
+// the argument out calls.
+export let callerLineName = "__line__"
+
+// callerFileName is the word that, as the whole default of a parameter, stands for the path of the file of that call below the
+// project's root.
+export let callerFileName = "__file__"
+
+// CallerLocation is which of the two caller-location words a name is, or none.
+export enum CallerLocation
+	none
+	line
+	file
+end 'CallerLocation'
+
+// callerLocationNamed is the caller-location word that name spells, the one answer every reader of this feature asks.
+export function callerLocationNamed(name String) returns CallerLocation
+	if name == callerLineName then return CallerLocation.line
+	if name == callerFileName then return CallerLocation.file
+	return CallerLocation.none
+end 'callerLocationNamed'
+
+// callerLocationOf is the caller-location word that the expression e is: a plain name of one of the two, which a parameter's
+// default may be and no other expression is. A qualified name that ends in one is not.
+export function callerLocationOf(t Tree, e NodeID) returns CallerLocation
+	if t.kindOf(e) != NodeKind.nameExpr or t.nameExprStart(e) != t.startOf(e) then return CallerLocation.none
+	return callerLocationNamed(nameExprName(t, id: e))
+end 'callerLocationOf'
+
+// callerLocationOfDefault is callerLocationOf for the default of a parameter, which e is 0 for where it has none.
+export function callerLocationOfDefault(t Tree, e NodeID) returns CallerLocation
+	if e == 0 then return CallerLocation.none
+	return callerLocationOf(t, e: e)
+end 'callerLocationOfDefault'

@@ -6187,6 +6187,7 @@ namespace-qualified-resolution.md: contested-bare-call-resolves-to-the-same-dire
 namespace-qualified-resolution.md: contested-bare-call-with-exactly-one-visible-candidate-resolves
 namespace-qualified-resolution.md: contested-bare-function-value-resolves-past-an-invisible-competitor
 namespace-qualified-resolution.md: contested-free-function-bare-call-means-its-own-directory
+namespace-qualified-resolution.md: contested-free-function-caller-location-slots-are-not-renamed @x64-windows,x64-linux
 namespace-qualified-resolution.md: contested-free-function-defaults-follow-the-declaration
 namespace-qualified-resolution.md: contested-free-function-in-a-directory-named-after-a-type-leaves-the-types-method-alone
 namespace-qualified-resolution.md: contested-free-function-in-a-type-named-directory-coexists-whichever-file-is-compiled-first
@@ -8595,6 +8596,16 @@ slot.md: a-unique-element-read-through-a-container-call-and-a-moved-out-one-both
 slot.md: replace-and-clear-empty-or-refill-a-slot
 socket-inheritance.md: socket-inheritance.a-connected-socket-closes-while-a-spawned-child-lives
 socket-inheritance.md: socket-inheritance.an-accepted-socket-closes-while-a-spawned-child-lives
+source-location-defaults.md: caller-file-and-line-across-files @x64-windows,x64-linux
+source-location-defaults.md: caller-line @x64-windows,x64-linux
+source-location-defaults.md: caller-line-differs-per-call-site @x64-windows,x64-linux
+source-location-defaults.md: caller-line-single-file @x64-windows,x64-linux
+source-location-defaults.md: error.field-default @x64-windows,x64-linux
+source-location-defaults.md: error.file-outside-default @x64-windows,x64-linux
+source-location-defaults.md: error.line-outside-default @x64-windows,x64-linux
+source-location-defaults.md: explicit-argument-overrides @x64-windows,x64-linux
+source-location-defaults.md: method-call-sites @x64-windows,x64-linux
+source-location-defaults.md: ordinary-default-alongside @x64-windows,x64-linux
 sqrt.md: sqrt.basic
 sqrt.md: sqrt.precision
 sqrt.md: sqrt.zero

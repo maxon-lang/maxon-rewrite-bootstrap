@@ -152,7 +152,10 @@ end 'checkArgExpecting'
 function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, argsChecked bool, payload bool, mutates errs diag.ErrorList) returns bool
 	var passed = true
 	for i in 0 upto specs.count() 'each'
-		if ordered[i] == 0 then continue 'each'
+		if ordered[i] == 0 'defaulted'
+			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs[i], errs: errs) then passed = false
+			continue 'each'
+		end 'defaulted'
 		if specs[i].refused 'refused'
 			// The argument is not typed: what it reads is unknown to the passes that follow values.
 			noteReachesRefused(c)
@@ -173,11 +176,27 @@ end 'bindOrdered'
 function coerceEachArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, ordered ast.NodeIDList, payload bool, mutates errs diag.ErrorList) returns bool
 	var passed = true
 	for i in 0 upto specs.count() 'each'
-		if ordered[i] == 0 then continue 'each'
+		if ordered[i] == 0 'defaulted'
+			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs[i], errs: errs) then passed = false
+			continue 'each'
+		end 'defaulted'
 		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: payload, passed: passed, errs: errs) then return false
 	end 'each'
 	return passed
 end 'coerceEachArg'
+
+// checkCallerLine holds the line of a call to the range of a parameter whose default is `__line__`, as it holds the line a
+// call writes out for it: a type that does not hold it is refused at the call. A type that holds every line is not asked, so a
+// call pays nothing for it, and one that is no integer was refused where it was declared.
+function checkCallerLine(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec, mutates errs diag.ErrorList) returns bool
+	if spec.callerLocation != ast.CallerLocation.line or spec.refused or ast.typeKind(ms.types, reads: p.types, t: spec.ty) != ast.TypeKind.intRange then return true
+	let entry = ast.typeEntry(ms.types, reads: p.types, t: spec.ty)
+	if entry.minVal.le(ast.I128.fromCount(firstLine)) and entry.maxVal.ge(ast.I128.fromCount(lastLine)) then return true
+	let at = ms.tree().reportStartOf(call)
+	let line = ast.locateModuleOffset(p.modules[c.modIdx], offset: at).line
+	let src = ast.internConstInt(ms.types, reads: p.types, val: ast.I128.fromCount(line))
+	return coerce(c, p: p, ms: ms, node: call, at: at, src: src, target: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name), element: false), errs: errs)
+end 'checkCallerLine'
 
 // coerceArgGoesOn checks one argument against its parameter, clearing passed where it does not fit, and tells whether the
 // call's other arguments are checked: past a value refused for its value alone, as maxon's range analysis refuses each, and

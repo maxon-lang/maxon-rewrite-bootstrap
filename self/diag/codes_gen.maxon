@@ -108,6 +108,9 @@ export let errTestOutsideTestFile = "E2058"
 // A 'test' declaration has an empty name.
 export let errTestEmptyName = "E2059"
 
+// '__line__' or '__file__' is written where it is no parameter's whole default value.
+export let errCallerLocationOutsideDefault = "E2060"
+
 // A type argument is a bare int, which names no range; a ranged typealias does.
 export let errBareTypeArgument = "E2061"
 

@@ -796,10 +796,18 @@ type Parser
 
 	// refuse is the syntax error for a gap that breaks the layout.
 	// declares refuses the name t that a declaration takes where it is reserved: one that starts with the prefix of the
-	// names of the compiler and the library tier, outside that tier. The formatter reads layout only, and refuses none.
+	// names of the compiler and the library tier, outside that tier, and in it the two caller-location words, which no program
+	// declares. The formatter reads layout only, and refuses none.
 	function declares(mutates self, t Token) throws SyntaxError
-		if layoutOnly or libraryTier then return
+		if layoutOnly then return
 		let name = self.text(t)
+		if libraryTier 'library'
+			if ast.callerLocationNamed(name) != ast.CallerLocation.none 'callerLocation'
+				errors.push(src.errorAt(diag.errCallerLocationOutsideDefault, message: diag.callerLocationOutsideDefault(name), file: self.fileNumber(), offset: t.start as Count))
+				throw SyntaxError.refused
+			end 'callerLocation'
+			return
+		end 'library'
 		if name.startsWith(reservedPrefix) 'prefixed'
 			errors.push(src.errorAt(diag.errReservedIdentifier, message: diag.reservedIdentifier(name), file: self.fileNumber(), offset: t.start as Count))
 			throw SyntaxError.refused

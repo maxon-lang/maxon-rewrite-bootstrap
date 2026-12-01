@@ -289,7 +289,6 @@ bump
 
 <!-- test: each-defaulted-discard-fills-its-own-slot -->
 <!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 Two `_` parameters, the second defaulted to the caller's line. Both defaults are supplied under the one name `_`, so a reader that finds a slot by that name would put the line number into the first `_` and refuse it against `Small`. The line lands in the `SourceLineNumber` slot.
 ```maxon
 typealias Small = int(0 to 5)
@@ -297,7 +296,6 @@ typealias Small = int(0 to 5)
 typealias Num = int(0 to 1000)
 
 // TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function f(_ Small = 3, _ SourceLineNumber = __line__, tag Num) returns Num
 	return tag
 end 'f'
@@ -339,7 +337,6 @@ end 'main'
 
 <!-- test: a-message-with-two-defaulted-discards-fills-each-slot -->
 <!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 A service message declaring two `_` parameters: the request's payload slots are filled by position, not by the shared name `_`.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -354,7 +351,6 @@ service Meter
 	end 'create'
 
 	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-	// TODO: the caller-location default '__line__' is not supported in minimaxon
 	export function bump(_ Small = 3, _ SourceLineNumber = __line__, by Integer)
 		self.n = self.n + by
 	end 'bump'
@@ -382,7 +378,6 @@ total=4
 
 <!-- test: a-spawned-call-fills-each-defaulted-discard-into-its-own-slot -->
 <!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 `async f(tag: 5)` supplies both defaulted `_` arguments to the spawn.
 ```maxon
 typealias Small = int(0 to 5)
@@ -390,7 +385,6 @@ typealias Small = int(0 to 5)
 typealias Num = int(0 to 1000)
 
 // TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function f(_ Small = 3, _ SourceLineNumber = __line__, tag Num) returns Num
 	sleep(1)
 	return tag
@@ -408,7 +402,6 @@ end 'main'
 
 <!-- test: functions-with-defaulted-discards-each-fill-their-own-slots -->
 <!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 Two functions declaring the same two defaulted `_` parameters and differing in the type of the named one.
 ```maxon
 typealias Small = int(0 to 5)
@@ -416,13 +409,11 @@ typealias Small = int(0 to 5)
 typealias Num = int(0 to 1000)
 
 // TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function f(_ Small = 3, _ SourceLineNumber = __line__, tag Num) returns Num
 	return tag
 end 'f'
 
 // TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function fText(_ Small = 3, _ SourceLineNumber = __line__, tag String) returns Num
 	return tag.count() as Num
 end 'fText'
@@ -437,7 +428,6 @@ end 'main'
 
 <!-- test: a-generic-instance-method-fills-each-defaulted-discard-into-its-own-slot -->
 <!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 An instance method of a generic type with two defaulted `_` parameters before the one that carries the type parameter.
 ```maxon
 typealias Small = int(0 to 5)
@@ -452,7 +442,6 @@ type Box uses T
 	end 'create'
 
 	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-	// TODO: the caller-location default '__line__' is not supported in minimaxon
 	function put(_ Small = 3, _ SourceLineNumber = __line__, value T) returns T
 		return value
 	end 'put'

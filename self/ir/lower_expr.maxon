@@ -886,14 +886,20 @@ function lowerInstanceConstant(mutates l Lowerer, p ast.Project, mutates ms ast.
 end 'lowerInstanceConstant'
 
 // lowerDefault lowers the default of a parameter that a call leaves out, in the module that declares the function and with
-// its type parameters bound to the call's type arguments, converted to the parameter's type.
-function lowerDefault(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, info ast.CallInfo, spec ast.ParamSpec) returns Reg
+// its type parameters bound to the call's type arguments, converted to the parameter's type. A default that is `__line__` or
+// `__file__` is the position of the call at node, in the module that makes it.
+function lowerDefault(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, info ast.CallInfo, spec ast.ParamSpec) returns Reg
 	let saved = l.module
+	let callerIndex = l.mi
 	let args = applyAll(ms.types, reads: p.types, ts: info.typeArgs, params: l.bindParams, args: l.bindArgs)
 	let savedParams = exchange(l.bindParams, value: ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).generics))
 	let savedArgs = exchange(l.bindArgs, value: args)
 	setModule(l, m: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).module)
-	var v = lowerConverted(l, p: p, ms: ms, e: spec.defaultExpr, target: spec.ty)
+	var v = match spec.callerLocation 'location'
+		none gives lowerConverted(l, p: p, ms: ms, e: spec.defaultExpr, target: spec.ty)
+		line gives callerLineReg(l, p: p, module: callerIndex, node: node)
+		file gives strReg(l, value: ast.callerFilePath(p.modules[callerIndex], offset: callSiteOffset(p, module: callerIndex, node: node)))
+	end 'location'
 	if spec.conv == ast.Convention.convConsumes then v = boxed(l, p: p, ms: ms, v: v, t: spec.ty)
 	setModule(l, m: saved)
 	l.bindParams = savedParams
@@ -901,12 +907,25 @@ function lowerDefault(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	return v
 end 'lowerDefault'
 
+// callSiteOffset is where the name a call calls starts, the position that `__line__` and `__file__` give: a call with no node
+// of its own (a stub the compiler writes) has none to give.
+function callSiteOffset(p ast.Project, module Count, node ast.NodeID) returns diag.U32
+	if node == 0 then panic("ir: a call the compiler writes leaves out a caller-location argument, which has no position to give")
+	return p.modules[module].tree.reportStartOf(node)
+end 'callSiteOffset'
+
+// callerLineReg is the line number of the call at node, which is made in the module at index module.
+function callerLineReg(mutates l Lowerer, p ast.Project, module Count, node ast.NodeID) returns Reg
+	let at = ast.locateModuleOffset(p.modules[module], offset: callSiteOffset(p, module: module, node: node))
+	return konst(l, value: try at.line as Word otherwise panic("ir: a line number is out of range"))
+end 'callerLineReg'
+
 // pushOrderedArgs gives the call its arguments in the order of the parameters: by address where the parameter takes its
 // argument's place, and by value, converted to the parameter's type, where it does not.
 function pushOrderedArgs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite)
 	for i in 0 upto c.ordered.count() 'each'
 		if c.ordered[i] == 0 'defaulted'
-			let dv = lowerDefault(l, p: p, ms: ms, info: c.info, spec: c.info.paramSpecs[i])
+			let dv = lowerDefault(l, p: p, ms: ms, node: c.node, info: c.info, spec: c.info.paramSpecs[i])
 			pushArg(l, v: dv)
 			continue 'each'
 		end 'defaulted'

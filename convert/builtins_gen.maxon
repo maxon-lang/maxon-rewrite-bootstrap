@@ -27,6 +27,7 @@ function isBuiltinName(name String) returns bool
 	if name == "Word32" then return true
 	if name == "Word16" then return true
 	if name == "HashDigest" then return true
+	if name == "SourceLineNumber" then return true
 	if name == "FileSize" then return true
 	if name == "Timestamp" then return true
 	if name == "SchedulerEventCount" then return true

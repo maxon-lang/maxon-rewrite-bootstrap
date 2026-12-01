@@ -783,8 +783,6 @@ ok
 <!-- skip: extensions of 'Log' are not supported in minimaxon -->
 <!-- skip: extensions of 'Logger' are not supported in minimaxon -->
 <!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
-<!-- skip: the caller-location default '__file__' is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 A program adds its own level helper to `Log` and `Logger` by extension, forwarding its caller's location, so
 the record names the line that called the helper; the level filters it by rank.
 ```maxon
@@ -799,8 +797,6 @@ end 'auditLevel'
 // TODO: extensions of 'Log' are not supported in minimaxon
 extension Log
 	// TODO: not yet: Log is not designed yet (README, Services: not yet)
-	// TODO: the caller-location default '__file__' is not supported in minimaxon
-	// TODO: the caller-location default '__line__' is not supported in minimaxon
 	public static function audit(message String, attrs LogAttrArray = LogAttrArray.create(0), file String = __file__, line SourceLineNumber = __line__)
 		// TODO: not yet: Log is not designed yet (README, Services: not yet)
 		Log.log(auditLevel(), message: message, attrs: attrs, file: file, line: line)
@@ -811,8 +807,6 @@ end 'Log'
 // TODO: extensions of 'Logger' are not supported in minimaxon
 extension Logger
 	// TODO: not yet: Log is not designed yet (README, Services: not yet)
-	// TODO: the caller-location default '__file__' is not supported in minimaxon
-	// TODO: the caller-location default '__line__' is not supported in minimaxon
 	public function audit(message String, attrs LogAttrArray = LogAttrArray.create(0), file String = __file__, line SourceLineNumber = __line__)
 		self.log(auditLevel(), message: message, attrs: attrs, file: file, line: line)
 	end 'audit'

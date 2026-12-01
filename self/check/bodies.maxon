@@ -156,6 +156,11 @@ function checkParamDefaults(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		let defaultExpr = f.params[i].defaultRef
 		if defaultExpr == 0 then continue 'each'
 		let paramTy = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramTypes[i]
+		let location = ast.callerLocationOf(ms.tree(), e: defaultExpr)
+		if location != ast.CallerLocation.none 'callerLocation'
+			checkCallerLocationDefault(c, p: p, ms: ms, e: defaultExpr, location: location, paramTy: paramTy, errs: errs)
+			continue 'each'
+		end 'callerLocation'
 		enterContext(c, p: p, ms: ms, f: ast.noFunc, owner: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).ownerTy, calls: true)
 		startUses(c, node: defaultExpr, inField: true)
 		let t = checkExpecting(c, p: p, ms: ms, e: defaultExpr, want: paramTy, errs: errs)
@@ -165,6 +170,22 @@ function checkParamDefaults(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		finishUses(c)
 	end 'each'
 end 'checkParamDefaults'
+
+// checkCallerLocationDefault types a default that is `__line__` or `__file__`, which each call that leaves the argument out
+// gives its own position: an integer or a String, whichever the parameter's type takes. The line is only known at the call, so
+// here it stands for the first line, which no declared range of line numbers leaves out (a call out of a range is refused at
+// the call).
+function checkCallerLocationDefault(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, location ast.CallerLocation, paramTy ast.TypeID, mutates errs diag.ErrorList)
+	var t = p.builtins.stringTy
+	if location == ast.CallerLocation.line then t = ast.internConstInt(ms.types, reads: p.types, val: ast.I128.fromCount(firstLine))
+	recordType(c, e: e, t: t)
+	_ = coerce(c, p: p, ms: ms, node: e, at: exprOffset(c, p: p, ms: ms, node: e), src: t, target: paramTy, wrong: Mismatch.expectedGot, errs: errs)
+end 'checkCallerLocationDefault'
+
+// firstLine is the number of the first line of a file, and lastLine the largest that the 32 bits which count them hold.
+let firstLine = 1 as Count
+
+let lastLine = 2147483647 as Count
 
 // startUses makes the calls that need an instance of a generic be recorded on the function, or the field default, at node.
 function startUses(mutates c Checker, node ast.NodeID, inField bool)

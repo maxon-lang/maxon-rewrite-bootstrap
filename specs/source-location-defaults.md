@@ -92,9 +92,7 @@ Both names are reserved words, so no program can declare or shadow them.
 ## Tests
 
 <!-- test: error.caller-location-at-module-scope -->
-<!-- skip: the caller-location default '__file__' is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
-<!-- positions: moved -->
+<!-- skip: language difference: a constant may call a literal factory, and E3220 names what it may call -->
 The initializer of a module-level or `static` `let` calls `Site.here`, and a module-level initializer calls nothing, so the program is refused (E3220).
 ```maxon
 // --- file: main.maxon
@@ -102,8 +100,6 @@ type Site
 	export let line as SourceLineNumber
 	export let file as String
 
-	// TODO: the caller-location default '__line__' is not supported in minimaxon
-	// TODO: the caller-location default '__file__' is not supported in minimaxon
 	static function here(at SourceLineNumber = __line__, from String = __file__) returns Site
 		return Self{line: at, file: from}
 	end 'here'
@@ -121,10 +117,8 @@ error E3220: <fragment>:12:12: the initializer of 'site' calls 'Site.here': a mo
 ```
 
 <!-- test: caller-line -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 ```maxon
 // --- file: main.maxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function reportLine(tag String, at SourceLineNumber = __line__) returns SourceLineNumber
 	print("{tag}@{at}\n")
 	return at
@@ -148,9 +142,7 @@ this test is also what keeps the spec harness from batching caller-location test
 batched, every line here would shift by whatever precedes it in the batch.
 
 <!-- test: caller-line-single-file -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 ```maxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function markHere(tag String, at SourceLineNumber = __line__) returns SourceLineNumber
 	print("{tag}@{at}\n")
 	return at
@@ -169,10 +161,8 @@ single@8
 ```
 
 <!-- test: caller-line-differs-per-call-site -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 ```maxon
 // --- file: main.maxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function lineOf(tag String, at SourceLineNumber = __line__) returns SourceLineNumber
 	print("{tag}@{at}\n")
 	return at
@@ -181,7 +171,7 @@ end 'lineOf'
 function main() returns ExitCode
 	let first = lineOf("first")
 	let second = lineOf("second")
-	return (second - first) as ExitCode
+	return try (second - first) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -193,12 +183,8 @@ second@8
 ```
 
 <!-- test: caller-file-and-line-across-files -->
-<!-- skip: the caller-location default '__file__' is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 ```maxon
 // --- file: helper.maxon
-// TODO: the caller-location default '__file__' is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function whereAmI(tag String, file String = __file__, at SourceLineNumber = __line__) returns SourceLineNumber
 	print("{tag}: {file}:{at}\n")
 	return at
@@ -224,12 +210,8 @@ insideMain: main.maxon:3
 ```
 
 <!-- test: explicit-argument-overrides -->
-<!-- skip: the caller-location default '__file__' is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 ```maxon
 // --- file: main.maxon
-// TODO: the caller-location default '__file__' is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function tell(tag String, file String = __file__, at SourceLineNumber = __line__) returns SourceLineNumber
 	print("{tag}: {file}:{at}\n")
 	return at
@@ -238,7 +220,7 @@ end 'tell'
 function main() returns ExitCode
 	let d = tell("defaulted")
 	let e = tell("explicit", file: "hand-written.maxon", at: 99)
-	return (e - d) as ExitCode
+	return try (e - d) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -250,14 +232,10 @@ explicit: hand-written.maxon:99
 ```
 
 <!-- test: ordinary-default-alongside -->
-<!-- skip: the caller-location default '__file__' is not supported in minimaxon -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 ```maxon
 // --- file: main.maxon
 typealias Severity = int(0 to 9)
 
-// TODO: the caller-location default '__file__' is not supported in minimaxon
-// TODO: the caller-location default '__line__' is not supported in minimaxon
 function note(tag String, level Severity = 3, file String = __file__, at SourceLineNumber = __line__) returns SourceLineNumber
 	print("{tag} level={level} {file}:{at}\n")
 	return at
@@ -266,7 +244,7 @@ end 'note'
 function main() returns ExitCode
 	let a = note("bothDefaulted")
 	let b = note("levelGiven", level: 5)
-	return (b - a) as ExitCode
+	return try (b - a) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -278,23 +256,20 @@ levelGiven level=5 main.maxon:10
 ```
 
 <!-- test: method-call-sites -->
-<!-- skip: the caller-location default '__line__' is not supported in minimaxon -->
 ```maxon
 // --- file: main.maxon
 type Probe
 	let tag as String
 
 	static function create(tag String) returns Self
-		return Self{tag: tag}
+		return Self{tag: tag.clone()}
 	end 'create'
 
-	// TODO: the caller-location default '__line__' is not supported in minimaxon
 	static function mark(tag String, at SourceLineNumber = __line__) returns SourceLineNumber
 		print("{tag}@{at}\n")
 		return at
 	end 'mark'
 
-	// TODO: the caller-location default '__line__' is not supported in minimaxon
 	function hit(at SourceLineNumber = __line__) returns SourceLineNumber
 		print("{self.tag}#{at}\n")
 		return at
@@ -305,7 +280,7 @@ function main() returns ExitCode
 	let s = Probe.mark("static")
 	let p = Probe.create("inst")
 	let i = p.hit()
-	return (i - s) as ExitCode
+	return try (i - s) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

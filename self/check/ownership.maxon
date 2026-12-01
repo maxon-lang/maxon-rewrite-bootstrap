@@ -742,7 +742,7 @@ end 'checkIfListed'
 // drop.
 function checkParamValues(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl)
 	for i in 0 upto f.params.count() 'each'
-		if f.params[i].defaultRef != 0 'default'
+		if f.params[i].defaultRef != 0 and ast.callerLocationOfDefault(ms.tree(), e: f.params[i].defaultRef) == ast.CallerLocation.none 'default'
 			resetOwn(o, fid: ast.noFunc)
 			_ = argument(o, p: p, ms: ms, e: f.params[i].defaultRef, conv: ast.parseConvention(f.params[i].convention), dest: OwnDest.make(OwnDestKind.destParameter, name: f.params[i].name.clone()), s: OwnState.clean())
 		end 'default'

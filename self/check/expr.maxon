@@ -334,6 +334,12 @@ function checkNameExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return ast.noType
 	end 'selfName'
 	if c.chainCall != 0 as ast.NodeID and chainNamesNothing(c, p: p, ms: ms, head: e, errs: errs) then return ast.noType
+	if ast.callerLocationNamed(name) != ast.CallerLocation.none 'callerLocation'
+		// A parameter's default is checked apart (checkParamDefaults), so a name that reaches here stands where nothing has a call
+		// site to expand it against.
+		checkFail(c.modID, off: off, code: diag.errCallerLocationOutsideDefault, msg: diag.callerLocationOutsideDefault(name), errs: errs)
+		return ast.noType
+	end 'callerLocation'
 	if isReservedFunctionName(name) 'reserved'
 		checkFail(c.modID, off: off, code: diag.errReservedFunctionValue, msg: diag.reservedFunctionValue(name), errs: errs)
 		return ast.noType

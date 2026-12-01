@@ -6925,6 +6925,19 @@ from `ParamSpec.defaultExpr`. A call may leave out any parameter that has a defa
 first parameter has a default (`connect(retries: 5)`), a later argument is always named, and a missing parameter with no default
 is `E3036` as before.
 
+A default that is the plain name `__line__` or `__file__` alone is the position of the call that leaves the argument out, as
+maxon's is (`specs/source-location-defaults.md`): the line of the name the call calls (`Tree.reportStartOf` of the call, so a
+method's name after the last `.`), and the path of the file that holds it below the project's root, `/`-separated on every host
+(a root file is its name, a file of a module is its module's directory and its name; a file of the library is named below the
+library's root). The parameters are declared `SourceLineNumber`, the built-in alias `int(1 to i32.max)`, and `String`. They are
+ordinary identifiers, not keywords: `ParamSpec.callerLocation` records which one a default is when the function is declared, a
+call lowers the default as a constant (`ir.lowerDefault`: an integer or a string literal, no cost in the callee, and the position
+is the caller's whichever module the function is in), and a call that writes the argument out uses it, which is how a function
+hands on the position it was given. A line a parameter's type does not hold is refused at the call (`E3005`, as a written
+argument would be) by `checkCallerLine`, which a type that holds every line never asks. Anywhere else the name is `E2060`: in
+another expression, in a field's default, as part of a larger default (`__line__ + 1`) and in a declaration of the library tier,
+which may declare other `__` names.
+
 `default throws E` in a match, as a statement or an expression, is the statement `throw E` as the whole of an arm (the parser builds a
 `ThrowStmt` for it), so the function must declare `throws` and an arm of an expression has no value. Because the arm is a
 `throw` statement, `default then throw E` is accepted for the `default` of a match on an enum or a union as well, where maxon says
@@ -7009,8 +7022,7 @@ looked for, and the link makes an entry that calls every test in module and sour
 printed and a `FAIL` line. A test body handles every error it raises, as maxon's: an operation that can fail needs no `try`
 there, and a bare `try` passes any error type, and a failure that reaches the end of the body ends the executable of tests with a
 panic that names the test, which the runner prints as that test's failure. The library's `TestFailure`
-(`stdlib/testing/Testing.maxon`) is the error an assertion throws; its `Expect` is not yet ported, since its matchers take
-the caller-location defaults `__file__` and `__line__`, which are not yet supported.
+(`stdlib/testing/Testing.maxon`) is the error an assertion throws; its `Expect` is not yet ported.
 
 No attribute stands on a binding: maxon's `@heap` before a `let` or a `var` is not taken (see "Where it differs from
 Maxon"), and the attributes the language has, `@policy` and `@workers`, are minimaxon's own (see "The parallel loop" for
@@ -7399,8 +7411,8 @@ their rule).
   line is a syntax error. The converter drops the word from converted code and keeps the binding; a spec test that expects
   maxon's refusal of `@heap` (on a value that owns no heap, or another word after the `@` of a binding) skips by this
   difference.
-- Default parameter values (see "Default parameter values, static fields, default throws and fallthrough"): the caller-location defaults `__line__` and `__file__`
-  and a default on a discard parameter `_` (which maxon's calls name with a synthesized label) are not supported, a default that
+- Default parameter values (see "Default parameter values, static fields, default throws and fallthrough"): a default on a discard
+  parameter `_` (which maxon's calls name with a synthesized label) is not supported, a default that
   trails off is the parser's generic `E2010`, and a default on a closure parameter has no syntax.
 - Values that hold a borrow (see "Borrowing values") are minimaxon's: maxon's cursor retains its buffer by a reference
   count, so a cursor, an iterator and a record that holds one go anywhere, where here they borrow what they were made from and

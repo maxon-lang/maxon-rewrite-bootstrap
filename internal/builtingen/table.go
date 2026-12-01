@@ -46,6 +46,7 @@ var primTypes = []primType{
 	{"FileSize", "b.fileSizeTy"},
 	{"Timestamp", "b.timestampTy"},
 	{"SchedulerEventCount", "b.schedulerEventCountTy"},
+	{"SourceLineNumber", "b.sourceLineNumberTy"},
 	{"ReportedCapacity", "b.reportedCapacityTy"},
 	{"FullRangeInt", "b.fullRangeIntTy"},
 	// Float is the type of a float whose range is not known, which maxon names FullRangeFloat.
@@ -139,6 +140,9 @@ var stdAliases = []stdAlias{
 	{Name: "HashDigest", Field: "hashDigestTy", Bits: 64},
 	// FileSize and Timestamp are maxon's (stdlib/File.maxon): a size in bytes, and a moment in whole Unix seconds, which
 	// FileInfo's fields are.
+	// SourceLineNumber is maxon's (stdlib/Builtins.maxon): what a parameter that defaults to `__line__` is declared as, from line
+	// 1 to the largest of the 32 bits that count lines.
+	{Name: "SourceLineNumber", Field: "sourceLineNumberTy", Lo: "I128.one()", Hi: "I128.fromCount(2147483647 as Count)"},
 	{Name: "FileSize", Field: "fileSizeTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 	{Name: "Timestamp", Field: "timestampTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 	// SchedulerEventCount is maxon's (stdlib/Scheduler.maxon): a count of the scheduler's events, which SchedulerCounters'

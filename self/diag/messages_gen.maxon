@@ -845,6 +845,11 @@ export function reservedFunctionValue(name String) returns String
 	return "reference to undefined function '{name}': the '__' prefix names a compiler intrinsic, and no intrinsic of that name exists"
 end 'reservedFunctionValue'
 
+// The text of errCallerLocationOutsideDefault for: '{name}' is only valid as a function parameter's default value, where it expands to the caller's location at each call site. Declare a parameter such as 'at SourceLineNumber = __line__' or 'from String = __file__' and read the value from there.
+export function callerLocationOutsideDefault(name String) returns String
+	return "'{name}' is only valid as a function parameter's default value, where it expands to the caller's location at each call site. Declare a parameter such as 'at SourceLineNumber = __line__' or 'from String = __file__' and read the value from there."
+end 'callerLocationOutsideDefault'
+
 // The text of errTypeMismatch for: Type '{typeName}' does not conform to {interfaceName}
 export function typeDoesNotConform(typeName String, interfaceName String) returns String
 	return "Type '{typeName}' does not conform to {interfaceName}"
