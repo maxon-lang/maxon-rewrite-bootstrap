@@ -254,6 +254,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | cf1550b4 | An interpolation with a specifier calls a type's own toString(format) with it, as maxon hands it to a FormattedStringable | 177827 | 2005 | 2004 | 1990 | 7402615 | 678.1 | 702.5 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.1% | 1373 |
 | 2026-11-30 | 7db7a9c2 | arm64: two loads or stores are paired only where store-to-load forwarding keeps (arm64PairForwards) | 177986 | 1385 | 1356 | 1412 | 7211880 | 678.6 | — | joyces-macbook-pro.local arm64-macos | C2 +6.3%, ms per 1000 lines +6.0% | 919 |
 | 2026-11-30 | 896ffe5a | ir: an append of a slice made for it alone is the slice's bounds checks and one span appended from its source: no array for the slice and one copy (appendSliceOf), for every element type | 178051 | 1350 | 1362 | 1371 | 7214184 | 682.5 | — | joyces-macbook-pro.local arm64-macos |  | 915 |
+| 2026-11-30 | 14cd8c72 | A raw surface type named by a typealias outside the library tiers is refused there and kept (E3185), so each use of its surface is refused at its own door and a use of the alias is not refused again | 178045 | 2041 | 2021 | 1998 | 7410999 | 667.8 | 691.4 | desky x64-windows |  | 1346 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
