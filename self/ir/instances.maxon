@@ -308,6 +308,9 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 		if info.kind == ast.CallKind.callSend and not ast.isInterfaceHandle(ms.types, reads: p.types, t: info.receiverTy) and not notePolicies(p, ms: ms, module: module, site: site, handler: info.fn, found: found, errs: errs) 'deepPolicy'
 			return false
 		end 'deepPolicy'
+		// A built-in is lowered in place and has no instance; its call is at a recorded site only for another use of the
+		// node, as an interpolated part whose own call is one is recorded for the call its interpolation makes.
+		if info.intrinsic != ast.Intrinsic.intrNone then continue 'each'
 		let target = resolveCall(p, ms: ms, module: module, node: site, info: info, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs)
 		if not noteInstance(p, ms: ms, module: module, site: site, target: target, found: found, errs: errs) 'deep'
 			return false
