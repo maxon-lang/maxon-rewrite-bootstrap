@@ -263,6 +263,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 4c202059 | A type's method written as the function that backs an enum case is an undefined name (E2004), as maxon refuses it | 178416 | 2050 | 1976 | 1958 | 7426935 | 684.5 | 709.9 | desky x64-windows |  | 1391 |
 | 2026-11-30 | 42ba539f | ownership: a lend ends at its last use. A let or a var bound to a borrowed result holds what it is lent from only until it is read for the last time: a change of the lender makes it stale (factLentChanged, on the moved-value facts), and E3186 is reported at the change only where the let is read again on some path, a later iteration among them; binding it again ends that. The change is refused at once where the let is still held: passed to the same call, captured or borrowed by a value that lives, lent to a coroutine, or held by the code around the change | 178644 | 1370 | 1363 | 1351 | 7246760 | 682.7 | — | joyces-macbook-pro.local arm64-macos |  | 918 |
 | 2026-11-30 | cac9c6e6 | A static that a type written through its module lacks is a member miss of the type (E4006), as maxon refuses it | 178662 | 1960 | 1977 | 1920 | 7438903 | 676.4 | 704.6 | desky x64-windows |  | 1390 |
+| 2026-11-30 | 6b316009 | Skip rows for four tests that need MachinePin or show a recorded difference | 178666 | 1986 | 2010 | 1940 | 7439223 | 678.9 | 705.5 | desky x64-windows |  | 1366 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
