@@ -209,10 +209,11 @@ end 'coerceArgGoesOn'
 
 // recordDefaults records a call of a function with a parameter that has a default as a use: a call that leaves the
 // argument out runs the default, which is code of the function's module, so finding the instances follows the call to
-// the calls of the default (ir.visitDefaults), as lowering lowers it there.
+// the calls of the default (ir.visitDefaults), as lowering lowers it there. A call of a function with a lazy parameter is
+// one too, since the module copies the callee's body into it (ir.noteLazy).
 function recordDefaults(mutates c Checker, call ast.NodeID, specs ast.ParamSpecList)
 	for i in 0 upto specs.count() 'each'
-		if specs[i].defaultExpr != 0 'defaulted'
+		if specs[i].defaultExpr != 0 or specs[i].lazy 'defaulted'
 			recordUse(c, call: call)
 			return
 		end 'defaulted'

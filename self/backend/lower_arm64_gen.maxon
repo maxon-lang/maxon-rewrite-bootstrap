@@ -32,6 +32,18 @@ export function arm64SelectInstr(mutates sel Selector, fn ir.IrFunction, ins ir.
 		arm64SelectLoadParam(sel, fn: fn, ins: ins)
 		return
 	end 'opcodeLoadParam'
+	if op == ir.Opcode.opLazyArg 'opcodeLazyArg'
+		arm64SelectLazyArg(sel, fn: fn, ins: ins)
+		return
+	end 'opcodeLazyArg'
+	if op == ir.Opcode.opLazyRead 'opcodeLazyRead'
+		arm64SelectLazyRead(sel, fn: fn, ins: ins)
+		return
+	end 'opcodeLazyRead'
+	if op == ir.Opcode.opLazyRelease 'opcodeLazyRelease'
+		arm64SelectLazyRelease(sel, fn: fn, ins: ins)
+		return
+	end 'opcodeLazyRelease'
 	if op == ir.Opcode.opLoadField 'opcodeLoadField'
 		arm64SelectLoadField(sel, fn: fn, ins: ins)
 		return
@@ -510,6 +522,24 @@ function arm64SelectLoadParam(mutates sel Selector, fn ir.IrFunction, ins ir.Ins
 	panic("backend: no rule of arm64.rules selects this loadParam")
 end 'arm64SelectLoadParam'
 
+// arm64SelectLazyArg writes the machine instructions of lazyArg by the first of its rules that matches.
+function arm64SelectLazyArg(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	if arm64Rule338(sel, fn: fn, ins: ins) then return
+	panic("backend: no rule of arm64.rules selects this lazyArg")
+end 'arm64SelectLazyArg'
+
+// arm64SelectLazyRead writes the machine instructions of lazyRead by the first of its rules that matches.
+function arm64SelectLazyRead(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	if arm64Rule339(sel, fn: fn, ins: ins) then return
+	panic("backend: no rule of arm64.rules selects this lazyRead")
+end 'arm64SelectLazyRead'
+
+// arm64SelectLazyRelease writes the machine instructions of lazyRelease by the first of its rules that matches.
+function arm64SelectLazyRelease(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	if arm64Rule340(sel, fn: fn, ins: ins) then return
+	panic("backend: no rule of arm64.rules selects this lazyRelease")
+end 'arm64SelectLazyRelease'
+
 // arm64SelectLoadField writes the machine instructions of loadField by the first of its rules that matches.
 function arm64SelectLoadField(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	if arm64Rule52(sel, fn: fn, ins: ins) then return
@@ -708,7 +738,7 @@ end 'arm64SelectCodeAddress'
 
 // arm64SelectBodyAddress writes the machine instructions of bodyAddress by the first of its rules that matches.
 function arm64SelectBodyAddress(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule340(sel, fn: fn, ins: ins) then return
+	if arm64Rule343(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this bodyAddress")
 end 'arm64SelectBodyAddress'
 
@@ -858,7 +888,7 @@ end 'arm64SelectRotateLeft'
 
 // arm64SelectCarry writes the machine instructions of carry by the first of its rules that matches.
 function arm64SelectCarry(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule383(sel, fn: fn, ins: ins) then return
+	if arm64Rule386(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this carry")
 end 'arm64SelectCarry'
 
@@ -1169,13 +1199,13 @@ end 'arm64SelectAsync'
 
 // arm64SelectClosure writes the machine instructions of closure by the first of its rules that matches.
 function arm64SelectClosure(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule338(sel, fn: fn, ins: ins) then return
+	if arm64Rule341(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this closure")
 end 'arm64SelectClosure'
 
 // arm64SelectFuncValue writes the machine instructions of funcValue by the first of its rules that matches.
 function arm64SelectFuncValue(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule339(sel, fn: fn, ins: ins) then return
+	if arm64Rule342(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this funcValue")
 end 'arm64SelectFuncValue'
 
@@ -1187,25 +1217,25 @@ end 'arm64SelectCallValue'
 
 // arm64SelectBox writes the machine instructions of box by the first of its rules that matches.
 function arm64SelectBox(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule341(sel, fn: fn, ins: ins) then return
+	if arm64Rule344(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this box")
 end 'arm64SelectBox'
 
 // arm64SelectFrameBox writes the machine instructions of frameBox by the first of its rules that matches.
 function arm64SelectFrameBox(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule342(sel, fn: fn, ins: ins) then return
+	if arm64Rule345(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this frameBox")
 end 'arm64SelectFrameBox'
 
 // arm64SelectFrameArea writes the machine instructions of frameArea by the first of its rules that matches.
 function arm64SelectFrameArea(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule343(sel, fn: fn, ins: ins) then return
+	if arm64Rule346(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this frameArea")
 end 'arm64SelectFrameArea'
 
 // arm64SelectFrameWipe writes the machine instructions of frameWipe by the first of its rules that matches.
 function arm64SelectFrameWipe(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule344(sel, fn: fn, ins: ins) then return
+	if arm64Rule347(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this frameWipe")
 end 'arm64SelectFrameWipe'
 
@@ -1223,19 +1253,19 @@ end 'arm64SelectIsType'
 
 // arm64SelectDrop writes the machine instructions of drop by the first of its rules that matches.
 function arm64SelectDrop(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule345(sel, fn: fn, ins: ins) then return
+	if arm64Rule348(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this drop")
 end 'arm64SelectDrop'
 
 // arm64SelectDropSlot writes the machine instructions of dropSlot by the first of its rules that matches.
 function arm64SelectDropSlot(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule346(sel, fn: fn, ins: ins) then return
+	if arm64Rule349(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this dropSlot")
 end 'arm64SelectDropSlot'
 
 // arm64SelectDropAt writes the machine instructions of dropAt by the first of its rules that matches.
 function arm64SelectDropAt(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule347(sel, fn: fn, ins: ins) then return
+	if arm64Rule350(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this dropAt")
 end 'arm64SelectDropAt'
 
@@ -1256,58 +1286,58 @@ end 'arm64SelectMoveAt'
 
 // arm64SelectCopy writes the machine instructions of copy by the first of its rules that matches.
 function arm64SelectCopy(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if arm64Rule348(sel, fn: fn, ins: ins) then return
+	if arm64Rule351(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this copy")
 end 'arm64SelectCopy'
 
 // arm64SelectJump writes the machine instructions of jump by the first of its rules that matches.
 function arm64SelectJump(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
-	if arm64Rule354(sel, fn: fn, ins: ins) then return
+	if arm64Rule357(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this jump")
 end 'arm64SelectJump'
 
 // arm64SelectBranch writes the machine instructions of branch by the first of its rules that matches.
 function arm64SelectBranch(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
-	if arm64Rule355(sel, fn: fn, ins: ins) then return
-	if arm64Rule356(sel, fn: fn, ins: ins) then return
-	if arm64Rule357(sel, fn: fn, ins: ins) then return
 	if arm64Rule358(sel, fn: fn, ins: ins) then return
 	if arm64Rule359(sel, fn: fn, ins: ins) then return
+	if arm64Rule360(sel, fn: fn, ins: ins) then return
 	if arm64Rule361(sel, fn: fn, ins: ins) then return
-	if arm64Rule363(sel, fn: fn, ins: ins) then return
-	if arm64Rule365(sel, fn: fn, ins: ins) then return
-	if arm64Rule367(sel, fn: fn, ins: ins) then return
+	if arm64Rule362(sel, fn: fn, ins: ins) then return
+	if arm64Rule364(sel, fn: fn, ins: ins) then return
+	if arm64Rule366(sel, fn: fn, ins: ins) then return
+	if arm64Rule368(sel, fn: fn, ins: ins) then return
 	if arm64Rule370(sel, fn: fn, ins: ins) then return
-	if arm64Rule371(sel, fn: fn, ins: ins) then return
-	if arm64Rule372(sel, fn: fn, ins: ins) then return
 	if arm64Rule373(sel, fn: fn, ins: ins) then return
 	if arm64Rule374(sel, fn: fn, ins: ins) then return
 	if arm64Rule375(sel, fn: fn, ins: ins) then return
 	if arm64Rule376(sel, fn: fn, ins: ins) then return
+	if arm64Rule377(sel, fn: fn, ins: ins) then return
+	if arm64Rule378(sel, fn: fn, ins: ins) then return
+	if arm64Rule379(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this branch")
 end 'arm64SelectBranch'
 
 // arm64SelectSwitch writes the machine instructions of switch by the first of its rules that matches.
 function arm64SelectSwitch(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
-	if arm64Rule377(sel, fn: fn, ins: ins) then return
+	if arm64Rule380(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this switch")
 end 'arm64SelectSwitch'
 
 // arm64SelectRet writes the machine instructions of ret by the first of its rules that matches.
 function arm64SelectRet(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
-	if arm64Rule378(sel, fn: fn, ins: ins) then return
+	if arm64Rule381(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this ret")
 end 'arm64SelectRet'
 
 // arm64SelectTrap writes the machine instructions of trap by the first of its rules that matches.
 function arm64SelectTrap(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
-	if arm64Rule380(sel, fn: fn, ins: ins) then return
+	if arm64Rule383(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this trap")
 end 'arm64SelectTrap'
 
 // arm64SelectThrow writes the machine instructions of throw by the first of its rules that matches.
 function arm64SelectThrow(mutates sel Selector, fn ir.IrFunction, ins ir.Term)
-	if arm64Rule379(sel, fn: fn, ins: ins) then return
+	if arm64Rule382(sel, fn: fn, ins: ins) then return
 	panic("backend: no rule of arm64.rules selects this throw")
 end 'arm64SelectThrow'
 
@@ -5008,74 +5038,92 @@ function arm64Rule337(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	return true
 end 'arm64Rule337'
 
-// arm64.rules:338: (closure) => (emitClosure)
+// arm64.rules:338: (lazyArg) => (emitUnexpandedLazy)
 function arm64Rule338(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitClosure(sel, fn: fn, ins: ins)
+	emitUnexpandedLazy(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule338'
 
-// arm64.rules:339: (funcValue) => (emitFuncValue)
+// arm64.rules:339: (lazyRead) => (emitUnexpandedLazy)
 function arm64Rule339(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitFuncValue(sel, fn: fn, ins: ins)
+	emitUnexpandedLazy(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule339'
 
-// arm64.rules:340: (bodyAddress) => (emitBodyAddress)
+// arm64.rules:340: (lazyRelease) => (emitUnexpandedLazy)
 function arm64Rule340(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitBodyAddress(sel, fn: fn, ins: ins)
+	emitUnexpandedLazy(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule340'
 
-// arm64.rules:341: (box) => (emitBox)
+// arm64.rules:341: (closure) => (emitClosure)
 function arm64Rule341(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitBox(sel, fn: fn, ins: ins)
+	emitClosure(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule341'
 
-// arm64.rules:342: (frameBox) => (emitArm64FrameBox)
+// arm64.rules:342: (funcValue) => (emitFuncValue)
 function arm64Rule342(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitArm64FrameBox(sel, fn: fn, ins: ins)
+	emitFuncValue(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule342'
 
-// arm64.rules:343: (frameArea) => (emitArm64FrameArea)
+// arm64.rules:343: (bodyAddress) => (emitBodyAddress)
 function arm64Rule343(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitArm64FrameArea(sel, fn: fn, ins: ins)
+	emitBodyAddress(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule343'
 
-// arm64.rules:344: (frameWipe) => (emitArm64FrameWipe)
+// arm64.rules:344: (box) => (emitBox)
 function arm64Rule344(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitArm64FrameWipe(sel, fn: fn, ins: ins)
+	emitBox(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule344'
 
-// arm64.rules:345: (drop) => (emitDropValue)
+// arm64.rules:345: (frameBox) => (emitArm64FrameBox)
 function arm64Rule345(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitDropValue(sel, fn: fn, ins: ins)
+	emitArm64FrameBox(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule345'
 
-// arm64.rules:346: (dropSlot) => (emitArm64DropSlot)
+// arm64.rules:346: (frameArea) => (emitArm64FrameArea)
 function arm64Rule346(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitArm64DropSlot(sel, fn: fn, ins: ins)
+	emitArm64FrameArea(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule346'
 
-// arm64.rules:347: (dropAt) => (emitDropAt)
+// arm64.rules:347: (frameWipe) => (emitArm64FrameWipe)
 function arm64Rule347(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitDropAt(sel, fn: fn, ins: ins)
+	emitArm64FrameWipe(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule347'
 
-// arm64.rules:348: (copy) => (emitCopyValue)
+// arm64.rules:348: (drop) => (emitDropValue)
 function arm64Rule348(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
-	emitCopyValue(sel, fn: fn, ins: ins)
+	emitDropValue(sel, fn: fn, ins: ins)
 	return true
 end 'arm64Rule348'
 
-// arm64.rules:354: (jump [b]) => (B [b])
-function arm64Rule354(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:349: (dropSlot) => (emitArm64DropSlot)
+function arm64Rule349(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
+	emitArm64DropSlot(sel, fn: fn, ins: ins)
+	return true
+end 'arm64Rule349'
+
+// arm64.rules:350: (dropAt) => (emitDropAt)
+function arm64Rule350(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
+	emitDropAt(sel, fn: fn, ins: ins)
+	return true
+end 'arm64Rule350'
+
+// arm64.rules:351: (copy) => (emitCopyValue)
+function arm64Rule351(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
+	emitCopyValue(sel, fn: fn, ins: ins)
+	return true
+end 'arm64Rule351'
+
+// arm64.rules:357: (jump [b]) => (B [b])
+function arm64Rule357(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let vB = ir.jumpTarget(ins)
 	let r1 = sel.edgeTo(fn, target: vB, start: ir.jumpArgsStart(ins), count: ir.jumpArgsCount(ins))
 	var mi2 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
@@ -5083,10 +5131,10 @@ function arm64Rule354(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi2.aux = r1.aux
 	sel.emit(mi2)
 	return true
-end 'arm64Rule354'
+end 'arm64Rule357'
 
-// arm64.rules:355: (branch c:(cmp x (const [0])) [yes] [no]) && sel.fuses(fn, r: c) and arm64HoldsAtZero(condOf(sel, fn: fn, r: c)) => (Cbnz x [no]) (B [yes])
-function arm64Rule355(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:358: (branch c:(cmp x (const [0])) [yes] [no]) && sel.fuses(fn, r: c) and arm64HoldsAtZero(condOf(sel, fn: fn, r: c)) => (Cbnz x [no]) (B [yes])
+function arm64Rule358(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
@@ -5110,10 +5158,10 @@ function arm64Rule355(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi8.aux = r7.aux
 	sel.emit(mi8)
 	return true
-end 'arm64Rule355'
+end 'arm64Rule358'
 
-// arm64.rules:356: (branch c:(cmp x (const [0])) [yes] [no]) && sel.fuses(fn, r: c) and arm64HoldsOffZero(condOf(sel, fn: fn, r: c)) => (Cbz x [no]) (B [yes])
-function arm64Rule356(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:359: (branch c:(cmp x (const [0])) [yes] [no]) && sel.fuses(fn, r: c) and arm64HoldsOffZero(condOf(sel, fn: fn, r: c)) => (Cbz x [no]) (B [yes])
+function arm64Rule359(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
@@ -5137,10 +5185,10 @@ function arm64Rule356(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi8.aux = r7.aux
 	sel.emit(mi8)
 	return true
-end 'arm64Rule356'
+end 'arm64Rule359'
 
-// arm64.rules:357: (branch c:(cmp (const [0]) x) [yes] [no]) && sel.fuses(fn, r: c) and arm64HoldsAtZero(swapped(condOf(sel, fn: fn, r: c))) => (Cbnz x [no]) (B [yes])
-function arm64Rule357(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:360: (branch c:(cmp (const [0]) x) [yes] [no]) && sel.fuses(fn, r: c) and arm64HoldsAtZero(swapped(condOf(sel, fn: fn, r: c))) => (Cbnz x [no]) (B [yes])
+function arm64Rule360(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
@@ -5164,10 +5212,10 @@ function arm64Rule357(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi8.aux = r7.aux
 	sel.emit(mi8)
 	return true
-end 'arm64Rule357'
+end 'arm64Rule360'
 
-// arm64.rules:358: (branch c:(cmp (const [0]) x) [yes] [no]) && sel.fuses(fn, r: c) and arm64HoldsOffZero(swapped(condOf(sel, fn: fn, r: c))) => (Cbz x [no]) (B [yes])
-function arm64Rule358(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:361: (branch c:(cmp (const [0]) x) [yes] [no]) && sel.fuses(fn, r: c) and arm64HoldsOffZero(swapped(condOf(sel, fn: fn, r: c))) => (Cbz x [no]) (B [yes])
+function arm64Rule361(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
@@ -5191,72 +5239,72 @@ function arm64Rule358(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi8.aux = r7.aux
 	sel.emit(mi8)
 	return true
-end 'arm64Rule358'
-
-// arm64.rules:359: (branch c:(cmp x (const [k])) [yes] [no]) && arm64HoldsImm12(k as FullRangeInt) and sel.fuses(fn, r: c) => (CmpRegImm x [k]) (BCond [negated(condOf(sel, fn: fn, r: c))] [no]) (B [yes])
-function arm64Rule359(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
-	let reg1 = ir.branchCond(ins)
-	let vC = reg1
-	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
-	let def2 = sel.defOf(reg1)
-	let vX = ir.cmpLeft(fn.instrs[def2])
-	let reg3 = ir.cmpRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vK = ir.constValue(fn.instrs[def4])
-	let vYes = ir.branchIfTrue(ins)
-	let vNo = ir.branchIfFalse(ins)
-	if not (arm64HoldsImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
-	let i5 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:359 does not fit Arm64Imm12")
-	var mi6 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi8.cond = negated(condOf(sel, fn: fn, r: vC))
-	mi8.ref = r7.ref
-	mi8.aux = r7.aux
-	sel.emit(mi8)
-	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi10.ref = r9.ref
-	mi10.aux = r9.aux
-	sel.emit(mi10)
-	return true
-end 'arm64Rule359'
-
-// arm64.rules:361: (branch c:(cmp (const [k]) x) [yes] [no]) && arm64HoldsImm12(k as FullRangeInt) and sel.fuses(fn, r: c) => (CmpRegImm x [k]) (BCond [negated(swapped(condOf(sel, fn: fn, r: c)))] [no]) (B [yes])
-function arm64Rule361(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
-	let reg1 = ir.branchCond(ins)
-	let vC = reg1
-	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
-	let def2 = sel.defOf(reg1)
-	let reg3 = ir.cmpLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vK = ir.constValue(fn.instrs[def4])
-	let vX = ir.cmpRight(fn.instrs[def2])
-	let vYes = ir.branchIfTrue(ins)
-	let vNo = ir.branchIfFalse(ins)
-	if not (arm64HoldsImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
-	let i5 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:361 does not fit Arm64Imm12")
-	var mi6 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi8.cond = negated(swapped(condOf(sel, fn: fn, r: vC)))
-	mi8.ref = r7.ref
-	mi8.aux = r7.aux
-	sel.emit(mi8)
-	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi10.ref = r9.ref
-	mi10.aux = r9.aux
-	sel.emit(mi10)
-	return true
 end 'arm64Rule361'
 
-// arm64.rules:363: (branch c:(cmp x (const [k])) [yes] [no]) && arm64HoldsNegatedImm12(k as FullRangeInt) and sel.fuses(fn, r: c) => (CmnRegImm x [-k]) (BCond [negated(condOf(sel, fn: fn, r: c))] [no]) (B [yes])
-function arm64Rule363(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:362: (branch c:(cmp x (const [k])) [yes] [no]) && arm64HoldsImm12(k as FullRangeInt) and sel.fuses(fn, r: c) => (CmpRegImm x [k]) (BCond [negated(condOf(sel, fn: fn, r: c))] [no]) (B [yes])
+function arm64Rule362(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+	let reg1 = ir.branchCond(ins)
+	let vC = reg1
+	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
+	let def2 = sel.defOf(reg1)
+	let vX = ir.cmpLeft(fn.instrs[def2])
+	let reg3 = ir.cmpRight(fn.instrs[def2])
+	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = sel.defOf(reg3)
+	let vK = ir.constValue(fn.instrs[def4])
+	let vYes = ir.branchIfTrue(ins)
+	let vNo = ir.branchIfFalse(ins)
+	if not (arm64HoldsImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
+	let i5 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:362 does not fit Arm64Imm12")
+	var mi6 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = negated(condOf(sel, fn: fn, r: vC))
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
+	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.ref = r9.ref
+	mi10.aux = r9.aux
+	sel.emit(mi10)
+	return true
+end 'arm64Rule362'
+
+// arm64.rules:364: (branch c:(cmp (const [k]) x) [yes] [no]) && arm64HoldsImm12(k as FullRangeInt) and sel.fuses(fn, r: c) => (CmpRegImm x [k]) (BCond [negated(swapped(condOf(sel, fn: fn, r: c)))] [no]) (B [yes])
+function arm64Rule364(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+	let reg1 = ir.branchCond(ins)
+	let vC = reg1
+	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
+	let def2 = sel.defOf(reg1)
+	let reg3 = ir.cmpLeft(fn.instrs[def2])
+	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
+	let def4 = sel.defOf(reg3)
+	let vK = ir.constValue(fn.instrs[def4])
+	let vX = ir.cmpRight(fn.instrs[def2])
+	let vYes = ir.branchIfTrue(ins)
+	let vNo = ir.branchIfFalse(ins)
+	if not (arm64HoldsImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
+	let i5 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:364 does not fit Arm64Imm12")
+	var mi6 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = negated(swapped(condOf(sel, fn: fn, r: vC)))
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
+	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.ref = r9.ref
+	mi10.aux = r9.aux
+	sel.emit(mi10)
+	return true
+end 'arm64Rule364'
+
+// arm64.rules:366: (branch c:(cmp x (const [k])) [yes] [no]) && arm64HoldsNegatedImm12(k as FullRangeInt) and sel.fuses(fn, r: c) => (CmnRegImm x [-k]) (BCond [negated(condOf(sel, fn: fn, r: c))] [no]) (B [yes])
+function arm64Rule366(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
@@ -5269,7 +5317,7 @@ function arm64Rule363(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (arm64HoldsNegatedImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
-	let i5 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:363 does not fit Arm64Imm12")
+	let i5 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:366 does not fit Arm64Imm12")
 	var mi6 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
 	sel.emit(mi6)
 	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
@@ -5284,10 +5332,10 @@ function arm64Rule363(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi10.aux = r9.aux
 	sel.emit(mi10)
 	return true
-end 'arm64Rule363'
+end 'arm64Rule366'
 
-// arm64.rules:365: (branch c:(cmp (const [k]) x) [yes] [no]) && arm64HoldsNegatedImm12(k as FullRangeInt) and sel.fuses(fn, r: c) => (CmnRegImm x [-k]) (BCond [negated(swapped(condOf(sel, fn: fn, r: c)))] [no]) (B [yes])
-function arm64Rule365(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:368: (branch c:(cmp (const [k]) x) [yes] [no]) && arm64HoldsNegatedImm12(k as FullRangeInt) and sel.fuses(fn, r: c) => (CmnRegImm x [-k]) (BCond [negated(swapped(condOf(sel, fn: fn, r: c)))] [no]) (B [yes])
+function arm64Rule368(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
@@ -5300,7 +5348,7 @@ function arm64Rule365(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (arm64HoldsNegatedImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
-	let i5 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:365 does not fit Arm64Imm12")
+	let i5 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:368 does not fit Arm64Imm12")
 	var mi6 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
 	sel.emit(mi6)
 	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
@@ -5315,10 +5363,10 @@ function arm64Rule365(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi10.aux = r9.aux
 	sel.emit(mi10)
 	return true
-end 'arm64Rule365'
+end 'arm64Rule368'
 
-// arm64.rules:367: (branch c:(cmp x y) [yes] [no]) && sel.fuses(fn, r: c) => (CmpRegReg x y) (BCond [negated(condOf(sel, fn: fn, r: c))] [no]) (B [yes])
-function arm64Rule367(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:370: (branch c:(cmp x y) [yes] [no]) && sel.fuses(fn, r: c) => (CmpRegReg x y) (BCond [negated(condOf(sel, fn: fn, r: c))] [no]) (B [yes])
+function arm64Rule370(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
@@ -5342,10 +5390,10 @@ function arm64Rule367(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi7.aux = r6.aux
 	sel.emit(mi7)
 	return true
-end 'arm64Rule367'
+end 'arm64Rule370'
 
-// arm64.rules:370: (branch c:(fCmp.eq x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.notEqual] [no]) (B [yes])
-function arm64Rule370(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:373: (branch c:(fCmp.eq x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.notEqual] [no]) (B [yes])
+function arm64Rule373(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
@@ -5370,10 +5418,10 @@ function arm64Rule370(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi7.aux = r6.aux
 	sel.emit(mi7)
 	return true
-end 'arm64Rule370'
+end 'arm64Rule373'
 
-// arm64.rules:371: (branch c:(fCmp.ne x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.equal] [no]) (B [yes])
-function arm64Rule371(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:374: (branch c:(fCmp.ne x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.equal] [no]) (B [yes])
+function arm64Rule374(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
@@ -5398,10 +5446,10 @@ function arm64Rule371(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi7.aux = r6.aux
 	sel.emit(mi7)
 	return true
-end 'arm64Rule371'
+end 'arm64Rule374'
 
-// arm64.rules:372: (branch c:(fCmp.lt x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.aboveEqual] [no]) (B [yes])
-function arm64Rule372(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:375: (branch c:(fCmp.lt x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.aboveEqual] [no]) (B [yes])
+function arm64Rule375(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
@@ -5426,10 +5474,10 @@ function arm64Rule372(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi7.aux = r6.aux
 	sel.emit(mi7)
 	return true
-end 'arm64Rule372'
+end 'arm64Rule375'
 
-// arm64.rules:373: (branch c:(fCmp.le x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.above] [no]) (B [yes])
-function arm64Rule373(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:376: (branch c:(fCmp.le x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.above] [no]) (B [yes])
+function arm64Rule376(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
@@ -5454,10 +5502,10 @@ function arm64Rule373(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi7.aux = r6.aux
 	sel.emit(mi7)
 	return true
-end 'arm64Rule373'
+end 'arm64Rule376'
 
-// arm64.rules:374: (branch c:(fCmp.gt x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.lessEqual] [no]) (B [yes])
-function arm64Rule374(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:377: (branch c:(fCmp.gt x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.lessEqual] [no]) (B [yes])
+function arm64Rule377(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
@@ -5482,10 +5530,10 @@ function arm64Rule374(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi7.aux = r6.aux
 	sel.emit(mi7)
 	return true
-end 'arm64Rule374'
+end 'arm64Rule377'
 
-// arm64.rules:375: (branch c:(fCmp.ge x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.less] [no]) (B [yes])
-function arm64Rule375(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:378: (branch c:(fCmp.ge x y) [yes] [no]) && sel.fuses(fn, r: c) => (Fcmp x y) (BCond [MCond.less] [no]) (B [yes])
+function arm64Rule378(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let reg1 = ir.branchCond(ins)
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
@@ -5510,10 +5558,10 @@ function arm64Rule375(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi7.aux = r6.aux
 	sel.emit(mi7)
 	return true
-end 'arm64Rule375'
+end 'arm64Rule378'
 
-// arm64.rules:376: (branch c [yes] [no]) => (Cbz c [no]) (B [yes])
-function arm64Rule376(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+// arm64.rules:379: (branch c [yes] [no]) => (Cbz c [no]) (B [yes])
+function arm64Rule379(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let vC = ir.branchCond(ins)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
@@ -5528,36 +5576,36 @@ function arm64Rule376(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	mi4.aux = r3.aux
 	sel.emit(mi4)
 	return true
-end 'arm64Rule376'
-
-// arm64.rules:377: (switch) => (emitSwitch)
-function arm64Rule377(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
-	emitSwitch(sel, fn: fn, ins: ins)
-	return true
-end 'arm64Rule377'
-
-// arm64.rules:378: (ret) => (emitRet)
-function arm64Rule378(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
-	emitRet(sel, fn: fn, ins: ins)
-	return true
-end 'arm64Rule378'
-
-// arm64.rules:379: (throw) => (emitThrow)
-function arm64Rule379(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
-	emitThrow(sel, fn: fn, ins: ins)
-	return true
 end 'arm64Rule379'
 
-// arm64.rules:380: (trap) => (Brk [0])
+// arm64.rules:380: (switch) => (emitSwitch)
 function arm64Rule380(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+	emitSwitch(sel, fn: fn, ins: ins)
+	return true
+end 'arm64Rule380'
+
+// arm64.rules:381: (ret) => (emitRet)
+function arm64Rule381(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+	emitRet(sel, fn: fn, ins: ins)
+	return true
+end 'arm64Rule381'
+
+// arm64.rules:382: (throw) => (emitThrow)
+function arm64Rule382(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
+	emitThrow(sel, fn: fn, ins: ins)
+	return true
+end 'arm64Rule382'
+
+// arm64.rules:383: (trap) => (Brk [0])
+function arm64Rule383(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns bool
 	let i1 = 0
 	var mi2 = newArm64Target(Arm64Form.brk, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: i1 as FullRangeInt)
 	sel.emit(mi2)
 	return true
-end 'arm64Rule380'
+end 'arm64Rule383'
 
-// arm64.rules:383: (carry) => (emitArm64Carry)
-function arm64Rule383(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
+// arm64.rules:386: (carry) => (emitArm64Carry)
+function arm64Rule386(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns bool
 	emitArm64Carry(sel, fn: fn, ins: ins)
 	return true
-end 'arm64Rule383'
+end 'arm64Rule386'

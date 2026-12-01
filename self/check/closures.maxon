@@ -29,6 +29,7 @@ function functionValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	end 'throws'
 	if refusesPreconditionValue(c, p: p, ms: ms, e: e, fid: fid, name: name, errs: errs) then return ast.noType
 	if refusesLevelValue(c, p: p, ms: ms, e: e, fid: fid, name: name, errs: errs) then return ast.noType
+	if refusesLazyValue(c, p: p, ms: ms, e: e, fid: fid, name: name, errs: errs) then return ast.noType
 	if not requireVisible(c, p: p, ms: ms, node: e, target: fid, errs: errs) then return ast.noType
 	c.typing.names.insert(e as Count, value: ast.NameInfo.funcName(ref, func: fid))
 	return signatureType(p, ms: ms, fid: fid)

@@ -418,6 +418,7 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	if name.kind == ast.NameKind.nameLocal 'local'
 		let loc = localEntry(p, module: l.fnModule, id: name.local)
 		if not loc.isParam then return ownedRead(l, p: p, ms: ms, slot: slotOf(loc), e: e)
+		if loc.isLazy then return lazyRead(l, p: p, ms: ms, loc: loc)
 		if loc.isCapture and not isByRef(loc) then return captureRead(l, p: p, ms: ms, loc: loc)
 		if not isByRef(loc) 'byValue'
 			let owner = ownerOf(l, id: name.local, isSelf: loc.isSelf)
@@ -924,6 +925,11 @@ end 'callerLineReg'
 // argument's place, and by value, converted to the parameter's type, where it does not.
 function pushOrderedArgs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite)
 	for i in 0 upto c.ordered.count() 'each'
+		if c.info.paramSpecs[i].lazy 'lazy'
+			let lazy = lazyArgument(l, p: p, ms: ms, c: c, index: i)
+			pushArg(l, v: lazy)
+			continue 'each'
+		end 'lazy'
 		if c.ordered[i] == 0 'defaulted'
 			let dv = lowerDefault(l, p: p, ms: ms, node: c.node, info: c.info, spec: c.info.paramSpecs[i])
 			pushArg(l, v: dv)

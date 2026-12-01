@@ -265,6 +265,16 @@ var ops = []op{
 		Operands: []operand{slotOp}, Text: "addr {Slot}"},
 	{Name: "LoadParam", Eval: noEval, Doc: "LoadParam reads a parameter.", Result: valueResult,
 		Operands: []operand{num("Param")}, Text: "param {Param}"},
+	// A call of a function with a lazy parameter passes, for that parameter, the value of a LazyArg, and the callee reads it
+	// with LazyRead and ends what the read gave with LazyRelease. The expansion of such calls (self/opt/lazy.maxon), which
+	// runs where the module's lower ends, replaces all three with the caller's code, so no pass after it meets one.
+	{Name: "LazyArg", Eval: noEval, Doc: "LazyArg stands for the argument of a lazy parameter of the call it is passed to: the region Region of the\n// function's lazy regions, the caller's code that computes the argument and the code that ends what it made.",
+		Result: valueResult, Operands: []operand{num("Region")}, Text: "lazyarg {Region}"},
+	{Name: "LazyRead", Eval: noEval, Doc: "LazyRead gives the value of the lazy parameter Param, lent: the caller's argument, run here.",
+		Result: valueResult, Operands: []operand{num("Param")}, Effects: []effect{effReads, effWrites, effCalls, effAllocates, effFrees},
+		Text: "lazyread {Param}"},
+	{Name: "LazyRelease", Eval: noEval, Doc: "LazyRelease ends what the LazyRead of the lazy parameter Param made, where the statement that read it ends.",
+		Operands: []operand{num("Param")}, Effects: []effect{effReads, effWrites, effCalls, effFrees}, Text: "lazyrelease {Param}"},
 	{Name: "LoadField", Eval: noEval, Doc: "LoadField reads the word at Obj + Offset.", Result: valueResult,
 		Operands: []operand{reg("Obj", fA), offsetOp}, Effects: []effect{effReads}, Text: "field {Obj}+{Offset}"},
 	{Name: "StoreField", Eval: noEval, Doc: "StoreField writes Src to the word at Obj + Offset, which owns it unless Borrow is set: a cursor's\n// field that borrows the buffer it walks.",

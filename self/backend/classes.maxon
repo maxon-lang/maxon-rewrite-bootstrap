@@ -141,6 +141,9 @@ export type ClassChoice
 	function weigh(mutates self, f ir.IrFunction, x ir.Instr)
 		match x.op 'op'
 			opNone then panic("backend: an instruction with no operation")
+			opLazyArg or
+			opLazyRead or
+			opLazyRelease then panic("backend: a lazy call that its expansion left")
 			opFBin then self.weighFloat(x.dst, left: ir.fBinLeft(x), right: ir.fBinRight(x))
 			opFUnary then self.weighFloat(x.dst, left: ir.fUnarySrc(x), right: ir.noReg)
 			opFCmp then self.weighFloat(ir.noReg, left: ir.fCmpLeft(x), right: ir.fCmpRight(x))

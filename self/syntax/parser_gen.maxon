@@ -404,25 +404,32 @@ end 'parseFuncDecl'
 function parseParam(mutates p Parser) returns ast.Param throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newParam(p.tree, start: t)
-	if (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead9)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead9)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead9)) 'b1'
-		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
-		let v1 = try p.next()
-		n.convention = p.text(v1)
+	if (p.at(TokenKind.name) and p.peekIn(lookahead9) and p.atLazy()) or ((p.at(TokenKind.kw_consumes) and p.peekIn(lookahead9)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead9)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead9))) 'b1'
+		if p.at(TokenKind.name) and p.atLazy() 'b2'
+			let v1 = try p.expect(TokenKind.name, what: "a name")
+			n.lazy = p.text(v1)
+		end 'b2' else if p.inSet(lookahead12) 'b3'
+			if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
+			let v2 = try p.next()
+			n.convention = p.text(v2)
+		end 'b3' else 'b5'
+			throw p.expected("'consumes', 'mutates', 'sets' or a name")
+		end 'b5'
 	end 'b1'
 	if not p.inSet(lookahead9) then throw p.expected("'_' or a name")
-	let v2 = try p.next()
-	p.nameWord(v2, keywords: lookahead13)
-	try p.declares(v2)
-	n.name = p.text(v2)
-	if p.inSet(lookahead7) 'b4'
-		let v3 = try parseTypeRef(p)
-		n.typeRef = v3
-	end 'b4'
-	if p.at(TokenKind.assign) 'b5'
+	let v3 = try p.next()
+	p.nameWord(v3, keywords: lookahead13)
+	try p.declares(v3)
+	n.name = p.text(v3)
+	if p.inSet(lookahead7) 'b7'
+		let v4 = try parseTypeRef(p)
+		n.typeRef = v4
+	end 'b7'
+	if p.at(TokenKind.assign) 'b8'
 		try p.pass(TokenKind.assign, what: "'='")
-		let v4 = try parseExpr(p)
-		n.defaultRef = v4
-	end 'b5'
+		let v5 = try parseExpr(p)
+		n.defaultRef = v5
+	end 'b8'
 	return n
 end 'parseParam'
 

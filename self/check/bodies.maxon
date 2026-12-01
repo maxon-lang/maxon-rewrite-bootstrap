@@ -405,6 +405,7 @@ function declareReceiverAndParams(mutates c Checker, p ast.Project, mutates ms a
 		if f.params[i].name != "_" 'named'
 			var entry = ast.LocalEntry.make(f.params[i].name.clone(), ty: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramTypes[i], isVar: false, isParam: true, conv: ast.parseConvention(f.params[i].convention), definedAt: f.params[i].id)
 			entry.paramIndex = index
+			entry.isLazy = f.params[i].lazy != ""
 			entry.brand = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].brand
 			let id = bindLocal(c, p: p, ms: ms, entry: entry, off: offsetOf(c, p: p, ms: ms, node: f.params[i].id), errs: errs)
 			if id == ast.noLocal then return

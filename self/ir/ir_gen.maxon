@@ -34,6 +34,9 @@ export enum Opcode
 	opStoreSlot
 	opSlotAddr
 	opLoadParam
+	opLazyArg
+	opLazyRead
+	opLazyRelease
 	opLoadField
 	opStoreField
 	opFieldAddr
@@ -793,7 +796,7 @@ export let effectFails = 64 as Count
 
 // opEffects are what an operation does besides reading its operands and writing its result: a sum of effect bits.
 export function opEffects(op Opcode) returns Count
-	if op.ordinal < 53 'below53'
+	if op.ordinal < 54 'below54'
 		if op.ordinal < 27 'below27'
 			if op.ordinal < 14 'below14'
 				if op.ordinal < 7 'below7'
@@ -805,132 +808,135 @@ export function opEffects(op Opcode) returns Count
 					if op == Opcode.opSlotAddr then return 0
 				end 'below7' else 'from7'
 					if op == Opcode.opLoadParam then return 0
+					if op == Opcode.opLazyArg then return 0
+					if op == Opcode.opLazyRead then return 31
+					if op == Opcode.opLazyRelease then return 23
 					if op == Opcode.opLoadField then return 1
 					if op == Opcode.opStoreField then return 2
 					if op == Opcode.opFieldAddr then return 0
-					if op == Opcode.opLoadAt then return 1
-					if op == Opcode.opStoreAt then return 2
-					if op == Opcode.opLoadByteAt then return 1
 				end 'from7'
 			end 'below14' else 'from14'
 				if op.ordinal < 20 'below20'
+					if op == Opcode.opLoadAt then return 1
+					if op == Opcode.opStoreAt then return 2
+					if op == Opcode.opLoadByteAt then return 1
 					if op == Opcode.opStoreByteAt then return 2
 					if op == Opcode.opLoadGlobal then return 1
 					if op == Opcode.opLoadRaw then return 1
+				end 'below20' else 'from20'
 					if op == Opcode.opStoreRaw then return 2
 					if op == Opcode.opLoadAcquire then return 3
 					if op == Opcode.opStoreRelease then return 3
-				end 'below20' else 'from20'
 					if op == Opcode.opGlobalAddr then return 0
 					if op == Opcode.opCallImport then return 7
 					if op == Opcode.opSyscall then return 7
 					if op == Opcode.opAtomicAdd then return 3
-					if op == Opcode.opAtomicExchange then return 3
-					if op == Opcode.opCompareExchange then return 3
-					if op == Opcode.opSpinPause then return 3
 				end 'from20'
 			end 'from14'
 		end 'below27' else 'from27'
 			if op.ordinal < 40 'below40'
 				if op.ordinal < 33 'below33'
+					if op == Opcode.opAtomicExchange then return 3
+					if op == Opcode.opCompareExchange then return 3
+					if op == Opcode.opSpinPause then return 3
 					if op == Opcode.opCalleeStackDepth then return 0
 					if op == Opcode.opThreadContext then return 1
 					if op == Opcode.opCallCode then return 31
+				end 'below33' else 'from33'
 					if op == Opcode.opCallHost then return 7
 					if op == Opcode.opCodeAddress then return 0
 					if op == Opcode.opBodyAddress then return 0
-				end 'below33' else 'from33'
 					if op == Opcode.opBin then return 64
 					if op == Opcode.opCmp then return 0
 					if op == Opcode.opFBin then return 0
 					if op == Opcode.opFCmp then return 0
+				end 'from33'
+			end 'below40' else 'from40'
+				if op.ordinal < 47 'below47'
 					if op == Opcode.opFUnary then return 0
 					if op == Opcode.opIntToFloat then return 0
 					if op == Opcode.opFloatToInt then return 0
-				end 'from33'
-			end 'below40' else 'from40'
-				if op.ordinal < 46 'below46'
 					if op == Opcode.opNeg then return 64
 					if op == Opcode.opNot then return 0
 					if op == Opcode.opTrailingZeros then return 0
 					if op == Opcode.opByteSwap then return 0
+				end 'below47' else 'from47'
 					if op == Opcode.opRotateLeft then return 0
 					if op == Opcode.opCarry then return 0
-				end 'below46' else 'from46'
 					if op == Opcode.opRotateLeft32 then return 0
 					if op == Opcode.opGuard then return 64
 					if op == Opcode.opLength then return 1
 					if op == Opcode.opBounds then return 64
 					if op == Opcode.opElemAddr then return 1
-					if op == Opcode.opElemLoad then return 1
-					if op == Opcode.opLoadByte then return 1
-				end 'from46'
+				end 'from47'
 			end 'from40'
 		end 'from27'
-	end 'below53' else 'from53'
-		if op.ordinal < 79 'below79'
-			if op.ordinal < 66 'below66'
-				if op.ordinal < 59 'below59'
+	end 'below54' else 'from54'
+		if op.ordinal < 81 'below81'
+			if op.ordinal < 67 'below67'
+				if op.ordinal < 60 'below60'
+					if op == Opcode.opElemLoad then return 1
+					if op == Opcode.opLoadByte then return 1
 					if op == Opcode.opLoadWord then return 1
 					if op == Opcode.opVecLoad then return 1
 					if op == Opcode.opVecStore then return 2
 					if op == Opcode.opVecZero then return 0
+				end 'below60' else 'from60'
 					if op == Opcode.opVecFromWords then return 0
 					if op == Opcode.opVecConst then return 0
-				end 'below59' else 'from59'
 					if op == Opcode.opVecWord then return 0
 					if op == Opcode.opVecMatchMask then return 0
 					if op == Opcode.opVecBin then return 0
 					if op == Opcode.opVecShift then return 0
 					if op == Opcode.opVecShuffleDwords then return 0
+				end 'from60'
+			end 'below67' else 'from67'
+				if op.ordinal < 74 'below74'
 					if op == Opcode.opVecAlignBytes then return 0
 					if op == Opcode.opVecBlendWords then return 0
-				end 'from59'
-			end 'below66' else 'from66'
-				if op.ordinal < 72 'below72'
 					if op == Opcode.opVecBlendDwords then return 0
 					if op == Opcode.opVecHalves then return 0
 					if op == Opcode.opVecPermute128 then return 0
 					if op == Opcode.opVecAes then return 0
 					if op == Opcode.opVecAesInvMix then return 0
+				end 'below74' else 'from74'
 					if op == Opcode.opVecAesArm then return 0
-				end 'below72' else 'from72'
 					if op == Opcode.opVecAesMix then return 0
 					if op == Opcode.opVecClmul then return 0
 					if op == Opcode.opVecSha then return 0
 					if op == Opcode.opCpuid then return 0
 					if op == Opcode.opXgetbv then return 0
 					if op == Opcode.opBuffer then return 1
+				end 'from74'
+			end 'from67'
+		end 'below81' else 'from81'
+			if op.ordinal < 94 'below94'
+				if op.ordinal < 87 'below87'
 					if op == Opcode.opElemAt then return 1
-				end 'from72'
-			end 'from66'
-		end 'below79' else 'from79'
-			if op.ordinal < 92 'below92'
-				if op.ordinal < 85 'below85'
 					if op == Opcode.opElemAddrAt then return 0
 					if op == Opcode.opByteAt then return 1
 					if op == Opcode.opStrPtr then return 0
 					if op == Opcode.opStrBytes then return 2
 					if op == Opcode.opStrWord then return 0
+				end 'below87' else 'from87'
 					if op == Opcode.opStrMake then return 0
-				end 'below85' else 'from85'
 					if op == Opcode.opAlloc then return 12
 					if op == Opcode.opCall then return 31
 					if op == Opcode.opCallRuntime then return 31
 					if op == Opcode.opWhen then return 15
 					if op == Opcode.opAsync then return 15
 					if op == Opcode.opClosure then return 13
+				end 'from87'
+			end 'below94' else 'from94'
+				if op.ordinal < 101 'below101'
 					if op == Opcode.opFuncValue then return 12
-				end 'from85'
-			end 'below92' else 'from92'
-				if op.ordinal < 98 'below98'
 					if op == Opcode.opCallValue then return 31
 					if op == Opcode.opBox then return 12
 					if op == Opcode.opFrameBox then return 2
 					if op == Opcode.opFrameArea then return 0
 					if op == Opcode.opFrameWipe then return 2
 					if op == Opcode.opCallWitness then return 31
-				end 'below98' else 'from98'
+				end 'below101' else 'from101'
 					if op == Opcode.opIsType then return 5
 					if op == Opcode.opDrop then return 20
 					if op == Opcode.opDropSlot then return 23
@@ -938,10 +944,10 @@ export function opEffects(op Opcode) returns Count
 					if op == Opcode.opMoveSlot then return 3
 					if op == Opcode.opMoveAt then return 3
 					if op == Opcode.opCopy then return 13
-				end 'from98'
-			end 'from92'
-		end 'from79'
-	end 'from53'
+				end 'from101'
+			end 'from94'
+		end 'from81'
+	end 'from54'
 	panic("ir: an operation of no kind has no effects")
 end 'opEffects'
 
@@ -1053,6 +1059,30 @@ export function newLoadParam(dst Reg, param Count) returns Instr
 	r.imm = try param as Word otherwise panic("ir: loadParam param is out of range")
 	return r
 end 'newLoadParam'
+
+// LazyArg stands for the argument of a lazy parameter of the call it is passed to: the region Region of the
+// function's lazy regions, the caller's code that computes the argument and the code that ends what it made.
+export function newLazyArg(dst Reg, region Count) returns Instr
+	var r = Instr.make(Opcode.opLazyArg)
+	r.dst = dst
+	r.imm = try region as Word otherwise panic("ir: lazyArg region is out of range")
+	return r
+end 'newLazyArg'
+
+// LazyRead gives the value of the lazy parameter Param, lent: the caller's argument, run here.
+export function newLazyRead(dst Reg, param Count) returns Instr
+	var r = Instr.make(Opcode.opLazyRead)
+	r.dst = dst
+	r.imm = try param as Word otherwise panic("ir: lazyRead param is out of range")
+	return r
+end 'newLazyRead'
+
+// LazyRelease ends what the LazyRead of the lazy parameter Param made, where the statement that read it ends.
+export function newLazyRelease(param Count) returns Instr
+	var r = Instr.make(Opcode.opLazyRelease)
+	r.imm = try param as Word otherwise panic("ir: lazyRelease param is out of range")
+	return r
+end 'newLazyRelease'
 
 // LoadField reads the word at Obj + Offset.
 export function newLoadField(dst Reg, obj Reg, offset Count) returns Instr
@@ -2106,6 +2136,9 @@ export function opcodeName(op Opcode) returns String
 	if op == Opcode.opStoreSlot then return "StoreSlot"
 	if op == Opcode.opSlotAddr then return "SlotAddr"
 	if op == Opcode.opLoadParam then return "LoadParam"
+	if op == Opcode.opLazyArg then return "LazyArg"
+	if op == Opcode.opLazyRead then return "LazyRead"
+	if op == Opcode.opLazyRelease then return "LazyRelease"
 	if op == Opcode.opLoadField then return "LoadField"
 	if op == Opcode.opStoreField then return "StoreField"
 	if op == Opcode.opFieldAddr then return "FieldAddr"
@@ -2276,6 +2309,21 @@ export function loadParamParam(x Instr) returns Count
 	if x.op != Opcode.opLoadParam then wrongInstr("loadParamParam", found: x.op)
 	return try x.imm as Count otherwise panic("ir: loadParam param is out of range")
 end 'loadParamParam'
+
+export function lazyArgRegion(x Instr) returns Count
+	if x.op != Opcode.opLazyArg then wrongInstr("lazyArgRegion", found: x.op)
+	return try x.imm as Count otherwise panic("ir: lazyArg region is out of range")
+end 'lazyArgRegion'
+
+export function lazyReadParam(x Instr) returns Count
+	if x.op != Opcode.opLazyRead then wrongInstr("lazyReadParam", found: x.op)
+	return try x.imm as Count otherwise panic("ir: lazyRead param is out of range")
+end 'lazyReadParam'
+
+export function lazyReleaseParam(x Instr) returns Count
+	if x.op != Opcode.opLazyRelease then wrongInstr("lazyReleaseParam", found: x.op)
+	return try x.imm as Count otherwise panic("ir: lazyRelease param is out of range")
+end 'lazyReleaseParam'
 
 export function loadFieldObj(x Instr) returns Reg
 	if x.op != Opcode.opLoadField then wrongInstr("loadFieldObj", found: x.op)
@@ -3522,7 +3570,7 @@ end 'throwErr'
 
 // instrDef is the register an instruction writes, if it writes one.
 export function instrDef(x Instr) returns table.Option with Reg
-	if x.op.ordinal < 53 'below53'
+	if x.op.ordinal < 54 'below54'
 		if x.op.ordinal < 27 'below27'
 			if x.op.ordinal < 14 'below14'
 				if x.op.ordinal < 7 'below7'
@@ -3534,115 +3582,118 @@ export function instrDef(x Instr) returns table.Option with Reg
 					if x.op == Opcode.opSlotAddr then return table.Option.some(x.dst)
 				end 'below7' else 'from7'
 					if x.op == Opcode.opLoadParam then return table.Option.some(x.dst)
+					if x.op == Opcode.opLazyArg then return table.Option.some(x.dst)
+					if x.op == Opcode.opLazyRead then return table.Option.some(x.dst)
+					if x.op == Opcode.opLazyRelease then return table.Option.none
 					if x.op == Opcode.opLoadField then return table.Option.some(x.dst)
 					if x.op == Opcode.opStoreField then return table.Option.none
 					if x.op == Opcode.opFieldAddr then return table.Option.some(x.dst)
-					if x.op == Opcode.opLoadAt then return table.Option.some(x.dst)
-					if x.op == Opcode.opStoreAt then return table.Option.none
-					if x.op == Opcode.opLoadByteAt then return table.Option.some(x.dst)
 				end 'from7'
 			end 'below14' else 'from14'
 				if x.op.ordinal < 20 'below20'
+					if x.op == Opcode.opLoadAt then return table.Option.some(x.dst)
+					if x.op == Opcode.opStoreAt then return table.Option.none
+					if x.op == Opcode.opLoadByteAt then return table.Option.some(x.dst)
 					if x.op == Opcode.opStoreByteAt then return table.Option.none
 					if x.op == Opcode.opLoadGlobal then return table.Option.some(x.dst)
 					if x.op == Opcode.opLoadRaw then return table.Option.some(x.dst)
+				end 'below20' else 'from20'
 					if x.op == Opcode.opStoreRaw then return table.Option.none
 					if x.op == Opcode.opLoadAcquire then return table.Option.some(x.dst)
 					if x.op == Opcode.opStoreRelease then return table.Option.none
-				end 'below20' else 'from20'
 					if x.op == Opcode.opGlobalAddr then return table.Option.some(x.dst)
 					if x.op == Opcode.opCallImport then return table.Option.some(x.dst)
 					if x.op == Opcode.opSyscall then return table.Option.some(x.dst)
 					if x.op == Opcode.opAtomicAdd then return table.Option.some(x.dst)
-					if x.op == Opcode.opAtomicExchange then return table.Option.some(x.dst)
-					if x.op == Opcode.opCompareExchange then return table.Option.some(x.dst)
-					if x.op == Opcode.opSpinPause then return table.Option.none
 				end 'from20'
 			end 'from14'
 		end 'below27' else 'from27'
 			if x.op.ordinal < 40 'below40'
 				if x.op.ordinal < 33 'below33'
+					if x.op == Opcode.opAtomicExchange then return table.Option.some(x.dst)
+					if x.op == Opcode.opCompareExchange then return table.Option.some(x.dst)
+					if x.op == Opcode.opSpinPause then return table.Option.none
 					if x.op == Opcode.opCalleeStackDepth then return table.Option.some(x.dst)
 					if x.op == Opcode.opThreadContext then return table.Option.some(x.dst)
 					if x.op == Opcode.opCallCode then return table.Option.some(x.dst)
+				end 'below33' else 'from33'
 					if x.op == Opcode.opCallHost then return table.Option.some(x.dst)
 					if x.op == Opcode.opCodeAddress then return table.Option.some(x.dst)
 					if x.op == Opcode.opBodyAddress then return table.Option.some(x.dst)
-				end 'below33' else 'from33'
 					if x.op == Opcode.opBin then return table.Option.some(x.dst)
 					if x.op == Opcode.opCmp then return table.Option.some(x.dst)
 					if x.op == Opcode.opFBin then return table.Option.some(x.dst)
 					if x.op == Opcode.opFCmp then return table.Option.some(x.dst)
+				end 'from33'
+			end 'below40' else 'from40'
+				if x.op.ordinal < 47 'below47'
 					if x.op == Opcode.opFUnary then return table.Option.some(x.dst)
 					if x.op == Opcode.opIntToFloat then return table.Option.some(x.dst)
 					if x.op == Opcode.opFloatToInt then return table.Option.some(x.dst)
-				end 'from33'
-			end 'below40' else 'from40'
-				if x.op.ordinal < 46 'below46'
 					if x.op == Opcode.opNeg then return table.Option.some(x.dst)
 					if x.op == Opcode.opNot then return table.Option.some(x.dst)
 					if x.op == Opcode.opTrailingZeros then return table.Option.some(x.dst)
 					if x.op == Opcode.opByteSwap then return table.Option.some(x.dst)
+				end 'below47' else 'from47'
 					if x.op == Opcode.opRotateLeft then return table.Option.some(x.dst)
 					if x.op == Opcode.opCarry then return table.Option.some(x.dst)
-				end 'below46' else 'from46'
 					if x.op == Opcode.opRotateLeft32 then return table.Option.some(x.dst)
 					if x.op == Opcode.opGuard then return table.Option.none
 					if x.op == Opcode.opLength then return table.Option.some(x.dst)
 					if x.op == Opcode.opBounds then return table.Option.none
 					if x.op == Opcode.opElemAddr then return table.Option.some(x.dst)
-					if x.op == Opcode.opElemLoad then return table.Option.some(x.dst)
-					if x.op == Opcode.opLoadByte then return table.Option.some(x.dst)
-				end 'from46'
+				end 'from47'
 			end 'from40'
 		end 'from27'
-	end 'below53' else 'from53'
-		if x.op.ordinal < 79 'below79'
-			if x.op.ordinal < 66 'below66'
-				if x.op.ordinal < 59 'below59'
+	end 'below54' else 'from54'
+		if x.op.ordinal < 81 'below81'
+			if x.op.ordinal < 67 'below67'
+				if x.op.ordinal < 60 'below60'
+					if x.op == Opcode.opElemLoad then return table.Option.some(x.dst)
+					if x.op == Opcode.opLoadByte then return table.Option.some(x.dst)
 					if x.op == Opcode.opLoadWord then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecLoad then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecStore then return table.Option.none
 					if x.op == Opcode.opVecZero then return table.Option.some(x.dst)
+				end 'below60' else 'from60'
 					if x.op == Opcode.opVecFromWords then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecConst then return table.Option.some(x.dst)
-				end 'below59' else 'from59'
 					if x.op == Opcode.opVecWord then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecMatchMask then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecBin then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecShift then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecShuffleDwords then return table.Option.some(x.dst)
+				end 'from60'
+			end 'below67' else 'from67'
+				if x.op.ordinal < 74 'below74'
 					if x.op == Opcode.opVecAlignBytes then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecBlendWords then return table.Option.some(x.dst)
-				end 'from59'
-			end 'below66' else 'from66'
-				if x.op.ordinal < 72 'below72'
 					if x.op == Opcode.opVecBlendDwords then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecHalves then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecPermute128 then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecAes then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecAesInvMix then return table.Option.some(x.dst)
+				end 'below74' else 'from74'
 					if x.op == Opcode.opVecAesArm then return table.Option.some(x.dst)
-				end 'below72' else 'from72'
 					if x.op == Opcode.opVecAesMix then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecClmul then return table.Option.some(x.dst)
 					if x.op == Opcode.opVecSha then return table.Option.some(x.dst)
 					if x.op == Opcode.opCpuid then return table.Option.some(x.dst)
 					if x.op == Opcode.opXgetbv then return table.Option.some(x.dst)
 					if x.op == Opcode.opBuffer then return table.Option.some(x.dst)
+				end 'from74'
+			end 'from67'
+		end 'below81' else 'from81'
+			if x.op.ordinal < 94 'below94'
+				if x.op.ordinal < 87 'below87'
 					if x.op == Opcode.opElemAt then return table.Option.some(x.dst)
-				end 'from72'
-			end 'from66'
-		end 'below79' else 'from79'
-			if x.op.ordinal < 92 'below92'
-				if x.op.ordinal < 85 'below85'
 					if x.op == Opcode.opElemAddrAt then return table.Option.some(x.dst)
 					if x.op == Opcode.opByteAt then return table.Option.some(x.dst)
 					if x.op == Opcode.opStrPtr then return table.Option.some(x.dst)
 					if x.op == Opcode.opStrBytes then return table.Option.some(x.dst)
 					if x.op == Opcode.opStrWord then return table.Option.some(x.dst)
+				end 'below87' else 'from87'
 					if x.op == Opcode.opStrMake then return table.Option.some(x.dst)
-				end 'below85' else 'from85'
 					if x.op == Opcode.opAlloc then return table.Option.some(x.dst)
 					if x.op == Opcode.opCall 'opCall'
 						if x.dst == noReg then return table.Option.none
@@ -3658,10 +3709,10 @@ export function instrDef(x Instr) returns table.Option with Reg
 					end 'opWhen'
 					if x.op == Opcode.opAsync then return table.Option.some(x.dst)
 					if x.op == Opcode.opClosure then return table.Option.some(x.dst)
+				end 'from87'
+			end 'below94' else 'from94'
+				if x.op.ordinal < 101 'below101'
 					if x.op == Opcode.opFuncValue then return table.Option.some(x.dst)
-				end 'from85'
-			end 'below92' else 'from92'
-				if x.op.ordinal < 98 'below98'
 					if x.op == Opcode.opCallValue 'opCallValue'
 						if x.dst == noReg then return table.Option.none
 						return table.Option.some(x.dst)
@@ -3674,7 +3725,7 @@ export function instrDef(x Instr) returns table.Option with Reg
 						if x.dst == noReg then return table.Option.none
 						return table.Option.some(x.dst)
 					end 'opCallWitness'
-				end 'below98' else 'from98'
+				end 'below101' else 'from101'
 					if x.op == Opcode.opIsType then return table.Option.some(x.dst)
 					if x.op == Opcode.opDrop then return table.Option.none
 					if x.op == Opcode.opDropSlot then return table.Option.none
@@ -3682,16 +3733,16 @@ export function instrDef(x Instr) returns table.Option with Reg
 					if x.op == Opcode.opMoveSlot then return table.Option.some(x.dst)
 					if x.op == Opcode.opMoveAt then return table.Option.some(x.dst)
 					if x.op == Opcode.opCopy then return table.Option.some(x.dst)
-				end 'from98'
-			end 'from92'
-		end 'from79'
-	end 'from53'
+				end 'from101'
+			end 'from94'
+		end 'from81'
+	end 'from54'
 	panic("ir: an instruction has no opcode")
 end 'instrDef'
 
 // instrFail is the block an instruction goes to when its check fails, if it has one.
 export function instrFail(x Instr) returns table.Option with BlockID
-	if x.op.ordinal < 53 'below53'
+	if x.op.ordinal < 54 'below54'
 		if x.op.ordinal < 27 'below27'
 			if x.op.ordinal < 14 'below14'
 				if x.op.ordinal < 7 'below7'
@@ -3703,132 +3754,135 @@ export function instrFail(x Instr) returns table.Option with BlockID
 					if x.op == Opcode.opSlotAddr then return table.Option.none
 				end 'below7' else 'from7'
 					if x.op == Opcode.opLoadParam then return table.Option.none
+					if x.op == Opcode.opLazyArg then return table.Option.none
+					if x.op == Opcode.opLazyRead then return table.Option.none
+					if x.op == Opcode.opLazyRelease then return table.Option.none
 					if x.op == Opcode.opLoadField then return table.Option.none
 					if x.op == Opcode.opStoreField then return table.Option.none
 					if x.op == Opcode.opFieldAddr then return table.Option.none
-					if x.op == Opcode.opLoadAt then return table.Option.none
-					if x.op == Opcode.opStoreAt then return table.Option.none
-					if x.op == Opcode.opLoadByteAt then return table.Option.none
 				end 'from7'
 			end 'below14' else 'from14'
 				if x.op.ordinal < 20 'below20'
+					if x.op == Opcode.opLoadAt then return table.Option.none
+					if x.op == Opcode.opStoreAt then return table.Option.none
+					if x.op == Opcode.opLoadByteAt then return table.Option.none
 					if x.op == Opcode.opStoreByteAt then return table.Option.none
 					if x.op == Opcode.opLoadGlobal then return table.Option.none
 					if x.op == Opcode.opLoadRaw then return table.Option.none
+				end 'below20' else 'from20'
 					if x.op == Opcode.opStoreRaw then return table.Option.none
 					if x.op == Opcode.opLoadAcquire then return table.Option.none
 					if x.op == Opcode.opStoreRelease then return table.Option.none
-				end 'below20' else 'from20'
 					if x.op == Opcode.opGlobalAddr then return table.Option.none
 					if x.op == Opcode.opCallImport then return table.Option.none
 					if x.op == Opcode.opSyscall then return table.Option.none
 					if x.op == Opcode.opAtomicAdd then return table.Option.none
-					if x.op == Opcode.opAtomicExchange then return table.Option.none
-					if x.op == Opcode.opCompareExchange then return table.Option.none
-					if x.op == Opcode.opSpinPause then return table.Option.none
 				end 'from20'
 			end 'from14'
 		end 'below27' else 'from27'
 			if x.op.ordinal < 40 'below40'
 				if x.op.ordinal < 33 'below33'
+					if x.op == Opcode.opAtomicExchange then return table.Option.none
+					if x.op == Opcode.opCompareExchange then return table.Option.none
+					if x.op == Opcode.opSpinPause then return table.Option.none
 					if x.op == Opcode.opCalleeStackDepth then return table.Option.none
 					if x.op == Opcode.opThreadContext then return table.Option.none
 					if x.op == Opcode.opCallCode then return table.Option.none
+				end 'below33' else 'from33'
 					if x.op == Opcode.opCallHost then return table.Option.none
 					if x.op == Opcode.opCodeAddress then return table.Option.none
 					if x.op == Opcode.opBodyAddress then return table.Option.none
-				end 'below33' else 'from33'
 					if x.op == Opcode.opBin then return binFail(x)
 					if x.op == Opcode.opCmp then return table.Option.none
 					if x.op == Opcode.opFBin then return table.Option.none
 					if x.op == Opcode.opFCmp then return table.Option.none
+				end 'from33'
+			end 'below40' else 'from40'
+				if x.op.ordinal < 47 'below47'
 					if x.op == Opcode.opFUnary then return table.Option.none
 					if x.op == Opcode.opIntToFloat then return table.Option.none
 					if x.op == Opcode.opFloatToInt then return table.Option.none
-				end 'from33'
-			end 'below40' else 'from40'
-				if x.op.ordinal < 46 'below46'
 					if x.op == Opcode.opNeg then return negFail(x)
 					if x.op == Opcode.opNot then return table.Option.none
 					if x.op == Opcode.opTrailingZeros then return table.Option.none
 					if x.op == Opcode.opByteSwap then return table.Option.none
+				end 'below47' else 'from47'
 					if x.op == Opcode.opRotateLeft then return table.Option.none
 					if x.op == Opcode.opCarry then return table.Option.none
-				end 'below46' else 'from46'
 					if x.op == Opcode.opRotateLeft32 then return table.Option.none
 					if x.op == Opcode.opGuard then return table.Option.some(guardFail(x))
 					if x.op == Opcode.opLength then return table.Option.none
 					if x.op == Opcode.opBounds then return table.Option.some(boundsFail(x))
 					if x.op == Opcode.opElemAddr then return table.Option.none
-					if x.op == Opcode.opElemLoad then return table.Option.none
-					if x.op == Opcode.opLoadByte then return table.Option.none
-				end 'from46'
+				end 'from47'
 			end 'from40'
 		end 'from27'
-	end 'below53' else 'from53'
-		if x.op.ordinal < 79 'below79'
-			if x.op.ordinal < 66 'below66'
-				if x.op.ordinal < 59 'below59'
+	end 'below54' else 'from54'
+		if x.op.ordinal < 81 'below81'
+			if x.op.ordinal < 67 'below67'
+				if x.op.ordinal < 60 'below60'
+					if x.op == Opcode.opElemLoad then return table.Option.none
+					if x.op == Opcode.opLoadByte then return table.Option.none
 					if x.op == Opcode.opLoadWord then return table.Option.none
 					if x.op == Opcode.opVecLoad then return table.Option.none
 					if x.op == Opcode.opVecStore then return table.Option.none
 					if x.op == Opcode.opVecZero then return table.Option.none
+				end 'below60' else 'from60'
 					if x.op == Opcode.opVecFromWords then return table.Option.none
 					if x.op == Opcode.opVecConst then return table.Option.none
-				end 'below59' else 'from59'
 					if x.op == Opcode.opVecWord then return table.Option.none
 					if x.op == Opcode.opVecMatchMask then return table.Option.none
 					if x.op == Opcode.opVecBin then return table.Option.none
 					if x.op == Opcode.opVecShift then return table.Option.none
 					if x.op == Opcode.opVecShuffleDwords then return table.Option.none
+				end 'from60'
+			end 'below67' else 'from67'
+				if x.op.ordinal < 74 'below74'
 					if x.op == Opcode.opVecAlignBytes then return table.Option.none
 					if x.op == Opcode.opVecBlendWords then return table.Option.none
-				end 'from59'
-			end 'below66' else 'from66'
-				if x.op.ordinal < 72 'below72'
 					if x.op == Opcode.opVecBlendDwords then return table.Option.none
 					if x.op == Opcode.opVecHalves then return table.Option.none
 					if x.op == Opcode.opVecPermute128 then return table.Option.none
 					if x.op == Opcode.opVecAes then return table.Option.none
 					if x.op == Opcode.opVecAesInvMix then return table.Option.none
+				end 'below74' else 'from74'
 					if x.op == Opcode.opVecAesArm then return table.Option.none
-				end 'below72' else 'from72'
 					if x.op == Opcode.opVecAesMix then return table.Option.none
 					if x.op == Opcode.opVecClmul then return table.Option.none
 					if x.op == Opcode.opVecSha then return table.Option.none
 					if x.op == Opcode.opCpuid then return table.Option.none
 					if x.op == Opcode.opXgetbv then return table.Option.none
 					if x.op == Opcode.opBuffer then return table.Option.none
+				end 'from74'
+			end 'from67'
+		end 'below81' else 'from81'
+			if x.op.ordinal < 94 'below94'
+				if x.op.ordinal < 87 'below87'
 					if x.op == Opcode.opElemAt then return table.Option.none
-				end 'from72'
-			end 'from66'
-		end 'below79' else 'from79'
-			if x.op.ordinal < 92 'below92'
-				if x.op.ordinal < 85 'below85'
 					if x.op == Opcode.opElemAddrAt then return table.Option.none
 					if x.op == Opcode.opByteAt then return table.Option.none
 					if x.op == Opcode.opStrPtr then return table.Option.none
 					if x.op == Opcode.opStrBytes then return table.Option.none
 					if x.op == Opcode.opStrWord then return table.Option.none
+				end 'below87' else 'from87'
 					if x.op == Opcode.opStrMake then return table.Option.none
-				end 'below85' else 'from85'
 					if x.op == Opcode.opAlloc then return table.Option.none
 					if x.op == Opcode.opCall then return table.Option.none
 					if x.op == Opcode.opCallRuntime then return table.Option.none
 					if x.op == Opcode.opWhen then return table.Option.none
 					if x.op == Opcode.opAsync then return table.Option.none
 					if x.op == Opcode.opClosure then return table.Option.none
+				end 'from87'
+			end 'below94' else 'from94'
+				if x.op.ordinal < 101 'below101'
 					if x.op == Opcode.opFuncValue then return table.Option.none
-				end 'from85'
-			end 'below92' else 'from92'
-				if x.op.ordinal < 98 'below98'
 					if x.op == Opcode.opCallValue then return table.Option.none
 					if x.op == Opcode.opBox then return table.Option.none
 					if x.op == Opcode.opFrameBox then return table.Option.none
 					if x.op == Opcode.opFrameArea then return table.Option.none
 					if x.op == Opcode.opFrameWipe then return table.Option.none
 					if x.op == Opcode.opCallWitness then return table.Option.none
-				end 'below98' else 'from98'
+				end 'below101' else 'from101'
 					if x.op == Opcode.opIsType then return table.Option.none
 					if x.op == Opcode.opDrop then return table.Option.none
 					if x.op == Opcode.opDropSlot then return table.Option.none
@@ -3836,10 +3890,10 @@ export function instrFail(x Instr) returns table.Option with BlockID
 					if x.op == Opcode.opMoveSlot then return table.Option.none
 					if x.op == Opcode.opMoveAt then return table.Option.none
 					if x.op == Opcode.opCopy then return table.Option.none
-				end 'from98'
-			end 'from92'
-		end 'from79'
-	end 'from53'
+				end 'from101'
+			end 'from94'
+		end 'from81'
+	end 'from54'
 	panic("ir: an instruction has no opcode")
 end 'instrFail'
 
@@ -3854,7 +3908,7 @@ end 'instrCanFail'
 
 // instrReads appends the registers an instruction reads to out, in the order of its operands.
 export function instrReads(f IrFunction, x Instr, mutates out RegList)
-	if x.op.ordinal < 53 'below53'
+	if x.op.ordinal < 54 'below54'
 		if x.op.ordinal < 27 'below27'
 			if x.op.ordinal < 14 'below14'
 				if x.op.ordinal < 7 'below7'
@@ -3869,6 +3923,9 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 					if x.op == Opcode.opSlotAddr then return
 				end 'below7' else 'from7'
 					if x.op == Opcode.opLoadParam then return
+					if x.op == Opcode.opLazyArg then return
+					if x.op == Opcode.opLazyRead then return
+					if x.op == Opcode.opLazyRelease then return
 					if x.op == Opcode.opLoadField 'opLoadField'
 						out.push(loadFieldObj(x))
 						return
@@ -3882,6 +3939,9 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(fieldAddrObj(x))
 						return
 					end 'opFieldAddr'
+				end 'from7'
+			end 'below14' else 'from14'
+				if x.op.ordinal < 20 'below20'
 					if x.op == Opcode.opLoadAt 'opLoadAt'
 						out.push(loadAtAddr(x))
 						return
@@ -3895,9 +3955,6 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(loadByteAtAddr(x))
 						return
 					end 'opLoadByteAt'
-				end 'from7'
-			end 'below14' else 'from14'
-				if x.op.ordinal < 20 'below20'
 					if x.op == Opcode.opStoreByteAt 'opStoreByteAt'
 						out.push(storeByteAtAddr(x))
 						out.push(storeByteAtSrc(x))
@@ -3908,6 +3965,7 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(loadRawAddr(x))
 						return
 					end 'opLoadRaw'
+				end 'below20' else 'from20'
 					if x.op == Opcode.opStoreRaw 'opStoreRaw'
 						out.push(storeRawAddr(x))
 						out.push(storeRawSrc(x))
@@ -3922,7 +3980,6 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(storeReleaseSrc(x))
 						return
 					end 'opStoreRelease'
-				end 'below20' else 'from20'
 					if x.op == Opcode.opGlobalAddr then return
 					if x.op == Opcode.opCallImport 'opCallImport'
 						f.regsInto(callImportArgsStart(x), count: callImportArgsCount(x), out: out)
@@ -3937,6 +3994,11 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(atomicAddSrc(x))
 						return
 					end 'opAtomicAdd'
+				end 'from20'
+			end 'from14'
+		end 'below27' else 'from27'
+			if x.op.ordinal < 40 'below40'
+				if x.op.ordinal < 33 'below33'
 					if x.op == Opcode.opAtomicExchange 'opAtomicExchange'
 						out.push(atomicExchangeAddr(x))
 						out.push(atomicExchangeSrc(x))
@@ -3947,24 +4009,19 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						return
 					end 'opCompareExchange'
 					if x.op == Opcode.opSpinPause then return
-				end 'from20'
-			end 'from14'
-		end 'below27' else 'from27'
-			if x.op.ordinal < 40 'below40'
-				if x.op.ordinal < 33 'below33'
 					if x.op == Opcode.opCalleeStackDepth then return
 					if x.op == Opcode.opThreadContext then return
 					if x.op == Opcode.opCallCode 'opCallCode'
 						f.regsInto(callCodeArgsStart(x), count: callCodeArgsCount(x), out: out)
 						return
 					end 'opCallCode'
+				end 'below33' else 'from33'
 					if x.op == Opcode.opCallHost 'opCallHost'
 						f.regsInto(callHostArgsStart(x), count: callHostArgsCount(x), out: out)
 						return
 					end 'opCallHost'
 					if x.op == Opcode.opCodeAddress then return
 					if x.op == Opcode.opBodyAddress then return
-				end 'below33' else 'from33'
 					if x.op == Opcode.opBin 'opBin'
 						out.push(binLeft(x))
 						out.push(binRight(x))
@@ -3985,6 +4042,9 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(fCmpRight(x))
 						return
 					end 'opFCmp'
+				end 'from33'
+			end 'below40' else 'from40'
+				if x.op.ordinal < 47 'below47'
 					if x.op == Opcode.opFUnary 'opFUnary'
 						out.push(fUnarySrc(x))
 						return
@@ -3997,9 +4057,6 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(floatToIntSrc(x))
 						return
 					end 'opFloatToInt'
-				end 'from33'
-			end 'below40' else 'from40'
-				if x.op.ordinal < 46 'below46'
 					if x.op == Opcode.opNeg 'opNeg'
 						out.push(negSrc(x))
 						return
@@ -4016,6 +4073,7 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(byteSwapSrc(x))
 						return
 					end 'opByteSwap'
+				end 'below47' else 'from47'
 					if x.op == Opcode.opRotateLeft 'opRotateLeft'
 						out.push(rotateLeftSrc(x))
 						return
@@ -4024,7 +4082,6 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						f.regsInto(carryArgsStart(x), count: carryArgsCount(x), out: out)
 						return
 					end 'opCarry'
-				end 'below46' else 'from46'
 					if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 						out.push(rotateLeft32Src(x))
 						return
@@ -4047,6 +4104,13 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(elemAddrIndex(x))
 						return
 					end 'opElemAddr'
+				end 'from47'
+			end 'from40'
+		end 'from27'
+	end 'below54' else 'from54'
+		if x.op.ordinal < 81 'below81'
+			if x.op.ordinal < 67 'below67'
+				if x.op.ordinal < 60 'below60'
 					if x.op == Opcode.opElemLoad 'opElemLoad'
 						out.push(elemLoadArr(x))
 						out.push(elemLoadIndex(x))
@@ -4057,13 +4121,6 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(loadByteIndex(x))
 						return
 					end 'opLoadByte'
-				end 'from46'
-			end 'from40'
-		end 'from27'
-	end 'below53' else 'from53'
-		if x.op.ordinal < 79 'below79'
-			if x.op.ordinal < 66 'below66'
-				if x.op.ordinal < 59 'below59'
 					if x.op == Opcode.opLoadWord 'opLoadWord'
 						out.push(loadWordSrc(x))
 						out.push(loadWordIndex(x))
@@ -4079,6 +4136,7 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						return
 					end 'opVecStore'
 					if x.op == Opcode.opVecZero then return
+				end 'below60' else 'from60'
 					if x.op == Opcode.opVecFromWords 'opVecFromWords'
 						out.push(vecFromWordsLow(x))
 						out.push(vecFromWordsHigh(x))
@@ -4089,7 +4147,6 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(vecConstHigh(x))
 						return
 					end 'opVecConst'
-				end 'below59' else 'from59'
 					if x.op == Opcode.opVecWord 'opVecWord'
 						out.push(vecWordSrc(x))
 						return
@@ -4111,6 +4168,9 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(vecShuffleDwordsSrc(x))
 						return
 					end 'opVecShuffleDwords'
+				end 'from60'
+			end 'below67' else 'from67'
+				if x.op.ordinal < 74 'below74'
 					if x.op == Opcode.opVecAlignBytes 'opVecAlignBytes'
 						out.push(vecAlignBytesHigh(x))
 						out.push(vecAlignBytesLow(x))
@@ -4121,9 +4181,6 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(vecBlendWordsRight(x))
 						return
 					end 'opVecBlendWords'
-				end 'from59'
-			end 'below66' else 'from66'
-				if x.op.ordinal < 72 'below72'
 					if x.op == Opcode.opVecBlendDwords 'opVecBlendDwords'
 						out.push(vecBlendDwordsLeft(x))
 						out.push(vecBlendDwordsRight(x))
@@ -4148,12 +4205,12 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(vecAesInvMixSrc(x))
 						return
 					end 'opVecAesInvMix'
+				end 'below74' else 'from74'
 					if x.op == Opcode.opVecAesArm 'opVecAesArm'
 						out.push(vecAesArmState(x))
 						out.push(vecAesArmKey(x))
 						return
 					end 'opVecAesArm'
-				end 'below72' else 'from72'
 					if x.op == Opcode.opVecAesMix 'opVecAesMix'
 						out.push(vecAesMixSrc(x))
 						return
@@ -4180,16 +4237,16 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(bufferSrc(x))
 						return
 					end 'opBuffer'
+				end 'from74'
+			end 'from67'
+		end 'below81' else 'from81'
+			if x.op.ordinal < 94 'below94'
+				if x.op.ordinal < 87 'below87'
 					if x.op == Opcode.opElemAt 'opElemAt'
 						out.push(elemAtData(x))
 						out.push(elemAtIndex(x))
 						return
 					end 'opElemAt'
-				end 'from72'
-			end 'from66'
-		end 'below79' else 'from79'
-			if x.op.ordinal < 92 'below92'
-				if x.op.ordinal < 85 'below85'
 					if x.op == Opcode.opElemAddrAt 'opElemAddrAt'
 						out.push(elemAddrAtData(x))
 						out.push(elemAddrAtIndex(x))
@@ -4212,12 +4269,12 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(strWordSrc(x))
 						return
 					end 'opStrWord'
+				end 'below87' else 'from87'
 					if x.op == Opcode.opStrMake 'opStrMake'
 						out.push(strMakeBytes(x))
 						out.push(strMakeWord(x))
 						return
 					end 'opStrMake'
-				end 'below85' else 'from85'
 					if x.op == Opcode.opAlloc then return
 					if x.op == Opcode.opCall 'opCall'
 						f.regsInto(callArgsStart(x), count: callArgsCount(x), out: out)
@@ -4240,10 +4297,10 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						f.regsInto(closureCapturesStart(x), count: closureCapturesCount(x), out: out)
 						return
 					end 'opClosure'
+				end 'from87'
+			end 'below94' else 'from94'
+				if x.op.ordinal < 101 'below101'
 					if x.op == Opcode.opFuncValue then return
-				end 'from85'
-			end 'below92' else 'from92'
-				if x.op.ordinal < 98 'below98'
 					if x.op == Opcode.opCallValue 'opCallValue'
 						f.regsInto(callValueArgsStart(x), count: callValueArgsCount(x), out: out)
 						return
@@ -4262,7 +4319,7 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						f.regsInto(callWitnessArgsStart(x), count: callWitnessArgsCount(x), out: out)
 						return
 					end 'opCallWitness'
-				end 'below98' else 'from98'
+				end 'below101' else 'from101'
 					if x.op == Opcode.opIsType 'opIsType'
 						out.push(isTypeSrc(x))
 						return
@@ -4285,10 +4342,10 @@ export function instrReads(f IrFunction, x Instr, mutates out RegList)
 						out.push(copySrc(x))
 						return
 					end 'opCopy'
-				end 'from98'
-			end 'from92'
-		end 'from79'
-	end 'from53'
+				end 'from101'
+			end 'from94'
+		end 'from81'
+	end 'from54'
 	panic("ir: an instruction has no opcode")
 end 'instrReads'
 
@@ -4325,7 +4382,7 @@ end 'termReads'
 
 // instrWrites appends the registers an instruction writes to out: its result, and the error of a call that throws.
 export function instrWrites(x Instr, mutates out RegList)
-	if x.op.ordinal < 53 'below53'
+	if x.op.ordinal < 54 'below54'
 		if x.op.ordinal < 27 'below27'
 			if x.op.ordinal < 14 'below14'
 				if x.op.ordinal < 7 'below7'
@@ -4355,6 +4412,15 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opLoadParam'
+					if x.op == Opcode.opLazyArg 'opLazyArg'
+						out.push(x.dst)
+						return
+					end 'opLazyArg'
+					if x.op == Opcode.opLazyRead 'opLazyRead'
+						out.push(x.dst)
+						return
+					end 'opLazyRead'
+					if x.op == Opcode.opLazyRelease then return
 					if x.op == Opcode.opLoadField 'opLoadField'
 						out.push(x.dst)
 						return
@@ -4364,6 +4430,9 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opFieldAddr'
+				end 'from7'
+			end 'below14' else 'from14'
+				if x.op.ordinal < 20 'below20'
 					if x.op == Opcode.opLoadAt 'opLoadAt'
 						out.push(x.dst)
 						return
@@ -4373,9 +4442,6 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opLoadByteAt'
-				end 'from7'
-			end 'below14' else 'from14'
-				if x.op.ordinal < 20 'below20'
 					if x.op == Opcode.opStoreByteAt then return
 					if x.op == Opcode.opLoadGlobal 'opLoadGlobal'
 						out.push(x.dst)
@@ -4385,13 +4451,13 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opLoadRaw'
+				end 'below20' else 'from20'
 					if x.op == Opcode.opStoreRaw then return
 					if x.op == Opcode.opLoadAcquire 'opLoadAcquire'
 						out.push(x.dst)
 						return
 					end 'opLoadAcquire'
 					if x.op == Opcode.opStoreRelease then return
-				end 'below20' else 'from20'
 					if x.op == Opcode.opGlobalAddr 'opGlobalAddr'
 						out.push(x.dst)
 						return
@@ -4408,6 +4474,11 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opAtomicAdd'
+				end 'from20'
+			end 'from14'
+		end 'below27' else 'from27'
+			if x.op.ordinal < 40 'below40'
+				if x.op.ordinal < 33 'below33'
 					if x.op == Opcode.opAtomicExchange 'opAtomicExchange'
 						out.push(x.dst)
 						return
@@ -4417,11 +4488,6 @@ export function instrWrites(x Instr, mutates out RegList)
 						return
 					end 'opCompareExchange'
 					if x.op == Opcode.opSpinPause then return
-				end 'from20'
-			end 'from14'
-		end 'below27' else 'from27'
-			if x.op.ordinal < 40 'below40'
-				if x.op.ordinal < 33 'below33'
 					if x.op == Opcode.opCalleeStackDepth 'opCalleeStackDepth'
 						out.push(x.dst)
 						return
@@ -4434,6 +4500,7 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opCallCode'
+				end 'below33' else 'from33'
 					if x.op == Opcode.opCallHost 'opCallHost'
 						out.push(x.dst)
 						return
@@ -4446,7 +4513,6 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opBodyAddress'
-				end 'below33' else 'from33'
 					if x.op == Opcode.opBin 'opBin'
 						out.push(x.dst)
 						return
@@ -4463,6 +4529,9 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opFCmp'
+				end 'from33'
+			end 'below40' else 'from40'
+				if x.op.ordinal < 47 'below47'
 					if x.op == Opcode.opFUnary 'opFUnary'
 						out.push(x.dst)
 						return
@@ -4475,9 +4544,6 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opFloatToInt'
-				end 'from33'
-			end 'below40' else 'from40'
-				if x.op.ordinal < 46 'below46'
 					if x.op == Opcode.opNeg 'opNeg'
 						out.push(x.dst)
 						return
@@ -4494,6 +4560,7 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opByteSwap'
+				end 'below47' else 'from47'
 					if x.op == Opcode.opRotateLeft 'opRotateLeft'
 						out.push(x.dst)
 						return
@@ -4502,7 +4569,6 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opCarry'
-				end 'below46' else 'from46'
 					if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 						out.push(x.dst)
 						return
@@ -4517,6 +4583,13 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opElemAddr'
+				end 'from47'
+			end 'from40'
+		end 'from27'
+	end 'below54' else 'from54'
+		if x.op.ordinal < 81 'below81'
+			if x.op.ordinal < 67 'below67'
+				if x.op.ordinal < 60 'below60'
 					if x.op == Opcode.opElemLoad 'opElemLoad'
 						out.push(x.dst)
 						return
@@ -4525,13 +4598,6 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opLoadByte'
-				end 'from46'
-			end 'from40'
-		end 'from27'
-	end 'below53' else 'from53'
-		if x.op.ordinal < 79 'below79'
-			if x.op.ordinal < 66 'below66'
-				if x.op.ordinal < 59 'below59'
 					if x.op == Opcode.opLoadWord 'opLoadWord'
 						out.push(x.dst)
 						return
@@ -4545,6 +4611,7 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opVecZero'
+				end 'below60' else 'from60'
 					if x.op == Opcode.opVecFromWords 'opVecFromWords'
 						out.push(x.dst)
 						return
@@ -4553,7 +4620,6 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opVecConst'
-				end 'below59' else 'from59'
 					if x.op == Opcode.opVecWord 'opVecWord'
 						out.push(x.dst)
 						return
@@ -4574,6 +4640,9 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opVecShuffleDwords'
+				end 'from60'
+			end 'below67' else 'from67'
+				if x.op.ordinal < 74 'below74'
 					if x.op == Opcode.opVecAlignBytes 'opVecAlignBytes'
 						out.push(x.dst)
 						return
@@ -4582,9 +4651,6 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opVecBlendWords'
-				end 'from59'
-			end 'below66' else 'from66'
-				if x.op.ordinal < 72 'below72'
 					if x.op == Opcode.opVecBlendDwords 'opVecBlendDwords'
 						out.push(x.dst)
 						return
@@ -4605,11 +4671,11 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opVecAesInvMix'
+				end 'below74' else 'from74'
 					if x.op == Opcode.opVecAesArm 'opVecAesArm'
 						out.push(x.dst)
 						return
 					end 'opVecAesArm'
-				end 'below72' else 'from72'
 					if x.op == Opcode.opVecAesMix 'opVecAesMix'
 						out.push(x.dst)
 						return
@@ -4634,15 +4700,15 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opBuffer'
+				end 'from74'
+			end 'from67'
+		end 'below81' else 'from81'
+			if x.op.ordinal < 94 'below94'
+				if x.op.ordinal < 87 'below87'
 					if x.op == Opcode.opElemAt 'opElemAt'
 						out.push(x.dst)
 						return
 					end 'opElemAt'
-				end 'from72'
-			end 'from66'
-		end 'below79' else 'from79'
-			if x.op.ordinal < 92 'below92'
-				if x.op.ordinal < 85 'below85'
 					if x.op == Opcode.opElemAddrAt 'opElemAddrAt'
 						out.push(x.dst)
 						return
@@ -4663,11 +4729,11 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opStrWord'
+				end 'below87' else 'from87'
 					if x.op == Opcode.opStrMake 'opStrMake'
 						out.push(x.dst)
 						return
 					end 'opStrMake'
-				end 'below85' else 'from85'
 					if x.op == Opcode.opAlloc 'opAlloc'
 						out.push(x.dst)
 						return
@@ -4693,13 +4759,13 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opClosure'
+				end 'from87'
+			end 'below94' else 'from94'
+				if x.op.ordinal < 101 'below101'
 					if x.op == Opcode.opFuncValue 'opFuncValue'
 						out.push(x.dst)
 						return
 					end 'opFuncValue'
-				end 'from85'
-			end 'below92' else 'from92'
-				if x.op.ordinal < 98 'below98'
 					if x.op == Opcode.opCallValue 'opCallValue'
 						if x.dst != noReg then out.push(x.dst)
 						return
@@ -4722,7 +4788,7 @@ export function instrWrites(x Instr, mutates out RegList)
 						if callWitnessHasErrReg(x) then out.push(callWitnessErrReg(x).unwrap())
 						return
 					end 'opCallWitness'
-				end 'below98' else 'from98'
+				end 'below101' else 'from101'
 					if x.op == Opcode.opIsType 'opIsType'
 						out.push(x.dst)
 						return
@@ -4742,16 +4808,16 @@ export function instrWrites(x Instr, mutates out RegList)
 						out.push(x.dst)
 						return
 					end 'opCopy'
-				end 'from98'
-			end 'from92'
-		end 'from79'
-	end 'from53'
+				end 'from101'
+			end 'from94'
+		end 'from81'
+	end 'from54'
 	panic("ir: an instruction has no opcode")
 end 'instrWrites'
 
 // renameInstrReads replaces each register r that an instruction reads, in its fields and in args, with names[r].
 export function renameInstrReads(mutates x Instr, mutates args RegList, names RegList)
-	if x.op.ordinal < 53 'below53'
+	if x.op.ordinal < 54 'below54'
 		if x.op.ordinal < 27 'below27'
 			if x.op.ordinal < 14 'below14'
 				if x.op.ordinal < 7 'below7'
@@ -4766,6 +4832,9 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 					if x.op == Opcode.opSlotAddr then return
 				end 'below7' else 'from7'
 					if x.op == Opcode.opLoadParam then return
+					if x.op == Opcode.opLazyArg then return
+					if x.op == Opcode.opLazyRead then return
+					if x.op == Opcode.opLazyRelease then return
 					if x.op == Opcode.opLoadField 'opLoadField'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -4779,6 +4848,9 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opFieldAddr'
+				end 'from7'
+			end 'below14' else 'from14'
+				if x.op.ordinal < 20 'below20'
 					if x.op == Opcode.opLoadAt 'opLoadAt'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -4792,9 +4864,6 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opLoadByteAt'
-				end 'from7'
-			end 'below14' else 'from14'
-				if x.op.ordinal < 20 'below20'
 					if x.op == Opcode.opStoreByteAt 'opStoreByteAt'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -4805,6 +4874,7 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opLoadRaw'
+				end 'below20' else 'from20'
 					if x.op == Opcode.opStoreRaw 'opStoreRaw'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -4819,7 +4889,6 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opStoreRelease'
-				end 'below20' else 'from20'
 					if x.op == Opcode.opGlobalAddr then return
 					if x.op == Opcode.opCallImport 'opCallImport'
 						renameRegs(args, start: callImportArgsStart(x), count: callImportArgsCount(x), names: names)
@@ -4834,6 +4903,11 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opAtomicAdd'
+				end 'from20'
+			end 'from14'
+		end 'below27' else 'from27'
+			if x.op.ordinal < 40 'below40'
+				if x.op.ordinal < 33 'below33'
 					if x.op == Opcode.opAtomicExchange 'opAtomicExchange'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -4844,24 +4918,19 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						return
 					end 'opCompareExchange'
 					if x.op == Opcode.opSpinPause then return
-				end 'from20'
-			end 'from14'
-		end 'below27' else 'from27'
-			if x.op.ordinal < 40 'below40'
-				if x.op.ordinal < 33 'below33'
 					if x.op == Opcode.opCalleeStackDepth then return
 					if x.op == Opcode.opThreadContext then return
 					if x.op == Opcode.opCallCode 'opCallCode'
 						renameRegs(args, start: callCodeArgsStart(x), count: callCodeArgsCount(x), names: names)
 						return
 					end 'opCallCode'
+				end 'below33' else 'from33'
 					if x.op == Opcode.opCallHost 'opCallHost'
 						renameRegs(args, start: callHostArgsStart(x), count: callHostArgsCount(x), names: names)
 						return
 					end 'opCallHost'
 					if x.op == Opcode.opCodeAddress then return
 					if x.op == Opcode.opBodyAddress then return
-				end 'below33' else 'from33'
 					if x.op == Opcode.opBin 'opBin'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -4882,6 +4951,9 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opFCmp'
+				end 'from33'
+			end 'below40' else 'from40'
+				if x.op.ordinal < 47 'below47'
 					if x.op == Opcode.opFUnary 'opFUnary'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -4894,9 +4966,6 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opFloatToInt'
-				end 'from33'
-			end 'below40' else 'from40'
-				if x.op.ordinal < 46 'below46'
 					if x.op == Opcode.opNeg 'opNeg'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -4913,6 +4982,7 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opByteSwap'
+				end 'below47' else 'from47'
 					if x.op == Opcode.opRotateLeft 'opRotateLeft'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -4921,7 +4991,6 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						renameRegs(args, start: carryArgsStart(x), count: carryArgsCount(x), names: names)
 						return
 					end 'opCarry'
-				end 'below46' else 'from46'
 					if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -4944,6 +5013,13 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opElemAddr'
+				end 'from47'
+			end 'from40'
+		end 'from27'
+	end 'below54' else 'from54'
+		if x.op.ordinal < 81 'below81'
+			if x.op.ordinal < 67 'below67'
+				if x.op.ordinal < 60 'below60'
 					if x.op == Opcode.opElemLoad 'opElemLoad'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -4954,13 +5030,6 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opLoadByte'
-				end 'from46'
-			end 'from40'
-		end 'from27'
-	end 'below53' else 'from53'
-		if x.op.ordinal < 79 'below79'
-			if x.op.ordinal < 66 'below66'
-				if x.op.ordinal < 59 'below59'
 					if x.op == Opcode.opLoadWord 'opLoadWord'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -4976,6 +5045,7 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						return
 					end 'opVecStore'
 					if x.op == Opcode.opVecZero then return
+				end 'below60' else 'from60'
 					if x.op == Opcode.opVecFromWords 'opVecFromWords'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -4986,7 +5056,6 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opVecConst'
-				end 'below59' else 'from59'
 					if x.op == Opcode.opVecWord 'opVecWord'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -5008,6 +5077,9 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opVecShuffleDwords'
+				end 'from60'
+			end 'below67' else 'from67'
+				if x.op.ordinal < 74 'below74'
 					if x.op == Opcode.opVecAlignBytes 'opVecAlignBytes'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -5018,9 +5090,6 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opVecBlendWords'
-				end 'from59'
-			end 'below66' else 'from66'
-				if x.op.ordinal < 72 'below72'
 					if x.op == Opcode.opVecBlendDwords 'opVecBlendDwords'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -5045,12 +5114,12 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opVecAesInvMix'
+				end 'below74' else 'from74'
 					if x.op == Opcode.opVecAesArm 'opVecAesArm'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opVecAesArm'
-				end 'below72' else 'from72'
 					if x.op == Opcode.opVecAesMix 'opVecAesMix'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -5077,16 +5146,16 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opBuffer'
+				end 'from74'
+			end 'from67'
+		end 'below81' else 'from81'
+			if x.op.ordinal < 94 'below94'
+				if x.op.ordinal < 87 'below87'
 					if x.op == Opcode.opElemAt 'opElemAt'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opElemAt'
-				end 'from72'
-			end 'from66'
-		end 'below79' else 'from79'
-			if x.op.ordinal < 92 'below92'
-				if x.op.ordinal < 85 'below85'
 					if x.op == Opcode.opElemAddrAt 'opElemAddrAt'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
@@ -5109,12 +5178,12 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opStrWord'
+				end 'below87' else 'from87'
 					if x.op == Opcode.opStrMake 'opStrMake'
 						x.a = renamedReg(names, r: x.a)
 						x.b = renamedReg(names, r: x.b)
 						return
 					end 'opStrMake'
-				end 'below85' else 'from85'
 					if x.op == Opcode.opAlloc then return
 					if x.op == Opcode.opCall 'opCall'
 						renameRegs(args, start: callArgsStart(x), count: callArgsCount(x), names: names)
@@ -5137,10 +5206,10 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						renameRegs(args, start: closureCapturesStart(x), count: closureCapturesCount(x), names: names)
 						return
 					end 'opClosure'
+				end 'from87'
+			end 'below94' else 'from94'
+				if x.op.ordinal < 101 'below101'
 					if x.op == Opcode.opFuncValue then return
-				end 'from85'
-			end 'below92' else 'from92'
-				if x.op.ordinal < 98 'below98'
 					if x.op == Opcode.opCallValue 'opCallValue'
 						renameRegs(args, start: callValueArgsStart(x), count: callValueArgsCount(x), names: names)
 						return
@@ -5159,7 +5228,7 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						renameRegs(args, start: callWitnessArgsStart(x), count: callWitnessArgsCount(x), names: names)
 						return
 					end 'opCallWitness'
-				end 'below98' else 'from98'
+				end 'below101' else 'from101'
 					if x.op == Opcode.opIsType 'opIsType'
 						x.a = renamedReg(names, r: x.a)
 						return
@@ -5182,10 +5251,10 @@ export function renameInstrReads(mutates x Instr, mutates args RegList, names Re
 						x.a = renamedReg(names, r: x.a)
 						return
 					end 'opCopy'
-				end 'from98'
-			end 'from92'
-		end 'from79'
-	end 'from53'
+				end 'from101'
+			end 'from94'
+		end 'from81'
+	end 'from54'
 	panic("ir: an instruction has no opcode")
 end 'renameInstrReads'
 
@@ -5440,6 +5509,15 @@ export function relocateInstr(mutates x Instr, at Relocation)
 		x.dst = renamedReg(at.names, r: x.dst)
 		return
 	end 'opLoadParam'
+	if x.op == Opcode.opLazyArg 'opLazyArg'
+		x.dst = renamedReg(at.names, r: x.dst)
+		return
+	end 'opLazyArg'
+	if x.op == Opcode.opLazyRead 'opLazyRead'
+		x.dst = renamedReg(at.names, r: x.dst)
+		return
+	end 'opLazyRead'
+	if x.op == Opcode.opLazyRelease then return
 	if x.op == Opcode.opLoadField 'opLoadField'
 		x.dst = renamedReg(at.names, r: x.dst)
 		x.a = renamedReg(at.names, r: x.a)
@@ -6007,6 +6085,9 @@ export interface InstrVisitor
 	function visitStoreSlot(mutates self, f IrFunction, x Instr)
 	function visitSlotAddr(mutates self, f IrFunction, x Instr)
 	function visitLoadParam(mutates self, f IrFunction, x Instr)
+	function visitLazyArg(mutates self, f IrFunction, x Instr)
+	function visitLazyRead(mutates self, f IrFunction, x Instr)
+	function visitLazyRelease(mutates self, f IrFunction, x Instr)
 	function visitLoadField(mutates self, f IrFunction, x Instr)
 	function visitStoreField(mutates self, f IrFunction, x Instr)
 	function visitFieldAddr(mutates self, f IrFunction, x Instr)
@@ -6108,7 +6189,7 @@ end 'InstrVisitor'
 
 // visitInstr calls the method of the visitor for the op of x.
 export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V where V implements InstrVisitor
-	if x.op.ordinal < 53 'below53'
+	if x.op.ordinal < 54 'below54'
 		if x.op.ordinal < 27 'below27'
 			if x.op.ordinal < 14 'below14'
 				if x.op.ordinal < 7 'below7'
@@ -6141,6 +6222,18 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitLoadParam(f, x: x)
 						return
 					end 'opLoadParam'
+					if x.op == Opcode.opLazyArg 'opLazyArg'
+						visitor.visitLazyArg(f, x: x)
+						return
+					end 'opLazyArg'
+					if x.op == Opcode.opLazyRead 'opLazyRead'
+						visitor.visitLazyRead(f, x: x)
+						return
+					end 'opLazyRead'
+					if x.op == Opcode.opLazyRelease 'opLazyRelease'
+						visitor.visitLazyRelease(f, x: x)
+						return
+					end 'opLazyRelease'
 					if x.op == Opcode.opLoadField 'opLoadField'
 						visitor.visitLoadField(f, x: x)
 						return
@@ -6153,6 +6246,9 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitFieldAddr(f, x: x)
 						return
 					end 'opFieldAddr'
+				end 'from7'
+			end 'below14' else 'from14'
+				if x.op.ordinal < 20 'below20'
 					if x.op == Opcode.opLoadAt 'opLoadAt'
 						visitor.visitLoadAt(f, x: x)
 						return
@@ -6165,9 +6261,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitLoadByteAt(f, x: x)
 						return
 					end 'opLoadByteAt'
-				end 'from7'
-			end 'below14' else 'from14'
-				if x.op.ordinal < 20 'below20'
 					if x.op == Opcode.opStoreByteAt 'opStoreByteAt'
 						visitor.visitStoreByteAt(f, x: x)
 						return
@@ -6180,6 +6273,7 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitLoadRaw(f, x: x)
 						return
 					end 'opLoadRaw'
+				end 'below20' else 'from20'
 					if x.op == Opcode.opStoreRaw 'opStoreRaw'
 						visitor.visitStoreRaw(f, x: x)
 						return
@@ -6192,7 +6286,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitStoreRelease(f, x: x)
 						return
 					end 'opStoreRelease'
-				end 'below20' else 'from20'
 					if x.op == Opcode.opGlobalAddr 'opGlobalAddr'
 						visitor.visitGlobalAddr(f, x: x)
 						return
@@ -6209,6 +6302,11 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitAtomicAdd(f, x: x)
 						return
 					end 'opAtomicAdd'
+				end 'from20'
+			end 'from14'
+		end 'below27' else 'from27'
+			if x.op.ordinal < 40 'below40'
+				if x.op.ordinal < 33 'below33'
 					if x.op == Opcode.opAtomicExchange 'opAtomicExchange'
 						visitor.visitAtomicExchange(f, x: x)
 						return
@@ -6221,11 +6319,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitSpinPause(f, x: x)
 						return
 					end 'opSpinPause'
-				end 'from20'
-			end 'from14'
-		end 'below27' else 'from27'
-			if x.op.ordinal < 40 'below40'
-				if x.op.ordinal < 33 'below33'
 					if x.op == Opcode.opCalleeStackDepth 'opCalleeStackDepth'
 						visitor.visitCalleeStackDepth(f, x: x)
 						return
@@ -6238,6 +6331,7 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitCallCode(f, x: x)
 						return
 					end 'opCallCode'
+				end 'below33' else 'from33'
 					if x.op == Opcode.opCallHost 'opCallHost'
 						visitor.visitCallHost(f, x: x)
 						return
@@ -6250,7 +6344,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitBodyAddress(f, x: x)
 						return
 					end 'opBodyAddress'
-				end 'below33' else 'from33'
 					if x.op == Opcode.opBin 'opBin'
 						visitor.visitBin(f, x: x)
 						return
@@ -6267,6 +6360,9 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitFCmp(f, x: x)
 						return
 					end 'opFCmp'
+				end 'from33'
+			end 'below40' else 'from40'
+				if x.op.ordinal < 47 'below47'
 					if x.op == Opcode.opFUnary 'opFUnary'
 						visitor.visitFUnary(f, x: x)
 						return
@@ -6279,9 +6375,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitFloatToInt(f, x: x)
 						return
 					end 'opFloatToInt'
-				end 'from33'
-			end 'below40' else 'from40'
-				if x.op.ordinal < 46 'below46'
 					if x.op == Opcode.opNeg 'opNeg'
 						visitor.visitNeg(f, x: x)
 						return
@@ -6298,6 +6391,7 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitByteSwap(f, x: x)
 						return
 					end 'opByteSwap'
+				end 'below47' else 'from47'
 					if x.op == Opcode.opRotateLeft 'opRotateLeft'
 						visitor.visitRotateLeft(f, x: x)
 						return
@@ -6306,7 +6400,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitCarry(f, x: x)
 						return
 					end 'opCarry'
-				end 'below46' else 'from46'
 					if x.op == Opcode.opRotateLeft32 'opRotateLeft32'
 						visitor.visitRotateLeft32(f, x: x)
 						return
@@ -6327,6 +6420,13 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitElemAddr(f, x: x)
 						return
 					end 'opElemAddr'
+				end 'from47'
+			end 'from40'
+		end 'from27'
+	end 'below54' else 'from54'
+		if x.op.ordinal < 81 'below81'
+			if x.op.ordinal < 67 'below67'
+				if x.op.ordinal < 60 'below60'
 					if x.op == Opcode.opElemLoad 'opElemLoad'
 						visitor.visitElemLoad(f, x: x)
 						return
@@ -6335,13 +6435,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitLoadByte(f, x: x)
 						return
 					end 'opLoadByte'
-				end 'from46'
-			end 'from40'
-		end 'from27'
-	end 'below53' else 'from53'
-		if x.op.ordinal < 79 'below79'
-			if x.op.ordinal < 66 'below66'
-				if x.op.ordinal < 59 'below59'
 					if x.op == Opcode.opLoadWord 'opLoadWord'
 						visitor.visitLoadWord(f, x: x)
 						return
@@ -6358,6 +6451,7 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitVecZero(f, x: x)
 						return
 					end 'opVecZero'
+				end 'below60' else 'from60'
 					if x.op == Opcode.opVecFromWords 'opVecFromWords'
 						visitor.visitVecFromWords(f, x: x)
 						return
@@ -6366,7 +6460,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitVecConst(f, x: x)
 						return
 					end 'opVecConst'
-				end 'below59' else 'from59'
 					if x.op == Opcode.opVecWord 'opVecWord'
 						visitor.visitVecWord(f, x: x)
 						return
@@ -6387,6 +6480,9 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitVecShuffleDwords(f, x: x)
 						return
 					end 'opVecShuffleDwords'
+				end 'from60'
+			end 'below67' else 'from67'
+				if x.op.ordinal < 74 'below74'
 					if x.op == Opcode.opVecAlignBytes 'opVecAlignBytes'
 						visitor.visitVecAlignBytes(f, x: x)
 						return
@@ -6395,9 +6491,6 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitVecBlendWords(f, x: x)
 						return
 					end 'opVecBlendWords'
-				end 'from59'
-			end 'below66' else 'from66'
-				if x.op.ordinal < 72 'below72'
 					if x.op == Opcode.opVecBlendDwords 'opVecBlendDwords'
 						visitor.visitVecBlendDwords(f, x: x)
 						return
@@ -6418,11 +6511,11 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitVecAesInvMix(f, x: x)
 						return
 					end 'opVecAesInvMix'
+				end 'below74' else 'from74'
 					if x.op == Opcode.opVecAesArm 'opVecAesArm'
 						visitor.visitVecAesArm(f, x: x)
 						return
 					end 'opVecAesArm'
-				end 'below72' else 'from72'
 					if x.op == Opcode.opVecAesMix 'opVecAesMix'
 						visitor.visitVecAesMix(f, x: x)
 						return
@@ -6447,15 +6540,15 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitBuffer(f, x: x)
 						return
 					end 'opBuffer'
+				end 'from74'
+			end 'from67'
+		end 'below81' else 'from81'
+			if x.op.ordinal < 94 'below94'
+				if x.op.ordinal < 87 'below87'
 					if x.op == Opcode.opElemAt 'opElemAt'
 						visitor.visitElemAt(f, x: x)
 						return
 					end 'opElemAt'
-				end 'from72'
-			end 'from66'
-		end 'below79' else 'from79'
-			if x.op.ordinal < 92 'below92'
-				if x.op.ordinal < 85 'below85'
 					if x.op == Opcode.opElemAddrAt 'opElemAddrAt'
 						visitor.visitElemAddrAt(f, x: x)
 						return
@@ -6476,11 +6569,11 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitStrWord(f, x: x)
 						return
 					end 'opStrWord'
+				end 'below87' else 'from87'
 					if x.op == Opcode.opStrMake 'opStrMake'
 						visitor.visitStrMake(f, x: x)
 						return
 					end 'opStrMake'
-				end 'below85' else 'from85'
 					if x.op == Opcode.opAlloc 'opAlloc'
 						visitor.visitAlloc(f, x: x)
 						return
@@ -6505,13 +6598,13 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitClosure(f, x: x)
 						return
 					end 'opClosure'
+				end 'from87'
+			end 'below94' else 'from94'
+				if x.op.ordinal < 101 'below101'
 					if x.op == Opcode.opFuncValue 'opFuncValue'
 						visitor.visitFuncValue(f, x: x)
 						return
 					end 'opFuncValue'
-				end 'from85'
-			end 'below92' else 'from92'
-				if x.op.ordinal < 98 'below98'
 					if x.op == Opcode.opCallValue 'opCallValue'
 						visitor.visitCallValue(f, x: x)
 						return
@@ -6536,7 +6629,7 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitCallWitness(f, x: x)
 						return
 					end 'opCallWitness'
-				end 'below98' else 'from98'
+				end 'below101' else 'from101'
 					if x.op == Opcode.opIsType 'opIsType'
 						visitor.visitIsType(f, x: x)
 						return
@@ -6565,10 +6658,10 @@ export function visitInstr(mutates visitor V, f IrFunction, x Instr) uses V wher
 						visitor.visitCopy(f, x: x)
 						return
 					end 'opCopy'
-				end 'from98'
-			end 'from92'
-		end 'from79'
-	end 'from53'
+				end 'from101'
+			end 'from94'
+		end 'from81'
+	end 'from54'
 	panic("ir: an instruction has no opcode")
 end 'visitInstr'
 
@@ -6628,6 +6721,9 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 	end 'opStoreSlot'
 	if x.op == Opcode.opSlotAddr then return "{resultText(x.dst)}addr s{slotAddrSlot(x)}"
 	if x.op == Opcode.opLoadParam then return "{resultText(x.dst)}param {loadParamParam(x)}"
+	if x.op == Opcode.opLazyArg then return "{resultText(x.dst)}lazyarg {lazyArgRegion(x)}"
+	if x.op == Opcode.opLazyRead then return "{resultText(x.dst)}lazyread {lazyReadParam(x)}"
+	if x.op == Opcode.opLazyRelease then return "lazyrelease {lazyReleaseParam(x)}"
 	if x.op == Opcode.opLoadField then return "{resultText(x.dst)}field %{loadFieldObj(x)}+{loadFieldOffset(x)}"
 	if x.op == Opcode.opStoreField 'opStoreField'
 		var text = "setfield %{storeFieldObj(x)}+{storeFieldOffset(x)}, %{storeFieldSrc(x)}"
@@ -6999,6 +7095,9 @@ export function printedOpNames() returns ast.StringList
 	names.push("itof")
 	names.push("itof.u")
 	names.push("jump")
+	names.push("lazyarg")
+	names.push("lazyread")
+	names.push("lazyrelease")
 	names.push("length")
 	names.push("length.array")
 	names.push("length.string")

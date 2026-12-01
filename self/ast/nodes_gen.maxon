@@ -247,13 +247,14 @@ end 'newFuncDecl'
 
 export type Param
 	export var id as NodeID
+	export var lazy as String
 	export var convention as String
 	export var name as String
 	export var typeRef as NodeID
 	export var defaultRef as NodeID
 
 	export static function make(id NodeID) returns Param
-		return Param{id: id, convention: "", name: "", typeRef: 0 as NodeID, defaultRef: 0 as NodeID}
+		return Param{id: id, lazy: "", convention: "", name: "", typeRef: 0 as NodeID, defaultRef: 0 as NodeID}
 	end 'make'
 end 'Param'
 

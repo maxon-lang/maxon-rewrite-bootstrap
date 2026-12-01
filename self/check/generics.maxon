@@ -314,6 +314,7 @@ function requireImplements(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let sigResult = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).result
 	let sigBrand = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retBrand
 	if m != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).isStatic == sigStatic and (sigStatic or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).selfConv == sigConv) and witnessMatches(c, p: p, ms: ms, m: m, own: own, wantSpecs: wantSpecs, wantReturn: wantReturn, wantError: sigError, wantResult: sigResult, wantBrand: sigBrand) 'matches'
+		if refusesLazyWitness(c, p: p, ms: ms, site: site, m: m, typeName: typeName, ifaceName: ifaceName, errs: errs) then return
 		noteRequirementMet(c, p: p, ms: ms, site: site, req: req, method: m)
 		return
 	end 'matches'

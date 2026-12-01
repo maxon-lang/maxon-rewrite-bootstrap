@@ -127,11 +127,13 @@ end 'threadAndFold'
 
 // sourceOf is the source form of the function at place at of fns, a module's functions as lowerModule lowered them and
 // the optimizer then changed: the function lowered again from its declaration and taken through the passes before the
-// source form, which give the same IR each time, so no function keeps a copy that its emit may never ask for. A function
-// that may hold no loop has none, and has no hot loop to refuse.
-export function sourceOf(p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count) returns table.Option with ir.IrFunction
+// source form, which give the same IR each time, so no function keeps a copy that its emit may never ask for; its calls of
+// functions with a lazy parameter are expanded with lazy, the copies its module's lower expanded. A function that may hold
+// no loop has none, and has no hot loop to refuse.
+export function sourceOf(p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count, lazy ir.IrFunctionList) returns table.Option with ir.IrFunction
 	var instances = ir.instancesOf(p, ms: ms, fns: fns)
 	var f = ir.lowerFunction(p, ms: ms, fn: fns[at].decl, instances: instances)
+	expandFunctionWith(f, copies: lazy)
 	var o = Optimizer.new()
 	optimizeFunction(o, f: f)
 	if not mayLoop(f) then return table.Option.none

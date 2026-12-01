@@ -333,6 +333,7 @@ function paramSpec(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	var spec = ast.ParamSpec.withDefault(prm.name.clone(), ty: t, conv: conv, defaultExpr: prm.defaultRef, callerLocation: ast.callerLocationOfDefault(ms.tree(), e: prm.defaultRef))
 	spec.brand = brandOfTypeRef(p, ms: ms, tr: prm.typeRef, t: t)
 	spec.takesSelf = writesSelf(ms.tree(), tr: prm.typeRef)
+	spec.lazy = prm.lazy != ""
 	return spec
 end 'paramSpec'
 
@@ -340,6 +341,7 @@ end 'paramSpec'
 function refusedSpec(prm ast.Param, conv ast.Convention) returns ast.ParamSpec
 	var spec = ast.ParamSpec.make(prm.name.clone(), ty: ast.noType, conv: conv)
 	spec.refused = true
+	spec.lazy = prm.lazy != ""
 	return spec
 end 'refusedSpec'
 
@@ -431,6 +433,7 @@ function declareSignature(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let mark = errs.count()
 	paramSpecs(c, p: p, ms: ms, params: m.params, selfTy: selfTy, specs: fn.params, errs: errs)
 	if failedSince(errs, mark: mark) then return
+	if refusesLazyRequirement(c, p: p, ms: ms, m: m, specs: fn.params, errs: errs) then return
 	for i in 0 upto fn.params.count() 'types'
 		fn.paramTypes.push(fn.params[i].ty)
 	end 'types'

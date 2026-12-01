@@ -518,6 +518,11 @@ export type Builder
 		var work = BlockIDList.create(0)
 		work.push(0 as BlockID)
 		reached[0] = true
+		// The arguments of lazy parameters are entered by nothing until the expansion copies the callee's body in.
+		for r in 0 upto f.lazyRegions.count() 'regions'
+			markRoot(reached, work: work, root: f.lazyRegions[r].entry)
+			markRoot(reached, work: work, root: f.lazyRegions[r].release)
+		end 'regions'
 		var next = SuccessorVisitor.new()
 		while work.count() > 0 'walk'
 			let blk = blockIndex(work.pop())
@@ -661,9 +666,78 @@ export type Builder
 		done.blocks = blocks
 		done.blockParams = blockParams
 		renumberCases(done, newID: newID)
+		for r in 0 upto done.lazyRegions.count() 'regions'
+			var region = done.lazyRegions[r].clone()
+			region.entry = newID[blockIndex(region.entry)]
+			region.exit = newID[blockIndex(region.exit)] if reached[blockIndex(region.exit)] else noBlock
+			region.release = newID[blockIndex(region.release)]
+			region.releaseExit = newID[blockIndex(region.releaseExit)] if reached[blockIndex(region.releaseExit)] else noBlock
+			done.lazyRegions[r] = region
+		end 'regions'
 		return done
 	end 'finish'
 end 'Builder'
+
+// dropUnreached removes the blocks of f that the walk from its entry does not reach, as a builder's finish does, keeping the
+// order of the others: what the expansion of lazy calls leaves of the regions it copied (opt/lazy.maxon).
+export function dropUnreached(mutates f IrFunction)
+	let n = f.blocks.count()
+	var reached as Array with bool
+	reached = Array.create(n)
+	var work = BlockIDList.create(0)
+	markRoot(reached, work: work, root: 0 as BlockID)
+	var next = SuccessorVisitor.new()
+	while work.count() > 0 'walk'
+		let b = blockIndex(work.pop())
+		next.clear()
+		visitTerm(next, f: f, t: f.blocks[b].term)
+		for k in f.blocks[b].first upto f.blocks[b].endAt 'fails'
+			let target = failTarget(f.instrs[k])
+			if target != noBlock then next.out.push(target)
+		end 'fails'
+		for i in 0 upto next.out.count() 'visit'
+			markRoot(reached, work: work, root: next.out[i])
+		end 'visit'
+	end 'walk'
+	var newID = BlockIDList.create(n)
+	var kept = 0 as Count
+	for b in 0 upto n 'number'
+		newID[b] = noBlock
+		if reached[b] 'live'
+			newID[b] = blockOf(kept)
+			kept = try kept + 1 otherwise panic("ir: too many blocks")
+		end 'live'
+	end 'number'
+	if kept == n then return
+	var instrs = InstrList.create(0)
+	var spans = SpanList.create(0)
+	var blocks = BlockList.create(0)
+	for b in 0 upto n 'blocks'
+		if not reached[b] then continue 'blocks'
+		let first = instrs.count()
+		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			var x = f.instrs[k].clone()
+			let target = failTarget(x)
+			if target != noBlock then setFail(x, fail: newID[blockIndex(target)])
+			instrs.push(x)
+			if f.keepsSpans then spans.push(f.spans[k])
+		end 'instrs'
+		var renumber = RenumberVisitor.new(newID.clone(), t: f.blocks[b].term.clone())
+		visitTerm(renumber, f: f, t: f.blocks[b].term)
+		blocks.push(Block.make(first, endAt: instrs.count(), params: f.blocks[b].params, paramCount: f.blocks[b].paramCount, term: renumber.out.clone()))
+	end 'blocks'
+	f.instrs = instrs
+	if f.keepsSpans then f.spans = spans
+	f.blocks = blocks
+	renumberCases(f, newID: newID)
+end 'dropUnreached'
+
+// markRoot makes root a block the walk of the reached blocks starts from as well.
+function markRoot(mutates reached Array with bool, mutates work BlockIDList, root BlockID)
+	if reached[blockIndex(root)] then return
+	reached[blockIndex(root)] = true
+	work.push(root)
+end 'markRoot'
 
 // renumberCases numbers the targets of the cases that the kept switches use.
 function renumberCases(mutates f IrFunction, newID BlockIDList)

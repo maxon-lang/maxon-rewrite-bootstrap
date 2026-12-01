@@ -213,6 +213,12 @@ ErrLevelMarkerMisplaced	E3979	-	halts	The marker __Raw.avx2Level(), which puts a
 ErrLevelCall	E3980	-	halts	A function at level avx2, whose code runs only on a processor with AVX2, BMI1 and BMI2, is called from a function below that level, outside the then-branch of an 'if' on __Builtins.cpuHasAvx2() written as the condition itself.
 ErrLevelValue	E3981	-	halts	A function at level avx2 is named as a function value, whose calls no guard on the processor covers: it is called directly, inside the then-branch of an 'if' on __Builtins.cpuHasAvx2(), or from a function at level avx2.
 ErrLevelVector	E3982	-	halts	A 256-bit vector operation (__Raw.vector256...), whose instructions fault on a processor without AVX2, is in a function that is not at level avx2: the function's first statement is the marker __Raw.avx2Level(). A value of the type does not give the level; the operation does.
+ErrLazyArgumentChanges	E3983	-	goes-on	An argument of a lazy parameter moves, consumes or changes a place of the caller, which it may not since it runs only where the callee reads the parameter, or reads a place that another argument of the call changes.
+ErrLazyArgumentForm	E3984	-	goes-on	An argument of a lazy parameter holds a try, an await or a closure, which the expression that runs inside the callee does not take.
+ErrLazyReadTwice	E3985	-	goes-on	A lazy parameter is read a second time on a path, which would run the caller's argument again.
+ErrLazyNotExpanded	E3986	-	halts	A function with a lazy parameter is used where no call of it can be expanded (a function value, a message of a service, an async call), or a lazy parameter is lent by a borrowed result or read by a precondition.
+ErrLazyRecursion	E3987	-	halts	A function with a lazy parameter calls itself, directly or through other such functions, so expanding its calls would never end.
+ErrLazyRequirement	E3988	-	halts	A requirement of an interface, or a method that meets one, has a lazy parameter, which a call through the interface cannot expand.
 ErrInvalidFieldAccess	E4006	invalidFieldAccess	halts	A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 ErrTypeCycle	E4014	irTypeCycle	halts	A type contains itself.
 ErrRegisterPressure	E5001	registerPressure	halts	A loop holds more values at once than the target has registers of their class, so a load or store would land in the loop.

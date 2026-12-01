@@ -14,6 +14,10 @@ end 'verifyIr'
 
 function verifyInto(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.FuncSlot, funcReads ast.FuncTable, f IrFunction, mutates problems ast.StringList)
 	var v = Verifier.new(irSymbol(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f))
+	for k in 0 upto f.instrs.count() 'lazy'
+		let op = f.instrs[k].op
+		if op == Opcode.opLazyArg or op == Opcode.opLazyRead or op == Opcode.opLazyRelease then panic("ir: {f.name} holds a {op.name} that the expansion of lazy calls left")
+	end 'lazy'
 	v.run(f)
 	if v.problems.count() == 0 then v.checkFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f)
 	problems.append(v.problems)

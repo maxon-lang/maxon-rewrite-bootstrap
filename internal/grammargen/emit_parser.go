@@ -268,6 +268,19 @@ func (g *pgen) enterTest(e *elem, c cont) string {
 	if e.kind == ekGroup && len(e.group) == 1 && e.group[0].elems[0].kind == ekPredicate {
 		return g.l.and(test, g.l.predicate(e.group[0].elems[0].text))
 	}
+	if e.kind == ekGroup && len(e.group) > 1 && slices.ContainsFunc(e.group, func(a *alt) bool { return predicateOf(a) != "" }) {
+		// The group is entered where one of its alternatives would be: an alternative that starts with a predicate only
+		// where the predicate holds too, so that it does not take tokens that go on past the group.
+		parts := make([]cond, 0, len(e.group))
+		for _, a := range e.group {
+			t := g.test(g.a.lookahead(a.elems, c.then([]*elem{starOf(e)})), []laSet{exit})
+			if p := predicateOf(a); p != "" {
+				t = g.l.and(t, g.l.predicate(p))
+			}
+			parts = append(parts, cond{t, true})
+		}
+		return g.l.or(parts)
+	}
 	return test
 }
 

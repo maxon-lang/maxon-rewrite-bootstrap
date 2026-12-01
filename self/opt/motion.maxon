@@ -68,6 +68,9 @@ end 'Motion'
 export function motionOf(x ir.Instr) returns Motion
 	return match x.op 'op'
 		opNone gives panic("opt: an instruction with no operation")
+		opLazyArg or
+		opLazyRead or
+		opLazyRelease gives panic("opt: a lazy call that its expansion left")
 		opConst or
 		opStr or
 		opDatum or

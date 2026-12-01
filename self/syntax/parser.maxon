@@ -515,6 +515,18 @@ type Parser
 		return not ((word == mutableWord or word == immutableWord or word == isolatedWord) and self.peekStartsType())
 	end 'atTypeName'
 
+	// atLazy is whether the name here is the word `lazy` before the name of a parameter and its type, which makes the
+	// parameter lazy: anywhere else, and as a parameter's own name (`lazy ir.IrFunctionList`), it is a name.
+	function atLazy() returns bool
+		if not self.at(TokenKind.name) or self.text(self.cur()) != ast.lazyWord then return false
+		if not self.peekIs(TokenKind.name) and not self.peekIs(TokenKind.kw__) then return false
+		let last = try toks.count() - 1 otherwise 0 as Count
+		var at = try pos + 2 otherwise last
+		if at > last then at = last
+		let k = toks[at].kind
+		return k == TokenKind.name or k == TokenKind.kw_export or k == TokenKind.kw_Self or k == TokenKind.kw_int or k == TokenKind.lParen
+	end 'atLazy'
+
 	// peekStartsType is whether the token after the current one starts a type.
 	function peekStartsType() returns bool
 		return self.peekIs(TokenKind.name) or self.peekIs(TokenKind.kw_export) or self.peekIs(TokenKind.kw_Self) or self.peekIs(TokenKind.kw_int) or self.peekIs(TokenKind.lParen)

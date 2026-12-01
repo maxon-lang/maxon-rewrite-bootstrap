@@ -96,7 +96,8 @@ end 'declareSlots'
 function declareBindings(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, ids ast.LocalIDList)
 	for i in 0 upto ids.count() 'each'
 		let loc = localEntry(p, module: l.fnModule, id: ids[i])
-		if loc.name == "_" then continue 'each'
+		// A lazy parameter has no word of its own: its reads are the caller's code, copied there.
+		if loc.name == "_" or loc.isLazy then continue 'each'
 		let ty = applyType(l, p: p, ms: ms, t: loc.ty)
 		if loc.isParam 'param'
 			l.b.f.debug.push(DebugEntry.local(loc.name.clone(), ty: ty, param: loc.paramIndex, slot: noBinding, byRef: isByRef(loc)))
@@ -1123,20 +1124,26 @@ end 'linkReplacedRuntime'
 // lowerModule finds the instances of generic functions that a module needs, and lowers the module's functions that are
 // not generic, in source order, and then those instances, in the order they were found. functions are the module's
 // functions and methods, and callers the ones among them that call a generic or go through a bound, as the check pass
-// recorded them.
-export function lowerModule(p ast.Project, mutates ms ast.ModuleState, functions ast.FuncIDList, callers ast.FuncIDList, mutates errs diag.ErrorList) returns IrFunctionList
+// recorded them. A function with a lazy parameter is no code of the module: lazy gets the ones the module's code calls,
+// whichever module declares them, each lowered to be copied into its calls (README, "Lazy parameters"), in the order they
+// were found.
+export function lowerModule(p ast.Project, mutates ms ast.ModuleState, functions ast.FuncIDList, callers ast.FuncIDList, mutates lazy IrFunctionList, mutates errs diag.ErrorList) returns IrFunctionList
 	var lowered = IrFunctionList.create(0)
 	var instances = findInstances(p, ms: ms, callers: callers, errs: errs)
 	if errs.count() > 0 then return lowered
 	for i in 0 upto functions.count() 'functions'
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).generics.count() == 0 'plain'
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).generics.count() == 0 and not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i])) 'plain'
 			lowered.push(lowerFunction(p, ms: ms, fn: functions[i], instances: instances))
 		end 'plain'
 	end 'functions'
 	let found = instances.list.clone()
 	for i in 0 upto found.count() 'instances'
-		lowered.push(lowerFunction(p, ms: ms, fn: found[i], instances: instances))
+		if not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: found[i])) then lowered.push(lowerFunction(p, ms: ms, fn: found[i], instances: instances))
 	end 'instances'
+	let copied = instances.lazy.clone()
+	for i in 0 upto copied.count() 'lazy'
+		lazy.push(lowerFunction(p, ms: ms, fn: copied[i], instances: instances))
+	end 'lazy'
 	return lowered
 end 'lowerModule'
 

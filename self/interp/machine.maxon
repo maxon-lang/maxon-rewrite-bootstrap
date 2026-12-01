@@ -138,6 +138,18 @@ type Machine implements ir.InstrVisitor, ir.TermVisitor
 		panic("interp: callcode is the runtime source's, which the interpreter never runs")
 	end 'visitCallCode'
 
+	function visitLazyArg(mutates self, f ir.IrFunction, x ir.Instr)
+		panic("interp: a lazy argument that the expansion of lazy calls left")
+	end 'visitLazyArg'
+
+	function visitLazyRead(mutates self, f ir.IrFunction, x ir.Instr)
+		panic("interp: a lazy parameter's read that the expansion of lazy calls left")
+	end 'visitLazyRead'
+
+	function visitLazyRelease(mutates self, f ir.IrFunction, x ir.Instr)
+		panic("interp: a lazy parameter's release that the expansion of lazy calls left")
+	end 'visitLazyRelease'
+
 	function visitCallHost(mutates self, f ir.IrFunction, x ir.Instr)
 		panic("interp: callhost is the runtime source's, which the interpreter never runs")
 	end 'visitCallHost'

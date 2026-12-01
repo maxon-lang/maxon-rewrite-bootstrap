@@ -131,6 +131,9 @@ end 'ResultConv'
 // borrowedWord is the word after `returns` that makes a function's result a borrowed place.
 export let borrowedWord = "borrowed"
 
+// lazyWord is the word before a parameter's name that makes the parameter lazy.
+export let lazyWord = "lazy"
+
 // parseResultConv is the convention that the word after `returns` gives a function's result: none for an owned value.
 export function parseResultConv(word String) returns ResultConv
 	if word == "" then return ResultConv.resultOwned
@@ -250,37 +253,40 @@ export type ParamSpec
 	// refused is whether an error refused the parameter's type, which ty then lacks: an argument for it is checked against
 	// nothing, so that a call keeps only the errors that do not depend on it.
 	export var refused as bool
+	// lazy is whether the parameter is lazy: a call passes the argument as an expression of its own that runs where the
+	// callee reads the parameter, so the function is expanded at every call (README, "Lazy parameters").
+	export var lazy as bool
 
 	export static function make(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
 	end 'make'
 
 	export static function withDefault(consumes name String, ty TypeID, conv Convention, defaultExpr NodeID, callerLocation CallerLocation) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, callerLocation: callerLocation, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, callerLocation: callerLocation, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
 	end 'withDefault'
 
 	export static function withCaseDefault(consumes name String, ty TypeID, conv Convention, defaultCase Count) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
 	end 'withCaseDefault'
 
 	export static function labelledFirst(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
 	end 'labelledFirst'
 
 	export static function ofByteBuffer(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, takesView: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
 	end 'ofByteBuffer'
 
 	export static function ofByteBufferView(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, takesView: true, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, takesView: true, brand: noBrand, takesSelf: false, refused: false, lazy: false}
 	end 'ofByteBufferView'
 
 	export static function viewable(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: true, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: true, brand: noBrand, takesSelf: false, refused: false, lazy: false}
 	end 'viewable'
 
 	export static function omittingLabel(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
 	end 'omittingLabel'
 
 	// hasDefault is whether a call may leave the argument out.
@@ -667,6 +673,8 @@ export type LocalEntry
 	export var isSelf as bool
 	export var projected as bool
 	export var paramIndex as Count
+	// isLazy is whether the local is a lazy parameter, whose read runs the caller's argument and lends what it gives.
+	export var isLazy as bool
 	export var conv as Convention
 	export var definedAt as NodeID
 	// deferredField is whether the local is the hidden slot of a field that a static factory gives with `self.field = value`
@@ -687,7 +695,7 @@ export type LocalEntry
 	export var fn as FuncID
 
 	export static function make(consumes name String, ty TypeID, isVar bool, isParam bool, conv Convention, definedAt NodeID) returns LocalEntry
-		return LocalEntry{id: noLocal, name: name, ty: ty, isVar: isVar, isParam: isParam, isSelf: false, projected: false, paramIndex: 0 as Count, conv: conv, definedAt: definedAt, deferredField: false, isCapture: false, captureConv: Convention.convLet, slot: noSlot, brand: noBrand, fn: noFunc}
+		return LocalEntry{id: noLocal, name: name, ty: ty, isVar: isVar, isParam: isParam, isSelf: false, projected: false, paramIndex: 0 as Count, isLazy: false, conv: conv, definedAt: definedAt, deferredField: false, isCapture: false, captureConv: Convention.convLet, slot: noSlot, brand: noBrand, fn: noFunc}
 	end 'make'
 
 	// isView is whether the local is a var bound to a borrowed result, such as a view of a String's bytes: it owns nothing,
@@ -2743,6 +2751,15 @@ export function leadingParams(f FuncEntry) returns Count
 	if f.hasReceiver or f.isClosure then return 1
 	return 0
 end 'leadingParams'
+
+// isLazyFunction is whether a function has a lazy parameter, which makes every call of it a copy of its body (README,
+// "Lazy parameters").
+export function isLazyFunction(f FuncEntry) returns bool
+	for i in 0 upto f.params.count() 'params'
+		if f.params[i].lazy then return true
+	end 'params'
+	return false
+end 'isLazyFunction'
 
 // libraryMapName is the type a map literal makes, the standard library's Map (its libraryMapModule), as maxon's makes the type
 // that implements BuiltinDictionaryLiteral (README, "Where it differs from Maxon").

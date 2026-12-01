@@ -11,6 +11,9 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opStoreSlot then return false
 	if op == ir.Opcode.opSlotAddr then return false
 	if op == ir.Opcode.opLoadParam then return false
+	if op == ir.Opcode.opLazyArg then return false
+	if op == ir.Opcode.opLazyRead then return false
+	if op == ir.Opcode.opLazyRelease then return false
 	if op == ir.Opcode.opLoadField then return false
 	if op == ir.Opcode.opStoreField then return false
 	if op == ir.Opcode.opFieldAddr then return false

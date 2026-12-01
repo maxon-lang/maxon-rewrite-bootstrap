@@ -174,7 +174,7 @@ end 'ModuleDigests'
 
 // publicDigest is the digest of a module's public text: its source without its comment lines and without the body of each
 // function, method or test that another module never copies: one that uses no type parameter and stands in no type that does,
-// in no interface and in no extension. The layout is part of the language, so a function's header is one line and its body the
+// in no interface and in no extension, and has no lazy parameter. The layout is part of the language, so a function's header is one line and its body the
 // lines below it up to the `end` at the header's indentation.
 function publicDigest(path String, text String, files ast.FileSpanList) returns table.Digest
 	var h = table.Hasher.new()
@@ -208,7 +208,7 @@ function addPublicText(mutates h table.Hasher, text String, begin Count, finish 
 			end 'close' else if opensScope(text, at: content) 'open'
 				scopes.push(tabs)
 				copied.push(startsWith(text, at: content, prefix: "interface ") or startsWith(text, at: content, prefix: "extension ") or usesTypeParameters(text, at: content, lineEnd: lineEnd))
-			end 'open' else if isFunctionHeader(text, at: content) and not inCopiedScope(copied) and not usesTypeParameters(text, at: content, lineEnd: lineEnd) 'function'
+			end 'open' else if isFunctionHeader(text, at: content) and not inCopiedScope(copied) and not usesTypeParameters(text, at: content, lineEnd: lineEnd) and not hasLazyParameter(text, at: content, lineEnd: lineEnd) 'function'
 				addLeadingRequires(h, text: text, at: next, finish: finish, tabs: tabs)
 				next = bodyEnd(text, after: next, finish: finish, tabs: tabs)
 			end 'function'
@@ -311,6 +311,17 @@ end 'opensScope'
 function isFunctionHeader(text String, at Count) returns bool
 	return startsWith(text, at: at, prefix: "function ") or startsWith(text, at: at, prefix: "test '")
 end 'isFunctionHeader'
+
+// hasLazyParameter is whether the function whose header is the line from at to lineEnd has a lazy parameter, whose body every
+// call copies, in another module too (README, "Lazy parameters").
+function hasLazyParameter(text String, at Count, lineEnd Count) returns bool
+	var i = at
+	while i < lineEnd 'scan'
+		if startsWith(text, at: i, prefix: "(lazy ") or startsWith(text, at: i, prefix: ", lazy ") then return true
+		i = i + 1
+	end 'scan'
+	return false
+end 'hasLazyParameter'
 
 // usesTypeParameters is whether the declaration on the line from at to lineEnd declares type parameters.
 function usesTypeParameters(text String, at Count, lineEnd Count) returns bool

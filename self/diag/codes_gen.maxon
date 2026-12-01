@@ -612,6 +612,24 @@ export let errLevelValue = "E3981"
 // A 256-bit vector operation (__Raw.vector256...), whose instructions fault on a processor without AVX2, is in a function that is not at level avx2: the function's first statement is the marker __Raw.avx2Level(). A value of the type does not give the level; the operation does.
 export let errLevelVector = "E3982"
 
+// An argument of a lazy parameter moves, consumes or changes a place of the caller, which it may not since it runs only where the callee reads the parameter, or reads a place that another argument of the call changes.
+export let errLazyArgumentChanges = "E3983"
+
+// An argument of a lazy parameter holds a try, an await or a closure, which the expression that runs inside the callee does not take.
+export let errLazyArgumentForm = "E3984"
+
+// A lazy parameter is read a second time on a path, which would run the caller's argument again.
+export let errLazyReadTwice = "E3985"
+
+// A function with a lazy parameter is used where no call of it can be expanded (a function value, a message of a service, an async call), or a lazy parameter is lent by a borrowed result or read by a precondition.
+export let errLazyNotExpanded = "E3986"
+
+// A function with a lazy parameter calls itself, directly or through other such functions, so expanding its calls would never end.
+export let errLazyRecursion = "E3987"
+
+// A requirement of an interface, or a method that meets one, has a lazy parameter, which a call through the interface cannot expand.
+export let errLazyRequirement = "E3988"
+
 // A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 export let errInvalidFieldAccess = "E4006"
 
@@ -632,5 +650,5 @@ export let errUnsupported = "E9000"
 
 // codeHalts is whether an error of code ends the check of the function body or the declaration it is in.
 export function codeHalts(code String) returns bool
-	return code != errUnexpectedToken and code != errIntegerLiteralRange and code != errAssignToImmutable and code != errTypeArgumentCount and code != errUnknownStaticMember and code != errBlockLabelReused and code != errMainWrongReturnType and code != errUnknownFunction and code != errTypeMismatch and code != errNotExported and code != errUnsafeCast and code != errUnknownType and code != errUnknownInterface and code != errConformance and code != errBoundNotMet and code != errCallArgCountMismatch and code != errCallUnknownArgLabel and code != errCallDuplicateArg and code != errMainCannotThrow and code != errUncheckedFailure and code != errDiscardOfExistingValue and code != errPromiseStorageMismatch and code != errPromiseAlreadyAwaited and code != errUseAfterMove and code != errTargetUnsupported and code != errThrowsNotAnErrorEnum and code != errBoundBindingDisagrees and code != errUnknownPayloadName and code != errRawIntrinsicOutsideRuntime and code != errReservedFunctionValue and code != errExposesHiddenType and code != errValueNotShareable and code != errExclusivity and code != errComparisonMethodWrites and code != errFixedArrayCreateForm and code != errFrozenChange and code != errCapabilityConversion and code != errTiedPromise and code != errPromiseDropped and code != errReplyDeferralRefused and code != errEntryTakesParameters and code != errMoveOutOfBorrow and code != errNotDroppable and code != errParallelSource and code != errParallelJump and code != errParallelWrite and code != errAmbiguousLibraryModule and code != errServiceReservedName and code != errRequiresMisplaced
+	return code != errUnexpectedToken and code != errIntegerLiteralRange and code != errAssignToImmutable and code != errTypeArgumentCount and code != errUnknownStaticMember and code != errBlockLabelReused and code != errMainWrongReturnType and code != errUnknownFunction and code != errTypeMismatch and code != errNotExported and code != errUnsafeCast and code != errUnknownType and code != errUnknownInterface and code != errConformance and code != errBoundNotMet and code != errCallArgCountMismatch and code != errCallUnknownArgLabel and code != errCallDuplicateArg and code != errMainCannotThrow and code != errUncheckedFailure and code != errDiscardOfExistingValue and code != errPromiseStorageMismatch and code != errPromiseAlreadyAwaited and code != errUseAfterMove and code != errTargetUnsupported and code != errThrowsNotAnErrorEnum and code != errBoundBindingDisagrees and code != errUnknownPayloadName and code != errRawIntrinsicOutsideRuntime and code != errReservedFunctionValue and code != errExposesHiddenType and code != errValueNotShareable and code != errExclusivity and code != errComparisonMethodWrites and code != errFixedArrayCreateForm and code != errFrozenChange and code != errCapabilityConversion and code != errTiedPromise and code != errPromiseDropped and code != errReplyDeferralRefused and code != errEntryTakesParameters and code != errMoveOutOfBorrow and code != errNotDroppable and code != errParallelSource and code != errParallelJump and code != errParallelWrite and code != errAmbiguousLibraryModule and code != errServiceReservedName and code != errRequiresMisplaced and code != errLazyArgumentChanges and code != errLazyArgumentForm and code != errLazyReadTwice
 end 'codeHalts'

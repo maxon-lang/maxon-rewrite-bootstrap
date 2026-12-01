@@ -149,9 +149,12 @@ funcDecl
 	Locals []*Local
 }
 
+// `lazy` before a parameter's name makes the argument an expression of the caller that runs only where the callee reads
+// the parameter (README, "Lazy parameters"). It is a word only there, before another name, so it stays a name everywhere
+// else, and it stands in place of a convention, since what a read gives is lent as a `let` parameter's value is.
 /** a parameter */
 param
-    : convention=('mutates' | 'consumes' | 'sets')? name=(Name | '_' | Keyword){declares} type=typeRef? ('=' default=expr)?
+    : ({atLazy}? lazy=Name | convention=('mutates' | 'consumes' | 'sets'))? name=(Name | '_' | Keyword){declares} type=typeRef? ('=' default=expr)?
     ;
 
 // A payload of a union case is a parameter that `let` does not name: every payload is a `let` already, as maxon's parser has it.

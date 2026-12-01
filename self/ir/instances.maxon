@@ -2,10 +2,31 @@
 export type InstanceSet
 	export var list as ast.FuncIDList
 	export var found as table.IntMap with bool
+	// lazy are the functions with a lazy parameter that the module's code calls, its own, other modules' and instances, in
+	// the order they were found: the module lowers each to copy it into its calls (README, "Lazy parameters"). expanding are
+	// those whose calls are being followed, innermost last, among which a call of one again is a recursion.
+	export var lazy as ast.FuncIDList
+	export var expanding as ast.FuncIDList
 
 	export static function new() returns InstanceSet
-		return InstanceSet{list: ast.FuncIDList.create(0), found: table.IntMap.new()}
+		return InstanceSet{list: ast.FuncIDList.create(0), found: table.IntMap.new(), lazy: ast.FuncIDList.create(0), expanding: ast.FuncIDList.create(0)}
 	end 'new'
+
+	// hasLazy is whether the module found the function with a lazy parameter f.
+	export function hasLazy(f ast.FuncID) returns bool
+		for i in 0 upto lazy.count() 'each'
+			if lazy[i] == f then return true
+		end 'each'
+		return false
+	end 'hasLazy'
+
+	// isExpanding is whether the calls of f are being followed.
+	function isExpanding(f ast.FuncID) returns bool
+		for i in 0 upto expanding.count() 'each'
+			if expanding[i] == f then return true
+		end 'each'
+		return false
+	end 'isExpanding'
 
 	// add notes an instance as found.
 	export function add(mutates self, instance ast.FuncID)
@@ -451,6 +472,9 @@ function noteInstance(p ast.Project, mutates ms ast.ModuleState, module diag.Mod
 end 'noteInstance'
 
 function noteFound(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, target ast.FuncID, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
+	if ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target)) and not noteLazy(p, ms: ms, module: module, site: site, target: target, found: found, errs: errs) 'lazy'
+		return false
+	end 'lazy'
 	if not ast.isLinkedOnce(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target)) or found.has(target) 'known'
 		return true
 	end 'known'
@@ -469,6 +493,35 @@ function noteFound(p ast.Project, mutates ms ast.ModuleState, module diag.Module
 	end 'std'
 	return true
 end 'noteFound'
+
+// noteLazy notes target, a function with a lazy parameter that the call at site of module calls, and follows the calls in
+// its body, which its copy at the call makes: the instances they need, and the functions with a lazy parameter they call,
+// among which target again is a recursion that no copy ends (E3987). It is false where it refused one.
+function noteLazy(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, target ast.FuncID, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
+	if found.isExpanding(target) 'recursion'
+		let name = funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: target)
+		diag.pushSiteError(errs, code: diag.errLazyRecursion, message: "'{name}' has a lazy parameter, so each call of it is a copy of its body, and this call reaches it again, which no copy would end: take the parameter without 'lazy' in one of the functions of the cycle, or end the recursion in a function without one", module: module, offset: p.modules[ast.modIndex(module)].tree.startOf(site))
+		return false
+	end 'recursion'
+	if found.hasLazy(target) then return true
+	found.lazy.push(target)
+	found.expanding.push(target)
+	let origin = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).genericOrigin
+	var followed as bool
+	if origin == ast.noFunc 'plain'
+		let unbound = ast.TypeIDList.create(0)
+		let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).module
+		followed = visitUses(p, ms: ms, module: owner, fn: target, bindParams: unbound.clone(), bindArgs: unbound.clone(), bindWitnesses: ast.WitnessList.create(0), found: found, errs: errs)
+	end 'plain' else 'instance'
+		let params = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).generics)
+		let args = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).typeArgs)
+		let witnesses = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).witnesses.clone()
+		let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).module
+		followed = visitUses(p, ms: ms, module: owner, fn: origin, bindParams: params, bindArgs: args, bindWitnesses: witnesses, found: found, errs: errs)
+	end 'instance'
+	_ = try found.expanding.pop() otherwise panic("ir: a lazy function's calls ended twice")
+	return followed
+end 'noteLazy'
 
 // findInstances finds the instances of generic functions that one module needs, which is the code that lowering has to
 // make once for each, in that module's unit. It starts from the calls in the module's functions that are not generic, and

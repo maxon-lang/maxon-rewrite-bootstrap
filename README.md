@@ -6976,6 +6976,44 @@ them bound (`lowerInstanceConstant`), and finding instances follows the read to 
 other static let of a generic type is one value, read through the type itself (`Box.limit`); read through an instance or a
 typealias of one it is maxon's `E2073`. A `static var` is not supported.
 
+### Lazy parameters
+
+`lazy` before a parameter's name, in place of a convention, makes the parameter lazy: `function debug(lazy message String)`.
+The word is contextual (`ast.lazyWord`, the parser's `atLazy`): it is `lazy` only before a name and a type, so a parameter, a
+function or a local may still be named `lazy`. The argument of a lazy parameter is an expression of the caller that runs
+only where the callee reads the parameter, so `log.debug("x = {expensive()}")` costs a disabled logger the compare of its
+level and a branch: nothing of the argument is evaluated, allocated or boxed. A default of a lazy parameter is lazy too.
+
+- **At the call** the argument may only read the caller's places, which it lends until the call ends. It moves none,
+  consumes none, passes none to a `mutates` or `sets` parameter, and no other argument of the same call changes or takes a
+  place it reads (`E3983`, whose fix binds the value with `let` before the call); it holds no `try`, `await` or closure
+  (`E3984`). Its temporaries are its own.
+- **In the callee** a read gives what the argument gives, lent as a `let` parameter's value is, so `log.info(message)` with a
+  `String` local copies nothing: a place of the caller as it stands, or a value the argument made, which lives until the
+  statement that reads it ends (a lent value is bound by no `let`, `E3900`, so it cannot outlive the statement). A read is a
+  move to the check of moves: at most one read on every path, and a second is `E3985`, whose fix reads it once into a copy,
+  `let m = message.clone()`. Passing the parameter on to another lazy parameter is its read and runs nothing until that
+  callee reads it.
+- **Always copied.** A function with a lazy parameter is copied into each of its calls, across modules too, and has no code
+  of its own in the image. So it is no function value, is passed to no function-typed parameter, is no message of a
+  service, is started by no async call, and no borrowed result is lent from a lazy parameter nor does a precondition read
+  one (`E3986`); no requirement of an interface, nor a method that meets one, has a lazy parameter (`E3988`); and one that
+  reaches itself through calls of such functions is `E3987`, found where the module that calls it finds its instances.
+  Operators may take one. A generic one is copied as the instance its call needs.
+- **Lowering** (`ir/lazy.maxon`, `opt/lazy.maxon`). A call passes for a lazy parameter a `LazyArg` of a region of the
+  caller's blocks that nothing enters (`ir.LazyRegion`): the argument's code, ending in the value, and the release of what it
+  made. The callee reads the parameter with `LazyRead` and releases it with `LazyRelease` where the statement's temporaries
+  end. A module lowers, beside its code, each function with a lazy parameter that its code calls, whichever module declares
+  it (`InstanceSet.lazy`, found as instances are), and where its lower ends, before anything reads its functions, the
+  expansion copies each callee's body into each call, as the inliner copies a body, with each read a jump into the region
+  and the region's end a jump back (through a slot that numbers the read where a region is read on several paths). A region
+  no read reaches is dropped with the blocks nothing reaches, so an argument the callee does not read costs nothing; a
+  `LazyArg`, `LazyRead` or `LazyRelease` that reaches a later pass, the interpreter or the back end is an internal error. The
+  interpreter runs the expanded IR. The body of such a function crosses modules as its source does, as a generic's does: a
+  module's public text keeps it (`publicDigest`), so an edit of it rebuilds the modules that call it and no others. A
+  function with a lazy parameter that nothing calls is never lowered, so an error that only lowering finds in its body is
+  reported at its first call, as a generic's is at its first instance.
+
 ### Conditional compilation, tests and annotations
 
 `#if condition`, `#else` and `#endif` include or leave out code by the target, as Maxon's do (`docs/LANGUAGE_REFERENCE.md`,
@@ -7030,6 +7068,13 @@ their rule).
 
 ### Where it differs from Maxon
 
+- **Lazy parameters.** maxon has none and evaluates every argument before the call; here `lazy message String` makes the
+  argument run only where the callee reads it (see "Lazy parameters"), which logging is built on: a disabled call costs a
+  compare and a branch.
+- **`__line__` and `__file__` are only a parameter's whole default.** Anywhere else, inside a larger default such as
+  `__line__ + 1` and in a module-level `let` included, they are `E2060`, where maxon says "unsupported" or `E2004`.
+- **A caller-location default of the wrong type is refused at the declaration.** `at String = __line__` is `E3005` where
+  the function is declared, where maxon refuses it at the first call.
 - **An array's `slice` is a view.** maxon has no view of an array, and its `slice` copies the run; here
   `slice(start, endIndex:)` lends the run where it stands as an `ArrayView with T` (see "Primitives"), a lent value that
   owns nothing, and an array goes to a `let` parameter of the view's type as a view of all of it; `toArray()` is the copy.

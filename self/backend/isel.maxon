@@ -1488,6 +1488,12 @@ function emitWhen(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	sel.callSymbol(ir.rtSymbol(ir.Rt.rtServiceAcquire))
 end 'emitWhen'
 
+// emitUnexpandedLazy is the selection of a call's lazy argument, a lazy parameter's read or its release, which the
+// expansion of lazy calls at the end of the module's lower replaced: one that reaches the back end is a compiler bug.
+function emitUnexpandedLazy(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	panic("backend: {fn.name} holds a {ins.op.name} that the expansion of lazy calls left")
+end 'emitUnexpandedLazy'
+
 // emitAsync starts a coroutine: the runtime makes its green thread with the address of the thunk of the function, the
 // arguments are written into its argument words, and the runtime then queues it in the caller's strand, publishing it
 // last as maxon's __gt_ready does. The promise is the green thread.
