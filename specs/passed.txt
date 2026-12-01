@@ -711,7 +711,7 @@ async-promise-drop.md: async-promise-drop.a-container-drops-its-un-awaited-eleme
 async-promise-drop.md: async-promise-drop.a-field-rearmed-between-awaits-answers-both
 async-promise-drop.md: async-promise-drop.a-let-field-takes-a-fresh-spawn-and-a-last-use-promise
 async-promise-drop.md: async-promise-drop.a-local-that-rebinds-a-promise-parameters-name
-async-promise-drop.md: async-promise-drop.a-map-value-that-is-a-tuple-holding-a-spawn @x64-windows,x64-linux
+async-promise-drop.md: async-promise-drop.a-map-value-that-is-a-tuple-holding-a-spawn
 async-promise-drop.md: async-promise-drop.a-move-out-hands-the-thread-over
 async-promise-drop.md: async-promise-drop.a-peeked-promise-argument-is-dropped-by-the-caller
 async-promise-drop.md: async-promise-drop.a-peeked-promise-argument-stays-with-the-caller
@@ -5087,10 +5087,10 @@ managed-memory-shift-swap.md: swap-managed-elements-keeps-both-alive
 managed-memory-shift-swap.md: swap-out-of-range-is-index-out-of-bounds
 managed-memory-shift-swap.md: swap-two-byte-slots
 managed-memory-shift-swap.md: swapping-managed-elements-through-a-whole-reversal
-map-promise-values.md: a-map-literal-record-holding-a-promise-is-reclaimed-at-scope-exit @x64-windows,x64-linux
-map-promise-values.md: a-map-literal-union-carrying-a-promise-is-reclaimed-at-scope-exit @x64-windows,x64-linux
-map-promise-values.md: a-map-upserted-record-holding-a-promise-is-reclaimed-at-scope-exit @x64-windows,x64-linux
-map-promise-values.md: a-map-upserted-union-carrying-a-promise-is-reclaimed-at-scope-exit @x64-windows,x64-linux
+map-promise-values.md: a-map-literal-record-holding-a-promise-is-reclaimed-at-scope-exit
+map-promise-values.md: a-map-literal-union-carrying-a-promise-is-reclaimed-at-scope-exit
+map-promise-values.md: a-map-upserted-record-holding-a-promise-is-reclaimed-at-scope-exit
+map-promise-values.md: a-map-upserted-union-carrying-a-promise-is-reclaimed-at-scope-exit
 map-struct-bytearray.md: map-struct-with-bytearray-field
 map-struct-bytearray.md: multi-file-struct-param-after-global-branch
 map-struct-bytearray.md: struct-field-access-in-untaken-if-branch
@@ -8557,9 +8557,9 @@ slice-memory.md: slice-cleanup-decrefs-parent
 slice-memory.md: slice-copy-increfs-parent
 slice-memory.md: slice-parent-outlives-original
 slice-memory.md: static-string-slice
-slot.md: a-slot-holds-a-unique-value-and-moves-it-out @x64-windows,x64-linux
+slot.md: a-slot-holds-a-unique-value-and-moves-it-out
 slot.md: a-slot-is-filled-read-and-taken
-slot.md: a-unique-element-read-through-a-container-call-and-a-moved-out-one-both-run @x64-windows,x64-linux
+slot.md: a-unique-element-read-through-a-container-call-and-a-moved-out-one-both-run
 slot.md: replace-and-clear-empty-or-refill-a-slot
 socket-inheritance.md: socket-inheritance.a-connected-socket-closes-while-a-spawned-child-lives
 socket-inheritance.md: socket-inheritance.an-accepted-socket-closes-while-a-spawned-child-lives
@@ -8768,8 +8768,8 @@ stdlib-user-shadows.md: stdlib-user-shadows.another-files-private-function-leave
 stdlib-user-shadows.md: stdlib-user-shadows.arithmetic-between-the-librarys-real-and-the-programs-own-real-is-refused
 stdlib-user-shadows.md: stdlib-user-shadows.both-declarations-serve-one-member-name-at-once
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-method-on-a-shadowed-library-type-is-named-as-written
-stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-static-on-a-shadowed-library-type-is-named-as-written @x64-windows,x64-linux
-stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-static-spawned-async-on-a-shadowed-library-type-is-named-as-written @x64-windows,x64-linux
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-static-on-a-shadowed-library-type-is-named-as-written
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-static-spawned-async-on-a-shadowed-library-type-is-named-as-written
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-result-declared-as-the-librarys-count-does-not-land-in-the-programs-own-count
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-type-the-library-keeps-private-is-hidden-bare-and-qualified
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-user-reserved-declaration-beside-a-shadow
@@ -9618,7 +9618,7 @@ top-level-let.md: error.a-program-that-folds-twice-with-an-explained-consequence
 top-level-let.md: error.a-refused-call-inside-a-record-literal-in-a-function-body-reports-the-call-alone
 top-level-let.md: error.a-refused-extension-hides-a-call-to-its-own-member-on-the-extended-type
 top-level-let.md: error.a-refused-extension-keeps-a-method-miss-on-a-list-not-built-from-the-extended-type
-top-level-let.md: error.a-refused-extension-keeps-a-missing-static-method-whose-argument-came-from-the-refused-producer @x64-windows,x64-linux
+top-level-let.md: error.a-refused-extension-keeps-a-missing-static-method-whose-argument-came-from-the-refused-producer
 top-level-let.md: error.a-refused-extension-keeps-an-undefined-call-on-an-unrelated-type
 top-level-let.md: error.a-refused-extension-supplying-a-required-method-reports-only-the-refusal
 top-level-let.md: error.a-refused-global-keeps-a-wrong-arity-call-to-a-same-named-method

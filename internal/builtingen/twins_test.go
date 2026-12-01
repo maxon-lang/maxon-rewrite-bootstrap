@@ -56,7 +56,7 @@ func TestTwinsOfTheTable(t *testing.T) {
 	}
 	for key, want := range map[string]string{
 		"Array.get": "ArrayGetProven", "Array.set": "ArraySetProven", "FixedArray.get": "FixedArrayGetProven", "FixedArray.set": "FixedArraySetProven",
-		"Array.pop": "ArrayPopProven", "Array.remove": "ArrayRemoveProven", "Array.first": "ArrayFirstProven", "Array.last": "ArrayLastProven",
+		"Array.pop": "ArrayPopProven", "Array.remove": "ArrayRemoveProven", "Array.swapRemove": "ArraySwapRemoveProven", "Array.first": "ArrayFirstProven", "Array.last": "ArrayLastProven",
 	} {
 		if twins[key] != want {
 			t.Errorf("%s has the twin %q, want %q", key, twins[key], want)
@@ -81,6 +81,8 @@ func TestColumnsOfTheTable(t *testing.T) {
 		{"ArrayPop", requiresNonEmpty, countShrink, measureNone},
 		{"ArrayPopProven", requiresNonEmpty, countShrinkOne, measureNone},
 		{"ArrayRemoveProven", requiresIndexBelow, countShrinkOne, measureNone},
+		{"ArraySwapRemove", requiresIndexBelow, countShrink, measureNone},
+		{"ArraySwapRemoveProven", requiresIndexBelow, countShrinkOne, measureNone},
 		{"ArrayLastProven", requiresNonEmpty, countKeep, measureNone},
 		{"ArrayResize", requiresNone, countChange, measureNone},
 		{"ArrayDropEmpty", requiresNone, countChange, measureNone},

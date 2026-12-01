@@ -519,6 +519,11 @@ end 'takeForm'
 function arraySwap(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, i Reg, j Reg)
 	arrayInBounds(l, p: p, ms: ms, box: box, arr: arr, index: i)
 	arrayInBounds(l, p: p, ms: ms, box: box, arr: arr, index: j)
+	swapElements(l, p: p, ms: ms, box: box, arr: arr, i: i, j: j)
+end 'arraySwap'
+
+// swapElements exchanges the elements at two indexes that are inside the array, with no test.
+function swapElements(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, i Reg, j Reg)
 	match elementWay(p, ms: ms, box: box) 'way'
 		heldPacked then swapBytes(l, p: p, box: box, arr: arr, i: i, j: j)
 		heldInline(words) then swapWords(l, p: p, ms: ms, box: box, arr: arr, i: i, j: j, words: words)
@@ -527,7 +532,7 @@ function arraySwap(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		heldBox then swapForms(l, p: p, ms: ms, box: box, arr: arr, i: i, j: j)
 		heldAddress(_) panic("ir: an element held as the address of words elsewhere")
 	end 'way'
-end 'arraySwap'
+end 'swapElements'
 
 // swapBytes exchanges the bytes at two indexes of an array of bytes.
 function swapBytes(mutates l Lowerer, p ast.Project, box ArrayBox, arr Reg, i Reg, j Reg)

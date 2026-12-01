@@ -595,6 +595,29 @@ function lowerArrayRemoveProven(mutates l Lowerer, p ast.Project, mutates ms ast
 	return arrayRemove(l, p: p, ms: ms, box: a, arr: recv, index: args[0], checked: false)
 end 'lowerArrayRemoveProven'
 
+// lowerArraySwapRemove moves out the element at an index, putting the last element in its place: a swap of the two, which
+// may be one, and a pop.
+function lowerArraySwapRemove(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let a = arrayOfCall(l, p: p, ms: ms, c: c)
+	let index = try args.get(0) otherwise panic("swapRemove takes an index, which the checker has seen")
+	arrayInBounds(l, p: p, ms: ms, box: a, arr: recv, index: index)
+	return swapRemove(l, p: p, ms: ms, box: a, arr: recv, index: index)
+end 'lowerArraySwapRemove'
+
+// lowerArraySwapRemoveProven is lowerArraySwapRemove at an index that the checker proved inside the count, with no test.
+function lowerArraySwapRemoveProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let a = arrayOfCall(l, p: p, ms: ms, c: c)
+	return swapRemove(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("swapRemove takes an index, which the checker has seen"))
+end 'lowerArraySwapRemoveProven'
+
+// swapRemove moves the element at index, inside the array, to the end and pops it.
+function swapRemove(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns Reg
+	let n = arrayLength(l, p: p, ms: ms, box: box, arr: arr)
+	let last = lastIndex(l, n: n)
+	swapElements(l, p: p, ms: ms, box: box, arr: arr, i: index, j: last)
+	return popLast(l, p: p, ms: ms, box: box, arr: arr, n: n, checked: false)
+end 'swapRemove'
+
 // lowerArrayDropEmpty ends an array of count 0: an array has no empty slot below its count, so its count is what is left.
 function lowerArrayDropEmpty(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)

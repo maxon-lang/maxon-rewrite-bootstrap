@@ -30,6 +30,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayRemoveProven 'intrArrayRemoveProven'
 		return lowerArrayRemoveProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayRemoveProven'
+	if op == ast.Intrinsic.intrArraySwapRemove 'intrArraySwapRemove'
+		return lowerArraySwapRemove(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArraySwapRemove'
+	if op == ast.Intrinsic.intrArraySwapRemoveProven 'intrArraySwapRemoveProven'
+		return lowerArraySwapRemoveProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArraySwapRemoveProven'
 	if op == ast.Intrinsic.intrArrayPop then return lowerArrayPop(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayPopProven 'intrArrayPopProven'
 		return lowerArrayPopProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -1123,6 +1129,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayInsert then return false
 	if op == ast.Intrinsic.intrArrayRemove then return false
 	if op == ast.Intrinsic.intrArrayRemoveProven then return false
+	if op == ast.Intrinsic.intrArraySwapRemove then return false
+	if op == ast.Intrinsic.intrArraySwapRemoveProven then return false
 	if op == ast.Intrinsic.intrArrayPop then return false
 	if op == ast.Intrinsic.intrArrayPopProven then return false
 	if op == ast.Intrinsic.intrArrayDropEmpty then return false

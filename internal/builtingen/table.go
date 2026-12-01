@@ -934,6 +934,9 @@ var tableFunctions = []function{
 	// their twins, which only succeed, shrink it by exactly one.
 	{Owner: "Array", Name: "remove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "Element", Throws: "ArrayError", Intrinsic: "ArrayRemove", Requires: requiresIndexBelow, Count: countShrink, Proven: "ArrayRemoveProven"},
 	{Owner: "Array", Name: "remove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "Element", Intrinsic: "ArrayRemoveProven", Field: "ArrayRemoveProven", Requires: requiresIndexBelow, Count: countShrinkOne},
+	// swapRemove moves out the element at the index in constant time: the last element takes its place (Rust's Vec::swap_remove).
+	{Owner: "Array", Name: "swapRemove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "Element", Throws: "ArrayError", Intrinsic: "ArraySwapRemove", Requires: requiresIndexBelow, Count: countShrink, Proven: "ArraySwapRemoveProven"},
+	{Owner: "Array", Name: "swapRemove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "Element", Intrinsic: "ArraySwapRemoveProven", Field: "ArraySwapRemoveProven", Requires: requiresIndexBelow, Count: countShrinkOne},
 	{Owner: "Array", Name: "pop", Self: "mutates", Result: "Element", Throws: "ArrayError", Intrinsic: "ArrayPop", Requires: requiresNonEmpty, Count: countShrink, Proven: "ArrayPopProven"},
 	{Owner: "Array", Name: "pop", Self: "mutates", Result: "Element", Intrinsic: "ArrayPopProven", Field: "ArrayPopProven", Requires: requiresNonEmpty, Count: countShrinkOne},
 	// dropEmpty ends an array of count 0, the one whose every slot below its count is empty, and traps otherwise.
@@ -1032,6 +1035,7 @@ var tableFunctions = []function{
 	{Owner: "ManagedMemory", Name: "swap", Self: "mutates", Params: []string{"i ElementIndex", "j? ElementIndex"}, Throws: "ManagedMemoryError", Intrinsic: "ArraySwap"},
 	{Owner: "ManagedMemory", Name: "append", Self: "mutates", Params: []string{"other Self"}, Bounds: []string{"T Copyable"}, Intrinsic: "ArrayAppend"},
 	{Owner: "ManagedMemory", Name: "remove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "T", Throws: "ManagedMemoryError", Intrinsic: "ArrayRemove"},
+	{Owner: "ManagedMemory", Name: "swapRemove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "T", Throws: "ManagedMemoryError", Intrinsic: "ArraySwapRemove"},
 	{Owner: "ManagedMemory", Name: "clear", Self: "mutates", Bounds: []string{"T Droppable"}, Intrinsic: "ArrayClear"},
 	{Owner: "ManagedMemory", Name: "slice", Params: []string{"start ElementIndex", "endIndex? ElementIndex"}, Result: "Self", Bounds: []string{"T Copyable"}, Throws: "ManagedMemoryError", Intrinsic: "ArraySlice"},
 	{Owner: "ManagedMemory", Name: "grow", Self: "mutates", Params: []string{"newCapacity ElementIndex"}, Intrinsic: "ArrayReserve"},
