@@ -4386,7 +4386,7 @@ inline-records.md: inline-records.passed-and-returned-through-functions
 inline-records.md: inline-records.sixty-five-bits-stays-a-heap-record
 inline-records.md: inline-records.try-otherwise-over-a-factory-returning-one
 inner-alias-construction.md: a-static-factory-result-is-checked-as-its-own-type
-inner-alias-construction.md: another-types-inner-alias-is-restricted @x64-windows,x64-linux
+inner-alias-construction.md: another-types-inner-alias-is-restricted
 inner-alias-construction.md: error.an-inner-alias-shadows-a-file-scope-alias-at-the-from-door
 inner-alias-construction.md: error.an-inner-alias-shadows-a-file-scope-alias-at-the-static-door
 inner-alias-construction.md: error.an-inner-ranged-alias-has-no-static-create
@@ -4394,7 +4394,7 @@ inner-alias-construction.md: error.an-inner-ranged-alias-takes-no-from
 inner-alias-construction.md: error.inner-set-alias-literal-keeps-e3076
 inner-alias-construction.md: extension-body-inner-alias-builds-the-container
 inner-alias-construction.md: extension-body-user-generic-inner-alias-create
-inner-alias-construction.md: free-function-inner-alias-is-restricted @x64-windows,x64-linux
+inner-alias-construction.md: free-function-inner-alias-is-restricted
 inner-alias-construction.md: generic-body-user-generic-inner-alias-create
 inner-alias-construction.md: inner-alias-shadowing-another-type-wins-at-the-static-door
 inner-alias-construction.md: inner-set-alias-create
@@ -6910,8 +6910,8 @@ per-instance-typealias.md: error.two-extensions-declare-the-same-instance-of-one
 per-instance-typealias.md: error.two-extensions-in-one-file-declare-one-member
 per-instance-typealias.md: extension-spells-a-member-the-type-body-declares
 per-instance-typealias.md: extensions-declare-members-of-different-names-and-conformers-keep-their-own
-per-instance-typealias.md: plain-type-member-generic-alias-as-a-declared-type @x64-windows,x64-linux
-per-instance-typealias.md: plain-type-member-generic-alias-at-file-scope @x64-windows,x64-linux
+per-instance-typealias.md: plain-type-member-generic-alias-as-a-declared-type
+per-instance-typealias.md: plain-type-member-generic-alias-at-file-scope
 per-instance-typealias.md: stdlib-directory-member-alias-at-file-scope
 per-instance-typealias.md: two-types-each-declare-a-member-of-one-name
 per-instance-typealias.md: two-types-each-get-an-extension-member-of-one-name

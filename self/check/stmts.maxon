@@ -479,12 +479,12 @@ function enterForBody(mutates c Checker, p ast.Project, ms ast.ModuleState, s as
 	pushScope(c)
 end 'enterForBody'
 
-// refuseParallelSource is the error of a parallel for over what its iterations cannot be split by: what names it.
+// refuseParallelSource is the error of a parallel loop over what its iterations cannot be split by: what names it.
 function refuseParallelSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, what String, mutates errs diag.ErrorList)
-	failAt(c, p: p, ms: ms, node: s, code: diag.errParallelSource, msg: "a parallel for splits a range of integers or the elements of an Array among the processors, and this one {what}; walk an Array of what it needs, or use a plain 'for'", errs: errs)
+	failAt(c, p: p, ms: ms, node: s, code: diag.errParallelSource, msg: "a parallel loop splits a range of integers or the elements of an Array among the processors, and this one {what}; walk an Array of what it needs, or use a plain 'for'", errs: errs)
 end 'refuseParallelSource'
 
-// walkedVariable is the variable at the root of what a parallel for over an array walks when the function may change it,
+// walkedVariable is the variable at the root of what a parallel loop over an array walks when the function may change it,
 // so that its iterations are each lent an element to change and the body may not name the array, or none.
 function walkedVariable(c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID) returns ast.LocalID
 	if ast.forStmtIsRange(ms.tree(), id: s) then return ast.noLocal
@@ -502,7 +502,7 @@ function walkedVariable(c Checker, p ast.Project, ms ast.ModuleState, s ast.Node
 	return root
 end 'walkedVariable'
 
-// innermostParallel is the index of the block of the innermost parallel for whose body is being checked, or none.
+// innermostParallel is the index of the block of the innermost parallel loop whose body is being checked, or none.
 function innermostParallel(c Checker) returns table.Option with Count
 	var i = c.blocks.count()
 	while i > 0 'blocks'
@@ -512,7 +512,7 @@ function innermostParallel(c Checker) returns table.Option with Count
 	return table.Option.none
 end 'innermostParallel'
 
-// requireParallelRead refuses a variable from around a parallel for that its body names where the iterations cannot all
+// requireParallelRead refuses a variable from around a parallel loop that its body names where the iterations cannot all
 // read it at once: the array whose elements they are lent, and a value that cannot be read from another thread. Each is
 // refused once a loop.
 function requireParallelRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, use ast.NodeID, local ast.LocalID, mutates errs diag.ErrorList)
@@ -526,7 +526,7 @@ function requireParallelRead(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		let name = c.typing.locals[local as Count].name.clone()
 		if local == c.blocks[i].walked 'walked'
 			c.blocks[i].refused.push(local)
-			failAt(c, p: p, ms: ms, node: use, code: diag.errParallelWrite, msg: "the parallel for lends each element of '{name}' to its own iteration to change, so its body cannot name '{name}', which another iteration is changing; use the loop's element, and walk '{name}.enumerated()' for its index", errs: errs)
+			failAt(c, p: p, ms: ms, node: use, code: diag.errParallelWrite, msg: "the parallel loop lends each element of '{name}' to its own iteration to change, so its body cannot name '{name}', which another iteration is changing; use the loop's element, and walk '{name}.enumerated()' for its index", errs: errs)
 			return
 		end 'walked'
 		let t = c.typing.locals[local as Count].ty
@@ -534,7 +534,7 @@ function requireParallelRead(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		let why = ast.unsharable(ms.types, reads: p.types, t: t)
 		if why != "" 'unsharable'
 			c.blocks[i].refused.push(local)
-			failAt(c, p: p, ms: ms, node: use, code: diag.errParallelCapture, msg: "the body of a parallel for reads '{name}' on several threads at once, and {why}; read what it needs into a value that crosses before the loop", errs: errs)
+			failAt(c, p: p, ms: ms, node: use, code: diag.errParallelCapture, msg: "the body of a parallel loop reads '{name}' on several threads at once, and {why}; read what it needs into a value that crosses before the loop", errs: errs)
 			return
 		end 'unsharable'
 	end 'blocks'
@@ -1199,7 +1199,7 @@ function checkReturn(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	let fnName = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).name.clone()
 	let value = ast.returnStmtValue(ms.tree(), id: s)
 	if innermostParallel(c).isSome() 'parallel'
-		failAt(c, p: p, ms: ms, node: s, code: diag.errParallelJump, msg: "a return in a parallel for's body would leave the function from one iteration while the others run on; write the iteration's result into its element, or throw an error, which the loop throws once it has stopped", errs: errs)
+		failAt(c, p: p, ms: ms, node: s, code: diag.errParallelJump, msg: "a return in a parallel loop's body would leave the function from one iteration while the others run on; write the iteration's result into its element, or throw an error, which the loop throws once it has stopped", errs: errs)
 		return
 	end 'parallel'
 	if value != 0 and defersHere(c, p: p, ms: ms) 'deferred'
@@ -1279,8 +1279,8 @@ function checkJump(mutates c Checker, p ast.Project, ms ast.ModuleState, s ast.N
 	end 'target'
 end 'checkJump'
 
-// refuseParallelJump records the target of a break or a continue, or refuses one that would leave a parallel for: a break
-// of it, or a jump to a loop around it. A continue of the parallel for ends its own iteration alone, which is allowed.
+// refuseParallelJump records the target of a break or a continue, or refuses one that would leave a parallel loop: a break
+// of it, or a jump to a loop around it. A continue of the parallel loop ends its own iteration alone, which is allowed.
 function refuseParallelJump(mutates c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID, target ast.NodeID, isBreak bool, mutates errs diag.ErrorList)
 	var i = c.blocks.count()
 	while i > 0 'blocks'
@@ -1289,9 +1289,9 @@ function refuseParallelJump(mutates c Checker, p ast.Project, ms ast.ModuleState
 		if c.blocks[i].isParallel and (not leaves or isBreak) 'leaves'
 			var fix = "end its iteration with 'continue'; to stop the loop, throw an error, which stops the chunks after it, or use a plain 'for'"
 			if not leaves 'outer'
-				fix = "a parallel for's iterations cannot leave the loop around it; record what was found in the element and act on it after the loop"
+				fix = "a parallel loop's iterations cannot leave the loop around it; record what was found in the element and act on it after the loop"
 			end 'outer'
-			failAt(c, p: p, ms: ms, node: s, code: diag.errParallelJump, msg: "this jump leaves a parallel for, whose iterations run at once on several processors; {fix}", errs: errs)
+			failAt(c, p: p, ms: ms, node: s, code: diag.errParallelJump, msg: "this jump leaves a parallel loop, whose iterations run at once on several processors; {fix}", errs: errs)
 			return
 		end 'leaves'
 		if leaves then break 'blocks'

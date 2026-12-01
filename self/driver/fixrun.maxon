@@ -1,4 +1,4 @@
-// A run of fix over spec files fixes each test, and each program given beside them, on the lanes of a parallel for, so that the
+// A run of fix over spec files fixes each test, and each program given beside them, on the lanes of a parallel loop, so that the
 // run uses every core, as a run of tests does (runner.maxon). What every lane reads is frozen (FixBench): the runtimes, the skip
 // table, the spec files, the jobs and the handle of the board. The board, a service, holds a slot for the result of each job,
 // starts jobs while fewer than the window are under way, gives each lane that asks (take) the next job, and takes each result
@@ -190,7 +190,7 @@ service FixBoard
 	end 'takeSpecEdits'
 end 'FixBoard'
 
-// runFixes fixes the programs and the tests of the spec files at paths, in their order, on the lanes of a parallel for, and
+// runFixes fixes the programs and the tests of the spec files at paths, in their order, on the lanes of a parallel loop, and
 // gives the code the process exits with, which the last result the board took in left, once every lane and the board have
 // ended.
 function runFixes(paths ast.StringList, checkOnly bool) returns ExitCode
@@ -229,7 +229,7 @@ function runFixes(paths ast.StringList, checkOnly bool) returns ExitCode
 	let board = spawn FixBoard.create(jobs.count(), scratch: scratch.clone())
 	let bench = freeze(FixBench.make(prepareSharedRuntimes(needed), libraries: prepareFixLibraries(checked), skips: codeSkipTable(), files: files, jobs: jobs, checkOnly: checkOnly, unit: unit, scratch: scratch, window: window, board: board.handle))
 	try board.start(share(bench)) otherwise panic("fix: the board ended before the run")
-	parallel for _ in 0 upto window 'lanes'
+	parallel _ in 0 upto window 'lanes'
 		runFixLane(bench)
 	end 'lanes'
 	let code = await (try board.exitCode() otherwise panic("fix: the board ended before the run"))

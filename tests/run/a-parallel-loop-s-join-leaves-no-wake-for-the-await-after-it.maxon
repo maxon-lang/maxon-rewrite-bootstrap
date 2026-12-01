@@ -29,7 +29,7 @@ function main() returns ExitCode
 	var total = 0 as Num
 	for round in 0 upto 2000 'rounds'
 		var xs = Nums.filled(4, value: 1)
-		parallel for x in xs 'each'
+		parallel x in xs 'each'
 			for k in 0 upto 300 'spin'
 				x = (x * 31 + 7) mod 1000
 			end 'spin'

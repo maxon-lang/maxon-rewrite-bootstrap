@@ -1,10 +1,10 @@
-// A parallel for's iterations run at once, so its body may end its own with continue, but not break out of the loop, jump
+// A parallel loop's iterations run at once, so its body may end its own with continue, but not break out of the loop, jump
 // to a loop around it, or return from the function.
 typealias Num = int(i64.min to i64.max)
 
 function main() returns ExitCode
 	for round in 0 upto 2 'rounds'
-		parallel for i in 0 upto 4 'each'
+		parallel i in 0 upto 4 'each'
 			if i == 1 'skip'
 				continue 'each'
 			end 'skip'

@@ -499,10 +499,10 @@ whileStmt
 
 // A parallel loop, `parallel i in a upto b 'l'`, runs its body once for each index of a range or each element of an array, on
 // every processor, the body reading what it does not declare and changing only the element it is lent. It shares the for
-// statement's node, told apart by isParallel; `parallel for` is its old spelling, which the seed still writes. A parallel loop
+// statement's node, told apart by isParallel; a `for` after the keyword, its first spelling, is a syntax error. A parallel loop
 // may follow settings, one on each line above it (`@workers n`), which a plain for may not.
 forStmt
-    : ((settings+=loopSetting)* isParallel='parallel' 'for'? | 'for') (var=(Name | 'from' | 'to' | '_') | '(' vars+=bindName (',' vars+=bindName)+ ')') 'in' from=expr ((inclusive='to' | 'upto') to=expr)? label=Label
+    : ((settings+=loopSetting)* isParallel='parallel' | 'for') (var=(Name | 'from' | 'to' | '_') | '(' vars+=bindName (',' vars+=bindName)+ ')') 'in' from=expr ((inclusive='to' | 'upto') to=expr)? label=Label
       body=block
       'end' end=endLabel?
     ;

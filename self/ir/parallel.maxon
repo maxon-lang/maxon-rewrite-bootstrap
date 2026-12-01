@@ -7,7 +7,7 @@
 // its error's word and stores its index in the part; the runtime keeps the lowest index's error, which the loop then fails
 // with where it stands. A loop that cannot fail is a call and nothing more.
 
-// visitParallelFor lowers a parallel for over an integer range or the elements of an array.
+// visitParallelFor lowers a parallel loop over an integer range or the elements of an array.
 function visitParallelFor(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
 	let cap = workersCap(l, p: p, ms: ms, s: s)
 	let count = l.b.f.newSlot(IrKind.kindScalar)
@@ -211,7 +211,7 @@ function lowerIterations(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	popJumps(l)
 	match walk 'walkEnds'
 		range(_) then break
-		array(_, _) then _ = try l.parallelSlots.pop() otherwise panic("lower: a parallel for ended that was never begun")
+		array(_, _) then _ = try l.parallelSlots.pop() otherwise panic("lower: a parallel loop ended that was never begun")
 	end 'walkEnds'
 	goTo(l, target: cont)
 	popScope(l, p: p, ms: ms)
@@ -249,7 +249,7 @@ function startElement(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	l.parallelSlots.push(SlotLoop.make(local, held: held, index: index, box: box.clone()))
 end 'startElement'
 
-// parallelElementPlace is the place a call that takes the variable of a parallel for over an array by address is given:
+// parallelElementPlace is the place a call that takes the variable of a parallel loop over an array by address is given:
 // the element it is lent, which the call may change as a whole, the variable lent it again after the call (writeBack); or
 // noReg for any other variable.
 function parallelElementPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID, slot Count) returns Reg

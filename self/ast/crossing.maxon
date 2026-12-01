@@ -170,7 +170,7 @@ export function unsendable(mutates tt TypeSlot, reads TypeTable, t TypeID) retur
 	return unsendableWithin(tt, reads: reads, t: t, functions: true, borrows: false, visiting: visiting)
 end 'unsendable'
 
-// unsharable is why a value of type t cannot be read from several threads at once, as the iterations of a parallel for
+// unsharable is why a value of type t cannot be read from several threads at once, as the iterations of a parallel loop
 // read what is around it, or "" when it can: what crosses (unsendable), and borrows too, since the loop ends before what
 // they borrow from does, and the owner of a service, which the loop only sends through, as through a handle.
 export function unsharable(mutates tt TypeSlot, reads TypeTable, t TypeID) returns String

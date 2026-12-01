@@ -520,9 +520,9 @@ function mutableFail(mutates o Ownership, p ast.Project, ms ast.ModuleState, sit
 	failFixed(o, p: p, site: site, code: code, msg: "calling '{text}' changes the state its closure holds, since '{nameOfType(p, ms: ms, t: call)}' mutates captures, so it needs a place that may be changed: {msg}{advice}", fix: fix)
 end 'mutableFail'
 
-// parallelWriteText is the refusal of a change or a move of text, a place from around a parallel for, in its body.
+// parallelWriteText is the refusal of a change or a move of text, a place from around a parallel loop, in its body.
 function parallelWriteText(text String) returns String
-	return "the body of a parallel for changes or moves '{text}', which it did not declare, while its other iterations run at once on other processors; an iteration changes only its own element (parallel for x in xs) and what it declares, so write each iteration's result into its element and combine them after the loop"
+	return "the body of a parallel loop changes or moves '{text}', which it did not declare, while its other iterations run at once on other processors; an iteration changes only its own element (parallel loop x in xs) and what it declares, so write each iteration's result into its element and combine them after the loop"
 end 'parallelWriteText'
 
 // lenderOf is the collection that the variable of an enclosing for borrows its elements from: none for any other local,

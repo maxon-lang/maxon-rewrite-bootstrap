@@ -1,4 +1,4 @@
-// A parallel for's body changes and moves nothing it did not declare: not a variable around it, not a part of one, not
+// A parallel loop's body changes and moves nothing it did not declare: not a variable around it, not a part of one, not
 // one passed to be changed; its own element, its parts and what it declares it changes freely.
 typealias Num = int(i64.min to i64.max)
 
@@ -12,7 +12,7 @@ function main() returns ExitCode
 	var total = 0 as Num
 	var seen = Nums.create(0)
 	var xs = Nums.filled(4, value: 1)
-	parallel for x in xs 'each'
+	parallel x in xs 'each'
 		var mine = x
 		bump(mine)
 		x = mine

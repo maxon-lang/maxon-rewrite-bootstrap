@@ -2,7 +2,7 @@
 
 Status: steps 1 to 5 (layer 1 checks, generics, the primitives' signatures, the tracking interpreter with the
 program generator, and immutable values with the rules of what crosses between threads, see "Steps") and native freeing
-are implemented in minimaxon, and so are services, frozen values and `parallel for` natively. It combines published designs, each where it fits best:
+are implemented in minimaxon, and so are services, frozen values and `parallel` natively. It combines published designs, each where it fits best:
 
 - **Inside a green thread: owned values, as in Hylo's mutable value semantics.** Racordon et al.,
   "Implementation Strategies for Mutable Value Semantics" (JOT 2022), the Hylo language tour

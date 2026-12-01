@@ -1,5 +1,5 @@
 // The runner of a run of tests, of the corpus or of the spec files: each test is compiled, and run when it makes an executable,
-// on the lanes of a parallel for, so that the run uses every core. What every lane reads is frozen (Bench): the runtime that
+// on the lanes of a parallel loop, so that the run uses every core. What every lane reads is frozen (Bench): the runtime that
 // every compile shares, the tests, how the run goes and the handle of the board. The board, a service, holds a slot for the
 // result of each test, starts tests while fewer than the window are under way, gives each lane that asks (take) the next test
 // to compile or executable to run, lets at most the cap of executables run at once, and takes each result in once every test
@@ -814,7 +814,7 @@ function leftOutResult(job Job) returns TestResult
 	end 'job'
 end 'leftOutResult'
 
-// runJobs runs the jobs on the lanes of a parallel for, files being the spec files they are tests of, and gives the code the
+// runJobs runs the jobs on the lanes of a parallel loop, files being the spec files they are tests of, and gives the code the
 // process exits with, which the last result the board took in left, once every lane and the board have ended. host is the
 // host's runtime of a compile-only spec run for another target (Bench), and none in any other run.
 function runJobs(consumes shared SharedRuntime, consumes host SharedRuntime, consumes jobs Jobs, consumes files SpecFiles, consumes corpus CorpusOptions, verbose bool, consumes scratch Scratch, width RunWidth, consumes tally Tally) returns ExitCode
@@ -822,7 +822,7 @@ function runJobs(consumes shared SharedRuntime, consumes host SharedRuntime, con
 	let lanes = width.window
 	let bench = freeze(Bench.make(shared, host: host, jobs: jobs, files: files, corpus: corpus, verbose: verbose, scratch: scratch, width: width, board: board.handle))
 	try board.start(share(bench)) otherwise panic("test: the board ended before the run")
-	parallel for _ in 0 upto lanes 'lanes'
+	parallel _ in 0 upto lanes 'lanes'
 		runLane(bench)
 	end 'lanes'
 	let code = await (try board.exitCode() otherwise panic("test: the board ended before the run"))

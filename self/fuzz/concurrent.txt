@@ -157,7 +157,7 @@ service Acc
 
 	export function scaled(length Count) returns Nums
 		var out = Nums.filled(length, value: 0)
-		parallel for (i, o) in out.enumerated() 'each'
+		parallel (i, o) in out.enumerated() 'each'
 			o = mix(numOf(i as Count), v: self.sum)
 		end 'each'
 		return out

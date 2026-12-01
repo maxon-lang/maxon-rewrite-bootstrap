@@ -1,6 +1,7 @@
-// The rewrite command renames a keyword in the .maxon files and in the code of the .md files under some paths, by token. It
-// runs before Maxon.g4 changes, while the keyword is still one. It also writes the services that spawns start, the ends of
-// the owners of services, and the block ifs that the single-line form says the same as single-line ifs.
+// The rewrite command renames a keyword, or a run of keywords one space apart, in the .maxon files and in the code of the .md
+// files under some paths and in a file a path names, by token. It runs before Maxon.g4 changes, while the keyword is still
+// one. It also writes the services that spawns start, the ends of the owners of services, and the block ifs that the
+// single-line form says the same as single-line ifs.
 
 let keywordFlagPrefix = "--keyword="
 
@@ -113,12 +114,14 @@ end 'usageFailure'
 // renameKeyword renames the keyword in every .maxon and .md file under paths, and reports the files it could not lex, which
 // it leaves alone.
 function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
-	if not ast.isReserved(rename.old) 'reserved'
-		printError("'{rename.old}' is not a keyword of the current grammar: rename it before changing Maxon.g4\n")
-		return usageExitCode
-	end 'reserved'
+	for word in syntax.keywordWords(rename.old) 'words'
+		if not ast.isReserved(word) 'reserved'
+			printError("'{word}' is not a keyword of the current grammar: rename it before changing Maxon.g4\n")
+			return usageExitCode
+		end 'reserved'
+	end 'words'
 	var files = ast.StringList.create(0)
-	if not collectSourceFilesOf(paths, files: files) then return diagnosticsExitCode
+	if not collectNamedFiles(paths, files: files) then return diagnosticsExitCode
 	var renamed = 0 as Count
 	var changedFiles = 0 as Count
 	var skipped = 0 as Count
@@ -193,17 +196,7 @@ end 'singleLineIfEditsOfFile'
 // text of the fuzz lanes). A bracket that does not close on its line, or nothing after it, leaves the line as it is.
 function rewriteAttributes(paths ast.StringList) returns ExitCode
 	var files = ast.StringList.create(0)
-	for path in paths 'roots'
-		if not isReadable(path) 'unreadable'
-			printError("cannot read {path}\n")
-			return diagnosticsExitCode
-		end 'unreadable'
-		if project.isDirectoryPath(path) 'directory'
-			collectSourceFiles(path, files: files)
-		end 'directory' else 'file'
-			files.push(path.clone())
-		end 'file'
-	end 'roots'
+	if not collectNamedFiles(paths, files: files) then return diagnosticsExitCode
 	var moved = 0 as Count
 	var changedFiles = 0 as Count
 	for file in files 'files'
@@ -221,6 +214,23 @@ function rewriteAttributes(paths ast.StringList) returns ExitCode
 	print("moved {moved} attributes to lines of their own in {changedFiles} files\n")
 	return 0
 end 'rewriteAttributes'
+
+// collectNamedFiles is the .maxon, .maxtest and .md files under the directories of paths, and any other file a path names
+// itself (the program text of the fuzz lanes), or false, having said so, where a path cannot be read.
+function collectNamedFiles(paths ast.StringList, mutates files ast.StringList) returns bool
+	for path in paths 'roots'
+		if not isReadable(path) 'unreadable'
+			printError("cannot read {path}\n")
+			return false
+		end 'unreadable'
+		if project.isDirectoryPath(path) 'directory'
+			collectSourceFiles(path, files: files)
+		end 'directory' else 'file'
+			files.push(path.clone())
+		end 'file'
+	end 'roots'
+	return true
+end 'collectNamedFiles'
 
 // attributesOnOwnLines is text with each line that starts with an attribute in brackets and goes on after it written as two:
 // the attribute with its operand after a space, then the rest at the same indentation; count is how many it wrote.

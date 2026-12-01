@@ -178,7 +178,7 @@ export type WriteBack
 	export var index as Reg
 	export var at as Reg
 	export var slot as Count
-	// reloads is whether the slot is given the element again instead, the variable of a parallel for that is lent its element
+	// reloads is whether the slot is given the element again instead, the variable of a parallel loop that is lent its element
 	// (parallelElementPlace), whose element the call took by address and may have replaced.
 	export var reloads as bool
 
@@ -197,7 +197,7 @@ end 'WriteBack'
 
 export typealias WriteBackList = Array with WriteBack
 
-// SlotLoop is a parallel for over an array whose variable names the slot of each element in turn: the local of the
+// SlotLoop is a parallel loop over an array whose variable names the slot of each element in turn: the local of the
 // variable, the slots that hold the array and the index, and the array's box, through which an assignment to the variable
 // stores into the element.
 export type SlotLoop
@@ -276,7 +276,7 @@ export type Lowerer
 	// writeBacks are the elements of byte arrays that the calls being lowered take by address, each through a slot that
 	// holds it until the call returns.
 	export var writeBacks as WriteBackList
-	// parallelSlots are the parallel fors over arrays around the code being lowered, innermost last: an assignment to the
+	// parallelSlots are the parallel loops over arrays around the code being lowered, innermost last: an assignment to the
 	// variable of one stores into the element it is lent.
 	export var parallelSlots as SlotLoopList
 	// slotWords are, for each slot of a local that holds a value held in place, how many words it takes, and 0 for any other

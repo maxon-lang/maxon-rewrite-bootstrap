@@ -632,7 +632,7 @@ export type Ownership
 	export var guarded as ast.FuncID
 	// probing is whether requireMutable only answers, reporting nothing (mayChangeReceiver).
 	export var probing as bool
-	// parallels are the parallel fors whose bodies enclose the code being checked, innermost last (parallelAllows).
+	// parallels are the parallel loops whose bodies enclose the code being checked, innermost last (parallelAllows).
 	export var parallels as ParallelScopes
 	// bindings counts the bind fixes that the check of the function bindingsFn has offered, so that two in one round of fixes
 	// take two names (bindFix).

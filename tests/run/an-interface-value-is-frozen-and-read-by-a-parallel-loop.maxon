@@ -1,5 +1,5 @@
 // An interface value crosses between threads as the value in its box does (ast.unsendable, README "Interface values"): it is
-// frozen, and the frozen box is read by every iteration of a parallel for, through a let receiver that writes nothing; a
+// frozen, and the frozen box is read by every iteration of a parallel loop, through a let receiver that writes nothing; a
 // function value in the box crosses too, and is called only through the interface's methods. Each box is dropped once, through
 // its table's drop entry.
 typealias Shapes = Array with Shape
@@ -84,7 +84,7 @@ function main() returns ExitCode
 	let again = share(square)
 	print("{again.area()}\n")
 	var results = Results.filled(4, value: 0)
-	parallel for (i, r) in results.enumerated() 'each'
+	parallel (i, r) in results.enumerated() 'each'
 		r = try square.area() * ((i as Count) + 1) + named.area() + rule.area() otherwise 0
 	end 'each'
 	print("{line(results)}\n")
@@ -94,19 +94,19 @@ function main() returns ExitCode
 	shapes.push(Rule.make(triple, input: 5))
 	let frozenShapes = freeze(shapes)
 	var sums = Results.filled(3, value: 0)
-	parallel for (i, s) in sums.enumerated() 'sums'
+	parallel (i, s) in sums.enumerated() 'sums'
 		s = try total(frozenShapes) + (i as Count) otherwise 0
 	end 'sums'
 	print("{line(sums)}\n")
 	let own = Square.make(3) as Shape
 	var plain = Results.filled(3, value: 0)
-	parallel for (i, p) in plain.enumerated() 'plain'
+	parallel (i, p) in plain.enumerated() 'plain'
 		p = try own.area() + (i as Count) otherwise 0
 	end 'plain'
 	print("{line(plain)}\n")
 	let generic = freeze(boxed(Square.make(4)))
 	var viaGeneric = Results.filled(2, value: 0)
-	parallel for (i, g) in viaGeneric.enumerated() 'generic'
+	parallel (i, g) in viaGeneric.enumerated() 'generic'
 		g = try generic.area() + (i as Count) otherwise 0
 	end 'generic'
 	print("{line(viaGeneric)}\n")

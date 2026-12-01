@@ -88,7 +88,7 @@ export type BlockFrame
 	export var label as String
 	export var isLoop as bool
 	export var node as ast.NodeID
-	// isParallel is whether the block is a parallel for's body, whose own variables are firstInner and those after it; walked
+	// isParallel is whether the block is a parallel loop's body, whose own variables are firstInner and those after it; walked
 	// is the variable whose elements it lends to be changed, which the body may not name, or none; refused are the variables
 	// from around it that the body was refused to read, each reported once.
 	export var isParallel as bool

@@ -189,10 +189,10 @@ ErrPostedMessageOfOtherType	E3954	-	halts	The message h.post(m) makes for a serv
 ErrPostedKindReplies	E3955	-	halts	The kind of a message the runtime posts returns or throws, and nobody awaits a posted message.
 ErrServiceStateNotEnded	E3956	-	halts	The state of a service holds a value that cannot be dropped, and its type does not implement Ends, whose finish would end it when the service stops.
 ErrPolicyFedFromOutside	E3957	-	halts	A message kind that the handler of a kind the runtime posts sends, by its body or a function it calls, names no overload policy: a source that cannot be slowed feeds it.
-ErrParallelSource	E3960	-	goes-on	A parallel for walks what it cannot split among processors: anything but a range of integers, an Array, or an Array's enumerated() (README, "Where it differs from Maxon").
-ErrParallelJump	E3961	-	goes-on	A break, continue or return in a parallel for's body leaves the loop or a loop around it, which has no meaning when its iterations run at once on several processors.
-ErrParallelWrite	E3962	-	goes-on	A parallel for's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
-ErrParallelCapture	E3963	-	halts	A parallel for's body reads a variable whose value cannot be read from several threads at once: a promise, or a value that holds one.
+ErrParallelSource	E3960	-	goes-on	A parallel loop walks what it cannot split among processors: anything but a range of integers, an Array, or an Array's enumerated() (README, "Where it differs from Maxon").
+ErrParallelJump	E3961	-	goes-on	A break, continue or return in a parallel loop's body leaves the loop or a loop around it, which has no meaning when its iterations run at once on several processors.
+ErrParallelWrite	E3962	-	goes-on	A parallel loop's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
+ErrParallelCapture	E3963	-	halts	A parallel loop's body reads a variable whose value cannot be read from several threads at once: a promise, or a value that holds one.
 ErrAmbiguousQualifier	E3964	-	halts	A type written after a module's name, `url.URL.parse(s)`, is also a member of the type of a local or a parameter of the module's name, so the name could mean either.
 ErrVectorOutsideLocal	E3965	-	halts	The runtime's 128-bit vector is a parameter, a result, a field, a union's payload, an element or a type argument, which no convention passes and no layout holds: a vector lives only in a local.
 ErrLinearParamLent	E3966	-	halts	A parameter of a message or a factory takes a value that cannot be dropped as a let, which lends it, where a message's values move into the service and a lent one could not be ended by it: it is declared consumes.

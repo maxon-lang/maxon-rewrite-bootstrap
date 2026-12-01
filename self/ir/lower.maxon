@@ -855,7 +855,7 @@ function visitForEach(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	if drains then popScope(l, p: p, ms: ms)
 end 'visitForEach'
 
-// assignParallelElement lowers an assignment of v to the variable of a parallel for over an array, which is lent its
+// assignParallelElement lowers an assignment of v to the variable of a parallel loop over an array, which is lent its
 // element to change as a whole: v replaces the element, which is dropped, and the variable is lent the new one. It is
 // false for any other variable.
 function assignParallelElement(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, local ast.LocalID, v Reg, loc ast.LocalEntry) returns bool

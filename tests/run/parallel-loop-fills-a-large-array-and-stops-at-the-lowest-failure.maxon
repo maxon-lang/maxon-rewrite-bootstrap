@@ -1,4 +1,4 @@
-// A parallel for over many indices fills each element of its array, which the sum checks. One whose body fails at a low
+// A parallel loop over many indices fills each element of its array, which the sum checks. One whose body fails at a low
 // index and at every index of its second half throws the low index's error, and stops there: its chunk runs none of its
 // indices after the failure and no chunk taken after it runs, so the iterations that ran, each of which marks its own
 // element, are fewer than the loop's, and those before the failure all ran.
@@ -20,7 +20,7 @@ end 'Stop'
 // squares gives the sum of the squares below count, each computed by its own iteration into its own element.
 function squares(count Count) returns Num
 	var out = Nums.filled(count, value: 0)
-	parallel for (i, sq) in out.enumerated() 'each'
+	parallel (i, sq) in out.enumerated() 'each'
 		sq = try (i as Num) * (i as Num) otherwise 0
 	end 'each'
 	var sum = 0 as Num
@@ -32,7 +32,7 @@ end 'squares'
 
 // mark marks each element whose iteration ran, and fails early at one low index and late at every index of the second half.
 function mark(mutates marks Nums) throws Stop
-	parallel for (i, m) in marks.enumerated() 'marks'
+	parallel (i, m) in marks.enumerated() 'marks'
 		m = 1
 		if i == failsAt then throw Stop.early
 		if i >= loopCount / 2 then throw Stop.late

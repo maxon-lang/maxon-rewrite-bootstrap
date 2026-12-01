@@ -210,7 +210,7 @@ pair of the table, or when the first code left after the fixes is one of the tab
 that Go's module rules keep from another module is refused before what maxon reports), and otherwise left as it was; a program that checks clean after the fixes is never skipped: it gets the fixes and a `<!-- positions: moved -->` line, and the test fails for the diagnostic that minimaxon lacks. A test whose first diagnostic left after the fixes has a cause that the table's `cause` rows name, and is not the
 code it expects, is skipped with that row's reason: a program that changes the collection its `for` walks (a loop holds
 the collection it walks), or a handler that binds a payload of `SendError` or `SubprocessError`. `fix` over spec files fixes
-each test on the lanes of a parallel for, on every core, as the runner runs them (`self/driver/fixrun.maxon`); each check adds the test to a
+each test on the lanes of a parallel loop, on every core, as the runner runs them (`self/driver/fixrun.maxon`); each check adds the test to a
 copy of the library checked once for its target, and the results are taken in in the order of the tests, so the files written
 and the lines printed are those of one test after another. `specs.ps1` runs both and then the new tests (see "Tests"); `specs/README.md` has the command, and the directory is
 never edited by hand, except that the runner writes `specs/passed.txt` (see "Tests").
@@ -588,7 +588,7 @@ must fail included, because some errors come after type checking (lowering refus
 the same process; the runtime is loaded, checked and compiled once per run and frozen, and each test is added to a copy of
 that project and linked with its code, which every compile only reads (`SharedRuntime` in `self/driver/compile.maxon`, which a run of many spec tests extends with the standard library, see `minimaxon test <specs-dir>`; the
 link lays the frozen units out between the program's own, `backend.LinkUnits`). The corpus and the spec tests run on
-the lanes of a parallel for, on every core (`self/driver/runner.maxon`): a lane asks the board, a service, for work and is
+the lanes of a parallel loop, on every core (`self/driver/runner.maxon`): a lane asks the board, a service, for work and is
 given a test to compile, one execute of the task graph per test, or a compiled test whose executable it runs, and rests on a
 signal the board ends when it has none to give; the board keeps a slot for each test's result, starts tests while
 fewer than twice the workers are under way, lets at most a cap of executables run at once (half the workers, at least 1 and
@@ -3875,7 +3875,7 @@ across a preemption, a blocking call handed off, timers and a completion of the 
   across the processors and 25 ns with one, where Go's equivalent (a goroutine per helper claiming the same chunks by an
   atomic add, a `WaitGroup` as the join) takes 2.5 to 4.3 µs and 50 to 80 ns; ten million squares written to an array
   take 3.2 ms against Go's 3.1 ms, both bound by memory.
-  The statement itself, `parallel for (i, w) in out.enumerated()` against a plain `for` writing the same elements, with a
+  The statement itself, `parallel (i, w) in out.enumerated()` against a plain `for` writing the same elements, with a
   CPU-bound body (100 rounds of a 64-bit multiply, add, shift and xor per element), on the same machine:
 
   | indices x rounds | plain `for` | 1 processor | 4 processors | 16 processors |
@@ -3955,7 +3955,7 @@ edit to `runtime/` rebuilds everything.
 - `let`, `var` (with a value, or `var x as T` without one), assignment to a variable, a field or an element,
   `_ = call()` (a discard of a value that already exists is `E3067`), `if`/`else if`/`else`, the single-line if (`if count == 0 then return`, see below), `if let x = try call()` and `if try call()` with an `else`, `while`, `for i in a to|upto b`, `for x in xs` over an array, a `List`, the grapheme clusters of a `String`, a range value, or any value
   whose type has maxon's iteration protocol (a type of the program, a type parameter through its bounds, an interface
-  value through what its interface requires), `for (i, x) in xs.enumerated()` over any of these with the index of each element, `for (k, v) in m` over the library's `Map`, whose iterator lends each entry, and `for c in E.allCases` (see "Primitives"), `parallel for` over a range, an `Array` or its `enumerated()` (see "The parallel loop"), `match` as a statement or expression
+  value through what its interface requires), `for (i, x) in xs.enumerated()` over any of these with the index of each element, `for (k, v) in m` over the library's `Map`, whose iterator lends each entry, and `for c in E.allCases` (see "Primitives"), `parallel` over a range, an `Array` or its `enumerated()` (see "The parallel loop"), `match` as a statement or expression
   (case, literal, range and string patterns, `or` alternatives, `default`, `panic` arms, `default throws E`, and `stmt and fallthrough`), `break`/`continue`
   with labels, `return`, `await p` of a promise of a
   function that returns nothing, and a `try` block with or without a handler (see "Checked arithmetic").
@@ -5123,7 +5123,7 @@ end 'main'
   any instance is. A parameter written with an interface type is a value of it, whatever the argument: a method and a
   requirement take no type parameters of their own, so one mechanism serves functions, methods and requirements.
 - **Crossing.** An interface value crosses between threads as the value in its box does: it is frozen, sent in a message
-  or a reply, and read by the iterations of a `parallel for`. Putting a value in one
+  or a reply, and read by the iterations of a `parallel`. Putting a value in one
   asks what a message's argument asks (`ast.unsendable`, see "Services"), so a value that holds a promise is `E3919`, as
   one that holds a borrow is `E3927`; what the box holds is judged there and never again, and a function value in it
   crosses, which a message can call only through the interface's methods (`E3221`, unless the interface requires service, see
@@ -6093,7 +6093,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 ### Immutable values
 
 Layer 3 of [docs/regions.md](docs/regions.md), step 5: how data crosses between threads. A value reaches another thread
-as the argument of a message or its reply (see "Services"), as what the iterations of a `parallel for` read (see "The
+as the argument of a message or its reply (see "Services"), as what the iterations of a `parallel` read (see "The
 parallel loop"), or frozen: an immutable value that any number of threads hold at once. A program keeps state that
 threads share in a service and sends it messages: states that share an invariant are one service, whose messages change
 them together. Services run on the runtime's engine of Verona's behaviour-oriented concurrency, one service to a
@@ -6206,9 +6206,9 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
 
 ### The parallel loop
 
-`parallel for` is `for` whose iterations run at once on the processors, one obvious spelling for each need. The keyword
-`parallel` alone is its spelling to come (`parallel i in a upto b 'l'`, `parallel x in xs 'l'`, `parallel (i, x) in
-xs.enumerated() 'l'`), which the compiler accepts beside `parallel for` until the seed knows it and every program moves to it.
+`parallel` is a `for` whose iterations run at once on the processors, one obvious spelling for each need: `parallel i in a
+upto b 'l'`, `parallel x in xs 'l'`, `parallel (i, x) in xs.enumerated() 'l'`. Its first spelling, `parallel for`, is gone:
+the `for` after the keyword is a syntax error.
 
 An attribute is `@word` or `@word operand` on a line of its own directly above what it applies to, with no brackets: the
 operand follows the word after one space and runs to the end of the line (`@workers(n)` and `@policy(T)` are refused, as the call of an attribute
@@ -6226,12 +6226,12 @@ setting given twice, an unknown word (`@grain`) and a setting above a plain `for
 
 The loop's spellings, one for each need:
 
-- `parallel for i in a upto b` (or `to`) runs the body for each integer of the range;
-- `parallel for x in xs` over an `Array` lends each iteration its own element, `x`, to change: parts of it as a plain
+- `parallel i in a upto b` (or `to`) runs the body for each integer of the range;
+- `parallel x in xs` over an `Array` lends each iteration its own element, `x`, to change: parts of it as a plain
   `for` lets them change, and, where the function may change `xs` (a `var` or a `mutates` parameter or receiver),
   the whole element too (`x = f(x)`, or `f(x)` to a `mutates` parameter, which is given the element itself and after which`n  `x` reads what it left), which stores into the array;
-- `parallel for (i, x) in xs.enumerated()` adds the index of each element. Results are written into a preallocated
-  array's own elements (`var out = Nums.filled(n, value: 0)` and `parallel for (i, r) in out.enumerated()`), since
+- `parallel (i, x) in xs.enumerated()` adds the index of each element. Results are written into a preallocated
+  array's own elements (`var out = Nums.filled(n, value: 0)` and `parallel (i, r) in out.enumerated()`), since
   Maxon has no loop that gives values to collect.
 
 What the body may do is proved by the checker from the borrow rules, with no run-time check:
@@ -6249,7 +6249,7 @@ What the body may do is proved by the checker from the borrow rules, with no run
 - A body that throws makes the loop throw the error of the lowest index that failed, and no iteration past it starts.
 - It walks a range of integers or an `Array` (`E3960` for a String's clusters, a range of characters, `drain()` and
   a type with the iteration protocol).
-- It may await, sleep, send to a service and nest another parallel for; a parallel for in a service's handler waits only
+- It may await, sleep, send to a service and nest another parallel loop; a parallel loop in a service's handler waits only
   for its own iterations, and a body that awaits a reply makes the handler `E3221` as any wait in it does.
 
 **Lowering** (`self/ir/parallel.maxon`). The body becomes a chunk, a body of the function that the runtime's fork-join
@@ -6268,8 +6268,6 @@ and makes 1 to 4 workers, each a thread that takes the next chunk in index order
 interleaves as any threads, so iterations of different chunks run in an order the seed decides and a body whose result
 depended on the order would print another result under some seed. A worker belongs to the caller for the race rule
 and for the state its message holds. The lowest index's error wins and a chunk taken past it is not run, as natively.
-
-Not yet: parallel fors in the programs `fuzz` writes.
 
 ### Services
 
@@ -6305,7 +6303,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   of its service. It is never copied: a `clone()` of it, or of a value that holds one, is `E3918`, whose fix writes `o.handle`.
   It does not cross between threads: a message's or a factory's parameter or reply, a frozen value or an interface value that
   holds one is `E3217`, `E3140`, `E3171` or `E3919`, and a closure does not capture one (`E3141`, as a promise); the body of a
-  `parallel for` may send through one. Where a `T.handle` or an `I.handle` is expected, an owner in a place lends a new handle
+  `parallel` may send through one. Where a `T.handle` or an `I.handle` is expected, an owner in a place lends a new handle
   there and stays where it is (`ast.Typing.ownerHandles`), as `T.handle` becomes `I.handle`; an owner that no place holds, a
   spawn's or a call's, would be dropped there, so it is `E3919`, whose fix binds it with `let` on the line before and passes
   `x.handle` (`register(spawn Logger.create())`). Its ends consume it: `o.shutdown()` and `o.stopNow()` are a handle's, and
@@ -7050,8 +7048,8 @@ their rule).
   interpolated part (`FilePath from "log-{n}.txt"`) is `E3971` at the literal, where maxon builds the text at run time and
   passes it to `init`. Text made at run time goes through the type's checked constructor (`FilePath.from`,
   `HttpFieldName.of`). maxon's spec tests that interpolate there are skipped with this reason.
-- **A parallel loop, `parallel for`, which maxon does not have.** `parallel for i in a upto b`, `parallel for x in xs`
-  and `parallel for (i, x) in xs.enumerated()` over an `Array` run their body once for each index or element with
+- **A parallel loop, `parallel`, which maxon does not have.** `parallel i in a upto b`, `parallel x in xs`
+  and `parallel (i, x) in xs.enumerated()` over an `Array` run their body once for each index or element with
   the iterations split among the processors (see "The parallel loop"). It is a statement, not a library function taking
   a closure, so the body is an ordinary block that may throw; `parallel` is a reserved word, and the conversion warns
   of a Maxon name `parallel`.
@@ -7439,7 +7437,7 @@ their rule).
   here `try x as Square` takes it out of the box and fails with `CastError.otherType`, an error of minimaxon's own, where
   the box holds another type. A `mutates` parameter of an interface type takes only an interface value. An interface value
   crosses between threads (frozen, sent in a message or a reply, read by a
-  `parallel for`) as the value in its box does, which is judged where it is put there (`ast.unsendable`, `E3919` for a
+  `parallel`) as the value in its box does, which is judged where it is put there (`ast.unsendable`, `E3919` for a
   promise, `E3927` for a borrow, and in generic code at each instance), where maxon walks the conformers the program
   converts to the interface at the doors that share it and refuses one that holds a function value (`E3171`, `E3217`,
   `E3963` are not raised for an interface value; the spec tests that expect them are skipped with that reason). A function
@@ -7654,7 +7652,7 @@ their rule).
   parameter `x isolated T` into `consumes x T` and `x immutable T` into `x frozen with T`, and `returns isolated T` and
   `returns immutable T` into `returns T` and `returns frozen with T`; a `let` parameter of a message is given its own
   value, which the behaviour drops once the handler returns. What crosses is one rule (`ast.unsendable`), which
-  `freeze` and `parallel for` follow too, so `E3200`, `E3207` and `E3214` do not exist and a value that cannot cross is `E3217`
+  `freeze` and `parallel` follow too, so `E3200`, `E3207` and `E3214` do not exist and a value that cannot cross is `E3217`
   at the spawn, or `E3140` for a reply. What `freeze` is given follows the same rule (`E3171`, maxon's code
   for a value that cannot be shared), since a frozen value is read by every thread that holds it. A message that calls through a function value or an interface is `E3221` (but for a function value
   passed to a call where it is written, a closure or a named function, which is judged there: "Services"), where

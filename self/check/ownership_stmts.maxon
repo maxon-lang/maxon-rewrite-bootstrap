@@ -1126,7 +1126,7 @@ function requireUnnamedCasesDroppable(mutates o Ownership, p ast.Project, mutate
 	end 'cases'
 end 'requireUnnamedCasesDroppable'
 
-// ParallelScope is a parallel for whose body encloses the code being checked: from is its first variable (the index of
+// ParallelScope is a parallel loop whose body encloses the code being checked: from is its first variable (the index of
 // enumerated() comes first), and own, where it walks a place, the element each iteration is lent, as a path into that
 // place.
 export type ParallelScope
@@ -1141,7 +1141,7 @@ end 'ParallelScope'
 
 export typealias ParallelScopes = Array with ParallelScope
 
-// enterParallel starts the body of the for st, and says whether it is a parallel for, whose scope it pushes.
+// enterParallel starts the body of the for st, and says whether it is a parallel loop, whose scope it pushes.
 function enterParallel(mutates o Ownership, ms ast.ModuleState, st ast.NodeID) returns bool
 	if not ast.forStmtIsParallel(ms.tree(), id: st) then return false
 	let element = ownLocalOf(o, node: st)
@@ -1156,10 +1156,10 @@ function enterParallel(mutates o Ownership, ms ast.ModuleState, st ast.NodeID) r
 end 'enterParallel'
 
 function leaveParallel(mutates o Ownership, entered bool)
-	if entered then _ = try o.parallels.pop() otherwise panic("ownership: a parallel for ended that was never begun")
+	if entered then _ = try o.parallels.pop() otherwise panic("ownership: a parallel loop ended that was never begun")
 end 'leaveParallel'
 
-// parallelAllows is whether the bodies of the parallel fors around the code may change or move the place path: from the
+// parallelAllows is whether the bodies of the parallel loops around the code may change or move the place path: from the
 // innermost out, a place declared in a body is that iteration's own, and so is a part of the element it is lent, which
 // the body around that loop sees as a change of the place the loop walks.
 function parallelAllows(o Ownership, place AccessPath) returns bool
@@ -1193,7 +1193,7 @@ function lentPlace(o Ownership, path AccessPath) returns AccessPath
 	return out
 end 'lentPlace'
 
-// sameStep is whether two steps select the same part: one field, or an element, which for the element a parallel for
+// sameStep is whether two steps select the same part: one field, or an element, which for the element a parallel loop
 // lends is the iteration's own whatever its index is written as.
 function sameStep(a PathStep, b PathStep) returns bool
 	return a.sameField(b) or (a.isElement() and b.isElement())

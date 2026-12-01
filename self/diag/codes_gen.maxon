@@ -540,16 +540,16 @@ export let errServiceStateNotEnded = "E3956"
 // A message kind that the handler of a kind the runtime posts sends, by its body or a function it calls, names no overload policy: a source that cannot be slowed feeds it.
 export let errPolicyFedFromOutside = "E3957"
 
-// A parallel for walks what it cannot split among processors: anything but a range of integers, an Array, or an Array's enumerated() (README, "Where it differs from Maxon").
+// A parallel loop walks what it cannot split among processors: anything but a range of integers, an Array, or an Array's enumerated() (README, "Where it differs from Maxon").
 export let errParallelSource = "E3960"
 
-// A break, continue or return in a parallel for's body leaves the loop or a loop around it, which has no meaning when its iterations run at once on several processors.
+// A break, continue or return in a parallel loop's body leaves the loop or a loop around it, which has no meaning when its iterations run at once on several processors.
 export let errParallelJump = "E3961"
 
-// A parallel for's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
+// A parallel loop's body changes or moves what it did not declare, or names the array whose elements it lends to its iterations: an iteration writes only its own element and what it declares.
 export let errParallelWrite = "E3962"
 
-// A parallel for's body reads a variable whose value cannot be read from several threads at once: a promise, or a value that holds one.
+// A parallel loop's body reads a variable whose value cannot be read from several threads at once: a promise, or a value that holds one.
 export let errParallelCapture = "E3963"
 
 // A type written after a module's name, `url.URL.parse(s)`, is also a member of the type of a local or a parameter of the module's name, so the name could mean either.

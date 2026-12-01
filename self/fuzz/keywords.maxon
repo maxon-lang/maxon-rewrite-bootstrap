@@ -21,6 +21,8 @@ let kwFalse = "false"
 
 let kwFor = "for"
 
+let kwParallel = "parallel"
+
 let kwFunction = "function"
 
 let kwGives = "gives"
