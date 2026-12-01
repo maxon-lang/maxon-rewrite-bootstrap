@@ -6,6 +6,9 @@ let chaCha20Poly1305NonceBytes = 12
 
 let chaCha20Poly1305TagBytes = 16
 
+// chaCha20Poly1305TagWordBytes is the bytes of each of the tag's two little-endian words.
+let chaCha20Poly1305TagWordBytes = 8
+
 let chaCha20Poly1305PaddingBlockBytes = 16
 
 let chaCha20Poly1305LengthFieldBytes = 8
@@ -78,7 +81,9 @@ public type ChaCha20Poly1305 implements aead.Aead
 			mac.absorb(buffer, from: at, until: stretchEnd)
 			at = stretchEnd
 		end 'stretches'
-		aead.aeadWriteAt(buffer, at: until, bytes: mac.tag(additionalData.count(), textBytes: until - from))
+		let (tag0, tag1) = mac.tag(additionalData.count(), textBytes: until - from)
+		try buffer.writeWord64(until as Count, value: tag0 as Word64) otherwise panic("ChaCha20Poly1305: the tag lies after the range")
+		try buffer.writeWord64((until as Count) + chaCha20Poly1305TagWordBytes, value: tag1 as Word64) otherwise panic("ChaCha20Poly1305: the tag lies after the range")
 	end 'sealInPlace'
 
 	/// Takes `buffer`'s bytes from `from` to `until` as a ciphertext followed by its 16-byte tag and
@@ -106,16 +111,22 @@ public type ChaCha20Poly1305 implements aead.Aead
 			applyInPlace(nonce, counter: counter, buffer: buffer, from: at, until: stretchEnd)
 			at = stretchEnd
 		end 'stretches'
-		let expected = mac.tag(additionalData.count(), textBytes: textEnd - from)
-		// The tag is read in place, a view whose borrow ends with the comparison, before the handler zeroes the range.
-		try aead.aeadRequireTag(expected, received: try buffer.slice(textEnd, endIndex: until) otherwise panic("ChaCha20Poly1305: the tag lies in the range")) otherwise (failure) 'forged'
+		let (tag0, tag1) = mac.tag(additionalData.count(), textBytes: textEnd - from)
+		// The received tag's words are compared with the expected ones without a branch on any byte: one test of the
+		// difference of both, as constantTimeEqual's.
+		let received0 = try buffer.readWord64(textEnd) otherwise panic("ChaCha20Poly1305: the tag lies in the range")
+		let received1 = try buffer.readWord64(textEnd + chaCha20Poly1305TagWordBytes) otherwise panic("ChaCha20Poly1305: the tag lies in the range")
+		if ((received0 xor (tag0 as Word64)) or (received1 xor (tag1 as Word64))) != 0 'forged'
 			aead.aeadZeroRange(buffer, from: from, until: textEnd)
-			throw failure
+			throw aead.AeadError.authenticationFailed
 		end 'forged'
 	end 'openInPlace'
 
+	// oneTimeKey is the first block's key stream, made in the one array it is given back in.
 	function oneTimeKey(nonce ArrayView with Byte) returns ByteArray
-		return apply(nonce, counter: chaCha20Poly1305OneTimeKeyBlock, data: ByteArray.create(chaCha20Poly1305KeyBytes))
+		var stream = ByteArray.create(chaCha20Poly1305KeyBytes)
+		applyInPlace(nonce, counter: chaCha20Poly1305OneTimeKeyBlock, buffer: stream, from: 0, until: stream.count())
+		return stream
 	end 'oneTimeKey'
 
 	function applyInPlace(nonce ArrayView with Byte, counter chacha.ChaCha20Counter, mutates buffer ByteArray, from ElementIndex, until ElementIndex)
