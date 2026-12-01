@@ -1168,7 +1168,7 @@ function passArguments(mutates o Ownership, p ast.Project, mutates ms ast.Module
 		if conv == ast.Convention.convConsumes and call.intrinsic != ast.Intrinsic.intrNone 'handedOn'
 			noteHandedOn(o, p: p, ms: ms, e: arg)
 		end 'handedOn'
-		if call.paramSpecs[i].lazy 'lazy'
+		if call.paramSpecs[i].has(ast.ParamFlag.lazy) 'lazy'
 			o.lazyArgs = try o.lazyArgs + 1 otherwise panic("ownership: lazy arguments nested past a word")
 			out = argument(o, p: p, ms: ms, e: arg, conv: conv, dest: OwnDest.make(OwnDestKind.destParameter, name: name), s: out)
 			o.lazyArgs = try o.lazyArgs - 1 otherwise panic("ownership: a lazy argument ended twice")
@@ -1533,7 +1533,7 @@ end 'requireApartFromClosure'
 function takesViews(p ast.Project, ms ast.ModuleState, call ast.CallInfo) returns bool
 	if isArrayView(p, ms: ms, t: call.receiverTy) then return true
 	for spec in call.paramSpecs 'specs'
-		if spec.takesView or isArrayView(p, ms: ms, t: spec.ty) then return true
+		if spec.has(ast.ParamFlag.takesView) or isArrayView(p, ms: ms, t: spec.ty) then return true
 	end 'specs'
 	return false
 end 'takesViews'

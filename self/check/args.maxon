@@ -73,13 +73,13 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 			end 'labelled'
 		end 'positional' else if seen == 0 and label == "" 'first'
 			slot = 0
-		end 'first' else if label == "" and seen < specs.count() and specs[seen].mayOmitLabel 'placed'
+		end 'first' else if label == "" and seen < specs.count() and specs[seen].has(ast.ParamFlag.mayOmitLabel) 'placed'
 			if ordered[slot] != 0 'taken'
 				failAt(c, p: p, ms: ms, node: arg, code: diag.errCallArgMissingLabel, msg: diag.argMissingLabel(), errs: errs)
 				return ordered
 			end 'taken'
 		end 'placed' else 'labelled'
-			if seen == 0 and not specs[0].hasDefault() and not specs[0].labelled 'noDefault'
+			if seen == 0 and not specs[0].hasDefault() and not specs[0].has(ast.ParamFlag.labelled) 'noDefault'
 				failAt(c, p: p, ms: ms, node: arg, code: diag.errCallFirstArgNamed, msg: diag.firstArgNamed(), errs: errs)
 				return ordered
 			end 'noDefault'
@@ -156,7 +156,7 @@ function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs[i], errs: errs) then passed = false
 			continue 'each'
 		end 'defaulted'
-		if specs[i].refused 'refused'
+		if specs[i].has(ast.ParamFlag.refused) 'refused'
 			// The argument is not typed: what it reads is unknown to the passes that follow values.
 			noteReachesRefused(c)
 			continue 'each'
@@ -189,7 +189,7 @@ end 'coerceEachArg'
 // call writes out for it: a type that does not hold it is refused at the call. A type that holds every line is not asked, so a
 // call pays nothing for it, and one that is no integer was refused where it was declared.
 function checkCallerLine(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec, mutates errs diag.ErrorList) returns bool
-	if spec.callerLocation != ast.CallerLocation.line or spec.refused or ast.typeKind(ms.types, reads: p.types, t: spec.ty) != ast.TypeKind.intRange then return true
+	if spec.callerLocation != ast.CallerLocation.line or spec.has(ast.ParamFlag.refused) or ast.typeKind(ms.types, reads: p.types, t: spec.ty) != ast.TypeKind.intRange then return true
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: spec.ty)
 	if entry.minVal.le(ast.I128.fromCount(firstLine)) and entry.maxVal.ge(ast.I128.fromCount(lastLine)) then return true
 	let at = ms.tree().reportStartOf(call)
@@ -213,7 +213,7 @@ end 'coerceArgGoesOn'
 // one too, since the module copies the callee's body into it (ir.noteLazy).
 function recordDefaults(mutates c Checker, call ast.NodeID, specs ast.ParamSpecList)
 	for i in 0 upto specs.count() 'each'
-		if specs[i].defaultExpr != 0 or specs[i].lazy 'defaulted'
+		if specs[i].defaultExpr != 0 or specs[i].has(ast.ParamFlag.lazy) 'defaulted'
 			recordUse(c, call: call)
 			return
 		end 'defaulted'
@@ -278,10 +278,10 @@ end 'refusesUnwritable'
 // where they can be copied.
 function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, value ast.NodeID, callee String, spec ast.ParamSpec, payload bool, mutates errs diag.ErrorList) returns bool
 	let t = ast.nodeType(c.typing, node: value)
-	if spec.byteBuffer and fixedBytes(p, ms: ms, t: t) then return true
+	if spec.has(ast.ParamFlag.byteBuffer) and fixedBytes(p, ms: ms, t: t) then return true
 	// A built-in's let parameter of an array that has a span entry takes a view of its element, which the lowering gives the
 	// span entry as a span (ast.lendsAsView, the other way round).
-	if spec.takesView and spec.conv == ast.Convention.convLet and ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: spec.ty, want: t) then return true
+	if spec.has(ast.ParamFlag.takesView) and spec.conv == ast.Convention.convLet and ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: spec.ty, want: t) then return true
 	if refusesBrand(c, p: p, ms: ms, e: value, expected: paramBrand(c, p: p, ms: ms, call: call, spec: spec), wrong: Mismatch.argument(argumentLabel(spec.name), element: false), at: offsetOf(c, p: p, ms: ms, node: call), errs: errs) 'brand'
 		return false
 	end 'brand'

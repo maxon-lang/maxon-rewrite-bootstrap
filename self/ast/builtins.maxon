@@ -103,7 +103,7 @@ function registerMethodOn(mutates tt TypeSlot, reads TypeTable, mutates ft FuncS
 	fn.intrinsic = op
 	for i in 0 upto params.count() 'eachP'
 		var spec = params[i].clone()
-		spec.takesSelf = not isStatic and spec.ty == fn.ownerTy
+		spec.set(ParamFlag.takesSelf, on: not isStatic and spec.ty == fn.ownerTy)
 		fn.params.push(spec)
 		fn.paramTypes.push(params[i].ty)
 	end 'eachP'
@@ -125,7 +125,7 @@ function registerStdFunc(mutates ft FuncSlot, funcReads FuncTable, mutates std P
 		let pConv = params[i].conv
 		var spec = ParamSpec.make(pName, ty: pTy, conv: pConv)
 		// A let array parameter of a row with a span entry takes a view (ParamSpec.takesView).
-		spec.takesView = params[i].takesView
+		spec.set(ParamFlag.takesView, on: params[i].has(ParamFlag.takesView))
 		fn.params.push(spec)
 		fn.paramTypes.push(pTy)
 	end 'eachP'

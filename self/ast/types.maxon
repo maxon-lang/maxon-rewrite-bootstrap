@@ -221,6 +221,44 @@ end 'CaseInfo'
 
 export typealias CaseInfoList = Array with CaseInfo
 
+// ParamFlag is a yes-or-no fact of a parameter, a bit of ParamSpec.flags:
+// - labelled: a call names the argument with its label even where it is the first, as a built-in's whose first parameter
+//   the form of the call leaves out does: `Vec3.create(value: 0)`;
+// - mayOmitLabel: a call may give the argument after the first by its place as well as by its label, as maxon's buffer
+//   roster takes `set(i, v)` and `set(i, value: v)`;
+// - hasCaseDefault: a built-in's enum parameter takes the case defaultCase where a call leaves the argument out, a built-in
+//   having no tree to hold a default expression in;
+// - byteBuffer: a built-in's parameter of type ByteArray takes a FixedArray with Byte of any count as well, whose box is an
+//   array's, as maxon's hardware crypto routines and hashBytes take either;
+// - takesView: a built-in's let parameter of an array takes an ArrayView of its element as well, a row with a span entry
+//   (Spans), whose lowering gives the view as a span;
+// - takesSelf: the parameter's type is written `Self`, which takes the brand of the value the method is called on;
+// - refused: an error refused the parameter's type, which ty then lacks, so an argument for it is checked against nothing
+//   and a call keeps only the errors that do not depend on it;
+// - lazy: a call passes the argument as an expression of its own that runs where the callee reads the parameter, so the
+//   function is expanded at every call (README, "Lazy parameters").
+export enum ParamFlag
+	labelled
+	mayOmitLabel
+	hasCaseDefault
+	byteBuffer
+	takesView
+	takesSelf
+	refused
+	lazy
+end 'ParamFlag'
+
+export typealias ParamFlags = bits(64)
+
+let noParamFlags = 0 as ParamFlags
+
+let allParamFlags = 255 as ParamFlags
+
+// paramFlag is the bit of the flag in ParamSpec.flags.
+function paramFlag(flag ParamFlag) returns ParamFlags
+	return (1 as ParamFlags) shl flag.ordinal
+end 'paramFlag'
+
 export type ParamSpec
 	export var name as String
 	export var ty as TypeID
@@ -230,69 +268,64 @@ export type ParamSpec
 	// callerLocation is which of `__line__` and `__file__` the default is, which a call that leaves the argument out gives its own
 	// position for; none for any other default.
 	export var callerLocation as CallerLocation
-	// labelled is whether a call names the argument with its label even where it is the first, as a built-in's whose
-	// first parameter the form of the call leaves out does: `Vec3.create(value: 0)`.
-	export var labelled as bool
-	// mayOmitLabel is whether a call may give the argument after the first by its place as well as by its label, as maxon's
-	// buffer roster takes `set(i, v)` and `set(i, value: v)`.
-	export var mayOmitLabel as bool
-	// hasCaseDefault is whether a built-in's enum parameter takes the case defaultCase where a call leaves the argument out:
-	// a built-in has no tree to hold a default expression in.
-	export var hasCaseDefault as bool
 	export var defaultCase as Count
-	// byteBuffer is whether a built-in's parameter of type ByteArray takes a FixedArray with Byte of any count as well, whose
-	// box is an array's: maxon's hardware crypto routines and hashBytes take either.
-	export var byteBuffer as bool
-	// takesView is whether a built-in's let parameter of an array takes an ArrayView of its element as well: a row with a span
-	// entry (Spans), whose lowering gives the view as a span.
-	export var takesView as bool
+	// flags are the parameter's facts that are yes or no, a bit each (ParamFlag): one word of the record for all of them, read
+	// with has and written with set.
+	export var flags as ParamFlags
 	// brand is the typealias of a generic instance that the parameter's type is written with (Brand), or noBrand, and takesSelf
 	// whether the type is written `Self`, which takes the brand of the value the method is called on.
 	export var brand as Brand
-	export var takesSelf as bool
-	// refused is whether an error refused the parameter's type, which ty then lacks: an argument for it is checked against
-	// nothing, so that a call keeps only the errors that do not depend on it.
-	export var refused as bool
-	// lazy is whether the parameter is lazy: a call passes the argument as an expression of its own that runs where the
-	// callee reads the parameter, so the function is expanded at every call (README, "Lazy parameters").
-	export var lazy as bool
 
 	export static function make(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: noParamFlags, brand: noBrand}
 	end 'make'
 
 	export static function withDefault(consumes name String, ty TypeID, conv Convention, defaultExpr NodeID, callerLocation CallerLocation) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, callerLocation: callerLocation, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: defaultExpr, callerLocation: callerLocation, defaultCase: 0, flags: noParamFlags, brand: noBrand}
 	end 'withDefault'
 
 	export static function withCaseDefault(consumes name String, ty TypeID, conv Convention, defaultCase Count) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: true, defaultCase: defaultCase, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: defaultCase, flags: paramFlag(ParamFlag.hasCaseDefault), brand: noBrand}
 	end 'withCaseDefault'
 
 	export static function labelledFirst(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: true, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: paramFlag(ParamFlag.labelled), brand: noBrand}
 	end 'labelledFirst'
 
 	export static function ofByteBuffer(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: paramFlag(ParamFlag.byteBuffer), brand: noBrand}
 	end 'ofByteBuffer'
 
 	export static function ofByteBufferView(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: true, takesView: true, brand: noBrand, takesSelf: false, refused: false, lazy: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: paramFlag(ParamFlag.byteBuffer) or paramFlag(ParamFlag.takesView), brand: noBrand}
 	end 'ofByteBufferView'
 
 	export static function viewable(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: false, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: true, brand: noBrand, takesSelf: false, refused: false, lazy: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: paramFlag(ParamFlag.takesView), brand: noBrand}
 	end 'viewable'
 
 	export static function omittingLabel(consumes name String, ty TypeID, conv Convention) returns ParamSpec
-		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, labelled: false, mayOmitLabel: true, hasCaseDefault: false, defaultCase: 0, byteBuffer: false, takesView: false, brand: noBrand, takesSelf: false, refused: false, lazy: false}
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: paramFlag(ParamFlag.mayOmitLabel), brand: noBrand}
 	end 'omittingLabel'
 
 	// hasDefault is whether a call may leave the argument out.
 	export function hasDefault() returns bool
-		return self.defaultExpr != 0 or self.hasCaseDefault
+		return self.defaultExpr != 0 or self.has(ParamFlag.hasCaseDefault)
 	end 'hasDefault'
+
+	// has is whether the parameter has the yes-or-no fact flag.
+	export function has(flag ParamFlag) returns bool
+		return (flags and paramFlag(flag)) != noParamFlags
+	end 'has'
+
+	// set makes the yes-or-no fact flag on or off.
+	export function set(mutates self, flag ParamFlag, on bool)
+		if on 'on'
+			flags = flags or paramFlag(flag)
+		end 'on' else 'off'
+			flags = flags and (paramFlag(flag) xor allParamFlags)
+		end 'off'
+	end 'set'
 end 'ParamSpec'
 
 export typealias ParamSpecList = Array with ParamSpec
@@ -2756,7 +2789,7 @@ end 'leadingParams'
 // "Lazy parameters").
 export function isLazyFunction(f FuncEntry) returns bool
 	for i in 0 upto f.params.count() 'params'
-		if f.params[i].lazy then return true
+		if f.params[i].has(ParamFlag.lazy) then return true
 	end 'params'
 	return false
 end 'isLazyFunction'

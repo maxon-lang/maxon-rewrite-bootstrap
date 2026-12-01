@@ -277,7 +277,7 @@ end 'requireCapabilities'
 // refusesAParameter is whether an error refused one of the parameters specs (ast.ParamSpec.refused).
 function refusesAParameter(specs ast.ParamSpecList) returns bool
 	for spec in specs 'each'
-		if spec.refused then return true
+		if spec.has(ast.ParamFlag.refused) then return true
 	end 'each'
 	return false
 end 'refusesAParameter'

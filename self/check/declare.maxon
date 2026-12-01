@@ -332,16 +332,16 @@ function paramSpec(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	end 'byAddress'
 	var spec = ast.ParamSpec.withDefault(prm.name.clone(), ty: t, conv: conv, defaultExpr: prm.defaultRef, callerLocation: ast.callerLocationOfDefault(ms.tree(), e: prm.defaultRef))
 	spec.brand = brandOfTypeRef(p, ms: ms, tr: prm.typeRef, t: t)
-	spec.takesSelf = writesSelf(ms.tree(), tr: prm.typeRef)
-	spec.lazy = prm.lazy != ""
+	spec.set(ast.ParamFlag.takesSelf, on: writesSelf(ms.tree(), tr: prm.typeRef))
+	spec.set(ast.ParamFlag.lazy, on: prm.lazy != "")
 	return spec
 end 'paramSpec'
 
 // refusedSpec is the spec of the parameter prm, written with the convention conv, whose fault refused it (ParamSpec.refused).
 function refusedSpec(prm ast.Param, conv ast.Convention) returns ast.ParamSpec
 	var spec = ast.ParamSpec.make(prm.name.clone(), ty: ast.noType, conv: conv)
-	spec.refused = true
-	spec.lazy = prm.lazy != ""
+	spec.set(ast.ParamFlag.refused, on: true)
+	spec.set(ast.ParamFlag.lazy, on: prm.lazy != "")
 	return spec
 end 'refusedSpec'
 

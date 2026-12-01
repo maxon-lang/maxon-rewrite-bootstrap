@@ -315,6 +315,6 @@ end 'unclaimedIn'
 // carry its label whatever its default, as maxon binds a dispatch, since no conformer's declaration could refuse it.
 function dispatchedSpecs(consumes specs ast.ParamSpecList) returns ast.ParamSpecList
 	var named = specs
-	if named.count() > 0 then named[0].labelled = true
+	if named.count() > 0 then named[0].set(ast.ParamFlag.labelled, on: true)
 	return named
 end 'dispatchedSpecs'

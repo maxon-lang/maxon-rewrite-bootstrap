@@ -925,7 +925,7 @@ end 'callerLineReg'
 // argument's place, and by value, converted to the parameter's type, where it does not.
 function pushOrderedArgs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite)
 	for i in 0 upto c.ordered.count() 'each'
-		if c.info.paramSpecs[i].lazy 'lazy'
+		if c.info.paramSpecs[i].has(ast.ParamFlag.lazy) 'lazy'
 			let lazy = lazyArgument(l, p: p, ms: ms, c: c, index: i)
 			pushArg(l, v: lazy)
 			continue 'each'

@@ -253,7 +253,7 @@ end 'writesSelf'
 // takes, the brand of the receiver's elements.
 function paramBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, spec ast.ParamSpec) returns ast.Brand
 	if spec.brand != ast.noBrand then return spec.brand
-	if not spec.takesSelf then return elementParamBrand(c, p: p, ms: ms, call: call, spec: spec)
+	if not spec.has(ast.ParamFlag.takesSelf) then return elementParamBrand(c, p: p, ms: ms, call: call, spec: spec)
 	if ms.tree().kindOf(call) == ast.NodeKind.binaryExpr 'operator'
 		return brandOf(c, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: call))
 	end 'operator'
