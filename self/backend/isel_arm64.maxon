@@ -341,7 +341,8 @@ extension Selector
 		let fp = arm64PhysReg(arm64FramePointer)
 		let zero = arm64PhysReg(arm64ZeroRegister)
 		for i in 0 upto f.slots.count() 'slots'
-			if ir.owning(f.slots[i]) then self.arm64StoreWord(fp, disp: arm64SlotDisp(i), src: zero)
+			if not zeroing.zeroesInPrologue(i) then continue 'slots'
+			self.arm64StoreWord(fp, disp: arm64SlotDisp(i), src: zero)
 			if f.slots[i] == ir.IrKind.kindString 'string'
 				self.arm64StoreWord(fp, disp: secondWordDisp(arm64SlotDisp(i)), src: zero)
 			end 'string'

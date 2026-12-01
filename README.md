@@ -3180,7 +3180,12 @@ of fixed-size instructions over virtual registers, in SSA form: a block is a ran
 out in `order`, the order they are written in. A block can be made before it is written (`addBlock`, then `writeBlock`),
 so that IR block b is machine block b and a branch can name a block that comes later; selection writes a prologue block
 first, so that a branch to the IR's first block does not run it again, and the blocks a helper's branches need where they
-are. Every register of the IR is the virtual register of its number (`vregOf`), so a block's parameters and an edge's
+are. A slot that can own a value is emptied before its first use, so that a drop finds 0 where nothing was stored, and not
+in the prologue (`slotzero.maxon`): on entry to the nearest block that dominates every instruction naming it and that no
+loop holds, which runs at most once a call and before each use, so a path that never reaches the slot pays nothing for it
+(a branch that is rarely taken, a log call that does not log) and a slot used in a loop is emptied once, before it. The
+prologue empties the slots the IR's first block names, and the rest where that block is the dominator; on x64, a prologue
+of more than six slots to empty clears all of them with `rep stosq` and no block empties one again. Every register of the IR is the virtual register of its number (`vregOf`), so a block's parameters and an edge's
 arguments are those. A conditional branch whose edge has arguments ends its block, before the jump that does; one in the
 middle of a block goes to a failure block, with no arguments, as the IR's own do. A `switch.table` is an indexed jump: its
 block ends in the jump of the value less the first case's past the last, along the fallback's edge, and then a block of the

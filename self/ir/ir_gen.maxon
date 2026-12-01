@@ -5245,6 +5245,26 @@ export function setInstrSlot(mutates x Instr, slot Count)
 	panic("ir: an instruction that names no slot is given one")
 end 'setInstrSlot'
 
+// instrNamesSlot is whether an instruction names a slot, which instrSlot gives.
+export function instrNamesSlot(x Instr) returns bool
+	if x.op == Opcode.opLoadSlot then return true
+	if x.op == Opcode.opStoreSlot then return true
+	if x.op == Opcode.opSlotAddr then return true
+	if x.op == Opcode.opDropSlot then return true
+	if x.op == Opcode.opMoveSlot then return true
+	return false
+end 'instrNamesSlot'
+
+// instrSlot is the slot an instruction names (instrNamesSlot).
+export function instrSlot(x Instr) returns Count
+	if x.op == Opcode.opLoadSlot then return loadSlotSlot(x)
+	if x.op == Opcode.opStoreSlot then return storeSlotSlot(x)
+	if x.op == Opcode.opSlotAddr then return slotAddrSlot(x)
+	if x.op == Opcode.opDropSlot then return dropSlotSlot(x)
+	if x.op == Opcode.opMoveSlot then return moveSlotSlot(x)
+	panic("ir: an instruction that names no slot is asked for one")
+end 'instrSlot'
+
 // instrPool sets start and count to the range of args that x reads registers from, and gives whether it reads any
 // there. An operation's ranges follow one another in args, so they are one range.
 export function instrPool(x Instr, sets start Count, sets count Count) returns bool

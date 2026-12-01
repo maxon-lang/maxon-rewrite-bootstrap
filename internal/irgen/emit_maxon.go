@@ -917,6 +917,26 @@ func emitMaxonRenames(w *writer) {
 		}
 	}
 	w.p("\tpanic(\"ir: an instruction that names no slot is given one\")\nend 'setInstrSlot'\n\n")
+
+	w.p("// instrNamesSlot is whether an instruction names a slot, which instrSlot gives.\nexport function instrNamesSlot(x Instr) returns bool\n")
+	for _, o := range instrOps() {
+		for _, x := range o.Operands {
+			if x.Kind == kSlot {
+				w.p("\tif x.op == %s then return true\n", maxonConst(o))
+			}
+		}
+	}
+	w.p("\treturn false\nend 'instrNamesSlot'\n\n")
+
+	w.p("// instrSlot is the slot an instruction names (instrNamesSlot).\nexport function instrSlot(x Instr) returns Count\n")
+	for _, o := range instrOps() {
+		for _, x := range o.Operands {
+			if x.Kind == kSlot {
+				w.p("\tif x.op == %s then return %s(x)\n", maxonConst(o), maxonGetter(o, x))
+			}
+		}
+	}
+	w.p("\tpanic(\"ir: an instruction that names no slot is asked for one\")\nend 'instrSlot'\n\n")
 }
 
 // selectorOf is the field of a record of terminators when term is set, and of instructions otherwise, that says which

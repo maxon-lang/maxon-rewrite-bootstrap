@@ -143,9 +143,11 @@ export type Selector
 	// functionStart is the boundary each function of the module starts on: runtimeAlignment in the runtime, and
 	// functionAlignment elsewhere.
 	var functionStart as Count
+	// zeroing is where the function being selected empties its owning slots (slotzero.maxon).
+	var zeroing as SlotZeroing
 
 	static function new(verifies bool, target ast.Target) returns Selector
-		return Selector{u: CodeUnit.new(), mir: MirFunction.new("", canThrow: false, arch: target.arch), defs: DefAtList.create(0), second: MRegList.create(0), stringTy: ast.noType, characterTy: ast.noType, args: MRegList.create(0), callArgs: MRegList.create(0), callFloats: Array.create(0), places: project.CountList.create(0), params: MRegList.create(0), paramPlaces: project.CountList.create(0), paramFloats: Array.create(0), paramWordAt: project.CountList.create(0), wordPositions: project.CountList.create(0), closureBody: false, calleeSymbols: CalleeSymbols.new(), canThrow: false, floatResult: false, fnSymbol: "", tables: TableSet.new(), due: ir.WitnessTableList.create(0), thunks: TableSet.new(), dueThunks: ast.FuncIDList.create(0), typeNames: TableSet.new(), typeSymbols: CalleeSymbols.new(), datums: TableSet.new(), readCount: project.CountList.create(0), reads: ir.RegList.create(0), irBlock: 0, irAt: 0, dead: DeadCode.new(), layout: BlockLayout.new(), allocator: Allocator.new(verifies, target: target), classes: ClassChoice.new(), arch: target.arch, system: target.system, level: ast.CpuLevel.baseline, harvest: LocalHarvest.new(), sharedWords: WordSharing.new(), spareInstrs: MInstrList.create(0), functionStart: functionAlignment}
+		return Selector{u: CodeUnit.new(), mir: MirFunction.new("", canThrow: false, arch: target.arch), defs: DefAtList.create(0), second: MRegList.create(0), stringTy: ast.noType, characterTy: ast.noType, args: MRegList.create(0), callArgs: MRegList.create(0), callFloats: Array.create(0), places: project.CountList.create(0), params: MRegList.create(0), paramPlaces: project.CountList.create(0), paramFloats: Array.create(0), paramWordAt: project.CountList.create(0), wordPositions: project.CountList.create(0), closureBody: false, calleeSymbols: CalleeSymbols.new(), canThrow: false, floatResult: false, fnSymbol: "", tables: TableSet.new(), due: ir.WitnessTableList.create(0), thunks: TableSet.new(), dueThunks: ast.FuncIDList.create(0), typeNames: TableSet.new(), typeSymbols: CalleeSymbols.new(), datums: TableSet.new(), readCount: project.CountList.create(0), reads: ir.RegList.create(0), irBlock: 0, irAt: 0, dead: DeadCode.new(), layout: BlockLayout.new(), allocator: Allocator.new(verifies, target: target), classes: ClassChoice.new(), arch: target.arch, system: target.system, level: ast.CpuLevel.baseline, harvest: LocalHarvest.new(), sharedWords: WordSharing.new(), spareInstrs: MInstrList.create(0), functionStart: functionAlignment, zeroing: SlotZeroing.new()}
 	end 'new'
 
 	// prepare names what the function's instructions ask for by handle: the symbols of its callees, and the drop and copy
@@ -957,15 +959,6 @@ export type Selector
 			arm64 then self.arm64TakeParams(f)
 		end 'arch'
 	end 'takeParams'
-
-	// zeroManagedSlots empties every slot that can own a value, so a drop of a slot that was moved from, or never assigned,
-	// finds 0 and does nothing. A scalar slot is never dropped and is left as it is.
-	function zeroManagedSlots(mutates self, f ir.IrFunction)
-		match arch 'arch'
-			x64 then self.x64ZeroManagedSlots(f)
-			arm64 then self.arm64ZeroManagedSlots(f)
-		end 'arch'
-	end 'zeroManagedSlots'
 end 'Selector'
 
 // pairsWith is whether instruction high of block b is the high half of the pair of instruction low (highPartner).
@@ -1669,6 +1662,7 @@ function selectFunction(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 	sel.mir.writeBlock(prologue)
 	sel.emit(newFrameSetup())
 	sel.takeParams(f)
+	sel.zeroing.place(f)
 	sel.zeroManagedSlots(f)
 	sel.args.clear()
 	sel.jumpTo(0)
@@ -1677,6 +1671,7 @@ function selectFunction(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 		for k in 0 upto f.blocks[i].paramCount 'params'
 			sel.addParamOf(f.blockParam(i, i: k))
 		end 'params'
+		sel.zeroPlacedSlots(f, b: i)
 		sel.irBlock = i
 		for k in f.blocks[i].first upto f.blocks[i].endAt 'instrs'
 			sel.irAt = k

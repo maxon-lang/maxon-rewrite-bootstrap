@@ -165,10 +165,7 @@ extension Selector
 	end 'x64FailTo'
 
 	function x64ZeroManagedSlots(mutates self, f ir.IrFunction)
-		var managed = 0 as Count
-		for i in 0 upto f.slots.count() 'count'
-			if ir.owning(f.slots[i]) then managed = try managed + 1 otherwise panic("backend: more slots than memory")
-		end 'count'
+		let managed = zeroing.prologueCount()
 		if managed == 0 then return
 		let zero = x64PhysReg(rax)
 		self.target(X64Form.xorRegReg, a: zero, b: zero, c: zero, aux: 0, imm: 0)
@@ -178,10 +175,13 @@ extension Selector
 			self.target(X64Form.leaRegBaseDisp, a: x64PhysReg(rdi), b: fp, c: noMReg, aux: slotDisp(try slots - 1 otherwise panic("backend: no slots")), imm: 0)
 			self.constantInto(x64PhysReg(rcx), value: try slotsWords(f) as FullRangeInt otherwise panic("backend: more slots than memory"))
 			self.target(X64Form.repStosq, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+			// The string empties every slot, so no block need empty one again.
+			zeroing.placeAllInPrologue()
 			return
 		end 'string'
 		for i in 0 upto f.slots.count() 'inline'
-			if ir.owning(f.slots[i]) then self.store(fp, disp: slotDisp(i), src: zero)
+			if not zeroing.zeroesInPrologue(i) then continue 'inline'
+			self.store(fp, disp: slotDisp(i), src: zero)
 			if f.slots[i] == ir.IrKind.kindString then self.store(fp, disp: secondWordDisp(slotDisp(i)), src: zero)
 		end 'inline'
 	end 'x64ZeroManagedSlots'
