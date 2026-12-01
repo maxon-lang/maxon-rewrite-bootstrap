@@ -326,6 +326,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | cf0432ef | Library callees take views on the hot byte paths: a view's source and start doors, the hashes, HMAC, MGF1 and the TLS record layer | 186163 | 1428 | 1447 | 1430 | 7512104 | 712.2 | — | joyces-macbook-pro.local arm64-macos |  | 944 |
 | 2026-12-01 | 146fe8eb | A built-in's read array parameter takes a view, through span entries | 186543 | 1477 | 1450 | 1414 | 7527848 | 714.4 | — | joyces-macbook-pro.local arm64-macos |  | 953 |
 | 2026-12-01 | 13114597 | Lazy parameters: `lazy message String` runs the caller's argument only where the callee reads it | 187635 | 2077 | 2163 | 2081 | 7812023 | 716.5 | 744.0 | desky x64-windows |  | 1478 |
+| 2026-12-01 | 3260625f | An element access at an index that is a register plus or less a constant takes the constant as its displacement, for every target | 188135 | 2720 | 2795 | 2755 | 7840120 | 715.8 | 742.6 | eric-pc x64-windows | C2 +5.4%, ms per 1000 lines +3.2% | 1947 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
