@@ -47,9 +47,11 @@ export type Copies
 	var blockOf as Array with Count
 	var regs as ir.RegList
 	var successors as ir.SuccessorVisitor
+	// derived is the registers that a copy's insides were projected into, which projectionsOnlyRead follows.
+	var derived as ir.RegList
 
 	export static function new() returns Copies
-		return Copies{elided: 0, editor: Editor.new(), preds: Array.create(0), reads: Array.create(0), defAt: Array.create(0), involved: Array.create(0), repl: ir.RegList.create(0), replaced: false, visited: Array.create(0), stamp: 0, pendingBlock: Array.create(0), pendingFrom: Array.create(0), drops: Array.create(0), made: ir.RegList.create(0), blockOf: Array.create(0), regs: ir.RegList.create(0), successors: ir.SuccessorVisitor.new()}
+		return Copies{elided: 0, editor: Editor.new(), preds: Array.create(0), reads: Array.create(0), defAt: Array.create(0), involved: Array.create(0), repl: ir.RegList.create(0), replaced: false, visited: Array.create(0), stamp: 0, pendingBlock: Array.create(0), pendingFrom: Array.create(0), drops: Array.create(0), made: ir.RegList.create(0), blockOf: Array.create(0), regs: ir.RegList.create(0), successors: ir.SuccessorVisitor.new(), derived: ir.RegList.create(0)}
 	end 'new'
 
 	// elide removes the copies of f that are lent or moved, and gives whether it removed any. f is in SSA form.
@@ -279,11 +281,46 @@ export type Copies
 			end 'onward'
 		end 'paths'
 		if seen != self.countAt(reads, i: c) or drops.count() == 0 then return false
+		if not self.projectionsOnlyRead(f, c: c) then return false
 		for d in drops 'drops'
 			editor.remove(d)
 		end 'drops'
 		return true
 	end 'datumLent'
+
+	// projectionsOnlyRead is whether every box or address that an operation projects out of register c (a field, an element,
+	// the address of one), and out of those in turn, is only lent to an operation that keeps nothing: never written through,
+	// given to a call or to a runtime entry that changes it, stored, or passed on at a block's end. A copy whose insides are
+	// changed is not the value it copies, though each read of the copy itself only lends it: `var mine = CONST` and then
+	// `mine.names.push(x)` reads the copy only to project its array, which the push changes.
+	function projectionsOnlyRead(mutates self, f ir.IrFunction, c Count) returns bool
+		derived.clear()
+		derived.push(ir.regOf(c))
+		var at = 0 as Count
+		while at < derived.count() 'regs'
+			let r = derived[at]
+			let inner = at > 0
+			at = plusOne(at)
+			for k in 0 upto f.instrs.count() 'instrs'
+				if editor.isRemoved(k) then continue 'instrs'
+				let y = f.instrAt(k)
+				if self.readsOf(f, x: y, r: regIndex(r)) == 0 then continue 'instrs'
+				if projectsInsides(f, x: y) 'projects'
+					if not derived.contains(y.dst) then derived.push(y.dst)
+					continue 'instrs'
+				end 'projects'
+				if inner and not lends(y) and not loadsThrough(y.op) then return false
+			end 'instrs'
+			if inner 'ends'
+				for b in 0 upto f.blocks.count() 'blocks'
+					regs.clear()
+					ir.termReads(f, t: f.blocks[b].term, out: regs)
+					if regs.contains(r) then return false
+				end 'blocks'
+			end 'ends'
+		end 'regs'
+		return true
+	end 'projectionsOnlyRead'
 
 	// enterAny queues block t on the walk of a copy of a datum, once, by whichever edge reaches it first.
 	function enterAny(mutates self, f ir.IrFunction, t Count)
@@ -384,6 +421,20 @@ function lends(x ir.Instr) returns bool
 	if op == ir.Opcode.opCallRuntime then return ir.onlyReads(ir.callRuntimeSymbol(x))
 	return op == ir.Opcode.opLoadField or op == ir.Opcode.opFieldAddr or op == ir.Opcode.opLength or op == ir.Opcode.opElemLoad or op == ir.Opcode.opElemAddr or op == ir.Opcode.opBuffer or op == ir.Opcode.opCopy or op == ir.Opcode.opIsType
 end 'lends'
+
+// projectsInsides is whether x gives a box or an address inside the value it reads: the address of a field or an element, a
+// buffer, or a field or an element that is not a scalar.
+function projectsInsides(f ir.IrFunction, x ir.Instr) returns bool
+	let op = x.op
+	if op == ir.Opcode.opFieldAddr or op == ir.Opcode.opElemAddr or op == ir.Opcode.opElemAddrAt or op == ir.Opcode.opBuffer then return true
+	if op != ir.Opcode.opLoadField and op != ir.Opcode.opElemLoad and not loadsThrough(op) then return false
+	return f.regs[regIndex(x.dst)] != ir.IrKind.kindScalar
+end 'projectsInsides'
+
+// loadsThrough is whether op only reads the words at an address it is given.
+function loadsThrough(op ir.Opcode) returns bool
+	return op == ir.Opcode.opElemAt or op == ir.Opcode.opLoadAt or op == ir.Opcode.opLoadByteAt
+end 'loadsThrough'
 
 // isCall is whether x calls a function of the program, which takes each operand as its parameter's convention says: a
 // borrow, or the value. A runtime entry is not one: an array's push or insert changes the box it is given, and one that only

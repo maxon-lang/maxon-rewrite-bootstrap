@@ -524,8 +524,8 @@ associated-types.md: an-unclaimed-dispatch-of-another-requirement-does-not-read-
 associated-types.md: associated-type-in-param
 associated-types.md: associated-types.a-generic-conformers-binding-is-resolved-through-its-own-instance
 associated-types.md: associated-types.a-held-position-carries-its-own-with-arguments-through-the-dispatch
-associated-types.md: associated-types.assoc-bound-to-float-returned-through-an-alias @x64-windows,x64-linux
-associated-types.md: associated-types.conformers-disagree-but-nothing-dispatches @x64-windows,x64-linux
+associated-types.md: associated-types.assoc-bound-to-float-returned-through-an-alias
+associated-types.md: associated-types.conformers-disagree-but-nothing-dispatches
 associated-types.md: associated-types.disagreement-in-a-requirement-no-dispatch-reaches
 associated-types.md: associated-types.existential-field-at-an-opaque-claim-is-filled-directly-through-a-concrete-instance
 associated-types.md: associated-types.existential-field-at-an-opaque-claim-is-filled-through-a-checked-parameter
@@ -4391,9 +4391,9 @@ inline-records.md: inline-records.passed-and-returned-through-functions
 inline-records.md: inline-records.sixty-five-bits-stays-a-heap-record
 inline-records.md: inline-records.try-otherwise-over-a-factory-returning-one
 inner-alias-construction.md: a-static-factory-result-is-checked-as-its-own-type
-inner-alias-construction.md: an-inner-alias-shadowing-its-own-type @x64-windows,x64-linux
-inner-alias-construction.md: an-inner-alias-shadowing-its-own-type-loses-IN-BODY-too @x64-windows,x64-linux
-inner-alias-construction.md: an-inner-alias-shadowing-its-own-types-static @x64-windows,x64-linux
+inner-alias-construction.md: an-inner-alias-shadowing-its-own-type
+inner-alias-construction.md: an-inner-alias-shadowing-its-own-type-loses-IN-BODY-too
+inner-alias-construction.md: an-inner-alias-shadowing-its-own-types-static
 inner-alias-construction.md: another-types-inner-alias-is-restricted
 inner-alias-construction.md: error.an-inner-alias-shadows-a-file-scope-alias-at-the-from-door
 inner-alias-construction.md: error.an-inner-alias-shadows-a-file-scope-alias-at-the-static-door
@@ -6305,9 +6305,9 @@ nested-typed-array-literal.md: nested-typed-array-literal-over-ints
 nested-typed-array-literal.md: nested-typed-array-literal-over-records
 nested-typed-array-literal.md: nested-typed-array-literal-the-same-brand-fits
 nested-typed-array-literal.md: nested-typed-array-literal-three-levels
-nested-typed-array-literal.md: nested-typed-array-literal.error.a-value-of-another-brand @x64-windows,x64-linux
+nested-typed-array-literal.md: nested-typed-array-literal.error.a-value-of-another-brand
 nested-typed-array-literal.md: nested-typed-array-literal.error.an-element-of-another-instance
-nested-typed-array-literal.md: nested-typed-array-literal.error.an-outer-literal-of-another-brand-at-a-declared-slot @x64-windows,x64-linux
+nested-typed-array-literal.md: nested-typed-array-literal.error.an-outer-literal-of-another-brand-at-a-declared-slot
 nested-typed-array-literal.md: nested-typed-array-literal.error.push-refuses-the-same-brand
 netpoll-idle.md: netpoll-idle.a-close-under-a-parked-accept-from-another-owner-is-refused
 netpoll-idle.md: netpoll-idle.an-earlier-timer-interrupts-a-later-wait
@@ -9903,7 +9903,7 @@ tuples.md: basic-tuple
 tuples.md: destructure-match-result-then-compare
 tuples.md: duplicate-owned-element-co-owns
 tuples.md: error.a-bound-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
-tuples.md: error.a-destructured-tuple-element-keeps-its-brand @x64-windows,x64-linux
+tuples.md: error.a-destructured-tuple-element-keeps-its-brand
 tuples.md: error.a-destructuring-declaration-of-a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
 tuples.md: error.a-let-tuple-field-outside-a-narrower-alias
 tuples.md: error.a-let-tuple-field-write-is-refused
@@ -9920,11 +9920,11 @@ tuples.md: error.a-tuple-cast-refuses-an-integer-element-to-an-enum-as-the-scala
 tuples.md: error.a-tuple-condition-names-the-tuple-type
 tuples.md: error.a-tuple-dividend-names-the-tuple-type
 tuples.md: error.a-tuple-element-keeps-its-range
-tuples.md: error.a-tuple-element-read-keeps-its-brand @x64-windows,x64-linux
+tuples.md: error.a-tuple-element-read-keeps-its-brand
 tuples.md: error.a-tuple-in-a-character-set-literal-names-the-tuple-type
 tuples.md: error.a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
 tuples.md: error.a-tuple-literal-holding-a-call-nothing-declares-passed-at-a-tuple-parameter-is-undefined-at-that-call
-tuples.md: error.a-tuple-literal-of-another-brand-is-refused-at-a-tuple-parameter @x64-windows,x64-linux
+tuples.md: error.a-tuple-literal-of-another-brand-is-refused-at-a-tuple-parameter
 tuples.md: error.a-tuple-of-one-alias-does-not-pass-as-another
 tuples.md: error.a-tuple-operand-of-an-arithmetic-operator-names-the-tuple-type
 tuples.md: error.a-tuple-over-a-contested-alias-is-named-in-source-form
@@ -9942,8 +9942,8 @@ tuples.md: error.nested-tuple-name-does-not-depend-on-which-file-declares-it-swa
 tuples.md: error.not-of-a-tuple-names-the-tuple-type
 tuples.md: error.the-same-tuple-on-both-sides-of-an-operator-names-the-tuple-type
 tuples.md: error.two-different-tuples-on-an-operator-name-both-tuple-types
-tuples.md: error.two-tuples-differing-only-by-brand-name-the-brands @x64-windows,x64-linux
-tuples.md: error.two-tuples-differing-only-by-the-file-an-alias-brand-comes-from-name-each-one @x64-windows,x64-linux
+tuples.md: error.two-tuples-differing-only-by-brand-name-the-brands
+tuples.md: error.two-tuples-differing-only-by-the-file-an-alias-brand-comes-from-name-each-one
 tuples.md: for-destructuring-map
 tuples.md: let-destructuring
 tuples.md: mixed-type-tuple

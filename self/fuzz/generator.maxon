@@ -26,6 +26,9 @@ enum Kind
 	kFrozen
 end 'Kind'
 
+// constName is the name of a record's constant in the data.
+let constName = "CONST"
+
 // longTextTail makes a String literal or an interpolation longer than a String holds in its two words.
 let longTextTail = "-held-past-its-two-words"
 
@@ -607,6 +610,7 @@ type Generator
 				let fieldSrc = tys[records[i].fields[k].t].src.clone()
 				self.line("{kwExport} {introducer} {fieldName} {kwAs} {fieldSrc}")
 			end 'fields'
+			if self.constable(i) then self.line("{kwStatic} {kwLet} {constName} = {name}{braced(self.constFields(i))}")
 			self.methods(i)
 			self.indentLess()
 			self.line("{kwEnd} '{name}'")
@@ -625,6 +629,43 @@ type Generator
 			self.blank()
 		end 'unions'
 	end 'writeTypes'
+
+	// constable is whether every field of record ri takes a literal that the data section holds, so the record has a constant
+	// that is laid out there, `static let CONST`, whose copies the program changes (`Rec.CONST.clone()`, then a push to its
+	// array): a copy of a constant that only lent its insides once let a change through them write the constant's data.
+	function constable(ri Count) returns bool
+		let name = tys[records[ri].t].name.clone()
+		if name == "Meter" or hasPrefix(name, prefix: "Box") then return false
+		for k in 0 upto records[ri].fields.count() 'fields'
+			if not self.laidOutType(records[ri].fields[k].t, element: false) then return false
+		end 'fields'
+		return records[ri].fields.count() > 0
+	end 'constable'
+
+	// laidOutType is whether a value of t has a literal in the data: a Count, a bool or a String, or an array of one.
+	function laidOutType(t Count, element bool) returns bool
+		let kind = tys[t].kind
+		if kind == Kind.kCount or kind == Kind.kBool or kind == Kind.kString then return true
+		return kind == Kind.kArray and not element and self.laidOutType(tys[t].args[0], element: true)
+	end 'laidOutType'
+
+	// constFields is the fields of the constant of record ri, each its literal.
+	function constFields(ri Count) returns String
+		var inits = StringList.create(0)
+		for k in 0 upto records[ri].fields.count() 'fields'
+			inits.push("{records[ri].fields[k].name}: {self.constLiteral(records[ri].fields[k].t, k: k)}")
+		end 'fields'
+		return joinStrings(inits, separator: ", ")
+	end 'constFields'
+
+	function constLiteral(t Count, k Count) returns String
+		let kind = tys[t].kind
+		if kind == Kind.kCount then return literal(k)
+		if kind == Kind.kBool then return kwTrue.clone()
+		if kind == Kind.kString then return quoted("c{k}")
+		let e = self.constLiteral(tys[t].args[0], k: k)
+		return "[{e}, {e}]"
+	end 'constLiteral'
 
 	function caseSignature(c CaseDecl) returns String
 		if c.payload.count() == 0 then return c.name.clone()
@@ -1151,6 +1192,9 @@ type Generator
 		end 'string'
 		if k == Kind.kRecord 'record'
 			let ri = self.recordIndex(t).unwrap()
+			if level > 0 and self.constable(ri) 'constant'
+				if self.chance(25) then return "{tys[t].name}.{constName}.clone()"
+			end 'constant'
 			return self.recordExpr(ri, depth: level)
 		end 'record'
 		if k == Kind.kUnion 'union'
@@ -1831,6 +1875,7 @@ type Generator
 			actHeldIndex then return self.actHeldIndex(depth)
 			actHeldInterpolation then return self.actHeldInterpolation(depth)
 			actLazy then return self.actLazy(depth)
+			actConstCopy then return self.actConstCopy(depth)
 		end 'action'
 	end 'runAction'
 
@@ -3091,6 +3136,36 @@ type Generator
 		self.line("{kwLet} {copy} = message.clone()")
 		self.line(printedText("{copy} copied"))
 	end 'lazyRead'
+
+	// actConstCopy copies the constant of a record into a var, pushes to an array field of the copy, and prints how many
+	// elements the field holds in the copy and in the constant, which the push leaves alone: a copy of a constant whose
+	// reads only lent the field once was taken for the constant's data, and the push changed the data, in the native code.
+	function actConstCopy(mutates self, depth Depth) returns bool
+		var recs = project.CountList.create(0)
+		var fields = project.CountList.create(0)
+		for ri in 0 upto records.count() 'records'
+			if not self.constable(ri) then continue 'records'
+			for k in 0 upto records[ri].fields.count() 'fields'
+				if records[ri].fields[k].isVar and tys[records[ri].fields[k].t].kind == Kind.kArray 'array'
+					recs.push(ri)
+					fields.push(k)
+				end 'array'
+			end 'fields'
+		end 'records'
+		if recs.count() == 0 then return false
+		let at = self.pick(recs.count())
+		let ri = recs[at]
+		let k = fields[at]
+		let typeName = tys[records[ri].t].name.clone()
+		let field = records[ri].fields[k].name.clone()
+		let value = self.constLiteral(tys[records[ri].fields[k].t].args[0], k: k)
+		let copy = self.fresh("copy")
+		self.line("{kwVar} {copy} = {typeName}.{constName}")
+		self.line("{copy}.{field}.push({value})")
+		self.line(printed("{copy}.{field}.count()"))
+		self.line(printed("{typeName}.{constName}.{field}.count()"))
+		return true
+	end 'actConstCopy'
 
 	// actLazy calls a function with a lazy parameter, passing a place, a call or the default. An adversarial program passes for
 	// the Count that the function changes a place that the lazy argument reads.

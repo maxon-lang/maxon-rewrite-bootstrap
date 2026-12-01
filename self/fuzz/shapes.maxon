@@ -297,6 +297,7 @@ enum Action
 	actHeldIndex
 	actHeldInterpolation
 	actLazy
+	actConstCopy
 end 'Action'
 
 typealias ActionList = Array with Action
@@ -355,6 +356,7 @@ function actionTable() returns WeightedList
 	t.push(Weighted.make(4, action: Action.actHeldIndex))
 	t.push(Weighted.make(3, action: Action.actHeldInterpolation))
 	t.push(Weighted.make(4, action: Action.actLazy))
+	t.push(Weighted.make(3, action: Action.actConstCopy))
 	return t
 end 'actionTable'
 
