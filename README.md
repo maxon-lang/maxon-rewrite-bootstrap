@@ -7796,7 +7796,11 @@ their rule).
   type must say the binding (`Bag with (Integer, Cursor)`). maxon types such a dispatch by the binding every conformer of
   the program agrees on, refused only where they disagree (`E3119`) or the binding is not a plain word; an agreed binding
   is a search over the conformers, whose answer would change when a module is added, so here the receiver says it, and
-  no such fold is made, per module or for the program (the spec tests that dispatch so are skipped with that reason).
+  no such fold is made, per module or for the program (the spec tests that dispatch so are skipped with that reason). For the
+  same reason a value of a bare interface does not fill a place that binds the interface's associated types (`Taker with
+  Integer`, or `Taker with T` in a generic body, `E3005`): it does not say what its conformer binds, where maxon accepts it at
+  a concrete binding and refuses it, with `E3127`, at one a generic body leaves to its instance (the spec tests that fill
+  one so are skipped with that reason).
 - Grapheme clusters follow UAX #29 from the Unicode 16.0.0 tables (without GB9c), where maxon's own rules join only the
   marks in a few ranges; a string of other Extend, SpacingMark or Prepend code points counts fewer clusters here. The views
   of a string (`bytes()`, `codepoints()`, `utf16()`) and their iterators hold a copy of the string rather than viewing it.

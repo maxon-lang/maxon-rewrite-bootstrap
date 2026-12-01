@@ -2159,6 +2159,7 @@ error E3119: specs/associated-types/error.dispatched-associated-type-bound-to-a-
 ```
 
 <!-- test: error.dispatched-associated-type-bound-to-a-float-beside-an-int -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120), since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 <!-- positions: moved -->
 ⭐⭐ **E3119's FLOAT-BESIDE-INT FAILURE, IN THE PLAIN SHAPE THE ENTRY DESCRIBES.** The `extends` projection case
 is about the TRANSITIVE slot list; this is the direct disagreement. **With the refusal lifted, x64-windows:
@@ -2355,6 +2356,7 @@ end 'main'
 ```
 
 <!-- test: error.extends-projected-associated-type-disagreement -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120), since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 <!-- positions: moved -->
 ⭐⭐ **E3119 MUST NOT BE ESCAPABLE THROUGH `extends`, AND THE ESCAPE IS A SILENT WRONG ANSWER.** `Base` declares
 `take(e Element)`; `Derived extends Base` redeclares `uses Element`; two conformers of `Derived` bind it
@@ -2424,6 +2426,7 @@ error E3119: specs/associated-types/error.extends-projected-associated-type-disa
 ```
 
 <!-- test: associated-types.extends-projected-associated-type-single-conformer -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120), since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 The FALSE-REJECT CONTROL for the case above. ONE conformer, binding `Derived`'s `Element` to `float`,
 with `Base`'s `take` projected in through `extends`.
 **The control compiles and answers 31. Resolving the formal against the DECLARING interface instead finds
@@ -2446,7 +2449,7 @@ type FloatRunner implements Derived with float
 	let base as Integer
 
 	function take(e Real) returns Integer
-		return try self.base + (20 if e > 19.0 else 0) otherwise panic("out of range")
+		return self.base + (20 if e > 19.0 else 0)
 	end 'take'
 
 	function extra() returns Integer
@@ -2463,7 +2466,7 @@ function useIt(t Derived) returns Integer
 end 'useIt'
 
 function main() returns ExitCode
-	return try useIt(FloatRunner.create(0)) as ExitCode otherwise panic("out of range")
+	return useIt(FloatRunner.create(0)) as ExitCode
 end 'main'
 
 typealias Real = float(f64.min to f64.max)
@@ -3365,6 +3368,7 @@ error E3127: <fragment>:44:2: cannot widen 'Runner' into the field 'Box.t', whic
 ```
 
 <!-- test: error.a-deferred-claim-field-cannot-be-filled-from-a-value-already-held-at-the-interface -->
+<!-- skip: language difference: a value of a bare interface does not fill a place that binds the interface's associated types (E3005), since it does not say what its conformer binds, where maxon accepts it at a concrete binding and refuses it at one a generic body leaves to its instance (E3127) (README, Where it differs from Maxon: Associated types held at an interface) -->
 <!-- positions: moved -->
 ⭐ **A VALUE ALREADY HELD AT THE BARE INTERFACE CANNOT FILL THE FIELD EITHER.** `t` is a `Taker`, which says
 nothing about which conformer is inside it, so the field's deferred claim has nothing to be settled against —
@@ -3534,6 +3538,7 @@ end 'main'
 error E3127: specs/associated-types/error.a-generic-conformers-resolved-binding-still-has-to-match.maxon:44:27: cannot widen 'IntHolder' into 't', which is declared at the existential type 'Taker' with its associated type 'Element' bound to 'String' — 'IntHolder' binds 'Element' to 'Integer'. A dispatch through this value is emitted against the binding the site claims and would reach an impl written for the other one. Write the binding the conformer declares, or widen a conformer that binds 'Element' to 'String'
 ```
 <!-- test: error.a-deferred-claim-cannot-be-filled-from-a-value-already-held-at-the-interface -->
+<!-- skip: language difference: a value of a bare interface does not fill a place that binds the interface's associated types (E3005), since it does not say what its conformer binds, where maxon accepts it at a concrete binding and refuses it at one a generic body leaves to its instance (E3127) (README, Where it differs from Maxon: Associated types held at an interface) -->
 <!-- positions: moved -->
 ⛔⛔ **THE HOLE A DEFERRED CLAIM OPENS, AND THE REASON E3127 IS NOT ONLY ABOUT CONCRETE CONFORMERS.** Every
 check above asks what the ARRIVING TYPE binds. A value already held at `Taker` answers
@@ -3589,6 +3594,7 @@ error E3127: specs/associated-types/error.a-deferred-claim-cannot-be-filled-from
 ```
 
 <!-- test: associated-types.a-concrete-claim-may-still-be-filled-from-a-value-already-held-at-the-interface -->
+<!-- skip: language difference: a value of a bare interface does not fill a place that binds the interface's associated types (E3005), since it does not say what its conformer binds, where maxon accepts it at a concrete binding and refuses it at one a generic body leaves to its instance (E3127) (README, Where it differs from Maxon: Associated types held at an interface) -->
 ⚖ **AND THE REASON THE REFUSAL ABOVE IS NARROW RATHER THAN BLANKET.** The identical forwarding into a
 CONCRETE claim is legal and must stay so: E3125 has already checked `Taker with Integer` against the one
 binding the conformances settled, and E3119 makes that binding unique — so whatever conformer is inside the fat
@@ -3605,7 +3611,7 @@ type Runner implements Taker with Integer
 	let base as Integer
 
 	function take(e Integer) returns Integer
-		return try base + e otherwise panic("out of range")
+		return base + e
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -3624,13 +3630,14 @@ function relay(t Taker, c Integer) returns Integer
 end 'relay'
 
 function main() returns ExitCode
-	return try relay(Runner.create(20), c: 11) as ExitCode otherwise panic("out of range")
+	return relay(Runner.create(20), c: 11) as ExitCode
 end 'main'
 ```
 ```exitcode
 31
 ```
 <!-- test: error.a-deferred-claim-cannot-be-laundered-through-a-return -->
+<!-- skip: language difference: a value of a bare interface does not fill a place that binds the interface's associated types (E3005), since it does not say what its conformer binds, where maxon accepts it at a concrete binding and refuses it at one a generic body leaves to its instance (E3127) (README, Where it differs from Maxon: Associated types held at an interface) -->
 <!-- positions: moved -->
 ⭐ **THE ESCAPE ATTEMPT, RUN RATHER THAN REASONED ABOUT.** The `return` position lets an ALREADY-existential
 value through — `function id(t TakerOfT) returns TakerOfT` restates its own claim and widens nothing — so the
@@ -3826,6 +3833,7 @@ end 'main'
 ```
 
 <!-- test: error.held-position-nested-binding-disagreement -->
+<!-- skip: language difference: a widening to an interface that holds an associated type at an interface is checked where the value is put in it, by the conformance that module sees, and a binding there that does not implement the held interface is E3126 at that widening, where maxon refuses the claim at the held position with E3127 (README, Where it differs from Maxon: Associated types held at an interface) -->
 <!-- positions: moved -->
 ⭐⭐ **THE OTHER HALF OF THE CASE ABOVE, AND WITHOUT IT THE PER-SITE RULE IS A SILENT WRONG ANSWER.** The site
 claims `Cursor with Integer` at a HELD position; `BadBag` binds `Iter` to a cursor yielding `String`. E3125
