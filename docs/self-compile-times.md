@@ -277,6 +277,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | a614ddb1 | CPU levels: the 256-bit vector kind, its allocation, and the built-ins and forms of the SHA routines of AVX2 | 182828 | 2613 | 2699 | 2611 | 7577143 | 670.6 | 695.7 | eric-pc x64-windows |  | 1873 |
 | 2026-11-30 | 5820aba1 | --timings reports the instance copies the link drops and their share of the code, and the README records the figure on self/ (Stage 0 of the generics plan: instances stay per module) | 182876 | 2041 | 2127 | 2085 | 7578679 | 689.6 | 713.9 | desky x64-windows | C2 +7.2%, ms per 1000 lines +6.3% | 1438 |
 | 2026-11-30 | fc0a0f65 | A record literal written with a generic type's own bare name inside its own code is the instance over its own parameters, as Self is; outside that code it stays E2056 (Stage 1 of the generics plan) | 182880 | 2086 | 2202 | 2054 | 7578551 | 697.1 | 721.9 | desky x64-windows | C2 +5.6%, ms per 1000 lines +4.7% | 1410 |
+| 2026-11-30 | 5d929354 | A generic type that grows through another base is E3184 at its field, before E4014; growth through a function-typed field has a finite layout (Stage 3 of the generics plan) | 182906 | 2023 | 2098 | 2009 | 7579383 | 686.5 | 711.9 | desky x64-windows | C2 +3.3% | 1464 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
