@@ -1310,6 +1310,11 @@ export function structTypedSelfFieldBase(fieldName String) returns String
 	return "Unsupported: a field access through '{fieldName}', which is a struct-typed FIELD of the enclosing type (its box has to be loaded out of the receiver before it can be addressed)"
 end 'structTypedSelfFieldBase'
 
+// The text of errCannotInfer for: type parameter '{param}' of '{callee}' cannot be inferred: no parameter is declared '{param}'. Declare a parameter whose type is '{param}', so that a call can infer it from its argument
+export function typeParameterNamedByNoParameter(param String, callee String) returns String
+	return "type parameter '{param}' of '{callee}' cannot be inferred: no parameter is declared '{param}'. Declare a parameter whose type is '{param}', so that a call can infer it from its argument"
+end 'typeParameterNamedByNoParameter'
+
 // The text of errNoCommonTypeArgument for: the arguments of '{callee}' give type parameter '{param}' no one type: '{first}' and '{second}' share no alias they both implement
 export function noCommonTypeArgument(callee String, param String, first String, second String) returns String
 	return "the arguments of '{callee}' give type parameter '{param}' no one type: '{first}' and '{second}' share no alias they both implement"

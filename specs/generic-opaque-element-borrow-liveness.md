@@ -1500,16 +1500,17 @@ true
 ```
 
 <!-- test: error.an-opaque-value-has-no-interpolation-door -->
+<!-- positions: moved -->
 An opaque value has no conversion to text, so it is never an interpolation operand: there is no read at that door to count.
 ```maxon
 type Slot uses T
 	var current as T
 
-	static function create(first T) returns Self
-		return Self{current: first}
+	static function create(first T) returns Self where T implements Copyable
+		return Self{current: first.clone()}
 	end 'create'
 
-	function describe() returns String
+	function describe() returns String where T implements Stringable
 		return "{self.current}"
 	end 'describe'
 end 'Slot'

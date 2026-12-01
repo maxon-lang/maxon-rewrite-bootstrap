@@ -846,7 +846,7 @@ function widen(mutates n Wide)
 	n = 50
 end 'widen'
 
-export function bump(mutates slot T, other T) uses T
+export function bump(mutates slot T, other T) uses T where T implements Stringable
 	widen(slot)
 	print("{other}\n")
 end 'bump'

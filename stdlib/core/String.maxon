@@ -1,7 +1,11 @@
-extension String implements Hashable, Equatable, Cloneable
+extension String implements Hashable, Equatable, Stringable, Cloneable
 	public function hash() returns HashValue
 		return hashString(self)
 	end 'hash'
+
+	public function toString() returns String
+		return self.clone()
+	end 'toString'
 end 'String'
 
 // A String is Comparable, as maxon's compiler makes it with no declaration in maxon's String.maxon (LANGUAGE_REFERENCE,

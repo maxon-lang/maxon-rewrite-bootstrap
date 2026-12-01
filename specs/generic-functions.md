@@ -131,7 +131,6 @@ error E3005: <fragment>:16:10: argument type mismatch for 'r': expected 'Row', g
 ```
 
 <!-- test: two-aliases-infer-their-nearest-common-ancestor -->
-<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 typealias Distance = int(0 to 1000)
 
@@ -139,11 +138,11 @@ typealias Meters = int(0 to 100) implements Distance
 
 typealias Feet = int(0 to 300) implements Distance
 
-function larger(a T, b T) uses T returns T
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 function takesDistance(d Distance) returns Distance
@@ -162,7 +161,6 @@ end 'main'
 ```
 
 <!-- test: error.the-common-ancestor-is-neither-argument -->
-<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 ```maxon
 typealias Distance = int(0 to 1000)
@@ -171,11 +169,11 @@ typealias Meters = int(0 to 100) implements Distance
 
 typealias Feet = int(0 to 300) implements Distance
 
-function larger(a T, b T) uses T returns T
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 function takesMeters(m Meters) returns Meters
@@ -194,18 +192,17 @@ error E3005: <fragment>:21:10: argument type mismatch for 'm': expected 'Meters'
 ```
 
 <!-- test: error.sibling-aliases-with-no-common-ancestor -->
-<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so the comparison of two values of a type parameter that no bound makes Comparable is refused in the body, beside the call's refusal (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 ```maxon
 typealias Apples = int(0 to 100)
 
 typealias Oranges = int(0 to 100)
 
-function larger(a T, b T) uses T returns T
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 function main() returns ExitCode
@@ -220,7 +217,6 @@ error E3180: <fragment>:16:10: the arguments of 'larger' give type parameter 'T'
 ```
 
 <!-- test: error.two-files-same-range-limits-give-no-one-type -->
-<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so the comparison of two values of a type parameter that no bound makes Comparable is refused in the body, beside the call's refusal (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 Three files in three directories each declare an unmarked `Limit`: `a/a.maxon` and `b/b.maxon` over one
 range, `c/c.maxon` over another. The first two are still two declarations, so a value of each gives `T`
@@ -257,16 +253,16 @@ export function smallOk() returns bool
 end 'smallOk'
 
 // --- file: main.maxon
-function larger(a T, b T) uses T returns T
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 function main() returns ExitCode
-	if smallOk() 'ok'
-		print("{larger(Ha.make().v, b: Hb.make().v)}\n")
+	if c.smallOk() 'ok'
+		print("{larger(a.Ha.make().v, b: b.Hb.make().v)}\n")
 	end 'ok'
 	return 0
 end 'main'
@@ -472,7 +468,7 @@ end 'same'
 
 function main() returns ExitCode
 	let s = smaller(80 as Score, b: 35 as Score)
-	let r = smaller(0.75 as Ratio, b: 0.25 as Ratio)
+	let r = smaller(try 0.75 as Ratio otherwise panic("out of range"), b: try 0.25 as Ratio otherwise panic("out of range"))
 	let w = smaller("pear", b: "apple")
 	print("{s} {r} {w}\n")
 	print("{same(s, b: 35)} {same(r, b: 0.5)} {same(w, b: "apple")} {same(true, b: true)}\n")
@@ -523,11 +519,10 @@ end 'main'
 ```
 
 <!-- test: interpolation-in-a-generic-body -->
-<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 typealias Score = int(0 to 100)
 
-function describe(v T) uses T returns String
+function describe(v T) uses T returns String where T implements Stringable
 	return "<{v}>"
 end 'describe'
 

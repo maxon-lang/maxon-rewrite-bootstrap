@@ -158,6 +158,7 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].selfConv = ast.parseConvention(f.receiver)
 	var specs = ast.ParamSpecList.create(0)
 	paramSpecs(c, p: p, ms: ms, params: f.params, selfTy: selfTy, specs: specs, errs: errs)
+	if not failedSince(errs, mark: mark) and nt == ast.noType and refusesUnnamedTypeParam(c, p: p, ms: ms, f: f, fid: fid, specs: specs, errs: errs) then return
 	var types = ast.TypeIDList.create(0)
 	for i in 0 upto specs.count() 'types'
 		types.push(specs[i].ty)
@@ -190,6 +191,38 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 	if f.isAnnotated then placePolicy(c, p: p, ms: ms, f: f, fid: fid, nt: nt, errs: errs)
 	declared.push(fid)
 end 'declareFunctionSignature'
+
+// refusesUnnamedTypeParam refuses, at its declaration, a type parameter of the function f that its signature does not name
+// at all, since no call can infer it: from an argument of a parameter that names it, or, as the library's functions that
+// build an instance do, from where the result goes when the return type names it. It gives whether it did.
+function refusesUnnamedTypeParam(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, fid ast.FuncID, specs ast.ParamSpecList, mutates errs diag.ErrorList) returns bool
+	let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).generics)
+	for gi in 0 upto f.typeParams.count() 'params'
+		let param = try generics.get(gi) otherwise panic("a function's type parameter has no type")
+		var named = false
+		for si in 0 upto specs.count() 'specs'
+			let held = specs.get(si).ty
+			if ast.mentionsType(ms.types, reads: p.types, t: held, target: param) then named = true
+		end 'specs'
+		if not named then named = returnNames(c, p: p, ms: ms, f: f, param: param)
+		if not named 'unnamed'
+			let declared = f.typeParams.get(gi)
+			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: declared.id), code: diag.errCannotInfer, msg: diag.typeParameterNamedByNoParameter(declared.name, callee: f.name), errs: errs)
+			return true
+		end 'unnamed'
+	end 'params'
+	return false
+end 'refusesUnnamedTypeParam'
+
+// returnNames is whether the return type that f writes names the type parameter param. The type is read again where the
+// declaration goes on to read it, and its errors are that read's to report.
+function returnNames(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, param ast.TypeID) returns bool
+	if f.returnsRef == 0 then return false
+	var probe = diag.ErrorList.create(0)
+	let ret = returnOf(c, p: p, ms: ms, returnsRef: f.returnsRef, selfTy: ast.noType, errs: probe)
+	if ret == ast.noType then return true
+	return ast.mentionsType(ms.types, reads: p.types, t: ret, target: param)
+end 'returnNames'
 
 // conformanceRequires is whether an interface that the type nt implements, where the module from sees it, requires a
 // method of the name.

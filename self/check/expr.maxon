@@ -227,9 +227,14 @@ function checkInterpolation(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		if hook.generic then recordUse(c, call: part)
 		return true
 	end 'text'
-	checkFail(c.modID, off: off, code: diag.errConformance, msg: diag.interpolatedWithoutText(nameOfType(p, ms: ms, t: t)), errs: errs)
+	var change = diag.Fix.none()
+	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.typeParam then change = paramBoundFix(p, ms: ms, fn: c.rootFn, param: t, bound: stringableBound)
+	checkFailFixed(c.modID, off: off, code: diag.errConformance, msg: diag.interpolatedWithoutText(nameOfType(p, ms: ms, t: t)), fix: change, errs: errs)
 	return false
 end 'checkInterpolation'
+
+// stringableBound is the interface whose `toString` an interpolation of a type parameter's value calls.
+let stringableBound = "Stringable"
 
 // constantOf is the constant that a name written as an expression stands for, if it is one.
 function constantOf(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns table.Option with ast.ConstValue

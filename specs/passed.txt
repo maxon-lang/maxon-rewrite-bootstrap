@@ -3540,6 +3540,7 @@ generic-functions.md: an-exported-generic-function-is-called-from-another-file
 generic-functions.md: an-exported-generic-no-other-directory-declares-is-called-through-its-directory
 generic-functions.md: an-exported-non-generic-and-another-directorys-exported-generic-of-one-name-both-stand
 generic-functions.md: an-exported-requirement-reached-only-through-an-instance-is-used
+generic-functions.md: built-in-types-are-equatable-and-comparable @x64-windows,x64-linux
 generic-functions.md: error.a-method-of-a-generic-type-declares-its-own-type-parameter
 generic-functions.md: error.a-private-generic-is-not-callable-from-another-file
 generic-functions.md: error.a-record-that-is-not-equatable
@@ -3547,10 +3548,16 @@ generic-functions.md: error.a-template-refusing-in-every-instance-names-the-same
 generic-functions.md: error.an-argument-from-an-undefined-call-is-the-only-report-of-a-generic-call
 generic-functions.md: error.an-inferred-count-is-nominal
 generic-functions.md: error.an-undeclared-argument-is-reported-once
+generic-functions.md: error.an-uninferable-type-parameter @x64-windows,x64-linux
+generic-functions.md: error.sibling-aliases-with-no-common-ancestor @x64-windows,x64-linux
+generic-functions.md: error.the-common-ancestor-is-neither-argument @x64-windows,x64-linux
 generic-functions.md: error.two-files-of-one-directory-declare-a-generic-beside-another-directorys-generic-of-one-name
 generic-functions.md: error.two-files-of-one-directory-each-declare-a-private-generic-of-one-name
+generic-functions.md: error.two-files-same-range-limits-give-no-one-type @x64-windows,x64-linux
 generic-functions.md: infers-element-index-from-count-and-a-literal
 generic-functions.md: infers-from-plain-ints
+generic-functions.md: interpolation-in-a-generic-body @x64-windows,x64-linux
+generic-functions.md: two-aliases-infer-their-nearest-common-ancestor @x64-windows,x64-linux
 generic-functions.md: two-directories-each-export-a-generic-of-one-name-and-each-qualifier-reaches-its-own
 generic-functions.md: two-same-named-files-in-two-directories-each-bind-their-own-directorys-generic
 generic-functions.md: two-same-named-files-in-two-directories-each-bind-their-own-private-generic

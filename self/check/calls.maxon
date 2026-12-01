@@ -997,7 +997,10 @@ function callFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		return ast.noType
 	end 'deferring'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).generics.count() > 0 'generic'
-		return callGeneric(c, p: p, ms: ms, call: call, kind: kind, target: target, hasGiven: hasGiven, given: given, errs: errs)
+		let genericMark = errs.count()
+		let typed = callGeneric(c, p: p, ms: ms, call: call, kind: kind, target: target, hasGiven: hasGiven, given: given, errs: errs)
+		if failedSince(errs, mark: genericMark) then callsRefused(c, p: p, ms: ms, call: call, target: target, mark: genericMark, errs: errs)
+		return typed
 	end 'generic'
 	let specs = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).params.clone()
 	let callee = funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: target)
@@ -1378,7 +1381,8 @@ function boundOperatorCall(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let req = uniqueBoundRequirement(c, p: p, ms: ms, node: e, param: param, bounds: bounds, name: name, errs: errs)
 	if failedSince(errs, mark: mark) then return ast.noType
 	if req.sig == ast.noFunc or not meetsOperator(p, ms: ms, f: req.sig, op: op) 'notMet'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: diag.operatorRequiresConformance(op, typeParamName: nameOfType(p, ms: ms, t: param), interfaceName: operatorInterface(op)), errs: errs)
+		let change = paramBoundFix(p, ms: ms, fn: c.rootFn, param: param, bound: operatorInterface(op))
+		checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errTypeMismatch, msg: diag.operatorRequiresConformance(op, typeParamName: nameOfType(p, ms: ms, t: param), interfaceName: operatorInterface(op)), fix: change, errs: errs)
 		return ast.noType
 	end 'notMet'
 	let specs = applySpecs(p, ms: ms, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: req.sig).params.clone(), params: requirementParams(p, ms: ms, iface: req.iface), args: requirementBindings(param, req: req))
