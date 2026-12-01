@@ -1437,9 +1437,11 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	end 'later'
 end 'requireExclusive'
 
-// readsScalarElement is whether e reads an element that owns nothing out of a collection, as a subscript: the value is read
-// into the call and names no place, as the same element read by a lending method (get) is.
+// readsScalarElement is whether e is a subscript that reads an element that owns nothing: the value is read into the call
+// and names no place, as the same element read by a lending method (get) is. The subscript is told first, by its node, so
+// that an argument of any other form costs no path.
 function readsScalarElement(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	if ms.tree().kindOf(ast.through(ms.tree(), e: e)) != ast.NodeKind.indexExpr then return false
 	if isManagedOwn(p, ms: ms, t: ownType(o, node: e)) then return false
 	let path = pathOf(o, p: p, ms: ms, e: e)
 	if not path.isPlace() then return false
