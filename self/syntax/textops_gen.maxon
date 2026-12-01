@@ -440,8 +440,35 @@ function strMatchesAt(text String, at Count, needle String) returns bool
 	return true
 end 'strMatchesAt'
 
+// strWordBytes is the bytes of a word that the search reads at a time, and strByteBits the bits of a byte.
+let strWordBytes = 8 as Count
+
+let strByteBits = 8 as Count
+
+// strSearchLeast is the fewest bytes, from where the search starts, that it reads a word at a time: with fewer the byte loop
+// is as fast.
+let strSearchLeast = 16 as Count
+
+// strLowBits has the low bit of each byte of a word set, and strHighBits the top bit.
+let strLowBits = 0x0101010101010101 as Word64
+
+let strHighBits = 0x8080808080808080 as Word64
+
+// strZeroBytes has the top bit of a byte set where that byte of a word is 0 and, above the lowest such byte, perhaps one
+// more where the byte is 1 (the borrow of the byte below it): the lowest bit set is therefore always a byte of 0, and there
+// is no byte of 0 without its bit. The search xors the text with the wanted byte spread over a word, to look for zeros.
+function strZeroBytes(word Word64) returns Word64
+	return (word - strLowBits) and not word and strHighBits
+end 'strZeroBytes'
+
+// strFlagPlace is the position, plus 1, of the lowest byte that the flags of strZeroBytes name in the word read at at.
+function strFlagPlace(at Count, flags Word64) returns Count
+	return strAdd(at, right: __Builtins.trailingZeros(flags as Count) / strByteBits + 1)
+end 'strFlagPlace'
+
 // stringFind is the position, plus 1, of the first place at or after from where needle occurs in text, or 0. An empty
-// needle occurs at from.
+// needle occurs at from. A needle of one byte is looked for a word of the text at a time when strSearchLeast bytes or more
+// remain, then in the last word of the text read again, with the bytes that were looked at before taken as no match.
 function stringFind(text String, needle String, from Count) returns Count
 	let size = text.byteLength()
 	let length = needle.byteLength()
@@ -451,6 +478,21 @@ function stringFind(text String, needle String, from Count) returns Count
 	let firstByte = needle.byteAt(0)
 	if length > size then return 0
 	let last = size - length
+	if length == 1 and size - from >= strSearchLeast 'words'
+		let pattern = (firstByte as Word64) * strLowBits
+		var word = from
+		while word + strWordBytes <= size requires word <= text.byteLength() 'each'
+			let flags = strZeroBytes(text.readWord64(word) xor pattern)
+			if flags != 0 then return strFlagPlace(word, flags: flags)
+			word = word + strWordBytes
+		end 'each'
+		let tail = size - strWordBytes
+		let seenBits = ((word as Word64) - (tail as Word64)) * (strByteBits as Word64)
+		let seen = ((1 as Word64) shl seenBits) - 1
+		let flags = strZeroBytes((text.readWord64(tail) xor pattern) or seen)
+		if flags == 0 then return 0
+		return strFlagPlace(tail, flags: flags)
+	end 'words'
 	var at = from
 	while at <= last 'scan'
 		if text.byteAt(at) == firstByte and strMatchesAt(text, at: at, needle: needle) then return strAdd(at, right: 1)

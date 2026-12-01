@@ -5913,6 +5913,15 @@ GB9c is not implemented. `StringIndex` is `Equatable` and `Comparable` by its gr
 `findFirst`: a library function that asks whether a text holds a needle and then where searches twice, and a `replace` that returns a copy
 when nothing matches is not guarded by a scan (`FilePath.normalizeSeparators`).
 
+The search behind `contains`, `findFirst` and the searches of `replace` and `split` is `stringFind` of `runtime/textops.maxon` (the text
+that the interpreter and `self/syntax` share). A needle of several bytes, and a needle of one from a place with fewer than
+`strSearchLeast` (16) bytes left, is searched byte by byte. A needle of one byte from a place with more reads the text a word at a
+time (`readWord64`, one proven load and no bounds test a trip) and finds the byte by `(x - 0x01..) and not x and 0x80..` of the word
+xor that byte spread over eight (`strZeroBytes`), where the lowest flag is always a byte that matches (a flag above a match can be a
+byte one more, which only the lowest flag's being taken avoids). The last bytes past the whole words are the last word of the text
+read again, with the bytes below the ones not yet looked at set to non-matching before the test; the index of a flag is
+`trailingZeros(flags) / 8`.
+
 A `Character` is one grapheme cluster, written `'A'`, `'é'`, `'🎉'`, `'\''` or with a string's escapes but for `\{` and `\}`; a literal
 that is not one cluster, or has an escape it does not know, is `E2016`, and a malformed or surrogate escape is `E1004`. The
 quotes are read as maxon's one token is, by place: where an operand stands, a quoted word is a character, and where a label or
