@@ -258,6 +258,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | e7adf39f | The range analysis and the ownership pass run on each sound body of a module with an error, and the verify's errors are reported past a failure | 178237 | 1930 | 1952 | 1902 | 7417335 | 670.5 | 695.7 | desky x64-windows |  | 1352 |
 | 2026-11-30 | d0d31cbb | A call's arguments are each refused for a constant outside their parameter's range, past the first | 178253 | 1994 | 1994 | 1941 | 7417655 | 668.7 | 701.7 | desky x64-windows |  | 1385 |
 | 2026-11-30 | 745c1d1d | A bare name that two other modules each keep unexported stays unknown (E3004), not hidden (E3008) | 178257 | 2005 | 2004 | 1945 | 7417719 | 670.4 | 694.5 | desky x64-windows |  | 1352 |
+| 2026-11-30 | 74a6c343 | A type parameter one type is given is fixed where its parameters' types name it, in their order; only a join of aliases overrides that | 178304 | 2011 | 2021 | 1978 | 7419447 | 688.2 | 715.3 | desky x64-windows |  | 1392 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
