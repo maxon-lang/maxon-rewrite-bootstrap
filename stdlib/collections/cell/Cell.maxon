@@ -1,10 +1,12 @@
 /// A place that holds one `T` or none. `fill` and `replace` put a value in, `held` reads it, `take`
 /// moves it out; a misuse panics naming the cell.
 /// @category Collections
+// The value lies in the one slot of a slot array, which is empty while the cell is, so a value is only ever moved in and
+// out and lent in place, and a cell holds a value of any type.
 public type Cell uses T
-	typealias CellArray = Array with T
+	typealias CellSlots = __SlotArray with T
 	export let name as String
-	var cells = CellArray.create(0)
+	var cells = CellSlots.create(1)
 
 	/// An empty cell named `name`.
 	public static function create(name String) returns Self
@@ -13,38 +15,39 @@ public type Cell uses T
 
 	/// Whether the cell holds nothing.
 	public function isEmpty() returns bool
-		return self.cells.count() == 0
+		return not self.cells.isFilled(0)
 	end 'isEmpty'
 
 	/// Whether the cell holds a value.
 	public function isFull() returns bool
-		return self.cells.count() > 0
+		return self.cells.isFilled(0)
 	end 'isFull'
 
 	/// Puts `item` in the cell; panics when it is full.
-	public function fill(mutates self, item T) where T implements Copyable
-		if self.cells.count() > 0 then panic("Cell '{self.name}' is already full")
-		self.cells.push(item.clone())
+	public function fill(mutates self, consumes item T)
+		if self.cells.isFilled(0) then panic("Cell '{self.name}' is already full")
+		self.cells.fillSlot(0, value: item)
 	end 'fill'
 
 	/// Puts `item` in the cell whether or not it was full.
-	public function replace(mutates self, item T) where T implements Droppable and Copyable
-		self.cells.clear()
-		self.cells.push(item.clone())
+	public function replace(mutates self, consumes item T) where T implements Droppable
+		self.clear()
+		self.cells.fillSlot(0, value: item)
 	end 'replace'
 
 	/// Empties the cell.
 	public function clear(mutates self) where T implements Droppable
-		self.cells.clear()
+		if self.cells.isFilled(0) then try self.cells.clearSlot(0) otherwise panic("Cell '{self.name}' has its slot")
 	end 'clear'
 
-	/// Reads the value and leaves it in the cell; panics when it is empty.
-	public function held() returns T where T implements Copyable
-		return try self.cells.get(0) otherwise panic("Cell '{self.name}' is empty")
+	/// Lends the value, which stays in the cell; panics when it is empty.
+	public function held() returns borrowed T
+		if not self.cells.isFilled(0) then panic("Cell '{self.name}' is empty")
+		return self.cells.lendSlot(0)
 	end 'held'
 
 	/// Moves the value out; panics when it is empty.
 	public function take(mutates self) returns T
-		return try self.cells.pop() otherwise panic("Cell '{self.name}' is empty")
+		return try self.cells.takeSlot(0) otherwise panic("Cell '{self.name}' is empty")
 	end 'take'
 end 'Cell'

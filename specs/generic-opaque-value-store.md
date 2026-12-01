@@ -6039,7 +6039,7 @@ type Registry uses Value
 		return Self{entries: ValueMap.create()}
 	end 'create'
 
-	function put(mutates self, key String, item Value) where Value implements Copyable
+	function put(mutates self, key String, item Value) where Value implements Droppable and Copyable
 		self.entries.upsert(key.clone(), value: item.clone())
 	end 'put'
 

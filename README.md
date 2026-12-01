@@ -5495,8 +5495,11 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   an empty slot. A table grows by doubling when its entries and tombstones pass 7/8 of its slots, and one of 1024 slots
   splits into two by the next bit of the hash, the directory doubling where it must, so no insert rehashes more than a table.
   A removal leaves a tombstone only in a full group, and an insert into a table with no growth left first empties the
-  tombstones that no probe passes, as Go's does. Its methods carry the bounds its body needs, which `fix` wrote: storing,
-  growing and reading a value copy or move it, so `K` and `V` are `Copyable` and `Droppable` for `insert`, `upsert` and `get`.
+  tombstones that no probe passes, as Go's does. Its methods carry the bounds their bodies need: storing, growing,
+  replacing and removing only move an entry or drop one, so `insert`, `upsert`, `remove` and a literal take `K` and `V`
+  `Droppable` alone, and a value that cannot be copied (a record or a union that holds a promise, a noncopyable record) is a
+  key or a value, which `upsert` over its key and `remove` drop as maxon's map releases them; `get`, which copies the
+  value, takes `V` `Copyable`, and `contains` reads the key in place.
   A key is `Hashable` and `Equatable`: an integer
   alias and a `float` through `PrimitiveExtensions`, a `String` through the library's extension (its `hash()` folds its bytes
   with `__Builtins.hashBytes`, its `equals` is the built-in one, which meets the requirement in place), and a type of
@@ -6965,7 +6968,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   API and its errors are maxon's; its capacities (`getCapacity()` is 8 for a map of one entry, where maxon's is 16), the
   order its entries are walked in, which maxon leaves unspecified, and its unmarked fields are not, so the spec tests that
   pin them are skipped (`self/driver/skips.tsv`). The built-in map is gone: a map literal makes it by calling its static
-  `init` with an array of the keys and one of the values, the type found by its name in the library's `map` module (`ast.libraryMapName`, `ast.libraryMapModule`)
+  `init` with an array of the keys and one of the values, which it consumes, moving each pair in by `upsert` in the order written, the type found by its name in the library's `map` module (`ast.libraryMapName`, `ast.libraryMapModule`)
   where maxon's compiler looks for the type that implements `BuiltinDictionaryLiteral`, which the conversion leaves out of
   the header with the other literal markers (`Builtin*Literal`). No literal marker is declared, so a program's record that
   implements one, maxon's way of declaring a container of its own over the raw buffer that takes the array's surface, is
@@ -7702,8 +7705,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   and the raw allocations are left out, with `HeapCensusMode`, `SlabUsage` and `SlabCensus` (`stdlib/system/heap/HeapStats.maxon`
   has graduated without them: it declares what minimaxon's heap counts), and the spec tests that read them are skipped with that reason.
 
-- `Cell` (`stdlib/collections/cell`) stores what `fill` and `replace` are given by a copy, as `Array.push` does, so those two take only a
-  `Copyable` element (`where T implements Copyable`), where maxon's takes a unique value too and moves it in; `Directory.list`,
+- `Directory.list`,
   `create`, `delete` and `currentPath` are built in over the runtime, not over `__ManagedDirectory`. `Json` was converted
   (`stdlib/text/json/Json.maxon`), with maxon's UTF-8 and UTF-16 helpers (`stdlib/text/json/utf8.maxon`, `stdlib/text/json/utf16.maxon`, in the same
   module, which read the surrogate constants of maxon's `Character.maxon`, declared by `stdlib/text/character`), and has graduated.
@@ -7750,7 +7752,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   is a syntax error (`E2010`). A value has one owner here, so whether two names stand for one object says nothing a
   program can use; compare the values instead (`==`, or the fields of a record).
 - **maxon's `Slot` is `Cell`.** The library type that holds one value or none (`fill`, `replace`, `held`, `take`) is
-  `Cell with T` (`stdlib/collections/cell`, converted from maxon's `Slot.maxon` and graduated); `cmd/convert` writes
+  `Cell with T` (`stdlib/collections/cell`, converted from maxon's `Slot.maxon` and graduated), which holds its value in
+  the one slot of a `__SlotArray`: `fill` and `replace` move a value in, `held()` lends it in place and `take` moves it out, so
+  it holds a value of any type, as maxon's holds a unique one; `cmd/convert` writes
   maxon's `Slot` as `Cell` where a program (a spec test's) names it, and keeps a program's own type of that name.
 - **`ParseError` has the case `outOfRange`.** maxon's has `invalidFormat` alone, and answers it for a number past the range
   of an integer or of `f64.max` as well. Here a text that is a well-formed number the type cannot hold (a `Port`'s

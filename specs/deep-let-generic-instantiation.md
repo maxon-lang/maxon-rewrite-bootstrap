@@ -56,7 +56,7 @@ type Registry uses Key where Key implements Hashable and Equatable
 		return Self{seen: KeySet.create()}
 	end 'create'
 
-	function remember(mutates self, keys KeyArray) where Key implements Copyable
+	function remember(mutates self, keys KeyArray) where Key implements Droppable and Copyable
 		for key in keys 'eachKey'
 			self.seen.insert(key.clone())
 		end 'eachKey'

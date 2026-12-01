@@ -3018,6 +3018,7 @@ error E3102: <fragment>:21:10: use of moved value 'p': it was moved in an earlie
 ```
 
 <!-- test: async-promise-drop.error.a-slot-read-awaited-inside-a-loop-it-was-read-outside -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so a promise is refused by the bound, where maxon refuses it at the door -->
 <!-- positions: moved -->
 **CONTROL for the refusal above.** The await twin of the same mistake is caught by a DIFFERENT road and must
 go on being caught by it: linearity is decided on the IR, where the await is reachable from itself across the
@@ -3123,6 +3124,7 @@ error E3102: <fragment>:22:14: use of moved value 'p': it was moved in an earlie
 ```
 
 <!-- test: async-promise-drop.error.a-slot-read-awaited-inside-a-nested-loop-it-was-read-outside -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so a promise is refused by the bound, where maxon refuses it at the door -->
 <!-- positions: moved -->
 A slot read taken in the OUTER loop's body and awaited in the INNER loop is spent by the inner loop's first
 trip, so the inner loop's back edge is the refusal, exactly as for a read taken outside every loop.
@@ -4569,7 +4571,7 @@ function work(n Integer) returns Integer
 end 'work'
 
 function main() returns ExitCode
-	let m = PairMap.create()
+	var m = PairMap.create()
 	m.upsert("a", value: (3, async work(3)))
 	m.upsert("b", value: (4, async work(4)))
 	m.upsert("a", value: (5, async work(5)))

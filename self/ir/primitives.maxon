@@ -216,7 +216,7 @@ function visitCollectionLitExpr(mutates l Lowerer, p ast.Project, mutates ms ast
 end 'visitCollectionLitExpr'
 
 // lowerMapLiteral builds the map of a literal as maxon's does: the keys and the values each in an array of its own, in the
-// order they are written, which the init that the check chose reads into a new map of type ty; the arrays are dropped then.
+// order they are written, which the init that the check chose consumes, moving each pair into a new map of type ty.
 function lowerMapLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, ty ast.TypeID) returns Reg
 	return lowerMapLiteralAs(l, p: p, ms: ms, e: e, info: callInfoAt(p, module: l.module, node: e), ty: ty)
 end 'lowerMapLiteral'
@@ -234,12 +234,6 @@ function lowerMapLiteralAs(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	let made = newReg(l, kind: IrKind.kindManaged)
 	emitCall(l, p: p, ms: ms, dst: made, target: target, args: argsOf2(keys, b: values))
 	popPending(l, n: mark)
-	let keysTy = arrayTypeOf(ms, p: p, element: columns[0])
-	let keysDrop = dropType(l, p: p, ms: ms, t: keysTy)
-	emitDropReg(l, src: keys, ty: keysDrop)
-	let valuesTy = arrayTypeOf(ms, p: p, element: columns[1])
-	let valuesDrop = dropType(l, p: p, ms: ms, t: valuesTy)
-	emitDropReg(l, src: values, ty: valuesDrop)
 	return made
 end 'lowerMapLiteralAs'
 

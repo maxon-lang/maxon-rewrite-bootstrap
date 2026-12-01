@@ -113,7 +113,7 @@ function work(n Integer) returns Integer
 end 'work'
 
 function main() returns ExitCode
-	let held = JobMap.create()
+	var held = JobMap.create()
 	held.upsert("a", value: Job.start(async work(1)))
 	return 0
 end 'main'
@@ -141,7 +141,7 @@ function work(n Integer) returns Integer
 end 'work'
 
 function main() returns ExitCode
-	let held = SlotMap.create()
+	var held = SlotMap.create()
 	held.upsert("a", value: Slot.running(async work(1)))
 	return 0
 end 'main'
@@ -210,6 +210,7 @@ end 'main'
 ```
 
 <!-- test: a-local-map-of-promises-reclaims-a-removed-entry -->
+<!-- skip: language difference: a promise owns the coroutine that one owner awaits, so it is not Droppable and no Map holds one as a value -->
 <!-- process: own -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)

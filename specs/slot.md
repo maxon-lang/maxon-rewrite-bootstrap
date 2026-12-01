@@ -92,7 +92,7 @@ end 'Token'
 typealias TokenSlot = Cell with Token
 
 function main() returns ExitCode
-	let slot = TokenSlot.create("tokens")
+	var slot = TokenSlot.create("tokens")
 	slot.fill(Token.create(5))
 	print("{slot.held().n}\n")
 	let token = slot.take()
@@ -291,12 +291,12 @@ typealias TokenSlot = Cell with Token
 typealias TokenList = List with Token
 
 function main() returns ExitCode
-	let slot = TokenSlot.create("tokens")
+	var slot = TokenSlot.create("tokens")
 	slot.fill(Token.create(5))
 	print("{slot.held().n}\n")
 	let taken = slot.take()
 	print("{taken.n} {slot.isEmpty()}\n")
-	let list = TokenList.create()
+	var list = TokenList.create()
 	list.append(Token.create(6))
 	let head = try list.removeFirst() otherwise panic("empty")
 	print("{head.n}\n")

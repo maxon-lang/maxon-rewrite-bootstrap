@@ -386,8 +386,8 @@ end 'MapTable'
 
 public type Map uses Key, Value implements core.Iterable with (Entry, MapIterator) where Key implements core.Hashable and core.Equatable
 	public typealias Entry = (Key, Value)
-	typealias KeyMemory = __ManagedMemory with Key
-	typealias ValueMemory = __ManagedMemory with Value
+	typealias KeyColumn = Array with Key
+	typealias ValueColumn = Array with Value
 	typealias Table = MapTable with Key, Value
 	typealias Tables = Array with Table
 	typealias TableDirectory = Array with Count
@@ -405,17 +405,26 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		return Self{}
 	end 'create'
 
-	// Default type for dictionary literals - compiler discovers this via BuiltinDictionaryLiteral interface
-	static function init(initKeys KeyMemory, initValues ValueMemory) returns Self where Key implements Droppable and Copyable, Value implements Droppable and Copyable
+	// A map literal is a call of init with its keys and its values each in an array, in the order they are written, which
+	// it consumes: each pair is moved in by upsert, so a later key replaces an earlier one. The values are turned end for
+	// end where they lie, so that each pops off as the walk of the keys reaches its key.
+	static function init(consumes initKeys KeyColumn, consumes initValues ValueColumn) returns Self where Key implements Droppable, Value implements Droppable
+		var keys = initKeys
+		var values = initValues
+		let n = values.count()
+		if n > 1 'reverse'
+			var low = 0 as ElementIndex
+			var high = n - 1
+			while low < high 'swap'
+				try values.managed.swap(low, j: high) otherwise panic("Map.init: a swap inside the values")
+				low = low + 1
+				high = high - 1
+			end 'swap'
+		end 'reverse'
 		var result = Self{}
-		for i in 0 upto initKeys.length() 'insert_loop'
-			let k = try initKeys.get(i) otherwise 'kErr'
-				panic("Map.init: initKeys.get OOB — i < numElements guaranteed")
-			end 'kErr'
-			let v = try initValues.get(i) otherwise 'vErr'
-				panic("Map.init: initValues.get OOB — i < numElements guaranteed")
-			end 'vErr'
-			result.upsert(k, value: v)
+		for key in keys.drain() 'insert_loop'
+			let value = try values.pop() otherwise panic("Map.init: a value for each key")
+			result.upsert(key, value: value)
 		end 'insert_loop'
 		return result
 	end 'init'
@@ -445,7 +454,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	/// Insert a key-value pair into the map
 	/// Throws if the key already exists
 	/// Grows the table the key goes to when its slots in use pass 7/8 of them
-	public function insert(mutates self, consumes key Key, consumes value Value) throws MapError where Key implements Droppable and Copyable, Value implements Droppable and Copyable
+	public function insert(mutates self, consumes key Key, consumes value Value) throws MapError where Key implements Droppable, Value implements Droppable
 		allocate()
 		let hash = hashOf(key)
 		let t = tableOf(hash)
@@ -459,7 +468,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	/// Insert or update a key-value pair in the map
 	/// If the key already exists, updates the value
 	/// Grows the table the key goes to when its slots in use pass 7/8 of them
-	public function upsert(mutates self, consumes key Key, consumes value Value) where Value implements Droppable and Copyable, Key implements Droppable and Copyable
+	public function upsert(mutates self, consumes key Key, consumes value Value) where Key implements Droppable, Value implements Droppable
 		allocate()
 		let hash = hashOf(key)
 		let t = tableOf(hash)
@@ -472,7 +481,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 
 	// putAbsent moves in an entry whose key the map does not hold. A table with no growth left first prunes its
 	// tombstones, and grows or splits where that frees too few, after which the key's table is looked up again.
-	function putAbsent(mutates self, consumes key Key, consumes value Value, hash MapHash) where Key implements Droppable and Copyable, Value implements Droppable and Copyable
+	function putAbsent(mutates self, consumes key Key, consumes value Value, hash MapHash) where Key implements Droppable, Value implements Droppable
 		while true 'room'
 			let t = tableOf(hash)
 			if isSmall() 'small'
@@ -496,7 +505,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	end 'putAbsent'
 
 	// growToTable moves the entries of a map's one group into a table of two groups, the first table of its directory.
-	function growToTable(mutates self) where Key implements Droppable and Copyable, Value implements Droppable and Copyable
+	function growToTable(mutates self) where Key implements Droppable, Value implements Droppable
 		var table = Table.create(groupSlots * 2, localDepth: 0, firstEntry: 0)
 		tables[0].drain(table, seed: seed, split: 0, side: 0)
 		_ = exchange(tables[0], value: table)
@@ -506,7 +515,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 
 	// rehash makes room in a table with no growth left: twice its slots up to maxTableCapacity, and past that two tables
 	// that each take the half of it that the next bit of the hash names.
-	function rehash(mutates self, t Count) where Key implements Droppable and Copyable, Value implements Droppable and Copyable
+	function rehash(mutates self, t Count) where Key implements Droppable, Value implements Droppable
 		let capacity = tables[t].capacity()
 		if capacity * 2 <= maxTableCapacity 'grow'
 			let doubled = try (capacity * 2) as TableCount otherwise panic("Map: a table past its largest")
@@ -520,7 +529,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 
 	// split replaces a table by the two its keys divide into by the hash's bit below its local depth, as extendible
 	// hashing does: where the table is at the directory's depth, the directory doubles first, each entry twice over.
-	function split(mutates self, t Count) where Key implements Droppable and Copyable, Value implements Droppable and Copyable
+	function split(mutates self, t Count) where Key implements Droppable, Value implements Droppable
 		let depth = try (tables[t].localDepth + 1) as Depth otherwise panic("Map: a table split past the hash's bits")
 		let bit = 1 as MapHash shl (hashBits - depth)
 		var left = Table.create(maxTableCapacity, localDepth: depth, firstEntry: 0)
@@ -552,7 +561,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	end 'split'
 
 	/// Get the value for a key, throws if not found
-	public function get(key Key) returns Value throws MapError where Value implements Copyable, Key implements Copyable
+	public function get(key Key) returns Value throws MapError where Value implements Copyable
 		if storedCount == 0 then throw MapError.keyNotFound
 		let hash = hashOf(key)
 		let t = tableOf(hash)
@@ -560,7 +569,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	end 'get'
 
 	/// Check if key exists in the map
-	public function contains(key Key) returns bool where Key implements Copyable
+	public function contains(key Key) returns bool
 		if storedCount == 0 then return false
 		let hash = hashOf(key)
 		let t = tableOf(hash)
@@ -569,7 +578,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	end 'contains'
 
 	/// Remove key from map, returns true if key was present
-	public function remove(mutates self, key Key) returns bool where Key implements Droppable and Copyable, Value implements Droppable
+	public function remove(mutates self, key Key) returns bool where Key implements Droppable, Value implements Droppable
 		if storedCount == 0 then return false
 		let hash = hashOf(key)
 		let t = tableOf(hash)

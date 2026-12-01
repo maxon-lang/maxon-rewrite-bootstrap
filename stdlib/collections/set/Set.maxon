@@ -15,34 +15,27 @@ public type Set uses Element implements core.Iterable with (Element, SetIterator
 	end 'create'
 
 	/// Insert an element into the set; one that is there already is left as it is.
-	public function insert(mutates self, consumes element Element) where Element implements Copyable
+	public function insert(mutates self, consumes element Element) where Element implements Droppable
 		if members.contains(element) then return
 		try members.insert(element, value: true) otherwise panic("Set.insert: the member is absent")
 	end 'insert'
 
 	/// Create a set of the elements of `Set from [a, b, c]`, each moved in, in order: of two equal elements the first stays.
-	static function init(consumes value Elements) returns Self where Element implements Droppable and Copyable
+	static function init(consumes value Elements) returns Self where Element implements Droppable
 		var pending = value
-		var reversed = Elements.create(0)
-		reversed.reserve(pending.count())
-		while pending.count() > 0 'reverse'
-			reversed.push(pending.pop())
-		end 'reverse'
-		pending.dropEmpty()
 		var result = Self{}
-		while reversed.count() > 0 'insert'
-			result.insert(reversed.pop())
+		for element in pending.drain() 'insert'
+			result.insert(element)
 		end 'insert'
-		reversed.dropEmpty()
 		return result
 	end 'init'
 
-	public function contains(element Element) returns bool where Element implements Copyable
+	public function contains(element Element) returns bool
 		return members.contains(element)
 	end 'contains'
 
 	/// Remove an element, answering whether it was there.
-	public function remove(mutates self, element Element) returns bool where Element implements Droppable and Copyable
+	public function remove(mutates self, element Element) returns bool where Element implements Droppable
 		return members.remove(element)
 	end 'remove'
 

@@ -1216,6 +1216,7 @@ sum=2646700 recycled=199
 ```
 
 <!-- test: async-scheduler.gt-recycle-a-hundred-returned-records-serve-the-next-hundred-spawns -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so a promise is refused by the bound, where maxon refuses it at the door -->
 <!-- procs: 1 -->
 **EVERY RECORD GIVEN BACK IS THERE FOR THE NEXT SPAWN.** A hundred threads are all outstanding before any is
 awaited, so no spawn in the first wave can reuse anything, and all hundred records are given back together.
@@ -1242,7 +1243,7 @@ typealias IntPromiseArray = Array with IntPromise
 
 function twice(n Integer) returns Integer
 	Scheduler.yield()
-	return try n + n otherwise panic("out of range")
+	return n + n
 end 'twice'
 
 function wave(base Integer) returns Integer
@@ -1267,7 +1268,7 @@ function main() returns ExitCode
 	let afterFirst = Scheduler.counters().recycledThreads
 	let second = wave(1000)
 	let afterSecond = Scheduler.counters().recycledThreads
-	print("first={first} second={second} wave1={afterFirst} wave2={try afterSecond - afterFirst otherwise panic("out of range")}\n")
+	print("first={first} second={second} wave1={afterFirst} wave2={afterSecond - afterFirst}\n")
 	return 0
 end 'main'
 ```

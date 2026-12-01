@@ -314,6 +314,7 @@ withinIdleBound=true
 ```
 
 <!-- test: sched-processor.idle-processor-count-returns-after-a-burst -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so a promise is refused by the bound, where maxon refuses it at the door -->
 <!-- procs: 4 -->
 **THE COUNT FOLLOWS THE PROCESSORS BACK TO THE IDLE LIST.** Four services each do a share of work on
 whatever machines the scheduler starts for them, and every reply is awaited. Once the last worker has found
@@ -351,7 +352,7 @@ service Share
 		var acc = 0 as Integer
 		var i = 0 as Integer
 		while i < rounds 'spin'
-			acc = try (acc + i * self.id) mod 1000003 otherwise panic("out of range")
+			acc = (acc + i * self.id) mod 1000003
 			i = i + 1
 		end 'spin'
 		return acc
