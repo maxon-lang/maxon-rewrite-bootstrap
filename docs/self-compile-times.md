@@ -333,6 +333,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | a3dcdbab | An array's slice whose run the range analysis proves inside the array is its twin that cannot fail, with no try | 188518 | 1475 | 1473 | 1472 | 7628204 | 725.5 | — | joyces-macbook-pro.local arm64-macos | C2 +4.1% | 991 |
 | 2026-12-01 | 6281f30b | An open to append on the three systems and a write of bytes to standard output and error: FileWriter.openAppend and __Builtins.writeStandard | 188618 | 2212 | 2141 | 2077 | 7865336 | 719.6 | 746.3 | desky x64-windows |  | 1443 |
 | 2026-12-01 | 32a76aff | A parameter's yes-or-no facts are bits of one word of ParamSpec | 188630 | 1463 | 1498 | 1457 | 7631020 | 711.9 | — | joyces-macbook-pro.local arm64-macos |  | 986 |
+| 2026-12-01 | 044ca79e | What an entry does to an array it is given is a column of the table, and an entry that writes elements in place keeps a frame area | 188633 | 1441 | 1480 | 1460 | 7631276 | 715.8 | — | joyces-macbook-pro.local arm64-macos |  | 977 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
