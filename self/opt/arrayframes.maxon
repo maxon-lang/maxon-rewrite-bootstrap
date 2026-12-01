@@ -146,7 +146,7 @@ export type ArrayFrames
 	end 'useCount'
 
 	// findSlots finds the slots of f that hold an array: each stored to once, with the box of an array f makes; and makes
-	// each load of such a slot a box of its array, and each address of it its array's place.
+	// each load of such a slot, and each load through its address, a box of its array, and each address of it its array's place.
 	function findSlots(mutates self, f ir.IrFunction)
 		ir.resetCounts(slotArray, n: f.slots.count())
 		ir.resetCounts(slotStores, n: f.slots.count())
@@ -172,6 +172,13 @@ export type ArrayFrames
 				if a != noFrameArray then setCount(placeOfReg, i: regIndex(x.dst), v: a)
 			end 'addr'
 		end 'names'
+		// A load through the slot's address, as a helper inlined with its parameter's place gives it, is a load of the slot.
+		for k in 0 upto f.instrs.count() 'through'
+			let x = f.instrAt(k)
+			if x.op != ir.Opcode.opLoadAt then continue 'through'
+			let a = countAt(placeOfReg, i: regIndex(ir.loadAtAddr(x)))
+			if a != noFrameArray then setCount(arrayOfReg, i: regIndex(x.dst), v: a)
+		end 'through'
 	end 'findSlots'
 
 	// findViews finds the frame areas of f that are views of an array f makes: its box, or a load of it, stored in the first
@@ -237,6 +244,7 @@ export type ArrayFrames
 		for k in 0 upto f.instrs.count() 'instrs'
 			let x = f.instrAt(k)
 			if readsInPlace(x.op) then continue 'instrs'
+			if x.op == ir.Opcode.opLoadAt and countAt(placeOfReg, i: regIndex(ir.loadAtAddr(x))) != noFrameArray then continue 'instrs'
 			if x.op == ir.Opcode.opCall 'direct'
 				self.useArgs(f, x: x, own: own, leaves: leaves, reads: reads, first: first)
 				continue 'instrs'
