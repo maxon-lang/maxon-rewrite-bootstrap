@@ -519,7 +519,7 @@ export function sha2From(algorithm HashAlgorithm, consumes start ByteArray, cons
 	let blocks = try (data.count() + algorithm.lengthFieldBytes() + blockBytes) / blockBytes otherwise panic("out of range")
 	let paddedBytes = try blocks * blockBytes otherwise panic("out of range")
 	var padded = ByteArray.create(paddedBytes as ElementIndex, zeroed: false)
-	padded.append(data)
+	padded.append(data.clone())
 	padded.push(paddingMarkerByte)
 	padded.growFilled(try (paddedBytes - messageLengthBytes) as ElementIndex otherwise panic("out of range"), value: paddingFillByte)
 	padded.appendWord64((try (total * bitsPerByte) as Word64 otherwise panic("out of range")).byteSwapped())

@@ -30,7 +30,7 @@ end 'part'
 function wrongAt(cipher Aead, offset Count, plain ByteArray, nonce ByteArray, additional ByteArray) returns Count
 	let sealed = try cipher.seal(nonce, plaintext: plain, additionalData: additional) otherwise panic("sealed")
 	var buffer = bytesFor(7, count: offset)
-	buffer.append(plain)
+	buffer.append(plain.clone())
 	buffer.append(ByteArray.create(16))
 	buffer.append(bytesFor(8, count: 5))
 	let given = buffer.clone()

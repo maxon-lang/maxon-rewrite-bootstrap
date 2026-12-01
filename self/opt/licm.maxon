@@ -594,7 +594,7 @@ export type Licm
 			params.push(r)
 		end 'params'
 		let argsAt = f.args.count()
-		f.args.append(params)
+		f.args.append(params.clone())
 		for j in 0 upto stack.count() 'enter'
 			let pb = stack[j]
 			editor.loadEdges(f, b: pb)

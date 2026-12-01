@@ -69,7 +69,7 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 		if ofInterface 'self'
 			generics.push(nt)
 			if ast.familyOfSelf(ms.types, reads: p.types, t: nt) == ast.noType 'interface'
-				generics.append(ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: nt).bounds[0].ifaceTy).typeArgs)
+				generics.append(ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: nt).bounds[0].ifaceTy).typeArgs.clone())
 			end 'interface'
 		end 'self'
 		var own = ast.TypeIDList.create(0)

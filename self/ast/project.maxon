@@ -628,7 +628,7 @@ function aliasReach(p Project, module Count, aliases OrdinalList, mutates reache
 		for k in res.aliasReaches.valueAt(slot).modules 'modules'
 			pushModule(reached, m: k)
 		end 'modules'
-		pending.append(res.aliasReaches.valueAt(slot).aliases)
+		pending.append(res.aliasReaches.valueAt(slot).aliases.clone())
 	end 'aliases'
 	return true
 end 'aliasReach'
@@ -799,7 +799,7 @@ export function addModule(mutates p Project, consumes m Module) returns diag.Mod
 	tree.module = id
 	copyM.tree = freeze(tree)
 	var byPath = thaw(p.byPath)
-	byPath.insert(copyM.path, value: id)
+	byPath.insert(copyM.path.clone(), value: id)
 	p.byPath = freeze(byPath)
 	p.modules.push(copyM)
 	addSlots(p.types, ft: p.funcs)

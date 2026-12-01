@@ -11,7 +11,7 @@ type TlsTranscript
 	end 'create'
 
 	function append(mutates self, message ByteArray)
-		messages.append(message)
+		messages.append(message.clone())
 		running.update(message)
 	end 'append'
 

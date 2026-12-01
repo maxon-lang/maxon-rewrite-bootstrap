@@ -668,13 +668,29 @@ function writeBack(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	l.writeBacks.truncate(mark)
 end 'writeBack'
 
-// arrayAppendCopy pushes a copy of each element of other, which is only read. The length of other is read once, before
-// the first push.
-function arrayAppendCopy(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, other Reg)
-	let n = arrayLength(l, p: p, ms: ms, box: box, arr: other)
-	let zero = konst(l, value: 0 as Word)
-	appendSpan(l, p: p, ms: ms, box: box, arr: arr, other: other, start: zero, span: n)
-end 'arrayAppendCopy'
+// arrayAppendMove moves every element of other, which it consumes, in after the last element of arr: one copy of their
+// bytes (rt.array.appendMoved), which moves an element whichever way the array holds it, a byte, a word, a String's words or
+// the words of a record held in place, since an element owns what it points to and the copy is the only one left. The entry
+// makes other's length 0, so that its drop frees its buffer and its box and drops no element. The checker refuses an append
+// of an array to itself, which it mutates and consumes at once.
+function arrayAppendMove(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, other Reg)
+	let size = konst(l, value: try elementSpanBytes(p, ms: ms, box: box) as Word otherwise panic("lower: an element past a word"))
+	entryVoid(l, p: p, site: box.site, symbol: Rt.rtArrayAppendMoved, args: argsOf3(arr, b: other, c: size))
+	dropValue(l, p: p, ms: ms, v: other, t: box.ty)
+end 'arrayAppendMove'
+
+// elementSpanBytes is the bytes an element of the array takes in its buffer: one for a byte, a word for a word or a box, a
+// String's words and a record's held in place.
+function elementSpanBytes(p ast.Project, ms ast.ModuleState, box ArrayBox) returns Count
+	return match elementWay(p, ms: ms, box: box) 'way'
+		heldPacked gives 1 as Count
+		heldInline(words) gives wordOffset(words)
+		heldString gives stringValueBytes
+		heldWord gives wordBytes
+		heldBox gives wordBytes
+		heldAddress(_) gives panic("ir: an element held as the address of words elsewhere")
+	end 'way'
+end 'elementSpanBytes'
 
 // appendSpan pushes a copy of each of the span elements of other from start, which lie in it, to arr, which may be other.
 // An element whose copy is its bytes (plainElementBytes) is copied with the rest of the span in one entry that makes the
@@ -929,14 +945,39 @@ end 'arrayPushCopies'
 function arrayGrowFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, newLength Reg, value Reg)
 	let length = arrayLength(l, p: p, ms: ms, box: box, arr: arr)
 	let missing = saturatingSub(l, a: newLength, b: length)
-	arrayPushCopies(l, p: p, ms: ms, box: box, arr: arr, n: missing, value: value)
+	arrayPushMoving(l, p: p, ms: ms, box: box, arr: arr, n: missing, value: value)
 end 'arrayGrowFilled'
 
 // arrayRefill makes the array newLength copies of value: every element it held is dropped.
 function arrayRefill(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, newLength Reg, value Reg)
 	arrayClear(l, p: p, ms: ms, box: box, arr: arr)
-	arrayPushCopies(l, p: p, ms: ms, box: box, arr: arr, n: newLength, value: value)
+	arrayPushMoving(l, p: p, ms: ms, box: box, arr: arr, n: newLength, value: value)
 end 'arrayRefill'
+
+// arrayPushMoving pushes n elements of value, which the call consumes: copies of it and then the value itself, moved in last,
+// or for n of 0 the value's drop. A scalar is one fill, which leaves nothing to drop.
+function arrayPushMoving(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, n Reg, value Reg)
+	if fillsInOneCall(p, ms: ms, box: box) 'scalar'
+		arrayFill(l, p: p, ms: ms, box: box, arr: arr, count: n, v: value)
+		return
+	end 'scalar'
+	let filling = l.b.newBlock()
+	let none = l.b.newBlock()
+	let done = l.b.newBlock()
+	let empty = isZero(l, v: n)
+	l.b.terminate(l.cur, t: newBranch(empty, ifTrue: none, ifFalse: filling))
+	l.cur = filling
+	let one = konst(l, value: 1 as Word)
+	let copies = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newBin(copies, op: BinOp.binSub, left: n, right: one, unsigned: true, fail: noBlock))
+	arrayPushCopies(l, p: p, ms: ms, box: box, arr: arr, n: copies, value: value)
+	arrayPush(l, p: p, ms: ms, box: box, arr: arr, v: value)
+	goTo(l, target: done)
+	l.cur = none
+	dropValue(l, p: p, ms: ms, v: value, t: arrayElem(p, ms: ms, box: box))
+	goTo(l, target: done)
+	l.cur = done
+end 'arrayPushMoving'
 
 // elementsEqual is whether two values of the element type are equal: strings by their bytes, anything else that the checker
 // lets through (checkElementsComparable) by its word.

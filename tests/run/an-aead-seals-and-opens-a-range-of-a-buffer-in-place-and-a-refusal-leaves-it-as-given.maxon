@@ -54,7 +54,7 @@ end 'Case'
 // placed is the buffer with the bytes after a prefix of before bytes, room for a tag after them, and after more bytes.
 function placed(bytes ByteArray, before Count, after Count) returns ByteArray
 	var buffer = filler(0x5A, count: before)
-	buffer.append(bytes)
+	buffer.append(bytes.clone())
 	buffer.append(ByteArray.create(16))
 	buffer.append(filler(0xA5, count: after))
 	return buffer

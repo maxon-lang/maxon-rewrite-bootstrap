@@ -36,7 +36,7 @@ export type TlsConnection
 			inbound.clear()
 			consumed = 0
 		end 'drained'
-		inbound.append(bytes)
+		inbound.append(bytes.clone())
 		try cutRecords()
 	end 'feed'
 
@@ -95,7 +95,7 @@ export type TlsConnection
 			return
 		end 'one'
 		for record in records 'eachRecord'
-			into.append(record)
+			into.append(record.clone())
 		end 'eachRecord'
 	end 'takeRecords'
 

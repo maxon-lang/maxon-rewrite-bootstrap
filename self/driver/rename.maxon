@@ -537,7 +537,7 @@ end 'templateParts'
 function withParens(parts TemplateParts) returns TemplateParts
 	var wrapped = TemplateParts.create(0)
 	wrapped.push(TemplatePart.text("("))
-	wrapped.append(parts)
+	wrapped.append(parts.clone())
 	wrapped.push(TemplatePart.text(")"))
 	return wrapped
 end 'withParens'

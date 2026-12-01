@@ -110,7 +110,7 @@ end 'chaChaDoubleRound'
 // refused (E5001).
 function chaChaBlock(state ChaChaWords, mutates block ChaChaWords)
 	block.clear()
-	block.append(state)
+	block.append(state.clone())
 	for _ in 0 upto chaChaDoubleRounds 'rounds'
 		chaChaDoubleRound(block)
 	end 'rounds'

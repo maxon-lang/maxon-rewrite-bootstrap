@@ -403,7 +403,7 @@ function replacePending(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let boxTy = pendingType(l, p: p, ms: ms, handler: c.info.fn)
 	var values = RegList.create(0)
 	values.push(zero)
-	values.append(captures)
+	values.append(captures.clone())
 	let box = builtinRecord(l, p: p, ms: ms, t: boxTy, values: values)
 	popPending(l, n: mark)
 	let status = konst(l, value: sendStoppedWord)

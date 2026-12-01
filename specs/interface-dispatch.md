@@ -1670,7 +1670,6 @@ end 'main'
 ```
 
 <!-- test: interface-borrowed-field-drop-in-loop -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 ```maxon
 typealias StrArray = Array with String
 
@@ -1710,7 +1709,7 @@ type Allocator
 	export var f4 as StrArray
 	export var f5 as StrArray
 
-	static function create(query Query) returns Allocator
+	static function create(consumes query Query) returns Allocator
 		return Self{query: query, f0: StrArray.create(0), f1: StrArray.create(0), f2: StrArray.create(0), f3: StrArray.create(0), f4: StrArray.create(0), f5: StrArray.create(0)}
 	end 'create'
 
@@ -1719,7 +1718,7 @@ type Allocator
 	end 'run'
 end 'Allocator'
 
-function allocateFor(query Query) returns bool
+function allocateFor(consumes query Query) returns bool
 	let allocator = Allocator.create(query)
 	return allocator.run()
 end 'allocateFor'
@@ -1729,12 +1728,12 @@ function main() returns ExitCode
 	var trueCount = 0 as Count
 	var i = 0 as Count
 	while i < 4 'loop'
-		if allocateFor(concrete) 'ok'
-			trueCount = trueCount + 1
+		if allocateFor(concrete.clone()) 'ok'
+			trueCount = try trueCount + 1 otherwise panic("out of range")
 		end 'ok'
 		i = i + 1
 	end 'loop'
-	return trueCount as ExitCode
+	return try trueCount as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

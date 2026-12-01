@@ -227,7 +227,7 @@ export type ByteWriter
 
 	export function run(mutates self, value ByteArray)
 		self.count(value.count())
-		bytes.append(value)
+		bytes.append(value.clone())
 	end 'run'
 
 	export function digest(mutates self, d Digest)

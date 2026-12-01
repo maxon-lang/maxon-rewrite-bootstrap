@@ -16,7 +16,7 @@ export function textLines(reply DebugReply) returns StringArray
 	var lines = StringArray.create(0)
 	match reply 'which'
 		quit then lines.push("quit")
-		spoken(spokenLines) then lines.append(spokenLines)
+		spoken(spokenLines) then lines.append(spokenLines.clone())
 		breakpoint(answer) then lines.push(breakpointText(answer))
 		stopped(stop) then appendStop(lines, stop: stop)
 		walked(frames) then appendFrames(lines, frames: frames)

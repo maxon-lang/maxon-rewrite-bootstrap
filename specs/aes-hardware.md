@@ -534,7 +534,7 @@ end 'toHex'
 
 function counterBlock(nonce ByteArray, counter Count) returns ByteArray
 	var block = ByteArray.create(0)
-	block.append(nonce)
+	block.append(nonce.clone())
 	block.push(((counter shr 24) and 0xFF) as Byte)
 	block.push(((counter shr 16) and 0xFF) as Byte)
 	block.push(((counter shr 8) and 0xFF) as Byte)
@@ -568,7 +568,7 @@ function mismatches(keyBytes Count) returns Count
 				let region = bytesFor(try keyBytes + group + first * 3 + mode otherwise panic("out of range"), count: group * 16)
 				var buffer = ByteArray.create(0)
 				buffer.append(b"abcde")
-				buffer.append(region)
+				buffer.append(region.clone())
 				buffer.append(b"xyz")
 				__Builtins.aesCtrXor(buffer, 5, schedule, counterBlock(nonce, counter: counter), first, group as Count)
 				let shifted = try (counter + first) as AesCounter otherwise panic("out of range")
@@ -619,7 +619,7 @@ end 'toHex'
 
 function counterBlock(nonce ByteArray, counter Count) returns ByteArray
 	var block = ByteArray.create(0)
-	block.append(nonce)
+	block.append(nonce.clone())
 	block.push(((counter shr 24) and 0xFF) as Byte)
 	block.push(((counter shr 16) and 0xFF) as Byte)
 	block.push(((counter shr 8) and 0xFF) as Byte)

@@ -85,7 +85,7 @@ public type TlsX509Peer implements TlsPeerAuthenticator
 			// The roots that a certificate of the chain names, as its issuer or as its subject, are the pool of this chain
 			// alone; none at all is an unknown authority.
 			var chain = ByteArrays from [leaf.clone()]
-			chain.append(intermediates)
+			chain.append(intermediates.clone())
 			let candidates = tlsSystemCandidates(chain)
 			if candidates.isEmpty() 'unknown'
 				refusal = TlsPeerRefusal.refused(x509error.X509VerifyError.unknownAuthority)

@@ -1170,7 +1170,7 @@ function main() returns ExitCode
 	src.push(Cell.create(2))
 	var dest = Cells.create(0)
 	dest.push(Cell.create(0))
-	dest.append(src)
+	dest.append(src.clone())
 	var moved = (try dest.get(1) otherwise Cell.create(-1)).clone()
 	moved.value = 99
 	let seen = src.get(0)
@@ -1233,7 +1233,7 @@ function main() returns ExitCode
 	src.push("the second long string that lives on the heap {41 + 2}")
 	var dest = Names.create(0)
 	dest.push("a destination string that lives on the heap {1 + 2}")
-	dest.append(src)
+	dest.append(src.clone())
 	for name in dest 'each'
 		print("{name}\n")
 	end 'each'
@@ -1838,7 +1838,7 @@ array is coherent: the destination copies out first and the slice still names th
 function main() returns ExitCode
 	var arr = FullRangeIntArray from [1, 2, 3]
 	let sub = try arr.slice(0, endIndex: 2) otherwise return 1
-	arr.append(sub)
+	arr.append(sub.clone())
 	var sum = 0 as FullRangeInt
 	var i = 0 as Count
 	while i < arr.count() 'loop'
@@ -5514,7 +5514,7 @@ type Pool uses Element
 	end 'create'
 
 	function fill(mutates self, head Element, tail Element) where Element implements Copyable
-		items.growFilled(3, value: head)
+		items.growFilled(3, value: head.clone())
 		items.push(tail.clone())
 	end 'fill'
 

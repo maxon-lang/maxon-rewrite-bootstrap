@@ -234,6 +234,6 @@ function tls13ExpandWith(key sha2.HmacKey, label String, context ByteArray, leng
 	info.push(try fullLabel.count() as Byte otherwise panic("out of range"))
 	info.append(fullLabel)
 	info.push(try context.count() as Byte otherwise panic("out of range"))
-	info.append(context)
+	info.append(context.clone())
 	return try sha2.hkdfExpandWith(key, info: info, length: length) otherwise panic("tls13ExpandWith: a length the callers bounded was refused")
 end 'tls13ExpandWith'

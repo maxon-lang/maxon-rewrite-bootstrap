@@ -262,7 +262,7 @@ export function buildMachOImage(layout ImageLayout, imports NameList) returns Im
 	end 'binds'
 	// The data comes first in __DATA and __got on a page after it, so every rebase precedes every bind.
 	var fixups = layout.relocated()
-	fixups.append(binds)
+	fixups.append(binds.clone())
 	let pageStarts = machoPageStarts(fixups, pages: dataSegmentSize / machoPageBytes)
 	let chainedFixups = buildChainedFixups(dataSegmentOffset, pageStarts: pageStarts, imports: imports)
 	let exportsTrieOffset = alignUp(sum(linkeditOffset, b: chainedFixups.count()), alignment: machoLinkeditAlignment)

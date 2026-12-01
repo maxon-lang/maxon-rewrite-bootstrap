@@ -2017,7 +2017,7 @@ function libraryMembersOf(p ast.Project) returns LibraryMemberMap
 					none then break
 				end 'seen'
 				if not modules.contains(m) then modules.push(m)
-				members.insert(names[j], value: modules)
+				members.insert(names[j].clone(), value: modules)
 			end 'names'
 		end 'decls'
 	end 'modules'

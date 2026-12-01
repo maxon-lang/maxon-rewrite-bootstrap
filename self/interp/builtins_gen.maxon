@@ -739,6 +739,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryArrayShrink(vm, f: f, x: x)
 		return
 	end 'rtArrayShrink'
+	if symbol == ir.Rt.rtArrayAppendMoved 'rtArrayAppendMoved'
+		try entryArrayAppendMoved(vm, f: f, x: x)
+		return
+	end 'rtArrayAppendMoved'
 	if symbol == ir.Rt.rtArrayAppendSpan 'rtArrayAppendSpan'
 		try entryArrayAppendSpan(vm, f: f, x: x)
 		return

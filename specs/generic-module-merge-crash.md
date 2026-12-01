@@ -61,7 +61,7 @@ type Container uses Op implements Mergeable with Wrapper where Op implements Cop
 	end 'opsCount'
 
 	function appendOps(mutates self, source Self)
-		self.ops.append(source.ops)
+		self.ops.append(source.ops.clone())
 	end 'appendOps'
 
 	function itemCount() returns Count
@@ -82,7 +82,7 @@ type Container uses Op implements Mergeable with Wrapper where Op implements Cop
 		return Wrapper.create(src.value)
 	end 'cloneItem'
 
-	function pushOp(mutates self, op Op)
+	function pushOp(mutates self, op Op) where Op implements Copyable
 		self.ops.push(op.clone())
 	end 'pushOp'
 end 'Container'

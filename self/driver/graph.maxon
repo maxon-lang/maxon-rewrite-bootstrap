@@ -111,8 +111,8 @@ type TaskGraph
 	function addProjectTask(mutates self, stage Stage, also TaskIDs)
 		let id = tasks.count()
 		let firstInput = inputs.count()
-		inputs.append(group)
-		inputs.append(also)
+		inputs.append(group.clone())
+		inputs.append(also.clone())
 		tasks.push(Task.make(stage, module: 0, firstInput: firstInput, inputCount: inputs.count() - firstInput))
 		group = TaskIDs.create(0)
 		group.push(id)
@@ -124,8 +124,8 @@ type TaskGraph
 	function addSideTask(mutates self, stage Stage, also TaskIDs) returns Count
 		let id = tasks.count()
 		let firstInput = inputs.count()
-		inputs.append(group)
-		inputs.append(also)
+		inputs.append(group.clone())
+		inputs.append(also.clone())
 		tasks.push(Task.make(stage, module: 0, firstInput: firstInput, inputCount: inputs.count() - firstInput))
 		return id
 	end 'addSideTask'
@@ -142,7 +142,7 @@ type TaskGraph
 			if groupOfModules 'previous'
 				inputs.push(moduleTask[m])
 			end 'previous' else 'project'
-				inputs.append(group)
+				inputs.append(group.clone())
 			end 'project'
 			if readsNamedModules(stage) 'named'
 				for j in 0 upto deps[m].count() 'deps'
@@ -176,7 +176,7 @@ type TaskGraph
 			added.push(addTaskAfter(Stage.parse, module: ast.modIndex(program[i]), before: before, also: scans))
 		end 'program'
 		var waited = added.clone()
-		waited.append(scans)
+		waited.append(scans.clone())
 		var place = 0 as Count
 		for i in 0 upto library.count() 'library'
 			var also = waited.clone()
@@ -211,8 +211,8 @@ type TaskGraph
 	function addTaskAfter(mutates self, stage Stage, module Count, before TaskIDs, also TaskIDs) returns Count
 		let id = tasks.count()
 		let firstInput = inputs.count()
-		inputs.append(before)
-		inputs.append(also)
+		inputs.append(before.clone())
+		inputs.append(also.clone())
 		tasks.push(Task.make(stage, module: module, firstInput: firstInput, inputCount: inputs.count() - firstInput))
 		moduleTask[module] = id
 		return id

@@ -469,7 +469,7 @@ export function derElement(identifier Byte, contents ByteArray) returns ByteArra
 	var element = ByteArray.create(0)
 	element.push(identifier)
 	element.append(derLengthOctets(contents.count()))
-	element.append(contents)
+	element.append(contents.clone())
 	return element
 end 'derElement'
 

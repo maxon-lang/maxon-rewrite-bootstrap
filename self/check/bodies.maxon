@@ -210,7 +210,7 @@ end 'recordFieldUses'
 
 function recordAll(mutates c Checker, calls ast.NodeIDList)
 	noteCaller(c)
-	c.recorded.append(calls)
+	c.recorded.append(calls.clone())
 end 'recordAll'
 
 // noteCaller lists the function being checked among those whose bodies need an instance of a generic, the first time one

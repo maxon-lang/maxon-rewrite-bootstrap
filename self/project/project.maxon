@@ -1219,7 +1219,7 @@ end 'addEveryTestFile'
 
 function addModuleTestFiles(mutates p ast.Project, m Count, includesManual bool) returns Count
 	let tests = testFilesIn(p.modules[m].dir, includesManual: includesManual)
-	p.modules[m].filePaths.append(tests)
+	p.modules[m].filePaths.append(tests.clone())
 	return tests.count()
 end 'addModuleTestFiles'
 

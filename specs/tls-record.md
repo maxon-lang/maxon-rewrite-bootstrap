@@ -474,7 +474,7 @@ function sealed12(sealer Sealer, ivHex String, sequenceNumber Sequence, typeByte
 	if explicitNonce 'explicit'
 		body = bigEndian(sequenceNumber)
 		nonce = fromHex(ivHex)
-		nonce.append(body)
+		nonce.append(body.clone())
 	end 'explicit'
 	body.append(sealer.seal(nonce, plaintext: plaintext, additionalData: additionalData))
 	var record = header(typeByte, length: body.count())

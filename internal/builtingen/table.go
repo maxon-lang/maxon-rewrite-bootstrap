@@ -993,7 +993,9 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "ArraySetProven"},
 	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Field: "ArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
 	{Owner: "Array", Name: "push", Self: "mutates", Params: []string{"consumes value Element"}, Intrinsic: "ArrayPush", Count: countGrowOne},
-	{Owner: "Array", Name: "append", Self: "mutates", Params: []string{"other Self"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayAppend", Count: countGrow},
+	// append moves other's elements in after the last, in one copy of their bytes, and frees other's buffer: nothing is copied
+	// or dropped, so no element needs a bound.
+	{Owner: "Array", Name: "append", Self: "mutates", Params: []string{"consumes other Self"}, Intrinsic: "ArrayAppend", Count: countGrow},
 	{Owner: "Array", Name: "insert", Self: "mutates", Params: []string{"at ElementIndex", "consumes value Element"}, Intrinsic: "ArrayInsert", Count: countGrowOne},
 	// remove and pop shrink the count where they succeed and change nothing where they fail, so shrink is true of both exits;
 	// their twins, which only succeed, shrink it by exactly one.
@@ -1013,8 +1015,8 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "reserve", Self: "mutates", Params: []string{"minCapacity ElementIndex"}, Intrinsic: "ArrayReserve", Count: countKeep},
 	{Owner: "Array", Name: "resize", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArrayResize", Checked: true},
 	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "Self", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArraySlice"},
-	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
-	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
+	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
+	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// hashesAsStorage and storageHash are maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self),
 	// which cmd/convert wrote as them while Array.maxon was converted, and which stdlib/core/Array.maxon calls now: whether the
 	// array hashes as the fold of the bytes of its storage (ast.storageHashes), and that fold under a seed, the library's alone.
@@ -1096,7 +1098,7 @@ var tableFunctions = []function{
 	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Intrinsic: "ArrayGetProven", Field: "FixedArrayGetProven", Requires: requiresIndexBelow},
 	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "FixedArraySetProven"},
 	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Field: "FixedArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
-	{Owner: "FixedArray", Name: "refill", Self: "mutates", Params: []string{"value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "FixedArrayRefill", Count: countKeep},
+	{Owner: "FixedArray", Name: "refill", Self: "mutates", Params: []string{"consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "FixedArrayRefill", Count: countKeep},
 
 	// A buffer's length is the count of its elements, and get lends the one at an index below it, as an array's does.
 	{Owner: "ManagedMemory", Name: "length", Result: "Count", Intrinsic: "ArrayCount"},
@@ -1122,7 +1124,7 @@ var tableFunctions = []function{
 	// swap exchanges two elements where they are: neither is copied or dropped, so no element needs a bound. It is the buffer's
 	// row, and maxon's Array.swap, which its sorts call, is library code over it.
 	{Owner: "ManagedMemory", Name: "swap", Self: "mutates", Params: []string{"i ElementIndex", "j? ElementIndex"}, Throws: "ManagedMemoryError", Intrinsic: "ArraySwap"},
-	{Owner: "ManagedMemory", Name: "append", Self: "mutates", Params: []string{"other Self"}, Bounds: []string{"T Copyable"}, Intrinsic: "ArrayAppend"},
+	{Owner: "ManagedMemory", Name: "append", Self: "mutates", Params: []string{"consumes other Self"}, Intrinsic: "ArrayAppend"},
 	{Owner: "ManagedMemory", Name: "remove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "T", Throws: "ManagedMemoryError", Intrinsic: "ArrayRemove"},
 	{Owner: "ManagedMemory", Name: "swapRemove", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "T", Throws: "ManagedMemoryError", Intrinsic: "ArraySwapRemove"},
 	{Owner: "ManagedMemory", Name: "clear", Self: "mutates", Bounds: []string{"T Droppable"}, Intrinsic: "ArrayClear"},
@@ -1976,6 +1978,7 @@ var entries = []entry{
 	{"RecsFill", "rt.recs.fill", "Arrays", roleCall, "(array of records held in place, count, bytes): appends count zeroed elements of bytes bytes, making the room once and zeroing it in one pass, as as many rt.recs.open at the end would"},
 	{"RecsShrink", "rt.recs.shrink", "Arrays", roleCall, "(array of records held in place, length, bytes): sets the length to one that is not above it, keeping the buffer"},
 	{"ArrayShrink", "rt.array.shrink", "Arrays", roleCall, "(array or byte array, length): sets the length to one that is not above it, keeping the buffer; what was above it was moved out or needs no drop"},
+	{"ArrayAppendMoved", "rt.array.appendMoved", "Arrays", roleCall, "(array or byte array, other of the same type, bytes): moves every element of other in after the last by one copy of their bytes, bytes an element, and makes other's length 0, so that its drop frees its buffer and drops no element; other is never the array"},
 	{"ArrayAppendSpan", "rt.array.appendSpan", "Arrays", roleCall, "(array or byte array, other of the same type, start, count, bytes): appends the count elements of other from start, which the code checked lie in it, by copying their bytes, bytes an element: for an element whose copy is its bytes (ir.plainElementBytes); other may be the array"},
 
 	{"FrozenFreeze", "rt.frozen.freeze", "Shared", roleCall, "(value) -> frozen: moves the value into a new box with a count of 1; the backend stores a String's word after it"},
@@ -2342,6 +2345,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"RecsFill", "recordsFill(array Count, count Count, bytes Count)"},
 	{"RecsShrink", "recordsShrink(array Count, length Count, bytes Count)"},
 	{"ArrayShrink", "arrayShrink(array Count, length Count)"},
+	{"ArrayAppendMoved", "arrayAppendMoved(array Count, other Count, elementBytes Count)"},
 	{"ArrayAppendSpan", "arrayAppendSpan(array Count, other Count, start Count, count Count, elementBytes Count)"},
 	{"BytesNew", "bytesNew() Count"},
 	{"BytesNewWith", "bytesNewWith(count Count) Count"},

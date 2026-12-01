@@ -146,7 +146,7 @@ export function seenInterfaces(p Project, ms ModuleState, from diag.ModuleID, t 
 	if typeKind(ms.types, reads: p.types, t: t) == TypeKind.interfaceTy or typeKind(ms.types, reads: p.types, t: t) == TypeKind.typeParam 'abstract'
 		return out
 	end 'abstract'
-	out.append(typeEntry(ms.types, reads: p.types, t: originOf(ms.types, reads: p.types, t: t)).conforms)
+	out.append(typeEntry(ms.types, reads: p.types, t: originOf(ms.types, reads: p.types, t: t)).conforms.clone())
 	let key = extensionKey(p, ms: ms, t: t)
 	if key.isSome() and from != diag.stdlibID 'extensions'
 		let owner = key.unwrap()
@@ -230,7 +230,7 @@ export function interfaceExtensionArgs(p Project, mutates ms ModuleState, recv T
 			let declared = originOf(ms.types, reads: p.types, t: recv)
 			let params = cloneTypeArgs(typeEntry(ms.types, reads: p.types, t: declared).typeParams)
 			let bound = substituteType(ms.types, reads: p.types, t: have[i], params: params, args: typeArgsOf(ms.types, reads: p.types, t: recv))
-			args.append(typeEntry(ms.types, reads: p.types, t: bound).typeArgs)
+			args.append(typeEntry(ms.types, reads: p.types, t: bound).typeArgs.clone())
 			return args
 		end 'direct'
 	end 'each'
@@ -584,13 +584,13 @@ function widenedResults(p Project, mutates ms ModuleState, t TypeID, wantOrig Ty
 		var params = TypeIDList.create(0)
 		let declaring = originOf(ms.types, reads: p.types, t: wantReq.iface)
 		params.push(typeEntry(ms.types, reads: p.types, t: declaring).selfParam)
-		params.append(typeEntry(ms.types, reads: p.types, t: declaring).typeParams)
+		params.append(typeEntry(ms.types, reads: p.types, t: declaring).typeParams.clone())
 		var haveArgs = TypeIDList.create(0)
 		haveArgs.push(t)
-		haveArgs.append(haveReq.bindings)
+		haveArgs.append(haveReq.bindings.clone())
 		var wantArgs = TypeIDList.create(0)
 		wantArgs.push(t)
-		wantArgs.append(wantReq.bindings)
+		wantArgs.append(wantReq.bindings.clone())
 		for spec in funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params 'params'
 			let ty = spec.ty
 			if substituteType(ms.types, reads: p.types, t: ty, params: params, args: haveArgs) != substituteType(ms.types, reads: p.types, t: ty, params: params, args: wantArgs) 'parameter'

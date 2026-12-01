@@ -424,7 +424,7 @@ end 'requirementText'
 function requirementParams(p ast.Project, ms ast.ModuleState, iface ast.TypeID) returns ast.TypeIDList
 	let orig = ast.originOf(ms.types, reads: p.types, t: iface)
 	var params = oneType(ast.typeEntry(ms.types, reads: p.types, t: orig).selfParam)
-	params.append(ast.typeEntry(ms.types, reads: p.types, t: orig).typeParams)
+	params.append(ast.typeEntry(ms.types, reads: p.types, t: orig).typeParams.clone())
 	return params
 end 'requirementParams'
 
@@ -432,7 +432,7 @@ end 'requirementParams'
 // binds.
 function requirementArgs(p ast.Project, ms ast.ModuleState, iface ast.TypeID, own ast.TypeID) returns ast.TypeIDList
 	var args = oneType(own)
-	args.append(ast.typeEntry(ms.types, reads: p.types, t: iface).typeArgs)
+	args.append(ast.typeEntry(ms.types, reads: p.types, t: iface).typeArgs.clone())
 	return args
 end 'requirementArgs'
 
@@ -440,7 +440,7 @@ end 'requirementArgs'
 // implements the interface it was found in: own, then the types that req's interface is bound to there.
 function requirementBindings(own ast.TypeID, req ast.Requirement) returns ast.TypeIDList
 	var args = oneType(own)
-	args.append(req.bindings)
+	args.append(req.bindings.clone())
 	return args
 end 'requirementBindings'
 

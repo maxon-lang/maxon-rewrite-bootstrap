@@ -196,7 +196,7 @@ export type Threader
 				end 'args'
 				editor.edges.argsStart[e] = f.args.count()
 				editor.edges.argsCount[e] = moved.count()
-				f.args.append(moved)
+				f.args.append(moved.clone())
 				threaded = plusOne(threaded)
 				changed = true
 				continue 'edges'
@@ -226,7 +226,7 @@ export type Threader
 				end 'outer'
 			end 'args'
 			let first = f.args.count()
-			f.args.append(moved)
+			f.args.append(moved.clone())
 			if self.shared(f, e: e, target: target, start: first, count: moved.count()) 'apart'
 				f.args.truncate(first)
 				continue 'edges'

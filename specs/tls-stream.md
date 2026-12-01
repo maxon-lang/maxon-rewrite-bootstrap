@@ -3716,13 +3716,13 @@ function element(tag Byte, body ByteArray) returns ByteArray
 	var encoded = ByteArray.create(0)
 	encoded.push(tag)
 	encoded.push(try body.count() as Byte otherwise panic("out of range"))
-	encoded.append(body)
+	encoded.append(body.clone())
 	return encoded
 end 'element'
 
 function join(first ByteArray, second ByteArray) returns ByteArray
 	var joined = first.clone()
-	joined.append(second)
+	joined.append(second.clone())
 	return joined
 end 'join'
 
@@ -3746,7 +3746,7 @@ end 'zeros'
 function sec1(scalar ByteArray, tail ByteArray) returns ByteArray
 	var body = element(derInteger, body: fromHex("01"))
 	body.append(element(derOctetString, body: scalar))
-	body.append(tail)
+	body.append(tail.clone())
 	return element(derSequence, body: body)
 end 'sec1'
 
@@ -3754,7 +3754,7 @@ function pkcs8(algorithm ByteArray, privateKey ByteArray, tail ByteArray) return
 	var body = element(derInteger, body: fromHex("00"))
 	body.append(element(derSequence, body: algorithm))
 	body.append(element(derOctetString, body: privateKey))
-	body.append(tail)
+	body.append(tail.clone())
 	return element(derSequence, body: body)
 end 'pkcs8'
 

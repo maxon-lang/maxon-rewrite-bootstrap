@@ -759,7 +759,7 @@ type Generator
 	function visible() returns project.CountList
 		var found = project.CountList.create(0)
 		for s in 0 upto scopes.count() 'scopes'
-			found.append(scopes[s])
+			found.append(scopes[s].clone())
 		end 'scopes'
 		return found
 	end 'visible'

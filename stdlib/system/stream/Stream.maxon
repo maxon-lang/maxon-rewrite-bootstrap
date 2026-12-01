@@ -203,7 +203,7 @@ export type ByteBacklog
 			self.bytes = try self.bytes.slice(self.consumed, endIndex: self.bytes.count()) otherwise panic("ByteBacklog.append: the consumed bytes are inside the backlog")
 			self.consumed = 0
 		end 'compact'
-		self.bytes.append(arrived)
+		self.bytes.append(arrived.clone())
 	end 'append'
 
 	export function takeAtMost(mutates self, most BytePos) returns ByteArray

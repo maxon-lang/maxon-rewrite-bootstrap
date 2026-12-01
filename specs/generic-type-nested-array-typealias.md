@@ -1131,7 +1131,7 @@ type Container uses Element
 	end 'count'
 
 	function mergeExtra(mutates self) where Element implements Copyable
-		self.items.append(self.extra)
+		self.items.append(self.extra.clone())
 	end 'mergeExtra'
 end 'Container'
 

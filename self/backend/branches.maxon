@@ -118,7 +118,7 @@ export type BlockLayout
 			resolved.push(blockIdOf(b))
 		end 'identity'
 		if not endsInTransfers(fn) 'fallsThrough'
-			order.append(fn.order)
+			order.append(fn.order.clone())
 		end 'fallsThrough' else 'reordered'
 			self.resolveJumps(fn)
 			order.push(fn.order[0])

@@ -178,7 +178,7 @@ export type FnBuilder
 	// pushArgs adds the registers to the pool of arguments and gives where they start.
 	export function pushArgs(mutates self, args RegList) returns Reg
 		let start = try f.args.count() as Reg otherwise panic("too many arguments")
-		f.args.append(args)
+		f.args.append(args.clone())
 		return start
 	end 'pushArgs'
 

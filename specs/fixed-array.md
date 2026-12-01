@@ -2908,7 +2908,7 @@ type Ring uses Element
 	end 'put'
 
 	function reset(mutates self, value Element) where Element implements Copyable
-		slots.refill(value)
+		slots.refill(value.clone())
 	end 'reset'
 
 	function at(index ElementIndex) returns Element where Element implements Copyable

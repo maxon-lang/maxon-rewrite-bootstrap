@@ -121,5 +121,5 @@ end 'appendUnsigned'
 function appendVector(mutates output ByteArray, prefix TlsLengthPrefix, contents ByteArray) throws TlsEncodeError
 	if contents.count() > prefix.maximum() then throw TlsEncodeError.vectorTooLong
 	_helpers.appendOrderedWord(output, word: contents.count() as OrderedWord, width: prefix.width(), order: _helpers.ByteOrder.bigEndian)
-	output.append(contents)
+	output.append(contents.clone())
 end 'appendVector'

@@ -134,7 +134,7 @@ function tlsAppendCertificates(mutates bundle ByteArray, text String)
 	for block in blocks 'eachBlock'
 		if block.label != "CERTIFICATE" then continue 'eachBlock'
 		bundle.appendWord64(block.bytes.count() as Word64)
-		bundle.append(block.bytes)
+		bundle.append(block.bytes.clone())
 	end 'eachBlock'
 end 'tlsAppendCertificates'
 

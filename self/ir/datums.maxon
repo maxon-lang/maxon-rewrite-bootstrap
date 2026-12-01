@@ -456,7 +456,7 @@ function finishDatumArray(mutates b DatumBuild, shape DatumShape, parts DatumWor
 		box.roomBytes = try (capacity - parts.count()) * elementBytes otherwise panic("ir: a constant's room past memory")
 	end 'room'
 	b.d.boxes.push(box)
-	b.d.words.append(parts)
+	b.d.words.append(parts.clone())
 	w = DatumWord.make(DatumPart.box, value: wordAt(at))
 end 'finishDatumArray'
 

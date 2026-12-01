@@ -549,7 +549,7 @@ function main() returns ExitCode
 	var second = StringArray.create(0)
 	second.push("appended inner string, long enough to allocate")
 	src.push(second)
-	dest.append(src)
+	dest.append(src.clone())
 	let appended = try dest.get(1) otherwise return 91
 	let s = try appended.get(0) otherwise return 92
 	print("{dest.count()} {src.count()}\n{s}\n")

@@ -272,7 +272,7 @@ end 'nistSignatureEncoding'
 // under the new K, which is kept as an HmacKey, since the next V is taken under it too.
 function nistNonceStep(hash sha2.HashAlgorithm, key sha2.HmacKey, value ByteArray, suffix ByteArray) returns (sha2.HmacKey, ByteArray)
 	var keyed = value.clone()
-	keyed.append(suffix)
+	keyed.append(suffix.clone())
 	let nextKey = sha2.HmacKey.create(hash, key: key.mac(keyed))
 	let nextValue = nextKey.mac(value)
 	return (nextKey, nextValue)
@@ -797,8 +797,8 @@ type NistCurve implements CombPoints
 		nonceValue.growFilled(self.scalarBytes, value: nistNonceOneByte)
 		for separator in ByteArray from [nistZeroByte, nistNonceOneByte] 'eachSeed'
 			var suffix = ByteArray from [separator]
-			suffix.append(privateKey)
-			suffix.append(hashOctets)
+			suffix.append(privateKey.clone())
+			suffix.append(hashOctets.clone())
 			(nonceKey, nonceValue) = nistNonceStep(self.hash, key: nonceKey, value: nonceValue, suffix: suffix)
 		end 'eachSeed'
 		while true 'eachCandidate'

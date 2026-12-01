@@ -382,7 +382,7 @@ end 'entryOf'
 function testsOf(known Known) returns ast.FuncIDList
 	var tests = ast.FuncIDList.create(0)
 	for k in 0 upto known.count() 'modules'
-		tests.append(known[k].tests)
+		tests.append(known[k].tests.clone())
 	end 'modules'
 	return tests
 end 'testsOf'

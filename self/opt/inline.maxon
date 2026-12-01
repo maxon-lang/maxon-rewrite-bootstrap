@@ -501,11 +501,11 @@ export type Inliner
 			added[i].endAt = try added[i].endAt + offset otherwise panic("opt: a function with more instructions than memory")
 		end 'added'
 		f.instrs = exchange(head, value: ir.InstrList.create(0))
-		f.instrs.append(tail)
-		f.blocks.append(added)
+		f.instrs.append(tail.clone())
+		f.blocks.append(added.clone())
 		if keepsSpans 'spans'
 			f.spans = exchange(headSpans, value: ir.SpanList.create(0))
-			f.spans.append(tailSpans)
+			f.spans.append(tailSpans.clone())
 		end 'spans'
 	end 'rebuild'
 
@@ -606,7 +606,7 @@ export type Inliner
 		if dst != ir.noReg then edge.push(value)
 		if err != ir.noReg then edge.push(error)
 		let start = f.args.count()
-		f.args.append(edge)
+		f.args.append(edge.clone())
 		return ir.newJumpWith(ir.blockOf(resume), argsStart: ir.indexOf(start), argsCount: ir.indexOf(edge.count()))
 	end 'resumeEdge'
 end 'Inliner'

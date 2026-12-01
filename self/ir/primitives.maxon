@@ -557,10 +557,10 @@ export function lowerArrayPush(mutates l Lowerer, p ast.Project, mutates ms ast.
 	return konst(l, value: 0 as Word)
 end 'lowerArrayPush'
 
-// lowerArrayAppend pushes a copy of each element of other, which the call only reads.
+// lowerArrayAppend moves the elements of other, which the call consumes, in after the last.
 function lowerArrayAppend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	arrayAppendCopy(l, p: p, ms: ms, box: a, arr: recv, other: args[0])
+	arrayAppendMove(l, p: p, ms: ms, box: a, arr: recv, other: args[0])
 	return konst(l, value: 0 as Word)
 end 'lowerArrayAppend'
 

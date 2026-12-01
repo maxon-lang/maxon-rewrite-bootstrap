@@ -115,7 +115,7 @@ export type Converter
 			passed.push(result)
 		end 'args'
 		let start = f.args.count()
-		f.args.append(passed)
+		f.args.append(passed.clone())
 		editor.retarget(f, b: p, t: ir.newJumpWith(other, argsStart: ir.indexOf(start), argsCount: ir.indexOf(passed.count())))
 		rewritten[p] = true
 		rewritten[s] = true

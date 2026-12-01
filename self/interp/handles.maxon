@@ -104,7 +104,7 @@ function entryFileWrite(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	var word = 0 as ir.Word
 	try 'read'
 		var content = File.readBinary(path)
-		content.append(added)
+		content.append(added.clone())
 		if writeBytes(path, content: content, mode: FilePermission.normal) != 0 'refused'
 			word = caseWord(ast.errorFileWriteFailed)
 		end 'refused'

@@ -523,7 +523,7 @@ type Bag uses Element
 	end 'count'
 
 	function fillTo(mutates self, newLength Idx, value Element, seed Element) where Element implements Copyable
-		items.growFilled(newLength, value: seed)
+		items.growFilled(newLength, value: seed.clone())
 		var n = 0 as Idx
 		while n < newLength 'fill'
 			try items.set(n, value: value.clone()) otherwise 'setErr'
@@ -577,7 +577,7 @@ type Bag uses Element
 	end 'count'
 
 	function fillTo(mutates self, newLength Idx, value Element, seed Element) where Element implements Copyable
-		items.growFilled(newLength, value: seed)
+		items.growFilled(newLength, value: seed.clone())
 		var n = 0 as Idx
 		while n < newLength 'fill'
 			try items.set(n, value: value.clone()) otherwise 'setErr'
@@ -623,7 +623,7 @@ type Bag uses Element
 	end 'count'
 
 	function fillTo(mutates self, newLength Idx, value Element, seed Element) where Element implements Copyable
-		items.growFilled(newLength, value: seed)
+		items.growFilled(newLength, value: seed.clone())
 		var n = 0 as Idx
 		while n < newLength 'fill'
 			try items.set(n, value: value.clone()) otherwise 'setErr'
@@ -673,7 +673,7 @@ type Bag uses Element
 	end 'count'
 
 	function fillTo(mutates self, newLength Idx, value Element, seed Element) returns Element where Element implements Copyable
-		items.growFilled(newLength, value: seed)
+		items.growFilled(newLength, value: seed.clone())
 		var n = 0 as Idx
 		while n < newLength 'fill'
 			try items.set(n, value: value.clone()) otherwise 'setErr'
@@ -717,7 +717,7 @@ type Bag uses Element
 	end 'create'
 
 	function copyFrom(mutates self, other Items, upTo Idx, seed Element) where Element implements Copyable
-		items.growFilled(upTo, value: seed)
+		items.growFilled(upTo, value: seed.clone())
 		var n = 0 as Idx
 		while n < upTo 'copy'
 			let borrowed = try other.get(n) otherwise 'getErr'

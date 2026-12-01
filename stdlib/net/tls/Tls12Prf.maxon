@@ -65,7 +65,7 @@ public type Tls12Prf
 		try tls12RequireRandom(clientRandom)
 		try tls12RequireRandom(serverRandom)
 		var seed = clientRandom.clone()
-		seed.append(serverRandom)
+		seed.append(serverRandom.clone())
 		return tls12Expand(suite.hashAlgorithm(), secret: preMasterSecret, label: tls12MasterSecretLabel, seed: seed, length: tls12MasterSecretBytes)
 	end 'masterSecret'
 
@@ -83,7 +83,7 @@ public type Tls12Prf
 		try tls12RequireRandom(clientRandom)
 		try tls12RequireRandom(serverRandom)
 		var seed = serverRandom.clone()
-		seed.append(clientRandom)
+		seed.append(clientRandom.clone())
 		let keyBytes = suite.keyBytes()
 		let ivBytes = suite.ivBytes()
 		let block = tls12Expand(suite.hashAlgorithm(), secret: masterSecret, label: tls12KeyExpansionLabel, seed: seed, length: (2 * keyBytes + 2 * ivBytes) as Tls12PrfLength)
@@ -139,14 +139,14 @@ end 'tls12Part'
 
 function tls12Expand(hash sha2.HashAlgorithm, secret ByteArray, label String, seed ByteArray, length Tls12PrfLength) returns ByteArray
 	var labelledSeed = label.toByteArray()
-	labelledSeed.append(seed)
+	labelledSeed.append(seed.clone())
 	var output = ByteArray.create(length, zeroed: false)
 	var chain = labelledSeed.clone()
 	let key = sha2.HmacKey.create(hash, key: secret)
 	while output.count() < length 'eachBlock'
 		chain = key.mac(chain)
 		var input = chain.clone()
-		input.append(labelledSeed)
+		input.append(labelledSeed.clone())
 		let block = key.mac(input)
 		let wanted = length - output.count()
 		if block.count() <= wanted 'whole'

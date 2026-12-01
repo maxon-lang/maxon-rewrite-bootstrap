@@ -241,8 +241,8 @@ public type Tls13RecordProtection implements TlsRecordOpener
 		let bodyBytes = try innerBytes + tlsTagBytes otherwise panic("out of range")
 		let header = tlsRecordHeader(TlsContentType.applicationData, version: tlsRecordVersion, bodyBytes: bodyBytes)
 		var record = ByteArray.create(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"), zeroed: false)
-		record.append(header)
-		record.append(plaintext)
+		record.append(header.clone())
+		record.append(plaintext.clone())
 		record.push(try contentType.rawValue as Byte otherwise panic("out of range"))
 		record.resize(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"))
 		let innerEnd = try tlsRecordHeaderBytes + innerBytes otherwise panic("out of range")
@@ -334,7 +334,7 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		record.append(explicit)
 		// The plaintext is copied into the record once, the tag's room after it, and the AEAD seals it where it lies.
 		let plaintextStart = record.count()
-		record.append(plaintext)
+		record.append(plaintext.clone())
 		record.resize(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"))
 		let plaintextEnd = try plaintextStart + plaintext.count() otherwise panic("out of range")
 		if plaintextStart > plaintextEnd or plaintextEnd > tlsRecordLimit or plaintextEnd + tlsTagBytes > record.count() then panic("TlsRecordProtection: the record was sized for its tag")
@@ -465,6 +465,6 @@ end 'tls12AdditionalData'
 
 function tlsConcatenated(head ByteArray, tail ByteArray) returns ByteArray
 	var joined = head.clone()
-	joined.append(tail)
+	joined.append(tail.clone())
 	return joined
 end 'tlsConcatenated'

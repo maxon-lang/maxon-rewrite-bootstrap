@@ -13,7 +13,7 @@ extension Array
 	/// copied out. It saves nothing here, as `append` of a wrapped array compiles to the same code:
 	/// `Array.init(mem)` adopts the memory as the array's box, and a box that is only read is removed.
 	public function appendMemory(mutates self, source ElementMemory) where Element implements Copyable
-		self.managed.append(source)
+		self.managed.append(source.clone())
 	end 'appendMemory'
 end 'Array'
 

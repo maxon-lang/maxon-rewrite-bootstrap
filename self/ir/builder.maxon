@@ -225,7 +225,7 @@ export type Builder
 	// arguments adds the registers of a call to the pool and gives where they start.
 	function arguments(mutates self, args RegList) returns Reg
 		let start = regOf(f.args.count())
-		f.args.append(args)
+		f.args.append(args.clone())
 		return start
 	end 'arguments'
 
@@ -242,7 +242,7 @@ export type Builder
 	// edgeArguments adds the arguments of an edge to the pool and gives where they start.
 	function edgeArguments(mutates self, args RegList) returns Index
 		let start = indexOf(f.args.count())
-		f.args.append(args)
+		f.args.append(args.clone())
 		return start
 	end 'edgeArguments'
 
@@ -319,7 +319,7 @@ export type Builder
 	export function callValueInstr(mutates self, dst Reg, target Reg, args RegList, sig FloatSignature) returns Instr
 		var all = RegList.create(0)
 		all.push(target)
-		all.append(args)
+		all.append(args.clone())
 		let start = self.callArguments(all, floats: sig.args)
 		return newCallValue(dst, argsStart: start, argsCount: regOf(all.count()), floatResult: sig.result)
 	end 'callValueInstr'
@@ -335,7 +335,7 @@ export type Builder
 	// whenInstr schedules a behaviour that body added on serviceRecord, the record of its service.
 	export function whenInstr(mutates self, behaviour Count, serviceRecord Reg, captures RegList) returns Instr
 		let start = self.arguments(argsOf1(serviceRecord))
-		f.args.append(captures)
+		f.args.append(captures.clone())
 		return newWhen(noReg, body: behaviour, serviceStart: start, serviceCount: regOf(1), capturesCount: indexOf(captures.count()))
 	end 'whenInstr'
 
@@ -343,7 +343,7 @@ export type Builder
 	// queues it.
 	export function postedWhenInstr(mutates self, dst Reg, behaviour Count, serviceRecord Reg, captures RegList) returns Instr
 		let start = self.arguments(argsOf1(serviceRecord))
-		f.args.append(captures)
+		f.args.append(captures.clone())
 		return newWhen(dst, body: behaviour, serviceStart: start, serviceCount: regOf(1), capturesCount: indexOf(captures.count()))
 	end 'postedWhenInstr'
 
@@ -378,7 +378,7 @@ export type Builder
 	export function callWitness(mutates self, dst Reg, conv ReceiverConv, slot Count, recv Reg, args RegList, err Reg, sig FloatSignature) returns Instr
 		var all = RegList.create(0)
 		all.push(recv)
-		all.append(args)
+		all.append(args.clone())
 		let start = self.callArguments(all, floats: sig.args)
 		return newCallWitness(dst, recv: conv, slot: slot, argsStart: start, argsCount: regOf(all.count()), errReg: err, floatResult: sig.result)
 	end 'callWitness'

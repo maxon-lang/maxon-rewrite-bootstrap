@@ -44,7 +44,7 @@ export function relocationInto(mutates dest IrFunction, from IrFunction, consume
 		dest.cases.push(SwitchCase.make(from.cases[i].value, target: target, args: shiftedIndex(from.cases[i].args, by: args), argCount: from.cases[i].argCount))
 	end 'cases'
 	let slots = dest.slots.count()
-	dest.slots.append(from.slots)
+	dest.slots.append(from.slots.clone())
 	let frameBoxes = dest.frameBoxes
 	dest.frameBoxes = try frameBoxes + from.frameBoxes otherwise panic("ir: more frame boxes than memory")
 	let bodies = dest.bodies.count()
@@ -56,9 +56,9 @@ export function relocationInto(mutates dest IrFunction, from IrFunction, consume
 		dest.strings.push(from.strings[i].clone())
 	end 'strings'
 	let types = dest.types.count()
-	dest.types.append(from.types)
+	dest.types.append(from.types.clone())
 	let callees = dest.callees.count()
-	dest.callees.append(from.callees)
+	dest.callees.append(from.callees.clone())
 	var datums as Array with Index
 	datums = Array.create(0)
 	for i in 0 upto from.datums.count() 'datums'

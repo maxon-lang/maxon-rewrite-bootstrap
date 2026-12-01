@@ -188,7 +188,7 @@ export type StringMap uses V
 		used = len
 	end 'grow'
 
-	export function insert(mutates self, key String, consumes value V) where V implements Droppable
+	export function insert(mutates self, consumes key String, consumes value V) where V implements Droppable
 		let cap = states.count()
 		if cap == 0 'first'
 			self.grow(firstCapacity)

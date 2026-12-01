@@ -60,7 +60,7 @@ type TlsPlaintextCipher implements TlsRecordCipher
 	function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
 		if plaintext.count() > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
 		var record = tlsRecordHeader(contentType, version: nextVersion, bodyBytes: plaintext.count())
-		record.append(plaintext)
+		record.append(plaintext.clone())
 		nextVersion = tlsRecordVersion
 		return record
 	end 'seal'
@@ -409,7 +409,7 @@ public type TlsRecordInput
 			buffer = tlsRecordPart(buffer, start: consumed, endIndex: buffer.count())
 			consumed = 0
 		end 'compact'
-		buffer.append(body)
+		buffer.append(body.clone())
 		return TlsInboundEvent.handshakeData
 	end 'acceptHandshake'
 

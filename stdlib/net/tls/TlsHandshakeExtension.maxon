@@ -467,7 +467,7 @@ function appendExtensionData(mutates output ByteArray, item TlsExtension) throws
 		serverKeyShare(share) then try appendKeyShare(output, share: share)
 		selectedGroup(group) then appendUnsigned(output, value: group, width: TlsWireWidth.uint16)
 		renegotiationInfo(renegotiatedConnection) then try appendVector(output, prefix: TlsLengthPrefix.uint8, contents: renegotiatedConnection)
-		opaque(_, data) then output.append(data)
+		opaque(_, data) then output.append(data.clone())
 	end 'form'
 end 'appendExtensionData'
 

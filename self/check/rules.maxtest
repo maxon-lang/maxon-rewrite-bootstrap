@@ -900,7 +900,7 @@ function described(st RangeState, u Universe) returns Ints
 	var v = Ints.create(quantities)
 	var more = true
 	while more 'each'
-		if bounds.broken(v) == "" then out.append(v)
+		if bounds.broken(v) == "" then out.append(v.clone())
 		more = nextValuation(v, lo: lo, hi: u.tops)
 	end 'each'
 	return out

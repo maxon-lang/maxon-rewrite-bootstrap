@@ -86,7 +86,7 @@ type GenModule uses Op implements Mergeable with Item where Op implements Copyab
 	end 'opCount'
 
 	function appendOps(mutates self, source Self)
-		self.ops.append(source.ops)
+		self.ops.append(source.ops.clone())
 	end 'appendOps'
 
 	function blockCount() returns Count

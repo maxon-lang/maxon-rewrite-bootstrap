@@ -605,7 +605,7 @@ function keepVerifiedUses(mutates c Checker)
 			some(calls) then kept = calls
 			none then break
 		end 'earlier'
-		kept.append(c.recorded)
+		kept.append(c.recorded.clone())
 		c.typing.fieldUses.insert(c.usesNode as Count, value: kept)
 		return
 	end 'field'
@@ -613,7 +613,7 @@ function keepVerifiedUses(mutates c Checker)
 		some(calls) then kept = calls
 		none then break
 	end 'earlier'
-	kept.append(c.recorded)
+	kept.append(c.recorded.clone())
 	c.typing.funcUses.insert(c.usesNode as Count, value: kept)
 end 'keepVerifiedUses'
 

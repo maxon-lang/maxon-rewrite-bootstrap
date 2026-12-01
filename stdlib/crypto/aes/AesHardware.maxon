@@ -58,7 +58,7 @@
 			throw AesKeyStreamError.counterOverflow
 		end 'overflow'
 		var block = ByteArray.create(aesBlockBytes, zeroed: false)
-		block.append(nonce)
+		block.append(nonce.clone())
 		let counterWord = first as AesWord
 		__Builtins.appendBigEndian(block, counterWord as OrderedWord, aesHardwareCounterBytes)
 		return block
@@ -82,7 +82,7 @@
 		let start = output.count()
 		let paddedEnd = try start + (blocks shl aesBlockShift) otherwise panic("out of range")
 		output.reserve(paddedEnd)
-		output.append(data)
+		output.append(data.clone())
 		output.resize(paddedEnd)
 		aesHardwareCtrWalk(output, at: start, schedule: schedule, counterBlock: counterBlock, firstBlock: firstBlock, blocks: blocks)
 		output.truncate(try start + data.count() otherwise panic("out of range"))

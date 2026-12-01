@@ -59,14 +59,14 @@ export type CacheWriter
 
 	function addText(mutates self, value String)
 		let at = strings.count()
-		places.insert(value, value: at)
+		places.insert(value.clone(), value: at)
 		strings.push(value.clone())
 		self.word32(at as Word64)
 	end 'addText'
 
 	export function run(mutates self, value ByteArray)
 		self.word64(value.count() as Word64)
-		bytes.append(value)
+		bytes.append(value.clone())
 	end 'run'
 
 	// finish is the entry's bytes: the table of strings, each its length and its bytes, then the values.

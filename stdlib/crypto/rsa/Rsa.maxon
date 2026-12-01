@@ -592,7 +592,7 @@ function rsaPssEncode(hash sha2.HashAlgorithm, message ByteArray, salt ByteArray
 	let seed = rsaPssDigest(hash, message: message, salt: salt)
 	var block = rsaZeroBytes(try encodedLength - salt.count() - seed.count() - rsaPssFramingBytes otherwise panic("out of range"))
 	block.push(rsaPssSeparator)
-	block.append(salt)
+	block.append(salt.clone())
 	var encoded = rsaMaskBlock(hash, seed: seed, block: block, topBits: rsaTopBits(modulusBits))
 	encoded.append(seed)
 	encoded.push(rsaPssTrailer)

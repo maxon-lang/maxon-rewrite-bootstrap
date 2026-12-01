@@ -190,7 +190,7 @@ end 'tlsWithoutTrailingDot'
 
 function tlsAppendDer(mutates list ByteArray, der ByteArray)
 	list.appendWord64(der.count() as Word64)
-	list.append(der)
+	list.append(der.clone())
 end 'tlsAppendDer'
 
 function tlsHex(bytes ByteArray) returns String

@@ -299,7 +299,7 @@ public union TlsHandshakeMessage
 			tls13CertificateRequest(requestContext, extensions) then try appendTls13CertificateRequest(body, requestContext: requestContext, extensions: extensions)
 			tls12CertificateRequest(request) then try appendTls12CertificateRequest(body, request: request)
 			certificateVerify(scheme, signature) then try appendCertificateVerify(body, scheme: scheme, signature: signature)
-			finished(verifyData) then body.append(verifyData)
+			finished(verifyData) then body.append(verifyData.clone())
 			keyUpdate(request) then appendUnsigned(body, value: try request.rawValue as TlsWireValue otherwise panic("out of range"), width: TlsWireWidth.uint8)
 			serverKeyExchange(exchange) then try appendServerKeyExchange(body, exchange: exchange)
 			clientKeyExchange(publicKey) then try appendVector(body, prefix: TlsLengthPrefix.uint8, contents: publicKey)

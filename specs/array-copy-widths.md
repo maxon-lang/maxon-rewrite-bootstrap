@@ -46,7 +46,7 @@ function main() returns ExitCode
 			for _ in 0 upto lead 'eachLeadByte'
 				destination.push(200)
 			end 'eachLeadByte'
-			destination.append(source)
+			destination.append(source.clone())
 			if destination.count() != lead + length 'wrongCount'
 				wrong = wrong + 1
 			end 'wrongCount' else 'rightCount'

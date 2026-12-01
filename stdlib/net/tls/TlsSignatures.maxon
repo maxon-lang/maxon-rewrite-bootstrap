@@ -161,7 +161,7 @@ function tlsCertificateVerifyContent(role TlsRole, transcriptHash ByteArray) ret
 	content.growFilled(tlsCertificateVerifyPaddingBytes, value: tlsCertificateVerifyPadding)
 	content.append(role.context().toByteArray())
 	content.push(tlsCertificateVerifySeparator as Byte)
-	content.append(transcriptHash)
+	content.append(transcriptHash.clone())
 	return content
 end 'tlsCertificateVerifyContent'
 

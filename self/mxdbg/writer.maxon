@@ -283,7 +283,7 @@ export type MxdbgWriter
 			self.patchName(buf, at: rec, offset: MxdbgLayoutNameOff, length: MxdbgLayoutNameLen, name: figureNames[i])
 			patchDword(buf, offset: sumOf(rec, b: MxdbgLayoutFigure), value: mxdbgFigureWord(figures[i]))
 		end 'figures'
-		buf.append(stringPool)
+		buf.append(stringPool.clone())
 		return buf
 	end 'build'
 

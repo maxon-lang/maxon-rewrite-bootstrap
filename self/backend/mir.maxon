@@ -497,7 +497,7 @@ export type MirFunction
 	export function addEdge(mutates self, target MBlockID, args MRegList) returns Imm32
 		let at = try edges.count() as Imm32 otherwise panic("backend: more edges than a branch names")
 		edges.push(MEdge.make(target, args: edgeArgs.count(), argCount: args.count()))
-		edgeArgs.append(args)
+		edgeArgs.append(args.clone())
 		return at
 	end 'addEdge'
 
