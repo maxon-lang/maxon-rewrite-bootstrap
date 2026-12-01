@@ -59,13 +59,6 @@ type Run
 	end 'create'
 end 'Run'
 
-// convertProgram is the conversion of one file of a program, whose names (all its files together) decide which of the
-// library's types it names as minimaxon does.
-function convertProgram(mutates run Run, file String, src String, kind InputKind, names ProgramNames) returns ConvertResult
-	let laid = run.layout.format(src)
-	return ConvertResult.make(laid.text.clone(), warnings: Warnings.create(0), formatted: laid.formatted, rejected: laid.rejected.clone())
-end 'convertProgram'
-
 // spawnedTypesOf are the types that the source spawns.
 function spawnedTypesOf(src String) returns StringArray
 	return StringArray.create(0)

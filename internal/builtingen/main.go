@@ -87,7 +87,7 @@ func generateText() (outs []output, err error) {
 	if err != nil {
 		return nil, err
 	}
-	outs = append(outs, output{maxonFile, []byte(emitMaxon(t))}, output{maxonRecordFile, []byte(emitMaxonBuiltinsRecord(t))}, output{maxonRtFile, []byte(emitMaxonRt(t))}, output{maxonIntrinsicsFile, []byte(emitMaxonIntrinsics(t))}, output{maxonCheckFile, []byte(emitMaxonCheck(t))}, output{maxonInterpFile, []byte(emitMaxonInterp(t))}, output{interpTextOpsFile, []byte(emitSharedRuntime(runtimeTextOpsFile, "text operations"))}, output{syntaxTextOpsFile, []byte(emitSharedRuntime(runtimeTextOpsFile, "text operations"))}, output{interpUcdFile, []byte(emitSharedRuntime(runtimeUcdFile, "UCD tables"))}, output{interpHashFoldFile, []byte(emitSharedRuntime(runtimeHashFoldFile, "hash fold"))}, output{convertFile, names})
+	outs = append(outs, output{maxonFile, []byte(emitMaxon(t))}, output{maxonRecordFile, []byte(emitMaxonBuiltinsRecord(t))}, output{maxonRtFile, []byte(emitMaxonRt(t))}, output{maxonIntrinsicsFile, []byte(emitMaxonIntrinsics(t))}, output{maxonCheckFile, []byte(emitMaxonCheck(t))}, output{maxonInterpFile, []byte(emitMaxonInterp(t))}, output{interpTextOpsFile, []byte(emitSharedRuntime(runtimeTextOpsFile, "text operations"))}, output{syntaxTextOpsFile, []byte(emitSharedRuntime(runtimeTextOpsFile, "text operations"))}, output{interpUcdFile, []byte(emitSharedRuntime(runtimeUcdFile, "UCD tables"))}, output{interpHashFoldFile, []byte(emitSharedRuntime(runtimeHashFoldFile, "hash fold"))}, output{convertFile, names}, output{maxonConvertFile, []byte(emitMaxonConvert(t))})
 	return outs, nil
 }
 

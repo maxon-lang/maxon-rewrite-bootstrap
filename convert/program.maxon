@@ -1,0 +1,19 @@
+// convertProgram is the conversion of one file of a program, whose names (all its files together) decide which of the
+// library's types it names as minimaxon does.
+function convertProgram(mutates run Run, file String, src String, kind InputKind, names ProgramNames) returns ConvertResult
+	var text = normalizeText(src)
+	if trimSpace(text) == "" then return ConvertResult.make("", warnings: Warnings.create(0), formatted: true, rejected: "")
+	text = convertBlockComments(text)
+	text = joinBracketLines(text)
+	var lines = hoistBlocksInBrackets(splitLines(text))
+	var w = Warner.of(file.clone())
+	if kind == InputKind.sourceFile then dropBuiltinDeclarations(lines)
+	joinEndOtherwise(lines)
+	rewriteDestructors(lines, w: w)
+	transformLines(lines, otherFiles: Arities.create(), w: w)
+	warnIdentityOperators(lines, w: w)
+	let candidate = renderFallbackLayout(lines)
+	var laid = run.layout.format(candidate)
+	if laid.formatted and kind == InputKind.sourceFile then laid.text = writeLineIfs(laid.text)
+	return ConvertResult.make(laid.text.clone(), warnings: w.warnings.clone(), formatted: laid.formatted, rejected: laid.rejected.clone())
+end 'convertProgram'

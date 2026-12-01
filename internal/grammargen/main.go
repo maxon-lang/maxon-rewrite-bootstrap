@@ -75,5 +75,6 @@ func generateText(file string, src []byte) (outs []output, err error) {
 		{maxonTokensFile, []byte(emitMaxonTokens(m))},
 		{maxonParserFile, []byte(emitMaxonParser(m, a))},
 		{reservedFile, reserved},
+		{maxonReservedFile, []byte(emitMaxonReserved(m))},
 	}, nil
 }

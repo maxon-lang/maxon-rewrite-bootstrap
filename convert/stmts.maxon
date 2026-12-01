@@ -1,0 +1,101 @@
+// The rewrites and the checks of a statement.
+
+let serviceAcquireWarning = "language difference: maxon's acquire block, which takes the states of several services at once, is dropped: states that share an invariant are one service (README, Where it differs from Maxon: there is no acquire)"
+
+let unionCasesMember = "unionCases"
+
+// isUnsupportedIteration is whether a for loop cannot walk the result of a member in minimaxon, which iterates arrays, lists,
+// the entries of a map, a string's grapheme clusters, an enum's cases and names, cursors, and the views of a string's bytes,
+// code points and UTF-16 units: a string's characters and grapheme clusters as maxon's methods give them, maxon's cursors and
+// the cases of a union. A name is a member only after a dot, and a method only when called.
+function isUnsupportedIteration(word String) returns bool
+	return word == "graphemes" or word == "characters" or word == "lines" or word == "cursor" or word == "createIterator" or word == unionCasesMember
+end 'isUnsupportedIteration'
+
+// iteratesSupported is whether the source of a `for x in source` loop may be something minimaxon walks: the converter cannot
+// see its type, so it refuses only the sources it can tell are something else.
+function iteratesSupported(toks Tokens) returns bool
+	var inAt = Found.nowhere()
+	for (i, t) in toks.enumerated() 'find'
+		if t.kind == TokKind.ident and t.text == "in" 'in'
+			inAt = Found.of(i as Count)
+			break 'find'
+		end 'in'
+	end 'find'
+	if not inAt.found then return false
+	var stop = toks.count()
+	if stop > 0 and kindAt(toks, at: stop - 1) == TokKind.label then stop = stop - 1
+	let source = tokensBetween(toks, start: try inAt.at + 1 otherwise panic("out of range"), stop: stop)
+	if source.count() == 0 then return false
+	for i in 1 upto source.count() 'members'
+		if textAt(source, at: i - 1) != "." or not isUnsupportedIteration(textAt(source, at: i)) then continue 'members'
+		if textAt(source, at: i) == unionCasesMember or textAt(source, at: i + 1) == "(" then return false
+	end 'members'
+	return true
+end 'iteratesSupported'
+
+function hasRangeKeyword(toks Tokens) returns bool
+	var depth = 0 as Count
+	for t in toks 'each'
+		if t.text == "(" or t.text == "[" or t.text == "\{" 'open'
+			depth = try depth + 1 otherwise panic("out of range")
+		end 'open' else if t.text == ")" or t.text == "]" or t.text == "\}" 'close'
+			if depth > 0 then depth = depth - 1
+		end 'close' else if (t.text == "to" or t.text == "upto") and depth == 0 'range'
+			return true
+		end 'range'
+	end 'each'
+	return false
+end 'hasRangeKeyword'
+
+function transformStmtAndExpr(mutates line SourceLine, mutates w Warner)
+	warnDroppedSchedulerMembers(line.code.clone(), line: line, w: w)
+	// `freeze <unary_expr>` becomes `freeze(<unary_expr>)` and `swap <target> with <expr>` becomes `exchange(<target>, value:
+	// <expr>)`.
+	var toks = rewriteRegionExprs(line.code.clone(), line: line, w: w)
+	toks = rewriteArmThrows(toks)
+	toks = rewriteDiscards(toks)
+	toks = dropRawBufferCasts(toks)
+	toks = dropBufferCStrings(toks)
+	toks = rewriteClosureParams(toks, line: line, w: w)
+	toks = rewriteTupleElements(toks)
+	toks = rewriteToStringCalls(toks)
+	line.code = toks.clone()
+	// The checks of the statement's head.
+	let head = textAt(toks, at: 0)
+	let endsInLabel = toks.count() > 0 and kindAt(toks, at: toks.count() - 1) == TokKind.label
+	if head == "modify" 'modify'
+		if endsInLabel then w.warn(line, message: "modify blocks are not supported in minimaxon")
+	end 'modify' else if head == "acquire" 'acquire'
+		if endsInLabel then w.warn(line, message: serviceAcquireWarning)
+	end 'acquire' else if head == "for" 'for'
+		if not hasRangeKeyword(toks) and not iteratesSupported(toks) then w.warn(line, message: "for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view")
+	end 'for' else if head == "let" or head == "var" 'binding'
+		if toks.count() > 1 and kindAt(toks, at: 1) == TokKind.ident and isKeywordName(textAt(toks, at: 1)) then w.warn(line, message: keywordNameMessage(textAt(toks, at: 1)))
+	end 'binding' else if head == "end" 'end'
+		if toks.count() >= 3 and not endsInLabel and hasText(toks, text: "otherwise") 'otherwise'
+			// A terminal `end 'x' otherwise panic(...)` or `otherwise throws ...`.
+			if hasText(toks, text: "panic") or hasText(toks, text: "throws") then w.warn(line, message: "terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block")
+		end 'otherwise'
+	end 'end'
+	// The checks of every token of the line.
+	for (i, t) in toks.enumerated() 'tokens'
+		if t.kind == TokKind.byteString 'bytes'
+			if not t.text.endsWith("\"") or t.text.byteLength() < 3 then w.warn(line, message: "a byte string literal that spans lines is not supported in minimaxon")
+		end 'bytes' else if t.kind == TokKind.punct 'punct'
+			if t.text == "[" and isCollectionLiteralBracket(toks, idx: i as Count) and textAt(toks, at: try i + 1 otherwise panic("out of range")) == "]" then w.warn(line, message: "an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array")
+		end 'punct' else if t.kind == TokKind.ident 'word'
+			if t.text == "from" 'from'
+				if isTypeFromValue(toks, idx: i as Count) then w.warn(line, message: "'Type from value' takes an array literal or a string literal in minimaxon, not another value")
+			end 'from' else if t.text == "otherwise" 'otherwise'
+				let label = handlerLabelIndex(toks, idx: i as Count)
+				if head != "end" and label.found and label.at != (try toks.count() - 1 otherwise panic("out of range")) then w.warn(line, message: "a block handler ('otherwise (e) 'label'') inside brackets is not supported in minimaxon; bind the value on a line of its own")
+			end 'otherwise' else if t.text == "min" 'min'
+				let next = textAt(toks, at: try i + 1 otherwise panic("out of range"))
+				if (next == "to" or next == "upto") and (i == 0 or textAt(toks, at: i - 1) != ".") then w.warn(line, message: "open-ended 'min to/upto' match range patterns are not supported in minimaxon")
+			end 'min' else if t.text == "max" 'max'
+				if i > 0 and textAt(toks, at: i - 1) == "to" then w.warn(line, message: "open-ended 'to max' match range patterns are not supported in minimaxon")
+			end 'max'
+		end 'word'
+	end 'tokens'
+end 'transformStmtAndExpr'

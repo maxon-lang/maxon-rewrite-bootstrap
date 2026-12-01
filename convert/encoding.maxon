@@ -1,0 +1,176 @@
+// The characters minimaxon refuses anywhere in a source file that maxon accepts in a literal or a comment (README, "Source
+// text"): the control characters but the tab and the newline, the Unicode line terminators and the bidirectional controls.
+
+let asciiDelete = 127 as Codepoint
+
+let nextLine = 133 as Codepoint
+
+let lineSeparator = 8232 as Codepoint
+
+let paragraphSeparator = 8233 as Codepoint
+
+let bidiEmbeddingFirst = 8234 as Codepoint
+
+let bidiEmbeddingLast = 8238 as Codepoint
+
+let bidiIsolateFirst = 8294 as Codepoint
+
+let bidiIsolateLast = 8297 as Codepoint
+
+let maxByte = 255 as Codepoint
+
+// runeError is U+FFFD, what malformed UTF-8 decodes to, as Go's utf8.RuneError.
+let runeError = 65533 as Codepoint
+
+function isRefusedCharacter(r Codepoint) returns bool
+	if r == 9 or r == 10 then return false
+	if r < 32 or r == asciiDelete then return true
+	if r == nextLine or r == lineSeparator or r == paragraphSeparator then return true
+	return (r >= bidiEmbeddingFirst and r <= bidiEmbeddingLast) or (r >= bidiIsolateFirst and r <= bidiIsolateLast)
+end 'isRefusedCharacter'
+
+// Rune is a character decoded from UTF-8 and how many bytes it took: U+FFFD and one byte for malformed UTF-8, as Go's
+// utf8.DecodeRuneInString decodes it.
+type Rune
+	export var value as Codepoint
+	export var size as Count
+	export var valid as bool
+
+	static function make(value Codepoint, size Count, valid bool) returns Rune
+		return Rune{value: value, size: size, valid: valid}
+	end 'make'
+end 'Rune'
+
+function continuation(text String, at Count) returns bool
+	if at >= text.byteLength() then return false
+	let c = text.byteAt(at)
+	return c >= 128 and c < 192
+end 'continuation'
+
+// decodeRune is the character of text at at.
+function decodeRune(text String, at Count) returns Rune
+	let bad = Rune.make(runeError, size: 1, valid: false)
+	let c = text.byteAt(at) as Codepoint
+	if c < 128 then return Rune.make(c, size: 1, valid: true)
+	if c < 194 or c > 244 then return bad
+	if c < 224 'two'
+		if not continuation(text, at: try at + 1 otherwise panic("out of range")) then return bad
+		return Rune.make((c - 192) * 64 + ((text.byteAt(try at + 1 otherwise panic("out of range")) as Codepoint) - 128), size: 2, valid: true)
+	end 'two'
+	if not continuation(text, at: try at + 1 otherwise panic("out of range")) then return bad
+	let second = text.byteAt(try at + 1 otherwise panic("out of range")) as Codepoint
+	if c < 240 'three'
+		if (c == 224 and second < 160) or (c == 237 and second > 159) then return bad
+		if not continuation(text, at: try at + 2 otherwise panic("out of range")) then return bad
+		return Rune.make(try (c - 224) * 4096 + (second - 128) * 64 + ((text.byteAt(try at + 2 otherwise panic("out of range")) as Codepoint) - 128) otherwise panic("out of range"), size: 3, valid: true)
+	end 'three'
+	if (c == 240 and second < 144) or (c == 244 and second > 143) then return bad
+	if not continuation(text, at: try at + 2 otherwise panic("out of range")) or not continuation(text, at: try at + 3 otherwise panic("out of range")) then return bad
+	return Rune.make(try (c - 240) * 262144 + (second - 128) * 4096 + ((text.byteAt(try at + 2 otherwise panic("out of range")) as Codepoint) - 128) * 64 + ((text.byteAt(try at + 3 otherwise panic("out of range")) as Codepoint) - 128) otherwise panic("out of range"), size: 4, valid: true)
+end 'decodeRune'
+
+// hasRefusedText is whether src holds a refused character or malformed UTF-8 anywhere, so that a source with neither, which
+// is nearly every one, is not lexed again.
+function hasRefusedText(src String) returns bool
+	var i = 0 as Count
+	while i < src.byteLength() 'scan'
+		let r = decodeRune(src, at: i)
+		if not r.valid or isRefusedCharacter(r.value) then return true
+		i = try i + r.size otherwise panic("out of range")
+	end 'scan'
+	return false
+end 'hasRefusedText'
+
+enum EscapeKind
+	stringEscape
+	byteEscape
+	commentName
+end 'EscapeKind'
+
+let hexUpper = "0123456789ABCDEF"
+
+// hexDigitsOf is value in hexadecimal, at least width digits, in the digits given.
+function hexDigitsOf(value Codepoint, width Count, digits String) returns String
+	var out = ""
+	var rest = value
+	while rest > 0 or out.byteLength() < width 'digits'
+		let d = (rest mod 16) as Count
+		out = "{digits.sliceBytes(d, endPos: d + 1)}{out}"
+		rest = rest / 16
+	end 'digits'
+	return out
+end 'hexDigitsOf'
+
+// escapeOf is how a refused character is written in a token of a kind.
+function escapeOf(r Codepoint, kind EscapeKind) returns String
+	return match kind 'kind'
+		stringEscape gives "\\u{hexDigitsOf(r, width: 4, digits: hexDigits)}"
+		byteEscape gives "\\x{hexDigitsOf(r, width: 2, digits: hexDigits)}" if r <= maxByte else codepointText(r)
+		commentName gives "U+{hexDigitsOf(r, width: 4, digits: hexUpper)}"
+	end 'kind'
+end 'escapeOf'
+
+// codepointText is the UTF-8 of a character.
+function codepointText(r Codepoint) returns String
+	var bytes = ByteArray.create(0)
+	if r < 128 'one'
+		bytes.push(r as Byte)
+	end 'one' else if r < 2048 'two'
+		bytes.push((192 + r / 64) as Byte)
+		bytes.push((128 + r mod 64) as Byte)
+	end 'two' else if r < 65536 'three'
+		bytes.push((224 + r / 4096) as Byte)
+		bytes.push((128 + (r / 64) mod 64) as Byte)
+		bytes.push((128 + r mod 64) as Byte)
+	end 'three' else 'four'
+		bytes.push((240 + r / 262144) as Byte)
+		bytes.push((128 + (r / 4096) mod 64) as Byte)
+		bytes.push((128 + (r / 64) mod 64) as Byte)
+		bytes.push((128 + r mod 64) as Byte)
+	end 'four'
+	return String.from(bytes)
+end 'codepointText'
+
+// mapRefused writes each refused character of text by escape, and keeps every other byte, malformed UTF-8 too; validated
+// also writes each malformed byte as U+FFFD, as Go's strings.ToValidUTF8 does after it (a run of them as one).
+function mapRefused(text String, kind EscapeKind, validated bool) returns String
+	var out = ""
+	var i = 0 as Count
+	var inBad = false
+	while i < text.byteLength() 'scan'
+		let r = decodeRune(text, at: i)
+		if not r.valid and validated 'bad'
+			if not inBad then out = "{out}{codepointText(runeError)}"
+			inBad = true
+		end 'bad' else if isRefusedCharacter(r.value) and r.valid 'refused'
+			out = "{out}{escapeOf(r.value, kind: kind)}"
+			inBad = false
+		end 'refused' else 'kept'
+			out = "{out}{text.sliceBytes(i, endPos: try i + r.size otherwise panic("out of range"))}"
+			inBad = false
+		end 'kept'
+		i = try i + r.size otherwise panic("out of range")
+	end 'scan'
+	return out
+end 'mapRefused'
+
+// escapeRefusedCharacters writes each refused character of a string literal as its escape and, in a byte string, a character
+// that is one byte as that byte's escape. A comment, which has no escapes, names the character by its code point, and its
+// malformed UTF-8, which maxon reads past, becomes U+FFFD. Code keeps what it holds: maxon refuses such a character there
+// too. The source has LF line endings.
+function escapeRefusedCharacters(src String) returns String
+	if not hasRefusedText(src) then return src.clone()
+	var out = ""
+	for t in lex(src) 'tokens'
+		if t.kind == TokKind.string 'string'
+			out = "{out}{mapRefused(t.text, kind: EscapeKind.stringEscape, validated: false)}"
+		end 'string' else if t.kind == TokKind.byteString 'bytes'
+			out = "{out}{mapRefused(t.text, kind: EscapeKind.byteEscape, validated: false)}"
+		end 'bytes' else if t.kind == TokKind.lineComment or t.kind == TokKind.blockComment 'comment'
+			out = "{out}{mapRefused(t.text, kind: EscapeKind.commentName, validated: true)}"
+		end 'comment' else 'code'
+			out = "{out}{t.text}"
+		end 'code'
+	end 'tokens'
+	return out
+end 'escapeRefusedCharacters'
