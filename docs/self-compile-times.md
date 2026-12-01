@@ -359,6 +359,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | bd72d65d | Spec tests: shared-record tests, maxon's library lines and rebinding skip under recorded reasons | 190781 | 1448 | 1499 | 1462 | 7717548 | 721.1 | — | joyces-macbook-pro.local arm64-macos |  | 996 |
 | 2026-12-01 | 2ee7cd00 | Spec tests: a frame area allocates nothing, and a cast fails into its try: both recorded | 190791 | 1454 | 1495 | 1469 | 7718444 | 717.6 | — | joyces-macbook-pro.local arm64-macos |  | 982 |
 | 2026-12-01 | 585cb387 | Generics stage 8: generic services, one service per instance | 191021 | 2087 | 2155 | 2102 | 7963576 | 724.5 | 753.2 | desky x64-windows |  | 1482 |
+| 2026-12-01 | 61733a9e | runtime: FilePath.from resolves a file URL and refuses another scheme, as maxon's create does | 191021 | 1486 | 1493 | 1471 | 7732396 | 721.9 | — | joyces-macbook-pro.local arm64-macos |  | 992 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
