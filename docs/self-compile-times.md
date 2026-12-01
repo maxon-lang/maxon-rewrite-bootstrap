@@ -332,6 +332,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 6a92d495 | The exclusivity check asks once a call whether any argument may be a view | 188376 | 1504 | 1479 | 1462 | 7621676 | 725.3 | — | joyces-macbook-pro.local arm64-macos | C2 +3.8% | 977 |
 | 2026-12-01 | a3dcdbab | An array's slice whose run the range analysis proves inside the array is its twin that cannot fail, with no try | 188518 | 1475 | 1473 | 1472 | 7628204 | 725.5 | — | joyces-macbook-pro.local arm64-macos | C2 +4.1% | 991 |
 | 2026-12-01 | 6281f30b | An open to append on the three systems and a write of bytes to standard output and error: FileWriter.openAppend and __Builtins.writeStandard | 188618 | 2212 | 2141 | 2077 | 7865336 | 719.6 | 746.3 | desky x64-windows |  | 1443 |
+| 2026-12-01 | 32a76aff | A parameter's yes-or-no facts are bits of one word of ParamSpec | 188630 | 1463 | 1498 | 1457 | 7631020 | 711.9 | — | joyces-macbook-pro.local arm64-macos |  | 986 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
