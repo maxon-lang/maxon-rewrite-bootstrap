@@ -40,6 +40,7 @@ export enum TypeKind
 	unionTy
 	builtinArray
 	builtinSlotKey
+	builtinLogSink
 	builtinVector128
 	builtinVector256
 	builtinFrozen
@@ -61,6 +62,7 @@ export enum TypeKind
 		return match self 'k'
 			builtinArray gives true
 			builtinSlotKey gives true
+			builtinLogSink gives true
 			builtinVector128 gives true
 			builtinVector256 gives true
 			builtinFrozen gives true
@@ -1749,6 +1751,7 @@ export function byteSize(tt TypeSlot, reads TypeTable, t TypeID) returns Count
 		unionTy gives sizeofWord
 		builtinArray gives sizeofWord
 		builtinSlotKey gives sizeofWord
+		builtinLogSink gives sizeofWord
 		builtinVector128 gives sizeofVector
 		builtinVector256 gives sizeofVector256
 		builtinFrozen gives sizeofWord
@@ -2261,6 +2264,7 @@ export function isManagedType(tt TypeSlot, reads TypeTable, t TypeID) returns bo
 		constFloat gives false
 		enumTy gives false
 		builtinSlotKey gives false
+		builtinLogSink gives false
 		builtinVector128 gives false
 		builtinVector256 gives false
 		interfaceTy gives true

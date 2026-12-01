@@ -255,6 +255,11 @@ var builtinTypes = []builtinType{
 	{Key: "Vector256", Name: "__Vector256", Raw: &rawType{
 		Named: rawSurface{What: "the runtime's 256-bit vector type is nameable", Instead: "use the library's operations on byte arrays"},
 	}},
+	// LogSink is the runtime's log sink of a custom writer of the type W (runtime/logsinks.maxon): a type of static functions
+	// over the sink's id, of which no value is made, which only the library tiers name.
+	{Key: "LogSink", Name: "__LogSink", Params: []string{"W"}, Raw: &rawType{
+		Named: rawSurface{What: "the runtime's log sink of a custom writer is nameable", Instead: "use 'Logger'"},
+	}},
 	{Key: "Frozen", Name: "frozen", Params: []string{"T"}, Managed: true, Shared: true},
 	// Promise is maxon's: what an async call gives, the coroutine it started, which an await consumes. `Promise with T` is of
 	// a function that throws nothing, and `Promise with (T, E)` of one that throws E, whose E is then void.
@@ -1761,6 +1766,15 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "logWrite", Static: true, Params: []string{"_ Count", "_ ManagedMemory with Byte"}, Intrinsic: "LogWrite", Instead: "Logger"},
 	{Owner: "Builtins", Name: "logDropped", Static: true, Params: []string{"_ Count"}, Result: "Count", Intrinsic: "LogDropped", Instead: "Logger"},
 	{Owner: "Builtins", Name: "logEnd", Static: true, Params: []string{"_ Count"}, Throws: "ManagedFileError", Intrinsic: "LogEnd", Instead: "Logger"},
+	// The log sink of a custom writer of the type W: open moves the writer into a new sink and gives its id; take ends the sink
+	// under its lock and gives the writer back, as it was left; write calls W's own write(mutates self, bytes ByteArray) on the
+	// writer under the sink's lock, by a direct call that the lowering makes between rt.log.enter and rt.log.leave, or drops and
+	// counts the bytes as logWrite does. W must declare write exactly so, not throwing (E3989): a requirement by name, which
+	// the table cannot state as a bound yet and which a table-declared interface may become without changing a caller. That
+	// open, write and take of one sink name the same W is the library tier's duty.
+	{Owner: "LogSink", Name: "open", Static: true, Params: []string{"consumes writer W"}, Result: "Count", Intrinsic: "LogSinkOpen"},
+	{Owner: "LogSink", Name: "take", Static: true, Params: []string{"id Count"}, Result: "W", Intrinsic: "LogSinkTake"},
+	{Owner: "LogSink", Name: "write", Static: true, Params: []string{"id Count", "bytes Array with Byte"}, Intrinsic: "LogSinkWrite", Checked: true},
 	// The row under the library's __ManagedDirectory (stdlib/system/filepath/managedDirectory.maxon): the physical path of the bytes
 	// of a path, every link followed, as the bytes of a new buffer, which FilePath.resolvedPhysically makes a String of.
 	{Owner: "Builtins", Name: "directoryResolve", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "ManagedMemory with Byte", Throws: "ManagedDirectoryError", Intrinsic: "ManagedDirectoryResolve", Instead: "FilePath"},
@@ -2270,6 +2284,10 @@ var entries = []entry{
 	{"LogWrite", "rt.log.write", "Os", roleCall, "(id, bytes ByteArray): the bytes written whole under the sink's lock; dropped and counted where the sink has ended, its holder writes again, or the system refuses", arraysRead},
 	{"LogDropped", "rt.log.dropped", "Os", roleCall, "(id) -> how many writes the sink has dropped", arraysChange},
 	{"LogEnd", "rt.log.end", "Os", roleCall, "(id, error): ends a sink that rt.log.openRootFile opened, its generation stepped under its lock, and closes its file; an ended sink is left as it is", arraysChange},
+	{"LogOpen", "rt.log.open", "Os", roleCall, "(writer) -> id: a new log sink of a custom writer, which keeps the writer's box", arraysChange},
+	{"LogTake", "rt.log.take", "Os", roleCall, "(id) -> writer: ends the sink of a custom writer under its lock and gives the writer's box back", arraysChange},
+	{"LogEnter", "rt.log.enter", "Os", roleCall, "(id) -> writer: the sink's lock taken and the box of its custom writer lent, or 0 where the write is dropped and counted (the sink has ended, or its holder writes again); called only by the lowering of __LogSink.write, before its direct call of the writer's write", arraysChange},
+	{"LogLeave", "rt.log.leave", "Os", roleCall, "(id): the lock that rt.log.enter took given back, after the writer's write", arraysChange},
 	{"LogStandardWrite", "rt.log.standardWrite", "Source", roleInternal, "(stream, data, length): a write to a standard stream under its log sink's lock, which print and writeStandard call once a logger has joined them to it; the link puts rt.unbracketed in its place in a program without the scheduler, which has no log sink", arraysChange},
 	{"OsStdoutWantsColor", "rt.os.stdoutWantsColor", "Os", roleCall, "() -> bool: whether standard output is a character device, NO_COLOR is unset and TERM is not dumb", arraysChange},
 	{"UcdByteAt", "rt.ucd.byteAt", "Runtime", roleCall, "(offset) -> the General_Category byte of the BMP code point at offset", arraysRead},
@@ -2634,6 +2652,10 @@ var runtimeFunctions = []runtimeFunction{
 	{"LogWrite", "logWrite(id Count, bytes Count)"},
 	{"LogDropped", "logDropped(id Count) Count"},
 	{"LogEnd", "logEnd(id Count, errorAddress Count)"},
+	{"LogOpen", "logOpen(writer Count) Count"},
+	{"LogTake", "logTake(id Count) Count"},
+	{"LogEnter", "logEnter(id Count) Count"},
+	{"LogLeave", "logLeave(id Count)"},
 	{"LogStandardWrite", "logStandardWrite(stream Count, data Count, length Count)"},
 	{"OsStdoutWantsColor", "osStdoutWantsColor() Bool"},
 	{"DebugLaunch", "debugLaunch(executable String, arguments Count, outputToError Bool, errorAddress Count) Count"},

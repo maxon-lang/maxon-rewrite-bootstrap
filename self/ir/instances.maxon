@@ -97,6 +97,20 @@ export function resolveTarget(p ast.Project, mutates ms ast.ModuleState, module 
 	panic("call kind {info.kind.name} has no function to resolve")
 end 'resolveTarget'
 
+// logSinkWriter is the method that a call of __LogSink.write at site calls on its writer, at the type arguments the code of the
+// call is bound to: the writer type's own write (check.checkLogSinkWriteArgs held it to the sink's signature, or its bound
+// did), at its instance where the type is generic. A type parameter bound to a type that is no record is refused here, as the
+// check refuses such a type where it is written, and gives none.
+export function logSinkWriter(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+	let written = try info.typeArgs.get(0) otherwise panic("a log sink's write has no writer type")
+	let writer = ast.substituteType(ms.types, reads: p.types, t: written, params: bindParams, args: bindArgs)
+	if ast.typeKind(ms.types, reads: p.types, t: writer) != ast.TypeKind.record 'notRecord'
+		pushInstanceError(p, module: module, site: site, code: diag.errLogWriterSignature, message: ast.logWriterText(ast.typeName(ms.types, reads: p.types, t: writer)), errs: errs)
+		return table.Option.none
+	end 'notRecord'
+	return witnessFor(p, ms: ms, module: module, site: site, recv: writer, name: ast.logWriteMethod, conformance: module, errs: errs)
+end 'logSinkWriter'
+
 // witnessFor is the method of that name that meets a requirement for the type recv: the type's own, or else the one that
 // an extension of the type adds where the module of the conformance sees it, as an instance for a generic type's
 // arguments, or else the instance for recv of the one that an extension of an interface it implements adds there.
@@ -329,6 +343,12 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 		if info.kind == ast.CallKind.callSend and not ast.isInterfaceHandle(ms.types, reads: p.types, t: info.receiverTy) and not notePolicies(p, ms: ms, module: module, site: site, handler: info.fn, found: found, errs: errs) 'deepPolicy'
 			return false
 		end 'deepPolicy'
+		// A custom log sink's write calls its writer's write directly, whose instance it needs.
+		if info.intrinsic == ast.Intrinsic.intrLogSinkWrite 'logSink'
+			let writer = logSinkWriter(p, ms: ms, module: module, site: site, info: info, bindParams: bindParams, bindArgs: bindArgs, errs: errs)
+			if not noteInstance(p, ms: ms, module: module, site: site, target: writer, found: found, errs: errs) then return false
+			continue 'each'
+		end 'logSink'
 		// A built-in is lowered in place and has no instance; its call is at a recorded site only for another use of the
 		// node, as an interpolated part whose own call is one is recorded for the call its interpolation makes.
 		if info.intrinsic != ast.Intrinsic.intrNone then continue 'each'

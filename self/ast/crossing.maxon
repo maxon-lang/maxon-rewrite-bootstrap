@@ -25,6 +25,7 @@ function holdsBorrowWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutat
 		builtinGroups gives argsHoldBorrow(tt, reads: reads, t: t, visiting: visiting)
 		builtinFrozen gives argsHoldBorrow(tt, reads: reads, t: t, visiting: visiting)
 		builtinSlotKey gives false
+		builtinLogSink gives false
 		builtinVector128 gives false
 		builtinVector256 gives false
 		builtinPromise gives false
@@ -117,6 +118,7 @@ function holdsKindWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, kind Ty
 		builtinCursor gives false
 		builtinView gives false
 		builtinSlotKey gives false
+		builtinLogSink gives false
 		builtinVector128 gives false
 		builtinVector256 gives false
 		typeParam gives false
@@ -215,6 +217,7 @@ function unsendableWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, functi
 		constFloat gives ""
 		enumTy gives ""
 		builtinSlotKey gives ""
+		builtinLogSink gives ""
 		builtinVector128 gives ""
 		builtinVector256 gives ""
 		builtinService gives ""
@@ -280,3 +283,12 @@ end 'sharedCrossingText'
 export function boxCrossingText(name String, iface String, why String) returns String
 	return "a value of '{name}' cannot be put in a '{iface}' value, which crosses between threads with what it holds: {why}; keep it at '{name}'"
 end 'boxCrossingText'
+
+// logWriteMethod is the name of the method that a custom log sink's write calls on its writer.
+export let logWriteMethod = "write"
+
+// logWriterText is the error of a writer of a custom log sink that is not one: the check's, where the writer is written, and an
+// instance's, where a type parameter is bound to a type that is no record.
+export function logWriterText(name String) returns String
+	return "'{name}' is the writer of a custom log sink (__LogSink with {name}), whose write calls the writer's own 'function write(mutates self, bytes ByteArray)' under the sink's lock: make '{name}' a record that declares exactly that method, throwing nothing"
+end 'logWriterText'

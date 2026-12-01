@@ -383,6 +383,10 @@ export enum Rt
 	rtLogWrite
 	rtLogDropped
 	rtLogEnd
+	rtLogOpen
+	rtLogTake
+	rtLogEnter
+	rtLogLeave
 	rtLogStandardWrite
 	rtOsStdoutWantsColor
 	rtUcdByteAt
@@ -771,6 +775,10 @@ export function rtSymbol(r Rt) returns String
 	if r == Rt.rtLogWrite then return "runtime::logWrite"
 	if r == Rt.rtLogDropped then return "runtime::logDropped"
 	if r == Rt.rtLogEnd then return "runtime::logEnd"
+	if r == Rt.rtLogOpen then return "runtime::logOpen"
+	if r == Rt.rtLogTake then return "runtime::logTake"
+	if r == Rt.rtLogEnter then return "runtime::logEnter"
+	if r == Rt.rtLogLeave then return "runtime::logLeave"
 	if r == Rt.rtLogStandardWrite then return "runtime::logStandardWrite"
 	if r == Rt.rtOsStdoutWantsColor then return "runtime::osStdoutWantsColor"
 	if r == Rt.rtUcdByteAt then return "runtime::ucdBmpCategory"
@@ -1160,6 +1168,10 @@ export function rtText(r Rt) returns String
 	if r == Rt.rtLogWrite then return "rt.log.write"
 	if r == Rt.rtLogDropped then return "rt.log.dropped"
 	if r == Rt.rtLogEnd then return "rt.log.end"
+	if r == Rt.rtLogOpen then return "rt.log.open"
+	if r == Rt.rtLogTake then return "rt.log.take"
+	if r == Rt.rtLogEnter then return "rt.log.enter"
+	if r == Rt.rtLogLeave then return "rt.log.leave"
 	if r == Rt.rtLogStandardWrite then return "rt.log.standardWrite"
 	if r == Rt.rtOsStdoutWantsColor then return "rt.os.stdoutWantsColor"
 	if r == Rt.rtUcdByteAt then return "rt.ucd.byteAt"
@@ -1550,6 +1562,10 @@ export function rtTexts() returns ast.StringList
 	texts.push("rt.log.write")
 	texts.push("rt.log.dropped")
 	texts.push("rt.log.end")
+	texts.push("rt.log.open")
+	texts.push("rt.log.take")
+	texts.push("rt.log.enter")
+	texts.push("rt.log.leave")
 	texts.push("rt.log.standardWrite")
 	texts.push("rt.os.stdoutWantsColor")
 	texts.push("rt.ucd.byteAt")
@@ -1939,10 +1955,14 @@ export function rtCode(r Rt) returns Count
 	if r == Rt.rtLogWrite then return 378
 	if r == Rt.rtLogDropped then return 379
 	if r == Rt.rtLogEnd then return 380
-	if r == Rt.rtLogStandardWrite then return 381
-	if r == Rt.rtOsStdoutWantsColor then return 382
-	if r == Rt.rtUcdByteAt then return 383
-	if r == Rt.rtUcdI64At then return 384
+	if r == Rt.rtLogOpen then return 381
+	if r == Rt.rtLogTake then return 382
+	if r == Rt.rtLogEnter then return 383
+	if r == Rt.rtLogLeave then return 384
+	if r == Rt.rtLogStandardWrite then return 385
+	if r == Rt.rtOsStdoutWantsColor then return 386
+	if r == Rt.rtUcdByteAt then return 387
+	if r == Rt.rtUcdI64At then return 388
 	panic("ir: rtNone has no number")
 end 'rtCode'
 
@@ -2329,10 +2349,14 @@ export function rtOf(code Count) returns Rt
 		378 gives Rt.rtLogWrite
 		379 gives Rt.rtLogDropped
 		380 gives Rt.rtLogEnd
-		381 gives Rt.rtLogStandardWrite
-		382 gives Rt.rtOsStdoutWantsColor
-		383 gives Rt.rtUcdByteAt
-		384 gives Rt.rtUcdI64At
+		381 gives Rt.rtLogOpen
+		382 gives Rt.rtLogTake
+		383 gives Rt.rtLogEnter
+		384 gives Rt.rtLogLeave
+		385 gives Rt.rtLogStandardWrite
+		386 gives Rt.rtOsStdoutWantsColor
+		387 gives Rt.rtUcdByteAt
+		388 gives Rt.rtUcdI64At
 		default panic("ir: a number that is no runtime symbol")
 	end 'code'
 end 'rtOf'
@@ -2741,6 +2765,10 @@ export function rtUnit(r Rt) returns RtUnit
 	if r == Rt.rtLogWrite then return RtUnit.rtUnitOs
 	if r == Rt.rtLogDropped then return RtUnit.rtUnitOs
 	if r == Rt.rtLogEnd then return RtUnit.rtUnitOs
+	if r == Rt.rtLogOpen then return RtUnit.rtUnitOs
+	if r == Rt.rtLogTake then return RtUnit.rtUnitOs
+	if r == Rt.rtLogEnter then return RtUnit.rtUnitOs
+	if r == Rt.rtLogLeave then return RtUnit.rtUnitOs
 	if r == Rt.rtLogStandardWrite then return RtUnit.rtUnitSource
 	if r == Rt.rtOsStdoutWantsColor then return RtUnit.rtUnitOs
 	if r == Rt.rtUcdByteAt then return RtUnit.rtUnitRuntime
@@ -4237,18 +4265,30 @@ export function rtFunctions(b ast.Builtins) returns RtFunctionList
 	params357.push(RtParam.make(ast.Convention.convLet, name: "errorAddress", ty: b.countTy))
 	fns.push(RtFunction.make(Rt.rtLogEnd, name: "logEnd", params: params357, result: b.voidTy))
 	var params358 = RtParamList.create(0)
-	params358.push(RtParam.make(ast.Convention.convLet, name: "stream", ty: b.countTy))
-	params358.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.countTy))
-	params358.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtLogStandardWrite, name: "logStandardWrite", params: params358, result: b.voidTy))
-	let params359 = RtParamList.create(0)
-	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params359, result: b.boolTy))
+	params358.push(RtParam.make(ast.Convention.convLet, name: "writer", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogOpen, name: "logOpen", params: params358, result: b.countTy))
+	var params359 = RtParamList.create(0)
+	params359.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogTake, name: "logTake", params: params359, result: b.countTy))
 	var params360 = RtParamList.create(0)
-	params360.push(RtParam.make(ast.Convention.convLet, name: "offset", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtUcdByteAt, name: "ucdBmpCategory", params: params360, result: b.byteTy))
+	params360.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogEnter, name: "logEnter", params: params360, result: b.countTy))
 	var params361 = RtParamList.create(0)
-	params361.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
-	fns.push(RtFunction.make(Rt.rtUcdI64At, name: "ucdSuppEntry", params: params361, result: b.countTy))
+	params361.push(RtParam.make(ast.Convention.convLet, name: "id", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogLeave, name: "logLeave", params: params361, result: b.voidTy))
+	var params362 = RtParamList.create(0)
+	params362.push(RtParam.make(ast.Convention.convLet, name: "stream", ty: b.countTy))
+	params362.push(RtParam.make(ast.Convention.convLet, name: "data", ty: b.countTy))
+	params362.push(RtParam.make(ast.Convention.convLet, name: "length", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtLogStandardWrite, name: "logStandardWrite", params: params362, result: b.voidTy))
+	let params363 = RtParamList.create(0)
+	fns.push(RtFunction.make(Rt.rtOsStdoutWantsColor, name: "osStdoutWantsColor", params: params363, result: b.boolTy))
+	var params364 = RtParamList.create(0)
+	params364.push(RtParam.make(ast.Convention.convLet, name: "offset", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtUcdByteAt, name: "ucdBmpCategory", params: params364, result: b.byteTy))
+	var params365 = RtParamList.create(0)
+	params365.push(RtParam.make(ast.Convention.convLet, name: "index", ty: b.countTy))
+	fns.push(RtFunction.make(Rt.rtUcdI64At, name: "ucdSuppEntry", params: params365, result: b.countTy))
 	return fns
 end 'rtFunctions'
 
@@ -4637,6 +4677,10 @@ export function rtGivesString(r Rt) returns bool
 		rtLogWrite or
 		rtLogDropped or
 		rtLogEnd or
+		rtLogOpen or
+		rtLogTake or
+		rtLogEnter or
+		rtLogLeave or
 		rtLogStandardWrite or
 		rtOsStdoutWantsColor or
 		rtUcdByteAt or

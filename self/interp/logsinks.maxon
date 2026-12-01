@@ -14,21 +14,26 @@ let logKindSharedFile = 2 as Count
 
 let logKindRootFile = 3 as Count
 
+let logKindCustom = 4 as Count
+
 // The rows of the standard streams, by the number of the stream plus logFirstStreamRow.
 let logFirstStreamRow = 1 as Count
 
 let logStreamCount = 2 as Count
 
 // LogSinks are the program's log sinks by their row from 1: each one's kind, the path of a file sink, whether it has ended and
-// how many writes it dropped. Row 0 is no sink.
+// how many writes it dropped, and of a custom writer's the writer's object, which the table keeps from open to take, and the
+// thread that holds its lock, 0 for none. Row 0 is no sink.
 type LogSinks
 	var kinds as project.CountList
 	var paths as ast.StringList
 	var ended as project.CountList
 	var dropped as project.CountList
+	var writers as project.CountList
+	var holders as project.CountList
 
 	static function new() returns LogSinks
-		var sinks = LogSinks{kinds: project.CountList.create(0), paths: ast.StringList.create(0), ended: project.CountList.create(0), dropped: project.CountList.create(0)}
+		var sinks = LogSinks{kinds: project.CountList.create(0), paths: ast.StringList.create(0), ended: project.CountList.create(0), dropped: project.CountList.create(0), writers: project.CountList.create(0), holders: project.CountList.create(0)}
 		sinks.add(logKindOutput, path: "")
 		sinks.add(logKindOutput, path: "")
 		sinks.add(logKindError, path: "")
@@ -42,6 +47,8 @@ type LogSinks
 		paths.push(path.clone())
 		ended.push(0)
 		dropped.push(0)
+		writers.push(0)
+		holders.push(0)
 		return row
 	end 'add'
 
@@ -75,6 +82,22 @@ type LogSinks
 	function droppedAt(row Count) returns Count
 		return try dropped.get(row) otherwise panic("interp: a log sink's row past the table")
 	end 'droppedAt'
+
+	function writerAt(row Count) returns Count
+		return try writers.get(row) otherwise panic("interp: a log sink's row past the table")
+	end 'writerAt'
+
+	function setWriter(mutates self, row Count, o Count)
+		try writers.set(row, value: o) otherwise panic("interp: a log sink's row past the table")
+	end 'setWriter'
+
+	function holderAt(row Count) returns Count
+		return try holders.get(row) otherwise panic("interp: a log sink's row past the table")
+	end 'holderAt'
+
+	function setHolder(mutates self, row Count, thread Count)
+		try holders.set(row, value: thread) otherwise panic("interp: a log sink's row past the table")
+	end 'setHolder'
 
 	function markEnded(mutates self, row Count)
 		try ended.set(row, value: 1) otherwise panic("interp: a log sink's row past the table")
@@ -178,3 +201,44 @@ function entryLogEnd(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	end 'live'
 	try errorWord(vm, f: f, x: x, word: 0)
 end 'entryLogEnd'
+
+// entryLogOpen keeps the writer's object, which the call gives up, in a new sink of a custom writer, and gives its id.
+function entryLogOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	let o = argRef(vm, f: f, x: x, i: 0)
+	let row = vm.logSinks.add(logKindCustom, path: "")
+	vm.logSinks.setWriter(row, o: o)
+	giveRow(vm, x: x, row: row)
+end 'entryLogOpen'
+
+// entryLogTake ends the sink of a custom writer and gives its writer back.
+function entryLogTake(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let row = logSinkRow(vm, f: f, x: x, index: 0)
+	if vm.logSinks.hasEnded(row) or vm.logSinks.kindAt(row) != logKindCustom then throw logFatal(vm, message: "a take of a log sink that is no live custom writer's")
+	vm.logSinks.markEnded(row)
+	let o = vm.logSinks.writerAt(row)
+	vm.logSinks.setWriter(row, o: 0)
+	giveRef(vm, x: x, o: o)
+end 'entryLogTake'
+
+// entryLogEnter lends the writer of a custom writer's sink to the write that the compiled code calls next, its thread the
+// lock's holder, or gives 0 and counts the write dropped where the sink has ended or the holder writes to it again. A sink that
+// another thread holds, whose write parked inside the writer, would wait natively, which the interpreter does not model.
+function entryLogEnter(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let row = logSinkRow(vm, f: f, x: x, index: 0)
+	if vm.logSinks.kindAt(row) != logKindCustom then throw logFatal(vm, message: "a custom writer's write to a log sink of a stream or a file")
+	let holder = vm.logSinks.holderAt(row)
+	if vm.logSinks.hasEnded(row) or holder == vm.cur 'dropped'
+		vm.logSinks.drop(row)
+		giveRef(vm, x: x, o: 0)
+		return
+	end 'dropped'
+	if holder != 0 then throw unmodelled(vm, what: "a custom log writer that parked inside its write, and another green thread that writes to its sink meanwhile, are not run by the interpreter: mark the program native-only")
+	vm.logSinks.setHolder(row, thread: vm.cur)
+	giveRef(vm, x: x, o: vm.logSinks.writerAt(row))
+end 'entryLogEnter'
+
+// entryLogLeave gives back the lock that entryLogEnter took.
+function entryLogLeave(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	let row = logSinkRow(vm, f: f, x: x, index: 0)
+	vm.logSinks.setHolder(row, thread: 0)
+end 'entryLogLeave'

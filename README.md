@@ -3933,7 +3933,16 @@ Windows, as Go's `os.SameFile` reads them), so two paths of one file are one sin
 and the system closes it at exit. `logOpenRootFile` opens a sink of its own, which `logEnd` ends and closes. A log file is opened
 as Go's `O_APPEND|O_CREATE` opens it, read and write shared on Windows, and stays off the Linux writers' list: that list guards the
 run of a file the process wrote and closed while a cloned child still held it, and a log is never run. A panic writes without any
-lock, so its line may come between the bytes of a log record. The interpreter models the sinks as rows of a table
+lock, so its line may come between the bytes of a log record. A sink of a custom writer is `__LogSink with W`, a built-in type of
+static functions over the sink's id that only the library tiers name: `open` moves the writer into a new sink (the runtime keeps its
+box), `take` ends the sink under its lock and gives the writer back as its writes left it, and `write` is lowered to
+`rt.log.enter`, a direct call of W's own `write` on the box it lends, and `rt.log.leave` (`self/ir/logsinks.maxon`), so the writer
+runs under the runtime's lock and keeps its state without one of its own. W must be a record that declares exactly
+`function write(mutates self, bytes ByteArray)`, throwing nothing (E3989; a type parameter meets it through its bounds, and an instance
+whose parameter is no record is refused where it is made): a requirement by name, which the table cannot state as a bound yet. The
+enter and the leave have no row of their own, so only that lowering calls them; a write by the writer to its own sink is the
+lock's holder writing again, dropped and counted, and a panic inside a writer ends the process with the lock held. Generic code
+names the sink by a typealias of its type (`typealias Sink = __LogSink with W`), since a call cannot write the instance itself. The interpreter models the sinks as rows of a table
 (`self/interp/logsinks.maxon`), its standard streams captures, and shares `Logger.file`'s sinks by path, since its file layer asks no
 file its identity.
 

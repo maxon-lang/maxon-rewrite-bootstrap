@@ -1347,6 +1347,22 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryLogEnd(vm, f: f, x: x)
 		return
 	end 'rtLogEnd'
+	if symbol == ir.Rt.rtLogOpen 'rtLogOpen'
+		entryLogOpen(vm, f: f, x: x)
+		return
+	end 'rtLogOpen'
+	if symbol == ir.Rt.rtLogTake 'rtLogTake'
+		try entryLogTake(vm, f: f, x: x)
+		return
+	end 'rtLogTake'
+	if symbol == ir.Rt.rtLogEnter 'rtLogEnter'
+		try entryLogEnter(vm, f: f, x: x)
+		return
+	end 'rtLogEnter'
+	if symbol == ir.Rt.rtLogLeave 'rtLogLeave'
+		entryLogLeave(vm, f: f, x: x)
+		return
+	end 'rtLogLeave'
 	if symbol == ir.Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
 		entryOsStdoutWantsColor(vm, f: f, x: x)
 		return

@@ -72,6 +72,8 @@ let logKindSharedFile = 1 as Count
 
 let logKindRootFile = 2 as Count
 
+let logKindCustom = 3 as Count
+
 // The table's record: its spin lock, how many records it has carved, and the first of Logger.file's records.
 let logTableLockOffset = 0 as Count
 
@@ -154,9 +156,9 @@ function logRecord(id Count) returns Count
 	return __Raw.wrappingAdd(segment, right: (index and logSegmentMask) * logRecordBytes)
 end 'logRecord'
 
-// logEnter takes the lock of the sink of an id for a write and gives its record, or drops and counts the write and gives
+// logEnterRecord takes the lock of the sink of an id for a write and gives its record, or drops and counts the write and gives
 // noLogRecord: where the running green thread holds the lock already (a writer that logs to its own sink), or the sink has ended.
-function logEnter(id Count) returns Count
+function logEnterRecord(id Count) returns Count
 	let record = logRecord(id)
 	let g = greenCurrent()
 	if __Raw.loadAcquire(record, offset: logHolderOffset) == g 'reentered'
@@ -171,13 +173,13 @@ function logEnter(id Count) returns Count
 	end 'ended'
 	__Raw.storeRelease(record, offset: logHolderOffset, value: g)
 	return record
-end 'logEnter'
+end 'logEnterRecord'
 
-// logLeave gives back the lock of a record that logEnter gave.
-function logLeave(record Count)
+// logLeaveRecord gives back the lock of a record that logEnterRecord gave.
+function logLeaveRecord(record Count)
 	__Raw.storeRelease(record, offset: logHolderOffset, value: noGreen)
 	mutexUnlock(record, offset: logMutexOffset)
-end 'logLeave'
+end 'logLeaveRecord'
 
 // countDropped counts a write the sink dropped: by its holder, which holds the lock, or under the lock.
 function countDropped(record Count)
@@ -298,12 +300,16 @@ function openLogFileOf(path Count, errorAddress Count) returns Count
 end 'openLogFileOf'
 
 // logWrite writes the bytes of a byte array whole to the stream or file of a sink, under its lock; a write that the sink drops
-// (logEnter) or the system refuses is counted.
+// (logEnterRecord) or the system refuses is counted.
 function logWrite(id Count, bytes Count)
-	let record = logEnter(id)
+	let record = logEnterRecord(id)
 	if record == noLogRecord then return
+	if __Raw.loadWord(record, offset: logKindOffset) == logKindCustom 'custom'
+		logLeaveRecord(record)
+		runtimeFatal("a write of bytes to the log sink of a custom writer")
+	end 'custom'
 	if writeFileHandle(__Raw.loadWord(record, offset: logHandleOffset), buffer: collectionData(bytes), length: collectionLength(bytes)) != 0 then countDropped(record)
-	logLeave(record)
+	logLeaveRecord(record)
 end 'logWrite'
 
 // logDropped is how many writes the sink of an id has dropped, whatever its generation.
@@ -331,3 +337,42 @@ function logEnd(id Count, errorAddress Count)
 	mutexUnlock(record, offset: logMutexOffset)
 	endWithError(errorAddress, osError: closeFileHandle(handle, writes: false), table: closeFailures())
 end 'logEnd'
+
+// logOpen is the id of a new sink of a custom writer, whose box it keeps until logTake gives it back.
+function logOpen(writer Count) returns Count
+	let record = carveLogRecord(logTable(), kind: logKindCustom)
+	__Raw.storeRelease(record, offset: logWriterOffset, value: writer)
+	return __Raw.loadWord(record, offset: logIdOffset)
+end 'logOpen'
+
+// logTake ends the sink of a custom writer under its lock, so no write is in progress and every later one is dropped, and gives
+// its writer's box back, as the writes left it. A sink that is no custom writer's, or has ended, is the library tier's misuse.
+function logTake(id Count) returns Count
+	let record = logRecord(id)
+	mutexLock(record, offset: logMutexOffset)
+	if __Raw.loadWord(record, offset: logIdOffset) != id or __Raw.loadWord(record, offset: logKindOffset) != logKindCustom 'refused'
+		mutexUnlock(record, offset: logMutexOffset)
+		runtimeFatal("a take of a log sink that is no live custom writer's")
+	end 'refused'
+	__Raw.storeRelease(record, offset: logIdOffset, value: __Raw.wrappingAdd(id, right: logGenerationUnit))
+	let writer = __Raw.atomicExchange(record, offset: logWriterOffset, value: 0)
+	mutexUnlock(record, offset: logMutexOffset)
+	return writer
+end 'logTake'
+
+// logEnter is what the compiled code of __LogSink.write calls before its direct call of the writer's write: the sink's lock taken
+// and its writer's box lent, or 0 where the write is dropped and counted (logEnterRecord). logLeave, after the call, gives the
+// lock back. Only that code calls either: no row of the library's names them.
+function logEnter(id Count) returns Count
+	let record = logEnterRecord(id)
+	if record == noLogRecord then return 0
+	if __Raw.loadWord(record, offset: logKindOffset) != logKindCustom 'notCustom'
+		logLeaveRecord(record)
+		runtimeFatal("a custom writer's write to a log sink of a stream or a file")
+	end 'notCustom'
+	return __Raw.loadWord(record, offset: logWriterOffset)
+end 'logEnter'
+
+function logLeave(id Count)
+	logLeaveRecord(logRecord(id))
+end 'logLeave'
