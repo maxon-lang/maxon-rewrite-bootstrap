@@ -52,6 +52,19 @@ function write(handle Count, text String)
 	exitBlocking()
 end 'write'
 
+// The standard streams that osWriteStandard writes, by their number.
+let standardOutputStream = 0 as Count
+
+let standardErrorStream = 1 as Count
+
+// osWriteStandard writes the bytes of a byte array whole to standard output or standard error, as write writes a String, in the
+// blocking bracket; a failure is dropped, as print's is.
+function osWriteStandard(stream Count, bytes Count)
+	var handle = __Raw.loadWord(__Raw.stdoutAddress(), offset: 0)
+	if stream == standardErrorStream then handle = standardError()
+	_ = writeFileHandle(handle, buffer: collectionData(bytes), length: collectionLength(bytes))
+end 'osWriteStandard'
+
 // panicWith is what a panic runs: it writes the message to standard error and exits.
 function panicWith(message String)
 	let handle = standardError()

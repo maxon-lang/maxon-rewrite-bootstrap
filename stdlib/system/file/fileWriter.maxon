@@ -15,6 +15,15 @@ public type FileWriter
 		return FileWriter{file: fileHandle}
 	end 'openNew'
 
+	/// Open the file to append, made where it is not there: every write goes at its end, whatever else writes the file, as Go's
+	/// os.OpenFile(path, O_WRONLY|O_CREATE|O_APPEND, 0666) opens it.
+	public static function openAppend(path FilePath) returns FileWriter throws FileWriteError
+		let fileHandle = try __ManagedFile.openAppend(path.path.addressableBytes()) otherwise (e) 'openFailed'
+			throw writeFailureOf(e)
+		end 'openFailed'
+		return FileWriter{file: fileHandle}
+	end 'openAppend'
+
 	public function write(mutates self, content ByteArray) throws FileWriteError
 		try writeManaged(content.managed)
 	end 'write'

@@ -1031,6 +1031,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryFileOpenCreateNew(vm, f: f, x: x)
 		return
 	end 'rtFileOpenCreateNew'
+	if symbol == ir.Rt.rtFileOpenAppend 'rtFileOpenAppend'
+		try entryFileOpenAppend(vm, f: f, x: x)
+		return
+	end 'rtFileOpenAppend'
 	if symbol == ir.Rt.rtDirectoryResolve 'rtDirectoryResolve'
 		try entryDirectoryResolve(vm, f: f, x: x)
 		return
@@ -1315,6 +1319,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryOsReadStdin(vm, f: f, x: x)
 		return
 	end 'rtOsReadStdin'
+	if symbol == ir.Rt.rtOsWriteStandard 'rtOsWriteStandard'
+		try entryOsWriteStandard(vm, f: f, x: x)
+		return
+	end 'rtOsWriteStandard'
 	if symbol == ir.Rt.rtOsStdoutWantsColor 'rtOsStdoutWantsColor'
 		entryOsStdoutWantsColor(vm, f: f, x: x)
 		return

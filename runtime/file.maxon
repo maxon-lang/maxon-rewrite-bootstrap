@@ -25,7 +25,8 @@ let fileBoxBytes = 24 as Count
 
 // The ways an open opens a file, which each system's openFileBytes maps to its own flags: to read; to write, made where it is
 // not there and emptied where it is; the same, a file it makes getting the executable mode where the system has modes; and to
-// write a file that must not be there, made in the same step.
+// write a file that must not be there, made in the same step; and to append, made where it is not there and written at its end,
+// as Go's os.OpenFile(O_WRONLY|O_CREATE|O_APPEND) opens it.
 let openToRead = 0 as Count
 
 let openToWrite = 1 as Count
@@ -33,6 +34,8 @@ let openToWrite = 1 as Count
 let openToWriteExecutable = 2 as Count
 
 let openToCreate = 3 as Count
+
+let openToAppend = 4 as Count
 
 // The cases of __ManagedFileError that an open fails with, by their position in the enum.
 let managedFileNotFound = 0
@@ -68,6 +71,10 @@ end 'fileOpenWriteExecutable'
 function fileOpenCreateNew(path Count, errorAddress Count) returns Count
 	return fileOpen(path, how: openToCreate, errorAddress: errorAddress)
 end 'fileOpenCreateNew'
+
+function fileOpenAppend(path Count, errorAddress Count) returns Count
+	return fileOpen(path, how: openToAppend, errorAddress: errorAddress)
+end 'fileOpenAppend'
 
 // fileOpen opens the file that the bytes of a byte array name in a way, and gives the box of its handle, or sets the error word
 // and gives 0. Every handle it opens is one a child does not inherit: close on exec on Linux and macOS, not inheritable on

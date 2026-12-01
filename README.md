@@ -3091,10 +3091,11 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   streams** other than the one that a program makes and writes: the rows of an open file that the library's `__ManagedFile` is written over (`__Builtins.fileOpenRead`,
   `fileOpenWrite`, `fileOpenWriteExecutable`, `fileReadAppending` and `fileSync`, `self/interp/handles.maxon`), and so the library's
   `FileWriter.open` and `File.openRead`, since its file layer reads and writes whole files and holds no descriptor. It runs the
-  rows of a file that a program makes and writes, `fileOpenCreateNew`, `fileWrite` and `fileClose`, so that `FileWriter.openNew`,
-  `writeAllText` and `File.createText` run: the open makes the file where none is there (the check and the write are one step, as
-  the interpreter runs one function at a time; a process outside the program that makes the file between them is not excluded, as it
-  is by the compiled open), and a write adds to what the file holds; and **sockets**, the rows of a TCP socket that the library's `__ManagedSocket` is written over
+  rows of a file that a program makes or appends to and writes, `fileOpenCreateNew`, `fileOpenAppend`, `fileWrite` and `fileClose`, so that
+  `FileWriter.openNew`, `FileWriter.openAppend`, `writeAllText` and `File.createText` run: the exclusive open makes the file where none is
+  there (the check and the write are one step, as the interpreter runs one function at a time; a process outside the program that makes
+  the file between them is not excluded, as it is by the compiled open), the append open makes it where none is and keeps what one holds,
+  and a write adds to what the file holds; `__Builtins.writeStandard` adds its bytes to the captured output or error, as `print` does; and **sockets**, the rows of a TCP socket that the library's `__ManagedSocket` is written over
   (`__Builtins.socketListen`, `socketConnect`, `socketAccept` and the rest, `self/interp/socket.maxon`). It stops at the operation and not before the run, since a module is lowered whole and a program that never opens
   a file may hold code that does.
   `fuzz` generates none of these: its programs are drawn from `self/fuzz/library.txt`, which names none.

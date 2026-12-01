@@ -175,6 +175,7 @@ var linuxABI = []layoutConst{
 	{"linuxAtRemoveDirectory", 0x200, true, toRuntime, "AT_REMOVEDIR: the flag that makes unlinkat remove an empty directory, as rmdir does, on arm64, which has no rmdir."},
 	{"linuxOpenReadOnly", 0x80000, true, toRuntime, "O_RDONLY | O_CLOEXEC."},
 	{"linuxOpenReplace", 0x80241, true, toRuntime, "O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC."},
+	{"linuxOpenAppend", 0x80441, true, toRuntime, "O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC: Go's os.OpenFile for appending, which makes the file where it is not there and writes at its end."},
 	{"linuxOpenCreateNew", 0x800C1, true, toRuntime, "O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step."},
 	{"linuxOpenReadWrite", 2, true, toRuntime, "O_RDWR, without O_CLOEXEC: an fd that an execve keeps, as a standard stream is."},
 	{"linuxOpenCloseOnExec", 0x80000, true, toRuntime, "O_CLOEXEC: an fd that an execve closes, as pipe2 takes it."},

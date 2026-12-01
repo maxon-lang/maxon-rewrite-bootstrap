@@ -1212,6 +1212,9 @@ let linuxOpenReadOnly = 524288 as Count
 // linuxOpenReplace is O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC.
 let linuxOpenReplace = 524865 as Count
 
+// linuxOpenAppend is O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC: Go's os.OpenFile for appending, which makes the file where it is not there and writes at its end.
+let linuxOpenAppend = 525377 as Count
+
 // linuxOpenCreateNew is O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step.
 let linuxOpenCreateNew = 524481 as Count
 
@@ -1421,6 +1424,9 @@ let macosOpenReadWrite = 2 as Count
 
 // macosOpenReplace is O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC.
 let macosOpenReplace = 16778753 as Count
+
+// macosOpenAppend is O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC: Go's os.OpenFile for appending, which makes the file where it is not there and writes at its end.
+let macosOpenAppend = 16777737 as Count
 
 // macosOpenCreateNew is O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step.
 let macosOpenCreateNew = 16779777 as Count

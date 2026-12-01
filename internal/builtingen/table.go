@@ -79,7 +79,7 @@ var rawLibraryTypes = []struct {
 	Named   rawSurface
 }{
 	// __ManagedFile is maxon's owned handle of an open file, which FileSource and FileWriter hold.
-	{"__ManagedFile", "stdlib/system/file/managedFile.maxon", []string{"openRead", "openWrite", "openWriteExecutable", "openCreateNew", "readAppending", "write", "sync", "size", "position", "sendOn", "close"}, rawSurface{What: "the raw OS file handle type is nameable", Instead: "use 'File'"}},
+	{"__ManagedFile", "stdlib/system/file/managedFile.maxon", []string{"openRead", "openWrite", "openWriteExecutable", "openCreateNew", "openAppend", "readAppending", "write", "sync", "size", "position", "sendOn", "close"}, rawSurface{What: "the raw OS file handle type is nameable", Instead: "use 'File'"}},
 	// __ManagedSocket is maxon's owned TCP socket, which TcpClient and TcpListener hold.
 	{"__ManagedSocket", "stdlib/net/net/managedSocket.maxon", []string{"tcpConnect", "bindListener", "boundPort", "accept", "sendFrom", "recv", "timedOut", "setReadDeadline", "setWriteDeadline", "shutdownWrite", "ofAccepted", "close"}, rawSurface{What: "the raw OS socket type is nameable", Instead: "use 'TcpClient' or 'TcpListener'"}},
 	// __ManagedDirectory is maxon's directory surface, of which the library declares the one call FilePath.resolvedPhysically makes.
@@ -1725,12 +1725,13 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "appendLittleEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ Word64", "_ Count"}, Intrinsic: "AppendLittleEndian", Instead: "appendOrderedWord", Checked: true},
 	// The rows of an open file under the library's __ManagedFile (stdlib/system/file/managedFile.maxon), whose word they give and take:
 	// the opens of the bytes of a path, to read, to write (made or emptied, with the executable mode for a file it makes, or made
-	// where nothing is), and the close, which ends the handle whether or not it throws and throws writeFailed with what the
+	// where nothing is), to append (made where nothing is, every write at the end, as Go's O_APPEND|O_CREATE opens), and the close, which ends the handle whether or not it throws and throws writeFailed with what the
 	// system's close reports, as Go's Close does. A handle's word is one that exactly one __ManagedFile holds.
 	{Owner: "Builtins", Name: "fileOpenRead", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileOpenRead", Instead: "File"},
 	{Owner: "Builtins", Name: "fileOpenWrite", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileOpenWrite", Instead: "File"},
 	{Owner: "Builtins", Name: "fileOpenWriteExecutable", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileOpenWriteExecutable", Instead: "File"},
 	{Owner: "Builtins", Name: "fileOpenCreateNew", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileOpenCreateNew", Instead: "File"},
+	{Owner: "Builtins", Name: "fileOpenAppend", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileOpenAppend", Instead: "File"},
 	// The read appends to the buffer after its length, up to most bytes, within its capacity (readFailed past it), and gives the
 	// count, 0 at the end of the file; the write writes the whole buffer. Either parks the green thread on a handle that waits on
 	// the event queue and is a plain call in the blocking bracket on any other.
@@ -1743,6 +1744,9 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "fileSize", Static: true, Params: []string{"_ Count"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFileSize", Instead: "File"},
 	{Owner: "Builtins", Name: "filePosition", Static: true, Params: []string{"_ Count"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "ManagedFilePosition", Instead: "File"},
 	{Owner: "Builtins", Name: "fileClose", Static: true, Params: []string{"_ Count"}, Throws: "ManagedFileError", Intrinsic: "ManagedFileClose", Instead: "File"},
+	// writeStandard writes the bytes to standard output (stream 0) or standard error (stream 1) as they are, unbuffered as print
+	// writes a String, with no String made of them; a failed write is dropped, as print's is.
+	{Owner: "Builtins", Name: "writeStandard", Static: true, Params: []string{"_ Count", "_ ManagedMemory with Byte"}, Intrinsic: "WriteStandard", Instead: "print"},
 	// The row under the library's __ManagedDirectory (stdlib/system/filepath/managedDirectory.maxon): the physical path of the bytes
 	// of a path, every link followed, as the bytes of a new buffer, which FilePath.resolvedPhysically makes a String of.
 	{Owner: "Builtins", Name: "directoryResolve", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "ManagedMemory with Byte", Throws: "ManagedDirectoryError", Intrinsic: "ManagedDirectoryResolve", Instead: "FilePath"},
@@ -2157,6 +2161,7 @@ var entries = []entry{
 	{"FileOpenWrite", "rt.file.openWrite", "Os", roleCall, "(path ByteArray, error) -> handle: the file opened to write, made where it is not there and emptied where it is"},
 	{"FileOpenWriteExecutable", "rt.file.openWriteExecutable", "Os", roleCall, "(path ByteArray, error) -> handle: rt.file.openWrite, a file it makes getting the executable mode where the system has modes"},
 	{"FileOpenCreateNew", "rt.file.openCreateNew", "Os", roleCall, "(path ByteArray, error) -> handle: a file that must not be there (alreadyExists), made and opened to write in one step"},
+	{"FileOpenAppend", "rt.file.openAppend", "Os", roleCall, "(path ByteArray, error) -> handle: the file opened to append, made where it is not there, each write at its end (Go's O_WRONLY|O_CREATE|O_APPEND)"},
 	{"DirectoryResolve", "rt.directory.resolve", "Os", roleCall, "(path ByteArray, error) -> ByteArray: the physical path of the file the bytes of the path name, every link followed and taken against the working directory, opened for naming alone and asked of its handle (macOS F_GETPATH, Linux /proc/self/fd, Windows GetFinalPathNameByHandleW, in its extended spelling); the error word a __ManagedDirectoryError's case"},
 	{"FileReadAppending", "rt.file.readAppending", "Os", roleCall, "(handle, buffer ByteArray, most, error) -> count: reads up to most bytes after the buffer's length, which grows by them, within its capacity; 0 at the end of the file"},
 	{"FileWrite", "rt.file.write", "Os", roleCall, "(handle, buffer ByteArray, error) -> count: writes the whole buffer"},
@@ -2231,6 +2236,7 @@ var entries = []entry{
 	{"SubprocessLastErrorMessage", "rt.subprocess.lastErrorMessage", "Os", roleCall, "() -> ByteArray: 'os error N' for the code of the last failure, empty when nothing has failed"},
 	{"SubprocessResolveOnPath", "rt.subprocess.resolveOnPath", "Os", roleCall, "(name cstring) -> ByteArray: the path of the program that the name asks for, searched for as the system's own lookup does (PATH and PATHEXT on Windows, PATH on POSIX), or the name itself where none is found"},
 	{"OsReadStdin", "rt.os.readStdin", "Os", roleCall, "(most) -> ByteArray: up to most bytes of standard input, parking until one arrives; empty only at its end or a failure"},
+	{"OsWriteStandard", "rt.os.writeStandard", "Os", roleCall, "(stream, bytes ByteArray): the bytes written whole to standard output (0) or standard error (1), in the blocking bracket; a failure is dropped"},
 	{"OsStdoutWantsColor", "rt.os.stdoutWantsColor", "Os", roleCall, "() -> bool: whether standard output is a character device, NO_COLOR is unset and TERM is not dumb"},
 	{"UcdByteAt", "rt.ucd.byteAt", "Runtime", roleCall, "(offset) -> the General_Category byte of the BMP code point at offset"},
 	{"UcdI64At", "rt.ucd.i64At", "Runtime", roleCall, "(index) -> the packed supplementary General_Category range at index"},
@@ -2528,6 +2534,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"FileOpenWrite", "fileOpenWrite(path Count, errorAddress Count) Count"},
 	{"FileOpenWriteExecutable", "fileOpenWriteExecutable(path Count, errorAddress Count) Count"},
 	{"FileOpenCreateNew", "fileOpenCreateNew(path Count, errorAddress Count) Count"},
+	{"FileOpenAppend", "fileOpenAppend(path Count, errorAddress Count) Count"},
 	{"DirectoryResolve", "directoryResolve(path Count, errorAddress Count) Count"},
 	{"FileReadAppending", "fileReadAppending(handle Count, buffer Count, most Count, errorAddress Count) Count"},
 	{"FileWrite", "fileWrite(handle Count, buffer Count, errorAddress Count) Count"},
@@ -2586,6 +2593,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"SubprocessLastErrorMessage", "subprocessLastErrorMessage() Count"},
 	{"SubprocessResolveOnPath", "subprocessResolveOnPath(name String) Count"},
 	{"OsReadStdin", "osReadStdin(most Count) Count"},
+	{"OsWriteStandard", "osWriteStandard(stream Count, bytes Count)"},
 	{"OsStdoutWantsColor", "osStdoutWantsColor() Bool"},
 	{"DebugLaunch", "debugLaunch(executable String, arguments Count, outputToError Bool, errorAddress Count) Count"},
 	{"DebugWaitEvent", "debugWaitEvent(budgetMs Count) Count"},

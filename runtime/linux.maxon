@@ -507,7 +507,10 @@
 		if how == openToRead 'read'
 			fd = openPathBytes(path, length: length, flags: linuxOpenReadOnly, mode: 0)
 		end 'read' else 'write'
-			fd = openWriterBytes(path, length: length, flags: linuxOpenCreateNew if how == openToCreate else linuxOpenReplace, mode: linuxExecutableFileMode if how == openToWriteExecutable else linuxFileMode)
+			var flags = linuxOpenReplace
+			if how == openToCreate then flags = linuxOpenCreateNew
+			if how == openToAppend then flags = linuxOpenAppend
+			fd = openWriterBytes(path, length: length, flags: flags, mode: linuxExecutableFileMode if how == openToWriteExecutable else linuxFileMode)
 		end 'write'
 		if failed(fd) 'refused'
 			__Raw.storeWord(osErrorAddress, offset: 0, value: errnoOf(fd))

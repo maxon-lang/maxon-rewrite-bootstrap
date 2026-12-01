@@ -1,9 +1,10 @@
 // The rows of an open file run on a descriptor or a HANDLE of the system's, which the interpreter's file layer has none of: it
-// reads and writes whole files. It models the three rows of a file that a program makes and writes, which the library's
-// FileWriter.openNew, writeAllText and close, and so File.createText, are written over. The exclusive open makes the file at once
-// (createEmpty), so that a path that is there fails alreadyExists and one in a directory that is not there fails notFound, and
-// keeps its path in a table of the open files; a write adds its bytes to what the file holds, which is all that the one that
-// made it has written; and the close has nothing left to do. Every other row of an open file stops at the operation with its name,
+// reads and writes whole files. It models the rows of a file that a program makes or appends to and writes, which the library's
+// FileWriter.openNew, openAppend, writeAllText and close, and so File.createText, are written over. The exclusive open makes the
+// file at once (createEmpty), so that a path that is there fails alreadyExists and one in a directory that is not there fails
+// notFound, and the append open makes it so where it is not there; each keeps its path in a table of the open files; a write adds
+// its bytes to what the file holds, which is what was there and what the handle has written since; and the close has nothing left
+// to do. Every other row of an open file stops at the operation with its name,
 // never giving a result, and a program that opens a file through the library's __ManagedFile in another way says `// native-only`.
 // The interpreter stops at the operation and not before the program runs, since a module is lowered whole and a program that
 // never opens a file may hold code that does.
@@ -78,6 +79,20 @@ function entryFileOpenCreateNew(mutates vm Vm, f ir.IrFunction, x ir.Instr) thro
 		giveNum(vm, x: x, n: try row as ir.Word otherwise panic("interp: a file's row past a word"))
 	end 'made'
 end 'entryFileOpenCreateNew'
+
+// entryFileOpenAppend opens the file at the path that the call names to append, made empty where it is not there, and gives the
+// word of the handle that holds it open: a write adds to what the file holds, as every write of the interpreter's does.
+function entryFileOpenAppend(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let name = try bytesOf(vm, f: f, x: x, index: 0, what: "a path")
+	let path = programPath(vm, text: String.from(name))
+	var word = 0 as ir.Word
+	if not File.exists(path) then word = createEmpty(path)
+	try errorWord(vm, f: f, x: x, word: word)
+	if word == 0 'opened'
+		let row = vm.files.open(path.toString())
+		giveNum(vm, x: x, n: try row as ir.Word otherwise panic("interp: a file's row past a word"))
+	end 'opened'
+end 'entryFileOpenAppend'
 
 // entryDirectoryResolve is the resolve of a path to its physical spelling, which asks an open handle of the system for the path
 // it names: the interpreter's file layer has no handle and no way to follow a link, so it stops at the operation.

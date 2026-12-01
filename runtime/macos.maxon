@@ -468,7 +468,9 @@
 			flags = macosOpenReadOnly
 		end 'read' else if how == openToCreate 'create'
 			flags = macosOpenCreateNew
-		end 'create'
+		end 'create' else if how == openToAppend 'append'
+			flags = macosOpenAppend
+		end 'append'
 		let fd = openPathBytes(path, length: length, flags: flags, mode: macosExecutableFileMode if how == openToWriteExecutable else macosFileMode)
 		if failed(fd) 'refused'
 			__Raw.storeWord(osErrorAddress, offset: 0, value: errnoOf(fd))

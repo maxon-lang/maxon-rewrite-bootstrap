@@ -35,6 +35,16 @@ let osBytesDataOffset = 16 as Count
 
 	let openExisting = 3
 
+	// openAlways is OPEN_ALWAYS: the file opened, or made where it is not there.
+	let openAlways = 4
+
+	// fileShareReadWrite is FILE_SHARE_READ | FILE_SHARE_WRITE, the sharing of every file Go's syscall.Open opens.
+	let fileShareReadWrite = 3
+
+	// appendAccess is Go's access of an O_APPEND open: FILE_APPEND_DATA | FILE_WRITE_ATTRIBUTES | FILE_WRITE_EA |
+	// STANDARD_RIGHTS_WRITE | SYNCHRONIZE, GENERIC_WRITE's rights but FILE_WRITE_DATA, so the system writes each write at the end.
+	let appendAccess = 0x120114
+
 	let fileAttributeNormal = 0x80
 
 	let fileAttributeDirectory = 0x10
@@ -978,7 +988,13 @@ let nanosPerFileTimeStep = 100 as Count
 			disposition = openExisting
 		end 'read' else if how == openToCreate 'create'
 			disposition = createNew
-		end 'create'
+		end 'create' else if how == openToAppend 'append'
+			// Go's syscall.Open for O_APPEND without O_TRUNC: every right of GENERIC_WRITE but FILE_WRITE_DATA, so each write goes to
+			// the end, read and write sharing, and the file made where it is not there.
+			access = appendAccess
+			share = fileShareReadWrite
+			disposition = openAlways
+		end 'append'
 		// A named pipe is opened overlapped, so that its reads and writes wait on the completion port (fileEntryOf).
 		let flags = fileFlagOverlapped if isPipePath(path, length: length) else fileAttributeNormal
 		let file = openWide(widePathOfBytes(path, length: length), access: access, share: share, disposition: disposition, flags: flags, win32Address: osErrorAddress)

@@ -394,6 +394,17 @@ function lowerManagedFileOpenCreateNew(mutates l Lowerer, p ast.Project, ms ast.
 	return openHandle(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtFileOpenCreateNew)
 end 'lowerManagedFileOpenCreateNew'
 
+function lowerManagedFileOpenAppend(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return openHandle(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtFileOpenAppend)
+end 'lowerManagedFileOpenAppend'
+
+// lowerWriteStandard writes the bytes of the call's second argument to the standard stream its first names, by the runtime's
+// entry, which gives nothing back.
+function lowerWriteStandard(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsWriteStandard, args: argsOf2(args[0], b: args[1]))
+	return konst(l, value: 0 as Word)
+end 'lowerWriteStandard'
+
 // lowerManagedDirectoryResolve is the physical path of the bytes of the call's one argument, by the runtime's entry, as a new
 // byte array, which the library's __ManagedDirectory.resolve gives; the error word is a __ManagedDirectoryError's.
 function lowerManagedDirectoryResolve(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
