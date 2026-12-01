@@ -299,6 +299,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | b064727a | Attributes, step B: maxon's @heap is not taken; cmd/convert drops it, and no attribute stands on a binding | 183863 | 1404 | 1410 | 1402 | 7429544 | 703.5 | — | joyces-macbook-pro.local arm64-macos |  | 942 |
 | 2026-12-01 | b75f5c3f | Per-instance typealias: the typealias of an instance or a function type that the body of a type with no type parameters declares is also the bare name of that type in every file of its module (Stage 7 of the generics plan) | 183929 | 1971 | 2021 | 1973 | 7660087 | 698.6 | 725.5 | desky x64-windows |  | 1400 |
 | 2026-12-01 | 1c0f14af | Attributes, step A(3): @policy's bracket form is gone; `@policy(T)` is refused as an operand joined to the word | 183913 | 1413 | 1470 | 1449 | 7430824 | 692.6 | — | joyces-macbook-pro.local arm64-macos | C2 +3.2% | 939 |
+| 2026-12-01 | 88d0d735 | Debug info: an exit that begins where a statement's code left off is a line entry of its own | 184156 | 2612 | 2664 | 2615 | 7666807 | 699.0 | 724.1 | eric-pc x64-windows |  | 1909 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
