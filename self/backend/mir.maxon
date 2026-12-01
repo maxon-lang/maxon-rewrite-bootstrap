@@ -529,6 +529,43 @@ export type MirFunction
 		return try instrs.get(k) otherwise panic("backend: an instruction past the function's")
 	end 'instrAt'
 
+	// kindAt, formAt and refAt are the kind, the form and the reference of instruction k, read where it stands: a pass that
+	// looks at the instructions of every block takes no copy of them.
+	function kindAt(k Count) returns MKind
+		return try instrs.get(k).kind otherwise panic("backend: an instruction past the function's")
+	end 'kindAt'
+
+	function formAt(k Count) returns FormID
+		return try instrs.get(k).form otherwise panic("backend: an instruction past the function's")
+	end 'formAt'
+
+	function refAt(k Count) returns MRef
+		return try instrs.get(k).ref otherwise panic("backend: an instruction past the function's")
+	end 'refAt'
+
+	// edgeOf is the edge that instruction k, a branch along an edge, takes.
+	function edgeOf(k Count) returns Count
+		return try instrs.get(k).aux as Count otherwise panic("backend: a branch to an edge below 0")
+	end 'edgeOf'
+
+	// blockFirst, blockEnd, blockDepth and blockLikelihood are where block b starts and ends, how many loops hold it and how
+	// often it runs.
+	function blockFirst(b Count) returns Count
+		return try blocks.get(b).first otherwise panic("backend: a block past the function's")
+	end 'blockFirst'
+
+	function blockEnd(b Count) returns Count
+		return try blocks.get(b).endAt otherwise panic("backend: a block past the function's")
+	end 'blockEnd'
+
+	function blockDepth(b Count) returns Count
+		return try blocks.get(b).loopDepth otherwise panic("backend: a block past the function's")
+	end 'blockDepth'
+
+	function blockLikelihood(b Count) returns Likelihood
+		return try blocks.get(b).likelihood otherwise panic("backend: a block past the function's")
+	end 'blockLikelihood'
+
 	// spanAt is the span of instruction k, or ir.noSpan when the function keeps none.
 	export function spanAt(k Count) returns ir.Word
 		if not keepsSpans then return ir.noSpan

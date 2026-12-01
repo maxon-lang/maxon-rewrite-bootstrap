@@ -228,6 +228,18 @@ end 'a64Flag'
 // the checker, and encodes it into u.
 function a64Allocated(mutates u CodeUnit, consumes f MirFunction)
 	var fn = f
+	a64Allocate(fn)
+	let label = fn.symbol.clone()
+	var lay = BlockLayout.new()
+	let before = u.asm.code.count()
+	encodeArm64Function(u, fn: fn, instance: false, start: functionAlignment, lay: lay)
+	let written = try u.asm.code.count() - before otherwise panic("{label}: the code shrank")
+	if written == 0 or written mod arm64WordBytes != 0 then panic("{label}: encoded to no whole instruction words")
+end 'a64Allocated'
+
+// a64Allocate spills and colours an arm64 function under the internal convention, and holds it to verifyPressure and to
+// the checker.
+function a64Allocate(mutates fn MirFunction)
 	let target = ast.Target.make(ast.TargetArch.arm64, system: ast.TargetSystem.linux)
 	var s = Spiller.under(Conventions.make(target))
 	let label = fn.symbol.clone()
@@ -238,12 +250,7 @@ function a64Allocated(mutates u CodeUnit, consumes f MirFunction)
 	_ = colourFunction(fn, s: s, c: c)
 	let wrong = checkColouring(fn, s: s, c: c)
 	if wrong.count() > 0 then panic("{label}: {wrong[0]}")
-	var lay = BlockLayout.new()
-	let before = u.asm.code.count()
-	encodeArm64Function(u, fn: fn, instance: false, start: functionAlignment, lay: lay)
-	let written = try u.asm.code.count() - before otherwise panic("{label}: the code shrank")
-	if written == 0 or written mod arm64WordBytes != 0 then panic("{label}: encoded to no whole instruction words")
-end 'a64Allocated'
+end 'a64Allocate'
 
 test 'arm64 machine ir'
 	if arm64FormID(Arm64Form.msrNzcv) as Count != formCount - 1 'number'

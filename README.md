@@ -3266,9 +3266,17 @@ callee-saved registers the function's values were given (`savedRegs`), pushed be
 a call. A leaf with no slots, no spill and no call that names neither `rbp` nor `rsp` has no frame: its prologue only pushes
 those registers and its epilogue pops them. `encodeMachineFunction` writes an allocated function into a code unit, laid out
 by a `BlockLayout` (`branches.maxon`): a block that only jumps on is left out and every branch to it goes where its chain of
-jumps ends; the cold blocks (those of IR blocks that end in a trap: a failing check's) come after the others, so the hot path runs
-straight on; a jump to the block laid out next is left out, and a conditional branch to it over a jump becomes one branch
-the other way. Where the flags are dead after it, a constant 0 is the 32-bit `xor` of the register with itself, and a copy
+jumps ends; the blocks that leave the path the code goes on along (exits) come after the others, and the cold blocks (those of
+IR blocks that end in a trap: a failing check's) after them, so the code that goes on runs straight on past a branch that is not
+taken. An exit is a block that ends in a return or a trap with no branch in it (an early `return`, a `throw`, a panic that is
+not cold, the error return after a call), or that jumps only to such a block that no other branch goes to (a `throw` sets the
+error and jumps to the return), which one side of a two-way branch alone goes to, when the other side goes on (has a branch in
+it) or is longer; where both sides are such blocks of one length, or the branch is the one that closes a loop (the code after
+the loop is that loop's exit, which a loop's body goes on along), the function's order stays, since nothing says which side is
+likelier, and the other side of a branch to a cold block, a check, is never one (`BlockLayout.findExits`). Exits and cold blocks follow every block of every loop, so none lands inside the span that
+the loop's alignment measures, and a loop's body is shorter by each early return in it. A jump to the block laid out next is
+left out, and a conditional branch to it over a jump becomes one branch the other way, so the branch to an exit is the one
+that is taken to leave. Where the flags are dead after it, a constant 0 is the 32-bit `xor` of the register with itself, and a copy
 followed by the addition or subtraction of a constant to the copied register (the copy allocation makes of a two-address
 form's operand that lives on) is one `lea`.
 
