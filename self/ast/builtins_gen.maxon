@@ -358,6 +358,7 @@ export enum Intrinsic
 	intrArrayReserve
 	intrArrayResize
 	intrArraySlice
+	intrArrayMakeView
 	intrArrayGrowFilled
 	intrArrayRefill
 	intrArrayHashesAsStorage
@@ -384,6 +385,15 @@ export enum Intrinsic
 	intrArrayAppendWord64
 	intrArrayAppendWord32
 	intrArrayAppendWord16
+	intrArrayViewCount
+	intrArrayViewIsEmpty
+	intrArrayViewGet
+	intrArrayViewGetProven
+	intrArrayViewFirst
+	intrArrayViewFirstProven
+	intrArrayViewLast
+	intrArrayViewLastProven
+	intrArrayViewToArray
 	intrArrayEmptySlots
 	intrArrayIsFilled
 	intrArrayClearSlot
@@ -1010,6 +1020,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayReserve or
 		intrArrayResize or
 		intrArraySlice or
+		intrArrayMakeView or
 		intrArrayGrowFilled or
 		intrArrayRefill or
 		intrArrayHashesAsStorage or
@@ -1020,6 +1031,9 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayAppendWord64 or
 		intrArrayAppendWord32 or
 		intrArrayAppendWord16 or
+		intrArrayViewCount or
+		intrArrayViewIsEmpty or
+		intrArrayViewToArray or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -1464,13 +1478,19 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayRemove or
 		intrArrayRemoveProven or
 		intrArraySwapRemove or
-		intrArraySwapRemoveProven gives Precondition.requiresIndexBelow
+		intrArraySwapRemoveProven or
+		intrArrayViewGet or
+		intrArrayViewGetProven gives Precondition.requiresIndexBelow
 		intrArrayPop or
 		intrArrayPopProven or
 		intrArrayFirst or
 		intrArrayFirstProven or
 		intrArrayLast or
-		intrArrayLastProven gives Precondition.requiresNonEmpty
+		intrArrayLastProven or
+		intrArrayViewFirst or
+		intrArrayViewFirstProven or
+		intrArrayViewLast or
+		intrArrayViewLastProven gives Precondition.requiresNonEmpty
 		intrArrayReadWord64 or
 		intrArrayReadWord64Proven or
 		intrArrayReadWord32 or
@@ -1519,6 +1539,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArraySetProven or
 		intrArrayReserve or
 		intrArraySlice or
+		intrArrayMakeView or
 		intrArrayHashesAsStorage or
 		intrArrayStorageHash or
 		intrArrayContains or
@@ -1540,6 +1561,15 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArrayWriteWord32Proven or
 		intrArrayWriteWord16 or
 		intrArrayWriteWord16Proven or
+		intrArrayViewCount or
+		intrArrayViewIsEmpty or
+		intrArrayViewGet or
+		intrArrayViewGetProven or
+		intrArrayViewFirst or
+		intrArrayViewFirstProven or
+		intrArrayViewLast or
+		intrArrayViewLastProven or
+		intrArrayViewToArray or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayAwaitAny or
@@ -2039,6 +2069,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayReserve or
 		intrArrayResize or
 		intrArraySlice or
+		intrArrayMakeView or
 		intrArrayGrowFilled or
 		intrArrayRefill or
 		intrArrayHashesAsStorage or
@@ -2065,6 +2096,13 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayAppendWord64 or
 		intrArrayAppendWord32 or
 		intrArrayAppendWord16 or
+		intrArrayViewGet or
+		intrArrayViewGetProven or
+		intrArrayViewFirst or
+		intrArrayViewFirstProven or
+		intrArrayViewLast or
+		intrArrayViewLastProven or
+		intrArrayViewToArray or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -2507,9 +2545,11 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrEnumFromRawValue or
 		intrEnumFromName gives MeasureKind.measureNone
 		intrArrayCount or
+		intrArrayViewCount or
 		intrFixedArrayCount or
 		intrStringByteLength gives MeasureKind.measureCount
-		intrArrayIsEmpty gives MeasureKind.measureIsEmpty
+		intrArrayIsEmpty or
+		intrArrayViewIsEmpty gives MeasureKind.measureIsEmpty
 	end 'op'
 end 'intrinsicMeasure'
 
@@ -2543,6 +2583,7 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayReserve or
 		intrArrayResize or
 		intrArraySlice or
+		intrArrayMakeView or
 		intrArrayGrowFilled or
 		intrArrayRefill or
 		intrArrayHashesAsStorage or
@@ -2557,6 +2598,15 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayAppendWord64 or
 		intrArrayAppendWord32 or
 		intrArrayAppendWord16 or
+		intrArrayViewCount or
+		intrArrayViewIsEmpty or
+		intrArrayViewGet or
+		intrArrayViewGetProven or
+		intrArrayViewFirst or
+		intrArrayViewFirstProven or
+		intrArrayViewLast or
+		intrArrayViewLastProven or
+		intrArrayViewToArray or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -3031,6 +3081,9 @@ export function provenTwin(b Builtins, f FuncID) returns table.Option with FuncI
 	if f == b.arrayWriteWord64Func then return table.Option.some(b.arrayWriteWord64ProvenFunc)
 	if f == b.arrayWriteWord32Func then return table.Option.some(b.arrayWriteWord32ProvenFunc)
 	if f == b.arrayWriteWord16Func then return table.Option.some(b.arrayWriteWord16ProvenFunc)
+	if f == b.arrayViewGetFunc then return table.Option.some(b.arrayViewGetProvenFunc)
+	if f == b.arrayViewFirstFunc then return table.Option.some(b.arrayViewFirstProvenFunc)
+	if f == b.arrayViewLastFunc then return table.Option.some(b.arrayViewLastProvenFunc)
 	if f == b.fixedArrayGetFunc then return table.Option.some(b.fixedArrayGetProvenFunc)
 	if f == b.fixedArraySetFunc then return table.Option.some(b.fixedArraySetProvenFunc)
 	if f == b.stringReadWord64Func then return table.Option.some(b.stringReadWord64ProvenFunc)
@@ -3403,6 +3456,7 @@ end 'declareStdAliases'
 function declareBuiltinTable(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap, mutates funcMap FuncIDMap)
 	declareBuiltinTypes(tt, reads: reads, std: std, b: b, typeMap: typeMap)
 	declareArrayMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
+	declareArrayViewMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareSlotArrayMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareFixedArrayMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareManagedMemoryMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
@@ -3467,26 +3521,29 @@ function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std P
 	names7.push("B")
 	b.groupMemoryOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinGroups, name: "__GroupMemory", paramNames: names7)
 	var names8 = StringList.create(0)
-	names8.push("T")
-	b.slotKeyOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinSlotKey, name: "SlotKey", paramNames: names8)
-	b.vector128Ty = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinVector128, name: "__Vector128", paramNames: StringList.create(0))
-	b.vector256Ty = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinVector256, name: "__Vector256", paramNames: StringList.create(0))
+	names8.push("Element")
+	b.arrayViewOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinView, name: "ArrayView", paramNames: names8)
 	var names9 = StringList.create(0)
 	names9.push("T")
-	b.frozenOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinFrozen, name: "frozen", paramNames: names9)
+	b.slotKeyOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinSlotKey, name: "SlotKey", paramNames: names9)
+	b.vector128Ty = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinVector128, name: "__Vector128", paramNames: StringList.create(0))
+	b.vector256Ty = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinVector256, name: "__Vector256", paramNames: StringList.create(0))
 	var names10 = StringList.create(0)
 	names10.push("T")
-	names10.push("E")
-	b.promiseOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinPromise, name: "Promise", paramNames: names10)
+	b.frozenOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinFrozen, name: "frozen", paramNames: names10)
 	var names11 = StringList.create(0)
 	names11.push("T")
-	b.replyOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinReply, name: "Reply", paramNames: names11)
+	names11.push("E")
+	b.promiseOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinPromise, name: "Promise", paramNames: names11)
 	var names12 = StringList.create(0)
 	names12.push("T")
-	b.serviceOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinService, name: "__ServiceHandle", paramNames: names12)
+	b.replyOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinReply, name: "Reply", paramNames: names12)
 	var names13 = StringList.create(0)
 	names13.push("T")
-	b.serviceOwnerOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinOwner, name: "__ServiceOwner", paramNames: names13)
+	b.serviceOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinService, name: "__ServiceHandle", paramNames: names13)
+	var names14 = StringList.create(0)
+	names14.push("T")
+	b.serviceOwnerOrigin = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtinOwner, name: "__ServiceOwner", paramNames: names14)
 	b.commandLineTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "CommandLine")
 	b.processTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "Process")
 	b.clockTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "Clock")
@@ -3546,221 +3603,221 @@ function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std P
 	addRecordField(tt, reads: reads, owner: b.fileInfoTy, name: "accessedTime", ty: b.timestampTy, isVar: false, exported: true)
 	addRecordField(tt, reads: reads, owner: b.fileInfoTy, name: "isDirectory", ty: b.boolTy, isVar: false, exported: true)
 	addRecordField(tt, reads: reads, owner: b.fileInfoTy, name: "isReadOnly", ty: b.boolTy, isVar: false, exported: true)
-	var payload14 = CaseFieldList.create(0)
-	payload14.push(CaseFieldInfo.make("value", ty: b.stringTy))
-	addUnionCase(tt, reads: reads, owner: b.executableTy, name: "name", payload: payload14)
 	var payload15 = CaseFieldList.create(0)
-	payload15.push(CaseFieldInfo.make("value", ty: b.filePathTy))
-	addUnionCase(tt, reads: reads, owner: b.executableTy, name: "path", payload: payload15)
-	addUnionCase(tt, reads: reads, owner: b.waitDeadlineTy, name: "none", payload: CaseFieldList.create(0))
+	payload15.push(CaseFieldInfo.make("value", ty: b.stringTy))
+	addUnionCase(tt, reads: reads, owner: b.executableTy, name: "name", payload: payload15)
 	var payload16 = CaseFieldList.create(0)
-	payload16.push(CaseFieldInfo.make("timeoutMs", ty: b.countTy))
-	addUnionCase(tt, reads: reads, owner: b.waitDeadlineTy, name: "within", payload: payload16)
+	payload16.push(CaseFieldInfo.make("value", ty: b.filePathTy))
+	addUnionCase(tt, reads: reads, owner: b.executableTy, name: "path", payload: payload16)
+	addUnionCase(tt, reads: reads, owner: b.waitDeadlineTy, name: "none", payload: CaseFieldList.create(0))
 	var payload17 = CaseFieldList.create(0)
-	payload17.push(CaseFieldInfo.make("value", ty: b.timestampTy))
-	addUnionCase(tt, reads: reads, owner: b.fileCreatedTimeTy, name: "time", payload: payload17)
+	payload17.push(CaseFieldInfo.make("timeoutMs", ty: b.countTy))
+	addUnionCase(tt, reads: reads, owner: b.waitDeadlineTy, name: "within", payload: payload17)
+	var payload18 = CaseFieldList.create(0)
+	payload18.push(CaseFieldInfo.make("value", ty: b.timestampTy))
+	addUnionCase(tt, reads: reads, owner: b.fileCreatedTimeTy, name: "time", payload: payload18)
 	addUnionCase(tt, reads: reads, owner: b.fileCreatedTimeTy, name: "notReported", payload: CaseFieldList.create(0))
-	var names18 = StringList.create(0)
-	names18.push("overflow")
-	names18.push("divisionByZero")
-	names18.push("negativeShift")
-	b.arithmeticErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ArithmeticError", cases: names18)
 	var names19 = StringList.create(0)
-	names19.push("indexOutOfBounds")
-	names19.push("emptySlot")
-	b.arrayErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ArrayError", cases: names19)
+	names19.push("overflow")
+	names19.push("divisionByZero")
+	names19.push("negativeShift")
+	b.arithmeticErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ArithmeticError", cases: names19)
 	var names20 = StringList.create(0)
 	names20.push("indexOutOfBounds")
 	names20.push("emptySlot")
-	names20.push("sliceOutOfBounds")
-	names20.push("invalidLength")
-	names20.push("invalidCapacity")
-	names20.push("shiftOutOfBounds")
-	names20.push("invalidByteRange")
-	names20.push("invalidAllocation")
-	b.managedMemoryErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedMemoryError", cases: names20)
+	b.arrayErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ArrayError", cases: names20)
 	var names21 = StringList.create(0)
-	names21.push("invalidCharacter")
-	names21.push("notFileURL")
-	names21.push("malformedURL")
-	names21.push("noParent")
-	b.filePathErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FilePathError", cases: names21)
+	names21.push("indexOutOfBounds")
+	names21.push("emptySlot")
+	names21.push("sliceOutOfBounds")
+	names21.push("invalidLength")
+	names21.push("invalidCapacity")
+	names21.push("shiftOutOfBounds")
+	names21.push("invalidByteRange")
+	names21.push("invalidAllocation")
+	b.managedMemoryErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedMemoryError", cases: names21)
 	var names22 = StringList.create(0)
-	names22.push("notFound")
-	names22.push("accessDenied")
-	names22.push("busy")
-	names22.push("failed")
-	b.fileReadErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileReadError", cases: names22)
+	names22.push("invalidCharacter")
+	names22.push("notFileURL")
+	names22.push("malformedURL")
+	names22.push("noParent")
+	b.filePathErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FilePathError", cases: names22)
 	var names23 = StringList.create(0)
-	names23.push("failed")
 	names23.push("notFound")
 	names23.push("accessDenied")
-	names23.push("alreadyExists")
 	names23.push("busy")
-	names23.push("partialFileLeft")
-	b.fileWriteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileWriteError", cases: names23)
+	names23.push("failed")
+	b.fileReadErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileReadError", cases: names23)
 	var names24 = StringList.create(0)
+	names24.push("failed")
 	names24.push("notFound")
 	names24.push("accessDenied")
-	names24.push("openFailed")
-	names24.push("readFailed")
-	names24.push("writeFailed")
-	names24.push("sizeFailed")
-	names24.push("deleteFailed")
-	names24.push("statFailed")
-	names24.push("invalidStatBuffer")
-	names24.push("invalidStatIndex")
-	names24.push("closed")
 	names24.push("alreadyExists")
 	names24.push("busy")
-	b.managedFileErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedFileError", cases: names24)
+	names24.push("partialFileLeft")
+	b.fileWriteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileWriteError", cases: names24)
 	var names25 = StringList.create(0)
-	names25.push("bufferOutOfBounds")
-	names25.push("resolveFailed")
-	names25.push("connectFailed")
-	names25.push("sendFailed")
-	names25.push("recvFailed")
-	names25.push("connectionClosed")
+	names25.push("notFound")
+	names25.push("accessDenied")
+	names25.push("openFailed")
+	names25.push("readFailed")
+	names25.push("writeFailed")
+	names25.push("sizeFailed")
+	names25.push("deleteFailed")
+	names25.push("statFailed")
+	names25.push("invalidStatBuffer")
+	names25.push("invalidStatIndex")
 	names25.push("closed")
-	names25.push("timedOut")
-	b.managedSocketErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedSocketError", cases: names25)
+	names25.push("alreadyExists")
+	names25.push("busy")
+	b.managedFileErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedFileError", cases: names25)
 	var names26 = StringList.create(0)
+	names26.push("bufferOutOfBounds")
 	names26.push("resolveFailed")
-	names26.push("bindFailed")
-	names26.push("acceptFailed")
-	names26.push("addressFailed")
+	names26.push("connectFailed")
+	names26.push("sendFailed")
+	names26.push("recvFailed")
+	names26.push("connectionClosed")
 	names26.push("closed")
-	names26.push("acceptRetriable")
-	b.managedListenerErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedListenerError", cases: names26)
+	names26.push("timedOut")
+	b.managedSocketErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedSocketError", cases: names26)
 	var names27 = StringList.create(0)
-	names27.push("notFound")
-	names27.push("accessDenied")
-	names27.push("openSearchFailed")
-	names27.push("nextFailed")
-	names27.push("iteratorInvalid")
-	names27.push("createFailed")
-	names27.push("currentPathFailed")
-	names27.push("closed")
-	names27.push("deleteFailed")
-	names27.push("deleteNotEmpty")
 	names27.push("resolveFailed")
-	b.managedDirectoryErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedDirectoryError", cases: names27)
+	names27.push("bindFailed")
+	names27.push("acceptFailed")
+	names27.push("addressFailed")
+	names27.push("closed")
+	names27.push("acceptRetriable")
+	b.managedListenerErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedListenerError", cases: names27)
 	var names28 = StringList.create(0)
-	names28.push("normal")
-	names28.push("executable")
-	b.filePermissionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FilePermission", cases: names28)
+	names28.push("notFound")
+	names28.push("accessDenied")
+	names28.push("openSearchFailed")
+	names28.push("nextFailed")
+	names28.push("iteratorInvalid")
+	names28.push("createFailed")
+	names28.push("currentPathFailed")
+	names28.push("closed")
+	names28.push("deleteFailed")
+	names28.push("deleteNotEmpty")
+	names28.push("resolveFailed")
+	b.managedDirectoryErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__ManagedDirectoryError", cases: names28)
 	var names29 = StringList.create(0)
-	names29.push("serviceStopped")
-	b.sendErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SendError", cases: names29)
+	names29.push("normal")
+	names29.push("executable")
+	b.filePermissionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FilePermission", cases: names29)
 	var names30 = StringList.create(0)
 	names30.push("serviceStopped")
-	names30.push("busy")
-	b.sendBusyErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SendBusyError", cases: names30)
+	b.sendErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SendError", cases: names30)
 	var names31 = StringList.create(0)
-	names31.push("notFound")
-	names31.push("accessDenied")
+	names31.push("serviceStopped")
 	names31.push("busy")
-	names31.push("failed")
-	b.fileDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileDeleteError", cases: names31)
+	b.sendBusyErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SendBusyError", cases: names31)
 	var names32 = StringList.create(0)
-	names32.push("failed")
 	names32.push("notFound")
 	names32.push("accessDenied")
 	names32.push("busy")
-	names32.push("alreadyExists")
-	b.fileRenameErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileRenameError", cases: names32)
+	names32.push("failed")
+	b.fileDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileDeleteError", cases: names32)
 	var names33 = StringList.create(0)
+	names33.push("failed")
 	names33.push("notFound")
 	names33.push("accessDenied")
 	names33.push("busy")
-	names33.push("failed")
-	b.fileInfoErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileInfoError", cases: names33)
+	names33.push("alreadyExists")
+	b.fileRenameErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileRenameError", cases: names33)
 	var names34 = StringList.create(0)
 	names34.push("notFound")
 	names34.push("accessDenied")
-	names34.push("notALink")
+	names34.push("busy")
 	names34.push("failed")
-	b.fileLinkErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileLinkError", cases: names34)
+	b.fileInfoErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileInfoError", cases: names34)
 	var names35 = StringList.create(0)
 	names35.push("notFound")
 	names35.push("accessDenied")
-	names35.push("listFailed")
-	b.directoryListErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryListError", cases: names35)
+	names35.push("notALink")
+	names35.push("failed")
+	b.fileLinkErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileLinkError", cases: names35)
 	var names36 = StringList.create(0)
 	names36.push("notFound")
-	names36.push("notEmpty")
-	names36.push("deleteFailed")
-	b.directoryDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryDeleteError", cases: names36)
+	names36.push("accessDenied")
+	names36.push("listFailed")
+	b.directoryListErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryListError", cases: names36)
 	var names37 = StringList.create(0)
-	names37.push("pathUnavailable")
-	names37.push("variableUnset")
-	names37.push("environmentUnreadable")
-	b.processIntrospectionErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ProcessIntrospectionError", cases: names37)
+	names37.push("notFound")
+	names37.push("notEmpty")
+	names37.push("deleteFailed")
+	b.directoryDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryDeleteError", cases: names37)
 	var names38 = StringList.create(0)
-	names38.push("executableNotFound")
-	names38.push("spawnFailed")
-	names38.push("busy")
-	names38.push("ioFailed")
-	names38.push("timeout")
-	names38.push("treeNotEnded")
-	names38.push("detachRefused")
-	names38.push("inputTooLarge")
-	names38.push("statusLost")
-	b.subprocessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SubprocessError", cases: names38)
+	names38.push("pathUnavailable")
+	names38.push("variableUnset")
+	names38.push("environmentUnreadable")
+	b.processIntrospectionErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ProcessIntrospectionError", cases: names38)
 	var names39 = StringList.create(0)
+	names39.push("executableNotFound")
 	names39.push("spawnFailed")
+	names39.push("busy")
+	names39.push("ioFailed")
+	names39.push("timeout")
+	names39.push("treeNotEnded")
+	names39.push("detachRefused")
+	names39.push("inputTooLarge")
 	names39.push("statusLost")
-	b.runProcessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "RunProcessError", cases: names39)
+	b.subprocessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SubprocessError", cases: names39)
 	var names40 = StringList.create(0)
-	names40.push("open")
-	names40.push("atEof")
-	names40.push("readFailed")
-	names40.push("noSuchChild")
-	b.subprocessStreamStateTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__SubprocessStreamState", cases: names40)
+	names40.push("spawnFailed")
+	names40.push("statusLost")
+	b.runProcessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "RunProcessError", cases: names40)
 	var names41 = StringList.create(0)
-	names41.push("unreadable")
-	names41.push("unwritable")
-	names41.push("outOfBounds")
-	b.debuggeeErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebuggeeError", cases: names41)
+	names41.push("open")
+	names41.push("atEof")
+	names41.push("readFailed")
+	names41.push("noSuchChild")
+	b.subprocessStreamStateTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__SubprocessStreamState", cases: names41)
 	var names42 = StringList.create(0)
-	names42.push("handled")
-	names42.push("unhandled")
-	b.debugDispositionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebugDisposition", cases: names42)
+	names42.push("unreadable")
+	names42.push("unwritable")
+	names42.push("outOfBounds")
+	b.debuggeeErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebuggeeError", cases: names42)
 	var names43 = StringList.create(0)
-	names43.push("notAscii")
-	b.characterErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CharacterError", cases: names43)
+	names43.push("handled")
+	names43.push("unhandled")
+	b.debugDispositionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebugDisposition", cases: names43)
 	var names44 = StringList.create(0)
-	names44.push("notFound")
-	names44.push("invalidIndex")
-	b.stringErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "StringError", cases: names44)
+	names44.push("notAscii")
+	b.characterErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CharacterError", cases: names44)
 	var names45 = StringList.create(0)
-	names45.push("exhausted")
-	names45.push("atStart")
-	b.iterationErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "IterationError", cases: names45)
+	names45.push("notFound")
+	names45.push("invalidIndex")
+	b.stringErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "StringError", cases: names45)
 	var names46 = StringList.create(0)
-	names46.push("otherType")
-	b.castErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CastError", cases: names46)
+	names46.push("exhausted")
+	names46.push("atStart")
+	b.iterationErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "IterationError", cases: names46)
 	var names47 = StringList.create(0)
-	names47.push("noSuchRawValue")
-	names47.push("noSuchCaseName")
-	b.enumLookupErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__EnumLookupError", cases: names47)
+	names47.push("otherType")
+	b.castErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CastError", cases: names47)
+	var names48 = StringList.create(0)
+	names48.push("noSuchRawValue")
+	names48.push("noSuchCaseName")
+	b.enumLookupErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__EnumLookupError", cases: names48)
 	b.copyableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Copyable")
 	b.droppableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Droppable")
 	b.awaitableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Awaitable")
 	b.errorTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Error")
 	b.initableFromStringLiteralTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "InitableFromStringLiteral")
 	tt.lists[typeList(tt, t: b.filePathTy)][typeIndex(tt, t: b.filePathTy)].conforms.push(b.initableFromStringLiteralTy)
-	let ty48 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArray", ty: ty48)
 	let ty49 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
-	let ty50 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(ty49))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArrays", ty: ty50)
-	let ty51 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "StringArray", ty: ty51)
-	let ty52 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.fullRangeIntTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "FullRangeIntArray", ty: ty52)
-	let ty53 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty53)
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArray", ty: ty49)
+	let ty50 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
+	let ty51 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(ty50))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArrays", ty: ty51)
+	let ty52 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "StringArray", ty: ty52)
+	let ty53 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.fullRangeIntTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "FullRangeIntArray", ty: ty53)
+	let ty54 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty54)
 	registerStdInstanceAlias(std, typeMap: typeMap, name: "OrderedWord", ty: b.word64Ty)
 end 'declareBuiltinTypes'
 
@@ -3892,128 +3949,176 @@ function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	ft.lists[funcList(ft, f: f62)][funcIndex(ft, f: f62)].bounds.push(ParamBound.make(p63, ifaceTy: b.copyableTy))
 	ft.lists[funcList(ft, f: f62)][funcIndex(ft, f: f62)].errTy = b.arrayErrorTy
 	let p64 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	var ps65 = ParamSpecList.create(0)
-	ps65.push(ParamSpec.make("newLength", ty: b.elementIndexTy, conv: Convention.convLet))
-	ps65.push(ParamSpec.make("value", ty: p64, conv: Convention.convConsumes))
-	let f66 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayGrowFilled, name: "growFilled", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps65, listed: true)
-	let p67 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	ft.lists[funcList(ft, f: f66)][funcIndex(ft, f: f66)].bounds.push(ParamBound.make(p67, ifaceTy: b.copyableTy))
+	let ty65 = instantiateType(tt, reads: reads, origin: b.arrayViewOrigin, args: oneArgList(p64))
+	var ps66 = ParamSpecList.create(0)
+	ps66.push(ParamSpec.make("start", ty: b.elementIndexTy, conv: Convention.convLet))
+	ps66.push(ParamSpec.make("endIndex", ty: b.elementIndexTy, conv: Convention.convLet))
+	let f67 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayMakeView, name: "view", isStatic: false, selfConv: Convention.convLet, ret: ty65, params: ps66, listed: true)
+	ft.lists[funcList(ft, f: f67)][funcIndex(ft, f: f67)].errTy = b.arrayErrorTy
 	let p68 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	var ps69 = ParamSpecList.create(0)
 	ps69.push(ParamSpec.make("newLength", ty: b.elementIndexTy, conv: Convention.convLet))
 	ps69.push(ParamSpec.make("value", ty: p68, conv: Convention.convConsumes))
-	let f70 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayRefill, name: "refill", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps69, listed: true)
+	let f70 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayGrowFilled, name: "growFilled", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps69, listed: true)
 	let p71 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	ft.lists[funcList(ft, f: f70)][funcIndex(ft, f: f70)].bounds.push(ParamBound.make(p71, ifaceTy: b.copyableTy))
+	let p72 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	var ps73 = ParamSpecList.create(0)
+	ps73.push(ParamSpec.make("newLength", ty: b.elementIndexTy, conv: Convention.convLet))
+	ps73.push(ParamSpec.make("value", ty: p72, conv: Convention.convConsumes))
+	let f74 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayRefill, name: "refill", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps73, listed: true)
+	let p75 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	ft.lists[funcList(ft, f: f74)][funcIndex(ft, f: f74)].bounds.push(ParamBound.make(p75, ifaceTy: b.copyableTy))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayHashesAsStorage, name: "hashesAsStorage", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
-	var ps72 = ParamSpecList.create(0)
-	ps72.push(ParamSpec.make("seed", ty: b.hashDigestTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayStorageHash, name: "storageHash", isStatic: false, selfConv: Convention.convLet, ret: b.hashDigestTy, params: ps72, listed: true)
-	let p73 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	var ps74 = ParamSpecList.create(0)
-	ps74.push(ParamSpec.make("element", ty: p73, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayContains, name: "contains", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps74, listed: true)
-	let ty75 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
 	var ps76 = ParamSpecList.create(0)
-	ps76.push(ParamSpec.make("sequence", ty: ty75, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayContainsSequence, name: "containsSequence", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps76, listed: true)
-	let ty77 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
+	ps76.push(ParamSpec.make("seed", ty: b.hashDigestTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayStorageHash, name: "storageHash", isStatic: false, selfConv: Convention.convLet, ret: b.hashDigestTy, params: ps76, listed: true)
+	let p77 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	var ps78 = ParamSpecList.create(0)
-	ps78.push(ParamSpec.make("other", ty: ty77, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayEquals, name: "equals", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps78, listed: true)
-	let p79 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let f80 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirst, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p79, params: ParamSpecList.create(0), listed: true)
-	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].result = ResultConv.resultBorrowed
-	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].lendsPlace = true
-	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].errTy = b.arrayErrorTy
-	b.arrayFirstFunc = f80
-	let p81 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let f82 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirstProven, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p81, params: ParamSpecList.create(0), listed: false)
-	ft.lists[funcList(ft, f: f82)][funcIndex(ft, f: f82)].result = ResultConv.resultBorrowed
-	ft.lists[funcList(ft, f: f82)][funcIndex(ft, f: f82)].lendsPlace = true
-	b.arrayFirstProvenFunc = f82
+	ps78.push(ParamSpec.make("element", ty: p77, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayContains, name: "contains", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps78, listed: true)
+	let ty79 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
+	var ps80 = ParamSpecList.create(0)
+	ps80.push(ParamSpec.make("sequence", ty: ty79, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayContainsSequence, name: "containsSequence", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps80, listed: true)
+	let ty81 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
+	var ps82 = ParamSpecList.create(0)
+	ps82.push(ParamSpec.make("other", ty: ty81, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayEquals, name: "equals", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps82, listed: true)
 	let p83 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let f84 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLast, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p83, params: ParamSpecList.create(0), listed: true)
+	let f84 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirst, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p83, params: ParamSpecList.create(0), listed: true)
 	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].result = ResultConv.resultBorrowed
 	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].lendsPlace = true
 	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].errTy = b.arrayErrorTy
-	b.arrayLastFunc = f84
+	b.arrayFirstFunc = f84
 	let p85 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let f86 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLastProven, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p85, params: ParamSpecList.create(0), listed: false)
+	let f86 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirstProven, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p85, params: ParamSpecList.create(0), listed: false)
 	ft.lists[funcList(ft, f: f86)][funcIndex(ft, f: f86)].result = ResultConv.resultBorrowed
 	ft.lists[funcList(ft, f: f86)][funcIndex(ft, f: f86)].lendsPlace = true
-	b.arrayLastProvenFunc = f86
-	var ps87 = ParamSpecList.create(0)
-	ps87.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f88 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps87, listed: true)
+	b.arrayFirstProvenFunc = f86
+	let p87 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	let f88 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLast, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p87, params: ParamSpecList.create(0), listed: true)
+	ft.lists[funcList(ft, f: f88)][funcIndex(ft, f: f88)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f88)][funcIndex(ft, f: f88)].lendsPlace = true
 	ft.lists[funcList(ft, f: f88)][funcIndex(ft, f: f88)].errTy = b.arrayErrorTy
-	b.arrayReadWord64Func = f88
-	var ps89 = ParamSpecList.create(0)
-	ps89.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f90 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64Proven, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps89, listed: false)
-	b.arrayReadWord64ProvenFunc = f90
+	b.arrayLastFunc = f88
+	let p89 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	let f90 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLastProven, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p89, params: ParamSpecList.create(0), listed: false)
+	ft.lists[funcList(ft, f: f90)][funcIndex(ft, f: f90)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f90)][funcIndex(ft, f: f90)].lendsPlace = true
+	b.arrayLastProvenFunc = f90
 	var ps91 = ParamSpecList.create(0)
 	ps91.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f92 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps91, listed: true)
+	let f92 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps91, listed: true)
 	ft.lists[funcList(ft, f: f92)][funcIndex(ft, f: f92)].errTy = b.arrayErrorTy
-	b.arrayReadWord32Func = f92
+	b.arrayReadWord64Func = f92
 	var ps93 = ParamSpecList.create(0)
 	ps93.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f94 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32Proven, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps93, listed: false)
-	b.arrayReadWord32ProvenFunc = f94
+	let f94 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64Proven, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps93, listed: false)
+	b.arrayReadWord64ProvenFunc = f94
 	var ps95 = ParamSpecList.create(0)
 	ps95.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f96 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps95, listed: true)
+	let f96 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps95, listed: true)
 	ft.lists[funcList(ft, f: f96)][funcIndex(ft, f: f96)].errTy = b.arrayErrorTy
-	b.arrayReadWord16Func = f96
+	b.arrayReadWord32Func = f96
 	var ps97 = ParamSpecList.create(0)
 	ps97.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f98 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps97, listed: false)
-	b.arrayReadWord16ProvenFunc = f98
+	let f98 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32Proven, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps97, listed: false)
+	b.arrayReadWord32ProvenFunc = f98
 	var ps99 = ParamSpecList.create(0)
 	ps99.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps99.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
-	let f100 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps99, listed: true)
+	let f100 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps99, listed: true)
 	ft.lists[funcList(ft, f: f100)][funcIndex(ft, f: f100)].errTy = b.arrayErrorTy
-	b.arrayWriteWord64Func = f100
+	b.arrayReadWord16Func = f100
 	var ps101 = ParamSpecList.create(0)
 	ps101.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps101.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
-	let f102 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64Proven, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps101, listed: false)
-	b.arrayWriteWord64ProvenFunc = f102
+	let f102 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps101, listed: false)
+	b.arrayReadWord16ProvenFunc = f102
 	var ps103 = ParamSpecList.create(0)
 	ps103.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps103.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
-	let f104 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps103, listed: true)
+	ps103.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	let f104 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps103, listed: true)
 	ft.lists[funcList(ft, f: f104)][funcIndex(ft, f: f104)].errTy = b.arrayErrorTy
-	b.arrayWriteWord32Func = f104
+	b.arrayWriteWord64Func = f104
 	var ps105 = ParamSpecList.create(0)
 	ps105.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps105.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
-	let f106 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32Proven, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps105, listed: false)
-	b.arrayWriteWord32ProvenFunc = f106
+	ps105.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	let f106 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64Proven, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps105, listed: false)
+	b.arrayWriteWord64ProvenFunc = f106
 	var ps107 = ParamSpecList.create(0)
 	ps107.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps107.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
-	let f108 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps107, listed: true)
+	ps107.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	let f108 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps107, listed: true)
 	ft.lists[funcList(ft, f: f108)][funcIndex(ft, f: f108)].errTy = b.arrayErrorTy
-	b.arrayWriteWord16Func = f108
+	b.arrayWriteWord32Func = f108
 	var ps109 = ParamSpecList.create(0)
 	ps109.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps109.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
-	let f110 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16Proven, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps109, listed: false)
-	b.arrayWriteWord16ProvenFunc = f110
+	ps109.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	let f110 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32Proven, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps109, listed: false)
+	b.arrayWriteWord32ProvenFunc = f110
 	var ps111 = ParamSpecList.create(0)
-	ps111.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord64, name: "appendWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps111, listed: true)
-	var ps112 = ParamSpecList.create(0)
-	ps112.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord32, name: "appendWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps112, listed: true)
+	ps111.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	ps111.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
+	let f112 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps111, listed: true)
+	ft.lists[funcList(ft, f: f112)][funcIndex(ft, f: f112)].errTy = b.arrayErrorTy
+	b.arrayWriteWord16Func = f112
 	var ps113 = ParamSpecList.create(0)
+	ps113.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
 	ps113.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord16, name: "appendWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps113, listed: true)
+	let f114 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16Proven, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps113, listed: false)
+	b.arrayWriteWord16ProvenFunc = f114
+	var ps115 = ParamSpecList.create(0)
+	ps115.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord64, name: "appendWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps115, listed: true)
+	var ps116 = ParamSpecList.create(0)
+	ps116.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord32, name: "appendWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps116, listed: true)
+	var ps117 = ParamSpecList.create(0)
+	ps117.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord16, name: "appendWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps117, listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAwaitAny, name: "awaitAny", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ParamSpecList.create(0), listed: true)
 end 'declareArrayMethods'
+
+function declareArrayViewMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewCount, name: "count", isStatic: false, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewIsEmpty, name: "isEmpty", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
+	let p1 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	var ps2 = ParamSpecList.create(0)
+	ps2.push(ParamSpec.make("index", ty: b.elementIndexTy, conv: Convention.convLet))
+	let f3 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewGet, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p1, params: ps2, listed: true)
+	ft.lists[funcList(ft, f: f3)][funcIndex(ft, f: f3)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f3)][funcIndex(ft, f: f3)].errTy = b.arrayErrorTy
+	b.arrayViewGetFunc = f3
+	let p4 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	var ps5 = ParamSpecList.create(0)
+	ps5.push(ParamSpec.make("index", ty: b.elementIndexTy, conv: Convention.convLet))
+	let f6 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewGetProven, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p4, params: ps5, listed: false)
+	ft.lists[funcList(ft, f: f6)][funcIndex(ft, f: f6)].result = ResultConv.resultBorrowed
+	b.arrayViewGetProvenFunc = f6
+	let p7 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	let f8 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewFirst, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p7, params: ParamSpecList.create(0), listed: true)
+	ft.lists[funcList(ft, f: f8)][funcIndex(ft, f: f8)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f8)][funcIndex(ft, f: f8)].errTy = b.arrayErrorTy
+	b.arrayViewFirstFunc = f8
+	let p9 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	let f10 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewFirstProven, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p9, params: ParamSpecList.create(0), listed: false)
+	ft.lists[funcList(ft, f: f10)][funcIndex(ft, f: f10)].result = ResultConv.resultBorrowed
+	b.arrayViewFirstProvenFunc = f10
+	let p11 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	let f12 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewLast, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p11, params: ParamSpecList.create(0), listed: true)
+	ft.lists[funcList(ft, f: f12)][funcIndex(ft, f: f12)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f12)][funcIndex(ft, f: f12)].errTy = b.arrayErrorTy
+	b.arrayViewLastFunc = f12
+	let p13 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	let f14 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewLastProven, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p13, params: ParamSpecList.create(0), listed: false)
+	ft.lists[funcList(ft, f: f14)][funcIndex(ft, f: f14)].result = ResultConv.resultBorrowed
+	b.arrayViewLastProvenFunc = f14
+	let p15 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	let ty16 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(p15))
+	let f17 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewToArray, name: "toArray", isStatic: false, selfConv: Convention.convLet, ret: ty16, params: ParamSpecList.create(0), listed: true)
+	let p18 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].bounds.push(ParamBound.make(p18, ifaceTy: b.copyableTy))
+end 'declareArrayViewMethods'
 
 function declareSlotArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty1 = selfType(tt, reads: reads, declTy: b.slotArrayOrigin)

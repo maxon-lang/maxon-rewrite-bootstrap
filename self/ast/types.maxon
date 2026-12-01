@@ -44,6 +44,9 @@ export enum TypeKind
 	builtinVector256
 	builtinFrozen
 	builtinCursor
+	// builtinView is a view of an array, `ArrayView with T`: a lent value of the elements of a run of an array, which owns
+	// nothing and holds a borrow of the array, held in place as the words that say which array and which run.
+	builtinView
 	builtinGroups
 	builtinPromise
 	builtinReply
@@ -62,6 +65,7 @@ export enum TypeKind
 			builtinVector256 gives true
 			builtinFrozen gives true
 			builtinCursor gives true
+			builtinView gives true
 			builtinGroups gives true
 			builtinPromise gives true
 			builtinReply gives true
@@ -1694,6 +1698,7 @@ export function byteSize(tt TypeSlot, reads TypeTable, t TypeID) returns Count
 		builtinVector256 gives sizeofVector256
 		builtinFrozen gives sizeofWord
 		builtinCursor gives sizeofWord
+		builtinView gives sizeofWord
 		builtinGroups gives sizeofWord
 		builtinPromise gives sizeofWord
 		builtinReply gives sizeofWord
@@ -2183,6 +2188,7 @@ export function isManagedType(tt TypeSlot, reads TypeTable, t TypeID) returns bo
 		builtinArray gives true
 		builtinFrozen gives true
 		builtinCursor gives true
+		builtinView gives false
 		builtinGroups gives true
 		builtinPromise gives true
 		builtinReply gives true
@@ -2866,6 +2872,15 @@ export function lendsByAddress(p Project, typing Typing, module diag.ModuleID, f
 	// A built-in's module is none (below 0), and its table says what it lends (lendsPlace above).
 	return home >= 0 and modIndex(home) < p.typings.count() and p.typings[modIndex(home)].lendsPlace.has(node as Count)
 end 'lendsByAddress'
+
+// lendsAsView is whether a value of the type have, given to a let parameter of the type want, is lent as a view of the whole
+// array: have is an `Array with T` and want an `ArrayView with T` of the same T. Never the other way: a view owns nothing,
+// so it is no array.
+export function lendsAsView(tt TypeSlot, reads TypeTable, b Builtins, have TypeID, want TypeID) returns bool
+	if have == noType or want == noType then return false
+	if originOf(tt, reads: reads, t: have) != b.arrayOrigin or originOf(tt, reads: reads, t: want) != b.arrayViewOrigin then return false
+	return typeArgAt(tt, reads: reads, t: have, index: 0) == typeArgAt(tt, reads: reads, t: want, index: 0)
+end 'lendsAsView'
 
 // isReplyType is whether a type is a `Reply with T`: the reply of a message that `reply.later()` deferred.
 export function isReplyType(tt TypeSlot, reads TypeTable, t TypeID) returns bool

@@ -178,6 +178,7 @@ type DebugTypes
 			builtinVector256 then self.begin(p, ms: ms, ref: ref, name: name, kind: mxdbg.MxdbgTypeKindPrimitive, size: vector256Size, align: vectorSize, flag: 0)
 			builtinFrozen or
 			builtinCursor or
+			builtinView or
 			builtinGroups or
 			builtinPromise or
 			builtinReply or

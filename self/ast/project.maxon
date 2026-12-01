@@ -1049,6 +1049,7 @@ export function typeLinkNameIn(p Project, tt TypeSlot, reads TypeTable, t TypeID
 		builtinVector256 gives nominalLinkName(p, tt: tt, reads: reads, t: t)
 		builtinFrozen gives nominalLinkName(p, tt: tt, reads: reads, t: t)
 		builtinCursor gives nominalLinkName(p, tt: tt, reads: reads, t: t)
+		builtinView gives nominalLinkName(p, tt: tt, reads: reads, t: t)
 		builtinGroups gives nominalLinkName(p, tt: tt, reads: reads, t: t)
 		builtinPromise gives nominalLinkName(p, tt: tt, reads: reads, t: t)
 		builtinReply gives nominalLinkName(p, tt: tt, reads: reads, t: t)

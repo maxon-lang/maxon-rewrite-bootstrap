@@ -120,6 +120,7 @@ function isConstantResult(p ast.Project, ms ast.ModuleState, t ast.TypeID) retur
 		builtinVector256 gives false
 		builtinFrozen gives false
 		builtinCursor gives false
+		builtinView gives false
 		builtinGroups gives false
 		builtinPromise gives false
 		builtinReply gives false

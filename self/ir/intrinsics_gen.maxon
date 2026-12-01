@@ -50,6 +50,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayReserve then return lowerArrayReserve(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayResize then return lowerArrayResize(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArraySlice then return lowerArraySlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayMakeView 'intrArrayMakeView'
+		return lowerArrayMakeView(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayMakeView'
 	if op == ast.Intrinsic.intrArrayGrowFilled 'intrArrayGrowFilled'
 		return lowerArrayGrowFilled(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayGrowFilled'
@@ -120,6 +123,31 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayAppendWord16 'intrArrayAppendWord16'
 		return lowerArrayAppendWord16(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayAppendWord16'
+	if op == ast.Intrinsic.intrArrayViewCount 'intrArrayViewCount'
+		return lowerArrayViewCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewCount'
+	if op == ast.Intrinsic.intrArrayViewIsEmpty 'intrArrayViewIsEmpty'
+		return lowerArrayViewIsEmpty(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewIsEmpty'
+	if op == ast.Intrinsic.intrArrayViewGet then return lowerArrayViewGet(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArrayViewGetProven 'intrArrayViewGetProven'
+		return lowerArrayViewGetProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewGetProven'
+	if op == ast.Intrinsic.intrArrayViewFirst 'intrArrayViewFirst'
+		return lowerArrayViewFirst(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewFirst'
+	if op == ast.Intrinsic.intrArrayViewFirstProven 'intrArrayViewFirstProven'
+		return lowerArrayViewFirstProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewFirstProven'
+	if op == ast.Intrinsic.intrArrayViewLast 'intrArrayViewLast'
+		return lowerArrayViewLast(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewLast'
+	if op == ast.Intrinsic.intrArrayViewLastProven 'intrArrayViewLastProven'
+		return lowerArrayViewLastProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewLastProven'
+	if op == ast.Intrinsic.intrArrayViewToArray 'intrArrayViewToArray'
+		return lowerArrayViewToArray(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewToArray'
 	if op == ast.Intrinsic.intrArrayEmptySlots 'intrArrayEmptySlots'
 		return lowerArrayEmptySlots(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayEmptySlots'
@@ -1274,6 +1302,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayReserve then return false
 	if op == ast.Intrinsic.intrArrayResize then return false
 	if op == ast.Intrinsic.intrArraySlice then return false
+	if op == ast.Intrinsic.intrArrayMakeView then return false
 	if op == ast.Intrinsic.intrArrayGrowFilled then return false
 	if op == ast.Intrinsic.intrArrayRefill then return false
 	if op == ast.Intrinsic.intrArrayHashesAsStorage then return false
@@ -1300,6 +1329,15 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayAppendWord64 then return false
 	if op == ast.Intrinsic.intrArrayAppendWord32 then return false
 	if op == ast.Intrinsic.intrArrayAppendWord16 then return false
+	if op == ast.Intrinsic.intrArrayViewCount then return false
+	if op == ast.Intrinsic.intrArrayViewIsEmpty then return false
+	if op == ast.Intrinsic.intrArrayViewGet then return false
+	if op == ast.Intrinsic.intrArrayViewGetProven then return false
+	if op == ast.Intrinsic.intrArrayViewFirst then return false
+	if op == ast.Intrinsic.intrArrayViewFirstProven then return false
+	if op == ast.Intrinsic.intrArrayViewLast then return false
+	if op == ast.Intrinsic.intrArrayViewLastProven then return false
+	if op == ast.Intrinsic.intrArrayViewToArray then return false
 	if op == ast.Intrinsic.intrArrayEmptySlots then return false
 	if op == ast.Intrinsic.intrArrayIsFilled then return false
 	if op == ast.Intrinsic.intrArrayClearSlot then return false

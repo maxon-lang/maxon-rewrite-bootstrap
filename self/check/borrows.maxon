@@ -51,7 +51,7 @@ end 'mayStandAt'
 function mayHoldBorrow(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	if t == ast.noType then return false
 	let k = ast.typeKind(ms.types, reads: p.types, t: t)
-	return k == ast.TypeKind.record or k == ast.TypeKind.unionTy or k == ast.TypeKind.typeParam or k == ast.TypeKind.builtinCursor or k.isBuiltin()
+	return k == ast.TypeKind.record or k == ast.TypeKind.unionTy or k == ast.TypeKind.typeParam or k == ast.TypeKind.builtinCursor or k == ast.TypeKind.builtinView or k.isBuiltin()
 end 'mayHoldBorrow'
 
 // verifyBorrowFree refuses a type argument that holds a borrow for a type parameter that stands only for types that hold

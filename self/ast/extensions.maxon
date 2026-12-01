@@ -18,6 +18,7 @@ export function extensionKey(p Project, ms ModuleState, t TypeID) returns table.
 		builtinVector256 gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
 		builtinFrozen gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
 		builtinCursor gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinView gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
 		builtinGroups gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
 		builtinPromise gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
 		builtinReply gives table.Option.some(originOf(ms.types, reads: p.types, t: t))

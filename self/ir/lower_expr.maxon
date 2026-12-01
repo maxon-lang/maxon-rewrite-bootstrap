@@ -279,6 +279,10 @@ function lowerConverted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	let have = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e))
 	let want = applyType(l, p: p, ms: ms, t: target)
 	let v = contentsLent(l, p: p, ms: ms, e: e, v: lowered, have: have, want: want)
+	// An array given to a let parameter of a view of its elements lends a view of the whole array.
+	if ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: have, want: want) 'view'
+		return wholeView(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), arr: v, t: have)
+	end 'view'
 	if ast.isFloatType(ms.types, reads: p.types, t: want) and ast.isIntType(ms.types, reads: p.types, t: have) 'toFloat'
 		return floatOf(l, p: p, ms: ms, v: v, e: e)
 	end 'toFloat'

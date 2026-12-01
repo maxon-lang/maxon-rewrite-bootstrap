@@ -77,6 +77,7 @@ let deepestInline = 16 as Count
 // inPlaceWithin is heldInPlace with at most depth more records nested inside t.
 function inPlaceWithin(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID, depth Count) returns bool
 	let kind = ast.typeKind(tt, reads: reads, t: t)
+	if kind == ast.TypeKind.builtinView then return true
 	if kind != ast.TypeKind.record then return false
 	if ast.isTupleType(tt, reads: reads, t: t) then return tupleOfWords(tt, reads: reads, t: t)
 	let origin = ast.originOf(tt, reads: reads, t: t)
@@ -103,8 +104,19 @@ end 'tupleOfWords'
 
 // inPlaceWords is how many words a value held in place takes: its fields', and one for a record of none, as its box.
 function inPlaceWords(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns Count
+	if ast.typeKind(tt, reads: reads, t: t) == ast.TypeKind.builtinView then return viewWords
 	return boxBytes(fieldWordsBefore(tt, reads: reads, owner: t, index: fieldsOf(tt, reads: reads, owner: t)), tagged: false) / wordBytes
 end 'inPlaceWords'
+
+// A view of an array (ast.TypeKind.builtinView) is held in place as viewWords words: the array it borrows, lent, the index
+// of its first element in the array, and its count.
+export let viewWords = 3 as Count
+
+export let viewSourceWord = 0 as Count
+
+export let viewStartWord = 1 as Count
+
+export let viewCountWord = 2 as Count
 
 // Holder is where a value is held, which decides the way (holding): a variable (a local, a parameter or a result), the field
 // at index of the record owner, an element of an array's buffer, a payload of a union, or a capture of a closure or a
@@ -178,6 +190,9 @@ end 'addressOrForm'
 // The field's bound type decides it, so a field declared as an instance over the owner's type parameters (Pair with T) is a
 // box in every instance, as the layout of such a field cannot depend on what each instance binds.
 function fieldHolding(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID, owner ast.TypeID, index Count) returns Holding
+	// A view of an array keeps its words among the record's or the tuple's own, which then borrows what the view does, as a
+	// box of its words would be a box that the record's drop routine, which drops nothing of a view, never frees.
+	if ast.typeKind(tt, reads: reads, t: t) == ast.TypeKind.builtinView then return Holding.heldInline(viewWords)
 	if ast.isTupleType(tt, reads: reads, t: owner) then return formHolding(tt, reads: reads, t: t)
 	let declared = ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: owner)).fields[index].ty
 	let field = boundType(tt, reads: reads, owner: owner, declared: declared)

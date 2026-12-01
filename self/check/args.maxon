@@ -294,6 +294,15 @@ function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		end 'keeps'
 		return true
 	end 'frozen'
+	if ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: t, want: spec.ty) and spec.conv == ast.Convention.convLet 'view'
+		// An array given to a let parameter of a view of its elements lends a view of the whole array (ir.wholeView).
+		return true
+	end 'view'
+	if payload and ast.holdsView(ms.types, reads: p.types, t: spec.ty) 'viewPayload'
+		let msg = "the payload '{spec.name}' holds a view of an array, which a union case would keep in a box of its own that may outlive what it borrows; keep the view in a local or in a record's field"
+		failAt(c, p: p, ms: ms, node: value, code: diag.errBorrowEscapes, msg: msg, errs: errs)
+		return false
+	end 'viewPayload'
 	if payload and not typeHasKind(p, ms: ms, t: spec.ty, kind: ast.TypeKind.funcTy) 'payload'
 		return coerce(c, p: p, ms: ms, node: value, at: closingOffset(c, p: p, ms: ms, call: call), src: t, target: spec.ty, wrong: Mismatch.expectedGot, errs: errs)
 	end 'payload'

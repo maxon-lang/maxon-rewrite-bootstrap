@@ -38,6 +38,7 @@ function isBuiltinName(name String) returns bool
 	if name == "__SlotArrayCursor" then return true
 	if name == "__StringCursor" then return true
 	if name == "__GroupMemory" then return true
+	if name == "ArrayView" then return true
 	if name == "SlotKey" then return true
 	if name == "__Vector128" then return true
 	if name == "__Vector256" then return true

@@ -17,6 +17,7 @@ function holdsBorrowWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutat
 	if t == noType then return false
 	return match typeKind(tt, reads: reads, t: t) 'k'
 		builtinCursor gives true
+		builtinView gives true
 		typeParam gives typeEntry(tt, reads: reads, t: t).mayBorrow
 		record gives nominalHoldsBorrow(tt, reads: reads, t: t, visiting: visiting)
 		unionTy gives nominalHoldsBorrow(tt, reads: reads, t: t, visiting: visiting)
@@ -90,7 +91,14 @@ export function holdsOwner(mutates tt TypeSlot, reads TypeTable, t TypeID) retur
 	return holdsKindWithin(tt, reads: reads, t: t, kind: TypeKind.builtinOwner, visiting: visiting)
 end 'holdsOwner'
 
-// holdsKindWithin is whether a value of the type t is or holds a value of the built-in kind, a Reply or an owner.
+// holdsView is whether a value of the type t is or holds a view of an array, by the parts holdsReply looks through: a view
+// keeps its words where it is held, among a record's or a tuple's own, and is never a box of its own.
+export function holdsView(mutates tt TypeSlot, reads TypeTable, t TypeID) returns bool
+	var visiting = TypeIDList.create(0)
+	return holdsKindWithin(tt, reads: reads, t: t, kind: TypeKind.builtinView, visiting: visiting)
+end 'holdsView'
+
+// holdsKindWithin is whether a value of the type t is or holds a value of the built-in kind, a Reply, an owner or a view.
 function holdsKindWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, kind TypeKind, mutates visiting TypeIDList) returns bool
 	if t == noType or holdsTypeID(visiting, t: t) then return false
 	visiting.push(t)
@@ -107,6 +115,7 @@ function holdsKindWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, kind Ty
 		builtinPromise gives argsHoldKind(tt, reads: reads, t: t, kind: kind, visiting: visiting)
 		builtinService gives false
 		builtinCursor gives false
+		builtinView gives false
 		builtinSlotKey gives false
 		builtinVector128 gives false
 		builtinVector256 gives false
@@ -212,6 +221,7 @@ function unsendableWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, functi
 		builtinOwner gives "" if borrows else "'{name}' is the owner of a service, which stays with the scope that holds it and gives a '.handle' to send instead"
 		builtinReply gives ""
 		builtinCursor gives "" if borrows else "'{name}' borrows the buffer it walks"
+		builtinView gives "" if borrows else "'{name}' borrows the array it views"
 		builtinPromise gives "'{name}' is a promise, whose coroutine belongs to the strand that started it"
 		typeParam gives "'{name}' is a type parameter, whose layout the send does not know"
 		interfaceTy gives ""

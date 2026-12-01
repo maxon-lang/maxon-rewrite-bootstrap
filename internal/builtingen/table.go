@@ -235,6 +235,10 @@ var builtinTypes = []builtinType{
 		Named:   rawSurface{What: "the raw buffer of a table's groups is nameable", Instead: "use 'Map'"},
 		Methods: rawSurface{What: "a raw '__GroupMemory' buffer is reachable", Instead: "use 'Map'"},
 	}},
+	// ArrayView is a view of a run of an array's elements: a lent value that owns nothing and holds a borrow of the array
+	// (README, "Borrowing values"), so nothing drops or copies what it sees, and the array cannot change while it lives. An
+	// `Array with T` given to a let parameter of `ArrayView with T` is a view of the whole array.
+	{Key: "ArrayView", Name: "ArrayView", Params: []string{"Element"}, Kind: "View"},
 	{Key: "SlotKey", Name: "SlotKey", Params: []string{"T"}},
 	// Vector128 is 16 bytes in one register, which the runtime's source computes on with the __Raw vector intrinsics, which
 	// only the runtime module calls (E3152); a program may not name it (E3185), and only a local holds one.
@@ -1034,6 +1038,9 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "reserve", Self: "mutates", Params: []string{"minCapacity ElementIndex"}, Intrinsic: "ArrayReserve", Count: countKeep},
 	{Owner: "Array", Name: "resize", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArrayResize", Checked: true},
 	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "Self", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArraySlice"},
+	// view is a view of the elements from start up to endIndex, which fails with indexOutOfBounds where they are not a run of
+	// the array; it copies nothing, so it has no Copyable bound.
+	{Owner: "Array", Name: "view", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Throws: "ArrayError", Intrinsic: "ArrayMakeView"},
 	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
 	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// hashesAsStorage and storageHash are maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self),
@@ -1073,6 +1080,19 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "appendWord64", Self: "mutates", Params: []string{"value Word64"}, Intrinsic: "ArrayAppendWord64", Checked: true, Count: countGrow},
 	{Owner: "Array", Name: "appendWord32", Self: "mutates", Params: []string{"value Word32"}, Intrinsic: "ArrayAppendWord32", Checked: true, Count: countGrow},
 	{Owner: "Array", Name: "appendWord16", Self: "mutates", Params: []string{"value Word16"}, Intrinsic: "ArrayAppendWord16", Checked: true, Count: countGrow},
+
+	// A view's operations read the run of the array it sees, as the array's of the same name read the whole array: count,
+	// isEmpty, and get, first and last, which lend an element where it stands, read-only, failing with indexOutOfBounds outside
+	// the run; toArray copies the run out into an array of its own.
+	{Owner: "ArrayView", Name: "count", Result: "Count", Intrinsic: "ArrayViewCount", Measure: measureCount},
+	{Owner: "ArrayView", Name: "isEmpty", Result: "Bool", Intrinsic: "ArrayViewIsEmpty", Measure: measureIsEmpty},
+	{Owner: "ArrayView", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayViewGet", Requires: requiresIndexBelow, Proven: "ArrayViewGetProven"},
+	{Owner: "ArrayView", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Intrinsic: "ArrayViewGetProven", Field: "ArrayViewGetProven", Requires: requiresIndexBelow},
+	{Owner: "ArrayView", Name: "first", Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayViewFirst", Requires: requiresNonEmpty, Proven: "ArrayViewFirstProven"},
+	{Owner: "ArrayView", Name: "first", Result: "Element", Lends: true, Intrinsic: "ArrayViewFirstProven", Field: "ArrayViewFirstProven", Requires: requiresNonEmpty},
+	{Owner: "ArrayView", Name: "last", Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayViewLast", Requires: requiresNonEmpty, Proven: "ArrayViewLastProven"},
+	{Owner: "ArrayView", Name: "last", Result: "Element", Lends: true, Intrinsic: "ArrayViewLastProven", Field: "ArrayViewLastProven", Requires: requiresNonEmpty},
+	{Owner: "ArrayView", Name: "toArray", Result: "Array with Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayViewToArray"},
 
 	// A slot array's count, get, push and clear are the array's, at the same intrinsics. Its own are the operations that leave
 	// or meet an empty slot, which an array, whose every slot below its count is filled, does not have: create(n), whose n

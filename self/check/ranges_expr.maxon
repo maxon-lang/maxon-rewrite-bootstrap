@@ -798,13 +798,14 @@ function rangeAddedPlaceSpan(r Ranges, p ast.Project, ms ast.ModuleState, place 
 end 'rangeAddedPlaceSpan'
 
 // isMeasuredType is whether the count of a collection of the type t is a place the analysis follows: an Array's or a
-// FixedArray's, or a String's bytes. A '__ManagedMemory' shares Array's intrinsics, but it is an Array's storage, so its length
+// FixedArray's, an ArrayView's, or a String's bytes. A view's count never changes while the view lives, as it borrows its array
+// and has no method that changes it. A '__ManagedMemory' shares Array's intrinsics, but it is an Array's storage, so its length
 // would be a second place for one quantity; a change through it overlaps the Array that holds it instead. A '__SlotArray''s get
 // also fails on an empty slot, so a proven index would remove none of its failures.
 function isMeasuredType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	let content = ast.contentType(ms.types, reads: p.types, t: t)
 	let origin = ast.originOf(ms.types, reads: p.types, t: content)
-	return origin == p.builtins.arrayOrigin or origin == p.builtins.fixedArrayOrigin or content == p.builtins.stringTy
+	return origin == p.builtins.arrayOrigin or origin == p.builtins.fixedArrayOrigin or origin == p.builtins.arrayViewOrigin or content == p.builtins.stringTy
 end 'isMeasuredType'
 
 // measuresCount is whether the method name of a collection of the type t, a measured type, reads its count, as the Measure column

@@ -1084,6 +1084,7 @@ export function typeIsNominal(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID
 		builtinVector256 gives true
 		builtinFrozen gives true
 		builtinCursor gives true
+		builtinView gives true
 		builtinGroups gives true
 		builtinPromise gives true
 		builtinReply gives true
