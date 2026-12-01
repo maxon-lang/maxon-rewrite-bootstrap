@@ -1,0 +1,27 @@
+// SpecTest is one test of a spec file: its name and the kinds of warning that skip it.
+type SpecTest
+	export var name as String
+	export var skips as StringArray
+
+	static function make(consumes name String, consumes skips StringArray) returns SpecTest
+		return SpecTest{name: name, skips: skips}
+	end 'make'
+end 'SpecTest'
+
+typealias SpecTests = Array with SpecTest
+
+// SpecResult is a converted spec file.
+type SpecResult
+	export var text as String
+	export var warnings as Warnings
+	export var changed as bool
+	export var tests as SpecTests
+
+	static function make(consumes text String, consumes warnings Warnings, changed bool, consumes tests SpecTests) returns SpecResult
+		return SpecResult{text: text, warnings: warnings, changed: changed, tests: tests}
+	end 'make'
+end 'SpecResult'
+
+function convertSpec(mutates run Run, file String, src String) returns SpecResult
+	return SpecResult.make(src.clone(), warnings: Warnings.create(0), changed: false, tests: SpecTests.create(0))
+end 'convertSpec'

@@ -1,0 +1,72 @@
+let todoPrefix = "// TODO: "
+
+// Warning records an unsupported construct or manual follow-up item found during conversion.
+type Warning
+	export var file as String
+	export var line as Count
+	export var message as String
+
+	static function make(consumes file String, line Count, consumes message String) returns Warning
+		return Warning{file: file, line: line, message: message}
+	end 'make'
+
+	function toString() returns String
+		return "{file}:{line}: warning: {message}"
+	end 'toString'
+end 'Warning'
+
+typealias Warnings = Array with Warning
+
+// ConvertResult holds the converted source, any warnings emitted, and whether minimaxon's strict formatter accepted the
+// output; when it did not, rejected is the formatter's first error.
+type ConvertResult
+	export var text as String
+	export var warnings as Warnings
+	export var formatted as bool
+	export var rejected as String
+
+	static function make(consumes text String, consumes warnings Warnings, formatted bool, consumes rejected String) returns ConvertResult
+		return ConvertResult{text: text, warnings: warnings, formatted: formatted, rejected: rejected}
+	end 'make'
+end 'ConvertResult'
+
+// InputKind is what a converted text is: a source file of maxon's library or tools, or the program of a spec test, which
+// may declare a name that minimaxon has built in, as any program may.
+enum InputKind
+	sourceFile
+	specProgram
+end 'InputKind'
+
+// ProgramNames are the names of a whole program, all its files together, which decide how a file of it names the
+// library's types.
+type ProgramNames
+	export var spawned as StringArray
+
+	static function withSpawned(consumes spawned StringArray) returns ProgramNames
+		return ProgramNames{spawned: spawned}
+	end 'withSpawned'
+end 'ProgramNames'
+
+// Run is what one run of convert holds across the files it converts: the layouts of the formatter, and the library's
+// listing.
+type Run
+	export var layout as Layout
+	export var listing as ModulesByFile
+	export var listed as bool
+
+	static function create() returns Run
+		return Run{layout: Layout.create(), listing: ModulesByFile.create(), listed: false}
+	end 'create'
+end 'Run'
+
+// convertProgram is the conversion of one file of a program, whose names (all its files together) decide which of the
+// library's types it names as minimaxon does.
+function convertProgram(mutates run Run, file String, src String, kind InputKind, names ProgramNames) returns ConvertResult
+	let laid = run.layout.format(src)
+	return ConvertResult.make(laid.text.clone(), warnings: Warnings.create(0), formatted: laid.formatted, rejected: laid.rejected.clone())
+end 'convertProgram'
+
+// spawnedTypesOf are the types that the source spawns.
+function spawnedTypesOf(src String) returns StringArray
+	return StringArray.create(0)
+end 'spawnedTypesOf'

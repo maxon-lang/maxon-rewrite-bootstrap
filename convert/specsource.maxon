@@ -1,0 +1,37 @@
+// The pin of the maxon spec tests that specs/ is converted from: one line in specs/SOURCE, the git tree hash of maxon's specs
+// directory, which is its content, and the maxon commit it was taken at, for people to read. A conversion from a directory of
+// other content is refused unless it is told that the source is advanced on purpose, so two machines never convert from two
+// different checkouts of maxon without anyone saying so.
+
+let pinFileName = "SOURCE"
+
+// Pin is the line of specs/SOURCE: the tree hash of maxon's specs directory, and its commit when it is known.
+type Pin
+	export var tree as String
+	export var commit as String
+
+	static function none() returns Pin
+		return Pin{tree: "", commit: ""}
+	end 'none'
+
+	function toString() returns String
+		return "tree {tree} commit {commit}"
+	end 'toString'
+end 'Pin'
+
+union PinCheck
+	ok(pin Pin)
+	failed(message String)
+end 'PinCheck'
+
+// checkPin compares the pin of the source directory with the one recorded in outDir, and gives the pin to record.
+function checkPin(source String, outDir String, advance bool) returns PinCheck
+	return PinCheck.failed("pinning {source}: the git tree hash needs SHA-1, which the library does not have yet")
+end 'checkPin'
+
+// writePin records a pin in outDir.
+function writePin(outDir String, pin Pin) returns PinCheck
+	let file = try FilePath.from(joinPath(outDir, rel: pinFileName)) otherwise return PinCheck.failed("{outDir}: not a path")
+	try File.writeText(file, content: "{pin.toString()}\n") otherwise return PinCheck.failed("open {file.toString()}: cannot write it")
+	return PinCheck.ok(pin.clone())
+end 'writePin'

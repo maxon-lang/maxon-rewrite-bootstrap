@@ -186,6 +186,7 @@ var focusedRules = map[string]focusRule{
 	"layout":                     always,
 	singleLineIfStep:             always,
 	"self":                       always,
+	"converter":                  always,
 	"runtime":                    always,
 	"stdlib":                     always,
 	"selftest":                   always,
