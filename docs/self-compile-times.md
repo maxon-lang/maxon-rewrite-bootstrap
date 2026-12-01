@@ -285,6 +285,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 4c48d3ec | Generic functions: E3179 at the declaration of a type parameter the signature never names; a bound the operator or interpolation of a type parameter needs is the fix its error names; int, float, bool and String implement Stringable and bool Equatable (Stage 4 of the generics plan) | 183245 | 2079 | 2107 | 2051 | 7590647 | 688.1 | 713.0 | desky x64-windows |  | 1517 |
 | 2026-11-30 | 09ec9535 | A call that stores its argument moves it in: Array.append consumes the array it is given and moves its elements in by one copy of their bytes; growFilled and refill consume their value | 183344 | 1410 | 1494 | 1414 | 7400168 | 698.7 | — | joyces-macbook-pro.local arm64-macos |  | 951 |
 | 2026-11-30 | f6c56ddb | Process.setPriority and Process.priority: four levels on every host, a typed refusal, and every thread on Linux | 183413 | 1406 | 1426 | 1417 | 7402600 | 693.8 | — | joyces-macbook-pro.local arm64-macos |  | 946 |
+| 2026-11-30 | 60130c09 | layout: one blank line after a body's leading clause lines, before its first statement | 183466 | 1413 | 1412 | 1393 | 7404136 | 690.7 | — | joyces-macbook-pro.local arm64-macos |  | 950 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
