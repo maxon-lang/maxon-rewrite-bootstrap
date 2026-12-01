@@ -117,12 +117,9 @@ testDecl builds FuncDecl
 // parameter's, may be any keyword, since nothing else stands there. A message of a service may start with
 // `@policy T`, the overload policy of its kind, or `@policy self.field`, a policy with state that a field of the service
 // holds (README, "Overload policies"), an attribute on a line of its own above it; the checker refuses another word after the
-// `@`. The old spelling on the function's own line, `@policy(T)`, is still read while the programs move to the new one.
+// `@`, and the parser an operand in brackets joined to the word (`@policy(T)`), as it does a loop setting's.
 funcDecl
-    : (isAnnotated='@' annotation=Name
-          ( ^'(' (policyOfSelf='self' ^'.' policyField=Name | policy=typeRef) ')'
-          | (policyOfSelf='self' ^'.' policyField=Name | policy=typeRef) Newline
-          ))?
+    : (isAnnotated='@' annotation=Name (policyOfSelf='self' ^'.' policyField=Name | policy=typeRef) Newline)?
       visibility=('export' | 'public')? isStatic='static'? 'function' name=(Name | Keyword){declares}
       ^'(' ( receiver=('mutates' | 'consumes' | 'destructs') 'self' (',' params+=param)*
           | params+=param (',' params+=param)*

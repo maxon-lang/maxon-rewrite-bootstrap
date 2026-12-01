@@ -6203,7 +6203,7 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
 xs.enumerated() 'l'`), which the compiler accepts beside `parallel for` until the seed knows it and every program moves to it.
 
 An attribute is `@word` or `@word operand` on a line of its own directly above what it applies to, with no brackets: the
-operand follows the word after one space and runs to the end of the line (`@workers(n)` is refused, as the call of an attribute
+operand follows the word after one space and runs to the end of the line (`@workers(n)` and `@policy(T)` are refused, as the call of an attribute
 the language has none of; `@workers (n)` is an operand in brackets). Every attribute is minimaxon's own: a message of a
 service takes `@policy T` (see "Overload policies"), and a parallel loop takes one, `@workers n`, on the line
 above it, which caps how many of its chunks run at once, the caller's among them: the loop runs on at most min(n, the

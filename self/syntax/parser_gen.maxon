@@ -14,149 +14,147 @@ let lookahead5 = "00000000000000000000000000000000000000110000000000000000000000
 
 let lookahead6 = "00000000110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead7 = "00010000000000010000000000000000000001100000000000000000000100000100000000000000000000000000000000000000"
+let lookahead7 = "00010000000000010000000000000000000000100000000000000000000100000100000000000000000000000000000000000000"
 
-let lookahead8 = "00010000000000010000000000000000000000100000000000000000000100000100000000000000000000000000000000000000"
+let lookahead8 = "00000000000000000000000000000000000000110000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead9 = "00000000000000000000000000000000000000110000000000000000000000000000000000000000000000000000000000000000"
+let lookahead9 = "00010000000000000000000000000000000011111111111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead10 = "00010000000000000000000000000000000011111111111111111111111111111111111111111111111111111111111111111111"
+let lookahead10 = "00000000000000000000000000000000000011111111111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead11 = "00000000000000000000000000000000000011111111111111111111111111111111111111111111111111111111111111111111"
+let lookahead11 = "00000000000000000000000000000000000000000011100000000000000000000000000000000000000000000000000000000000"
 
-let lookahead12 = "00000000000000000000000000000000000000000011100000000000000000000000000000000000000000000000000000000000"
+let lookahead12 = "00000000000000000000000000000000000000000011000100000000000000000000000000000000000000000000000000000000"
 
-let lookahead13 = "00000000000000000000000000000000000000000011000100000000000000000000000000000000000000000000000000000000"
+let lookahead13 = "00000000000000000000000000000000000011111111111101111111111111111111111111111111111111111111111111111111"
 
-let lookahead14 = "00000000000000000000000000000000000011111111111101111111111111111111111111111111111111111111111111111111"
+let lookahead14 = "00010000000000000000000000000000000011111111111110111111111111111111111111111111111111111111111111111111"
 
-let lookahead15 = "00010000000000000000000000000000000011111111111110111111111111111111111111111111111111111111111111111111"
+let lookahead15 = "00000000000000000000000000000000000011111111111100111111111111111111111111111111111111111111111111111111"
 
-let lookahead16 = "00000000000000000000000000000000000011111111111100111111111111111111111111111111111111111111111111111111"
+let lookahead16 = "00010000000000000000000000000000000000000000000000110000000000000000000000000000000000000000000000000000"
 
-let lookahead17 = "00010000000000000000000000000000000000000000000000110000000000000000000000000000000000000000000000000000"
+let lookahead17 = "00000000000000000000000000000000000000000000000000110000000000000000000000000000000000000000000000000000"
 
-let lookahead18 = "00000000000000000000000000000000000000000000000000110000000000000000000000000000000000000000000000000000"
+let lookahead18 = "00000000000000000000000000000000000000000000000001000000100000000000000000000000000000000000000000000000"
 
-let lookahead19 = "00000000000000000000000000000000000000000000000001000000100000000000000000000000000000000000000000000000"
+let lookahead19 = "00000000000000100000000000000000000000111100000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead20 = "00000000000000100000000000000000000000111100000000000000000000000000000000000000000000000000000000000000"
+let lookahead20 = "00000000000000100000000000000000000000111100000001000000100000100000000000000000000000000000000000000000"
 
-let lookahead21 = "00000000000000100000000000000000000000111100000001000000100000100000000000000000000000000000000000000000"
+let lookahead21 = "00000000000001000000000000000000000000000000000000000000000000001000100000000000000000000000000000000000"
 
-let lookahead22 = "00000000000001000000000000000000000000000000000000000000000000001000100000000000000000000000000000000000"
+let lookahead22 = "00000000000000100000000000000000000000111100000000000000000000100000000000000000000000000000000000000000"
 
-let lookahead23 = "00000000000000100000000000000000000000111100000000000000000000100000000000000000000000000000000000000000"
+let lookahead23 = "00000000000001000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead24 = "00000000000001000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000"
+let lookahead24 = "00010000000000000000000000000000000011000011111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead25 = "00010000000000000000000000000000000011000011111111111111111111111111111111111111111111111111111111111111"
+let lookahead25 = "00010000000000100000000000000000000011111111111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead26 = "00010000000000100000000000000000000011111111111111111111111111111111111111111111111111111111111111111111"
+let lookahead26 = "00000000000001010000000000001000000000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead27 = "00000000000001010000000000001000000000000000000000000000000000000000000000000000000000000000000000000000"
+let lookahead27 = "00000000000000000000000000000000000000000000000000010000000000010000000000000000000000000000000000000000"
 
-let lookahead28 = "00000000000000000000000000000000000000000000000000010000000000010000000000000000000000000000000000000000"
+let lookahead28 = "00010000000000010000000000000000000000100000000000000000000000000100000000000000000000000000000000000000"
 
-let lookahead29 = "00010000000000010000000000000000000000100000000000000000000000000100000000000000000000000000000000000000"
+let lookahead29 = "00010000000000010000000000000000000000100011000100000000000100000100000000000000000000000000000000000000"
 
-let lookahead30 = "00010000000000010000000000000000000000100011000100000000000100000100000000000000000000000000000000000000"
+let lookahead30 = "00010000000000000000000000000000000000100000000000000000000000000100000000000000000000000000000000000000"
 
-let lookahead31 = "00010000000000000000000000000000000000100000000000000000000000000100000000000000000000000000000000000000"
+let lookahead31 = "00010000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead32 = "00010000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000"
+let lookahead32 = "00010000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000"
 
-let lookahead33 = "00010000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000"
+let lookahead33 = "00001000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead34 = "00001000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000"
+let lookahead34 = "00010000000000000000000000000000000000100000000000000000000100000100000000000000000000000000000000000000"
 
-let lookahead35 = "00010000000000000000000000000000000000100000000000000000000100000100000000000000000000000000000000000000"
+let lookahead35 = "00010000000000000000000000000000000000000000000000000000000100000100000000000000000000000000000000000000"
 
-let lookahead36 = "00010000000000000000000000000000000000000000000000000000000100000100000000000000000000000000000000000000"
+let lookahead36 = "00000000000000000000000000000000000000000000000000000000000000000001001000000000000000000000000000000000"
 
-let lookahead37 = "00000000000000000000000000000000000000000000000000000000000000000001001000000000000000000000000000000000"
+let lookahead37 = "00000000000000000000000000000000000000110000000000000000000000100000000000000000000000000000000000000000"
 
-let lookahead38 = "00000000000000000000000000000000000000110000000000000000000000100000000000000000000000000000000000000000"
+let lookahead38 = "00000000000000000000000000000000000000111100000000000000000000100000000000000000000000000000000000000000"
 
-let lookahead39 = "00000000000000000000000000000000000000111100000000000000000000100000000000000000000000000000000000000000"
+let lookahead39 = "00011111110000110000001001000000000001111111111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead40 = "00011111110000110000001001000000000001111111111111111111111111111111111111111111111111111111111111111111"
+let lookahead40 = "00000000000000000000000000000000000000000000000001000000100000000000000000001000000000000000000000000000"
 
-let lookahead41 = "00000000000000000000000000000000000000000000000001000000100000000000000000001000000000000000000000000000"
+let lookahead41 = "00011111110000010000001001000000000001111111111100111111011111111111111110111000110000111111111111111111"
 
-let lookahead42 = "00011111110000010000001001000000000001111111111100111111011111111111111110111000110000111111111111111111"
+let lookahead42 = "00000000000000100000000000000000000000000000000000000000000000000000000000000011000000000000000000000000"
 
-let lookahead43 = "00000000000000100000000000000000000000000000000000000000000000000000000000000011000000000000000000000000"
+let lookahead43 = "00010000000000000000000000000000000000000000000011000000100000000000000000000000000000000000000000000000"
 
-let lookahead44 = "00010000000000000000000000000000000000000000000011000000100000000000000000000000000000000000000000000000"
+let lookahead44 = "00000000000001000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000"
 
-let lookahead45 = "00000000000001000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000"
+let lookahead45 = "00010000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000"
 
-let lookahead46 = "00010000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000"
+let lookahead46 = "00000000000000010000011011111111111000000000000000110000010000010000010001000000000000001000001111000000"
 
-let lookahead47 = "00000000000000010000011011111111111000000000000000110000010000010000010001000000000000001000001111000000"
+let lookahead47 = "00000000000000010100011011111111111000000000000000110000010000010000010001000000000000001000001111000000"
 
-let lookahead48 = "00000000000000010100011011111111111000000000000000110000010000010000010001000000000000001000001111000000"
+let lookahead48 = "00011111110000010000001101000000000001111111111100111111011111111111111110111000110000111111111111111111"
 
-let lookahead49 = "00011111110000010000001101000000000001111111111100111111011111111111111110111000110000111111111111111111"
+let lookahead49 = "00011111110000010100011011111111111001111111111100111111011111111111111111111000110000111111111111111111"
 
-let lookahead50 = "00011111110000010100011011111111111001111111111100111111011111111111111111111000110000111111111111111111"
+let lookahead50 = "00000000100000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead51 = "00000000100000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+let lookahead51 = "00000000000000100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000"
 
-let lookahead52 = "00000000000000100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000"
+let lookahead52 = "00010000000000000000000000000000000000000000000010110000000000000000000000000000000000000000000000000000"
 
-let lookahead53 = "00010000000000000000000000000000000000000000000010110000000000000000000000000000000000000000000000000000"
+let lookahead53 = "00000000110001011011111111111111111100000000000000110000010000010000010011110000010000001000001111000000"
 
-let lookahead54 = "00000000110001011011111111111111111100000000000000110000010000010000010011110000010000001000001111000000"
+let lookahead54 = "00011111110001011011111111111111111101111111111100111111011111111111111111111000110000111111111111111111"
 
-let lookahead55 = "00011111110001011011111111111111111101111111111100111111011111111111111111111000110000111111111111111111"
+let lookahead55 = "00011111010000000000000000000000000001111111111100001111001111101111101100001000100000110111110000111111"
 
-let lookahead56 = "00011111010000000000000000000000000001111111111100001111001111101111101100001000100000110111110000111111"
+let lookahead56 = "00000000100001011011111111111111111100000000000000110000010000010000010011110000010000001000001111000000"
 
-let lookahead57 = "00000000100001011011111111111111111100000000000000110000010000010000010011110000010000001000001111000000"
+let lookahead57 = "00011010110000000000000001000000000011111111111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead58 = "00011010110000000000000001000000000011111111111111111111111111111111111111111111111111111111111111111111"
+let lookahead58 = "00011010110000000000000001000000000011111111111111111111111111111111111111111111111111101111111111111111"
 
-let lookahead59 = "00011010110000000000000001000000000011111111111111111111111111111111111111111111111111101111111111111111"
+let lookahead59 = "00010000000000000000000000000000000011111111111111111111111111111111111111111111111111101111111111100111"
 
-let lookahead60 = "00010000000000000000000000000000000011111111111111111111111111111111111111111111111111101111111111100111"
+let lookahead60 = "00000000000000000000000000000000000011111111111111111111111111111111111111111111111111101111111111100111"
 
-let lookahead61 = "00000000000000000000000000000000000011111111111111111111111111111111111111111111111111101111111111100111"
+let lookahead61 = "00001010110000000000000001000000000000000000000000000000000000000000000000000000000000000000000000011000"
 
-let lookahead62 = "00001010110000000000000001000000000000000000000000000000000000000000000000000000000000000000000000011000"
+let lookahead62 = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011000"
 
-let lookahead63 = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011000"
+let lookahead63 = "00010000000000000000000000000000000000111011111100111111011111111111111110110000110000011110001111100000"
 
-let lookahead64 = "00010000000000000000000000000000000000111011111100111111011111111111111110110000110000011110001111100000"
+let lookahead64 = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011"
 
-let lookahead65 = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011"
+let lookahead65 = "00000000000000000000000001000000000000000000000000000000000000000000000000000000000000000001000000000000"
 
-let lookahead66 = "00000000000000000000000001000000000000000000000000000000000000000000000000000000000000000001000000000000"
+let lookahead66 = "00011111110000010000001001000000000001111111111100111111011111111111111110111000111111111111111111111111"
 
-let lookahead67 = "00011111110000010000001001000000000001111111111100111111011111111111111110111000111111111111111111111111"
+let lookahead67 = "00000000000000000000000000110000000000000000000000000000000000000000000000000000000000000000001000000000"
 
-let lookahead68 = "00000000000000000000000000110000000000000000000000000000000000000000000000000000000000000000001000000000"
+let lookahead68 = "00000000000000000000000011000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead69 = "00000000000000000000000011000000000000000000000000000000000000000000000000000000000000000000000000000000"
+let lookahead69 = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110000000"
 
-let lookahead70 = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110000000"
+let lookahead70 = "00000000000000000000000000000111111000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead71 = "00000000000000000000000000000111111000000000000000000000000000000000000000000000000000000000000000000000"
+let lookahead71 = "00000000000000010000011011110111111000000000000000100000010000000000000001000000000000001000001111000000"
 
-let lookahead72 = "00000000000000010000011011110111111000000000000000100000010000000000000001000000000000001000001111000000"
+let lookahead72 = "00011000000000000000000000000000000011111111111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead73 = "00011000000000000000000000000000000011111111111111111111111111111111111111111111111111111111111111111111"
+let lookahead73 = "00011111110000010000001001000000000011111111111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead74 = "00011111110000010000001001000000000011111111111111111111111111111111111111111111111111111111111111111111"
+let lookahead74 = "00000000000000000000000000000000000000011011111100111111011011111011111110110000110000011110001111100000"
 
-let lookahead75 = "00000000000000000000000000000000000000011011111100111111011011111011111110110000110000011110001111100000"
+let lookahead75 = "00000000000000000001000100000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead76 = "00000000000000000001000100000000000000000000000000000000000000000000000000000000000000000000000000000000"
+let lookahead76 = "00000000000000000000000000000000000010000000000011000000100000000000000001000111001111000000000000000000"
 
-let lookahead77 = "00000000000000000000000000000000000010000000000011000000100000000000000001000111001111000000000000000000"
-
-let lookahead78 = "00010000000000000000000000000000000000000011000110000000000000000000000000000000000000000000000000000000"
+let lookahead77 = "00010000000000000000000000000000000000000011000110000000000000000000000000000000000000000000000000000000"
 
 // ListStacks has a stack for each type of element that a list of structs in the grammar holds, and one for the
 // numbers of the records and texts that each list of the tree holds.
@@ -313,131 +311,110 @@ function parseFuncDecl(mutates p Parser) returns ast.FuncDecl throws SyntaxError
 		n.isAnnotated = true
 		let v1 = try p.expect(TokenKind.name, what: "a name")
 		n.annotation = p.text(v1)
-		if p.at(TokenKind.lParen) and p.peekIn(lookahead7) 'b2'
+		if p.at(TokenKind.kw_self) 'b2'
+			try p.pass(TokenKind.kw_self, what: "'self'")
+			n.policyOfSelf = true
 			p.joinNext = true
-			try p.pass(TokenKind.lParen, what: "'('")
-			if p.at(TokenKind.kw_self) 'b3'
-				try p.pass(TokenKind.kw_self, what: "'self'")
-				n.policyOfSelf = true
-				p.joinNext = true
-				try p.pass(TokenKind.dot, what: "'.'")
-				let v2 = try p.expect(TokenKind.name, what: "a name")
-				n.policyField = p.text(v2)
-			end 'b3' else if p.inSet(lookahead8) 'b4'
-				let v3 = try parseTypeRef(p)
-				n.policy = v3
-			end 'b4' else 'b5'
-				throw p.expected("'Self', 'export', 'int', 'self', '(' or a name")
-			end 'b5'
-			try p.pass(TokenKind.rParen, what: "')'")
-		end 'b2' else if p.inSet(lookahead7) 'b6'
-			if p.at(TokenKind.kw_self) 'b7'
-				try p.pass(TokenKind.kw_self, what: "'self'")
-				n.policyOfSelf = true
-				p.joinNext = true
-				try p.pass(TokenKind.dot, what: "'.'")
-				let v4 = try p.expect(TokenKind.name, what: "a name")
-				n.policyField = p.text(v4)
-			end 'b7' else if p.inSet(lookahead8) 'b8'
-				let v5 = try parseTypeRef(p)
-				n.policy = v5
-			end 'b8' else 'b9'
-				throw p.expected("'Self', 'export', 'int', 'self', '(' or a name")
-			end 'b9'
-			try p.pass(TokenKind.newline, what: "the end of the line")
-		end 'b6' else 'b10'
+			try p.pass(TokenKind.dot, what: "'.'")
+			let v2 = try p.expect(TokenKind.name, what: "a name")
+			n.policyField = p.text(v2)
+		end 'b2' else if p.inSet(lookahead7) 'b3'
+			let v3 = try parseTypeRef(p)
+			n.policy = v3
+		end 'b3' else 'b4'
 			throw p.expected("'Self', 'export', 'int', 'self', '(' or a name")
-		end 'b10'
+		end 'b4'
+		try p.pass(TokenKind.newline, what: "the end of the line")
 	end 'b1'
-	if p.inSet(lookahead9) 'b11'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
-		let v6 = try p.next()
-		n.visibility = p.text(v6)
-	end 'b11'
-	if p.at(TokenKind.kw_static) 'b13'
+	if p.inSet(lookahead8) 'b5'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
+		let v4 = try p.next()
+		n.visibility = p.text(v4)
+	end 'b5'
+	if p.at(TokenKind.kw_static) 'b7'
 		try p.pass(TokenKind.kw_static, what: "'static'")
 		n.isStatic = true
-	end 'b13'
+	end 'b7'
 	try p.pass(TokenKind.kw_function, what: "'function'")
-	if not p.inSet(lookahead10) then throw p.expected("a name")
-	let v7 = try p.next()
-	p.nameWord(v7, keywords: lookahead11)
-	try p.declares(v7)
-	n.name = p.text(v7)
+	if not p.inSet(lookahead9) then throw p.expected("a name")
+	let v5 = try p.next()
+	p.nameWord(v5, keywords: lookahead10)
+	try p.declares(v5)
+	n.name = p.text(v5)
 	p.joinNext = true
 	try p.pass(TokenKind.lParen, what: "'('")
-	if p.inSet(lookahead10) 'b15'
-		if (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.kw_self)) 'b16'
-			if not p.inSet(lookahead12) then throw p.expected("'consumes', 'destructs' or 'mutates'")
-			let v8 = try p.next()
-			n.receiver = p.text(v8)
+	if p.inSet(lookahead9) 'b9'
+		if (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.kw_self)) 'b10'
+			if not p.inSet(lookahead11) then throw p.expected("'consumes', 'destructs' or 'mutates'")
+			let v6 = try p.next()
+			n.receiver = p.text(v6)
 			try p.pass(TokenKind.kw_self, what: "'self'")
-			while p.at(TokenKind.comma) 'b18'
+			while p.at(TokenKind.comma) 'b12'
+				try p.pass(TokenKind.comma, what: "','")
+				let v7 = try parseParam(p)
+				p.lists.ptr_Param.push(v7)
+			end 'b12'
+		end 'b10' else if p.inSet(lookahead9) 'b13'
+			let v8 = try parseParam(p)
+			p.lists.ptr_Param.push(v8)
+			while p.at(TokenKind.comma) 'b14'
 				try p.pass(TokenKind.comma, what: "','")
 				let v9 = try parseParam(p)
 				p.lists.ptr_Param.push(v9)
-			end 'b18'
-		end 'b16' else if p.inSet(lookahead10) 'b19'
-			let v10 = try parseParam(p)
-			p.lists.ptr_Param.push(v10)
-			while p.at(TokenKind.comma) 'b20'
-				try p.pass(TokenKind.comma, what: "','")
-				let v11 = try parseParam(p)
-				p.lists.ptr_Param.push(v11)
-			end 'b20'
-		end 'b19' else 'b21'
+			end 'b14'
+		end 'b13' else 'b15'
 			throw p.expected("a name")
-		end 'b21'
-	end 'b15'
+		end 'b15'
+	end 'b9'
 	try p.pass(TokenKind.rParen, what: "')'")
-	if p.at(TokenKind.kw_uses) 'b22'
-		let v12 = try parseUsesClause(p)
-		n.typeParams = v12
-	end 'b22'
-	if p.at(TokenKind.kw_returns) 'b23'
+	if p.at(TokenKind.kw_uses) 'b16'
+		let v10 = try parseUsesClause(p)
+		n.typeParams = v10
+	end 'b16'
+	if p.at(TokenKind.kw_returns) 'b17'
 		try p.pass(TokenKind.kw_returns, what: "'returns'")
-		if p.at(TokenKind.name) and p.peekIn(lookahead8) and p.atBorrowedResult() 'b24'
-			let v13 = try p.expect(TokenKind.name, what: "a name")
-			n.resultMode = p.text(v13)
-		end 'b24'
-		let v14 = try parseTypeRef(p)
-		n.returnsRef = v14
-	end 'b23'
-	if p.at(TokenKind.kw_throws) 'b25'
+		if p.at(TokenKind.name) and p.peekIn(lookahead7) and p.atBorrowedResult() 'b18'
+			let v11 = try p.expect(TokenKind.name, what: "a name")
+			n.resultMode = p.text(v11)
+		end 'b18'
+		let v12 = try parseTypeRef(p)
+		n.returnsRef = v12
+	end 'b17'
+	if p.at(TokenKind.kw_throws) 'b19'
 		try p.pass(TokenKind.kw_throws, what: "'throws'")
-		let v15 = try parseTypeRef(p)
-		n.throwsRef = v15
-	end 'b25'
-	if p.at(TokenKind.kw_where) 'b26'
-		let v16 = try parseWhereClause(p)
-		n.whereList = v16
-	end 'b26'
-	let v17 = try parseFuncBody(p)
-	n.body = v17
+		let v13 = try parseTypeRef(p)
+		n.throwsRef = v13
+	end 'b19'
+	if p.at(TokenKind.kw_where) 'b20'
+		let v14 = try parseWhereClause(p)
+		n.whereList = v14
+	end 'b20'
+	let v15 = try parseFuncBody(p)
+	n.body = v15
 	try p.pass(TokenKind.kw_end, what: "'end'")
-	if p.inSet(lookahead6) 'b27'
-		let v18 = try parseEndLabel(p)
-		n.endRef = v18
-	end 'b27'
-	let v19 = p.lists.ptr_Param.take(mark_n_Params)
-	n.params = v19
+	if p.inSet(lookahead6) 'b21'
+		let v16 = try parseEndLabel(p)
+		n.endRef = v16
+	end 'b21'
+	let v17 = p.lists.ptr_Param.take(mark_n_Params)
+	n.params = v17
 	return n
 end 'parseFuncDecl'
 
 function parseParam(mutates p Parser) returns ast.Param throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newParam(p.tree, start: t)
-	if (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead10)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead10)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead10)) 'b1'
-		if not p.inSet(lookahead13) then throw p.expected("'consumes', 'mutates' or 'sets'")
+	if (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead9)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead9)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead9)) 'b1'
+		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
 		let v1 = try p.next()
 		n.convention = p.text(v1)
 	end 'b1'
-	if not p.inSet(lookahead10) then throw p.expected("'_' or a name")
+	if not p.inSet(lookahead9) then throw p.expected("'_' or a name")
 	let v2 = try p.next()
-	p.nameWord(v2, keywords: lookahead14)
+	p.nameWord(v2, keywords: lookahead13)
 	try p.declares(v2)
 	n.name = p.text(v2)
-	if p.inSet(lookahead8) 'b4'
+	if p.inSet(lookahead7) 'b4'
 		let v3 = try parseTypeRef(p)
 		n.typeRef = v3
 	end 'b4'
@@ -452,17 +429,17 @@ end 'parseParam'
 function parsePayload(mutates p Parser) returns ast.Param throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newParam(p.tree, start: t)
-	if (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead15)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead15)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead15)) 'b1'
-		if not p.inSet(lookahead13) then throw p.expected("'consumes', 'mutates' or 'sets'")
+	if (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead14)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead14)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead14)) 'b1'
+		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
 		let v1 = try p.next()
 		n.convention = p.text(v1)
 	end 'b1'
-	if not p.inSet(lookahead15) then throw p.expected("'_' or a name")
+	if not p.inSet(lookahead14) then throw p.expected("'_' or a name")
 	let v2 = try p.next()
-	p.nameWord(v2, keywords: lookahead16)
+	p.nameWord(v2, keywords: lookahead15)
 	try p.declares(v2)
 	n.name = p.text(v2)
-	if p.inSet(lookahead8) 'b4'
+	if p.inSet(lookahead7) 'b4'
 		let v3 = try parseTypeRef(p)
 		n.typeRef = v3
 	end 'b4'
@@ -477,15 +454,15 @@ end 'parsePayload'
 function parseConstDecl(mutates p Parser) returns ast.ConstDecl throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newConstDecl(p.tree, start: t)
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
 	try p.pass(TokenKind.kw_let, what: "'let'")
-	if not p.inSet(lookahead17) then throw p.expected("a name")
+	if not p.inSet(lookahead16) then throw p.expected("a name")
 	let v2 = try p.next()
-	p.nameWord(v2, keywords: lookahead18)
+	p.nameWord(v2, keywords: lookahead17)
 	try p.initializes(v2)
 	n.name = p.text(v2)
 	try p.pass(TokenKind.assign, what: "'='")
@@ -502,8 +479,8 @@ function parseTypeDecl(mutates p Parser) returns ast.TypeDecl throws SyntaxError
 	let mark_n_Fields = p.lists.ptr_FieldDecl.mark()
 	let mark_n_Statics = p.lists.ptr_ConstDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncDecl.mark()
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -541,30 +518,30 @@ function parseTypeDecl(mutates p Parser) returns ast.TypeDecl throws SyntaxError
 		if p.at(TokenKind.kw_typealias) or (p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_typealias)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_typealias)) 'b11'
 			let v6 = try parseAliasDecl(p)
 			p.lists.ptr_AliasDecl.push(v6)
-		end 'b11' else if p.inSet(lookahead19) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead19)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead19)) 'b12'
+		end 'b11' else if p.inSet(lookahead18) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead18)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead18)) 'b12'
 			let v7 = try parseFieldDecl(p)
 			p.lists.ptr_FieldDecl.push(v7)
 		end 'b12' else if ((p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.kw_let))) and p.atStaticLet() 'b13'
 			let v8 = try parseStaticLetDecl(p)
 			p.lists.ptr_ConstDecl.push(v8)
-		end 'b13' else if p.inSet(lookahead20) 'b14'
+		end 'b13' else if p.inSet(lookahead19) 'b14'
 			let v9 = try parseFuncDecl(p)
 			p.lists.ptr_FuncDecl.push(v9)
 		end 'b14' else 'b15'
 			throw p.expected("'@', 'export', 'function', 'let', 'public', 'static', 'typealias' or 'var'")
 		end 'b15'
 		try p.pass(TokenKind.newline, what: "the end of the line")
-		while p.inSet(lookahead21) 'b16'
+		while p.inSet(lookahead20) 'b16'
 			if p.at(TokenKind.kw_typealias) or (p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_typealias)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_typealias)) 'b17'
 				let v10 = try parseAliasDecl(p)
 				p.lists.ptr_AliasDecl.push(v10)
-			end 'b17' else if p.inSet(lookahead19) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead19)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead19)) 'b18'
+			end 'b17' else if p.inSet(lookahead18) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead18)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead18)) 'b18'
 				let v11 = try parseFieldDecl(p)
 				p.lists.ptr_FieldDecl.push(v11)
 			end 'b18' else if ((p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.kw_let))) and p.atStaticLet() 'b19'
 				let v12 = try parseStaticLetDecl(p)
 				p.lists.ptr_ConstDecl.push(v12)
-			end 'b19' else if p.inSet(lookahead20) 'b20'
+			end 'b19' else if p.inSet(lookahead19) 'b20'
 				let v13 = try parseFuncDecl(p)
 				p.lists.ptr_FuncDecl.push(v13)
 			end 'b20' else 'b21'
@@ -593,16 +570,16 @@ end 'parseTypeDecl'
 function parseStaticLetDecl(mutates p Parser) returns ast.ConstDecl throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newConstDecl(p.tree, start: t)
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
 	try p.pass(TokenKind.kw_static, what: "'static'")
 	try p.pass(TokenKind.kw_let, what: "'let'")
-	if not p.inSet(lookahead17) then throw p.expected("a name")
+	if not p.inSet(lookahead16) then throw p.expected("a name")
 	let v2 = try p.next()
-	p.nameWord(v2, keywords: lookahead18)
+	p.nameWord(v2, keywords: lookahead17)
 	try p.initializes(v2)
 	n.name = p.text(v2)
 	try p.pass(TokenKind.assign, what: "'='")
@@ -615,8 +592,8 @@ end 'parseStaticLetDecl'
 function parseFieldDecl(mutates p Parser) returns ast.FieldDecl throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newFieldDecl(p.tree, start: t)
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -628,9 +605,9 @@ function parseFieldDecl(mutates p Parser) returns ast.FieldDecl throws SyntaxErr
 	end 'b4' else 'b5'
 		throw p.expected("'let' or 'var'")
 	end 'b5'
-	if not p.inSet(lookahead17) then throw p.expected("a name")
+	if not p.inSet(lookahead16) then throw p.expected("a name")
 	let v2 = try p.next()
-	p.nameWord(v2, keywords: lookahead18)
+	p.nameWord(v2, keywords: lookahead17)
 	try p.declares(v2)
 	n.name = p.text(v2)
 	if p.at(TokenKind.kw_as) 'b7'
@@ -653,16 +630,16 @@ function parseExtensionDecl(mutates p Parser) returns ast.ExtensionDecl throws S
 	let mark_n_Aliases = p.lists.ptr_AliasDecl.mark()
 	let mark_n_Statics = p.lists.ptr_ConstDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncDecl.mark()
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
 	try p.pass(TokenKind.kw_extension, what: "'extension'")
-	if p.at(TokenKind.kw_int) and p.peekIn(lookahead22) 'b3'
+	if p.at(TokenKind.kw_int) and p.peekIn(lookahead21) 'b3'
 		try p.pass(TokenKind.kw_int, what: "'int'")
 		n.isInt = true
-	end 'b3' else if p.inSet(lookahead8) 'b4'
+	end 'b3' else if p.inSet(lookahead7) 'b4'
 		let v2 = try parseTypeRef(p)
 		n.target = v2
 	end 'b4' else 'b5'
@@ -685,21 +662,21 @@ function parseExtensionDecl(mutates p Parser) returns ast.ExtensionDecl throws S
 		end 'b9' else if ((p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.kw_let))) and p.atStaticLet() 'b10'
 			let v6 = try parseStaticLetDecl(p)
 			p.lists.ptr_ConstDecl.push(v6)
-		end 'b10' else if p.inSet(lookahead20) 'b11'
+		end 'b10' else if p.inSet(lookahead19) 'b11'
 			let v7 = try parseFuncDecl(p)
 			p.lists.ptr_FuncDecl.push(v7)
 		end 'b11' else 'b12'
 			throw p.expected("'@', 'export', 'function', 'public', 'static' or 'typealias'")
 		end 'b12'
 		try p.pass(TokenKind.newline, what: "the end of the line")
-		while p.inSet(lookahead23) 'b13'
+		while p.inSet(lookahead22) 'b13'
 			if p.at(TokenKind.kw_typealias) or (p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_typealias)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_typealias)) 'b14'
 				let v8 = try parseAliasDecl(p)
 				p.lists.ptr_AliasDecl.push(v8)
 			end 'b14' else if ((p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.kw_let))) and p.atStaticLet() 'b15'
 				let v9 = try parseStaticLetDecl(p)
 				p.lists.ptr_ConstDecl.push(v9)
-			end 'b15' else if p.inSet(lookahead20) 'b16'
+			end 'b15' else if p.inSet(lookahead19) 'b16'
 				let v10 = try parseFuncDecl(p)
 				p.lists.ptr_FuncDecl.push(v10)
 			end 'b16' else 'b17'
@@ -729,8 +706,8 @@ function parseEnumDecl(mutates p Parser) returns ast.EnumDecl throws SyntaxError
 	let mark_n_Cases = p.lists.ptr_EnumCaseDecl.mark()
 	let mark_n_Statics = p.lists.ptr_ConstDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncDecl.mark()
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -745,27 +722,27 @@ function parseEnumDecl(mutates p Parser) returns ast.EnumDecl throws SyntaxError
 	try p.pass(TokenKind.newline, what: "the end of the line")
 	if p.at(TokenKind.indent) 'b4'
 		try p.pass(TokenKind.indent, what: "an indented line")
-		if (p.inSet(lookahead25) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead24)) or (p.at(TokenKind.kw_function) and p.peekIn(lookahead24)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead24)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead24))) and p.atCaseName() 'b5'
+		if (p.inSet(lookahead24) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead23)) or (p.at(TokenKind.kw_function) and p.peekIn(lookahead23)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead23)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead23))) and p.atCaseName() 'b5'
 			let v4 = try parseEnumCaseDecl(p)
 			p.lists.ptr_EnumCaseDecl.push(v4)
 		end 'b5' else if ((p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.kw_let))) and p.atStaticLet() 'b6'
 			let v5 = try parseStaticLetDecl(p)
 			p.lists.ptr_ConstDecl.push(v5)
-		end 'b6' else if p.inSet(lookahead20) 'b7'
+		end 'b6' else if p.inSet(lookahead19) 'b7'
 			let v6 = try parseFuncDecl(p)
 			p.lists.ptr_FuncDecl.push(v6)
 		end 'b7' else 'b8'
 			throw p.expected("'@' or a name")
 		end 'b8'
 		try p.pass(TokenKind.newline, what: "the end of the line")
-		while p.inSet(lookahead26) 'b9'
-			if (p.inSet(lookahead25) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead24)) or (p.at(TokenKind.kw_function) and p.peekIn(lookahead24)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead24)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead24))) and p.atCaseName() 'b10'
+		while p.inSet(lookahead25) 'b9'
+			if (p.inSet(lookahead24) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead23)) or (p.at(TokenKind.kw_function) and p.peekIn(lookahead23)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead23)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead23))) and p.atCaseName() 'b10'
 				let v7 = try parseEnumCaseDecl(p)
 				p.lists.ptr_EnumCaseDecl.push(v7)
 			end 'b10' else if ((p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.kw_let))) and p.atStaticLet() 'b11'
 				let v8 = try parseStaticLetDecl(p)
 				p.lists.ptr_ConstDecl.push(v8)
-			end 'b11' else if p.inSet(lookahead20) 'b12'
+			end 'b11' else if p.inSet(lookahead19) 'b12'
 				let v9 = try parseFuncDecl(p)
 				p.lists.ptr_FuncDecl.push(v9)
 			end 'b12' else 'b13'
@@ -792,9 +769,9 @@ end 'parseEnumDecl'
 function parseEnumCaseDecl(mutates p Parser) returns ast.EnumCaseDecl throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newEnumCaseDecl(p.tree, start: t)
-	if not p.inSet(lookahead10) then throw p.expected("a name")
+	if not p.inSet(lookahead9) then throw p.expected("a name")
 	let v1 = try p.next()
-	p.nameWord(v1, keywords: lookahead11)
+	p.nameWord(v1, keywords: lookahead10)
 	try p.declares(v1)
 	n.name = p.text(v1)
 	if p.at(TokenKind.assign) 'b2'
@@ -811,8 +788,8 @@ function parseUnionDecl(mutates p Parser) returns ast.UnionDecl throws SyntaxErr
 	let mark_n_Cases = p.lists.ptr_UnionCaseDecl.mark()
 	let mark_n_Statics = p.lists.ptr_ConstDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncDecl.mark()
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -840,27 +817,27 @@ function parseUnionDecl(mutates p Parser) returns ast.UnionDecl throws SyntaxErr
 	try p.pass(TokenKind.newline, what: "the end of the line")
 	if p.at(TokenKind.indent) 'b7'
 		try p.pass(TokenKind.indent, what: "an indented line")
-		if (p.inSet(lookahead25) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead27)) or (p.at(TokenKind.kw_function) and p.peekIn(lookahead27)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead27)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead27))) and p.atCaseName() 'b8'
+		if (p.inSet(lookahead24) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead26)) or (p.at(TokenKind.kw_function) and p.peekIn(lookahead26)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead26)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead26))) and p.atCaseName() 'b8'
 			let v6 = try parseUnionCaseDecl(p)
 			p.lists.ptr_UnionCaseDecl.push(v6)
 		end 'b8' else if ((p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.kw_let))) and p.atStaticLet() 'b9'
 			let v7 = try parseStaticLetDecl(p)
 			p.lists.ptr_ConstDecl.push(v7)
-		end 'b9' else if p.inSet(lookahead20) 'b10'
+		end 'b9' else if p.inSet(lookahead19) 'b10'
 			let v8 = try parseFuncDecl(p)
 			p.lists.ptr_FuncDecl.push(v8)
 		end 'b10' else 'b11'
 			throw p.expected("'@' or a name")
 		end 'b11'
 		try p.pass(TokenKind.newline, what: "the end of the line")
-		while p.inSet(lookahead26) 'b12'
-			if (p.inSet(lookahead25) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead27)) or (p.at(TokenKind.kw_function) and p.peekIn(lookahead27)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead27)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead27))) and p.atCaseName() 'b13'
+		while p.inSet(lookahead25) 'b12'
+			if (p.inSet(lookahead24) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead26)) or (p.at(TokenKind.kw_function) and p.peekIn(lookahead26)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead26)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead26))) and p.atCaseName() 'b13'
 				let v9 = try parseUnionCaseDecl(p)
 				p.lists.ptr_UnionCaseDecl.push(v9)
 			end 'b13' else if ((p.at(TokenKind.kw_export) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.kw_static)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.kw_let))) and p.atStaticLet() 'b14'
 				let v10 = try parseStaticLetDecl(p)
 				p.lists.ptr_ConstDecl.push(v10)
-			end 'b14' else if p.inSet(lookahead20) 'b15'
+			end 'b14' else if p.inSet(lookahead19) 'b15'
 				let v11 = try parseFuncDecl(p)
 				p.lists.ptr_FuncDecl.push(v11)
 			end 'b15' else 'b16'
@@ -888,15 +865,15 @@ function parseUnionCaseDecl(mutates p Parser) returns ast.UnionCaseDecl throws S
 	let t = p.curStart()
 	var n = ast.newUnionCaseDecl(p.tree, start: t)
 	let mark_n_Fields = p.lists.ptr_Param.mark()
-	if not p.inSet(lookahead10) then throw p.expected("a name")
+	if not p.inSet(lookahead9) then throw p.expected("a name")
 	let v1 = try p.next()
-	p.nameWord(v1, keywords: lookahead11)
+	p.nameWord(v1, keywords: lookahead10)
 	try p.declares(v1)
 	n.name = p.text(v1)
 	if p.at(TokenKind.lParen) 'b2'
 		p.joinNext = true
 		try p.pass(TokenKind.lParen, what: "'('")
-		if p.inSet(lookahead15) 'b3'
+		if p.inSet(lookahead14) 'b3'
 			let v2 = try parsePayload(p)
 			p.lists.ptr_Param.push(v2)
 			while p.at(TokenKind.comma) 'b4'
@@ -920,8 +897,8 @@ end 'parseUnionCaseDecl'
 function parseAliasDecl(mutates p Parser) returns ast.AliasDecl throws SyntaxError
 	let t = p.curStart()
 	var n = ast.newAliasDecl(p.tree, start: t)
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -943,7 +920,7 @@ function parseAliasDecl(mutates p Parser) returns ast.AliasDecl throws SyntaxErr
 		try p.pass(TokenKind.lParen, what: "'('")
 		let v4 = try parseBound(p)
 		n.low = v4
-		if p.inSet(lookahead28) 'b7'
+		if p.inSet(lookahead27) 'b7'
 			if p.at(TokenKind.kw_to) 'b8'
 				try p.pass(TokenKind.kw_to, what: "'to'")
 				n.inclusive = true
@@ -964,7 +941,7 @@ function parseAliasDecl(mutates p Parser) returns ast.AliasDecl throws SyntaxErr
 	end 'b3' else if p.at(TokenKind.kw_function) 'b12'
 		let v7 = try parseFuncType(p)
 		n.fn = v7
-	end 'b12' else if p.inSet(lookahead29) 'b13'
+	end 'b12' else if p.inSet(lookahead28) 'b13'
 		let v8 = try parseAliasInstance(p)
 		n.instance = v8
 	end 'b13' else 'b14'
@@ -980,7 +957,7 @@ function parseFuncType(mutates p Parser) returns ast.NodeID throws SyntaxError
 	try p.pass(TokenKind.kw_function, what: "'function'")
 	p.joinNext = true
 	try p.pass(TokenKind.lParen, what: "'('")
-	if p.inSet(lookahead30) 'b1'
+	if p.inSet(lookahead29) 'b1'
 		let v1 = try parseFuncTypeParam(p)
 		let v2 = v1 as diag.U32
 		p.lists.ids_FuncType_Params.push(v2)
@@ -1011,8 +988,8 @@ end 'parseFuncType'
 function parseFuncTypeParam(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newFuncTypeParam(p.tree, start: t)
-	if p.inSet(lookahead13) 'b1'
-		if not p.inSet(lookahead13) then throw p.expected("'consumes', 'mutates' or 'sets'")
+	if p.inSet(lookahead12) 'b1'
+		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
 		let v1 = try p.next()
 		let v2 = p.text(v1)
 		ast.setFuncTypeParamConvention(p.tree, id: n, text: v2)
@@ -1027,21 +1004,21 @@ function parseAliasInstance(mutates p Parser) returns ast.NodeID throws SyntaxEr
 	let n = ast.newTypeRef(p.tree, start: t)
 	let mark_n_Qualifier = p.lists.ids_TypeRef_Qualifier.mark()
 	let mark_n_Elems = p.lists.ids_TypeRef_Elems.mark()
-	if p.inSet(lookahead31) 'b1'
+	if p.inSet(lookahead30) 'b1'
 		while p.at(TokenKind.kw_export) or (p.at(TokenKind.name) and p.peekIs(TokenKind.dot)) 'b2'
-			if not p.inSet(lookahead32) then throw p.expected("'export' or a name")
+			if not p.inSet(lookahead31) then throw p.expected("'export' or a name")
 			let v1 = try p.next()
 			let v2 = p.textRef(v1)
 			p.lists.ids_TypeRef_Qualifier.push(v2)
 			try p.pass(TokenKind.dot, what: "'.'")
 		end 'b2'
-		if not p.inSet(lookahead33) then throw p.expected("'Self' or a name")
+		if not p.inSet(lookahead32) then throw p.expected("'Self' or a name")
 		let v3 = try p.next()
 		let v4 = p.textRef(v3)
 		ast.setTypeRefNameRef(p.tree, id: n, ref: v4)
 		if p.at(TokenKind.kw_with) 'b5'
 			try p.pass(TokenKind.kw_with, what: "'with'")
-			if p.inSet(lookahead34) 'b6'
+			if p.inSet(lookahead33) 'b6'
 				let v5 = try parseTypeCount(p)
 				ast.setTypeRefCount(p.tree, id: n, value: v5)
 			end 'b6'
@@ -1078,7 +1055,7 @@ end 'parseAliasInstance'
 function parseAliasTypeArgs(mutates p Parser) returns diag.U32 throws SyntaxError
 	var args = 0 as diag.U32
 	let mark_args = p.lists.ids_aliasTypeArgs.mark()
-	if p.at(TokenKind.lParen) and p.peekIn(lookahead8) 'b1'
+	if p.at(TokenKind.lParen) and p.peekIn(lookahead7) 'b1'
 		try p.pass(TokenKind.lParen, what: "'('")
 		let v1 = try parseTypeRef(p)
 		let v2 = v1 as diag.U32
@@ -1090,7 +1067,7 @@ function parseAliasTypeArgs(mutates p Parser) returns diag.U32 throws SyntaxErro
 			p.lists.ids_aliasTypeArgs.push(v4)
 		end 'b2'
 		try p.pass(TokenKind.rParen, what: "')'")
-	end 'b1' else if p.inSet(lookahead8) 'b3'
+	end 'b1' else if p.inSet(lookahead7) 'b3'
 		let v5 = try parseTypeRef(p)
 		let v6 = v5 as diag.U32
 		p.lists.ids_aliasTypeArgs.push(v6)
@@ -1142,25 +1119,25 @@ function parseTypeRef(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let mark_n_Qualifier = p.lists.ids_TypeRef_Qualifier.mark()
 	let mark_n_TypeArgs = p.lists.ids_TypeRef_TypeArgs.mark()
 	let mark_n_Elems = p.lists.ids_TypeRef_Elems.mark()
-	if p.inSet(lookahead35) and p.atTypeName() 'b1'
+	if p.inSet(lookahead34) and p.atTypeName() 'b1'
 		while p.at(TokenKind.kw_export) or (p.at(TokenKind.name) and p.peekIs(TokenKind.dot)) 'b2'
-			if not p.inSet(lookahead32) then throw p.expected("'export' or a name")
+			if not p.inSet(lookahead31) then throw p.expected("'export' or a name")
 			let v1 = try p.next()
 			let v2 = p.textRef(v1)
 			p.lists.ids_TypeRef_Qualifier.push(v2)
 			try p.pass(TokenKind.dot, what: "'.'")
 		end 'b2'
-		if not p.inSet(lookahead36) then throw p.expected("'Self', 'int' or a name")
+		if not p.inSet(lookahead35) then throw p.expected("'Self', 'int' or a name")
 		let v3 = try p.next()
 		let v4 = p.textRef(v3)
 		ast.setTypeRefNameRef(p.tree, id: n, ref: v4)
 		if p.at(TokenKind.kw_with) 'b5'
 			try p.pass(TokenKind.kw_with, what: "'with'")
-			if p.inSet(lookahead34) 'b6'
+			if p.inSet(lookahead33) 'b6'
 				let v5 = try parseTypeCount(p)
 				ast.setTypeRefCount(p.tree, id: n, value: v5)
 			end 'b6'
-			if p.at(TokenKind.lParen) and p.peekIn(lookahead8) 'b7'
+			if p.at(TokenKind.lParen) and p.peekIn(lookahead7) 'b7'
 				try p.pass(TokenKind.lParen, what: "'('")
 				ast.setTypeRefIsList(p.tree, id: n)
 				let v6 = try parseTypeRef(p)
@@ -1173,7 +1150,7 @@ function parseTypeRef(mutates p Parser) returns ast.NodeID throws SyntaxError
 					p.lists.ids_TypeRef_TypeArgs.push(v9)
 				end 'b8'
 				try p.pass(TokenKind.rParen, what: "')'")
-			end 'b7' else if p.inSet(lookahead8) 'b9'
+			end 'b7' else if p.inSet(lookahead7) 'b9'
 				let v10 = try parseTypeRef(p)
 				let v11 = v10 as diag.U32
 				p.lists.ids_TypeRef_TypeArgs.push(v11)
@@ -1327,8 +1304,8 @@ function parseInterfaceDecl(mutates p Parser) returns ast.InterfaceDecl throws S
 	var n = ast.newInterfaceDecl(p.tree, start: t)
 	let mark_n_Aliases = p.lists.ptr_AliasDecl.mark()
 	let mark_n_Methods = p.lists.ptr_FuncSig.mark()
-	if p.inSet(lookahead9) 'b1'
-		if not p.inSet(lookahead9) then throw p.expected("'export' or 'public'")
+	if p.inSet(lookahead8) 'b1'
+		if not p.inSet(lookahead8) then throw p.expected("'export' or 'public'")
 		let v1 = try p.next()
 		n.visibility = p.text(v1)
 	end 'b1'
@@ -1336,7 +1313,7 @@ function parseInterfaceDecl(mutates p Parser) returns ast.InterfaceDecl throws S
 	let v2 = try p.expect(TokenKind.name, what: "a name")
 	try p.declares(v2)
 	n.name = p.text(v2)
-	if p.inSet(lookahead37) 'b3'
+	if p.inSet(lookahead36) 'b3'
 		if p.at(TokenKind.kw_uses) 'b4'
 			let v3 = try parseUsesClause(p)
 			n.typeParams = v3
@@ -1367,7 +1344,7 @@ function parseInterfaceDecl(mutates p Parser) returns ast.InterfaceDecl throws S
 	try p.pass(TokenKind.newline, what: "the end of the line")
 	if p.at(TokenKind.indent) 'b11'
 		try p.pass(TokenKind.indent, what: "an indented line")
-		if p.inSet(lookahead38) 'b12'
+		if p.inSet(lookahead37) 'b12'
 			let v8 = try parseAliasDecl(p)
 			p.lists.ptr_AliasDecl.push(v8)
 			try p.pass(TokenKind.newline, what: "the end of the line")
@@ -1377,8 +1354,8 @@ function parseInterfaceDecl(mutates p Parser) returns ast.InterfaceDecl throws S
 		end 'b13' else 'b14'
 			throw p.expected("'export', 'function', 'public', 'static' or 'typealias'")
 		end 'b14'
-		while p.inSet(lookahead39) 'b15'
-			if p.inSet(lookahead38) 'b16'
+		while p.inSet(lookahead38) 'b15'
+			if p.inSet(lookahead37) 'b16'
 				let v10 = try parseAliasDecl(p)
 				p.lists.ptr_AliasDecl.push(v10)
 				try p.pass(TokenKind.newline, what: "the end of the line")
@@ -1413,16 +1390,16 @@ function parseFuncSig(mutates p Parser) returns ast.FuncSig throws SyntaxError
 		n.isStatic = true
 	end 'b1'
 	try p.pass(TokenKind.kw_function, what: "'function'")
-	if not p.inSet(lookahead10) then throw p.expected("a name")
+	if not p.inSet(lookahead9) then throw p.expected("a name")
 	let v1 = try p.next()
-	p.nameWord(v1, keywords: lookahead11)
+	p.nameWord(v1, keywords: lookahead10)
 	try p.declares(v1)
 	n.name = p.text(v1)
 	p.joinNext = true
 	try p.pass(TokenKind.lParen, what: "'('")
-	if p.inSet(lookahead10) 'b3'
+	if p.inSet(lookahead9) 'b3'
 		if (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.kw_self)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.kw_self)) 'b4'
-			if not p.inSet(lookahead12) then throw p.expected("'consumes', 'destructs' or 'mutates'")
+			if not p.inSet(lookahead11) then throw p.expected("'consumes', 'destructs' or 'mutates'")
 			let v2 = try p.next()
 			n.receiver = p.text(v2)
 			try p.pass(TokenKind.kw_self, what: "'self'")
@@ -1431,7 +1408,7 @@ function parseFuncSig(mutates p Parser) returns ast.FuncSig throws SyntaxError
 				let v3 = try parseParam(p)
 				p.lists.ptr_Param.push(v3)
 			end 'b6'
-		end 'b4' else if p.inSet(lookahead10) 'b7'
+		end 'b4' else if p.inSet(lookahead9) 'b7'
 			let v4 = try parseParam(p)
 			p.lists.ptr_Param.push(v4)
 			while p.at(TokenKind.comma) 'b8'
@@ -1446,7 +1423,7 @@ function parseFuncSig(mutates p Parser) returns ast.FuncSig throws SyntaxError
 	try p.pass(TokenKind.rParen, what: "')'")
 	if p.at(TokenKind.kw_returns) 'b10'
 		try p.pass(TokenKind.kw_returns, what: "'returns'")
-		if p.at(TokenKind.name) and p.peekIn(lookahead8) and p.atBorrowedResult() 'b11'
+		if p.at(TokenKind.name) and p.peekIn(lookahead7) and p.atBorrowedResult() 'b11'
 			let v6 = try p.expect(TokenKind.name, what: "a name")
 			n.resultMode = p.text(v6)
 		end 'b11'
@@ -1499,7 +1476,7 @@ function parseBlock(mutates p Parser) returns diag.U32 throws SyntaxError
 	let v2 = v1 as diag.U32
 	p.lists.ids_block.push(v2)
 	try p.pass(TokenKind.newline, what: "the end of the line")
-	while p.inSet(lookahead40) 'b1'
+	while p.inSet(lookahead39) 'b1'
 		let v3 = try parseStmt(p)
 		let v4 = v3 as diag.U32
 		p.lists.ids_block.push(v4)
@@ -1521,7 +1498,7 @@ function parseFuncBody(mutates p Parser) returns diag.U32 throws SyntaxError
 		let v2 = v1 as diag.U32
 		p.lists.ids_funcBody.push(v2)
 		try p.pass(TokenKind.newline, what: "the end of the line")
-		while p.inSet(lookahead40) 'b2'
+		while p.inSet(lookahead39) 'b2'
 			let v3 = try parseStmt(p)
 			let v4 = v3 as diag.U32
 			p.lists.ids_funcBody.push(v4)
@@ -1539,16 +1516,16 @@ function parseStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	if (p.at(TokenKind.kw_let) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_var) and p.peekIs(TokenKind.lParen)) 'b1'
 		let v1 = try parseDestructStmt(p)
 		return v1
-	end 'b1' else if p.inSet(lookahead19) 'b2'
+	end 'b1' else if p.inSet(lookahead18) 'b2'
 		let v2 = try parseLetStmt(p)
 		return v2
 	end 'b2' else if p.at(TokenKind.kw__) 'b3'
 		let v3 = try parseDiscardStmt(p)
 		return v3
-	end 'b3' else if p.at(TokenKind.kw_if) and p.peekIn(lookahead41) 'b4'
+	end 'b3' else if p.at(TokenKind.kw_if) and p.peekIn(lookahead40) 'b4'
 		let v4 = try parseIfTryStmt(p)
 		return v4
-	end 'b4' else if p.at(TokenKind.kw_if) and p.peekIn(lookahead42) and p.atLineIf() 'b5'
+	end 'b4' else if p.at(TokenKind.kw_if) and p.peekIn(lookahead41) and p.atLineIf() 'b5'
 		var v = 0 as ast.NodeID
 		let v5 = try parseIfLineStmt(p)
 		v = v5
@@ -1559,10 +1536,10 @@ function parseStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b6' else if p.at(TokenKind.kw_while) 'b7'
 		let v7 = try parseWhileStmt(p)
 		return v7
-	end 'b7' else if p.inSet(lookahead43) 'b8'
+	end 'b7' else if p.inSet(lookahead42) 'b8'
 		let v8 = try parseForStmt(p)
 		return v8
-	end 'b8' else if p.at(TokenKind.kw_match) and p.peekIn(lookahead42) 'b9'
+	end 'b8' else if p.at(TokenKind.kw_match) and p.peekIn(lookahead41) 'b9'
 		let v9 = try parseMatchStmt(p)
 		return v9
 	end 'b9' else if p.at(TokenKind.kw_try) and p.peekIs(TokenKind.label) and p.atTryBlock() 'b10'
@@ -1582,20 +1559,20 @@ function parseStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b13' else if p.at(TokenKind.kw_continue) 'b14'
 		let v14 = try parseContinueStmt(p)
 		return v14
-	end 'b14' else if p.at(TokenKind.kw_requires) and p.peekIn(lookahead42) 'b15'
+	end 'b14' else if p.at(TokenKind.kw_requires) and p.peekIn(lookahead41) 'b15'
 		let v15 = try parseRequiresStmt(p)
 		return v15
-	end 'b15' else if p.at(TokenKind.lParen) and p.peekIn(lookahead44) and p.atTupleAssignment() 'b16'
+	end 'b15' else if p.at(TokenKind.lParen) and p.peekIn(lookahead43) and p.atTupleAssignment() 'b16'
 		var v = 0 as ast.NodeID
 		let v16 = try parseTupleAssignStmt(p)
 		v = v16
 		return v
-	end 'b16' else if p.inSet(lookahead42) 'b17'
+	end 'b16' else if p.inSet(lookahead41) 'b17'
 		let first = try parseExpr(p)
 		if p.at(TokenKind.assign) 'b18'
 			let v17 = try parseAssignStmtAfter(p, t: t, first: first)
 			return v17
-		end 'b18' else if p.inSet(lookahead45) 'b19'
+		end 'b18' else if p.inSet(lookahead44) 'b19'
 			let v18 = try parseExprStmtAfter(p, t: t, first: first)
 			return v18
 		end 'b19' else 'b20'
@@ -1611,9 +1588,9 @@ function parseLetStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let n = ast.newLetStmt(p.tree, start: t)
 	if p.at(TokenKind.kw_let) 'b1'
 		try p.pass(TokenKind.kw_let, what: "'let'")
-		if not p.inSet(lookahead17) then throw p.expected("a name")
+		if not p.inSet(lookahead16) then throw p.expected("a name")
 		let v1 = try p.next()
-		p.nameWord(v1, keywords: lookahead18)
+		p.nameWord(v1, keywords: lookahead17)
 		try p.declares(v1)
 		let v2 = p.textRef(v1)
 		ast.setLetStmtNameRef(p.tree, id: n, ref: v2)
@@ -1623,9 +1600,9 @@ function parseLetStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b1' else if p.at(TokenKind.kw_var) 'b3'
 		try p.pass(TokenKind.kw_var, what: "'var'")
 		ast.setLetStmtIsVar(p.tree, id: n)
-		if not p.inSet(lookahead17) then throw p.expected("a name")
+		if not p.inSet(lookahead16) then throw p.expected("a name")
 		let v4 = try p.next()
-		p.nameWord(v4, keywords: lookahead18)
+		p.nameWord(v4, keywords: lookahead17)
 		try p.declares(v4)
 		let v5 = p.textRef(v4)
 		ast.setLetStmtNameRef(p.tree, id: n, ref: v5)
@@ -1684,7 +1661,7 @@ end 'parseDestructStmt'
 function parseBindName(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newBindName(p.tree, start: t)
-	if not p.inSet(lookahead46) then throw p.expected("'_' or a name")
+	if not p.inSet(lookahead45) then throw p.expected("'_' or a name")
 	let v1 = try p.next()
 	try p.declares(v1)
 	let v2 = p.textRef(v1)
@@ -1722,7 +1699,7 @@ end 'parseTupleAssignStmt'
 function parseAssignTarget(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newAssignTarget(p.tree, start: t)
-	if p.inSet(lookahead19) 'b1'
+	if p.inSet(lookahead18) 'b1'
 		if p.at(TokenKind.kw_let) 'b2'
 			try p.pass(TokenKind.kw_let, what: "'let'")
 			ast.setAssignTargetIsLet(p.tree, id: n)
@@ -1733,7 +1710,7 @@ function parseAssignTarget(mutates p Parser) returns ast.NodeID throws SyntaxErr
 			throw p.expected("'let' or 'var'")
 		end 'b4'
 	end 'b1'
-	if not p.inSet(lookahead46) then throw p.expected("'_' or a name")
+	if not p.inSet(lookahead45) then throw p.expected("'_' or a name")
 	let v1 = try p.next()
 	let v2 = p.textRef(v1)
 	ast.setAssignTargetNameRef(p.tree, id: n, ref: v2)
@@ -1797,7 +1774,7 @@ function parseIfStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	if p.at(TokenKind.kw_else) 'b2'
 		try p.pass(TokenKind.kw_else, what: "'else'")
 		ast.setIfStmtHasElse(p.tree, id: n)
-		if p.at(TokenKind.kw_if) and p.peekIn(lookahead41) 'b3'
+		if p.at(TokenKind.kw_if) and p.peekIn(lookahead40) 'b3'
 			let v6 = try parseIfTryStmt(p)
 			let v7 = v6 as diag.U32
 			p.lists.ids_IfStmt_Else.push(v7)
@@ -1861,10 +1838,10 @@ function parseLineStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b4' else if p.at(TokenKind.kw__) 'b5'
 		let v5 = try parseDiscardStmt(p)
 		stmt = v5
-	end 'b5' else if ((p.at(TokenKind.byteString) and p.peekIn(lookahead47)) or (p.at(TokenKind.floatNumber) and p.peekIn(lookahead47)) or (p.at(TokenKind.integer) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_Self) and p.peekIn(lookahead48)) or (p.at(TokenKind.kw_and) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_as) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_async) and p.peekIn(lookahead42)) or (p.at(TokenKind.kw_await) and p.peekIn(lookahead42)) or (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_default) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_destructs) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_else) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_enum) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_extends) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_extension) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_fallthrough) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_false) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_from) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_gives) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_ignore) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_implements) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_in) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_int) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_interface) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_is) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_match) and p.peekIn(lookahead42)) or (p.at(TokenKind.kw_mod) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_noncopyable) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_not) and p.peekIn(lookahead42)) or (p.at(TokenKind.kw_or) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_otherwise) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_requires) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_returns) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_self) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_service) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_shl) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_shr) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_then) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_throws) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_to) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_true) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_try) and p.peekIn(lookahead42)) or (p.at(TokenKind.kw_type) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_typealias) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_union) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_upto) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_uses) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_where) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_with) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_xor) and p.peekIn(lookahead47)) or (p.at(TokenKind.lBracket) and p.peekIn(lookahead49)) or (p.at(TokenKind.lParen) and p.peekIn(lookahead42)) or (p.at(TokenKind.label) and p.peekIn(lookahead47)) or (p.at(TokenKind.minus) and p.peekIn(lookahead42)) or (p.at(TokenKind.name) and p.peekIn(lookahead50)) or (p.at(TokenKind.string) and p.peekIn(lookahead47)) or (p.at(TokenKind.testName) and p.peekIn(lookahead47))) and p.atAssignment() 'b6'
+	end 'b5' else if ((p.at(TokenKind.byteString) and p.peekIn(lookahead46)) or (p.at(TokenKind.floatNumber) and p.peekIn(lookahead46)) or (p.at(TokenKind.integer) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_Self) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_and) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_as) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_async) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_await) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_default) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_destructs) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_else) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_enum) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_extends) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_extension) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_fallthrough) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_false) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_from) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_gives) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_ignore) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_implements) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_in) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_int) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_interface) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_is) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_match) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_mod) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_noncopyable) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_not) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_or) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_otherwise) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_requires) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_returns) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_self) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_service) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_shl) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_shr) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_then) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_throws) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_to) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_true) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_try) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_type) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_typealias) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_union) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_upto) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_uses) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_where) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_with) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_xor) and p.peekIn(lookahead46)) or (p.at(TokenKind.lBracket) and p.peekIn(lookahead48)) or (p.at(TokenKind.lParen) and p.peekIn(lookahead41)) or (p.at(TokenKind.label) and p.peekIn(lookahead46)) or (p.at(TokenKind.minus) and p.peekIn(lookahead41)) or (p.at(TokenKind.name) and p.peekIn(lookahead49)) or (p.at(TokenKind.string) and p.peekIn(lookahead46)) or (p.at(TokenKind.testName) and p.peekIn(lookahead46))) and p.atAssignment() 'b6'
 		let v6 = try parseAssignStmt(p)
 		stmt = v6
-	end 'b6' else if p.inSet(lookahead42) 'b7'
+	end 'b6' else if p.inSet(lookahead41) 'b7'
 		let v7 = try parseExprStmt(p)
 		stmt = v7
 	end 'b7' else 'b8'
@@ -1878,7 +1855,7 @@ function parseIfTryStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let n = ast.newIfTryStmt(p.tree, start: t)
 	let mark_n_Else = p.lists.ids_IfTryStmt_Else.mark()
 	try p.pass(TokenKind.kw_if, what: "'if'")
-	if p.inSet(lookahead19) 'b1'
+	if p.inSet(lookahead18) 'b1'
 		if p.at(TokenKind.kw_let) 'b2'
 			try p.pass(TokenKind.kw_let, what: "'let'")
 			ast.setIfTryStmtIsLet(p.tree, id: n)
@@ -1915,7 +1892,7 @@ function parseIfTryStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	if p.at(TokenKind.kw_else) 'b6'
 		try p.pass(TokenKind.kw_else, what: "'else'")
 		ast.setIfTryStmtHasElse(p.tree, id: n)
-		if p.at(TokenKind.kw_if) and p.peekIn(lookahead41) 'b7'
+		if p.at(TokenKind.kw_if) and p.peekIn(lookahead40) 'b7'
 			let v10 = try parseIfTryStmt(p)
 			let v11 = v10 as diag.U32
 			p.lists.ids_IfTryStmt_Else.push(v11)
@@ -1923,7 +1900,7 @@ function parseIfTryStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 			let v12 = try parseIfStmt(p)
 			let v13 = v12 as diag.U32
 			p.lists.ids_IfTryStmt_Else.push(v13)
-		end 'b8' else if p.inSet(lookahead51) 'b9'
+		end 'b8' else if p.inSet(lookahead50) 'b9'
 			if p.at(TokenKind.lParen) 'b10'
 				try p.pass(TokenKind.lParen, what: "'('")
 				let v14 = try p.expect(TokenKind.name, what: "a name")
@@ -1990,7 +1967,7 @@ function parseForStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let n = ast.newForStmt(p.tree, start: t)
 	let mark_n_Settings = p.lists.ids_ForStmt_Settings.mark()
 	let mark_n_Vars = p.lists.ids_ForStmt_Vars.mark()
-	if p.inSet(lookahead52) 'b1'
+	if p.inSet(lookahead51) 'b1'
 		while p.at(TokenKind.at) 'b2'
 			let v1 = try parseLoopSetting(p)
 			let v2 = v1 as diag.U32
@@ -2004,10 +1981,10 @@ function parseForStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b4' else 'b5'
 		throw p.expected("'@', 'for' or 'parallel'")
 	end 'b5'
-	if p.inSet(lookahead53) 'b6'
-		if not p.inSet(lookahead53) then throw p.expected("'_' or a name")
+	if p.inSet(lookahead52) 'b6'
+		if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
 		let v3 = try p.next()
-		p.nameWord(v3, keywords: lookahead18)
+		p.nameWord(v3, keywords: lookahead17)
 		let v4 = p.textRef(v3)
 		ast.setForStmtVarRef(p.tree, id: n, ref: v4)
 	end 'b6' else if p.at(TokenKind.lParen) 'b8'
@@ -2032,7 +2009,7 @@ function parseForStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	try p.pass(TokenKind.kw_in, what: "'in'")
 	let v11 = try parseExpr(p)
 	ast.setForStmtFrom(p.tree, id: n, value: v11)
-	if p.inSet(lookahead28) 'b11'
+	if p.inSet(lookahead27) 'b11'
 		if p.at(TokenKind.kw_to) 'b12'
 			try p.pass(TokenKind.kw_to, what: "'to'")
 			ast.setForStmtInclusive(p.tree, id: n)
@@ -2093,9 +2070,9 @@ function parseTryStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 		ast.setTryStmtHasOtherwise(p.tree, id: n)
 		if p.at(TokenKind.lParen) 'b3'
 			try p.pass(TokenKind.lParen, what: "'('")
-			if not p.inSet(lookahead17) then throw p.expected("a name")
+			if not p.inSet(lookahead16) then throw p.expected("a name")
 			let v5 = try p.next()
-			p.nameWord(v5, keywords: lookahead18)
+			p.nameWord(v5, keywords: lookahead17)
 			let v6 = p.textRef(v5)
 			ast.setTryStmtBindingRef(p.tree, id: n, ref: v6)
 			try p.pass(TokenKind.rParen, what: "')'")
@@ -2123,7 +2100,7 @@ function parseHandlerBlock(mutates p Parser) returns ast.NodeID throws SyntaxErr
 	let v3 = try parseBlock(p)
 	ast.setHandlerBlockBodyRef(p.tree, id: n, ref: v3)
 	try p.pass(TokenKind.kw_end, what: "'end'")
-	if p.at(TokenKind.testName) or (p.at(TokenKind.label) and p.peekIn(lookahead54)) 'b1'
+	if p.at(TokenKind.testName) or (p.at(TokenKind.label) and p.peekIn(lookahead53)) 'b1'
 		let v4 = try parseEndLabel(p)
 		ast.setHandlerBlockEnd(p.tree, id: n, value: v4)
 	end 'b1'
@@ -2144,7 +2121,7 @@ function parseReturnStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let n = ast.newReturnStmt(p.tree, start: t)
 	let v1 = try p.expect(TokenKind.kw_return, what: "'return'")
 	try p.leavesFunction(v1)
-	if p.inSet(lookahead56) or (p.at(TokenKind.kw_and) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_as) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_else) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_from) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_mod) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_or) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_otherwise) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_requires) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_shl) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_shr) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_then) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_to) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_upto) and p.peekIn(lookahead55)) or (p.at(TokenKind.kw_xor) and p.peekIn(lookahead55)) or (p.at(TokenKind.lBracket) and p.peekIn(lookahead49)) or (p.at(TokenKind.lParen) and p.peekIn(lookahead42)) or (p.at(TokenKind.label) and p.peekIn(lookahead55)) or (p.at(TokenKind.minus) and p.peekIn(lookahead42)) 'b1'
+	if p.inSet(lookahead55) or (p.at(TokenKind.kw_and) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_as) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_else) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_from) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_mod) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_or) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_otherwise) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_requires) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_shl) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_shr) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_then) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_to) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_upto) and p.peekIn(lookahead54)) or (p.at(TokenKind.kw_xor) and p.peekIn(lookahead54)) or (p.at(TokenKind.lBracket) and p.peekIn(lookahead48)) or (p.at(TokenKind.lParen) and p.peekIn(lookahead41)) or (p.at(TokenKind.label) and p.peekIn(lookahead54)) or (p.at(TokenKind.minus) and p.peekIn(lookahead41)) 'b1'
 		let v2 = try parseExpr(p)
 		ast.setReturnStmtValue(p.tree, id: n, value: v2)
 	end 'b1'
@@ -2155,7 +2132,7 @@ function parseBreakStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newBreakStmt(p.tree, start: t)
 	try p.pass(TokenKind.kw_break, what: "'break'")
-	if p.at(TokenKind.label) and p.peekIn(lookahead57) 'b1'
+	if p.at(TokenKind.label) and p.peekIn(lookahead56) 'b1'
 		let v1 = try p.expect(TokenKind.label, what: "a label")
 		let v2 = p.textRef(v1)
 		ast.setBreakStmtLabelRef(p.tree, id: n, ref: v2)
@@ -2167,7 +2144,7 @@ function parseContinueStmt(mutates p Parser) returns ast.NodeID throws SyntaxErr
 	let t = p.curStart()
 	let n = ast.newContinueStmt(p.tree, start: t)
 	try p.pass(TokenKind.kw_continue, what: "'continue'")
-	if p.at(TokenKind.label) and p.peekIn(lookahead57) 'b1'
+	if p.at(TokenKind.label) and p.peekIn(lookahead56) 'b1'
 		let v1 = try p.expect(TokenKind.label, what: "a label")
 		let v2 = p.textRef(v1)
 		ast.setContinueStmtLabelRef(p.tree, id: n, ref: v2)
@@ -2188,7 +2165,7 @@ function parseMatchCore(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let n = ast.newMatchCore(p.tree, start: t)
 	let mark_n_Arms = p.lists.ids_MatchCore_Arms.mark()
 	try p.pass(TokenKind.kw_match, what: "'match'")
-	if p.at(TokenKind.kw_consumes) and p.peekIn(lookahead42) 'b1'
+	if p.at(TokenKind.kw_consumes) and p.peekIn(lookahead41) 'b1'
 		try p.pass(TokenKind.kw_consumes, what: "'consumes'")
 		ast.setMatchCoreConsumes(p.tree, id: n)
 	end 'b1'
@@ -2204,7 +2181,7 @@ function parseMatchCore(mutates p Parser) returns ast.NodeID throws SyntaxError
 		let v5 = v4 as diag.U32
 		p.lists.ids_MatchCore_Arms.push(v5)
 		try p.pass(TokenKind.newline, what: "the end of the line")
-		while p.inSet(lookahead58) 'b3'
+		while p.inSet(lookahead57) 'b3'
 			let v6 = try parseMatchArm(p)
 			let v7 = v6 as diag.U32
 			p.lists.ids_MatchCore_Arms.push(v7)
@@ -2213,7 +2190,7 @@ function parseMatchCore(mutates p Parser) returns ast.NodeID throws SyntaxError
 		try p.pass(TokenKind.dedent, what: "the end of the indented lines")
 	end 'b2'
 	try p.pass(TokenKind.kw_end, what: "'end'")
-	if p.at(TokenKind.testName) or (p.at(TokenKind.label) and p.peekIn(lookahead54)) 'b4'
+	if p.at(TokenKind.testName) or (p.at(TokenKind.label) and p.peekIn(lookahead53)) 'b4'
 		let v8 = try parseEndLabel(p)
 		ast.setMatchCoreEnd(p.tree, id: n, value: v8)
 	end 'b4'
@@ -2229,7 +2206,7 @@ function parseMatchArm(mutates p Parser) returns ast.NodeID throws SyntaxError
 	if p.at(TokenKind.kw_default) 'b1'
 		try p.pass(TokenKind.kw_default, what: "'default'")
 		ast.setMatchArmIsDefault(p.tree, id: n)
-	end 'b1' else if p.inSet(lookahead59) 'b2'
+	end 'b1' else if p.inSet(lookahead58) 'b2'
 		let v1 = try parsePattern(p)
 		let v2 = v1 as diag.U32
 		p.lists.ids_MatchArm_Patterns.push(v2)
@@ -2284,17 +2261,17 @@ function parsePattern(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newPattern(p.tree, start: t)
 	let mark_n_Bindings = p.lists.ids_Pattern_Bindings.mark()
-	if p.inSet(lookahead60) and p.atPatternCase() 'b1'
-		if not p.inSet(lookahead60) then throw p.expected("a name")
+	if p.inSet(lookahead59) and p.atPatternCase() 'b1'
+		if not p.inSet(lookahead59) then throw p.expected("a name")
 		let v1 = try p.next()
-		p.nameWord(v1, keywords: lookahead61)
+		p.nameWord(v1, keywords: lookahead60)
 		let v2 = p.textRef(v1)
 		ast.setPatternCaseNameRef(p.tree, id: n, ref: v2)
 		if p.at(TokenKind.dot) 'b3'
 			try p.pass(TokenKind.dot, what: "'.'")
-			if not p.inSet(lookahead10) then throw p.expected("a name")
+			if not p.inSet(lookahead9) then throw p.expected("a name")
 			let v3 = try p.next()
-			p.nameWord(v3, keywords: lookahead11)
+			p.nameWord(v3, keywords: lookahead10)
 			let v4 = p.textRef(v3)
 			ast.setPatternMemberRef(p.tree, id: n, ref: v4)
 		end 'b3'
@@ -2302,27 +2279,27 @@ function parsePattern(mutates p Parser) returns ast.NodeID throws SyntaxError
 			p.joinNext = true
 			try p.pass(TokenKind.lParen, what: "'('")
 			ast.setPatternHasBindings(p.tree, id: n)
-			if p.inSet(lookahead53) 'b6'
-				if not p.inSet(lookahead53) then throw p.expected("'_' or a name")
+			if p.inSet(lookahead52) 'b6'
+				if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
 				let v5 = try p.next()
-				p.nameWord(v5, keywords: lookahead18)
+				p.nameWord(v5, keywords: lookahead17)
 				let v6 = p.textRef(v5)
 				p.lists.ids_Pattern_Bindings.push(v6)
 				while p.at(TokenKind.comma) 'b8'
 					try p.pass(TokenKind.comma, what: "','")
-					if not p.inSet(lookahead53) then throw p.expected("'_' or a name")
+					if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
 					let v7 = try p.next()
-					p.nameWord(v7, keywords: lookahead18)
+					p.nameWord(v7, keywords: lookahead17)
 					let v8 = p.textRef(v7)
 					p.lists.ids_Pattern_Bindings.push(v8)
 				end 'b8'
 			end 'b6'
 			try p.pass(TokenKind.rParen, what: "')'")
 		end 'b5'
-	end 'b1' else if p.inSet(lookahead62) 'b10'
+	end 'b1' else if p.inSet(lookahead61) 'b10'
 		let v9 = try parsePatternValue(p)
 		ast.setPatternValue(p.tree, id: n, value: v9)
-		if p.inSet(lookahead28) 'b11'
+		if p.inSet(lookahead27) 'b11'
 			if p.at(TokenKind.kw_to) 'b12'
 				try p.pass(TokenKind.kw_to, what: "'to'")
 				ast.setPatternInclusive(p.tree, id: n)
@@ -2344,13 +2321,13 @@ end 'parsePattern'
 
 function parsePatternValue(mutates p Parser) returns ast.NodeID throws SyntaxError
 	var value = 0 as ast.NodeID
-	if p.inSet(lookahead34) 'b1'
+	if p.inSet(lookahead33) 'b1'
 		let v1 = try parseIntLit(p)
 		value = v1
 	end 'b1' else if p.at(TokenKind.string) 'b2'
 		let v2 = try parseStrLit(p)
 		value = v2
-	end 'b2' else if p.inSet(lookahead63) 'b3'
+	end 'b2' else if p.inSet(lookahead62) 'b3'
 		let v3 = try parseBoolLit(p)
 		value = v3
 	end 'b3' else if p.inSet(lookahead6) 'b4'
@@ -2381,7 +2358,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 	end 'b3' else if p.at(TokenKind.byteString) 'b4'
 		let v4 = try parseByteStrLit(p)
 		left = v4
-	end 'b4' else if p.inSet(lookahead63) 'b5'
+	end 'b4' else if p.inSet(lookahead62) 'b5'
 		let v5 = try parseBoolLit(p)
 		left = v5
 	end 'b5' else if p.inSet(lookahead6) 'b6'
@@ -2396,10 +2373,10 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 	end 'b8' else if p.at(TokenKind.kw_self) 'b9'
 		let v9 = try parseSelfExpr(p)
 		left = v9
-	end 'b9' else if p.at(TokenKind.name) and p.peekIn(lookahead42) and p.atSpawn() 'b10'
+	end 'b9' else if p.at(TokenKind.name) and p.peekIn(lookahead41) and p.atSpawn() 'b10'
 		let v10 = try parseSpawnExpr(p)
 		left = v10
-	end 'b10' else if p.inSet(lookahead64) 'b11'
+	end 'b10' else if p.inSet(lookahead63) 'b11'
 		let v11 = try parseNameExpr(p)
 		left = v11
 	end 'b11' else if p.at(TokenKind.kw_panic) 'b12'
@@ -2411,10 +2388,10 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 	end 'b13' else if p.at(TokenKind.kw_function) 'b14'
 		let v14 = try parseClosureExpr(p)
 		left = v14
-	end 'b14' else if p.inSet(lookahead65) 'b15'
+	end 'b14' else if p.inSet(lookahead64) 'b15'
 		let v15 = try parseTypeQueryExpr(p)
 		left = v15
-	end 'b15' else if p.at(TokenKind.lParen) and p.peekIn(lookahead42) and p.atTuple() 'b16'
+	end 'b15' else if p.at(TokenKind.lParen) and p.peekIn(lookahead41) and p.atTuple() 'b16'
 		let v16 = try parseTupleExpr(p)
 		left = v16
 	end 'b16' else if p.at(TokenKind.lParen) 'b17'
@@ -2422,9 +2399,9 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 		let v17 = try parseExpr(p)
 		left = v17
 		try p.pass(TokenKind.rParen, what: "')'")
-	end 'b17' else if p.inSet(lookahead66) and p.notNegated() 'b18'
+	end 'b17' else if p.inSet(lookahead65) and p.notNegated() 'b18'
 		let n = ast.newUnaryExpr(p.tree, start: t)
-		if not p.inSet(lookahead66) then throw p.expected("'not' or '-'")
+		if not p.inSet(lookahead65) then throw p.expected("'not' or '-'")
 		let joins18 = p.at(TokenKind.minus)
 		let v19 = try p.next()
 		let v20 = p.text(v19)
@@ -2450,15 +2427,15 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 		try p.pass(TokenKind.kw_try, what: "'try'")
 		let v24 = try parseExpr(p)
 		ast.setTryExprE(p.tree, id: n, value: v24)
-		if p.at(TokenKind.kw_otherwise) and p.peekIn(lookahead67) 'b23'
+		if p.at(TokenKind.kw_otherwise) and p.peekIn(lookahead66) 'b23'
 			try p.pass(TokenKind.kw_otherwise, what: "'otherwise'")
-			if p.at(TokenKind.kw_ignore) and p.peekIn(lookahead57) 'b24'
+			if p.at(TokenKind.kw_ignore) and p.peekIn(lookahead56) 'b24'
 				try p.pass(TokenKind.kw_ignore, what: "'ignore'")
 				ast.setTryExprIgnore(p.tree, id: n)
 			end 'b24' else if p.at(TokenKind.label) and p.peekIs(TokenKind.newline) 'b25'
 				let v25 = try parseHandlerBlock(p)
 				ast.setTryExprHandler(p.tree, id: n, value: v25)
-			end 'b25' else if p.inSet(lookahead42) 'b26'
+			end 'b25' else if p.inSet(lookahead41) 'b26'
 				let v26 = try parseExpr(p)
 				ast.setTryExprValue(p.tree, id: n, value: v26)
 				if p.at(TokenKind.label) and p.peekIs(TokenKind.newline) and p.atHandlerBinding() 'b27'
@@ -2485,16 +2462,16 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 	end 'b22' else 'b33'
 		throw p.expected("an expression")
 	end 'b33'
-	while p.inSet(lookahead72) or (p.at(TokenKind.kw_and) and p.notFallthrough()) or (p.inSet(lookahead28) and p.rangeIsValue()) 'b34'
+	while p.inSet(lookahead71) or (p.at(TokenKind.kw_and) and p.notFallthrough()) or (p.inSet(lookahead27) and p.rangeIsValue()) 'b34'
 		if p.at(TokenKind.dot) 'b35'
 			if 17 < minPrec then return left
 			let v32 = p.curStart()
 			let n = ast.newMemberExpr(p.tree, start: v32)
 			ast.setMemberExprObj(p.tree, id: n, value: left)
 			try p.pass(TokenKind.dot, what: "'.'")
-			if not p.inSet(lookahead73) then throw p.expected("an integer or a name")
+			if not p.inSet(lookahead72) then throw p.expected("an integer or a name")
 			let v33 = try p.next()
-			p.nameWord(v33, keywords: lookahead11)
+			p.nameWord(v33, keywords: lookahead10)
 			let v34 = p.textRef(v33)
 			ast.setMemberExprNameRef(p.tree, id: n, ref: v34)
 			left = n
@@ -2527,7 +2504,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			ast.setCallExprCallee(p.tree, id: n, value: left)
 			p.joinNext = true
 			try p.pass(TokenKind.lParen, what: "'('")
-			if p.inSet(lookahead74) 'b43'
+			if p.inSet(lookahead73) 'b43'
 				let v42 = try parseArg(p)
 				let v43 = v42 as diag.U32
 				p.lists.ids_CallExpr_Args.push(v43)
@@ -2560,48 +2537,48 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			let v50 = try parseTypeRef(p)
 			ast.setCastExprTarget(p.tree, id: n, value: v50)
 			left = n
-		end 'b47' else if p.inSet(lookahead68) 'b49'
+		end 'b47' else if p.inSet(lookahead67) 'b49'
 			if 9 < minPrec then return left
 			let v51 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v51)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
-			if not p.inSet(lookahead68) then throw p.expected("'mod', '/' or '*'")
+			if not p.inSet(lookahead67) then throw p.expected("'mod', '/' or '*'")
 			let v52 = try p.next()
 			let v53 = p.text(v52)
 			ast.setBinaryExprOp(p.tree, id: n, text: v53)
 			let v54 = try parseExprPrec(p, minPrec: 10)
 			ast.setBinaryExprR(p.tree, id: n, value: v54)
 			left = n
-		end 'b49' else if p.inSet(lookahead69) 'b52'
+		end 'b49' else if p.inSet(lookahead68) 'b52'
 			if 8 < minPrec then return left
 			let v55 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v55)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
-			if not p.inSet(lookahead69) then throw p.expected("'-' or '+'")
+			if not p.inSet(lookahead68) then throw p.expected("'-' or '+'")
 			let v56 = try p.next()
 			let v57 = p.text(v56)
 			ast.setBinaryExprOp(p.tree, id: n, text: v57)
 			let v58 = try parseExprPrec(p, minPrec: 9)
 			ast.setBinaryExprR(p.tree, id: n, value: v58)
 			left = n
-		end 'b52' else if p.inSet(lookahead70) 'b55'
+		end 'b52' else if p.inSet(lookahead69) 'b55'
 			if 7 < minPrec then return left
 			let v59 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v59)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
-			if not p.inSet(lookahead70) then throw p.expected("'shl' or 'shr'")
+			if not p.inSet(lookahead69) then throw p.expected("'shl' or 'shr'")
 			let v60 = try p.next()
 			let v61 = p.text(v60)
 			ast.setBinaryExprOp(p.tree, id: n, text: v61)
 			let v62 = try parseExprPrec(p, minPrec: 8)
 			ast.setBinaryExprR(p.tree, id: n, value: v62)
 			left = n
-		end 'b55' else if p.inSet(lookahead71) 'b58'
+		end 'b55' else if p.inSet(lookahead70) 'b58'
 			if 6 < minPrec then return left
 			let v63 = p.curStart()
 			let n = ast.newBinaryExpr(p.tree, start: v63)
 			ast.setBinaryExprL(p.tree, id: n, value: left)
-			if not p.inSet(lookahead71) then throw p.expected("'==', '>=', '>', '<=', '<' or '!='")
+			if not p.inSet(lookahead70) then throw p.expected("'==', '>=', '>', '<=', '<' or '!='")
 			let v64 = try p.next()
 			let v65 = p.text(v64)
 			ast.setBinaryExprOp(p.tree, id: n, text: v65)
@@ -2641,7 +2618,7 @@ function parseExprPrec(mutates p Parser, minPrec Count) returns ast.NodeID throw
 			let v78 = try parseExprPrec(p, minPrec: 4)
 			ast.setBinaryExprR(p.tree, id: n, value: v78)
 			left = n
-		end 'b65' else if p.inSet(lookahead28) and p.rangeIsValue() 'b67'
+		end 'b65' else if p.inSet(lookahead27) and p.rangeIsValue() 'b67'
 			if 2 < minPrec then return left
 			let v79 = p.curStart()
 			let n = ast.newRangeExpr(p.tree, start: v79)
@@ -2747,9 +2724,9 @@ end 'parseCharLit'
 function parseNameExpr(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newNameExpr(p.tree, start: t)
-	if not p.inSet(lookahead64) then throw p.expected("'Self', 'export', 'int' or a name")
+	if not p.inSet(lookahead63) then throw p.expected("'Self', 'export', 'int' or a name")
 	let v1 = try p.next()
-	p.nameWord(v1, keywords: lookahead75)
+	p.nameWord(v1, keywords: lookahead74)
 	let v2 = p.textRef(v1)
 	ast.setNameExprNameRef(p.tree, id: n, ref: v2)
 	return n
@@ -2790,12 +2767,12 @@ function parseStructLitExpr(mutates p Parser) returns ast.NodeID throws SyntaxEr
 	let t = p.curStart()
 	let n = ast.newStructLitExpr(p.tree, start: t)
 	let mark_n_Fields = p.lists.ids_StructLitExpr_Fields.mark()
-	if not p.inSet(lookahead33) then throw p.expected("'Self' or a name")
+	if not p.inSet(lookahead32) then throw p.expected("'Self' or a name")
 	let v1 = try p.next()
 	let v2 = p.textRef(v1)
 	ast.setStructLitExprTypeNameRef(p.tree, id: n, ref: v2)
 	try p.pass(TokenKind.lBrace, what: "'\{'")
-	if p.inSet(lookahead17) 'b2'
+	if p.inSet(lookahead16) 'b2'
 		let v3 = try parseStructField(p)
 		let v4 = v3 as diag.U32
 		p.lists.ids_StructLitExpr_Fields.push(v4)
@@ -2815,9 +2792,9 @@ end 'parseStructLitExpr'
 function parseStructField(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newStructField(p.tree, start: t)
-	if not p.inSet(lookahead17) then throw p.expected("a name")
+	if not p.inSet(lookahead16) then throw p.expected("a name")
 	let v1 = try p.next()
-	p.nameWord(v1, keywords: lookahead18)
+	p.nameWord(v1, keywords: lookahead17)
 	let v2 = p.textRef(v1)
 	ast.setStructFieldNameRef(p.tree, id: n, ref: v2)
 	try p.pass(TokenKind.colon, what: "':'")
@@ -2832,7 +2809,7 @@ function parseCollectionLitExpr(mutates p Parser) returns ast.NodeID throws Synt
 	let mark_n_Elems = p.lists.ids_CollectionLitExpr_Elems.mark()
 	let mark_n_Values = p.lists.ids_CollectionLitExpr_Values.mark()
 	try p.pass(TokenKind.lBracket, what: "'['")
-	if p.inSet(lookahead42) 'b1'
+	if p.inSet(lookahead41) 'b1'
 		let v1 = try parseExpr(p)
 		let v2 = v1 as diag.U32
 		p.lists.ids_CollectionLitExpr_Elems.push(v2)
@@ -2851,7 +2828,7 @@ function parseCollectionLitExpr(mutates p Parser) returns ast.NodeID throws Synt
 				let v8 = v7 as diag.U32
 				p.lists.ids_CollectionLitExpr_Values.push(v8)
 			end 'b3'
-		end 'b2' else if p.inSet(lookahead76) 'b4'
+		end 'b2' else if p.inSet(lookahead75) 'b4'
 			while p.at(TokenKind.comma) 'b5'
 				try p.pass(TokenKind.comma, what: "','")
 				let v9 = try parseExpr(p)
@@ -2873,10 +2850,10 @@ end 'parseCollectionLitExpr'
 function parseArg(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newArg(p.tree, start: t)
-	if p.inSet(lookahead77) or (p.at(TokenKind.kw_Self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_and) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_as) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_async) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_await) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_default) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_else) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_enum) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_export) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extends) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extension) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_fallthrough) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_false) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_from) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_gives) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_ignore) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_implements) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_in) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_int) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_interface) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_is) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_match) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mod) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_noncopyable) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_not) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_or) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_otherwise) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_requires) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_returns) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_service) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sets) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shl) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shr) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_then) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_throws) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_to) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_true) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_try) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_type) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_typealias) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_union) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_upto) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_uses) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_where) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_with) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_xor) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.name) and p.peekIs(TokenKind.colon)) 'b1'
-		if not p.inSet(lookahead10) then throw p.expected("a name")
+	if p.inSet(lookahead76) or (p.at(TokenKind.kw_Self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_and) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_as) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_async) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_await) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_default) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_else) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_enum) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_export) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extends) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extension) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_fallthrough) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_false) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_from) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_gives) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_ignore) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_implements) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_in) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_int) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_interface) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_is) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_match) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mod) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_noncopyable) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_not) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_or) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_otherwise) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_requires) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_returns) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_service) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sets) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shl) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shr) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_then) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_throws) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_to) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_true) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_try) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_type) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_typealias) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_union) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_upto) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_uses) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_where) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_with) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_xor) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.name) and p.peekIs(TokenKind.colon)) 'b1'
+		if not p.inSet(lookahead9) then throw p.expected("a name")
 		let v1 = try p.next()
-		p.nameWord(v1, keywords: lookahead11)
+		p.nameWord(v1, keywords: lookahead10)
 		let v2 = p.textRef(v1)
 		ast.setArgLabelRef(p.tree, id: n, ref: v2)
 		try p.pass(TokenKind.colon, what: "':'")
@@ -2920,7 +2897,7 @@ end 'parseMatchExpr'
 function parseTypeQueryExpr(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newTypeQueryExpr(p.tree, start: t)
-	if not p.inSet(lookahead65) then throw p.expected("'countof' or 'sizeof'")
+	if not p.inSet(lookahead64) then throw p.expected("'countof' or 'sizeof'")
 	let v1 = try p.next()
 	let v2 = p.text(v1)
 	ast.setTypeQueryExprOp(p.tree, id: n, text: v2)
@@ -2940,7 +2917,7 @@ function parseClosureExpr(mutates p Parser) returns ast.NodeID throws SyntaxErro
 	try p.pass(TokenKind.kw_function, what: "'function'")
 	p.joinNext = true
 	try p.pass(TokenKind.lParen, what: "'('")
-	if p.inSet(lookahead78) 'b1'
+	if p.inSet(lookahead77) 'b1'
 		let v1 = try parseClosureParam(p)
 		let v2 = v1 as diag.U32
 		p.lists.ids_ClosureExpr_Params.push(v2)
@@ -2971,18 +2948,18 @@ end 'parseClosureExpr'
 function parseClosureParam(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newClosureParam(p.tree, start: t)
-	if p.inSet(lookahead13) 'b1'
-		if not p.inSet(lookahead13) then throw p.expected("'consumes', 'mutates' or 'sets'")
+	if p.inSet(lookahead12) 'b1'
+		if not p.inSet(lookahead12) then throw p.expected("'consumes', 'mutates' or 'sets'")
 		let v1 = try p.next()
 		let v2 = p.text(v1)
 		ast.setClosureParamConvention(p.tree, id: n, text: v2)
 	end 'b1'
-	if not p.inSet(lookahead46) then throw p.expected("'_' or a name")
+	if not p.inSet(lookahead45) then throw p.expected("'_' or a name")
 	let v3 = try p.next()
 	try p.declares(v3)
 	let v4 = p.textRef(v3)
 	ast.setClosureParamNameRef(p.tree, id: n, ref: v4)
-	if p.inSet(lookahead8) 'b4'
+	if p.inSet(lookahead7) 'b4'
 		let v5 = try parseTypeRef(p)
 		ast.setClosureParamType(p.tree, id: n, value: v5)
 	end 'b4'
