@@ -1021,20 +1021,21 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: error.message-param-type-parameter-not-transferable -->
+<!-- positions: moved -->
 A generic service is spawnable, and a message PARAMETER typed at the type parameter is still refused: a send
 MOVES its argument, and the send site cannot know from an opaque `T` whether what it is moving is managed at
 all. The RETURN road is the asymmetry that makes this a rule rather than a gap — `peek() returns T` is legal
 in `a-generic-service-is-supported`, because the value is produced where the descriptor is.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function put(x T)
-		self.item = x
+	export function put(mutates self, x T) where T implements Copyable
+		self.item = x.clone()
 	end 'put'
 end 'Box'
 
@@ -1048,6 +1049,7 @@ error E3217: <fragment>:15:10: parameter `x` of the message `Box.put` is an opaq
 ```
 
 <!-- test: error.a-constrained-generic-service-is-refused -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 A CONSTRAINED generic service is refused, and the refusal is a mechanism rather than caution: an instance method of a constrained generic takes one hidden witness pointer per constraint,
 and `Box.__behave` is synthesized with no `self` to source one from. Compare
@@ -1127,23 +1129,23 @@ The same rule one level out: a `spawn` inside another generic's body fixes the s
 the ENCLOSING declaration's type parameters, which name no layout. `Box.__behave` is synthesized per
 instantiation and has no dictionary to read one from.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
 type Outer uses U
 	var seed as U
 
-	static function create(seed U) returns Self
-		return Self{seed: seed}
+	static function create(seed U) returns Self where U implements Copyable
+		return Self{seed: seed.clone()}
 	end 'create'
 
 	function go() returns Whole
@@ -11707,29 +11709,31 @@ error E3098: <fragment>:28:5: a promise of 'Integer' throwing 'SlowError' cannot
 ```
 
 <!-- test: a-generic-service-is-supported -->
-<!-- skip: not yet: a generic service (README, Services), so spawning Box.create(1), an instance of a generic type, is refused (E3134) -->
 A generic type may be spawned, and ONE companion pair serves every instantiation of it. A `T`-typed message
 payload is an opaque 8-byte slot carrying the layout descriptor, which is the same dictionary-passing model
 every generic body in the compiler already compiles under — the companions never needed to be monomorphic, only the
 LAYOUTS do.
 
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
 function main() returns ExitCode
 	let h = spawn Box.create(1)
 	let v = (try await h.peek() otherwise 0) as FullRangeInt
-	return v as ExitCode
+	let result = v as ExitCode
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode
@@ -11740,7 +11744,7 @@ end 'main'
 The factory's argument is the result of a generic function call, whose type is known only once that
 function's instance is: the spawn reads the instantiation off it all the same.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
 	static function create(item T) returns Self where T implements Copyable
@@ -11759,7 +11763,10 @@ end 'same'
 function main() returns ExitCode
 	let h = spawn Box.create(same(1 as Whole))
 	let v = try await h.peek() otherwise 0
-	return v as ExitCode
+	let result = try v as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Whole = int(i64.min to i64.max)
@@ -11802,7 +11809,7 @@ Nothing about a companion names a type argument, so this is the case that would 
 slot were typed rather than opaque — and it is the reason a per-instantiation companion pair is not needed.
 `Small` and `Large` are two TYPES over two ranges, so the two spawns are two `GenericInstanceId`s.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
 	static function create(item T) returns Self where T implements Copyable
@@ -11823,7 +11830,12 @@ function main() returns ExitCode
 	let b = spawn Box.create(35 as Large)
 	let x = try await a.peek() otherwise 0
 	let y = try await b.peek() otherwise 0
-	return (x as Integer + y as Integer) as ExitCode
+	let result = (x as Integer + y as Integer) as ExitCode
+	b.handle.shutdown()
+	b.wait()
+	a.handle.shutdown()
+	a.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -11837,7 +11849,7 @@ The reply IS the state, at a type the body cannot see: one body serves every ins
 the caller and the service's own green thread each hold a counted reference to one string record, which is
 correct because the String's box counts its owners.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
 	static function create(item T) returns Self where T implements Copyable
@@ -11852,7 +11864,10 @@ end 'Box'
 function main() returns ExitCode
 	let h = spawn Box.create("ok")
 	let s = try await h.peek() otherwise ""
-	return s.byteLength() as ExitCode
+	let result = try s.byteLength() as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```exitcode
@@ -11906,7 +11921,7 @@ end 'main'
 An alias of the type parameter is refused where it is WRITTEN, which is what lets the reply rule ask about a
 bare `T` and nothing else: no message can reach the state through a second spelling of `T`.
 ```maxon
-type Box uses T
+service Box uses T
 	export typealias Item = T
 	var item as T
 
@@ -11935,7 +11950,7 @@ what carries it anywhere else — the companion is a generic instance like any o
 `Array with Byte` is. ⚠ There is no INLINE spelling here or anywhere: `function f(xs Array with Whole)` is
 E2010 for every generic in the language, so the alias is not a service quirk.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
 	static function create(item T) returns Self where T implements Copyable
@@ -11956,7 +11971,10 @@ end 'readIt'
 
 function main() returns ExitCode
 	let h = spawn Box.create(4 as Small)
-	return readIt(h) as ExitCode
+	let result = try readIt(h) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Small = int(0 to 100)
@@ -11974,7 +11992,7 @@ co-owning store fall through to `__mm_incref` — which steps the box while the 
 `handles` share, a `refs` share AND the box. The mailbox handle count then reaches zero under a live handle,
 the service drains, and the next send fails with `serviceStopped`. **Exit 0 is the failure here**, not a crash.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
 	static function create(item T) returns Self where T implements Copyable
@@ -11992,7 +12010,7 @@ type Holder
 	var h as SmallBoxHandle
 
 	static function create(h SmallBoxHandle) returns Self
-		return Self{h: h}
+		return Self{h: h.clone()}
 	end 'create'
 
 	function ask() returns Whole
@@ -12004,7 +12022,10 @@ end 'Holder'
 function main() returns ExitCode
 	let box = spawn Box.create(5 as Small)
 	let holder = Holder.create(box.handle)
-	return holder.ask() as ExitCode
+	let result = try holder.ask() as ExitCode otherwise panic("out of range")
+	box.handle.shutdown()
+	box.wait()
+	return result
 end 'main'
 
 typealias Small = int(0 to 100)
@@ -12016,6 +12037,7 @@ typealias Whole = int(i64.min to i64.max)
 ```
 
 <!-- test: a-generic-service-handle-lives-in-an-array -->
+<!-- skip: language difference: a service has one owner, which the scope that holds it ends, and the conversion writes the end only where a local holds the owner: here a holder keeps it, a field of an owned value, an element or a service's state, or what its handle was handed on to (README, Where it differs from Maxon: Services) -->
 The third road the spelling opens, and the one that proves the element type survives a container: `Array with
 SmallBoxHandle` holds a real 8-byte handle box, and `get` hands back something a `T`-replying message can
 still be sent through.
@@ -12023,12 +12045,12 @@ still be sent through.
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self where T implements Copyable
-		return Self{item: item.clone()}
+	static function create(item T) returns Self
+		return Self{item: item}
 	end 'create'
 
-	export function peek() returns T where T implements Copyable
-		return self.item.clone()
+	export function peek() returns T
+		return self.item
 	end 'peek'
 end 'Box'
 
@@ -12096,7 +12118,7 @@ steps a `handles` share, a `refs` share AND the box; the mailbox handle count re
 handle, the service drains, and the SECOND ask fails with `serviceStopped`. **This case answers 6, and 3 under that
 sabotage**, with a concrete-typed field unchanged in both directions as the control.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
 	static function create(item T) returns Self where T implements Copyable
@@ -12131,7 +12153,10 @@ function main() returns ExitCode
 	let a = try await first.peek() otherwise 0
 	let second = c.grab()
 	let b = try await second.peek() otherwise 0
-	return (a + b) as ExitCode
+	let result = (a + b) as ExitCode
+	box.handle.shutdown()
+	box.wait()
+	return result
 end 'main'
 
 typealias Small = int(0 to 100)
@@ -12198,20 +12223,22 @@ declaration would refuse every generic service: a type parameter rides no regist
 fixes one. `float` is what it fixes here, and E3140 is the deferred verdict arriving. Without this case the
 `atInstance` arm is dead code that reads as live.
 ```maxon
-type Box uses T
+service Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
 function main() returns ExitCode
 	let h = spawn Box.create(1.5 as Real)
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 
@@ -12304,6 +12331,7 @@ end 'main'
 ```
 
 <!-- test: a-spawn-inside-a-generic-body-whose-factory-fixes-nothing -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 The third corner of the enclosing-generic family. `error.a-spawn-inside-a-generic-body-is-refused`
 covers arguments fixed to the enclosing declaration's type parameters;
 `a-spawn-inside-a-generic-body-over-an-inferred-instance` covers arguments fixed to a concrete type. Here
@@ -12334,10 +12362,7 @@ type Outer uses U
 
 	function go() returns Whole
 		let h = spawn Calc.create(3)
-		let result = try await h.peek() otherwise 0
-		h.handle.shutdown()
-		h.wait()
-		return result
+		return try await h.peek() otherwise 0
 	end 'go'
 end 'Outer'
 
@@ -13389,29 +13414,32 @@ end 'main'
 ```
 
 <!-- test: an-unsent-message-of-a-generic-service-that-calls-the-library-still-compiles -->
-<!-- skip: not yet: a generic service (README, Services), so spawning Box.create(1), an instance of a generic type, is refused (E3134) -->
 The same edge through a GENERIC service. The loop dispatches a message by its base name whatever the
 instantiation, so the library body its unsent message reaches must be built for every instantiation the
 program spawns.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-type Box uses T
+service Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	export function label() returns Integer
 		let text = "boxed"
-		return text.count() as Integer
+		return try text.count() as Integer otherwise panic("out of range")
 	end 'label'
 end 'Box'
 
 function main() returns ExitCode
 	let small = spawn Box.create(1)
 	let named = spawn Box.create("one")
+	named.handle.shutdown()
+	named.wait()
+	small.handle.shutdown()
+	small.wait()
 	return 7
 end 'main'
 ```
@@ -14267,6 +14295,7 @@ end 'main'
 ```
 
 <!-- test: error.a-generic-reply-that-is-the-services-own-state-is-refused-at-the-spawn -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 The same rule where the substitution is a container: `T` is an `Array with bool`, so the array the state
 names is the array the reply hands back. The `spawn` that fixes `T` refuses it, before the service runs.
 ```maxon
@@ -14369,6 +14398,7 @@ end 'main'
 ```
 
 <!-- test: error.a-generic-factory-argument-that-is-an-os-handle-is-refused -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 The factory's argument fixes `T`, and it crosses to the service's thread. A `MachinePin`'s machine pin is walked by
 no per-type walk that could prove it sole, so the `spawn` refuses the argument (E3217). A socket is not such a
 handle: its box counts its owners, and a `TcpListener` crosses when its sender holds it alone.
@@ -15120,6 +15150,7 @@ error E3005: <fragment>:22:16: argument type mismatch for 's' of the message 'me
 ```
 
 <!-- test: error.a-generic-service-spawned-over-an-interface-type-is-refused -->
+<!-- positions: moved -->
 A `spawn` reads a generic service's type arguments off its factory's arguments, and a value held at an interface
 type cannot be one: the instance would stand a two-word fat pointer in a slot a type parameter gives one word.
 ```maxon
@@ -15137,7 +15168,7 @@ type Square implements Shape
 	end 'create'
 
 	function area() returns Tally
-		return self.side * self.side
+		return try self.side * self.side otherwise panic("out of range")
 	end 'area'
 end 'Square'
 
@@ -15145,11 +15176,11 @@ function squareOf(side Tally) returns Shape
 	return Square.create(side)
 end 'squareOf'
 
-type Box uses T
+service Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	export function size() returns Tally
@@ -18840,7 +18871,7 @@ service's thread, and the one it keeps is the service's to release.
 ```maxon
 typealias Whole = int(i64.min to i64.max)
 
-type Box uses T
+service Box uses T
 	var item as T
 	var extra as Whole
 
@@ -18855,9 +18886,14 @@ end 'Box'
 
 function main() returns ExitCode
 	let h = spawn Box.create("a label long enough to be a heap string", extra: 7)
-	let n = try await h.extraOf() otherwise return 1
+	let n = try await h.extraOf() otherwise 'hEnded'
+		h.handle.shutdown()
+		h.wait()
+		return 1
+	end 'hEnded'
 	print("{n}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -19300,7 +19336,7 @@ enum StartError implements Error
 	refused
 end 'StartError'
 
-type Box uses T
+service Box uses T
 	var item as T
 	var extra as Whole
 
@@ -19318,15 +19354,22 @@ end 'Box'
 
 function main() returns ExitCode
 	let h = try spawn Box.create("a label long enough to be a heap string", extra: 7) otherwise return 1
-	let n = try await h.extraOf() otherwise return 1
+	let n = try await h.extraOf() otherwise 'hEnded'
+		h.handle.shutdown()
+		h.wait()
+		return 1
+	end 'hEnded'
 	print("{n}\n")
-	h.shutdown()
-	try spawn Box.create(5, extra: -1) otherwise (e) 'failed'
+	h.handle.shutdown()
+	h.wait()
+	let box = try spawn Box.create(5, extra: -1) otherwise (e) 'failed'
 		match e 'which'
 			refused then print("refused\n")
 		end 'which'
 		return 0
 	end 'failed'
+	box.handle.shutdown()
+	box.wait()
 	return 1
 end 'main'
 ```
@@ -19348,7 +19391,7 @@ enum StartError implements Error
 	refused
 end 'StartError'
 
-type Box uses T
+service Box uses T
 	var item as T
 	var extra as Whole
 
@@ -19365,12 +19408,14 @@ type Box uses T
 end 'Box'
 
 function main() returns ExitCode
-	try spawn Box.create("another label long enough to be a heap string", extra: -1) otherwise (e) 'failed'
+	let box = try spawn Box.create("another label long enough to be a heap string", extra: -1) otherwise (e) 'failed'
 		match e 'which'
 			refused then print("refused\n")
 		end 'which'
 		return 0
 	end 'failed'
+	box.handle.shutdown()
+	box.wait()
 	return 1
 end 'main'
 ```
@@ -19687,7 +19732,7 @@ every start sees its own arguments.
 ```maxon
 typealias Whole = int(i64.min to i64.max)
 
-type Worker uses T
+service Worker uses T
 	typealias Items = Array with T
 	var items as Items
 	var extra as Whole
@@ -19716,9 +19761,10 @@ type Pool uses T
 	end 'add'
 
 	function launch() returns Whole
-		let w = spawn Worker.create("a label long enough to be a heap string", extra: self.jobs.count() as Whole)
+		let w = spawn Worker.create("a label long enough to be a heap string", extra: try self.jobs.count() as Whole otherwise panic("out of range"))
 		let n = try await w.total() otherwise panic("the worker is running")
-		w.shutdown()
+		w.handle.shutdown()
+		w.wait()
 		return n
 	end 'launch'
 end 'Pool'
@@ -19730,7 +19776,8 @@ typealias WordPool = Pool with String
 function plain() returns Whole
 	let w = spawn Worker.create("another label long enough to be a heap string", extra: 100)
 	let n = try await w.total() otherwise panic("the worker is running")
-	w.shutdown()
+	w.handle.shutdown()
+	w.wait()
 	return n
 end 'plain'
 

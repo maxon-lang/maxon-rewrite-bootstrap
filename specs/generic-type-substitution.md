@@ -973,6 +973,7 @@ error E3162: <fragment>:19:17: 'Holder' is named without type arguments and noth
 ```
 
 <!-- test: error.a-receiver-of-a-bare-generic-base-outside-a-generic-body-may-not-take-a-layout-needing-call -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 ### Outside a generic body a bare receiver's layout-needing method has no descriptor either
 `Tag.create()` needs no descriptor, so `t` holds the bare base legally. `width` sizes an `Element`, and neither
 the base nor `main` has a descriptor to hand it.

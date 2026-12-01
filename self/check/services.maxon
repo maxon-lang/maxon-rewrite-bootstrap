@@ -17,15 +17,16 @@ function checkSpawn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		refuseSpawnTarget(c, p: p, ms: ms, e: e, errs: errs)
 		return ast.noType
 	end 'notFactory'
+	if not requireFactoryFixes(c, p: p, ms: ms, e: e, errs: errs) then return ast.noType
 	let result = typeCall(c, p: p, ms: ms, call: call, errs: errs)
 	if result == ast.noType then return ast.noType
 	recordType(c, e: call, t: result)
 	var info = (try c.typing.calls.get(call as Count) otherwise panic("check: a spawn was typed without a record of what it calls")).clone()
-	if info.kind != ast.CallKind.callStatic or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).ownerTy != result 'notOwn'
+	if info.kind != ast.CallKind.callStatic or ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).ownerTy) != ast.originOf(ms.types, reads: p.types, t: result) 'notOwn'
 		refuseSpawnTarget(c, p: p, ms: ms, e: e, errs: errs)
 		return ast.noType
 	end 'notOwn'
-	if not requireService(c, p: p, ms: ms, e: e, state: result, factory: info.fn, errs: errs) then return ast.noType
+	if not requireService(c, p: p, ms: ms, e: e, state: result, info: info, errs: errs) then return ast.noType
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).errTy != ast.noType 'throws'
 		recordCallFailure(c, p: p, ms: ms, call: call)
 		noteCallWaits(c, p: p, ms: ms, call: call)
@@ -123,7 +124,9 @@ function callSend(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		failAt(c, p: p, ms: ms, node: call, code: diag.errNotAMessage, msg: "'{name}' is not a message of '{nameOfType(p, ms: ms, t: handle)}': a handle reaches the export instance methods of '{nameOfType(p, ms: ms, t: state)}', each a message; export it, or call it inside a message", errs: errs)
 		return ast.noType
 	end 'notMessage'
-	let result = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callSend, target: method, hasGiven: false, given: ast.TypeIDList.create(0), errs: errs)
+	// A message of a generic service runs at the instance the handle is of.
+	let given = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: state).typeArgs)
+	let result = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callSend, target: method, hasGiven: given.count() > 0, given: given, errs: errs)
 	if result == ast.noType then return ast.noType
 	var info = (try c.typing.calls.get(call as Count) otherwise panic("check: a send was typed without a record of what it calls")).clone()
 	if not requireNoFrozenContents(c, p: p, ms: ms, call: call, info: info, errs: errs) then return ast.noType
@@ -440,12 +443,8 @@ end 'requireStopsNow'
 
 // isMessage is whether a method is a message: an export or public instance method of a service.
 function isMessage(p ast.Project, ms ast.ModuleState, method ast.FuncID) returns bool
-	if method == ast.noFunc or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic then return false
-	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).ownerTy
-	if owner == ast.noType or not ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).isService 'notService'
-		return false
-	end 'notService'
-	return ast.visibilityOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).visibility) != ast.Visibility.unexported
+	if method == ast.noFunc then return false
+	return ast.isServiceMessage(ms.types, reads: p.types, f: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method))
 end 'isMessage'
 
 // requireNoFrozenContents refuses an argument that lends the contents of a frozen value to a parameter of the type it
@@ -464,16 +463,130 @@ end 'requireNoFrozenContents'
 // requireService checks at a spawn what the spawn makes of its target: it starts a `service` alone (E3134), and its factory
 // carries only what can cross (E3217, E3140), whichever factory it is. A service's own rules were checked once at its
 // declaration (checkServiceDecl). It is false when it refused something.
-function requireService(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, state ast.TypeID, factory ast.FuncID, mutates errs diag.ErrorList) returns bool
+function requireService(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, state ast.TypeID, info ast.CallInfo, mutates errs diag.ErrorList) returns bool
 	let orig = ast.originOf(ms.types, reads: p.types, t: state)
 	if not ast.typeEntry(ms.types, reads: p.types, t: orig).isService 'notService'
 		refuseSpawnOfType(c, p: p, ms: ms, e: e, state: state, errs: errs)
 		return false
 	end 'notService'
+	if not requireSpawnableInstance(c, p: p, ms: ms, e: e, state: state, errs: errs) then return false
 	let mark = errs.count()
-	requireCrossingParams(c, p: p, ms: ms, e: e, what: "the factory '{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: factory).name}'", fn: factory, errs: errs)
+	requireCrossing(c, p: p, ms: ms, e: e, what: "the factory '{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name}'", fn: info.fn, params: info.paramSpecs, errs: errs)
+	if failedSince(errs, mark: mark) then return false
+	requireInstanceCrossing(c, p: p, ms: ms, e: e, state: state, errs: errs)
+	requireInstanceState(c, p: p, ms: ms, e: e, state: state, errs: errs)
 	return not failedSince(errs, mark: mark)
 end 'requireService'
+
+// requireInstanceState is requireServiceState for the state of a generic service at the instance the spawn e starts, told at
+// the spawn: it holds no promise (E3216), and can be dropped or its type implements Ends (E3956).
+function requireInstanceState(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, state ast.TypeID, mutates errs diag.ErrorList)
+	if ast.typeEntry(ms.types, reads: p.types, t: state).typeArgs.count() == 0 then return
+	let stateName = nameOfType(p, ms: ms, t: state)
+	var visiting = ast.TypeIDList.create(0)
+	if holdsPromise(p, ms: ms, t: state, visiting: visiting) 'promise'
+		failAt(c, p: p, ms: ms, node: e, code: diag.errServiceStatePromise, msg: "the state of the service '{stateName}' holds a promise, and each message may run on another green thread while a coroutine belongs to the strand that started it: await the coroutine in the message that starts it, and keep its result", errs: errs)
+		return
+	end 'promise'
+	if ast.ends(p, tt: ms.types, reads: p.types, nt: state) then return
+	let lacking = lacksCap(c, p: p, ms: ms, wantCopy: false, t: state)
+	if not lacking.missing then return
+	let why = lackWhyText(ms.types, reads: p.types, info: lacking, capName: "Droppable")
+	let name = ast.typeName(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: state))
+	failAt(c, p: p, ms: ms, node: e, code: diag.errServiceStateNotEnded, msg: "the state of the service '{stateName}' cannot be dropped ({why}), so the service cannot end it when it stops: declare '{serviceKeyword} {name} implements Ends' and its 'function finish(consumes self)', which is given the state once the service has stopped, and end each such field there", errs: errs)
+end 'requireInstanceState'
+
+// spawnSpelling is how maxon names the spawn e in its refusals, `spawn Box.create(…)`.
+function spawnSpelling(ms ast.ModuleState, e ast.NodeID) returns String
+	let callee = ast.callExprCallee(ms.tree(), id: ast.spawnExprCall(ms.tree(), id: e))
+	return "`spawn {exprText(ms.tree(), e: callee)}(…)`"
+end 'spawnSpelling'
+
+// isConstrainedGeneric is whether the type origin bounds one of its type parameters with a `where`.
+function isConstrainedGeneric(p ast.Project, ms ast.ModuleState, origin ast.TypeID) returns bool
+	for param in ast.typeEntry(ms.types, reads: p.types, t: origin).typeParams 'params'
+		if ast.typeEntry(ms.types, reads: p.types, t: param).bounds.count() > 0 or ast.typeEntry(ms.types, reads: p.types, t: param).boundIface != ast.noType 'bound'
+			return true
+		end 'bound'
+	end 'params'
+	return false
+end 'isConstrainedGeneric'
+
+// requireSpawnableInstance refuses, as maxon does (E2015), the spawn e of an instance of a generic service that its type
+// arguments do not make one service: the type bounds its parameters with a `where`, the arguments are the enclosing generic
+// code's own type parameters, or one is an interface. Each instance is one service, with its own handle, its own sends and
+// its own body of each message (README, "Services").
+function requireSpawnableInstance(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, state ast.TypeID, mutates errs diag.ErrorList) returns bool
+	let orig = ast.originOf(ms.types, reads: p.types, t: state)
+	if ast.typeEntry(ms.types, reads: p.types, t: orig).typeParams.count() == 0 then return true
+	let name = ast.typeEntry(ms.types, reads: p.types, t: orig).name.clone()
+	let spawn = spawnSpelling(ms, e: e)
+	if isConstrainedGeneric(p, ms: ms, origin: orig) 'constrained'
+		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: "Unsupported: {spawn} — `type {name}` constrains its type parameters, and an instance method of a constrained generic takes one hidden witness pointer per constraint, which the synthesized `{name}.__behave` has no `self` to source. Spawn an UNCONSTRAINED generic or a plain type, or move the constrained work behind a message that takes concrete arguments", errs: errs)
+		return false
+	end 'constrained'
+	for arg in ast.typeEntry(ms.types, reads: p.types, t: state).typeArgs 'args'
+		if mentionsParamOf(p, ms: ms, owner: c.owner, t: arg) 'enclosing'
+			failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: "Unsupported: {spawn} fixes `type {name}`'s type arguments to the enclosing declaration's own type parameters, which name no layout — and `{name}.__behave` is synthesized per instantiation, so it has no dictionary to read one from. Spawn the service from a body that knows the concrete type", errs: errs)
+			return false
+		end 'enclosing'
+		if ast.typeKind(ms.types, reads: p.types, t: arg) == ast.TypeKind.interfaceTy 'interface'
+			failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: "Unsupported: a type argument inferred from a factory argument declared at the interface type '{nameOfType(p, ms: ms, t: arg)}' — a value held at an interface type is a two-word fat pointer `(value, witness)`, and a slot standing at a type parameter is one machine word. Declare it at a concrete type, or take the interface as a PARAMETER of a plain function, which carries its witness as an adjacent argument", errs: errs)
+			return false
+		end 'interface'
+	end 'args'
+	return true
+end 'requireSpawnableInstance'
+
+// mentionsParamOf is whether t names a type parameter of the generic type owner, whose code is checked once for every
+// instance. A generic function's own parameters are not among them: maxon spawns from its instances.
+function mentionsParamOf(p ast.Project, ms ast.ModuleState, owner ast.TypeID, t ast.TypeID) returns bool
+	if owner == ast.noType then return false
+	for param in ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).typeParams 'params'
+		if ast.mentionsType(ms.types, reads: p.types, t: t, target: param) then return true
+	end 'params'
+	return false
+end 'mentionsParamOf'
+
+// requireFactoryFixes refuses, before the spawn e's call is typed, a spawn through the bare name of a generic service whose
+// factory names one of the type's parameters in none of its parameters, as maxon does (E2015): a spawn reads the type
+// arguments off the factory's arguments. It is false when it refused the spawn.
+function requireFactoryFixes(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns bool
+	let callee = ast.callExprCallee(ms.tree(), id: ast.spawnExprCall(ms.tree(), id: e))
+	let head = ast.memberExprObj(ms.tree(), id: callee)
+	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr then return true
+	var probe = diag.ErrorList.create(0)
+	let named = typeNamed(c, p: p, ms: ms, name: head, errs: probe)
+	if named == ast.noType or probe.count() > 0 or ast.typeEntry(ms.types, reads: p.types, t: named).typeArgs.count() > 0 then return true
+	let orig = ast.originOf(ms.types, reads: p.types, t: named)
+	if ast.typeKind(ms.types, reads: p.types, t: orig) != ast.TypeKind.record or ast.typeEntry(ms.types, reads: p.types, t: orig).typeParams.count() == 0 then return true
+	let factory = methodNamed(p, ms: ms, t: orig, name: ast.memberExprName(ms.tree(), id: callee))
+	if factory == ast.noFunc or not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: factory).isStatic then return true
+	for param in ast.typeEntry(ms.types, reads: p.types, t: orig).typeParams 'params'
+		var fixed = false
+		for spec in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: factory).params 'specs'
+			if ast.mentionsType(ms.types, reads: p.types, t: spec.ty, target: param) then fixed = true
+		end 'specs'
+		if not fixed 'unfixed'
+			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).name.clone()
+			let factoryName = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: factory).name.clone()
+			failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: "Unsupported: {spawnSpelling(ms, e: e)} fixes nothing for the type parameter `{nameOfType(p, ms: ms, t: param)}` of `type {name}` — a `spawn` names the type outright, so its type arguments are read off the factory's own arguments and `{factoryName}` declares no parameter typed at `{nameOfType(p, ms: ms, t: param)}`. Give the factory a parameter of that type, or spawn a type that fixes it", errs: errs)
+			return false
+		end 'unfixed'
+	end 'params'
+	return true
+end 'requireFactoryFixes'
+
+// requireInstanceCrossing judges at the spawn e what the messages of the service state, an instance of a generic service, carry
+// at its type arguments, which the declaration left to the spawn (checkServiceDecl, ast.instanceCrossings). An instance at the
+// type parameters of the generic code around the spawn is judged at each instance of that code, where the instances are found
+// (ir.requireSpawnCrossing).
+function requireInstanceCrossing(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, state ast.TypeID, mutates errs diag.ErrorList)
+	if ast.mentionsTypeParam(ms.types, reads: p.types, t: state) then return
+	for refusal in ast.instanceCrossings(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, state: state) 'refusals'
+		failAt(c, p: p, ms: ms, node: e, code: refusal.code.clone(), msg: refusal.message.clone(), errs: errs)
+	end 'refusals'
+end 'requireInstanceCrossing'
 
 // refuseSpawnOfType is E3134 for a spawn of a type that is no service, with the fix that declares it `service` where a file
 // of the program holds the declaration.
@@ -484,23 +597,16 @@ function refuseSpawnOfType(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		failAt(c, p: p, ms: ms, node: e, code: diag.errSpawnTarget, msg: "`spawn` starts a `service`, and '{name}' is no service: spawn a type declared `service` through its static factory", errs: errs)
 		return
 	end 'notDeclared'
-	if entry.typeParams.count() > 0 'generic'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errSpawnTarget, msg: "`spawn` starts a `service`, and '{name}' is declared with `{typeKeyword}` and has type parameters, which a service takes none of yet", errs: errs)
-		return
-	end 'generic'
-	let msg = "`spawn` starts a `service`, and '{name}' is declared with `{typeKeyword}`: declare it `{serviceKeyword} {name}`"
+	let msg = "`spawn` starts a `service`, and '{name}' is declared with `{typeKeyword}`: declare it `{serviceKeyword} {entry.name}`"
 	diag.pushFixedError(errs, code: diag.errSpawnTarget, message: msg, module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: e), fix: serviceHeaderFix(p, ref: entry.decl.clone()))
 end 'refuseSpawnOfType'
 
 // checkServiceDecl checks a `service` once, at its declaration, in its own module, whether or not any module spawns it: its
 // state holds no promise (E3216) and can be dropped or implements Ends (E3956),
 // and each message carries only what can cross (E3217, E3140), at the message. The wait of its messages and its factories
-// (E3221) is judged with the module's other functions (verifyHolders). A service takes no type parameters.
+// (E3221) is judged with the module's other functions (verifyHolders). Of a generic service, what a message's parameter or
+// reply is at a type its parameters build is judged at each spawn, which fixes them (requireInstanceCrossing).
 export function checkServiceDecl(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, tid ast.TypeID, mutates errs diag.ErrorList)
-	if td.typeParams.count() > 0 'generic'
-		checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: td.id), code: diag.errUnsupportedFeature, msg: "the service '{td.name}' has type parameters, and only a service with none can be spawned yet", errs: errs)
-		return
-	end 'generic'
 	c.services.push(tid)
 	requireServiceState(c, p: p, ms: ms, td: td, state: tid, errs: errs)
 	requireMessages(c, p: p, ms: ms, state: tid, errs: errs)
@@ -539,7 +645,7 @@ end 'requireLinearsConsumed'
 // requireLinearsConsumedOf is requireLinearsConsumed for the function fid, declared as decl, where it is a message or a factory.
 function requireLinearsConsumedOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, decl ast.FuncDecl, fid ast.FuncID, state ast.TypeID, mutates errs diag.ErrorList)
 	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).clone()
-	let factory = entry.isStatic and entry.retTy == state
+	let factory = isServiceFactory(p, ms: ms, f: fid)
 	if not isMessage(p, ms: ms, method: fid) and not factory then return
 	let what = "the factory '{entry.name}'" if factory else "the message '{entry.name}'"
 	let moves = "a factory's arguments" if factory else "a message's arguments"
@@ -580,6 +686,8 @@ end 'requireNoStopNowOfLinears'
 // requireServiceState refuses a service whose state holds a promise (E3216), or cannot be dropped and does not implement Ends
 // (E3956), at its declaration td.
 function requireServiceState(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, state ast.TypeID, mutates errs diag.ErrorList)
+	// What the state of a generic service holds is known at each instance, which its spawn judges (requireInstanceState).
+	if td.typeParams.count() > 0 then return
 	let stateName = nameOfType(p, ms: ms, t: state)
 	var visiting = ast.TypeIDList.create(0)
 	if holdsPromise(p, ms: ms, t: state, visiting: visiting) 'promise'
@@ -661,7 +769,8 @@ end 'endsFix'
 function requireMessage(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, method ast.FuncID, mutates errs diag.ErrorList)
 	let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).name.clone()
 	let what = "the message '{name}'"
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics.count() > 0 'generic'
+	let ownerParams = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).ownerTy)).typeParams.count()
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics.count() > ownerParams 'generic'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupportedFeature, msg: "{what} has type parameters of its own, and a message is not generic yet", errs: errs)
 		return
 	end 'generic'
@@ -675,12 +784,12 @@ function requireMessage(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		failAt(c, p: p, ms: ms, node: e, code: diag.errReplyNotCarriable, msg: "{what} returns a borrowed place, and a reply moves out of the service to the sender: return a value", errs: errs)
 		return
 	end 'borrowed'
-	let replyWhy = unsendable(p, ms: ms, t: reply)
+	let replyWhy = "" if ast.mentionsTypeParam(ms.types, reads: p.types, t: reply) else unsendable(p, ms: ms, t: reply)
 	if replyWhy != "" 'reply'
 		failAt(c, p: p, ms: ms, node: e, code: diag.errReplyNotCarriable, msg: "{what} replies with a '{nameOfType(p, ms: ms, t: reply)}', which cannot cross back to the sender: {replyWhy}; reply with the value it is derived from", errs: errs)
 	end 'reply'
 	let thrown = ast.replyErrorOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method))
-	if thrown != ast.noType 'throws'
+	if thrown != ast.noType and not ast.mentionsTypeParam(ms.types, reads: p.types, t: thrown) 'throws'
 		let thrownWhy = unsendable(p, ms: ms, t: thrown)
 		if thrownWhy != "" 'error'
 			failAt(c, p: p, ms: ms, node: e, code: diag.errReplyNotCarriable, msg: "{what} throws a '{nameOfType(p, ms: ms, t: thrown)}', which cannot cross back to the sender: {thrownWhy}", errs: errs)
@@ -689,24 +798,31 @@ function requireMessage(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 end 'requireMessage'
 
 // requireCrossingParams refuses a parameter of a factory or a message that does not take what crosses into the service:
-// one that borrows to change or initialise (mutates, sets), and one of a type that cannot cross.
+// one that borrows to change or initialise (mutates, sets), and one of a type that cannot cross. A parameter at a type that a
+// type parameter builds is judged at the spawn that fixes it (requireInstanceCrossing).
 function requireCrossingParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, what String, fn ast.FuncID, mutates errs diag.ErrorList)
-	let mark = errs.count()
-	crossingParams(c, p: p, ms: ms, e: e, what: what, fn: fn, errs: errs)
-	if errs.count() != mark then c.crossingsRefused.insert(fn as Count, value: true)
+	let params = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params.clone()
+	requireCrossing(c, p: p, ms: ms, e: e, what: what, fn: fn, params: params, errs: errs)
 end 'requireCrossingParams'
 
-// crossingParams is requireCrossingParams's refusal of each parameter of fn that cannot cross.
-function crossingParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, what String, fn ast.FuncID, mutates errs diag.ErrorList)
-	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params.count() 'params'
-		let param = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params[i].clone()
+// requireCrossing is requireCrossingParams over params, the parameters of fn at the types they have where they are judged.
+function requireCrossing(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, what String, fn ast.FuncID, params ast.ParamSpecList, mutates errs diag.ErrorList)
+	let mark = errs.count()
+	crossingParams(c, p: p, ms: ms, e: e, what: what, params: params, errs: errs)
+	if errs.count() != mark then c.crossingsRefused.insert(fn as Count, value: true)
+end 'requireCrossing'
+
+// crossingParams is requireCrossing's refusal of each of params that cannot cross.
+function crossingParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, what String, params ast.ParamSpecList, mutates errs diag.ErrorList)
+	for param in params 'params'
 		if param.conv != ast.Convention.convLet and param.conv != ast.Convention.convConsumes 'byAddress'
 			failAt(c, p: p, ms: ms, node: e, code: diag.errNotSendable, msg: "the parameter '{param.name}' of {what} is {param.conv.keyword()}, and nothing is lent to a service, which runs after the sender's frame may be gone: take the value, and reply with what changed", errs: errs)
 			continue 'params'
 		end 'byAddress'
+		if ast.mentionsTypeParam(ms.types, reads: p.types, t: param.ty) then continue 'params'
 		let why = unsendable(p, ms: ms, t: param.ty)
 		if why != "" 'unsendable'
-			failAt(c, p: p, ms: ms, node: e, code: diag.errNotSendable, msg: "the parameter '{param.name}' of {what} takes a '{nameOfType(p, ms: ms, t: param.ty)}', which cannot cross into a service: {why}; send a value the service owns from then on, or share a 'frozen with T'", errs: errs)
+			failAt(c, p: p, ms: ms, node: e, code: diag.errNotSendable, msg: ast.paramCrossingText(param.name, what: what, typeName: nameOfType(p, ms: ms, t: param.ty), why: why), errs: errs)
 		end 'unsendable'
 	end 'params'
 end 'crossingParams'
@@ -779,7 +895,7 @@ function verifyHoldersOf(mutates c Checker, p ast.Project, mutates ms ast.Module
 	for j in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).methods.count() 'methods'
 		let method = ast.typeEntry(ms.types, reads: p.types, t: orig).methods[j].func
 		let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).clone()
-		let factory = entry.isStatic and entry.retTy == state
+		let factory = isServiceFactory(p, ms: ms, f: method)
 		if not isMessage(p, ms: ms, method: method) and not factory and method != finish then continue 'methods'
 		var visited = BoolIntMap.new()
 		c.partyWhy = PartyWhy.none()

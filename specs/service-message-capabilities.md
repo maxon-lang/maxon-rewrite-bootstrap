@@ -1021,6 +1021,7 @@ error E3216: <fragment>:27:12: `Svc.pending` is a `IntPromiseArray` that can hol
 ```
 
 <!-- test: error.a-type-parameter-keeps-e3217-beside-an-unmarked-record -->
+<!-- positions: moved -->
 `put` takes a bare `T` and `plot` an unmarked `Point`; the opaque parameter is refused first.
 
 ```maxon
@@ -1034,20 +1035,20 @@ type Point
 	end 'create'
 end 'Point'
 
-type Box uses T
+service Box uses T
 	var item as T
 	var count as Integer
 
-	static function create(item T) returns Self
-		return Self{item: item, count: 0}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone(), count: 0}
 	end 'create'
 
-	export function plot(point Point)
-		self.count = self.count + point.x
+	export function plot(mutates self, point Point)
+		self.count = try self.count + point.x otherwise panic("out of range")
 	end 'plot'
 
-	export function put(x T)
-		self.item = x
+	export function put(mutates self, x T) where T implements Copyable
+		self.item = x.clone()
 	end 'put'
 end 'Box'
 

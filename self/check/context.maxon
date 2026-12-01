@@ -1748,7 +1748,7 @@ function resolveNamedTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		end 'bareFloat'
 	end 'unqual'
 	if qualCount > 0 and (tName == ast.serviceHandleMember or tName == ast.serviceOwnerMember) 'handle'
-		match consumes handleTypeOf(c, p: p, ms: ms, tr: tr, errs: errs) 'service'
+		match consumes handleTypeOf(c, p: p, ms: ms, tr: tr, selfTy: selfTy, errs: errs) 'service'
 			some(t) then return t
 			none then break
 		end 'service'

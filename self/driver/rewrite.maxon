@@ -400,13 +400,9 @@ type ServiceRewrite
 		print("not edited  {place}: {text}\n")
 	end 'report'
 
-	// noteTarget takes the header of a type that a spawn starts, which a generic type keeps as it is.
-	function noteTarget(mutates self, consumes target ServiceTarget, generic bool)
+	// noteTarget takes the header of a type that a spawn starts.
+	function noteTarget(mutates self, consumes target ServiceTarget)
 		let key = target.key()
-		if generic 'generic'
-			report(key, text: "'{target.name}' has type parameters, and a service takes none yet")
-			return
-		end 'generic'
 		if known.has(key) then return
 		known.insert(key, value: targets.count())
 		targets.push(target)
@@ -477,7 +473,7 @@ function noteSpawn(mutates found ServiceRewrite, p ast.Project, m ast.Module, in
 	for declaring in p.modules 'modules'
 		if declaring.id != entry.decl.module then continue 'modules'
 		match consumes headerOf(declaring, id: ast.declNodeID(p, ref: entry.decl), name: entry.name) 'header'
-			some(target) then found.noteTarget(target, generic: entry.typeParams.count() > 0)
+			some(target) then found.noteTarget(target)
 			none then found.report(at, text: "the header of '{entry.name}' does not say `{typeKeyword}` before its name")
 		end 'header'
 	end 'modules'

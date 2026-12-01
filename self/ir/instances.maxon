@@ -410,6 +410,7 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 		// A built-in is lowered in place and has no instance; its call is at a recorded site only for another use of the
 		// node, as an interpolated part whose own call is one is recorded for the call its interpolation makes.
 		if info.intrinsic != ast.Intrinsic.intrNone then continue 'each'
+		if not requireSpawnCrossing(p, ms: ms, module: module, site: site, info: info, bindParams: bindParams, bindArgs: bindArgs, errs: errs) then return false
 		let target = resolveCall(p, ms: ms, module: module, node: site, info: info, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs)
 		if not noteInstance(p, ms: ms, module: module, site: site, target: target, found: found, errs: errs) 'deep'
 			return false
@@ -417,6 +418,40 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 	end 'each'
 	return true
 end 'visitSites'
+
+// requireSpawnCrossing judges a spawn at site in generic code, whose factory's call names the type parameters of that code,
+// at the instance of the service the code's bindings start (Q6): what the factory takes and what the messages carry there,
+// which the check left to the instance (check.requireInstanceCrossing). It is false where it refused one, at the spawn. A
+// factory of a service is called by a spawn alone (E3972).
+function requireSpawnCrossing(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList) returns bool
+	if info.kind != ast.CallKind.callStatic or bindParams.count() == 0 then return true
+	let factory = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).clone()
+	if not factory.isStatic or factory.ownerTy == ast.noType then return true
+	let origin = ast.originOf(ms.types, reads: p.types, t: factory.ownerTy)
+	if not ast.typeEntry(ms.types, reads: p.types, t: origin).isService or ast.originOf(ms.types, reads: p.types, t: factory.retTy) != origin then return true
+	var written = false
+	for arg in info.typeArgs 'args'
+		if ast.mentionsTypeParam(ms.types, reads: p.types, t: arg) then written = true
+	end 'args'
+	if not written then return true
+	let mark = errs.count()
+	for spec in info.paramSpecs 'specs'
+		if not ast.mentionsTypeParam(ms.types, reads: p.types, t: spec.ty) then continue 'specs'
+		let at = ast.substituteType(ms.types, reads: p.types, t: spec.ty, params: bindParams, args: bindArgs)
+		let why = ast.unsendableToService(ms.types, reads: p.types, t: at)
+		if why != "" then pushInstanceError(p, module: module, site: site, code: diag.errNotSendable, message: ast.paramCrossingText(spec.name, what: "the factory '{factory.name}'", typeName: ast.typeName(ms.types, reads: p.types, t: at), why: why), errs: errs)
+	end 'specs'
+	let count = ast.typeEntry(ms.types, reads: p.types, t: origin).typeParams.count()
+	var stateArgs = ast.TypeIDList.create(0)
+	for i in 0 upto count 'state'
+		stateArgs.push(ast.substituteType(ms.types, reads: p.types, t: info.typeArgs[i], params: bindParams, args: bindArgs))
+	end 'state'
+	let state = ast.instantiateType(ms.types, reads: p.types, origin: origin, args: stateArgs)
+	for refusal in ast.instanceCrossings(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, state: state) 'refusals'
+		pushInstanceError(p, module: module, site: site, code: refusal.code.clone(), message: refusal.message.clone(), errs: errs)
+	end 'refusals'
+	return errs.count() == mark
+end 'requireSpawnCrossing'
 
 // visitConstant follows a site that reads a constant of another module, or one that is one for each instance of its generic
 // type read through an instance, to the uses of the constant's value, and says whether the instances they need are

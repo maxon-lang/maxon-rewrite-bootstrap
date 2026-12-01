@@ -6420,8 +6420,17 @@ maxon's surface, on the records of the service table, behaviours and green threa
   on another party (`E3221`, "Coroutines: async and await"), unless the module's check refused what crosses into it (`E3217`),
   whose wait follows from that refusal; and the policies of its messages (`E3946` to `E3951`, `E3957`, see "Overload
   policies") are read from the declaration whoever spawns it. A `spawn` of a `service` of another module checks nothing of it
-  again: it only holds the factory it calls to what crosses (`E3217`, `E3140`). A service takes no type parameters yet
-  (`E2015`). `service` is a reserved word (see "Where it differs from Maxon"). A `type` has no messages: `self.handle`, `self.stop()`,
+  again: it only holds the factory it calls to what crosses (`E3217`, `E3140`). **A generic service** (`service Box uses T`)
+  is one service per instance, as any generic type's code is one function per instance: its handle is the handle of the
+  instance (`Box.handle with Small`, written through a typealias as any instance is), and each instance has its own send of
+  each message, its own body of each message on the service and its own finish, found and made where a module needs them as
+  every instance is. The declaration is checked once with `T` opaque; what its state holds and what a message takes or replies
+  at a type `T` builds is judged at each spawn, at the instance it starts, and told there (`requireInstanceCrossing`,
+  `requireInstanceState`: `E3217`, `E3140`, `E3216`, `E3956`); a message parameter that is `T` itself is refused at the
+  spawn, as maxon's is. As maxon does, the spawn reads the type arguments off the factory's arguments, and `E2015` refuses a
+  factory that names one of the type's parameters in none of its parameters, a spawn whose arguments are the enclosing
+  generic code's own parameters, one whose argument is an interface, and a service whose type bounds its parameters with a
+  `where`. `service` is a reserved word (see "Where it differs from Maxon"). A `type` has no messages: `self.handle`, `self.stop()`,
   `reply.later()` and `@policy` are valid in a service alone (`E3222`, `E3946`).
 - `spawn T.f(args)` starts the `service` `T`, whose static factory
   `f` returns `T`, and gives its owner, a `T.owner` (the next bullet; `E3134` for any other target, a type declared with `type` among them,
@@ -8071,7 +8080,7 @@ their rule).
   handle, every requirement a message whose send and await fail with no more than the requirement declares, where maxon looks,
   at each send through the interface handle, for the program's services behind it and refuses one that declares the
   requirement another way ("Interface handles"; the spec tests that pin maxon's place for it are skipped with that reason).
-  Not yet: `T.request`, a generic service, a message with type parameters,
+  Not yet: `T.request`, a message with type parameters,
   one `try await h.m()` over a message that throws, and services in the interpreter. Not yet either: `@abandon`, the form that
   a later loosening of the rules of a linear kind would take ("Services", "A linear kind"): a one-line mark on a destructor of the
   type that can be given up without being ended, `@abandon function cancel(destructs self)`, which takes nothing, returns nothing and

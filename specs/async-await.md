@@ -3490,6 +3490,7 @@ error E2015: specs/async-await/async-await.error.qualified-spawn-union-case.maxo
 ```
 
 <!-- test: async-await.error.qualified-spawn-generic-instance-constructor -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 An ordinary call retypes a generic-instance constructor's result to the instance the alias fixes; a
 spawn's result is the PROMISE, whose argument comes from the callee's DECLARED return — the generic
 BASE. There is no promise-side substitution to make, so the await would hand back a value at the wrong

@@ -4220,7 +4220,7 @@ end 'Cell'
 
 typealias IntCell = Cell with Level
 
-type Sink uses T
+service Sink uses T
 	var tag as T
 
 	static function create(tag T) returns Self where T implements Copyable
@@ -4236,6 +4236,8 @@ function main() returns ExitCode
 	let h = spawn Sink.create(true)
 	let n = try await h.put(IntCell.create(5)) otherwise 0
 	print("{n}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -4248,7 +4250,7 @@ end 'main'
 
 <!-- test: a-service-message-without-arguments-fills-a-default-that-reads-sizeof -->
 ```maxon
-type Sink uses T
+service Sink uses T
 	var tag as T
 
 	static function create(tag T) returns Self where T implements Copyable
@@ -4268,6 +4270,10 @@ function main() returns ExitCode
 	let a = try await h.width() otherwise 0
 	let b = try await g.width() otherwise 0
 	print("{a} {b}\n")
+	g.handle.shutdown()
+	g.wait()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```

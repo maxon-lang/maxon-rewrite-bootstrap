@@ -3618,7 +3618,7 @@ typealias Num = int(0 to 1000)
 
 typealias Pair = (Num, Num)
 
-type Box uses T
+service Box uses T
 	var item as T
 	var tag as Num
 
@@ -3632,9 +3632,10 @@ type Box uses T
 end 'Box'
 
 function launch(p Pair) returns Num
-	let h = spawn Box.create(p, tag: 43)
+	let h = spawn Box.create(p.clone(), tag: 43)
 	let t = try await h.tagOf() otherwise panic("the box is running")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return t
 end 'launch'
 
@@ -3690,6 +3691,7 @@ end 'main'
 ```
 
 <!-- test: a-borrowed-trivial-tuple-starts-a-generic-service-from-a-generic-body-as-a-copy -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `launch` is generic, so inside it `x` is a `T`; called with a trivial tuple, the service's factory is still
 handed a copy. Returns 43.
 ```maxon
@@ -3699,8 +3701,8 @@ type Box uses T
 	var item as T
 	var tag as Num
 
-	static function create(item T, tag Num) returns Self where T implements Copyable
-		return Self{item: item.clone(), tag: tag}
+	static function create(item T, tag Num) returns Self
+		return Self{item: item, tag: tag}
 	end 'create'
 
 	export function tagOf() returns Num
