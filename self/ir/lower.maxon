@@ -710,6 +710,10 @@ function visitForStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 			visitForClusters(l, p: p, ms: ms, s: s)
 			return
 		end 'clusters'
+		if walked == ast.TypeKind.builtinView 'view'
+			visitForView(l, p: p, ms: ms, s: s)
+			return
+		end 'view'
 		visitForEach(l, p: p, ms: ms, s: s)
 		return
 	end 'forEach'

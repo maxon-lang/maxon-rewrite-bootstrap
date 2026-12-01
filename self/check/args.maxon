@@ -370,6 +370,11 @@ function unifyType(p ast.Project, ms ast.ModuleState, param ast.TypeID, arg ast.
 		if ast.typeKind(ms.types, reads: p.types, t: arg) == kind and ast.originOf(ms.types, reads: p.types, t: param) == ast.originOf(ms.types, reads: p.types, t: arg) 'sameDeclaration'
 			unifyAll(p, ms: ms, param: ast.typeEntry(ms.types, reads: p.types, t: param).typeArgs.clone(), arg: ast.typeEntry(ms.types, reads: p.types, t: arg).typeArgs.clone(), params: params, args: args)
 		end 'sameDeclaration'
+		// An array given where a view of its elements is taken, which a let parameter lends as a view of the whole array
+		// (ast.lendsAsView), fixes the view's element from the array's.
+		if ast.originOf(ms.types, reads: p.types, t: param) == p.builtins.arrayViewOrigin and ast.originOf(ms.types, reads: p.types, t: arg) == p.builtins.arrayOrigin 'view'
+			unifyAll(p, ms: ms, param: ast.typeEntry(ms.types, reads: p.types, t: param).typeArgs.clone(), arg: ast.typeEntry(ms.types, reads: p.types, t: arg).typeArgs.clone(), params: params, args: args)
+		end 'view'
 	end 'instance'
 end 'unifyType'
 

@@ -830,6 +830,10 @@ function forEachOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 			requireUnlent(o, p: p, ms: ms, root: path.root, site: site, s: start)
 		end 'advances'
 	end 'protocol'
+	// A view lends its elements read-only, so the variable is no way to change the array, and a view that is no place, a
+	// temporary of the statement, holds what it borrows for the walk, as a local bound to it would.
+	let walksView = ast.typeKind(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: ownType(o, node: source))) == ast.TypeKind.builtinView
+	if walksView then lends = false
 	var lent = ast.LocalIDList.create(0)
 	if lends 'element'
 		lent.push(ownLocalOf(o, node: st))
@@ -848,6 +852,13 @@ function forEachOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 			o.projections.push(OwnProjection.make(lent[i].clone(), place: 0 as ast.NodeID, kind: OwnProjectionKind.projectLoop, ty: ownType(o, node: source)))
 		end 'each'
 	end 'hold'
+	if walksView and not path.isPlace() 'viewBorrows'
+		let borrowed = valueBorrows(o, p: p, ms: ms, e: source)
+		for i in 0 upto borrowed.roots.count() 'roots'
+			let root = o.c.typing.locals[borrowed.roots[i] as Count].clone()
+			o.projections.push(OwnProjection.capture(AccessPath.at(borrowed.roots[i]), kind: OwnProjectionKind.projectBorrow, ty: root.ty, holder: "the view this loop walks"))
+		end 'roots'
+	end 'viewBorrows'
 	let entered = enterParallel(o, ms: ms, st: st)
 	let out = loopOwn(o, p: p, ms: ms, target: st, s: start, body: ast.forStmtBodyRef(ms.tree(), id: st), cond: 0 as ast.NodeID, fresh: fresh, owned: false)
 	leaveParallel(o, entered: entered)

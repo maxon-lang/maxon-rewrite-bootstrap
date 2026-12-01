@@ -148,6 +148,36 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayViewToArray 'intrArrayViewToArray'
 		return lowerArrayViewToArray(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayViewToArray'
+	if op == ast.Intrinsic.intrArrayViewSlice 'intrArrayViewSlice'
+		return lowerArrayViewSlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewSlice'
+	if op == ast.Intrinsic.intrArrayViewEquals 'intrArrayViewEquals'
+		return lowerArrayViewEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewEquals'
+	if op == ast.Intrinsic.intrArrayViewContains 'intrArrayViewContains'
+		return lowerArrayViewContains(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewContains'
+	if op == ast.Intrinsic.intrArrayViewIndexOf 'intrArrayViewIndexOf'
+		return lowerArrayViewIndexOf(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewIndexOf'
+	if op == ast.Intrinsic.intrArrayViewReadWord64 'intrArrayViewReadWord64'
+		return lowerArrayViewReadWord64(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewReadWord64'
+	if op == ast.Intrinsic.intrArrayViewReadWord64Proven 'intrArrayViewReadWord64Proven'
+		return lowerArrayViewReadWord64Proven(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewReadWord64Proven'
+	if op == ast.Intrinsic.intrArrayViewReadWord32 'intrArrayViewReadWord32'
+		return lowerArrayViewReadWord32(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewReadWord32'
+	if op == ast.Intrinsic.intrArrayViewReadWord32Proven 'intrArrayViewReadWord32Proven'
+		return lowerArrayViewReadWord32Proven(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewReadWord32Proven'
+	if op == ast.Intrinsic.intrArrayViewReadWord16 'intrArrayViewReadWord16'
+		return lowerArrayViewReadWord16(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewReadWord16'
+	if op == ast.Intrinsic.intrArrayViewReadWord16Proven 'intrArrayViewReadWord16Proven'
+		return lowerArrayViewReadWord16Proven(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewReadWord16Proven'
 	if op == ast.Intrinsic.intrArrayEmptySlots 'intrArrayEmptySlots'
 		return lowerArrayEmptySlots(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayEmptySlots'
@@ -1338,6 +1368,16 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayViewLast then return false
 	if op == ast.Intrinsic.intrArrayViewLastProven then return false
 	if op == ast.Intrinsic.intrArrayViewToArray then return false
+	if op == ast.Intrinsic.intrArrayViewSlice then return false
+	if op == ast.Intrinsic.intrArrayViewEquals then return false
+	if op == ast.Intrinsic.intrArrayViewContains then return false
+	if op == ast.Intrinsic.intrArrayViewIndexOf then return false
+	if op == ast.Intrinsic.intrArrayViewReadWord64 then return false
+	if op == ast.Intrinsic.intrArrayViewReadWord64Proven then return false
+	if op == ast.Intrinsic.intrArrayViewReadWord32 then return false
+	if op == ast.Intrinsic.intrArrayViewReadWord32Proven then return false
+	if op == ast.Intrinsic.intrArrayViewReadWord16 then return false
+	if op == ast.Intrinsic.intrArrayViewReadWord16Proven then return false
 	if op == ast.Intrinsic.intrArrayEmptySlots then return false
 	if op == ast.Intrinsic.intrArrayIsFilled then return false
 	if op == ast.Intrinsic.intrArrayClearSlot then return false

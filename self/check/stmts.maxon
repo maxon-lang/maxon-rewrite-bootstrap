@@ -614,6 +614,12 @@ function forElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		lent = ast.isManagedType(ms.types, reads: p.types, t: elem)
 		return elem
 	end 'inPlace'
+	// A view of an array lends each element of its run where it stands, read-only, as an array's loop lends its own.
+	if kind == ast.TypeKind.builtinView 'view'
+		let elem = typeElemType(p, ms: ms, ownerTy: t)
+		lent = ast.isManagedType(ms.types, reads: p.types, t: elem)
+		return elem
+	end 'view'
 	// Each grapheme cluster of a String is lent to the variable as a view of the String's bytes.
 	if kind == ast.TypeKind.primString 'clusters'
 		lent = true

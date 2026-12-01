@@ -394,6 +394,16 @@ export enum Intrinsic
 	intrArrayViewLast
 	intrArrayViewLastProven
 	intrArrayViewToArray
+	intrArrayViewSlice
+	intrArrayViewEquals
+	intrArrayViewContains
+	intrArrayViewIndexOf
+	intrArrayViewReadWord64
+	intrArrayViewReadWord64Proven
+	intrArrayViewReadWord32
+	intrArrayViewReadWord32Proven
+	intrArrayViewReadWord16
+	intrArrayViewReadWord16Proven
 	intrArrayEmptySlots
 	intrArrayIsFilled
 	intrArrayClearSlot
@@ -1034,6 +1044,10 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayViewCount or
 		intrArrayViewIsEmpty or
 		intrArrayViewToArray or
+		intrArrayViewSlice or
+		intrArrayViewEquals or
+		intrArrayViewContains or
+		intrArrayViewIndexOf or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -1503,6 +1517,12 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayWriteWord32Proven or
 		intrArrayWriteWord16 or
 		intrArrayWriteWord16Proven or
+		intrArrayViewReadWord64 or
+		intrArrayViewReadWord64Proven or
+		intrArrayViewReadWord32 or
+		intrArrayViewReadWord32Proven or
+		intrArrayViewReadWord16 or
+		intrArrayViewReadWord16Proven or
 		intrStringReadWord64 or
 		intrStringReadWord64Proven or
 		intrStringReadWord32 or
@@ -1570,6 +1590,16 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArrayViewLast or
 		intrArrayViewLastProven or
 		intrArrayViewToArray or
+		intrArrayViewSlice or
+		intrArrayViewEquals or
+		intrArrayViewContains or
+		intrArrayViewIndexOf or
+		intrArrayViewReadWord64 or
+		intrArrayViewReadWord64Proven or
+		intrArrayViewReadWord32 or
+		intrArrayViewReadWord32Proven or
+		intrArrayViewReadWord16 or
+		intrArrayViewReadWord16Proven or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayAwaitAny or
@@ -2103,6 +2133,16 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayViewLast or
 		intrArrayViewLastProven or
 		intrArrayViewToArray or
+		intrArrayViewSlice or
+		intrArrayViewEquals or
+		intrArrayViewContains or
+		intrArrayViewIndexOf or
+		intrArrayViewReadWord64 or
+		intrArrayViewReadWord64Proven or
+		intrArrayViewReadWord32 or
+		intrArrayViewReadWord32Proven or
+		intrArrayViewReadWord16 or
+		intrArrayViewReadWord16Proven or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -2607,6 +2647,10 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayViewLast or
 		intrArrayViewLastProven or
 		intrArrayViewToArray or
+		intrArrayViewSlice or
+		intrArrayViewEquals or
+		intrArrayViewContains or
+		intrArrayViewIndexOf or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -3048,18 +3092,24 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayReadWord16Proven or
 		intrArrayWriteWord16 or
 		intrArrayWriteWord16Proven or
+		intrArrayViewReadWord16 or
+		intrArrayViewReadWord16Proven or
 		intrStringReadWord16 or
 		intrStringReadWord16Proven gives 2
 		intrArrayReadWord32 or
 		intrArrayReadWord32Proven or
 		intrArrayWriteWord32 or
 		intrArrayWriteWord32Proven or
+		intrArrayViewReadWord32 or
+		intrArrayViewReadWord32Proven or
 		intrStringReadWord32 or
 		intrStringReadWord32Proven gives 4
 		intrArrayReadWord64 or
 		intrArrayReadWord64Proven or
 		intrArrayWriteWord64 or
 		intrArrayWriteWord64Proven or
+		intrArrayViewReadWord64 or
+		intrArrayViewReadWord64Proven or
 		intrStringReadWord64 or
 		intrStringReadWord64Proven gives 8
 	end 'op'
@@ -3084,6 +3134,9 @@ export function provenTwin(b Builtins, f FuncID) returns table.Option with FuncI
 	if f == b.arrayViewGetFunc then return table.Option.some(b.arrayViewGetProvenFunc)
 	if f == b.arrayViewFirstFunc then return table.Option.some(b.arrayViewFirstProvenFunc)
 	if f == b.arrayViewLastFunc then return table.Option.some(b.arrayViewLastProvenFunc)
+	if f == b.arrayViewReadWord64Func then return table.Option.some(b.arrayViewReadWord64ProvenFunc)
+	if f == b.arrayViewReadWord32Func then return table.Option.some(b.arrayViewReadWord32ProvenFunc)
+	if f == b.arrayViewReadWord16Func then return table.Option.some(b.arrayViewReadWord16ProvenFunc)
 	if f == b.fixedArrayGetFunc then return table.Option.some(b.fixedArrayGetProvenFunc)
 	if f == b.fixedArraySetFunc then return table.Option.some(b.fixedArraySetProvenFunc)
 	if f == b.stringReadWord64Func then return table.Option.some(b.stringReadWord64ProvenFunc)
@@ -4118,6 +4171,52 @@ function declareArrayViewMethods(mutates tt TypeSlot, reads TypeTable, mutates f
 	let f17 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewToArray, name: "toArray", isStatic: false, selfConv: Convention.convLet, ret: ty16, params: ParamSpecList.create(0), listed: true)
 	let p18 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
 	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].bounds.push(ParamBound.make(p18, ifaceTy: b.copyableTy))
+	let ty19 = selfType(tt, reads: reads, declTy: b.arrayViewOrigin)
+	var ps20 = ParamSpecList.create(0)
+	ps20.push(ParamSpec.make("start", ty: b.elementIndexTy, conv: Convention.convLet))
+	ps20.push(ParamSpec.make("endIndex", ty: b.elementIndexTy, conv: Convention.convLet))
+	let f21 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewSlice, name: "slice", isStatic: false, selfConv: Convention.convLet, ret: ty19, params: ps20, listed: true)
+	ft.lists[funcList(ft, f: f21)][funcIndex(ft, f: f21)].errTy = b.arrayErrorTy
+	let ty22 = selfType(tt, reads: reads, declTy: b.arrayViewOrigin)
+	var ps23 = ParamSpecList.create(0)
+	ps23.push(ParamSpec.make("other", ty: ty22, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewEquals, name: "equals", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps23, listed: true)
+	let p24 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	var ps25 = ParamSpecList.create(0)
+	ps25.push(ParamSpec.make("element", ty: p24, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewContains, name: "contains", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps25, listed: true)
+	let p26 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
+	var ps27 = ParamSpecList.create(0)
+	ps27.push(ParamSpec.make("element", ty: p26, conv: Convention.convLet))
+	let f28 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewIndexOf, name: "indexOf", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ps27, listed: true)
+	ft.lists[funcList(ft, f: f28)][funcIndex(ft, f: f28)].errTy = b.arrayErrorTy
+	var ps29 = ParamSpecList.create(0)
+	ps29.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f30 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord64, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps29, listed: true)
+	ft.lists[funcList(ft, f: f30)][funcIndex(ft, f: f30)].errTy = b.arrayErrorTy
+	b.arrayViewReadWord64Func = f30
+	var ps31 = ParamSpecList.create(0)
+	ps31.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f32 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord64Proven, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps31, listed: false)
+	b.arrayViewReadWord64ProvenFunc = f32
+	var ps33 = ParamSpecList.create(0)
+	ps33.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f34 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord32, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps33, listed: true)
+	ft.lists[funcList(ft, f: f34)][funcIndex(ft, f: f34)].errTy = b.arrayErrorTy
+	b.arrayViewReadWord32Func = f34
+	var ps35 = ParamSpecList.create(0)
+	ps35.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f36 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord32Proven, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps35, listed: false)
+	b.arrayViewReadWord32ProvenFunc = f36
+	var ps37 = ParamSpecList.create(0)
+	ps37.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f38 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord16, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps37, listed: true)
+	ft.lists[funcList(ft, f: f38)][funcIndex(ft, f: f38)].errTy = b.arrayErrorTy
+	b.arrayViewReadWord16Func = f38
+	var ps39 = ParamSpecList.create(0)
+	ps39.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f40 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps39, listed: false)
+	b.arrayViewReadWord16ProvenFunc = f40
 end 'declareArrayViewMethods'
 
 function declareSlotArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)

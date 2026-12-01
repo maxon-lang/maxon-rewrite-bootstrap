@@ -1093,6 +1093,22 @@ var tableFunctions = []function{
 	{Owner: "ArrayView", Name: "last", Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayViewLast", Requires: requiresNonEmpty, Proven: "ArrayViewLastProven"},
 	{Owner: "ArrayView", Name: "last", Result: "Element", Lends: true, Intrinsic: "ArrayViewLastProven", Field: "ArrayViewLastProven", Requires: requiresNonEmpty},
 	{Owner: "ArrayView", Name: "toArray", Result: "Array with Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayViewToArray"},
+	// slice is a view of the view's elements from start up to endIndex, which fails with indexOutOfBounds where they are not a
+	// run of the view, and borrows the array the view does.
+	{Owner: "ArrayView", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "Self", Throws: "ArrayError", Intrinsic: "ArrayViewSlice"},
+	// equals, contains and indexOf compare elements as an array's built-in equals and contains do, which the checker holds to
+	// the elements this compiler compares in place (checkArrayViewEqualsArgs); indexOf is the index of the first element equal
+	// to the one given, and fails with indexOutOfBounds where none is.
+	{Owner: "ArrayView", Name: "equals", Params: []string{"other Self"}, Result: "Bool", Intrinsic: "ArrayViewEquals", Checked: true},
+	{Owner: "ArrayView", Name: "contains", Params: []string{"element Element"}, Result: "Bool", Intrinsic: "ArrayViewContains", Checked: true},
+	{Owner: "ArrayView", Name: "indexOf", Params: []string{"element Element"}, Result: "ElementIndex", Throws: "ArrayError", Intrinsic: "ArrayViewIndexOf", Checked: true},
+	// readWord64, readWord32 and readWord16 of a view of bytes are a ByteArray's over the view's run, from its index 0.
+	{Owner: "ArrayView", Name: "readWord64", Params: []string{"at Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ArrayViewReadWord64", Checked: true, Requires: requiresRoom, Width: 8, Proven: "ArrayViewReadWord64Proven"},
+	{Owner: "ArrayView", Name: "readWord64", Params: []string{"at Count"}, Result: "Word64", Intrinsic: "ArrayViewReadWord64Proven", Field: "ArrayViewReadWord64Proven", Requires: requiresRoom, Width: 8},
+	{Owner: "ArrayView", Name: "readWord32", Params: []string{"at Count"}, Result: "Word32", Throws: "ArrayError", Intrinsic: "ArrayViewReadWord32", Checked: true, Requires: requiresRoom, Width: 4, Proven: "ArrayViewReadWord32Proven"},
+	{Owner: "ArrayView", Name: "readWord32", Params: []string{"at Count"}, Result: "Word32", Intrinsic: "ArrayViewReadWord32Proven", Field: "ArrayViewReadWord32Proven", Requires: requiresRoom, Width: 4},
+	{Owner: "ArrayView", Name: "readWord16", Params: []string{"at Count"}, Result: "Word16", Throws: "ArrayError", Intrinsic: "ArrayViewReadWord16", Checked: true, Requires: requiresRoom, Width: 2, Proven: "ArrayViewReadWord16Proven"},
+	{Owner: "ArrayView", Name: "readWord16", Params: []string{"at Count"}, Result: "Word16", Intrinsic: "ArrayViewReadWord16Proven", Field: "ArrayViewReadWord16Proven", Requires: requiresRoom, Width: 2},
 
 	// A slot array's count, get, push and clear are the array's, at the same intrinsics. Its own are the operations that leave
 	// or meet an empty slot, which an array, whose every slot below its count is filled, does not have: create(n), whose n
