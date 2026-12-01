@@ -117,6 +117,7 @@ function isConstantResult(p ast.Project, ms ast.ModuleState, t ast.TypeID) retur
 		builtinArray gives false
 		builtinSlotKey gives false
 		builtinVector128 gives false
+		builtinVector256 gives false
 		builtinFrozen gives false
 		builtinCursor gives false
 		builtinGroups gives false
@@ -988,6 +989,7 @@ function callFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	end 'outsideRuntime'
 	if refusesRawCall(c, p: p, ms: ms, call: call, target: target, errs: errs) then return ast.noType
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic == ast.Intrinsic.intrRawAvx2Level and refusesLevelMarker(c, p: p, ms: ms, call: call, errs: errs) then return ast.noType
+	if ast.intrinsicNeedsAvx2(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic) and refusesVectorWithoutLevel(c, p: p, ms: ms, call: call, target: target, errs: errs) then return ast.noType
 	if refusesLevelCall(c, p: p, ms: ms, call: call, target: target, errs: errs) then return ast.noType
 	if not requireVisible(c, p: p, ms: ms, node: call, target: target, errs: errs) then return ast.noType
 	if kind != ast.CallKind.callSend and ast.defers(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target)) 'deferring'

@@ -52,6 +52,16 @@ function refusesLevelMarker(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	return true
 end 'refusesLevelMarker'
 
+// refusesVectorWithoutLevel refuses a call of a 256-bit vector operation (ast.intrinsicNeedsAvx2) in a function that is not at level
+// avx2: its instructions fault on a processor without AVX2, and instruction selection takes them only for a function at that level.
+// The marker is what puts a function there, never its use of a value of the type, so the fix is named; a closure, whose body is a
+// function of its own at the baseline, is refused whatever function it is in.
+function refusesVectorWithoutLevel(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, target ast.FuncID, mutates errs diag.ErrorList) returns bool
+	if c.fn != ast.noFunc and not c.inClosure and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.fn).level == ast.CpuLevel.avx2 then return false
+	failAt(c, p: p, ms: ms, node: call, code: diag.errLevelVector, msg: "'__Raw.{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).name}' is a 256-bit vector operation, whose instructions fault on a processor without AVX2: the function it is in is at level avx2 only when its first statement is '__Raw.avx2Level()' (in a function that is no method, message, closure or generic, after its 'requires' lines), which a value of the type does not imply", errs: errs)
+	return true
+end 'refusesVectorWithoutLevel'
+
 // holdsLevel is whether the code being checked runs only where the processor has what a function at level avx2 uses: the
 // function being checked is at that level itself, or the statement is in the then-branch of its `if` on the probe.
 function holdsLevel(c Checker, p ast.Project, ms ast.ModuleState) returns bool

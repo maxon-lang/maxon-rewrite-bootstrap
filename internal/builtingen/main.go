@@ -198,8 +198,8 @@ type fn struct {
 
 // intrinsic is one value of the Intrinsic enum, with what every row that lowers to it says about it.
 type intrinsic struct {
-	name                                           string
-	checked, ownsOperands, runtimeOnly, mayOverlap bool
+	name                                                      string
+	checked, ownsOperands, runtimeOnly, mayOverlap, needsAvx2 bool
 	// requires, count and measure are the columns of the same names, given by the rows of the intrinsic and, once they are
 	// all read, the default where none gave one.
 	requires, count, measure string
@@ -299,7 +299,7 @@ func loadFunctions(rows []function) table {
 		changesSelf := f.Self == "mutates" || f.Self == "consumes"
 		if i, ok := seen[f.Intrinsic]; ok {
 			in := &t.intrinsics[i]
-			if in.checked != f.Checked || in.ownsOperands != f.OwnsOperands || in.runtimeOnly != f.RuntimeOnly || in.mayOverlap != f.MayOverlap {
+			if in.checked != f.Checked || in.ownsOperands != f.OwnsOperands || in.runtimeOnly != f.RuntimeOnly || in.mayOverlap != f.MayOverlap || in.needsAvx2 != f.NeedsAvx2 {
 				fail("the rows of intrinsic %s disagree on how it is checked or lowered, or where it may be called", f.Intrinsic)
 			}
 			in.requires = mergeColumn(f.Intrinsic, "Requires", in.requires, f.Requires)
@@ -311,7 +311,7 @@ func loadFunctions(rows []function) table {
 			continue
 		}
 		seen[f.Intrinsic] = len(t.intrinsics)
-		t.intrinsics = append(t.intrinsics, intrinsic{name: f.Intrinsic, checked: f.Checked, ownsOperands: f.OwnsOperands, runtimeOnly: f.RuntimeOnly, mayOverlap: f.MayOverlap,
+		t.intrinsics = append(t.intrinsics, intrinsic{name: f.Intrinsic, checked: f.Checked, ownsOperands: f.OwnsOperands, runtimeOnly: f.RuntimeOnly, mayOverlap: f.MayOverlap, needsAvx2: f.NeedsAvx2,
 			requires: f.Requires, count: f.Count, measure: f.Measure, width: f.Width, changesSelf: changesSelf})
 	}
 	for i := range t.intrinsics {

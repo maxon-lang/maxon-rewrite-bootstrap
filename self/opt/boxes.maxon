@@ -267,7 +267,7 @@ export type BoxSlots
 
 	// usePartOf records a read, a write, a move or a drop of the field at offset bytes into the box x, as kind.
 	function usePartOf(mutates self, x Count, offset Count, kind ir.IrKind)
-		if offset mod ir.wordBytes != 0 or kind == ir.IrKind.kindVector 'odd'
+		if offset mod ir.wordBytes != 0 or ir.isVectorKind(kind) 'odd'
 			kept[x] = true
 			return
 		end 'odd'

@@ -45,9 +45,10 @@ var formColumns = []formColumn{
 	{"isTableJump", "bool", "whether a form jumps through a register to the edges of the table before it in its block", func(f isa.Form, n isa.Named) int { return flag(f.Name == n.TableJump) }},
 	{"isKernelCall", "bool", "whether a form is the call of the system call convention", func(f isa.Form, n isa.Named) int { return flag(f.Name == n.Kernel) }},
 	{"isExclusiveOr", "bool", "whether a form is the exclusive or of two registers of a class, which sets its definition to 0 when both uses name its register", func(f isa.Form, n isa.Named) int {
-		return flag(f.Name == n.XorGeneral || f.Name == n.XorVector || (n.XorVectorVex != "" && f.Name == n.XorVectorVex))
+		return flag(f.Name == n.XorGeneral || f.Name == n.XorVector || (n.XorVectorVex != "" && f.Name == n.XorVectorVex) || (n.XorVectorWide != "" && f.Name == n.XorVectorWide))
 	}},
 	{"hasVexTwin", "bool", "whether a form has a twin in the VEX encoding, which a function at level avx2 has in its place", func(f isa.Form, _ isa.Named) int { return flag(f.VexTwin != "") }},
+	{"hasWideTwin", "bool", "whether a form has a counterpart on the whole of a 256-bit register, which a function that holds one has in its place", func(f isa.Form, _ isa.Named) int { return flag(f.WideTwin != "") }},
 	{"vectorOperands", "Count", "the register operands of a form, in machine order, that are vector registers, a bit each from bit 0 for a", func(f isa.Form, _ isa.Named) int { return f.VectorOperands }},
 }
 
@@ -69,6 +70,27 @@ func vexTwinFunction(forms []machineForm) string {
 		fmt.Fprintf(&b, "\t\t%d gives %d\n", f.id, forms[at].id)
 	}
 	b.WriteString("\t\tdefault panic(\"backend: a form with no VEX twin\")\n\tend 'form'\nend 'vexTwin'\n\n")
+	return b.String()
+}
+
+// wideTwinFunction is wideTwin: the FormID of the counterpart on a whole 256-bit register of each form that has one, in the
+// instruction set of the form.
+func wideTwinFunction(forms []machineForm) string {
+	var b strings.Builder
+	b.WriteString("// wideTwin is the form that moves or computes the same on the whole of a 256-bit register as a form of hasWideTwin does on a\n")
+	b.WriteString("// 128-bit one, with the same register operands in the same order.\n")
+	b.WriteString("export function wideTwin(form FormID) returns FormID\n\treturn match form 'form'\n")
+	for _, f := range forms {
+		if f.form.WideTwin == "" {
+			continue
+		}
+		base := f.id - f.id%isa.FormRange
+		at := slices.IndexFunc(forms, func(t machineForm) bool {
+			return t.id >= base && t.id < base+isa.FormRange && t.form.Name == f.form.WideTwin
+		})
+		fmt.Fprintf(&b, "\t\t%d gives %d\n", f.id, forms[at].id)
+	}
+	b.WriteString("\t\tdefault panic(\"backend: a form with no counterpart on a 256-bit register\")\n\tend 'form'\nend 'wideTwin'\n\n")
 	return b.String()
 }
 
@@ -112,6 +134,9 @@ func formIDs(machines []isa.ISA) ([]machineForm, int, error) {
 		}
 		if n.XorVectorVex != "" && !slices.ContainsFunc(forms, func(f isa.Form) bool { return f.Name == n.XorVectorVex }) {
 			return nil, 0, fmt.Errorf("%s: %s is no form of its", m.Name(), n.XorVectorVex)
+		}
+		if n.XorVectorWide != "" && !slices.ContainsFunc(forms, func(f isa.Form) bool { return f.Name == n.XorVectorWide }) {
+			return nil, 0, fmt.Errorf("%s: %s is no form of its", m.Name(), n.XorVectorWide)
 		}
 		for j, f := range forms {
 			if f.VexTwin != "" && !slices.ContainsFunc(forms, func(t isa.Form) bool { return t.Name == f.VexTwin }) {
@@ -189,6 +214,7 @@ func generateMachine(targets []target.Target, machines []isa.ISA) (string, error
 		fmt.Fprintf(&b, "\treturn formDigit(\"%s\", form: form)%s\nend '%s'\n\n", table, test, c.name)
 	}
 	b.WriteString(vexTwinFunction(forms))
+	b.WriteString(wideTwinFunction(forms))
 	for _, c := range maskColumns {
 		masks := []uint64{0}
 		for _, f := range forms {

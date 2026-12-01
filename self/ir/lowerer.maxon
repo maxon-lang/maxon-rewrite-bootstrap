@@ -333,6 +333,7 @@ end 'regKind'
 function kindOfType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns IrKind
 	// A vector of the runtime's source is one register of its own kind, and only a local holds one.
 	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.builtinVector128 then return IrKind.kindVector
+	if ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.builtinVector256 then return IrKind.kindVector256
 	return match heldAs(p, ms: ms, t: t) 'holding'
 		heldWord gives IrKind.kindScalar
 		heldString gives IrKind.kindString

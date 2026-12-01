@@ -671,6 +671,11 @@ func TestFormsEncodeAsTheAssemblerDid(t *testing.T) {
 			tested[f.name] = true
 		}
 	}
+	// The 256-bit forms are compared with LLVM's assembler (wideLiteral) and, the twins' counterparts, with the twins
+	// (TestWideTwinsEncodeAsTheirTwinsWithTheLengthBit).
+	for _, l := range wideLiteral {
+		tested[l.form] = true
+	}
 	for _, ch := range choices {
 		picked := map[string]bool{}
 		first := formByName(ch.alternatives[0])
@@ -821,6 +826,11 @@ var selfLiterals = []struct {
 	{"VpalignrRegRegRegImm8", []int64{1, 2, 9, 12}},
 	{"VpclmulqdqRegRegRegImm8", []int64{1, 9, 2, 0x10}},
 	{"VmovapsRegReg", []int64{9, 0}},
+	{"VpxorYmmRegRegReg", []int64{8, 9, 10}},
+	{"VmovupsYmmRegBaseDisp", []int64{9, 5, -32}},
+	{"Vperm2i128YmmRegRegRegImm8", []int64{9, 10, 11, 0x31}},
+	{"VpblenddYmmRegRegRegImm8", []int64{1, 9, 2, 0x0F}},
+	{"Vinserti128YmmRegRegRegImm8", []int64{1, 9, 2, 0}},
 }
 
 func TestLiteralBytesAreInTheSelfTest(t *testing.T) {
@@ -830,7 +840,7 @@ func TestLiteralBytesAreInTheSelfTest(t *testing.T) {
 	}
 	for _, c := range selfLiterals {
 		found := false
-		for _, l := range append(slices.Clone(literal), twinLiteral...) {
+		for _, l := range append(append(slices.Clone(literal), twinLiteral...), wideLiteral...) {
 			if l.form == c.form && fmt.Sprint(l.vals) == fmt.Sprint(c.vals) {
 				found = true
 				if !strings.Contains(string(source), `"`+hex.EncodeToString(l.want)+`"`) {

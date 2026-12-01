@@ -14,6 +14,8 @@ let wordSize = 8 as Count
 
 let vectorSize = 16 as Count
 
+let vector256Size = 32 as Count
+
 let boolSize = 1 as Count
 
 // severalValuesName is how the table names noType, the payload of a case that holds more than one value, or a type it
@@ -173,6 +175,7 @@ type DebugTypes
 			builtinArray then self.describeArray(p, ms: ms, ref: ref, name: name)
 			builtinSlotKey then self.begin(p, ms: ms, ref: ref, name: name, kind: mxdbg.MxdbgTypeKindPrimitive, size: wordSize, align: wordSize, flag: 0)
 			builtinVector128 then self.begin(p, ms: ms, ref: ref, name: name, kind: mxdbg.MxdbgTypeKindPrimitive, size: vectorSize, align: vectorSize, flag: 0)
+			builtinVector256 then self.begin(p, ms: ms, ref: ref, name: name, kind: mxdbg.MxdbgTypeKindPrimitive, size: vector256Size, align: vectorSize, flag: 0)
 			builtinFrozen or
 			builtinCursor or
 			builtinGroups or

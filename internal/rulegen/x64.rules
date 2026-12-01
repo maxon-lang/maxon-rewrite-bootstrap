@@ -227,6 +227,16 @@
 
 // The vectors of the runtime's source, in xmm registers: unaligned 16-byte moves, the integer forms of SSE2 and the
 // lane moves of SSE4.1. A vector of zeros is the zero extension that movq gives its upper lane.
+// The same operations on 256-bit vectors (kindVector256, which only a function at level avx2 holds) are the L = 1 forms of AVX2
+// on a ymm register, which the operands' kinds choose (sel.wide): each acts on both 128-bit halves of its operands, as the IR's
+// operation does. They are three-operand forms with a result register of their own, so none reuses an operand. Only the forms that
+// the SHA routines of AVX2 are written with exist.
+(vecLoad a:(bin.add.!checked x (const [c]))) && sel.wide(ins.dst) and fitsImm32(c) and sel.fuses(fn, r: a) => (VmovupsYmmRegBaseDisp r x [c])
+(vecLoad a:(bin.add.!checked x y)) && sel.wide(ins.dst) and sel.fuses(fn, r: a) => (VmovupsYmmRegBaseIndex1Disp r x y [0])
+(vecLoad a) && sel.wide(ins.dst) => (VmovupsYmmRegBaseDisp r a [0])
+(vecStore a:(bin.add.!checked x (const [c])) v) && sel.wide(v) and fitsImm32(c) and sel.fuses(fn, r: a) => (VmovupsYmmBaseDispReg x [c] v)
+(vecStore a:(bin.add.!checked x y) v) && sel.wide(v) and sel.fuses(fn, r: a) => (VmovupsYmmBaseIndex1DispReg x y [0] v)
+(vecStore a v) && sel.wide(v) => (VmovupsYmmBaseDispReg a [0] v)
 (vecLoad a:(bin.add.!checked x (const [c]))) && fitsImm32(c) and sel.fuses(fn, r: a) => (MovupsRegBaseDisp r x [c])
 (vecLoad a:(bin.add.!checked x y)) && sel.fuses(fn, r: a) => (MovupsRegBaseIndex1Disp r x y [0])
 (vecLoad a) => (MovupsRegBaseDisp r a [0])
@@ -240,6 +250,12 @@
 (vecConst lo hi) => (MovqXmmReg r lo) (PinsrqXmmRegImm8 r hi [1])
 (vecWord x [0]) => (MovqRegXmm r x)
 (vecWord x [n]) => (PextrqRegXmmImm8 r x [n])
+// The halves of a 256-bit vector: vinserti128 puts a vector in each, and a vector made of one constant twice is one vbroadcasti128
+// of its 16 bytes of the read-only data.
+(vecHalves c:(vecConst (const [lo]) (const [hi])) c) => (Vbroadcasti128YmmRegRip r [sel.vectorRef(lo, high: hi)])
+(vecHalves lo hi) => (Vinserti128YmmRegRegRegImm8 r lo hi [1])
+(vecPermute128 x y [n]) => (Vperm2i128YmmRegRegRegImm8 r x y [imm8OfByte(n)])
+(vecBlendDwords x y [n]) => (VpblenddYmmRegRegRegImm8 r x y [imm8OfByte(n)])
 // A constant operand of a vector operation is read from the data by the operation itself, which costs it no more than a
 // register does: the constant then holds no register where it is used, and its own load, left with no reader, is removed.
 (vecBin.xor x (vecConst (const [lo]) (const [hi]))) => (PxorRegRip x [sel.vectorRef(lo, high: hi)])
@@ -248,6 +264,12 @@
 (vecBin.addlanes32 x (vecConst (const [lo]) (const [hi]))) => (PadddRegRip x [sel.vectorRef(lo, high: hi)])
 (vecBin.addlanes64 x (vecConst (const [lo]) (const [hi]))) => (PaddqRegRip x [sel.vectorRef(lo, high: hi)])
 (vecBin.shufflebytes x (vecConst (const [lo]) (const [hi]))) => (PshufbRegRip x [sel.vectorRef(lo, high: hi)])
+(vecBin.xor x y) && sel.wide(ins.dst) => (VpxorYmmRegRegReg r x y)
+(vecBin.and x y) && sel.wide(ins.dst) => (VpandYmmRegRegReg r x y)
+(vecBin.or x y) && sel.wide(ins.dst) => (VporYmmRegRegReg r x y)
+(vecBin.addlanes32 x y) && sel.wide(ins.dst) => (VpadddYmmRegRegReg r x y)
+(vecBin.addlanes64 x y) && sel.wide(ins.dst) => (VpaddqYmmRegRegReg r x y)
+(vecBin.shufflebytes x y) && sel.wide(ins.dst) => (VpshufbYmmRegRegReg r x y)
 (vecBin.xor x y) => (PxorRegReg x y)
 (vecBin.and x y) => (PandRegReg x y)
 (vecBin.or x y) => (PorRegReg x y)
@@ -257,13 +279,19 @@
 // The search of bytes: pcmpeqb, and pmovmskb's one bit for each byte, the stride that lowering gives an x64 target.
 (vecBin.comparebytesequal x y) => (PcmpeqbRegReg x y)
 (vecMatchMask x [_]) => (PmovmskbRegXmm r x)
+(vecShift.lanesleft x [n]) && sel.wide(x) => (VpsllqYmmRegRegImm8 r x [n])
+(vecShift.lanesright x [n]) && sel.wide(x) => (VpsrlqYmmRegRegImm8 r x [n])
+(vecShift.lanes32left x [n]) && sel.wide(x) => (VpslldYmmRegRegImm8 r x [n])
+(vecShift.lanes32right x [n]) && sel.wide(x) => (VpsrldYmmRegRegImm8 r x [n])
 (vecShift.bytesup x [n]) => (PslldqRegImm8 x [n])
 (vecShift.bytesdown x [n]) => (PsrldqRegImm8 x [n])
 (vecShift.lanesleft x [n]) => (PsllqRegImm8 x [n])
 (vecShift.lanesright x [n]) => (PsrlqRegImm8 x [n])
 (vecShift.lanes32left x [n]) => (PslldRegImm8 x [n])
 (vecShift.lanes32right x [n]) => (PsrldRegImm8 x [n])
+(vecShuffleDwords x [n]) && sel.wide(x) => (VpshufdYmmRegRegImm8 r x [imm8OfByte(n)])
 (vecShuffleDwords x [n]) => (PshufdRegRegImm8 r x [imm8OfByte(n)])
+(vecAlignBytes h l [n]) && sel.wide(h) => (VpalignrYmmRegRegRegImm8 r h l [n])
 (vecAlignBytes h l [n]) => (PalignrRegRegImm8 h l [n])
 (vecBlendWords x y [n]) => (PblendwRegRegImm8 x y [imm8OfByte(n)])
 (vecAes.enc s k) => (AesencRegReg s k)

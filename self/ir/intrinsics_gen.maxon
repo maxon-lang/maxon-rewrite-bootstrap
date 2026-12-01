@@ -1014,6 +1014,60 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawVectorBlendWords 'intrRawVectorBlendWords'
 		return lowerRawVectorBlendWords(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorBlendWords'
+	if op == ast.Intrinsic.intrRawVector256Load 'intrRawVector256Load'
+		return lowerRawVector256Load(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256Load'
+	if op == ast.Intrinsic.intrRawVector256Store 'intrRawVector256Store'
+		return lowerRawVector256Store(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256Store'
+	if op == ast.Intrinsic.intrRawVector256OfWords 'intrRawVector256OfWords'
+		return lowerRawVector256OfWords(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256OfWords'
+	if op == ast.Intrinsic.intrRawVector256Xor 'intrRawVector256Xor'
+		return lowerRawVector256Xor(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256Xor'
+	if op == ast.Intrinsic.intrRawVector256And 'intrRawVector256And'
+		return lowerRawVector256And(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256And'
+	if op == ast.Intrinsic.intrRawVector256Or 'intrRawVector256Or'
+		return lowerRawVector256Or(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256Or'
+	if op == ast.Intrinsic.intrRawVector256AddLanes32 'intrRawVector256AddLanes32'
+		return lowerRawVector256AddLanes32(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256AddLanes32'
+	if op == ast.Intrinsic.intrRawVector256AddLanes64 'intrRawVector256AddLanes64'
+		return lowerRawVector256AddLanes64(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256AddLanes64'
+	if op == ast.Intrinsic.intrRawVector256ShiftLanes32Left 'intrRawVector256ShiftLanes32Left'
+		return lowerRawVector256ShiftLanes32Left(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256ShiftLanes32Left'
+	if op == ast.Intrinsic.intrRawVector256ShiftLanes32Right 'intrRawVector256ShiftLanes32Right'
+		return lowerRawVector256ShiftLanes32Right(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256ShiftLanes32Right'
+	if op == ast.Intrinsic.intrRawVector256ShiftLanesLeft 'intrRawVector256ShiftLanesLeft'
+		return lowerRawVector256ShiftLanesLeft(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256ShiftLanesLeft'
+	if op == ast.Intrinsic.intrRawVector256ShiftLanesRight 'intrRawVector256ShiftLanesRight'
+		return lowerRawVector256ShiftLanesRight(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256ShiftLanesRight'
+	if op == ast.Intrinsic.intrRawVector256ShuffleBytes 'intrRawVector256ShuffleBytes'
+		return lowerRawVector256ShuffleBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256ShuffleBytes'
+	if op == ast.Intrinsic.intrRawVector256ShuffleDwords 'intrRawVector256ShuffleDwords'
+		return lowerRawVector256ShuffleDwords(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256ShuffleDwords'
+	if op == ast.Intrinsic.intrRawVector256AlignBytes 'intrRawVector256AlignBytes'
+		return lowerRawVector256AlignBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256AlignBytes'
+	if op == ast.Intrinsic.intrRawVector256BlendDwords 'intrRawVector256BlendDwords'
+		return lowerRawVector256BlendDwords(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256BlendDwords'
+	if op == ast.Intrinsic.intrRawVector256Permute128 'intrRawVector256Permute128'
+		return lowerRawVector256Permute128(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256Permute128'
+	if op == ast.Intrinsic.intrRawVector256Broadcast128 'intrRawVector256Broadcast128'
+		return lowerRawVector256Broadcast128(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256Broadcast128'
 	if op == ast.Intrinsic.intrRawVectorAesEncrypt 'intrRawVectorAesEncrypt'
 		return lowerRawVectorAesEncrypt(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorAesEncrypt'
@@ -1566,6 +1620,24 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrRawVectorShuffleDwords then return false
 	if op == ast.Intrinsic.intrRawVectorAlignBytes then return false
 	if op == ast.Intrinsic.intrRawVectorBlendWords then return false
+	if op == ast.Intrinsic.intrRawVector256Load then return false
+	if op == ast.Intrinsic.intrRawVector256Store then return false
+	if op == ast.Intrinsic.intrRawVector256OfWords then return false
+	if op == ast.Intrinsic.intrRawVector256Xor then return false
+	if op == ast.Intrinsic.intrRawVector256And then return false
+	if op == ast.Intrinsic.intrRawVector256Or then return false
+	if op == ast.Intrinsic.intrRawVector256AddLanes32 then return false
+	if op == ast.Intrinsic.intrRawVector256AddLanes64 then return false
+	if op == ast.Intrinsic.intrRawVector256ShiftLanes32Left then return false
+	if op == ast.Intrinsic.intrRawVector256ShiftLanes32Right then return false
+	if op == ast.Intrinsic.intrRawVector256ShiftLanesLeft then return false
+	if op == ast.Intrinsic.intrRawVector256ShiftLanesRight then return false
+	if op == ast.Intrinsic.intrRawVector256ShuffleBytes then return false
+	if op == ast.Intrinsic.intrRawVector256ShuffleDwords then return false
+	if op == ast.Intrinsic.intrRawVector256AlignBytes then return false
+	if op == ast.Intrinsic.intrRawVector256BlendDwords then return false
+	if op == ast.Intrinsic.intrRawVector256Permute128 then return false
+	if op == ast.Intrinsic.intrRawVector256Broadcast128 then return false
 	if op == ast.Intrinsic.intrRawVectorAesEncrypt then return false
 	if op == ast.Intrinsic.intrRawVectorAesEncryptLast then return false
 	if op == ast.Intrinsic.intrRawVectorAesDecrypt then return false

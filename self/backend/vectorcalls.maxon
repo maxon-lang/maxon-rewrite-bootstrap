@@ -1,7 +1,9 @@
-// A vector of the runtime's source lives in a register from the operation that makes it to its last read, and no call may
-// come between: the switch of a green thread keeps only the low half of each vector register that arm64's convention has a
-// call keep, so a vector held across a call that switched would come back with half of it lost. The check runs on the
-// IR the back end is given, and only where a function has a vector.
+// A vector of the runtime's source, of 128 bits or of 256, lives in a register from the operation that makes it to its last read,
+// and no call may come between: the switch of a green thread keeps only the low half of each vector register that arm64's
+// convention has a call keep, so a vector held across a call that switched would come back with half of it lost; and on x64 every
+// convention keeps at most the low 128 bits of a vector register, and the vzeroupper that a function writes before a call clears
+// the upper halves of all of them, so a 256-bit value would come back with half of it lost. The check runs on the IR the back end
+// is given, and only where a function has a vector.
 
 // VectorCalls is the state of the check, kept from one function to the next: the vector registers by their index among
 // the function's vectors, and for each block which of them are live where it starts.
@@ -23,7 +25,7 @@ type VectorCalls
 		index.clear()
 		vectors = 0
 		for r in 0 upto f.regs.count() 'regs'
-			if f.regs[r] == ir.IrKind.kindVector 'vector'
+			if ir.isVectorKind(f.kindAt(ir.regOf(r))) 'vector'
 				index.push(vectors)
 				vectors = ir.succ(vectors)
 			end 'vector' else 'other'
@@ -119,7 +121,7 @@ end 'VectorCalls'
 // vectorCrossesCall is whether f holds a vector across a call, which only a function with a vector is walked for.
 function vectorCrossesCall(f ir.IrFunction) returns bool
 	for r in 0 upto f.regs.count() 'regs'
-		if f.regs[r] == ir.IrKind.kindVector 'vector'
+		if ir.isVectorKind(f.kindAt(ir.regOf(r))) 'vector'
 			var check = VectorCalls.new()
 			return check.crossesCall(f)
 		end 'vector'
@@ -127,10 +129,28 @@ function vectorCrossesCall(f ir.IrFunction) returns bool
 	return false
 end 'vectorCrossesCall'
 
+// holdsWideVector is whether f holds a 256-bit vector.
+function holdsWideVector(f ir.IrFunction) returns bool
+	for r in 0 upto f.regs.count() 'regs'
+		if f.kindAt(ir.regOf(r)) == ir.IrKind.kindVector256 then return true
+	end 'regs'
+	return false
+end 'holdsWideVector'
+
+// reportWideVectorTarget reports E5901 at the declaration of f, an instance's at its generic's: arm64 has no register for a
+// 256-bit vector, so a function that holds one is refused where it is compiled for arm64, before any code is selected.
+function reportWideVectorTarget(p ast.Project, ms ast.ModuleState, f ir.IrFunction, mutates errs diag.ErrorList)
+	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f.decl)
+	let module = entry.module
+	let owner = try p.modules.get(ast.modIndex(module)) otherwise panic("backend: a function of a module that the project does not have")
+	let offset = owner.tree.startOf(entry.nodeID)
+	diag.pushSiteError(errs, code: diag.errWideVectorTarget, message: diag.wideVectorOnArm64(entry.name), module: module, offset: offset)
+end 'reportWideVectorTarget'
+
 // reportVectorAcrossCall reports E5900 at the declaration of f, an instance's at its generic's, as E5001 is reported.
 function reportVectorAcrossCall(p ast.Project, ms ast.ModuleState, f ir.IrFunction, mutates errs diag.ErrorList)
 	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f.decl)
 	let module = entry.module
 	let offset = p.modules[ast.modIndex(module)].tree.startOf(entry.nodeID)
-	diag.pushSiteError(errs, code: diag.errVectorAcrossCall, message: "a vector of '{entry.name}' is still to be read after a call the function makes, and a call keeps no vector: the switch of a green thread in it keeps half of each vector register on arm64; make the vector after the call, or store it with __Raw.vectorStore before the call and load it after", module: module, offset: offset)
+	diag.pushSiteError(errs, code: diag.errVectorAcrossCall, message: "a vector of '{entry.name}' is still to be read after a call the function makes, and a call keeps no vector: the switch of a green thread in it keeps half of each vector register on arm64, and on x64 a call keeps at most the low 128 bits of one (vzeroupper clears the rest); make the vector after the call, or store it with __Raw.vectorStore (__Raw.vector256Store for a 256-bit vector) before the call and load it after", module: module, offset: offset)
 end 'reportVectorAcrossCall'

@@ -2,13 +2,15 @@
 // printer puts together.
 
 // IrKind is what a register or a slot holds: a word that owns nothing, a word that may own what it points at (a box, or
-// 0 for nothing), a String, two words (README, "The IR") whose bytes it may own, or a 128-bit vector of the runtime's
-// source, which owns nothing and which only the vector operations read and write.
+// 0 for nothing), a String, two words (README, "The IR") whose bytes it may own, a 128-bit vector of the runtime's
+// source, or a 256-bit one of x64's AVX2 (a kind of its own, so that the verifier holds the operands of a vector operation
+// to one width), which own nothing and which only the vector operations read and write.
 export enum IrKind
 	kindScalar
 	kindManaged
 	kindString
 	kindVector
+	kindVector256
 end 'IrKind'
 
 export typealias IrKindList = Array with IrKind
@@ -26,6 +28,7 @@ export function kindName(k IrKind) returns String
 		kindScalar gives "scalar"
 		kindString gives "string"
 		kindVector gives "vector"
+		kindVector256 gives "vector256"
 	end 'k'
 end 'kindName'
 
@@ -36,8 +39,21 @@ export function owning(k IrKind) returns bool
 		kindString gives true
 		kindScalar gives false
 		kindVector gives false
+		kindVector256 gives false
 	end 'k'
 end 'owning'
+
+// isVectorKind is whether the kind is one of the vectors, which only the vector operations read and write and which a back end
+// keeps in a vector register.
+export function isVectorKind(k IrKind) returns bool
+	return match k 'k'
+		kindVector or
+		kindVector256 gives true
+		kindScalar or
+		kindManaged or
+		kindString gives false
+	end 'k'
+end 'isVectorKind'
 
 // regOf is the register that a count of the registers made so far names.
 // frameAreaBoxes is how many frame boxes a frame area of that many words takes.
@@ -245,6 +261,11 @@ export type IrFunction
 	export function caseAt(i Count) returns SwitchCase
 		return try cases.get(i).clone() otherwise panic("ir: a case past the function's")
 	end 'caseAt'
+
+	// kindAt is the kind of the register r.
+	export function kindAt(r Reg) returns IrKind
+		return try regs.get(regIndex(r)) otherwise panic("ir: a register past the function's")
+	end 'kindAt'
 
 	// keepFloats puts in the float pool the mask of the call whose arguments start at start, the last of the pool's, if it
 	// passes a float.

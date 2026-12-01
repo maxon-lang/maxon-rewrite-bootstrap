@@ -603,6 +603,9 @@ export let errLevelCall = "E3980"
 // A function at level avx2 is named as a function value, whose calls no guard on the processor covers: it is called directly, inside the then-branch of an 'if' on __Builtins.cpuHasAvx2(), or from a function at level avx2.
 export let errLevelValue = "E3981"
 
+// A 256-bit vector operation (__Raw.vector256...), whose instructions fault on a processor without AVX2, is in a function that is not at level avx2: the function's first statement is the marker __Raw.avx2Level(). A value of the type does not give the level; the operation does.
+export let errLevelVector = "E3982"
+
 // A member is used that its type does not have: allCases on a union, or a method of a conditional extension on a value whose type arguments do not meet its 'where'.
 export let errInvalidFieldAccess = "E4006"
 
@@ -612,8 +615,11 @@ export let errTypeCycle = "E4014"
 // A loop holds more values at once than the target has registers of their class, so a load or store would land in the loop.
 export let errRegisterPressure = "E5001"
 
-// A vector of the runtime's source is held across a call, which keeps no vector: the switch of a green thread keeps half of each vector register on arm64.
+// A vector of the runtime's source, of 128 bits or of 256, is held across a call, which keeps no vector: the switch of a green thread keeps half of each vector register on arm64, and a call on x64 keeps at most the low 128 bits of one.
 export let errVectorAcrossCall = "E5900"
+
+// A function that holds a 256-bit vector (x64's AVX2) is compiled for arm64, which has no register for one: the runtime's source writes such a routine only under #if arch(x64).
+export let errWideVectorTarget = "E5901"
 
 // A construct the compiler does not support yet.
 export let errUnsupported = "E9000"

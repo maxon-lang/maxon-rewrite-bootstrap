@@ -492,8 +492,8 @@ function addPreheaders(mutates fn MirFunction, g MirGraph) returns bool
 		let params = fn.blockParams.count()
 		var args = MRegList.create(0)
 		for i in 0 upto fn.blocks[head].paramCount 'params'
-			let class = fn.classes[vregIndex(fn.blockParams[addCounts(fn.blocks[head].params, b: i)])]
-			let r = fn.newVReg(class)
+			let like = fn.blockParams[addCounts(fn.blocks[head].params, b: i)]
+			let r = fn.newVRegLike(like)
 			fn.blockParams.push(r)
 			args.push(r)
 		end 'params'

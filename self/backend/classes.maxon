@@ -35,8 +35,13 @@ export type ClassChoice
 			end 'instrs'
 			self.weighTerm(f, b: b)
 		end 'blocks'
-		// A vector is in an xmm register whatever its reads weigh: only the vector operations read and write one.
+		// A vector is in an xmm register whatever its reads weigh: only the vector operations read and write one. A 256-bit vector
+		// is in the same class, which names the registers, and its virtual register is marked wide.
 		for r in 0 upto f.regs.count() 'classes'
+			if f.kindAt(ir.regOf(r)) == ir.IrKind.kindVector256 'wide'
+				_ = fn.newWideVReg()
+				continue 'classes'
+			end 'wide'
 			let root = self.find(r)
 			_ = fn.newVReg(RegClass.xmm if weight[root] > 0 or f.regs[r] == ir.IrKind.kindVector else RegClass.gpr)
 		end 'classes'
@@ -168,6 +173,9 @@ export type ClassChoice
 			opVecShuffleDwords or
 			opVecAlignBytes or
 			opVecBlendWords or
+			opVecBlendDwords or
+			opVecHalves or
+			opVecPermute128 or
 			opVecAes or
 			opVecAesInvMix or
 			opVecAesArm or
@@ -268,7 +276,7 @@ end 'ClassChoice'
 // passedWord is r, a register that a call, a parameter or a return passes by the calling convention, which has no place for a
 // vector: the runtime's source keeps its vectors in locals.
 function passedWord(f ir.IrFunction, r ir.Reg) returns ir.Reg
-	if f.regs[regIndex(r)] == ir.IrKind.kindVector 'vector'
+	if ir.isVectorKind(f.kindAt(r)) 'vector'
 		panic("backend: a vector passed to or from a function, which no convention passes")
 	end 'vector'
 	return r

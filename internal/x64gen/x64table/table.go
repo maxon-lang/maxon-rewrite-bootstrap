@@ -728,7 +728,8 @@ func buildForms() []form {
 		},
 	)
 	fs = append(append(fs, sseForms()...), vexForms()...)
-	return append(append(fs, vexTwins(fs)...), fillForms()...)
+	fs = append(fs, vexTwins(fs)...)
+	return append(append(fs, wideTwins(fs)...), fillForms()...)
 }
 
 // vexForms are the forms of BMI1 and BMI2 that take general registers: a rotate by an immediate, the shifts by a count in
@@ -773,6 +774,31 @@ func vexForms() []form {
 		shiftx("Sarx32RegRegReg", "sarx", vexPrefixF3, false),
 		andn("AndnRegRegReg", true),
 		andn("Andn32RegRegReg", false),
+		// The forms of AVX2 on a whole ymm register that have no legacy form to be the counterpart of (the others are
+		// wideTwins), which the SHA routines are written with: vperm2i128 takes each 128-bit half of its result from one of the
+		// four halves of its two sources (the immediate's low and high nibbles), vinserti128 replaces the half the immediate's
+		// bit 0 names of its vvvv source by an xmm register, vbroadcasti128 repeats the 16 bytes at an address, and vpblendd
+		// takes each 32-bit lane of its result from one of two sources by a bit of the immediate.
+		vexImm3("Vperm2i128YmmRegRegRegImm8", "vperm2i128", 0x46),
+		vexImm3("Vinserti128YmmRegRegRegImm8", "vinserti128", 0x38),
+		vexImm3("VpblenddYmmRegRegRegImm8", "vpblendd", 0x02),
+		{
+			name: "Vbroadcasti128YmmRegRip", mnemonic: "vbroadcasti128", operands: []operand{xmm("dest", fieldReg, write), rip()},
+			vex: ymm(vexPrefix66, vexMap0F38), opcode: []byte{0x5A}, modrm: modOperands, effects: reads,
+		},
+	}
+}
+
+// ymm is the VEX prefix of a 256-bit form of AVX2.
+func ymm(pp, mmmmm int) *vexSpec { return &vexSpec{pp: pp, mmmmm: mmmmm, long: true} }
+
+// vexImm3 is a 256-bit three-operand form of the map 0F 3A with a prefix of 66 and an immediate, whose result is in the reg
+// field, its first source in vvvv and its second in r/m.
+func vexImm3(name, mnemonic string, op byte) form {
+	return form{
+		name: name, mnemonic: mnemonic,
+		operands: []operand{xmm("dest", fieldReg, write), xmm("left", fieldVvvv, read), xmm("src", fieldRM, read), imm8()},
+		vex:      ymm(vexPrefix66, vexMap0F3A), opcode: []byte{op}, modrm: modOperands, effects: noEffects,
 	}
 }
 

@@ -913,6 +913,7 @@ function scalarTag(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Stri
 		builtinArray gives ""
 		builtinSlotKey gives ""
 		builtinVector128 gives ""
+		builtinVector256 gives ""
 		builtinFrozen gives ""
 		builtinCursor gives ""
 		builtinGroups gives ""

@@ -1233,6 +1233,7 @@ function castTargetIsRefused(p ast.Project, ms ast.ModuleState, target ast.TypeI
 		builtinArray gives false
 		builtinSlotKey gives false
 		builtinVector128 gives true
+		builtinVector256 gives true
 		builtinFrozen gives false
 		builtinCursor gives false
 		builtinGroups gives false
@@ -1266,6 +1267,7 @@ function castKindWord(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns S
 		builtinArray gives name
 		builtinSlotKey gives name
 		builtinVector128 gives name
+		builtinVector256 gives name
 		builtinFrozen gives name
 		builtinCursor gives name
 		builtinGroups gives name
@@ -1300,6 +1302,7 @@ function castTargetWord(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns
 		builtinArray gives nameOfType(p, ms: ms, t: t)
 		builtinSlotKey gives nameOfType(p, ms: ms, t: t)
 		builtinVector128 gives nameOfType(p, ms: ms, t: t)
+		builtinVector256 gives nameOfType(p, ms: ms, t: t)
 		builtinFrozen gives nameOfType(p, ms: ms, t: t)
 		builtinCursor gives nameOfType(p, ms: ms, t: t)
 		builtinGroups gives nameOfType(p, ms: ms, t: t)

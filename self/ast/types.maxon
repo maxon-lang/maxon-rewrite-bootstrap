@@ -41,6 +41,7 @@ export enum TypeKind
 	builtinArray
 	builtinSlotKey
 	builtinVector128
+	builtinVector256
 	builtinFrozen
 	builtinCursor
 	builtinGroups
@@ -58,6 +59,7 @@ export enum TypeKind
 			builtinArray gives true
 			builtinSlotKey gives true
 			builtinVector128 gives true
+			builtinVector256 gives true
 			builtinFrozen gives true
 			builtinCursor gives true
 			builtinGroups gives true
@@ -1657,8 +1659,10 @@ end 'instantiateType'
 // the box of a value the place refers to.
 let sizeofWord = 8 as Count
 
-// sizeofVector is the size of a 128-bit vector of the runtime's source.
+// sizeofVector is the size of a 128-bit vector of the runtime's source, and sizeofVector256 of a 256-bit one.
 let sizeofVector = 16 as Count
+
+let sizeofVector256 = 32 as Count
 
 // sizeofBool is what sizeof gives for a bool, maxon's one byte.
 let sizeofBool = 1 as Count
@@ -1687,6 +1691,7 @@ export function byteSize(tt TypeSlot, reads TypeTable, t TypeID) returns Count
 		builtinArray gives sizeofWord
 		builtinSlotKey gives sizeofWord
 		builtinVector128 gives sizeofVector
+		builtinVector256 gives sizeofVector256
 		builtinFrozen gives sizeofWord
 		builtinCursor gives sizeofWord
 		builtinGroups gives sizeofWord
@@ -2193,6 +2198,7 @@ export function isManagedType(tt TypeSlot, reads TypeTable, t TypeID) returns bo
 		enumTy gives false
 		builtinSlotKey gives false
 		builtinVector128 gives false
+		builtinVector256 gives false
 		interfaceTy gives true
 	end 'k'
 end 'isManagedType'

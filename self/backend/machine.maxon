@@ -252,11 +252,15 @@ function isRematerializable(x MInstr) returns bool
 end 'isRematerializable'
 
 // exchangeForm is the form of which three exchange two registers of a class in a function at a level: the exclusive or of the
-// class, which at level avx2 is its twin where it has one, so that a function at that level writes no legacy SSE instruction.
-function exchangeForm(arch ast.TargetArch, class RegClass, level ast.CpuLevel) returns FormID
+// class, which at level avx2 is its twin where it has one, so that a function at that level writes no legacy SSE instruction, and
+// which in a function that holds a 256-bit vector (wide) is the twin's counterpart on the whole ymm register, since the registers
+// it exchanges may hold such a vector.
+function exchangeForm(arch ast.TargetArch, class RegClass, level ast.CpuLevel, wide bool) returns FormID
 	let exclusiveOr = exclusiveOrForm(arch, class: class)
 	if level == ast.CpuLevel.baseline or not hasVexTwin(exclusiveOr) then return exclusiveOr
-	return vexTwin(exclusiveOr)
+	let twin = vexTwin(exclusiveOr)
+	if wide and class == RegClass.xmm then return wideTwin(twin)
+	return twin
 end 'exchangeForm'
 
 // isZeroIdiom is whether an instruction sets its register to zero whatever the register held, the exclusive or of a

@@ -230,6 +230,12 @@ var builtinTypes = []builtinType{
 	{Key: "Vector128", Name: "__Vector128", Raw: &rawType{
 		Named: rawSurface{What: "the runtime's 128-bit vector type is nameable", Instead: "use the library's operations on byte arrays"},
 	}},
+	// Vector256 is 32 bytes in one ymm register of x64's AVX2, which a function at level avx2 computes on with the __Raw
+	// vector256 intrinsics (README, "CPU levels"); like Vector128 it is nameable only by the runtime, and only a local holds
+	// one. arm64 has no such register: its back end refuses it.
+	{Key: "Vector256", Name: "__Vector256", Raw: &rawType{
+		Named: rawSurface{What: "the runtime's 256-bit vector type is nameable", Instead: "use the library's operations on byte arrays"},
+	}},
 	{Key: "Frozen", Name: "frozen", Params: []string{"T"}, Managed: true, Shared: true},
 	// Promise is maxon's: what an async call gives, the coroutine it started, which an await consumes. `Promise with T` is of
 	// a function that throws nothing, and `Promise with (T, E)` of one that throws E, whose E is then void.
@@ -641,6 +647,9 @@ type function struct {
 	// RuntimeOnly is whether only the runtime module may call it (E3152): a raw operation with no runtime between it and
 	// the machine.
 	RuntimeOnly bool
+	// NeedsAvx2 is whether a call needs the function it stands in to be at level avx2 (E3982): the 256-bit vector operations,
+	// whose instructions fault on a processor without AVX2.
+	NeedsAvx2 bool
 	// Instead is what a program calls in place of a static function of a record whose calls are raw (RawCalls), which
 	// E3185 names.
 	Instead string
@@ -715,6 +724,12 @@ var functions = append(slices.Clone(tableFunctions), rawFunctions()...)
 func rawFunctions() []function {
 	raw := func(name string, params []string, result, intrinsic string) function {
 		return function{Owner: "Raw", Name: name, Static: true, Params: params, Result: result, Intrinsic: intrinsic, RuntimeOnly: true}
+	}
+	// raw256 is a 256-bit vector operation, which only a function at level avx2 may use (E3982).
+	raw256 := func(name string, params []string, result, intrinsic string) function {
+		f := raw(name, params, result, intrinsic)
+		f.NeedsAvx2 = true
+		return f
 	}
 	// An operand that is a place, or a literal that the lowering reads as text, is not a value the caller evaluates.
 	own := func(f function) function {
@@ -804,6 +819,36 @@ func rawFunctions() []function {
 		raw("vectorShuffleDwords", []string{"value Vector128", "order Count"}, "Vector128", "RawVectorShuffleDwords"),
 		raw("vectorAlignBytes", []string{"high Vector128", "low Vector128", "bytes Count"}, "Vector128", "RawVectorAlignBytes"),
 		raw("vectorBlendWords", []string{"left Vector128", "right Vector128", "mask Count"}, "Vector128", "RawVectorBlendWords"),
+		// The 256-bit vectors of AVX2 (the same IR operations on registers of kind kindVector256), which a function at level avx2
+		// alone may use (the checker holds each to the marker __Raw.avx2Level()) and only x64 has. The rows are those that the SHA-256
+		// and SHA-512 routines of AVX2 are written with (Go's crypto/internal/fips140/sha256 and sha512 for amd64); a row is added with
+		// its first user. A 256-bit operation acts on each 128-bit half of its operands by itself, as the instructions do: so the
+		// per-lane operations (the bitwise ones, the sums, the shifts of lanes) are the 128-bit operation of the same name on both
+		// halves, and the shuffles of bytes and of 32-bit lanes and the alignment of bytes take the same constant for each half and
+		// move bytes within it. vector256Load and Store move 32 bytes at any address; OfWords is lane 0 to 3 from the low end; Broadcast128
+		// is a 128-bit vector in both halves (vinserti128, or vbroadcasti128 of a constant). BlendDwords is the 32-bit lanes of right
+		// where a bit of mask (below 256) is set and of left where it is clear (vpblendd), and Permute128 crosses the halves: each of
+		// its halves is one of the four of left and right that select names as vperm2i128's immediate does (bits 0 and 1 for the low
+		// half and 4 and 5 for the high, 0 left's low half, 1 left's high, 2 right's low, 3 right's high, and bit 3 or bit 7 zeroing
+		// the half).
+		raw256("vector256Load", at, "Vector256", "RawVector256Load"),
+		raw256("vector256Store", append(slices.Clone(at), "value Vector256"), "", "RawVector256Store"),
+		raw256("vector256OfWords", []string{"w0 Count", "w1 Count", "w2 Count", "w3 Count"}, "Vector256", "RawVector256OfWords"),
+		raw256("vector256Xor", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256Xor"),
+		raw256("vector256And", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256And"),
+		raw256("vector256Or", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256Or"),
+		raw256("vector256AddLanes32", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256AddLanes32"),
+		raw256("vector256AddLanes64", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256AddLanes64"),
+		raw256("vector256ShiftLanes32Left", []string{"value Vector256", "bits Count"}, "Vector256", "RawVector256ShiftLanes32Left"),
+		raw256("vector256ShiftLanes32Right", []string{"value Vector256", "bits Count"}, "Vector256", "RawVector256ShiftLanes32Right"),
+		raw256("vector256ShiftLanesLeft", []string{"value Vector256", "bits Count"}, "Vector256", "RawVector256ShiftLanesLeft"),
+		raw256("vector256ShiftLanesRight", []string{"value Vector256", "bits Count"}, "Vector256", "RawVector256ShiftLanesRight"),
+		raw256("vector256ShuffleBytes", []string{"value Vector256", "picks Vector256"}, "Vector256", "RawVector256ShuffleBytes"),
+		raw256("vector256ShuffleDwords", []string{"value Vector256", "order Count"}, "Vector256", "RawVector256ShuffleDwords"),
+		raw256("vector256AlignBytes", []string{"high Vector256", "low Vector256", "bytes Count"}, "Vector256", "RawVector256AlignBytes"),
+		raw256("vector256BlendDwords", []string{"left Vector256", "right Vector256", "mask Count"}, "Vector256", "RawVector256BlendDwords"),
+		raw256("vector256Permute128", []string{"left Vector256", "right Vector256", "select Count"}, "Vector256", "RawVector256Permute128"),
+		raw256("vector256Broadcast128", []string{"value Vector128"}, "Vector256", "RawVector256Broadcast128"),
 		// The AES rounds as x64's instructions do them, on both targets: a round (ShiftRows, SubBytes, MixColumns, then the
 		// key), the last one (with no MixColumns), their inverses, and InvMixColumns, which makes a decryption key of an
 		// encryption one. The carry-less product of a 64-bit lane of left and one of right, select 0x00, 0x01, 0x10 or 0x11

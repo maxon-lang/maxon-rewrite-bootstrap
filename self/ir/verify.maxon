@@ -58,7 +58,64 @@ type Verifier
 		self.definedOnce()
 		self.checkReads(f)
 		self.midBlockEdges()
+		self.checkVectors(f)
 	end 'run'
+
+	// checkVectors checks that the operands of each vector operation agree in width: the operations that the 128-bit and the
+	// 256-bit vectors share take the width of their registers, so all of a shared operation's vector registers are of the one
+	// kind, and the operations that join, split and cross the halves have the kinds they are made for.
+	function checkVectors(mutates self, f IrFunction)
+		for k in 0 upto f.instrs.count() 'instrs'
+			let x = f.instrAt(k)
+			let op = x.op
+			if op == Opcode.opVecLoad or op == Opcode.opVecZero 'result'
+				self.expectVector(f, k: k, r: x.dst)
+			end 'result' else if op == Opcode.opVecStore 'store'
+				self.expectVector(f, k: k, r: vecStoreSrc(x))
+			end 'store' else if op == Opcode.opVecWord 'word'
+				self.expectVector(f, k: k, r: vecWordSrc(x))
+			end 'word' else if op == Opcode.opVecMatchMask 'mask'
+				self.expectVector(f, k: k, r: vecMatchMaskSrc(x))
+			end 'mask' else if op == Opcode.opVecBin 'bin'
+				self.expectAlike(f, k: k, d: x.dst, a: vecBinLeft(x), b: vecBinRight(x))
+			end 'bin' else if op == Opcode.opVecShift 'shift'
+				self.expectAlike(f, k: k, d: x.dst, a: vecShiftSrc(x), b: vecShiftSrc(x))
+			end 'shift' else if op == Opcode.opVecShuffleDwords 'dwords'
+				self.expectAlike(f, k: k, d: x.dst, a: vecShuffleDwordsSrc(x), b: vecShuffleDwordsSrc(x))
+			end 'dwords' else if op == Opcode.opVecAlignBytes 'align'
+				self.expectAlike(f, k: k, d: x.dst, a: vecAlignBytesHigh(x), b: vecAlignBytesLow(x))
+			end 'align' else if op == Opcode.opVecBlendWords 'blend'
+				self.expectAlike(f, k: k, d: x.dst, a: vecBlendWordsLeft(x), b: vecBlendWordsRight(x))
+			end 'blend' else if op == Opcode.opVecBlendDwords 'blendDwords'
+				self.expectKind(f, k: k, r: x.dst, kind: IrKind.kindVector256)
+				self.expectAlike(f, k: k, d: x.dst, a: vecBlendDwordsLeft(x), b: vecBlendDwordsRight(x))
+			end 'blendDwords' else if op == Opcode.opVecHalves 'halves'
+				self.expectKind(f, k: k, r: x.dst, kind: IrKind.kindVector256)
+				self.expectKind(f, k: k, r: vecHalvesLow(x), kind: IrKind.kindVector)
+				self.expectKind(f, k: k, r: vecHalvesHigh(x), kind: IrKind.kindVector)
+			end 'halves' else if op == Opcode.opVecPermute128 'permute'
+				self.expectKind(f, k: k, r: x.dst, kind: IrKind.kindVector256)
+				self.expectAlike(f, k: k, d: x.dst, a: vecPermute128Left(x), b: vecPermute128Right(x))
+			end 'permute'
+		end 'instrs'
+	end 'checkVectors'
+
+	// expectKind is a problem unless the register r is of the kind.
+	function expectKind(mutates self, f IrFunction, k Count, r Reg, kind IrKind)
+		if f.kindAt(r) != kind then self.problem("instruction {k} has the {kindName(f.kindAt(r))} %{r} where a {kindName(kind)} is wanted")
+	end 'expectKind'
+
+	// expectVector is a problem unless the register r is a vector.
+	function expectVector(mutates self, f IrFunction, k Count, r Reg)
+		if not isVectorKind(f.kindAt(r)) then self.problem("instruction {k} has the {kindName(f.kindAt(r))} %{r} where a vector is wanted")
+	end 'expectVector'
+
+	// expectAlike is a problem unless the three registers are vectors of one width.
+	function expectAlike(mutates self, f IrFunction, k Count, d Reg, a Reg, b Reg)
+		self.expectVector(f, k: k, r: d)
+		self.expectKind(f, k: k, r: a, kind: f.kindAt(d))
+		self.expectKind(f, k: k, r: b, kind: f.kindAt(d))
+	end 'expectAlike'
 
 	// regOk is whether a register is one of the function's, which a problem names if it is not.
 	function regOk(mutates self, f IrFunction, r Reg, block Count) returns bool

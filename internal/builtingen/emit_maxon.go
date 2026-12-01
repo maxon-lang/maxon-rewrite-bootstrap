@@ -148,6 +148,13 @@ func emitMaxon(t table) string {
 		}
 	}
 	sb.WriteString("\treturn false\nend 'intrinsicRuntimeOnly'\n\n")
+	sb.WriteString("// intrinsicNeedsAvx2 is whether a call of the intrinsic needs the function it stands in at level avx2 (E3982): the 256-bit vector\n// operations.\nexport function intrinsicNeedsAvx2(op Intrinsic) returns bool\n")
+	for _, in := range t.intrinsics {
+		if in.needsAvx2 {
+			fmt.Fprintf(&sb, "\tif op == Intrinsic.intr%s 'intr%s'\n\t\treturn true\n\tend 'intr%s'\n", in.name, in.name, in.name)
+		}
+	}
+	sb.WriteString("\treturn false\nend 'intrinsicNeedsAvx2'\n\n")
 	sb.WriteString("// intrinsicMayOverlap is whether an argument of a call of the intrinsic may name the place of its receiver.\nexport function intrinsicMayOverlap(op Intrinsic) returns bool\n")
 	for _, in := range t.intrinsics {
 		if in.mayOverlap {

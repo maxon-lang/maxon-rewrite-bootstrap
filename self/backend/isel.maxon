@@ -369,6 +369,15 @@ export type Selector
 		return mir.classes[regIndex(r)] == RegClass.xmm
 	end 'inXmm'
 
+	// wide is whether the class analysis gave the IR register r a 256-bit vector, whose operations are the ymm forms of AVX2: the
+	// vector rules choose their forms by it. The checker holds every function that uses one to level avx2 (E3982), so a wide
+	// register in a function below it is a fault of the compiler.
+	function wide(r ir.Reg) returns bool
+		let holds = mir.isWide(regIndex(r))
+		if holds and not self.avx2() then panic("backend: a 256-bit vector in a function below level avx2")
+		return holds
+	end 'wide'
+
 	// floatRef is the word of the unit's data that holds the bits of a constant, which a form reads into an xmm register.
 	function floatRef(mutates self, bits ir.Word) returns Referent
 		return Referent.make(MRef.data, aux: imm32Of(u.data.wordOffset(ir.bitsOfWord(bits))))
@@ -1766,6 +1775,10 @@ end 'Source'
 // spilled as any other code, which --timings counts. So a program that compiles without the optimizations compiles with
 // them, and a function compiles only as optimized (README, "E5001 and the optimizations").
 function selectOrRefuse(mutates sel Selector, p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count, f ir.IrFunction, path project.CountList, mutates source Source, mutates forms F, symbol String, instance bool, closure bool, mutates errs diag.ErrorList) uses F where F implements SourceForms
+	if p.target.arch == ast.TargetArch.arm64 and holdsWideVector(f) 'wideVector'
+		reportWideVectorTarget(p, ms: ms, f: f, errs: errs)
+		return
+	end 'wideVector'
 	if vectorCrossesCall(f) 'vectorAcrossCall'
 		reportVectorAcrossCall(p, ms: ms, f: f, errs: errs)
 		return

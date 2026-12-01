@@ -69,6 +69,9 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opVecShuffleDwords then return false
 	if op == ir.Opcode.opVecAlignBytes then return false
 	if op == ir.Opcode.opVecBlendWords then return false
+	if op == ir.Opcode.opVecBlendDwords then return false
+	if op == ir.Opcode.opVecHalves then return false
+	if op == ir.Opcode.opVecPermute128 then return false
 	if op == ir.Opcode.opVecAes then return false
 	if op == ir.Opcode.opVecAesInvMix then return false
 	if op == ir.Opcode.opVecAesArm then return false

@@ -91,8 +91,8 @@ end 'vzeroupperCount'
 
 // A function at level avx2 is given the twins of its xmm forms before allocation, so none of its instructions is a legacy SSE
 // form and the allocator makes no copy of the operand a two-address form overwrote, where the function at the baseline has
-// copies of it and the legacy forms; the encoder writes vzeroupper before its call and its return and none in the baseline's
-// code; and both give the same answer when they run.
+// copies of it and the legacy forms; the encoder writes no vzeroupper for either, since neither holds a 256-bit vector
+// (vector256.maxtest holds the one that does); and both give the same answer when they run.
 test 'a function at level avx2 is given the VEX twins of its xmm forms'
 	var p = ast.Project.new("self")
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
@@ -114,7 +114,7 @@ test 'a function at level avx2 is given the VEX twins of its xmm forms'
 	if legacyForms(baseline) != legacyBefore then panic("allocation changed the legacy forms of the function at the baseline")
 	let elevatedCode = codeOfMir(elevated)
 	let baselineCode = codeOfMir(baseline)
-	if vzeroupperCount(elevatedCode) != 2 then panic("a function at level avx2 has {vzeroupperCount(elevatedCode)} vzeroupper, not one for its call and one for its return")
+	if vzeroupperCount(elevatedCode) != 0 then panic("a function at level avx2 that holds no 256-bit vector has {vzeroupperCount(elevatedCode)} vzeroupper")
 	if vzeroupperCount(baselineCode) != 0 then panic("a function at the baseline has a vzeroupper")
 	var calls = oneMir(elevated)
 	calls.push(double.clone())
@@ -130,27 +130,29 @@ end 'a function at level avx2 is given the VEX twins of its xmm forms'
 test 'the code of a function at level avx2 that no machine instruction stands for is VEX'
 	var avx2 = CodeUnit.new()
 	var baseline = CodeUnit.new()
-	encodeVectorCopy(avx2.asm.code, level: ast.CpuLevel.avx2, dest: X64Register.rcx, src: X64Register.rdx)
-	encodeVectorCopy(baseline.asm.code, level: ast.CpuLevel.baseline, dest: X64Register.rcx, src: X64Register.rdx)
+	encodeVectorCopy(avx2.asm.code, level: ast.CpuLevel.avx2, wide: false, dest: X64Register.rcx, src: X64Register.rdx)
+	encodeVectorCopy(baseline.asm.code, level: ast.CpuLevel.baseline, wide: false, dest: X64Register.rcx, src: X64Register.rdx)
 	expectEncoded(avx2.asm.code, expected: "c5f828ca", label: "a copy at level avx2")
 	expectEncoded(baseline.asm.code, expected: "0f28ca", label: "a copy at the baseline")
 	avx2 = CodeUnit.new()
 	baseline = CodeUnit.new()
-	encodeVectorStore(avx2.asm.code, level: ast.CpuLevel.avx2, base: X64Register.rbp, disp: -32, src: X64Register.rsi)
-	encodeVectorStore(baseline.asm.code, level: ast.CpuLevel.baseline, base: X64Register.rbp, disp: -32, src: X64Register.rsi)
+	encodeVectorStore(avx2.asm.code, level: ast.CpuLevel.avx2, wide: false, base: X64Register.rbp, disp: -32, src: X64Register.rsi)
+	encodeVectorStore(baseline.asm.code, level: ast.CpuLevel.baseline, wide: false, base: X64Register.rbp, disp: -32, src: X64Register.rsi)
 	expectEncoded(avx2.asm.code, expected: "c5f81175e0", label: "a spill at level avx2")
 	expectEncoded(baseline.asm.code, expected: "0f1175e0", label: "a spill at the baseline")
 	avx2 = CodeUnit.new()
 	baseline = CodeUnit.new()
-	encodeVectorLoad(avx2.asm.code, level: ast.CpuLevel.avx2, dest: X64Register.rsi, base: X64Register.rbp, disp: -32)
-	encodeVectorLoad(baseline.asm.code, level: ast.CpuLevel.baseline, dest: X64Register.rsi, base: X64Register.rbp, disp: -32)
+	encodeVectorLoad(avx2.asm.code, level: ast.CpuLevel.avx2, wide: false, dest: X64Register.rsi, base: X64Register.rbp, disp: -32)
+	encodeVectorLoad(baseline.asm.code, level: ast.CpuLevel.baseline, wide: false, dest: X64Register.rsi, base: X64Register.rbp, disp: -32)
 	expectEncoded(avx2.asm.code, expected: "c5f81075e0", label: "a reload at level avx2")
 	expectEncoded(baseline.asm.code, expected: "0f1075e0", label: "a reload at the baseline")
 	let xorVector = exclusiveOrForm(x64Arch, class: RegClass.xmm)
 	let xorGeneral = exclusiveOrForm(x64Arch, class: RegClass.gpr)
-	if exchangeForm(x64Arch, class: RegClass.xmm, level: ast.CpuLevel.baseline) != xorVector then panic("the exchange of vectors at the baseline is not the exclusive or")
-	if exchangeForm(x64Arch, class: RegClass.gpr, level: ast.CpuLevel.avx2) != xorGeneral then panic("the exchange of words at level avx2 is not the exclusive or")
-	let twin = exchangeForm(x64Arch, class: RegClass.xmm, level: ast.CpuLevel.avx2)
+	if exchangeForm(x64Arch, class: RegClass.xmm, level: ast.CpuLevel.baseline, wide: false) != xorVector then panic("the exchange of vectors at the baseline is not the exclusive or")
+	if exchangeForm(x64Arch, class: RegClass.gpr, level: ast.CpuLevel.avx2, wide: true) != xorGeneral then panic("the exchange of words at level avx2 is not the exclusive or")
+	let twin = exchangeForm(x64Arch, class: RegClass.xmm, level: ast.CpuLevel.avx2, wide: false)
+	let wideTwinForm = exchangeForm(x64Arch, class: RegClass.xmm, level: ast.CpuLevel.avx2, wide: true)
+	if wideTwinForm != wideTwin(twin) or wideTwinForm == twin then panic("the exchange of vectors in a function that holds a 256-bit one is not the twin's counterpart on a ymm register")
 	if twin != vexTwin(xorVector) or twin == xorVector or not isExclusiveOr(twin) then panic("the exchange of vectors at level avx2 is not the twin of the exclusive or")
 	if hasVexTwin(xorGeneral) or hasVexTwin(vexTwin(xorVector)) then panic("a form of general registers or a twin has a twin")
 end 'the code of a function at level avx2 that no machine instruction stands for is VEX'

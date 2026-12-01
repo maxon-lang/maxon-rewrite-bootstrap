@@ -25,6 +25,7 @@ function holdsBorrowWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, mutat
 		builtinFrozen gives argsHoldBorrow(tt, reads: reads, t: t, visiting: visiting)
 		builtinSlotKey gives false
 		builtinVector128 gives false
+		builtinVector256 gives false
 		builtinPromise gives false
 		builtinReply gives false
 		builtinService gives false
@@ -108,6 +109,7 @@ function holdsKindWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, kind Ty
 		builtinCursor gives false
 		builtinSlotKey gives false
 		builtinVector128 gives false
+		builtinVector256 gives false
 		typeParam gives false
 		invalid gives false
 		primBool gives false
@@ -205,6 +207,7 @@ function unsendableWithin(mutates tt TypeSlot, reads TypeTable, t TypeID, functi
 		enumTy gives ""
 		builtinSlotKey gives ""
 		builtinVector128 gives ""
+		builtinVector256 gives ""
 		builtinService gives ""
 		builtinOwner gives "" if borrows else "'{name}' is the owner of a service, which stays with the scope that holds it and gives a '.handle' to send instead"
 		builtinReply gives ""

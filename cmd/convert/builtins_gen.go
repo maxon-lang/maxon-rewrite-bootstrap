@@ -40,6 +40,7 @@ var builtinNames = map[string]bool{
 	"__GroupMemory":             true,
 	"SlotKey":                   true,
 	"__Vector128":               true,
+	"__Vector256":               true,
 	"frozen":                    true,
 	"Promise":                   true,
 	"Reply":                     true,

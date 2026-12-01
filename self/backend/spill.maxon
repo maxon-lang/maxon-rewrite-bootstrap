@@ -430,8 +430,7 @@ export type Spiller
 
 	// newPiece is a new register for a piece of the value root, made in block b by the insertion `insert`.
 	function newPiece(mutates self, mutates fn MirFunction, rootReg MReg, b Count, owner Count, out bool) returns MReg
-		let class = fn.classes[vregIndex(rootReg)]
-		let r = fn.newVReg(class)
+		let r = fn.newVRegLike(rootReg)
 		root.push(rootReg)
 		slotOf.push(noDef)
 		stored.push(false)
@@ -466,8 +465,8 @@ export type Spiller
 	function slotFor(mutates self, fn MirFunction, rootReg MReg) returns SpillSlot
 		let v = vregIndex(rootReg)
 		if slotOf[v] == noDef 'new'
-			slotOf[v] = indexOfCount(spillSlotGiven(fn.arch, class: fn.classes[v], free: slots))
-			slots = spillSlotsAfter(fn.classes[v], free: slots)
+			slotOf[v] = indexOfCount(spillSlotGiven(fn.arch, class: fn.classOfVReg(v), wide: fn.isWide(v), free: slots))
+			slots = spillSlotsAfter(fn.classOfVReg(v), wide: fn.isWide(v), free: slots)
 		end 'new'
 		return try slotOf[v] as SpillSlot otherwise panic("backend: a frame past 2 GiB")
 	end 'slotFor'

@@ -181,7 +181,7 @@ var enums = []enum{
 	{Name: "Collection", Prefix: "Collection", Doc: "Collection is the box a Length, a LoadByte or a LoadWord reads: an array's or a byte array's, which share one layout, or a\n// string's.", Cases: []enumCase{
 		{"Array", "array", noCase}, {"String", "string", noCase},
 	}},
-	{Name: "VecBinOp", Prefix: "Vec", Doc: "VecBinOp is the operation of a VecBin on two 128-bit vectors: the bitwise xor, and and or, the sum of each\n// 32-bit lane and of each 64-bit lane (wrapping), and the bytes of Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives\n// that byte of Left, and one of 128 or more gives 0; Right holds no other byte, where x64 and arm64 differ), and each\n// byte of the result is 255 where the bytes of Left and Right at its place are equal and 0 where they are not\n// (CompareBytesEqual), which VecMatchMask reads.", Cases: []enumCase{
+	{Name: "VecBinOp", Prefix: "Vec", Doc: "VecBinOp is the operation of a VecBin on two 128-bit vectors, or two 256-bit ones, each 128-bit half of which it acts on by\n// itself: the bitwise xor, and and or, the sum of each 32-bit lane and of each 64-bit lane (wrapping), and the bytes of\n// Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives that byte of Left's half, and one of 128 or more\n// gives 0; Right holds no other byte, where x64 and arm64 differ), and each byte of the result is 255 where the bytes of Left and\n// Right at its place are equal and 0 where they are not (CompareBytesEqual), which VecMatchMask reads.", Cases: []enumCase{
 		{"Xor", "xor", noCase}, {"And", "and", noCase}, {"Or", "or", noCase}, {"AddLanes32", "addlanes32", noCase},
 		{"AddLanes64", "addlanes64", noCase}, {"ShuffleBytes", "shufflebytes", noCase}, {"CompareBytesEqual", "comparebytesequal", noCase},
 	}},
@@ -391,10 +391,13 @@ var ops = []op{
 		Result: valueResult, Operands: []operand{reg("Src", fA), reg("Index", fB), num("Width"), collectionOp}, Effects: []effect{effReads},
 		Text: "word.{Of} {Src}, {Index}, {Width}"},
 	// The vector operations are on 128-bit values of the runtime's source, which a register of kind kindVector holds whole
-	// (self/ir/function.maxon): byte i of a vector is byte i of the memory it is loaded from, and lane 0 its low end.
-	{Name: "VecLoad", Eval: noEval, Doc: "VecLoad reads the 16 bytes at an address, which need no alignment.", Result: valueResult,
+	// (self/ir/function.maxon): byte i of a vector is byte i of the memory it is loaded from, and lane 0 its low end. The
+	// operations that read and give vectors take their width from the kinds of their registers, which are all kindVector or
+	// all kindVector256 (the verifier holds them to it): a 256-bit operation acts on each 128-bit half of its operands by
+	// itself, as the instructions of AVX2 do, where it is not one of the operations below that join or split halves.
+	{Name: "VecLoad", Eval: noEval, Doc: "VecLoad reads the 16 bytes at an address (32 for a result of kind kindVector256), which need no alignment.", Result: valueResult,
 		Operands: []operand{reg("Addr", fA)}, Effects: []effect{effReads}, Text: "vecload {Addr}"},
-	{Name: "VecStore", Eval: noEval, Doc: "VecStore writes the vector Src to the 16 bytes at an address, which need no alignment.",
+	{Name: "VecStore", Eval: noEval, Doc: "VecStore writes the vector Src to the 16 bytes at an address (32 for a 256-bit one), which need no alignment.",
 		Operands: []operand{reg("Addr", fA), reg("Src", fB)}, Effects: []effect{effWrites}, Text: "vecstore {Addr}, {Src}"},
 	{Name: "VecZero", Eval: noEval, Doc: "VecZero gives the vector of 16 zero bytes.", Result: valueResult, Text: "veczero"},
 	{Name: "VecFromWords", Eval: noEval, Doc: "VecFromWords gives the vector whose low 64-bit lane is Low and whose high lane is High.",
@@ -417,6 +420,12 @@ var ops = []op{
 		Result: valueResult, Operands: []operand{reg("High", fA), reg("Low", fB), num("Amount")}, Text: "vecalignbytes {High}, {Low}, {Amount}"},
 	{Name: "VecBlendWords", Eval: noEval, Doc: "VecBlendWords gives the vector whose 16-bit lane i is Right's where bit i of Mask is set and Left's where it\n// is clear, Mask a constant below 256: x64's pblendw.",
 		Result: valueResult, Operands: []operand{reg("Left", fA), reg("Right", fB), num("Mask")}, Text: "vecblendwords {Left}, {Right}, {Mask}"},
+	{Name: "VecBlendDwords", Eval: noEval, Doc: "VecBlendDwords gives the 256-bit vector whose 32-bit lane i is Right's where bit i of Mask is set and Left's where it\n// is clear, Mask a constant below 256: x64's vpblendd.",
+		Result: valueResult, Operands: []operand{reg("Left", fA), reg("Right", fB), num("Mask")}, Text: "vecblenddwords {Left}, {Right}, {Mask}"},
+	{Name: "VecHalves", Eval: noEval, Doc: "VecHalves gives the 256-bit vector whose low 128 bits are the vector Low and whose high 128 bits are the vector High:\n// x64's vinserti128.",
+		Result: valueResult, Operands: []operand{reg("Low", fA), reg("High", fB)}, Text: "vechalves {Low}, {High}"},
+	{Name: "VecPermute128", Eval: noEval, Doc: "VecPermute128 gives the 256-bit vector whose low and high halves are each one of the four halves of Left and Right (low\n// half of Left 0, its high half 1, Right's low half 2, its high half 3) that bits 0 and 1 and bits 4 and 5 of Select name, a\n// half being zero where bit 3 or bit 7 is set: Select is a constant below 256 and x64's vperm2i128 immediate.",
+		Result: valueResult, Operands: []operand{reg("Left", fA), reg("Right", fB), num("Select")}, Text: "vecpermute128 {Left}, {Right}, {Select}"},
 	{Name: "VecAes", Eval: noEval, Doc: "VecAes is one AES round of State with the round key Key, by Op.", Result: valueResult,
 		Operands: []operand{{Name: "Op", Kind: kEnum, Field: fSub, Enum: "VecAesOp"}, reg("State", fA), reg("Key", fB)},
 		Text:     "vecaes.{Op} {State}, {Key}"},

@@ -1659,6 +1659,38 @@ export function encodeAndn32RegRegReg(mutates code ByteArray, dest X64Register, 
 	writeModRmReg(code, regBits: regLow3(dest), rm: src)
 end 'encodeAndn32RegRegReg'
 
+// vperm2i128 dest, left, src, imm: VEX.256.66.0F3A.W0 46 /r.
+export function encodeVperm2i128YmmRegRegRegImm8(mutates code ByteArray, dest X64Register, left X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 3, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0x46)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVperm2i128YmmRegRegRegImm8'
+
+// vinserti128 dest, left, src, imm: VEX.256.66.0F3A.W0 38 /r.
+export function encodeVinserti128YmmRegRegRegImm8(mutates code ByteArray, dest X64Register, left X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 3, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0x38)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVinserti128YmmRegRegRegImm8'
+
+// vpblendd dest, left, src, imm: VEX.256.66.0F3A.W0 02 /r.
+export function encodeVpblenddYmmRegRegRegImm8(mutates code ByteArray, dest X64Register, left X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 3, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0x02)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVpblenddYmmRegRegRegImm8'
+
+// vbroadcasti128 dest, [rip + disp]: VEX.256.66.0F38.W0 5A /r.
+export function encodeVbroadcasti128YmmRegRip(mutates code ByteArray, dest X64Register, disp Imm32)
+	emitVex(code, wide: false, escape: 2, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: X64Register.rax, vvvvField: X64Register.rax)
+	code.push(0x5A)
+	writeModRmRip(code, regBits: regLow3(dest))
+	writeImm32(code, value: disp)
+end 'encodeVbroadcasti128YmmRegRip'
+
 // vmovaps dest, src: VEX.128.0F.W0 28 /r.
 export function encodeVmovapsRegReg(mutates code ByteArray, dest X64Register, src X64Register)
 	emitVex(code, wide: false, escape: 1, pp: 0, length256: false, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: X64Register.rax)
@@ -2058,6 +2090,138 @@ export function encodeVpmovmskbRegXmm(mutates code ByteArray, dest X64Register, 
 	writeModRmReg(code, regBits: regLow3(dest), rm: src)
 end 'encodeVpmovmskbRegXmm'
 
+// vmovaps dest, src: VEX.256.0F.W0 28 /r.
+export function encodeVmovapsYmmRegReg(mutates code ByteArray, dest X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: X64Register.rax)
+	code.push(0x28)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVmovapsYmmRegReg'
+
+// vxorps dest, left, src: VEX.256.0F.W0 57 /r.
+export function encodeVxorpsYmmRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0x57)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVxorpsYmmRegRegReg'
+
+// vmovups dest, [base + disp]: VEX.256.0F.W0 10 /r.
+export function encodeVmovupsYmmRegBaseDisp(mutates code ByteArray, dest X64Register, base X64Register, disp Imm32)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: true, regField: dest, indexField: X64Register.rax, rmField: base, vvvvField: X64Register.rax)
+	code.push(0x10)
+	writeMem(code, regBits: regLow3(dest), base: base, disp: disp)
+end 'encodeVmovupsYmmRegBaseDisp'
+
+// vmovups [base + disp], src: VEX.256.0F.W0 11 /r.
+export function encodeVmovupsYmmBaseDispReg(mutates code ByteArray, base X64Register, disp Imm32, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: true, regField: src, indexField: X64Register.rax, rmField: base, vvvvField: X64Register.rax)
+	code.push(0x11)
+	writeMem(code, regBits: regLow3(src), base: base, disp: disp)
+end 'encodeVmovupsYmmBaseDispReg'
+
+// vmovups dest, [base + index*1 + disp]: VEX.256.0F.W0 10 /r.
+export function encodeVmovupsYmmRegBaseIndex1Disp(mutates code ByteArray, dest X64Register, base X64Register, index X64Register, disp Imm32)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: true, regField: dest, indexField: index, rmField: base, vvvvField: X64Register.rax)
+	code.push(0x10)
+	writeMemIndex(code, regBits: regLow3(dest), base: base, index: index, scaleBits: 0, disp: disp)
+end 'encodeVmovupsYmmRegBaseIndex1Disp'
+
+// vmovups [base + index*1 + disp], src: VEX.256.0F.W0 11 /r.
+export function encodeVmovupsYmmBaseIndex1DispReg(mutates code ByteArray, base X64Register, index X64Register, disp Imm32, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 0, length256: true, regField: src, indexField: index, rmField: base, vvvvField: X64Register.rax)
+	code.push(0x11)
+	writeMemIndex(code, regBits: regLow3(src), base: base, index: index, scaleBits: 0, disp: disp)
+end 'encodeVmovupsYmmBaseIndex1DispReg'
+
+// vpxor dest, left, src: VEX.256.66.0F.W0 EF /r.
+export function encodeVpxorYmmRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0xEF)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVpxorYmmRegRegReg'
+
+// vpand dest, left, src: VEX.256.66.0F.W0 DB /r.
+export function encodeVpandYmmRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0xDB)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVpandYmmRegRegReg'
+
+// vpor dest, left, src: VEX.256.66.0F.W0 EB /r.
+export function encodeVporYmmRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0xEB)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVporYmmRegRegReg'
+
+// vpaddd dest, left, src: VEX.256.66.0F.W0 FE /r.
+export function encodeVpadddYmmRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0xFE)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVpadddYmmRegRegReg'
+
+// vpaddq dest, left, src: VEX.256.66.0F.W0 D4 /r.
+export function encodeVpaddqYmmRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0xD4)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVpaddqYmmRegRegReg'
+
+// vpshufb dest, left, src: VEX.256.66.0F38.W0 00 /r.
+export function encodeVpshufbYmmRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 2, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0x00)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVpshufbYmmRegRegReg'
+
+// vpsrlq dest, src, imm: VEX.256.66.0F.W0 73 /2.
+export function encodeVpsrlqYmmRegRegImm8(mutates code ByteArray, dest X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: X64Register.rax, indexField: X64Register.rax, rmField: src, vvvvField: dest)
+	code.push(0x73)
+	writeModRmReg(code, regBits: 2, rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVpsrlqYmmRegRegImm8'
+
+// vpsllq dest, src, imm: VEX.256.66.0F.W0 73 /6.
+export function encodeVpsllqYmmRegRegImm8(mutates code ByteArray, dest X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: X64Register.rax, indexField: X64Register.rax, rmField: src, vvvvField: dest)
+	code.push(0x73)
+	writeModRmReg(code, regBits: 6, rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVpsllqYmmRegRegImm8'
+
+// vpsrld dest, src, imm: VEX.256.66.0F.W0 72 /2.
+export function encodeVpsrldYmmRegRegImm8(mutates code ByteArray, dest X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: X64Register.rax, indexField: X64Register.rax, rmField: src, vvvvField: dest)
+	code.push(0x72)
+	writeModRmReg(code, regBits: 2, rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVpsrldYmmRegRegImm8'
+
+// vpslld dest, src, imm: VEX.256.66.0F.W0 72 /6.
+export function encodeVpslldYmmRegRegImm8(mutates code ByteArray, dest X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: X64Register.rax, indexField: X64Register.rax, rmField: src, vvvvField: dest)
+	code.push(0x72)
+	writeModRmReg(code, regBits: 6, rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVpslldYmmRegRegImm8'
+
+// vpshufd dest, src, imm: VEX.256.66.0F.W0 70 /r.
+export function encodeVpshufdYmmRegRegImm8(mutates code ByteArray, dest X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: X64Register.rax)
+	code.push(0x70)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVpshufdYmmRegRegImm8'
+
+// vpalignr dest, left, src, imm: VEX.256.66.0F3A.W0 0F /r.
+export function encodeVpalignrYmmRegRegRegImm8(mutates code ByteArray, dest X64Register, left X64Register, src X64Register, imm Imm8)
+	emitVex(code, wide: false, escape: 3, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0x0F)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+	writeImm8(code, value: imm)
+end 'encodeVpalignrYmmRegRegRegImm8'
+
 // int3 : CC.
 export function encodeInt3(mutates code ByteArray)
 	code.push(0xCC)
@@ -2372,6 +2536,10 @@ export enum X64Form
 	sarx32RegRegReg
 	andnRegRegReg
 	andn32RegRegReg
+	vperm2i128YmmRegRegRegImm8
+	vinserti128YmmRegRegRegImm8
+	vpblenddYmmRegRegRegImm8
+	vbroadcasti128YmmRegRip
 	vmovapsRegReg
 	vxorpsRegRegReg
 	vaddsdRegRegReg
@@ -2426,6 +2594,24 @@ export enum X64Form
 	vpclmulqdqRegRegRegImm8
 	vpcmpeqbRegRegReg
 	vpmovmskbRegXmm
+	vmovapsYmmRegReg
+	vxorpsYmmRegRegReg
+	vmovupsYmmRegBaseDisp
+	vmovupsYmmBaseDispReg
+	vmovupsYmmRegBaseIndex1Disp
+	vmovupsYmmBaseIndex1DispReg
+	vpxorYmmRegRegReg
+	vpandYmmRegRegReg
+	vporYmmRegRegReg
+	vpadddYmmRegRegReg
+	vpaddqYmmRegRegReg
+	vpshufbYmmRegRegReg
+	vpsrlqYmmRegRegImm8
+	vpsllqYmmRegRegImm8
+	vpsrldYmmRegRegImm8
+	vpslldYmmRegRegImm8
+	vpshufdYmmRegRegImm8
+	vpalignrYmmRegRegRegImm8
 	int3
 	nop1
 	nop2
@@ -2674,70 +2860,92 @@ export function encodeMachineForm(mutates code ByteArray, form FormID, a X64Regi
 		170 then encodeSarx32RegRegReg(code, dest: a, src: b, count: c)
 		171 then encodeAndnRegRegReg(code, dest: a, clear: b, src: c)
 		172 then encodeAndn32RegRegReg(code, dest: a, clear: b, src: c)
-		173 then encodeVmovapsRegReg(code, dest: a, src: b)
-		174 then encodeVxorpsRegRegReg(code, dest: a, left: b, src: c)
-		175 then encodeVaddsdRegRegReg(code, dest: a, left: b, src: c)
-		176 then encodeVsubsdRegRegReg(code, dest: a, left: b, src: c)
-		177 then encodeVmulsdRegRegReg(code, dest: a, left: b, src: c)
-		178 then encodeVdivsdRegRegReg(code, dest: a, left: b, src: c)
-		179 then encodeVsqrtsdRegReg(code, dest: a, src: b)
-		180 then encodeVucomisdRegReg(code, left: a, right: b)
-		181 then encodeVroundsdRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VroundsdRegRegImm8 does not fit it"))
-		182 then encodeVcvtsi2sdRegReg(code, dest: a, src: b)
-		183 then encodeVcvttsd2siRegReg(code, dest: a, src: b)
-		184 then encodeVmovqXmmReg(code, dest: a, src: b)
-		185 then encodeVmovqRegXmm(code, dest: a, src: b)
-		186 then encodeVmovsdRegBaseDisp(code, dest: a, base: b, disp: aux)
-		187 then encodeVmovsdBaseDispReg(code, base: a, disp: aux, src: b)
-		188 then encodeVmovsdRegBaseIndex8Disp(code, dest: a, base: b, index: c, disp: aux)
-		189 then encodeVmovsdBaseIndex8DispReg(code, base: a, index: b, disp: aux, src: c)
-		190 then encodeVmovsdRegRip(code, dest: a, disp: 0)
-		191 then encodeVmovupsRegBaseDisp(code, dest: a, base: b, disp: aux)
-		192 then encodeVmovapsRegRip(code, dest: a, disp: 0)
-		193 then encodeVmovupsBaseDispReg(code, base: a, disp: aux, src: b)
-		194 then encodeVmovupsRegBaseIndex1Disp(code, dest: a, base: b, index: c, disp: aux)
-		195 then encodeVmovupsBaseIndex1DispReg(code, base: a, index: b, disp: aux, src: c)
-		196 then encodeVpxorRegRegReg(code, dest: a, left: b, src: c)
-		197 then encodeVpandRegRegReg(code, dest: a, left: b, src: c)
-		198 then encodeVporRegRegReg(code, dest: a, left: b, src: c)
-		199 then encodeVpadddRegRegReg(code, dest: a, left: b, src: c)
-		200 then encodeVpaddqRegRegReg(code, dest: a, left: b, src: c)
-		201 then encodeVpxorRegRegRip(code, dest: a, left: b, disp: 0)
-		202 then encodeVpandRegRegRip(code, dest: a, left: b, disp: 0)
-		203 then encodeVporRegRegRip(code, dest: a, left: b, disp: 0)
-		204 then encodeVpadddRegRegRip(code, dest: a, left: b, disp: 0)
-		205 then encodeVpaddqRegRegRip(code, dest: a, left: b, disp: 0)
-		206 then encodeVpshufbRegRegReg(code, dest: a, left: b, src: c)
-		207 then encodeVpshufbRegRegRip(code, dest: a, left: b, disp: 0)
-		208 then encodeVpsrlqRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsrlqRegRegImm8 does not fit it"))
-		209 then encodeVpsrldqRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsrldqRegRegImm8 does not fit it"))
-		210 then encodeVpsllqRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsllqRegRegImm8 does not fit it"))
-		211 then encodeVpslldqRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpslldqRegRegImm8 does not fit it"))
-		212 then encodeVpsrldRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsrldRegRegImm8 does not fit it"))
-		213 then encodeVpslldRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpslldRegRegImm8 does not fit it"))
-		214 then encodeVpinsrqXmmRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpinsrqXmmRegRegImm8 does not fit it"))
-		215 then encodeVpextrqRegXmmImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpextrqRegXmmImm8 does not fit it"))
-		216 then encodeVpshufdRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpshufdRegRegImm8 does not fit it"))
-		217 then encodeVpalignrRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpalignrRegRegRegImm8 does not fit it"))
-		218 then encodeVpblendwRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpblendwRegRegRegImm8 does not fit it"))
-		219 then encodeVaesencRegRegReg(code, dest: a, left: b, src: c)
-		220 then encodeVaesenclastRegRegReg(code, dest: a, left: b, src: c)
-		221 then encodeVaesdecRegRegReg(code, dest: a, left: b, src: c)
-		222 then encodeVaesdeclastRegRegReg(code, dest: a, left: b, src: c)
-		223 then encodeVaesimcRegReg(code, dest: a, src: b)
-		224 then encodeVpclmulqdqRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpclmulqdqRegRegRegImm8 does not fit it"))
-		225 then encodeVpcmpeqbRegRegReg(code, dest: a, left: b, src: c)
-		226 then encodeVpmovmskbRegXmm(code, dest: a, src: b)
-		227 then encodeInt3(code)
-		228 then encodeNop1(code)
-		229 then encodeNop2(code)
-		230 then encodeNop3(code)
-		231 then encodeNop4(code)
-		232 then encodeNop5(code)
-		233 then encodeNop6(code)
-		234 then encodeNop7(code)
-		235 then encodeNop8(code)
-		236 then encodeNop9(code)
+		173 then encodeVperm2i128YmmRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of Vperm2i128YmmRegRegRegImm8 does not fit it"))
+		174 then encodeVinserti128YmmRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of Vinserti128YmmRegRegRegImm8 does not fit it"))
+		175 then encodeVpblenddYmmRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpblenddYmmRegRegRegImm8 does not fit it"))
+		176 then encodeVbroadcasti128YmmRegRip(code, dest: a, disp: 0)
+		177 then encodeVmovapsRegReg(code, dest: a, src: b)
+		178 then encodeVxorpsRegRegReg(code, dest: a, left: b, src: c)
+		179 then encodeVaddsdRegRegReg(code, dest: a, left: b, src: c)
+		180 then encodeVsubsdRegRegReg(code, dest: a, left: b, src: c)
+		181 then encodeVmulsdRegRegReg(code, dest: a, left: b, src: c)
+		182 then encodeVdivsdRegRegReg(code, dest: a, left: b, src: c)
+		183 then encodeVsqrtsdRegReg(code, dest: a, src: b)
+		184 then encodeVucomisdRegReg(code, left: a, right: b)
+		185 then encodeVroundsdRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VroundsdRegRegImm8 does not fit it"))
+		186 then encodeVcvtsi2sdRegReg(code, dest: a, src: b)
+		187 then encodeVcvttsd2siRegReg(code, dest: a, src: b)
+		188 then encodeVmovqXmmReg(code, dest: a, src: b)
+		189 then encodeVmovqRegXmm(code, dest: a, src: b)
+		190 then encodeVmovsdRegBaseDisp(code, dest: a, base: b, disp: aux)
+		191 then encodeVmovsdBaseDispReg(code, base: a, disp: aux, src: b)
+		192 then encodeVmovsdRegBaseIndex8Disp(code, dest: a, base: b, index: c, disp: aux)
+		193 then encodeVmovsdBaseIndex8DispReg(code, base: a, index: b, disp: aux, src: c)
+		194 then encodeVmovsdRegRip(code, dest: a, disp: 0)
+		195 then encodeVmovupsRegBaseDisp(code, dest: a, base: b, disp: aux)
+		196 then encodeVmovapsRegRip(code, dest: a, disp: 0)
+		197 then encodeVmovupsBaseDispReg(code, base: a, disp: aux, src: b)
+		198 then encodeVmovupsRegBaseIndex1Disp(code, dest: a, base: b, index: c, disp: aux)
+		199 then encodeVmovupsBaseIndex1DispReg(code, base: a, index: b, disp: aux, src: c)
+		200 then encodeVpxorRegRegReg(code, dest: a, left: b, src: c)
+		201 then encodeVpandRegRegReg(code, dest: a, left: b, src: c)
+		202 then encodeVporRegRegReg(code, dest: a, left: b, src: c)
+		203 then encodeVpadddRegRegReg(code, dest: a, left: b, src: c)
+		204 then encodeVpaddqRegRegReg(code, dest: a, left: b, src: c)
+		205 then encodeVpxorRegRegRip(code, dest: a, left: b, disp: 0)
+		206 then encodeVpandRegRegRip(code, dest: a, left: b, disp: 0)
+		207 then encodeVporRegRegRip(code, dest: a, left: b, disp: 0)
+		208 then encodeVpadddRegRegRip(code, dest: a, left: b, disp: 0)
+		209 then encodeVpaddqRegRegRip(code, dest: a, left: b, disp: 0)
+		210 then encodeVpshufbRegRegReg(code, dest: a, left: b, src: c)
+		211 then encodeVpshufbRegRegRip(code, dest: a, left: b, disp: 0)
+		212 then encodeVpsrlqRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsrlqRegRegImm8 does not fit it"))
+		213 then encodeVpsrldqRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsrldqRegRegImm8 does not fit it"))
+		214 then encodeVpsllqRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsllqRegRegImm8 does not fit it"))
+		215 then encodeVpslldqRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpslldqRegRegImm8 does not fit it"))
+		216 then encodeVpsrldRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsrldRegRegImm8 does not fit it"))
+		217 then encodeVpslldRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpslldRegRegImm8 does not fit it"))
+		218 then encodeVpinsrqXmmRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpinsrqXmmRegRegImm8 does not fit it"))
+		219 then encodeVpextrqRegXmmImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpextrqRegXmmImm8 does not fit it"))
+		220 then encodeVpshufdRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpshufdRegRegImm8 does not fit it"))
+		221 then encodeVpalignrRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpalignrRegRegRegImm8 does not fit it"))
+		222 then encodeVpblendwRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpblendwRegRegRegImm8 does not fit it"))
+		223 then encodeVaesencRegRegReg(code, dest: a, left: b, src: c)
+		224 then encodeVaesenclastRegRegReg(code, dest: a, left: b, src: c)
+		225 then encodeVaesdecRegRegReg(code, dest: a, left: b, src: c)
+		226 then encodeVaesdeclastRegRegReg(code, dest: a, left: b, src: c)
+		227 then encodeVaesimcRegReg(code, dest: a, src: b)
+		228 then encodeVpclmulqdqRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpclmulqdqRegRegRegImm8 does not fit it"))
+		229 then encodeVpcmpeqbRegRegReg(code, dest: a, left: b, src: c)
+		230 then encodeVpmovmskbRegXmm(code, dest: a, src: b)
+		231 then encodeVmovapsYmmRegReg(code, dest: a, src: b)
+		232 then encodeVxorpsYmmRegRegReg(code, dest: a, left: b, src: c)
+		233 then encodeVmovupsYmmRegBaseDisp(code, dest: a, base: b, disp: aux)
+		234 then encodeVmovupsYmmBaseDispReg(code, base: a, disp: aux, src: b)
+		235 then encodeVmovupsYmmRegBaseIndex1Disp(code, dest: a, base: b, index: c, disp: aux)
+		236 then encodeVmovupsYmmBaseIndex1DispReg(code, base: a, index: b, disp: aux, src: c)
+		237 then encodeVpxorYmmRegRegReg(code, dest: a, left: b, src: c)
+		238 then encodeVpandYmmRegRegReg(code, dest: a, left: b, src: c)
+		239 then encodeVporYmmRegRegReg(code, dest: a, left: b, src: c)
+		240 then encodeVpadddYmmRegRegReg(code, dest: a, left: b, src: c)
+		241 then encodeVpaddqYmmRegRegReg(code, dest: a, left: b, src: c)
+		242 then encodeVpshufbYmmRegRegReg(code, dest: a, left: b, src: c)
+		243 then encodeVpsrlqYmmRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsrlqYmmRegRegImm8 does not fit it"))
+		244 then encodeVpsllqYmmRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsllqYmmRegRegImm8 does not fit it"))
+		245 then encodeVpsrldYmmRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpsrldYmmRegRegImm8 does not fit it"))
+		246 then encodeVpslldYmmRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpslldYmmRegRegImm8 does not fit it"))
+		247 then encodeVpshufdYmmRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpshufdYmmRegRegImm8 does not fit it"))
+		248 then encodeVpalignrYmmRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpalignrYmmRegRegRegImm8 does not fit it"))
+		249 then encodeInt3(code)
+		250 then encodeNop1(code)
+		251 then encodeNop2(code)
+		252 then encodeNop3(code)
+		253 then encodeNop4(code)
+		254 then encodeNop5(code)
+		255 then encodeNop6(code)
+		256 then encodeNop7(code)
+		257 then encodeNop8(code)
+		258 then encodeNop9(code)
 		default then panic("backend: a machine instruction of a form of no x64 form")
 	end 'form'
 end 'encodeMachineForm'

@@ -170,7 +170,7 @@ export type FrameAreas
 		let area = areaOfReg[regIndex(obj)]
 		if area == noArea then return
 		let a = area - 1
-		if offset mod ir.wordBytes != 0 or offset / ir.wordBytes >= areaWords[a] or kind == ir.IrKind.kindVector 'odd'
+		if offset mod ir.wordBytes != 0 or offset / ir.wordBytes >= areaWords[a] or ir.isVectorKind(kind) 'odd'
 			kept[a] = true
 			return
 		end 'odd'

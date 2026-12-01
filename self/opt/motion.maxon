@@ -103,6 +103,9 @@ export function motionOf(x ir.Instr) returns Motion
 		opVecShuffleDwords or
 		opVecAlignBytes or
 		opVecBlendWords or
+		opVecBlendDwords or
+		opVecHalves or
+		opVecPermute128 or
 		opVecAes or
 		opVecAesInvMix or
 		opVecAesArm or

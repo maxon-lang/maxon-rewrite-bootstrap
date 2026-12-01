@@ -43,37 +43,61 @@ export typealias MBlockIDList = Array with MBlockID
 export typealias SpillSlot = int(0 to 2147483647)
 
 // spillSlotBytes is the size of a spill slot: a word. A value of an xmm register takes vectorSlotWords of them, which hold
-// a 128-bit vector whole.
+// a 128-bit vector whole, or wideSlotWords of them where the value is a 256-bit vector (MirFunction.isWide).
 let spillSlotBytes = 8
 
 let vectorSlotWords = 2
 
-// vectorSlotBelow is which of the two slots of an xmm register's value is at their lower address, the one a spill names:
-// x64's slots go down from the frame pointer, and arm64's up.
-function vectorSlotBelow(arch ast.TargetArch) returns Count
+let wideSlotWords = 4
+
+// slotWordsOf is how many slots a value of an xmm register takes.
+function slotWordsOf(wide bool) returns Count
+	return wideSlotWords if wide else vectorSlotWords
+end 'slotWordsOf'
+
+// vectorSlotBelow is which of the slots of an xmm register's value is at their lowest address, the one a spill names: x64's
+// slots go down from the frame pointer, so the last of them, and arm64's up, so the first.
+function vectorSlotBelow(arch ast.TargetArch, words Count) returns Count
 	return match arch 'arch'
-		x64 gives 1
+		x64 gives prevCount(words)
 		arm64 gives 0
 	end 'arch'
 end 'vectorSlotBelow'
 
 // spillSlotGiven is the spill slot a value of the class takes when the slots from free on are free: a word, or for an xmm
-// register's value the pair from the first even slot on, named by its slot at the lower address. Every spill slot is
-// given out through it and spillSlotsAfter.
-function spillSlotGiven(arch ast.TargetArch, class RegClass, free Count) returns Count
+// register's value the pair, or for a wide one the four, from the first even slot on, named by its slot at the lowest address.
+// A value that is moved with vmovups needs no alignment past the pair's. Every spill slot is given out through it and
+// spillSlotsAfter.
+function spillSlotGiven(arch ast.TargetArch, class RegClass, wide bool, free Count) returns Count
 	return match class 'class'
 		gpr gives free
-		xmm gives try free + free mod vectorSlotWords + vectorSlotBelow(arch) otherwise panic("backend: a frame past 2 GiB")
+		xmm gives try free + free mod vectorSlotWords + vectorSlotBelow(arch, words: slotWordsOf(wide)) otherwise panic("backend: a frame past 2 GiB")
 	end 'class'
 end 'spillSlotGiven'
 
 // spillSlotsAfter is the first free slot once a value of the class took its slot from free on.
-function spillSlotsAfter(class RegClass, free Count) returns Count
+function spillSlotsAfter(class RegClass, wide bool, free Count) returns Count
 	return match class 'class'
 		gpr gives nextCount(free)
-		xmm gives try free + free mod vectorSlotWords + vectorSlotWords otherwise panic("backend: a frame past 2 GiB")
+		xmm gives try free + free mod vectorSlotWords + slotWordsOf(wide) otherwise panic("backend: a frame past 2 GiB")
 	end 'class'
 end 'spillSlotsAfter'
+
+// A spill, reload or restore of an xmm register says by its imm how much of the register it moves: the 128 bits of a narrow value,
+// or the 256 of a wide one (the instruction is made while its register is virtual, and the width is the virtual register's).
+export let movesNarrow = 0 as FullRangeInt
+
+export let movesWide = 1 as FullRangeInt
+
+// widthOfMove is what a spill, reload or restore moves.
+function widthOfMove(wide bool) returns FullRangeInt
+	return movesWide if wide else movesNarrow
+end 'widthOfMove'
+
+// movesWholeWide is whether a spill, reload or restore moves the 256 bits of a ymm register.
+function movesWholeWide(x MInstr) returns bool
+	return x.imm == movesWide
+end 'movesWholeWide'
 
 // RegClass is the register file a value lives in: a general register, or a vector register, which holds a float.
 export enum RegClass
@@ -358,9 +382,15 @@ export type MirFunction
 	// hold it (ir.IrFunction.lengthened), which spilling may reload in a loop with no room for it before it refuses the
 	// loop. A register past its end, which selection made, was not.
 	export var lengthened as Array with bool
+	// wide is, by virtual register, whether it holds a 256-bit vector (ir.IrKind.kindVector256) in an xmm register: the one class
+	// stays, and the width changes only the room a spill takes, the instructions that move the register to and from the frame and
+	// between registers, and the exchange of two. holdsWide is whether any register is wide, which the function's copies and exchanges
+	// then move whole (a ymm register's move also moves an xmm value's low half, so no copy needs to know which it is).
+	export var wide as Array with bool
+	export var holdsWide as bool
 
 	export static function new(symbol String, canThrow bool, arch ast.TargetArch) returns MirFunction
-		return MirFunction{symbol: symbol.clone(), arch: arch, instrs: MInstrList.create(0), blocks: MBlockList.create(0), order: MBlockIDList.create(0), blockParams: MRegList.create(0), edges: MEdgeList.create(0), edgeArgs: MRegList.create(0), copies: MCopyList.create(0), symbols: NameList.create(0), classes: RegClassList.create(0), fixedSlots: 0, spillSlots: 0, savedRegs: 0, canThrow: canThrow, floatResult: false, stringResult: false, level: ast.CpuLevel.baseline, outgoingBytes: 0, incomingStack: false, belowFrame: 0, keepsSpans: false, pos: ir.noSpan, spans: ir.SpanList.create(0), lengthened: Array.create(0)}
+		return MirFunction{symbol: symbol.clone(), arch: arch, instrs: MInstrList.create(0), blocks: MBlockList.create(0), order: MBlockIDList.create(0), blockParams: MRegList.create(0), edges: MEdgeList.create(0), edgeArgs: MRegList.create(0), copies: MCopyList.create(0), symbols: NameList.create(0), classes: RegClassList.create(0), fixedSlots: 0, spillSlots: 0, savedRegs: 0, canThrow: canThrow, floatResult: false, stringResult: false, level: ast.CpuLevel.baseline, outgoingBytes: 0, incomingStack: false, belowFrame: 0, keepsSpans: false, pos: ir.noSpan, spans: ir.SpanList.create(0), lengthened: Array.create(0), wide: Array.create(0), holdsWide: false}
 	end 'new'
 
 	// noteBelowFrame says that the function's code takes bytes of the stack below its frame for a call.
@@ -371,8 +401,34 @@ export type MirFunction
 	export function newVReg(mutates self, class RegClass) returns MReg
 		let r = try (firstVirtual as Count + classes.count()) as MReg otherwise panic("backend: more virtual registers than an operand names")
 		classes.push(class)
+		wide.push(false)
 		return r
 	end 'newVReg'
+
+	// newWideVReg is a new virtual register of a 256-bit vector, in the xmm class.
+	export function newWideVReg(mutates self) returns MReg
+		let r = self.newVReg(RegClass.xmm)
+		_ = try wide.pop() otherwise panic("backend: a virtual register without a width")
+		wide.push(true)
+		holdsWide = true
+		return r
+	end 'newWideVReg'
+
+	// newVRegLike is a new virtual register of the class and the width of r, which a piece of r's live range is given.
+	export function newVRegLike(mutates self, r MReg) returns MReg
+		if self.isWide(vregIndex(r)) then return self.newWideVReg()
+		return self.newVReg(self.classOfVReg(vregIndex(r)))
+	end 'newVRegLike'
+
+	// classOfVReg is the class of the virtual register numbered v.
+	export function classOfVReg(v Count) returns RegClass
+		return try classes.get(v) otherwise panic("backend: a virtual register past the function's")
+	end 'classOfVReg'
+
+	// isWide is whether the virtual register numbered v holds a 256-bit vector.
+	export function isWide(v Count) returns bool
+		return try wide.get(v) otherwise panic("backend: a virtual register past the function's")
+	end 'isWide'
 
 	function vregCount() returns Count
 		return classes.count()

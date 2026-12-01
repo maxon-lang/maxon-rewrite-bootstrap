@@ -145,6 +145,55 @@ func twinOperands(f form) []operand {
 	return append(out, ops[at+1:]...)
 }
 
+// wideLegacy are the legacy xmm forms whose twin has a 256-bit counterpart, the L = 1 form of AVX2 on a whole ymm register: the
+// forms that the SHA-256 and SHA-512 routines of AVX2 are written with (Go's crypto/internal/fips140/sha256 and sha512 for amd64:
+// the moves, vpxor, vpor, vpand, vpaddd and vpaddq, the shifts of 32-bit and 64-bit lanes, vpshufb, vpshufd and vpalignr), and
+// xorps, whose twin is the exclusive or that exchanges two registers. A form is added with its first user. The forms with a
+// vector of the read-only data for an operand have none (a constant is 16 bytes, and AVX2 reads 32 without an alignment rule
+// only from a register or a frame), nor do the AES, carry-less and float forms, which are not AVX2.
+var wideLegacy = []string{
+	"MovapsRegReg", "MovupsRegBaseDisp", "MovupsBaseDispReg", "MovupsRegBaseIndex1Disp", "MovupsBaseIndex1DispReg",
+	"XorpsRegReg", "PxorRegReg", "PandRegReg", "PorRegReg", "PadddRegReg", "PaddqRegReg", "PshufbRegReg",
+	"PsrlqRegImm8", "PsllqRegImm8", "PsrldRegImm8", "PslldRegImm8", "PshufdRegRegImm8", "PalignrRegRegImm8",
+}
+
+// wideTwinName is the name of the 256-bit counterpart of the twin of a legacy form, and whether the form has one: the twin's name
+// with Ymm after its mnemonic.
+func wideTwinName(f form) (string, bool) {
+	name, ok := vexTwinName(f)
+	if !ok || !slices.Contains(wideLegacy, f.name) {
+		return "", false
+	}
+	mnemonic := capitalize("v" + f.mnemonic)
+	if !strings.HasPrefix(name, mnemonic) {
+		fail("the twin %s of %s does not start with its mnemonic %s", name, f.name, mnemonic)
+	}
+	return mnemonic + "Ymm" + strings.TrimPrefix(name, mnemonic), true
+}
+
+// wideTwins are the 256-bit counterparts of the twins of the forms of fs that have one, in their order.
+func wideTwins(fs []form) []form {
+	var out []form
+	for _, f := range fs {
+		name, ok := wideTwinName(f)
+		if !ok {
+			continue
+		}
+		t, _ := vexTwin(f)
+		t.name = name
+		spec := *t.vex
+		spec.long = true
+		t.vex = &spec
+		out = append(out, t)
+	}
+	for _, name := range wideLegacy {
+		if !slices.ContainsFunc(fs, func(f form) bool { return f.name == name }) {
+			fail("%s is named by wideLegacy and is no form", name)
+		}
+	}
+	return out
+}
+
 // checkTwins refuses a twin that does not stand where its legacy form does: the machine operands of the two are in the same
 // order and of the same classes, and what the allocator and the selection ask of them is the same, but for the reuse that
 // the twin has none of.

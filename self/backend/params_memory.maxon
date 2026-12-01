@@ -57,10 +57,10 @@ function paramsToMemory(mutates fn MirFunction, g MirGraph, convs Conventions) r
 			while over > 0 'take'
 				let p = lightestParam(fn, b: b, c: c, weights: weights, memory: memory)
 				let free = fn.slotsGiven()
-				let slot = spillSlotGiven(fn.arch, class: fn.classes[p], free: free)
+				let slot = spillSlotGiven(fn.arch, class: fn.classOfVReg(p), wide: fn.isWide(p), free: free)
 				memory[p] = true
 				slotOf[p] = slot
-				fn.spillSlots = spillSlotsAfter(fn.classes[p], free: free)
+				fn.spillSlots = spillSlotsAfter(fn.classOfVReg(p), wide: fn.isWide(p), free: free)
 				moved.values.push(vregAt(p))
 				moved.slots.push(slot)
 				touched[b] = true
@@ -196,8 +196,7 @@ function storeMemoryArgs(mutates fn MirFunction, edge Count, memory BoolList, sl
 	for i in 0 upto count 'own'
 		let a = fn.edgeArgs[addCounts(args, b: i)]
 		if isVirtual(a) and memory[vregIndex(a)] and isParamOf(fn, r: a, b: target) 'memory'
-			let class = fn.classes[vregIndex(a)]
-			let copied = fn.newVReg(class)
+			let copied = fn.newVRegLike(a)
 			fn.instrs.push(newCopy(copied, src: a))
 			for j in i upto count 'same'
 				if fn.edgeArgs[addCounts(args, b: j)] == a then fn.edgeArgs[addCounts(args, b: j)] = copied

@@ -76,6 +76,9 @@ type Form struct {
 	// same instruction in the VEX encoding, with the same machine operands in the same order, whose definition reuses no
 	// register (x64's SSE forms).
 	VexTwin string
+	// WideTwin is the name of the form that is this one on the whole of a 256-bit register, or empty: a VEX twin's L = 1
+	// counterpart, with the same machine operands in the same order (x64's AVX2 forms).
+	WideTwin string
 }
 
 // Named are the forms of an instruction set that the target-neutral passes write or recognize themselves.
@@ -95,13 +98,16 @@ type Named struct {
 	// XorVectorVex is the exclusive or of vectors that a function at a higher CPU level has (the VexTwin of XorVector), or
 	// empty: it is an exclusive or too, and three of it exchange two registers.
 	XorVectorVex string
+	// XorVectorWide is the WideTwin of XorVectorVex, the exclusive or of whole 256-bit registers, or empty: also an exclusive or,
+	// three of which exchange two registers that may hold 256-bit vectors.
+	XorVectorWide string
 	// ToVector and ToGeneral move the bits of a word from a register of the other class.
 	ToVector, ToGeneral string
 }
 
 // FormRange is how many FormIDs each instruction set has, from its FormBase: the ranges never meet, so that one table
 // indexed by FormID holds what the machine IR asks of the forms of every instruction set.
-const FormRange = 256
+const FormRange = 512
 
 // ISA is one instruction set.
 type ISA interface {

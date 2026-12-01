@@ -25,6 +25,14 @@ func (instructionSet) Check() (err error) {
 
 func (instructionSet) Forms() []isa.Form {
 	out := make([]isa.Form, len(forms))
+	// wideOf is the 256-bit counterpart of each twin that has one.
+	wideOf := map[string]string{}
+	for _, f := range forms {
+		if wide, ok := wideTwinName(f); ok {
+			twin, _ := vexTwinName(f)
+			wideOf[twin] = lowerFirst(wide)
+		}
+	}
 	for i, f := range forms {
 		_, defines := f.defOperand()
 		twin, _ := vexTwinName(f)
@@ -32,7 +40,7 @@ func (instructionSet) Forms() []isa.Form {
 			twin = lowerFirst(twin)
 		}
 		out[i] = isa.Form{
-			Name: lowerFirst(f.name), Operands: f.machineOperands(), VectorOperands: f.vectorMask(), VexTwin: twin,
+			Name: lowerFirst(f.name), Operands: f.machineOperands(), VectorOperands: f.vectorMask(), VexTwin: twin, WideTwin: wideOf[f.name],
 			Defines: defines, Reuses: f.reuses(), Commutes: f.commutes, Call: f.call, Return: f.ret,
 			PatchField: hasPatchField(f), Rematerializable: rematerializable(f),
 			SetsFlags: f.setsFlags, ReadsFlags: f.readsFlags, ReadsMemory: f.readsMemory, WritesMemory: f.writesMemory,
@@ -44,9 +52,10 @@ func (instructionSet) Forms() []isa.Form {
 
 func (instructionSet) Named() isa.Named {
 	xorVectorVex, _ := vexTwinName(formByName("XorpsRegReg"))
+	xorVectorWide, _ := wideTwinName(formByName("XorpsRegReg"))
 	return isa.Named{
 		Jump: "jmpRel32", Trap: "ud2", TableJump: "jmpReg", Kernel: "syscall",
-		XorGeneral: "xorRegReg", XorVector: "xorpsRegReg", XorVectorVex: lowerFirst(xorVectorVex),
+		XorGeneral: "xorRegReg", XorVector: "xorpsRegReg", XorVectorVex: lowerFirst(xorVectorVex), XorVectorWide: lowerFirst(xorVectorWide),
 		ToVector: "movqXmmReg", ToGeneral: "movqRegXmm",
 	}
 }
