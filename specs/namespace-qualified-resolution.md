@@ -2616,7 +2616,7 @@ export typealias Score = function(api.Integer) returns api.Integer
 
 // --- file: app/main.maxon
 function addOne(n api.Integer) returns api.Integer
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'addOne'
 
 function pickLegacy() returns legacy.Score
@@ -3069,7 +3069,7 @@ end 'f'
 let util = 5
 
 function main() returns ExitCode
-	return util.f() + other.other()
+	return util.f() + other()
 end 'main'
 
 // --- file: other/other.maxon
@@ -3094,7 +3094,7 @@ let util = 5
 
 function main() returns ExitCode
 	util.f()
-	return other.other()
+	return other()
 end 'main'
 
 // --- file: other/other.maxon

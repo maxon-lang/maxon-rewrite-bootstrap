@@ -351,7 +351,7 @@ service Share
 		var acc = 0 as Integer
 		var i = 0 as Integer
 		while i < rounds 'spin'
-			acc = (acc + i * self.id) mod 1000003
+			acc = try (acc + i * self.id) mod 1000003 otherwise panic("out of range")
 			i = i + 1
 		end 'spin'
 		return acc

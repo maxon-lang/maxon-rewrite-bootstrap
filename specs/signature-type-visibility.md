@@ -468,7 +468,7 @@ end 'Keeper'
 
 type Vault implements Keeper
 	function keep(xs Secrets) returns ExitCode
-		return xs.count() as ExitCode
+		return try xs.count() as ExitCode otherwise panic("out of range")
 	end 'keep'
 
 	static function create() returns Self
@@ -519,7 +519,7 @@ type Vault implements Keeper
 	end 'sample'
 
 	function keep(xs ElementArray) returns ExitCode
-		return xs.count() as ExitCode
+		return try xs.count() as ExitCode otherwise panic("out of range")
 	end 'keep'
 end 'Vault'
 
@@ -553,7 +553,7 @@ end 'seriesLimit'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return api.seriesLimit()
+	return seriesLimit()
 end 'main'
 ```
 ```maxoncstderr
@@ -1099,7 +1099,7 @@ for `alpha.count`, whose `StringArray` IS the library's.
 export typealias Tally = int(0 to 100)
 
 export function count(b StringArray) returns Tally
-	return b.count() as Tally
+	return try b.count() as Tally otherwise panic("out of range")
 end 'count'
 
 // --- file: pkg/lib.maxon
@@ -1144,7 +1144,7 @@ end 'apply'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return pkg.apply(function(xs) gives xs.count() as ExitCode)
+	return pkg.apply(function(xs) gives try xs.count() as ExitCode otherwise panic("out of range"))
 end 'main'
 ```
 ```maxoncstderr
@@ -1173,7 +1173,7 @@ end 'f'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return api.f(function(xs) gives xs.count() as ExitCode)
+	return api.f(function(xs) gives try xs.count() as ExitCode otherwise panic("out of range"))
 end 'main'
 ```
 ```maxoncstderr
@@ -1334,7 +1334,7 @@ end 'once'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return (aaa.twice(function(x) gives x + 1) as ExitCode) + zzz.once()
+	return try (aaa.twice(function(x) gives try x + 1 otherwise panic("out of range")) as ExitCode) + zzz.once() otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1463,7 +1463,7 @@ export let EMPTY = Tallies.create(0)
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return api.EMPTY.count() as ExitCode
+	return try api.EMPTY.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1764,11 +1764,11 @@ end 'Holder'
 typealias Scores = Array with ExitCode
 
 function tally(scores Scores) returns ExitCode
-	return scores.count() as ExitCode
+	return try scores.count() as ExitCode otherwise panic("out of range")
 end 'tally'
 
 function main() returns ExitCode
-	return tally(Scores.create(0)) + api.Holder.create().pair.1
+	return try tally(Scores.create(0)) + api.Holder.create().pair.1 otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1793,11 +1793,11 @@ end 'Holder'
 typealias Scores = Array with ExitCode
 
 function tally(scores Scores) returns ExitCode
-	return scores.count() as ExitCode
+	return try scores.count() as ExitCode otherwise panic("out of range")
 end 'tally'
 
 function main() returns ExitCode
-	return tally(Scores.create(0)) + api.Holder.create().scores.count() as ExitCode
+	return try tally(Scores.create(0)) + api.Holder.create().scores.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -2593,7 +2593,10 @@ export typealias WorkerArray = Array with Worker.handle
 
 export function start() returns ExitCode
 	let h = spawn Worker.create()
-	return try await h.run() otherwise 0
+	let result = try await h.run() otherwise 0
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'start'
 
 // --- file: app/main.maxon

@@ -461,7 +461,7 @@ export typealias Integer = int(i64.min to i64.max)
 export typealias Xs = Array with Integer
 
 export function total(xs lib.Xs) returns ExitCode
-	return xs.count() as ExitCode
+	return try xs.count() as ExitCode otherwise panic("out of range")
 end 'total'
 
 // --- file: shapes/xs.maxon
@@ -4248,6 +4248,8 @@ function main() returns ExitCode
 	let h = spawn Calc.create()
 	let q = try divided(h) otherwise panic("cannot fail")
 	print("{q}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -4538,7 +4540,7 @@ export type FilePath implements InitableFromStringLiteral
 	export let text as String
 
 	export static function init(value String) returns FilePath
-		return Self{text: value}
+		return Self{text: value.clone()}
 	end 'init'
 end 'FilePath'
 

@@ -7547,7 +7547,6 @@ error E3224: <fragment>:49:4: the case 'mailboxFull' carries the linear value 's
 ```
 
 <!-- test: model-hand-ac-hb-send-twice-same-var -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-send-twice-same-var` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -7575,7 +7574,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -7584,12 +7583,12 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let r = Resp.create(0)
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
 	try a.take(r) otherwise (sendFailure) 'h3'
-		match sendFailure 'x4'
+		match consumes sendFailure 'x4'
 			serviceStopped(q) then q.fin(1)
 		end 'x4'
 	end 'h3'
@@ -7601,7 +7600,6 @@ error E3102: <fragment>:42:13: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-hb-send-var-then-peek -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-send-var-then-peek` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -7629,7 +7627,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -7638,7 +7636,7 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let r = Resp.create(0)
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -9855,7 +9853,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-hb-iso-var-twice -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-var-twice` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -9883,7 +9880,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -9892,12 +9889,12 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let r = Resp.create(0) as Resp
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
 	try a.take(r) otherwise (sendFailure) 'h3'
-		match sendFailure 'x4'
+		match consumes sendFailure 'x4'
 			serviceStopped(q) then q.fin(1)
 		end 'x4'
 	end 'h3'
@@ -9909,7 +9906,6 @@ error E3102: <fragment>:42:13: use of moved value 'r': its ownership moved to an
 ```
 
 <!-- test: model-hand-ac-hb-iso-var-use-after -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-var-use-after` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -9937,7 +9933,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -9946,7 +9942,7 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let r = Resp.create(0) as Resp
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -10059,7 +10055,6 @@ error E3223: <fragment>:36:2: this drops a linear value that was never consumed:
 ```
 
 <!-- test: model-hand-ac-hb-iso-loop-refill -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-loop-refill` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10087,7 +10082,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -10102,7 +10097,7 @@ function main() returns ExitCode
 	var i = 2 as Num
 	while i != 0 'w1'
 		try a.take(r) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(q) then r = q
 			end 'x3'
 		end 'h2'
@@ -10116,7 +10111,6 @@ error E3102: <fragment>:42:14: use of moved value 'r': it was moved in an earlie
 ```
 
 <!-- test: model-hand-ac-hb-iso-loop-refill-final -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-loop-refill-final` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10144,7 +10138,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -10159,7 +10153,7 @@ function main() returns ExitCode
 	var i = 2 as Num
 	while i != 0 'w1'
 		try a.take(r) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(q) then r = q
 			end 'x3'
 		end 'h2'
@@ -10174,7 +10168,6 @@ error E3102: <fragment>:42:14: use of moved value 'r': it was moved in an earlie
 ```
 
 <!-- test: model-hand-ac-hb-iso-handler-consume-then-sender-consume -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-handler-consume-then-sender-consume` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10202,7 +10195,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -10211,7 +10204,7 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let r = Resp.create(0) as Resp
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
@@ -10273,7 +10266,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ac-hb-iso-handler-shadow-then-use -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `hb-iso-handler-shadow-then-use` of redteamAC.hand_ac2, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -10301,7 +10293,7 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(t Resp)
+	export function take(consumes t Resp)
 		t.fin(1)
 	end 'take'
 end 'Hq'
@@ -10310,7 +10302,7 @@ function main() returns ExitCode
 	let a = spawn Hq.create(0)
 	let r = Resp.create(0) as Resp
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
@@ -11210,7 +11202,6 @@ error E3102: <fragment>:27:7: use of moved value 'r': its ownership moved to ano
 ```
 
 <!-- test: model-hand-ac-ld-behaviour-param-twice -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `ld-behaviour-param-twice` of redteamAC.hand_ac3, in capmodel `reggio/REPORTRTAC.txt`.
 
@@ -11238,23 +11229,25 @@ service Kq
 		return Self{n: n}
 	end 'create'
 
-	export function go(r Resp)
+	export function go(consumes r Resp)
 		useR(r)
 		useR(r)
 	end 'go'
 end 'Kq'
 
-function useR(r Resp)
+function useR(consumes r Resp)
 	r.fin(1)
 end 'useR'
 
 function main() returns ExitCode
 	let k = spawn Kq.create(0)
 	try k.go(Resp.create(0)) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(q) then q.fin(1)
 		end 'x2'
 	end 'h1'
+	k.handle.shutdown()
+	k.wait()
 	return 0
 end 'main'
 ```
@@ -16125,7 +16118,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ad-n-handler-name-is-sent-var-use-after -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `n-handler-name-is-sent-var-use-after` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
@@ -16158,26 +16150,26 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Resp)
+	export function take(consumes r Resp)
 		r.fin(1)
 	end 'take'
 
-	export function two(r Resp, s Resp)
+	export function two(consumes r Resp, consumes s Resp)
 		r.fin(1)
 		s.fin(1)
 	end 'two'
 
-	export function mix(x Num, r Resp, y Num)
+	export function mix(x Num, consumes r Resp, y Num)
 		r.fin(x)
 	end 'mix'
 
-	export function takeS(s Sent)
+	export function takeS(consumes s Sent)
 		useS(s)
 	end 'takeS'
 end 'Hq'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -16187,7 +16179,7 @@ function main() returns ExitCode
 	let r = Resp.create(0)
 	let a = spawn Hq.create(0)
 	try a.take(r) otherwise (sendFailure) 'h1'
-		match sendFailure 'x2'
+		match consumes sendFailure 'x2'
 			serviceStopped(r) then r.fin(1)
 		end 'x2'
 	end 'h1'
@@ -16765,7 +16757,6 @@ end 'main'
 ```
 
 <!-- test: model-hand-ad-j-handler-in-loop-no-refill -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `E3102`; the compiler refuses it with E3102. Model program `j-handler-in-loop-no-refill` of redteamAD.hand_ad4, in capmodel `reggio/REPORTRTAD.txt`.
 
@@ -16798,20 +16789,20 @@ service Hq
 		return Self{n: n}
 	end 'create'
 
-	export function take(r Resp)
+	export function take(consumes r Resp)
 		r.fin(1)
 	end 'take'
 
-	export function two(r Resp, s Resp)
+	export function two(consumes r Resp, consumes s Resp)
 		r.fin(1)
 		s.fin(1)
 	end 'two'
 
-	export function mix(x Num, r Resp, y Num)
+	export function mix(x Num, consumes r Resp, y Num)
 		r.fin(x)
 	end 'mix'
 
-	export function takeS(s Sent)
+	export function takeS(consumes s Sent)
 		useS(s)
 	end 'takeS'
 end 'Hq'
@@ -16820,8 +16811,8 @@ function lg(x Num) returns Num
 	return x
 end 'lg'
 
-function useS(s Sent)
-	match s 'x1'
+function useS(consumes s Sent)
+	match consumes s 'x1'
 		ok then break
 		notSent(r) then r.fin(1)
 	end 'x1'
@@ -16833,7 +16824,7 @@ function main() returns ExitCode
 	var i = 3 as Num
 	while i != 0 'w1'
 		try a.take(r) otherwise (sendFailure) 'h2'
-			match sendFailure 'x3'
+			match consumes sendFailure 'x3'
 				serviceStopped(q) then q.fin(1)
 			end 'x3'
 		end 'h2'
@@ -19759,7 +19750,7 @@ type Rl
 		return self.code
 	end 'peek'
 
-	function set(c Num)
+	function set(mutates self, c Num)
 		self.code = c
 	end 'set'
 

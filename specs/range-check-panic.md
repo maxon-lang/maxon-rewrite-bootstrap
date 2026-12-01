@@ -389,7 +389,7 @@ type IntSum implements Accumulator with Integer
 	let sum as Integer
 
 	function add(item Integer) returns IntSum
-		return IntSum{sum: sum + item}
+		return IntSum{sum: try sum + item otherwise panic("out of range")}
 	end 'add'
 
 	function total() returns Integer
@@ -410,7 +410,7 @@ end 'addNine'
 
 function main() returns ExitCode
 	if b.isEmpty() 'empty'
-		return addNine(IntSum.create(0))
+		return try addNine(IntSum.create(0)) as ExitCode otherwise panic("out of range")
 	end 'empty'
 	return 1
 end 'main'
@@ -938,7 +938,7 @@ end 'Gauge'
 
 function main() returns ExitCode
 	let gauge = Gauge.create()
-	return trunc(gauge.value())
+	return try trunc(gauge.value()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1098,7 +1098,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias NonZero = int(1 to i64.max)
 
 function divide(a Integer, by NonZero) returns Integer
-	return ((a as NonZero) / by) as Integer
+	return try ((a as NonZero) / by) as Integer otherwise panic("out of range")
 end 'divide'
 
 function main() returns ExitCode
@@ -2115,7 +2115,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias RegNum = int(0 to 63)
 
 function weigh(table Integer, regNum RegNum) returns Integer
-	return table + (regNum as Integer)
+	return try table + (regNum as Integer) otherwise panic("out of range")
 end 'weigh'
 
 function main() returns ExitCode
@@ -2634,8 +2634,8 @@ type Cell uses T
 	export var pick as Pick
 	typealias Pick = function(T) returns T
 
-	static function make(v T, pick Pick) returns Self
-		return Self{v: v, pick: pick}
+	static function make(v T, consumes pick Pick) returns Self where T implements Copyable
+		return Self{v: v.clone(), pick: pick}
 	end 'make'
 
 	export function run() returns T

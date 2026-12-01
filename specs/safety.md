@@ -1472,6 +1472,7 @@ Stack trace:
 ```
 
 <!-- test: force-segfault-on-a-green-thread -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
 <!-- tier: stdlib -->
 ### A fault on a green thread walks that thread's own stack
 The fault happens on a coroutine's stack while the handler runs elsewhere — on the machine's system stack on

@@ -184,7 +184,7 @@ function narrow() returns Integer
 end 'narrow'
 
 function main() returns ExitCode
-	return narrow()
+	return try narrow() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -476,7 +476,7 @@ end 'Reading'
 
 function main() returns ExitCode
 	let r = Reading.make()
-	return r.value
+	return try r.value as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -526,7 +526,7 @@ end 'Reading'
 
 function main() returns ExitCode
 	var r = Reading.make()
-	return r.bump()
+	return try r.bump() as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -548,7 +548,7 @@ end 'Reading'
 
 function main() returns ExitCode
 	let r = Reading.make()
-	return r.value
+	return try r.value as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -577,7 +577,7 @@ end 'Bag'
 
 function main() returns ExitCode
 	let b = Bag.make()
-	return b.n
+	return try b.n as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

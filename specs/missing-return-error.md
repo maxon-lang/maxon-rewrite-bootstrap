@@ -65,7 +65,7 @@ function test(x Integer) returns Integer
 end 'test'
 
 function main() returns ExitCode
-	return test(5)
+	return try test(5) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -163,7 +163,7 @@ function firstAbove(limit Integer) returns Integer
 end 'firstAbove'
 
 function main() returns ExitCode
-	return firstAbove(20) as ExitCode
+	return try firstAbove(20) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -189,7 +189,7 @@ function drain(limit Integer) returns Integer
 end 'drain'
 
 function main() returns ExitCode
-	return drain(4) as ExitCode
+	return try drain(4) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

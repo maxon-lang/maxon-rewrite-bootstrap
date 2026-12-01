@@ -83,7 +83,7 @@ type Settler
 	end 'create'
 
 	function settle(mutates n Wide)
-		n = n + self.total
+		n = try n + self.total otherwise panic("out of range")
 	end 'settle'
 end 'Settler'
 
@@ -137,10 +137,10 @@ typealias Wide = int(0 to 100)
 
 typealias Narrow = int(0 to 10) implements Wide
 
-function bumpWide(mutates n Wide, tag T) uses T returns T
+function bumpWide(mutates n Wide, tag T) uses T returns T where T implements Copyable
 	Scheduler.yield()
 	n = 50
-	return tag
+	return tag.clone()
 end 'bumpWide'
 
 function main() returns ExitCode
@@ -351,9 +351,9 @@ typealias Wide = int(0 to 100)
 
 typealias Narrow = int(0 to 10) implements Wide
 
-function pick(mutates slot T, other T, first bool) uses T returns T
+function pick(mutates slot T, other T, first bool) uses T returns T where T implements Copyable
 	Scheduler.yield()
-	return slot if first else other
+	return slot.clone() if first else other.clone()
 end 'pick'
 
 function main() returns ExitCode
@@ -378,8 +378,8 @@ typealias Wide = int(0 to 100)
 
 typealias Narrow = int(0 to 10) implements Wide
 
-function pick(mutates slot T, other T, first bool) uses T returns T
-	return slot if first else other
+function pick(mutates slot T, other T, first bool) uses T returns T where T implements Copyable
+	return slot.clone() if first else other.clone()
 end 'pick'
 
 function main() returns ExitCode
@@ -460,8 +460,8 @@ typealias Wide = int(0 to 100)
 
 typealias Narrow = int(0 to 10) implements Wide
 
-function inner(mutates slot T, other T, first bool) uses T returns T
-	return slot if first else other
+function inner(mutates slot T, other T, first bool) uses T returns T where T implements Copyable
+	return slot.clone() if first else other.clone()
 end 'inner'
 
 function outer(other T) uses T returns T
@@ -489,9 +489,9 @@ typealias Wide = int(0 to 100)
 
 typealias Narrow = int(0 to 10) implements Wide
 
-function inner(mutates slot T, other T, first bool) uses T returns T
+function inner(mutates slot T, other T, first bool) uses T returns T where T implements Copyable
 	Scheduler.yield()
-	return slot if first else other
+	return slot.clone() if first else other.clone()
 end 'inner'
 
 function outer(other T) uses T returns T
@@ -584,12 +584,12 @@ typealias Narrow = int(0 to 10) implements Wide
 type Box uses T
 	var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 
-	function fill(mutates v T)
-		self.value = v
+	function fill(mutates self, mutates v T) where T implements Droppable and Copyable
+		self.value = v.clone()
 	end 'fill'
 end 'Box'
 

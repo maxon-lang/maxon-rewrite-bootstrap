@@ -3401,7 +3401,7 @@ end 'probeSmalls'
 function main() returns ExitCode
 	let xs = Smalls from [1, 2]
 	print("{xs.count()}")
-	return probe.probeSmalls()
+	return probeSmalls()
 end 'main'
 ```
 ```maxoncstderr
@@ -4927,7 +4927,7 @@ typealias PromisePool = Pool with DigitPromise
 
 function main() returns ExitCode
 	let pool = PromisePool.create()
-	return pool.size() as ExitCode
+	return try pool.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5097,7 +5097,7 @@ function mark() returns Count
 end 'mark'
 
 function main() returns ExitCode
-	return (straddle() + negative() + ratio() + mark()) as ExitCode
+	return try (straddle() + negative() + ratio() + mark()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5232,7 +5232,7 @@ typealias StringPool = Pool with String
 
 function main() returns ExitCode
 	let pool = StringPool.create()
-	return pool.size() as ExitCode
+	return try pool.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5264,7 +5264,7 @@ typealias LevelPool = Pool with Level
 
 function main() returns ExitCode
 	let pool = LevelPool.create()
-	return pool.size() as ExitCode
+	return try pool.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5293,7 +5293,7 @@ typealias PercentPool = Pool with Percent
 
 function main() returns ExitCode
 	let pool = PercentPool.create()
-	return pool.size() as ExitCode
+	return try pool.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5326,7 +5326,7 @@ typealias StringPool = Pool with String
 function main() returns ExitCode
 	var pool = StringPool.create()
 	pool.fill()
-	return pool.size() as ExitCode
+	return try pool.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5363,7 +5363,7 @@ typealias LevelPool = Pool with Level
 function main() returns ExitCode
 	var pool = LevelPool.create()
 	pool.fill()
-	return pool.size() as ExitCode
+	return try pool.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5397,7 +5397,7 @@ typealias PercentPool = Pool with Percent
 function main() returns ExitCode
 	var pool = PercentPool.create()
 	pool.fill()
-	return pool.size() as ExitCode
+	return try pool.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5439,7 +5439,7 @@ function main() returns ExitCode
 	var b = LevelPool.create()
 	a.fill()
 	b.fill()
-	return (a.size() + b.size()) as ExitCode
+	return try (a.size() + b.size()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5569,7 +5569,7 @@ typealias LevelPool = Pool with Level
 
 function main() returns ExitCode
 	let pool = LevelPool.create()
-	return pool.size() as ExitCode
+	return try pool.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

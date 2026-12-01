@@ -239,7 +239,7 @@ end 'Holder'
 typealias Bag = Array with pkg.Integer
 
 function size(b Bag) returns ExitCode
-	return b.count() as ExitCode
+	return try b.count() as ExitCode otherwise panic("out of range")
 end 'size'
 
 function main() returns ExitCode
@@ -408,7 +408,7 @@ typealias Step = function(Tally, Tally) returns Tally
 typealias Other = function(Tally, Tally) returns Tally
 
 function pick() returns Step
-	return function(acc Tally, more Tally) gives acc + more
+	return function(acc Tally, more Tally) gives try acc + more otherwise panic("out of range")
 end 'pick'
 
 function runA(start Tally, f Other) returns Tally
@@ -845,7 +845,7 @@ export typealias Tally = int(0 to 1000)
 export typealias Tallies = Array with Tally
 
 export function sizeA(t alpha.Tallies) returns Integer
-	return t.count()
+	return try t.count() as Integer otherwise panic("out of range")
 end 'sizeA'
 
 // --- file: beta/b.maxon
@@ -854,7 +854,7 @@ export typealias Tiny = int(0 to 5)
 export typealias Tallies = Array with Tiny
 
 export function sizeB(t beta.Tallies) returns alpha.Integer
-	return t.count()
+	return try t.count() as alpha.Integer otherwise panic("out of range")
 end 'sizeB'
 
 // --- file: main.maxon

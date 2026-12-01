@@ -713,8 +713,8 @@ end 'Plain'
 type Box uses T where T implements Digest
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 end 'Box'
 
@@ -748,8 +748,8 @@ end 'Sized'
 type Box uses T where T implements Sized
 	export var item as T
 
-	static function create(v T) returns Self
-		return Self{item: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{item: v.clone()}
 	end 'create'
 
 	function measure() returns Whole
@@ -787,15 +787,15 @@ type Point implements Adder
 	end 'create'
 
 	function add(a Code, b Code) returns Code
-		return self.x + a + b
+		return try self.x + a + b otherwise panic("out of range")
 	end 'add'
 end 'Point'
 
 type Box uses T where T implements Adder
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code
@@ -838,15 +838,15 @@ type Point implements Adder
 	end 'create'
 
 	function add(a Code, b Code) returns Code
-		return self.x + a + b
+		return try self.x + a + b otherwise panic("out of range")
 	end 'add'
 end 'Point'
 
 type Box uses T where T implements Adder
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code
@@ -888,15 +888,15 @@ type Point implements Adder
 	end 'create'
 
 	function add(a Code) returns Code
-		return self.x + a
+		return try self.x + a otherwise panic("out of range")
 	end 'add'
 end 'Point'
 
 type Box uses T where T implements Adder
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code
@@ -938,15 +938,15 @@ type Point implements Adder
 	end 'create'
 
 	function add(a Code, b Code) returns Code
-		return self.x + a + b
+		return try self.x + a + b otherwise panic("out of range")
 	end 'add'
 end 'Point'
 
 type Box uses T where T implements Adder
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code
@@ -987,15 +987,15 @@ type Point implements Adder
 	end 'create'
 
 	function add(a Code, b Code) returns Code
-		return self.x + a + b
+		return try self.x + a + b otherwise panic("out of range")
 	end 'add'
 end 'Point'
 
 type Box uses T where T implements Adder
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code
@@ -1051,8 +1051,8 @@ type Pair uses T where T implements Weird
 	export var a as T
 	export var b as T
 
-	static function create(a T, b T) returns Self
-		return Self{a: a, b: b}
+	static function create(a T, b T) returns Self where T implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 
 	function eq() returns bool
@@ -1106,8 +1106,8 @@ type Pair uses T where T implements WeirdEq
 	export var a as T
 	export var b as T
 
-	static function create(a T, b T) returns Self
-		return Self{a: a, b: b}
+	static function create(a T, b T) returns Self where T implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 
 	function eq() returns bool
@@ -1154,8 +1154,8 @@ type Pair uses T where T implements WeirdOrd
 	export var a as T
 	export var b as T
 
-	static function create(a T, b T) returns Self
-		return Self{a: a, b: b}
+	static function create(a T, b T) returns Self where T implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 
 	function lt() returns bool
@@ -1528,8 +1528,8 @@ end 'head'
 type Box uses T where T implements Maker
 	let item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function first() returns Integer
@@ -1540,7 +1540,7 @@ end 'Box'
 typealias BuilderBox = Box with Builder
 
 function main() returns ExitCode
-	return BuilderBox.create(Builder.create(42)).first() as ExitCode
+	return try BuilderBox.create(Builder.create(42)).first() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1709,7 +1709,6 @@ declaration — because the rejected body is abandoned on its own and the rest o
 shape with the broken `interface` in a LATER FILE reports the same two.
 
 <!-- test: where-clauses.error.constraint-interface-unreadable -->
-<!-- skip: differing error code: syntax error -->
 <!-- positions: moved -->
 ```maxon
 typealias Code = int(0 to u32.max)
@@ -2149,8 +2148,8 @@ end 'Widget'
 type Box uses T where T implements Derived
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code
@@ -2205,8 +2204,8 @@ end 'Widget'
 type Box uses T where T implements Derived
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code
@@ -2266,8 +2265,8 @@ type Pair uses T where T implements Equatable and AlsoEquatable
 	export var a as T
 	export var b as T
 
-	static function create(a T, b T) returns Self
-		return Self{a: a, b: b}
+	static function create(a T, b T) returns Self where T implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 
 	function same() returns bool
@@ -2329,8 +2328,8 @@ end 'Widget'
 type Box uses T where T implements Origin
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function go() returns Code
@@ -2438,8 +2437,8 @@ type Pair uses T where T implements StaticEq
 	export var a as T
 	export var b as T
 
-	static function create(a T, b T) returns Self
-		return Self{a: a, b: b}
+	static function create(a T, b T) returns Self where T implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 
 	function same() returns bool
@@ -4482,12 +4481,12 @@ true
 type Holder uses T where T implements Hashable and Equatable
 	var v as T
 
-	static function make(v T) returns Self
-		return Self{v: v}
+	static function make(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'make'
 
 	static function width(n Count) returns Count
-		return n + sizeof(T)
+		return try n + sizeof(T) otherwise panic("out of range")
 	end 'width'
 end 'Holder'
 

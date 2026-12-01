@@ -245,6 +245,7 @@ end 'main'
 
 
 <!-- test: dispatch-error-missing-arg-label -->
+<!-- positions: moved -->
 The label grammar is the SAME rule at an interface dispatch as at a direct call:
 `parameter-labels` rules that the first argument is positional unless its parameter
 has a default, and every argument after it must carry a `name:` label. Only the FIRST argument's label is optional
@@ -265,7 +266,7 @@ type Summer implements Combiner
 	let bias as Integer
 
 	function combine(first Integer, second Integer) returns Integer
-		return bias + first + second
+		return try bias + first + second otherwise panic("out of range")
 	end 'combine'
 
 	static function create(bias Integer) returns Self
@@ -279,7 +280,7 @@ end 'combineVia'
 
 function main() returns ExitCode
 	let s = Summer.create(0)
-	return combineVia(s)
+	return try combineVia(s) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -288,6 +289,7 @@ error E2053: <fragment>:22:23: the second and later arguments must be named ('na
 
 
 <!-- test: dispatch-error-unknown-arg-label -->
+<!-- positions: moved -->
 A label that names no parameter of the dispatched requirement is the same error it
 is at a direct call. A dispatch path that consumed a label without reading it would
 bind `bogus:` to `second` positionally and run — a wrong answer with no diagnostic,
@@ -306,7 +308,7 @@ type Summer implements Combiner
 	let bias as Integer
 
 	function combine(first Integer, second Integer) returns Integer
-		return bias + first + second
+		return try bias + first + second otherwise panic("out of range")
 	end 'combine'
 
 	static function create(bias Integer) returns Self
@@ -320,7 +322,7 @@ end 'combineVia'
 
 function main() returns ExitCode
 	let s = Summer.create(0)
-	return combineVia(s)
+	return try combineVia(s) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -614,7 +616,7 @@ type Direct implements Runner
 end 'Direct'
 
 function twoArg(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'twoArg'
 
 function drive(r Runner) returns Integer
@@ -679,6 +681,7 @@ v=42
 
 
 <!-- test: dispatch-throwing-arg-type-mismatch-error -->
+<!-- positions: moved -->
 And the refusal through the same op shape. The `try` decides how the error flag travels and says nothing
 about what may be passed, so the argument rule is the plain dispatch's, unchanged.
 ```maxon
@@ -701,7 +704,7 @@ type Safe implements Risky
 	end 'create'
 
 	function risk(n Integer) returns Integer throws Boom
-		return n + 1
+		return try n + 1 otherwise panic("out of range")
 	end 'risk'
 end 'Safe'
 
@@ -1913,7 +1916,7 @@ function use(h Comparable, replace bool) returns Integer
 end 'use'
 
 function main() returns ExitCode
-	return use(7, replace: false) as ExitCode
+	return try use(7, replace: false) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -4147,7 +4150,7 @@ function viaInterface(m Maker) returns Integer
 end 'viaInterface'
 
 function main() returns ExitCode
-	return viaInterface(Builder.create(42)) as ExitCode
+	return try viaInterface(Builder.create(42)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4179,7 +4182,7 @@ type Adder implements Summer
 	function total(xs IntArray) returns Integer
 		var t = self.base
 		for x in xs 'each'
-			t = t + x
+			t = try t + x otherwise panic("out of range")
 		end 'each'
 		return t
 	end 'total'
@@ -4190,7 +4193,7 @@ function viaInterface(s Summer) returns Integer
 end 'viaInterface'
 
 function main() returns ExitCode
-	return viaInterface(Adder.create(0)) as ExitCode
+	return try viaInterface(Adder.create(0)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4222,7 +4225,7 @@ type Adder implements Summer
 	function total(xs IntArray) returns Integer
 		var t = self.base
 		for x in xs 'each'
-			t = t + x
+			t = try t + x otherwise panic("out of range")
 		end 'each'
 		return t
 	end 'total'
@@ -4233,7 +4236,7 @@ function viaInterface(s Summer) returns Integer
 end 'viaInterface'
 
 function main() returns ExitCode
-	return viaInterface(Adder.create(0)) as ExitCode
+	return try viaInterface(Adder.create(0)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4309,7 +4312,7 @@ type Counter implements Sink
 	function put(c Character) returns Integer
 		var n = self.base
 		for _ in c.codepoints() 'each'
-			n = n + 1
+			n = try n + 1 otherwise panic("out of range")
 		end 'each'
 		return n
 	end 'put'
@@ -4320,7 +4323,7 @@ function viaInterface(s Sink) returns Integer
 end 'viaInterface'
 
 function main() returns ExitCode
-	return viaInterface(Counter.create(0)) as ExitCode
+	return try viaInterface(Counter.create(0)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

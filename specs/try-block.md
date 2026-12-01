@@ -2872,7 +2872,7 @@ function items(hit bool) returns IntArray throws ApiError
 	if not hit 'miss'
 		throw ApiError.notFound
 	end 'miss'
-	let found = IntArray.create(0)
+	var found = IntArray.create(0)
 	found.push(4)
 	return found
 end 'items'

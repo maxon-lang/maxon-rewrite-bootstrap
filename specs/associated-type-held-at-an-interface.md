@@ -409,7 +409,7 @@ type Adder implements Sink with OneCursor
 	end 'create'
 
 	function take(it OneCursor) returns Integer
-		return self.base + it.current()
+		return try self.base + it.current() otherwise panic("out of range")
 	end 'take'
 end 'Adder'
 
@@ -474,7 +474,7 @@ typealias CursorBag = Bag with Cursor
 function total(source CursorBag) returns Integer
 	var sum = 0 as Integer
 	for item in source 'walk'
-		sum = sum + item
+		sum = try sum + item otherwise panic("out of range")
 	end 'walk'
 	return sum
 end 'total'
@@ -531,7 +531,7 @@ end 'OddBag'
 
 typealias CursorBag = Bag with Cursor
 
-function neverDispatches(source CursorBag) returns Integer
+function neverDispatches(consumes source CursorBag) returns Integer
 	let held = source
 	return 7
 end 'neverDispatches'
@@ -1047,7 +1047,7 @@ typealias CursorBag = Bag with Cursor
 function total(source CursorBag) returns Integer
 	var sum = 0 as Integer
 	for item in source 'walk'
-		sum = sum + item
+		sum = try sum + item otherwise panic("out of range")
 	end 'walk'
 	return sum
 end 'total'
@@ -1424,7 +1424,7 @@ type Box uses T
 	end 'create'
 end 'Box'
 
-type Foo uses T implements Plain0, I with Next where T implements Droppable and Copyable
+type Foo uses T implements Plain0, I with Next where T implements Copyable
 	typealias Boxed = Box with T
 	typealias Next = Bar with Boxed
 	let held as T
@@ -1443,7 +1443,7 @@ type Foo uses T implements Plain0, I with Next where T implements Droppable and 
 	end 'makeA'
 end 'Foo'
 
-type Bar uses U implements Plain0, J with Back where U implements Droppable and Copyable
+type Bar uses U implements Plain0, J with Back where U implements Copyable
 	typealias Back = Foo with U
 	let held as U
 	let n as Tally

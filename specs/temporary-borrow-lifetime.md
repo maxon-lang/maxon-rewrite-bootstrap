@@ -600,7 +600,7 @@ type Holder
 	export var name as String
 
 	static function create(name String) returns Self
-		return Self{name: name}
+		return Self{name: name.clone()}
 	end 'create'
 end 'Holder'
 
@@ -623,7 +623,7 @@ function pick() returns Wide
 end 'pick'
 
 function main() returns ExitCode
-	return pick()
+	return try pick() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

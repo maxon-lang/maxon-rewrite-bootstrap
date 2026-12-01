@@ -200,15 +200,19 @@ type Kept
 	var places as ast.StringList
 	var moved as bool
 	var sections as SourceSections
+	// tryOnly is whether the fixes made are only the missing tries, the ends of owners and the requirements of service, the
+	// ones that never touch an error a test is about, which fixAroundExpected falls back to when mending more loses what the
+	// test expects.
+	var tryOnly as bool
 
 	static function none() returns Kept
-		return Kept{places: ast.StringList.create(0), moved: false, sections: SourceSections.create(0)}
+		return Kept{places: ast.StringList.create(0), moved: false, sections: SourceSections.create(0), tryOnly: false}
 	end 'none'
 
 	// of is what a test whose maxoncstderr block is expected keeps, display naming its spec file.
-	static function of(test SpecTest, expected String, display String, sections SourceSections) returns Kept
+	static function of(test SpecTest, expected String, display String, sections SourceSections, tryOnly bool) returns Kept
 		let wanted = trimSpace(replaceText(expected, needle: "specs/{fileStem(display)}/{test.name}.maxon", replacement: fragmentToken)).clone()
-		return Kept{places: splitLines(diagnosticPlaces(wanted)), moved: test.positionsMoved, sections: sections.clone()}
+		return Kept{places: splitLines(diagnosticPlaces(wanted)), moved: test.positionsMoved, sections: sections.clone(), tryOnly: tryOnly}
 	end 'of'
 
 	// isActive is whether the program is a test's that keeps its expected errors.
@@ -216,9 +220,12 @@ type Kept
 		return places.count() > 0
 	end 'isActive'
 
-	// leaves is whether fix leaves the diagnostic alone: it is no missing try, or it is one the test expects.
+	// leaves is whether fix leaves the diagnostic alone: it is one the test expects, or its fix is a cast, which changes what a
+	// value is, the mistake a test of a type is about, where the other fixes mend what minimaxon asks for beyond maxon (a try,
+	// an ownership convention, a copy, the ends of an owner).
 	function leaves(e diag.CompileError) returns bool
-		if e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) and e.fix.kind != check.fixKindRequiresService then return true
+		if e.fix.kind == check.fixKindCast then return true
+		if tryOnly and e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) and e.fix.kind != check.fixKindRequiresService then return true
 		let got = diagnosticPlaces(diagnosticText(e, sections: sections))
 		for want in places 'places'
 			if got == want or hasPrefix(got, prefix: "{want}{placeEnd}") then return true
@@ -571,13 +578,14 @@ function isEnding(fix diag.Fix) returns bool
 	return fix.kind == check.fixKindEnding or fix.kind == check.fixKindOwnerEnds
 end 'isEnding'
 
-// ownerFixesPast is the fixes of the ends of owners, and of their bindings, among the diagnostics of a program whose first
-// diagnostic is the expected one: those of the expected code are left alone, as chooseFixes leaves them.
+// ownerFixesPast is the fixes of the ends of owners, and of their bindings, and the missing tries, among the diagnostics of a
+// program whose first diagnostic is the expected one, which the passes that follow values find in the sound bodies beside it:
+// those of the expected code are left alone, as chooseFixes leaves them.
 function ownerFixesPast(prog FixProgram, errs diag.ErrorList, expected table.Option with String) returns Choice
 	var choice = Choice.new()
-	if not prog.endsOwners then return choice
 	for e in errs 'errors'
-		if not isExpectedCode(e.code, expected: expected) and isOwnerFix(e.fix) and choice.fits(prog, fix: e.fix) 'owner'
+		let mends = (prog.endsOwners and isOwnerFix(e.fix)) or (e.code == diag.errUncheckedFailure and e.fix.kind == check.fixKindTry)
+		if not isExpectedCode(e.code, expected: expected) and mends and choice.fits(prog, fix: e.fix) 'owner'
 			choice.add(e.fix)
 		end 'owner'
 	end 'errors'
@@ -1045,8 +1053,8 @@ let gateSetsEnvironment = true
 
 // codeMismatchOf is the mismatch of a test that the runner would run, that expects a compile error, and whose first error
 // minimaxon reports under another code, compiled for the test's fix target to the executable at exe; nothing for any other
-// test. left is that executable when the system kept it from being deleted.
-function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text String, mutates left LeftExecutable) returns table.Option with CodeMismatch
+// test. left is that executable when the system kept it from being deleted, and found what the compile reported.
+function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text String, mutates left LeftExecutable, mutates found diag.ErrorList) returns table.Option with CodeMismatch
 	let at = fixTargetOf(test)
 	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[at], setsEnvironment: gateSetsEnvironment).isSome() 'unrun'
 		return table.Option.none
@@ -1054,15 +1062,19 @@ function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text S
 	let expected = expectedFirstCode(test, text: text)
 	if not expected.isSome() then return table.Option.none
 	let source = text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)
-	var errs = diag.ErrorList.create(0)
-	_ = compileSpecSource(shared[at], exe: exe, test: test, source: source, sections: splitSections(source), verifies: false, keepsLowered: false, errs: errs)
-	if errs.count() == 0 'compiled'
+	compileAsRun(shared, exe: exe, test: test, source: source, sections: splitSections(source), errs: found)
+	if found.count() == 0 'compiled'
 		left = discarded(exe)
 		return table.Option.none
 	end 'compiled'
-	if isExpectedCode(errs[0].code, expected: expected) then return table.Option.none
-	return table.Option.some(CodeMismatch.make(expected.unwrap(), reported: errs[0].code.clone()))
+	if isExpectedCode(found[0].code, expected: expected) then return table.Option.none
+	return table.Option.some(CodeMismatch.make(expected.unwrap(), reported: found[0].code.clone()))
 end 'codeMismatchOf'
+
+// compileAsRun compiles the source of a test as the runner does, for the test's fix target, to the executable at exe.
+function compileAsRun(shared SharedRuntimes, exe String, test SpecTest, source String, sections SourceSections, mutates errs diag.ErrorList)
+	_ = compileSpecSource(shared[fixTargetOf(test)], exe: exe, test: test, source: source, sections: sections, verifies: false, keepsLowered: false, errs: errs)
+end 'compileAsRun'
 
 // expectedRuleSkip is the skip line of a test that the runner would run and that the skip table names, or one of whose
 // expected codes it skips whatever minimaxon reports; nothing for any other test. file is the name of the test's spec file.
@@ -1097,7 +1109,8 @@ function fixSpecTestAt(shared SharedRuntimes, libraries FixLibraries, exe String
 		skipSpecTest(result, test: test, line: expectSkip.unwrap())
 		return result
 	end 'ruleSkipped'
-	let mismatch = codeMismatchOf(shared, exe: exe, test: test, text: text, left: result.left)
+	var found = diag.ErrorList.create(0)
+	let mismatch = codeMismatchOf(shared, exe: exe, test: test, text: text, left: result.left, found: found)
 	if mismatch.isSome() 'mismatched'
 		// A code that the table pairs with the expected one skips the test only where fixing does not get past it
 		// (unreachedSkipLine): a fix of an earlier diagnostic that reaches the expected error is the test's to run.
@@ -1107,36 +1120,60 @@ function fixSpecTestAt(shared SharedRuntimes, libraries FixLibraries, exe String
 	end 'mismatched'
 	if isFixable(test, text: text) 'runs'
 		fixSpecTest(libraries, test: test, text: text, display: display, skips: skips, expected: table.Option.none, checkOnly: checkOnly, result: result)
-	end 'runs' else if isFixableBlock(test, text: text) 'refused'
-		fixAroundExpected(libraries, test: test, text: text, display: display, checkOnly: checkOnly, result: result)
+	end 'runs' else if isFixableBlock(test, text: text) and not passesAsRun(test, text: text, display: display, found: found) 'refused'
+		fixAroundExpected(shared, libraries: libraries, exe: exe, test: test, text: text, display: display, checkOnly: checkOnly, result: result)
 	end 'refused'
 	return result
 end 'fixSpecTestAt'
 
-// fixAroundExpected adds to edits the missing tries of a test that expects a compile error and that minimaxon refuses with
-// the code it expects, but for the errors the test expects (Kept). The test is changed only when what is left is what it
-// expects, as the runner compares it, so a try that would cover an expected error as well leaves the test as it was.
-function fixAroundExpected(libraries FixLibraries, test SpecTest, text String, display String, checkOnly bool, mutates result FixResult)
+// passesAsRun is whether a test that expects a compile error gets what it expects from found, what the runner's compile of it
+// reported, so that fixing has nothing to mend.
+function passesAsRun(test SpecTest, text String, display String, found diag.ErrorList) returns bool
 	let fence = fenceText(test, text: text, base: compilerErrorFence, target: hostTarget())
-	if not fence.isSome() then return
+	if not fence.isSome() then return false
+	let source = text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)
+	return checkSpecError(test, expected: fence.unwrap(), stem: fileStem(display), errs: found, sections: splitSections(source)).outcome == TestOutcome.testPassed
+end 'passesAsRun'
+
+// fixAroundExpected adds to edits the fixes, the missing tries and the language's other differences, of a test that expects a
+// compile error and that minimaxon refuses with the code it expects beside others, but for the errors the test expects (Kept).
+// The test is changed only when what is left is what it expects, as the runner compiles and compares it; where mending every
+// difference loses an error the test expects, the missing tries and the ends of owners alone are mended (Kept.tryOnly), and
+// where that loses one too, the test is left as it was. exe is where that compile may make its executable.
+function fixAroundExpected(shared SharedRuntimes, libraries FixLibraries, exe String, test SpecTest, text String, display String, checkOnly bool, mutates result FixResult)
+	if mendAroundExpected(shared, libraries: libraries, exe: exe, test: test, text: text, display: display, checkOnly: checkOnly, tryOnly: false, result: result) then return
+	_ = mendAroundExpected(shared, libraries: libraries, exe: exe, test: test, text: text, display: display, checkOnly: checkOnly, tryOnly: true, result: result)
+end 'fixAroundExpected'
+
+// mendAroundExpected is one try of fixAroundExpected, of the fixes that tryOnly allows, and says whether it changed the test.
+function mendAroundExpected(shared SharedRuntimes, libraries FixLibraries, exe String, test SpecTest, text String, display String, checkOnly bool, tryOnly bool, mutates result FixResult) returns bool
+	let fence = fenceText(test, text: text, base: compilerErrorFence, target: hostTarget())
+	if not fence.isSome() then return false
 	let expected = fence.unwrap().clone()
 	let source = text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)
 	let sections = splitSections(source)
 	var prog = specProgram(test, display: display, source: source, sections: sections)
-	prog.kept = Kept.of(test, expected: expected, display: display, sections: sections)
+	prog.kept = Kept.of(test, expected: expected, display: display, sections: sections, tryOnly: tryOnly)
 	let outcome = fixProgram(prog, libraries: libraries, expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
-	result.say(outcome.said)
-	if not outcome.anyChanged() then return
+	if not outcome.anyChanged() then return false
 	let fixed = fixedBlock(source, sections: sections, outcome: outcome)
 	let fixedSections = splitSections(fixed)
-	let errs = checkFixing(specProgram(test, display: display, source: fixed, sections: fixedSections), libraries: libraries)
-	if checkSpecError(test, expected: expected, stem: fileStem(display), errs: errs, sections: fixedSections).outcome != TestOutcome.testPassed 'disagrees'
-		return
-	end 'disagrees'
+	var errs = diag.ErrorList.create(0)
+	compileAsRun(shared, exe: exe, test: test, source: fixed, sections: fixedSections, errs: errs)
+	if errs.count() == 0 then result.left = discarded(exe)
+	// The layout of a file the fixes changed may move the lines of the files after it, and then the test's positions are marked
+	// moved, as fixSpecTest marks them.
+	var moved = test.clone()
+	moved.positionsMoved = true
+	let stays = checkSpecError(test, expected: expected, stem: fileStem(display), errs: errs, sections: fixedSections).outcome == TestOutcome.testPassed
+	if not stays and checkSpecError(moved, expected: expected, stem: fileStem(display), errs: errs, sections: fixedSections).outcome != TestOutcome.testPassed then return false
+	result.say(outcome.said)
 	result.tally.countChange(outcome)
 	if checkOnly then result.say("would fix  {display}: {test.name}\n")
+	if not stays and not test.positionsMoved then result.edits.push(syntax.Edit.make(test.markerEnd, until: test.markerEnd, replacement: positionsMovedLine))
 	result.edits.push(syntax.Edit.make(test.sourceStart, until: test.sourceFinish, replacement: fixed))
-end 'fixAroundExpected'
+	return true
+end 'mendAroundExpected'
 
 // skipSpecTest skips a test for a code or a cause that the skip table names, with the table's line after its marker.
 function skipSpecTest(mutates result FixResult, test SpecTest, line String)

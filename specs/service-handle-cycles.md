@@ -214,14 +214,15 @@ service Sv
 		return Self{r: TallyRec.create(0)}
 	end 'create'
 
-	export function touch()
+	export function touch(mutates self)
 		self.r = TallyRec.create(1)
 	end 'touch'
 end 'Sv'
 
 function main() returns ExitCode
 	let sv = spawn Sv.create()
-	sv.shutdown()
+	sv.handle.shutdown()
+	sv.wait()
 	return 0
 end 'main'
 ```
@@ -667,7 +668,7 @@ The same `Wrap with T` and `Gen with T`, built at `Tally`, with a service that k
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-interface Sink
+interface Sink requires service
 	function take(mutates self, by Tally)
 end 'Sink'
 
@@ -675,20 +676,20 @@ type Gen uses T implements Sink
 	var held as T
 	var seen as Tally
 
-	static function create(held T) returns Self
-		return Self{held: held, seen: 0}
+	static function create(held T) returns Self where T implements Copyable
+		return Self{held: held.clone(), seen: 0}
 	end 'create'
 
 	function take(mutates self, by Tally)
-		self.seen = self.seen + by
+		self.seen = try self.seen + by otherwise panic("out of range")
 	end 'take'
 end 'Gen'
 
 type Wrap uses T
 	var seed as T
 
-	static function create(seed T) returns Self
-		return Self{seed: seed}
+	static function create(seed T) returns Self where T implements Copyable
+		return Self{seed: seed.clone()}
 	end 'create'
 
 	function asSink() returns Sink
@@ -707,9 +708,9 @@ service Echo
 		return Self{gen: TallyGen.create(0)}
 	end 'create'
 
-	export function put(by Tally)
+	export function put(mutates self, by Tally)
 		let wrapped = TallyWrap.create(by)
-		let sink = wrapped.asSink()
+		var sink = wrapped.asSink()
 		sink.take(1)
 		self.gen.take(2)
 	end 'put'
@@ -717,8 +718,13 @@ end 'Echo'
 
 function main() returns ExitCode
 	let echo = spawn Echo.create()
-	try echo.put(1) otherwise return 1
-	echo.shutdown()
+	try echo.put(1) otherwise 'echoEnded'
+		echo.handle.shutdown()
+		echo.wait()
+		return 1
+	end 'echoEnded'
+	echo.handle.shutdown()
+	echo.wait()
 	print("done\n")
 	return 0
 end 'main'

@@ -422,7 +422,7 @@ function getPct() returns Pct
 end 'getPct'
 
 function main() returns ExitCode
-	return trunc(getPct())
+	return try trunc(getPct()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1738,7 +1738,7 @@ function make() returns Slot
 end 'make'
 
 function main() returns ExitCode
-	return make() as ExitCode
+	return try make() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -2551,18 +2551,19 @@ would have stood.
 **505** in silence — the same loss `insert` shows through `stdlib/Array.maxon`, one door up.
 
 <!-- test: error.type-parameter-argument-out-of-range -->
+<!-- positions: moved -->
 ```maxon
 typealias Percent = int(0 to 100)
 
 type Box uses T
 	export var v as T
 
-	static function create(seed T) returns Self
-		return Self{v: seed}
+	static function create(seed T) returns Self where T implements Copyable
+		return Self{v: seed.clone()}
 	end 'create'
 
-	function put(value T)
-		self.v = value
+	function put(mutates self, value T) where T implements Droppable and Copyable
+		self.v = value.clone()
 	end 'put'
 end 'Box'
 
@@ -2585,14 +2586,15 @@ The factory has no receiver, so the instance rides its RESULT rather than its ar
 may not depend on which one a call took.
 
 <!-- test: error.type-parameter-constructor-argument-out-of-range -->
+<!-- positions: moved -->
 ```maxon
 typealias Percent = int(0 to 100)
 
 type Box uses T
 	export var v as T
 
-	static function create(seed T) returns Self
-		return Self{v: seed}
+	static function create(seed T) returns Self where T implements Copyable
+		return Self{v: seed.clone()}
 	end 'create'
 end 'Box'
 
@@ -2768,14 +2770,15 @@ declaration that takes `value T` or the one that does not. The call still resolv
 declaration, and no range guard is built from the refused one.
 
 <!-- test: error.a-second-method-taking-an-opaque-parameter-is-refused -->
+<!-- positions: moved -->
 ```maxon
 typealias Percent = int(0 to 100)
 
 type Box uses T
 	export var v as T
 
-	static function create(seed T) returns Self
-		return Self{v: seed}
+	static function create(seed T) returns Self where T implements Copyable
+		return Self{v: seed.clone()}
 	end 'create'
 
 	function put(count ExitCode) returns ExitCode
@@ -2799,18 +2802,19 @@ error E3006: <fragment>:15:11: Duplicate method 'put' in type 'Box'
 ```
 
 <!-- test: error.a-second-method-without-an-opaque-parameter-is-refused -->
+<!-- positions: moved -->
 ```maxon
 typealias Percent = int(0 to 100)
 
 type Box uses T
 	export var v as T
 
-	static function create(seed T) returns Self
-		return Self{v: seed}
+	static function create(seed T) returns Self where T implements Copyable
+		return Self{v: seed.clone()}
 	end 'create'
 
-	function put(value T)
-		self.v = value
+	function put(mutates self, value T) where T implements Droppable and Copyable
+		self.v = value.clone()
 	end 'put'
 
 	function put(count ExitCode) returns ExitCode
@@ -2846,9 +2850,9 @@ typealias Byte = int(0 to 255)
 typealias BA = Array with Byte
 
 export extension Array
-	function pushTwice(value Element)
-		push(value)
-		push(value)
+	function pushTwice(mutates self, value Element) where Element implements Copyable
+		push(value.clone())
+		push(value.clone())
 	end 'pushTwice'
 end 'Array'
 
@@ -3917,11 +3921,11 @@ typealias Narrow = int(0 to 63)
 typealias NarrowCol = Array with Narrow
 
 function widthOf(c WideCol) returns ExitCode
-	return c.count() as ExitCode
+	return try c.count() as ExitCode otherwise panic("out of range")
 end 'widthOf'
 
 function takesNarrow(c NarrowCol) returns ExitCode
-	return c.count() as ExitCode
+	return try c.count() as ExitCode otherwise panic("out of range")
 end 'takesNarrow'
 
 function main() returns ExitCode
@@ -3965,11 +3969,11 @@ function makeOther() returns OtherCol
 end 'makeOther'
 
 function widthOf(c WideCol) returns ExitCode
-	return c.count() as ExitCode
+	return try c.count() as ExitCode otherwise panic("out of range")
 end 'widthOf'
 
 function takesNarrow(c NarrowCol) returns ExitCode
-	return c.count() as ExitCode
+	return try c.count() as ExitCode otherwise panic("out of range")
 end 'takesNarrow'
 
 function main() returns ExitCode

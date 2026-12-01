@@ -961,7 +961,7 @@ function tokenBypassesDenial() returns bool
 end 'tokenBypassesDenial'
 
 function denyListing(directory FilePath) returns bool
-	let arguments = StringArray.create(0)
+	var arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("{directory}")
 		arguments.push("/deny")
@@ -975,7 +975,7 @@ function denyListing(directory FilePath) returns bool
 end 'denyListing'
 
 function restoreListing(directory FilePath) returns bool
-	let arguments = StringArray.create(0)
+	var arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("{directory}")
 		arguments.push("/remove:d")
@@ -1099,7 +1099,7 @@ function tokenBypassesDenial() returns bool
 end 'tokenBypassesDenial'
 
 function denyListing(directory FilePath) returns bool
-	let arguments = StringArray.create(0)
+	var arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("{directory}")
 		arguments.push("/deny")
@@ -1113,7 +1113,7 @@ function denyListing(directory FilePath) returns bool
 end 'denyListing'
 
 function restoreListing(directory FilePath) returns bool
-	let arguments = StringArray.create(0)
+	var arguments = StringArray.create(0)
 	#if os(Windows)
 		arguments.push("{directory}")
 		arguments.push("/remove:d")
@@ -1204,7 +1204,7 @@ let holderEndMs = 30000
 let holderAnnouncement = "holding"
 
 function holderArguments(file FilePath) returns StringArray
-	let arguments = StringArray.create(0)
+	var arguments = StringArray.create(0)
 	arguments.push("-NoProfile")
 	arguments.push("-NonInteractive")
 	arguments.push("-Command")
@@ -1212,8 +1212,8 @@ function holderArguments(file FilePath) returns StringArray
 	return arguments
 end 'holderArguments'
 
-function heldAnnounced(holder StreamingSubprocess) returns bool
-	let output = try holder.takeStdout() otherwise return false
+function heldAnnounced(mutates holder StreamingSubprocess) returns bool
+	var output = try holder.takeStdout() otherwise return false
 	let announcement = try output.readLine() otherwise return false
 	return match announcement 'announcement'
 		line(text) gives text.trim() == holderAnnouncement
@@ -1302,7 +1302,7 @@ let holderEndMs = 30000
 let holderAnnouncement = "holding"
 
 function holderArguments(file FilePath) returns StringArray
-	let arguments = StringArray.create(0)
+	var arguments = StringArray.create(0)
 	arguments.push("-NoProfile")
 	arguments.push("-NonInteractive")
 	arguments.push("-Command")
@@ -1310,8 +1310,8 @@ function holderArguments(file FilePath) returns StringArray
 	return arguments
 end 'holderArguments'
 
-function heldAnnounced(holder StreamingSubprocess) returns bool
-	let output = try holder.takeStdout() otherwise return false
+function heldAnnounced(mutates holder StreamingSubprocess) returns bool
+	var output = try holder.takeStdout() otherwise return false
 	let announcement = try output.readLine() otherwise return false
 	return match announcement 'announcement'
 		line(text) gives text.trim() == holderAnnouncement
@@ -1394,7 +1394,7 @@ function runAccessTool(tool String, arguments StringArray) returns bool
 end 'runAccessTool'
 
 function plantLink(link FilePath, target FilePath) returns bool
-	let arguments = StringArray.create(0)
+	var arguments = StringArray.create(0)
 	arguments.push("-s")
 	arguments.push("{target}")
 	arguments.push("{link}")
@@ -1402,8 +1402,8 @@ function plantLink(link FilePath, target FilePath) returns bool
 end 'plantLink'
 
 function setMode(mode String, directory FilePath) returns bool
-	let arguments = StringArray.create(0)
-	arguments.push(mode)
+	var arguments = StringArray.create(0)
+	arguments.push(mode.clone())
 	arguments.push("{directory}")
 	return runAccessTool("chmod", arguments: arguments)
 end 'setMode'

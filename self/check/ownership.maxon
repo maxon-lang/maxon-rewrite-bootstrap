@@ -646,9 +646,9 @@ function truncate(mutates xs Array with T, mark Count) uses T where T implements
 	end 'pop'
 end 'truncate'
 
-// checkOwnership is the ownership pass over a module: the values its declarations hold outside any function, then the
-// functions the declare stage declared, in the order of their declarations.
-function checkOwnership(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, functions ast.FuncIDList, mutates errs diag.ErrorList)
+// checkOwnership is the ownership pass over a module: the values its declarations hold outside any function where values,
+// then the functions of functions, in the order of their declarations.
+function checkOwnership(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, functions ast.FuncIDList, values bool, mutates errs diag.ErrorList)
 	let modID = c.modID
 	let checker = exchange(c, value: Checker.make(modID, typing: ast.Typing.new(modID)))
 	let found = exchange(errs, value: diag.ErrorList.create(0))
@@ -658,9 +658,11 @@ function checkOwnership(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	for i in 0 upto functions.count() 'mark'
 		isDeclared.insert(functions[i] as Count, value: true)
 	end 'mark'
-	for i in 0 upto p.modules[o.c.modIdx].decls.count() 'values'
-		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
-		checkValues(o, p: p, ms: ms, ord: ord)
+	if values 'values'
+		for i in 0 upto p.modules[o.c.modIdx].decls.count() 'each'
+			let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
+			checkValues(o, p: p, ms: ms, ord: ord)
+		end 'each'
 	end 'values'
 	for i in 0 upto p.modules[o.c.modIdx].decls.count() 'functions'
 		let d = p.modules[o.c.modIdx].decls[i].clone()
@@ -690,7 +692,7 @@ end 'checkMethodsOwn'
 function checkIfDeclaredOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl, isDeclared BoolIntMap)
 	match consumes ast.nodeFunc(p, ms: ms, module: o.c.modID, node: f.id) 'entry'
 		some(fid) then checkIfListed(o, p: p, ms: ms, f: f, fid: fid, isDeclared: isDeclared)
-		none then panic("the function '{f.name}' of module {o.c.modID} has no entry")
+		none then refusedBefore(o.c, what: "the function '{f.name}' of module {o.c.modID} has no entry")
 	end 'entry'
 end 'checkIfDeclaredOwn'
 

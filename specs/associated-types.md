@@ -687,7 +687,7 @@ typealias IntPair = Pair with (Integer, Integer)
 
 function main() returns ExitCode
 	let p = IntPair.create(1, second: 2)
-	return p.held()
+	return try p.held() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1045,7 +1045,7 @@ function main() returns ExitCode
 	let s = Sack.create()
 	var f = StrArray.create(0)
 	f.push("a")
-	return s.take(f)
+	return try s.take(f) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1190,7 +1190,7 @@ end 'Holder'
 
 function main() returns ExitCode
 	let h = Holder.create(42)
-	return h.get()
+	return try h.get() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1661,7 +1661,7 @@ type Runner implements Taker with ExitCode
 	let base as Integer
 
 	function take(e ExitCode) returns Integer
-		return base + (e as Integer)
+		return try base + (e as Integer) otherwise panic("out of range")
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -1684,7 +1684,7 @@ end 'Box'
 typealias RunnerBox = Box with Runner
 
 function main() returns ExitCode
-	return RunnerBox.create(Runner.create(20)).run(11) as ExitCode
+	return try RunnerBox.create(Runner.create(20)).run(11) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -1767,7 +1767,7 @@ end 'Box'
 typealias RunnerBox = Box with Runner
 
 function main() returns ExitCode
-	return RunnerBox.create(Runner.create(20)).run() as ExitCode
+	return try RunnerBox.create(Runner.create(20)).run() as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Real = float(f64.min to f64.max)
@@ -1853,7 +1853,7 @@ end 'Box'
 typealias RunnerBox = Box with Runner
 
 function main() returns ExitCode
-	return RunnerBox.create(Runner.create(20)).run() as ExitCode
+	return try RunnerBox.create(Runner.create(20)).run() as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Real = float(f64.min to f64.max)
@@ -2089,7 +2089,7 @@ type IntRunner implements Taker with Integer
 	let base as Integer
 
 	function take(e Integer) returns Integer
-		return base + e
+		return try base + e otherwise panic("out of range")
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -2098,7 +2098,7 @@ type IntRunner implements Taker with Integer
 end 'IntRunner'
 
 function main() returns ExitCode
-	return (FloatRunner.create(0).take(20.0) + IntRunner.create(11).take(20)) as ExitCode
+	return try (FloatRunner.create(0).take(20.0) + IntRunner.create(11).take(20)) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Real = float(f64.min to f64.max)
@@ -3029,7 +3029,7 @@ type Runner implements Taker with Integer
 	let base as Integer
 
 	function take(e Integer) returns Integer
-		return base + e
+		return try base + e otherwise panic("out of range")
 	end 'take'
 
 	function label() returns Integer
@@ -3046,7 +3046,7 @@ type Box uses T
 	let seed as Integer
 
 	function run(t TakerOfT) returns Integer
-		return t.label() + self.seed
+		return try t.label() + self.seed otherwise panic("out of range")
 	end 'run'
 
 	static function create(seed Integer) returns Self
@@ -3120,7 +3120,7 @@ type Runner implements Taker with Integer
 	let base as Integer
 
 	function take(e Integer) returns Integer
-		return base + e
+		return try base + e otherwise panic("out of range")
 	end 'take'
 
 	function label() returns Integer
@@ -3148,7 +3148,7 @@ end 'Box'
 typealias IntBox = Box with Integer
 
 function main() returns ExitCode
-	return IntBox.create(0).make().label() as ExitCode
+	return try IntBox.create(0).make().label() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3229,7 +3229,7 @@ type Runner implements Taker with Integer
 	let base as Integer
 
 	function take(e Integer) returns Integer
-		return base + e
+		return try base + e otherwise panic("out of range")
 	end 'take'
 
 	function label() returns Integer
@@ -3257,7 +3257,7 @@ end 'Box'
 typealias StrBox = Box with String
 
 function main() returns ExitCode
-	return StrBox.make().run() as ExitCode
+	return try StrBox.make().run() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3325,7 +3325,7 @@ type Runner implements Taker with Integer
 	let base as Integer
 
 	function take(e Integer) returns Integer
-		return base + e
+		return try base + e otherwise panic("out of range")
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -3335,7 +3335,7 @@ end 'Runner'
 
 type Reader implements Taker with String
 	function take(e String) returns Integer
-		return e.count() as Integer
+		return try e.count() as Integer otherwise panic("out of range")
 	end 'take'
 
 	static function create() returns Self
@@ -3347,7 +3347,7 @@ type Box uses T
 	typealias TakerOfT = Taker with T
 	export var t as TakerOfT
 
-	static function create(t TakerOfT) returns Self
+	static function create(consumes t TakerOfT) returns Self
 		return Self{t: t}
 	end 'create'
 end 'Box'
@@ -3504,8 +3504,8 @@ type Holder uses E implements Taker with E
 		return self.base
 	end 'label'
 
-	static function create(base Integer, seed E) returns Self
-		return Self{base: base, seed: seed}
+	static function create(base Integer, seed E) returns Self where E implements Copyable
+		return Self{base: base, seed: seed.clone()}
 	end 'create'
 end 'Holder'
 
@@ -3514,7 +3514,7 @@ type Box uses T
 	let extra as Integer
 
 	function run(t TakerOfT) returns Integer
-		return t.label() + self.extra
+		return try t.label() + self.extra otherwise panic("out of range")
 	end 'run'
 
 	static function create(extra Integer) returns Self
@@ -3605,7 +3605,7 @@ type Runner implements Taker with Integer
 	let base as Integer
 
 	function take(e Integer) returns Integer
-		return base + e
+		return try base + e otherwise panic("out of range")
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -3624,7 +3624,7 @@ function relay(t Taker, c Integer) returns Integer
 end 'relay'
 
 function main() returns ExitCode
-	return relay(Runner.create(20), c: 11) as ExitCode
+	return try relay(Runner.create(20), c: 11) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -3961,7 +3961,7 @@ type DownCursor implements Cursor with Integer
 	end 'create'
 
 	function current() returns Integer
-		return self.pos * 100
+		return try self.pos * 100 otherwise panic("out of range")
 	end 'current'
 
 	function advance(mutates self) throws IterationError
@@ -4996,7 +4996,7 @@ end 'A'
 
 extension A implements Sink with Integer
 	function put(x Integer) returns Integer
-		return x + self.base
+		return try x + self.base otherwise panic("out of range")
 	end 'put'
 end 'A'
 
@@ -5008,7 +5008,7 @@ type B implements Sink with String
 	end 'create'
 
 	function put(x String) returns Integer
-		return (x.count() as Integer) + self.base
+		return try (x.count() as Integer) + self.base otherwise panic("out of range")
 	end 'put'
 end 'B'
 

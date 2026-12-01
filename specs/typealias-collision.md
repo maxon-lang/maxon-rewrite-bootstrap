@@ -681,7 +681,8 @@ type Holder
 end 'Holder'
 
 function parsed(text String) returns ExitCode throws stdlib.ParseError
-	return (try int.fromString(text)) as ExitCode
+	let tried1 = try int.fromString(text)
+	return try tried1 as ExitCode otherwise panic("out of range")
 end 'parsed'
 
 function main() returns ExitCode
@@ -736,7 +737,7 @@ export type FilePath implements InitableFromStringLiteral
 	export let text as String
 
 	export static function init(value String) returns FilePath
-		return Self{text: value}
+		return Self{text: value.clone()}
 	end 'init'
 end 'FilePath'
 

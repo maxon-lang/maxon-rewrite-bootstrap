@@ -123,7 +123,7 @@ interface Holder uses Item
 end 'Holder'
 
 extension Holder where Item implements Comparable
-	function isGreater(other Item) returns bool
+	function isGreater(other Item) returns bool where Item implements Droppable
 		return self.get().compare(other) == Ordering.greaterThan
 	end 'isGreater'
 end 'Holder'
@@ -140,11 +140,11 @@ type MyHolder implements Holder with NotComparable
 	let item as NotComparable
 
 	function get() returns NotComparable
-		return item
+		return item.clone()
 	end 'get'
 
 	static function create(item NotComparable) returns Self
-		return Self{item: item}
+		return Self{item: item.clone()}
 	end 'create'
 end 'MyHolder'
 

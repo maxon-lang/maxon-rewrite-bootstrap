@@ -423,7 +423,7 @@ function pick() returns Integer
 end 'pick'
 
 function main() returns ExitCode
-	return pick()
+	return try pick() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

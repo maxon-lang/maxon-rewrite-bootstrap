@@ -388,18 +388,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -453,13 +453,13 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function serverOptions() returns TlsServerOptions
-	let options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
+	var options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
 	options.setVerificationTime(verificationTime)
 	return options
 end 'serverOptions'
 
 function clientOptions() returns TlsClientOptions
-	let options = TlsClientOptions.create()
+	var options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(httpRootHex)]) otherwise panic("the case's root was refused")
 	options.setVerificationTime(verificationTime)
 	return options
@@ -718,18 +718,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -739,7 +739,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text.append("{byte:02x}")
+		text = "{text}{byte:02x}"
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -791,13 +791,13 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function serverOptions() returns TlsServerOptions
-	let options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
+	var options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
 	options.setVerificationTime(verificationTime)
 	return options
 end 'serverOptions'
 
 function clientOptions() returns TlsClientOptions
-	let options = TlsClientOptions.create()
+	var options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(httpRootHex)]) otherwise panic("the case's root was refused")
 	options.setVerificationTime(verificationTime)
 	return options
@@ -818,7 +818,7 @@ let clientKeyHex = "3041020100301306072a8648ce3d020106082a8648ce3d03010704273025
 let verificationTime = 1767225600
 
 function fetch(method HttpMethod, url String, body String, options TlsClientOptions) returns String
-	let request = try HttpRequest.create(method, url: url) otherwise return "bad-url"
+	var request = try HttpRequest.create(method, url: url) otherwise return "bad-url"
 	request.setBody(body)
 	let response = try HttpClient.send(request, tls: options) otherwise (error) 'failed'
 		return "error {describeHttp(error)}"
@@ -857,7 +857,7 @@ function serveChains(server HttpServer) returns HttpServeEnd
 end 'serveChains'
 
 function clientWithCertificate() returns TlsClientOptions
-	let options = clientOptions()
+	var options = clientOptions()
 	options.setIdentity(identityOf(clientLeafHex, keyHex: clientKeyHex))
 	return options
 end 'clientWithCertificate'
@@ -873,14 +873,19 @@ function scenario(label String, server HttpServer) returns String
 end 'scenario'
 
 function main() returns ExitCode
-	let required = serverOptions()
+	var required = serverOptions()
 	try required.requireClientCertificates(RootCertificates from [fromHex(clientRootHex)]) otherwise return 1
-	let requested = serverOptions()
+	var requested = serverOptions()
 	try requested.requestClientCertificates(RootCertificates from [fromHex(clientRootHex)]) otherwise return 2
 	let requiredServer = try HttpServer.bindTls("127.0.0.1", port: 0, options: required) otherwise return 3
-	let requestedServer = try HttpServer.bindTls("127.0.0.1", port: 0, options: requested) otherwise return 4
+	let requestedServer = try HttpServer.bindTls("127.0.0.1", port: 0, options: requested) otherwise 'requiredServerEnded'
+		requiredServer.close()
+		return 4
+	end 'requiredServerEnded'
 	print("{scenario("required", server: requiredServer)}\n")
 	print("{scenario("requested", server: requestedServer)}\n")
+	requiredServer.close()
+	requestedServer.close()
 	return 0
 end 'main'
 ```

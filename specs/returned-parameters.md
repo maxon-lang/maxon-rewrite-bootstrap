@@ -888,7 +888,7 @@ typealias PairOp = function(Num, Num) returns (Num, Num)
 
 function apply(op PairOp, a Num, b Num) returns Num
 	let pair = op(a, b)
-	return pair.0 + pair.1
+	return try pair.0 + pair.1 otherwise panic("out of range")
 end 'apply'
 
 function main() returns ExitCode

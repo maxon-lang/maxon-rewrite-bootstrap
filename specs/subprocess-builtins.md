@@ -2550,7 +2550,7 @@ typealias Byte = int(0 to u8.max)
 
 typealias ByteArray = Array with Byte
 
-function appendToken(out ByteArray, token String)
+function appendToken(mutates out ByteArray, token String)
 	let bytes = token.toByteArray()
 	let n = bytes.count()
 	for i in 0 upto n 'byteLoop'

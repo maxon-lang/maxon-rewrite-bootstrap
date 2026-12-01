@@ -575,7 +575,7 @@ end 'narrow'
 
 function main() returns ExitCode
 	let mine = b"\x41"
-	return wide.anyByte(narrow((try mine.get(0) otherwise 0) as Byte)) as ExitCode
+	return try wide.anyByte(narrow(try (try mine.get(0) otherwise 0) as Byte otherwise panic("out of range"))) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -666,7 +666,7 @@ typealias Bytes = Array with Byte
 typealias Smalls = Array with Small
 
 function takesBytes(b Bytes) returns ExitCode
-	return b.count()
+	return try b.count() as ExitCode otherwise panic("out of range")
 end 'takesBytes'
 
 function main() returns ExitCode
@@ -825,7 +825,7 @@ typealias Byte = int(0 to 1000)
 typealias Bytes = Array with Byte
 
 function takesMine(b Bytes) returns ExitCode
-	return b.count()
+	return try b.count() as ExitCode otherwise panic("out of range")
 end 'takesMine'
 
 function main() returns ExitCode
@@ -847,7 +847,7 @@ typealias Byte = int(0 to u8.max)
 typealias Bytes = Array with Byte
 
 function takesMine(b Bytes) returns ExitCode
-	return b.count()
+	return try b.count() as ExitCode otherwise panic("out of range")
 end 'takesMine'
 
 function main() returns ExitCode
@@ -902,7 +902,7 @@ typealias Byte = int(0 to u8.max)
 typealias Bytes = Array with Byte
 
 function takesNarrow(b Bytes) returns ExitCode
-	return b.count() as ExitCode
+	return try b.count() as ExitCode otherwise panic("out of range")
 end 'takesNarrow'
 
 function main() returns ExitCode
@@ -1538,7 +1538,7 @@ end 'Holder'
 
 function main() returns ExitCode
 	let h = Holder.create()
-	return h.items.count() as ExitCode
+	return try h.items.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

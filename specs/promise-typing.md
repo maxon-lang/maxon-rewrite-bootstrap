@@ -175,7 +175,7 @@ typealias IntPromiseArray = Array with IntPromise
 type Batch
 	export let pending as IntPromiseArray
 
-	static function create(pending IntPromiseArray) returns Self
+	static function create(consumes pending IntPromiseArray) returns Self
 		return Self{pending: pending}
 	end 'create'
 end 'Batch'
@@ -240,7 +240,7 @@ typealias JobArray = Array with Job
 type Job
 	export var pending as IntPromise
 
-	static function create(pending IntPromise) returns Self
+	static function create(consumes pending IntPromise) returns Self
 		return Self{pending: pending}
 	end 'create'
 end 'Job'

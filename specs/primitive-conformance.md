@@ -281,8 +281,8 @@ end 'Point'
 type Box uses T where T implements Equatable
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function matchesLiteral() returns bool
@@ -323,8 +323,8 @@ end 'Point'
 type Box uses T where T implements Equatable
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function matchesLiteral() returns bool
@@ -369,8 +369,8 @@ type Mix uses A, B where A implements Equatable, B implements Equatable
 	export var a as A
 	export var b as B
 
-	static function create(a A, b B) returns Self
-		return Self{a: a, b: b}
+	static function create(a A, b B) returns Self where A implements Copyable, B implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 
 	function cross() returns bool
@@ -417,8 +417,8 @@ type Pair uses T where T implements Weird
 	export var a as T
 	export var b as T
 
-	static function create(a T, b T) returns Self
-		return Self{a: a, b: b}
+	static function create(a T, b T) returns Self where T implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 
 	function eq() returns bool

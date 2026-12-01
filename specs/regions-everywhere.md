@@ -187,7 +187,7 @@ type Cursor
 	var items as TallyArray
 
 	static function create(items TallyArray) returns Self
-		return Self{items: items}
+		return Self{items: items.clone()}
 	end 'create'
 
 	function size() returns Count
@@ -467,7 +467,7 @@ type Shelf implements Parts
 	end 'create'
 
 	function part() returns Part
-		return self.inner
+		return self.inner.clone()
 	end 'part'
 end 'Shelf'
 

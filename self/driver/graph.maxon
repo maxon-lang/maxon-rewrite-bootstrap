@@ -497,7 +497,7 @@ end 'modulesOf'
 function runStages(mutates p ast.Project, from Stage, memory project.SourceFiles, first Count, goal Goal, makesProgram bool, output String, options Options, ready frozen with backend.UnitList, mutates errs diag.ErrorList) returns Run
 	var run = Run.make(compileOf(p, from: from, first: first, goal: goal, makesProgram: makesProgram, output: output, options: options), modules: p.modules.count())
 	takeHomes(run, p: p)
-	run.started = Outcome.start(startedKnown(run.compile, works: run.work), failed: errs.count() > 0)
+	run.started = Outcome.start(startedKnown(run.compile, works: run.work), earlier: errs)
 	run.earlierErrors = errs.count()
 	if options.timings then run.timings = Timings.start(Stage.allCaseNames, modules: p.modules.count())
 	startGraph(run.graph, c: run.compile, from: from)
@@ -560,7 +560,7 @@ function execute(mutates run Run, mutates p ast.Project, memory project.SourceFi
 		let stage = run.graph.tasks[t].stage
 		var taskErrors = diag.ErrorList.create(0)
 		var state = TaskState.skipped
-		if outcome.mustSkip(stage, runsPast: not run.compile.options.reportsAll) 'skip'
+		if outcome.mustSkip(stage) 'skip'
 			outcome.skipped = true
 		end 'skip' else 'run'
 			var timing = TaskTiming.of(run.timings.enabled)

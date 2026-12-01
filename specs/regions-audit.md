@@ -558,7 +558,7 @@ typealias MakerPromise = Promise with Maker
 type Holder
 	export var pending as MakerPromise
 
-	static function around(pending MakerPromise) returns Self
+	static function around(consumes pending MakerPromise) returns Self
 		return Self{pending: pending}
 	end 'around'
 end 'Holder'

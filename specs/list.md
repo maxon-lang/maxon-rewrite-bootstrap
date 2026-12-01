@@ -925,7 +925,7 @@ end 'probeReadings'
 function main() returns ExitCode
 	let r = Readings from [3]
 	print("{r.count()}")
-	return probe.probeReadings()
+	return probeReadings()
 end 'main'
 ```
 ```maxoncstderr

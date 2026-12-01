@@ -169,7 +169,7 @@ end 'checkB'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return a.checkA() + b.checkB()
+	return try a.checkA() + b.checkB() otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -703,7 +703,7 @@ function main() returns ExitCode
 	let v = 500 as Byte
 	b.push(v)
 	let r = (try b.get(0) otherwise 0) / 100
-	return (r as ExitCode) + narrow.narrowByte()
+	return (r as ExitCode) + narrowByte()
 end 'main'
 ```
 ```maxoncstderr
@@ -864,7 +864,7 @@ typealias B = Array with High
 
 function main() returns ExitCode
 	var b = B.create(0)
-	return a.fromA() + (b.count() as ExitCode)
+	return try a.fromA() + (b.count() as ExitCode) otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -2519,7 +2519,7 @@ function main() returns ExitCode
 	var b = lib.Bag.create()
 	b.items = [400, 500]
 	let one = try local.get(0) otherwise 0
-	return b.second() + (one as ExitCode)
+	return try b.second() + (one as ExitCode) otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

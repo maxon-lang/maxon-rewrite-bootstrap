@@ -206,9 +206,9 @@ service Store
 		return Self{kept: 0}
 	end 'create'
 
-	export function keep(consumes box Box)
+	export function keep(mutates self, consumes box Box)
 		let n = box.n
-		self.kept = self.kept + n
+		self.kept = try self.kept + n otherwise panic("out of range")
 	end 'keep'
 end 'Store'
 

@@ -127,8 +127,8 @@ type Options
 	// the runtime, instead of adding the library's modules to the program; the options that SharedRuntime.prepare is given
 	// ask it to compile the library, with its IR as lowered where keepsLowered.
 	var sharesLibrary as bool
-	// reportsAll makes the check report, as `fix` needs, every error of the earliest stage that has one: past the errors that
-	// halt a body (diag.codeHalts), and with no stage run past it, whose errors would come before the one to fix first.
+	// reportsAll makes the check report, as `fix` needs, every error it meets: past the errors that halt a body
+	// (diag.codeHalts), and in the stages of the check that run past a failure, as a compile reports them.
 	var reportsAll as bool
 	// reportsOwners makes the check report what the owner analysis finds (check.Checker.reportsOwners), as a fix that writes
 	// the ends of owners needs: `rewrite --owners` and the fix of the spec tests.

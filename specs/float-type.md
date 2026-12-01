@@ -512,7 +512,7 @@ function settle(mutates r Ratio)
 end 'settle'
 
 function main() returns ExitCode
-	var level = 0.5 as Ratio
+	var level = try 0.5 as Ratio otherwise panic("out of range")
 	settle(level)
 	return 0
 end 'main'

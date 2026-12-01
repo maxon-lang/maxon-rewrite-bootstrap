@@ -746,8 +746,8 @@ The compiler is single-threaded today, and the principle decides where each chec
 own declarations, the standard library and the declarations of the modules the module names, because another module's names are
 always qualified. A call into another module is typed from the callee's declared return type and recorded (`check.PendingCall`);
 the verify stage binds its arguments to the callee's parameters (`check.verifyCalls`), and the bounds of a type argument wait the
-same way (`check.verifyBounds`). The range analysis and the ownership pass run in the verify stage, after those, on a module
-that found no error there. Each stage of a module is a task that waits only for the module's stage before it and for the
+same way (`check.verifyBounds`). The range analysis and the ownership pass run in the verify stage, after those, on each function
+whose body the check found sound and that reaches nothing an error refused (see "Errors" below). Each stage of a module is a task that waits only for the module's stage before it and for the
 stages of the modules it names (see "The modules phase"); the deferral is what lets a module go on to its next stage as soon as
 the modules it names have finished theirs, which is what parallel compilation, planned, will use.
 
@@ -1405,8 +1405,20 @@ runs the stages that can report an error.
 every module; a task one of whose inputs failed in an earlier stage, directly or through the tasks it waited on, or was
 skipped, is not started (`Outcome.mustSkip`), since its errors would not be reported. The one exception is the check: a
 stage of the check (aliases to verify) runs past a failure of an earlier stage of the check, of its own module or of a module
-it names, and its errors are reported beside the earliest, but for the verify's passes that follow values, which are reported
-past a failure of their own module only. A failed declaration is marked, not fatal: a parameter whose type an error refused
+it names, and its errors are reported beside the earliest. The verify's passes that follow values, the range analysis and the
+ownership pass, run on every function of a module with no error, and on a module with one (in an earlier stage, of its own or
+of a module it waited on, or in the verify's own checks before them) only on each function whose body is sound
+(`check.soundBodies`): no error of any stage of the module's check stands in it (`check.Checker.unsoundBodies`, from the sites
+of the stages' errors, `Checker.errorSites`: an error in the function's text, consequences included, or in the declaration of
+its type or extension outside every method, a conformance, a field or a where clause, which refuses what the methods read),
+nor did the range analysis before the ownership pass find one, it has no expression that a refusal left with no type (a call of
+a function whose result an error refused) nor an argument the check left untyped for a refused parameter, its signature was not
+refused, and each of its locals has a type whose declaration no error refused. A module with a syntax error, a body or a
+declaration its parse abandoned, runs neither, as maxon runs no semantic pass on a program its parser refused. The values of
+declarations and the tries the analysis finds needless are judged only in a module with no error, and the provisional findings
+of a module with one are dropped, as maxon prints a dropped promise only while no other error stands. The range analysis reports
+each operation or cast whose known value its type does not hold and goes on past it, with the value as any of its type's, where
+another failure ends the walk of its function. A failed declaration is marked, not fatal: a parameter whose type an error refused
 is a refused spec (`ast.ParamSpec.refused`), so a call of its function is still checked for its arity and its other
 arguments (`ast.FuncEntry.paramsKnown`); a declaration whose name another took first is refused with it, each standing by
 its name alone, and a typealias declared twice refuses the type that owns it; and an error that refuses nothing the check
@@ -1430,11 +1442,16 @@ of its types. A use of a moved value (`E3102`) is all the ownership pass says of
 there too (`E3186`) is of a value that is gone, and a value that must be ended (one with a destructor) stays moved past
 such a use, so the end of its scope does not refuse to drop it (`E3919`). Some errors are provisional (`CompileError.provisional`): maxon raises them only in its semantic check, which a refusal of its
 parser keeps from running. A call of a function nothing declares (`E3004`) is dropped from a body that halted, and the ownership
-pass's dropped promise (`E3213`, `E3212`) and value that cannot be dropped (`E3919`) are dropped from a module whose pass found
-an error that halts, as a borrowed promise moved (`E3141`). A function or type that an end of another label closes
+pass's dropped promise (`E3213`, `E3212`) and value that cannot be dropped (`E3919`, an owner of a service included) are dropped from a module whose pass found
+an error that halts, as a borrowed promise moved (`E3141`), and from a module the pass runs on past an error, as maxon
+prints its dropped promise only while no other error stands. A function or type that an end of another label closes
 before its body does is refused by the parser (`E2008`), the indented lines after it being the rest of its body. A clean body pays one compare of the error count per statement. A compile for `fix`
-(`Options.reportsAll`) halts nothing and runs no stage past a failure, so the first error it reports is the one to fix
-first. Lower and emit still run only on a program with no error. Which tasks run is decided by their
+(`Options.reportsAll`) halts nothing, recovers from a syntax error and runs the stages of the check past a failure as a compile
+does, the errors found before its stages (a load's parse) counting as the parse's, failed or recovered (`Outcome.start`), so
+the fixes mend what the passes that follow values find in sound bodies beside the earliest error. Fixing a spec test that
+minimaxon refuses with the code it expects beside other errors mends those (every fix but of an expected place or code, and the
+missing tries and ends of owners but of an expected place) and keeps the result only when the runner's own compile of it gives
+what the test expects (`fixAroundExpected`, `passesAsRun`). Lower and emit still run only on a program with no error. Which tasks run is decided by their
 inputs alone, never by what else has run, so it is the same for every executor and number of workers. Within a stage every
 module is visited, so one run reports the errors of all modules. Of the lower, only the first module in module
 order that failed is reported, since an instance whose type arguments nest without end fails every module that reaches it. An error raised at a node is a `diag.Site` (module handle, offset); when the compile ends

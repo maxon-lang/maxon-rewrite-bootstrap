@@ -392,7 +392,7 @@ typealias Tally = int(0 to u64.max)
 
 function bump(mutates n Tally, k Tally) returns Tally
 	sleep(1)
-	n = n + 1
+	n = try n + 1 otherwise panic("out of range")
 	return k
 end 'bump'
 

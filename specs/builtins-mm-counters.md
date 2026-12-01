@@ -509,7 +509,7 @@ function churn(rounds Count) returns Count
 	var seen = 0 as Count
 	for _ in 0 upto rounds 'each'
 		let empty = ByteArray.create(0)
-		seen = seen + empty.count() + 1
+		seen = try seen + empty.count() + 1 otherwise panic("out of range")
 	end 'each'
 	return seen
 end 'churn'

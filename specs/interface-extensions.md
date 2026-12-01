@@ -972,7 +972,7 @@ type BagIter implements Iterator with Integer
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		i = i - 1
+		i = try i - 1 otherwise panic("out of range")
 		if i <= 0 'exhausted'
 			throw IterationError.exhausted
 		end 'exhausted'
@@ -993,7 +993,7 @@ type Bag implements Iterable with (Integer, BagIter)
 	function walk() returns Integer
 		var total = 0 as Integer
 		for x in self 'loop'
-			total = total + x
+			total = try total + x otherwise panic("out of range")
 		end 'loop'
 		return total
 	end 'walk'

@@ -312,6 +312,7 @@ end 'main'
 ```
 
 <!-- test: error-method-unnamed-args -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -319,8 +320,8 @@ typealias Integer = int(i64.min to i64.max)
 type Adder
 	var total as Integer
 
-	function addTwo(a Integer, b Integer)
-		total = total + a + b
+	function addTwo(mutates self, a Integer, b Integer)
+		total = try total + a + b otherwise panic("out of range")
 	end 'addTwo'
 
 	static function create(total Integer) returns Self
@@ -389,13 +390,14 @@ end 'main'
 ```
 
 <!-- test: error-static-method-unnamed-args -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
 
 type Factory
 	static function create(x Integer, y Integer) returns Integer
-		return x * 10 + y
+		return try x * 10 + y otherwise panic("out of range")
 	end 'create'
 end 'Factory'
 
@@ -408,6 +410,7 @@ error E2053: specs/method-calls/error-static-method-unnamed-args.maxon:12:27: th
 ```
 
 <!-- test: error-instance-method-too-many-args -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -415,8 +418,8 @@ typealias Integer = int(i64.min to i64.max)
 type Counter
 	var count as Integer
 
-	function increment()
-		count = count + 1
+	function increment(mutates self)
+		count = try count + 1 otherwise panic("out of range")
 	end 'increment'
 
 	static function create(count Integer) returns Self

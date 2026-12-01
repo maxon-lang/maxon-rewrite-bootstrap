@@ -4213,8 +4213,8 @@ typealias Level = int(0 to 125)
 type Cell uses U
 	export var item as U
 
-	static function create(item U) returns Self
-		return Self{item: item}
+	static function create(item U) returns Self where U implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 end 'Cell'
 
@@ -4223,8 +4223,8 @@ typealias IntCell = Cell with Level
 type Sink uses T
 	var tag as T
 
-	static function create(tag T) returns Self
-		return Self{tag: tag}
+	static function create(tag T) returns Self where T implements Copyable
+		return Self{tag: tag.clone()}
 	end 'create'
 
 	export function put(consumes c IntCell, extra Count = sizeof(T)) returns Count
@@ -4251,8 +4251,8 @@ end 'main'
 type Sink uses T
 	var tag as T
 
-	static function create(tag T) returns Self
-		return Self{tag: tag}
+	static function create(tag T) returns Self where T implements Copyable
+		return Self{tag: tag.clone()}
 	end 'create'
 
 	export function width(extra Count = sizeof(T)) returns Count
@@ -4642,14 +4642,14 @@ type Box uses T
 	var v as T
 	typealias Peers = Array with Self
 
-	static function peers(v T) returns Peers
+	static function peers(v T) returns Peers where T implements Copyable
 		var out = Peers.create(0)
-		out.push(Self{v: v})
+		out.push(Self{v: v.clone()})
 		return out
 	end 'peers'
 
 	static function count(bs Peers) returns Integer
-		return bs.count() as Integer
+		return try bs.count() as Integer otherwise panic("out of range")
 	end 'count'
 end 'Box'
 
@@ -4694,7 +4694,7 @@ type Box uses T
 	var v as T
 	typealias Slot = Holder with Self
 
-	static function replaced(v T, w T) returns T where T implements Copyable
+	static function replaced(v T, w T) returns T where T implements Droppable and Copyable
 		var s = Slot.of(Self{v: v.clone()})
 		s.put(Self{v: w.clone()})
 		let b = s.take()

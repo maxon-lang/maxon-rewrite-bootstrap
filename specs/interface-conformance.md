@@ -326,7 +326,7 @@ end 'Widget'
 
 function main() returns ExitCode
 	var w = Widget.create()
-	return w.process(7)
+	return try w.process(7) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -371,7 +371,7 @@ function main() returns ExitCode
 	var bag = beta.Bag.create(0)
 	bag.push(3)
 	let spare = alpha.Bag.create(0)
-	return (store.put(bag) + (spare.count() as alpha.Integer)) as ExitCode
+	return try (store.put(bag) + (spare.count() as alpha.Integer)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -452,7 +452,7 @@ end 'Store'
 function main() returns ExitCode
 	let store = Store.create()
 	let spare = Bytes.create(0)
-	return (store.put("A".toByteArray()) + (spare.count() as Integer)) as ExitCode
+	return try (store.put("A".toByteArray()) + (spare.count() as Integer)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -992,8 +992,8 @@ end 'Point'
 type Box uses T where T implements Wide
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function run() returns Code

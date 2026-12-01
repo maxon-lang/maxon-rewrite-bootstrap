@@ -1538,7 +1538,7 @@ typealias WideCol = Array with Wide
 typealias NarrowCol = Array with Narrow
 
 function widthOf(c NarrowCol) returns ExitCode
-	return c.count() as ExitCode
+	return try c.count() as ExitCode otherwise panic("out of range")
 end 'widthOf'
 
 function main() returns ExitCode

@@ -3562,13 +3562,13 @@ service Taker
 		return Self{taken: 0}
 	end 'create'
 
-	export function takeCrate(c Crate) returns Count
+	export function takeCrate(mutates self, c Crate) returns Count
 		let (b, _) = c.pr
 		let weight = match b.item 'c'
 			empty gives 0
 			held(t) gives t.n
 		end 'c'
-		self.taken = self.taken + weight
+		self.taken = try self.taken + weight otherwise panic("out of range")
 		return self.taken
 	end 'takeCrate'
 end 'Taker'

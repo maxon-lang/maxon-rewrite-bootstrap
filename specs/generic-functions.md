@@ -111,8 +111,8 @@ typealias Row = int(0 to 100)
 
 typealias RowArray = Array with Row
 
-function same(a T, b T) uses T returns T where T implements Equatable
-	return a
+function same(a T, b T) uses T returns T where T implements Equatable and Copyable
+	return a.clone()
 end 'same'
 
 function takesRow(r Row) returns Row
@@ -327,8 +327,8 @@ already been refused at its call, so inference reports nothing.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-function larger(a T, b T) uses T returns T where T implements Comparable
-	return a if a > b else b
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
+	return a.clone() if a > b else b.clone()
 end 'larger'
 
 function main() returns ExitCode
@@ -388,12 +388,13 @@ end 'main'
 ```
 
 <!-- test: error.a-method-of-a-generic-type-declares-its-own-type-parameter -->
+<!-- positions: moved -->
 ```maxon
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function pair(other U) uses U returns String
@@ -456,11 +457,11 @@ typealias Score = int(0 to 100)
 
 typealias Ratio = float(0.0 to 1.0)
 
-function smaller(a T, b T) uses T returns T where T implements Comparable
+function smaller(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a < b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'smaller'
 
 function same(a T, b T) uses T returns bool where T implements Equatable
@@ -963,8 +964,8 @@ error E3006: <fragment>:12:10: duplicate definition of 'pick' — already declar
 <!-- positions: moved -->
 ```maxon
 // --- file: a/a.maxon
-function pick(a T) uses T returns T
-	return a
+function pick(a T) uses T returns T where T implements Copyable
+	return a.clone()
 end 'pick'
 
 export function fromA() returns String
@@ -1092,11 +1093,11 @@ error E3005: <fragment>:3:13: argument type mismatch for 'actual': expected 'Ass
 <!-- test: error.an-undeclared-argument-is-reported-once -->
 <!-- positions: moved -->
 ```maxon
-function larger(a T, b T) uses T returns T where T implements Comparable
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
 	if a > b 'first'
-		return a
+		return a.clone()
 	end 'first'
-	return b
+	return b.clone()
 end 'larger'
 
 function main() returns ExitCode
@@ -1397,8 +1398,8 @@ export function larger(a T, b T) uses T returns T where T implements Comparable
 end 'larger'
 
 // --- file: beta/c.maxon
-export function larger(a T, b T) uses T returns T where T implements Comparable
-	return a
+export function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
+	return a.clone()
 end 'larger'
 
 // --- file: main.maxon
@@ -1693,13 +1694,13 @@ end 'use8'
 function main() returns ExitCode
 	var total = 0 as Integer
 	total = total + use1()
-	total = total + use2()
-	total = total + use3()
-	total = total + use4()
-	total = total + use5()
-	total = total + use6()
-	total = total + use7()
-	total = total + use8()
+	total = try total + use2() otherwise panic("out of range")
+	total = try total + use3() otherwise panic("out of range")
+	total = try total + use4() otherwise panic("out of range")
+	total = try total + use5() otherwise panic("out of range")
+	total = try total + use6() otherwise panic("out of range")
+	total = try total + use7() otherwise panic("out of range")
+	total = try total + use8() otherwise panic("out of range")
 	print("{total}\n")
 	return 0
 end 'main'

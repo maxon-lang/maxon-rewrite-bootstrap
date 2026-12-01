@@ -59,7 +59,7 @@ typealias Wide = int(0 to u64.max)
 
 typealias WideCol = Array with Wide
 
-function writeThrough(col WideCol, value Wide)
+function writeThrough(mutates col WideCol, value Wide)
 	try col.set(0, value: value) otherwise panic("set")
 end 'writeThrough'
 

@@ -290,7 +290,7 @@ end 'main'
 typealias Count = int(0 to 100)
 
 function bump(mutates n Count)
-	n = n + 1
+	n = try n + 1 otherwise panic("out of range")
 end 'bump'
 
 function main() returns ExitCode
@@ -310,7 +310,7 @@ A literal is not storage, so there is no variable for the write to reach.
 typealias Count = int(0 to 100)
 
 function bump(mutates n Count)
-	n = n + 1
+	n = try n + 1 otherwise panic("out of range")
 end 'bump'
 
 function main() returns ExitCode

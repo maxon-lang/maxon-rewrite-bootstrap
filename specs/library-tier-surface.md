@@ -960,7 +960,7 @@ end 'Array'
 
 function main() returns ExitCode
 	let bytes = b"hello".clone()
-	return bytes.rawLength() as ExitCode
+	return try bytes.rawLength() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

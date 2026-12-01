@@ -403,11 +403,11 @@ type Labelled
 	export let label as ByteArray
 
 	static function create(label ByteArray) returns Self
-		return Self{label: label}
+		return Self{label: label.clone()}
 	end 'create'
 
 	function size() returns Integer
-		return self.label.count() as Integer
+		return try self.label.count() as Integer otherwise panic("out of range")
 	end 'size'
 end 'Labelled'
 
@@ -425,10 +425,10 @@ end 'Names'
 
 function main() returns ExitCode
 	let names = Names.create()
-	let roster = Roster.create(0)
+	var roster = Roster.create(0)
 	roster.push(b"first")
 	let labelled = Labelled.create(names.spell(freeze(try roster.get(0) otherwise panic("the roster holds one name"))))
-	return labelled.size() as ExitCode
+	return try labelled.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

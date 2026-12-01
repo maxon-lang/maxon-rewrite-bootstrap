@@ -320,7 +320,7 @@ typealias Integer = int(i64.min to i64.max)
 A first argument whose parameter has no default is positional — a label on it is E2052.
 ```maxon
 function add(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -338,7 +338,7 @@ error E2052: <fragment>:7:13: the first argument cannot be named because its par
 The second and later arguments must be labelled — a bare value there is E2053.
 ```maxon
 function add(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -356,7 +356,7 @@ error E2053: <fragment>:7:16: the second and later arguments must be named ('nam
 The argument count must match the callee's parameter count — E3036.
 ```maxon
 function add(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -1340,7 +1340,7 @@ function pick() returns Box
 end 'pick'
 
 function main() returns ExitCode
-	return pick().n as ExitCode
+	return try pick().n as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1705,7 +1705,7 @@ error E3005: <fragment>:12:10: match arms give incompatible types: 'String' vs '
 <!-- positions: moved -->
 ```maxon
 function double(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'double'
 
 function main() returns ExitCode
@@ -1726,7 +1726,7 @@ error E3004: <fragment>:8:27: call to undefined function 'frobnicate'
 A `name:` label that matches no parameter is E3037.
 ```maxon
 function add(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode

@@ -55,12 +55,13 @@ reported by the parser, where the type is known.
 ## Tests
 
 <!-- test: error.from-literal-requires-the-conformance -->
+<!-- positions: moved -->
 ```maxon
 type Wrapper
 	export let value as String
 
 	static function init(value String) returns Wrapper
-		return Wrapper{value: value}
+		return Wrapper{value: value.clone()}
 	end 'init'
 end 'Wrapper'
 
@@ -147,14 +148,15 @@ error E3005: <fragment>:15:7: type mismatch: 'cannot compare Box with Box'
 ```
 
 <!-- test: error.comparing-two-generic-instances-without-equals-is-refused -->
+<!-- positions: moved -->
 ```maxon
 typealias Count = int(0 to 100)
 
 type Box uses T
 	export var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -413,9 +415,9 @@ type Digits implements InitableFromArrayLiteral with Digit
 	static function init(digits DigitArray) returns Self
 		var total = 0 as Number
 		for d in digits 'each'
-			total = total * 10 + (d as Number)
+			total = try total * 10 + (d as Number) otherwise panic("out of range")
 		end 'each'
-		return Self{value: total, length: digits.count() as Number}
+		return Self{value: total, length: try digits.count() as Number otherwise panic("out of range")}
 	end 'init'
 end 'Digits'
 

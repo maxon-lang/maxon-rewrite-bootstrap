@@ -181,7 +181,7 @@ end 'Five'
 
 function main() returns ExitCode
 	let f = Five.make()
-	return f.score() as ExitCode
+	return try f.score() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -328,7 +328,7 @@ end 'Box'
 
 function main() returns ExitCode
 	let b = Box.of(4)
-	return b.broken() as ExitCode
+	return try b.broken() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

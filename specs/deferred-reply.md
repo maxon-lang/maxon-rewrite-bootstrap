@@ -844,7 +844,7 @@ service Gate
 		return Self{waiting: TallyReplyArray.create(0)}
 	end 'create'
 
-	export function ask() returns Tally throws ReplyStopped
+	export function ask(mutates self) returns Tally throws ReplyStopped
 		let pending = reply.later()
 		self.waiting.push(pending)
 		return
@@ -857,6 +857,8 @@ end 'Gate'
 
 function main() returns ExitCode
 	let gate = spawn Gate.create()
+	gate.handle.shutdown()
+	gate.wait()
 	return 0
 end 'main'
 ```
@@ -877,8 +879,8 @@ typealias TallyReplyArray = Array with TallyReply
 type Box uses T
 	var held as T
 
-	static function create(held T) returns Self
-		return Self{held: held}
+	static function create(held T) returns Self where T implements Copyable
+		return Self{held: held.clone()}
 	end 'create'
 end 'Box'
 
@@ -891,7 +893,7 @@ service Gate
 		return Self{waiting: TallyReplyArray.create(0)}
 	end 'create'
 
-	export function ask() returns Tally throws ReplyStopped
+	export function ask(mutates self) returns Tally throws ReplyStopped
 		let pending = reply.later()
 		self.waiting.push(pending)
 		return
@@ -904,6 +906,8 @@ end 'Gate'
 
 function main() returns ExitCode
 	let gate = spawn Gate.create()
+	gate.handle.shutdown()
+	gate.wait()
 	return 0
 end 'main'
 ```
@@ -928,7 +932,7 @@ service Gate
 		return Self{waiting: TallyReplyArray.create(0)}
 	end 'create'
 
-	export function ask() returns Tally throws ReplyStopped
+	export function ask(mutates self) returns Tally throws ReplyStopped
 		let pending = reply.later()
 		self.waiting.push(pending)
 		return
@@ -945,6 +949,8 @@ end 'unpark'
 
 function main() returns ExitCode
 	let gate = spawn Gate.create()
+	gate.handle.shutdown()
+	gate.wait()
 	return 0
 end 'main'
 ```
@@ -973,7 +979,7 @@ service Gate
 	end 'ask'
 end 'Gate'
 
-function answerLater(waiting TallyReply) returns Tally
+function answerLater(consumes waiting TallyReply) returns Tally
 	waiting.answer(1)
 	sleep(1)
 	return 1
@@ -981,6 +987,8 @@ end 'answerLater'
 
 function main() returns ExitCode
 	let gate = spawn Gate.create()
+	gate.handle.shutdown()
+	gate.wait()
 	return 0
 end 'main'
 ```
@@ -1048,7 +1056,7 @@ service Gate
 		return Self{waiting: TallyReplyArray.create(0)}
 	end 'create'
 
-	export function ask() returns Tally throws ReplyStopped
+	export function ask(mutates self) returns Tally throws ReplyStopped
 		let pending = reply.later()
 		self.waiting.push(pending)
 		return
@@ -1061,6 +1069,8 @@ end 'Gate'
 
 function main() returns ExitCode
 	let gate = spawn Gate.create()
+	gate.handle.shutdown()
+	gate.wait()
 	return 0
 end 'main'
 ```
@@ -1089,13 +1099,15 @@ service Gate
 	end 'ask'
 end 'Gate'
 
-function peek(waiting TallyReply) returns Tally
+function peek(consumes waiting TallyReply) returns Tally
 	waiting.answer(1)
 	return 1
 end 'peek'
 
 function main() returns ExitCode
 	let gate = spawn Gate.create()
+	gate.handle.shutdown()
+	gate.wait()
 	return 0
 end 'main'
 ```

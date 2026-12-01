@@ -750,10 +750,10 @@ function main() returns ExitCode
 		return 0
 	end 'asTheChild'
 	let me = try Process.executablePath() otherwise return 1
-	let childArguments = StringArray.create(0)
+	var childArguments = StringArray.create(0)
 	childArguments.push("child")
-	let child = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: childArguments) otherwise return 2
-	let readiness = try child.takeStdout() otherwise return 7
+	var child = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: childArguments) otherwise return 2
+	var readiness = try child.takeStdout() otherwise return 7
 	_ = try readiness.readLine() otherwise return 7
 	let pid = try child.processId() otherwise return 3
 	let status = seizeAndDrop(pid)
@@ -812,7 +812,7 @@ function main() returns ExitCode
 	let arguments = CommandLine.args()
 	if arguments.count() > 2 'asTheSampler'
 		let target = try int.fromString(try arguments.get(2) otherwise return 1) otherwise return 2
-		holdAndDrop(target as Pid)
+		holdAndDrop(try target as Pid otherwise panic("out of range"))
 		return 0
 	end 'asTheSampler'
 	if arguments.count() > 1 'asTheTarget'
@@ -821,13 +821,13 @@ function main() returns ExitCode
 		return 0
 	end 'asTheTarget'
 	let me = try Process.executablePath() otherwise return 1
-	let targetArguments = StringArray.create(0)
+	var targetArguments = StringArray.create(0)
 	targetArguments.push("target")
-	let target = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: targetArguments) otherwise return 2
-	let readiness = try target.takeStdout() otherwise return 7
+	var target = try StreamingSubprocess.spawn(MxExecutable.path(me.clone()), arguments: targetArguments) otherwise return 2
+	var readiness = try target.takeStdout() otherwise return 7
 	_ = try readiness.readLine() otherwise return 7
 	let pid = try target.processId() otherwise return 3
-	let samplerArguments = StringArray.create(0)
+	var samplerArguments = StringArray.create(0)
 	samplerArguments.push("sampler")
 	samplerArguments.push("{pid}")
 	let sampler = try MxSubprocess.run(MxExecutable.path(me), arguments: samplerArguments) otherwise return 4
@@ -1124,10 +1124,10 @@ function main() returns ExitCode
 		return 0
 	end 'asTheChild'
 	let me = try Process.executablePath() otherwise return 1
-	let childArguments = StringArray.create(0)
+	var childArguments = StringArray.create(0)
 	childArguments.push("child")
-	let child = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: childArguments) otherwise return 2
-	let readiness = try child.takeStdout() otherwise return 7
+	var child = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: childArguments) otherwise return 2
+	var readiness = try child.takeStdout() otherwise return 7
 	_ = try readiness.readLine() otherwise return 7
 	let pid = try child.processId() otherwise return 3
 	let status = openAndDrop(pid)
@@ -1166,10 +1166,10 @@ function main() returns ExitCode
 		return 0
 	end 'asTheChild'
 	let me = try Process.executablePath() otherwise return 1
-	let childArguments = StringArray.create(0)
+	var childArguments = StringArray.create(0)
 	childArguments.push("child")
-	let child = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: childArguments) otherwise return 2
-	let readiness = try child.takeStdout() otherwise return 7
+	var child = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: childArguments) otherwise return 2
+	var readiness = try child.takeStdout() otherwise return 7
 	_ = try readiness.readLine() otherwise return 7
 	let pid = try child.processId() otherwise return 3
 	let status = releaseAndDrop(pid)
@@ -1209,10 +1209,10 @@ function main() returns ExitCode
 		return 0
 	end 'asTheChild'
 	let me = try Process.executablePath() otherwise return 1
-	let childArguments = StringArray.create(0)
+	var childArguments = StringArray.create(0)
 	childArguments.push("child")
-	let child = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: childArguments) otherwise return 2
-	let readiness = try child.takeStdout() otherwise return 7
+	var child = try StreamingSubprocess.spawn(MxExecutable.path(me), arguments: childArguments) otherwise return 2
+	var readiness = try child.takeStdout() otherwise return 7
 	_ = try readiness.readLine() otherwise return 7
 	let pid = try child.processId() otherwise return 3
 	let status = closeAndDrop(pid)

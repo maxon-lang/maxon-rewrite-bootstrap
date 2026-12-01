@@ -879,7 +879,7 @@ function lastPathPart(path String) returns String
 	return path.sliceBytes(start, endPos: path.byteLength()).clone()
 end 'lastPathPart'
 
-function parseSingleModule(mutates ms ast.ModuleState, p ast.Project, memory SourceFiles, digests bool, recovers bool, mutates errs diag.ErrorList)
+function parseSingleModule(mutates ms ast.ModuleState, p ast.Project, memory SourceFiles, digests bool, mutates errs diag.ErrorList)
 	let mPath = ms.source.path.clone()
 	var fPaths = ast.StringList.create(0)
 	var fTexts = ast.StringList.create(0)
@@ -892,7 +892,7 @@ function parseSingleModule(mutates ms ast.ModuleState, p ast.Project, memory Sou
 	var digest = table.Digest.none()
 	if digests then digest = sourceDigest(mPath, filePaths: fPaths, fileTexts: fTexts)
 	let modID = ms.source.id
-	let res = syntax.parseModuleFiles(modID, path: mPath, filePaths: fPaths, fileTexts: fTexts, target: p.target, libraryTier: ms.source.inLibraryTier(), recovers: recovers)
+	let res = syntax.parseModuleFiles(modID, path: mPath, filePaths: fPaths, fileTexts: fTexts, target: p.target, libraryTier: ms.source.inLibraryTier(), recovers: true)
 	match consumes res 'pr'
 		ok(parsedMod) then copyParsedIntoModule(ms, p: p, parsedMod: parsedMod, digest: digest)
 		err(found) then appendErrors(errs, found: found)
@@ -1085,17 +1085,18 @@ export function parseModules(mutates p ast.Project, first Count, memory SourceFi
 	for i in first upto p.modules.count() 'each'
 		let module = p.modules[i].id
 		var ms = ast.lendModule(p, module: module, lent: ast.Lent.source, phase: ast.Phase.parse, inputs: ast.Inputs.new())
-		parseModule(ms, p: p, memory: memory, digests: false, recovers: false, errs: errs)
+		parseModule(ms, p: p, memory: memory, digests: false, errs: errs)
 		ast.giveBack(p, ms: ms)
 	end 'each'
 end 'parseModules'
 
 // parseModule reads a module's files, from memory when they are held there and from disk otherwise, parses them into the
 // module's tree and declarations, and gives the declarations their names and each type declaration its shell type. It makes the
-// digest of the module's source when digests is set. Where it recovers, a syntax error abandons only what it is in, and the
-// errors it adds are marked recovered (diag.CompileError.recovered).
-export function parseModule(mutates ms ast.ModuleState, p ast.Project, memory SourceFiles, digests bool, recovers bool, mutates errs diag.ErrorList)
-	parseSingleModule(ms, p: p, memory: memory, digests: digests, recovers: recovers, errs: errs)
+// digest of the module's source when digests is set. A syntax error abandons only what it is in, and the errors it adds are
+// marked recovered (diag.CompileError.recovered), for every compile, `fix`'s too, so that its check reaches what a compile
+// reports beside the error.
+export function parseModule(mutates ms ast.ModuleState, p ast.Project, memory SourceFiles, digests bool, mutates errs diag.ErrorList)
+	parseSingleModule(ms, p: p, memory: memory, digests: digests, errs: errs)
 	let module = ms.module
 	buildModuleTable(ms, p: p, modID: module, errs: errs)
 end 'parseModule'

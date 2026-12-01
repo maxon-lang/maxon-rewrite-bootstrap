@@ -400,7 +400,7 @@ typealias Wide = int(i64.min to i64.max)
 typealias UnaryOp = function(Wide) returns Wide
 
 function twice(v Wide) returns Wide
-	return v * 2
+	return try v * 2 otherwise panic("out of range")
 end 'twice'
 
 function pickFn() returns UnaryOp

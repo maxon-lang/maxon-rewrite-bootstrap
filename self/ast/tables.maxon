@@ -730,6 +730,11 @@ export type Typing
 		locals.push(e)
 		return id
 	end 'allocLocal'
+
+	// localType is the type of the local id.
+	export function localType(id LocalID) returns TypeID
+		return (try locals.get(id as Count) otherwise panic("a local past the typing's")).ty
+	end 'localType'
 end 'Typing'
 
 export function setNodeType(mutates tp Typing, node NodeID, ty TypeID)

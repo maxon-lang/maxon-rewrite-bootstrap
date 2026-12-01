@@ -414,7 +414,7 @@ type Holder uses T
 		return self.mixed.yAt(0)
 	end 'original'
 
-	function copied() returns T where T implements Copyable
+	function copied() returns T where T implements Droppable and Copyable
 		return self.mixed.snapshot().yAt(0)
 	end 'copied'
 end 'Holder'
@@ -3451,13 +3451,14 @@ error E3181: <fragment>:23:9: type parameter 'T' of 'wrapped' cannot be 'Named':
 ```
 
 <!-- test: error.a-generic-alias-over-itself-is-reported-as-a-cycle-and-its-parameter-defers-nothing -->
+<!-- positions: moved -->
 An alias that is its own type argument is reported as a cycle once, and a parameter declared with it adds no error and does not walk the instance without end.
 ```maxon
 type Box uses T
 	var value as T
 
-	static function create(value T) returns Self
-		return Self{value: value}
+	static function create(value T) returns Self where T implements Copyable
+		return Self{value: value.clone()}
 	end 'create'
 end 'Box'
 
@@ -5217,7 +5218,7 @@ type Outer uses T, U
 	typealias M = Mid with (T, U)
 	var n as Integer
 
-	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Droppable and Copyable
+	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Copyable
 		let m = M.create(t, z: u)
 		return try n + m.tag otherwise panic("out of range")
 	end 'build'
@@ -5293,7 +5294,7 @@ type Outer uses T, U
 	typealias M = Mid with (T, U)
 	var n as Integer
 
-	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Droppable and Copyable
+	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Copyable
 		let m = M.create(t, z: u)
 		return try n + m.tag otherwise panic("out of range")
 	end 'build'
@@ -5364,7 +5365,7 @@ type Outer uses T, U
 	typealias M = Mid with (T, U)
 	var n as Integer
 
-	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Droppable and Copyable
+	function build(t T, u U) returns Integer where T implements Droppable and Copyable, U implements Copyable
 		let m = M.create(t, z: u)
 		return try n + m.tag otherwise panic("out of range")
 	end 'build'
@@ -7007,6 +7008,7 @@ end 'main'
 ```
 
 <!-- test: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused -->
+<!-- positions: moved -->
 `Holder.make()` returns `T`, and neither the arguments nor an alias fix it, so the call has no type and is refused where it is written.
 ```maxon
 enum HolderError implements Error
@@ -7016,8 +7018,8 @@ end 'HolderError'
 type Holder uses T
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
 	static function make() returns T throws HolderError
@@ -7036,13 +7038,14 @@ error E3162: <fragment>:19:21: 'Holder' is named without type arguments and noth
 ```
 
 <!-- test: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused-without-an-otherwise -->
+<!-- positions: moved -->
 The same call bound with no `otherwise` has no type either, and is refused at the call rather than at a later use of the binding.
 ```maxon
 type Holder uses T
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
 	static function make() returns T
@@ -7106,15 +7109,15 @@ A static method in value position, through an instance alias, is refused.
 type Holder uses T where T implements Equatable
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
-	static function pick(a T, b T) returns T
+	static function pick(a T, b T) returns T where T implements Copyable
 		if a == b 'same'
-			return b
+			return b.clone()
 		end 'same'
-		return a
+		return a.clone()
 	end 'pick'
 end 'Holder'
 
@@ -7233,6 +7236,7 @@ noted 5
 ```
 
 <!-- test: error.an-instance-method-named-statically-without-its-receiver-is-refused -->
+<!-- positions: moved -->
 An instance method called as `Adder.bump()` carries no receiver argument, and the call is refused as an instance method without a receiver.
 ```maxon
 type Adder
@@ -7242,8 +7246,8 @@ type Adder
 		return Self{total: 0}
 	end 'create'
 
-	function bump(by Count)
-		self.total = self.total + by
+	function bump(mutates self, by Count)
+		self.total = try self.total + by otherwise panic("out of range")
 	end 'bump'
 end 'Adder'
 
@@ -7257,17 +7261,18 @@ error E3193: <fragment>:15:8: 'bump' is an instance method of 'Adder' and needs 
 ```
 
 <!-- test: error.an-instance-method-named-through-an-instance-alias-without-its-receiver-is-refused -->
+<!-- positions: moved -->
 The same call through an instance alias, where the call already names an instance, is refused as an instance method without a receiver and not typed through it.
 ```maxon
 type Box uses T
 	export var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
 	function widen(by Count) returns Count
-		return by + 1
+		return try by + 1 otherwise panic("out of range")
 	end 'widen'
 end 'Box'
 

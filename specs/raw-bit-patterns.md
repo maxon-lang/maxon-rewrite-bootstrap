@@ -1007,6 +1007,7 @@ Stack trace:
 ```
 
 <!-- test: a-signed-counter-through-an-interface-to-an-unsigned-quantity-parameter-is-refused -->
+<!-- positions: moved -->
 ### …and at a call through an INTERFACE, where the call site checks it
 ```maxon
 typealias Count = int(0 to u64.max)
@@ -1025,7 +1026,7 @@ end 'Plain'
 
 extension Plain implements Shower
 	function show(c Count) returns Count
-		return c + self.tag
+		return try c + self.tag otherwise panic("out of range")
 	end 'show'
 end 'Plain'
 
@@ -1102,7 +1103,7 @@ typealias Integer = int(i64.min to i64.max)
 
 function half(n Count) returns Integer
 	sleep(1)
-	return (n shr 1) as Integer
+	return try (n shr 1) as Integer otherwise panic("out of range")
 end 'half'
 
 function main() returns ExitCode

@@ -684,7 +684,7 @@ function collect(fail bool) returns Integer throws FatalError
 end 'collect'
 
 function main() returns ExitCode
-	return try collect(false) otherwise 99
+	return try (try collect(false) otherwise 99) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -728,7 +728,7 @@ function collect(fail bool) returns Integer throws FatalError
 end 'collect'
 
 function main() returns ExitCode
-	return try collect(false) otherwise 99
+	return try (try collect(false) otherwise 99) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

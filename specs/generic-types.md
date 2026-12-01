@@ -1500,7 +1500,7 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
@@ -1508,15 +1508,15 @@ type Other
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Other'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1556,7 +1556,7 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
@@ -1564,15 +1564,15 @@ type Other
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Other'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1596,7 +1596,7 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
@@ -1604,15 +1604,15 @@ type Other
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Other'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1637,7 +1637,7 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
@@ -1645,15 +1645,15 @@ type Other
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Other'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1665,7 +1665,7 @@ type Holder
 	export var b as LeafBox
 
 	static function create(b LeafBox) returns Self
-		return Self{b: b}
+		return Self{b: b.clone()}
 	end 'create'
 
 	function replace(_ LeafBox) returns ExitCode
@@ -1689,7 +1689,7 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
@@ -1697,15 +1697,15 @@ type Other
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Other'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1733,7 +1733,7 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
@@ -1741,15 +1741,15 @@ type Other
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Other'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1774,7 +1774,7 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
@@ -1782,15 +1782,15 @@ type Other
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Other'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1822,15 +1822,15 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1855,15 +1855,15 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1871,8 +1871,8 @@ type Pair uses A, B
 	export var first as A
 	export var second as B
 
-	static function create(first A, second B) returns Self
-		return Self{first: first, second: second}
+	static function create(first A, second B) returns Self where A implements Copyable, B implements Copyable
+		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 end 'Pair'
 
@@ -1900,15 +1900,15 @@ type Leaf
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'Leaf'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -2619,8 +2619,8 @@ typealias Tally = int(0 to u64.max)
 type Wrap uses T
 	export let held as T
 
-	static function create(held T) returns Self
-		return Self{held: held}
+	static function create(held T) returns Self where T implements Copyable
+		return Self{held: held.clone()}
 	end 'create'
 end 'Wrap'
 
@@ -2838,15 +2838,15 @@ type S0
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'S0'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -2867,15 +2867,15 @@ type S0
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'S0'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -2898,15 +2898,15 @@ type S0
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'S0'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -3302,8 +3302,8 @@ wants.
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -3332,8 +3332,8 @@ is none.
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -3499,8 +3499,8 @@ wrong and not merely that one of them is.
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -3644,8 +3644,8 @@ typealias Integer = int(i64.min to i64.max)
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -3670,8 +3670,8 @@ that only taught the numeric arm would leave half the defect live.
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -3838,8 +3838,8 @@ end 'Point'
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -4044,7 +4044,7 @@ type Label
 	export var n as Integer
 
 	static function create(t String, n Integer) returns Self
-		return Self{text: t, n: n}
+		return Self{text: t.clone(), n: n}
 	end 'create'
 end 'Label'
 
@@ -4059,8 +4059,8 @@ end 'Other'
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -4100,8 +4100,8 @@ end 'Label'
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 
 	function clobber()
@@ -4491,7 +4491,7 @@ type Holder
 	export var a as IntArray
 
 	static function create(a IntArray) returns Self
-		return Self{a: a}
+		return Self{a: a.clone()}
 	end 'create'
 end 'Holder'
 
@@ -5614,6 +5614,7 @@ them `error.` cases whose own subject it masks; separating the sound instances f
 instantiation fold this rule deliberately does without.
 
 <!-- test: error.opaque-type-parameter-at-a-concrete-aggregate-argument -->
+<!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -5622,11 +5623,11 @@ type Inner uses P
 	let s as String
 
 	function tag() returns Integer
-		return s.count()
+		return try s.count() as Integer otherwise panic("out of range")
 	end 'tag'
 
-	static function create(p P, s String) returns Self
-		return Self{p: p, s: s}
+	static function create(p P, s String) returns Self where P implements Copyable
+		return Self{p: p.clone(), s: s.clone()}
 	end 'create'
 end 'Inner'
 
@@ -5657,6 +5658,7 @@ error E3005: <fragment>:22:13: argument type mismatch for 's': expected 'String'
 ```
 
 <!-- test: error.opaque-type-parameter-at-a-concrete-aggregate-argument-of-a-plain-function -->
+<!-- positions: moved -->
 The same rule with no generic in the CALLEE at all — a plain `takeText(s String)` reached from inside a
 generic body. It is the wider shape and the one that shows the rule is not about the callee's own
 instance: the argument door alone decides it.
@@ -5664,7 +5666,7 @@ instance: the argument door alone decides it.
 typealias Integer = int(i64.min to i64.max)
 
 function takeText(s String) returns Integer
-	return s.count()
+	return try s.count() as Integer otherwise panic("out of range")
 end 'takeText'
 
 type Outer uses T
@@ -5692,6 +5694,7 @@ error E3005: <fragment>:12:10: argument type mismatch for 's': expected 'String'
 ```
 
 <!-- test: error.opaque-type-parameter-at-a-concrete-aggregate-argument-is-refused-at-a-matching-instantiation -->
+<!-- positions: moved -->
 ⭐ **THE CONTROL, AND IT IS A REFUSAL.** The first case's program with its ONE instantiation changed to
 `Outer with String`, so `T` is bound to exactly the type the formal declares — without this rule it would
 compile and print `3`. It is refused, for the reason the section above gives: the body is checked once,
@@ -5705,11 +5708,11 @@ type Inner uses P
 	let s as String
 
 	function tag() returns Integer
-		return s.count()
+		return try s.count() as Integer otherwise panic("out of range")
 	end 'tag'
 
-	static function create(p P, s String) returns Self
-		return Self{p: p, s: s}
+	static function create(p P, s String) returns Self where P implements Copyable
+		return Self{p: p.clone(), s: s.clone()}
 	end 'create'
 end 'Inner'
 
@@ -5775,6 +5778,7 @@ error E3005: <fragment>:8:3: Cannot return 'type parameter' from function declar
 ```
 
 <!-- test: error.opaque-type-parameter-at-a-boxed-union-argument-explains-itself -->
+<!-- positions: moved -->
 A boxed UNION formal carries a NOMINAL identity, so this pairing is refused by the argument door's identity
 arm and never reaches the tag rule at all. It is pinned because the READER is
 the same reader: one fault gets one explanation, so the identity arm quotes the same tail the tag arm does
@@ -5790,7 +5794,7 @@ end 'Message'
 function takeMsg(m Message) returns Integer
 	return match m 'm'
 		silent gives 1
-		text(b) gives b.count()
+		text(b) gives try b.count() as Integer otherwise panic("out of range")
 	end 'm'
 end 'takeMsg'
 
@@ -5819,6 +5823,7 @@ error E3005: <fragment>:20:10: argument type mismatch for 'm': expected 'Message
 ```
 
 <!-- test: error.concrete-value-passed-to-a-type-parameter-parameter -->
+<!-- positions: moved -->
 The mirror of `error.opaque-field-write-in-the-shared-body-refuses-a-concrete-value`, one door along: a
 concrete `Label` handed to a parameter the shared body declares as `T`. Both are the same rule about
 the same thing — a `T` place is opaque inside the shared body — and both are decided by the one
@@ -5850,12 +5855,12 @@ end 'Label'
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 
-	function put(v T) returns T
-		return v
+	function put(v T) returns T where T implements Copyable
+		return v.clone()
 	end 'put'
 
 	function clobber() returns T
@@ -5867,7 +5872,7 @@ typealias NumBox = Box with Num
 
 function main() returns ExitCode
 	var b = NumBox.create(1)
-	return b.clobber() as ExitCode
+	return try b.clobber() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5883,8 +5888,8 @@ type Pair uses A, B
 	export var a as A
 	export var b as B
 
-	static function create(a A, b B) returns Self
-		return Self{a: a, b: b}
+	static function create(a A, b B) returns Self where A implements Copyable, B implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 end 'Pair'
 
@@ -6059,7 +6064,7 @@ end 'Bag'
 
 function main() returns ExitCode
 	let b = Bag.create(3)
-	return (b.only() - 3) as ExitCode
+	return try (b.only() - 3) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -6098,17 +6103,17 @@ type Bag implements Container with Thing
 	export var value as Thing
 
 	static function create(v Thing) returns Self
-		return Self{value: v}
+		return Self{value: v.clone()}
 	end 'create'
 
 	function only() returns Thing
-		return self.value
+		return self.value.clone()
 	end 'only'
 end 'Bag'
 
 function main() returns ExitCode
 	let b = Bag.create(Thing.create(3))
-	return (b.only().n - 3) as ExitCode
+	return try (b.only().n - 3) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -6171,8 +6176,8 @@ public type Pair uses A, B
 	export var a as A
 	export var b as B
 
-	static function create(a A, b B) returns Self
-		return Self{a: a, b: b}
+	static function create(a A, b B) returns Self where A implements Copyable, B implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 end 'Pair'
 
@@ -6210,8 +6215,8 @@ type Pair uses A, B
 	export var a as A
 	export var b as B
 
-	static function create(a A, b B) returns Self
-		return Self{a: a, b: b}
+	static function create(a A, b B) returns Self where A implements Copyable, B implements Copyable
+		return Self{a: a.clone(), b: b.clone()}
 	end 'create'
 end 'Pair'
 
@@ -7465,7 +7470,7 @@ type Outer uses U
 	typealias InnerLooped = Looped with U
 	public var count as Whole
 
-	static function build(item U, spare U) returns Self where U implements Droppable and Copyable
+	static function build(item U, spare U) returns Self where U implements Copyable
 		let twice = InnerTwice.create(item)
 		let looped = InnerLooped.create(item, spare: spare, n: 2)
 		return Self{count: try twice.source() + looped.source() otherwise panic("out of range")}
@@ -7623,6 +7628,7 @@ error E3102: <fragment>:11:21: use of moved value 'item': its ownership moved to
 ```
 
 <!-- test: error.a-field-reaching-its-owner-through-a-held-container-nests-without-end -->
+<!-- positions: moved -->
 `Nest.kids` holds an array of `Nest` over a type built from `U`, which no value of `U` is stored in; the instances are laid out all the same, so the nesting never ends.
 
 ```maxon
@@ -7631,8 +7637,8 @@ typealias Tally = int(0 to u64.max)
 type Cell uses T
 	export let item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 end 'Cell'
 

@@ -239,7 +239,7 @@ here is the value convention ceasing to cover `pair`, which is the regression to
 typealias Num = int(0 to 1000)
 
 function pair(a Num, b Num) returns (Num, Num)
-	return (a + 1, b + 2)
+	return (try a + 1 otherwise panic("out of range"), try b + 2 otherwise panic("out of range"))
 end 'pair'
 
 function main() returns ExitCode
@@ -480,7 +480,7 @@ function classify(x Num) returns (bool, Num)
 	if x == 0 'zero'
 		return (false, 0)
 	end 'zero'
-	return (x > 500, x + 1)
+	return (x > 500, try x + 1 otherwise panic("out of range"))
 end 'classify'
 
 function main() returns ExitCode
@@ -523,7 +523,7 @@ function split(x Num) returns (Num, bool)
 	if x == 0 'zero'
 		return (0, false)
 	end 'zero'
-	return (x + 1, x > 500)
+	return (try x + 1 otherwise panic("out of range"), x > 500)
 end 'split'
 
 function main() returns ExitCode
@@ -1244,7 +1244,7 @@ type Sink uses K, T
 	let make as Maker
 	var count as Integer
 
-	static function create(make Maker) returns Self
+	static function create(consumes make Maker) returns Self
 		return Self{make: make, count: 0}
 	end 'create'
 
@@ -1263,7 +1263,7 @@ type Top uses U
 	typealias S = Sink with (Integer, U)
 	var sink as S
 
-	static function create(make Maker) returns Self
+	static function create(consumes make Maker) returns Self
 		return Self{sink: S.create(make)}
 	end 'create'
 
@@ -1307,7 +1307,7 @@ type Sink uses K, T
 	let make as Maker
 	var count as Integer
 
-	static function create(make Maker) returns Self
+	static function create(consumes make Maker) returns Self
 		return Self{make: make, count: 0}
 	end 'create'
 
@@ -1326,7 +1326,7 @@ type Top uses U
 	typealias S = Sink with (Integer, U)
 	var sink as S
 
-	static function create(make Maker) returns Self
+	static function create(consumes make Maker) returns Self
 		return Self{sink: S.create(make)}
 	end 'create'
 
@@ -1675,7 +1675,7 @@ function coerce(t PY) returns PX
 end 'coerce'
 
 function main() returns ExitCode
-	return coerce(makeY()).1 as ExitCode
+	return try coerce(makeY()).1 as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1710,7 +1710,7 @@ function coerce(t PY) returns PX
 end 'coerce'
 
 function main() returns ExitCode
-	return coerce(makeY()).1 as ExitCode
+	return try coerce(makeY()).1 as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1821,7 +1821,7 @@ typealias Byte = int(0 to u8.max)
 typealias Bytes = Array with Byte
 
 function takesNarrow(p (Bytes, String)) returns ExitCode
-	return p.0.count() as ExitCode
+	return try p.0.count() as ExitCode otherwise panic("out of range")
 end 'takesNarrow'
 
 function main() returns ExitCode
@@ -3003,7 +3003,7 @@ function pair() returns (Tally, Tally)
 end 'pair'
 
 function total(p (Score, Score)) returns Score
-	return p.0 + p.1
+	return try p.0 + p.1 otherwise panic("out of range")
 end 'total'
 
 function main() returns ExitCode
@@ -3622,8 +3622,8 @@ type Box uses T
 	var item as T
 	var tag as Num
 
-	static function create(item T, tag Num) returns Self
-		return Self{item: item, tag: tag}
+	static function create(item T, tag Num) returns Self where T implements Copyable
+		return Self{item: item.clone(), tag: tag}
 	end 'create'
 
 	export function tagOf() returns Num
@@ -3699,8 +3699,8 @@ type Box uses T
 	var item as T
 	var tag as Num
 
-	static function create(item T, tag Num) returns Self
-		return Self{item: item, tag: tag}
+	static function create(item T, tag Num) returns Self where T implements Copyable
+		return Self{item: item.clone(), tag: tag}
 	end 'create'
 
 	export function tagOf() returns Num
@@ -3790,7 +3790,7 @@ end 'second'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return first.first() + second.second()
+	return try first.first() + second.second() otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -3821,8 +3821,8 @@ Returns 43.
 ```maxon
 typealias Num = int(0 to 1000)
 
-function wrap(x T) uses T returns (T, Num)
-	return (x, 40)
+function wrap(x T) uses T returns (T, Num) where T implements Copyable
+	return (x.clone(), 40)
 end 'wrap'
 
 function launch(x T) uses T returns Num
@@ -4026,7 +4026,7 @@ function pair() returns Integer
 end 'pair'
 
 function main() returns ExitCode
-	return pair() as ExitCode
+	return try pair() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5058,7 +5058,7 @@ typealias Holding = (Wides, Wide)
 typealias Narrowed = (Narrows, Wide)
 
 function holdingOf(n Wide) returns Holding
-	let w = Wides.create(0)
+	var w = Wides.create(0)
 	w.push(n)
 	return (w, n)
 end 'holdingOf'

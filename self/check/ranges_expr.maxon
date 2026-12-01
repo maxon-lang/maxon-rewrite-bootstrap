@@ -988,7 +988,7 @@ function refusesKnownValue(mutates r Ranges, p ast.Project, ms ast.ModuleState, 
 	if typeSpan(ms.types, reads: p.types, t: ty).has(v.lo) then return false
 	let low = ast.typeEntry(ms.types, reads: p.types, t: ty).minVal.toString()
 	let high = ast.typeEntry(ms.types, reads: p.types, t: ty).maxVal.toString()
-	rangeRaise(r, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: diag.resultOutOfRange(known, alias: nameOfType(p, ms: ms, t: ty), low: low, high: high))
+	rangeRefuseKnown(r, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: diag.resultOutOfRange(known, alias: nameOfType(p, ms: ms, t: ty), low: low, high: high))
 	return true
 end 'refusesKnownValue'
 
@@ -1352,7 +1352,7 @@ function refusesKnownCast(mutates r Ranges, p ast.Project, ms ast.ModuleState, e
 		return false
 	end 'unknown'
 	if typeSpan(ms.types, reads: p.types, t: ty).has(v.lo) then return false
-	rangeRaise(r, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: v.lo.toString(), target: ty))
+	rangeRefuseKnown(r, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: valueOutOfRange(p, ms: ms, value: v.lo.toString(), target: ty))
 	return true
 end 'refusesKnownCast'
 

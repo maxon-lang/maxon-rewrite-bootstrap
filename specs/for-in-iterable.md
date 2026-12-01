@@ -356,6 +356,7 @@ end 'main'
 ```
 
 <!-- test: error.a-factory-throwing-another-error-is-refused -->
+<!-- positions: moved -->
 The loop absorbs what the traversal protocol throws without binding it, so the error type is pinned to
 the payload-free `IterationError` — `advance()`'s rule, applied to the factory.
 ```maxon
@@ -376,7 +377,7 @@ type Countdown
 		return self.n
 	end 'current'
 
-	function advance() throws IterationError
+	function advance(mutates self) throws IterationError
 		if self.n <= 1 'done'
 			throw IterationError.exhausted
 		end 'done'

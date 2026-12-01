@@ -380,7 +380,7 @@ end 'probeCounts'
 function main() returns ExitCode
 	let s = Counts from [3]
 	print("{s.count()}")
-	return probe.probeCounts()
+	return probeCounts()
 end 'main'
 ```
 ```maxoncstderr

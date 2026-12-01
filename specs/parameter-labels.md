@@ -150,12 +150,13 @@ end 'main'
 ```
 
 <!-- test: error-missing-param-name -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
 
 function add(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -167,12 +168,13 @@ error E2053: <fragment>:10:16: the second and later arguments must be named ('na
 ```
 
 <!-- test: error-unknown-param-name -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
 
 function greet(name Integer, suffix Integer) returns Integer
-	return name + suffix
+	return try name + suffix otherwise panic("out of range")
 end 'greet'
 
 function main() returns ExitCode
@@ -184,12 +186,13 @@ error E3037: <fragment>:10:19: 'greet' has no parameter named 'person'
 ```
 
 <!-- test: error-first-arg-named -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
 
 function add(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -201,6 +204,7 @@ error E2052: <fragment>:10:13: the first argument cannot be named because its pa
 ```
 
 <!-- test: error-method-first-arg-named -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -215,7 +219,7 @@ type Pair
 	let b as Integer
 
 	function combine(first Integer, second Integer) returns Integer
-		return a + b + first + second
+		return try a + b + first + second otherwise panic("out of range")
 	end 'combine'
 
 	static function create(a Integer, b Integer) returns Self

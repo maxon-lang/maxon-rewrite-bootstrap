@@ -268,7 +268,7 @@ end 'int'
 
 function main() returns ExitCode
 	let n = 5
-	return n.peek() as ExitCode
+	return try n.peek() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

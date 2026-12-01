@@ -167,8 +167,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function bump(by Integer)
-		self.count = self.count + by
+	export function bump(mutates self, by Integer)
+		self.count = try self.count + by otherwise panic("out of range")
 	end 'bump'
 
 	export function total() returns Integer
@@ -190,7 +190,10 @@ end 'describe'
 
 function main() returns ExitCode
 	let h = spawn Calc.create()
-	return serve(h) as ExitCode
+	let result = try serve(h) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -620,8 +623,8 @@ service Calc
 		return 3
 	end 'version'
 
-	export function bump(by Integer)
-		self.count = self.count + by
+	export function bump(mutates self, by Integer)
+		self.count = try self.count + by otherwise panic("out of range")
 	end 'bump'
 end 'Calc'
 
@@ -900,7 +903,7 @@ end 'forever'
 service Sink
 	var n as Integer
 
-	static function create(p IntPromise) returns Self
+	static function create(consumes p IntPromise) returns Self
 		p.cancel()
 		return Self{n: 1}
 	end 'create'
@@ -1291,8 +1294,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function ping()
-		self.n = self.n + 1
+	export function ping(mutates self)
+		self.n = try self.n + 1 otherwise panic("out of range")
 	end 'ping'
 end 'Store'
 
@@ -1891,7 +1894,7 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	function record(v Integer)
+	function record(mutates self, v Integer)
 		self.count = v
 	end 'record'
 end 'Calc'
@@ -2440,8 +2443,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(s String)
-		self.n = self.n + 1
+	export function keep(mutates self, s String)
+		self.n = try self.n + 1 otherwise panic("out of range")
 		print("kept {s}\n")
 	end 'keep'
 end 'Store'
@@ -2575,10 +2578,10 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(w frozen with Wrap)
+	export function keep(mutates self, w frozen with Wrap)
 		match w 'm'
 			held(t) then print("kept {t}\n")
-			empty then self.n = self.n + 100
+			empty then self.n = try self.n + 100 otherwise panic("out of range")
 		end 'm'
 	end 'keep'
 end 'Store'
@@ -2598,8 +2601,8 @@ function main() returns ExitCode
 	let h = spawn Store.create()
 	let other = spawn Store.create()
 	let first = Wrap.held("first{1}")
-	try offer(h, w: first) otherwise panic("a capacity of one takes the first send")
-	try offer(h, w: first) otherwise (e) 'refused'
+	try offer(h, w: freeze(first)) otherwise panic("a capacity of one takes the first send")
+	try offer(h, w: freeze(first)) otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped then return 1
 		end 'why'
@@ -2721,8 +2724,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(s String)
-		self.n = self.n + 1
+	export function keep(mutates self, s String)
+		self.n = try self.n + 1 otherwise panic("out of range")
 		print("kept {s}\n")
 	end 'keep'
 end 'Store'
@@ -2799,8 +2802,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(s String)
-		self.n = self.n + (s.byteLength() as Integer)
+	export function keep(mutates self, s String)
+		self.n = try self.n + (s.byteLength() as Integer) otherwise panic("out of range")
 	end 'keep'
 end 'Store'
 
@@ -4895,8 +4898,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function bump(by Integer)
-		self.count = self.count + by
+	export function bump(mutates self, by Integer)
+		self.count = try self.count + by otherwise panic("out of range")
 	end 'bump'
 
 	export function total() returns Integer
@@ -10004,7 +10007,7 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(value Integer)
+	export function keep(mutates self, value Integer)
 		self.n = value
 	end 'keep'
 end 'Store'
@@ -10035,7 +10038,7 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function keep(value Narrow)
+	export function keep(mutates self, value Narrow)
 		self.n = value as Wide
 	end 'keep'
 end 'Store'
@@ -10063,8 +10066,8 @@ service Calc
 		return Self{n: 0}
 	end 'create'
 
-	export function bump()
-		self.n = self.n + 1
+	export function bump(mutates self)
+		self.n = try self.n + 1 otherwise panic("out of range")
 	end 'bump'
 end 'Calc'
 
@@ -10571,7 +10574,10 @@ end 'fetch'
 function main() returns ExitCode
 	let h = spawn Calc.create()
 	let v = try fetch(h) otherwise 1
-	return v as ExitCode
+	let result = try v as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -11250,7 +11256,12 @@ function main() returns ExitCode
 	let a = spawn A.create()
 	let b = spawn B.create()
 	let v = try await a.kick(b.handle, mine: a.handle) otherwise 0
-	return v as ExitCode
+	let result = try v as ExitCode otherwise panic("out of range")
+	b.handle.shutdown()
+	b.wait()
+	a.handle.shutdown()
+	a.wait()
+	return result
 end 'main'
 ```
 ```maxoncstderr
@@ -11729,17 +11740,17 @@ function's instance is: the spawn reads the instantiation off it all the same.
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
-function same(x T) uses T returns T
-	return x
+function same(x T) uses T returns T where T implements Copyable
+	return x.clone()
 end 'same'
 
 function main() returns ExitCode
@@ -11762,12 +11773,12 @@ call, so the spawn reports nothing.
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
@@ -11791,12 +11802,12 @@ slot were typed rather than opaque — and it is the reason a per-instantiation 
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
@@ -11826,12 +11837,12 @@ correct because the String's box counts its owners.
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
@@ -11924,12 +11935,12 @@ E2010 for every generic in the language, so the alias is not a service quirk.
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
@@ -11963,12 +11974,12 @@ the service drains, and the next send fails with `serviceStopped`. **Exit 0 is t
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
@@ -11978,7 +11989,7 @@ type Holder
 	var h as SmallBoxHandle
 
 	static function create(h SmallBoxHandle) returns Self
-		return Self{h: h}
+		return Self{h: h.clone()}
 	end 'create'
 
 	function ask() returns Whole
@@ -12009,12 +12020,12 @@ still be sent through.
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
@@ -12085,12 +12096,12 @@ sabotage**, with a concrete-typed field unchanged in both directions as the cont
 type Box uses T
 	var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	export function peek() returns T
-		return self.item
+	export function peek() returns T where T implements Copyable
+		return self.item.clone()
 	end 'peek'
 end 'Box'
 
@@ -12099,12 +12110,12 @@ typealias SmallBoxHandle = Box.handle with Small
 type Cell uses E
 	var slot as E
 
-	static function create(slot E) returns Self
-		return Self{slot: slot}
+	static function create(slot E) returns Self where E implements Copyable
+		return Self{slot: slot.clone()}
 	end 'create'
 
-	function grab() returns E
-		return self.slot
+	function grab() returns E where E implements Copyable
+		return self.slot.clone()
 	end 'grab'
 end 'Cell'
 
@@ -12320,7 +12331,10 @@ type Outer uses U
 
 	function go() returns Whole
 		let h = spawn Calc.create(3)
-		return try await h.peek() otherwise 0
+		let result = try await h.peek() otherwise 0
+		h.handle.shutdown()
+		h.wait()
+		return result
 	end 'go'
 end 'Outer'
 
@@ -12355,7 +12369,7 @@ service Counter
 	end 'create'
 
 	static function createStepped(seed Whole, step Whole) returns Self
-		return Self{n: seed + step}
+		return Self{n: try seed + step otherwise panic("out of range")}
 	end 'createStepped'
 
 	export function peek() returns Whole
@@ -13185,7 +13199,10 @@ function main() returns ExitCode
 	let h = spawn Svc.create()
 	let a = try await h.start() otherwise 0
 	let b = try await h.finish() otherwise 0
-	return (a + b) as ExitCode
+	let result = try (a + b) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```maxoncstderr
@@ -15084,8 +15101,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function measure(consumes s Shape)
-		self.count = self.count + s.area()
+	export function measure(mutates self, consumes s Shape)
+		self.count = try self.count + s.area() otherwise panic("out of range")
 	end 'measure'
 end 'Calc'
 
@@ -18366,6 +18383,7 @@ error E3102: <fragment>:22:31: use of moved value 'socket': its ownership moved 
 ```
 
 <!-- test: services.a-tcp-client-held-at-an-interface-type-crosses-and-echoes -->
+<!-- skip: language difference: a closure writes what it captured only where its function type mutates captures -->
 <!-- procs: 4 -->
 A connection moves into a service whose state holds a conformer of it at an interface type, and the service reads and
 writes the connection through the interface.
@@ -18823,8 +18841,8 @@ type Box uses T
 	var item as T
 	var extra as Whole
 
-	static function create(item T, extra Whole) returns Self
-		return Self{item: item, extra: extra}
+	static function create(item T, extra Whole) returns Self where T implements Copyable
+		return Self{item: item.clone(), extra: extra}
 	end 'create'
 
 	export function extraOf() returns Whole
@@ -19283,11 +19301,11 @@ type Box uses T
 	var item as T
 	var extra as Whole
 
-	static function create(item T, extra Whole) returns Self throws StartError
+	static function create(item T, extra Whole) returns Self throws StartError where T implements Copyable
 		if extra < 0 'negative'
 			throw StartError.refused
 		end 'negative'
-		return Self{item: item, extra: extra}
+		return Self{item: item.clone(), extra: extra}
 	end 'create'
 
 	export function extraOf() returns Whole
@@ -19331,11 +19349,11 @@ type Box uses T
 	var item as T
 	var extra as Whole
 
-	static function create(item T, extra Whole) returns Self throws StartError
+	static function create(item T, extra Whole) returns Self throws StartError where T implements Copyable
 		if extra < 0 'negative'
 			throw StartError.refused
 		end 'negative'
-		return Self{item: item, extra: extra}
+		return Self{item: item.clone(), extra: extra}
 	end 'create'
 
 	export function extraOf() returns Whole
@@ -19671,14 +19689,14 @@ type Worker uses T
 	var items as Items
 	var extra as Whole
 
-	static function create(seed T, extra Whole) returns Self
-		let items = Items.create(0)
-		items.push(seed)
+	static function create(seed T, extra Whole) returns Self where T implements Copyable
+		var items = Items.create(0)
+		items.push(seed.clone())
 		return Self{items: items, extra: extra}
 	end 'create'
 
 	export function total() returns Whole
-		return (self.items.count() as Whole) + self.extra
+		return try (self.items.count() as Whole) + self.extra otherwise panic("out of range")
 	end 'total'
 end 'Worker'
 
@@ -19690,8 +19708,8 @@ type Pool uses T
 		return Self{jobs: Items.create(0)}
 	end 'create'
 
-	function add(job T)
-		self.jobs.push(job)
+	function add(mutates self, job T) where T implements Copyable
+		self.jobs.push(job.clone())
 	end 'add'
 
 	function launch() returns Whole
@@ -19714,10 +19732,10 @@ function plain() returns Whole
 end 'plain'
 
 function main() returns ExitCode
-	let numbers = NumberPool.create()
+	var numbers = NumberPool.create()
 	numbers.add(1)
 	numbers.add(2)
-	let words = WordPool.create()
+	var words = WordPool.create()
 	words.add("a label long enough to be a heap string")
 	print("{plain()} {numbers.launch()} {words.launch()}\n")
 	return 0

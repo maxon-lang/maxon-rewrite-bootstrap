@@ -1020,7 +1020,7 @@ A literal is not storage, so a call through a function value has no variable for
 typealias Count = int(0 to 1000)
 
 function bump(mutates n Count)
-	n = n + 1
+	n = try n + 1 otherwise panic("out of range")
 end 'bump'
 
 function main() returns ExitCode
@@ -1040,7 +1040,7 @@ An expression is not storage either, so the write through a function value would
 typealias Count = int(0 to 1000)
 
 function bump(mutates n Count)
-	n = n + 1
+	n = try n + 1 otherwise panic("out of range")
 end 'bump'
 
 function main() returns ExitCode
@@ -1063,7 +1063,7 @@ typealias Count = int(0 to 1000)
 typealias Step = function(mutates Count)
 
 function bump(mutates n Count)
-	n = n + 1
+	n = try n + 1 otherwise panic("out of range")
 end 'bump'
 
 function run(step Step)
@@ -1097,7 +1097,7 @@ type Tally implements Counter
 	end 'create'
 
 	function bumpBy(mutates self, mutates n Count)
-		n = n + 1
+		n = try n + 1 otherwise panic("out of range")
 		self.total = n
 	end 'bumpBy'
 end 'Tally'
@@ -1477,9 +1477,9 @@ typealias Wide = int(0 to 100)
 
 typealias Narrow = int(0 to 10) implements Wide
 
-function bumpWide(mutates n Wide, tag T) uses T returns T
+function bumpWide(mutates n Wide, tag T) uses T returns T where T implements Copyable
 	n = 50
-	return tag
+	return tag.clone()
 end 'bumpWide'
 
 function main() returns ExitCode

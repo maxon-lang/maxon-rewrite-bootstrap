@@ -150,7 +150,7 @@ function main() returns ExitCode
 	shelf.add(shared)
 	var first = shelf.at(0)
 	first.n = 99
-	return shared.n as ExitCode
+	return try shared.n as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

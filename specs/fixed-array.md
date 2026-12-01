@@ -775,7 +775,7 @@ typealias Vec3 = FixedArray with 3 Int
 typealias Vec4 = FixedArray with 4 Int
 
 function wants4(v Vec4) returns Int
-	return v.count()
+	return try v.count() as Int otherwise panic("out of range")
 end 'wants4'
 
 function main() returns ExitCode
@@ -966,7 +966,7 @@ end 'FixedArray'
 
 function main() returns ExitCode
 	var v = Vec3.create()
-	return v.grow()
+	return try v.grow() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1258,7 +1258,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1266,7 +1266,7 @@ typealias StrHolder = Holder with String
 
 function main() returns ExitCode
 	var h = StrHolder.create()
-	return h.size()
+	return try h.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1293,7 +1293,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1301,7 +1301,7 @@ typealias LevelHolder = Holder with Level
 
 function main() returns ExitCode
 	var h = LevelHolder.create()
-	return h.size()
+	return try h.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1324,7 +1324,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1332,7 +1332,7 @@ typealias PercentHolder = Holder with Percent
 
 function main() returns ExitCode
 	var h = PercentHolder.create()
-	return h.size()
+	return try h.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1393,7 +1393,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1404,7 +1404,7 @@ typealias LevelHolder = Holder with Level
 function main() returns ExitCode
 	var a = IntHolder.create()
 	var b = LevelHolder.create()
-	return a.size() + b.size()
+	return try a.size() + b.size() otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1486,7 +1486,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1494,7 +1494,7 @@ typealias LevelHolder = Holder with Level
 
 function main() returns ExitCode
 	var h = LevelHolder.create()
-	return h.size()
+	return try h.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1521,7 +1521,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1542,7 +1542,7 @@ typealias LevelOuter = Outer with Level
 
 function main() returns ExitCode
 	var o = LevelOuter.create()
-	return o.size()
+	return try o.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1565,7 +1565,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1576,7 +1576,7 @@ typealias StrHolder = Holder with String
 function main() returns ExitCode
 	var a = IntHolder.create()
 	var b = StrHolder.create()
-	return a.size() + b.size()
+	return try a.size() + b.size() otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1602,7 +1602,7 @@ export type Holder uses T
 	end 'create'
 
 	export function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1623,7 +1623,7 @@ typealias StrOuter = Outer with String
 
 function main() returns ExitCode
 	var o = StrOuter.create()
-	return o.size()
+	return try o.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1638,7 +1638,7 @@ typealias StrOuter = Outer with String
 
 function main() returns ExitCode
 	var o = StrOuter.create()
-	return o.size()
+	return try o.size() as ExitCode otherwise panic("out of range")
 end 'main'
 
 // --- file: b_holder.maxon
@@ -1653,7 +1653,7 @@ export type Holder uses T
 	end 'create'
 
 	export function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -2041,7 +2041,7 @@ type Cell
 end 'Cell'
 
 function main() returns ExitCode
-	return Cell.slots(2) as ExitCode
+	return try Cell.slots(2) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3450,7 +3450,7 @@ end 'FixedArray'
 
 function main() returns ExitCode
 	var v = Vec3.create()
-	return v.bust() as ExitCode
+	return try v.bust() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3881,7 +3881,7 @@ end 'probePair'
 function main() returns ExitCode
 	let v = Pair from [3, 4]
 	print("{v.count()}")
-	return probe.probePair()
+	return probePair()
 end 'main'
 ```
 ```maxoncstderr
@@ -4989,7 +4989,7 @@ type Holder
 end 'Holder'
 
 function main() returns ExitCode
-	return Holder.make() as ExitCode
+	return try Holder.make() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5133,8 +5133,8 @@ type Pair uses T
 	export var left as T
 	export var right as T
 
-	static function create(left T, right T) returns Self
-		return Self{left: left, right: right}
+	static function create(left T, right T) returns Self where T implements Copyable
+		return Self{left: left.clone(), right: right.clone()}
 	end 'create'
 end 'Pair'
 
@@ -5304,8 +5304,8 @@ end 'FixedArray'
 type Probe uses Item where Item implements Measured
 	var item as Item
 
-	static function create(item Item) returns Self
-		return Self{item: item}
+	static function create(item Item) returns Self where Item implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function measured() returns Count

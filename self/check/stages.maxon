@@ -252,6 +252,13 @@ export function moduleBodies(mutates state ModuleState, p ast.Project, mutates e
 	checkBodies(state.checker, p: p, ms: state.unit, declared: functions, errs: errs)
 end 'moduleBodies'
 
+// noteErrorSites keeps where the errors of errs after mark, of a stage of the check of the module, stand (Checker.errorSites).
+export function noteErrorSites(mutates state ModuleState, errs diag.ErrorList, mark Count)
+	for (i, e) in errs.enumerated() 'errors'
+		if i >= mark and e.site.module == state.checker.modID then state.checker.errorSites.push(e.site.offset)
+	end 'errors'
+end 'noteErrorSites'
+
 // rangesPhases is how many phases the clock has that moduleVerify times the range analysis with, which --timings reports:
 // the analysis, in rangesPhase.
 export let rangesPhases = 1 as Count
@@ -259,9 +266,12 @@ export let rangesPhases = 1 as Count
 let rangesPhase = 0 as Count
 
 // moduleVerify checks the calls and the type arguments that the module's bodies left for the modules they reach, then
-// follows the values of the module's declarations and functions. The passes that follow values run only on a module that
-// has no error yet, in this stage or before it (failedBefore: in an earlier stage of it or of a module it waited on). A try that covers only accesses the range analysis proved is an error only of a module with no other:
-// the proof takes the rest of the program to be right, as a let that ownership would refuse to change.
+// follows the values of the module's declarations and functions. The passes that follow values run on every function of a
+// module that has no error yet, in this stage or before it (failedBefore: in an earlier stage of it or of a module it waited on),
+// and of any other on its sound bodies alone (soundBodies), whose provisional findings are then dropped, as maxon prints a
+// dropped promise only while no other error stands. The values of declarations are followed, and a try that covers only
+// accesses the range analysis proved is an error, only in a module with no other: the proof takes the rest of the program to be
+// right, as a let that ownership would refuse to change.
 export function moduleVerify(mutates state ModuleState, p ast.Project, failedBefore bool, mutates clock table.PhaseClock, mutates errs diag.ErrorList)
 	let mark = errs.count()
 	verifyExtensions(state.checker, p: p, ms: state.unit, errs: errs)
@@ -284,13 +294,105 @@ export function moduleVerify(mutates state ModuleState, p ast.Project, failedBef
 	publishWaits(state.checker, p: p, ms: state.unit, functions: functions)
 	publishUnpoliced(state.checker, p: p, ms: state.unit, functions: functions)
 	var needless = diag.ErrorList.create(0)
-	if not failedBefore and not failedSince(errs, mark: mark) 'ranges'
-		clock.restart()
-		checkRanges(state.checker, p: p, ms: state.unit, functions: functions, errs: errs, needless: needless)
-		clock.lap(rangesPhase)
-	end 'ranges'
-	if not failedBefore and not failedSince(errs, mark: mark) 'ownership'
-		checkOwnership(state.checker, p: p, ms: state.unit, functions: functions, errs: errs)
-	end 'ownership'
-	if not failedBefore and not failedSince(errs, mark: mark) then errs.append(needless)
+	let sound = not failedBefore and not failedSince(errs, mark: mark)
+	if not sound 'unsound'
+		noteErrorSites(state, errs: errs, mark: mark)
+		noteUnsoundSites(state.checker, p: p, ms: state.unit)
+	end 'unsound'
+	clock.restart()
+	var ranged = soundBodies(state.checker, p: p, ms: state.unit, functions: functions, every: sound)
+	// maxon runs no semantic pass on a program its parser refused, and a fix cannot mend a file that does not parse.
+	if state.unit.tree().refusedBodies.count() > 0 or state.unit.tree().abandoned.count() > 0 then ranged = ast.FuncIDList.create(0)
+	checkRanges(state.checker, p: p, ms: state.unit, functions: ranged, values: sound, errs: errs, needless: needless)
+	clock.lap(rangesPhase)
+	let soundAfter = sound and not failedSince(errs, mark: mark)
+	let owned = soundBodies(state.checker, p: p, ms: state.unit, functions: ranged, every: soundAfter)
+	let ownedMark = errs.count()
+	checkOwnership(state.checker, p: p, ms: state.unit, functions: owned, values: soundAfter, errs: errs)
+	if not soundAfter and not state.checker.reportsAll then diag.dropProvisionalSince(errs, mark: ownedMark)
+	if soundAfter and not failedSince(errs, mark: mark) then errs.append(needless)
 end 'moduleVerify'
+
+// soundBodies is functions, every one where every, and otherwise those the passes that follow values may read: a body that the
+// check, and the range analysis before the ownership pass, found no error in, of its own or a consequence of one elsewhere
+// (Checker.unsoundBodies), of a function whose signature no error refused, and whose locals each have a type that no error
+// refused. Such a body reaches nothing an error refused, so the passes judge it as they judge a body of a module with no error.
+function soundBodies(c Checker, p ast.Project, ms ast.ModuleState, functions ast.FuncIDList, every bool) returns ast.FuncIDList
+	if every then return functions.clone()
+	var kept = ast.FuncIDList.create(0)
+	for f in functions 'each'
+		if not c.unsoundBodies.has(f as Count) and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).refused and localsTyped(c, p: p, ms: ms, f: f) then kept.push(f)
+	end 'each'
+	return kept
+end 'soundBodies'
+
+// noteUnsoundSites adds to Checker.unsoundBodies each function of the module that an error of a stage of its check stands in
+// (Checker.errorSites), up to the verify's checks before the passes that follow values: its site is in the function whose
+// declaration holds it. An error in the declaration of a type or an extension but in none of its methods (a conformance, a
+// field, a where clause, a requirement it meets) refuses what its methods read of it, so it stands in every one of them.
+function noteUnsoundSites(mutates c Checker, p ast.Project, ms ast.ModuleState)
+	if c.errorSites.count() == 0 then return
+	let module = try p.modules.get(c.modIdx) otherwise panic("the module being verified is not in the project")
+	let sites = c.errorSites.clone()
+	for at in sites 'errors'
+		for d in module.decls 'decls'
+			match d 'k'
+				funcDecl(f) then _ = noteUnsoundAt(c, p: p, ms: ms, f: f, at: at)
+				typeDecl(td) then noteUnsoundIn(c, p: p, ms: ms, decl: td.id, endRef: td.endRef, methods: td.methods, at: at)
+				unionDecl(ud) then noteUnsoundIn(c, p: p, ms: ms, decl: ud.id, endRef: ud.endRef, methods: ud.methods, at: at)
+				enumDecl(ed) then noteUnsoundIn(c, p: p, ms: ms, decl: ed.id, endRef: ed.endRef, methods: ed.methods, at: at)
+				constDecl(_) then break
+				aliasDecl(_) then break
+				interfaceDecl(_) then break
+				extensionDecl(xd) then noteUnsoundIn(c, p: p, ms: ms, decl: xd.id, endRef: xd.endRef, methods: xd.methods, at: at)
+			end 'k'
+		end 'decls'
+	end 'errors'
+end 'noteUnsoundSites'
+
+// noteUnsoundIn notes the method of a declaration, from decl to its end label endRef, whose text holds the offset at, or every
+// method where the declaration holds it outside all of them.
+function noteUnsoundIn(mutates c Checker, p ast.Project, ms ast.ModuleState, decl ast.NodeID, endRef ast.NodeID, methods ast.FuncDeclList, at diag.U32)
+	for f in methods 'each'
+		if noteUnsoundAt(c, p: p, ms: ms, f: f, at: at) then return
+	end 'each'
+	if not holdsOffset(ms.tree(), from: decl, until: endRef, at: at) then return
+	for f in methods 'every'
+		noteUnsound(c, p: p, ms: ms, f: f)
+	end 'every'
+end 'noteUnsoundIn'
+
+// noteUnsoundAt adds the function of the declaration f to Checker.unsoundBodies where its text, from its start to its end label,
+// holds the offset at, and says whether it did.
+function noteUnsoundAt(mutates c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDecl, at diag.U32) returns bool
+	if not holdsOffset(ms.tree(), from: f.id, until: f.endRef, at: at) then return false
+	noteUnsound(c, p: p, ms: ms, f: f)
+	return true
+end 'noteUnsoundAt'
+
+function noteUnsound(mutates c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDecl)
+	match consumes ast.nodeFunc(p, ms: ms, module: c.modID, node: f.id) 'entry'
+		some(fid) then c.unsoundBodies.insert(fid as Count, value: true)
+		none then break
+	end 'entry'
+end 'noteUnsound'
+
+// holdsOffset is whether the text of a declaration, from the node from to its end label until, holds the offset at.
+function holdsOffset(tree ast.Tree, from ast.NodeID, until ast.NodeID, at diag.U32) returns bool
+	return until != 0 and at >= tree.startOf(from) and at <= tree.startOf(until)
+end 'holdsOffset'
+
+// localsTyped is whether each local of the function f has a type, and one whose declaration no error refused.
+function localsTyped(c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncID) returns bool
+	var at as Count
+	if not c.typing.funcLocals.find(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).nodeID as Count, slot: at) then return true
+	return everyLocalTyped(c, p: p, ms: ms, locals: c.typing.funcLocals.valueAt(at))
+end 'localsTyped'
+
+function everyLocalTyped(c Checker, p ast.Project, ms ast.ModuleState, locals ast.LocalIDList) returns bool
+	for l in locals 'each'
+		let t = c.typing.localType(l)
+		if t == ast.noType or ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).refused then return false
+	end 'each'
+	return true
+end 'everyLocalTyped'

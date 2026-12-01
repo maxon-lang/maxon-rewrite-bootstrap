@@ -311,6 +311,7 @@ end 'main'
 ```
 
 <!-- test: error.void-throwing-self-receiver-in-value-position -->
+<!-- positions: moved -->
 ⚠ **THE CONTROL, AND WITHOUT IT THE CASE ABOVE IS ALSO GREEN WHEN THE CHECK IS SIMPLY GONE.** A void
 throwing method under a `try` in VALUE position is still refused — by the TAG, at the `try`'s own
 position (`parseTry`'s `voidInValue`, E3059).
@@ -335,11 +336,11 @@ type Gate
 		return Self{n: 0}
 	end 'create'
 
-	function bump(v Integer) throws E
+	function bump(mutates self, v Integer) throws E
 		if v < 0 'neg'
 			throw E.bad
 		end 'neg'
-		n = n + v
+		n = try n + v otherwise panic("out of range")
 	end 'bump'
 
 	function drive() returns Integer throws E
@@ -350,7 +351,7 @@ end 'Gate'
 
 function main() returns ExitCode
 	var g = Gate.create()
-	return try g.drive() otherwise 8
+	return try (try g.drive() otherwise 8) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

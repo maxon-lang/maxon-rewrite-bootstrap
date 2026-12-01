@@ -1155,7 +1155,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 
@@ -1220,7 +1220,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return slot.count()
+		return try slot.count() as Int otherwise panic("out of range")
 	end 'size'
 end 'Holder'
 ```
@@ -1435,7 +1435,7 @@ type Box uses T implements Iterable with (T, BoxIter) where T implements Copyabl
 	typealias TArr = Array with T
 	var items as TArr
 
-	static function create(items TArr) returns Self
+	static function create(items TArr) returns Self where T implements Copyable
 		return Self{items: items.clone()}
 	end 'create'
 

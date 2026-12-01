@@ -108,19 +108,24 @@ type Ranges
 	end 'make'
 end 'Ranges'
 
-// checkRanges analyses the defaults of the module's record fields, then the bodies of its functions, and gives needless
-// the tries that cover only proven accesses.
-function checkRanges(mutates c Checker, p ast.Project, ms ast.ModuleState, functions ast.FuncIDList, mutates errs diag.ErrorList, mutates needless diag.ErrorList)
+// checkRanges analyses the defaults of the module's record fields and its other values where values, then the bodies of
+// functions, and gives needless the tries that cover only proven accesses. A function it finds an error in is unsound to the
+// ownership pass after it (Checker.unsoundBodies).
+function checkRanges(mutates c Checker, p ast.Project, ms ast.ModuleState, functions ast.FuncIDList, values bool, mutates errs diag.ErrorList, mutates needless diag.ErrorList)
 	var r = Ranges.make(c.modID, modIdx: c.modIdx, typing: exchange(c.typing, value: ast.Typing.new(c.modID)))
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
-		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
-		rangeCheckValues(r, p: p, ms: ms, ord: ord)
-	end 'decls'
-	for i in 0 upto functions.count() 'functions'
+	if values 'values'
+		for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
+			let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
+			rangeCheckValues(r, p: p, ms: ms, ord: ord)
+		end 'decls'
+	end 'values'
+	for f in functions 'functions'
+		let before = r.errs.count()
 		r.failed = false
-		rangeParamValues(r, p: p, ms: ms, fid: functions[i])
+		rangeParamValues(r, p: p, ms: ms, fid: f)
 		r.failed = false
-		rangeFunction(r, p: p, ms: ms, fid: functions[i], behaviour: false)
+		rangeFunction(r, p: p, ms: ms, fid: f, behaviour: false)
+		if r.errs.count() > before then c.unsoundBodies.insert(f as Count, value: true)
 	end 'functions'
 	c.typing = exchange(r.typing, value: ast.Typing.new(c.modID))
 	rangeHandOver(r, errs: errs)
@@ -332,6 +337,19 @@ function rangeRaise(mutates r Ranges, p ast.Project, ms ast.ModuleState, node as
 	r.failed = true
 	checkFail(r.modID, off: ms.tree().startOf(node), code: code, msg: msg, errs: r.errs)
 end 'rangeRaise'
+
+// rangeRefuseKnown reports an operation or a cast whose operands the analysis knows and whose one value its type does not
+// hold, which does not end the walk: the walk goes on with the value as any of its type's, which is what a later statement
+// reads of it whether or not the refusal stood, so each such refusal of a function has its error, as maxon reports each, and
+// one where a loop is walked again.
+function rangeRefuseKnown(mutates r Ranges, p ast.Project, ms ast.ModuleState, node ast.NodeID, consumes code String, consumes msg String)
+	if r.failed then return
+	let off = ms.tree().startOf(node)
+	for e in r.errs 'said'
+		if e.site.offset == off and e.code == code and e.message == msg then return
+	end 'said'
+	checkFail(r.modID, off: off, code: code, msg: msg, errs: r.errs)
+end 'rangeRefuseKnown'
 
 // rangeRaiseFixed is rangeRaise for an error whose message names the change that fix makes.
 function rangeRaiseFixed(mutates r Ranges, p ast.Project, ms ast.ModuleState, node ast.NodeID, consumes code String, consumes msg String, consumes fix diag.Fix)

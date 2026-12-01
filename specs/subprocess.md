@@ -1873,8 +1873,8 @@ something to search for, so it is resolved exactly as the same relative `Executa
 line answers what the first does.
 ```maxon
 function verdictOf(executable MxExecutable, workingDirectory FilePath) returns String
-	let config = Configuration.create(executable)
-	config.workingDirectory = WorkingDirectory.at(workingDirectory)
+	var config = Configuration.create(executable)
+	config.workingDirectory = WorkingDirectory.at(workingDirectory.clone())
 	var verdict = "ran"
 	try config.run() otherwise (e) 'handler'
 		match e 'kind'

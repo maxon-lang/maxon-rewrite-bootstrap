@@ -3143,7 +3143,7 @@ end 'slotted'
 function main() returns ExitCode
 	var a = BufList.create(0)
 	a.push("hello".toByteArray())
-	return slotted((a, 7)) as ExitCode
+	return try slotted((a, 7)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3614,7 +3614,7 @@ end 'size'
 
 function main() returns ExitCode
 	let h = Held.mem("hello".toByteArray())
-	return size(h) as ExitCode
+	return try size(h) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3897,6 +3897,7 @@ error E2015: <fragment>:15:15: Unsupported: `__ManagedMemory` member 'count' —
 ```
 
 <!-- test: error.an-array-alias-at-a-struct-field-keeps-the-array-surface -->
+<!-- positions: moved -->
 
 ⭐⭐ **THE OVER-ACCEPTANCE CONTROL, and it is the load-bearing one.** `__ManagedMemory with Byte` and
 `Array with Byte` intern to the IDENTICAL instance, so this field's `MaxonType` is the very one the case
@@ -3908,7 +3909,7 @@ type Holder
 	export var buf as ByteArray
 
 	static function create(buf ByteArray) returns Self
-		return Self{buf: buf}
+		return Self{buf: buf.clone()}
 	end 'create'
 end 'Holder'
 
@@ -4371,6 +4372,7 @@ end 'main'
 ```
 
 <!-- test: error.a-generic-arguments-array-spelling-keeps-the-array-surface -->
+<!-- positions: moved -->
 
 ⭐⭐ **THE OVER-ACCEPTANCE CONTROL, and the whole reason the fact may not live on the instance.** This is
 the identical program at the identical `GenericInstanceId`; only the ARGUMENT's spelling differs, and it
@@ -4379,12 +4381,12 @@ alone decides the roster.
 type Cell uses U
 	export var slot as U
 
-	static function make(slot U) returns Self
-		return Self{slot: slot}
+	static function make(slot U) returns Self where U implements Copyable
+		return Self{slot: slot.clone()}
 	end 'make'
 
-	function get() returns U
-		return slot
+	function get() returns U where U implements Copyable
+		return slot.clone()
 	end 'get'
 end 'Cell'
 
@@ -4547,12 +4549,12 @@ case, so a rule that leaked at either of them would serve the buffer's roster he
 type Cell uses U
 	export var slot as U
 
-	static function make(slot U) returns Self
-		return Self{slot: slot}
+	static function make(slot U) returns Self where U implements Copyable
+		return Self{slot: slot.clone()}
 	end 'make'
 
-	function get() returns U
-		return slot
+	function get() returns U where U implements Copyable
+		return slot.clone()
 	end 'get'
 end 'Cell'
 
@@ -4560,12 +4562,12 @@ type Holder uses T
 	export typealias TCell = Cell with T
 	export var cell as TCell
 
-	static function make(cell TCell) returns Self
-		return Self{cell: cell}
+	static function make(cell TCell) returns Self where T implements Copyable
+		return Self{cell: cell.clone()}
 	end 'make'
 
-	function inner() returns TCell
-		return cell
+	function inner() returns TCell where T implements Copyable
+		return cell.clone()
 	end 'inner'
 end 'Holder'
 

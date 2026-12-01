@@ -2327,6 +2327,7 @@ else. This is a TYPE rule: it fires for a plain top-level function that captures
 would fire just the same if closures did not exist.
 
 <!-- test: first-class-function.function-value-into-int-local-errors -->
+<!-- positions: moved -->
 The same rule for a LOCAL. The value is never read, so nothing downstream would report the mismatch:
 without this rule the whole program would compile CLEAN.
 ```maxon
@@ -2334,7 +2335,7 @@ without this rule the whole program would compile CLEAN.
 typealias Integer = int(i64.min to i64.max)
 
 function dbl(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'dbl'
 
 function main() returns ExitCode
@@ -2365,6 +2366,7 @@ error E3005: specs/first-class-functions/first-class-function.capturing-closure-
 ```
 
 <!-- test: first-class-function.function-value-returned-as-int-errors -->
+<!-- positions: moved -->
 The RETURN position reaches the same mismatch by a different road: the numeric widening table
 answers only for numeric kinds, so the return check asks the type rule first, and a function kind
 gets the worded type error rather than falling off the table as an E9001 "Unhandled cast
@@ -2374,7 +2376,7 @@ combination: Function -> Integer".
 typealias Integer = int(i64.min to i64.max)
 
 function dbl(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'dbl'
 
 function bad() returns Integer
@@ -2382,7 +2384,7 @@ function bad() returns Integer
 end 'bad'
 
 function main() returns ExitCode
-	return bad() as ExitCode
+	return try bad() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -2390,6 +2392,7 @@ error E3005: specs/first-class-functions/first-class-function.function-value-ret
 ```
 
 <!-- test: first-class-function.function-value-as-arg-errors -->
+<!-- positions: moved -->
 The CALL-ARGUMENT position reaches the same type rule through `SemanticCheck.checkArgTypes`. Without a
 test here a sabotage of the `functionIntoNonFunction` routing at that site stays green — the condition
 is single-homed (`checkDeclaredType`), and this case is what pins the ROUTE.
@@ -2398,7 +2401,7 @@ is single-homed (`checkDeclaredType`), and this case is what pins the ROUTE.
 typealias Integer = int(i64.min to i64.max)
 
 function dbl(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'dbl'
 
 function takesInt(n Integer) returns Integer
@@ -2414,6 +2417,7 @@ error E3005: specs/first-class-functions/first-class-function.function-value-as-
 ```
 
 <!-- test: first-class-function.function-value-into-field-errors -->
+<!-- positions: moved -->
 The FIELD-STORE position (`b.slot = dbl`, a struct field holding a non-function). This case is what pins
 the field-store `functionIntoNonFunction` arm; nothing else in the suite reaches it.
 ```maxon
@@ -2429,7 +2433,7 @@ type Box
 end 'Box'
 
 function dbl(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'dbl'
 
 function main() returns ExitCode
@@ -2519,7 +2523,7 @@ typealias Transform = function(Integer) returns Integer
 
 type Ops
 	static function twice(n Integer) returns Integer
-		return n * 2
+		return try n * 2 otherwise panic("out of range")
 	end 'twice'
 end 'Ops'
 
@@ -2536,6 +2540,7 @@ error E2078: specs/first-class-functions/error.static-method-of-a-plain-type-is-
 ```
 
 <!-- test: error.static-method-of-a-generic-instance-alias-is-not-a-function-value -->
+<!-- positions: moved -->
 The base is a `typealias` of a generic instance, so the declaration lives on the generic type.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2543,8 +2548,8 @@ typealias Integer = int(i64.min to i64.max)
 type Holder uses T
 	var item as T
 
-	static function pick(a T, b T) returns T
-		return a
+	static function pick(a T, b T) returns T where T implements Copyable
+		return a.clone()
 	end 'pick'
 end 'Holder'
 
@@ -2636,7 +2641,7 @@ typealias Transform = function(Integer) returns Integer
 
 type Ops
 	static function twice(n Integer) returns Integer
-		return n * 2
+		return try n * 2 otherwise panic("out of range")
 	end 'twice'
 
 	static function chosen() returns Transform
@@ -2689,6 +2694,7 @@ error E2078: <fragment>:14:16: 'Self.width' is a method, and a method is not a f
 ```
 
 <!-- test: error.static-method-through-a-directory-is-not-a-function-value -->
+<!-- positions: moved -->
 The type is named through the directory that declares it.
 ```maxon
 // --- file: lib/ops.maxon
@@ -2696,7 +2702,7 @@ export typealias Quantity = int(0 to 200)
 
 export type Ops
 	export static function twice(n Quantity) returns Quantity
-		return n * 2
+		return try n * 2 otherwise panic("out of range")
 	end 'twice'
 end 'Ops'
 
@@ -2761,6 +2767,7 @@ error E2073: app/<fragment>:7:18: 'Console' is a ranged alias and has no member 
 ```
 
 <!-- test: error.an-instance-method-read-through-its-type-is-not-a-function-value -->
+<!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -2768,7 +2775,7 @@ type Adder
 	var n as Integer
 
 	function bump(by Integer) returns Integer
-		return n + by
+		return try n + by otherwise panic("out of range")
 	end 'bump'
 end 'Adder'
 
@@ -2782,12 +2789,13 @@ error E2078: <fragment>:13:16: 'Adder.bump' is an instance method, and a method 
 ```
 
 <!-- test: error.assigning-to-a-method-is-refused -->
+<!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
 type Ops
 	static function twice(n Integer) returns Integer
-		return n * 2
+		return try n * 2 otherwise panic("out of range")
 	end 'twice'
 end 'Ops'
 
@@ -2890,7 +2898,7 @@ end 'build'
 
 function main() returns ExitCode
 	let w = Widget.create(1)
-	return build(w) as ExitCode
+	return try build(w) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -2925,7 +2933,7 @@ end 'build'
 
 function main() returns ExitCode
 	let w = Widget.create(1)
-	return build(w) as ExitCode
+	return try build(w) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -2963,13 +2971,14 @@ error E2078: <fragment>:11:13: 'u8.parse' is a method, and a method is not a fun
 ```
 
 <!-- test: error.a-static-of-a-directory-qualified-generic-alias-is-not-a-function-value -->
+<!-- positions: moved -->
 ```maxon
 // --- file: lib/holder.maxon
 export type Holder uses T
 	export var item as T
 
-	export static function pick(a T, b T) returns T
-		return a
+	export static function pick(a T, b T) returns T where T implements Copyable
+		return a.clone()
 	end 'pick'
 end 'Holder'
 
@@ -2986,12 +2995,13 @@ error E2078: <fragment>:15:25: 'lib.FlagHolder.pick' is a method, and a method i
 ```
 
 <!-- test: error.a-static-read-at-module-scope-is-not-a-function-value -->
+<!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
 type Ops
 	static function twice(n Integer) returns Integer
-		return n * 2
+		return try n * 2 otherwise panic("out of range")
 	end 'twice'
 end 'Ops'
 
@@ -3334,7 +3344,7 @@ function build(x T) uses T returns Integer where T implements Maker
 end 'build'
 
 function main() returns ExitCode
-	return build(Widget.create(1)) as ExitCode
+	return try build(Widget.create(1)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3378,7 +3388,7 @@ function build(x T) uses T returns Integer where T implements Maker
 end 'build'
 
 function main() returns ExitCode
-	return build(Widget.create(1)) as ExitCode
+	return try build(Widget.create(1)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3411,7 +3421,7 @@ function build(x T) uses T returns Integer where T implements Maker
 end 'build'
 
 function main() returns ExitCode
-	return build(Widget.create(1)) as ExitCode
+	return try build(Widget.create(1)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3445,7 +3455,7 @@ function build(x T) uses T returns Integer where T implements Maker
 end 'build'
 
 function main() returns ExitCode
-	return build(Widget.create(1)) as ExitCode
+	return try build(Widget.create(1)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3606,7 +3616,7 @@ function build(x T) uses T returns Integer where T implements Maker and Namer
 end 'build'
 
 function main() returns ExitCode
-	return build(Widget.create(3)) as ExitCode
+	return try build(Widget.create(3)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3894,6 +3904,7 @@ end 'main'
 
 
 <!-- test: error.a-store-to-a-directory-let-through-a-directory-named-like-a-primitive-names-nothing -->
+<!-- positions: moved -->
 ```maxon
 // --- file: byte/m.maxon
 export typealias Integer = int(i64.min to i64.max)
@@ -3907,7 +3918,7 @@ export function ping()
 end 'ping'
 
 export function twice(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'twice'
 
 // --- file: main.maxon
@@ -4042,6 +4053,7 @@ end 'main'
 
 
 <!-- test: error.a-store-to-a-directory-let-through-an-ordinary-directory-names-nothing -->
+<!-- positions: moved -->
 ```maxon
 // --- file: lib/m.maxon
 export typealias Integer = int(i64.min to i64.max)
@@ -4055,7 +4067,7 @@ export function ping()
 end 'ping'
 
 export function twice(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'twice'
 
 // --- file: main.maxon
@@ -4155,7 +4167,7 @@ function build(x T) uses T returns Integer where T implements Maker
 end 'build'
 
 function main() returns ExitCode
-	return build(Widget.make(1)) as ExitCode
+	return try build(Widget.make(1)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4226,13 +4238,14 @@ error E3185: <fragment>:3:16: '__ManagedMemoryCursor' named outside the library 
 
 
 <!-- test: error.a-static-of-a-directory-type-read-as-a-value-at-module-scope-is-named-by-its-whole-chain -->
+<!-- positions: moved -->
 ```maxon
 // --- file: lib/ops.maxon
 export typealias Integer = int(i64.min to i64.max)
 
 export type Ops
 	export static function twice(n Integer) returns Integer
-		return n * 2
+		return try n * 2 otherwise panic("out of range")
 	end 'twice'
 end 'Ops'
 
@@ -4337,7 +4350,7 @@ typealias WidgetHolder = Holder with Widget
 
 function main() returns ExitCode
 	let h = WidgetHolder.create(1)
-	return h.go() as ExitCode
+	return try h.go() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4382,7 +4395,7 @@ typealias WidgetHolder = Holder with Widget
 
 function main() returns ExitCode
 	let h = WidgetHolder.create(1)
-	return h.go() as ExitCode
+	return try h.go() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4420,7 +4433,7 @@ function build(x T) uses T returns Integer where T implements Maker
 end 'build'
 
 function main() returns ExitCode
-	return build(Widget.create(1)) as ExitCode
+	return try build(Widget.create(1)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4939,7 +4952,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias FloatFn = function(Real) returns Real
 
 function intish(x Real) returns Integer
-	return trunc(x) + 14
+	return try trunc(x) + 14 otherwise panic("out of range")
 end 'intish'
 
 function main() returns ExitCode
@@ -4988,7 +5001,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias Bin = function(Integer, Integer) returns Integer
 
 function one(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'one'
 
 function main() returns ExitCode
@@ -5014,7 +5027,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias FloatFn = function(Real) returns Real
 
 function intish(x Real) returns Integer
-	return trunc(x) + 14
+	return try trunc(x) + 14 otherwise panic("out of range")
 end 'intish'
 
 function use(f FloatFn) returns Real
@@ -5041,7 +5054,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias UnaryOp = function(Integer) returns Integer
 
 function add(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'add'
 
 function pick() returns UnaryOp
@@ -5050,7 +5063,7 @@ end 'pick'
 
 function main() returns ExitCode
 	let f = pick()
-	return f(4) as ExitCode
+	return try f(4) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5076,7 +5089,7 @@ union Box
 end 'Box'
 
 function twoArg(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'twoArg'
 
 function call(x Box) returns Integer
@@ -5260,7 +5273,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias ColorFn = function(Color) returns Color
 
 function bump(n Integer) returns Integer
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'bump'
 
 function main() returns ExitCode
@@ -5539,7 +5552,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias Bin = function(Integer, Integer) returns Integer
 
 function two(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'two'
 
 function use(f Bin) returns Integer
@@ -5547,7 +5560,7 @@ function use(f Bin) returns Integer
 end 'use'
 
 function main() returns ExitCode
-	return use(two) as ExitCode
+	return try use(two) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -5565,7 +5578,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias Un = function(Integer) returns Integer
 
 function one(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'one'
 
 function use(f Un) returns Integer
@@ -5573,7 +5586,7 @@ function use(f Un) returns Integer
 end 'use'
 
 function main() returns ExitCode
-	return use(one) as ExitCode
+	return try use(one) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -6697,8 +6710,8 @@ type Cell uses T
 	export var pick as Pick
 	typealias Pick = function(T) returns T
 
-	static function make(v T, pick Pick) returns Self
-		return Self{v: v, pick: pick}
+	static function make(v T, consumes pick Pick) returns Self where T implements Copyable
+		return Self{v: v.clone(), pick: pick}
 	end 'make'
 end 'Cell'
 
@@ -6992,7 +7005,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 type Holder
@@ -7026,7 +7039,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 type Holder
@@ -7060,7 +7073,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias Thunk = function() returns Integer
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 type Holder
@@ -7095,7 +7108,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7121,7 +7134,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7149,7 +7162,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7178,7 +7191,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7207,7 +7220,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7234,7 +7247,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7259,7 +7272,7 @@ typealias Thunk = function() returns Integer
 typealias ThunkMap = Map with (Integer, Thunk)
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7332,7 +7345,7 @@ function seven() returns Integer
 end 'seven'
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7389,7 +7402,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias Thunk = function() returns Integer
 
 function add(a Integer) returns Integer
-	return a + 1
+	return try a + 1 otherwise panic("out of range")
 end 'add'
 
 function main() returns ExitCode
@@ -7543,7 +7556,7 @@ function through(t Thunk) returns Integer
 end 'through'
 
 function main() returns ExitCode
-	return through(seven) as ExitCode
+	return try through(seven) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -7573,7 +7586,7 @@ function through(t Thunk) returns Integer
 end 'through'
 
 function main() returns ExitCode
-	return through(seven) as ExitCode
+	return try through(seven) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

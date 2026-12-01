@@ -1249,7 +1249,7 @@ type Box
 end 'Box'
 
 function weigh(pair (Box, Box)) returns Tally
-	return pair.0.n + pair.1.n
+	return try pair.0.n + pair.1.n otherwise panic("out of range")
 end 'weigh'
 
 function pairOf(first frozen with Box, second Box) returns (Box, Box)
@@ -1352,7 +1352,7 @@ type Box
 end 'Box'
 
 function weigh(pair ((Box, Box), Box)) returns Tally
-	return pair.0.0.n + pair.0.1.n + pair.1.n
+	return try pair.0.0.n + pair.0.1.n + pair.1.n otherwise panic("out of range")
 end 'weigh'
 
 function main() returns ExitCode
@@ -2015,7 +2015,7 @@ type Box
 end 'Box'
 
 function widen(pair (Box, Box)) returns (Box, Box)
-	return pair
+	return pair.clone()
 end 'widen'
 
 function main() returns ExitCode

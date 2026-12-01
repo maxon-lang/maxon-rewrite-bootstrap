@@ -468,12 +468,12 @@ function emptyThenGrow(n Len) returns ByteArray
 end 'emptyThenGrow'
 
 function main() returns ExitCode
-	let keep = Bufs.create(0)
+	var keep = Bufs.create(0)
 	for k in 0 upto 40 'survivors'
 		keep.push(emptyThenGrow((k + 1) as Len))
 	end 'survivors'
 	for _ in 0 upto 2000 'churn'
-		let scratch = b"".clone()
+		var scratch = b"".clone()
 		scratch.push(1)
 	end 'churn'
 	var bad = 0 as FullRangeInt

@@ -4799,6 +4799,7 @@ library-tier-surface.md: the-managed-socket-type-compiles-in-the-library-tier
 linear-types.md: a-behaviour-matches-its-own-linear-union-parameter-in-both-branches
 linear-types.md: a-closure-that-builds-a-linear-value-cannot-fill-a-mapped-array
 linear-types.md: a-conditional-expression-whose-arms-build-the-value-is-accepted
+linear-types.md: a-consuming-receiver-handed-on-in-a-loop-is-refused-on-the-next-lap @x64-windows,x64-linux
 linear-types.md: a-default-arm-over-a-linear-union-covers-cases-with-no-linear-payload
 linear-types.md: a-default-that-throws-over-a-linear-union-does-not-drop-the-scrutinee
 linear-types.md: a-failed-send-hands-a-linear-argument-back-to-the-handler
@@ -5497,16 +5498,24 @@ model-linear.md: model-hand-ac-fin-self-into-union
 model-linear.md: model-hand-ac-fin-self-send
 model-linear.md: model-hand-ac-fin-self-to-fn
 model-linear.md: model-hand-ac-gh-loopbrk-then-consume
+model-linear.md: model-hand-ac-hb-iso-handler-consume-then-sender-consume @x64-windows,x64-linux
 model-linear.md: model-hand-ac-hb-iso-handler-names-shadow
+model-linear.md: model-hand-ac-hb-iso-handler-shadow-then-use @x64-windows,x64-linux
+model-linear.md: model-hand-ac-hb-iso-loop-refill @x64-windows,x64-linux
 model-linear.md: model-hand-ac-hb-iso-var
+model-linear.md: model-hand-ac-hb-iso-var-twice @x64-windows,x64-linux
+model-linear.md: model-hand-ac-hb-iso-var-use-after @x64-windows,x64-linux
 model-linear.md: model-hand-ac-hb-nonlinear-first-one-name
 model-linear.md: model-hand-ac-hb-send-in-behaviour
 model-linear.md: model-hand-ac-hb-send-in-loop-fresh
 model-linear.md: model-hand-ac-hb-send-param-in-behaviour
+model-linear.md: model-hand-ac-hb-send-twice-same-var @x64-windows,x64-linux
+model-linear.md: model-hand-ac-hb-send-var-then-peek @x64-windows,x64-linux
 model-linear.md: model-hand-ac-hb-union-arg
 model-linear.md: model-hand-ac-hq-fin-only
 model-linear.md: model-hand-ac-hq-union-sent
 model-linear.md: model-hand-ac-hq-use-only
+model-linear.md: model-hand-ac-ld-behaviour-param-twice @x64-windows,x64-linux
 model-linear.md: model-hand-ac-ld-call-result-iso
 model-linear.md: model-hand-ac-ld-in-if-both-arms
 model-linear.md: model-hand-ac-ld-in-if-lent-else-fin
@@ -5576,6 +5585,7 @@ model-linear.md: model-hand-ad-c-loop-consume-and-refill
 model-linear.md: model-hand-ad-c-loop-create-consume
 model-linear.md: model-hand-ad-clean-one-call-open
 model-linear.md: model-hand-ad-hole-match-window
+model-linear.md: model-hand-ad-j-handler-in-loop-no-refill @x64-windows,x64-linux
 model-linear.md: model-hand-ad-j-handler-in-loop-refill
 model-linear.md: model-hand-ad-j-handler-in-loop-refill-both
 model-linear.md: model-hand-ad-k-forward-keeper
@@ -5591,6 +5601,7 @@ model-linear.md: model-hand-ad-n-arm-name-is-scrutinee
 model-linear.md: model-hand-ad-n-arm-name-is-scrutinee-after
 model-linear.md: model-hand-ad-n-handler-name-int-mixed
 model-linear.md: model-hand-ad-n-handler-name-is-sent-var
+model-linear.md: model-hand-ad-n-handler-name-is-sent-var-use-after @x64-windows,x64-linux
 model-linear.md: model-hand-ad-n-handler-shadows-outer-fin
 model-linear.md: model-hand-ad-n-wrap-main
 model-linear.md: model-hand-ad-n-wrap-match-s-and-w
@@ -7283,6 +7294,7 @@ raw-bit-patterns.md: an-unsigned-subtraction-without-a-borrow-reaches-every-unsi
 raw-bit-patterns.md: bytes-assembled-in-a-loop-fill-an-unsigned-quantity-word
 raw-bit-patterns.md: error.a-top-bit-literal-in-arithmetic-needs-an-alias
 raw-bit-patterns.md: error.a-width-past-the-machine-word-is-refused
+raw-bit-patterns.md: error.a-wrapping-unsigned-fold-is-refused @x64-windows,x64-linux
 raw-bit-patterns.md: error.a-written-negative-into-a-pattern-is-refused
 raw-bit-patterns.md: error.a-zero-width-is-refused
 raw-bit-patterns.md: error.an-illegal-width-is-refused
@@ -9971,6 +9983,7 @@ type-name-collision.md: crossfile-ranged-and-function-alias-coexist
 type-name-collision.md: declared-type-and-instance-both-cascade
 type-name-collision.md: declared-type-owning-a-string-named-like-an-array-instance
 type-name-collision.md: enum-named-like-a-compiled-instance-name
+type-name-collision.md: error.a-generic-alias-beside-a-type-of-its-name-refuses-another-alias-of-its-instance @x64-windows,x64-linux
 type-name-collision.md: error.a-hidden-directory-qualified-alias-is-refused-as-a-top-level-cast-target
 type-name-collision.md: error.a-hidden-qualified-construction-head-is-refused-at-top-level
 type-name-collision.md: error.a-member-beside-the-librarys-enum-is-refused-on-the-authors-alias-at-top-level

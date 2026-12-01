@@ -1242,7 +1242,7 @@ typealias IntPromiseArray = Array with IntPromise
 
 function twice(n Integer) returns Integer
 	Scheduler.yield()
-	return n + n
+	return try n + n otherwise panic("out of range")
 end 'twice'
 
 function wave(base Integer) returns Integer
@@ -1267,7 +1267,7 @@ function main() returns ExitCode
 	let afterFirst = Scheduler.counters().recycledThreads
 	let second = wave(1000)
 	let afterSecond = Scheduler.counters().recycledThreads
-	print("first={first} second={second} wave1={afterFirst} wave2={afterSecond - afterFirst}\n")
+	print("first={first} second={second} wave1={afterFirst} wave2={try afterSecond - afterFirst otherwise panic("out of range")}\n")
 	return 0
 end 'main'
 ```

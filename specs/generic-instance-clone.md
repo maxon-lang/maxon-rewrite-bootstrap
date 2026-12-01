@@ -364,8 +364,8 @@ type Bag uses Element
 		return Self{items: EArr.create(0)}
 	end 'create'
 
-	function add(x Element)
-		self.items.push(x)
+	function add(mutates self, x Element) where Element implements Copyable
+		self.items.push(x.clone())
 	end 'add'
 
 	function holdsNinetyOne() returns bool

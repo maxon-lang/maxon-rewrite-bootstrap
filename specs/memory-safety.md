@@ -1120,7 +1120,7 @@ typealias FnTypeAlias1 = function() returns Integer
 type Callback
 	export var fn as FnTypeAlias1
 
-	static function create(fn FnTypeAlias1) returns Self
+	static function create(consumes fn FnTypeAlias1) returns Self
 		return Self{fn: fn}
 	end 'create'
 end 'Callback'

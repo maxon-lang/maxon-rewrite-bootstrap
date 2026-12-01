@@ -830,7 +830,9 @@ service Gatehouse
 	end 'create'
 
 	export function portOf(consumes door Door) returns NetworkPort
-		return door.port()
+		let doorResult = door.port()
+		try door.listener.close() otherwise ignore
+		return doorResult
 	end 'portOf'
 end 'Gatehouse'
 
@@ -911,8 +913,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function plot(point Point)
-		self.count = self.count + point.x
+	export function plot(mutates self, point Point)
+		self.count = try self.count + point.x otherwise panic("out of range")
 	end 'plot'
 
 	export function hold(p IntPromise)
@@ -922,7 +924,8 @@ end 'Calc'
 
 function main() returns ExitCode
 	let calc = spawn Calc.create()
-	calc.shutdown()
+	calc.handle.shutdown()
+	calc.wait()
 	return 0
 end 'main'
 ```

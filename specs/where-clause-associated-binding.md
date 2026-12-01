@@ -307,19 +307,19 @@ type TextCur implements Cursor with String
 	var v as String
 
 	static function create(v String) returns Self
-		return Self{v: v}
+		return Self{v: v.clone()}
 	end 'create'
 
 	function current() returns String
-		return self.v
+		return self.v.clone()
 	end 'current'
 end 'TextCur'
 
 type Wrap uses S, E where S implements Cursor with E
 	var s as S
 
-	static function create(s S) returns Self
-		return Self{s: s}
+	static function create(s S) returns Self where S implements Copyable
+		return Self{s: s.clone()}
 	end 'create'
 
 	function only() returns E
@@ -595,7 +595,7 @@ type Outer uses E where E implements Sized
 		return Self{e: e.clone()}
 	end 'create'
 
-	function tally() returns Integer where E implements Droppable and Copyable
+	function tally() returns Integer where E implements Copyable
 		return try Inner.create(BoxE.create(self.e)).tag() + self.e.size() otherwise panic("out of range")
 	end 'tally'
 end 'Outer'
@@ -675,7 +675,7 @@ type Outer uses E where E implements Sized
 		return Self{e: e.clone()}
 	end 'create'
 
-	function tally() returns Integer where E implements Droppable and Copyable
+	function tally() returns Integer where E implements Copyable
 		return try Inner.create(BoxE.create(self.e)).twice() + self.e.size() otherwise panic("out of range")
 	end 'tally'
 end 'Outer'
@@ -842,7 +842,7 @@ type Bag uses T implements Equatable where T implements Copyable
 	export typealias Items = Array with T
 	var items as Items
 
-	static function create(items Items) returns Self
+	static function create(items Items) returns Self where T implements Copyable
 		return Self{items: items.clone()}
 	end 'create'
 
@@ -1179,7 +1179,7 @@ type Tick implements Cursor with Ints
 	end 'create'
 
 	function current() returns Ints
-		let xs = Ints.create(0)
+		var xs = Ints.create(0)
 		xs.push(self.n)
 		xs.push(self.n)
 		return xs

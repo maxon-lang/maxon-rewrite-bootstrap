@@ -717,19 +717,23 @@ A reader over a `TcpClient` reads a header by line, the body it declares by coun
 ```maxon
 function shown(read LineOrEnd) returns String
 	return match read 'read'
-		line(text) gives text
+		line(text) gives text.clone()
 		ended gives "ended"
 	end 'read'
 end 'shown'
 
 function serve(mutates listener TcpListener) returns String
 	let conn = try listener.accept() otherwise return "accept-failed"
-	let reader = StreamReader.over(conn)
+	var reader = StreamReader.over(conn)
 	let request = try reader.readLine() otherwise (e) 'unheard'
+		try reader.source.close() otherwise ignore
 		return "read threw {e.name}"
 	end 'unheard'
-	_ = try reader.source.send("Length: 5\r\nhelloworld\n") otherwise return "send-failed"
-	reader.source.close()
+	_ = try reader.source.send("Length: 5\r\nhelloworld\n") otherwise 'readerEnded'
+		try reader.source.close() otherwise ignore
+		return "send-failed"
+	end 'readerEnded'
+	try reader.source.close() otherwise panic("out of range")
 	return shown(request)
 end 'serve'
 
@@ -765,8 +769,10 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	return exchangeOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let listenerResult = exchangeOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'main'
 ```
 ```stdout

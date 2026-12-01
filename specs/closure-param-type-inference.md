@@ -134,6 +134,7 @@ error E3005: <fragment>:5:17: argument type mismatch for 'transform': expected '
 ```
 
 <!-- test: error-a-named-function-of-the-wrong-arity-is-refused-at-the-argument -->
+<!-- positions: moved -->
 ⭐ **The shape a closure-literal check structurally cannot see.** There is no closure here at all — a bare
 reference to a function declared elsewhere — so the arity is not a fact the parse of this line holds. It is
 pinned so a later refactor cannot quietly narrow the rule back to closure literals and keep the suite
@@ -142,7 +143,7 @@ green.
 typealias Integer = int(i64.min to i64.max)
 
 function twoArg(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'twoArg'
 
 function main() returns ExitCode

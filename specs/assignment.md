@@ -682,7 +682,7 @@ end 'Holder'
 
 function main() returns ExitCode
 	let h = Holder.create()
-	return h.c.ordinal
+	return try h.c.ordinal as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

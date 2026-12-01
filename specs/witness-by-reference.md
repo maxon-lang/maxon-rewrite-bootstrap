@@ -442,8 +442,8 @@ end 'Doubler'
 type Holder uses T where T implements Bumper
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function run()
@@ -941,7 +941,7 @@ type NameSink implements Sink with String
 	export var last as String
 
 	static function create(last String) returns Self
-		return Self{last: last}
+		return Self{last: last.clone()}
 	end 'create'
 
 	function put(mutates n String)
@@ -1005,8 +1005,8 @@ end 'Impl'
 type Holder uses T where T implements Bumper
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function run()
@@ -1098,8 +1098,8 @@ end 'Bumper'
 type Box uses T
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 end 'Box'
 
@@ -1114,8 +1114,8 @@ end 'WideBox'
 type Holder uses T where T implements Bumper
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function run()
@@ -1164,8 +1164,8 @@ end 'Impl'
 type Holder uses T where T implements Bumper
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function run()
@@ -1213,8 +1213,8 @@ end 'Doubler'
 type Holder uses T where T implements Scaler
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function run()

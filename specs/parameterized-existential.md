@@ -601,7 +601,7 @@ type Runner implements Taker with IntegerSeq
 	end 'create'
 
 	function take(e IntegerSeq) returns Integer
-		return self.base + e.current()
+		return try self.base + e.current() otherwise panic("out of range")
 	end 'take'
 end 'Runner'
 

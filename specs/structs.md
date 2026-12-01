@@ -426,6 +426,7 @@ error E3005: specs/structs/error.return-union-as-scalar.maxon:17:2: Cannot retur
 ```
 
 <!-- test: error.callarg-wrong-struct-consumed -->
+<!-- positions: moved -->
 Passing a DIFFERENT struct than the parameter declares is a memory-safety hole, not merely a wrong
 answer. At a CONSUMING call site — `WrapA.create` moves its `BoxA` argument into a
 managed field — the wrong struct passes the scalar tag check (two structs share the `structRef` tag)
@@ -452,7 +453,7 @@ type WrapA
 	export var inner as BoxA
 
 	static function create(inner BoxA) returns Self
-		return Self{inner: inner}
+		return Self{inner: inner.clone()}
 	end 'create'
 end 'WrapA'
 

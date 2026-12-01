@@ -2356,6 +2356,7 @@ input.txt
 ```
 
 <!-- test: error.a-top-level-string-literal-init-still-needs-the-conformance -->
+<!-- positions: moved -->
 ⭐ **THE CONTROL, AND IT IS THE HALF A SILENT ACCEPTANCE WOULD COST.** The only difference from the
 case above is the missing `implements` clause. Same code, same sentence, same anchor as the body
 spelling.
@@ -2364,7 +2365,7 @@ type Tag
 	export let text as String
 
 	static function init(text String) returns Self
-		return Self{text: text}
+		return Self{text: text.clone()}
 	end 'init'
 end 'Tag'
 
@@ -2642,7 +2643,7 @@ function valueOf(c Counter) returns Integer
 end 'valueOf'
 
 function main() returns ExitCode
-	return valueOf(sentinel) as ExitCode
+	return try valueOf(sentinel) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -3102,7 +3103,7 @@ type Holder
 	export var xs as NumArray
 
 	static function create(xs NumArray) returns Holder
-		return Self{xs: xs}
+		return Self{xs: xs.clone()}
 	end 'create'
 end 'Holder'
 

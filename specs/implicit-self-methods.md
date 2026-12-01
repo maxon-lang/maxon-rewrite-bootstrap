@@ -390,6 +390,7 @@ end 'main'
 ```
 
 <!-- test: error.instance-sibling-bare-called-in-static -->
+<!-- positions: moved -->
 A bare call to an INSTANCE sibling from a STATIC method has no `self` to prepend,
 so it is refused as an instance method without a receiver (`E3193`).
 ```maxon
@@ -404,7 +405,7 @@ type Maker
 	end 'create'
 
 	function bump() returns Integer
-		return n + 1
+		return try n + 1 otherwise panic("out of range")
 	end 'bump'
 
 	static function build() returns Integer
@@ -413,7 +414,7 @@ type Maker
 end 'Maker'
 
 function main() returns ExitCode
-	return Maker.build()
+	return try Maker.build() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

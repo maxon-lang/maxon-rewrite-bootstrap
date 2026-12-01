@@ -41,7 +41,7 @@ service Sw
 	var r as Sv.handle
 
 	static function create(n Num, r Sv.handle) returns Self
-		return Self{n: n, r: r}
+		return Self{n: n, r: r.clone()}
 	end 'create'
 
 	export function m()
@@ -77,6 +77,10 @@ function main() returns ExitCode
 	let rV = spawn Sv.create(0)
 	let s = spawn Sw.create(0, r: rV.handle)
 	try s.m() otherwise ignore
+	s.handle.shutdown()
+	s.wait()
+	rV.handle.shutdown()
+	rV.wait()
 	return 0
 end 'main'
 ```
@@ -108,7 +112,7 @@ service Sw
 	var r as Sv.handle
 
 	static function create(n Num, r Sv.handle) returns Self
-		return Self{n: n, r: r}
+		return Self{n: n, r: r.clone()}
 	end 'create'
 
 	export function m()
@@ -144,6 +148,10 @@ function main() returns ExitCode
 	let rV = spawn Sv.create(0)
 	let s = spawn Sw.create(0, r: rV.handle)
 	try s.m() otherwise ignore
+	s.handle.shutdown()
+	s.wait()
+	rV.handle.shutdown()
+	rV.wait()
 	return 0
 end 'main'
 ```
@@ -209,7 +217,7 @@ service Sw
 	var r as Sv.handle
 
 	static function create(n Num, r Sv.handle) returns Self
-		return Self{n: n, r: r}
+		return Self{n: n, r: r.clone()}
 	end 'create'
 
 	export function m()
@@ -222,6 +230,10 @@ function main() returns ExitCode
 	let rV = spawn Sv.create(0)
 	let s = spawn Sw.create(0, r: rV.handle)
 	try s.m() otherwise ignore
+	s.handle.shutdown()
+	s.wait()
+	rV.handle.shutdown()
+	rV.wait()
 	return 0
 end 'main'
 ```
@@ -982,7 +994,7 @@ service Q
 		return 5
 	end 'ping'
 
-	export function poke()
+	export function poke(mutates self)
 		self.k = 1
 	end 'poke'
 end 'Q'
@@ -1006,6 +1018,10 @@ function main() returns ExitCode
 	let m = spawn Mw.create(0)
 	let r = try m.go(q.handle) otherwise panic("send failed")
 	_ = await r
+	m.handle.shutdown()
+	m.wait()
+	q.handle.shutdown()
+	q.wait()
 	return 0
 end 'main'
 ```
@@ -1105,7 +1121,7 @@ error E3197: <fragment>:30:16: cannot write 'h' through 'self', which is read-on
 ```
 
 <!-- test: model-hand-ag-u1-none -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `u1-none` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -1207,7 +1223,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-u2-none -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `u2-none` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -1312,7 +1328,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-u3-none -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `u3-none` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -1413,7 +1429,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-u1-copy -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `u1-copy` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -1515,7 +1531,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-u2-copy -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `u2-copy` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -1722,7 +1738,7 @@ error E3214: <fragment>:88:17: cannot bind '_' to a unique value read out of a f
 ```
 
 <!-- test: model-hand-ag-u1-call -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `u1-call` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -1831,7 +1847,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-u2-call -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `u2-call` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -1943,7 +1959,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-u3-call -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `u3-call` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -2051,7 +2067,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-j1-none -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `j1-none` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -2141,7 +2157,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-j1-inner-read -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `j1-inner-read` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon
@@ -2231,7 +2247,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-j1-inner-write -->
-<!-- skip: language difference: what crosses into a service is moved or frozen, never lent -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 The model (`core-m3w-fa25`) accepts it and its oracle runs it clean; the compiler accepts it and the program exits 0. Model program `j1-inner-write` of redteamAG.hand_ag6, in capmodel `reggio/REPORTRTAG.txt`.
 
 ```maxon

@@ -1884,6 +1884,7 @@ error E3223: <fragment>:22:2: this drops a linear value that was never consumed:
 ```
 
 <!-- test: a-send-with-a-throwing-operand-while-a-linear-value-is-live-is-refused -->
+<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 
@@ -6283,7 +6284,6 @@ end 'main'
 ```
 
 <!-- test: a-consuming-receiver-handed-on-in-a-loop-is-refused-on-the-next-lap -->
-<!-- skip: language difference: ownership is refused by another rule -->
 <!-- positions: moved -->
 Every way of moving the receiver out reads it first, so a loop that moves it is judged by its next lap.
 ```maxon
@@ -6302,12 +6302,12 @@ type Fz
 		var i = 2 as Num
 		while i != 0 'w1'
 			sink(self)
-			i = i - 1
+			i = try i - 1 otherwise panic("out of range")
 		end 'w1'
 	end 'f'
 end 'Fz'
 
-function sink(z Fz)
+function sink(consumes z Fz)
 	z.fin()
 end 'sink'
 

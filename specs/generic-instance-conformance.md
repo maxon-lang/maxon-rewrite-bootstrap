@@ -167,16 +167,16 @@ end 'Named'
 type Plain uses T
 	export var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 end 'Plain'
 
 type Holder uses N where N implements Named
 	export var item as N
 
-	static function create(item N) returns Self
-		return Self{item: item}
+	static function create(item N) returns Self where N implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 end 'Holder'
 

@@ -289,6 +289,7 @@ error E3005: specs/enum-match-only/error.callarg-wrong-union-borrowed.maxon:20:9
 ```
 
 <!-- test: error.callarg-wrong-union-consumed -->
+<!-- positions: moved -->
 The union identity check is a memory-safety check, not merely a wrong-answer one, exactly as for structs.
 At a CONSUMING argument — `WrapA.create` moves its `BoxA` argument into a managed
 field — passing a `BoxB` would store the wrong box and later drop it under `BoxA`'s destructor, which
@@ -311,7 +312,7 @@ type WrapA
 	export var inner as BoxA
 
 	static function create(inner BoxA) returns Self
-		return Self{inner: inner}
+		return Self{inner: inner.clone()}
 	end 'create'
 end 'WrapA'
 

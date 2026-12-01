@@ -327,7 +327,7 @@ type Join
 end 'Join'
 
 function longer(left frozen with ByteArray, right frozen with ByteArray) returns frozen with ByteArray
-	return left if left.count() > right.count() else right
+	return left.clone() if left.count() > right.count() else right.clone()
 end 'longer'
 
 function step(joined Join, baseline frozen with ByteArray, give frozen with ByteArray) returns Join

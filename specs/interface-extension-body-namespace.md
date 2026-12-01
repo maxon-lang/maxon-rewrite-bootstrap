@@ -197,7 +197,7 @@ end 'Counter'
 
 function main() returns ExitCode
 	let c = Counter.create(3)
-	return c.doubled()
+	return try c.doubled() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -250,7 +250,7 @@ end 'Shape'
 
 function main() returns ExitCode
 	let s = Square0.create(3)
-	return (s.good() + s.bad()) as ExitCode
+	return try (s.good() + s.bad()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -303,7 +303,7 @@ end 'Shape'
 
 function main() returns ExitCode
 	let s = Square0.create(3)
-	return (s.good() + s.bad()) as ExitCode
+	return try (s.good() + s.bad()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

@@ -278,14 +278,15 @@ error E3005: <fragment>:23:7: type mismatch: 'cannot compare Point with Size'
 ```
 
 <!-- test: error.a-generic-instance-operand-of-an-operator-names-its-alias -->
+<!-- positions: moved -->
 ```maxon
 typealias Coord = int(0 to 1000)
 
 type Box uses T
 	export var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -539,6 +540,7 @@ error E2015: <fragment>:14:2: Unsupported: a destructuring binding of a 'Point' 
 ```
 
 <!-- test: error.an-equals-returning-a-struct-names-the-struct -->
+<!-- positions: moved -->
 ```maxon
 typealias Count = int(0 to 100)
 
@@ -550,7 +552,7 @@ type Box
 	end 'make'
 
 	function equals(other Box) returns Box
-		return other
+		return other.clone()
 	end 'equals'
 end 'Box'
 
@@ -1406,14 +1408,15 @@ error E3005: <fragment>:9:10: argument type mismatch for 'n': expected 'Digit', 
 ```
 
 <!-- test: error.a-generic-method-with-a-ranged-parameter -->
+<!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
 
 type Box uses T
 	export var item as T
 
-	static function create(v T) returns Self
-		return Self{item: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{item: v.clone()}
 	end 'create'
 
 	function tag(n Digit) returns Digit
@@ -1434,18 +1437,19 @@ error E3005: <fragment>:20:12: argument type mismatch for 'n': expected 'Digit',
 ```
 
 <!-- test: error.a-generic-type-parameter-instantiated-with-an-alias -->
+<!-- positions: moved -->
 ```maxon
 typealias Digit = int(0 to 9)
 
 type Box uses T
 	export var item as T
 
-	static function create(v T) returns Self
-		return Self{item: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{item: v.clone()}
 	end 'create'
 
-	function put(v T)
-		self.item = v
+	function put(mutates self, v T) where T implements Droppable and Copyable
+		self.item = v.clone()
 	end 'put'
 end 'Box'
 
@@ -1513,7 +1517,7 @@ function f(mutates r Ratio) returns Ratio
 end 'f'
 
 function main() returns ExitCode
-	var r = 0.5 as Ratio
+	var r = try 0.5 as Ratio otherwise panic("out of range")
 	print("{f(r)}")
 	return 0
 end 'main'

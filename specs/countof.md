@@ -161,11 +161,11 @@ extension FixedArray
 		return Self{}
 	end 'counted'
 
-	function rebuild(mutates trips Int) returns Int
+	function rebuild(mutates trips Int) returns Int where Element implements Droppable
 		let fresh = Self.counted(trips)
 		var slots = 0 as Count
 		for _ in fresh 'countTheRecordsSlots'
-			slots = slots + 1
+			slots = try slots + 1 otherwise panic("out of range")
 		end 'countTheRecordsSlots'
 		if slots == countof(Self) 'theStaticsResultStatesTheReceiversCount'
 			return 0
@@ -180,7 +180,7 @@ function main() returns ExitCode
 	let b = Vec5.create()
 	let first = a.rebuild(trips)
 	let second = b.rebuild(trips)
-	return first + second + trips
+	return try first + second + trips otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -448,8 +448,8 @@ typealias IntBox = Box with Int
 type Box uses T
 	export var value as T
 
-	static function create(value T) returns Self
-		return Self{value: value}
+	static function create(value T) returns Self where T implements Copyable
+		return Self{value: value.clone()}
 	end 'create'
 
 	function slots() returns Int
@@ -459,7 +459,7 @@ end 'Box'
 
 function main() returns ExitCode
 	var b = IntBox.create(1)
-	return b.slots()
+	return try b.slots() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -513,7 +513,7 @@ end 'FixedArray'
 
 function main() returns ExitCode
 	var v = Vec3.create()
-	return v.padded()
+	return try v.padded() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -535,8 +535,8 @@ typealias IntBox = Box with Int
 type Box uses T
 	export var value as T
 
-	static function create(value T) returns Self
-		return Self{value: value}
+	static function create(value T) returns Self where T implements Copyable
+		return Self{value: value.clone()}
 	end 'create'
 
 	static function slots() returns Int
@@ -546,7 +546,7 @@ end 'Box'
 
 function main() returns ExitCode
 	var b = IntBox.create(1)
-	return b.value + IntBox.slots()
+	return try b.value + IntBox.slots() otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -598,7 +598,7 @@ typealias Vec3 = FixedArray with 3 Int
 
 extension FixedArray
 	function capacity() returns Int
-		return countof(Self)
+		return try countof(Self) as Int otherwise panic("out of range")
 	end 'capacity'
 
 	function viaClosure() returns Int
@@ -609,7 +609,7 @@ end 'FixedArray'
 
 function main() returns ExitCode
 	let v = Vec3.create()
-	return v.viaClosure()
+	return try v.viaClosure() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -1005,7 +1005,7 @@ end 'hiddenCount'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return (countof(Hidden) + lib.hiddenCount()) as ExitCode
+	return (countof(Hidden) + hiddenCount()) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -1029,7 +1029,7 @@ end 'hiddenCount'
 let n = countof(Hidden)
 
 function main() returns ExitCode
-	return (n + lib.hiddenCount()) as ExitCode
+	return (n + hiddenCount()) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

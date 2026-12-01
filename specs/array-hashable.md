@@ -1490,7 +1490,7 @@ type Key implements KeyLike, Equatable
 	var name as String
 
 	static function create(name String) returns Self
-		return Self{name: name}
+		return Self{name: name.clone()}
 	end 'create'
 
 	function hash() returns HashValue
@@ -1505,8 +1505,8 @@ end 'Key'
 type Box uses Element where Element implements KeyLike
 	var item as Element
 
-	static function create(item Element) returns Self
-		return Self{item: item}
+	static function create(item Element) returns Self where Element implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function storageHashed() returns bool
@@ -1538,7 +1538,7 @@ type Key implements KeyLike, Equatable
 	var name as String
 
 	static function create(name String) returns Self
-		return Self{name: name}
+		return Self{name: name.clone()}
 	end 'create'
 
 	function hash() returns HashValue
@@ -1553,8 +1553,8 @@ end 'Key'
 type Box uses Element where Element implements Hashable, Element implements KeyLike
 	var item as Element
 
-	static function create(item Element) returns Self
-		return Self{item: item}
+	static function create(item Element) returns Self where Element implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function storageHashed() returns bool
@@ -1590,8 +1590,8 @@ end 'Suit'
 type Box uses Element where Element implements KeyLike
 	var item as Element
 
-	static function create(item Element) returns Self
-		return Self{item: item}
+	static function create(item Element) returns Self where Element implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function storageHashed() returns bool

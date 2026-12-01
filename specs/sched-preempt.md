@@ -874,9 +874,9 @@ end 'Attempt'
 // Recursive, so it is never inlined and every iteration passes a function prologue.
 function step(acc Integer, depth Integer) returns Integer
 	if depth == 0 'leaf'
-		return (acc * 31 + 7) mod 1000003
+		return try (acc * 31 + 7) mod 1000003 otherwise panic("out of range")
 	end 'leaf'
-	return step((acc * 17 + depth) mod 1000003, depth: depth - 1)
+	return step(try (acc * 17 + depth) mod 1000003 otherwise panic("out of range"), depth: try depth - 1 otherwise panic("out of range"))
 end 'step'
 
 service Marker
@@ -898,6 +898,10 @@ function attempt() returns (Integer, Integer) throws Attempt
 	let a = spawn Marker.create(1)
 	let b = spawn Marker.create(2)
 	if Scheduler.counters().preempts != c0 'early'
+		b.handle.shutdown()
+		b.wait()
+		a.handle.shutdown()
+		a.wait()
 		throw Attempt.preemptedBeforeTheWindow
 	end 'early'
 	var acc = 0 as Integer
@@ -911,22 +915,39 @@ function attempt() returns (Integer, Integer) throws Attempt
 		bursts = bursts + 1
 	end 'hold'
 	if Scheduler.counters().preempts == c0 'silent'
+		b.handle.shutdown()
+		b.wait()
+		a.handle.shutdown()
+		a.wait()
 		throw Attempt.neverAsked
 	end 'silent'
 	let c = spawn Marker.create(3)
-	let replies = ReplyPromiseArray.create(0)
+	var replies = ReplyPromiseArray.create(0)
 	replies.push(try a.rank() otherwise panic("an open mailbox with room takes the send"))
 	replies.push(try b.rank() otherwise panic("an open mailbox with room takes the send"))
 	replies.push(try c.rank() otherwise panic("an open mailbox with room takes the send"))
 	let first = replies.awaitAny()
 	var sum = 0 as Integer
 	for p in replies 'drainthemall'
-		sum = sum + (await p)
+		sum = try sum + (await p) otherwise panic("out of range")
 	end 'drainthemall'
-	if Scheduler.counters().preempts != c0 + 1 'late'
+	if Scheduler.counters().preempts != (try c0 + 1 otherwise panic("out of range")) 'late'
+		c.handle.shutdown()
+		c.wait()
+		b.handle.shutdown()
+		b.wait()
+		a.handle.shutdown()
+		a.wait()
 		throw Attempt.preemptedAfterTheWindow
 	end 'late'
-	return (first as Integer, sum)
+	let result = (try first as Integer otherwise panic("out of range"), sum)
+	c.handle.shutdown()
+	c.wait()
+	b.handle.shutdown()
+	b.wait()
+	a.handle.shutdown()
+	a.wait()
+	return result
 end 'attempt'
 
 function monitorNeverAsked() returns ExitCode

@@ -569,6 +569,7 @@ end 'main'
 ### The member is the ENCLOSING TYPE's, and an extension over ANOTHER type does not see it
 
 <!-- test: error.a-nested-member-does-not-leak-to-another-types-extension -->
+<!-- positions: moved -->
 The whole point of the `<Type>.<member>` key, and the control the widening above owes: `Idx` is a
 member of `Holder`, so an `extension Other` naming it bare is still refused. Under either reference
 compiler's flat bare-name table this program compiles.
@@ -588,7 +589,7 @@ extension Holder
 	export typealias Idx = int(0 to 100)
 
 	export function fromA(i Idx) returns Num
-		return self.v + (i as Num)
+		return try self.v + (i as Num) otherwise panic("out of range")
 	end 'fromA'
 end 'Holder'
 
@@ -2432,7 +2433,7 @@ type Holder
 	end 'create'
 
 	function fill() returns Bag
-		let b = Bag.create(0)
+		var b = Bag.create(0)
 		b.push(self.v)
 		return b
 	end 'fill'
@@ -2475,7 +2476,7 @@ type Holder
 	end 'create'
 
 	function fill() returns Bag
-		let b = Bag.create(0)
+		var b = Bag.create(0)
 		b.push(self.v)
 		return b
 	end 'fill'
@@ -2555,13 +2556,13 @@ export type Holder uses T
 	export typealias Bag = Array with T
 	export var v as T
 
-	export static function create(v T) returns Self
-		return Self{v: v}
+	export static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
-	export function fill() returns Bag
+	export function fill() returns Bag where T implements Copyable
 		var b = Bag.create(0)
-		b.push(self.v)
+		b.push(self.v.clone())
 		return b
 	end 'fill'
 end 'Holder'

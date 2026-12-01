@@ -391,17 +391,17 @@ typealias Wide = int(i64.min to i64.max)
 type Cell uses T where T implements Equatable
 	export var v as T
 
-	static function make(v T) returns Self
-		return Self{v: v}
+	static function make(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'make'
 
 	static function width(n Count) returns Count
-		return sizeof(T) + n
+		return try sizeof(T) + n otherwise panic("out of range")
 	end 'width'
 
-	static function widthOf(x T) returns Count
-		let c = Self{v: x}
-		return Self.width(0) + sizeof(T) + (0 if c.v == c.v else 0)
+	static function widthOf(x T) returns Count where T implements Copyable
+		let c = Self{v: x.clone()}
+		return try Self.width(0) + sizeof(T) + (0 if c.v == c.v else 0) otherwise panic("out of range")
 	end 'widthOf'
 end 'Cell'
 

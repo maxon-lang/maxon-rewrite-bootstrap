@@ -1196,9 +1196,9 @@ type Box uses T
 		return Self{items: Items.create(0)}
 	end 'create'
 
-	static function emptyCount(n Count) returns Count
+	static function emptyCount(n Count) returns Count where T implements Droppable
 		var scratch = Items.create(0)
-		return scratch.count() + n
+		return try scratch.count() + n otherwise panic("out of range")
 	end 'emptyCount'
 end 'Box'
 

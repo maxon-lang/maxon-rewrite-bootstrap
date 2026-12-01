@@ -937,18 +937,18 @@ type Cursor
 		if items.count() == 0 'empty'
 			throw IterationError.exhausted
 		end 'empty'
-		return Self{items: items, pos: 0}
+		return Self{items: items.clone(), pos: 0}
 	end 'create'
 
 	function current() returns Integer
 		return try self.items.get(self.pos as ElementIndex) otherwise panic("oob")
 	end 'current'
 
-	function advance() throws IterationError
-		if self.pos + 1 >= (self.items.count() as Integer) 'atEnd'
+	function advance(mutates self) throws IterationError
+		if (try self.pos + 1 otherwise panic("out of range")) >= (try self.items.count() as Integer otherwise panic("out of range")) 'atEnd'
 			throw IterationError.exhausted
 		end 'atEnd'
-		self.pos = self.pos + 1
+		self.pos = try self.pos + 1 otherwise panic("out of range")
 	end 'advance'
 end 'Cursor'
 
@@ -1464,7 +1464,7 @@ end 'kept'
 function main() returns ExitCode
 	let h = Holder.create()
 	if h.isZero() and kept(4) == 4 'bothHold'
-		return lib.probeScore()
+		return probeScore()
 	end 'bothHold'
 	return 1
 end 'main'
@@ -1510,7 +1510,7 @@ function main() returns ExitCode
 	let h = Holder.create()
 	let k = kept(ScoreArray.create(0))
 	if h.isEmpty() and k.isEmpty() 'bothEmpty'
-		return lib.probeScores()
+		return probeScores()
 	end 'bothEmpty'
 	return 1
 end 'main'
@@ -1613,7 +1613,7 @@ function main() returns ExitCode
 	let h = Holder.create()
 	let f = flipped((true, false))
 	if h.first() and f.1 'bothHold'
-		return lib.probePair()
+		return probePair()
 	end 'bothHold'
 	return 1
 end 'main'

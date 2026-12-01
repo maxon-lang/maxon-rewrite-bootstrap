@@ -62,6 +62,7 @@ error E3005: specs/type-checking/function-call-string-where-int-expected.maxon:1
 ```
 
 <!-- test: function-call-primitive-where-struct-expected -->
+<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -69,7 +70,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias IntegerArray = Array with Integer
 
 function takeArray(arr IntegerArray) returns Integer
-	return arr.count()
+	return try arr.count() as Integer otherwise panic("out of range")
 end 'takeArray'
 
 function main() returns ExitCode

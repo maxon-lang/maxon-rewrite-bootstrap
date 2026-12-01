@@ -245,7 +245,7 @@ service Runner
 
 	export function child() returns Integer
 		let exe = MxExecutable.name("cmd")
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("/c")
 		argv.push("exit")
 		argv.push("0")

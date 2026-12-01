@@ -377,7 +377,7 @@ The case's refusal quotes the function name the declaration wrote, though it res
 export typealias Integer = int(i64.min to i64.max)
 
 function doubleFn(x Integer) returns Integer
-	return x * 3
+	return try x * 3 otherwise panic("out of range")
 end 'doubleFn'
 
 export function viaAlpha() returns Integer
@@ -393,7 +393,7 @@ export function doubleFn(x alpha.Integer) returns alpha.Integer throws OpError
 	if x > 1000 'tooBig'
 		throw OpError.overflow
 	end 'tooBig'
-	return x * 2
+	return try x * 2 otherwise panic("out of range")
 end 'doubleFn'
 
 // --- file: api/dispatch.maxon

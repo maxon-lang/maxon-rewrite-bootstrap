@@ -1084,7 +1084,7 @@ end 'useSecret'
 let COPY = SECRET * 2
 
 function main() returns ExitCode
-	return COPY + api.useSecret()
+	return COPY + useSecret()
 end 'main'
 ```
 ```maxoncstderr
@@ -1103,7 +1103,7 @@ end 'useSecret'
 // --- file: app/main.maxon
 function main() returns ExitCode
 	let copy = SECRET * 2
-	return copy + api.useSecret()
+	return copy + useSecret()
 end 'main'
 ```
 ```maxoncstderr
@@ -1428,7 +1428,7 @@ not a constant, and it is refused as one rather than as an undefined function.
 typealias Integer = int(i64.min to i64.max)
 
 function twice(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'twice'
 
 let doubler = twice
@@ -1462,7 +1462,7 @@ type Registry
 end 'Registry'
 
 function main() returns ExitCode
-	return Registry.value() as ExitCode
+	return try Registry.value() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -1545,7 +1545,7 @@ type Registry
 end 'Registry'
 
 function main() returns ExitCode
-	return (Registry.value() + hidden.hiddenSeed()) as ExitCode
+	return try (Registry.value() + hidden.hiddenSeed()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -2675,8 +2675,8 @@ end 'main'
 // --- file: other/other.maxon
 export typealias Integer = int(i64.min to i64.max)
 
-function larger(a T, b T) uses T returns T where T implements Comparable
-	return a if a > b else b
+function larger(a T, b T) uses T returns T where T implements Comparable and Copyable
+	return a.clone() if a > b else b.clone()
 end 'larger'
 
 export function useLarger() returns Integer
@@ -2888,7 +2888,7 @@ called, so a call inside the body is not a call the initializer makes.
 typealias Tally = int(0 to 1000000)
 
 function doubled(n Tally) returns Tally
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'doubled'
 
 let addDoubled = function(n Tally) gives doubled(n) + 1
@@ -3560,8 +3560,8 @@ typealias Digit = int(0 to 9)
 
 typealias Odd = bits(5)
 
-function same(v T) uses T returns T
-	return v
+function same(v T) uses T returns T where T implements Copyable
+	return v.clone()
 end 'same'
 
 function main() returns ExitCode
@@ -3687,6 +3687,7 @@ error E3217: <fragment>:25:10: the message `Maker.make` returns a `Maker.Items` 
 ```
 
 <!-- test: error.a-spawn-refusal-beside-an-unrelated-error-builds-no-loop-for-the-refused-instance -->
+<!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -3694,14 +3695,14 @@ type Maker uses T
 	export typealias Items = Array with T
 	var seen as Integer
 
-	static function create(seed T) returns Self
+	static function create(seed T) returns Self where T implements Copyable
 		var first = Items.create(0)
-		first.push(seed)
-		return Self{seen: first.count() as Integer}
+		first.push(seed.clone())
+		return Self{seen: try first.count() as Integer otherwise panic("out of range")}
 	end 'create'
 
-	export function make() returns Items
-		self.seen = self.seen + 1
+	export function make(mutates self) returns Items
+		self.seen = try self.seen + 1 otherwise panic("out of range")
 		return Items.create(0)
 	end 'make'
 end 'Maker'
@@ -3812,8 +3813,8 @@ typealias UnaryOp = function(Digit) returns Digit
 
 let Broken = 3 + "x"
 
-function same(v T) uses T returns T
-	return v
+function same(v T) uses T returns T where T implements Copyable
+	return v.clone()
 end 'same'
 
 function twice(v Digit) returns Digit
@@ -3988,8 +3989,8 @@ typealias Digit = int(0 to 9)
 
 typealias Odd = bits(5)
 
-function same(v T) uses T returns T
-	return v
+function same(v T) uses T returns T where T implements Copyable
+	return v.clone()
 end 'same'
 
 function main() returns ExitCode
@@ -4389,12 +4390,12 @@ end 'other'
 function main() returns ExitCode
 	let frozen = freeze(Box.create(1))
 	let loose = Box.create(2)
-	let items = Boxes.create(0)
-	let kept = FrozenBoxes.create(0)
+	var items = Boxes.create(0)
+	var kept = FrozenBoxes.create(0)
 	items.push(pick(frozen, second: loose))
 	kept.push(pick(frozen, second: loose))
 	let direct = pick(frozen, second: loose)
-	items.push(direct)
+	items.push(direct.clone())
 	kept.push(direct)
 	return 0
 end 'main'
@@ -4547,7 +4548,7 @@ function measure() returns Missing
 end 'measure'
 
 function describe(text String) returns String
-	return text
+	return text.clone()
 end 'describe'
 
 function other(n ExitCode) returns ExitCode
@@ -4622,7 +4623,7 @@ type Counter
 	end 'make'
 
 	function bump(by Count) returns Count
-		return self.n + by
+		return try self.n + by otherwise panic("out of range")
 	end 'bump'
 end 'Counter'
 

@@ -56,7 +56,7 @@ typealias Ys = Array with Integer
 function sumYs(ys Ys) returns Integer
 	var t = 0 as Integer
 	for y in ys 'each'
-		t = t + y
+		t = try t + y otherwise panic("out of range")
 	end 'each'
 	return t
 end 'sumYs'
@@ -220,7 +220,7 @@ typealias Ys = Array with Integer
 function sumYs(ys Ys) returns Integer
 	var t = 0 as Integer
 	for y in ys 'each'
-		t = t + y
+		t = try t + y otherwise panic("out of range")
 	end 'each'
 	return t
 end 'sumYs'
@@ -315,12 +315,12 @@ typealias Count = int(0 to 100)
 type Box uses T
 	export let item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	function itemOf(other Self) returns T
-		return other.item
+	function itemOf(other Self) returns T where T implements Copyable
+		return other.item.clone()
 	end 'itemOf'
 end 'Box'
 
@@ -534,7 +534,7 @@ export typealias Rows = Array with String
 typealias Mine = Array with String
 
 function total(rows alpha.Rows) returns ExitCode
-	return rows.count() as ExitCode
+	return try rows.count() as ExitCode otherwise panic("out of range")
 end 'total'
 
 function main() returns ExitCode
@@ -548,6 +548,7 @@ error E3005: <fragment>:15:9: argument type mismatch for 'rows': expected 'Rows'
 ```
 
 <!-- test: error.a-qualified-generic-alias-parameter-refuses-another-alias-of-its-instance -->
+<!-- positions: moved -->
 The same parameter spelled through its directory, `alpha.Rows`. A qualified spelling names the same alias as the
 bare one, so it is refused the same way.
 ```maxon
@@ -558,7 +559,7 @@ export typealias Rows = Array with String
 typealias Mine = Array with String
 
 function total(rows alpha.Rows) returns ExitCode
-	return rows.count() as ExitCode
+	return try rows.count() as ExitCode otherwise panic("out of range")
 end 'total'
 
 function main() returns ExitCode
@@ -597,6 +598,7 @@ error E3005: <fragment>:15:9: argument type mismatch for 'xs': expected 'Xs', go
 ```
 
 <!-- test: error.a-qualified-generic-alias-parameter-is-a-rows-inside-its-body -->
+<!-- positions: moved -->
 The other direction: inside `relay`, the parameter declared `alpha.Rows` is a `Rows`, so it does not reach a
 parameter declared `Mine`.
 ```maxon
@@ -613,7 +615,7 @@ end 'makeRows'
 typealias Mine = Array with String
 
 function first(m Mine) returns ExitCode
-	return m.count() as ExitCode
+	return try m.count() as ExitCode otherwise panic("out of range")
 end 'first'
 
 function relay(rows alpha.Rows) returns ExitCode
@@ -772,7 +774,7 @@ typealias Col = Array with Integer
 function sumCol(c Col) returns Integer
 	var t = 0 as Integer
 	for v in c 'each'
-		t = t + v
+		t = try t + v otherwise panic("out of range")
 	end 'each'
 	return t
 end 'sumCol'
@@ -844,12 +846,12 @@ typealias Integer = int(i64.min to i64.max)
 type Box uses T
 	export var item as T
 
-	static function create(v T) returns Self
-		return Self{item: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{item: v.clone()}
 	end 'create'
 
-	function bump() returns Self
-		return Self{item: self.item}
+	function bump() returns Self where T implements Copyable
+		return Self{item: self.item.clone()}
 	end 'bump'
 end 'Box'
 
@@ -892,7 +894,7 @@ end 'Holder'
 function sumYs(ys Ys) returns Integer
 	var t = 0 as Integer
 	for y in ys 'each'
-		t = t + y
+		t = try t + y otherwise panic("out of range")
 	end 'each'
 	return t
 end 'sumYs'
@@ -920,7 +922,7 @@ typealias Ys = Array with Integer
 function sumXs(xs Xs) returns Integer
 	var t = 0 as Integer
 	for x in xs 'each'
-		t = t + x
+		t = try t + x otherwise panic("out of range")
 	end 'each'
 	return t
 end 'sumXs'
@@ -928,7 +930,7 @@ end 'sumXs'
 function sumYs(ys Ys) returns Integer
 	var t = 0 as Integer
 	for y in ys 'each'
-		t = t + y
+		t = try t + y otherwise panic("out of range")
 	end 'each'
 	return t
 end 'sumYs'
@@ -1080,7 +1082,7 @@ typealias WideCol = Array with Wide
 typealias NarrowCol = Array with Narrow
 
 function widthOf(c NarrowCol) returns ExitCode
-	return c.count() as ExitCode
+	return try c.count() as ExitCode otherwise panic("out of range")
 end 'widthOf'
 
 function main() returns ExitCode
@@ -1443,7 +1445,7 @@ typealias UnsignedArray = Array with Unsigned
 function total(xs UnsignedArray) returns Unsigned
 	var t = 0 as Unsigned
 	for x in xs 'each'
-		t = t + x
+		t = try t + x otherwise panic("out of range")
 	end 'each'
 	return t
 end 'total'
@@ -1678,8 +1680,8 @@ service Sink
 		return Self{seen: 0}
 	end 'create'
 
-	export function take(consumes ys Ys)
-		self.seen = self.seen + 1
+	export function take(mutates self, consumes ys Ys)
+		self.seen = try self.seen + 1 otherwise panic("out of range")
 		print("{ys.count()}\n")
 	end 'take'
 end 'Sink'
@@ -1744,7 +1746,7 @@ end 'makeA'
 typealias Numbers = Array with a.Integer
 
 function takeC(xs p.Numbers) returns ExitCode
-	return xs.count() as ExitCode
+	return try xs.count() as ExitCode otherwise panic("out of range")
 end 'takeC'
 
 function main() returns ExitCode
@@ -1828,7 +1830,7 @@ end 'Box'
 typealias Numbers = Array with a.Integer
 
 function takeC(xs p.Numbers) returns ExitCode
-	return xs.count() as ExitCode
+	return try xs.count() as ExitCode otherwise panic("out of range")
 end 'takeC'
 
 function main() returns ExitCode
@@ -1864,7 +1866,7 @@ end 'makeSlot'
 typealias Numbers = Array with a.Integer
 
 function takeC(xs p.Numbers) returns ExitCode
-	return xs.count() as ExitCode
+	return try xs.count() as ExitCode otherwise panic("out of range")
 end 'takeC'
 
 function main() returns ExitCode
@@ -2004,7 +2006,7 @@ union Slot
 end 'Slot'
 
 function sumYs(ys Ys) returns Integer
-	return ys.count() as Integer
+	return try ys.count() as Integer otherwise panic("out of range")
 end 'sumYs'
 
 function main() returns ExitCode

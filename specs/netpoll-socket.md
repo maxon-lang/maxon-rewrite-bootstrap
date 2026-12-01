@@ -83,10 +83,16 @@ end 'Attempt'
 function echoRounds(mutates listener TcpListener) returns Tally
 	var served = 0 as Tally
 	while served < rounds 'serving'
-		let conn = try listener.accept() otherwise return served
-		let socketValue1 = try conn.readSome(1024) otherwise return served
+		var conn = try listener.accept() otherwise return served
+		let socketValue1 = try conn.readSome(1024) otherwise 'connEnded'
+			try conn.close() otherwise ignore
+			return served
+		end 'connEnded'
 		let heard = String.from(socketValue1)
-		_ = try conn.send(heard) otherwise return served
+		_ = try conn.send(heard) otherwise 'connEnded'
+			try conn.close() otherwise ignore
+			return served
+		end 'connEnded'
 		served = served + 1
 		try conn.close() otherwise ignore
 	end 'serving'
@@ -94,14 +100,19 @@ function echoRounds(mutates listener TcpListener) returns Tally
 end 'echoRounds'
 
 function echoOnce(port NetworkPort, n Tally) returns Tally throws NetworkError
-	let client = try TcpClient.connect("127.0.0.1", port: port)
+	var client = try TcpClient.connect("127.0.0.1", port: port)
 	let msg = "maxon line {n}\n"
 	_ = try client.send(msg)
-	let socketValue2 = try client.readSome(1024) otherwise return 0
+	let socketValue2 = try client.readSome(1024) otherwise 'clientEnded'
+		try client.close() otherwise ignore
+		return 0
+	end 'clientEnded'
 	let response = String.from(socketValue2)
 	if response == msg 'echoed'
+		try client.close() otherwise ignore
 		return 1
 	end 'echoed'
+	try client.close() otherwise ignore
 	return 0
 end 'echoOnce'
 
@@ -109,8 +120,10 @@ end 'echoOnce'
 // that holds the machine is retaken on every one. The peer is awaited before the verdict so a discarded
 // attempt leaves no green thread behind.
 function attempt() returns (Tally, bool) throws Attempt
-	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise throw Attempt.noListener
-	return try attemptOver(listener)
+	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise throw Attempt.noListener
+	let listenerResult = try attemptOver(listener)
+	try listener.close() otherwise ignore
+	return listenerResult
 end 'attempt'
 
 function attemptOver(mutates listener TcpListener) returns (Tally, bool) throws Attempt
@@ -127,10 +140,10 @@ function attemptOver(mutates listener TcpListener) returns (Tally, bool) throws 
 	let r2 = try await p2 otherwise 0
 	let r3 = try await p3 otherwise 0
 	let r4 = try await p4 otherwise 0
-	let ok = r1 + r2 + r3 + r4
-	let retaken = Scheduler.counters().retakes - beforeRetake
-	let preempted = Scheduler.counters().preempts - beforePreempt
-	let stuck = (retaken + preempted) > 0
+	let ok = try r1 + r2 + r3 + r4 otherwise panic("out of range")
+	let retaken = try Scheduler.counters().retakes - beforeRetake otherwise panic("out of range")
+	let preempted = try Scheduler.counters().preempts - beforePreempt otherwise panic("out of range")
+	let stuck = (try retaken + preempted otherwise panic("out of range")) > 0
 	let served = await peer
 	if served != rounds 'peer'
 		panic("unreachable: every round-trip that returned was answered by this peer")

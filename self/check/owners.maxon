@@ -69,6 +69,8 @@ function ownerFindingOf(mutates o Ownership, p ast.Project, site diag.U32, consu
 	var err = diag.CompileError.atSite(diag.errNotDroppable, message: msg, site: diag.Site.make(o.c.modID, offset: site))
 	err.fix = fix
 	err.cause = cause
+	// An owner dropped is a value that cannot be dropped, which maxon finds only in its semantic check (requireDroppable).
+	err.provisional = true
 	for i in 0 upto o.ownerFound.count() 'each'
 		if o.ownerFound[i].site.offset == err.site.offset and o.ownerFound[i].code == err.code then return
 	end 'each'

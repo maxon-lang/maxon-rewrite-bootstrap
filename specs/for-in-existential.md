@@ -188,7 +188,7 @@ type Tagged uses T implements Seq
 	let tag as T
 
 	static function create(limit Integer, tag T) returns Self where T implements Copyable
-		return Self{pos: 1, limit: limit, tag: tag}
+		return Self{pos: 1, limit: limit, tag: tag.clone()}
 	end 'create'
 
 	function current() returns Integer

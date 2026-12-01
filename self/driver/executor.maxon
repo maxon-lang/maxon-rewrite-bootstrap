@@ -110,7 +110,7 @@ service Station
 		var nanos = 0 as Count
 		var started = 0 as Count
 		var state = TaskState.skipped
-		if outcome.mustSkip(stage, runsPast: not ctx.compile.options.reportsAll) 'skip'
+		if outcome.mustSkip(stage) 'skip'
 			outcome.skipped = true
 		end 'skip' else 'run'
 			started = clockIf(ctx.compile.options.timesTasks())
@@ -243,7 +243,7 @@ service ProjectStation
 		var starts as Array with CheckStart
 		starts = Array.create(0)
 		var started = 0 as Count
-		if outcome.mustSkip(stage, runsPast: not ctx.compile.options.reportsAll) 'skip'
+		if outcome.mustSkip(stage) 'skip'
 			outcome.skipped = true
 		end 'skip' else 'run'
 			started = clockIf(ctx.compile.options.timesTasks())
@@ -472,7 +472,7 @@ function startCompile(consumes p ast.Project, consumes memory project.SourceFile
 		handles.push(station.handle)
 		owners.push(station)
 	end 'modules'
-	let started = Outcome.start(known, failed: errs.count() > 0)
+	let started = Outcome.start(known, earlier: errs)
 	var timings = Timings.off()
 	if options.timings then timings = Timings.start(Stage.allCaseNames, modules: held.modules.count())
 	let station = spawn ProjectStation.create(held, ready: ready, errs: errs, makesProgram: makesProgram, modules: c.modules, timings: timings, trace: trace)

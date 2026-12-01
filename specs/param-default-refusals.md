@@ -134,7 +134,7 @@ end 'pick'
 export typealias Small = int(-1000 to 1000)
 
 export function pick(a Small) returns Small
-	return a + 50
+	return try a + 50 otherwise panic("out of range")
 end 'pick'
 
 // --- file: app/main.maxon

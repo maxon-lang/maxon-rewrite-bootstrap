@@ -711,11 +711,12 @@ end 'main'
 ### Error: A required first parameter stays positional
 
 <!-- test: default-values.error.a-required-first-parameter-is-still-positional -->
+<!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
 function shift(a Integer, b Integer = 2) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'shift'
 
 function main() returns ExitCode
@@ -751,6 +752,7 @@ error E2052: <fragment>:13:24: the first argument cannot be named because its pa
 ```
 
 <!-- test: default-values.error.a-callee-without-defaults-keeps-its-first-argument-positional -->
+<!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -763,7 +765,7 @@ type Couple
 	end 'create'
 
 	function combine(first Integer, second Integer) returns Integer
-		return a + b + first + second
+		return try a + b + first + second otherwise panic("out of range")
 	end 'combine'
 end 'Couple'
 

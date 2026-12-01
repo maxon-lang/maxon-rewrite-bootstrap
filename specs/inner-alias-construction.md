@@ -397,14 +397,15 @@ here `IntPair.create(…)` — is real. The widening does not reach it: only the
 outside the declaring type may mint.
 
 <!-- test: user-generic-inner-alias-keeps-e3076 -->
+<!-- positions: moved -->
 ```maxon
 typealias ExitCode = int(0 to 125)
 
 type Pair uses T
 	export var a as T
 
-	static function create(a T) returns Self
-		return Self{a: a}
+	static function create(a T) returns Self where T implements Copyable
+		return Self{a: a.clone()}
 	end 'create'
 end 'Pair'
 
@@ -729,8 +730,8 @@ typealias ExitCode = int(0 to 125)
 type Pair uses T
 	export var a as T
 
-	static function create(a T) returns Self
-		return Self{a: a}
+	static function create(a T) returns Self where T implements Copyable
+		return Self{a: a.clone()}
 	end 'create'
 end 'Pair'
 
@@ -770,8 +771,8 @@ typealias ExitCode = int(0 to 125)
 type Pair uses T
 	export var a as T
 
-	static function create(a T) returns Self
-		return Self{a: a}
+	static function create(a T) returns Self where T implements Copyable
+		return Self{a: a.clone()}
 	end 'create'
 end 'Pair'
 

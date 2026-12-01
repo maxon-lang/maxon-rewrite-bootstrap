@@ -66,9 +66,14 @@ function checkExpecting(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	return t
 end 'checkExpecting'
 
-// recordType keeps the type of an expression that has one.
+// recordType keeps the type of an expression that has one. One that has none was refused, by an error of its body or by one
+// that refused a declaration it reads, which the body may not have reported (noteReachesRefused).
 function recordType(mutates c Checker, e ast.NodeID, t ast.TypeID)
-	if t != ast.noType then ast.setNodeType(c.typing, node: e, ty: t)
+	if t != ast.noType 'typed'
+		ast.setNodeType(c.typing, node: e, ty: t)
+		return
+	end 'typed'
+	noteReachesRefused(c)
 end 'recordType'
 
 function visitExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID

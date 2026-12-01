@@ -895,7 +895,7 @@ typealias FooId = int(0 to 1000)
 typealias Ratio = float(0.0 to 1.0) implements FooId
 
 function main() returns ExitCode
-	let r = 0.5 as Ratio
+	let r = try 0.5 as Ratio otherwise panic("out of range")
 	print("{r}")
 	return 0
 end 'main'
@@ -1799,8 +1799,8 @@ typealias Narrow = int(0 to 16)
 type Box uses T
 	export var item as T
 
-	static function create(v T) returns Self
-		return Self{item: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{item: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -1818,6 +1818,7 @@ error E3005: <fragment>:17:17: argument type mismatch for 'v': expected 'Integer
 ```
 
 <!-- test: error.a-user-struct-named-parsedint-is-still-a-record -->
+<!-- positions: moved -->
 `stdlib/Builtins.maxon` declares its full-range alias as `FullRangeInt`, so the user `type ParsedInt` is the
 only declaration of its name. The struct's identity is the bare name, so it does not decay: an `int` at a
 `Box with ParsedInt`'s `T` is refused rather than stored in the box and freed as a record.
@@ -1826,15 +1827,15 @@ type ParsedInt
 	export var s as String
 
 	static function make(t String) returns Self
-		return Self{s: t}
+		return Self{s: t.clone()}
 	end 'make'
 end 'ParsedInt'
 
 type Box uses T
 	export var value as T
 
-	static function create(v T) returns Self
-		return Self{value: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{value: v.clone()}
 	end 'create'
 end 'Box'
 

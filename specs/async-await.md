@@ -3436,6 +3436,7 @@ end 'main'
 ```
 
 <!-- test: async-await.error.qualified-spawn-instance-receiver -->
+<!-- positions: moved -->
 A base bound to a VALUE claims the whole expression before any type reading, and an instance spawn has
 nowhere to put the receiver: a spawn starts a linked function by address on the argument words it is
 handed, and nothing carries a receiver or its ownership across the green-thread boundary.
@@ -3449,8 +3450,8 @@ type Counter
 		return Counter{n: 0}
 	end 'create'
 
-	function bump() returns Tally
-		self.n = self.n + 1
+	function bump(mutates self) returns Tally
+		self.n = try self.n + 1 otherwise panic("out of range")
 		return self.n
 	end 'bump'
 end 'Counter'

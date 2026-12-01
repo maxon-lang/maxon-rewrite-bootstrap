@@ -1370,6 +1370,7 @@ end 'main'
 ```
 
 <!-- test: ternary-expression.error.function-arm-signature-mismatch -->
+<!-- positions: moved -->
 ### The two function arms must have the SAME signature
 The merged slot holds one signature and either arm may end up in it, so a caller checked
 against one arm's signature could be handed the other's.
@@ -1377,11 +1378,11 @@ against one arm's signature could be handed the other's.
 typealias Integer = int(i64.min to i64.max)
 
 function unary(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'unary'
 
 function binary(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'binary'
 
 function main() returns ExitCode
@@ -1411,11 +1412,11 @@ function main() returns ExitCode
 end 'main'
 
 function unary(n Integer) returns Integer
-	return n * 2
+	return try n * 2 otherwise panic("out of range")
 end 'unary'
 
 function binary(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'binary'
 ```
 ```maxoncstderr

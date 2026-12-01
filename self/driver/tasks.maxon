@@ -113,10 +113,13 @@ type ModuleWork
 	var words as ast.StringList
 	// texts are the files of a library module that its scan read, which its parse reads in place of reading them again.
 	var texts as project.SourceFiles
+	// earlySites are where the errors that the module's parse and resolve recovered from stand, which its check takes when it
+	// starts (check.Checker.errorSites).
+	var earlySites as ast.U32List
 
 	static function make(consumes home ast.ModuleHome) returns ModuleWork
 		let module = home.module
-		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), texts: project.SourceFiles.create(0)}
+		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0)}
 	end 'make'
 
 	// startCheck starts the module's check as the order decided it (start).
@@ -125,6 +128,7 @@ type ModuleWork
 		home.setShapeReads(exchange(held.reads, value: ast.SlotList.create(0)))
 		let typing = home.startTyping()
 		checkState = check.startModule(home.module, typing: typing, role: held.role)
+		checkState.checker.errorSites = exchange(earlySites, value: ast.U32List.create(0))
 		reach = held.reach
 		key = held.key
 		found = exchange(held.found, value: FoundEntry.none)
@@ -246,9 +250,11 @@ type Outcome
 	var recovered as bool
 
 	// start is what the start of a compile gives the tasks that wait on nothing: what the modules held, and the errors found
-	// before, which count as the parse's.
-	static function start(consumes known Known, failed bool) returns Outcome
-		return Outcome{known: known, failed: failed, failedPhase: phaseOf(Stage.parse), skipped: false, recovered: false}
+	// before, which count as the parse's, failed or recovered as a task of the parse that found them would end (ended).
+	static function start(consumes known Known, earlier diag.ErrorList) returns Outcome
+		let failed = earlier.count() > 0 and not allRecovered(earlier)
+		let recovered = earlier.count() > 0 and not failed
+		return Outcome{known: known, failed: failed, failedPhase: phaseOf(Stage.parse), skipped: false, recovered: recovered}
 	end 'start'
 
 	// none is the outcome of no task, which merges into any as nothing.
@@ -295,11 +301,12 @@ type Outcome
 
 	// mustSkip is whether a task of stage that its inputs gave this does not run: one of them was skipped, or failed, directly
 	// or through the tasks it waited on, in an earlier phase than stage's, so that no task runs whose errors would not be
-	// reported. A stage of the check runs past a failure of the check, of its module or of one it names (checksPastFailure),
-	// where runsPast. A syntax error the parse recovered from stops what follows the check. A compile for the fixes does not
-	// run past (Options.reportsAll): the first error of what it reports is the one it fixes first.
-	function mustSkip(stage Stage, runsPast bool) returns bool
-		return skipped or (recovered and stage.ordinal >= Stage.endCheck.ordinal) or (failedEarlier(stage) and not (runsPast and checksPastFailure(stage, failedPhase: failedPhase)))
+	// reported. A stage of the check runs past a failure of the check, of its module or of one it names (checksPastFailure), in a
+	// compile for the fixes (Options.reportsAll) too, which so reaches what the verify's passes that follow values find in sound
+	// bodies beside the earliest error, as the compile reports it. A syntax error the parse recovered from stops what follows the
+	// check.
+	function mustSkip(stage Stage) returns bool
+		return skipped or (recovered and stage.ordinal >= Stage.endCheck.ordinal) or (failedEarlier(stage) and not checksPastFailure(stage, failedPhase: failedPhase))
 	end 'mustSkip'
 
 	// failedEarlier is whether a task of stage follows a failure in an earlier phase than stage's. A failure of the same stage
@@ -413,6 +420,14 @@ function moduleTask(c Compile, mutates work ModuleWork, stage Stage, m Count, kn
 	end 's'
 end 'moduleTask'
 
+// noteEarlySites keeps where the errors of the module's parse or resolve stand (ModuleWork.earlySites): a recovered one lets
+// the check run, whose verify attributes them to the functions whose text holds them.
+function noteEarlySites(mutates work ModuleWork, errs diag.ErrorList)
+	for e in errs 'errors'
+		if e.site.module == work.home.module then work.earlySites.push(e.site.offset)
+	end 'errors'
+end 'noteEarlySites'
+
 // parseTask parses the module into the module the task is lent, which it gives the module's home when it ends.
 function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.Inputs, memory project.SourceFiles, mutates errs diag.ErrorList) returns frozen with Product
 	var view as ast.Project
@@ -425,10 +440,11 @@ function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.I
 	end 'unreached'
 	if ofLibrary and work.texts.count() > 0 'scanned'
 		let read = exchange(work.texts, value: project.SourceFiles.create(0))
-		project.parseModule(ms, p: view, memory: read, digests: c.cache.enabled(), recovers: not c.options.reportsAll, errs: errs)
+		project.parseModule(ms, p: view, memory: read, digests: c.cache.enabled(), errs: errs)
 	end 'scanned' else 'files'
-		project.parseModule(ms, p: view, memory: memory, digests: c.cache.enabled(), recovers: not c.options.reportsAll, errs: errs)
+		project.parseModule(ms, p: view, memory: memory, digests: c.cache.enabled(), errs: errs)
 	end 'files'
+	noteEarlySites(work, errs: errs)
 	if not ofLibrary and c.hasLibrary() 'program'
 		work.words = programWords(ms.parsed, library: libraryWords(c, known: known))
 	end 'program'
@@ -606,6 +622,7 @@ function resolveTask(c Compile, mutates work ModuleWork, known Known, inputs ast
 	if resolvesModule(c, p: view, known: known, m: ast.modIndex(work.home.module)) 'named'
 		resolve.resolveModule(ms, p: view, errs: errs)
 	end 'named'
+	noteEarlySites(work, errs: errs)
 	work.words = ast.StringList.create(0)
 	return giveTask(work, ms: ms, stage: Stage.resolve)
 end 'resolveTask'
@@ -710,6 +727,8 @@ function checkTask(c Compile, mutates work ModuleWork, stage Stage, known Known,
 		emit then panic("driver: the emit is no stage of the check")
 		link then panic("driver: the link is a stage of the project")
 	end 's'
+	// The verify keeps the sites of its own errors itself, before the passes that follow values read them.
+	if stage != Stage.verify and errs.count() > 0 then check.noteErrorSites(work.checkState, errs: errs, mark: 0)
 	if stage == Stage.verify 'typed'
 		let typing = work.endCheck(view, keepsTests: c.options.runsTests)
 		work.home.setTyping(freeze(typing))
@@ -1139,8 +1158,13 @@ typealias TaskStates = Array with TaskState
 // generic is refused once, however many modules' instances meet it. The syntax errors that a parse recovered from are kept
 // beside them.
 function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorLists, earlier Count, mutates errs diag.ErrorList)
-	var failed = earlier > 0
+	var failed = false
 	var recovered = false
+	for (i, e) in errs.enumerated() 'earlierErrors'
+		if i >= earlier then break 'earlierErrors'
+		recovered = recovered or e.recovered
+		failed = failed or not e.recovered
+	end 'earlierErrors'
 	var failedPhase = phaseOf(Stage.parse)
 	for t in 0 upto states.count() 'phases'
 		recovered = recovered or states[t] == TaskState.recovered
@@ -1153,19 +1177,10 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 		end 'failed'
 	end 'phases'
 	if not failed and not recovered then return
-	var pastFailure = Placed.create(0)
-	for t in 0 upto states.count() 'past'
-		if states[t] == TaskState.failed and isModuleStage(graph.tasks[t].stage) and phaseOf(graph.tasks[t].stage) == failedPhase 'own'
-			while pastFailure.count() <= graph.tasks[t].module 'room'
-				pastFailure.push(false)
-			end 'room'
-			pastFailure[graph.tasks[t].module] = true
-		end 'own'
-	end 'past'
 	var hasReported = false
 	var reported = 0 as Count
 	for t in 0 upto states.count() 'first'
-		if isReported(graph, states: states, task: t, phase: failedPhase, pastFailure: pastFailure) and reportsFirstModule(graph.tasks[t].stage) 'candidate'
+		if isReported(graph, states: states, task: t, phase: failedPhase) and reportsFirstModule(graph.tasks[t].stage) 'candidate'
 			if not hasReported or graph.tasks[t].module < graph.tasks[reported].module 'earlier'
 				hasReported = true
 				reported = t
@@ -1177,7 +1192,7 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 		kept.push(errs[i].clone())
 	end 'earlier'
 	for t in 0 upto states.count() 'tasks'
-		if not isReported(graph, states: states, task: t, phase: failedPhase, pastFailure: pastFailure) and states[t] != TaskState.recovered 'other'
+		if not isReported(graph, states: states, task: t, phase: failedPhase) and states[t] != TaskState.recovered 'other'
 			continue 'tasks'
 		end 'other'
 		if reportsFirstModule(graph.tasks[t].stage) and t != reported then continue 'tasks'
@@ -1208,13 +1223,10 @@ function refusedAlready(kept diag.ErrorList, e diag.CompileError) returns bool
 end 'refusedAlready'
 
 // isReported is whether a task failed in phase, the earliest that any did, or in a later stage of the check, which runs past a
-// failure in it (checksPastFailure). The verify's passes that follow values are reported past a failure only of their own
-// module in phase, which pastFailure says of each module: the fixes do not reach them past the first error of the program.
-function isReported(graph TaskGraph, states TaskStates, task Count, phase Count, pastFailure Placed) returns bool
+// failure in it (checksPastFailure).
+function isReported(graph TaskGraph, states TaskStates, task Count, phase Count) returns bool
 	if states[task] != TaskState.failed then return false
 	let stage = graph.tasks[task].stage
 	if phaseOf(stage) == phase then return true
-	if phaseOf(stage) < phase or not checksPastFailure(stage, failedPhase: phase) then return false
-	let m = graph.tasks[task].module
-	return stage != Stage.verify or (m < pastFailure.count() and pastFailure[m])
+	return phaseOf(stage) > phase and checksPastFailure(stage, failedPhase: phase)
 end 'isReported'

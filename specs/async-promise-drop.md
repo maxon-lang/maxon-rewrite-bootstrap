@@ -2189,7 +2189,7 @@ end 'plain'
 function main() returns ExitCode
 	var promises = [async plain()]
 	let p = try promises.remove(0) otherwise panic("empty")
-	return (await p) as ExitCode
+	return try (await p) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4258,13 +4258,14 @@ error E3141: <fragment>:31:22: a promise cannot be borrowed through 'watch': it 
 ```
 
 <!-- test: async-promise-drop.error.an-undeclared-async-callee-is-undefined-not-a-borrowed-promise -->
+<!-- positions: moved -->
 A callee nothing declares has no parameters to take a promise, so the call is refused for what it is.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
 function work(n Integer) returns Integer
 	Scheduler.yield()
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'work'
 
 function main() returns ExitCode
@@ -4564,7 +4565,7 @@ typealias PairMap = Map with (String, Pair)
 
 function work(n Integer) returns Integer
 	Scheduler.yield()
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'work'
 
 function main() returns ExitCode

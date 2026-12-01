@@ -308,6 +308,7 @@ error E3086: specs/field-initialization/missing-non-exported-errors.maxon:10:14:
 ```
 
 <!-- test: abandoned-factory-body-reports-only-its-own-error -->
+<!-- positions: moved -->
 ```maxon
 
 typealias EntryArray = Array with Entry
@@ -316,7 +317,7 @@ type Label
 	export let text as ByteArray
 
 	static function create(text ByteArray) returns Self
-		return Self{text: text}
+		return Self{text: text.clone()}
 	end 'create'
 end 'Label'
 
@@ -340,9 +341,9 @@ type Registry
 		return Self{entries: EntryArray.create(0)}
 	end 'create'
 
-	function declare(name ByteArray) returns Entry
+	function declare(mutates self, name ByteArray) returns Entry
 		var entry = Entry.wrapped(name)
-		self.entries.push(entry)
+		self.entries.push(entry.clone())
 		return entry
 	end 'declare'
 end 'Registry'
@@ -412,7 +413,6 @@ end 'main'
 ```
 
 <!-- test: factory-self-assign-one-branch-errors -->
-<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -438,7 +438,6 @@ error E3086: specs/field-initialization/factory-self-assign-one-branch-errors.ma
 ```
 
 <!-- test: factory-self-assign-loop-only-errors -->
-<!-- positions: moved -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)

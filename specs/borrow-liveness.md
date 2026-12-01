@@ -4038,7 +4038,7 @@ end 'main'
 <!-- test: a-service-send-interface-let-field-read-through-a-var-field-survives-a-later-argument-rebinding-it -->
 ### An interface-typed `let` field read through a `var` field as a service message's argument survives a later argument that rebinds the `var` field
 ```maxon
-interface Named
+interface Named requires service
 	function name() returns String
 end 'Named'
 
@@ -4046,13 +4046,13 @@ type Tag
 	let text as String
 
 	static function create(text String) returns Self
-		return Self{text: text}
+		return Self{text: text.clone()}
 	end 'create'
 end 'Tag'
 
 extension Tag implements Named
 	function name() returns String
-		return self.text
+		return self.text.clone()
 	end 'name'
 end 'Tag'
 
@@ -4108,7 +4108,7 @@ end 'main'
 <!-- test: a-bound-read-only-interface-field-is-shared-with-a-service-as-its-struct-twin-is -->
 ### A `let` interface field bound through a `var` root is shared with a service, as the struct-typed twin below is
 ```maxon
-interface Named
+interface Named requires service
 	function name() returns String
 end 'Named'
 
@@ -4116,13 +4116,13 @@ type Tag
 	let text as String
 
 	static function create(text String) returns Self
-		return Self{text: text}
+		return Self{text: text.clone()}
 	end 'create'
 end 'Tag'
 
 extension Tag implements Named
 	function name() returns String
-		return self.text
+		return self.text.clone()
 	end 'name'
 end 'Tag'
 
@@ -4738,9 +4738,9 @@ typealias Points = List with Point
 
 function pick(ps Points, fallback frozen with Point) returns frozen with Point
 	for p in ps 'each'
-		return freeze(p)
+		return freeze(p.clone())
 	end 'each'
-	return fallback
+	return fallback.clone()
 end 'pick'
 
 function main() returns ExitCode

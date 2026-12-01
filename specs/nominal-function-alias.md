@@ -50,7 +50,7 @@ typealias Handler = function(Integer) returns Integer
 typealias Callback = function(Integer) returns Integer
 
 function addOne(n Integer) returns Integer
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'addOne'
 
 function pickHandler() returns Handler
@@ -169,7 +169,7 @@ typealias Unary = function(Integer) returns Integer
 typealias Pair = function(Integer, Integer) returns Integer
 
 function addBoth(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'addBoth'
 
 function pickPair() returns Pair
@@ -202,11 +202,11 @@ typealias Handler = function(Integer) returns Integer
 typealias Callback = function(Integer) returns Integer
 
 function addOne(n Integer) returns Integer
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'addOne'
 
 function addTwo(n Integer) returns Integer
-	return n + 2
+	return try n + 2 otherwise panic("out of range")
 end 'addTwo'
 
 function pickHandler() returns Handler
@@ -273,11 +273,11 @@ typealias Integer = int(i64.min to i64.max)
 typealias UnaryOp = function(Integer) returns Integer
 
 function triple(n Integer) returns Integer
-	return n * 3
+	return try n * 3 otherwise panic("out of range")
 end 'triple'
 
 function addBoth(a Integer, b Integer) returns Integer
-	return a + b
+	return try a + b otherwise panic("out of range")
 end 'addBoth'
 
 function pick(f UnaryOp, flag bool) returns Integer
@@ -620,7 +620,7 @@ typealias Callback = function(Integer) returns Integer
 typealias Outer = function(Handler) returns Integer
 
 function addOne(n Integer) returns Integer
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'addOne'
 
 function runner(f Callback) returns Integer
