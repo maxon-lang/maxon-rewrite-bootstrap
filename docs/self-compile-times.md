@@ -362,6 +362,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 61733a9e | runtime: FilePath.from resolves a file URL and refuses another scheme, as maxon's create does | 191021 | 1486 | 1493 | 1471 | 7732396 | 721.9 | — | joyces-macbook-pro.local arm64-macos |  | 992 |
 | 2026-12-01 | 92bea537 | Spec tests: shared records, strand guards and mailbox capacities skip under their recorded reasons | 191032 | 1483 | 1507 | 1487 | 7733292 | 721.7 | — | joyces-macbook-pro.local arm64-macos |  | 987 |
 | 2026-12-01 | 071efc7b | Library return types as maxon's: Process.id gives a Pid, and __ManagedFile's sizes are FileSize | 191034 | 2067 | 2140 | 2092 | 7966328 | 720.8 | 751.9 | desky x64-windows |  | 1483 |
+| 2026-12-01 | 71fed126 | ir: a lendSlot of a tuple held in a box gives the box, not its word's address; float replies recorded | 191053 | 1539 | 1882 | 1625 | 7734060 | 727.2 | — | joyces-macbook-pro.local arm64-macos | C2 +10.6%, ms per 1000 lines +10.5% | 1130 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
