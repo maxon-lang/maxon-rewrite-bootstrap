@@ -293,6 +293,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | ae18afde | parallel: `@workers n` above a parallel loop caps its chunks in flight; WorkerCount, a count from 1, is its operand and processorCount's result | 183556 | 1407 | 1409 | 1403 | 7417320 | 693.0 | — | joyces-macbook-pro.local arm64-macos |  | 936 |
 | 2026-12-01 | d284d22b | Attributes, step A(1): a message's @policy may stand on a line of its own above it, `@policy T` or `@policy self.field`, beside the old `@policy(T)` on its line | 183602 | 1435 | 1392 | 1407 | 7419240 | 698.4 | — | joyces-macbook-pro.local arm64-macos |  | 951 |
 | 2026-12-01 | 6ead7d66 | resolve: the sibling-alias check reads the declaration of a type reference as the rest of the resolver does | 183668 | 2136 | 2013 | 1998 | 7611063 | 698.2 | 724.1 | desky x64-windows |  | 1403 |
+| 2026-12-01 | 9d23b46e | Attributes, step A(2): every @policy is written on a line of its own above its message, by the new `rewrite --attributes` | 183786 | 1425 | 1406 | 1420 | 7426664 | 697.7 | — | joyces-macbook-pro.local arm64-macos |  | 940 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
