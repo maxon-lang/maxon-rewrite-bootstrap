@@ -94,20 +94,35 @@ typealias PlaceLists = Array with PlaceList
 // Leaves are the leaves of one module's lowered functions: by the list of the slot of the function table that holds the
 // module's entries and the index of a function's entry in that list (two functions of different lists share an index), its
 // place in the module's list plus 1, or noPlace; and its bodies the same way, and in unshared those that only the module's
-// own code copies: those that name a function whose handle another compile may give another function (stableCallee).
+// own code copies: those that name a function whose handle another compile may give another function (stableCallee). framed
+// are, the same way, the parameters of each function that leave an array where it is, a mask of their places among its IR's
+// parameters (paramframes.maxon), or 0.
 export type Leaves
 	var slot as Count
 	var places as PlaceLists
 	var bodies as PlaceLists
 	var unshared as PlaceLists
+	var framed as PlaceLists
 
 	export static function empty() returns Leaves
-		return Leaves{slot: 0, places: PlaceLists.create(0), bodies: PlaceLists.create(0), unshared: PlaceLists.create(0)}
+		return Leaves{slot: 0, places: PlaceLists.create(0), bodies: PlaceLists.create(0), unshared: PlaceLists.create(0), framed: PlaceLists.create(0)}
 	end 'empty'
 
 	static function of(slot Count) returns Leaves
-		return Leaves{slot: slot, places: PlaceLists.create(0), bodies: PlaceLists.create(0), unshared: PlaceLists.create(0)}
+		return Leaves{slot: slot, places: PlaceLists.create(0), bodies: PlaceLists.create(0), unshared: PlaceLists.create(0), framed: PlaceLists.create(0)}
 	end 'of'
+
+	// framedOf is the mask of the parameters of the function f that leave an array where it is, 0 for a function of another
+	// slot.
+	export function framedOf(f ast.FuncID) returns Count
+		if ast.funcSlotOf(f) != slot then return 0
+		return placeIn(framed, f: f)
+	end 'framedOf'
+
+	// setFramed makes mask the parameters of the function f that leave an array where it is.
+	function setFramed(mutates self, f ast.FuncID, mask Count)
+		putPlace(framed, f: f, value: mask)
+	end 'setFramed'
 
 	// holds is whether the function f is one of the leaves.
 	export function holds(f ast.FuncID) returns bool
@@ -1516,7 +1531,7 @@ end 'inlineLeavesInto'
 // functions and leaves of the modules this compile lowers, by their index from first, of which the module may read those
 // reads marks: the ones it names, whose lower its own waited for. The module's own entry in lowered is not read. The types
 // the functions name are read through tt and types, the module's view of the type table.
-export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList, mutates own Leaves, mutates ownPreemptible Leaves, preemptible Preemptible, lowered LoweredLists, leaves LeavesList, reads Array with bool, first Count, tt ast.TypeSlot, types ast.TypeTable, b ast.Builtins)
+export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList, mutates own Leaves, mutates ownPreemptible Leaves, preemptible Preemptible, lowered LoweredLists, leaves LeavesList, reads Array with bool, first Count, tt ast.TypeSlot, types ast.TypeTable, b ast.Builtins, ft ast.FuncSlot, funcReads ast.FuncTable)
 	for i in 0 upto fns.count() 'expand'
 		_ = o.expander.expandFunction(fns[i])
 		o.lap(OptPhase.expansion)
@@ -1526,6 +1541,7 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 		end 'raising'
 	end 'expand'
 	let order = calleesFirst(fns, slot: own.slot)
+	o.params.findFramed(own, fns: fns, order: order, leaves: leaves, reads: reads, first: first, tt: tt, types: types, ft: ft, funcReads: funcReads)
 	o.plan.callersFound = false
 	o.lap(OptPhase.inlining)
 	for n in 0 upto order.count() 'functions'
@@ -1545,7 +1561,7 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 			threadAndFold(o, f: f, raises: true)
 			changed = true
 		end 'boxes'
-		if f.refusals.count() == 0 and o.frames.promote(f, tt: tt, types: types) 'arrays'
+		if f.refusals.count() == 0 and o.frames.promote(f, tt: tt, types: types, own: own, leaves: leaves, reads: reads, first: first) 'arrays'
 			o.lap(OptPhase.inlining)
 			changed = true
 		end 'arrays'

@@ -848,7 +848,7 @@ function inlineModule(c Compile, mutates work ModuleWork, p ast.Project, ms ast.
 		named.push(share(known[k].leaves))
 	end 'modules'
 	let before = optimizer.inliner.sites
-	opt.inlineModule(optimizer, fns: fns, own: leaves, ownPreemptible: ownPreemptible, preemptible: preemptible, lowered: lowered, leaves: named, reads: reads, first: c.first, tt: ms.types, types: p.types, b: p.builtins)
+	opt.inlineModule(optimizer, fns: fns, own: leaves, ownPreemptible: ownPreemptible, preemptible: preemptible, lowered: lowered, leaves: named, reads: reads, first: c.first, tt: ms.types, types: p.types, b: p.builtins, ft: ms.funcs, funcReads: p.funcs)
 	work.leaves = freeze(leaves)
 	timing.inlined = try timing.inlined + (optimizer.inliner.sites - before) otherwise panic("driver: more calls inlined than memory")
 end 'inlineModule'

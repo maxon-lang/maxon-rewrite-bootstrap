@@ -334,7 +334,9 @@ function usesTypeParameters(text String, at Count, lineEnd Count) returns bool
 end 'usesTypeParameters'
 
 // leafDigest is the digest of the IR of the leaves and the bodies another module may copy among fns, a module's functions as its lower ended, which a module that
-// names it copies into its own code: the IR's text names functions and types by their link names, never by a handle.
+// names it copies into its own code: the IR's text names functions and types by their link names, never by a handle. The
+// parameters of each function that leave an array where it is are in it too, since a module that names it makes frame
+// areas of the arrays it passes them (opt.ParamFrames).
 function leafDigest(p ast.Project, ms ast.ModuleState, fns ir.IrFunctionList, leaves opt.Leaves) returns table.Digest
 	var h = table.Hasher.new()
 	for i in 0 upto fns.count() 'functions'
@@ -342,6 +344,10 @@ function leafDigest(p ast.Project, ms ast.ModuleState, fns ir.IrFunctionList, le
 			h.addText(ir.irText(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: fns[i]))
 		end 'leaf'
 	end 'functions'
+	for f in fns 'framed'
+		let mask = leaves.framedOf(f.decl)
+		if mask != 0 then h.addText("framed {f.name} {mask}")
+	end 'framed'
 	return h.digest()
 end 'leafDigest'
 

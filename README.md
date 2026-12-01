@@ -2235,7 +2235,23 @@ what a later pass such as reference counting or an optimization changes.
   buffer. An array that is passed to a call that stays (which may free it or replace it through the place it was lent),
   stored, returned, pushed to or passed on as a block's argument stays on the heap. A SHA-2 digest's message schedule, whose
   helpers are copied into `Digest.compress`, no longer allocates a box and a buffer for each compression
-  (`tests/ir/a-fixed-array-that-only-its-elements-name-is-a-frame-area.maxon`).
+  (`tests/ir/a-fixed-array-that-only-its-elements-name-is-a-frame-area.maxon`). The exception is a call of a function
+  whose parameter there leaves the array where it is (`self/opt/paramframes.maxon`): its body only reads the array's
+  length and elements, writes its elements, calls entries that leave the box alone, and passes it on only to parameters
+  with the same fact. The fact is found on the IR of a module's functions once they are expanded and before any copy, in
+  arrayframes' own terms, for each array that a declared function takes `let` or `mutates`: the box, or for `mutates` the
+  address of the caller's place and the boxes loaded from it, may be named by nothing else, so an assignment, a push, a
+  resize, a move, a drop, a store anywhere, a return, a block's argument, a closure's or a behaviour's capture, a spawn, a
+  send, or a call through an interface value, a function value or a generic instance refuses it. A function's facts come
+  from those of the module's other functions round by round from none (so one that passes the array to itself is never
+  proven), and from those of the modules it names that the compile lowers; they are kept in the module's leaves
+  (`opt.Leaves.framed`), which the build cache keeps and the module's summary digests, not in the function's entry, whose
+  segment is sealed when the declare ends, before any body is lowered. A local array passed `mutates` is held in a slot
+  whose address goes to the call: a slot stored to once with the array, which nothing but its loads, its address passed
+  to such parameters and its drop names, is the array as its allocation is, and its drop goes. A ChaCha20-Poly1305
+  record's one-time key, whose stream `ChaCha20.xorKeyStreamInPlace` writes, is a frame area
+  (`tests/ir/an-array-lent-through-two-calls-that-stay-that-only-write-its-elements-is-a-frame-area.maxon`; a helper that
+  pushes keeps it on the heap: `tests/ir/an-array-lent-to-a-call-whose-helper-pushes-to-it-stays-on-the-heap.maxon`).
 - **The passes after inlining** run on each function of a module once every call of a leaf in it is replaced, in this
   order. What each may do with an operation is decided in one place, `opt.motionOf` (`self/opt/motion.maxon`), which names
   every operation: a constant, a pure operation, a division (pure but faulting on 0), a check, a read of memory that only

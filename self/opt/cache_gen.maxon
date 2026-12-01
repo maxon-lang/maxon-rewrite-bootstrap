@@ -39,6 +39,7 @@ export function storeLeaves(mutates w table.CacheWriter, v Leaves)
 	storeArrayOfArrayOfCount(w, v: v.places)
 	storeArrayOfArrayOfCount(w, v: v.bodies)
 	storeArrayOfArrayOfCount(w, v: v.unshared)
+	storeArrayOfArrayOfCount(w, v: v.framed)
 end 'storeLeaves'
 
 extension Leaves
@@ -47,6 +48,7 @@ extension Leaves
 		let thePlaces = loadArrayOfArrayOfCount(r)
 		let theBodies = loadArrayOfArrayOfCount(r)
 		let theUnshared = loadArrayOfArrayOfCount(r)
-		return Leaves{slot: theSlot, places: thePlaces, bodies: theBodies, unshared: theUnshared}
+		let theFramed = loadArrayOfArrayOfCount(r)
+		return Leaves{slot: theSlot, places: thePlaces, bodies: theBodies, unshared: theUnshared, framed: theFramed}
 	end 'cacheLoad'
 end 'Leaves'
