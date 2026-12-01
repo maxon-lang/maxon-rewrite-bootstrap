@@ -275,6 +275,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 8773157b | get, first, last and a cursor's peek lend the element; a scalar element read into a call is no place | 181362 | 1909 | 1998 | 1896 | 7507319 | 683.8 | 710.7 | desky x64-windows |  | 1360 |
 | 2026-11-30 | e26f9f15 | A scalar element read into a call is told by its subscript node before its path is made | 181364 | 1950 | 1938 | 1946 | 7507447 | 681.9 | 707.9 | desky x64-windows |  | 1366 |
 | 2026-11-30 | a614ddb1 | CPU levels: the 256-bit vector kind, its allocation, and the built-ins and forms of the SHA routines of AVX2 | 182828 | 2613 | 2699 | 2611 | 7577143 | 670.6 | 695.7 | eric-pc x64-windows |  | 1873 |
+| 2026-11-30 | 5820aba1 | --timings reports the instance copies the link drops and their share of the code, and the README records the figure on self/ (Stage 0 of the generics plan: instances stay per module) | 182876 | 2041 | 2127 | 2085 | 7578679 | 689.6 | 713.9 | desky x64-windows | C2 +7.2%, ms per 1000 lines +6.3% | 1438 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
