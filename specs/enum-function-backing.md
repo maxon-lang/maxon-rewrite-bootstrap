@@ -421,7 +421,7 @@ type Box
 	export var n as Integer
 
 	static function make(value Integer) returns Integer
-		return value * 2
+		return try value * 2 otherwise panic("out of range")
 	end 'make'
 end 'Box'
 

@@ -395,6 +395,12 @@ function failMethodRead(mutates c Checker, p ast.Project, ms ast.ModuleState, e 
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if not requireVisible(c, p: p, ms: ms, node: e, target: method, errs: errs) then return
 	let spelled = "{writtenType(c, p: p, ms: ms, obj: obj)}.{member}"
+	if c.inRawValue 'backing'
+		// A case is backed by a function that a module declares, so a dotted name names no type's method there, as maxon
+		// finds none and refuses the name as undefined.
+		checkFail(c.modID, off: ms.tree().startOf(obj), code: diag.errExpressionError, msg: diag.undefinedVariable(spelled), errs: errs)
+		return
+	end 'backing'
 	if c.assigned == e 'assigned'
 		checkFail(c.modID, off: off, code: diag.errAssignToImmutable, msg: diag.methodAssigned(spelled), errs: errs)
 		return
