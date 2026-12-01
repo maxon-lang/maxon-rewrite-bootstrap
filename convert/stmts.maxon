@@ -61,6 +61,7 @@ function transformStmtAndExpr(mutates line SourceLine, mutates w Warner)
 	toks = rewriteTupleElements(toks)
 	toks = rewriteToStringCalls(toks)
 	toks = rewriteWriteStdout(toks)
+	toks = rewriteSubprocessDeadline(toks)
 	line.code = toks.clone()
 	// The checks of the statement's head.
 	let head = textAt(toks, at: 0)

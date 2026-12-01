@@ -4526,6 +4526,7 @@ error E3207: <fragment>:33:13: 'edit' writes 'y' (it calls 'grow', which writes 
 ```
 
 <!-- test: a-mixed-join-joined-with-immutable-data-is-read -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types, where maxon gives the joined value the read-only side (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 `own` is `p` or a fresh box, and `choose` hands back either `own` or its `immutable` parameter `fixed`, so the result is only ever read.
 
 ```maxon

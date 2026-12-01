@@ -2140,10 +2140,13 @@ directory.md: list-nonexistent-directory
 directory.md: remove-contents-empties-a-directory-and-keeps-it
 directory.md: remove-contents-waiting-for-busy-empties-a-directory-and-keeps-it
 directory.md: remove-tree-of-a-path-nothing-is-at-reports-nothing
+directory.md: remove-tree-removes-a-directory-link-and-not-what-it-points-at @arm64-macos
 directory.md: remove-tree-removes-a-file
 directory.md: remove-tree-removes-a-nested-tree
+directory.md: remove-tree-reports-what-it-cannot-remove @arm64-macos
 directory.md: remove-tree-waiting-for-busy-of-a-path-nothing-is-at-reports-nothing
 directory.md: remove-tree-waiting-for-busy-removes-a-nested-tree
+directory.md: remove-tree-waiting-for-busy-reports-a-refusal-of-another-class-at-once @arm64-macos
 discarded-results.md: a-function-that-always-panics-is-not-pure-so-its-result-is-droppable
 discarded-results.md: a-function-writing-an-array-it-was-handed-keeps-its-result-droppable
 discarded-results.md: a-search-through-a-closure-of-unknown-origin-keeps-its-result-droppable

@@ -388,6 +388,7 @@ end 'main'
 ```
 
 <!-- test: a-lookup-or-the-argument-is-read-only-when-the-argument-is -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types, where maxon gives the joined value the read-only side (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 `spell` returns a read-only lookup on one path and its own parameter on the other. Its result is read-only when
 the argument is, here an element of a `immutable` array, so the `let` field of the label keeps it and the label is
 read-only too.
@@ -403,11 +404,11 @@ type Labelled
 	export let label as ByteArray
 
 	static function create(label ByteArray) returns Self
-		return Self{label: label.clone()}
+		return Self{label: label}
 	end 'create'
 
 	function size() returns Integer
-		return try self.label.count() as Integer otherwise panic("out of range")
+		return self.label.count() as Integer
 	end 'size'
 end 'Labelled'
 
@@ -425,10 +426,10 @@ end 'Names'
 
 function main() returns ExitCode
 	let names = Names.create()
-	var roster = Roster.create(0)
+	let roster = Roster.create(0)
 	roster.push(b"first")
-	let labelled = Labelled.create(names.spell(freeze(try roster.get(0).clone() otherwise panic("the roster holds one name"))))
-	return try labelled.size() as ExitCode otherwise panic("out of range")
+	let labelled = Labelled.create(names.spell(try roster.get(0) otherwise panic("the roster holds one name")))
+	return labelled.size() as ExitCode
 end 'main'
 ```
 ```exitcode

@@ -314,6 +314,7 @@ end 'main'
 ```
 
 <!-- test: a-ternary-beside-an-immutable-field-read-does-not-freeze-its-holder -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types, where maxon gives the joined value the read-only side (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 `joined.alias` is read out of an `immutable` slot, so choosing it beside another frozen value asks nothing of
 `joined` itself, and a `var` holding a fresh `Join` can be handed to `step` on every pass.
 
@@ -322,12 +323,12 @@ type Join
 	export let alias as ByteArray
 
 	static function create(alias frozen with ByteArray) returns Self
-		return Self{alias: thaw(alias)}
+		return Self{alias: alias}
 	end 'create'
 end 'Join'
 
 function longer(left frozen with ByteArray, right frozen with ByteArray) returns frozen with ByteArray
-	return left.clone() if left.count() > right.count() else right.clone()
+	return left if left.count() > right.count() else right
 end 'longer'
 
 function step(joined Join, baseline frozen with ByteArray, give frozen with ByteArray) returns Join
@@ -335,9 +336,9 @@ function step(joined Join, baseline frozen with ByteArray, give frozen with Byte
 end 'step'
 
 function main() returns ExitCode
-	var joined = Join.create(freeze(b""))
+	var joined = Join.create(b"")
 	for _ in 0 upto 3 'eachPass'
-		joined = step(joined, baseline: freeze(b"ab"), give: freeze(b"abc"))
+		joined = step(joined, baseline: b"ab", give: b"abc")
 	end 'eachPass'
 	print("{joined.alias.count()}\n")
 	return 0
@@ -370,6 +371,7 @@ end 'main'
 ```
 
 <!-- test: a-match-giving-a-parameter-and-a-constant-fits-an-immutable-result -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types, where maxon gives the joined value the read-only side (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 ```maxon
 function pick(name ByteArray) returns frozen with ByteArray
 	return match name.count() > 3 'sel'

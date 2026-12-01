@@ -4036,9 +4036,10 @@ end 'main'
 ```
 
 <!-- test: a-service-send-interface-let-field-read-through-a-var-field-survives-a-later-argument-rebinding-it -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types, where maxon gives the joined value the read-only side (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 ### An interface-typed `let` field read through a `var` field as a service message's argument survives a later argument that rebinds the `var` field
 ```maxon
-interface Named requires service
+interface Named
 	function name() returns String
 end 'Named'
 
@@ -4046,13 +4047,13 @@ type Tag
 	let text as String
 
 	static function create(text String) returns Self
-		return Self{text: text.clone()}
+		return Self{text: text}
 	end 'create'
 end 'Tag'
 
 extension Tag implements Named
 	function name() returns String
-		return self.text.clone()
+		return self.text
 	end 'name'
 end 'Tag'
 
@@ -4093,7 +4094,7 @@ end 'Joiner'
 function main() returns ExitCode
 	let h = spawn Joiner.create()
 	let x = Holder.create("original {40 + 2} padded out long enough for the heap")
-	let text = try await h.take(freeze(x.inner.shape), second: x.reset()) otherwise "failed"
+	let text = try await h.take(x.inner.shape, second: x.reset()) otherwise "failed"
 	print("{text} [{x.inner.shape.name()}]\n")
 	return 0
 end 'main'
@@ -4106,9 +4107,10 @@ end 'main'
 ```
 
 <!-- test: a-bound-read-only-interface-field-is-shared-with-a-service-as-its-struct-twin-is -->
+<!-- skip: language difference: a frozen value has the type `frozen with T`, so arms, assignments and results that join frozen and fresh data have different types, where maxon gives the joined value the read-only side (README, Where it differs from Maxon: Frozen and fresh data are different types) -->
 ### A `let` interface field bound through a `var` root is shared with a service, as the struct-typed twin below is
 ```maxon
-interface Named requires service
+interface Named
 	function name() returns String
 end 'Named'
 
@@ -4116,13 +4118,13 @@ type Tag
 	let text as String
 
 	static function create(text String) returns Self
-		return Self{text: text.clone()}
+		return Self{text: text}
 	end 'create'
 end 'Tag'
 
 extension Tag implements Named
 	function name() returns String
-		return self.text.clone()
+		return self.text
 	end 'name'
 end 'Tag'
 
@@ -4163,7 +4165,7 @@ function main() returns ExitCode
 	let h = spawn Joiner.create()
 	let x = Holder.create("original {40 + 2} padded out long enough for the heap")
 	let v = x.inner.shape
-	let text = try await h.take(freeze(v), second: x.reset()) otherwise "failed"
+	let text = try await h.take(v, second: x.reset()) otherwise "failed"
 	print("{text} [{x.inner.shape.name()}]\n")
 	return 0
 end 'main'
