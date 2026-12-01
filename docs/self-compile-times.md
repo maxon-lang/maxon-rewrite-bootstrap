@@ -344,6 +344,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | d8bd0229 | The value of a message that returns and throws nothing, or of a handle's shutdown, is maxon's E2015 | 189889 | 1486 | 1499 | 1477 | 7678124 | 710.7 | — | joyces-macbook-pro.local arm64-macos |  | 992 |
 | 2026-12-01 | 9448e13f | A let bound to a top-level or static let laid out in the data is lent it, as a let bound to get is lent an element | 190106 | 1461 | 1492 | 1509 | 7685676 | 723.7 | — | joyces-macbook-pro.local arm64-macos |  | 996 |
 | 2026-12-01 | 747135c4 | Generics: an unnamed int or float binding meets an alias of its kind, a type's own name beats its nested typealias, a literal's elements meet the brand of the place | 190146 | 2149 | 2183 | 2173 | 7920120 | 710.0 | 737.3 | desky x64-windows | C2 +4.7%, ms per 1000 lines +3.8% | 1528 |
+| 2026-12-01 | fd54fd78 | Skip rows for associated types held at an interface: a bare interface value at a bound place, the held-position refusal, and the dispatches E3120 refuses | 190154 | 2092 | 2128 | 2091 | 7920824 | 709.6 | 739.0 | desky x64-windows |  | 1493 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
