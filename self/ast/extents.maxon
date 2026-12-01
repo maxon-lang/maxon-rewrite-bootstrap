@@ -320,6 +320,11 @@ export function exprEnd(t Tree, e NodeID) returns table.Option with Count
 	if k == NodeKind.intLit and t.text.byteAt(start) == minusByte 'negative'
 		return table.Option.some(dottedEnd(t.text, at: skipSpace(t.text, at: stepOn(start))))
 	end 'negative'
+	// A name ends where its word does, unless it is a qualified one, which starts at its module's name and is the member's
+	// (Tree.becomeName): a local's name before a member or a method (`words.filter(...)`) is the name alone.
+	if k == NodeKind.nameExpr and t.text.sliceBytes(start, endPos: wordEnd(t.text, at: start)) == nameExprName(t, id: e) 'plain'
+		return table.Option.some(wordEnd(t.text, at: start))
+	end 'plain'
 	if k == NodeKind.nameExpr or k == NodeKind.selfExpr or k == NodeKind.boolLit or k == NodeKind.intLit 'word'
 		return table.Option.some(dottedEnd(t.text, at: start))
 	end 'word'

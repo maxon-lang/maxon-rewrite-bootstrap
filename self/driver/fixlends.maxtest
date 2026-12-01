@@ -10,3 +10,13 @@ test 'a write through a lent place gets no copy'
 	let fixed = try outcome.files.get(0) otherwise panic("fix gave no file")
 	if fixed.text != lentWriteProgram then panic("fix changed the program:\n{fixed.text}")
 end 'a write through a lent place gets no copy'
+
+// A borrowed local before a method that consumes it is copied where the name ends, not after the method's name: a name is
+// read to the end of its word unless it is a module's member.
+let receiverCloneProgram = "type Bag\n\texport var items as Array with String\n\n\tstatic function make() returns Self\n\t\treturn Self\{items: Array.create(0)\}\n\tend 'make'\n\n\tfunction emptied(consumes self) returns Count\n\t\treturn self.items.count()\n\tend 'emptied'\nend 'Bag'\n\nfunction sizeOf(bag Bag) returns Count\n\treturn bag.emptied()\nend 'sizeOf'\n\nfunction main() returns ExitCode\n\tlet bag = Bag.make()\n\tprint(\"\{sizeOf(bag)\}\\n\")\n\treturn 0\nend 'main'\n"
+
+test 'a consumed receiver is copied where its name ends'
+	let outcome = fixSource("receiver.maxon", text: receiverCloneProgram)
+	let fixed = try outcome.files.get(0) otherwise panic("fix gave no file")
+	if not fixed.text.contains("return bag.clone().emptied()") then panic("fix wrote:\n{fixed.text}")
+end 'a consumed receiver is copied where its name ends'

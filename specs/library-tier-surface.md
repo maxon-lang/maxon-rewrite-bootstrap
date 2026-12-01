@@ -526,7 +526,7 @@ function main() returns ExitCode
 end 'main'
 
 function bufferOf(xs IntArray) returns IntBuffer
-	return xs.managed.clone()
+	return xs.clone().managed
 end 'bufferOf'
 
 typealias IntBuffer = __ManagedMemory with Integer
