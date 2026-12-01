@@ -93,13 +93,33 @@ public type WallClock
 
 	/// `nanos` as an RFC 3339 UTC timestamp to the millisecond: `2026-09-26T12:34:56.789Z`.
 	public static function rfc3339Millis(nanos UnixNanos) returns String
-		return "{rfc3339DateTime(nanos)}.{nanosIntoSecond(nanos) / NanosPerMillisecond:03}Z"
+		var out = ByteArray.create(0)
+		WallClock.appendRfc3339Millis(nanos, into: out)
+		return String.from(out)
 	end 'rfc3339Millis'
 
 	/// `nanos` as an RFC 3339 UTC timestamp to the nanosecond: `2026-09-26T12:34:56.789012300Z`.
 	public static function rfc3339Nanos(nanos UnixNanos) returns String
-		return "{rfc3339DateTime(nanos)}.{nanosIntoSecond(nanos):09}Z"
+		var out = ByteArray.create(0)
+		WallClock.appendRfc3339Nanos(nanos, into: out)
+		return String.from(out)
 	end 'rfc3339Nanos'
+
+	/// `rfc3339Millis(nanos)` written after the bytes of `into`, with no String made.
+	public static function appendRfc3339Millis(nanos UnixNanos, mutates into ByteArray)
+		appendRfc3339DateTime(nanos, into: into)
+		into.push(DotByte)
+		appendPaddedDigits(nanosIntoSecond(nanos) / NanosPerMillisecond, width: 3, into: into)
+		into.push(ZuluByte)
+	end 'appendRfc3339Millis'
+
+	/// `rfc3339Nanos(nanos)` written after the bytes of `into`, with no String made.
+	public static function appendRfc3339Nanos(nanos UnixNanos, mutates into ByteArray)
+		appendRfc3339DateTime(nanos, into: into)
+		into.push(DotByte)
+		appendPaddedDigits(nanosIntoSecond(nanos), width: 9, into: into)
+		into.push(ZuluByte)
+	end 'appendRfc3339Nanos'
 end 'WallClock'
 
 /// Days since 1970-01-01; negative before it.
@@ -256,13 +276,63 @@ function nanosIntoSecond(nanos UnixNanos) returns CalendarCount
 	return try count - floorDivide(count, by: NanosPerSecond) * NanosPerSecond otherwise panic("out of range")
 end 'nanosIntoSecond'
 
-function rfc3339DateTime(nanos UnixNanos) returns String
+// appendRfc3339DateTime writes the date and the time of day of an RFC 3339 timestamp, `2026-09-26T12:34:56`.
+function appendRfc3339DateTime(nanos UnixNanos, mutates into ByteArray)
 	let seconds = floorDivide(nanos as CalendarCount, by: NanosPerSecond)
 	let days = floorDivide(seconds, by: SecondsPerDay)
 	let secondOfDay = try seconds - days * SecondsPerDay otherwise panic("out of range")
 	let date = CivilDate.fromDays(days as UnixDays)
-	let hour = secondOfDay / SecondsPerHour
-	let minute = (secondOfDay mod SecondsPerHour) / SecondsPerMinute
-	let second = secondOfDay mod SecondsPerMinute
-	return "{date.year:04}-{date.month:02}-{date.day:02}T{hour:02}:{minute:02}:{second:02}"
-end 'rfc3339DateTime'
+	appendPaddedDigits(date.year as CalendarCount, width: 4, into: into)
+	into.push(DashByte)
+	appendPaddedDigits(date.month as CalendarCount, width: 2, into: into)
+	into.push(DashByte)
+	appendPaddedDigits(date.day as CalendarCount, width: 2, into: into)
+	into.push(TimeSeparatorByte)
+	appendPaddedDigits(secondOfDay / SecondsPerHour, width: 2, into: into)
+	into.push(ColonByte)
+	appendPaddedDigits((secondOfDay mod SecondsPerHour) / SecondsPerMinute, width: 2, into: into)
+	into.push(ColonByte)
+	appendPaddedDigits(secondOfDay mod SecondsPerMinute, width: 2, into: into)
+end 'appendRfc3339DateTime'
+
+// appendPaddedDigits writes the decimal digits of a value, with zeros before them up to a width, as `{value:0N}` does: a
+// value below 0 (a year before the era) is written with its sign before the zeros.
+function appendPaddedDigits(value CalendarCount, width Count, mutates into ByteArray)
+	var magnitude = value
+	var room = width
+	if value < 0 'negative'
+		into.push(DashByte)
+		magnitude = try 0 - value otherwise panic("out of range")
+		room = try width - 1 otherwise 0
+	end 'negative'
+	var digits = 1 as Count
+	var scale = 10 as CalendarCount
+	while magnitude >= scale and digits < MostDecimalDigits 'count'
+		digits = digits + 1
+		scale = try scale * 10 otherwise scale
+	end 'count'
+	while room > digits 'pad'
+		into.push(ZeroDigitByte)
+		room = room - 1
+	end 'pad'
+	appendDigits(magnitude, into: into)
+end 'appendPaddedDigits'
+
+function appendDigits(value CalendarCount, mutates into ByteArray)
+	if value >= 10 then appendDigits(value / 10, into: into)
+	into.push(try ZeroDigitByte + ((value mod 10) as Byte) otherwise panic("out of range"))
+end 'appendDigits'
+
+let MostDecimalDigits = 19 as Count
+
+let ZeroDigitByte = 0x30 as Byte
+
+let DashByte = 0x2D as Byte
+
+let ColonByte = 0x3A as Byte
+
+let DotByte = 0x2E as Byte
+
+let TimeSeparatorByte = 0x54 as Byte
+
+let ZuluByte = 0x5A as Byte

@@ -31,7 +31,7 @@ test 'a spec converts each test block and marks the ones that warned'
 	if res.warnings.count() != 1 or res.warnings.get(0).line != 30 then panic("{res.warnings.count()} warnings, the first not on line 30")
 end 'a spec converts each test block and marks the ones that warned'
 
-test 'a test that names SharedValue and the Log library is skipped for the library alone'
+test 'a test that names SharedValue and the Log library is skipped with the reason of the Log library'
 	let cell = "typealias Flag = SharedValue with bool\n"
 	let log = "function main() returns ExitCode\n\tLog.info(\"a\")\n\treturn 0\nend 'main'\n"
 	let res = specConverted("## Tests\n\n<!-- test: cell -->\n```maxon\n{cell}```\n\n<!-- test: both -->\n```maxon\n{cell}\n{log}```\n")
@@ -39,7 +39,7 @@ test 'a test that names SharedValue and the Log library is skipped for the libra
 		let want = sharedValueWarning if t.name == "cell" else logWarning
 		if t.skips.count() != 1 or t.skips.get(0) != want then panic("test {t.name} has the wrong skips")
 	end 'tests'
-end 'a test that names SharedValue and the Log library is skipped for the library alone'
+end 'a test that names SharedValue and the Log library is skipped with the reason of the Log library'
 
 test 'a test of TraceCapture is left out whole'
 	let trace = "function f() returns ExitCode\n\tTraceCapture.startCapture()\n\treturn 0\nend 'f'\n"

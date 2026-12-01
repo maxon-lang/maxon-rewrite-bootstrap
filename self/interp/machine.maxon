@@ -514,6 +514,9 @@ function takeEdge(mutates vm Vm, f ir.IrFunction, target ir.BlockID, start Count
 			vm.regR[at] = rs[i]
 		end 'write'
 	end 'args'
+	// A borrow held for a call in a block this edge leaves behind, as the call of the branch a copied lazy function does not
+	// take, ends here, since that call never runs.
+	if vm.windows.count() > 0 then skipWindows(vm, f: f, target: block)
 	vm.curBlock = block
 	vm.curPc = 0
 end 'takeEdge'

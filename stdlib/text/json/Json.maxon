@@ -233,9 +233,14 @@ public type Json
 	/// spelling `stringify` gives a string node, for output written without building a `JsonDoc`.
 	public static function quote(text String) returns String
 		var out = ByteArray.create(0)
-		writeJsonString(text, out: out)
+		Json.appendQuoted(text, into: out)
 		return String.from(out)
 	end 'quote'
+
+	/// `quote(text)` written after the bytes of `into`, with no String made.
+	public static function appendQuoted(text String, mutates into ByteArray)
+		writeJsonString(text, out: into)
+	end 'appendQuoted'
 
 	/// Serialize the subtree rooted at `root` to indented RFC 8259 output (two
 	/// spaces per level). Same value rules as `stringify` — only the whitespace
@@ -747,10 +752,7 @@ end 'writeObject'
 
 function writeJsonString(s String, mutates out ByteArray)
 	out.push(JsonByte.quote)
-	let bytes = s.toByteArray()
-	let n = bytes.count()
-	for i in 0 upto n 'each'
-		let b = bytes.get(i)
+	for b in s.bytes() 'each'
 		writeStringByte(b, out: out)
 	end 'each'
 	out.push(JsonByte.quote)

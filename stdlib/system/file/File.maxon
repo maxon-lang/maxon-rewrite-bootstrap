@@ -252,7 +252,7 @@ function readFailureOf(cause __ManagedFileError) returns FileReadError
 	end 'failure'
 end 'readFailureOf'
 
-function writeFailureOf(cause __ManagedFileError) returns FileWriteError
+export function writeFailureOf(cause __ManagedFileError) returns FileWriteError
 	return match fileFailureOf(cause) 'failure'
 		notFound gives FileWriteError.notFound
 		accessDenied gives FileWriteError.accessDenied

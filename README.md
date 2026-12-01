@@ -825,7 +825,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   The library is converted from maxon's `stdlib/` by the converter but for the files that have graduated (below) and the files that are minimaxon's own (`Map.maxon`,
   `Set.maxon`, `Stream.maxon`, `Console.maxon`, `Character.maxon`, `Parsable.maxon`,
   `IntText.maxon`, `FloatText.maxon`, `BoolText.maxon`, `CharacterText.maxon`,
-  `InitableFromArrayLiteral.maxon`, `Overload.maxon` and `crypto/curves/P256.maxon`, P-256's own arithmetic of 64-bit words, where maxon's `NistCurves.maxon` has the generic field alone; see "Where it differs from Maxon"), which no
+  `InitableFromArrayLiteral.maxon`, `Overload.maxon`, the log library `system/log` (see "The log library") and `crypto/curves/P256.maxon`, P-256's own arithmetic of 64-bit words, where maxon's `NistCurves.maxon` has the generic field alone; see "Where it differs from Maxon"), which no
   conversion touches; maxon's `StringBuilder.maxon` is left out, since an interpolation builds a String here.
   `stdlib/files.txt` lists the files converted so far, each with the library module it goes to (its directory under
   `stdlib/`, group included) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`), and the word `graduated` last on the line of a file that has graduated; `stdlib/split.txt`
@@ -7089,6 +7089,105 @@ level and a branch: nothing of the argument is evaluated, allocated or boxed. A 
   function with a lazy parameter that nothing calls is never lowered, so an error that only lowering finds in its body is
   reported at its first call, as a generic's is at its first instance.
 
+### The log library
+
+`stdlib/system/log` is minimaxon's own (see "Where it differs from Maxon"): a program makes its loggers and passes them, and
+deciding whether to log is one compare of the logger's own floor with the call's rank. Nothing else runs for a call the logger
+refuses, since the message and the attributes are lazy parameters (see "Lazy parameters"), and the level can change at run time.
+
+```
+function main() returns ExitCode
+	let log = Logger.console()                                     // text on standard output, from INFO
+	log.info("started", attrs: [LogAttr.string("version", value: "1.4")])
+	load(log, path: path)
+	let audit = try Logger.file(path, level: LogLevel.debug) otherwise return 1
+	load(audit, path: path)                                        // the same function, now to the file
+	return 0
+end 'main'
+
+function load(log Logger, path FilePath)
+	log.debug("parsed {count(path)} rows")                         // nothing of it runs below DEBUG
+end 'load'
+```
+
+- **Levels** are maxon's: `LogLevel` with its `rank` (`trace` -8, `debug` -4, `info` 0, `warn` 4, `error` 8), `create(rank)`
+  named after the standard level at or below it (`INFO+2`, `DEBUG-2`), `named(name, rank:)`, and `LogLevels`, a sink's floor
+  with overrides by dotted level group, the most specific winning.
+- **A call.** `trace`, `debug`, `info`, `warn`, `error` and `log(level, …)` take `lazy message String`, `lazy attrs LogAttrs`
+  and the caller's `__file__` and `__line__`. Each is copied into its call as `if floor <= rank` and one call of the logger's
+  `emit`, which is out of line: a refused call loads the floor (from the logger's box where it is a parameter or a local,
+  through one more load where it is a field), compares it with the level's rank and branches, with no call, no allocation and
+  nothing zeroed in the caller's prologue (`tests/ir/a-disabled-log-call-over-two-sinks-is-one-compare.maxon`). Not yet: the
+  rank of `LogLevel.debug`, a field of a `static let` laid out as data, is loaded from the data where it could be the
+  compare's constant. An admitted call formats its record into the thread's scratch bytes (see "Scratch bytes" in "The
+  runtime") and writes it to each sink whose own floor admits it, whole, under the sink's lock, before it returns: the record
+  allocates nothing of its own. What the call's arguments make is theirs: an interpolated message allocates its String, an
+  attribute array its array and each attribute, a float attribute its digits, and the default of `attrs`, an empty array,
+  one allocation where the call is admitted (not yet a frame area). `log.enabled(level)` guards work that only a record
+  needs.
+- **What a lazy argument may not hold.** A lazy argument holds no `try`, `await` or closure (`E3984`), so the first
+  interpolated `try` in a log call is refused, and it moves nothing of the caller's (`E3983`), so a `String` it puts in an
+  attribute is copied: `LogAttr.string("path", value: path.clone())`. The two fixes of a `try`: bind the value before the
+  call, which runs it whether or not the logger writes,
+
+  ```
+  let size = try file.size() otherwise 0
+  log.debug("size {size}")
+  ```
+
+  or guard the work by the level, so that it runs only where the logger writes:
+
+  ```
+  if log.enabled(LogLevel.debug) 'size'
+  	let size = try file.size() otherwise 0
+  	log.debug("size {size}")
+  end 'size'
+  ```
+- **No interface of a program's own.** A function with a lazy parameter meets no requirement (`E3988`), so a program cannot
+  put `Logger` behind an interface of its own with lazy methods. It passes the `Logger` itself: every function that takes
+  `log Logger` takes a console logger, a file logger or a root's alike.
+- **The simple loggers.** `Logger.console(level: = info, stream: = standardOutput, format: = text, options: =
+  LogOptions.standard())` writes text (`LogLineFormat.text`) or JSON lines to a standard stream, and `Logger.file(path, level:,
+  format:, options:)` appends them to a file, made where it is not there, which throws `FileWriteError` only where the open
+  fails. Neither has a root or anything to end: the streams are the process's, and a file of `Logger.file` stays open for the
+  life of the process, one descriptor and one lock for every logger of it, however its path is spelled (see "Log sinks").
+  Making either allocates the logger and its two frozen parts, its level table and its shape, once; nothing is allocated per
+  record. `LogOptions.create(addTime:, addSource:)` says whether a line carries its time (RFC 3339 UTC, to the millisecond in
+  text, to the nanosecond in JSON) and its `file:line`.
+- **A root.** `LogRoot.create()` is a linear owner of named sinks, each with its own levels: `addConsole(name, stream:,
+  level:, format:)`, `addFile(name, path:, level:, format:)` and `addWriter(name, writer:, level:, format:)`, where `format`
+  is `LogFormat.text(options)`, `json(options)` or `custom(formatter)`; a name it already has is `LogError.duplicateSink`
+  and a file it cannot open `openFailed`. `root.logger(group: = "")` makes a logger of a level group, whose floor is the
+  least of its sinks' floors for the group; `setLevel(sink, level:)`, `setGroupLevel(sink, group:, level:)` and
+  `clearGroupLevel(sink, group:)` change a sink's levels (`LogError.noSuchSink` for a name it has not got), and
+  `dropped(sink)` reads what a sink dropped. `end(destructs self) returns Count throws LogEndError` closes the files it
+  opened and gives each custom writer back to its `finish`, and gives how many sinks it ended. It does not end its console
+  sinks: the standard streams are the process's and nothing is closed, so a logger of an ended root goes on writing to them,
+  and their dropped count stays what the system refused; its writes to the root's files and writers are dropped and counted.
+  Every sink is ended even where one fails, and the first failure is thrown (`closeFailed(sink)`).
+- **Changing a level.** No word is shared between threads: each logger carries its own copy of its floor, and a change
+  reaches it by a new logger or by a message. `log.setLevel(level)` and `withLevel(level)` change one logger's floor (never
+  below its group's least, so an admitted call always has a sink). A root's change makes a new frozen `LogLevelTable` and
+  sends it to each service that subscribed (`root.subscribe(h)`, a handle of a service that implements `LogLevelListener`,
+  whose `setLogLevels(mutates self, levels frozen with LogLevelTable)` hands it to its logger's `applyLevels`); a service
+  that has stopped is dropped at the first send it fails. Declare the message `@policy Latest`, so only the newest table is
+  handled. Code that holds a logger and is given no new one, and a service that did not subscribe, keeps the floor it had.
+  A table whose sinks do not begin with the logger's, another root's, is ignored; a logger made before a sink was added does
+  not write to that sink.
+- **Attributes and groups.** `LogAttr` is `string`, `count`, `int`, `float`, `bool` or `group(name, attrs:)`, written as
+  maxon's are: `LogAttr.string("path", value: p)`. `withAttrs(attrs)` binds attributes before every record's own and
+  `withGroup(name)` nests every later one under the group (`req.id=7` in text, `"req":{"id":7}` in JSON, opened only where an
+  attribute follows): each formats its part once, for each sink, into a new frozen shape, and nothing per record. Level
+  groups are the root's (`root.logger(group:)`).
+- **The formats** are maxon's: the text line `time=… level=… source=file:line msg=…` and then ` key=value` for each attribute,
+  a value quoted with JSON's escapes where it is empty or holds a space, a control byte, a quote, `=` or the delete byte; and
+  one JSON object per line, a float that JSON cannot hold written as a string.
+- **A program's own format and writer.** `LogFormatter` (`format(record, into:)` and `formatBound(attrs, group:, into:)`)
+  and `LogWriter` (`write(mutates self, bytes ByteArray)` and `finish(consumes self)`) require service, since they run on
+  whatever thread logs. A writer is moved into its sink (`__LogSink`, see "Log sinks"), which calls it under the sink's lock,
+  so it keeps its state with no lock of its own. It must be droppable to be an interface value (`E3919`), so an open file is
+  no writer: `addFile` is the file sink.
+
 ### Conditional compilation, tests and annotations
 
 `#if condition`, `#else` and `#endif` include or leave out code by the target, as Maxon's do (`docs/LANGUAGE_REFERENCE.md`,
@@ -7146,6 +7245,26 @@ their rule).
 - **Lazy parameters.** maxon has none and evaluates every argument before the call; here `lazy message String` makes the
   argument run only where the callee reads it (see "Lazy parameters"), which logging is built on: a disabled call costs a
   compare and a branch.
+- **The log library is minimaxon's own** (see "The log library"), where maxon's `Log` sits on a program-wide default: there
+  is no static `Log.`, no `default LogSink`, no `setDefault` and no `Log.default()`, and a program makes a `LogRoot`, a
+  `Logger.console()` or a `Logger.file(path)` and passes `Logger`s. Only `LogLevel`, `LogLevels`, the level names, the quoting
+  rules and the line formats are maxon's. Beside that:
+  - each logger keeps its own copy of its floor, so a level change reaches a logger by a new logger or a `LogLevelListener`
+    message, not at once on every thread, since nothing is shared (there is no `SharedValue`);
+  - the arguments are lazy: a refused call evaluates none of them, where maxon evaluates them all before its check;
+  - no handler is a service: each record is written before the call returns, under the sink's lock in the runtime, so on a
+    panic no record is queued to write out, as maxon's are; maxon's `LogHandler`, `TextLogHandler`, `JsonLogHandler` and
+    `LogHandlerOptions` are `LogFormat` (`text`, `json` or `custom` with a `LogFormatter`), `LogOptions` and `LogWriter`;
+  - a root has any number of named sinks, each with its own levels, where maxon's logger has one sink;
+  - `withGroup` nests attributes only, and level groups are the root's (`root.logger(group:)`), where maxon's `withGroup`
+    scopes levels too;
+  - `LogAttr` is a union with a `count` case beside maxon's, a custom formatter is lent a `LogRecord` of the record's parts,
+    and there is no `LogField`, `LogValue` or frozen record;
+  - `Logger.console()` writes to standard output by default, where maxon's default sink writes to standard error;
+  - a root's console sinks outlive its `end`, since the streams are the process's.
+
+  maxon's spec tests that name its log types are skipped with the reason "logging has no program-wide default"
+  (`convert/droppedlibrary.maxon`); one that names only `LogLevel` converts.
 - **`__line__` and `__file__` are only a parameter's whole default.** Anywhere else, inside a larger default such as
   `__line__ + 1` and in a module-level `let` included, they are `E2060`, where maxon says "unsupported" or `E2004`.
 - **A caller-location default of the wrong type is refused at the declaration.** `at String = __line__` is `E3005` where
@@ -7910,9 +8029,7 @@ their rule).
   message. Only the places that lose a message would call it: a dropping policy, a cancelled or late posted message, stopNow's queue
   and a failed send. The type would stay one that cannot be dropped everywhere else, with no implicit drop and nothing for a type
   that merely holds one, and the mark would count only for a message's own parameter. A message that takes one could then be posted,
-  name any policy and live in a service that implements `StopsNow`; today none of those is allowed of a type with a destructor. Not yet either, until the design of
-  logging is decided: maxon's `Log`, which sits on `SharedValue` there (see "Where it differs from Maxon": there is no
-  `SharedValue`); the spec tests that name it are skipped with that reason.
+  name any policy and live in a service that implements `StopsNow`; today none of those is allowed of a type with a destructor.
 - `stdlib/system/stream/Stream.maxon` and `stdlib/system/console/Console.maxon` (`Console.stdin()`, a `StreamReader` over a `StdinSource`) are minimaxon's own,
   written from maxon's (with `helpers/stream/streamBytes.maxon`) until they convert: maxon's name the network's, TLS's, files'
   and child processes' sources, which this library has not got, and spell a constant (`64 * 1024 * 1024 as LineCap`),
@@ -8778,7 +8895,8 @@ their rule).
 - **There is no `SharedValue`.** maxon's `SharedValue with T` is a cell that every thread reads and writes, and no atomic
   stands in for it: Hylo has no shared mutable cell, and neither has minimaxon. A setting that changes lives in one service,
   and changing it is a message. A reader that needs it on a hot path keeps its own copy, refreshed by a message (the
-  `Latest` overload policy fits). The spec tests that name `SharedValue` are skipped with that reason.
+  `Latest` overload policy fits), as each logger keeps its own floor and takes a root's level change by a message (see "The log
+  library"). The spec tests that name `SharedValue` are skipped with that reason.
 - **TraceCapture is not brought over from maxon.** The spec tests that name it are left out of `specs/`.
 - **On Windows a socket's readiness is a poll of AFD, which Microsoft does not document.** An idle socket must hold no green
   thread and no request of the runtime's, as it holds none on Linux and macOS, so the event queue polls the socket through
