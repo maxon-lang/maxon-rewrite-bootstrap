@@ -286,6 +286,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 09ec9535 | A call that stores its argument moves it in: Array.append consumes the array it is given and moves its elements in by one copy of their bytes; growFilled and refill consume their value | 183344 | 1410 | 1494 | 1414 | 7400168 | 698.7 | — | joyces-macbook-pro.local arm64-macos |  | 951 |
 | 2026-11-30 | faa8c73d | linker: the section bounds of a copied symbol read by get; README: E3184 through another base, E3179 at an unnamed type parameter, the bound an operator or interpolation of a type parameter needs, the library's Stringable for int, float, bool and String | 183468 | 2148 | 2201 | 2159 | 7594679 | 680.5 | 705.2 | desky x64-windows | C2 +5.1%, ms per 1000 lines +4.8% | 1526 |
 | 2026-11-30 | 4fda5719 | A map's get lends: Map.get, StringMap.get and IntMap.get return the value where it lies, and the IR's record accessors lend theirs | 183266 | 1435 | 1396 | 1418 | 7405032 | 694.2 | — | joyces-macbook-pro.local arm64-macos |  | 942 |
+| 2026-11-30 | b031b447 | fuzz: the services template takes its promises out of their arrays by drain | 183266 | 1411 | 1409 | 1407 | 7405032 | 699.8 | — | joyces-macbook-pro.local arm64-macos |  | 946 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
