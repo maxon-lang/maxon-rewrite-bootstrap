@@ -159,6 +159,7 @@ type extraField struct {
 
 var extraFields = []extraField{
 	{"neverTy", "TypeID", "noType"},
+	{"erasedTy", "TypeID", "noType"},
 	{"anon64Ty", "TypeID", "noType"},
 	{"fullRangeFloatTy", "TypeID", "noType"},
 	{"stringMethods", "FuncIDMap", "FuncIDMap.new()"},

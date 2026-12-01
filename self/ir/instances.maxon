@@ -77,6 +77,7 @@ export function resolveTarget(p ast.Project, mutates ms ast.ModuleState, module 
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).generics.count() == 0 'plain'
 			return table.Option.some(info.fn)
 		end 'plain'
+		if not requireErasable(p, ms: ms, module: module, site: site, info: info, errs: errs) then return table.Option.none
 		let args = applyAll(ms.types, reads: p.types, ts: info.typeArgs, params: bindParams, args: bindArgs)
 		return instantiateWith(p, ms: ms, module: module, site: site, origin: info.fn, written: info.typeArgs, args: args, enclosing: bindWitnesses, errs: errs)
 	end 'direct'
@@ -96,6 +97,61 @@ export function resolveTarget(p ast.Project, mutates ms ast.ModuleState, module 
 	end 'bound'
 	panic("call kind {info.kind.name} has no function to resolve")
 end 'resolveTarget'
+
+// requireErasable refuses a call at site that leaves a type parameter of a generic type erased (check.inferRest) where the
+// static it calls reads one: its signature or the code of its body, its closures included, has a value of a type that a type
+// parameter builds, or it calls code over one that does. Such a static needs the layout that no instance gives it, as maxon
+// refuses one that needs a layout descriptor which the bare base cannot hand it (E3162). A call that erases nothing passes.
+function requireErasable(p ast.Project, ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, info ast.CallInfo, mutates errs diag.ErrorList) returns bool
+	var erased = ast.noType
+	let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).generics)
+	for i in 0 upto info.typeArgs.count() 'args'
+		if info.typeArgs[i] == p.builtins.erasedTy and erased == ast.noType then erased = generics[i]
+	end 'args'
+	if erased == ast.noType then return true
+	var seen = ast.FuncIDList.create(0)
+	if not readsTypeParams(p, ms: ms, fn: info.fn, seen: seen) then return true
+	let owner = ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).ownerTy)
+	let base = ast.typeName(ms.types, reads: p.types, t: owner)
+	let param = ast.typeName(ms.types, reads: p.types, t: erased)
+	let callee = "{base}.{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name}"
+	pushInstanceError(p, module: module, site: site, code: diag.errBareGenericSubjectUnbound, message: "'{base}' is named without type arguments and nothing binds its parameter '{param}', so '{callee}' has no layout descriptor to be handed: the base has none, and neither does this function. Name the instance with a typealias, giving each of its parameters a type argument", errs: errs)
+	return false
+end 'requireErasable'
+
+// readsTypeParams is whether the generic function fn reads a type parameter (requireErasable): its parameters or result name
+// one, a node of its declaration has a type that one builds, or it calls through a bound, a built-in at such a type, or a
+// generic function that reads one. seen are the functions already asked, each of which is taken to read none again.
+function readsTypeParams(p ast.Project, ms ast.ModuleState, fn ast.FuncID, mutates seen ast.FuncIDList) returns bool
+	if seen.contains(fn) then return false
+	seen.push(fn)
+	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn)
+	if ast.mentionsTypeParam(ms.types, reads: p.types, t: entry.retTy) then return true
+	for t in entry.paramTypes 'params'
+		if ast.mentionsTypeParam(ms.types, reads: p.types, t: t) then return true
+	end 'params'
+	if entry.endNode == 0 then panic("ir: '{entry.name}' is called with an erased type argument and has no declaration to judge")
+	let index = ast.modIndex(entry.module)
+	for n in (entry.nodeID as Count) upto succ(entry.endNode as Count) 'nodes'
+		let t = p.typings[index].types.at(n)
+		if t != ast.noType and ast.mentionsTypeParam(ms.types, reads: p.types, t: t) then return true
+	end 'nodes'
+	var slot as Count
+	if not p.typings[index].funcUses.find(entry.nodeID as Count, slot: slot) then return false
+	for site in p.typings[index].funcUses.valueAt(slot) 'uses'
+		if not p.typings[index].calls.has(site as Count) then continue 'uses'
+		let info = callInfoAt(p, module: entry.module, node: site)
+		if info.kind == ast.CallKind.callBound then return true
+		var overParams = false
+		for a in info.typeArgs 'typeArgs'
+			if ast.mentionsTypeParam(ms.types, reads: p.types, t: a) then overParams = true
+		end 'typeArgs'
+		if not overParams then continue 'uses'
+		if info.intrinsic != ast.Intrinsic.intrNone or info.fn == ast.noFunc then return true
+		if readsTypeParams(p, ms: ms, fn: info.fn, seen: seen) then return true
+	end 'uses'
+	return false
+end 'readsTypeParams'
 
 // logSinkWriter is the method that a call of __LogSink.write at site calls on its writer, at the type arguments the code of the
 // call is bound to: the writer type's own write (check.checkLogSinkWriteArgs held it to the sink's signature, or its bound
@@ -191,6 +247,8 @@ function instantiateWith(p ast.Project, mutates ms ast.ModuleState, module diag.
 	var witnesses = ast.WitnessList.create(0)
 	for i in 0 upto slots.count() 'slots'
 		let gi = indexOfParam(generics, param: slots[i].paramTy)
+		// An erased argument is never read (requireErasable), so no call goes through its bounds.
+		if args[gi] == p.builtins.erasedTy then continue 'slots'
 		let declared = slots[i].ifaceTy
 		if ast.typeKind(ms.types, reads: p.types, t: written[gi]) == ast.TypeKind.typeParam 'passed'
 			let passedIface = ast.substituteType(ms.types, reads: p.types, t: declared, params: generics, args: written)

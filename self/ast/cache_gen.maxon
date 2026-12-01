@@ -862,6 +862,7 @@ function storeFuncEntry(mutates w table.CacheWriter, v FuncEntry)
 	w.word16(v.intrinsic.ordinal as table.Word64)
 	w.text(v.linkName)
 	w.word32(v.bodyRef as table.Word64)
+	w.word32(v.endNode as table.Word64)
 	w.flag(v.isTest)
 	w.word64(v.extendedIface as table.Word64)
 	w.word64(v.conditionalBounds as table.Word64)
@@ -916,6 +917,7 @@ extension FuncEntry
 		let theIntrinsic = Intrinsic.allCases[r.word16() as Count]
 		let theLinkName = r.text()
 		let theBodyRef = try (r.word32() as diag.U32) otherwise panic("cache: a stored diag.U32 is out of its range")
+		let theEndNode = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
 		let theIsTest = r.flag()
 		let theExtendedIface = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theConditionalBounds = r.word64() as Count
@@ -929,7 +931,7 @@ extension FuncEntry
 		let theThrowsUndeclared = r.flag()
 		let thePreconditions = loadArrayOfRequireTerm(r)
 		let theLevel = CpuLevel.allCases[r.word8() as Count]
-		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, paramsKnown: theParamsKnown, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared, preconditions: thePreconditions, level: theLevel}
+		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, endNode: theEndNode, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, paramsKnown: theParamsKnown, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared, preconditions: thePreconditions, level: theLevel}
 	end 'cacheLoad'
 end 'FuncEntry'
 

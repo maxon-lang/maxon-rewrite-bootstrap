@@ -1176,7 +1176,9 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		// element type, which minimaxon does not provide (README, "Where it differs from Maxon").
 		var cause = diag.ErrorCause.none
 		if ofType then cause = diag.rawSurfaceCause(ast.typeEntry(ms.types, reads: p.types, t: owner).name)
-		args = infer(c, p: p, ms: ms, node: call, callee: callee, params: generics, specs: declared, ordered: ordered, result: result, code: code, cause: cause, errs: errs)
+		var erasable = ast.TypeIDList.create(0)
+		if ofType and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).isStatic then erasable = unnamedParams(p, ms: ms, owner: owner, specs: declared, result: result)
+		args = infer(c, p: p, ms: ms, node: call, callee: callee, params: generics, specs: declared, ordered: ordered, result: result, erasable: erasable, code: code, cause: cause, errs: errs)
 		if failedSince(errs, mark: mark) then return ast.noType
 		queueBorrowFree(c, p: p, ms: ms, off: off, params: generics, args: args)
 		queueBounds(c, p: p, ms: ms, off: off, params: generics, args: args)
@@ -1204,6 +1206,23 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'bound'
 	return ast.substituteType(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).retTy, params: generics, args: args)
 end 'callGeneric'
+
+// unnamedParams are the type parameters of the generic type owner that the signature of one of its statics, specs and result,
+// never names: a call through the type's bare name that fixes none of them leaves them erased, as maxon calls such a static
+// with no layout descriptor, and the body is judged where the instance is found (ir.requireErasable).
+function unnamedParams(p ast.Project, ms ast.ModuleState, owner ast.TypeID, specs ast.ParamSpecList, result ast.TypeID) returns ast.TypeIDList
+	var out = ast.TypeIDList.create(0)
+	let origin = ast.originOf(ms.types, reads: p.types, t: owner)
+	for param in ast.typeEntry(ms.types, reads: p.types, t: origin).typeParams 'params'
+		if ast.mentionsType(ms.types, reads: p.types, t: result, target: param) then continue 'params'
+		var named = false
+		for spec in specs 'specs'
+			if ast.mentionsType(ms.types, reads: p.types, t: spec.ty, target: param) then named = true
+		end 'specs'
+		if not named then out.push(param)
+	end 'params'
+	return out
+end 'unnamedParams'
 
 // unionConstructor types 'Union.case(payload)'. A generic union written without type arguments takes them from the
 // payload.
@@ -1293,7 +1312,7 @@ function constructCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	if not bound 'generic'
 		let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: ut).typeParams)
 		let own = ast.selfType(ms.types, reads: p.types, declTy: ut)
-		let args = infer(c, p: p, ms: ms, node: call, callee: unionName, params: params, specs: specs, ordered: ordered, result: own, code: diag.errCannotInfer, cause: diag.ErrorCause.none, errs: errs)
+		let args = infer(c, p: p, ms: ms, node: call, callee: unionName, params: params, specs: specs, ordered: ordered, result: own, erasable: ast.TypeIDList.create(0), code: diag.errCannotInfer, cause: diag.ErrorCause.none, errs: errs)
 		if failedSince(errs, mark: mark) then return ast.noType
 		resolved = instantiateGeneric(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), orig: ut, args: args, errs: errs)
 		if resolved == ast.noType then return ast.noType

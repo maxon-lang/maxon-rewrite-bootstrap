@@ -442,8 +442,9 @@ end 'openArgs'
 
 // infer chooses the type arguments of a call from its arguments' types, and the ones they leave open from the type the
 // context expects of result, the type the call gives before its type arguments are known. code is the refusal of a call
-// that fixes some of them by neither, and cause the cause it is given.
-function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList, result ast.TypeID, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
+// that fixes some of them by neither, and cause the cause it is given. erasable are the parameters that may stay open
+// (inferRest).
+function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList, result ast.TypeID, erasable ast.TypeIDList, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
 	var args = openArgs(params.count())
 	let mark = errs.count()
 	joinDirectArgs(c, p: p, ms: ms, node: node, callee: callee, params: params, specs: specs, ordered: ordered, args: args, errs: errs)
@@ -454,7 +455,7 @@ function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.No
 	end 'each'
 	unifyBounds(p, ms: ms, params: params, args: args)
 	let spans = literalSpans(c, p: p, ms: ms, params: params, specs: specs, ordered: ordered)
-	return inferRest(c, p: p, ms: ms, node: node, callee: callee, params: params, args: args, spans: spans, result: result, code: code, cause: cause, errs: errs)
+	return inferRest(c, p: p, ms: ms, node: node, callee: callee, params: params, args: args, spans: spans, result: result, erasable: erasable, code: code, cause: cause, errs: errs)
 end 'infer'
 
 // joinDirectArgs fixes each type parameter that is the declared type of parameters whose arguments have types of their own
@@ -542,14 +543,17 @@ function literalSpan(c Checker, p ast.Project, mutates ms ast.ModuleState, param
 end 'literalSpan'
 
 // inferRest fills the type arguments that are still open from the type the context expects of result, and those it leaves
-// open from the bare literals given them, spans (literalSpan).
-function inferRest(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, args ast.TypeIDList, spans ast.TypeIDList, result ast.TypeID, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
+// open from the bare literals given them, spans (literalSpan). One of erasable that both leave open stays open, as the
+// erased type (ast.Builtins.erasedTy): it is a type parameter of a generic type whose static is called through the type's
+// bare name and whose signature never names it, and the body is judged where the instance is found (ir.requireErasable).
+function inferRest(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, args ast.TypeIDList, spans ast.TypeIDList, result ast.TypeID, erasable ast.TypeIDList, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
 	var filled = args.clone()
 	if c.expect != ast.noType then unifyType(p, ms: ms, param: result, arg: c.expect, params: params, args: filled)
 	var chosen = ast.TypeIDList.create(0)
 	for i in 0 upto filled.count() 'each'
 		var arg = filled.get(i)
 		if arg == ast.noType then arg = try spans.get(i) otherwise ast.noType
+		if arg == ast.noType and erasable.contains(params[i]) then arg = p.builtins.erasedTy
 		if arg == ast.noType 'open'
 			checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: code.clone(), msg: "the type argument '{ast.typeEntry(ms.types, reads: p.types, t: params[i]).name}' of '{callee}' is fixed neither by the arguments nor by where the result goes: pass an argument whose type names it, use the result where its type is declared (a return, an argument, an assignment), or call it through a typealias of the instance", cause: cause, errs: errs)
 			return filled

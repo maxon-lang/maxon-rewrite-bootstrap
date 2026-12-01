@@ -5095,7 +5095,13 @@ end 'wrap'
   `larger(larger(3, b: 9), b: 5)` gives `int(3 to 9)`); a named alias still fixes `T` itself. Literals of no common word
   (`-1` beside `u64.max`), integers beside floats, and a parameter that another argument reaches inside its type (a
   closure's parameter over a literal array), fix nothing. With nothing else to go by the call is `E3179` (`E3162`
-  for a static called through a generic type's bare name). A type parameter of a function that no parameter's type names is `E3179` at its declaration,
+  for a static called through a generic type's bare name). A static called through the bare name (`Box.probe()`) may leave
+  a parameter of its type open where its signature never names it: the parameter is erased (`Builtins.erasedTy`), its
+  bounds are not asked, and the one instance made at it is linked once as any instance is. Where the instance is found
+  (`ir.requireErasable`) the body is judged, as maxon judges a static that needs a layout descriptor the bare base cannot
+  hand it: a node of the static's declaration, its closures included, typed with a type a type parameter builds
+  (`sizeof(T)`, `Self{...}`), a call through a bound, or a call of code over the parameters that reads one in turn
+  (`Self.width()`), is `E3162` at the call. A type parameter of a function that no parameter's type names is `E3179` at its declaration,
   since no call could infer it; one that only the return type names stays allowed, a call taking it from where the result goes.
 - **Checked once.** A generic body is typed and checked for ownership once, where it is declared, whether or not
   anything instantiates it, and its errors are reported there and only there. Inside it a value of a type parameter
@@ -8208,9 +8214,8 @@ their rule).
   reserves `maxon_force_segfault` for a free function too, because its runtime's fault probe has that name; minimaxon's
   runtime has no fault probe, so the name is free.
 - A generic type named without its type arguments where a type is written (`returns Inner` for `type Inner uses U`) is
-  `E2056`, where maxon reads it as the bare base and refuses only a call on it that needs an instance (`E3162`). A static
-  called through a generic type's bare name that neither its arguments nor where its result goes fix is `E3162` for every
-  such call, where maxon accepts one whose body never reads `T`; a generic function that its call does not fix is `E3179`.
+  `E2056`, where maxon reads it as the bare base and refuses only a call on it that needs an instance (`E3162`). A generic
+  function that its call does not fix is `E3179`.
 - **A folded constant that does not fit is refused at compile time.** A value the check knows, a constant folded from
   bare numbers among them (`let d = 2` then `return d - 3` where a `Count` is returned, or `show(0 - 1)` over a `Count`
   parameter), that the type of its use does not hold is `E3005`, "Value -1 is outside the range of 'Count'", where maxon

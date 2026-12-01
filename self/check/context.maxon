@@ -1442,6 +1442,8 @@ end 'copyAdviceText'
 export function queueBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, off diag.U32, params ast.TypeIDList, args ast.TypeIDList)
 	let at = c.aliasAt if c.declaringAlias else off
 	for i in 0 upto params.count() 'each'
+		// An erased argument meets no bound: the code it is erased in never reads it (inferRest).
+		if args[i] == p.builtins.erasedTy then continue 'each'
 		let pid = params[i]
 		let bCount = ast.typeEntry(ms.types, reads: p.types, t: pid).bounds.count()
 		let stdB = ast.typeEntry(ms.types, reads: p.types, t: pid).boundIface
@@ -1465,7 +1467,7 @@ export function queueMethodBounds(mutates c Checker, p ast.Project, mutates ms a
 		let declared = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds[bi].ifaceTy
 		let iface = ast.substituteType(ms.types, reads: p.types, t: declared, params: generics, args: args)
 		for gi in 0 upto generics.count() 'findG'
-			if generics[gi] == pTy and gi < args.count() 'hit'
+			if generics[gi] == pTy and gi < args.count() and args[gi] != p.builtins.erasedTy 'hit'
 				var bound = PendingBound.make(c.modID, off: off, paramTy: pTy, argTy: args[gi], ifaceTy: iface, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: true, methodFn: method)
 				if bi < ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).conditionalBounds 'conditional'
 					bound.receiverTy = receiverOf(p, ms: ms, method: method, args: args)

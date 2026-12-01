@@ -4124,7 +4124,6 @@ end 'main'
 ### A static that hands on nothing of its type's parameters carries nothing
 
 <!-- test: where-clauses.a-static-calling-a-concrete-witness-method-is-not-a-carrier -->
-<!-- skip: language difference: a static called through a generic type's bare name that neither its arguments nor where its result goes fix is E3162 for every such call, where maxon accepts one whose body never reads T (README, Where it differs from Maxon: A generic type named without its type arguments) -->
 `Box.probe` calls `contains` on an `Array with Integer`, whose `Equatable` table is the one for `Integer`. None of `Box`'s own tables is handed on, so `probe` carries no descriptor and no witnesses, and a call through the bare name from `main` has nothing to supply.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -4134,12 +4133,12 @@ typealias Integers = Array with Integer
 type Box uses T where T implements Hashable and Equatable
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
 	static function probe() returns bool
-		let xs = Integers.create(0)
+		var xs = Integers.create(0)
 		xs.push(1)
 		xs.push(2)
 		return xs.contains(2)
@@ -4159,17 +4158,16 @@ true
 ```
 
 <!-- test: where-clauses.a-static-creating-a-closure-that-reads-nothing-is-not-a-carrier -->
-<!-- skip: language difference: a static called through a generic type's bare name that neither its arguments nor where its result goes fix is E3162 for every such call, where maxon accepts one whose body never reads T (README, Where it differs from Maxon: A generic type named without its type arguments) -->
 ```maxon
 type Box uses T where T implements Hashable and Equatable
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
 	static function bump(n Count) returns Count
-		let f = function(x Count) gives x + 1
+		let f = function(x Count) gives try x + 1 otherwise panic("out of range")
 		return f(n)
 	end 'bump'
 end 'Box'
@@ -4187,19 +4185,18 @@ end 'main'
 ```
 
 <!-- test: where-clauses.a-static-with-conditional-witnesses-that-carries-nothing-is-spawned -->
-<!-- skip: language difference: a static called through a generic type's bare name that neither its arguments nor where its result goes fix is E3162 for every such call, where maxon accepts one whose body never reads T (README, Where it differs from Maxon: A generic type named without its type arguments) -->
 <!-- unsupported-targets: wasm32-wasi -->
 ```maxon
 type Holder uses T where T implements Hashable and Equatable
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
 	static function plain(n Count) returns Count
 		sleep(1)
-		return n + 1
+		return try n + 1 otherwise panic("out of range")
 	end 'plain'
 end 'Holder'
 
@@ -4526,14 +4523,13 @@ error E2015: <fragment>:5:18: Unsupported: a function with 65 argument slots —
 ```
 
 <!-- test: where-clauses.a-closure-written-for-a-descriptor-it-never-reads-leaves-its-static-a-non-carrier -->
-<!-- skip: language difference: a static called through a generic type's bare name that neither its arguments nor where its result goes fix is E3162 for every such call, where maxon accepts one whose body never reads T (README, Where it differs from Maxon: A generic type named without its type arguments) -->
 The closure calls a sibling static of the generic type, so it holds a word for the layout descriptor; the sibling reads nothing, so neither the closure nor the static that builds it carries a descriptor and a call through the bare name has nothing to supply.
 ```maxon
 type Box uses T where T implements Hashable and Equatable
 	var v as T
 
-	static function make(v T) returns Self
-		return Self{v: v}
+	static function make(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'make'
 
 	static function plain() returns Count

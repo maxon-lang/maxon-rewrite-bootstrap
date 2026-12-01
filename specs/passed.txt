@@ -1171,7 +1171,7 @@ builtins-sleep.md: builtins-sleep.statement-position
 builtins-sleep.md: builtins-sleep.unknown-member-in-statement-position
 builtins-type.md: builtins-type.bits-to-float
 builtins-type.md: builtins-type.bits-to-float-round-trip
-builtins-type.md: builtins-type.direct-write-stdout @arm64-macos
+builtins-type.md: builtins-type.direct-write-stdout
 builtins-type.md: builtins-type.directory-exists
 builtins-type.md: builtins-type.error.bits-to-float-bool-arg
 builtins-type.md: builtins-type.error.bits-to-float-managed-arg
@@ -1816,6 +1816,7 @@ countof.md: error.a-countof-of-a-type-another-file-hides-is-refused-in-a-body
 countof.md: error.a-countof-static-through-a-runtime-sized-alias
 countof.md: error.a-default-argument-reading-countof-Self-is-refused
 countof.md: error.a-growable-array-has-no-count-in-its-type
+countof.md: error.a-static-reading-the-count-through-a-bare-container-name-is-refused @x64-windows,x64-linux
 countof.md: error.a-top-level-countof-of-a-growable-array
 countof.md: error.a-top-level-countof-of-a-runtime-sized-fixed-array
 countof.md: error.a-top-level-countof-of-a-type-another-file-hides-is-refused
@@ -2140,13 +2141,13 @@ directory.md: list-nonexistent-directory
 directory.md: remove-contents-empties-a-directory-and-keeps-it
 directory.md: remove-contents-waiting-for-busy-empties-a-directory-and-keeps-it
 directory.md: remove-tree-of-a-path-nothing-is-at-reports-nothing
-directory.md: remove-tree-removes-a-directory-link-and-not-what-it-points-at @arm64-macos
+directory.md: remove-tree-removes-a-directory-link-and-not-what-it-points-at
 directory.md: remove-tree-removes-a-file
 directory.md: remove-tree-removes-a-nested-tree
-directory.md: remove-tree-reports-what-it-cannot-remove @arm64-macos
+directory.md: remove-tree-reports-what-it-cannot-remove
 directory.md: remove-tree-waiting-for-busy-of-a-path-nothing-is-at-reports-nothing
 directory.md: remove-tree-waiting-for-busy-removes-a-nested-tree
-directory.md: remove-tree-waiting-for-busy-reports-a-refusal-of-another-class-at-once @arm64-macos
+directory.md: remove-tree-waiting-for-busy-reports-a-refusal-of-another-class-at-once
 discarded-results.md: a-function-that-always-panics-is-not-pure-so-its-result-is-droppable
 discarded-results.md: a-function-writing-an-array-it-was-handed-keeps-its-result-droppable
 discarded-results.md: a-search-through-a-closure-of-unknown-origin-keeps-its-result-droppable
@@ -4829,7 +4830,7 @@ library-tier-surface.md: error.a-managed-read-is-refused-outside-the-library-tie
 library-tier-surface.md: error.a-managed-socket-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-scalar-builtins-member-is-refused-too
 library-tier-surface.md: error.a-self-managed-call-in-an-array-extension-is-refused-at-the-field
-library-tier-surface.md: error.a-user-call-to-string-from-cstring-is-refused @arm64-macos
+library-tier-surface.md: error.a-user-call-to-string-from-cstring-is-refused
 library-tier-surface.md: error.an-async-builtins-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-cursor-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-first-raw-door-in-source-order-is-the-one-reported
@@ -5032,14 +5033,14 @@ loop-unswitching.md: a-store-loop-carries-its-shape-guards-outside
 loop-unswitching.md: a-value-carried-out-of-two-loops-is-left-alone
 loop-unswitching.md: a-view-detaches-on-its-first-write
 loop-unswitching.md: an-out-of-bounds-fallback-keeps-the-fast-loop-going
-managed-directory.md: managed-directory.error-direct-construction @arm64-macos
-managed-directory.md: managed-directory.error-direct-construction-in-the-library-tier @arm64-macos
+managed-directory.md: managed-directory.error-direct-construction
+managed-directory.md: managed-directory.error-direct-construction-in-the-library-tier
 managed-directory.md: managed-directory.error-enum-name-is-reserved
 managed-field-store-order.md: field-store-aliasing-through-two-parameters
 managed-field-store-order.md: self-field-store-aliasing-its-own-receiver
 managed-field-store-order.md: string-field-store-aliasing-through-two-parameters
-managed-file.md: managed-file.error-direct-construction @arm64-macos
-managed-file.md: managed-file.error-direct-construction-in-the-library-tier @arm64-macos
+managed-file.md: managed-file.error-direct-construction
+managed-file.md: managed-file.error-direct-construction-in-the-library-tier
 managed-file.md: managed-file.open-read-not-found-variant
 managed-file.md: managed-file.open-read-without-try
 managed-file.md: managed-file.open-write-executable-without-try
@@ -5130,8 +5131,8 @@ managed-memory-shift-swap.md: swap-managed-elements-keeps-both-alive
 managed-memory-shift-swap.md: swap-out-of-range-is-index-out-of-bounds
 managed-memory-shift-swap.md: swap-two-byte-slots
 managed-memory-shift-swap.md: swapping-managed-elements-through-a-whole-reversal
-managed-socket.md: managed-socket.error-direct-construction @arm64-macos
-managed-socket.md: managed-socket.error-direct-construction-in-the-library-tier @arm64-macos
+managed-socket.md: managed-socket.error-direct-construction
+managed-socket.md: managed-socket.error-direct-construction-in-the-library-tier
 map-promise-values.md: a-map-literal-record-holding-a-promise-is-reclaimed-at-scope-exit
 map-promise-values.md: a-map-literal-union-carrying-a-promise-is-reclaimed-at-scope-exit
 map-promise-values.md: a-map-upserted-record-holding-a-promise-is-reclaimed-at-scope-exit
@@ -7603,7 +7604,7 @@ regions-everywhere.md: a-function-value-throwing-a-clone-of-its-parameter-conver
 regions-everywhere.md: a-result-through-a-writable-interface-value-is-writable
 regions-everywhere.md: a-var-written-through-and-passed-to-a-reading-function-is-accepted
 regions-everywhere.md: a-write-through-a-let-bound-to-ordinary-data-is-legal
-regions-everywhere.md: error.self-referential-tuple-alias-in-a-file-that-spells-async @arm64-macos
+regions-everywhere.md: error.self-referential-tuple-alias-in-a-file-that-spells-async
 regions-freeze.md: a-frozen-interface-holder-is-read-by-two-services
 regions-freeze.md: a-string-conformer-widened-to-a-share-reached-interface-runs
 regions-freeze.md: clone-in-a-generic-body-of-a-record-that-holds-itself-through-an-array-runs
@@ -8811,10 +8812,10 @@ stdlib-loading.md: stdlib-loading.range-iterates-through-its-iterable-conformanc
 stdlib-loading.md: stdlib-loading.the-corpus-segmenter-agrees-with-the-synthesized-one
 stdlib-loading.md: stdlib-loading.unicode-is-whitespace-from-stdlib
 stdlib-loading.md: stdlib-loading.unreached-host-sibling-still-compiles-on-wasm
-stdlib-only-string-methods.md: error.addressable-bytes-is-stdlib-only @arm64-macos
-stdlib-only-string-methods.md: error.addressable-bytes-on-a-string-variable-is-stdlib-only @arm64-macos
-stdlib-only-string-methods.md: error.has-single-byte-graphemes-is-stdlib-only @arm64-macos
-stdlib-only-string-methods.md: error.set-byte-is-stdlib-only @arm64-macos
+stdlib-only-string-methods.md: error.addressable-bytes-is-stdlib-only
+stdlib-only-string-methods.md: error.addressable-bytes-on-a-string-variable-is-stdlib-only
+stdlib-only-string-methods.md: error.has-single-byte-graphemes-is-stdlib-only
+stdlib-only-string-methods.md: error.set-byte-is-stdlib-only
 stdlib-only-string-methods.md: error.unknown-string-method-names-the-stdlib-only-pair
 stdlib-only-string-methods.md: unknown-string-method-still-gets-the-roster
 stdlib-user-shadows.md: stdlib-user-shadows.a-cast-of-a-library-float-alias-to-the-programs-own-alias-of-that-name-is-not-unneeded
@@ -8884,7 +8885,7 @@ stream-reader.md: a-line-longer-than-the-cap-is-refused-and-consumes-nothing
 stream-reader.md: a-stdin-feed-whose-childs-stdin-the-owner-closed-settles-without-writing
 stream-reader.md: a-stream-capture-keeps-the-first-failure-it-was-told-of
 stream-reader.md: a-tail-reads-the-output-that-is-left-when-the-stdin-watch-finishes-first
-stream-reader.md: a-tcp-connection-is-read-by-line-and-by-declared-length @arm64-macos
+stream-reader.md: a-tcp-connection-is-read-by-line-and-by-declared-length
 stream-reader.md: releasing-a-child-whose-grandchild-holds-stdout-does-not-strand-the-reader
 streaming-subprocess-env.md: streaming-subprocess-env.inherit-updating-reaches-the-streaming-child
 streaming-subprocess-nonblocking.md: streaming-subprocess-nonblocking.a-blank-line-is-a-line-and-not-the-end
@@ -9958,8 +9959,8 @@ tuples.md: error.iterating-a-tuple-names-the-tuple-type
 tuples.md: error.nested-tuple-name-does-not-depend-on-which-file-declares-it
 tuples.md: error.nested-tuple-name-does-not-depend-on-which-file-declares-it-swapped
 tuples.md: error.not-of-a-tuple-names-the-tuple-type
-tuples.md: error.self-referential-tuple-alias @arm64-macos
-tuples.md: error.self-referential-tuple-alias-with-an-unrelated-tuple-interned-alongside @arm64-macos
+tuples.md: error.self-referential-tuple-alias
+tuples.md: error.self-referential-tuple-alias-with-an-unrelated-tuple-interned-alongside
 tuples.md: error.the-same-tuple-on-both-sides-of-an-operator-names-the-tuple-type
 tuples.md: error.two-different-tuples-on-an-operator-name-both-tuple-types
 tuples.md: error.two-tuples-differing-only-by-brand-name-the-brands
@@ -10599,8 +10600,10 @@ where-clauses.md: a-where-constraint-names-an-interface-through-its-directory
 where-clauses.md: error.a-where-constraint-is-checked-at-an-INFERRED-instantiation
 where-clauses.md: where-clauses.a-call-missing-its-descriptor-and-its-tables-is-refused-once
 where-clauses.md: where-clauses.a-child-requirement-and-an-inherited-one-reach-different-impls
+where-clauses.md: where-clauses.a-closure-written-for-a-descriptor-it-never-reads-leaves-its-static-a-non-carrier @x64-windows,x64-linux
 where-clauses.md: where-clauses.a-spawned-function-looks-up-a-signed-enum-key-in-a-shared-map-body
 where-clauses.md: where-clauses.a-static-at-the-argument-ceiling-with-conditional-witnesses-is-not-a-carrier
+where-clauses.md: where-clauses.a-static-calling-a-concrete-witness-method-is-not-a-carrier @x64-windows,x64-linux
 where-clauses.md: where-clauses.a-static-calling-a-conditional-extension-method-on-a-type-parameter-instance
 where-clauses.md: where-clauses.a-static-calls-a-descriptor-method-on-a-run-instance
 where-clauses.md: where-clauses.a-static-calls-a-descriptor-method-on-a-run-instance-of-records
@@ -10611,6 +10614,7 @@ where-clauses.md: where-clauses.a-static-comparing-call-results-takes-the-call-s
 where-clauses.md: where-clauses.a-static-comparing-field-reads-takes-the-call-sites-tables
 where-clauses.md: where-clauses.a-static-comparing-integers-in-a-constrained-type-carries-no-tables
 where-clauses.md: where-clauses.a-static-comparing-type-parameter-values-for-equality-takes-the-call-sites-tables
+where-clauses.md: where-clauses.a-static-creating-a-closure-that-reads-nothing-is-not-a-carrier @x64-windows,x64-linux
 where-clauses.md: where-clauses.a-static-dispatching-in-a-generic-nothing-instantiates-compiles
 where-clauses.md: where-clauses.a-static-local-named-like-a-field-compares-as-its-own-type
 where-clauses.md: where-clauses.a-static-ordering-element-reads-takes-the-call-sites-tables
@@ -10618,6 +10622,7 @@ where-clauses.md: where-clauses.a-static-ordering-type-parameter-values-takes-th
 where-clauses.md: where-clauses.a-static-reading-a-witness-called-in-a-closure-passed-to-map
 where-clauses.md: where-clauses.a-static-takes-the-call-sites-tables-when-it-dispatches
 where-clauses.md: where-clauses.a-static-with-conditional-witnesses-called-in-a-closure-passed-to-map
+where-clauses.md: where-clauses.a-static-with-conditional-witnesses-that-carries-nothing-is-spawned @x64-windows,x64-linux
 where-clauses.md: where-clauses.a-witness-only-static-called-through-self-from-an-instance-method
 where-clauses.md: where-clauses.and-violation
 where-clauses.md: where-clauses.concrete-static-beside-witness-dispatch
