@@ -1075,21 +1075,6 @@ export function duplicateTestName(first String, second String, symbol String) re
 	return "duplicate test name: '{first}' and '{second}' both compile to '{symbol}'"
 end 'duplicateTestName'
 
-// The text of errUnexpectedToken for: @heap can only annotate a binding whose value is a heap record; '{name}' binds a '{tag}'
-export function heapAnnotationOnNonRecord(name String, tag String) returns String
-	return "@heap can only annotate a binding whose value is a heap record; '{name}' binds a '{tag}'"
-end 'heapAnnotationOnNonRecord'
-
-// The text of errUnexpectedToken for: Unknown annotation '@{got}' (expected '@heap')
-export function unknownAnnotation(got String) returns String
-	return "Unknown annotation '@{got}' (expected '@heap')"
-end 'unknownAnnotation'
-
-// The text of errUnexpectedToken for: @heap must be followed by 'var' or 'let'
-export function heapAnnotationWithoutBinding() returns String
-	return "@heap must be followed by 'var' or 'let'"
-end 'heapAnnotationWithoutBinding'
-
 // The text of errInvalidFieldAccess for: Type '{typeName}' has no field named '{methodName}' ('{methodName}' is available as a conditional extension {clause}, but '{bindingName}' does not implement '{interfaceName}')
 export function conditionalExtensionWithheld(typeName String, methodName String, clause String, bindingName String, interfaceName String) returns String
 	return "Type '{typeName}' has no field named '{methodName}' ('{methodName}' is available as a conditional extension {clause}, but '{bindingName}' does not implement '{interfaceName}')"

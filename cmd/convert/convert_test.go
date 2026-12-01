@@ -621,6 +621,16 @@ func TestConvertDrainsPromiseLoops(t *testing.T) {
 	}
 }
 
+// TestConvertDropsTheHeapAnnotation covers maxon's `@heap` before a binding, which minimaxon does not take: the word goes and
+// the binding stays as it was.
+func TestConvertDropsTheHeapAnnotation(t *testing.T) {
+	in := "function main() returns ExitCode\n\t@heap let p = Point.create(1)\n\t@heap var q = Point.create(2)\n\treturn 0\nend 'main'\n"
+	want := "function main() returns ExitCode\n\tlet p = Point.create(1)\n\tvar q = Point.create(2)\n\treturn 0\nend 'main'\n"
+	if res := Convert("test.maxon", in, specProgram); len(res.Warnings) != 0 || res.Text != want {
+		t.Fatalf("warnings %v, got:\n%q\nwant:\n%q", res.Warnings, res.Text, want)
+	}
+}
+
 // TestConvertDropsMailboxCapacity covers the mailbox that has no capacity: a spawn's capacity, a send's sendTimeout and a
 // mailboxFull arm go, and any other use of the case is warned.
 func TestConvertDropsMailboxCapacity(t *testing.T) {

@@ -10490,7 +10490,6 @@ view-binding.md: view-binding.a-let-returned-through-a-call-that-hands-it-back-i
 view-binding.md: view-binding.a-let-stored-into-a-field-or-pushed-is-legal
 view-binding.md: view-binding.a-let-stored-into-a-let-field-is-legal
 view-binding.md: view-binding.a-returned-let-is-legal
-view-binding.md: view-binding.error.a-heap-annotated-view-is-refused
 view-binding.md: view-binding.error.a-let-of-a-record-local-moves-it
 view-binding.md: view-binding.error.a-view-field-is-refused
 view-binding.md: view-binding.error.a-view-in-an-extension-body-is-refused

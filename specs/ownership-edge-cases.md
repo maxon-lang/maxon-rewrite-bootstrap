@@ -27,7 +27,7 @@ type Point
 end 'Point'
 
 function main() returns ExitCode
-	@heap let p = Point.create(1, y: 2)
+	let p = Point.create(1, y: 2)
 	return try p.x as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -49,7 +49,7 @@ type Box
 end 'Box'
 
 function main() returns ExitCode
-	@heap let a = Box.create(42)
+	let a = Box.create(42)
 	let b = a
 	return try b.value as ExitCode otherwise panic("out of range")
 end 'main'
@@ -98,7 +98,7 @@ end 'Widget'
 function main() returns ExitCode
 	var result = 0 as Integer
 	if true 'inner'
-		@heap let w = Widget.create(7)
+		let w = Widget.create(7)
 		result = w.id
 	end 'inner'
 	return try result as ExitCode otherwise panic("out of range")
@@ -176,7 +176,7 @@ function main() returns ExitCode
 	var total = 0 as Integer
 	var i = 0 as Integer
 	while i < 4 'loop'
-		@heap let c = Counter.create(i)
+		let c = Counter.create(i)
 		total = try total + c.n otherwise panic("out of range")
 		i = i + 1
 	end 'loop'
@@ -203,7 +203,7 @@ end 'Step'
 function main() returns ExitCode
 	var i = 0 as Integer
 	while i < 10 'loop'
-		@heap let s = Step.create(i)
+		let s = Step.create(i)
 		if s.val == 3 'stop'
 			break
 		end 'stop'
@@ -233,7 +233,7 @@ function main() returns ExitCode
 	var total = 0 as Integer
 	var i = 0 as Integer
 	while i < 5 'loop'
-		@heap let item = Item.create(i)
+		let item = Item.create(i)
 		i = i + 1
 		if item.v == 2 'skip'
 			continue
@@ -672,9 +672,9 @@ type Step
 end 'Step'
 
 function compute(flag bool) returns Integer
-	@heap let outer = Step.create(1)
+	let outer = Step.create(1)
 	if flag 'inner'
-		@heap let inner = Step.create(2)
+		let inner = Step.create(2)
 		return try outer.n + inner.n otherwise panic("out of range")
 	end 'inner'
 	return outer.n
@@ -1012,7 +1012,7 @@ type Data
 end 'Data'
 
 function main() returns ExitCode
-	@heap let a = Data.create(7)
+	let a = Data.create(7)
 	let b = a.clone()
 	let c = a.clone()
 	return try a.n + b.n + c.n otherwise panic("out of range")
@@ -1264,7 +1264,7 @@ end 'main'
 A tuple of primitives is heap-allocated and freed at scope exit.
 ```maxon
 function main() returns ExitCode
-	@heap let t = (10, 32)
+	let t = (10, 32)
 	return t.0
 end 'main'
 ```
@@ -1276,7 +1276,7 @@ end 'main'
 Aliasing a tuple increfs it; both variables share the same tuple object.
 ```maxon
 function main() returns ExitCode
-	@heap let a = (3, 7)
+	let a = (3, 7)
 	let b = a
 	return b.0 + b.1
 end 'main'
@@ -2733,7 +2733,7 @@ function loadResource() returns Resource throws ResourceError
 end 'loadResource'
 
 function process() returns Integer throws ResourceError
-	@heap let marker = Resource.create(42)
+	let marker = Resource.create(42)
 	let res = try loadResource()
 	return res.id + marker.id
 end 'process'

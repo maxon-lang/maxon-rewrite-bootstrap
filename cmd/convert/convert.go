@@ -911,9 +911,13 @@ func transformLines(lines []sourceLine, otherFiles map[string]int, warn func(*so
 			// minimaxon reads the directives as maxon does; the code of a branch converts as the code around it.
 			continue
 		case tokAnnot:
-			if first.text != "@heap" {
-				warn(line, fmt.Sprintf("%s annotations are not supported in minimaxon", first.text))
+			// maxon's `@heap` asks for a binding's record on the heap; every record is a box here and where a value lies is the
+			// compiler's choice, so the word goes and the binding stays (README, "Where it differs from Maxon").
+			if first.text == heapAnnotation && len(line.code) > 1 {
+				line.code = line.code[1:]
+				break
 			}
+			warn(line, fmt.Sprintf("%s annotations are not supported in minimaxon", first.text))
 		}
 
 		// Determine declaration keyword (skipping optional visibility / static / @annot).
@@ -2809,3 +2813,6 @@ func spaceBeforeParenKeyword(word string) bool {
 	}
 	return false
 }
+
+// heapAnnotation is maxon's annotation of a binding whose record it places on the heap, which the conversion drops.
+const heapAnnotation = "@heap"

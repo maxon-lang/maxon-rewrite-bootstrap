@@ -238,8 +238,8 @@ type Box
 end 'Box'
 
 function main() returns ExitCode
-	@heap let a = Box.create(7)
-	@heap let c = Box.create(11)
+	let a = Box.create(7)
+	let c = Box.create(11)
 	var total = 0 as Integer
 	if true 'outer'
 		let b = a
@@ -279,7 +279,7 @@ union Tag
 end 'Tag'
 
 function main() returns ExitCode
-	@heap let a = Box.create(42)
+	let a = Box.create(42)
 	let tag = Tag.first
 	var total = 0 as Integer
 	if true 'inner'
@@ -317,7 +317,7 @@ union Tag
 end 'Tag'
 
 function main() returns ExitCode
-	@heap let x = Box.create(7)
+	let x = Box.create(7)
 	let tag = Tag.b
 	var total = 0 as Integer
 	if true 'inner'
@@ -370,7 +370,7 @@ function inspect(b Box) returns Integer throws BoxError
 end 'inspect'
 
 function main() returns ExitCode
-	@heap let a = Box.create(42)
+	let a = Box.create(42)
 	var total = 0 as Integer
 	if true 'inner'
 		let b = a
@@ -416,7 +416,7 @@ end 'stash'
 
 function main() returns ExitCode
 	var arr = BoxArray.create(0)
-	@heap let a = Box.create(42)
+	let a = Box.create(42)
 	let b = a
 	let n = try stash(arr, b: b) otherwise 0
 	return try n as ExitCode otherwise panic("out of range")
@@ -457,7 +457,7 @@ function pair() returns Box
 end 'pair'
 
 function main() returns ExitCode
-	@heap let primary = pair()
+	let primary = pair()
 	var total = 0 as Integer
 	if true 'inner'
 		let alias = primary
@@ -498,7 +498,7 @@ function peek(b Box) returns Integer throws BoxError
 end 'peek'
 
 function main() returns ExitCode
-	@heap let boxed = Box.create(7)
+	let boxed = Box.create(7)
 	var total = 0 as Integer
 	for _ in 0 upto 3 'loop'
 		let alias = boxed.clone()

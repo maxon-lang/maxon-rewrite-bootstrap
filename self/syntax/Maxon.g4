@@ -358,7 +358,6 @@ funcBody returns [[]Stmt stmts]
 /** a statement */
 stmt
     : destructStmt
-    | {atLoopSettings}? forStmt
     | letStmt
     | discardStmt
     | ifTryStmt
@@ -378,11 +377,8 @@ stmt
     | exprStmt
     ;
 
-// A binding may start with `@heap`, which asks for its record on the heap: every record is a box here, so it asks for nothing more.
-// The checker refuses another word after the `@`, and a value that owns no heap.
 letStmt
-    : (isHeap='@' annotation=Name)?
-      ( 'let' name=(Name | 'from' | 'to'){declares} '=' init=expr
+    : ( 'let' name=(Name | 'from' | 'to'){declares} '=' init=expr
       | isVar='var' name=(Name | 'from' | 'to'){declares} ('=' init=expr | 'as' type=typeRef)
       )
     ;

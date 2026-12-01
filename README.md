@@ -6971,11 +6971,9 @@ panic that names the test, which the runner prints as that test's failure. The l
 (`stdlib/testing/Testing.maxon`) is the error an assertion throws; its `Expect` is not yet ported, since its matchers take
 the caller-location defaults `__file__` and `__line__`, which are not yet supported.
 
-`@heap` before a `let` or a `var` (`@heap let p = Point.create(1)`) asks for the binding's record on the heap; every record
-is a box here already, so it changes nothing in a program. It is held to Maxon's rules: another word after the `@` is
-`E2001` (`Unknown annotation '@stack' (expected '@heap')`), a `@heap` that no `let` or `var` follows is `E2001` at the
-`@`, and a value that owns no heap (an integer, a float, a `bool`, an enum, a function value) is `E2001` at the name, which
-the checker reports where Maxon's parser does, as it needs the type of the value.
+No attribute stands on a binding: maxon's `@heap` before a `let` or a `var` is not taken (see "Where it differs from
+Maxon"), and the attributes the language has, `@policy` and `@workers`, are minimaxon's own (see "The parallel loop" for
+their rule).
 
 ### Where it differs from Maxon
 
@@ -7322,15 +7320,19 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   answers one active worker and 0 for the rest. maxon's `parallelBoundary` and `currentStackBytes` are dropped (above). Not
   yet: maxon's `quiesce` and `MachinePin`.
 
-- Conditional compilation, tests and `@heap` (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
+- Conditional compilation and tests (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch
   be any run of tokens); the targets are x64 Windows and x64 Linux, so `os(Windows)` or `os(Linux)` and `arch(x64)` are the conditions
   that hold, and `debugstream` is never on. A `test` runs nowhere: there is no `maxon test` and not yet an `Expect` (`TestFailure` is ported), a test is
   checked and left out of the program, and a `.maxtest` file is read only where a project names its files itself (a spec
-  test). `@heap` on a value that owns no heap is reported
-  by the checker and not the parser, and its message names the kind of the value (`int`, `float`, `bool`, `enum`, `function`).
+  test).
   There is no top-level `default` (`default Key = value`, which Maxon reads with `Key.current()` and `Key.register(value)`): it
   needs a global that the program initialises before `main` and replaces, and the read-only values of Maxon's regions.
+- **maxon's `@heap` is not taken.** maxon writes `@heap` before a `let` or a `var` to put the binding's record on the heap;
+  every record is a box here and where a value lies is the compiler's choice, so no attribute stands on a binding and the
+  line is a syntax error. `cmd/convert` drops the word from converted code and keeps the binding; a spec test that expects
+  maxon's refusal of `@heap` (on a value that owns no heap, or another word after the `@` of a binding) skips by this
+  difference.
 - Default parameter values (see "Default parameter values, static fields, default throws and fallthrough"): the caller-location defaults `__line__` and `__file__`
   and a default on a discard parameter `_` (which maxon's calls name with a synthesized label) are not supported, a default that
   trails off is the parser's generic `E2010`, and a default on a closure parameter has no syntax.

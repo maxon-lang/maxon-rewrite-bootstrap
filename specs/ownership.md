@@ -47,7 +47,7 @@ type Point
 end 'Point'
 
 function testLocal()
-	@heap let p = Point.create(1, y: 2)
+	let p = Point.create(1, y: 2)
 	print("{p.x}\n")
 end 'testLocal'
 
@@ -144,7 +144,7 @@ end 'Widget'
 function testNestedBlock(cond bool)
 	var result = 0 as Integer
 	if cond 'check'
-		@heap let w = Widget.create(42)
+		let w = Widget.create(42)
 		result = w.id
 	end 'check'
 	print("{result}\n")
@@ -820,7 +820,7 @@ end 'Widget'
 function main() returns ExitCode
 	var result = 0 as Integer
 	if true 'check'
-		@heap let w = Widget.create(5)
+		let w = Widget.create(5)
 		result = w.id
 	end 'check'
 	print("{result}\n")
@@ -889,7 +889,7 @@ function main() returns ExitCode
 	var total = 0 as Integer
 	var i = 0 as Integer
 	while i < 5 'loop'
-		@heap let c = Counter.create(i)
+		let c = Counter.create(i)
 		total = try total + c.val otherwise panic("out of range")
 		i = i + 1
 	end 'loop'

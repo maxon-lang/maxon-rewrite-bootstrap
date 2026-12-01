@@ -1,4 +1,4 @@
-// expect-error: E2001 at 7:2
+// expect-error: E2010 at 8:2
 // A loop setting stands above a parallel loop; a plain for takes none.
 typealias Counts = Array with Count
 

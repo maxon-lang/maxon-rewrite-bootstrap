@@ -561,6 +561,8 @@ error E3207: <fragment>:36:27: 'keep' takes `immutable` 'p'; 'v' is mutable. Fre
 ```
 
 <!-- test: view-binding.error.a-heap-annotated-view-is-refused -->
+<!-- skip: language difference: maxon's @heap, which puts a binding's record on the heap, is not taken, since every record is a box and where a value lies is the compiler's choice, so no attribute stands on a binding and maxon's refusals of @heap are not made (README, Where it differs from Maxon: maxon's @heap is not taken) -->
+<!-- positions: moved -->
 `@heap` places a binding's own record on the heap, and must be followed by `var` or `let`, not `view`.
 
 ```maxon
@@ -575,7 +577,7 @@ type Box
 end 'Box'
 
 function main() returns ExitCode
-	@heap view b = Box.create(1)
+	view b = Box.create(1)
 	print("{b.n}\n")
 	return 0
 end 'main'
