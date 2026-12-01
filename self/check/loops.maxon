@@ -144,6 +144,7 @@ function effectsOfStmt(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID
 		matchExpr or
 		typeQueryExpr or
 		closureExpr or
+		loopSetting or
 		closureParam then panic("ranges: the node {s} of kind {k.name} is no statement")
 	end 'kind'
 end 'effectsOfStmt'
@@ -292,6 +293,7 @@ function effectsOfExpr(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID
 		pattern or
 		structField or
 		arg or
+		loopSetting or
 		closureParam then panic("ranges: the node {e} of kind {k.name} is no expression")
 	end 'kind'
 end 'effectsOfExpr'

@@ -20,6 +20,15 @@ function registerStdAlias(mutates tt TypeSlot, reads TypeTable, mutates std Pars
 	return tid
 end 'registerStdAlias'
 
+// workersSetting is the word of the loop setting that caps how many of a parallel loop's chunks run at once, which the checker
+// and the lowering of the loop both read: here, below both, so that neither module names the other.
+export let workersSetting = "workers"
+
+// setStdAliasParent makes the built-in ranged alias t implement parent, as `implements` after a range does in source.
+function setStdAliasParent(mutates tt TypeSlot, t TypeID, parent TypeID)
+	tt.lists[typeList(tt, t: t)][typeIndex(tt, t: t)].supertype = parent
+end 'setStdAliasParent'
+
 // registerStdBitsAlias is a built-in alias of a bit pattern of a width, the unsigned range of the width with a pattern's
 // rules, as declareBitsAlias gives a program's.
 function registerStdBitsAlias(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates typeMap TypeIDMap, consumes name String, width Count) returns TypeID

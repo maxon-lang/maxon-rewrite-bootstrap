@@ -33,13 +33,30 @@ let noDrop = 0 as Count
 // parallelRun runs chunk code for the indices below count, with env given to it in every part (partEnvOffset), and gives
 // 0 when every index succeeded, else the error's word of the lowest index that failed. drop is the code that drops an
 // error's word that is not the loop's, or noDrop. part is the caller's area of partBytes, which a loop of one chunk runs in.
+// It uses every processor; parallelRunCapped at most cap of them.
 function parallelRun(chunk Count, env Count, count Count, drop Count, part Count) returns Count
+	return parallelRunUpTo(chunk, env: env, count: count, drop: drop, part: part, cap: uncapped)
+end 'parallelRun'
+
+// parallelRunCapped is parallelRun with at most cap of the loop's parts running at once, the caller's among them, as Go's
+// errgroup.SetLimit limits the work in flight and reserves nothing: a cap of 1 runs the loop as one chunk on the caller.
+function parallelRunCapped(chunk Count, env Count, count Count, drop Count, part Count, cap Count) returns Count
+	return parallelRunUpTo(chunk, env: env, count: count, drop: drop, part: part, cap: cap)
+end 'parallelRunCapped'
+
+// uncapped is the cap of a loop that may use every processor.
+let uncapped = 0xFFFFFFFFFFFFFFFF as Count
+
+// parallelRunUpTo is parallelRun over at most cap processors, the caller's among them: each part takes one chunk at a time,
+// so no more of the loop's chunks than that run at once.
+function parallelRunUpTo(chunk Count, env Count, count Count, drop Count, part Count, cap Count) returns Count
 	if count == 0 then return noError
 	let context = __Raw.threadContext()
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	let waiter = __Raw.loadWord(context, offset: contextGreenOffset)
 	var procs = 1 as Count
 	if scheduler != noScheduler and waiter != noGreen then procs = procCount(scheduler)
+	if procs > cap then procs = cap
 	var chunks = 1 as Count
 	if procs > 1 'split'
 		chunks = try procs * chunksPerProc otherwise count
@@ -89,7 +106,7 @@ function parallelRun(chunk Count, env Count, count Count, drop Count, part Count
 	let failed = __Raw.loadWord(job, offset: jobFailWordOffset)
 	free(job)
 	return failed
-end 'parallelRun'
+end 'parallelRunUpTo'
 
 // partOf is the part of a job of an index, the caller's 0.
 function partOf(job Count, index Count) returns Count

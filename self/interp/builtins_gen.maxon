@@ -267,6 +267,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryParallelRun(vm, f: f, x: x)
 		return
 	end 'rtParallelRun'
+	if symbol == ir.Rt.rtParallelRunCapped 'rtParallelRunCapped'
+		try entryParallelRunCapped(vm, f: f, x: x)
+		return
+	end 'rtParallelRunCapped'
 	if symbol == ir.Rt.rtSchedPin 'rtSchedPin'
 		entrySchedPin(vm, f: f, x: x)
 		return

@@ -58,6 +58,21 @@ end 'ParallelJobs'
 // entryParallelRun runs a parallel loop: its first run makes the job and its workers, and the thread waits at the
 // instruction until every worker has finished, then gives 0 or the lowest failed index's error.
 function entryParallelRun(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	try runParallel(vm, f: f, x: x, cap: mostWorkers)
+end 'entryParallelRun'
+
+// entryParallelRunCapped is entryParallelRun with at most the loop's cap of workers, the argument after the part.
+function entryParallelRunCapped(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let cap = try argNum(vm, f: f, x: x, i: capArgument) as Count otherwise panic("interp: a parallel loop of a negative cap")
+	try runParallel(vm, f: f, x: x, cap: cap)
+end 'entryParallelRunCapped'
+
+// capArgument is where a capped loop's call passes its cap: after the chunk code, the environment, the count, the drop code
+// and the part.
+let capArgument = 5 as Count
+
+// runParallel runs a parallel loop of at most cap workers.
+function runParallel(mutates vm Vm, f ir.IrFunction, x ir.Instr, cap Count) throws Halt
 	let t = vm.cur
 	var job = vm.threads[t].joining
 	if job == 0 'start'
@@ -66,7 +81,7 @@ function entryParallelRun(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 			giveNum(vm, x: x, n: 0)
 			return
 		end 'empty'
-		job = startJob(vm, f: f, x: x, count: count)
+		job = startJob(vm, f: f, x: x, count: count, cap: cap)
 		vm.threads[t].joining = job
 	end 'start'
 	let rows = vm.parallels.rows[job].clone()
@@ -89,10 +104,10 @@ function entryParallelRun(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	let at = vm.regAt(result(x))
 	vm.regN[at] = vm.parallels.failN[job]
 	vm.regR[at] = vm.parallels.failR[job]
-end 'entryParallelRun'
+end 'runParallel'
 
-// startJob makes the job of a loop of count indices and its workers.
-function startJob(mutates vm Vm, f ir.IrFunction, x ir.Instr, count Count) returns Count
+// startJob makes the job of a loop of count indices and its workers, at most cap of them.
+function startJob(mutates vm Vm, f ir.IrFunction, x ir.Instr, count Count, cap Count) returns Count
 	vm.concurrent = true
 	vm.tracking = true
 	let code = try argNum(vm, f: f, x: x, i: 0) as Count otherwise panic("interp: a parallel loop's chunk code is no function")
@@ -102,7 +117,7 @@ function startJob(mutates vm Vm, f ir.IrFunction, x ir.Instr, count Count) retur
 	let wanted = try 1 + vm.rng.intN(fewer(count, b: mostChunks)) otherwise panic("interp: chunks past memory")
 	let size = try (count + (wanted - 1)) / wanted otherwise panic("interp: a chunk past memory")
 	let chunks = try (count + (size - 1)) / size otherwise panic("interp: a chunk past memory")
-	let workers = try 1 + vm.rng.intN(fewer(chunks, b: mostWorkers)) otherwise panic("interp: workers past memory")
+	let workers = try 1 + vm.rng.intN(fewer(fewer(chunks, b: mostWorkers), b: cap)) otherwise panic("interp: workers past memory")
 	let job = vm.parallels.add(vm.cur, chunkCode: code, indices: count, chunkSize: size, chunkCount: chunks)
 	for k in 0 upto workers 'workers'
 		let part = newBox(vm, words: (ir.partBytes / wordBytes) as Count)

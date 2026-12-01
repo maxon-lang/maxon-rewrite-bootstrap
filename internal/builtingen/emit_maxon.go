@@ -186,6 +186,9 @@ func emitMaxon(t table) string {
 			register = "registerStdFloatAlias"
 		}
 		fmt.Fprintf(&sb, "\tb.%s = %s(tt, reads: reads, std: std, typeMap: typeMap, name: %q, lo: %s, hi: %s)\n", a.Field, register, a.Name, a.Lo, a.Hi)
+		if a.Parent != "" {
+			fmt.Fprintf(&sb, "\tsetStdAliasParent(tt, t: b.%s, parent: b.%s)\n", a.Field, a.Parent)
+		}
 	}
 	sb.WriteString("end 'declareStdAliases'\n\n")
 

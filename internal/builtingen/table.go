@@ -32,6 +32,7 @@ var primTypes = []primType{
 	{"FullRangeInt", "b.fullRangeIntTy"},
 	{"Codepoint", "b.codepointTy"},
 	{"AsciiValue", "b.asciiValueTy"},
+	{"WorkerCount", "b.workerCountTy"},
 	{"CodepointDelta", "b.codepointDeltaTy"},
 	{"NetworkPort", "b.networkPortTy"},
 	{"CodeUnit16", "b.codeUnit16Ty"},
@@ -91,6 +92,9 @@ type stdAlias struct {
 	Float bool
 	// Bits is the width of an alias of a bit pattern, bits(Bits), whose range is that of the width; 0 for a range.
 	Bits int
+	// Parent is the alias of the table that a ranged alias implements, as `int(lo to hi) implements Parent` does in source: its
+	// values go into the parent's places with no cast. Empty for none.
+	Parent string
 }
 
 var stdAliases = []stdAlias{
@@ -107,6 +111,9 @@ var stdAliases = []stdAlias{
 	{Name: "FullRangeFloat", Field: "fullRangeFloatTy", Lo: "floatNegate(floatMaxBits)", Hi: "floatMaxBits", Float: true},
 	{Name: "Codepoint", Field: "codepointTy", Lo: "I128.zero()", Hi: "I128.fromCount(1114111 as Count)"},
 	// AsciiValue is maxon's (stdlib/Character.maxon): what Character.asciiValue gives.
+	// WorkerCount is how many workers a parallel loop's @workers setting allows it and Scheduler.processorCount gives: at least 1,
+	// so that a cap of 0 is a value the type refuses and nothing aborts at run time.
+	{Name: "WorkerCount", Field: "workerCountTy", Lo: "I128.one()", Hi: "I128.u64Max()", Parent: "countTy"},
 	{Name: "AsciiValue", Field: "asciiValueTy", Lo: "I128.zero()", Hi: "I128.fromCount(127 as Count)"},
 	// CodepointDelta is maxon's (stdlib/Character.maxon): a step of Character.advanceBy along the scalar values, either way.
 	{Name: "CodepointDelta", Field: "codepointDeltaTy", Lo: "I128.fromCount(1114111 as Count).neg()", Hi: "I128.fromCount(1114111 as Count)"},
@@ -1311,8 +1318,9 @@ var tableFunctions = []function{
 	{Owner: "Process", Name: "enterBackgroundPriority", Static: true, Result: "FullRangeInt", Intrinsic: "ProcessEnterBackgroundPriority"},
 	// nowNanos is maxon's Clock.nowNanos.
 	{Owner: "Clock", Name: "nowNanos", Static: true, Result: "InstantNanos", Intrinsic: "ClockNowNanos"},
-	// processorCount is maxon's Scheduler.processorCount, whose SchedulerProcessorCount is an unsigned 64-bit integer, which Count is.
-	{Owner: "Scheduler", Name: "processorCount", Static: true, Result: "Count", Intrinsic: "SchedulerProcessorCount"},
+	// processorCount is maxon's Scheduler.processorCount, whose SchedulerProcessorCount is an unsigned 64-bit integer; here it is a
+	// WorkerCount, at least 1, which a parallel loop's @workers setting takes as it is.
+	{Owner: "Scheduler", Name: "processorCount", Static: true, Result: "WorkerCount", Intrinsic: "SchedulerProcessorCount"},
 	// yield is maxon's Scheduler.yield: the coroutines of the caller's strand that wait to run, else the green threads that
 	// are runnable, run before the caller goes on.
 	{Owner: "Scheduler", Name: "yield", Static: true, Intrinsic: "SchedulerYield"},
@@ -1864,6 +1872,7 @@ var entries = []entry{
 	{"Sleep", "rt.sleep", "Source", roleCall, "(milliseconds): parks the running green thread for at least that long"},
 	{"Yield", "rt.yield", "Source", roleCall, "(): lets the members of the strand that wait, else the runnable green threads, run first"},
 	{"ParallelRun", "rt.parallelRun", "Source", roleCall, "(chunk code, environment, count, drop code, part area) -> 0 or the error's word of the lowest index that failed: a parallel loop's fork-join, which runs the chunk code over the indices below the count, in the caller's part area alone where one chunk is all there is"},
+	{"ParallelRunCapped", "rt.parallelRunCapped", "Source", roleCall, "(chunk code, environment, count, drop code, part area, cap) -> rt.parallelRun with at most cap of the loop's parts running at once, the caller's among them"},
 	{"SchedPin", "rt.pin", "Source", roleCall, "() -> bool: pins the running green thread to its thread, Go's LockOSThread, one level deeper"},
 	{"SchedUnpin", "rt.unpin", "Source", roleCall, "(): undoes one pin of the running green thread, Go's UnlockOSThread"},
 	{"SchedPinDepth", "rt.pinDepth", "Source", roleCall, "() -> Count: how many pins the running green thread holds"},
@@ -2233,6 +2242,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"Sleep", "sleepMs(milliseconds Count)"},
 	{"Yield", "schedYield()"},
 	{"ParallelRun", "parallelRun(chunk Count, env Count, count Count, drop Count, part Count) Count"},
+	{"ParallelRunCapped", "parallelRunCapped(chunk Count, env Count, count Count, drop Count, part Count, cap Count) Count"},
 	{"SchedPin", "schedPin() Bool"},
 	{"SchedUnpin", "schedUnpin()"},
 	{"SchedPinDepth", "schedPinDepth() Count"},

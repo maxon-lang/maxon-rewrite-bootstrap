@@ -35,6 +35,7 @@ export enum NodeKind
 	requiresStmt
 	whileStmt
 	forStmt
+	loopSetting
 	tryStmt
 	handlerBlock
 	throwStmt
@@ -1201,10 +1202,18 @@ end 'setWhileStmtEnd'
 
 export function newForStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.forStmt, start: start)
-	let blk = t.reserve(6 as Count)
+	let blk = t.reserve(7 as Count)
 	t.records[id as Count].b = blk
 	return id
 end 'newForStmt'
+
+export function forStmtSettingsRef(t Tree, id NodeID) returns diag.U32
+	return t.records[id as Count].a
+end 'forStmtSettingsRef'
+
+export function setForStmtSettingsRef(mutates t Tree, id NodeID, ref diag.U32)
+	t.records[id as Count].a = ref
+end 'setForStmtSettingsRef'
 
 export function forStmtIsParallel(t Tree, id NodeID) returns bool
 	return (t.records[id as Count].flags and (1 as Byte)) != 0
@@ -1215,31 +1224,31 @@ export function setForStmtIsParallel(mutates t Tree, id NodeID)
 end 'setForStmtIsParallel'
 
 export function forStmtVar(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt(t.blockWordAt(id, offset: 0 as Count))
 end 'forStmtVar'
 
 export function forStmtVarRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return t.blockWordAt(id, offset: 0 as Count)
 end 'forStmtVarRef'
 
 export function setForStmtVarRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	t.setBlockWordAt(id, offset: 0 as Count, value: ref)
 end 'setForStmtVarRef'
 
 export function forStmtVarsRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 0 as Count)
+	return t.blockWordAt(id, offset: 1 as Count)
 end 'forStmtVarsRef'
 
 export function setForStmtVarsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 0 as Count, value: ref)
+	t.setBlockWordAt(id, offset: 1 as Count, value: ref)
 end 'setForStmtVarsRef'
 
 export function forStmtFrom(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 1 as Count) as NodeID
+	return t.blockWordAt(id, offset: 2 as Count) as NodeID
 end 'forStmtFrom'
 
 export function setForStmtFrom(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 1 as Count, value: value as diag.U32)
+	t.setBlockWordAt(id, offset: 2 as Count, value: value as diag.U32)
 end 'setForStmtFrom'
 
 export function forStmtInclusive(t Tree, id NodeID) returns bool
@@ -1251,40 +1260,65 @@ export function setForStmtInclusive(mutates t Tree, id NodeID)
 end 'setForStmtInclusive'
 
 export function forStmtTo(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 2 as Count) as NodeID
+	return t.blockWordAt(id, offset: 3 as Count) as NodeID
 end 'forStmtTo'
 
 export function setForStmtTo(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 2 as Count, value: value as diag.U32)
+	t.setBlockWordAt(id, offset: 3 as Count, value: value as diag.U32)
 end 'setForStmtTo'
 
 export function forStmtLabel(t Tree, id NodeID) returns borrowed String
-	return t.labelAt(t.blockWordAt(id, offset: 3 as Count))
+	return t.labelAt(t.blockWordAt(id, offset: 4 as Count))
 end 'forStmtLabel'
 
 export function forStmtLabelRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 3 as Count)
+	return t.blockWordAt(id, offset: 4 as Count)
 end 'forStmtLabelRef'
 
 export function setForStmtLabelRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 3 as Count, value: ref)
+	t.setBlockWordAt(id, offset: 4 as Count, value: ref)
 end 'setForStmtLabelRef'
 
 export function forStmtBodyRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 4 as Count)
+	return t.blockWordAt(id, offset: 5 as Count)
 end 'forStmtBodyRef'
 
 export function setForStmtBodyRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 4 as Count, value: ref)
+	t.setBlockWordAt(id, offset: 5 as Count, value: ref)
 end 'setForStmtBodyRef'
 
 export function forStmtEnd(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 5 as Count) as NodeID
+	return t.blockWordAt(id, offset: 6 as Count) as NodeID
 end 'forStmtEnd'
 
 export function setForStmtEnd(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 5 as Count, value: value as diag.U32)
+	t.setBlockWordAt(id, offset: 6 as Count, value: value as diag.U32)
 end 'setForStmtEnd'
+
+export function newLoopSetting(mutates t Tree, start diag.U32) returns NodeID
+	let id = t.alloc(NodeKind.loopSetting, start: start)
+	return id
+end 'newLoopSetting'
+
+export function loopSettingName(t Tree, id NodeID) returns borrowed String
+	return t.nameAt(t.records[id as Count].a)
+end 'loopSettingName'
+
+export function loopSettingNameRef(t Tree, id NodeID) returns diag.U32
+	return t.records[id as Count].a
+end 'loopSettingNameRef'
+
+export function setLoopSettingNameRef(mutates t Tree, id NodeID, ref diag.U32)
+	t.records[id as Count].a = ref
+end 'setLoopSettingNameRef'
+
+export function loopSettingValue(t Tree, id NodeID) returns NodeID
+	return t.records[id as Count].b as NodeID
+end 'loopSettingValue'
+
+export function setLoopSettingValue(mutates t Tree, id NodeID, value NodeID)
+	t.records[id as Count].b = value as diag.U32
+end 'setLoopSettingValue'
 
 export function newTryStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.tryStmt, start: start)

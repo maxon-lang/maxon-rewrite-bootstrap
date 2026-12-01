@@ -356,6 +356,7 @@ funcBody returns [[]Stmt stmts]
 /** a statement */
 stmt
     : destructStmt
+    | {atLoopSettings}? forStmt
     | letStmt
     | discardStmt
     | ifTryStmt
@@ -503,11 +504,18 @@ whileStmt
 
 // A parallel loop, `parallel i in a upto b 'l'`, runs its body once for each index of a range or each element of an array, on
 // every processor, the body reading what it does not declare and changing only the element it is lent. It shares the for
-// statement's node, told apart by isParallel; `parallel for` is its old spelling, which the seed still writes.
+// statement's node, told apart by isParallel; `parallel for` is its old spelling, which the seed still writes. A parallel loop
+// may follow settings, one on each line above it (`@workers n`), which a plain for may not.
 forStmt
-    : (isParallel='parallel' 'for'? | 'for') (var=(Name | 'from' | 'to' | '_') | '(' vars+=bindName (',' vars+=bindName)+ ')') 'in' from=expr ((inclusive='to' | 'upto') to=expr)? label=Label
+    : ((settings+=loopSetting)* isParallel='parallel' 'for'? | 'for') (var=(Name | 'from' | 'to' | '_') | '(' vars+=bindName (',' vars+=bindName)+ ')') 'in' from=expr ((inclusive='to' | 'upto') to=expr)? label=Label
       body=block
       'end' end=endLabel?
+    ;
+
+// A loop setting is `@word operand` on a line of its own above a parallel loop: `@workers n` caps how many of the loop's chunks
+// run at once. The operand runs to the end of the line and is evaluated once, before the loop; the checker knows the words.
+loopSetting
+    : '@' name=Name value=expr Newline
     ;
 
 @ast::ForStmt {

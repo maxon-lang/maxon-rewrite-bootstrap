@@ -5959,7 +5959,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `Process.setPriority(level)` | sets the process's scheduling priority to a `ProcessPriority`, `idle`, `background`, `normal` or `high`, the same on every host: Windows' priority classes IDLE (0x40), BELOW_NORMAL (0x4000), NORMAL (0x20) and ABOVE_NORMAL (0x8000), and nice values 19, 10, 0 and -10 on Linux and macOS (no realtime or high class). It throws `ProcessPriorityError`: `notPermitted` where the host refuses it for want of privilege (on Linux and macOS a level above the process's own, so a process that lowered itself rises again only with privilege), `refused` for any other refusal, and `unsettled` on Linux where threads kept starting through eight walks of `/proc/self/task`; nothing is substituted for a refused level. On Linux, which keeps a nice value for each thread (`setpriority(PRIO_PROCESS, 0)` sets the calling thread's alone, Go's `syscall.Setpriority`), the calling thread is set first, so that a refusal for want of privilege changes nothing, then every thread the directory lists, walk after walk until one finds every thread at the level; macOS keeps the nice value for the process, Windows the class. `// native-only` in the interpreter | — |
 | `Process.priority()` | `PriorityReading`: `level(priority)` where the host's value is one of the levels, or `other(raw)` with the host's raw value (a priority class, or a nice value), never a nearest level | — |
 | `Clock.nowNanos()` | `InstantNanos`, the monotonic clock in nanoseconds; only differences of two readings mean anything (see "Where it differs from Maxon"). The library's `stdlib/system/clock` extends `Clock` with maxon's `nowMs`, `osTickMs`, `threadCpuTicks`, `elapsedMs`, `elapsedNanos` and `remainingMs`, and declares `WallClock` and `CivilDate` | — |
-| `Scheduler.processorCount()` | `Count`, the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the machine's processors (`GetActiveProcessorCount`); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
+| `Scheduler.processorCount()` | `WorkerCount` (a count from 1, which implements `Count` and is what a parallel loop's `@workers` setting takes), the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the machine's processors (`GetActiveProcessorCount`); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
 | `Scheduler.counters()` | `SchedulerCounters`, maxon's: the scheduler's counts of its events (`steals`, `retakes`, `syscalls`, `preempts`, `parkWakes`, `netpollBlocks`, `idleProcessors`, ...), each a `SchedulerEventCount` read on its own; asking runs the scheduler (see "Main with or without the scheduler" and the `Scheduler` bullet of "Where it differs from Maxon") | — |
 | `FilePath.from(path)` | `FilePath`, with `/` made `\` | `FilePathError.invalidCharacter` for a control character or one of `<>"\|?*` |
 | `path.toString()` | `String` | — |
@@ -6187,7 +6187,22 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
 
 `parallel for` is `for` whose iterations run at once on the processors, one obvious spelling for each need. The keyword
 `parallel` alone is its spelling to come (`parallel i in a upto b 'l'`, `parallel x in xs 'l'`, `parallel (i, x) in
-xs.enumerated() 'l'`), which the compiler accepts beside `parallel for` until the seed knows it and every program moves to it:
+xs.enumerated() 'l'`), which the compiler accepts beside `parallel for` until the seed knows it and every program moves to it.
+
+An attribute is `@word` or `@word operand` on a line of its own directly above what it applies to, with no brackets: the
+operand follows the word after one space and runs to the end of the line (`@workers(n)` is refused, as the call of an attribute
+the language has none of; `@workers (n)` is an operand in brackets). A parallel loop takes one, `@workers n`, on the line
+above it, which caps how many of its chunks run at once, the caller's among them: the loop runs on at most min(n, the
+runtime's processors) processors, reserving none, as Go's `errgroup.SetLimit` limits the work in flight. Its operand is a
+`WorkerCount`, a count from 1, evaluated once before anything of the loop, where the loop's variable is not in scope; a
+computed value is converted by its writer (`try (Scheduler.processorCount() / 2) as WorkerCount otherwise 1`), so a cap of 0
+is a value its type refuses and nothing aborts at run time. A cap of 1 runs the loop as one chunk on the caller, the path a
+single processor takes, with no job and no allocation; nested loops each have their own cap. A loop with no setting runs on
+every processor and calls `rt.parallelRun` as it always has; one with it calls `rt.parallelRunCapped`, which clamps the
+processors before the split (`runtime/parallel.maxon`), and the interpreter's seeded model takes at most the cap of workers. A
+setting given twice, an unknown word (`@grain`) and a setting above a plain `for` are refused.
+
+The loop's spellings, one for each need:
 
 - `parallel for i in a upto b` (or `to`) runs the body for each integer of the range;
 - `parallel for x in xs` over an `Array` lends each iteration its own element, `x`, to change: parts of it as a plain
@@ -7110,6 +7125,10 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **More commands run at background priority.** Maxon lowers only `spec-test`, which puts itself at background priority
   (`Process.enterBackgroundPriority()`) once its worker branch is past, so its workers and test binaries inherit it.
   minimaxon does so for `test`, `selftest`, `fuzz`, `build` and `check` as well, and its gate lowers itself the same way.
+- **`Scheduler.processorCount()` is a `WorkerCount`, a count from 1,** where maxon's is a plain count: the owner's ruling, so that
+  `@workers Scheduler.processorCount()` needs no conversion and a parallel loop's cap of 0 is a value its type refuses. It
+  implements `Count`, so every place of a count takes it as before. The loop setting `@workers` itself is minimaxon's, as the
+  parallel loop is.
 - **A process sets its scheduling priority to one of four levels and reads it back** (`Process.setPriority`, `Process.priority`),
   the owner's addition: maxon has only `enterBackgroundPriority`, which lowers it to one level. The levels mean the same on
   every host, a level the host refuses is a typed error and never a substitute, and on Linux every thread of the process is set,

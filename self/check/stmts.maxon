@@ -372,7 +372,32 @@ function checkWhile(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	popBlock(c)
 end 'checkWhile'
 
+// checkLoopSettings checks the settings above a parallel loop, which run before it: `@workers n`, once at most, whose operand is
+// a WorkerCount, and no other word.
+function checkLoopSettings(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
+	let settings = ast.forStmtSettingsRef(ms.tree(), id: s)
+	var workers = false
+	for i in 0 upto ms.tree().listLen(settings) 'settings'
+		let setting = ms.tree().listAt(settings, index: i) as ast.NodeID
+		let word = ast.loopSettingName(ms.tree(), id: setting)
+		if word != ast.workersSetting 'unknown'
+			failAt(c, p: p, ms: ms, node: setting, code: diag.errUnexpectedToken, msg: "Unknown loop setting '@{word}' (expected '@{ast.workersSetting}')", errs: errs)
+			continue 'settings'
+		end 'unknown'
+		if workers 'twice'
+			failAt(c, p: p, ms: ms, node: setting, code: diag.errUnexpectedToken, msg: "a parallel loop takes '@{ast.workersSetting}' once; keep one line of it", errs: errs)
+			continue 'settings'
+		end 'twice'
+		workers = true
+		let value = ast.loopSettingValue(ms.tree(), id: setting)
+		let want = p.builtins.workerCountTy
+		let t = checkExpecting(c, p: p, ms: ms, e: value, want: want, errs: errs)
+		_ = coerce(c, p: p, ms: ms, node: value, at: ms.tree().startOf(value), src: t, target: want, wrong: Mismatch.expectedGot, errs: errs)
+	end 'settings'
+end 'checkLoopSettings'
+
 function checkFor(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
+	checkLoopSettings(c, p: p, ms: ms, s: s, errs: errs)
 	if not ast.forStmtIsRange(ms.tree(), id: s) 'iterates'
 		checkForEach(c, p: p, ms: ms, s: s, errs: errs)
 		return

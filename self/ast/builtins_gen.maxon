@@ -3357,6 +3357,8 @@ function declareStdAliases(mutates tt TypeSlot, reads TypeTable, mutates std Par
 	b.byteTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Byte", lo: I128.zero(), hi: I128.fromCount(255 as Count))
 	b.fullRangeFloatTy = registerStdFloatAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "FullRangeFloat", lo: floatNegate(floatMaxBits), hi: floatMaxBits)
 	b.codepointTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Codepoint", lo: I128.zero(), hi: I128.fromCount(1114111 as Count))
+	b.workerCountTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "WorkerCount", lo: I128.one(), hi: I128.u64Max())
+	setStdAliasParent(tt, t: b.workerCountTy, parent: b.countTy)
 	b.asciiValueTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "AsciiValue", lo: I128.zero(), hi: I128.fromCount(127 as Count))
 	b.codepointDeltaTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "CodepointDelta", lo: I128.fromCount(1114111 as Count).neg(), hi: I128.fromCount(1114111 as Count))
 	b.networkPortTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "NetworkPort", lo: I128.zero(), hi: I128.fromCount(65535 as Count))
@@ -4770,7 +4772,7 @@ function declareClockMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 end 'declareClockMethods'
 
 function declareSchedulerMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.schedulerTy, op: Intrinsic.intrSchedulerProcessorCount, name: "processorCount", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.schedulerTy, op: Intrinsic.intrSchedulerProcessorCount, name: "processorCount", isStatic: true, selfConv: Convention.convLet, ret: b.workerCountTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.schedulerTy, op: Intrinsic.intrSchedulerYield, name: "yield", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.schedulerTy, op: Intrinsic.intrSchedulerPinToMachine, name: "pinToMachine", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.schedulerTy, op: Intrinsic.intrSchedulerUnpinFromMachine, name: "unpinFromMachine", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ParamSpecList.create(0), listed: true)

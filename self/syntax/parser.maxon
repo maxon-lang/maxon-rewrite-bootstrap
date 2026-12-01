@@ -420,6 +420,21 @@ type Parser
 		return self.lineHolds(TokenKind.kw_then)
 	end 'atLineIf'
 
+	// atLoopSettings is whether the statement here is a loop: a for, a parallel loop, or the setting lines above a parallel loop
+	// (`@workers n`), which a binding's `@heap` also starts with: the lines that start with `@` from here are followed by
+	// `parallel`.
+	function atLoopSettings() returns bool
+		if not self.at(TokenKind.at) then return true
+		var i = pos
+		while i < toks.count() and toks[i].kind == TokenKind.at 'settings'
+			while i < toks.count() and toks[i].kind != TokenKind.newline 'line'
+				i = after(i)
+			end 'line'
+			i = after(i)
+		end 'settings'
+		return i < toks.count() and toks[i].kind == TokenKind.kw_parallel
+	end 'atLoopSettings'
+
 	// atAssignment is whether the statement here is an assignment, which only the `=` after its target tells from an
 	// expression statement: an expression holds no `=`.
 	function atAssignment() returns bool
@@ -548,12 +563,24 @@ type Parser
 				throw self.refuse(msg, at: last)
 			end 'spaced'
 		end 'joined' else if gap == Gap.oneSpace 'space'
-			if start == last 'touching'
+			if start == last and self.followsSettingWord() 'setting'
+				throw self.refuse("an attribute's operand follows a space: '@{self.text(toks[before(pos)])} n'", at: toks[pos].start as Count)
+			end 'setting' else if start == last 'touching'
 				let msg = "expected a space before '{self.describe(toks[pos])}'"
 				throw self.refuse(msg, at: toks[pos].start as Count)
 			end 'touching'
 		end 'space'
 	end 'checkLayout'
+
+	// followsSettingWord is whether the token before this one is the word of a setting, the name right after an `@` that starts
+	// its line, whose operand follows it after a space: `@workers(n)` reads as the call of an attribute, which the language has
+	// none of.
+	function followsSettingWord() returns bool
+		if pos < 2 then return false
+		let word = before(pos)
+		let at = before(word)
+		return toks[word].kind == TokenKind.name and toks[at].kind == TokenKind.at and (at == 0 or isLineBoundary(toks[before(at)].kind))
+	end 'followsSettingWord'
 
 	// followsLeadingClauses is whether the line that starts at pos is the first statement after the leading clause lines of its
 	// body: the lines just above it, at its own depth, are one or more `requires` lines, then at most the CPU-level marker, and

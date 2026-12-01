@@ -14,6 +14,7 @@ var builtinNames = map[string]bool{
 	"Byte":                      true,
 	"FullRangeFloat":            true,
 	"Codepoint":                 true,
+	"WorkerCount":               true,
 	"AsciiValue":                true,
 	"CodepointDelta":            true,
 	"NetworkPort":               true,
