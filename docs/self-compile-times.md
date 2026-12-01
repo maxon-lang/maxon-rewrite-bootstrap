@@ -321,6 +321,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | e4022113 | Slice, landing 2: Array.slice gives an ArrayView, fix copies a kept slice with .toArray(), findFirst for arrays and views | 185763 | 1426 | 1465 | 1409 | 7500584 | 703.4 | — | joyces-macbook-pro.local arm64-macos |  | 944 |
 | 2026-12-01 | 22e119a2 | Managed slots emptied at the block that dominates their uses, out of loops, not in the prologue | 185989 | 2040 | 2126 | 2014 | 7735351 | 711.5 | 740.3 | desky x64-windows |  | 1413 |
 | 2026-12-01 | a61051b5 | The splits and peels of a function's loops are bounded by the instructions they add, and its full unrolls by a count of four | 186014 | 2776 | 2717 | 2654 | 7735671 | 691.2 | 716.8 | eric-pc x64-windows |  | 1943 |
+| 2026-12-01 | 5cba9d90 | Caller-location defaults: a parameter whose whole default is __line__ or __file__ is the position of the call that leaves it out | 186147 | 2069 | 2076 | 2029 | 7740855 | 706.0 | 733.5 | desky x64-windows |  | 1472 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
