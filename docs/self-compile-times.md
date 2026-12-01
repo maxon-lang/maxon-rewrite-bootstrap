@@ -356,6 +356,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 35543e09 | Spec tests: maxon's E3152 for any __Raw call outside the runtime, E3011 for a handle of a type nothing spawns | 190761 | 1458 | 1494 | 1465 | 7715884 | 718.6 | — | joyces-macbook-pro.local arm64-macos |  | 985 |
 | 2026-12-01 | ba4f0a2a | Spec tests: a parameter that maxon's parser refuses keeps maxon's spelling; a closure's capture write skips | 190762 | 1456 | 1516 | 1472 | 7716012 | 710.2 | — | joyces-macbook-pro.local arm64-macos |  | 978 |
 | 2026-12-01 | 5604c2ea | Spec tests: async temporaries and String.append skip under their recorded reasons | 190767 | 1469 | 1496 | 1468 | 7716396 | 723.4 | — | joyces-macbook-pro.local arm64-macos |  | 986 |
+| 2026-12-01 | bd72d65d | Spec tests: shared-record tests, maxon's library lines and rebinding skip under recorded reasons | 190781 | 1448 | 1499 | 1462 | 7717548 | 721.1 | — | joyces-macbook-pro.local arm64-macos |  | 996 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
