@@ -108,6 +108,6 @@ export function aeadSplitSealed(sealed ByteArray, tagBytes Count, plaintextLimit
 end 'aeadSplitSealed'
 
 /// Throws `authenticationFailed` unless the tags are equal, compared in constant time.
-export function aeadRequireTag(expected ByteArray, received ByteArray) throws AeadError
+export function aeadRequireTag(expected ArrayView with Byte, received ArrayView with Byte) throws AeadError
 	if not sha2.constantTimeEqual(expected, b: received) then throw AeadError.authenticationFailed
 end 'aeadRequireTag'

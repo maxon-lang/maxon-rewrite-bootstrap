@@ -7026,6 +7026,11 @@ their rule).
   refused, and `fix` writes `.toArray()` there, where the slice is bound when a local holds it, so that local holds the one
   copy (and `clone()` of a view, which copies the view, becomes `toArray()`); a slice that is only read stays a view. A spec
   test whose meaning depends on the copy is skipped with that difference recorded.
+- **Library functions that read a run of bytes take a view.** Where maxon's take an `Array with Byte`, a library function
+  that only reads the bytes (`sha2.constantTimeEqual`, the AEADs' tag check, Curve25519's clamping, RSA-PSS's mask) takes a
+  `let ArrayView with Byte`, so a slice passed to it stays a view and is not copied; an array argument is lent as a view of
+  all of it, so every caller compiles as before. A parameter the function keeps, returns or hands to a built-in that takes
+  an array's buffer (the hashes' blocks, the AEADs' seal and open, `String.from`) stays an array.
 - **`Awaitable` is a built-in interface maxon lacks.** A bound that only a promise meets (see "Generics"), so a library
   collection of promises can offer `awaitAny` (`Slots with T`, `stdlib/collections/slots`); maxon has `awaitAny` only on an
   array of promises.

@@ -65,7 +65,7 @@ end 'hmacMaskedKey'
 
 /// Whether `a` and `b` hold the same bytes. For equal lengths every pair is compared, with no early
 /// exit, so the running time reveals the length and nothing else: compare MAC tags with this.
-public function constantTimeEqual(a ByteArray, b ByteArray) returns bool
+public function constantTimeEqual(a ArrayView with Byte, b ArrayView with Byte) returns bool
 	if a.count() != b.count() then return false
 	var difference = 0 as Byte
 	for (iter, left) in a.enumerated() 'eachPair'

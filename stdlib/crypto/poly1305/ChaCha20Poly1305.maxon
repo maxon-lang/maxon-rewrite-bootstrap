@@ -107,8 +107,8 @@ public type ChaCha20Poly1305 implements aead.Aead
 			at = stretchEnd
 		end 'stretches'
 		let expected = mac.tag(additionalData.count(), textBytes: textEnd - from)
-		let received = try buffer.slice(textEnd, endIndex: until).toArray() otherwise panic("ChaCha20Poly1305: the tag lies in the range")
-		try aead.aeadRequireTag(expected, received: received) otherwise (failure) 'forged'
+		// The tag is read in place, a view whose borrow ends with the comparison, before the handler zeroes the range.
+		try aead.aeadRequireTag(expected, received: try buffer.slice(textEnd, endIndex: until) otherwise panic("ChaCha20Poly1305: the tag lies in the range")) otherwise (failure) 'forged'
 			aead.aeadZeroRange(buffer, from: from, until: textEnd)
 			throw failure
 		end 'forged'

@@ -568,7 +568,7 @@ function rsaMgf1(hash sha2.HashAlgorithm, seed ByteArray, length Count) returns 
 	return mask
 end 'rsaMgf1'
 
-function rsaMaskBlock(hash sha2.HashAlgorithm, seed ByteArray, block ByteArray, topBits RsaTopBits) returns ByteArray
+function rsaMaskBlock(hash sha2.HashAlgorithm, seed ByteArray, block ArrayView with Byte, topBits RsaTopBits) returns ByteArray
 	let mask = rsaMgf1(hash, seed: seed, length: block.count())
 	var masked = ByteArray.create(block.count(), zeroed: false)
 	for (iter, byte) in block.enumerated() 'eachByte'
@@ -613,7 +613,7 @@ function rsaPssMatches(block ByteArray, hash sha2.HashAlgorithm, message ByteArr
 		return false
 	end 'malformed'
 	let dataEnd = try block.count() - digestBytes - 1 otherwise panic("out of range")
-	let maskedData = try block.slice(start, endIndex: dataEnd).toArray() otherwise panic("the data block lies inside the encoded message")
+	let maskedData = try block.slice(start, endIndex: dataEnd) otherwise panic("the data block lies inside the encoded message")
 	let seed = try block.slice(dataEnd, endIndex: block.count() - 1).toArray() otherwise panic("the seed lies inside the encoded message")
 	let data = rsaMaskBlock(hash, seed: seed, block: maskedData, topBits: topBits)
 	let paddingLength = try encodedLength - 2 * digestBytes - rsaPssFramingBytes otherwise panic("out of range")
