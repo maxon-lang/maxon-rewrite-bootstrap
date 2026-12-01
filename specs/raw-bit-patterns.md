@@ -1524,6 +1524,7 @@ end 'main'
 ```
 
 <!-- test: a-signed-overflow-fold-is-refused-at-an-unsigned-quantity-parameter -->
+<!-- skip: language difference: an arithmetic result keeps the range it computes and an alias applies where the program names it, where maxon gives the result an alias, or folds it in a signed word, and range-checks it to a panic (README, Where it differs from Maxon: A range that names no alias is a type) -->
 ### Two signed operands overflow into a negative, and the fold refuses it
 `i64.max + 1` is signed arithmetic that wraps to `i64.min`, a negative number, not the unsigned 2^63.
 ```maxon

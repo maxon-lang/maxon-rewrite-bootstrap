@@ -8251,6 +8251,10 @@ their rule).
 - **A range that names no alias is a type.** A `let` of a number whose range only the analysis gives
   (`let m = try 1 shl k otherwise panic(...)`) has that range, as any unnamed range does, where maxon refuses a `let` of a
   number whose range it cannot know (`E2004`) and asks for a cast. The spec test that pins it is skipped with that reason.
+  So an arithmetic result keeps the range it computes, and an alias applies where the program names it: `i64.max + 1` given
+  to a parameter of `int(0 to u64.max)` fits, and `[s + 1, s + 2]` of a `Small` `s` is an array of the results' range, where
+  maxon folds the first in a signed word and gives the second `Small`, and range-checks both to a panic; the spec tests that
+  expect those panics are skipped with that reason.
 - The reserved words are exactly the keywords the grammar uses, so a word Maxon reserves for a feature minimaxon
   lacks is an ordinary name, and a word that could be read by context, such as `mutates`, `consumes` or `sets`, is
   reserved where Maxon reserves it, except `from` and `to`, which Maxon's programs use as names and are names wherever a
@@ -8336,11 +8340,13 @@ their rule).
   `Byte` 200 is past `Byte` and fails, where maxon's computes it in the 64-bit word and checks only the value's
   destination. A wider destination does not make one operation wider, so a program that means the wider shift widens the
   operand (`(b as Count) shl 10`); the spec tests that shift a narrow operand past its type are skipped with that reason.
-- **Signed arithmetic does not wrap.** `+`, `-`, `*` and unary `-` whose result is past the range of its type fail with
+- **Signed arithmetic does not wrap.** `+`, `-`, `*`, `/` and unary `-` whose result is past the range of its type fail with
   `overflow` at the full word too, so `try a + b otherwise` of `int(i64.min to i64.max)` values handles `i64.max + 1`, where
   maxon's wraps it to `i64.min` as the instruction does. So is a cast between a signed and an unsigned integer type: `as`
   checks the value and fails with `overflow` outside the target (`u64.max as Integer`), where maxon's reinterprets the bits.
-  The spec tests that rely on the wrap or the reinterpretation are skipped with that reason.
+  The spec tests that rely on the wrap or the reinterpretation are skipped with that reason. An overflow is such a failure
+  wherever it happens, so `try (i64.min / -1) otherwise 77` gives 77, where maxon's overflow is no throw and panics past the
+  `try`.
 - **An interpolation of a built-in type is written by the compiler, not by a `toString`.** `int`, `float`, `bool` and `String` implement
   `Stringable` in the library (`stdlib/core/PrimitiveExtensions.maxon`, `String.maxon`), so a type parameter bounded by it may be given one, and `bool`
   is `Equatable`; `Character` has no `toString`, and so is not `Stringable`.

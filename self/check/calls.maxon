@@ -717,6 +717,7 @@ function callPrimitiveStatic(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		end 'ofFamily'
 		return callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callStatic, target: sf, hasGiven: given.count() > 0, given: given, errs: errs)
 	end 'static'
+	if sf != ast.noFunc and refusesStaticReceiver(c, p: p, ms: ms, call: call, nt: t, errs: errs) then return ast.noType
 	if refuseStaticOfNamedType(c, p: p, ms: ms, call: call, t: t, name: name, errs: errs) then return ast.noType
 	return unknownFunction(c, p: p, ms: ms, call: call, name: "{nameOfType(p, ms: ms, t: t)}.{name}", qualifiers: 1 as Count, fix: libraryNamingFix(c, p: p, name: name), errs: errs)
 end 'callPrimitiveStatic'
@@ -856,6 +857,29 @@ end 'hiddenOnBuiltin'
 // unknownTypeFunction refuses a call of a function that the type it is written on does not have. A bare type name that the
 // module does not declare is a built-in, and where another module declares a type of that name, maxon's bare lookup finds
 // that one, so the error names it with its module and its fix writes the module.
+// refusesStaticReceiver refuses, as maxon does (E3005), the call `Type.method(x, ...)` of an instance method of a built-in
+// type whose first argument, the receiver of that spelling, is of another type, and says whether it did.
+function refusesStaticReceiver(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, mutates errs diag.ErrorList) returns bool
+	let args = ast.callExprArgsRef(ms.tree(), id: call)
+	if ms.tree().listLen(args) == 0 then return false
+	let receiver = ast.argValue(ms.tree(), id: ms.tree().listAt(args, index: 0) as ast.NodeID)
+	let mark = errs.count()
+	let t = checkExpr(c, p: p, ms: ms, e: receiver, errs: errs)
+	if failedSince(errs, mark: mark) then return true
+	if t == ast.noType or ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: t)) == ast.originOf(ms.types, reads: p.types, t: nt) then return false
+	// maxon reports it at the method's name, past the type's and its dot.
+	let callee = ast.callExprCallee(ms.tree(), id: call)
+	var at = offsetOf(c, p: p, ms: ms, node: call)
+	if ms.tree().kindOf(callee) == ast.NodeKind.memberExpr 'member'
+		match ast.exprEnd(ms.tree(), e: ast.memberExprObj(ms.tree(), id: callee)) 'end'
+			some(stop) then at = try (stop + 1) as diag.U32 otherwise at
+			none then break
+		end 'end'
+	end 'member'
+	checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: "argument type mismatch for 'self': expected '{nameOfType(p, ms: ms, t: nt)}', got '{nameOfType(p, ms: ms, t: t)}'", errs: errs)
+	return true
+end 'refusesStaticReceiver'
+
 function unknownTypeFunction(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	let written = "{nameOfType(p, ms: ms, t: nt)}.{name}"
 	if ast.originOf(ms.types, reads: p.types, t: nt) == p.builtins.rawTy and not p.modules[c.modIdx].isRuntime 'raw'

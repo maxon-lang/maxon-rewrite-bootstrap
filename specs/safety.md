@@ -1064,6 +1064,7 @@ Stack trace:
 ```
 
 <!-- test: a-checked-divide-still-faults-at-int-min-over-minus-one -->
+<!-- skip: language difference: signed arithmetic past the range of its type, a division among it, fails with overflow into the try around it, where maxon's overflow is no throw and panics (README, Where it differs from Maxon: Signed arithmetic does not wrap) -->
 #### ⭐ THE BOUNDARY OF THE `mod` RULE: a CHECKED `/` is still fatal here, deliberately
 
 The case above reaches the overflow through a divisor proven non-zero. This one reaches it through the

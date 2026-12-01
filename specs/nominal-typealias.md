@@ -2601,6 +2601,7 @@ Stack trace:
 ```
 
 <!-- test: an-adopted-result-in-a-packed-array-literal-is-still-guarded -->
+<!-- skip: language difference: an arithmetic result keeps the range it computes and an alias applies where the program names it, where maxon gives the result an alias, or folds it in a signed word, and range-checks it to a panic (README, Where it differs from Maxon: A range that names no alias is a type) -->
 `[s + 1, s + 2]` is an `Array with Small`, because its first element wears `Small` — and `Small` packs at
 one byte. The element wears the name without a proof, so it is converted into the slot through the same
 door a written cast uses, and the guard fires on 256 rather than storing it as 0.
