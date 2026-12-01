@@ -306,6 +306,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | e3cf736a | fix offers no copy where a lend is written: an assignment to a place a call lends to be read, or a mutates argument of one, is refused with no fix | 184267 | 1391 | 1427 | 1384 | 7441448 | 692.3 | — | joyces-macbook-pro.local arm64-macos |  | 925 |
 | 2026-12-01 | ddbadee4 | library: text and number basics, and the converter calls them | 184355 | 1996 | 2052 | 2006 | 7672247 | 694.8 | 720.7 | desky x64-windows |  | 1396 |
 | 2026-12-01 | c27e2c63 | A function that never comes back is inferred from every path through its body | 184504 | 1425 | 1442 | 1406 | 7450152 | 700.1 | — | joyces-macbook-pro.local arm64-macos |  | 951 |
+| 2026-12-01 | 99aafef2 | sha1 and file metadata in the library; the converter's specs pin check in Maxon | 184601 | 1992 | 2029 | 1989 | 7680823 | 684.4 | 710.9 | desky x64-windows |  | 1411 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
