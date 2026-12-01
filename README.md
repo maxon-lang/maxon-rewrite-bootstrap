@@ -3277,7 +3277,11 @@ that runs through one more line than its length needs costs that line each time 
 or 195 ms, and the same recursive function 140 or 152 ms, by where the line breaks fell). The head of a loop as the code runs
 it (a block that a hot block laid out at or after it branches back to) is padded with the fewest of the x64 table's
 recommended multi-byte nops to the start of the next line when that has the loop, from its head to the end of the last block
-that branches back, span one line fewer (`fitLine`); a function with a loop is encoded twice for that, first without padding
+that branches back, span one line fewer (`fitLine`); where that is not so, and the first 24 bytes of the loop
+(`loopHeadBytes`, what a trip runs to its first two branches) would run into a second 32-byte window of fetch (`fetchWindowBytes`),
+to the start of the next window, by fewer than 24 bytes, or to the start of the next line where the next window would cost the loop a line
+(`placeLoop`): on a Core i7-8700 the scan of a string in `stringFind` took 16.6 ns with its head 0 to 8 bytes into a window, 20.7
+with it 9 in and 23.7 with it 10 to 14 in; the window rule makes the code of `self` 0.5% larger. arm64 pads no loop. A function with a loop is encoded twice for that, first without padding
 to measure its loops, and its section starts on a line, which the padding is computed from. The link starts every section
 on 16 bytes, and moves one to the next line when that has it span one line fewer; it starts each unit, and the image its
 code, on a line, and fills the gaps with `int3`. A section carries the boundary it asks for (`CodeSection.alignment`), which
