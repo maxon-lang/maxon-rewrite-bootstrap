@@ -302,6 +302,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 88d0d735 | Debug info: an exit that begins where a statement's code left off is a line entry of its own | 184156 | 2612 | 2664 | 2615 | 7666807 | 699.0 | 724.1 | eric-pc x64-windows |  | 1909 |
 | 2026-12-01 | d331021a | The parallel loop is the keyword alone: every `parallel for` rewritten to `parallel` by `rewrite --keyword`, and the old spelling is a syntax error | 184199 | 1399 | 1452 | 1411 | 7440808 | 700.5 | — | joyces-macbook-pro.local arm64-macos |  | 941 |
 | 2026-12-01 | a623aec8 | runtime: a service's view of its queued messages is one allocation, its box and its room together | 184199 | 1396 | 1423 | 1385 | 7440808 | 707.1 | — | joyces-macbook-pro.local arm64-macos |  | 932 |
+| 2026-12-01 | 62a89154 | The search of a String for one byte reads a word at a time | 184269 | 2669 | 2659 | 2609 | 7668791 | 678.5 | 702.3 | eric-pc x64-windows |  | 1899 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
