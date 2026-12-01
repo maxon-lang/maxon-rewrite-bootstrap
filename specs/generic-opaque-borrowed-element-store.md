@@ -71,11 +71,11 @@ type Bag uses Element
 		let borrowed = try other.get(0) otherwise 'getErr'
 			panic("Bag.takeFirstOf: get(0) OOB — the caller passed a non-empty container")
 		end 'getErr'
-		items.push(borrowed)
+		items.push(borrowed.clone())
 	end 'takeFirstOf'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -128,12 +128,12 @@ type Bag uses Element
 		let n = other.count()
 		for i in 0 upto n 'copy'
 			let value = other.get(i)
-			items.push(value)
+			items.push(value.clone())
 		end 'copy'
 	end 'copyFrom'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -191,13 +191,13 @@ type Bag uses Element
 			let value = try other.get(0) otherwise 'getErr'
 				panic("Bag.fillFrom: get(0) OOB — the caller passed a non-empty container")
 			end 'getErr'
-			items.push(value)
+			items.push(value.clone())
 			n = n + 1
 		end 'fill'
 	end 'fillFrom'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -247,7 +247,7 @@ type Bag uses Element
 		let borrowed = try other.get(0) otherwise 'getErr'
 			panic("Bag.scratchCountOf: get(0) OOB — the caller passed a non-empty container")
 		end 'getErr'
-		scratch.push(borrowed)
+		scratch.push(borrowed.clone())
 		return scratch.count()
 	end 'scratchCountOf'
 end 'Bag'
@@ -298,7 +298,7 @@ type Bag uses Element
 	end 'keepSaved'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -350,12 +350,12 @@ type Bag uses Element
 		let n = other.count()
 		for i in 0 upto n 'copy'
 			let value = other.get(i)
-			items.push(value)
+			items.push(value.clone())
 		end 'copy'
 	end 'copyFrom'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -402,11 +402,11 @@ type Bag uses Element
 		let borrowed = try other.get(0) otherwise 'getErr'
 			panic("Bag.takeFirstOf: get(0) OOB — the caller passed a non-empty container")
 		end 'getErr'
-		items.push(borrowed)
+		items.push(borrowed.clone())
 	end 'takeFirstOf'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 

@@ -393,7 +393,7 @@ type Bag uses Item
 	end 'size'
 
 	function first() returns Item where Item implements Copyable
-		return try items.get(0) otherwise panic("empty")
+		return try items.get(0).clone() otherwise panic("empty")
 	end 'first'
 end 'Bag'
 

@@ -1329,7 +1329,7 @@ function main() returns ExitCode
 	pair.left.push(Point.create(3))
 	pair.right.push(Point.create(4))
 	let src = pair.left.get(0)
-	var dst = pair.right.get(0)
+	var dst = (pair.right.get(0)).clone()
 	dst.x = 9
 	return try src.x as ExitCode otherwise panic("out of range")
 end 'main'
@@ -1360,7 +1360,7 @@ function main() returns ExitCode
 	var arr = PointArray.create(0)
 	if arr.count() == 0 'writes'
 		arr.push(s)
-		var e = arr.get(0)
+		var e = (arr.get(0)).clone()
 		e.x = 9
 		print("wrote {e.x}\n")
 	end 'writes' else 'reads'
@@ -1474,7 +1474,7 @@ function main() returns ExitCode
 	let f = function() gives s.x
 	var arr = PointArray.create(0)
 	arr.push(s)
-	var e = try arr.get(0) otherwise panic("an element was pushed")
+	var e = (try arr.get(0) otherwise panic("an element was pushed")).clone()
 	e.x = 9
 	return try f() as ExitCode otherwise panic("out of range")
 end 'main'

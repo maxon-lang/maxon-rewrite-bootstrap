@@ -509,7 +509,7 @@ type Container uses Element
 		self.items.push(item.clone())
 	end 'push'
 
-	function peekCount() returns Count where Element implements Copyable
+	function peekCount() returns Count
 		try self.items.get(0) otherwise return 0
 		return self.items.count()
 	end 'peekCount'
@@ -559,9 +559,9 @@ type Container uses Element
 		let front = try self.items.first()
 		let back = try self.items.last()
 		if self.items.count() == 1 'oneElement'
-			return front
+			return front.clone()
 		end 'oneElement'
-		return back
+		return back.clone()
 	end 'peekEnds'
 end 'Container'
 
@@ -611,7 +611,7 @@ type Container uses Element
 	function peekEnds() returns Element throws ArrayError where Element implements Copyable
 		let front = try self.items.first()
 		let back = try self.items.last()
-		return front if self.items.count() == 2 else back
+		return front.clone() if self.items.count() == 2 else back.clone()
 	end 'peekEnds'
 end 'Container'
 
@@ -807,7 +807,7 @@ type Container uses Element
 		_ = try self.items.pop() otherwise return
 	end 'drainOne'
 
-	function peek() where Element implements Copyable
+	function peek()
 		try self.items.get(0) otherwise return
 	end 'peek'
 end 'Container'
@@ -1745,11 +1745,11 @@ type Container uses Element
 	end 'push'
 
 	function duplicateFirst(mutates self) where Element implements Copyable
-		self.items.push(try self.items.get(0) otherwise panic("empty container"))
+		self.items.push(try self.items.get(0).clone() otherwise panic("empty container"))
 	end 'duplicateFirst'
 
 	function at(i Count) returns Element throws ArrayError where Element implements Copyable
-		return try self.items.get(i)
+		return try self.items.get(i).clone()
 	end 'at'
 end 'Container'
 
@@ -1914,7 +1914,7 @@ type Container uses Element
 	end 'copyInto'
 
 	function at(i Count) returns Element throws ArrayError where Element implements Copyable
-		return try self.items.get(i)
+		return try self.items.get(i).clone()
 	end 'at'
 end 'Container'
 
@@ -2879,7 +2879,7 @@ type GHolder uses T
 	end 'stash'
 
 	function relay(mutates self, i Idx) where T implements Copyable
-		stash(try items.get(i) otherwise panic("out of range"))
+		stash((try items.get(i) otherwise panic("out of range")).clone())
 	end 'relay'
 
 	function spareCount() returns Idx
@@ -4444,7 +4444,7 @@ type Box uses T
 
 	static function firstOf(bs Peers) returns T where T implements Copyable
 		let first = try bs.get(0) otherwise panic("has one")
-		return first.v
+		return first.v.clone()
 	end 'firstOf'
 end 'Box'
 
@@ -4481,7 +4481,7 @@ type Box uses T
 
 	static function firstOf(bs Peers) returns T where T implements Copyable
 		let first = try bs.get(0) otherwise panic("has one")
-		return first.v
+		return first.v.clone()
 	end 'firstOf'
 end 'Box'
 
@@ -4578,7 +4578,7 @@ type Box uses T
 	end 'peers'
 
 	static function top(bs Peers) returns Self where T implements Copyable
-		return try bs.get(0) otherwise panic("has one")
+		return try bs.get(0).clone() otherwise panic("has one")
 	end 'top'
 
 	function held() returns T where T implements Copyable
@@ -4682,7 +4682,7 @@ type Holder uses E
 	end 'of'
 
 	function take() returns E where E implements Copyable
-		return try self.items.get(self.items.count() - 1) otherwise panic("has")
+		return try self.items.get(self.items.count() - 1).clone() otherwise panic("has")
 	end 'take'
 
 	function put(mutates self, e E) where E implements Copyable
@@ -4830,7 +4830,7 @@ type Box uses T
 	static function corner(g Grid) returns T where T implements Copyable
 		let row = try g.get(0) otherwise panic("row")
 		let b = try row.get(0) otherwise panic("col")
-		return b.v
+		return b.v.clone()
 	end 'corner'
 end 'Box'
 
@@ -4940,14 +4940,14 @@ type Pair uses K, V
 		return out
 	end 'peers'
 
-	static function keyOf(ps Peers) returns K where K implements Copyable, V implements Copyable
+	static function keyOf(ps Peers) returns K where K implements Copyable
 		let first = try ps.get(0) otherwise panic("has one")
-		return first.k
+		return first.k.clone()
 	end 'keyOf'
 
-	static function valueOf(ps Peers) returns V where K implements Copyable, V implements Copyable
+	static function valueOf(ps Peers) returns V where V implements Copyable
 		let first = try ps.get(0) otherwise panic("has one")
-		return first.v
+		return first.v.clone()
 	end 'valueOf'
 end 'Pair'
 

@@ -89,7 +89,7 @@ type Table
 	end 'register'
 
 	function nameOf(index ElementIndex) returns frozen with ByteArray
-		return freeze(try self.names.get(index) otherwise panic("nameOf: no such name"))
+		return freeze(try self.names.get(index).clone() otherwise panic("nameOf: no such name"))
 	end 'nameOf'
 end 'Table'
 
@@ -132,7 +132,7 @@ type Table
 	end 'register'
 
 	function nameOf(index ElementIndex) returns frozen with ByteArray
-		return freeze(try self.names.get(index) otherwise panic("nameOf: no such name"))
+		return freeze(try self.names.get(index).clone() otherwise panic("nameOf: no such name"))
 	end 'nameOf'
 end 'Table'
 
@@ -167,7 +167,7 @@ type Table
 	end 'register'
 
 	function nameOf(index ElementIndex) returns frozen with ByteArray
-		return freeze(try self.names.get(index) otherwise panic("nameOf: no such name"))
+		return freeze(try self.names.get(index).clone() otherwise panic("nameOf: no such name"))
 	end 'nameOf'
 end 'Table'
 
@@ -325,7 +325,7 @@ type Table
 	end 'register'
 
 	function nameOf(index ElementIndex) returns ByteArray
-		return try self.names.get(index) otherwise panic("nameOf: no such name")
+		return try self.names.get(index).clone() otherwise panic("nameOf: no such name")
 	end 'nameOf'
 end 'Table'
 
@@ -372,7 +372,7 @@ type Table
 		if useFixed 'fixed'
 			return self.fixed.clone()
 		end 'fixed'
-		return try self.names.get(0) otherwise panic("pick: no names")
+		return try self.names.get(0).clone() otherwise panic("pick: no names")
 	end 'pick'
 end 'Table'
 
@@ -427,7 +427,7 @@ function main() returns ExitCode
 	let names = Names.create()
 	var roster = Roster.create(0)
 	roster.push(b"first")
-	let labelled = Labelled.create(names.spell(freeze(try roster.get(0) otherwise panic("the roster holds one name"))))
+	let labelled = Labelled.create(names.spell(freeze(try roster.get(0).clone() otherwise panic("the roster holds one name"))))
 	return try labelled.size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```

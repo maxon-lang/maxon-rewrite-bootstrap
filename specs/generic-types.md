@@ -6251,7 +6251,7 @@ type Bag uses T
 	export typealias Items = Array with T
 
 	static function first(items Items) returns T where T implements Copyable
-		return try items.get(0) otherwise panic("empty")
+		return try items.get(0).clone() otherwise panic("empty")
 	end 'first'
 end 'Bag'
 
@@ -6573,7 +6573,7 @@ refused
 ```
 
 <!-- test: a-generic-factory-drops-an-argument-on-every-path-that-did-not-store-it -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a generic body that hands out an element it reads copies it with .clone(), which bounds its type parameter Copyable and refuses a promise, where maxon moves the promise out at run time (README, Where it differs from Maxon: A read of an element lends it) -->
 A generic factory that stores `item` on one branch and `spare` on the other drops whichever it did not store on
 every path, whether it returns or throws. The same body over a `String` and over a promise leaks neither the
 string nor the promise's green thread, on the path that stored the argument and on the path that did not.
@@ -6762,7 +6762,7 @@ kept payload long enough to allocate
 ```
 
 <!-- test: a-generic-factory-drops-an-argument-stored-on-only-some-paths-into-a-join -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a generic body that hands out an element it reads copies it with .clone(), which bounds its type parameter Copyable and refuses a promise, where maxon moves the promise out at run time (README, Where it differs from Maxon: A read of an element lends it) -->
 A generic factory that stores `item` into a local record on one branch and goes on to the code both branches
 share drops it on the path that skipped the store, whether the factory then returns or throws. The same body over
 a `String` and over a promise leaks neither the string nor the promise's green thread.
@@ -6851,7 +6851,7 @@ refused
 ```
 
 <!-- test: a-generic-factory-drops-an-argument-stored-in-a-loop-only-when-it-breaks -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a generic body that hands out an element it reads copies it with .clone(), which bounds its type parameter Copyable and refuses a promise, where maxon moves the promise out at run time (README, Where it differs from Maxon: A read of an element lends it) -->
 A generic factory that stores `item` in a loop only on the iteration that breaks drops it when the loop runs out
 instead, with the record it stored beforehand released either way. The same body over a `String` and over a
 promise leaks neither.
@@ -6927,7 +6927,7 @@ spare payload long enough to allocate 0
 ```
 
 <!-- test: a-generic-factory-instantiated-only-at-a-promise-drops-it-when-it-throws-first -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a generic body that hands out an element it reads copies it with .clone(), which bounds its type parameter Copyable and refuses a promise, where maxon moves the promise out at run time (README, Where it differs from Maxon: A read of an element lends it) -->
 A generic factory instantiated at a promise alone, with no managed instantiation beside it, drops the promise it
 was handed on the path that throws before storing it, and keeps it in the record on the path that stores it.
 ```maxon

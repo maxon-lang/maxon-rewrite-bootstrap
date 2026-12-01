@@ -1216,7 +1216,7 @@ sum=2646700 recycled=199
 ```
 
 <!-- test: async-scheduler.gt-recycle-a-hundred-returned-records-serve-the-next-hundred-spawns -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 <!-- procs: 1 -->
 **EVERY RECORD GIVEN BACK IS THERE FOR THE NEXT SPAWN.** A hundred threads are all outstanding before any is
 awaited, so no spawn in the first wave can reuse anything, and all hundred records are given back together.

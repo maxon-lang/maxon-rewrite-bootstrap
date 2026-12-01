@@ -213,7 +213,7 @@ typealias ItemArray = Array with Item
 
 function getFirst(arr ItemArray) returns Item
 	let elem = try arr.get(0) otherwise Item.create(-1)
-	return elem
+	return elem.clone()
 end 'getFirst'
 
 function main() returns ExitCode

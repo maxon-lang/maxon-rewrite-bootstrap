@@ -394,7 +394,7 @@ type Columns uses X, Y
 	end 'snapshot'
 
 	function yAt(i Index) returns Y where Y implements Copyable
-		return try self.ys.get(i) otherwise panic("yAt")
+		return try self.ys.get(i).clone() otherwise panic("yAt")
 	end 'yAt'
 end 'Columns'
 
@@ -1990,7 +1990,7 @@ type Cell uses T
 	export var v as T
 
 	static function firstOf(xs TArray) returns Self where T implements Copyable
-		return Self{v: try xs.get(0) otherwise panic("empty")}
+		return Self{v: try xs.get(0).clone() otherwise panic("empty")}
 	end 'firstOf'
 end 'Cell'
 
@@ -2072,7 +2072,7 @@ type Cell uses T
 
 	static function firstOf(xs TArray) returns Self where T implements Copyable
 		let e = try xs.get(0) otherwise panic("empty")
-		return Self{v: e}
+		return Self{v: e.clone()}
 	end 'firstOf'
 end 'Cell'
 
@@ -2834,7 +2834,7 @@ type Holder uses Element
 
 	function entryAt(i Index) returns Entry where Element implements Copyable
 		let v = try items.get(i) otherwise panic("Holder.entryAt: out of range")
-		return (v, 1)
+		return (v.clone(), 1)
 	end 'entryAt'
 end 'Holder'
 
@@ -2883,7 +2883,7 @@ type Holder uses Element
 
 	function entryAt(i Index) returns Entry where Element implements Copyable
 		let v = try items.get(i) otherwise panic("Holder.entryAt: out of range")
-		return (v, 1)
+		return (v.clone(), 1)
 	end 'entryAt'
 end 'Holder'
 
@@ -4618,7 +4618,7 @@ type Bag uses Element
 	end 'fill'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try self.items.get(i)
+		return try self.items.get(i).clone()
 	end 'at'
 
 	static function create() returns Self

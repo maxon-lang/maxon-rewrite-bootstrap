@@ -611,6 +611,9 @@ end 'panicArmFix'
 // cloneFix copies the value of the place e instead of moving it.
 export function cloneFix(t ast.Tree, e ast.NodeID) returns diag.Fix
 	if t.kindOf(e) == ast.NodeKind.tryExpr and not ast.propagates(t, e: e) 'handled'
+		// A block handler cannot stand inside brackets, and what it leaves with is no value of the try: the copy is of the
+		// value that succeeded.
+		if ast.tryExprHandler(t, id: e) != 0 then return cloneFix(t, e: ast.tryExprE(t, id: e))
 		// A '.clone()' after the handler would copy only the fallback, or the value it returns or throws.
 		return wrapFix(t, kind: fixKindClone, e: e, before: "(", after: ").clone()")
 	end 'handled'

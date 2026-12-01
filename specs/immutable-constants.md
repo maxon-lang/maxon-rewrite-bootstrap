@@ -1306,7 +1306,7 @@ typealias NameArray = Array with ByteArray
 typealias NameMap = Map with (ByteArray, ByteArray)
 
 function firstOf(names NameArray) returns frozen with ByteArray
-	return freeze(try names.get(0) otherwise panic("firstOf: the caller passes a name"))
+	return freeze(try names.get(0).clone() otherwise panic("firstOf: the caller passes a name"))
 end 'firstOf'
 
 function lookup(byPath NameMap, path ByteArray) returns frozen with ByteArray
@@ -1516,7 +1516,7 @@ type Table
 	end 'create'
 
 	export function nameAt(index ElementIndex) returns frozen with ByteArray
-		return freeze(try self.names.get(index) otherwise b"none")
+		return freeze((try self.names.get(index) otherwise b"none").clone())
 	end 'nameAt'
 
 	export function intern(mutates self, name frozen with ByteArray)
@@ -1651,7 +1651,7 @@ function main() returns ExitCode
 	var names = NameList.create(0)
 	names.push(b"outer")
 	let first = names.get(0)
-	let window = Window.create(freeze(first), depth: 1)
+	let window = Window.create(freeze(first.clone()), depth: 1)
 	print("{window.label.count()} {window.depth}\n")
 	return 0
 end 'main'
@@ -1699,7 +1699,7 @@ function main() returns ExitCode
 	names.push(b"unit")
 	let first = names.get(0)
 	var holder = Holder.create()
-	holder.keep(freeze(first))
+	holder.keep(freeze(first.clone()))
 	print("{holder.size()}\n")
 	return 0
 end 'main'
@@ -1736,7 +1736,7 @@ function main() returns ExitCode
 	names.push(b"cde")
 	let first = names.get(0)
 	let second = names.get(1)
-	let shape = Shape.pair(first, right: second)
+	let shape = Shape.pair(first.clone(), right: second.clone())
 	print("{weigh(shape)}\n")
 	return 0
 end 'main'
@@ -1769,14 +1769,14 @@ type Func
 	static function namesOf(functions FuncArray) returns NameSet
 		var names = NameSet.create()
 		let func = try functions.get(0) otherwise panic("namesOf: the caller passes a function")
-		names.insert(func.name)
+		names.insert(func.name.clone())
 		return names
 	end 'namesOf'
 
 	static function countsOf(functions FuncArray) returns NameMap
 		var counts = NameMap.create()
 		let func = try functions.get(0) otherwise panic("countsOf: the caller passes a function")
-		counts.upsert(func.name, value: 1)
+		counts.upsert(func.name.clone(), value: 1)
 		return counts
 	end 'countsOf'
 end 'Func'
@@ -2031,7 +2031,7 @@ union Origin
 end 'Origin'
 
 function originOf(files LocationArray) returns Origin
-	return Origin.declaredIn(try files.get(0) otherwise panic("originOf: no files"))
+	return Origin.declaredIn(try files.get(0).clone() otherwise panic("originOf: no files"))
 end 'originOf'
 
 function main() returns ExitCode
@@ -2349,7 +2349,7 @@ type Holder
 	end 'names'
 
 	function nameOf(id ElementIndex) returns frozen with ByteArray
-		return freeze(try self.names().texts.get(id) otherwise panic("oob"))
+		return freeze(try self.names().texts.get(id).clone() otherwise panic("oob"))
 	end 'nameOf'
 end 'Holder'
 

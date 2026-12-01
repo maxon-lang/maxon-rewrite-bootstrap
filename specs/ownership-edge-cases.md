@@ -707,7 +707,7 @@ typealias ItemArray = Array with Item
 
 function getFirst(arr ItemArray) returns Item
 	let elem = try arr.get(0) otherwise Item.create(-1)
-	return elem
+	return elem.clone()
 end 'getFirst'
 
 function main() returns ExitCode
@@ -2468,7 +2468,7 @@ typealias WrapperArray = Array with Wrapper
 
 function getFirst(arr WrapperArray) returns Wrapper throws ArrayError
 	let result = try arr.get(0)
-	return result
+	return result.clone()
 end 'getFirst'
 
 function main() returns ExitCode
@@ -2874,7 +2874,7 @@ typealias WrapperArray = Array with Wrapper
 function firstOrDefault(arr WrapperArray) returns Wrapper
 	let fallback = Wrapper.create(0)
 	let result = try arr.get(0) otherwise fallback
-	return result
+	return result.clone()
 end 'firstOrDefault'
 
 function main() returns ExitCode

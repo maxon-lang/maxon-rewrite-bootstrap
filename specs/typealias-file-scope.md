@@ -1348,7 +1348,7 @@ public type Holder
 	end 'make'
 
 	function first() returns String
-		return try self.q.0.get(0) otherwise ""
+		return (try self.q.0.get(0) otherwise "").clone()
 	end 'first'
 end 'Holder'
 

@@ -232,11 +232,12 @@ end 'arrayLoad'
 
 // SlotRead is what a read of an element does at a slot that holds none: an empty slot, which only the library tiers make
 // (resize of an array of a type parameter, clearSlot), and which is 0 for a managed element, as maxon's is. A read that
-// lends the element panics there, with maxon's message, rather than lend a box that is not there; a read that gives a
-// copy fails with emptySlot, the case of ArrayError and of __ManagedMemoryError that maxon's get throws.
+// cannot fail (a subscript, a proven get, a cursor's current) panics there, with maxon's message, rather than lend a box
+// that is not there; a read that may fail (get, peek) fails with emptySlot, the case of ArrayError and of
+// __ManagedMemoryError that maxon's get throws.
 export enum SlotRead
 	slotLent
-	slotCopied
+	slotFailing
 end 'SlotRead'
 
 // emptySlotMessage is maxon's message of a lent read of an empty slot at an index, which the runtime's panicEmptySlot
@@ -251,7 +252,7 @@ function requireFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	if not zeroIsEmpty(ms.types, reads: p.types, t: elem) then return
 	let filled = notZero(l, p: p, ms: ms, elem: elem, element: element)
 	match read 'read'
-		slotCopied then failUnless(l, p: p, ms: ms, cond: filled, errorCase: ast.errorEmptySlot)
+		slotFailing then failUnless(l, p: p, ms: ms, cond: filled, errorCase: ast.errorEmptySlot)
 		slotLent then panicUnlessFilled(l, p: p, site: site, filled: filled, index: index)
 	end 'read'
 end 'requireFilled'
@@ -903,12 +904,12 @@ function arraySlice(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	return out
 end 'arraySlice'
 
-// arrayCopyAt is a copy of the element at index, which fails with indexOutOfBounds past the end.
-function arrayCopyAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns Reg
+// arrayLendAt lends the element at index, which fails with indexOutOfBounds past the end, and with emptySlot at an empty
+// slot, as maxon's get does.
+function arrayLendAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns Reg
 	arrayInBounds(l, p: p, ms: ms, box: box, arr: arr, index: index)
-	let element = arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false, read: SlotRead.slotCopied)
-	return copyValue(l, p: p, ms: ms, site: box.site, v: element, t: arrayElem(p, ms: ms, box: box))
-end 'arrayCopyAt'
+	return arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false, read: SlotRead.slotFailing)
+end 'arrayLendAt'
 
 // arrayPushCopies pushes n copies of value, which the call only reads: a scalar's in one fill (fillsInOneCall).
 function arrayPushCopies(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, n Reg, value Reg)

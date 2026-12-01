@@ -301,7 +301,7 @@ type Box uses Item
 	let kept as Item
 
 	static function first(items ItemArray) returns Self where Item implements Copyable
-		return Self{kept: try items.get(0) otherwise panic("empty")}
+		return Self{kept: try items.get(0).clone() otherwise panic("empty")}
 	end 'first'
 
 	function peek() returns Item where Item implements Copyable
@@ -344,7 +344,7 @@ type Box uses Item
 	let kept as Item
 
 	static function first(items ItemArray) returns Self where Item implements Copyable
-		return Self{kept: try items.get(0) otherwise panic("empty")}
+		return Self{kept: try items.get(0).clone() otherwise panic("empty")}
 	end 'first'
 
 	function peek() returns Item where Item implements Copyable

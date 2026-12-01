@@ -173,7 +173,7 @@ entry block's terminator, orphaning the first try's merge.
 function swapFirstTwo(mutates rows StringArray, doSwap bool)
 	if doSwap 'swap'
 		let tmp = (try rows.get(0) otherwise panic("oob")).clone()
-		try rows.set(0, value: try rows.get(1) otherwise panic("oob")) otherwise panic("oob")
+		try rows.set(0, value: try rows.get(1).clone() otherwise panic("oob")) otherwise panic("oob")
 		try rows.set(1, value: tmp) otherwise panic("oob")
 	end 'swap'
 end 'swapFirstTwo'

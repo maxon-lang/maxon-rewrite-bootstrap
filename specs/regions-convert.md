@@ -571,7 +571,7 @@ error E3210: <fragment>:23:11: 'Counter.take' takes its parameter 'box' without 
 extension Array
 	typealias Joiner = function(Element, Element) returns Ordering mutates captures
 
-	function best(mutates join Joiner) returns Ordering where Element implements Copyable
+	function best(mutates join Joiner) returns Ordering
 		return join(try self.get(0) otherwise panic("first"), try self.get(1) otherwise panic("second"))
 	end 'best'
 end 'Array'

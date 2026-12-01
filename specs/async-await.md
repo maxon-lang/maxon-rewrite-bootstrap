@@ -557,7 +557,7 @@ error E3073: specs/async-await/async-await.error.no-yield.maxon:9:11: 'async hea
 ```
 
 <!-- test: async-await.storage.bind-error-through-storage -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 The error type SURVIVES storage, so an `otherwise (e)` binding on a promise pulled back out of
 an array binds the error the thunk actually throws — a `TaskError`, matched case by case. The
 storage type `Promise with (T, E)` names the error type, so `e` is typed exactly as for a direct await.
@@ -596,7 +596,7 @@ end 'main'
 ```
 
 <!-- test: async-await.storage.release-union-payload-through-storage -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 The error carried back out of storage is an associated-value union, so its flag IS a heap pointer
 to the payload. The binding takes ownership and scope-end releases it exactly once. Only a worker that DIES
 runs this path, so nothing else in the suite shows a leak here: a flag reading "not a heap pointer" (a
@@ -1495,7 +1495,7 @@ end 'main'
 ```
 
 <!-- test: async-await.a-user-generic-type-over-a-promise-owns-it -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a generic body that hands out an element it reads copies it with .clone(), which bounds its type parameter Copyable and refuses a promise, where maxon moves the promise out at run time (README, Where it differs from Maxon: A read of an element lends it) -->
 A generic type instantiated at a promise owns the thread it is given: its constructor takes the promise, a reassignment of the field drops the thread it held, and the box's destructor drops the last one. The run is leak-free.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2013,7 +2013,7 @@ end 'main'
 ```
 
 <!-- test: async-await.a-promise-parameter-handed-to-an-aliased-generic-constructor-is-handed-on -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a generic body that hands out an element it reads copies it with .clone(), which bounds its type parameter Copyable and refuses a promise, where maxon moves the promise out at run time (README, Where it differs from Maxon: A read of an element lends it) -->
 A generic alias names the constructor of its base type, so handing a parameter to `PromiseBox.create` hands it to `Box.create`.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -2370,7 +2370,7 @@ end 'viaStorage'
 
 function main() returns ExitCode
 	let v = try viaStorage() otherwise 55
-	return v
+	return try v as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
@@ -4583,7 +4583,7 @@ end 'poke'
 function main() returns ExitCode
 	var items = Boxes.create(0)
 	items.push(Box.create())
-	var a = items.get(0)
+	var a = (items.get(0)).clone()
 	print("{await async poke(a)}\n")
 	print("{items.count()}\n")
 	return 0
@@ -4614,7 +4614,7 @@ type Box
 end 'Box'
 
 function first(items Boxes) returns Box
-	return try items.get(0) otherwise panic("no box")
+	return try items.get(0).clone() otherwise panic("no box")
 end 'first'
 
 function show(p Box) returns Integer
@@ -4656,7 +4656,7 @@ type Box
 end 'Box'
 
 function first(items Boxes) returns Box
-	return try items.get(0) otherwise panic("no box")
+	return try items.get(0).clone() otherwise panic("no box")
 end 'first'
 
 function show(p Box) returns Integer
@@ -5039,7 +5039,7 @@ error E3186: <fragment>:17:36: argument 'word' is read by another operand of thi
 ```
 
 <!-- test: async-await.storage.a-record-result-with-a-thrown-error-releases-both -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 A promise stored as `Promise with (Box, WorkError)` carries a record result and an error whose payload is a heap String. The success path hands the record to the awaiter and the failure path hands it the error; neither leaks.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -5099,7 +5099,7 @@ caught: negative input
 ```
 
 <!-- test: async-await.storage.a-record-holding-an-array-with-a-thrown-error-releases-both -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 The result record holds a heap array next to the awaited error whose payload is a heap String. Both the success value and the error are released exactly once, which a leak check at exit would otherwise turn into exit 101.
 ```maxon
 typealias Integer = int(i64.min to i64.max)

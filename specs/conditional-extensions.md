@@ -259,7 +259,7 @@ type HashBucket implements Bucket with HashItem
 	var idx as Integer
 
 	function current() returns HashItem
-		return try items.get(idx as ElementIndex) otherwise panic("HashBucket.current: idx out of bounds")
+		return try items.get(idx as ElementIndex).clone() otherwise panic("HashBucket.current: idx out of bounds")
 	end 'current'
 
 	function advance(mutates self) throws IterationError
@@ -337,7 +337,7 @@ type NotEqSeq implements Seq with NotEq
 	var idx as Integer
 
 	function current() returns NotEq
-		return try items.get(idx as ElementIndex) otherwise panic("NotEqSeq.current: idx out of bounds")
+		return try items.get(idx as ElementIndex).clone() otherwise panic("NotEqSeq.current: idx out of bounds")
 	end 'current'
 
 	function advance(mutates self) throws IterationError

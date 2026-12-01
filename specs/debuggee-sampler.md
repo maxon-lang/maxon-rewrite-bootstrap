@@ -782,7 +782,7 @@ function isTraced(pid Pid) returns bool
 	let text = try File.readText(path) otherwise panic("the child's status file is readable while the child lives")
 	for line in text.split("\n") 'eachLine'
 		if line.startsWith("TracerPid:") 'thisOne'
-			let value = try line.split("\t").get(1) otherwise panic("a tracer line carries a value")
+			let value = (try line.split("\t").get(1) otherwise panic("a tracer line carries a value")).clone()
 			return value.trim() != "0"
 		end 'thisOne'
 	end 'eachLine'

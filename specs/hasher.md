@@ -1624,7 +1624,7 @@ function spawnPinned(me FilePath, seed String) returns MxCollectedOutput
 end 'spawnPinned'
 
 function firstDraw(run MxCollectedOutput) returns String
-	return try run.stdout.split("\n").get(0) otherwise panic("a split has a first piece")
+	return try run.stdout.split("\n").get(0).clone() otherwise panic("a split has a first piece")
 end 'firstDraw'
 
 function main() returns ExitCode
@@ -1699,7 +1699,7 @@ function spawnUnder(me FilePath, mode String, seed String) returns MxCollectedOu
 end 'spawnUnder'
 
 function line(run MxCollectedOutput, at Count) returns String
-	return try run.stdout.split("\n").get(at) otherwise "<no line {at}>"
+	return (try run.stdout.split("\n").get(at) otherwise "<no line {at}>").clone()
 end 'line'
 
 function drawsDiffer(run MxCollectedOutput) returns bool
@@ -1712,7 +1712,7 @@ end 'drawsDiffer'
 
 function main() returns ExitCode
 	if CommandLine.args().count() > 1 'iAmTheChild'
-		let mode = try CommandLine.args().get(2) otherwise return 4
+		let mode = (try CommandLine.args().get(2) otherwise return 4).clone()
 		return child(mode)
 	end 'iAmTheChild'
 	let me = try Process.executablePath() otherwise return 2

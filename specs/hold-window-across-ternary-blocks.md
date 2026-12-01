@@ -31,7 +31,7 @@ function clearsAndAnswers(mutates arr StringArray) returns bool
 end 'clearsAndAnswers'
 
 function pick(mutates arr StringArray, flag bool) returns String
-	let s = try arr.get(0) otherwise ""
+	let s = (try arr.get(0) otherwise "").clone()
 	let both = (flag and clearsAndAnswers(arr)) if flag else false
 	if both 'cleared'
 		return "{s} cleared"

@@ -314,7 +314,7 @@ withinIdleBound=true
 ```
 
 <!-- test: sched-processor.idle-processor-count-returns-after-a-burst -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 <!-- procs: 4 -->
 **THE COUNT FOLLOWS THE PROCESSORS BACK TO THE IDLE LIST.** Four services each do a share of work on
 whatever machines the scheduler starts for them, and every reply is awaited. Once the last worker has found

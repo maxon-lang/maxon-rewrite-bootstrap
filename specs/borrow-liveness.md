@@ -37,7 +37,7 @@ typealias StringArray = Array with String
 
 function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation {40 + 2}"]
-	let s = try arr.get(0) otherwise ""
+	let s = (try arr.get(0) otherwise "").clone()
 	arr = StringArray.create(0)
 	print("[{s}] {arr.count()}\n")
 	return 0
@@ -58,7 +58,7 @@ function main() returns ExitCode
 	var arr = StringArray.create(0)
 	arr.push("first {3} long enough for the heap")
 	arr.push("second {4} long enough for the heap")
-	let first = arr.get(0)
+	let first = (arr.get(0)).clone()
 	var i = 0 as Count
 	while i < 2 'loop'
 		print("{first}\n")
@@ -95,7 +95,7 @@ end 'Bag'
 
 function main() returns ExitCode
 	var b = Bag.create()
-	let s = try b.items.get(0) otherwise ""
+	let s = (try b.items.get(0) otherwise "").clone()
 	b.items.clear()
 	print("[{s}] {b.items.count()}\n")
 	return 0
@@ -122,7 +122,7 @@ type Bag
 	end 'create'
 
 	function peek(mutates self) returns ExitCode
-		let s = try items.get(0) otherwise ""
+		let s = (try items.get(0) otherwise "").clone()
 		items.clear()
 		print("[{s}] {items.count()}\n")
 		return 0
@@ -156,7 +156,7 @@ type Bag
 	end 'create'
 
 	function peek(mutates self) returns ExitCode
-		let s = try items.get(0) otherwise ""
+		let s = (try items.get(0) otherwise "").clone()
 		items = StringArray.create(0)
 		print("[{s}] {items.count()}\n")
 		return 0
@@ -182,7 +182,7 @@ The clear reaches the caller's record; the element keeps its own reference.
 typealias StringArray = Array with String
 
 function look(mutates arr StringArray) returns ExitCode
-	let s = try arr.get(0) otherwise ""
+	let s = (try arr.get(0) otherwise "").clone()
 	arr.clear()
 	print("[{s}] {arr.count()}\n")
 	return 0
@@ -212,7 +212,7 @@ end 'grow'
 
 function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation {40 + 2}"]
-	let s = try arr.get(0) otherwise ""
+	let s = (try arr.get(0) otherwise "").clone()
 	grow(arr)
 	print("[{s}] {arr.count()}\n")
 	return 0
@@ -241,7 +241,7 @@ end 'grow'
 function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation {40 + 2}"]
 	let spare = StringArray.create(0)
-	let s = try arr.get(0) otherwise ""
+	let s = (try arr.get(0) otherwise "").clone()
 	let k = grow(1, dest: arr, other: spare)
 	print("[{s}] {k} {arr.count()}\n")
 	return 0
@@ -313,7 +313,7 @@ The pushes reallocate the array's buffer; `s` holds the element itself, not a sl
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation {40 + 2}"]
-	let s = try arr.first() otherwise ""
+	let s = (try arr.first() otherwise "").clone()
 	for i in 0 upto 40 'grow'
 		arr.push("another long string for the heap allocation path {i}")
 	end 'grow'
@@ -617,7 +617,7 @@ end 'main'
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation {40 + 2}"]
-	let s = try arr.get(0) otherwise return 1
+	let s = (try arr.get(0) otherwise return 1).clone()
 	arr.clear()
 	print("[{s}] {arr.count()}\n")
 	return 0
@@ -635,7 +635,7 @@ end 'main'
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation {40 + 2}"]
-	let s = try arr.get(0) otherwise 'empty'
+	let s = try arr.get(0).clone() otherwise 'empty'
 		return 7
 	end 'empty'
 	arr.clear()
@@ -744,7 +744,7 @@ typealias Integer = int(i64.min to i64.max)
 function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation {40 + 2}"]
 	let n = 0 as Integer
-	let s = (try arr.get(0) otherwise "") if n == 0 else "a fallback string long enough for the heap"
+	let s = ((try arr.get(0) otherwise "").clone()) if n == 0 else "a fallback string long enough for the heap"
 	arr.clear()
 	print("[{s}]\n")
 	return 0
@@ -769,7 +769,7 @@ function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation {40 + 2}"]
 	let m = Mode.first
 	let s = match m 'pick'
-		first gives try arr.get(0) otherwise ""
+		first gives (try arr.get(0) otherwise "").clone()
 		other gives "a fallback string long enough for the heap here"
 	end 'pick'
 	arr.clear()
@@ -798,8 +798,8 @@ function main() returns ExitCode
 	var b = ["beta string long enough for the heap allocation path {40 + 2}"]
 	let m = Mode.first
 	let s = match m 'pick'
-		first gives try a.get(0) otherwise ""
-		second gives try b.get(0) otherwise ""
+		first gives (try a.get(0) otherwise "").clone()
+		second gives (try b.get(0) otherwise "").clone()
 	end 'pick'
 	a.clear()
 	b.clear()
@@ -820,7 +820,7 @@ end 'main'
 typealias StringArray = Array with String
 
 function look(mutates arr StringArray) returns ExitCode throws ArrayError
-	let s = try arr.get(0)
+	let s = try arr.get(0).clone()
 	arr.clear()
 	print("[{s}] {arr.count()}\n")
 	return 0
@@ -845,7 +845,7 @@ end 'main'
 function main() returns ExitCode
 	var arr = ["hello world this is a long string for heap allocation"]
 	var s = "an initial string long enough for the heap allocation"
-	s = try arr.get(0) otherwise ""
+	s = (try arr.get(0) otherwise "").clone()
 	arr.clear()
 	print("[{s}]\n")
 	return 0
@@ -868,7 +868,7 @@ function main() returns ExitCode
 	var s = "an initial string long enough for the heap allocation"
 	var i = 0 as Integer
 	while i < 2 'scan'
-		s = try arr.get(i as ElementIndex) otherwise ""
+		s = (try arr.get(i as ElementIndex) otherwise "").clone()
 		i = i + 1
 	end 'scan'
 	arr.clear()
@@ -904,7 +904,7 @@ end 'Bag'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation {40 + 2}")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	b.wipe()
 	print("{s.byteLength()} [{s}] {b.items.count()}\n")
 	return 0
@@ -937,7 +937,7 @@ end 'Bag'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation {40 + 2}")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	b.wipe()
 	print("{s.byteLength()} [{s}] {b.items.count()}\n")
 	return 0
@@ -971,7 +971,7 @@ end 'Bag'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation {40 + 2}")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	b.wipe()
 	print("{s.byteLength()} [{s}] {b.items.count()}\n")
 	return 0
@@ -1051,7 +1051,7 @@ end 'Bag'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation {40 + 2}")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	b.wipe()
 	print("{s.byteLength()} [{s}] {b.items.count()}\n")
 	return 0
@@ -1084,7 +1084,7 @@ end 'Bag'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation {40 + 2}")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	b.wipe()
 	print("{s.byteLength()} [{s}] {b.items.count()}\n")
 	return 0
@@ -1117,7 +1117,7 @@ end 'wipe'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation {40 + 2}")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	wipe(b)
 	print("{s.byteLength()} [{s}] {b.items.count()}\n")
 	return 0
@@ -1302,7 +1302,7 @@ type Bag
 	end 'reset'
 
 	function measure(mutates self) returns Integer
-		let s = try items.get(0) otherwise ""
+		let s = (try items.get(0) otherwise "").clone()
 		reset()
 		print("[{s}]\n")
 		return try s.byteLength() as Integer otherwise panic("out of range")
@@ -1343,7 +1343,7 @@ type Bag
 	end 'reset'
 
 	function measure(mutates self) returns Integer
-		let s = try items.get(0) otherwise ""
+		let s = (try items.get(0) otherwise "").clone()
 		self.reset()
 		print("[{s}]\n")
 		return try s.byteLength() as Integer otherwise panic("out of range")
@@ -1427,7 +1427,7 @@ end 'Bag'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	b.add(42)
 	print("{s.byteLength()} {b.total}\n")
 	return 0
@@ -1474,7 +1474,7 @@ end 'Bag'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	b.mark()
 	b.note(7)
 	print("{s.byteLength()} {b.name} {b.seenCount()}\n")
@@ -1510,7 +1510,7 @@ end 'wipe'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation {40 + 2}")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	wipe(b)
 	print("{s.byteLength()} [{s}] {b.items.count()}\n")
 	return 0
@@ -1616,8 +1616,8 @@ typealias HolderArray = Array with Holder
 function main() returns ExitCode
 	var arr = HolderArray.create(0)
 	arr.push(Holder.create())
-	var p = arr.get(0)
-	let s = try p.items.get(0) otherwise ""
+	var p = (arr.get(0)).clone()
+	let s = (try p.items.get(0) otherwise "").clone()
 	p.items.clear()
 	print("[{s}] {p.items.count()}\n")
 	return 0
@@ -1792,7 +1792,7 @@ end 'Bag'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.inner.items.push("alpha string long enough for heap allocation {40 + 2}")
-	let s = b.inner.items.get(0)
+	let s = (b.inner.items.get(0)).clone()
 	b.reset()
 	print("[{s}] {b.inner.items.count()}\n")
 	return 0
@@ -1831,7 +1831,7 @@ end 'rename'
 function main() returns ExitCode
 	var b = Bag.create()
 	b.items.push("alpha string long enough for heap allocation")
-	let s = b.items.get(0)
+	let s = (b.items.get(0)).clone()
 	b.retag()
 	rename(b)
 	print("{s.byteLength()} {b.name}\n")
@@ -1957,7 +1957,7 @@ end 'build'
 function main() returns ExitCode
 	var a = StringArray.create(0)
 	a.push(build(10))
-	let out = clobber(a, borrowed: a.get(0))
+	let out = clobber(a, borrowed: (a.get(0)).clone())
 	print("{out} {a.count()}\n")
 	return 0
 end 'main'
@@ -2647,7 +2647,7 @@ typealias Words = Array with String
 function main() returns ExitCode
 	var xs = Words.create(0)
 	xs.push("a word padded out long enough to heap allocate {1}")
-	let s = xs.get(0)
+	let s = (xs.get(0)).clone()
 	if s.byteLength() > 0 'nested'
 		let r = xs
 		print("{r.count()}\n")
@@ -2684,7 +2684,7 @@ end 'choose'
 function main() returns ExitCode
 	var xs = Words.create(0)
 	xs.push("a word padded out long enough to heap allocate {1}")
-	let s = xs.get(0)
+	let s = (xs.get(0)).clone()
 	var r = match choose(1) 'pick'
 		first gives xs
 		second gives Words.create(0)
@@ -2711,7 +2711,7 @@ typealias Words = Array with String
 function main() returns ExitCode
 	var xs = Words.create(0)
 	xs.push("a word padded out long enough to heap allocate {1}")
-	let s = xs.get(0)
+	let s = (xs.get(0)).clone()
 	var c = Words.create(0)
 	c = xs
 	c.clear()
@@ -3225,7 +3225,7 @@ end 'announce'
 
 function replaceFirst(mutates items Boxes, cb Hook)
 	cb()
-	let e = try items.get(0) otherwise panic("the caller pushed one")
+	let e = (try items.get(0) otherwise panic("the caller pushed one")).clone()
 	try items.set(0, value: Box.create("replacement {7} padded out long enough for the heap")) otherwise panic("the caller pushed one")
 	let filler = Box.create("filler {9} padded out long enough for the heap")
 	let now = try items.get(0) otherwise panic("the caller pushed one")

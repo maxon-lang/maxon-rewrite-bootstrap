@@ -77,7 +77,7 @@ type Bag uses Element
 	end 'fillTo'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -187,7 +187,7 @@ type Bag uses Element
 	end 'fillTo'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -243,7 +243,7 @@ type Bag uses Element
 	end 'fillTo'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -341,13 +341,13 @@ type Bag uses Element
 			let borrowed = try other.get(n) otherwise 'getErr'
 				break
 			end 'getErr'
-			items.push(borrowed)
+			items.push(borrowed.clone())
 			n = n + 1
 		end 'copy'
 	end 'copyFrom'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -418,7 +418,7 @@ type Bag uses Element
 	end 'fill'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 
 	function count() returns Idx
@@ -534,7 +534,7 @@ type Bag uses Element
 	end 'fillTo'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -634,7 +634,7 @@ type Bag uses Element
 	end 'fillTo'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 
@@ -723,7 +723,7 @@ type Bag uses Element
 			let borrowed = try other.get(n) otherwise 'getErr'
 				break
 			end 'getErr'
-			try items.set(n, value: borrowed) otherwise 'setErr'
+			try items.set(n, value: borrowed.clone()) otherwise 'setErr'
 				panic("Bag.copyFrom: set OOB — the length was just grown")
 			end 'setErr'
 			n = n + 1
@@ -731,7 +731,7 @@ type Bag uses Element
 	end 'copyFrom'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 

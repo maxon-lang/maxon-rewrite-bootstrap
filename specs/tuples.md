@@ -2700,7 +2700,6 @@ end 'main'
 ```
 
 <!-- test: a-nested-tuple-and-an-array-of-tuples-fill-function-typed-columns -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 A tuple nested in a tuple, and a tuple written as an element of an array literal, each take the function-typed
 column its position declares.
 ```maxon

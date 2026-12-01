@@ -227,7 +227,7 @@ function main() returns ExitCode
 	row.push(1)
 	a.push(row)
 	let b = a.clone()
-	var clonedRow = try b.get(0) otherwise panic("no row")
+	var clonedRow = (try b.get(0) otherwise panic("no row")).clone()
 	clonedRow.push(2)
 	let keptRow = a.get(0)
 	print("{keptRow.count()} {clonedRow.count()}\n")
@@ -266,7 +266,7 @@ function main() returns ExitCode
 	a.push(Leaf.create("original label long enough for a heap record", value: 10))
 	let b = a.clone()
 	let c = b.clone()
-	var cloned = try c.get(0) otherwise panic("no leaf")
+	var cloned = (try c.get(0) otherwise panic("no leaf")).clone()
 	cloned.label = "mutated"
 	let fromA = a.get(0)
 	let fromB = try b.get(0) otherwise panic("no leaf")
@@ -294,7 +294,7 @@ function main() returns ExitCode
 	var a = Words.create(0)
 	a.push("original word long enough for a heap record")
 	let b = a.clone()
-	var cloned = try b.get(0) otherwise panic("no word")
+	var cloned = (try b.get(0) otherwise panic("no word")).clone()
 	cloned = "{cloned} and a tail"
 	let kept = a.get(0)
 	print("{kept}\n{cloned}\n")

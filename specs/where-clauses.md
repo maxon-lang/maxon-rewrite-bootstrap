@@ -3786,7 +3786,7 @@ type Holder uses T where T implements Comparable
 	export typealias Items = Array with T
 	var v as T
 
-	static function firstBelowSecond(items Items) returns bool where T implements Copyable
+	static function firstBelowSecond(items Items) returns bool
 		let a = try items.get(0) otherwise return false
 		let b = try items.get(1) otherwise return false
 		return a < b
@@ -4035,7 +4035,7 @@ type Ticks uses T where T implements Hashable and Equatable
 	end 'create'
 
 	function current() returns T where T implements Copyable
-		return try items.get(at) otherwise panic("Ticks.current: the positioning invariant holds")
+		return try items.get(at).clone() otherwise panic("Ticks.current: the positioning invariant holds")
 	end 'current'
 
 	function advance(mutates self) throws IterationError

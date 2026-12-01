@@ -1021,7 +1021,7 @@ typealias IntArray = Array with Integer
 
 extension Array
 	function second() returns Element throws ArrayError where Element implements Copyable
-		return try self.get(1)
+		return try self.get(1).clone()
 	end 'second'
 end 'Array'
 

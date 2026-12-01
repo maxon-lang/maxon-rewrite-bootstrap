@@ -2070,7 +2070,7 @@ takes one parameter, and `sort` still takes the library's two.
 export extension Array
 	export typealias SortComparator = function(Element) returns Ordering
 
-	export function rank(key SortComparator) returns Ordering throws ArrayError where Element implements Copyable
+	export function rank(key SortComparator) returns Ordering throws ArrayError
 		return key(try self.get(0))
 	end 'rank'
 end 'Array'

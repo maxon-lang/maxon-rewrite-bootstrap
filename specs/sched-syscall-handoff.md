@@ -280,7 +280,7 @@ function main() returns ExitCode
 		i = i + 1
 	end 'spawnEach'
 	let last = spawn Sentinel.create()
-	let replies = ReplyPromiseArray.create(0)
+	var replies = ReplyPromiseArray.create(0)
 	var k = 0 as Integer
 	while k < runnerCount 'sendEach'
 		let r = (try runners[k as Count] otherwise panic("runners.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
@@ -292,7 +292,7 @@ function main() returns ExitCode
 	var n = 0 as Integer
 	while n < runnerCount 'collect'
 		let p = try replies.get(n as ElementIndex) otherwise panic("replies.get OOB at {n} — the loop is bounded by the count the pushes above filled")
-		aggregate = aggregate + (await p)
+		aggregate = try aggregate + (await p) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
 	let tail = await tailReply

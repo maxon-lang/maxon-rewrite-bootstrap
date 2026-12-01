@@ -711,7 +711,6 @@ end 'main'
 ```
 
 <!-- test: a-write-through-a-cloned-lists-record-element-leaves-the-source-alone -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 ### The same for a `List`
 `List.clone` deep-copies each record element too, so the write through the copy's element leaves the source's at `1`.
 ```maxon
@@ -728,10 +727,10 @@ end 'Box'
 typealias BoxList = List with Box
 
 function main() returns ExitCode
-	let src = BoxList.create()
+	var src = BoxList.create()
 	src.append(Box.create(1))
 	let c = src.clone()
-	let e = try c.get(0) otherwise return 91
+	var e = (try c.get(0) otherwise return 91).clone()
 	e.n = 9
 	let s = try src.get(0) otherwise return 92
 	print("{s.n}\n")

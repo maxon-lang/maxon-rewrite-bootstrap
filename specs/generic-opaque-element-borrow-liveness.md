@@ -458,7 +458,7 @@ The `pop` inside `set`'s argument list runs before the `set`, and the `set` rele
 function main() returns ExitCode
 	var xs = ["alpha {40 + 2} value long enough for a heap record", "beta {40 + 2} value long enough for a heap record"]
 	var ys = ["gamma {40 + 2} value long enough for a heap record"]
-	let borrowed = try xs.get(0) otherwise panic("oob")
+	let borrowed = (try xs.get(0) otherwise panic("oob")).clone()
 	try xs.set(0, value: try ys.pop() otherwise "z") otherwise panic("oob")
 	print("{borrowed}\n")
 	print("{try xs.get(0) otherwise "?"} {ys.count()}\n")
@@ -543,7 +543,7 @@ type Box uses T
 	end 'clearThenKeep'
 
 	function firstAfterClear(mutates self) returns T where T implements Copyable
-		return clearThenKeep(try self.items.get(0) otherwise panic("oob"))
+		return clearThenKeep((try self.items.get(0) otherwise panic("oob")).clone())
 	end 'firstAfterClear'
 end 'Box'
 
@@ -678,9 +678,9 @@ type Box uses T
 	end 'create'
 
 	static function keepFirst(mutates items Items, mutates into Items) where T implements Copyable
-		let first = try items.get(0) otherwise panic("empty")
+		let first = (try items.get(0) otherwise panic("empty")).clone()
 		items.clear()
-		into.push(first)
+		into.push(first.clone())
 	end 'keepFirst'
 end 'Box'
 
@@ -993,9 +993,9 @@ type Box uses T
 		if items.isEmpty() 'none'
 			throw BoxError.empty
 		end 'none'
-		let first = items.get(0)
+		let first = (items.get(0)).clone()
 		items.clear()
-		into.push(first)
+		into.push(first.clone())
 	end 'keepFirst'
 end 'Box'
 

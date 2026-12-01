@@ -321,7 +321,7 @@ end 'shout'
 
 function firstWord(line String) returns String
 	let parts = line.split(" ")
-	return try parts.first() otherwise "?"
+	return (try parts.first() otherwise "?").clone()
 end 'firstWord'
 
 function main() returns ExitCode

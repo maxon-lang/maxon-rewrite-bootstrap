@@ -95,6 +95,7 @@ array-append-managed-elements.md: append-struct-source-freed
 array-append-managed-elements.md: merge-modules-source-freed
 array-clone-element-size.md: clone-preserves-every-ranged-element-width
 array-clone-element-size.md: clone-preserves-narrow-ranged-element-width
+array-clone-managed-elements.md: a-write-through-a-cloned-lists-record-element-leaves-the-source-alone @x64-windows,x64-linux
 array-clone-managed-elements.md: a-write-through-a-cloned-maps-record-value-leaves-the-source-alone
 array-clone-managed-elements.md: an-array-of-directory-handle-holders-is-dropped-on-every-lane
 array-clone-managed-elements.md: an-array-of-string-arrays-needs-no-copy-to-compile
@@ -648,6 +649,7 @@ async-await.md: async-await.error.double-await
 async-await.md: async-await.error.double-await-after-ternary-arm
 async-await.md: async-await.error.double-await-in-loop
 async-await.md: async-await.error.non-promise
+async-await.md: async-await.error.propagate-type-mismatch-through-storage @x64-windows,x64-linux
 async-await.md: async-await.error.qualified-spawn-compiler-owned-static-outside-the-library-tiers
 async-await.md: async-await.error.qualified-spawn-container-alias-static
 async-await.md: async-await.error.qualified-spawn-instance-receiver
@@ -740,15 +742,19 @@ async-promise-drop.md: async-promise-drop.await-rearmed-var
 async-promise-drop.md: async-promise-drop.branch-await-one-drop-other
 async-promise-drop.md: async-promise-drop.completed-sibling-drop-no-leak
 async-promise-drop.md: async-promise-drop.error.a-coroutine-that-reads-a-promise-can-outlive-the-frame-that-owns-it
+async-promise-drop.md: async-promise-drop.error.a-promise-element-read-through-a-borrow-door @x64-windows,x64-linux
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-in-every-iteration-of-a-loop-is-used-after-its-move
 async-promise-drop.md: async-promise-drop.error.a-promise-given-away-inside-a-loop-that-may-not-run-is-refused
 async-promise-drop.md: async-promise-drop.error.a-promise-handed-to-an-awaiting-callee-is-consumed
 async-promise-drop.md: async-promise-drop.error.a-record-holding-a-promise-and-an-os-handle-handed-to-a-peeking-coroutine
+async-promise-drop.md: async-promise-drop.error.a-retired-slot-read-awaited @x64-windows,x64-linux
+async-promise-drop.md: async-promise-drop.error.a-retired-slot-read-stored @x64-windows,x64-linux
 async-promise-drop.md: async-promise-drop.error.a-user-extension-cannot-redeclare-a-library-move-out-door
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-given-away-cannot-be-awaited
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-parameter-is-returned
 async-promise-drop.md: async-promise-drop.error.an-undeclared-async-callee-is-undefined-not-a-borrowed-promise
 async-promise-drop.md: async-promise-drop.error.await-then-reassign-nonpromise
+async-promise-drop.md: async-promise-drop.error.cancel-a-promise-no-frame-owns @x64-windows,x64-linux
 async-promise-drop.md: async-promise-drop.never-ran-drop-no-leak
 async-promise-drop.md: async-promise-drop.parked-timer-drop-cancel
 async-promise-drop.md: async-promise-drop.parked-timer-drop-through-a-rearm
@@ -3882,6 +3888,7 @@ generic-type-substitution.md: bare-generic-name-with-two-parameters
 generic-type-substitution.md: error.a-managed-instantiation-a-later-body-mints-refuses-the-fixed-array-body-first
 generic-type-substitution.md: error.a-managed-instantiation-a-later-body-mints-refuses-the-fixed-array-use-first
 generic-type-substitution.md: for-in-over-a-generic-instance
+generic-type-substitution.md: generic-type-conforming-to-Iterable @x64-windows,x64-linux
 generic-type-substitution.md: inner-alias-nested-instance-is-dropped-through-its-substituted-instance
 generic-type-substitution.md: own-name-in-a-generic-body-is-still-Self
 generic-type-substitution.md: substituted-return-of-a-built-record-is-already-owned
@@ -7640,6 +7647,7 @@ regions-match-lend.md: a-read-only-lend-of-the-matched-variable-as-the-receiver-
 regions-match-lend.md: a-read-only-lend-of-the-matched-variable-beside-an-arm-binding-is-accepted
 regions-match-lend.md: a-read-only-lend-of-the-matched-variable-to-a-function-value-beside-an-arm-binding-is-accepted
 regions-match-lend.md: a-read-only-lend-of-the-matched-variable-to-an-interface-method-beside-an-arm-binding-is-accepted
+regions-match-lend.md: a-swap-and-a-pop-in-an-arm-that-binds-nothing-are-accepted @x64-windows,x64-linux
 regions-match-lend.md: a-value-type-argument-of-a-call-subject-is-reassigned-in-a-binding-arm
 regions-match-lend.md: a-value-type-argument-of-a-call-subject-is-sent-from-a-binding-arm
 regions-match-lend.md: a-value-type-field-of-the-matched-record-is-sent-from-a-binding-arm
@@ -8011,6 +8019,7 @@ returned-and-local-holders.md: a-clone-of-a-parameter-held-by-a-returned-record-
 returned-and-local-holders.md: a-closure-building-a-record-from-its-capture-runs-on-mutable-data-outside-a-window
 returned-and-local-holders.md: returned-holder-built-from-a-callee-result-holds-the-frozen-argument
 returned-and-local-holders.md: returned-holder-built-from-a-frozen-argument-is-read
+returned-and-local-holders.md: user-iterable-whose-iterator-is-built-from-the-collection-iterates @x64-windows,x64-linux
 returned-parameters.md: a-call-nested-in-a-call-of-the-same-function-balances
 returned-parameters.md: a-closure-that-returns-its-parameter-balances-through-a-rebound-var
 returned-parameters.md: a-function-that-returns-a-parameter-on-one-path-only-still-balances
@@ -9124,6 +9133,7 @@ string-views.md: ranged-codepoint-alias-stays-legal
 string-views.md: replacefirst-no-match-and-empty-needle-clone
 string-views.md: replacefirst-replaces-only-the-first
 string-views.md: utf16-encodes-a-surrogate-pair-in-order
+struct-array-get-refcount.md: otherwise-live-binding-not-double-freed @x64-windows,x64-linux
 struct-array-get-refcount.md: otherwise-value-expression-allocates
 struct-array-get-refcount.md: struct-array-get-loop-function
 struct-array-get-refcount.md: struct-array-get-multiple-reads
@@ -9777,6 +9787,7 @@ tuples.md: a-destructured-let-tuple-is-range-known
 tuples.md: a-field-read-cast-to-a-tuple-alias-outlives-the-field-being-replaced
 tuples.md: a-let-tuple-field-is-range-known
 tuples.md: a-message-parameter-of-a-generic-alias-names-its-own-modules-alias-beside-a-sibling-of-the-same-name
+tuples.md: a-nested-tuple-and-an-array-of-tuples-fill-function-typed-columns @x64-windows,x64-linux
 tuples.md: a-nested-tuple-cast-converts-integer-elements-at-every-depth
 tuples.md: a-pair-returned-at-three-depths-through-shared-drop-blocks
 tuples.md: a-signed-element-and-an-unsigned-element-each-keep-their-reading

@@ -42,7 +42,7 @@ function register(b Box, mutates registry Boxes)
 end 'register'
 
 function clobber(mutates registry Boxes)
-	var w = try registry.get(0) otherwise return
+	var w = (try registry.get(0) otherwise return).clone()
 	w.n = 99
 end 'clobber'
 
@@ -92,7 +92,7 @@ end 'register'
 
 function retag(mutates tags Tags)
 	tags.push(Tag.create(1))
-	var w = tags.get(0)
+	var w = (tags.get(0)).clone()
 	w.t = 9
 end 'retag'
 
@@ -489,7 +489,7 @@ type Reg
 end 'Reg'
 
 function touch(reg Reg)
-	var w = try reg.items.get(0) otherwise return
+	var w = (try reg.items.get(0) otherwise return).clone()
 	w.n = 1
 end 'touch'
 
@@ -907,7 +907,7 @@ function register(b Box, mutates registry Boxes)
 end 'register'
 
 function wipeFirst(mutates others OtherBoxes) returns Count
-	var w = try others.get(0) otherwise return 1
+	var w = (try others.get(0) otherwise return 1).clone()
 	w.m = 0
 	return 0
 end 'wipeFirst'
@@ -1015,7 +1015,7 @@ type Holder
 	end 'add'
 
 	function first() returns Layout
-		return try self.items.get(0) otherwise panic("empty")
+		return try self.items.get(0).clone() otherwise panic("empty")
 	end 'first'
 
 	function note(mutates self, id Count)
@@ -1072,7 +1072,7 @@ type Holder
 	end 'add'
 
 	function first() returns Layout
-		return try self.items.get(0) otherwise panic("empty")
+		return try self.items.get(0).clone() otherwise panic("empty")
 	end 'first'
 
 	function note(mutates self, id Count)
@@ -1532,7 +1532,7 @@ function register(b Box, mutates registry Boxes)
 end 'register'
 
 function clobber(mutates registry Boxes)
-	var w = try registry.get(0) otherwise return
+	var w = (try registry.get(0) otherwise return).clone()
 	w.n = 99
 end 'clobber'
 
@@ -1857,7 +1857,7 @@ function sigsOf(mutates world World) returns Sigs
 end 'sigsOf'
 
 function measure(world World)
-	var layout = try world.artifact.layouts.get(0) otherwise return
+	var layout = (try world.artifact.layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -1980,7 +1980,7 @@ type World
 end 'World'
 
 function measure(world World)
-	var layout = try world.artifact.layouts.get(0) otherwise return
+	var layout = (try world.artifact.layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -2413,7 +2413,7 @@ type ListSink implements Sink
 	end 'take'
 
 	function zeroFirst()
-		var w = try items.get(0) otherwise return
+		var w = (try items.get(0) otherwise return).clone()
 		w.n = 0
 	end 'zeroFirst'
 end 'ListSink'
@@ -4282,7 +4282,7 @@ function sigsOf(mutates world World) returns Sigs
 end 'sigsOf'
 
 function measure(world World)
-	var layout = try world.artifact.layouts.get(0) otherwise return
+	var layout = (try world.artifact.layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -4380,7 +4380,7 @@ function sigsOf(mutates world World) returns Sigs
 end 'sigsOf'
 
 function measure(world World)
-	var layout = try world.artifact.layouts.get(0) otherwise return
+	var layout = (try world.artifact.layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -4526,7 +4526,7 @@ function sigsOf(mutates world World) returns Sigs
 end 'sigsOf'
 
 function measure(world World)
-	var layout = try world.deep.next.next.next.next.next.next.layouts.get(0) otherwise return
+	var layout = (try world.deep.next.next.next.next.next.next.layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -4605,7 +4605,7 @@ function sigsOf(mutates memo Memo, layouts Layouts) returns Sigs
 end 'sigsOf'
 
 function measure(mutates layouts Layouts)
-	var layout = try layouts.get(0) otherwise return
+	var layout = (try layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -4688,7 +4688,7 @@ function sigsOf(mutates memo Memo, layouts Layouts) returns Sigs
 end 'sigsOf'
 
 function measure(mutates layouts Layouts)
-	var layout = try layouts.get(0) otherwise return
+	var layout = (try layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -4779,7 +4779,7 @@ type World
 end 'World'
 
 function measure(world World)
-	var layout = try world.artifact.layouts.get(0) otherwise return
+	var layout = (try world.artifact.layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -5051,7 +5051,7 @@ function sigsOf(mutates world World) returns Counted
 end 'sigsOf'
 
 function measure(world World)
-	var layout = try world.artifact.layouts.get(0) otherwise return
+	var layout = (try world.artifact.layouts.get(0) otherwise return).clone()
 	layout.detail.size = 8
 end 'measure'
 
@@ -5374,9 +5374,9 @@ type Stack uses T
 	end 'push'
 
 	function peekThenPush(mutates self, extra T) returns T where T implements Copyable
-		let v = try self.items.last() otherwise panic("empty")
+		let v = (try self.items.last() otherwise panic("empty")).clone()
 		self.items.push(extra.clone())
-		return v
+		return v.clone()
 	end 'peekThenPush'
 end 'Stack'
 
@@ -5427,9 +5427,9 @@ type Stack
 	end 'push'
 
 	function peekThenPush(mutates self, extra Box) returns Box
-		let v = try self.items.last() otherwise panic("empty")
+		let v = (try self.items.last() otherwise panic("empty")).clone()
 		self.items.push(extra.clone())
-		return v
+		return v.clone()
 	end 'peekThenPush'
 end 'Stack'
 

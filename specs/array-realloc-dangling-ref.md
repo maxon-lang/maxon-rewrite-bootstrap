@@ -18,7 +18,7 @@ Get a string from an array, push enough elements to reallocate the buffer severa
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world {40 + 2} this is a long string for heap allocation"]
-	let s = try arr.get(0) otherwise ""
+	let s = (try arr.get(0) otherwise "").clone()
 	// Push enough elements to force multiple growths (capacity: 4 -> 8 -> 16 -> 32)
 	var i = 0 as Count
 	while i < 30 'grow'
@@ -64,7 +64,7 @@ typealias ItemArray = Array with Item
 function main() returns ExitCode
 	var arr = ItemArray.create(0)
 	arr.push(Item.create("first item {40 + 2} with a long name for heap allocation", value: 42))
-	let item = arr.get(0)
+	let item = (arr.get(0)).clone()
 	// Force many growths
 	var i = 0 as Integer
 	while i < 30 'grow'
@@ -96,9 +96,9 @@ Get several elements, grow the array, then clear it. Every value read first is s
 ```maxon
 function main() returns ExitCode
 	var arr = ["alpha {40 + 2} string that is long enough for heap allocation purposes", "beta {40 + 2} string that is long enough for heap allocation purposes", "gamma {40 + 2} string that is long enough for heap allocation purposes"]
-	let a = try arr.get(0) otherwise ""
-	let b = try arr.get(1) otherwise ""
-	let c = try arr.get(2) otherwise ""
+	let a = (try arr.get(0) otherwise "").clone()
+	let b = (try arr.get(1) otherwise "").clone()
+	let c = (try arr.get(2) otherwise "").clone()
 	// Force many growths
 	var i = 0 as Count
 	while i < 30 'grow'

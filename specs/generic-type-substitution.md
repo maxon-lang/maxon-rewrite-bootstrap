@@ -117,7 +117,7 @@ type Inner uses T
 	end 'make'
 
 	function first() returns T throws ArrayError where T implements Copyable
-		return try v.get(0)
+		return try v.get(0).clone()
 	end 'first'
 end 'Inner'
 
@@ -1273,7 +1273,7 @@ type Walker uses T
 	end 'create'
 
 	function current() returns T where T implements Copyable
-		return try items.get(at) otherwise panic("oob")
+		return try items.get(at).clone() otherwise panic("oob")
 	end 'current'
 
 	function advance(mutates self) throws IterationError
@@ -1344,7 +1344,7 @@ type Holder uses T
 	function pair() returns Pair where T implements Copyable
 		let a = try items.get(0) otherwise panic("oob")
 		let b = try items.get(1) otherwise panic("oob")
-		return (a, b)
+		return (a.clone(), b.clone())
 	end 'pair'
 end 'Holder'
 
@@ -1384,7 +1384,7 @@ type Labeller uses T
 
 	function tagged() returns Tagged where T implements Copyable
 		let v = try items.get(0) otherwise panic("oob")
-		return ("ab{items.count()}", v)
+		return ("ab{items.count()}", v.clone())
 	end 'tagged'
 end 'Labeller'
 
@@ -1407,12 +1407,12 @@ end 'main'
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-type BoxIter uses T implements Iterator with T where T implements Copyable
+type BoxIter uses T implements Iterator with T
 	export typealias TArr = Array with T
 	var items as TArr
 	var at = 0 as Count
 
-	static function create(items TArr) returns Self throws IterationError
+	static function create(items TArr) returns Self throws IterationError where T implements Copyable
 		if items.count() == 0 'empty'
 			throw IterationError.exhausted
 		end 'empty'

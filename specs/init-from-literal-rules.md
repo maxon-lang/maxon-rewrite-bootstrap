@@ -475,7 +475,7 @@ type Bag uses T
 
 	function later() returns T where T implements Copyable
 		let items = Items from [self.first.clone(), self.second.clone()]
-		return try items.get(1) otherwise self.first.clone()
+		return (try items.get(1) otherwise self.first).clone()
 	end 'later'
 end 'Bag'
 

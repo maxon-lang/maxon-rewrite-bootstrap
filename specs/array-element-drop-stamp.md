@@ -113,7 +113,7 @@ end 'main'
 ```
 
 <!-- test: a-local-array-of-generic-instances-over-a-promise-reclaims-an-unawaited-element -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a generic body that hands out an element it reads copies it with .clone(), which bounds its type parameter Copyable and refuses a promise, where maxon moves the promise out at run time (README, Where it differs from Maxon: A read of an element lends it) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 

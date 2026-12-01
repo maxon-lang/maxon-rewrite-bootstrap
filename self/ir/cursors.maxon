@@ -134,7 +134,7 @@ function lowerCursorSeek(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	return konst(l, value: 0 as Word)
 end 'lowerCursorSeek'
 
-// lowerCursorPeek is a copy of the element a number of places ahead of the cursor, which stays where it is, and fails where
+// lowerCursorPeek lends the element a number of places ahead of the cursor, which stays where it is, and fails where
 // the buffer has none there.
 function lowerCursorPeek(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let box = cursorOfCall(l, p: p, ms: ms, c: c)
@@ -150,8 +150,7 @@ function lowerCursorPeek(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	let target = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newBin(target, op: BinOp.binAdd, left: at, right: ahead, unsigned: true, fail: noBlock))
 	let buffer = cursorSource(l, cursor: recv)
-	let element = arrayRead(l, p: p, ms: ms, box: box, arr: buffer, index: target, checked: false, read: SlotRead.slotCopied)
-	return copyValue(l, p: p, ms: ms, site: box.site, v: element, t: arrayElem(p, ms: ms, box: box))
+	return arrayRead(l, p: p, ms: ms, box: box, arr: buffer, index: target, checked: false, read: SlotRead.slotFailing)
 end 'lowerCursorPeek'
 
 function stringCursorText(mutates l Lowerer, cursor Reg) returns Reg

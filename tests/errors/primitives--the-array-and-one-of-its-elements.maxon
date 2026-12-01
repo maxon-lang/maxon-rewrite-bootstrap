@@ -62,8 +62,8 @@ function pair(mutates a Cell, mutates b Cell)
 	a.n = b.n
 end 'pair'
 
-function grow(mutates xs Array with Count, n Count)
-	xs.push(n)
+function grow(mutates xs Array with String, n String)
+	xs.push(n.clone())
 end 'grow'
 
 function drop(mutates xs Array with Cell) returns Count
@@ -87,10 +87,10 @@ function total(x T) uses T returns Count where T implements Shape
 end 'total'
 
 // expect-error: E3186 at 94:14
-typealias CountArray = Array with Count
+typealias Names = Array with String
 
 function main() returns ExitCode
-	var a = CountArray.create(0)
+	var a = Names.create(0)
 	grow(a, n: a[0])
 	return 0
 end 'main'

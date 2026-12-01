@@ -192,7 +192,6 @@ end 'main'
 ```
 
 <!-- test: otherwise-live-binding-not-double-freed -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 When the `otherwise` fallback is a live owned BINDING that is read again after the `try`, the error edge ALIASES it rather than moving it — so the merge binding `r` and the source binding `fallback` name the SAME box. If the phi is made owned by moving (the temporary rule), both `r` and `fallback` decref that one box at scope exit — a double-free the leak count catches as exit 101. The cure is the error-edge twin of the ok-edge borrow incref: incref the aliased binding so `r` owns its own reference and `fallback` keeps its own. Unlike the poison-only guard above, getting this wrong exits **101**, and it needs no poison, because a double-free drives the leak count NEGATIVE. `fallback` must still read `99` after the try.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -208,11 +207,11 @@ end 'Node'
 typealias NodeArray = Array with Node
 
 function main() returns ExitCode
-	let a = NodeArray.create(0)
+	var a = NodeArray.create(0)
 	a.push(Node.create(10))
 	let fallback = Node.create(99)
 	let r = try a.get(9) otherwise fallback
-	return r.value + fallback.value
+	return try r.value + fallback.value otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

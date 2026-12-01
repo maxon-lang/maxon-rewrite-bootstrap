@@ -69,7 +69,7 @@ type Container uses Op implements Mergeable with Wrapper where Op implements Cop
 	end 'itemCount'
 
 	function getItem(index Count) returns Wrapper
-		return try self.items.get(index) otherwise 'unreachable'
+		return try self.items.get(index).clone() otherwise 'unreachable'
 			panic("getItem: index out of bounds")
 		end 'unreachable'
 	end 'getItem'

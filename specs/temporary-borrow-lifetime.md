@@ -108,7 +108,7 @@ function make() returns Bytes
 end 'make'
 
 function main() returns ExitCode
-	let n = try make().get(0) otherwise ByteArray.create(0)
+	let n = (try make().get(0) otherwise ByteArray.create(0)).clone()
 	return try n.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -135,7 +135,7 @@ function make() returns Bytes
 end 'make'
 
 function main() returns ExitCode
-	let n = try make().first() otherwise ByteArray.create(0)
+	let n = (try make().first() otherwise ByteArray.create(0)).clone()
 	return try n.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -159,7 +159,7 @@ function make() returns Bytes
 end 'make'
 
 function main() returns ExitCode
-	let n = try make().last() otherwise ByteArray.create(0)
+	let n = (try make().last() otherwise ByteArray.create(0)).clone()
 	return try n.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -188,7 +188,7 @@ function make() returns Bytes
 end 'make'
 
 function main() returns ExitCode
-	let n = try make().get(0) otherwise ByteArray.create(0)
+	let n = (try make().get(0) otherwise ByteArray.create(0)).clone()
 	return try n.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -217,7 +217,7 @@ function make() returns Bytes
 end 'make'
 
 function count() returns Wide
-	let n = try make().get(0) otherwise return 0
+	let n = (try make().get(0) otherwise return 0).clone()
 	return try n.count() as Wide otherwise panic("out of range")
 end 'count'
 
@@ -251,7 +251,7 @@ end 'make'
 function main() returns ExitCode
 	let t = true
 	let d = ByteArray.create(0)
-	let n = (try make().get(0) otherwise d) if t else d
+	let n = ((try make().get(0) otherwise d).clone()) if t else d
 	return try n.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -281,7 +281,7 @@ end 'make'
 function main() returns ExitCode
 	var total = 0 as Wide
 	for _ in 0 upto 4 'each'
-		let n = try make().get(0) otherwise ByteArray.create(0)
+		let n = (try make().get(0) otherwise ByteArray.create(0)).clone()
 		total = try total + (n.count() as Wide) otherwise panic("out of range")
 	end 'each'
 	return try total as ExitCode otherwise panic("out of range")
@@ -310,7 +310,7 @@ function make() returns Bytes
 end 'make'
 
 function borrowOut() returns ByteArray
-	return try make().get(0) otherwise ByteArray.create(0)
+	return (try make().get(0) otherwise ByteArray.create(0)).clone()
 end 'borrowOut'
 
 function main() returns ExitCode
@@ -342,8 +342,8 @@ function make(n Wide) returns Bytes
 end 'make'
 
 function main() returns ExitCode
-	let a = try make(2).get(0) otherwise ByteArray.create(0)
-	let b = try make(3).get(0) otherwise ByteArray.create(0)
+	let a = (try make(2).get(0) otherwise ByteArray.create(0)).clone()
+	let b = (try make(3).get(0) otherwise ByteArray.create(0)).clone()
 	return try a.count() + b.count() otherwise panic("out of range")
 end 'main'
 ```
@@ -371,7 +371,7 @@ function make() returns Bytes
 end 'make'
 
 function main() returns ExitCode
-	let n = try make().get(0) otherwise ByteArray.create(0)
+	let n = (try make().get(0) otherwise ByteArray.create(0)).clone()
 	return try n.count() + make().count() otherwise panic("out of range")
 end 'main'
 ```
@@ -714,7 +714,7 @@ end 'main'
 ```
 
 <!-- test: promise-read-out-of-a-temporary-array -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 A promise element is a bare word, so the accessor hands it back through the TRIVIAL arm — and the
 array's destructor still reclaims it (`__gt_promise_drop`). A temporary that hands one out must
 therefore live to the borrower's scope exactly as one holding a managed element does.
@@ -746,7 +746,7 @@ end 'main'
 ```
 
 <!-- test: promise-first-out-of-a-temporary-array -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 `first()` takes that same trivial arm and names slot 0 without an index argument, and it owes the
 promotion for the same reason.
 ```maxon

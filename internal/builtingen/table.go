@@ -941,9 +941,10 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "count", Result: "Count", Intrinsic: "ArrayCount", Measure: measureCount},
 	{Owner: "Array", Name: "isEmpty", Result: "Bool", Intrinsic: "ArrayIsEmpty", Measure: measureIsEmpty},
 	{Owner: "Array", Name: "capacity", Result: "ReportedCapacity", Intrinsic: "ArrayCapacity"},
-	// get and set have a twin that cannot fail, for the call whose index the checker proved below the count.
-	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "ArrayGetProven"},
-	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGetProven", Field: "ArrayGetProven", Requires: requiresIndexBelow},
+	// get and set have a twin that cannot fail, for the call whose index the checker proved below the count. get, first and last
+	// lend the element where it is, which the array still owns: a copy is the caller's, written .clone().
+	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "ArrayGetProven"},
+	{Owner: "Array", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Intrinsic: "ArrayGetProven", Field: "ArrayGetProven", Requires: requiresIndexBelow},
 	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "ArraySetProven"},
 	{Owner: "Array", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Field: "ArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
 	{Owner: "Array", Name: "push", Self: "mutates", Params: []string{"consumes value Element"}, Intrinsic: "ArrayPush", Count: countGrowOne},
@@ -980,10 +981,10 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "contains", Params: []string{"element Element"}, Result: "Bool", Intrinsic: "ArrayContains", Checked: true},
 	{Owner: "Array", Name: "containsSequence", Params: []string{"sequence Self"}, Result: "Bool", Intrinsic: "ArrayContainsSequence", Checked: true},
 	{Owner: "Array", Name: "equals", Params: []string{"other Self"}, Result: "Bool", Intrinsic: "ArrayEquals", Checked: true},
-	{Owner: "Array", Name: "first", Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayFirst", Requires: requiresNonEmpty, Proven: "ArrayFirstProven"},
-	{Owner: "Array", Name: "first", Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayFirstProven", Field: "ArrayFirstProven", Requires: requiresNonEmpty},
-	{Owner: "Array", Name: "last", Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayLast", Requires: requiresNonEmpty, Proven: "ArrayLastProven"},
-	{Owner: "Array", Name: "last", Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayLastProven", Field: "ArrayLastProven", Requires: requiresNonEmpty},
+	{Owner: "Array", Name: "first", Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayFirst", Requires: requiresNonEmpty, Proven: "ArrayFirstProven"},
+	{Owner: "Array", Name: "first", Result: "Element", Lends: true, Intrinsic: "ArrayFirstProven", Field: "ArrayFirstProven", Requires: requiresNonEmpty},
+	{Owner: "Array", Name: "last", Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayLast", Requires: requiresNonEmpty, Proven: "ArrayLastProven"},
+	{Owner: "Array", Name: "last", Result: "Element", Lends: true, Intrinsic: "ArrayLastProven", Field: "ArrayLastProven", Requires: requiresNonEmpty},
 	// readWord64, readWord32 and readWord16 of a ByteArray are String's (the word of the bytes from the argument on, byte at
 	// the argument least significant on every target) and fail with indexOutOfBounds where the room is not inside count(); the
 	// checker holds them to an array of bytes (checkArrayReadWordArgs), as it does byteAt.
@@ -1008,7 +1009,7 @@ var tableFunctions = []function{
 	// array is made of a raw buffer, so a library collection takes an array literal as its slots with no copy.
 	{Owner: "SlotArray", Name: "adopt", Static: true, Params: []string{"consumes array Array with T"}, Result: "Self", Intrinsic: "ArrayFromMemory"},
 	{Owner: "SlotArray", Name: "count", Result: "Count", Intrinsic: "ArrayCount"},
-	{Owner: "SlotArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Bounds: []string{"T Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayGet"},
+	{Owner: "SlotArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayGet"},
 	{Owner: "SlotArray", Name: "push", Self: "mutates", Params: []string{"consumes value T"}, Intrinsic: "ArrayPush"},
 	{Owner: "SlotArray", Name: "isFilled", Params: []string{"at ElementIndex"}, Result: "Bool", Intrinsic: "ArrayIsFilled"},
 	{Owner: "SlotArray", Name: "clearSlot", Self: "mutates", Params: []string{"at ElementIndex"}, Bounds: []string{"T Droppable"}, Throws: "ArrayError", Intrinsic: "ArrayClearSlot"},
@@ -1033,15 +1034,15 @@ var tableFunctions = []function{
 	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"count ElementIndex"}, Result: "Self", Intrinsic: "FixedArrayCreateCounted", Field: "FixedArrayCreateCounted", Checked: true},
 	{Owner: "FixedArray", Name: "create", Static: true, Params: []string{"count ElementIndex", "consumes value Element"}, Result: "Self", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayFilled", Field: "FixedArrayCreateCountedFilled"},
 	{Owner: "FixedArray", Name: "count", Result: "Count", Intrinsic: "FixedArrayCount", Measure: measureCount},
-	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "FixedArrayGetProven"},
-	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGetProven", Field: "FixedArrayGetProven", Requires: requiresIndexBelow},
+	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Throws: "ArrayError", Intrinsic: "ArrayGet", Requires: requiresIndexBelow, Proven: "FixedArrayGetProven"},
+	{Owner: "FixedArray", Name: "get", Params: []string{"index ElementIndex"}, Result: "Element", Lends: true, Intrinsic: "ArrayGetProven", Field: "FixedArrayGetProven", Requires: requiresIndexBelow},
 	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Throws: "ArrayError", Intrinsic: "ArraySet", Requires: requiresIndexBelow, Count: countKeep, Proven: "FixedArraySetProven"},
 	{Owner: "FixedArray", Name: "set", Self: "mutates", Params: []string{"index ElementIndex", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Field: "FixedArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
 	{Owner: "FixedArray", Name: "refill", Self: "mutates", Params: []string{"value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "FixedArrayRefill", Count: countKeep},
 
-	// A buffer's length is the count of its elements, and get gives a copy of the one at an index below it, as an array's do.
+	// A buffer's length is the count of its elements, and get lends the one at an index below it, as an array's does.
 	{Owner: "ManagedMemory", Name: "length", Result: "Count", Intrinsic: "ArrayCount"},
-	{Owner: "ManagedMemory", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Bounds: []string{"T Copyable"}, Throws: "ManagedMemoryError", Intrinsic: "ArrayGet"},
+	{Owner: "ManagedMemory", Name: "get", Params: []string{"index ElementIndex"}, Result: "T", Lends: true, Throws: "ManagedMemoryError", Intrinsic: "ArrayGet"},
 	// byteAt is maxon's name for get of a buffer of bytes, which the library reads an answer of the runtime by. maxon's reads the
 	// bytes of any element that holds no address; here only a buffer of bytes has it, since every other element is read by get.
 	{Owner: "ManagedMemory", Name: "byteAt", Params: []string{"index ElementIndex"}, Result: "Byte", Throws: "ManagedMemoryError", Intrinsic: "ManagedByteAt", Checked: true},
@@ -1078,13 +1079,13 @@ var tableFunctions = []function{
 	{Owner: "ManagedMemoryCursor", Name: "advance", Self: "mutates", Throws: "ManagedMemoryError", Intrinsic: "CursorAdvance"},
 	{Owner: "ManagedMemoryCursor", Name: "retreat", Self: "mutates", Throws: "ManagedMemoryError", Intrinsic: "CursorRetreat"},
 	{Owner: "ManagedMemoryCursor", Name: "seek", Self: "mutates", Params: []string{"index ElementIndex"}, Throws: "ManagedMemoryError", Intrinsic: "CursorSeek"},
-	{Owner: "ManagedMemoryCursor", Name: "peek", Params: []string{"ahead ElementIndex"}, Result: "T", Bounds: []string{"T Copyable"}, Throws: "ManagedMemoryError", Intrinsic: "CursorPeek"},
+	{Owner: "ManagedMemoryCursor", Name: "peek", Params: []string{"ahead ElementIndex"}, Result: "T", Lends: true, Throws: "ManagedMemoryError", Intrinsic: "CursorPeek"},
 	{Owner: "SlotArrayCursor", Name: "current", Result: "T", Lends: true, Intrinsic: "CursorCurrent"},
 	{Owner: "SlotArrayCursor", Name: "index", Result: "ElementIndex", Intrinsic: "CursorIndex"},
 	{Owner: "SlotArrayCursor", Name: "advance", Self: "mutates", Throws: "ManagedMemoryError", Intrinsic: "CursorAdvance"},
 	{Owner: "SlotArrayCursor", Name: "retreat", Self: "mutates", Throws: "ManagedMemoryError", Intrinsic: "CursorRetreat"},
 	{Owner: "SlotArrayCursor", Name: "seek", Self: "mutates", Params: []string{"index ElementIndex"}, Throws: "ManagedMemoryError", Intrinsic: "CursorSeek"},
-	{Owner: "SlotArrayCursor", Name: "peek", Params: []string{"ahead ElementIndex"}, Result: "T", Bounds: []string{"T Copyable"}, Throws: "ManagedMemoryError", Intrinsic: "CursorPeek"},
+	{Owner: "SlotArrayCursor", Name: "peek", Params: []string{"ahead ElementIndex"}, Result: "T", Lends: true, Throws: "ManagedMemoryError", Intrinsic: "CursorPeek"},
 	{Owner: "StringCursor", Name: "create", Static: true, Params: []string{"text String"}, Result: "Self", Throws: "ManagedMemoryError", Intrinsic: "StringCursorCreate"},
 	{Owner: "StringCursor", Name: "current", Result: "String", Lends: true, Intrinsic: "StringCursorCurrent"},
 	{Owner: "StringCursor", Name: "advance", Self: "mutates", Throws: "ManagedMemoryError", Intrinsic: "StringCursorAdvance"},

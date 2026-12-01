@@ -265,7 +265,7 @@ type Box
 	end 'size'
 
 	function at(index ElementIndex) returns String
-		return try self.data.get(index) otherwise panic("bad")
+		return try self.data.get(index).clone() otherwise panic("bad")
 	end 'at'
 end 'Box'
 

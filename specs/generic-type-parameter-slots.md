@@ -45,7 +45,7 @@ type Holder uses Element
 	end 'add'
 
 	function first() returns Element throws ArrayError where Element implements Copyable
-		return try items.get(0)
+		return try items.get(0).clone()
 	end 'first'
 end 'Holder'
 

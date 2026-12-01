@@ -595,9 +595,9 @@ function main() returns ExitCode
 	let fallback = Box.create()
 	var boxes = Boxes.create(0)
 	boxes.push(Box.create())
-	var inner = (boxes.get(0)).inner.clone()
+	var inner = ((boxes.get(0)).clone()).inner.clone()
 	inner.note()
-	var inner2 = (try boxes.get(5) otherwise fallback).inner.clone()
+	var inner2 = ((try boxes.get(5) otherwise fallback).clone()).inner.clone()
 	inner2.note()
 	return 0
 end 'main'

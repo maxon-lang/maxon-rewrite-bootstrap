@@ -231,7 +231,7 @@ type Bag uses Element
 	end 'put'
 
 	function at(i Idx) returns Element throws ArrayError where Element implements Copyable
-		return try items.get(i)
+		return try items.get(i).clone()
 	end 'at'
 end 'Bag'
 

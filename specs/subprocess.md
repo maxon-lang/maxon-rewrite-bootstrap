@@ -1067,7 +1067,7 @@ end 'argumentsFor'
 function main() returns ExitCode
 	let exePath = try Process.executablePath() otherwise return 2
 	let me = MxExecutable.path(exePath.clone())
-	let mode = try CommandLine.args().get(1) otherwise ""
+	let mode = (try CommandLine.args().get(1) otherwise "").clone()
 	if mode == "sleeper" 'sleeper'
 		sleep(SleeperLifeMs)
 		return 0

@@ -56,7 +56,7 @@ public type ArrayIterator uses Element implements BidirectionalIterator with Ele
 		try raw.seek(index) otherwise throw IterationError.exhausted
 	end 'seek'
 
-	public function peek(ahead ElementIndex) returns Element throws IterationError where Element implements Copyable
+	public function peek(ahead ElementIndex) returns borrowed Element throws IterationError
 		return try raw.peek(ahead) otherwise throw IterationError.exhausted
 	end 'peek'
 end 'ArrayIterator'

@@ -98,7 +98,7 @@ type GenModule uses Op implements Mergeable with Item where Op implements Copyab
 	end 'funcCount'
 
 	function getFunc(index Count) returns Item
-		return try self.functions.get(index) otherwise 'unreachable'
+		return try self.functions.get(index).clone() otherwise 'unreachable'
 			panic("getFunc: out of bounds")
 		end 'unreachable'
 	end 'getFunc'

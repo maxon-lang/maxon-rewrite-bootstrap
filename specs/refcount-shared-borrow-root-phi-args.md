@@ -79,9 +79,9 @@ function firstFailing(m ClauseMap, key String) returns Count
 	for i in 0 upto clauses.count() 'each'
 		let c = clauses.get(i)
 		if not satisfied(c.traitName) 'fail'
-			failedParam = c.paramName
-			failedTrait = c.traitName
-			failedType = c.typeName
+			failedParam = c.paramName.clone()
+			failedTrait = c.traitName.clone()
+			failedType = c.typeName.clone()
 			break
 		end 'fail'
 	end 'each'

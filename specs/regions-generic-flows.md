@@ -1131,7 +1131,6 @@ end 'main'
 ```
 
 <!-- test: a-list-of-tuples-with-an-immutable-item-takes-a-matching-tuple-and-runs -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 `List with (immutable Box, Box)` stores a tuple whose first item is frozen and reads it back at the same capabilities.
 
 ```maxon
@@ -1152,9 +1151,9 @@ end 'Box'
 function main() returns ExitCode
 	let a = freeze(Box.create(1))
 	let b = Box.create(2)
-	let mixed = MixedList.create()
-	mixed.append((a, b))
-	let found = try mixed.get(0) otherwise panic("empty")
+	var mixed = MixedList.create()
+	mixed.append((thaw(a), b.clone()))
+	var found = (try mixed.get(0) otherwise panic("empty")).clone()
 	found.1.n = 5
 	print("{found.0.n} {b.n} {mixed.count()}\n")
 	return 0

@@ -462,18 +462,17 @@ function lowerFixedArrayCount(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	return arrayLength(l, p: p, ms: ms, box: a, arr: recv)
 end 'lowerFixedArrayCount'
 
-// lowerArrayGetProven is a copy of the element at an index that the checker proved inside the count, which cannot
-// fail, of an array or a fixed array, which reads as any read of the array does (arrayRead).
+// lowerArrayGetProven lends the element at an index that the checker proved inside the count, which cannot fail, of an
+// array or a fixed array: the read a subscript proved inside the array makes (arrayRead).
 function lowerArrayGetProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return provenCopyAt(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
+	return provenLendAt(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
 end 'lowerArrayGetProven'
 
-// provenCopyAt is a copy of the element at an index that the checker proved inside the count.
-function provenCopyAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns Reg
-	let element = arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false, read: SlotRead.slotLent)
-	return copyValue(l, p: p, ms: ms, site: box.site, v: element, t: arrayElem(p, ms: ms, box: box))
-end 'provenCopyAt'
+// provenLendAt lends the element at an index that the checker proved inside the count.
+function provenLendAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns Reg
+	return arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false, read: SlotRead.slotLent)
+end 'provenLendAt'
 
 // lowerArraySetProven replaces the element at an index that the checker proved inside the count.
 function lowerArraySetProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
@@ -530,10 +529,10 @@ function lowerArrayIsEmpty(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	return isZero(l, v: n)
 end 'lowerArrayIsEmpty'
 
-// lowerArrayGet is a copy of the element at index, which fails with indexOutOfBounds past the end, as maxon's get does.
+// lowerArrayGet lends the element at index, which fails with indexOutOfBounds past the end, as maxon's get does.
 function lowerArrayGet(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayCopyAt(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
+	return arrayLendAt(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
 end 'lowerArrayGet'
 
 // lowerManagedByteAt is a buffer's get, of the buffer of bytes that the checker holds byteAt to.
@@ -746,30 +745,30 @@ end 'lowerArraySlice'
 function lowerArrayFirst(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let first = konst(l, value: 0 as Word)
-	return arrayCopyAt(l, p: p, ms: ms, box: a, arr: recv, index: first)
+	return arrayLendAt(l, p: p, ms: ms, box: a, arr: recv, index: first)
 end 'lowerArrayFirst'
 
-// lowerArrayLast is a copy of the last element; the index of an empty array wraps above its length, so it fails with indexOutOfBounds.
+// lowerArrayLast lends the last element; the index of an empty array wraps above its length, so it fails with indexOutOfBounds.
 function lowerArrayLast(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let n = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
 	let last = lastIndex(l, n: n)
-	return arrayCopyAt(l, p: p, ms: ms, box: a, arr: recv, index: last)
+	return arrayLendAt(l, p: p, ms: ms, box: a, arr: recv, index: last)
 end 'lowerArrayLast'
 
-// lowerArrayFirstProven is a copy of the first element of an array that the checker proved is not empty.
+// lowerArrayFirstProven lends the first element of an array that the checker proved is not empty.
 function lowerArrayFirstProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let first = konst(l, value: 0 as Word)
-	return provenCopyAt(l, p: p, ms: ms, box: a, arr: recv, index: first)
+	return provenLendAt(l, p: p, ms: ms, box: a, arr: recv, index: first)
 end 'lowerArrayFirstProven'
 
-// lowerArrayLastProven is a copy of the last element of an array that the checker proved is not empty.
+// lowerArrayLastProven lends the last element of an array that the checker proved is not empty.
 function lowerArrayLastProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	let n = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
 	let last = lastIndex(l, n: n)
-	return provenCopyAt(l, p: p, ms: ms, box: a, arr: recv, index: last)
+	return provenLendAt(l, p: p, ms: ms, box: a, arr: recv, index: last)
 end 'lowerArrayLastProven'
 
 function lowerArrayContains(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

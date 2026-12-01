@@ -262,7 +262,7 @@ function moveOfProjection(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	let fix = cloneFixIf(o, p: p, ms: ms, e: e, t: t)
 	var what = "a place it borrows from its arguments"
 	var advice = ""
-	if t == p.builtins.stringTy 'view'
+	if t == p.builtins.stringTy and viewsBytes(o, p: p, ms: ms, call: call) 'view'
 		what = "a view of the bytes of a String it borrows"
 		advice = "copy it with '.clone()' to keep it"
 	end 'view' else 'place'
@@ -270,6 +270,15 @@ function moveOfProjection(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	end 'place'
 	failFixed(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: code, msg: "'{name}' returns {what}, not a value of its own, so it cannot be moved into {dest.text()}; {advice}", fix: fix)
 end 'moveOfProjection'
+
+// viewsBytes is whether the call lends a view of the bytes of a String it reads, a String's or a String cursor's, rather
+// than a String that a collection holds.
+function viewsBytes(o Ownership, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns bool
+	let receiver = ast.callReceiver(ms.tree(), e: call, kind: ownCall(o, node: call).kind)
+	if receiver == 0 then return false
+	let t = ownType(o, node: receiver)
+	return ast.isStringType(ms.types, reads: p.types, t: t) or t == p.builtins.stringCursorTy
+end 'viewsBytes'
 
 // changesProjection says whether e is a part of a borrowed result, which the change does not reach through a path of the
 // caller's, and refuses the change where the function lends the place only to be read. One that lends it to be changed
@@ -279,7 +288,8 @@ function changesProjection(mutates o Ownership, p ast.Project, mutates ms ast.Mo
 	let call = projectionOf(o, ms: ms, e: e)
 	if call == 0 then return false
 	if readsLentTry(o, ms: ms, e: e) 'fallback'
-		fail(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "a try that gives a value on a failure lends the place, or its fallback, only to be read, so what it gives cannot be {what}; change the place inside a try that leaves on a failure, as a try block does")
+		let copy = lentBaseCloneFix(o, p: p, ms: ms, e: e)
+		failFixed(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "a try that gives a value on a failure lends the place, or its fallback, only to be read, so what it gives cannot be {what}; change the place inside a try that leaves on a failure, as a try block does, or change a copy", fix: copy)
 		return true
 	end 'fallback'
 	if lendsWritably(o, p: p, ms: ms, call: call) then return true
@@ -295,9 +305,25 @@ function changesProjection(mutates o Ownership, p ast.Project, mutates ms ast.Mo
 		fail(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "'{name}' lends with the access its caller has to '{text}', which may only be read here, so what it gives cannot be {what}; call it on a 'var' or a 'mutates' parameter to change what it lends")
 		return true
 	end 'readOnly'
-	fail(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "'{name}' returns a borrowed place to be read, so what it gives cannot be {what}; change the place it borrows from instead, or change a copy: 'var x = {name}(...).clone()'")
+	let copy = lentBaseCloneFix(o, p: p, ms: ms, e: e)
+	failFixed(o, p: p, site: site, code: diag.errAssignToImmutable, msg: "'{name}' returns a borrowed place to be read, so what it gives cannot be {what}; change the place it borrows from instead, or change a copy: 'var x = {name}(...).clone()'", fix: copy)
 	return true
 end 'changesProjection'
+
+// lentBaseCloneFix copies the borrowed result that e is, or selects a field or an element of: the call or the try that lends.
+function lentBaseCloneFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns diag.Fix
+	let base = lentBase(o, ms: ms, e: e)
+	return cloneFixIf(o, p: p, ms: ms, e: base, t: ownType(o, node: base))
+end 'lentBaseCloneFix'
+
+// lentBase is the expression whose borrowed result e is, or selects a field or an element of.
+function lentBase(o Ownership, ms ast.ModuleState, e ast.NodeID) returns ast.NodeID
+	let n = ast.through(ms.tree(), e: e)
+	let k = ms.tree().kindOf(n)
+	if k == ast.NodeKind.memberExpr and isPlaceMember(ownMember(o, node: n).kind) then return lentBase(o, ms: ms, e: ast.memberExprObj(ms.tree(), id: n))
+	if k == ast.NodeKind.indexExpr then return lentBase(o, ms: ms, e: ast.indexExprObj(ms.tree(), id: n))
+	return n
+end 'lentBase'
 
 // lendsWritably is whether the call, which returns a borrowed place, lends it to be changed: a method that changes self
 // before it lends (ast.lendsToChange), whose receiver must be one the caller may change, or one whose place lies in self
@@ -461,7 +487,8 @@ function requireMutable(mutates o Ownership, p ast.Project, mutates ms ast.Modul
 		end 'lender'
 	end 'element'
 	if (isForVariable(ms.tree(), l: root) or root.projected) and path.steps.count() == 0 'forVariable'
-		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: diag.Fix.none(), code: diag.errAssignToImmutable, msg: diag.letReassigned(root.name))
+		let fix = lentLetCloneFix(o, p: p, ms: ms, root: root)
+		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: fix, code: diag.errAssignToImmutable, msg: diag.letReassigned(root.name))
 		return false
 	end 'forVariable'
 	if root.projected and path.steps.count() > 0 'part'
@@ -472,7 +499,8 @@ function requireMutable(mutates o Ownership, p ast.Project, mutates ms ast.Modul
 	end 'part'
 	if root.projected 'projected'
 		let advice = copyAdvice(o, p: p, ms: ms, t: root.ty, ifCopyable: "copy it into a var first: 'var x = {root.name}.clone()'", fallback: "change the subject itself instead of a binding of it")
-		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: diag.Fix.none(), code: diag.errAssignToImmutable, msg: "'{root.name}' borrows part of {lenderName(o, p: p, ms: ms, root: root)} and cannot be changed; {advice}")
+		let fix = lentLetCloneFix(o, p: p, ms: ms, root: root)
+		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: fix, code: diag.errAssignToImmutable, msg: "'{root.name}' borrows part of {lenderName(o, p: p, ms: ms, root: root)} and cannot be changed; {advice}")
 		return false
 	end 'projected'
 	for i in 0 upto path.steps.count() 'steps'
@@ -553,6 +581,15 @@ function lenderName(o Ownership, p ast.Project, ms ast.ModuleState, root ast.Loc
 	if isLentLet(ms.tree(), l: root) then return "what the call it is bound to lends from"
 	return "the match subject"
 end 'lenderName'
+
+// lentLetCloneFix binds a let or var that a change would write through to a copy of what it is lent, where it names the
+// whole borrowed result: a change of the copy is the program's own.
+function lentLetCloneFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, root ast.LocalEntry) returns diag.Fix
+	if not isLentLet(ms.tree(), l: root) then return diag.Fix.none()
+	let init = ast.letStmtInit(ms.tree(), id: root.definedAt)
+	if init == 0 or ownType(o, node: init) != root.ty then return diag.Fix.none()
+	return cloneFixIf(o, p: p, ms: ms, e: init, t: root.ty)
+end 'lentLetCloneFix'
 
 // isLentLet is whether a local that borrows is a let or a var bound to a borrowed result: a view of a String's bytes, a place that a
 // function returns borrowed, or an element of a tuple one lends.
@@ -1376,7 +1413,7 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 				// The callee gets a copy and reaches the place through no name: the argument only reads it, as a let does.
 				conv = ast.Convention.convLet
 			end 'copied'
-			addAccess(o, p: p, ms: ms, e: call.ordered[i], conv: conv)
+			if conv != ast.Convention.convLet or not readsScalarElement(o, p: p, ms: ms, e: call.ordered[i]) then addAccess(o, p: p, ms: ms, e: call.ordered[i], conv: conv)
 		end 'given'
 	end 'args'
 	for j in 1 upto o.accesses.count() 'later'
@@ -1399,6 +1436,16 @@ function requireExclusive(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 		end 'earlier'
 	end 'later'
 end 'requireExclusive'
+
+// readsScalarElement is whether e reads an element that owns nothing out of a collection, as a subscript: the value is read
+// into the call and names no place, as the same element read by a lending method (get) is.
+function readsScalarElement(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	if isManagedOwn(p, ms: ms, t: ownType(o, node: e)) then return false
+	let path = pathOf(o, p: p, ms: ms, e: e)
+	if not path.isPlace() then return false
+	let last = try path.steps.last() otherwise return false
+	return last.isElement()
+end 'readsScalarElement'
 
 // requireApartFromClosure refuses a closure written as an argument that borrows a place an earlier argument passes
 // mutates, consumes or sets, or that changes a place an earlier argument names: the callee would reach it through both.

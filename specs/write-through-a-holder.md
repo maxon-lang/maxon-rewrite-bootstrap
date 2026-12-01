@@ -731,7 +731,7 @@ type Reg
 end 'Reg'
 
 function zeroFirst(reg Reg)
-	var w = try reg.items.get(0) otherwise return
+	var w = (try reg.items.get(0) otherwise return).clone()
 	w.n = 0
 end 'zeroFirst'
 
@@ -780,7 +780,7 @@ type Reg
 end 'Reg'
 
 function zeroFirst(reg Reg)
-	var w = try reg.items.get(0) otherwise return
+	var w = (try reg.items.get(0) otherwise return).clone()
 	w.n = 0
 end 'zeroFirst'
 

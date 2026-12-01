@@ -21,7 +21,7 @@ The element read by `get` stays readable after the source grows and is cleared.
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello {40 + 2} world, long enough for the heap"]
-	let s = try arr.get(0) otherwise ""
+	let s = (try arr.get(0) otherwise "").clone()
 	arr.push("world")
 	arr.clear()
 	print("{s}\n")

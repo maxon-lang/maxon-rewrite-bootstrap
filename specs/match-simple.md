@@ -719,7 +719,7 @@ type Lookup
 	end 'make'
 
 	function getName(i Idx) returns String
-		return try self.names.get(i as ElementIndex) otherwise "?"
+		return (try self.names.get(i as ElementIndex) otherwise "?").clone()
 	end 'getName'
 
 	function nameLen(t Idx) returns Idx

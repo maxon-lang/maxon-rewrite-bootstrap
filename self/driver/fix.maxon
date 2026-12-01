@@ -200,9 +200,9 @@ type Kept
 	var places as ast.StringList
 	var moved as bool
 	var sections as SourceSections
-	// tryOnly is whether the fixes made are only the missing tries, the ends of owners and the requirements of service, the
-	// ones that never touch an error a test is about, which fixAroundExpected falls back to when mending more loses what the
-	// test expects.
+	// tryOnly is whether the fixes made are only the missing tries, the ends of owners, the requirements of service and the
+	// copies that maxon makes where minimaxon writes them, the ones that never touch an error a test is about, which
+	// fixAroundExpected falls back to when mending more loses what the test expects.
 	var tryOnly as bool
 
 	static function none() returns Kept
@@ -225,7 +225,7 @@ type Kept
 	// an ownership convention, a copy, the ends of an owner).
 	function leaves(e diag.CompileError) returns bool
 		if e.fix.kind == check.fixKindCast then return true
-		if tryOnly and e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) and e.fix.kind != check.fixKindRequiresService then return true
+		if tryOnly and e.code != diag.errUncheckedFailure and not isOwnerFix(e.fix) and e.fix.kind != check.fixKindRequiresService and e.fix.kind != check.fixKindClone then return true
 		let got = diagnosticPlaces(diagnosticText(e, sections: sections))
 		for want in places 'places'
 			if got == want or hasPrefix(got, prefix: "{want}{placeEnd}") then return true
@@ -578,19 +578,20 @@ function isEnding(fix diag.Fix) returns bool
 	return fix.kind == check.fixKindEnding or fix.kind == check.fixKindOwnerEnds
 end 'isEnding'
 
-// ownerFixesPast is the fixes of the ends of owners, and of their bindings, and the missing tries, among the diagnostics of a
-// program whose first diagnostic is the expected one, which the passes that follow values find in the sound bodies beside it:
-// those of the expected code are left alone, as chooseFixes leaves them.
-function ownerFixesPast(prog FixProgram, errs diag.ErrorList, expected table.Option with String) returns Choice
+// fixesPast is the fixes of the ends of owners, and of their bindings, the missing tries and the copies, among the diagnostics
+// of a program whose first diagnostic is the expected one, which the passes that follow values find in the sound bodies beside
+// it: a copy is what maxon's read of an element or binding of a var makes where minimaxon writes it, `.clone()`. Those of the
+// expected code are left alone, as chooseFixes leaves them.
+function fixesPast(prog FixProgram, errs diag.ErrorList, expected table.Option with String) returns Choice
 	var choice = Choice.new()
 	for e in errs 'errors'
-		let mends = (prog.endsOwners and isOwnerFix(e.fix)) or (e.code == diag.errUncheckedFailure and e.fix.kind == check.fixKindTry)
+		let mends = (prog.endsOwners and isOwnerFix(e.fix)) or (e.code == diag.errUncheckedFailure and e.fix.kind == check.fixKindTry) or e.fix.kind == check.fixKindClone
 		if not isExpectedCode(e.code, expected: expected) and mends and choice.fits(prog, fix: e.fix) 'owner'
 			choice.add(e.fix)
 		end 'owner'
 	end 'errors'
 	return choice
-end 'ownerFixesPast'
+end 'fixesPast'
 
 // isOwnerFix is whether the fix writes the ends of owners of services, or binds one to be ended.
 function isOwnerFix(fix diag.Fix) returns bool
@@ -708,8 +709,8 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 		left = errs[0].code.clone()
 		leftCause = errs[0].cause
 		if isExpectedCode(left, expected: expected) 'reached'
-			// The ends of owners are written past the expected error too: maxon's test lets its services run on past main.
-			let owned = ownerFixesPast(current, errs: errs, expected: expected)
+			// The ends of owners and the copies are written past the expected error too: maxon's test lets its services run on past\n			// main, and copies where it reads an element.
+			let owned = fixesPast(current, errs: errs, expected: expected)
 			if owned.edits.count() == 0 then break 'rounds'
 			var ownedChanged = changed.clone()
 			if not applyChoice(current, choice: owned, changed: ownedChanged, said: said) 'undoneOwners'
@@ -1138,7 +1139,7 @@ end 'passesAsRun'
 // fixAroundExpected adds to edits the fixes, the missing tries and the language's other differences, of a test that expects a
 // compile error and that minimaxon refuses with the code it expects beside others, but for the errors the test expects (Kept).
 // The test is changed only when what is left is what it expects, as the runner compiles and compares it; where mending every
-// difference loses an error the test expects, the missing tries and the ends of owners alone are mended (Kept.tryOnly), and
+// difference loses an error the test expects, the missing tries, the ends of owners and the copies alone are mended (Kept.tryOnly), and
 // where that loses one too, the test is left as it was. exe is where that compile may make its executable.
 function fixAroundExpected(shared SharedRuntimes, libraries FixLibraries, exe String, test SpecTest, text String, display String, checkOnly bool, mutates result FixResult)
 	if mendAroundExpected(shared, libraries: libraries, exe: exe, test: test, text: text, display: display, checkOnly: checkOnly, tryOnly: false, result: result) then return

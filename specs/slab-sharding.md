@@ -978,7 +978,7 @@ function main() returns ExitCode
 		let fill = try fills.get(i) otherwise panic("churn: fills.get OOB at {i}")
 		let pad = try pads.get(i) otherwise panic("churn: pads.get OOB at {i}")
 		let population = try populations.get(i) otherwise panic("churn: populations.get OOB at {i}")
-		let churn = spawn Churn.create(fill, fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population)
+		let churn = spawn Churn.create(fill.clone(), fillByte: (FirstFillByte + i) as Tally, padLength: pad, population: population)
 		handles.push(churn)
 	end 'spawnEach'
 	var roundBytes = 0 as Tally

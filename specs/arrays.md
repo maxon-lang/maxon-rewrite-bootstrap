@@ -1132,7 +1132,7 @@ error E3207: <fragment>:5:4: 'appendMemory' needs a writable receiver; 'a' is im
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world {40 + 2} this is a long string for heap allocation"]
-	let s = try arr.first() otherwise ""
+	let s = (try arr.first() otherwise "").clone()
 	let other = ["a second long string that also lives on the heap here"]
 	arr.appendMemory(other.managed)
 	print("[{s}]\n")
@@ -1171,7 +1171,7 @@ function main() returns ExitCode
 	var dest = Cells.create(0)
 	dest.push(Cell.create(0))
 	dest.append(src)
-	var moved = try dest.get(1) otherwise Cell.create(-1)
+	var moved = (try dest.get(1) otherwise Cell.create(-1)).clone()
 	moved.value = 99
 	let seen = src.get(0)
 	print("dest {moved.value} src {seen.value}\n")
@@ -1208,7 +1208,7 @@ function main() returns ExitCode
 	var dest = Cells.create(0)
 	dest.push(Cell.create(0))
 	dest.appendMemory(src.managed)
-	var moved = try dest.get(1) otherwise Cell.create(-1)
+	var moved = (try dest.get(1) otherwise Cell.create(-1)).clone()
 	moved.value = 99
 	let seen = src.get(0)
 	print("dest {moved.value} src {seen.value}\n")
@@ -1282,7 +1282,7 @@ the second long string that lives on the heap 43
 ```
 
 <!-- test: append-of-an-array-of-unique-records -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a door that copies elements (append, filter) bounds them Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and copies another element -->
 ### Appending an array of `unique` records
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -1350,7 +1350,7 @@ error E3207: <fragment>:4:2: 'insert' writes its receiver (line 265: `self.resiz
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world {40 + 2} this is a long string for heap allocation"]
-	let s = try arr.first() otherwise ""
+	let s = (try arr.first() otherwise "").clone()
 	arr.insert(0, value: "a second long string that also lives on the heap")
 	let head = arr.first()
 	print("[{s}]\n")
@@ -1390,7 +1390,7 @@ error E3207: <fragment>:4:10: 'set' needs a writable receiver; 'arr' is immutabl
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world {40 + 2} this is a long string for heap allocation"]
-	let s = try arr.first() otherwise ""
+	let s = (try arr.first() otherwise "").clone()
 	try arr.set(0, value: "a second long string that also lives on the heap") otherwise 'oob'
 		return 9
 	end 'oob'
@@ -1428,7 +1428,7 @@ buffer.
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world {40 + 2} this is a long string for heap allocation"]
-	let s = try arr.first() otherwise ""
+	let s = (try arr.first() otherwise "").clone()
 	arr.reserve(64)
 	print("[{s}]\n")
 	return 0
@@ -1467,7 +1467,7 @@ error E3207: <fragment>:4:2: 'clear' writes its receiver (line 306: `managed.cle
 ```maxon
 function main() returns ExitCode
 	var arr = ["hello world {40 + 2} this is a long string for heap allocation"]
-	let s = try arr.first() otherwise ""
+	let s = (try arr.first() otherwise "").clone()
 	arr.clear()
 	print("[{s}]\n")
 	print("{arr.count()}\n")
@@ -3410,7 +3410,7 @@ error E3008: <fragment>:13:11: typealias 'Smalls' is not exported
 ```
 
 <!-- test: a-consumed-promise-slot-read-by-a-for-reaches-the-consume-abort -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 A promise read out of an array and awaited leaves its slot empty: the await vacates it, so the array no
 longer owns the thread. An empty slot of a managed element is a panic when it is read, but a CONSUMED
 promise slot is not that — it is a promise already given away, and awaiting it again is the
@@ -3448,7 +3448,7 @@ fatal error: runtime abort 118 (promiseSlotConsumedTwice)
 ```
 
 <!-- test: a-consumed-promise-slot-read-by-get-reaches-the-consume-abort -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 `at(0)` is 0 at run time and a fresh value to the compiler, so the second `get` is a read the compiler
 cannot match to the first. It is not refused as an empty slot: it hands back the vacated handle, and the
 await aborts.
@@ -3488,7 +3488,7 @@ fatal error: runtime abort 118 (promiseSlotConsumedTwice)
 ```
 
 <!-- test: a-consumed-promise-slot-read-by-a-cursor-reaches-the-consume-abort -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a read of an element lends it, so a promise read out of a collection stays the collection's and is not awaited, moved or stored from the read, where maxon moves it out at run time and aborts at a second read; an element leaves an array by pop, remove(at) or drain (README, Where it differs from Maxon: A read of an element lends it) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -5523,7 +5523,7 @@ type Pool uses Element
 	end 'size'
 
 	function last() returns Element where Element implements Copyable
-		return try items.get(3) otherwise panic("a pushed slot")
+		return try items.get(3).clone() otherwise panic("a pushed slot")
 	end 'last'
 end 'Pool'
 

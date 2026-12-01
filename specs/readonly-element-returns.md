@@ -92,7 +92,7 @@ type Shelf uses Item
 	end 'add'
 
 	function at(i ElementIndex) returns Item throws ArrayError where Item implements Copyable
-		return try self.items.get(i)
+		return try self.items.get(i).clone()
 	end 'at'
 end 'Shelf'
 
@@ -140,7 +140,7 @@ type Shelf
 	end 'add'
 
 	function at(i ElementIndex) returns Counter
-		return try self.items.get(i) otherwise Counter.create(0)
+		return (try self.items.get(i) otherwise Counter.create(0)).clone()
 	end 'at'
 end 'Shelf'
 
@@ -232,7 +232,7 @@ type Shelf
 	end 'add'
 
 	function at(i ElementIndex) returns frozen with Counter throws ArrayError
-		return freeze(try self.items.get(i))
+		return freeze(try self.items.get(i).clone())
 	end 'at'
 end 'Shelf'
 
@@ -324,7 +324,7 @@ type Shelf
 	end 'add'
 
 	function at(i ElementIndex) returns frozen with Counter throws ArrayError
-		return freeze(try self.items.get(i))
+		return freeze(try self.items.get(i).clone())
 	end 'at'
 end 'Shelf'
 

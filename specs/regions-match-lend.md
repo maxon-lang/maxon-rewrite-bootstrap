@@ -3518,7 +3518,7 @@ error E3200: <fragment>:74:41: 'shelf' crosses to the service it is sent to only
 ```
 
 <!-- test: a-root-whose-field-alias-stored-an-unheld-value-is-sent -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
+<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 `inner` is a destructured alias of the tuple field `crate.pr`, but what is stored into it is a fresh `Slot.empty`, which no `match` holds, so `crate` stays free and is sent (ruling H-10, accepted control).
 ```maxon
 typealias Count = int(0 to 1000)
@@ -3716,7 +3716,6 @@ error E3214: <fragment>:45:24: cannot hand 'crate' to an `isolated` position: 'c
 ```
 
 <!-- test: a-swap-and-a-pop-in-an-arm-that-binds-nothing-are-accepted -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
 In an arm that binds no payload, whether it names a payload case (`held then`) or not (`empty then`), `pop` and `swap` on the matched subject stay legal, and what they take out goes on after the `match` (ruling 45.1; ruling 50 point 2).
 ```maxon
 typealias Count = int(0 to 1000)
@@ -3772,14 +3771,14 @@ function pour(consumes x Pod) returns Count
 end 'pour'
 
 function main() returns ExitCode
-	let a = Slots.create(0)
+	var a = Slots.create(0)
 	a.push(Slot.held(Token.create(2)))
-	let h = Holder.create(Pod.empty)
+	var h = Holder.create(Pod.empty)
 	var popped = Slot.empty
 	var moved = Pod.empty as Pod
-	match try a.get(0) otherwise panic("one") 'p'
+	match a.get(0) 'p'
 		empty then break
-		held then popped = try a.pop() otherwise panic("one")
+		held then popped = a.pop()
 	end 'p'
 	match h.u 'q'
 		empty then moved = exchange(h.u, value: Pod.held(Box.create(3)))

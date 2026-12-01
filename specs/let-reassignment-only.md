@@ -443,7 +443,7 @@ function main() returns ExitCode
 	let a = Box.create(1)
 	let b = Box.create(2)
 	let pair = Boxes from [a, b]
-	var first = try pair.get(0) otherwise return 1
+	var first = (try pair.get(0) otherwise return 1).clone()
 	first.n = try first.n + 1 otherwise panic("out of range")
 	print("{first.n} {pair.count()}\n")
 	return 0

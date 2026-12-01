@@ -2229,7 +2229,7 @@ end 'label'
 
 function main() returns ExitCode
 	var names = Names.create(launder(3), value: label(1))
-	let held = try names.get(1) otherwise "missing"
+	let held = (try names.get(1) otherwise "missing").clone()
 	try names.set(1, value: label(9)) otherwise panic("set")
 	let current = try names.get(1) otherwise "missing"
 	print("{held} {current}\n")
@@ -2296,7 +2296,7 @@ end 'label'
 
 function main() returns ExitCode
 	var names = Names.create(launder(3), value: label(1))
-	let held = try names.get(0) otherwise "missing"
+	let held = (try names.get(0) otherwise "missing").clone()
 	names.refill(label(2))
 	var joined = ""
 	for name in names 'each'
@@ -2567,8 +2567,8 @@ end 'launder'
 
 function main() returns ExitCode
 	var tags = Tags.create(launder(3), value: Tag.make(5))
-	let first = try tags.get(0) otherwise Tag.make(0)
-	let last = try tags.get(2) otherwise Tag.make(0)
+	let first = (try tags.get(0) otherwise Tag.make(0)).clone()
+	let last = (try tags.get(2) otherwise Tag.make(0)).clone()
 	print("{tags.count()} {first.text} {last.text} {last.weight}\n")
 	try tags.set(0, value: Tag.make(1)) otherwise panic("set")
 	try tags.set(2, value: Tag.make(2)) otherwise panic("set")
@@ -2679,7 +2679,7 @@ type Roster
 	end 'rename'
 
 	function nameAt(index ElementIndex) returns String
-		return try names.get(index) otherwise "missing"
+		return (try names.get(index) otherwise "missing").clone()
 	end 'nameAt'
 end 'Roster'
 
@@ -2722,7 +2722,7 @@ function build(n ElementIndex) returns Names
 end 'build'
 
 function first(names Names) returns String
-	return try names.get(0) otherwise "missing"
+	return (try names.get(0) otherwise "missing").clone()
 end 'first'
 
 function main() returns ExitCode
@@ -2789,7 +2789,7 @@ type Ring uses Element
 	end 'create'
 
 	function first() returns Element where Element implements Copyable
-		return slots.get(0)
+		return slots.get(0).clone()
 	end 'first'
 end 'Ring'
 
@@ -2835,7 +2835,7 @@ type Ring uses Element
 				found = slots.get(i)
 			end 'wanted'
 		end 'each'
-		return found
+		return found.clone()
 	end 'at'
 end 'Ring'
 
@@ -2870,7 +2870,7 @@ type Ring uses Element
 	end 'replaceSecond'
 
 	function at(index ElementIndex) returns Element where Element implements Copyable
-		return try slots.get(index) otherwise panic("at")
+		return try slots.get(index).clone() otherwise panic("at")
 	end 'at'
 end 'Ring'
 
@@ -2912,7 +2912,7 @@ type Ring uses Element
 	end 'reset'
 
 	function at(index ElementIndex) returns Element where Element implements Copyable
-		return try slots.get(index) otherwise panic("at")
+		return try slots.get(index).clone() otherwise panic("at")
 	end 'at'
 end 'Ring'
 
@@ -3988,7 +3988,7 @@ function main() returns ExitCode
 	var nodes = Nodes.create(0)
 	nodes.push(Node.create(7))
 	var marks = Marks.create()
-	let held = nodes.get(0)
+	let held = (nodes.get(0)).clone()
 	marks.set(0, value: 1)
 	nodes.set(0, value: Node.create(9))
 	marks.set(1, value: 2)
@@ -4032,7 +4032,7 @@ end 'Ledger'
 function main() returns ExitCode
 	var ledger = Ledger.create()
 	ledger.nodes.push(Node.create(7))
-	let held = ledger.nodes.get(0)
+	let held = (ledger.nodes.get(0)).clone()
 	ledger.marks.set(0, value: 1)
 	ledger.nodes.set(0, value: Node.create(9))
 	ledger.marks.set(1, value: 2)
@@ -4915,7 +4915,7 @@ function main() returns ExitCode
 	var bufs = Bufs.create(0)
 	bufs.push(Buf.create(launder(2)))
 	bufs.push(Buf.create(4))
-	var second = bufs.get(1)
+	var second = (bufs.get(1)).clone()
 	try second.set(3, value: 7) otherwise panic("set")
 	let first = bufs.get(0)
 	let written = try second.get(3) otherwise panic("get")

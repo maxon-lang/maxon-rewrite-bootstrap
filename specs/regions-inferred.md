@@ -3963,7 +3963,7 @@ end 'Box'
 
 function pick(p Box) returns Box
 	let spare = Boxes.create(0)
-	return try spare.first() otherwise p.clone()
+	return (try spare.first() otherwise p).clone()
 end 'pick'
 
 function main() returns ExitCode
