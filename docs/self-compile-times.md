@@ -282,6 +282,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 5f0bbfa5 | A promise leaves an array only by a door that removes it: the run-time slot take and abort 118 are gone | 183174 | 1400 | 1423 | 1381 | 7397288 | 698.2 | — | joyces-macbook-pro.local arm64-macos |  | 935 |
 | 2026-11-30 | a81cd808 | grammar: `parallel` alone begins a parallel loop, the `for` after it optional | 183178 | 1422 | 1420 | 1406 | 7397544 | 688.4 | — | joyces-macbook-pro.local arm64-macos |  | 941 |
 | 2026-11-30 | a06a0821 | The probe sets level avx2's bit, and cpuHasSha256 stands beside cpuHasSha | 183207 | 2207 | 2239 | 2097 | 7589431 | 694.2 | 722.5 | desky x64-windows | C2 +4.4%, ms per 1000 lines +4.2% | 1478 |
+| 2026-11-30 | 4c48d3ec | Generic functions: E3179 at the declaration of a type parameter the signature never names; a bound the operator or interpolation of a type parameter needs is the fix its error names; int, float, bool and String implement Stringable and bool Equatable (Stage 4 of the generics plan) | 183245 | 2079 | 2107 | 2051 | 7590647 | 688.1 | 713.0 | desky x64-windows |  | 1517 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
