@@ -423,6 +423,7 @@ error E3155: <fragment>:3:10: reference to undefined function 'maxon_force_segfa
 ```
 
 <!-- test: error.function-backed-enum-case-cannot-name-a-reserved-entry -->
+<!-- skip: language difference: where maxon's place for a diagnostic is not the offending token, minimaxon reports it at the token, so the reserved name that backs an enum case is refused at the name here and at the case in maxon (README, Where it differs from Maxon: where maxon's place for a diagnostic is not the offending token) -->
 **THE SECOND POSITION A NAME BECOMES A FUNCTION VALUE, AND IT IS A DECLARATION RATHER THAN AN
 EXPRESSION.** A function-backed enum case IS a function reference written in a declaration, so
 `Parser.checkFunctionBackedCase` asks the same gate `let f = doubleFn` asks — which is why the value

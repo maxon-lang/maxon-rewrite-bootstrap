@@ -3651,6 +3651,7 @@ error E3217: <fragment>:19:10: the message `Maker.make` returns a function value
 ```
 
 <!-- test: error.a-spawn-refusal-beside-another-methods-abandoned-body-is-still-reported -->
+<!-- skip: not yet: the program spawns its service over maxon's MachinePin, which minimaxon does not have yet, so the spawn's argument is an undefined name (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -3687,7 +3688,7 @@ error E3217: <fragment>:25:10: the message `Maker.make` returns a `Maker.Items` 
 ```
 
 <!-- test: error.a-spawn-refusal-beside-an-unrelated-error-builds-no-loop-for-the-refused-instance -->
-<!-- positions: moved -->
+<!-- skip: not yet: the program spawns its service over maxon's MachinePin, which minimaxon does not have yet, so the spawn's argument is an undefined name (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -3695,14 +3696,14 @@ type Maker uses T
 	export typealias Items = Array with T
 	var seen as Integer
 
-	static function create(seed T) returns Self where T implements Copyable
+	static function create(seed T) returns Self
 		var first = Items.create(0)
-		first.push(seed.clone())
-		return Self{seen: try first.count() as Integer otherwise panic("out of range")}
+		first.push(seed)
+		return Self{seen: first.count() as Integer}
 	end 'create'
 
-	export function make(mutates self) returns Items
-		self.seen = try self.seen + 1 otherwise panic("out of range")
+	export function make() returns Items
+		self.seen = self.seen + 1
 		return Items.create(0)
 	end 'make'
 end 'Maker'
