@@ -308,6 +308,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | c27e2c63 | A function that never comes back is inferred from every path through its body | 184504 | 1425 | 1442 | 1406 | 7450152 | 700.1 | — | joyces-macbook-pro.local arm64-macos |  | 951 |
 | 2026-12-01 | 99aafef2 | sha1 and file metadata in the library; the converter's specs pin check in Maxon | 184601 | 1992 | 2029 | 1989 | 7680823 | 684.4 | 710.9 | desky x64-windows |  | 1411 |
 | 2026-12-01 | 41d424bb | macOS builds again: its runtime calls lstat and readlink only after a seed that imports them | 184601 | 1421 | 1439 | 1393 | 7454632 | 713.9 | — | joyces-macbook-pro.local arm64-macos |  | 939 |
+| 2026-12-01 | 47a29948 | The converter is convert/: the gate builds it with its compiler and runs it, and cmd/convert is gone | 184601 | 2054 | 2062 | 2038 | 7680823 | 706.7 | 735.6 | desky x64-windows |  | 1467 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
