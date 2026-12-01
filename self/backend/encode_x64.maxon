@@ -127,42 +127,76 @@ end 'isZeroConstant'
 function encodeMachineInstr(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayout, x MInstr)
 	match x.kind 'kind'
 		target then encodeTargetInstr(u, fn: fn, lay: lay, x: x)
-		copy then encodeCopy(u, x: x)
-		spill then encodeSpill(u, x: x)
+		copy then encodeCopy(u, fn: fn, x: x)
+		spill then encodeSpill(u, fn: fn, x: x)
 		reload or
-		restore then encodeReload(u, x: x)
+		restore then encodeReload(u, fn: fn, x: x)
 		parallelCopy then panic("backend: a parallel copy that allocation left")
 		frameSetup then encodeFrameSetup(u, fn: fn, framed: lay.framed)
 		frameTeardown then encodeFrameTeardown(u, fn: fn, framed: lay.framed)
 	end 'kind'
 end 'encodeMachineInstr'
 
-// encodeCopy moves a register to another of its class: an xmm register whole, so the copy depends on nothing its target
-// held.
-function encodeCopy(mutates u CodeUnit, x MInstr)
+// The xmm code that no machine instruction stands for, which the encoder writes as the function's level says: the SSE forms at
+// the baseline and the VEX twins at level avx2, so that a function at that level writes no legacy SSE instruction at all
+// (README, "CPU levels"). That is the copy, the spill, the reload, and the saves and restores of the prologue and the epilogue.
+
+// encodeVectorCopy copies an xmm register whole, so the copy depends on nothing its target held.
+function encodeVectorCopy(mutates code ByteArray, level ast.CpuLevel, dest X64Register, src X64Register)
+	match level 'level'
+		baseline then encodeMovapsRegReg(code, dest: dest, src: src)
+		avx2 then encodeVmovapsRegReg(code, dest: dest, src: src)
+	end 'level'
+end 'encodeVectorCopy'
+
+// encodeVectorStore stores the 16 bytes of an xmm register at an address that need not be aligned.
+function encodeVectorStore(mutates code ByteArray, level ast.CpuLevel, base X64Register, disp Imm32, src X64Register)
+	match level 'level'
+		baseline then encodeMovupsBaseDispReg(code, base: base, disp: disp, src: src)
+		avx2 then encodeVmovupsBaseDispReg(code, base: base, disp: disp, src: src)
+	end 'level'
+end 'encodeVectorStore'
+
+// encodeVectorLoad loads the 16 bytes at an address that need not be aligned into an xmm register.
+function encodeVectorLoad(mutates code ByteArray, level ast.CpuLevel, dest X64Register, base X64Register, disp Imm32)
+	match level 'level'
+		baseline then encodeMovupsRegBaseDisp(code, dest: dest, base: base, disp: disp)
+		avx2 then encodeVmovupsRegBaseDisp(code, dest: dest, base: base, disp: disp)
+	end 'level'
+end 'encodeVectorLoad'
+
+// encodeCopy moves a register to another of its class: an xmm register whole.
+function encodeCopy(mutates u CodeUnit, fn MirFunction, x MInstr)
 	if x.a == x.b then return
 	match classOfNumber(x64Arch, number: physicalNumber(x.a)) 'class'
 		gpr then encodeMovRegReg(u.asm.code, dest: generalRegister(x.a), src: generalRegister(x.b))
-		xmm then encodeMovapsRegReg(u.asm.code, dest: vectorRegister(x.a), src: vectorRegister(x.b))
+		xmm then encodeVectorCopy(u.asm.code, level: fn.level, dest: vectorRegister(x.a), src: vectorRegister(x.b))
 	end 'class'
 end 'encodeCopy'
 
 // encodeSpill stores a register in its spill slot: a word, or the 16 bytes of an xmm register, which may hold a vector.
-function encodeSpill(mutates u CodeUnit, x MInstr)
+function encodeSpill(mutates u CodeUnit, fn MirFunction, x MInstr)
 	let disp = spillSlotOffset(spillSlotOf(x))
 	match classOfNumber(x64Arch, number: physicalNumber(x.a)) 'class'
 		gpr then encodeStoreBaseDispReg(u.asm.code, base: X64Register.rbp, disp: disp, src: generalRegister(x.a))
-		xmm then encodeMovupsBaseDispReg(u.asm.code, base: X64Register.rbp, disp: disp, src: vectorRegister(x.a))
+		xmm then encodeVectorStore(u.asm.code, level: fn.level, base: X64Register.rbp, disp: disp, src: vectorRegister(x.a))
 	end 'class'
 end 'encodeSpill'
 
-function encodeReload(mutates u CodeUnit, x MInstr)
+function encodeReload(mutates u CodeUnit, fn MirFunction, x MInstr)
 	let disp = spillSlotOffset(spillSlotOf(x))
 	match classOfNumber(x64Arch, number: physicalNumber(x.a)) 'class'
 		gpr then encodeLoadRegBaseDisp(u.asm.code, dest: generalRegister(x.a), base: X64Register.rbp, disp: disp)
-		xmm then encodeMovupsRegBaseDisp(u.asm.code, dest: vectorRegister(x.a), base: X64Register.rbp, disp: disp)
+		xmm then encodeVectorLoad(u.asm.code, level: fn.level, dest: vectorRegister(x.a), base: X64Register.rbp, disp: disp)
 	end 'class'
 end 'encodeReload'
+
+// writesVzeroupper is whether a function writes vzeroupper before each call, kernel call and return: the upper halves of the
+// ymm registers are to be clear when legacy SSE code runs, in its callees and in its callers. Every function at level avx2
+// does for now; a function with no 256-bit value has nothing to clear, which a later step narrows it to.
+function writesVzeroupper(fn MirFunction) returns bool
+	return fn.level == ast.CpuLevel.avx2
+end 'writesVzeroupper'
 
 // operandRegister is register operand i of a form as its encoder takes it, of the class the form names it, or rax for
 // one the form does not have, which its encoder does not read.
@@ -182,6 +216,7 @@ function encodeTargetInstr(mutates u CodeUnit, fn MirFunction, mutates lay Block
 	if hasPatchField(x.form) != (x.ref != MRef.none) 'reference'
 		panic("backend: a reference on a form without a field for it, or a field with no reference")
 	end 'reference'
+	if (isCall(x.form) or isReturn(x.form)) and writesVzeroupper(fn) then encodeVzeroupper(u.asm.code)
 	let n = machineOperandCount(x.form)
 	encodeMachineForm(u.asm.code, form: x.form, a: operandRegister(x, index: 0, count: n), b: operandRegister(x, index: 1, count: n), c: operandRegister(x, index: 2, count: n), aux: x.aux, imm: x.imm, cond: x.cond)
 	match x.ref 'ref'
@@ -245,7 +280,7 @@ function encodeFrameSetup(mutates u CodeUnit, fn MirFunction, framed bool)
 	var nth = 0 as Count
 	for r in x64FirstVector upto x64RegisterFileSize 'vectors'
 		if maskHas(fn.savedRegs, number: regNumOfCount(r)) 'save'
-			encodeMovupsBaseDispReg(u.asm.code, base: X64Register.rbp, disp: vectorSaveDisp(fn, nth: nth), src: vectorRegister(physOfCount(r)))
+			encodeVectorStore(u.asm.code, level: fn.level, base: X64Register.rbp, disp: vectorSaveDisp(fn, nth: nth), src: vectorRegister(physOfCount(r)))
 			nth = nextCount(nth)
 		end 'save'
 	end 'vectors'
@@ -265,7 +300,7 @@ function encodeFrameTeardown(mutates u CodeUnit, fn MirFunction, framed bool)
 	var nth = 0 as Count
 	for v in x64FirstVector upto x64RegisterFileSize 'vectors'
 		if maskHas(fn.savedRegs, number: regNumOfCount(v)) 'restore'
-			encodeMovupsRegBaseDisp(u.asm.code, dest: vectorRegister(physOfCount(v)), base: X64Register.rbp, disp: vectorSaveDisp(fn, nth: nth))
+			encodeVectorLoad(u.asm.code, level: fn.level, dest: vectorRegister(physOfCount(v)), base: X64Register.rbp, disp: vectorSaveDisp(fn, nth: nth))
 			nth = nextCount(nth)
 		end 'restore'
 	end 'vectors'

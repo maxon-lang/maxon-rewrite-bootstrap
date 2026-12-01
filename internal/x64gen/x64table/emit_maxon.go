@@ -2,6 +2,7 @@ package x64table
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -301,8 +302,11 @@ func encodingText(f form) string {
 // vexEncodingText is the bytes of a VEX form as the manuals write them: VEX.L.pp.map.W, the opcode and ModRM.
 func vexEncodingText(f form) string {
 	length := "LZ"
-	if f.vex.long {
+	switch {
+	case f.vex.long:
 		length = "256"
+	case slices.ContainsFunc(f.operands, func(o operand) bool { return o.vector }):
+		length = "128"
 	}
 	pp := map[int]string{vexPrefixNone: "", vexPrefix66: ".66", vexPrefixF3: ".F3", vexPrefixF2: ".F2"}[f.vex.pp]
 	escape := map[int]string{vexMap0F: "0F", vexMap0F38: "0F38", vexMap0F3A: "0F3A"}[f.vex.mmmmm]
@@ -438,6 +442,8 @@ func emitVexCall(b *strings.Builder, f form) {
 	vvvvField := rax
 	if o, ok := f.in(fieldVvvv); ok {
 		vvvvField = o.name
+	} else if f.vex.mergesDest {
+		vvvvField = regField
 	}
 	fmt.Fprintf(b, "\temitVex(code, wide: %t, escape: %d, pp: %d, length256: %t, regField: %s, indexField: %s, rmField: %s, vvvvField: %s)\n",
 		f.rexW, f.vex.mmmmm, f.vex.pp, f.vex.long, regField, indexField, rmField, vvvvField)

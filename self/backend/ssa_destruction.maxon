@@ -7,8 +7,8 @@
 // goes first; when only cycles are left, one target is saved in a register that holds nothing the copy or the values
 // live through it need (a caller-saved one first, which the frame need not keep), or, with none, exchanged with its
 // source by three xors of the registers' class, which need no register; the flags they write are dead before the jump
-// that ends the block.
-function sequenceCopies(mutates out MInstrList, arch ast.TargetArch, mutates dsts project.CountList, mutates srcs project.CountList, through RegMask, callerSaved RegMask, mutates result ColourResult)
+// that ends the block. The exchange is the exclusive or of a function's level (exchangeForm).
+function sequenceCopies(mutates out MInstrList, arch ast.TargetArch, level ast.CpuLevel, mutates dsts project.CountList, mutates srcs project.CountList, through RegMask, callerSaved RegMask, mutates result ColourResult)
 	var used = through
 	var i = 0 as Count
 	while i < dsts.count() 'trim'
@@ -43,7 +43,7 @@ function sequenceCopies(mutates out MInstrList, arch ast.TargetArch, mutates dst
 		end 'spare' else 'exchange'
 			let a = physOfCount(d)
 			let other = physOfCount(s)
-			let exchange = exclusiveOrForm(arch, class: class)
+			let exchange = exchangeForm(arch, class: class, level: level)
 			out.push(newMachine(exchange, a: a, b: a, c: other, aux: 0, imm: 0))
 			out.push(newMachine(exchange, a: other, b: other, c: a, aux: 0, imm: 0))
 			out.push(newMachine(exchange, a: a, b: a, c: other, aux: 0, imm: 0))

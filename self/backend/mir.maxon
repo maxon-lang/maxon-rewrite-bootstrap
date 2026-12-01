@@ -334,6 +334,10 @@ export type MirFunction
 	// stringResult is whether the function's result is a String, whose second word a return reads from the convention's
 	// second result register.
 	export var stringResult as bool
+	// level is the CPU level of the function (README, "CPU levels"), which instruction selection took its instructions at and
+	// the encoder writes the code that no machine instruction stands for at: the copies, spills and reloads of vectors, and the
+	// saves of the prologue.
+	export var level as ast.CpuLevel
 	// outgoingBytes is the room at the stack pointer that the function's calls pass the arguments past the registers in,
 	// on an architecture whose calls store them there (arm64), which its frame keeps below everything else.
 	export var outgoingBytes as Count
@@ -356,7 +360,7 @@ export type MirFunction
 	export var lengthened as Array with bool
 
 	export static function new(symbol String, canThrow bool, arch ast.TargetArch) returns MirFunction
-		return MirFunction{symbol: symbol.clone(), arch: arch, instrs: MInstrList.create(0), blocks: MBlockList.create(0), order: MBlockIDList.create(0), blockParams: MRegList.create(0), edges: MEdgeList.create(0), edgeArgs: MRegList.create(0), copies: MCopyList.create(0), symbols: NameList.create(0), classes: RegClassList.create(0), fixedSlots: 0, spillSlots: 0, savedRegs: 0, canThrow: canThrow, floatResult: false, stringResult: false, outgoingBytes: 0, incomingStack: false, belowFrame: 0, keepsSpans: false, pos: ir.noSpan, spans: ir.SpanList.create(0), lengthened: Array.create(0)}
+		return MirFunction{symbol: symbol.clone(), arch: arch, instrs: MInstrList.create(0), blocks: MBlockList.create(0), order: MBlockIDList.create(0), blockParams: MRegList.create(0), edges: MEdgeList.create(0), edgeArgs: MRegList.create(0), copies: MCopyList.create(0), symbols: NameList.create(0), classes: RegClassList.create(0), fixedSlots: 0, spillSlots: 0, savedRegs: 0, canThrow: canThrow, floatResult: false, stringResult: false, level: ast.CpuLevel.baseline, outgoingBytes: 0, incomingStack: false, belowFrame: 0, keepsSpans: false, pos: ir.noSpan, spans: ir.SpanList.create(0), lengthened: Array.create(0)}
 	end 'new'
 
 	// noteBelowFrame says that the function's code takes bytes of the stack below its frame for a call.

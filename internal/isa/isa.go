@@ -72,6 +72,10 @@ type Form struct {
 	Rematerializable                                 bool
 	SetsFlags, ReadsFlags, ReadsMemory, WritesMemory bool
 	FixedUses, FixedDefs, Clobbers                   uint64
+	// VexTwin is the name of the form that a function at a higher CPU level has in the place of this one, or empty: the
+	// same instruction in the VEX encoding, with the same machine operands in the same order, whose definition reuses no
+	// register (x64's SSE forms).
+	VexTwin string
 }
 
 // Named are the forms of an instruction set that the target-neutral passes write or recognize themselves.
@@ -88,6 +92,9 @@ type Named struct {
 	// XorGeneral and XorVector are the exclusive or of two registers of each class into the first: three exchange two
 	// registers, and one whose uses both name the definition's register sets it to 0 whatever it held.
 	XorGeneral, XorVector string
+	// XorVectorVex is the exclusive or of vectors that a function at a higher CPU level has (the VexTwin of XorVector), or
+	// empty: it is an exclusive or too, and three of it exchange two registers.
+	XorVectorVex string
 	// ToVector and ToGeneral move the bits of a word from a register of the other class.
 	ToVector, ToGeneral string
 }

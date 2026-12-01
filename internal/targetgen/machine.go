@@ -45,9 +45,31 @@ var formColumns = []formColumn{
 	{"isTableJump", "bool", "whether a form jumps through a register to the edges of the table before it in its block", func(f isa.Form, n isa.Named) int { return flag(f.Name == n.TableJump) }},
 	{"isKernelCall", "bool", "whether a form is the call of the system call convention", func(f isa.Form, n isa.Named) int { return flag(f.Name == n.Kernel) }},
 	{"isExclusiveOr", "bool", "whether a form is the exclusive or of two registers of a class, which sets its definition to 0 when both uses name its register", func(f isa.Form, n isa.Named) int {
-		return flag(f.Name == n.XorGeneral || f.Name == n.XorVector)
+		return flag(f.Name == n.XorGeneral || f.Name == n.XorVector || (n.XorVectorVex != "" && f.Name == n.XorVectorVex))
 	}},
+	{"hasVexTwin", "bool", "whether a form has a twin in the VEX encoding, which a function at level avx2 has in its place", func(f isa.Form, _ isa.Named) int { return flag(f.VexTwin != "") }},
 	{"vectorOperands", "Count", "the register operands of a form, in machine order, that are vector registers, a bit each from bit 0 for a", func(f isa.Form, _ isa.Named) int { return f.VectorOperands }},
+}
+
+// vexTwinFunction is vexTwin: the FormID of the VEX twin of each form that has one, which a function at level avx2 has in
+// the place of the form. The twin is in the instruction set of the form it stands for.
+func vexTwinFunction(forms []machineForm) string {
+	var b strings.Builder
+	b.WriteString("// vexTwin is the form that a function at level avx2 has in the place of a form of hasVexTwin: the same instruction in the VEX\n")
+	b.WriteString("// encoding, with the same register operands in the same order and none of them reused.\n")
+	b.WriteString("export function vexTwin(form FormID) returns FormID\n\treturn match form 'form'\n")
+	for _, f := range forms {
+		if f.form.VexTwin == "" {
+			continue
+		}
+		base := f.id - f.id%isa.FormRange
+		at := slices.IndexFunc(forms, func(t machineForm) bool {
+			return t.id >= base && t.id < base+isa.FormRange && t.form.Name == f.form.VexTwin
+		})
+		fmt.Fprintf(&b, "\t\t%d gives %d\n", f.id, forms[at].id)
+	}
+	b.WriteString("\t\tdefault panic(\"backend: a form with no VEX twin\")\n\tend 'form'\nend 'vexTwin'\n\n")
+	return b.String()
 }
 
 // maskColumns are what the machine IR asks of every form that is a set of registers of its target's register file.
@@ -88,7 +110,13 @@ func formIDs(machines []isa.ISA) ([]machineForm, int, error) {
 				return nil, 0, fmt.Errorf("%s: %s is no form of its", m.Name(), name)
 			}
 		}
+		if n.XorVectorVex != "" && !slices.ContainsFunc(forms, func(f isa.Form) bool { return f.Name == n.XorVectorVex }) {
+			return nil, 0, fmt.Errorf("%s: %s is no form of its", m.Name(), n.XorVectorVex)
+		}
 		for j, f := range forms {
+			if f.VexTwin != "" && !slices.ContainsFunc(forms, func(t isa.Form) bool { return t.Name == f.VexTwin }) {
+				return nil, 0, fmt.Errorf("%s: %s, the VEX twin of %s, is no form of its", m.Name(), f.VexTwin, f.Name)
+			}
 			out = append(out, machineForm{base + j, f, n})
 		}
 		end = base + len(forms)
@@ -160,6 +188,7 @@ func generateMachine(targets []target.Target, machines []isa.ISA) (string, error
 		fmt.Fprintf(&b, "// %s is %s.\nexport function %s(form FormID) returns %s\n", c.name, c.doc, c.name, c.ty)
 		fmt.Fprintf(&b, "\treturn formDigit(\"%s\", form: form)%s\nend '%s'\n\n", table, test, c.name)
 	}
+	b.WriteString(vexTwinFunction(forms))
 	for _, c := range maskColumns {
 		masks := []uint64{0}
 		for _, f := range forms {

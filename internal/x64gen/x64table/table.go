@@ -257,6 +257,10 @@ type effects struct {
 type vexSpec struct {
 	pp, mmmmm int
 	long      bool
+	// mergesDest says that the form writes the low lane of its destination and takes the lanes above it from its vvvv register,
+	// where a legacy form leaves them as the destination held them: the form has no vvvv operand, and the register that its
+	// vvvv field names is the destination's.
+	mergesDest bool
 }
 
 // form is one instruction with one shape of operands.
@@ -276,6 +280,11 @@ type form struct {
 	opcode []byte
 	modrm  modrm
 	digit  int
+	// merges says that a legacy xmm form writes only the low lane of its destination, which keeps the lanes above it; its VEX
+	// twin takes them from the destination's own register (vexSpec.mergesDest).
+	merges bool
+	// legacyOnly says that an xmm form has no VEX encoding, so it has no twin (the SHA extensions).
+	legacyOnly bool
 	effects
 	alloc
 }
@@ -712,7 +721,8 @@ func buildForms() []form {
 			opcode: []byte{opcodeHigh, 0x80}, effects: readsFlag,
 		},
 	)
-	return append(append(append(fs, sseForms()...), vexForms()...), fillForms()...)
+	fs = append(append(fs, sseForms()...), vexForms()...)
+	return append(append(fs, vexTwins(fs)...), fillForms()...)
 }
 
 // vexForms are the forms of BMI1 and BMI2 that take general registers: a rotate by an immediate, the shifts by a count in
@@ -743,24 +753,10 @@ func vexForms() []form {
 			rexW: wide, vex: scalar(vexPrefixNone, vexMap0F38), opcode: []byte{0xF2}, modrm: modOperands, effects: flags,
 		}
 	}
-	// The forms of the 0F map, whose prefix is two bytes where the registers allow: the first of the vector twins that a
-	// function at level avx2 is to use, and vzeroupper, which it writes before a call and a return once it holds a 256-bit
-	// value.
-	vexVector := func(name, mnemonic string, op byte, operands []operand, e effects) form {
-		return form{name: name, mnemonic: mnemonic, operands: operands, vex: scalar(vexPrefix66, vexMap0F), opcode: []byte{op}, modrm: modOperands, effects: e}
-	}
 	return []form{
+		// vzeroupper clears the upper halves of every ymm register, which a function at level avx2 writes before a call and a
+		// return (the VEX twins of the xmm forms are made of the legacy forms, vexTwins).
 		{name: "Vzeroupper", mnemonic: "vzeroupper", vex: scalar(vexPrefixNone, vexMap0F), opcode: []byte{0x77}, effects: noEffects},
-		vexVector("VpxorRegRegReg", "vpxor", 0xEF, []operand{xmm("dest", fieldReg, write), xmm("left", fieldVvvv, read), xmm("right", fieldRM, read)}, noEffects),
-		vexVector("VpxorRegRegBaseDisp", "vpxor", 0xEF, []operand{xmm("dest", fieldReg, write), xmm("left", fieldVvvv, read), mem()}, reads),
-		{
-			name: "VmovupsRegBaseIndex1Disp", mnemonic: "vmovups", operands: []operand{xmm("dest", fieldReg, write), memIndex(byteScale)},
-			vex: scalar(vexPrefixNone, vexMap0F), opcode: []byte{0x10}, modrm: modOperands, effects: reads,
-		},
-		{
-			name: "VmovupsRegBaseDisp", mnemonic: "vmovups", operands: []operand{xmm("dest", fieldReg, write), mem()},
-			vex: scalar(vexPrefixNone, vexMap0F), opcode: []byte{0x10}, modrm: modOperands, effects: reads,
-		},
 		rorx("RorxRegRegImm8", true),
 		rorx("Rorx32RegRegImm8", false),
 		shiftx("ShlxRegRegReg", "shlx", vexPrefix66, true),
@@ -821,6 +817,11 @@ func sseForms() []form {
 		f.rexW = true
 		return f
 	}
+	// merging is a scalar form that writes the low lane of its destination and keeps the lanes above it.
+	merging := func(f form) form {
+		f.merges = true
+		return f
+	}
 	return []form{
 		oneAddress("MovapsRegReg", "movaps", nil, 0x28),
 		commutative(sse("XorpsRegReg", "xorps", nil, 0x57, []operand{xmm("dest", fieldReg, readWrite), xmm("src", fieldRM, read)}, noEffects)),
@@ -828,13 +829,13 @@ func sseForms() []form {
 		twoAddress("SubsdRegReg", "subsd", 0x5C),
 		commutative(twoAddress("MulsdRegReg", "mulsd", 0x59)),
 		twoAddress("DivsdRegReg", "divsd", 0x5E),
-		oneAddress("SqrtsdRegReg", "sqrtsd", []byte{scalarDoublePrefix}, 0x51),
+		merging(oneAddress("SqrtsdRegReg", "sqrtsd", []byte{scalarDoublePrefix}, 0x51)),
 		sse("UcomisdRegReg", "ucomisd", []byte{operandSizePrefix}, 0x2E, []operand{xmm("left", fieldReg, read), xmm("right", fieldRM, read)}, flags),
 		{
 			name: "RoundsdRegRegImm8", mnemonic: "roundsd", operands: []operand{xmm("dest", fieldReg, write), xmm("src", fieldRM, read), imm8()},
-			prefix: []byte{operandSizePrefix}, opcode: []byte{opcodeHigh, 0x3A, 0x0B}, modrm: modOperands, effects: noEffects,
+			prefix: []byte{operandSizePrefix}, opcode: []byte{opcodeHigh, 0x3A, 0x0B}, modrm: modOperands, effects: noEffects, merges: true,
 		},
-		wide(sse("Cvtsi2sdRegReg", "cvtsi2sd", []byte{scalarDoublePrefix}, 0x2A, []operand{xmm("dest", fieldReg, write), reg("src", fieldRM, read)}, noEffects)),
+		wide(merging(sse("Cvtsi2sdRegReg", "cvtsi2sd", []byte{scalarDoublePrefix}, 0x2A, []operand{xmm("dest", fieldReg, write), reg("src", fieldRM, read)}, noEffects))),
 		wide(sse("Cvttsd2siRegReg", "cvttsd2si", []byte{scalarDoublePrefix}, 0x2C, []operand{reg("dest", fieldReg, write), xmm("src", fieldRM, read)}, noEffects)),
 		wide(sse("MovqXmmReg", "movq", []byte{operandSizePrefix}, 0x6E, []operand{xmm("dest", fieldReg, write), reg("src", fieldRM, read)}, noEffects)),
 		wide(sse("MovqRegXmm", "movq", []byte{operandSizePrefix}, 0x7E, []operand{reg("dest", fieldRM, write), xmm("src", fieldReg, read)}, noEffects)),
@@ -899,7 +900,7 @@ func sseForms() []form {
 		// message words with their constants, in xmm0.
 		{
 			name: "Sha256rnds2RegReg", mnemonic: "sha256rnds2", operands: []operand{xmm("dest", fieldReg, readWrite), xmm("src", fieldRM, read)},
-			opcode: []byte{opcodeHigh, 0x38, 0xCB}, modrm: modOperands, effects: noEffects, fixedUses: []string{"xmm0"},
+			opcode: []byte{opcodeHigh, 0x38, 0xCB}, modrm: modOperands, effects: noEffects, fixedUses: []string{"xmm0"}, legacyOnly: true,
 		},
 		sha("Sha256msg1RegReg", "sha256msg1", 0xCC),
 		sha("Sha256msg2RegReg", "sha256msg2", 0xCD),
@@ -940,11 +941,11 @@ func packedImm(name, mnemonic string, op byte) form {
 	}
 }
 
-// sha is a two-address form of the SHA extensions, NP 0F 38 op /r.
+// sha is a two-address form of the SHA extensions, NP 0F 38 op /r, which has no VEX encoding.
 func sha(name, mnemonic string, op byte) form {
 	return form{
 		name: name, mnemonic: mnemonic, operands: []operand{xmm("dest", fieldReg, readWrite), xmm("src", fieldRM, read)},
-		opcode: []byte{opcodeHigh, 0x38, op}, modrm: modOperands, effects: noEffects,
+		opcode: []byte{opcodeHigh, 0x38, op}, modrm: modOperands, effects: noEffects, legacyOnly: true,
 	}
 }
 

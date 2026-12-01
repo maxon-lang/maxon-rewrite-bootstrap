@@ -1212,7 +1212,7 @@ one shape of operands, named as maxon's `X64Backend.maxon` names its encoders (`
 | `name`, `mnemonic` | the encoder is `encode<name>`, and the case of the `X64Form` enum is the name with its first letter lowered |
 | `operands` | in assembly order, each a register, a memory operand `[base + disp]` or, through a SIB byte, `[base + index*scale + disp]` (an element of a buffer: a word at `index*8`, a byte at `index`), a `[rip + disp]` operand, an immediate (`imm8`, `imm32`, `imm32U`, `imm64`), a `rel32` or a condition code, and the part of the encoding that holds it: the reg or r/m field of the ModRM byte, or the low three bits of the opcode (`+r`) |
 | `prefix`, `rexW`, `opcode` | the mandatory prefix (`rep`), REX.W, and the opcode with its `0F` escape; a condition code is added to the last opcode byte |
-| `vex` (`pp`, `mmmmm`, `L`) | a VEX form: its prefix is a VEX prefix, which holds what the mandatory prefix, REX and the escape bytes hold (`pp` the implied prefix 0, 66, F3 or F2, `mmmmm` the map, 1 for `0F`, 2 for `0F 38` and 3 for `0F 3A`, `L` the vector length), `rexW` is its W bit and `opcode` the one byte after it; an operand in the field `vvvv` is the register a three-operand form reads beside its r/m operand (`andn`, `shlx`, `vpxor`), at most one, a register only, and a form with none writes the field as 1111. The generated helper `emitVex` writes the two-byte form (`C5`: R, vvvv, L, pp, for the map `0F` with W clear and no X or B bit) or the three-byte one (`C4`) by the registers the call has, as `emitRex` chooses its byte, and writes R, X, B and vvvv inverted; a memory operand goes through `writeMem` and `writeMemIndex` as it does for any form, VEX having no alignment rule |
+| `vex` (`pp`, `mmmmm`, `L`) | a VEX form: its prefix is a VEX prefix, which holds what the mandatory prefix, REX and the escape bytes hold (`pp` the implied prefix 0, 66, F3 or F2, `mmmmm` the map, 1 for `0F`, 2 for `0F 38` and 3 for `0F 3A`, `L` the vector length), `rexW` is its W bit and `opcode` the one byte after it; an operand in the field `vvvv` is the register a three-operand form reads beside its r/m operand (`andn`, `shlx`, `vpxor`), at most one, a register only, and a form with none writes the field as 1111, or, for `mergesDest`, as its destination's register (a scalar form whose upper lanes come from vvvv). The generated helper `emitVex` writes the two-byte form (`C5`: R, vvvv, L, pp, for the map `0F` with W clear and no X or B bit) or the three-byte one (`C4`) by the registers the call has, as `emitRex` chooses its byte, and writes R, X, B and vvvv inverted; a memory operand goes through `writeMem` and `writeMemIndex` as it does for any form, VEX having no alignment rule |
 | `modrm`, `digit` | no ModRM byte, one the operands fill, or one whose reg field is the form's `/digit` |
 | `setsFlags`, `readsFlags`, `readsMemory`, `writesMemory` | what instruction selection asks of a form; columns of the machine IR's tables (`machine_gen.maxon`) of the same names |
 | `access` of each register operand | read, written, or both (a two-address form, whose definition reuses the operand's register); the base and the index of a memory operand are read |
@@ -1235,12 +1235,29 @@ generated Maxon on a set of those encodings (in `self/backend/pe.maxtest`) and c
 that assembler was removed (the indexed and atomic forms, a word load and store at a base plus an index, `or` and `xor`
 with an immediate, the three-address `imul` with an
 immediate, the shifts by a constant, `cmp` of a register with memory, the 32-bit zeroing `xor`, `leave`, and the forms of the VEX
-prefix, BMI2 and the search of bytes: `rorx`, `shlx`, `shrx`, `sarx` and `andn` of 64 and of 32 bits, `vzeroupper`, the first of the vector twins `vpxor` and `vmovups`
-(register and memory, so that the two-byte and the three-byte prefix, each register field and the index are all covered), `pcmpeqb`, `pmovmskb` and `xgetbv`; arm64's
+prefix, BMI2 and the search of bytes: `rorx`, `shlx`, `shrx`, `sarx` and `andn` of 64 and of 32 bits, `vzeroupper`, the VEX twins of the xmm forms (below),
+`pcmpeqb`, `pmovmskb` and `xgetbv`; arm64's
 `cmeq .16b` and `shrn` by 4) is compared with
 encodings written from the Intel manual and read back with LLVM's disassembler (`literal` in the test; the VEX, BMI2 and search forms are the bytes
 LLVM's assembler, clang 22, wrote for them, and `self/backend/pe.maxtest` holds some of them as well); a rule picks among
 its immediate sizes by a condition (`fitsImm8`), since a choice is compared with the golden file at every value.
+
+**The VEX twins** (`internal/x64gen/x64table/twins.go`) are made of the legacy xmm forms and never written by hand: every form with an xmm operand but the
+SHA extensions' (`legacyOnly`: SHA-NI has no VEX encoding) has a twin named `V` and the form's name (`VpxorRegRegReg` for `PxorRegReg`, a register more where the
+twin takes the old destination as an operand), whose prefix is the legacy form's mandatory prefix as `pp`, whose map is its `0F`, `0F 38` or `0F 3A` escape, whose W bit is
+its REX.W and whose `L` is 0 (128 bits, or a scalar). A twin has the machine operands of its legacy form in the same order, so that a machine instruction becomes
+its twin by changing its form alone: a two-address form (`paddd`, `xorps`, `addsd`, `pshufb`, `palignr`, `pinsrq`, the AES rounds, `pclmulqdq`: a destination that is read and
+written) becomes a three-operand one with a result of its own and the old destination as the vvvv operand, which the machine IR reads where it read the reused register
+and so reuses none; a shift by an immediate takes its source in r/m and its result in vvvv, as the VEX forms do; a scalar form that keeps the lanes above its result
+(`sqrtsd`, `roundsd`, `cvtsi2sd`, marked `merges`) names its destination in vvvv (`vexSpec.mergesDest`), as the legacy form keeps the destination's lanes; every other form, a
+move, a load, a store, a conversion to a general register, `pmovmskb`, is the plain VEX encoding with vvvv written as 1111. `checkTwins` refuses a table whose twin has
+other register operands, classes, effects or fixed registers than its legacy form, or reuses a register. The machine IR's tables carry the pairing (`isa.Form.VexTwin`;
+`internal/targetgen`): `hasVexTwin(form)` and `vexTwin(form)` of `machine_gen.maxon`, the second a match over the forms that have one, and `isExclusiveOr` holds the twin of
+`xorps`, whose three exchange two registers as the legacy one's do. `go test ./internal/x64gen/...` holds every twin to the bytes LLVM's assembler wrote for it
+(`twinLiteral`, at least one row of each, and rows that cover both prefix lengths, each map, each `pp`, W, each register field, memory, indexed and rip operands, and immediates), and all of them, over every
+register, displacement and immediate of their spreads, to their legacy form field by field (`TestTwinsEncodeAsTheirLegacyForms`: pp, map, W, R, X and B, the opcode, the vvvv
+register, and the ModRM, SIB, displacement and immediate bytes, which are the same). x64 has 236 of the 256 FormIDs of its range (`isa.FormRange`), which the 256-bit rows
+of a later step will outgrow.
 
 The allocation columns are what the machine IR asks of a form (see "The machine IR"), and the generator refuses a table in
 which they contradict the operands: a register operand with no access, two written operands, more than three register operands
@@ -3409,6 +3426,32 @@ with the rest of the function. `mulx` and `adcx`, which write two results, are n
 marker is a no-op there. `tests/runtime/a-function-at-level-avx2-picks-bmi2-instructions.maxon` holds each form's result to the baseline's, and
 `'a function at level avx2 takes BMI2 instructions'` of `self/backend/codegen.maxtest` counts the instructions in the selected code (and finds none in the baseline's).
 
+*The VEX pass.* A function at level avx2 writes no legacy SSE instruction. After selection and before allocation, `vexify` (`self/backend/vexify.maxon`, called by
+`selectFunction` for a function at that level alone: a function at the baseline pays one test of its level and enters nothing) gives each machine instruction that
+has a twin (`hasVexTwin`) its twin (`vexTwin`), in one pass over the instructions that changes the form of each and nothing else (see "The VEX twins"): the
+float arithmetic, comparisons, conversions and moves, and every vector operation, become `vaddsd`, `vucomisd`, `vpxor`, `vpshufb` and so on. The allocator then sees
+three-operand forms, which reuse no register, and makes no copy of the operand that a two-address form would have overwritten while it lives on (`movaps xmm0, xmm6; pxor
+xmm0, xmm7` is `vpxor xmm0, xmm6, xmm7`), so the allocator itself changed in one place alone: it is told the function's level (`MirFunction.level`, `Colourer.level`)
+for the exchange of two registers it may make by three exclusive ors, which at level avx2 is the twin's (`exchangeForm`), since colouring is where an instruction is
+made after the pass. `MirFunction.level` is the level that selection took; the SHA-NI forms, which have no twin, stay as they are (a function at level avx2 that uses
+them writes legacy SSE for them: no routine at that level does).
+
+*The code no machine instruction stands for.* The copy of an xmm register, its spill and reload, and the saves and restores of the callee-saved xmm registers in the
+prologue and the epilogue are the encoder's own code, and a function at level avx2 has them in VEX: `vmovaps xmm, xmm`, `vmovups` to and from the frame
+(`encodeVectorCopy`, `encodeVectorStore` and `encodeVectorLoad`, each a match on the level, so that a level added fails the build where it is not handled). So no function
+at level avx2 has a legacy SSE instruction in its code but the SHA-NI ones, which `'a function at level avx2 is given the VEX twins of its xmm forms'` of
+`self/backend/vexify.maxtest` holds the allocated function to (no instruction of a form that has a twin, no copy of an xmm register where the baseline's function
+has them, the same answer from both when they run), `'the code of a function at level avx2 that no machine instruction stands for is VEX'` holds the encodings of
+the copy, the spill and the reload to, and `'the prologue of a function at level avx2 saves its xmm registers in VEX'` those of the prologue and the epilogue.
+
+*vzeroupper.* A function at level avx2 writes `vzeroupper` before each call, kernel call and return (`encodeTargetInstr`, one test of `writesVzeroupper` on a call or a
+return), so that the upper halves of the ymm registers are clear when legacy SSE code runs in a callee and in a caller, whose instructions would otherwise wait on
+the dirty halves. No function holds a 256-bit value yet, so every function at level avx2 writes it, which costs a few cycles and is correct;
+`writesVzeroupper` is where the step that adds the 256-bit kind narrows it to the functions that hold one. A function at the baseline writes none, and its code is what it was.
+`tests/runtime/a-function-at-level-avx2-writes-vex-and-gives-the-baseline-results.maxon` runs the same vector and float code at both levels (bitwise and lane operations, shuffles,
+the search of bytes, AES and the carry-less product, twenty vectors live at once, floats of arithmetic, rounding and conversion, eighteen floats live at once, floats live across
+calls) and holds the results of the avx2 functions to the baseline's.
+
 *The inliner.* A function above the baseline is neither a leaf nor a body (`Leaves.classify`, as a function a link may replace is not): it is copied
 nowhere, so no copy puts its instructions in a function below its level (`opt.Preemptible` is the same shape of rule), and a copy into a function of its
 own level, which would be sound, is not made yet. Calls of it stay calls.
@@ -3421,7 +3464,7 @@ guard is syntactic: `checkIf` sets `Checker.guardFn` to the function being check
 asks `refusesLevelCall`. A function at level avx2 is no function value (`E3981`: a call through a value is none that a guard can be shown to cover, and a
 method of an interface cannot carry the marker either). Only a module that has such a function judges calls and conditions (`Checker.hasLevels`), so every
 other module pays a test of that flag on each call and each `if` it checks, and a function at the baseline nothing else: the level is read once from its
-declaration, at its entry's making, and no pass runs over it.
+declaration, at its entry's making, and the one pass it adds (`vexify`) is not entered for it.
 
 ## The runtime
 

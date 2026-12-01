@@ -235,6 +235,7 @@ func check() {
 	}
 	checkEffects()
 	checkConditions()
+	checkTwins()
 }
 
 // checkConditions refuses a table whose condition codes are not the machine IR's conditions in order, which the
@@ -343,6 +344,9 @@ func checkVex(f form, inVvvv, inOpcode bool) {
 	}
 	if inOpcode {
 		fail("%s is a VEX form with a register in its opcode", f.name)
+	}
+	if f.vex.mergesDest && (inVvvv || !hasField(f, fieldReg)) {
+		fail("%s merges into its destination: its vvvv field is the register of its reg field, and it has no vvvv operand", f.name)
 	}
 	if _, ok := f.withKind(kindCond); ok {
 		fail("%s is a VEX form with a condition in its opcode", f.name)

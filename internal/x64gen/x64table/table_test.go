@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -55,6 +56,9 @@ func refEncode(f form, vals []int64) []byte {
 	}
 	out := append([]byte{}, f.prefix...)
 	if f.vex != nil {
+		if f.vex.mergesDest {
+			vvvv = regField
+		}
 		out = append(out, refVex(f, regField, indexField, rmField, vvvv)...)
 	} else {
 		rex := byte(rexBase | (regField>>3)<<2 | (indexField>>3)<<1 | rmField>>3)
@@ -233,6 +237,8 @@ func spreads(ops []operand) [][]int64 {
 			out = append(out, regSpread)
 		case kindMem:
 			out = append(out, regSpread, dispSpread)
+		case kindMemIndex:
+			out = append(out, regSpread, regSpread, dispSpread)
 		case kindRip:
 			out = append(out, ripSpread)
 		case kindCond:
@@ -531,12 +537,6 @@ var literal = []struct {
 	{"VpxorRegRegReg", []int64{1, 9, 2}, []byte{0xC5, 0xB1, 0xEF, 0xCA}},
 	{"VpxorRegRegReg", []int64{9, 1, 2}, []byte{0xC5, 0x71, 0xEF, 0xCA}},
 	{"VpxorRegRegReg", []int64{0, 15, 0}, []byte{0xC5, 0x81, 0xEF, 0xC0}},
-	// vpxor xmm1, xmm2, [rax]; xmm1, xmm2, [rsp+8]; xmm9, xmm10, [r13]; xmm3, xmm4, [r9+0x1000]; xmm0, xmm15, [rbp-16].
-	{"VpxorRegRegBaseDisp", []int64{1, 2, 0, 0}, []byte{0xC5, 0xE9, 0xEF, 0x08}},
-	{"VpxorRegRegBaseDisp", []int64{1, 2, 4, 8}, []byte{0xC5, 0xE9, 0xEF, 0x4C, 0x24, 0x08}},
-	{"VpxorRegRegBaseDisp", []int64{9, 10, 13, 0}, []byte{0xC4, 0x41, 0x29, 0xEF, 0x4D, 0x00}},
-	{"VpxorRegRegBaseDisp", []int64{3, 4, 9, 0x1000}, []byte{0xC4, 0xC1, 0x59, 0xEF, 0x99, 0x00, 0x10, 0x00, 0x00}},
-	{"VpxorRegRegBaseDisp", []int64{0, 15, 5, -16}, []byte{0xC5, 0x81, 0xEF, 0x45, 0xF0}},
 	// vmovups xmm1, [rax+rcx]; xmm1, [r13+r12+0x10]; xmm9, [rax+r9+0x1000]; xmm3, [rbp+rsi]; xmm9, [rbx+r10]; xmm2, [r8+rdi-8].
 	{"VmovupsRegBaseIndex1Disp", []int64{1, 0, 1, 0}, []byte{0xC5, 0xF8, 0x10, 0x0C, 0x08}},
 	{"VmovupsRegBaseIndex1Disp", []int64{1, 13, 12, 0x10}, []byte{0xC4, 0x81, 0x78, 0x10, 0x4C, 0x25, 0x10}},
@@ -659,6 +659,13 @@ func TestFormsEncodeAsTheAssemblerDid(t *testing.T) {
 		tested[l.form] = true
 		if got := refEncode(formByName(l.form), l.vals); !bytes.Equal(got, l.want) {
 			t.Errorf("%s: the table gives %x, the backend writes %x", l.form, got, l.want)
+		}
+	}
+	// The twins are compared with LLVM's assembler (twinLiteral) and, all of them, with their legacy forms
+	// (TestTwinsEncodeAsTheirLegacyForms).
+	for _, f := range forms {
+		if isTwin(f) {
+			tested[f.name] = true
 		}
 	}
 	for _, ch := range choices {
@@ -800,9 +807,17 @@ var selfLiterals = []struct {
 	{"Vzeroupper", nil},
 	{"VpxorRegRegReg", []int64{1, 9, 2}},
 	{"VpxorRegRegReg", []int64{9, 10, 11}},
-	{"VpxorRegRegBaseDisp", []int64{3, 4, 9, 0x1000}},
 	{"VmovupsRegBaseIndex1Disp", []int64{1, 13, 12, 0x10}},
 	{"VmovupsRegBaseDisp", []int64{9, 5, -32}},
+	{"VaddsdRegRegReg", []int64{10, 3, 9}},
+	{"VsqrtsdRegReg", []int64{9, 10}},
+	{"VroundsdRegRegImm8", []int64{9, 10, 9}},
+	{"Vcvtsi2sdRegReg", []int64{9, 12}},
+	{"VpsrldRegRegImm8", []int64{0, 9, 25}},
+	{"VpinsrqXmmRegRegImm8", []int64{1, 2, 9, 0}},
+	{"VpalignrRegRegRegImm8", []int64{1, 2, 9, 12}},
+	{"VpclmulqdqRegRegRegImm8", []int64{1, 9, 2, 0x10}},
+	{"VmovapsRegReg", []int64{9, 0}},
 }
 
 func TestLiteralBytesAreInTheSelfTest(t *testing.T) {
@@ -812,7 +827,7 @@ func TestLiteralBytesAreInTheSelfTest(t *testing.T) {
 	}
 	for _, c := range selfLiterals {
 		found := false
-		for _, l := range literal {
+		for _, l := range append(slices.Clone(literal), twinLiteral...) {
 			if l.form == c.form && fmt.Sprint(l.vals) == fmt.Sprint(c.vals) {
 				found = true
 				if !strings.Contains(string(source), `"`+hex.EncodeToString(l.want)+`"`) {

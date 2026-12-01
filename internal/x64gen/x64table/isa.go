@@ -27,8 +27,12 @@ func (instructionSet) Forms() []isa.Form {
 	out := make([]isa.Form, len(forms))
 	for i, f := range forms {
 		_, defines := f.defOperand()
+		twin, _ := vexTwinName(f)
+		if twin != "" {
+			twin = lowerFirst(twin)
+		}
 		out[i] = isa.Form{
-			Name: lowerFirst(f.name), Operands: f.machineOperands(), VectorOperands: f.vectorMask(),
+			Name: lowerFirst(f.name), Operands: f.machineOperands(), VectorOperands: f.vectorMask(), VexTwin: twin,
 			Defines: defines, Reuses: f.reuses(), Commutes: f.commutes, Call: f.call, Return: f.ret,
 			PatchField: hasPatchField(f), Rematerializable: rematerializable(f),
 			SetsFlags: f.setsFlags, ReadsFlags: f.readsFlags, ReadsMemory: f.readsMemory, WritesMemory: f.writesMemory,
@@ -39,9 +43,10 @@ func (instructionSet) Forms() []isa.Form {
 }
 
 func (instructionSet) Named() isa.Named {
+	xorVectorVex, _ := vexTwinName(formByName("XorpsRegReg"))
 	return isa.Named{
 		Jump: "jmpRel32", Trap: "ud2", TableJump: "jmpReg", Kernel: "syscall",
-		XorGeneral: "xorRegReg", XorVector: "xorpsRegReg",
+		XorGeneral: "xorRegReg", XorVector: "xorpsRegReg", XorVectorVex: lowerFirst(xorVectorVex),
 		ToVector: "movqXmmReg", ToGeneral: "movqRegXmm",
 	}
 }
