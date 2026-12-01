@@ -472,6 +472,7 @@ end 'main'
 ```
 
 <!-- test: let-record-written-through-a-returned-container -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 ### Writing a `let` Array Through a Call That Returns It
 
 The result of `pass(a)` is the record `a` names, so the push lands in it.
@@ -483,14 +484,13 @@ typealias Integer = int(i64.min to i64.max)
 typealias IntArray = Array with Integer
 
 function pass(s IntArray) returns IntArray
-	return s.clone()
+	return s
 end 'pass'
 
 function main() returns ExitCode
 	let a = IntArray.create(0)
-	var array = pass(a)
-	array.push(9)
-	return try a.count() as ExitCode otherwise panic("out of range")
+	pass(a).push(9)
+	return a.count() as ExitCode
 end 'main'
 ```
 ```exitcode

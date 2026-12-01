@@ -2056,6 +2056,7 @@ kept s1
 ```
 
 <!-- test: a-handed-back-argument-can-be-resent -->
+<!-- skip: language difference: a mailbox has no capacity, so a spawn names none, no send fails mailboxFull or waits with sendTimeout:, and the runtime slows a sender of a service that is behind instead (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 The `String` a refused send hands back is the caller's own, so it can be sent again. A capacity of one
@@ -2081,10 +2082,6 @@ function main() returns ExitCode
 	let other = spawn Store.create(2)
 	try h.keep("s{0}") otherwise panic("a capacity of one takes the first send")
 	try h.keep("s{1}") otherwise (e) 'refused'
-		other.handle.shutdown()
-		other.wait()
-		h.handle.shutdown()
-		h.wait()
 		match e 'why'
 			serviceStopped then return 1
 		end 'why'
@@ -2092,10 +2089,6 @@ function main() returns ExitCode
 	var pending = "s{2}"
 	while true 'untilItLands'
 		try h.keep(pending) otherwise (e) 'refusedAgain'
-			other.handle.shutdown()
-			other.wait()
-			h.handle.shutdown()
-			h.wait()
 			match e 'again'
 				serviceStopped then return 2
 			end 'again'
@@ -2105,10 +2098,6 @@ function main() returns ExitCode
 		end 'refusedAgain'
 		break
 	end 'untilItLands'
-	other.handle.shutdown()
-	other.wait()
-	h.handle.shutdown()
-	h.wait()
 	return 0
 end 'main'
 
@@ -2479,6 +2468,7 @@ kept s1
 ```
 
 <!-- test: a-shared-argument-handed-back-leaves-the-callers-value-intact -->
+<!-- skip: language difference: a mailbox has no capacity, so a spawn names none, no send fails mailboxFull or waits with sendTimeout:, and the runtime slows a sender of a service that is behind instead (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 A read-only parameter is shared with the service rather than moved into the message, and a refused send hands
@@ -2499,15 +2489,15 @@ service Store
 		return Self{n: 0, tag: tag}
 	end 'create'
 
-	export function keep(mutates self, w frozen with Wrap)
+	export function keep(w frozen with Wrap)
 		match w 'm'
 			held(t) then self.take(t)
-			empty then self.n = try self.n + 100 otherwise panic("out of range")
+			empty then self.n = self.n + 100
 		end 'm'
 	end 'keep'
 
-	function take(mutates self, t String)
-		self.n = try self.n + 1 otherwise panic("out of range")
+	function take(t String)
+		self.n = self.n + 1
 		if self.tag == 2 'loud'
 			print("other kept {t}\n")
 		end 'loud'
@@ -2526,7 +2516,7 @@ function describe(w Wrap)
 end 'describe'
 
 function offer(h Store.handle, other Store.handle, w frozen with Wrap)
-	try h.keep(w.clone()) otherwise (e) 'refused'
+	try h.keep(w) otherwise (e) 'refused'
 		match e 'why'
 			serviceStopped then panic("the service is running")
 		end 'why'
@@ -2538,15 +2528,11 @@ function main() returns ExitCode
 	let other = spawn Store.create(2)
 	let first = Wrap.held("first{1}")
 	for _ in 0 upto 3 'many'
-		offer(h, other: other, w: freeze(first.clone()))
+		offer(h, other: other, w: first)
 	end 'many'
 	let total = try await other.count() otherwise panic("a running service answers")
 	print("other took {total}\n")
 	describe(first)
-	other.handle.shutdown()
-	other.wait()
-	h.handle.shutdown()
-	h.wait()
 	return 0
 end 'main'
 
@@ -3164,6 +3150,7 @@ kept s0
 ```
 
 <!-- test: a-parameterless-message-takes-only-a-named-send-timeout -->
+<!-- skip: language difference: a mailbox has no capacity, so a spawn names none, no send fails mailboxFull or waits with sendTimeout:, and the runtime slows a sender of a service that is behind instead (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 `sendTimeout:` is optional, so it is named wherever it appears, even as a call's only argument: a message with
@@ -3178,8 +3165,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function ping(mutates self)
-		self.n = try self.n + 1 otherwise panic("out of range")
+	export function ping()
+		self.n = self.n + 1
 		print("ping {self.n}\n")
 	end 'ping'
 end 'Store'
@@ -3191,13 +3178,9 @@ function main() returns ExitCode
 		match e 'why'
 			serviceStopped then print("stopped\n")
 		end 'why'
-		h.handle.shutdown()
-		h.wait()
 		return 1
 	end 'refused'
 	print("sent the second ping\n")
-	h.handle.shutdown()
-	h.wait()
 	return 0
 end 'main'
 
@@ -4049,6 +4032,7 @@ error E3221: <fragment>:27:18: the message 'relay' may wait (it starts 'waitsOnP
 ```
 
 <!-- test: a-message-may-send-with-a-literal-zero-timeout -->
+<!-- skip: language difference: a mailbox has no capacity, so a spawn names none, no send fails mailboxFull or waits with sendTimeout:, and the runtime slows a sender of a service that is behind instead (README, Where it differs from Maxon: Services) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 A literal `sendTimeout: 0` is not a wait, so a message may make that send. `forward` posts three bumps to a
@@ -4063,8 +4047,8 @@ service Counter
 		return Self{n: 0}
 	end 'create'
 
-	export function bump(mutates self, by Integer)
-		self.n = try self.n + by otherwise panic("out of range")
+	export function bump(by Integer)
+		self.n = self.n + by
 	end 'bump'
 
 	export function total() returns Integer
@@ -4079,11 +4063,11 @@ service Relay
 		return Self{refused: 0}
 	end 'create'
 
-	export function forward(mutates self, peer Counter.handle, times Integer) returns Integer
+	export function forward(peer Counter.handle, times Integer) returns Integer
 		for _ in 0 upto times 'each'
 			try peer.bump(1) otherwise (e) 'full'
 				match e 'why'
-					serviceStopped then self.refused = try self.refused + 1 otherwise panic("out of range")
+					serviceStopped then self.refused = self.refused + 1
 				end 'why'
 			end 'full'
 		end 'each'
@@ -4097,10 +4081,6 @@ function main() returns ExitCode
 	let refused = try await relay.forward(counter.handle, times: 3) otherwise 99
 	let total = try await counter.total() otherwise 0
 	print("refused={refused} total={total}\n")
-	relay.handle.shutdown()
-	relay.wait()
-	counter.handle.shutdown()
-	counter.wait()
 	return 0
 end 'main'
 

@@ -133,6 +133,7 @@ count=3
 ```
 
 <!-- test: array-shared-through-a-field-cleared-in-body-ends-the-iteration -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 A `Holder` stores the same record the loop walks, and grows then clears it from inside the body.
 The element read before the call stays valid, and the next step sees the cleared count and ends.
 ```maxon
@@ -144,10 +145,10 @@ type Holder
 	var items as Words
 
 	static function create(items Words) returns Self
-		return Self{items: items.clone()}
+		return Self{items: items}
 	end 'create'
 
-	function grow(mutates self)
+	function grow()
 		for i in 0 upto 300 'g'
 			items.push("holder-filler-{i}-pppppppppppppppp")
 		end 'g'
@@ -157,13 +158,13 @@ end 'Holder'
 
 function main() returns ExitCode
 	let arr = ["first-{1}", "second-{2}", "third-{3}"]
-	var h = Holder.create(arr)
+	let h = Holder.create(arr)
 	var seen = 0 as Tally
 	for x in arr 'each'
 		h.grow()
 		print("x.len={x.byteLength()}\n")
 		print("x={x}\n")
-		seen = try seen + 1 otherwise panic("out of range")
+		seen = seen + 1
 	end 'each'
 	print("done seen={seen} arrCount={arr.count()}\n")
 	return 0

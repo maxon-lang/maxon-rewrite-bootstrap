@@ -135,6 +135,7 @@ end 'main'
 ```
 
 <!-- test: the-current-element-of-a-cursor-over-a-let-array-can-be-bound-to-a-var -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 A cursor made from the `let` `frozen` hands out `frozen`'s elements, so `var c` writes one.
 
 ```maxon
@@ -151,14 +152,14 @@ end 'Counter'
 typealias Plain = Array with Counter
 
 function main() returns ExitCode
-	var items = Plain.create(0)
+	let items = Plain.create(0)
 	items.push(Counter.create(4))
 	let frozen = items
 	let it = try frozen.createIterator() otherwise return 2
-	var c = it.current().clone()
+	let c = it.current()
 	c.n = 99
 	let first = try frozen.get(0) otherwise return 1
-	return try first.n as ExitCode otherwise panic("out of range")
+	return first.n as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -232,6 +233,7 @@ end 'main'
 ```
 
 <!-- test: a-var-array-hands-out-writable-elements-through-a-for-and-a-cursor -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 Over a `var` array the same two routes write: the `for` variable and the cursor's element both are the array's own
 records.
 
@@ -249,21 +251,21 @@ end 'Counter'
 typealias Plain = Array with Counter
 
 function main() returns ExitCode
-	var items = Plain.create(0)
+	let items = Plain.create(0)
 	items.push(Counter.create(4))
 	items.push(Counter.create(5))
 	for (_, c) in items.enumerated() 'each'
-		c.n = try c.n + 10 otherwise panic("out of range")
+		c.n = c.n + 10
 	end 'each'
-	var it = try items.createIterator() otherwise return 2
-	var c = it.current().clone()
-	c.n = try c.n + 100 otherwise panic("out of range")
+	let it = try items.createIterator() otherwise return 2
+	let c = it.current()
+	c.n = c.n + 100
 	try it.advance() otherwise return 3
-	var d = it.current().clone()
-	d.n = try d.n + 1000 otherwise panic("out of range")
-	let first = items.get(0)
-	let second = items.get(1)
-	return try (first.n + second.n - 1000 - 100) as ExitCode otherwise panic("out of range")
+	let d = it.current()
+	d.n = d.n + 1000
+	let first = try items.get(0) otherwise return 1
+	let second = try items.get(1) otherwise return 1
+	return (first.n + second.n - 1000 - 100) as ExitCode
 end 'main'
 ```
 ```exitcode

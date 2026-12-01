@@ -239,6 +239,7 @@ old 7 1 new
 ```
 
 <!-- test: strand-guard-holds-sibling-during-a-one-call-open -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist, and no strand guard holds a sibling while an isolated field is open -->
 `h.part.park()` opens the isolated `part` for that one call, and `park` sleeps 150 ms inside it while `sibling` sleeps only 10 ms; the pinned order proves no sibling ran while the region was open.
 
 ```maxon
@@ -299,6 +300,7 @@ sibling
 ```
 
 <!-- test: strand-guard-holds-sibling-during-a-one-statement-open -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist, and no strand guard holds a sibling while an isolated field is open -->
 `h.part.lines.push(pause())` reads through the isolated `part`, which the statement opens for itself, and `pause` sleeps 150 ms in the middle of it while `sibling` sleeps only 10 ms; the pinned order proves no sibling ran while the region was open.
 
 ```maxon
@@ -334,7 +336,7 @@ end 'sibling'
 
 function editor() returns Count
 	print("before\n")
-	var h = Holder.create()
+	let h = Holder.create()
 	h.part.lines.push(pause())
 	print("after\n")
 	return 2
@@ -424,6 +426,7 @@ after 0
 ```
 
 <!-- test: strand-guard-holds-sibling-during-an-argument-one-call-open -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist, and no strand guard holds a sibling while an isolated field is open -->
 `park(part)` passes the isolated `part` in an unmarked position, which opens it for that one call, and `park` sleeps 150 ms inside it while `sibling` sleeps only 10 ms; the pinned order proves no sibling ran while the region was open.
 
 ```maxon
