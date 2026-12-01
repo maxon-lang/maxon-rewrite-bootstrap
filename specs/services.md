@@ -12195,6 +12195,7 @@ typealias Whole = int(i64.min to i64.max)
 ```
 
 <!-- test: error.a-generic-reply-the-cell-cannot-carry-is-refused-at-the-instantiation -->
+<!-- skip: language difference: a message's reply may be a float, which the reply cell holds, where maxon's cell carries one integer word and refuses it (E3140) (README, Where it differs from Maxon: A message's reply may be a float) -->
 <!-- positions: moved -->
 ⭐ **THE ONLY CASE THAT PROVES THE SECOND ASK IS REACHABLE.** `classifyServiceRoster` is asked twice —
 `declarationOnly` before the factory call, `atInstance` after — and every other refusal it can reach is
@@ -12203,22 +12204,20 @@ declaration would refuse every generic service: a type parameter rides no regist
 fixes one. `float` is what it fixes here, and E3140 is the deferred verdict arriving. Without this case the
 `atInstance` arm is dead code that reads as live.
 ```maxon
-service Box uses T
+type Box uses T
 	var item as T
 
-	static function create(item T) returns Self where T implements Copyable
-		return Self{item: item.clone()}
+	static function create(item T) returns Self
+		return Self{item: item}
 	end 'create'
 
-	export function peek() returns T where T implements Copyable
-		return self.item.clone()
+	export function peek() returns T
+		return self.item
 	end 'peek'
 end 'Box'
 
 function main() returns ExitCode
 	let h = spawn Box.create(1.5 as Real)
-	h.handle.shutdown()
-	h.wait()
 	return 0
 end 'main'
 

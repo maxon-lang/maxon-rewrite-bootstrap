@@ -761,8 +761,26 @@ end 'lowerArrayTakeSlot'
 // (lentInByte); past the end and at an empty slot it traps, as a subscript's read does.
 function lowerArrayLendSlot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return arrayLend(l, p: p, ms: ms, box: a, arr: recv, index: args[0], checked: true)
+	let place = arrayLend(l, p: p, ms: ms, box: a, arr: recv, index: args[0], checked: true)
+	// A call that lends a tuple gives its box, whose elements a reader borrows (lendsByAddressAt), never its word's address.
+	let elem = arrayElem(p, ms: ms, box: a)
+	if not ast.isTupleType(ms.types, reads: p.types, t: elem) or not heldInBox(elementWay(p, ms: ms, box: a)) then return place
+	let tuple = newReg(l, kind: IrKind.kindManaged)
+	emit(l, i: newLoadAt(tuple, addr: place, filled: true))
+	return tuple
 end 'lowerArrayLendSlot'
+
+// heldInBox is whether an element is held as the address of a box of its own.
+function heldInBox(way Holding) returns bool
+	return match way 'way'
+		heldBox gives true
+		heldInline(_) gives false
+		heldPacked gives false
+		heldString gives false
+		heldWord gives false
+		heldAddress(_) gives false
+	end 'way'
+end 'heldInBox'
 
 function lowerArraySlice(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)

@@ -1131,6 +1131,7 @@ end 'main'
 ```
 
 <!-- test: a-list-of-tuples-with-an-immutable-item-takes-a-matching-tuple-and-runs -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 `List with (immutable Box, Box)` stores a tuple whose first item is frozen and reads it back at the same capabilities.
 
 ```maxon
@@ -1151,9 +1152,9 @@ end 'Box'
 function main() returns ExitCode
 	let a = freeze(Box.create(1))
 	let b = Box.create(2)
-	var mixed = MixedList.create()
-	mixed.append((thaw(a), b.clone()))
-	var found = (try mixed.get(0) otherwise panic("empty")).clone()
+	let mixed = MixedList.create()
+	mixed.append((a, b))
+	let found = try mixed.get(0) otherwise panic("empty")
 	found.1.n = 5
 	print("{found.0.n} {b.n} {mixed.count()}\n")
 	return 0

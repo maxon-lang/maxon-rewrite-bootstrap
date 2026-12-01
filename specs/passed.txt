@@ -7079,7 +7079,7 @@ process-executable-path.md: process-executable-path.is-not-empty
 process-executable-path.md: process-executable-path.is-stable-across-calls
 process-executable-path.md: process-executable-path.names-a-file-that-exists
 process-id.md: process-id.arity-checked
-process-id.md: process-id.differs-from-a-child @x64-windows,x64-linux
+process-id.md: process-id.differs-from-a-child
 process-id.md: process-id.fits-in-a-dword
 process-id.md: process-id.is-positive
 process-id.md: process-id.is-stable-across-calls
