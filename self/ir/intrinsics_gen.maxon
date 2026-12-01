@@ -150,6 +150,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayViewSlice 'intrArrayViewSlice'
 		return lowerArrayViewSlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayViewSlice'
+	if op == ast.Intrinsic.intrArrayViewSource 'intrArrayViewSource'
+		return lowerArrayViewSource(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewSource'
+	if op == ast.Intrinsic.intrArrayViewStart 'intrArrayViewStart'
+		return lowerArrayViewStart(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayViewStart'
 	if op == ast.Intrinsic.intrArrayViewEquals 'intrArrayViewEquals'
 		return lowerArrayViewEquals(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayViewEquals'
@@ -1368,6 +1374,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayViewLastProven then return false
 	if op == ast.Intrinsic.intrArrayViewToArray then return false
 	if op == ast.Intrinsic.intrArrayViewSlice then return false
+	if op == ast.Intrinsic.intrArrayViewSource then return false
+	if op == ast.Intrinsic.intrArrayViewStart then return false
 	if op == ast.Intrinsic.intrArrayViewEquals then return false
 	if op == ast.Intrinsic.intrArrayViewContains then return false
 	if op == ast.Intrinsic.intrArrayViewReadWord64 then return false

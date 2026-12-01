@@ -3554,7 +3554,7 @@ generic-functions.md: error.an-argument-from-an-undefined-call-is-the-only-repor
 generic-functions.md: error.an-inferred-count-is-nominal
 generic-functions.md: error.an-undeclared-argument-is-reported-once
 generic-functions.md: error.an-uninferable-type-parameter
-generic-functions.md: error.expect-close-takes-floats @x64-windows,x64-linux
+generic-functions.md: error.expect-close-takes-floats
 generic-functions.md: error.sibling-aliases-with-no-common-ancestor
 generic-functions.md: error.the-common-ancestor-is-neither-argument
 generic-functions.md: error.two-files-of-one-directory-declare-a-generic-beside-another-directorys-generic-of-one-name
@@ -6188,7 +6188,7 @@ namespace-qualified-resolution.md: contested-bare-call-resolves-to-the-same-dire
 namespace-qualified-resolution.md: contested-bare-call-with-exactly-one-visible-candidate-resolves
 namespace-qualified-resolution.md: contested-bare-function-value-resolves-past-an-invisible-competitor
 namespace-qualified-resolution.md: contested-free-function-bare-call-means-its-own-directory
-namespace-qualified-resolution.md: contested-free-function-caller-location-slots-are-not-renamed @x64-windows,x64-linux
+namespace-qualified-resolution.md: contested-free-function-caller-location-slots-are-not-renamed
 namespace-qualified-resolution.md: contested-free-function-defaults-follow-the-declaration
 namespace-qualified-resolution.md: contested-free-function-in-a-directory-named-after-a-type-leaves-the-types-method-alone
 namespace-qualified-resolution.md: contested-free-function-in-a-type-named-directory-coexists-whichever-file-is-compiled-first
@@ -8597,16 +8597,16 @@ slot.md: a-unique-element-read-through-a-container-call-and-a-moved-out-one-both
 slot.md: replace-and-clear-empty-or-refill-a-slot
 socket-inheritance.md: socket-inheritance.a-connected-socket-closes-while-a-spawned-child-lives
 socket-inheritance.md: socket-inheritance.an-accepted-socket-closes-while-a-spawned-child-lives
-source-location-defaults.md: caller-file-and-line-across-files @x64-windows,x64-linux
-source-location-defaults.md: caller-line @x64-windows,x64-linux
-source-location-defaults.md: caller-line-differs-per-call-site @x64-windows,x64-linux
-source-location-defaults.md: caller-line-single-file @x64-windows,x64-linux
-source-location-defaults.md: error.field-default @x64-windows,x64-linux
-source-location-defaults.md: error.file-outside-default @x64-windows,x64-linux
-source-location-defaults.md: error.line-outside-default @x64-windows,x64-linux
-source-location-defaults.md: explicit-argument-overrides @x64-windows,x64-linux
-source-location-defaults.md: method-call-sites @x64-windows,x64-linux
-source-location-defaults.md: ordinary-default-alongside @x64-windows,x64-linux
+source-location-defaults.md: caller-file-and-line-across-files
+source-location-defaults.md: caller-line
+source-location-defaults.md: caller-line-differs-per-call-site
+source-location-defaults.md: caller-line-single-file
+source-location-defaults.md: error.field-default
+source-location-defaults.md: error.file-outside-default
+source-location-defaults.md: error.line-outside-default
+source-location-defaults.md: explicit-argument-overrides
+source-location-defaults.md: method-call-sites
+source-location-defaults.md: ordinary-default-alongside
 sqrt.md: sqrt.basic
 sqrt.md: sqrt.precision
 sqrt.md: sqrt.zero
@@ -9412,43 +9412,43 @@ test-declaration.md: implied-throws-accepts-bare-try
 test-declaration.md: implied-try-bare-assertion-compiles
 test-declaration.md: multi-word-name-round-trip
 test-declaration.md: namespace-qualified-name
-test-declaration.md: survives-dead-function-elimination @x64-windows,x64-linux
+test-declaration.md: survives-dead-function-elimination
 test-declaration.md: test-stays-an-ordinary-identifier
 test-uncaught-throw.md: bare-try-on-a-boxed-foreign-error-compiles
 test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
 test-uncaught-throw.md: error.function-does-not-relax
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
-test-uncaught-throw.md: implied-try-argument-of-explicit-try @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-argument-of-explicit-try
 test-uncaught-throw.md: implied-try-await
-test-uncaught-throw.md: implied-try-await-as-a-for-range-bound @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-await-as-a-for-range-bound
 test-uncaught-throw.md: implied-try-await-receiver-of-an-explicit-try
-test-uncaught-throw.md: implied-try-bounds-of-a-parenthesized-range-target @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-bounds-of-a-parenthesized-range-target
 test-uncaught-throw.md: implied-try-boxed-foreign-error
-test-uncaught-throw.md: implied-try-cast-operand-as-a-for-range-bound @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-cast-operand-as-a-for-range-bound
 test-uncaught-throw.md: implied-try-chain-receiver
-test-uncaught-throw.md: implied-try-explicit-try-of-a-range-checked-division @x64-windows,x64-linux
-test-uncaught-throw.md: implied-try-explicit-try-of-a-rebranded-call @x64-windows,x64-linux
-test-uncaught-throw.md: implied-try-for-source-iteration-error-is-absorbed @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-explicit-try-of-a-range-checked-division
+test-uncaught-throw.md: implied-try-explicit-try-of-a-rebranded-call
+test-uncaught-throw.md: implied-try-for-source-iteration-error-is-absorbed
 test-uncaught-throw.md: implied-try-foreign-error
-test-uncaught-throw.md: implied-try-iteration-error-in-a-for-range-bound @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-iteration-error-in-a-for-range-bound
 test-uncaught-throw.md: implied-try-managed-temporary
-test-uncaught-throw.md: implied-try-operand-of-a-parenthesized-target @x64-windows,x64-linux
-test-uncaught-throw.md: implied-try-reinterpreted-element-as-a-for-range-bound @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-operand-of-a-parenthesized-target
+test-uncaught-throw.md: implied-try-reinterpreted-element-as-a-for-range-bound
 test-uncaught-throw.md: implied-try-runtime-callee
-test-uncaught-throw.md: implied-try-true-arm-of-a-for-source-ternary @x64-windows,x64-linux
+test-uncaught-throw.md: implied-try-true-arm-of-a-for-source-ternary
 test-uncaught-throw.md: implied-try-value-position
 test-uncaught-throw.md: implied-try-witness-dispatch
-testing-assertions.md: a-failing-equal-on-an-alias-prints-both-values @x64-windows,x64-linux
-testing-assertions.md: caller-line-is-the-call-site @x64-windows,x64-linux
-testing-assertions.md: equal-infers-its-type-with-no-cast @x64-windows,x64-linux
-testing-assertions.md: error.forgotten-try @x64-windows,x64-linux
-testing-assertions.md: error.forgotten-try-names-the-callee-by-its-source-name @x64-windows,x64-linux
-testing-assertions.md: every-matcher-passes @x64-windows,x64-linux
-testing-assertions.md: every-matcher-reports-its-failure @x64-windows,x64-linux
-testing-assertions.md: fail-is-the-escape-hatch @x64-windows,x64-linux
-testing-assertions.md: first-failure-stops-the-body @x64-windows,x64-linux
-testing-assertions.md: message-is-appended @x64-windows,x64-linux
-testing-assertions.md: the-thrown-error-is-testfailure-assertion @x64-windows,x64-linux
+testing-assertions.md: a-failing-equal-on-an-alias-prints-both-values
+testing-assertions.md: caller-line-is-the-call-site
+testing-assertions.md: equal-infers-its-type-with-no-cast
+testing-assertions.md: error.forgotten-try
+testing-assertions.md: error.forgotten-try-names-the-callee-by-its-source-name
+testing-assertions.md: every-matcher-passes
+testing-assertions.md: every-matcher-reports-its-failure
+testing-assertions.md: fail-is-the-escape-hatch
+testing-assertions.md: first-failure-stops-the-body
+testing-assertions.md: message-is-appended
+testing-assertions.md: the-thrown-error-is-testfailure-assertion
 thread-constant-branches.md: a-binding-handler-reads-the-flag-and-is-left-alone
 thread-constant-branches.md: a-block-handler-runs-on-a-real-failure
 thread-constant-branches.md: a-candidate-inside-an-orphaned-region

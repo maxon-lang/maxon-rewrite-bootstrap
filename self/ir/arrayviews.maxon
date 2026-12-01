@@ -374,3 +374,13 @@ function appendViewOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let source = viewSource(l, view: view)
 	appendSpan(l, p: p, ms: ms, box: box, arr: arr, other: source, start: start, span: count)
 end 'appendViewOf'
+
+// lowerArrayViewSource lends the array a view sees, which the library tiers alone reach.
+function lowerArrayViewSource(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return viewSource(l, view: recv)
+end 'lowerArrayViewSource'
+
+// lowerArrayViewStart is the index in its array of a view's first element.
+function lowerArrayViewStart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return viewWord(l, view: recv, word: viewStartWord)
+end 'lowerArrayViewStart'

@@ -7039,10 +7039,16 @@ their rule).
   copy (and `clone()` of a view, which copies the view, becomes `toArray()`); a slice that is only read stays a view. A spec
   test whose meaning depends on the copy is skipped with that difference recorded.
 - **Library functions that read a run of bytes take a view.** Where maxon's take an `Array with Byte`, a library function
-  that only reads the bytes (`sha2.constantTimeEqual`, the AEADs' tag check, Curve25519's clamping, RSA-PSS's mask) takes a
-  `let ArrayView with Byte`, so a slice passed to it stays a view and is not copied; an array argument is lent as a view of
-  all of it, so every caller compiles as before. A parameter the function keeps, returns or hands to a built-in that takes
-  an array's buffer (the hashes' blocks, the AEADs' seal and open, `String.from`) stays an array.
+  that only reads the bytes takes a `let ArrayView with Byte`, so a slice passed to it stays a view and is not copied; an
+  array argument is lent as a view of all of it, so every caller compiles as before. So do `sha2.constantTimeEqual`; the
+  hashes (`sha256`, `sha384`, `sha512`, `sha1`, a `Digest`'s `update`); HMAC (`hmac`, an `HmacKey`'s `mac`); RSA's MGF1
+  seed, PSS mask and salt; Curve25519's clamping; the AEADs' tag check and split of sealed bytes; and the record layer's
+  seal (`Tls13RecordProtection` and `Tls12RecordProtection`, whose writer seals each fragment from its slice), whose open
+  reads the explicit nonce in the record and opens one copy of the body in place. They reach a built-in that takes an
+  array's buffer and an offset (the hashes' blocks) through the view's raw `source()` and `start()`, which only the library
+  may call (`E3185`). A parameter the function keeps or returns, or hands to a built-in that reads an array's whole buffer
+  (the AES-GCM routines' nonce, additional data and data, `String.from`), stays an array, and so does one an interface
+  requires as an array (`aead.Aead`'s `seal`, `open` and in-place forms).
 - **`Awaitable` is a built-in interface maxon lacks.** A bound that only a promise meets (see "Generics"), so a library
   collection of promises can offer `awaitAny` (`Slots with T`, `stdlib/collections/slots`); maxon has `awaitAny` only on an
   array of promises.

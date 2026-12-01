@@ -1099,6 +1099,12 @@ var tableFunctions = []function{
 	// slice is a view of the view's elements from start up to endIndex, which fails with indexOutOfBounds where they are not a
 	// run of the view, and borrows the array the view does.
 	{Owner: "ArrayView", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "Self", Throws: "ArrayError", Intrinsic: "ArrayViewSlice"},
+	// source and start are a view's raw doors, which only the library tiers go through (E3185): the array the view sees, lent
+	// under the view's own borrow and read-only, and the index of the view's first element in it, so that library code hands a
+	// built-in that takes an array's buffer and an offset (a ByteBuffer parameter) the run a view sees. A view of a fixed array
+	// lends the fixed array's box as an array, which it is.
+	{Owner: "ArrayView", Name: "source", Result: "Array with Element", Lends: true, Intrinsic: "ArrayViewSource", Raw: &rawSurface{What: "the array a view sees is reachable", Instead: "read the view"}},
+	{Owner: "ArrayView", Name: "start", Result: "ElementIndex", Intrinsic: "ArrayViewStart", Raw: &rawSurface{What: "the index of a view's run in its array is reachable", Instead: "read the view from its index 0"}},
 	// equals and contains compare elements as an array's built-in equals and contains do, which the checker holds to the
 	// elements this compiler compares in place (checkArrayViewEqualsArgs). findFirst is the library's, an array's and a view's
 	// alike (stdlib/collections/array).

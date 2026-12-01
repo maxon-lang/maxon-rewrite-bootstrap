@@ -147,7 +147,7 @@ type TlsRecordState
 		end 'width'
 	end 'tls12ExplicitBytes'
 
-	function tls12Nonce(sequenceNumber TlsSequenceNumber, explicit ByteArray) returns ByteArray
+	function tls12Nonce(sequenceNumber TlsSequenceNumber, explicit ArrayView with Byte) returns ByteArray
 		return match kind 'nonce'
 			aesGcm gives tlsConcatenated(iv, tail: explicit)
 			chaCha20Poly1305 gives xorNonce(sequenceNumber)
@@ -176,15 +176,6 @@ type TlsRecordState
 		end 'aead'
 	end 'sealInPlace'
 
-	function open(nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws TlsRecordError
-		return try openWith(nonce, sealed: sealed, additionalData: additionalData) otherwise (failure) 'refused'
-			match failure 'reason'
-				authenticationFailed then throw TlsRecordError.badRecordMac
-				default panic("TlsRecordState: the AEAD refused a nonce this layer sized")
-			end 'reason'
-		end 'refused'
-	end 'open'
-
 	// openIn opens the sealed bytes of buffer from from to until where they are (the AEAD's openInPlace), leaving the
 	// plaintext in the bytes before the tag; a forgery leaves the buffer as it was.
 	function openIn(nonce ByteArray, mutates buffer ByteArray, from ElementIndex, until ElementIndex, additionalData ByteArray) throws TlsRecordError
@@ -208,13 +199,6 @@ type TlsRecordState
 			chaCha20Poly1305(cipher) then try cipher.openInPlace(buffer, from: from, until: until, nonce: nonce, additionalData: additionalData)
 		end 'aead'
 	end 'openInWith'
-
-	function openWith(nonce ByteArray, sealed ByteArray, additionalData ByteArray) returns ByteArray throws aead.AeadError
-		return match aead 'aead'
-			aesGcm(cipher) gives try cipher.open(nonce, sealed: sealed, additionalData: additionalData)
-			chaCha20Poly1305(cipher) gives try cipher.open(nonce, sealed: sealed, additionalData: additionalData)
-		end 'aead'
-	end 'openWith'
 end 'TlsRecordState'
 
 /// One direction's TLS 1.3 record protection (RFC 8446 section 5): it seals or opens one record at
@@ -230,7 +214,7 @@ public type Tls13RecordProtection implements TlsRecordOpener
 
 	/// The protected record of `plaintext`, with `paddingLength` zero bytes after the inner content
 	/// type.
-	public function seal(mutates self, contentType TlsContentType, plaintext ByteArray, paddingLength TlsPaddingLength = 0) returns ByteArray throws TlsRecordError
+	public function seal(mutates self, contentType TlsContentType, plaintext ArrayView with Byte, paddingLength TlsPaddingLength = 0) returns ByteArray throws TlsRecordError
 		let sequenceNumber = try state.sequence()
 		try tlsRequireProtectedType(contentType)
 		if (try plaintext.count() + 1 + paddingLength otherwise panic("out of range")) > tlsMaxInnerPlaintextBytes 'overflow'
@@ -245,7 +229,7 @@ public type Tls13RecordProtection implements TlsRecordOpener
 		let header = tlsRecordHeader(TlsContentType.applicationData, version: tlsRecordVersion, bodyBytes: bodyBytes)
 		var record = ByteArray.create(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"), zeroed: false)
 		record.append(header.clone())
-		record.append(plaintext.clone())
+		record.append(plaintext.toArray())
 		record.push(try contentType.rawValue as Byte otherwise panic("out of range"))
 		record.resize(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"))
 		let innerEnd = try tlsRecordHeaderBytes + innerBytes otherwise panic("out of range")
@@ -266,8 +250,12 @@ public type Tls13RecordProtection implements TlsRecordOpener
 			throw TlsRecordError.recordOverflow
 		end 'ciphertextLength'
 		let header = tlsRecordPart(record, start: 0, endIndex: tlsRecordHeaderBytes)
-		let body = tlsRecordPart(record, start: tlsRecordHeaderBytes, endIndex: record.count())
-		let inner = try state.open(state.xorNonce(sequenceNumber), sealed: body, additionalData: header)
+		// The body is copied once and opened in that copy where it lies (the AEAD's open in place): the copy is the plaintext,
+		// with no body or sealed array cut out of the record first.
+		var inner = try record.slice(tlsRecordHeaderBytes, endIndex: record.count()).toArray() otherwise panic("open: the framing was checked")
+		let sealedEnd = inner.count()
+		try state.openIn(state.xorNonce(sequenceNumber), buffer: inner, from: 0, until: sealedEnd, additionalData: header)
+		inner.truncate(try sealedEnd - tlsTagBytes otherwise panic("TlsRecordProtection: an opened record holds its tag"))
 		if inner.count() > tlsMaxInnerPlaintextBytes then throw TlsRecordError.recordOverflow
 		var typeIndex = inner.count()
 		while typeIndex > 0 and tlsRecordByte(inner, offset: typeIndex - 1) == 0 'padding'
@@ -277,9 +265,8 @@ public type Tls13RecordProtection implements TlsRecordOpener
 		let contentType = try tlsProtectedType(tlsRecordByte(inner, offset: typeIndex - 1))
 		state.advance()
 		// The content type and the padding are cut off the opened bytes where they are: no copy of the plaintext is made.
-		var plaintext = inner
-		plaintext.truncate(typeIndex - 1)
-		return TlsOpenedRecord.create(contentType, plaintext: plaintext)
+		inner.truncate(typeIndex - 1)
+		return TlsOpenedRecord.create(contentType, plaintext: inner)
 	end 'open'
 
 	// openIn is open of the whole protected record that lies in buffer from from to until, opened where it lies: no copy of
@@ -322,7 +309,7 @@ public type Tls12RecordProtection implements TlsRecordOpener
 
 	/// The protected record of `plaintext`; an AES-GCM record carries the sequence number as its
 	/// explicit nonce.
-	public function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
+	public function seal(mutates self, contentType TlsContentType, plaintext ArrayView with Byte) returns ByteArray throws TlsRecordError
 		let sequenceNumber = try state.sequence()
 		try tlsRequireProtectedType(contentType)
 		if plaintext.count() > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
@@ -337,7 +324,7 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		record.append(explicit)
 		// The plaintext is copied into the record once, the tag's room after it, and the AEAD seals it where it lies.
 		let plaintextStart = record.count()
-		record.append(plaintext.clone())
+		record.append(plaintext.toArray())
 		record.resize(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"))
 		let plaintextEnd = try plaintextStart + plaintext.count() otherwise panic("out of range")
 		if plaintextStart > plaintextEnd or plaintextEnd > tlsRecordLimit or plaintextEnd + tlsTagBytes > record.count() then panic("TlsRecordProtection: the record was sized for its tag")
@@ -358,16 +345,20 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		if (try record.count() - tlsRecordHeaderBytes otherwise panic("out of range")) > tlsMaxCiphertext12Bytes 'ciphertextLength'
 			throw TlsRecordError.recordOverflow
 		end 'ciphertextLength'
-		let body = tlsRecordPart(record, start: tlsRecordHeaderBytes, endIndex: record.count())
 		let explicitBytes = state.tls12ExplicitBytes()
-		if body.count() < (try explicitBytes + tlsTagBytes otherwise panic("out of range")) 'tooShort'
+		if (try record.count() - tlsRecordHeaderBytes otherwise panic("out of range")) < (try explicitBytes + tlsTagBytes otherwise panic("out of range")) 'tooShort'
 			throw TlsRecordError.badRecordMac
 		end 'tooShort'
-		let explicit = tlsRecordPart(body, start: 0, endIndex: explicitBytes)
-		let sealed = tlsRecordPart(body, start: explicitBytes, endIndex: body.count())
-		let nonce = state.tls12Nonce(sequenceNumber, explicit: explicit)
-		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: try sealed.count() - tlsTagBytes otherwise panic("out of range"))
-		let plaintext = try state.open(nonce, sealed: sealed, additionalData: additionalData)
+		let sealedStart = try tlsRecordHeaderBytes + explicitBytes otherwise panic("out of range")
+		// The explicit nonce is read in the record, and the sealed bytes are copied once and opened in that copy where they lie
+		// (the AEAD's open in place): the copy is the plaintext, with no body, explicit nonce or sealed array cut out first.
+		let nonce = state.tls12Nonce(sequenceNumber, explicit: try record.slice(tlsRecordHeaderBytes, endIndex: sealedStart) otherwise panic("open: the record holds its explicit nonce"))
+		var plaintext = try record.slice(sealedStart, endIndex: record.count()).toArray() otherwise panic("open: the record holds its explicit nonce")
+		let sealedEnd = plaintext.count()
+		let plaintextEnd = try sealedEnd - tlsTagBytes otherwise panic("open: the record holds its tag")
+		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: plaintextEnd)
+		try state.openIn(nonce, buffer: plaintext, from: 0, until: sealedEnd, additionalData: additionalData)
+		plaintext.truncate(plaintextEnd)
 		if plaintext.count() > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
 		state.advance()
 		return TlsOpenedRecord.create(contentType, plaintext: plaintext)
@@ -389,7 +380,7 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		let sealedStart = try bodyStart + explicitBytes otherwise panic("out of range")
 		if sealedStart > until then panic("TlsRecordProtection: the record holds its explicit nonce and tag")
 		let plaintextEnd = until - tlsTagBytes
-		let nonce = state.tls12Nonce(sequenceNumber, explicit: tlsRecordPart(buffer, start: bodyStart, endIndex: sealedStart))
+		let nonce = state.tls12Nonce(sequenceNumber, explicit: try buffer.slice(bodyStart, endIndex: sealedStart) otherwise panic("openIn: the record holds its explicit nonce"))
 		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: try plaintextEnd - sealedStart otherwise panic("out of range"))
 		try state.openIn(nonce, buffer: buffer, from: sealedStart, until: until, additionalData: additionalData)
 		if (try plaintextEnd - sealedStart otherwise panic("out of range")) > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
@@ -407,7 +398,7 @@ function tlsRequireProtectedType(contentType TlsContentType) throws TlsRecordErr
 	if not contentType.isProtectable() then throw TlsRecordError.invalidContentType
 end 'tlsRequireProtectedType'
 
-function tlsRequireContent(contentType TlsContentType, plaintext ByteArray) throws TlsRecordError
+function tlsRequireContent(contentType TlsContentType, plaintext ArrayView with Byte) throws TlsRecordError
 	if plaintext.count() == 0 and contentType != TlsContentType.applicationData then throw TlsRecordError.emptyFragment
 end 'tlsRequireContent'
 
@@ -441,7 +432,7 @@ function tlsRecordHeader(contentType TlsContentType, version TlsRecordVersion, b
 	return header
 end 'tlsRecordHeader'
 
-public function tlsRecordByte(bytes ByteArray, offset ElementIndex) returns Byte
+public function tlsRecordByte(bytes ArrayView with Byte, offset ElementIndex) returns Byte
 	return try bytes.get(offset) otherwise panic("tlsRecordByte: the offset was checked against the length")
 end 'tlsRecordByte'
 
@@ -464,8 +455,8 @@ function tls12AdditionalData(sequenceNumber TlsSequenceNumber, contentType TlsCo
 	return additionalData
 end 'tls12AdditionalData'
 
-function tlsConcatenated(head ByteArray, tail ByteArray) returns ByteArray
+function tlsConcatenated(head ByteArray, tail ArrayView with Byte) returns ByteArray
 	var joined = head.clone()
-	joined.append(tail.clone())
+	joined.append(tail.toArray())
 	return joined
 end 'tlsConcatenated'

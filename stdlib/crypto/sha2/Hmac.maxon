@@ -5,7 +5,7 @@ let hmacInnerPadByte = 0x36
 let hmacOuterPadByte = 0x5c
 
 /// The full-length HMAC of `message` under `key`, for a key of any length.
-public function hmac(algorithm HashAlgorithm, key ByteArray, message ByteArray) returns ByteArray
+public function hmac(algorithm HashAlgorithm, key ByteArray, message ArrayView with Byte) returns ByteArray
 	return HmacKey.create(algorithm, key: key).mac(message)
 end 'hmac'
 
@@ -31,7 +31,7 @@ export type HmacKey
 	end 'create'
 
 	/// The HMAC of `message` under the key.
-	export function mac(message ByteArray) returns ByteArray
+	export function mac(message ArrayView with Byte) returns ByteArray
 		if message.count() <= self.algorithm.oneShotBytes() 'oneShot'
 			let blockBytes = self.algorithm.blockBytes()
 			let inner = sha2From(self.algorithm, start: self.innerState.clone(), consumed: blockBytes, data: message)

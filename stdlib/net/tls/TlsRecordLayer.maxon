@@ -44,7 +44,7 @@ export enum TlsInboundVersion
 end 'TlsInboundVersion'
 
 export interface TlsRecordCipher requires service
-	function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
+	function seal(mutates self, contentType TlsContentType, plaintext ArrayView with Byte) returns ByteArray throws TlsRecordError
 	function open(mutates self, record ByteArray) returns TlsOpenedRecord throws TlsRecordError
 	// openIn is open of the record that lies in buffer from from to until, which a protected record is opened in place of.
 	function openIn(mutates self, mutates buffer ByteArray, from ElementIndex, until ElementIndex) returns TlsOpenedRecord throws TlsRecordError
@@ -57,10 +57,10 @@ type TlsPlaintextCipher implements TlsRecordCipher
 		return Self{nextVersion: firstVersion}
 	end 'create'
 
-	function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
+	function seal(mutates self, contentType TlsContentType, plaintext ArrayView with Byte) returns ByteArray throws TlsRecordError
 		if plaintext.count() > tlsMaxPlaintextBytes then throw TlsRecordError.recordOverflow
 		var record = tlsRecordHeader(contentType, version: nextVersion, bodyBytes: plaintext.count())
-		record.append(plaintext.clone())
+		record.append(plaintext.toArray())
 		nextVersion = tlsRecordVersion
 		return record
 	end 'seal'
@@ -84,7 +84,7 @@ export type TlsTls13Cipher implements TlsRecordCipher
 		return Self{protection: protection}
 	end 'create'
 
-	function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
+	function seal(mutates self, contentType TlsContentType, plaintext ArrayView with Byte) returns ByteArray throws TlsRecordError
 		return try protection.seal(contentType, plaintext: plaintext)
 	end 'seal'
 
@@ -107,7 +107,7 @@ export type TlsTls12Cipher implements TlsRecordCipher
 		return Self{protection: protection}
 	end 'create'
 
-	function seal(mutates self, contentType TlsContentType, plaintext ByteArray) returns ByteArray throws TlsRecordError
+	function seal(mutates self, contentType TlsContentType, plaintext ArrayView with Byte) returns ByteArray throws TlsRecordError
 		return try protection.seal(contentType, plaintext: plaintext)
 	end 'seal'
 
@@ -128,12 +128,12 @@ end 'tlsOpenProtected'
 // tlsOpenProtectedIn is tlsOpenProtected of the record that lies in buffer from from to until: a change_cipher_spec is cut
 // out and read as plaintext, and a protected record opened where it lies.
 function tlsOpenProtectedIn(mutates opener Opener, mutates buffer ByteArray, from ElementIndex, until ElementIndex) uses Opener returns TlsOpenedRecord throws TlsRecordError where Opener implements TlsRecordOpener
-	let record = tlsRecordPart(buffer, start: from, endIndex: try from + tlsRecordHeaderBytes otherwise panic("out of range"))
-	if (try until - from otherwise panic("out of range")) >= tlsRecordHeaderBytes and tlsIsChangeCipherSpec(record) then return try tlsOpenPlaintext(tlsRecordPart(buffer, start: from, endIndex: until))
+	// The header is read where it lies, a view whose borrow ends with the test, before the opener changes the buffer.
+	if (try until - from otherwise panic("out of range")) >= tlsRecordHeaderBytes and tlsIsChangeCipherSpec(try buffer.slice(from, endIndex: from + tlsRecordHeaderBytes) otherwise panic("tlsOpenProtectedIn: the header lies in the buffer")) then return try tlsOpenPlaintext(tlsRecordPart(buffer, start: from, endIndex: until))
 	return try opener.openIn(buffer, from: from, until: until)
 end 'tlsOpenProtectedIn'
 
-function tlsIsChangeCipherSpec(record ByteArray) returns bool
+function tlsIsChangeCipherSpec(record ArrayView with Byte) returns bool
 	if record.count() <= tlsRecordTypeOffset then return false
 	let contentType = try TlsContentType.fromRawValue(tlsRecordByte(record, offset: tlsRecordTypeOffset)) otherwise return false
 	return contentType == TlsContentType.changeCipherSpec
@@ -193,15 +193,8 @@ export type TlsRecordWriter
 		while true 'eachFragment'
 			var stop = try start + tlsMaxPlaintextBytes otherwise panic("out of range")
 			if stop > data.count() then stop = data.count()
-			// Data that is one fragment whole is sealed as it is, with no copy of it cut out first.
-			if start == 0 and stop == data.count() 'whole'
-				let whole = try cipher.seal(contentType, plaintext: data) otherwise (failure) 'refusedWhole'
-					throw tlsRecordFailure(failure)
-				end 'refusedWhole'
-				records.push(whole)
-				return
-			end 'whole'
-			let sealed = try cipher.seal(contentType, plaintext: tlsRecordPart(data, start: start, endIndex: stop)) otherwise (failure) 'refused'
+			// Each fragment is sealed from where it lies in the data, a view: no copy of it is cut out first.
+			let sealed = try cipher.seal(contentType, plaintext: try data.slice(start, endIndex: stop) otherwise panic("writeFragments: a fragment lies in the data")) otherwise (failure) 'refused'
 				throw tlsRecordFailure(failure)
 			end 'refused'
 			records.push(sealed)
