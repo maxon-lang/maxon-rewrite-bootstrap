@@ -23,6 +23,16 @@ let maxUnrolledTrips = 16 as Count
 // maxUnrolledInstrs is the most instructions the copies of one loop may add.
 let maxUnrolledInstrs = 384 as Count
 
+// maxUnrolledLoops is the most loops of one function that are unrolled in full. Each one is a round of the analyses over
+// the whole function, so a function that holds many small loops (a dispatch over every encoding, each case writing its
+// bytes in a loop) is left with all but these as written.
+let maxUnrolledLoops = 4 as Count
+
+// maxRepeatedInstrs is the most instructions the copies of the loops of one function that are split or peeled may add. What
+// they grow a function by is the bound, not how many of them it has, so the loops of one SHA-2 round function are not left
+// as written because the loops of the other hash functions inlined beside them came first.
+let maxRepeatedInstrs = 2048 as Count
+
 // maxCountedTrips is the most iterations the count of a loop runs the test for: a loop that runs more is not unrolled, and
 // one whose count is known may still have its body repeated (splits), at most maxSplitFactor times and, to be worth it,
 // at least minSplitFactor.
@@ -44,6 +54,12 @@ let noUnrollSlot = 0 as Count
 export type Unroller
 	// unrolled is how many loops the pass unrolled, over every function it was given.
 	export var unrolled as Count
+	// The function being optimized: how many loops were unrolled in full, and how many more instructions the copies of its
+	// splits and peels may add. Of the loop being decided: whether it is unrolled in full, and what it adds otherwise.
+	var fullLoops as Count
+	var room as Count
+	var whole as bool
+	var grown as Count
 	var editor as Editor
 	// The loop being decided: by block, whether it is in it, and its blocks in reverse postorder; its header, the block
 	// that goes back to it, the block that enters it, the edge of the latch's branch that goes back and how many times it
@@ -84,7 +100,7 @@ export type Unroller
 	var fits as Array with bool
 
 	export static function new() returns Unroller
-		return Unroller{unrolled: 0, editor: Editor.new(), inLoop: Array.create(0), loopBlocks: Array.create(0), head: 0, latch: 0, entering: 0, backOnTrue: false, trips: 0, copies: 0, chained: false, known: Array.create(0), values: ir.WordList.create(0), nextKnown: Array.create(0), nextValues: ir.WordList.create(0), definedIn: Array.create(0), slotOf: Array.create(0), outside: ir.RegList.create(0), reads: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), opened: Array.create(0), taken: Array.create(0), datums: Array.create(0), tables: Array.create(0), fits: Array.create(0)}
+		return Unroller{unrolled: 0, fullLoops: 0, room: 0, whole: false, grown: 0, editor: Editor.new(), inLoop: Array.create(0), loopBlocks: Array.create(0), head: 0, latch: 0, entering: 0, backOnTrue: false, trips: 0, copies: 0, chained: false, known: Array.create(0), values: ir.WordList.create(0), nextKnown: Array.create(0), nextValues: ir.WordList.create(0), definedIn: Array.create(0), slotOf: Array.create(0), outside: ir.RegList.create(0), reads: ir.RegList.create(0), names: ir.RegList.create(0), params: ir.RegList.create(0), opened: Array.create(0), taken: Array.create(0), datums: Array.create(0), tables: Array.create(0), fits: Array.create(0)}
 	end 'new'
 
 	// unroll unrolls one loop of f that runs a constant number of times, if f has one, and gives whether it did. f is in SSA
@@ -96,6 +112,8 @@ export type Unroller
 				editor.begin(f)
 				self.rewrite(f, defs: analysis.flow.defs)
 				editor.finish(f)
+				if whole then fullLoops = plusOne(fullLoops)
+				if not whole then room = try room - grown otherwise 0
 				unrolled = plusOne(unrolled)
 				return true
 			end 'unrolls'
@@ -121,14 +139,25 @@ export type Unroller
 		return false
 	end 'peel'
 
-	// decide finds whether loop l may be unrolled, and how many times it runs, or else whether its first iteration is
-	// peeled (peels), which is one copy.
+	// beginFunction gives the next function its loops and room for copies.
+	export function beginFunction(mutates self)
+		fullLoops = 0
+		room = maxRepeatedInstrs
+	end 'beginFunction'
+
+	// decide finds whether loop l may be unrolled, and how many times it runs, or else whether its body is repeated in it
+	// (splits) or its first iteration is peeled (peels), which is one copy. A loop that is unrolled in full when the function
+	// has unrolled maxUnrolledLoops is left as it is. So is a split or peel whose copies add more than the function has room
+	// for, and a later one that adds less may still be copied.
 	function decide(mutates self, f ir.IrFunction, l Count, analysis Analysis, facts LoopFacts) returns bool
 		var size as Count
 		if not self.shape(f, l: l, analysis: analysis, facts: facts, size: size) then return false
 		chained = false
+		whole = false
 		let counted = self.count(f, defs: analysis.flow.defs)
 		if counted and trips <= maxUnrolledTrips and (try size * trips otherwise maxUnrolledInstrs + 1) <= maxUnrolledInstrs 'unrolled'
+			if fullLoops >= maxUnrolledLoops then return false
+			whole = true
 			copies = trips
 		end 'unrolled' else if counted and self.splits(f, size: size) 'split'
 			chained = true
@@ -136,6 +165,8 @@ export type Unroller
 			if not self.peels(f, size: size, defs: analysis.flow.defs) then return false
 			self.copiesOnce()
 		end 'notUnrolled'
+		grown = try size * copies otherwise maxRepeatedInstrs + 1
+		if not whole and grown > room then return false
 		return self.findOutside(f, flow: analysis.flow)
 	end 'decide'
 
