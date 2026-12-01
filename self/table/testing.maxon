@@ -12,7 +12,7 @@ export function contains(text String, fragment String) returns bool
 	let m = fragment.byteLength()
 	if m > n then return false
 	let last = n - m
-	for start in 0 upto try last + 1 otherwise last 'starts'
+	for start in 0 upto last + 1 'starts'
 		var same = true
 		for i in 0 upto m 'bytes'
 			if text.byteAt(try start + i otherwise 0 as Count) != fragment.byteAt(i) 'differs'

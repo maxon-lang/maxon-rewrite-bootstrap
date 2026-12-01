@@ -307,6 +307,7 @@ func emitMaxonColumns(sb *strings.Builder, t table) {
 		}
 		fmt.Fprintf(sb, "\tend 'op'\nend '%s'\n\n", c.function)
 	}
+	emitMaxonWidths(sb, t)
 	sb.WriteString("// provenTwin is the row that does what a built-in row does where the checker proved what the row requires, with no failure\n// exit, or none for a row that has no such twin.\nexport function provenTwin(b Builtins, f FuncID) returns table.Option with FuncID\n")
 	for _, f := range t.fns {
 		if f.Proven == "" {
@@ -316,6 +317,26 @@ func emitMaxonColumns(sb *strings.Builder, t table) {
 		fmt.Fprintf(sb, "\tif f == b.%sFunc '%s'\n\t\treturn table.Option.some(b.%sFunc)\n\tend '%s'\n", label, label, lowerFirst(f.Proven), label)
 	}
 	sb.WriteString("\treturn table.Option.none\nend 'provenTwin'\n\n")
+}
+
+// emitMaxonWidths writes intrinsicWidth, how many elements a call of an intrinsic covers from its argument 0 on, which the
+// requirement requiresRoom needs inside the receiver's count: a function from each intrinsic to its Width, named by the width so
+// that a new intrinsic fails the build until the table gives it one. intrNone covers the one element a row that says nothing does.
+func emitMaxonWidths(sb *strings.Builder, t table) {
+	sb.WriteString("// intrinsicWidth is how many elements a call of an intrinsic covers from its argument 0 on.\nexport function intrinsicWidth(op Intrinsic) returns Count\n\treturn match op 'op'\n")
+	byWidth := map[int][]string{defaultWidth: {"intrNone"}}
+	for _, in := range t.intrinsics {
+		byWidth[in.width] = append(byWidth[in.width], "intr"+in.name)
+	}
+	widths := make([]int, 0, len(byWidth))
+	for w := range byWidth {
+		widths = append(widths, w)
+	}
+	slices.Sort(widths)
+	for _, w := range widths {
+		fmt.Fprintf(sb, "\t\t%s gives %d\n", strings.Join(byWidth[w], " or\n\t\t"), w)
+	}
+	sb.WriteString("\tend 'op'\nend 'intrinsicWidth'\n\n")
 }
 
 // emitMaxonRawSurface writes what the checker refuses outside the library tiers (E3185): the types of maxon's raw surface,
@@ -459,10 +480,16 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 		if f.Self != "" {
 			m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].selfConv = %s", id, maxonConv(f.Self))
 		}
-		m.line("b.%sMethods.insert(%q, value: %s)", prefix, f.Name, id)
+		// A twin is chosen by the checker for a call of the row it stands in for, so a call of the name finds the row that has it.
+		if f.Field == "" {
+			m.line("b.%sMethods.insert(%q, value: %s)", prefix, f.Name, id)
+		}
 	}
 	if f.Field != "" {
 		m.line("b.%sFunc = %s", lowerFirst(f.Field), id)
+	}
+	if f.Proven != "" {
+		m.line("b.%sFunc = %s", lowerFirst(f.provenCheckedField()), id)
 	}
 }
 

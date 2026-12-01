@@ -203,6 +203,8 @@ type intrinsic struct {
 	// requires, count and measure are the columns of the same names, given by the rows of the intrinsic and, once they are
 	// all read, the default where none gave one.
 	requires, count, measure string
+	// width is the column of that name: how many elements the access covers, 1 where no row says.
+	width int
 	// changesSelf is whether a row of the intrinsic mutates or consumes its receiver, which decides the default of count.
 	changesSelf bool
 }
@@ -222,7 +224,7 @@ func load() table {
 				fail("the synthesized intrinsic %s is also a row's", name)
 			}
 		}
-		t.intrinsics = append(t.intrinsics, intrinsic{name: name, requires: requiresNone, count: countKeep, measure: measureNone})
+		t.intrinsics = append(t.intrinsics, intrinsic{name: name, requires: requiresNone, count: countKeep, measure: measureNone, width: defaultWidth})
 	}
 	for _, a := range typeAliases {
 		fn{Name: a.Name}.checkType(parseType(a.Type))
@@ -303,13 +305,14 @@ func loadFunctions(rows []function) table {
 			in.requires = mergeColumn(f.Intrinsic, "Requires", in.requires, f.Requires)
 			in.count = mergeColumn(f.Intrinsic, "Count", in.count, f.Count)
 			in.measure = mergeColumn(f.Intrinsic, "Measure", in.measure, f.Measure)
+			in.width = mergeWidth(f.Intrinsic, in.width, f.Width)
 			in.changesSelf = in.changesSelf || changesSelf
 			checkSharedFailure(t.fns, f)
 			continue
 		}
 		seen[f.Intrinsic] = len(t.intrinsics)
 		t.intrinsics = append(t.intrinsics, intrinsic{name: f.Intrinsic, checked: f.Checked, ownsOperands: f.OwnsOperands, runtimeOnly: f.RuntimeOnly, mayOverlap: f.MayOverlap,
-			requires: f.Requires, count: f.Count, measure: f.Measure, changesSelf: changesSelf})
+			requires: f.Requires, count: f.Count, measure: f.Measure, width: f.Width, changesSelf: changesSelf})
 	}
 	for i := range t.intrinsics {
 		t.intrinsics[i].resolveColumns()
@@ -329,6 +332,21 @@ func mergeColumn(intrinsicName, column, have, row string) string {
 	panic(&tableError{fmt.Sprintf("the rows of intrinsic %s disagree on %s: %s and %s", intrinsicName, column, have, row)})
 }
 
+// defaultWidth is the Width of an access whose row says none: the one element the other requirements are about.
+const defaultWidth = 1
+
+// mergeWidth is the Width of an intrinsic after one more of its rows: 0, which a row that leaves the column out has, says
+// nothing, and the rows that say it say the same.
+func mergeWidth(intrinsicName string, have, row int) int {
+	switch {
+	case row == 0:
+		return have
+	case have == 0 || have == row:
+		return row
+	}
+	panic(&tableError{fmt.Sprintf("the rows of intrinsic %s disagree on Width: %d and %d", intrinsicName, have, row)})
+}
+
 // refinesCount is whether a twin's count effect says what its checked row's does, or says it exactly: where the checked
 // row fails nothing changed, so shrink is true of both of its exits and the twin, which has only the success, shrinks by one.
 func refinesCount(twin, checked string) bool {
@@ -343,6 +361,9 @@ func (in *intrinsic) resolveColumns() {
 	}
 	if in.measure == "" {
 		in.measure = measureNone
+	}
+	if in.width == 0 {
+		in.width = defaultWidth
 	}
 	switch {
 	case in.count == "" && in.changesSelf:
@@ -365,15 +386,25 @@ func (f fn) checkColumns() {
 			fail("%s: %s is %q, which is none of %v", key, c.name, c.value, c.values)
 		}
 	}
-	hasReceiver := f.Owner != "" && !f.Static && !isPrimOwner(f.Owner)
-	describesReceiver := f.Requires != "" || f.Count != "" || f.Measure != "" || f.Proven != ""
+	hasReceiver := f.Owner != "" && !f.Static
+	describesReceiver := f.Requires != "" || f.Count != "" || f.Measure != "" || f.Proven != "" || f.Width != 0
 	if describesReceiver && !hasReceiver {
-		fail("%s: Requires, Count, Measure and Proven describe a method of a type of the table on its receiver", key)
+		fail("%s: Requires, Count, Measure, Width and Proven describe a method of a type of the table on its receiver", key)
+	}
+	if f.Width < 0 || (f.Width != 0 && f.Requires != requiresRoom) {
+		fail("%s: Width is the elements that a requiresRoom row covers, from 1 on, and no other row has one", key)
 	}
 	switch f.Requires {
 	case requiresIndexBelow:
 		if len(f.params) == 0 || f.params[0].ty.name != "ElementIndex" {
 			fail("%s: Requires %s names argument 0, which is no ElementIndex", key, f.Requires)
+		}
+	case requiresRoom:
+		if len(f.params) == 0 || (f.params[0].ty.name != "ElementIndex" && f.params[0].ty.name != "Count") {
+			fail("%s: Requires %s names argument 0, which is neither an ElementIndex nor a Count", key, f.Requires)
+		}
+		if f.Width == 0 {
+			fail("%s: Requires %s says no Width", key, f.Requires)
 		}
 	case "", requiresNone, requiresNonEmpty:
 	default:
@@ -442,15 +473,15 @@ func (t table) checkTwins() {
 		if want.requires == requiresNone {
 			fail("%s: it has a twin and Requires nothing for the twin to rely on", key)
 		}
-		if want.requires != got.requires || !refinesCount(got.count, want.count) {
-			fail("%s: its twin %s needs %s and has the count effect %s, where it needs %s and has %s", key, checked.Proven, got.requires, got.count, want.requires, want.count)
+		if want.requires != got.requires || want.width != got.width || !refinesCount(got.count, want.count) {
+			fail("%s: its twin %s needs %s of width %d and has the count effect %s, where it needs %s of width %d and has %s", key, checked.Proven, got.requires, got.width, got.count, want.requires, want.width, want.count)
 		}
 	}
 }
 
 // primOwners are the Owners of methods of a primitive, which is no type the table declares, each with the lowerCamelCase
 // prefix of its Builtins fields: the type (stringTy) and the methods (stringMethods).
-var primOwners = map[string]string{"String": "string", "Character": "character"}
+var primOwners = map[string]string{"String": "string", "Character": "character", "Word64": "word64", "Word32": "word32", "Word16": "word16"}
 
 // isPrimOwner is whether owner is a primitive's.
 func isPrimOwner(owner string) bool {

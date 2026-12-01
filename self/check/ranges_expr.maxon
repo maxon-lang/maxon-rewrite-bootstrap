@@ -4,8 +4,9 @@ union Unchecked
 	// index is a get or a set of a fixed array that states its count, at an index not proven inside it.
 	index(method String, count Count)
 	// access is a get or a set of the collection receiver at the index argument, or another call whose precondition on
-	// the collection's count the analysis did not prove.
-	access(receiver ast.NodeID, index ast.NodeID, requirement ast.Precondition)
+	// the collection's count the analysis did not prove: width is how many elements it covers from the index on, and count how
+	// the collection's count is written, count() or byteLength().
+	access(receiver ast.NodeID, index ast.NodeID, requirement ast.Precondition, width Count, count String)
 	operation(op String, fails Byte, node ast.NodeID, ty ast.TypeID)
 	cast(ty ast.TypeID)
 	// recovered is a cast of a value of the interface iface to the type ty, which fails when it holds another.
@@ -95,7 +96,7 @@ end 'flippedComparison'
 
 // Offset is an expression whose value is a place moved by a constant: the place itself, 'p + c', 'p - c' or 'c + p'. node
 // is the operand that names the place. exact is whether the sum is computed exactly, so that wherever its value is reached
-// it is the place's moved by the constant: checked arithmetic fails past its word instead, and a bits(64) pattern wraps.
+// it is the place's moved by the constant: checked arithmetic fails past its word instead, and a bit pattern wraps.
 type Offset
 	export var at as Place
 	export var node as ast.NodeID
@@ -118,7 +119,7 @@ function rangeOffsetOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	end 'other'
 	let op = ast.binaryExprOp(ms.tree(), id: e)
 	if op != "+" and op != "-" then return table.Option.none
-	let exact = not ast.isWordPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand)
+	let exact = not ast.isBitPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand)
 	let l = ast.binaryExprL(ms.tree(), id: e)
 	let right = ast.binaryExprR(ms.tree(), id: e)
 	match consumes rangeConstantOf(r, p: p, ms: ms, e: right) 'right'
@@ -450,7 +451,7 @@ function rangeSubscript(mutates r Ranges, p ast.Project, ms ast.ModuleState, e a
 	let obj = ast.indexExprObj(ms.tree(), id: e)
 	if r.probing or not isMeasuredType(p, ms: ms, t: typeOf(r, e: obj)) then return
 	let at = ms.tree().listAt(ast.indexExprArgsRef(ms.tree(), id: e), index: 0 as Count) as ast.NodeID
-	let proven = rangeProves(r, p: p, ms: ms, at: at, receiver: obj, requirement: ast.Precondition.requiresIndexBelow, index: index, since: since)
+	let proven = rangeProves(r, p: p, ms: ms, at: at, receiver: obj, requirement: ast.Precondition.requiresIndexBelow, width: oneElement, index: index, since: since)
 	r.typing.subscripts.insert(e as Count, value: proven)
 end 'rangeSubscript'
 
@@ -551,7 +552,8 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		some(f) gives f
 		none panic("ranges: the built-in '{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).name}' has a precondition but no twin that cannot fail")
 	end 'twin'
-	let proven = rangeProves(r, p: p, ms: ms, at: indexArgument(info), receiver: receiver, requirement: requirement, index: index, since: since)
+	let width = ast.intrinsicWidth(info.intrinsic)
+	let proven = rangeProves(r, p: p, ms: ms, at: indexArgument(info), receiver: receiver, requirement: requirement, width: width, index: index, since: since)
 	if not r.probing 'record'
 		var chosen = info.clone()
 		chosen.fn = checked
@@ -575,9 +577,16 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		rangeFallible(r, p: p, ms: ms, site: e, err: p.builtins.arrayErrorTy, why: Unchecked.index(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).name.clone(), count: count))
 		return checkedIntrinsic
 	end 'stated'
-	rangeFallible(r, p: p, ms: ms, site: e, err: p.builtins.arrayErrorTy, why: Unchecked.access(receiver, index: indexArgument(info), requirement: requirement))
+	rangeFallible(r, p: p, ms: ms, site: e, err: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).errTy, why: Unchecked.access(receiver, index: indexArgument(info), requirement: requirement, width: width, count: countText(p, ms: ms, t: t)))
 	return checkedIntrinsic
 end 'rangeAccess'
+
+// countText is how a program writes the count of a collection of the type t: byteLength() for a String's bytes, count() for an
+// array's elements.
+function countText(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
+	if t == p.builtins.stringTy then return "byteLength()"
+	return "count()"
+end 'countText'
 
 // rangeProvenCovered notes the proven access e in the try that covers it, if one does.
 function rangeProvenCovered(mutates r Ranges, e ast.NodeID)
@@ -601,15 +610,17 @@ end 'statesItsCount'
 // checkedAccessFunc is the checked row of the method that a call of an access names, which the call names unless an
 // earlier walk chose its twin: the first method of the name that the collection's type declares.
 function checkedAccessFunc(p ast.Project, ms ast.ModuleState, info ast.CallInfo, receiverType ast.TypeID) returns ast.FuncID
-	let origin = ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: receiverType))
+	let content = ast.contentType(ms.types, reads: p.types, t: receiverType)
+	if ast.hasPrimitiveMethods(p.builtins, t: content) then return ast.primitiveMethod(p.builtins, t: content, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name).unwrap()
+	let origin = ast.originOf(ms.types, reads: p.types, t: content)
 	return ast.typeEntry(ms.types, reads: p.types, t: origin).findMethod(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name).unwrap()
 end 'checkedAccessFunc'
 
 // rangeProves is whether the state proves the precondition of an access on the collection receiver: that the index, the
-// expression at whose value has the span index, lies inside the collection's count, or, for an access with no index (at 0),
-// that the count is not 0. The count's span and how far the count is known to lie above the index's place decide it, as
+// expression at whose value has the span index, lies inside the collection's count, or the width elements from it on do, or,
+// for an access with no index (at 0), that the count is not 0. The count's span and how far the count is known to lie above the index's place decide it, as
 // they are where the index was evaluated: a fact on either that changed since is not used.
-function rangeProves(r Ranges, p ast.Project, ms ast.ModuleState, at ast.NodeID, receiver ast.NodeID, requirement ast.Precondition, index Span, since Count) returns bool
+function rangeProves(r Ranges, p ast.Project, ms ast.ModuleState, at ast.NodeID, receiver ast.NodeID, requirement ast.Precondition, width Count, index Span, since Count) returns bool
 	if isDead(r, s: r.st) then return false
 	var count = Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount))
 	let t = ast.contentType(ms.types, reads: p.types, t: typeOf(r, e: receiver))
@@ -623,7 +634,7 @@ function rangeProves(r Ranges, p ast.Project, ms ast.ModuleState, at ast.NodeID,
 		some(q) then least = rangeCountAbove(r, p: p, ms: ms, count: placeCount(q), stated: count, index: value, at: at, since: since)
 		none then break
 	end 'collection'
-	return provesPrecondition(requirement, least: least, lowest: value.lo)
+	return provesPrecondition(requirement, least: least, lowest: value.lo, width: width)
 end 'rangeProves'
 
 // rangeCountAbove is the least that the count of a collection lies above the index of the span index, which the
@@ -652,13 +663,30 @@ function rangeGapSince(r Ranges, hi Place, lo Offset, since Count, least ast.I12
 end 'rangeGapSince'
 
 // isMeasuredType is whether the count of a collection of the type t is a place the analysis follows: an Array's or a
-// FixedArray's. A '__ManagedMemory' shares Array's intrinsics, but it is an Array's storage, so its length would be a
-// second place for one quantity; a change through it overlaps the Array that holds it instead. A '__SlotArray''s get also
-// fails on an empty slot, so a proven index would remove none of its failures.
+// FixedArray's, or a String's bytes. A '__ManagedMemory' shares Array's intrinsics, but it is an Array's storage, so its length
+// would be a second place for one quantity; a change through it overlaps the Array that holds it instead. A '__SlotArray''s get
+// also fails on an empty slot, so a proven index would remove none of its failures.
 function isMeasuredType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
-	let origin = ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: t))
-	return origin == p.builtins.arrayOrigin or origin == p.builtins.fixedArrayOrigin
+	let content = ast.contentType(ms.types, reads: p.types, t: t)
+	let origin = ast.originOf(ms.types, reads: p.types, t: content)
+	return origin == p.builtins.arrayOrigin or origin == p.builtins.fixedArrayOrigin or content == p.builtins.stringTy
 end 'isMeasuredType'
+
+// measuresCount is whether the method name of a collection of the type t, a measured type, reads its count, as the Measure column
+// of its row says: count() of an array, byteLength() of a String, and no other method of either.
+function measuresCount(p ast.Project, ms ast.ModuleState, t ast.TypeID, name String) returns bool
+	let content = ast.contentType(ms.types, reads: p.types, t: t)
+	if ast.hasPrimitiveMethods(p.builtins, t: content) then return readsCount(p, ms: ms, found: ast.primitiveMethod(p.builtins, t: content, name: name))
+	return readsCount(p, ms: ms, found: ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: content)).findMethod(name))
+end 'measuresCount'
+
+// readsCount is whether the method found, if there is one, is the one that reads its receiver's count.
+function readsCount(p ast.Project, ms ast.ModuleState, consumes found table.Option with ast.FuncID) returns bool
+	return match consumes found 'method'
+		some(f) gives ast.intrinsicMeasure(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).intrinsic) == ast.MeasureKind.measureCount
+		none gives false
+	end 'method'
+end 'readsCount'
 
 // receiverEffect is what a call that takes its receiver to change does to the receiver's count: the built-in row's
 // effect on a collection whose count is followed, and a change of everything in the receiver otherwise.
@@ -799,7 +827,7 @@ end 'Midpoint'
 // type where the midpoint does not.
 function rangeMidpointOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, since Count) returns table.Option with Midpoint
 	let t = ms.tree()
-	if isDead(r, s: r.st) or not isOperation(r, t: t, e: e, op: "+") or ast.isWordPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand) 'other'
+	if isDead(r, s: r.st) or not isOperation(r, t: t, e: e, op: "+") or ast.isBitPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand) 'other'
 		return table.Option.none
 	end 'other'
 	let half = ast.binaryExprR(t, id: e)
@@ -859,15 +887,15 @@ function rangeOperate(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast
 	let computed = arithmetic(op, l: lt, r: rt)
 	var exact = computed.span.clone()
 	var fails = computed.fails
-	if ast.isWordPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand) and wraps(op) 'wrapping'
-		exact = unsignedWord()
+	if ast.isBitPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand) and wraps(op) 'wrapping'
+		exact = typeSpan(ms.types, reads: p.types, t: arithOf(r, e: e).operand)
 		fails = fails and (ast.failDivZero or ast.failShift)
 	end 'wrapping'
 	match bound 'bound'
 		some(b) then exact = withinBound(exact, bound: b)
 		none then break
 	end 'bound'
-	if op == "-" and not isDead(r, s: r.st) and not ast.isWordPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand) 'difference'
+	if op == "-" and not isDead(r, s: r.st) and not ast.isBitPattern(ms.types, reads: p.types, t: arithOf(r, e: e).operand) 'difference'
 		exact.lo = rangeDifferenceLow(r, p: p, ms: ms, e: e, low: exact.lo)
 	end 'difference'
 	var known = ""
@@ -896,8 +924,8 @@ function rangeRequireWord(mutates r Ranges, p ast.Project, ms ast.ModuleState, e
 	rangeRaise(r, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: mixedWordText(p, ms: ms, l: leftTy, r: rightTy))
 end 'rangeRequireWord'
 
-// wraps is whether an operation on a bits(64) pattern is computed modulo 2^64, as against failing past the word: an
-// addition, a subtraction, a product, and a left shift, which drops the bits shifted past the word.
+// wraps is whether an operation on a bit pattern is computed modulo 2^n of its width, as against failing past it: an
+// addition, a subtraction, a product, and a left shift, which drops the bits shifted past the width.
 function wraps(op String) returns bool
 	return op == "+" or op == "-" or op == "*" or op == "shl"
 end 'wraps'
@@ -982,7 +1010,7 @@ end 'rangeResult'
 // the missing try's (E3057). Under a try the failure is the handler's, as any other is. An operation that is not checked
 // there, or whose operands are not known, has an empty known and is judged as any other.
 function refusesKnownValue(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, v Span, ty ast.TypeID, known String) returns bool
-	if known == "" or r.handlers.count() > 0 or r.probing or isDead(r, s: r.st) or not isOneValue(v) or ast.isWordPattern(ms.types, reads: p.types, t: ty) 'unknown'
+	if known == "" or r.handlers.count() > 0 or r.probing or isDead(r, s: r.st) or not isOneValue(v) or ast.isBitPattern(ms.types, reads: p.types, t: ty) 'unknown'
 		return false
 	end 'unknown'
 	if typeSpan(ms.types, reads: p.types, t: ty).has(v.lo) then return false
@@ -998,7 +1026,7 @@ end 'refusesKnownValue'
 // alias, a loop's counter, the result is computed in a word and checked where it is used, and a shift is computed in a
 // word whatever its operand.
 function checkedAtOperation(p ast.Project, ms ast.ModuleState, op String, operand ast.TypeID) returns bool
-	if not (op == "+" or op == "-" or op == "*") or not typeIsNamedInt(ms.types, reads: p.types, t: operand) or ast.isWordPattern(ms.types, reads: p.types, t: operand) 'other'
+	if not (op == "+" or op == "-" or op == "*") or not typeIsNamedInt(ms.types, reads: p.types, t: operand) or ast.isBitPattern(ms.types, reads: p.types, t: operand) 'other'
 		return false
 	end 'other'
 	let t = typeSpan(ms.types, reads: p.types, t: operand)
@@ -1064,7 +1092,7 @@ function uncheckedStart(t ast.Tree, why Unchecked, site ast.NodeID) returns diag
 		returned(_, value) gives t.startOf(value)
 		call(_) gives callFailureStart(t, call: site)
 		index(_, _) gives t.startOf(site)
-		access(_, _, _) gives t.startOf(site)
+		access(_, _, _, _, _) gives t.startOf(site)
 		operation(_, _, _, _) gives t.startOf(site)
 		cast(_) gives t.startOf(site)
 		recovered(_, _) gives t.startOf(site)
@@ -1093,7 +1121,7 @@ function uncheckedFix(p ast.Project, ms ast.ModuleState, t ast.Tree, why Uncheck
 		returned(ty, value) gives integerReturnFix(p, ms: ms, e: value, target: ty)
 		call(_) gives tryFix(t, e: site)
 		index(_, _) gives tryFix(t, e: site)
-		access(_, _, _) gives tryFix(t, e: site)
+		access(_, _, _, _, _) gives tryFix(t, e: site)
 		operation(_, _, _, _) gives tryFix(t, e: site)
 		cast(_) gives tryFix(t, e: site)
 		recovered(_, _) gives tryFix(t, e: site)
@@ -1110,7 +1138,7 @@ function coveringFix(r Ranges, p ast.Project, ms ast.ModuleState, why Unchecked,
 		thrown gives false
 		call(_) gives true
 		index(_, _) gives true
-		access(_, _, _) gives true
+		access(_, _, _, _, _) gives true
 		operation(_, _, _, _) gives true
 		cast(_) gives true
 		recovered(_, _) gives true
@@ -1144,7 +1172,7 @@ function ownTryFix(p ast.Project, ms ast.ModuleState, why Unchecked, site ast.No
 		call(_) gives diag.Fix.none()
 		thrown gives diag.Fix.none()
 		index(_, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
-		access(_, _, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
+		access(_, _, _, _, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
 		operation(_, _, _, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
 		cast(_) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
 		recovered(_, _) gives uncheckedFix(p, ms: ms, t: ms.tree(), why: why, site: site)
@@ -1157,7 +1185,7 @@ function uncheckedText(r Ranges, p ast.Project, ms ast.ModuleState, why Unchecke
 	return match why 'why'
 		call(name) gives diag.throwingCallRequiresTry(name)
 		index(method, count) gives "{diag.throwingCallRequiresTry(method)} — its index is not proven inside the fixed array's {count} elements; wrap it as `try … otherwise …`, or give the index a ranged type within `int(0 to {ast.I128.fromCount(count).sub(ast.I128.one()).toString()})`"
-		access(receiver, index, requirement) gives accessText(ms.tree(), call: site, receiver: receiver, index: index, requirement: requirement)
+		access(receiver, index, requirement, width, count) gives accessText(ms.tree(), call: site, receiver: receiver, index: index, requirement: requirement, width: width, measure: count)
 		operation(op, fails, node, ty) gives "{failureText(p, ms: ms, op: op, fails: fails, ty: ty)}{operandFix(guardAdvice(ms.tree(), fails: fails, e: node))}"
 		cast(ty) gives castText(p, ms: ms, ty: ty)
 		recovered(iface, ty) gives "the value of '{nameOfType(p, ms: ms, t: iface)}' may hold a value of another type than '{nameOfType(p, ms: ms, t: ty)}', and then the cast fails with CastError.otherType; handle the failure with 'try'"
@@ -1168,13 +1196,14 @@ end 'uncheckedText'
 
 // accessText is the error for an access at call whose precondition on the count of the collection receiver is not proven
 // where no try covers it: what it needs, and the two ways to give it.
-function accessText(t ast.Tree, call ast.NodeID, receiver ast.NodeID, index ast.NodeID, requirement ast.Precondition) returns String
+function accessText(t ast.Tree, call ast.NodeID, receiver ast.NodeID, index ast.NodeID, requirement ast.Precondition, width Count, measure String) returns String
 	let written = exprText(t, e: call)
-	let count = "{receiverText(t, call: call, receiver: receiver)}.count()"
+	let count = "{receiverText(t, call: call, receiver: receiver)}.{measure}"
 	let needs = match requirement 'requirement'
 		requiresNone gives panic("ranges: an access with no precondition")
 		requiresIndexBelow gives "{exprText(t, e: index)} < {count}"
 		requiresNonEmpty gives "{count} > 0"
+		requiresRoom gives "{exprText(t, e: index)} + {width} <= {count}"
 	end 'requirement'
 	return "'{written}' needs {needs}, which is not known here: guard it with 'if {needs}', or check it with 'try {written} otherwise …'"
 end 'accessText'
@@ -1290,14 +1319,20 @@ function rangeUnaryExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e a
 	var word = signedWord()
 	if unsigned then word = unsignedWord()
 	var exact = Span.make(v.hi.neg(), hi: v.lo.neg())
-	if op == "-" and ast.isWordPattern(ms.types, reads: p.types, t: t) 'wrappingNegation'
-		// The negation of a bit pattern wraps modulo 2^64, so it is a pattern too.
+	let operandTy = typeOf(r, e: operand)
+	if op == "-" and ast.isBitPattern(ms.types, reads: p.types, t: operandTy) 'wrappingNegation'
+		// The negation of a bit pattern wraps modulo 2^n, so it is a pattern too.
 		word = unsignedWord()
-		exact = unsignedWord()
+		exact = typeSpan(ms.types, reads: p.types, t: operandTy)
 	end 'wrappingNegation'
 	if op == "not" 'not'
-		// The bits of a value flipped: -v - 1 in a signed word, and u64.max - v in an unsigned one.
-		if unsigned 'unsignedNot'
+		// The bits of a value flipped: -v - 1 in a signed word, u64.max - v in an unsigned one, and the pattern's own highest
+		// value less v in a bit pattern, which flips only the bits of its width.
+		if ast.isBitPattern(ms.types, reads: p.types, t: operandTy) 'pattern'
+			let top = ast.typeEntry(ms.types, reads: p.types, t: operandTy).maxVal.clone()
+			word = unsignedWord()
+			exact = Span.make(top.sub(v.hi), hi: top.sub(v.lo))
+		end 'pattern' else if unsigned 'unsignedNot'
 			exact = Span.make(ast.I128.u64Max().sub(v.hi), hi: ast.I128.u64Max().sub(v.lo))
 		end 'unsignedNot' else 'signedNot'
 			exact = Span.make(v.hi.neg().sub(ast.I128.one()), hi: v.lo.neg().sub(ast.I128.one()))

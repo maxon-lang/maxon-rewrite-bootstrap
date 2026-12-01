@@ -15,7 +15,7 @@ function addWithCarry(mutates total Word, mutates carry Word, value Word)
 end 'addWithCarry'
 
 function bump(mutates count Octet, by Octet)
-	count = try count + by otherwise 255
+	count = count + by
 end 'bump'
 
 function flip(mutates flag bool, by bool)

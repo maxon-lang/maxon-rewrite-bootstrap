@@ -95,6 +95,47 @@ func TestColumnsOfTheTable(t *testing.T) {
 	}
 }
 
+// TestWidthOfTheTable holds what a word read needs in the count to the bytes it reads, which the checker proves a call by, and
+// the one element that every other access covers.
+func TestWidthOfTheTable(t *testing.T) {
+	tb := load()
+	byName := map[string]intrinsic{}
+	for _, in := range tb.intrinsics {
+		byName[in.name] = in
+	}
+	for _, c := range []struct {
+		intrinsic string
+		requires  string
+		width     int
+	}{
+		{"StringReadWord64", requiresRoom, 8}, {"StringReadWord64Proven", requiresRoom, 8},
+		{"StringReadWord32", requiresRoom, 4}, {"StringReadWord32Proven", requiresRoom, 4},
+		{"StringReadWord16", requiresRoom, 2}, {"StringReadWord16Proven", requiresRoom, 2},
+		{"ArrayReadWord64", requiresRoom, 8}, {"ArrayReadWord32Proven", requiresRoom, 4}, {"ArrayReadWord16", requiresRoom, 2},
+		{"ArrayGet", requiresIndexBelow, defaultWidth}, {"ArrayPop", requiresNonEmpty, defaultWidth},
+	} {
+		in, ok := byName[c.intrinsic]
+		if !ok || in.requires != c.requires || in.width != c.width {
+			t.Errorf("%s has %+v, want requires %s of width %d", c.intrinsic, in, c.requires, c.width)
+		}
+	}
+	if byName["StringByteLength"].measure != measureCount {
+		t.Errorf("String.byteLength is not a measured count: %+v", byName["StringByteLength"])
+	}
+}
+
+func TestWidthRefusals(t *testing.T) {
+	t.Run("twin of another width", func(t *testing.T) {
+		refuses(t, withRows(intrinsicRows("StringReadWord64Proven"), func(f *function) { f.Width = 4 }), "its twin StringReadWord64Proven needs")
+	})
+	t.Run("a width on another requirement", func(t *testing.T) {
+		refuses(t, withRows(row("Array", "get", ""), func(f *function) { f.Width = 2 }), "no other row has one")
+	})
+	t.Run("a requirement of room with no width", func(t *testing.T) {
+		refuses(t, withRows(row("String", "readWord64", ""), func(f *function) { f.Width = 0 }), "says no Width")
+	})
+}
+
 func TestTwinRefusals(t *testing.T) {
 	t.Run("twin throws", func(t *testing.T) {
 		refuses(t, withRows(intrinsicRows("ArrayGetProven"), func(f *function) { f.Throws = "ArrayError" }), "twin ArrayGetProven throws")

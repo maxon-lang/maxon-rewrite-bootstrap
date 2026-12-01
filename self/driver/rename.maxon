@@ -366,7 +366,7 @@ function skipString(src String, at Count) returns Count
 	while stop < src.byteLength() 'scan'
 		let c = src.byteAt(stop)
 		if c == backslashByte 'escape'
-			stop = try stop + 2 otherwise panic("rename: a string past memory")
+			stop = stop + 2
 			continue 'scan'
 		end 'escape'
 		if c == quoteByte then return increment(stop)
@@ -625,13 +625,14 @@ function typeName(p ast.Project, s Scan, id ast.NodeID, name String, qualifiers 
 	return RenameSites.create(0)
 end 'typeName'
 
-// builtinMethod is the method name of the built-in type that a rule names, or of String or Character.
+// builtinMethod is the method name of the built-in type that a rule names, or of String, Character or a word.
 function builtinMethod(p ast.Project, owner String, name String) returns table.Option with ast.FuncID
 	if owner == "String" then return p.builtins.stringMethods.get(name)
 	if owner == "Character" then return p.builtins.characterMethods.get(name)
 	let ty = p.builtins.stdlibTypeMap.get(owner)
 	if not ty.isSome() then panic("rename: {owner} is no built-in type with methods")
 	let t = ty.unwrap()
+	if ast.hasPrimitiveMethods(p.builtins, t: t) then return ast.primitiveMethod(p.builtins, t: t, name: name)
 	return ast.typeEntry(ast.TypeSlot.none(), reads: p.types, t: t).findMethod(name)
 end 'builtinMethod'
 

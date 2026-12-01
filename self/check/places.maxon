@@ -90,6 +90,9 @@ end 'placeCount'
 // stays below it.
 let maxElementCount = 4611686018427387904 as Count
 
+// oneElement is how many elements a get, a set, a remove and a subscript cover: the one at the index.
+let oneElement = 1 as Count
+
 // changedIn is whether a place overlaps one of the places written from since on.
 function changedIn(p Place, written PlaceList, since Count) returns bool
 	for i in since upto written.count() 'each'
@@ -683,13 +686,14 @@ function fallsOnly(e ast.CountEffect) returns bool
 end 'fallsOnly'
 
 // provesPrecondition is whether an access's precondition is proved, where least is the least that the collection's count
-// lies above the index, or above 0 for an access with no index, and lowest the index's lowest value: then the call is the
-// twin that cannot fail, and its count effect, an exact step, holds.
-function provesPrecondition(requirement ast.Precondition, least ast.I128, lowest ast.I128) returns bool
+// lies above the index, or above 0 for an access with no index, lowest the index's lowest value, and width how many elements
+// the access covers from the index on: then the call is the twin that cannot fail, and its count effect, an exact step, holds.
+function provesPrecondition(requirement ast.Precondition, least ast.I128, lowest ast.I128, width Count) returns bool
 	return match requirement 'requirement'
 		requiresNone gives panic("ranges: an access with no precondition")
 		requiresNonEmpty gives least.ge(ast.I128.one())
 		requiresIndexBelow gives not lowest.isNeg() and least.ge(ast.I128.one())
+		requiresRoom gives not lowest.isNeg() and least.ge(ast.I128.fromCount(width))
 	end 'requirement'
 end 'provesPrecondition'
 

@@ -521,33 +521,37 @@ test 'an element at a constant index is a displacement'
 	if elementBytes != fieldBytes then panic("a read of the element at a constant index is {elementBytes} bytes of code, and of the word at its offset {fieldBytes}")
 end 'an element at a constant index is a displacement'
 
-// swappedReader reads 4 bytes at the address it is given, swapped as a word and shifted right by count: the four bytes the
-// swap moved to the upper half, where count is 32, which is a big-endian word of 4 bytes.
-function swappedReader(decl ast.FuncID, count ir.Word) returns ir.IrFunction
+// swappedReader reads 4 bytes at the address it is given and swaps the bytes of width bits of the word, which is shifted right by
+// down when that is not 0: the four bytes a swap of the whole word moved to the upper half, where down is 32.
+function swappedReader(decl ast.FuncID, width ir.Word, down ir.Word) returns ir.IrFunction
 	var b = ir.FnBuilder.new(decl, name: "reader", paramCount: 1)
 	let address = b.reg()
 	b.emit(ir.newLoadParam(address, param: 0))
 	let word = b.reg()
 	b.emit(ir.newLoadRaw(word, addr: address, width: ir.RawWidth.width32))
 	let swapped = b.reg()
-	b.emit(ir.newByteSwap(swapped, src: word))
-	let shift = b.constant(count)
+	b.emit(ir.newByteSwap(swapped, src: word, width: width))
+	if down == 0 'whole'
+		b.finish(ir.newRet(swapped))
+		return b.f
+	end 'whole'
+	let shift = b.constant(down)
 	let result = b.bin(ir.BinOp.binShr, left: swapped, right: shift, unsigned: true, fail: ir.noBlock)
 	b.finish(ir.newRet(result))
 	return b.f
 end 'swappedReader'
 
-// The four bytes that a 32-bit load read, swapped and brought down by 32, are the load swapped as 32 bits: no 64-bit swap
-// and shift, so the code is shorter than that of a swap shifted by another count.
-test 'a big-endian word of 4 bytes is a swap of 32 bits'
+// The four bytes that a 32-bit load read, swapped as 32 bits, are one swap of the low half and no shift: the code is shorter
+// than that of the swap of the whole word brought down by 32.
+test 'a swap of 32 bits is shorter than a swap of the word and a shift'
 	var p = ast.Project.new("self")
 	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
-	let down = addFunction(p, name: "down", errTy: ast.noType)
-	let other = addFunction(p, name: "other", errTy: ast.noType)
-	let downBytes = codeSize(p, f: swappedReader(down, count: 32))
-	let otherBytes = codeSize(p, f: swappedReader(other, count: 33))
-	if downBytes >= otherBytes then panic("a swap brought down by 32 is {downBytes} bytes of code, and by 33 {otherBytes}")
-end 'a big-endian word of 4 bytes is a swap of 32 bits'
+	let half = addFunction(p, name: "half", errTy: ast.noType)
+	let whole = addFunction(p, name: "whole", errTy: ast.noType)
+	let halfBytes = codeSize(p, f: swappedReader(half, width: 32, down: 0))
+	let wholeBytes = codeSize(p, f: swappedReader(whole, width: 64, down: 32))
+	if halfBytes >= wholeBytes then panic("a swap of 32 bits is {halfBytes} bytes of code, and of the word brought down by 32 {wholeBytes}")
+end 'a swap of 32 bits is shorter than a swap of the word and a shift'
 
 // bmiFunction gives the sum of a turn of 64 bits and of 32 bits of its first parameter, its shifts left, right and right as a
 // signed word by its second, and the first without the bits of the second: each of the forms that a function at level avx2

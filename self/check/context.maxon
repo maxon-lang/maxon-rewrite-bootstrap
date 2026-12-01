@@ -724,8 +724,8 @@ function memberPlace(place String, bare String) returns String
 	if bare.byteLength() <= lead or place.byteLength() <= at or place.sliceBytes(0, endPos: lead) != fieldPrefix or place.sliceBytes(bare.byteLength(), endPos: at) != ownerInfix 'other'
 		return place.clone()
 	end 'other'
-	let name = bare.sliceBytes(lead, endPos: try bare.byteLength() - 1 otherwise panic("check: a field's place shorter than its prefix"))
-	let owner = place.sliceBytes(at, endPos: try place.byteLength() - 1 otherwise panic("check: a field's place shorter than its owner"))
+	let name = bare.sliceBytes(lead, endPos: bare.byteLength() - 1)
+	let owner = place.sliceBytes(at, endPos: place.byteLength() - 1)
 	return "{fieldPrefix}{owner}.{name}'"
 end 'memberPlace'
 

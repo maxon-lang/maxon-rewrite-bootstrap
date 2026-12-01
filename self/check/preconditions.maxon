@@ -310,13 +310,15 @@ function lowerPlace(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.Nod
 	end 'member'
 	if k == ast.NodeKind.callExpr 'call'
 		let callee = ast.callExprCallee(t, id: e)
-		if t.kindOf(callee) != ast.NodeKind.memberExpr or ast.memberExprName(t, id: callee) != "count" or t.listLen(ast.callExprArgsRef(t, id: e)) != 0 'other'
+		if t.kindOf(callee) != ast.NodeKind.memberExpr or t.listLen(ast.callExprArgsRef(t, id: e)) != 0 'other'
 			return table.Option.none
 		end 'other'
 		let collection = lowerPlace(p, ms: ms, fid: fid, e: ast.memberExprObj(t, id: callee))
 		if not collection.isSome() then return table.Option.none
 		var out = collection.unwrap()
-		if not out.isPlace() or out.counted or not isMeasuredType(p, ms: ms, t: out.ty) then return table.Option.none
+		if not out.isPlace() or out.counted or not isMeasuredType(p, ms: ms, t: out.ty) or not measuresCount(p, ms: ms, t: out.ty, name: ast.memberExprName(t, id: callee)) 'notACount'
+			return table.Option.none
+		end 'notACount'
 		out.counted = true
 		out.ty = p.builtins.countTy
 		return table.Option.some(out)

@@ -99,11 +99,34 @@ end 'checkArrayResizeArgs'
 // holds no address, which this compiler has no buffer of, and a buffer of anything else is read by get.
 function checkManagedByteAtArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	let elem = callElement(c, call: call)
-	if typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.intRange) and ast.typeEntry(ms.types, reads: p.types, t: elem).minVal.isZero() and ast.typeEntry(ms.types, reads: p.types, t: elem).maxVal.eq(ast.I128.fromCount(255 as Count)) 'bytes'
-		return
-	end 'bytes'
+	if isByteElement(p, ms: ms, t: elem) then return
 	failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: "Unsupported: 'byteAt' on a buffer of '{nameOfType(p, ms: ms, t: elem)}': only a buffer of bytes is read by byte; read the element with 'get(index)'", errs: errs)
 end 'checkManagedByteAtArgs'
+
+// isByteElement is whether the element type t is a byte: an integer from 0 to 255, the element a ByteArray has.
+function isByteElement(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	return typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.intRange) and ast.typeEntry(ms.types, reads: p.types, t: t).minVal.isZero() and ast.typeEntry(ms.types, reads: p.types, t: t).maxVal.eq(ast.I128.fromCount(255 as Count))
+end 'isByteElement'
+
+// checkArrayReadWordArgs refuses a word read, readWord64, readWord32 or readWord16, of an array whose elements are not bytes,
+// which has no such method: the words of a ByteArray are the bytes it holds, and any other array is read by get.
+function checkArrayReadWordArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, method String, mutates errs diag.ErrorList)
+	let elem = callElement(c, call: call)
+	if isByteElement(p, ms: ms, t: elem) then return
+	failAt(c, p: p, ms: ms, node: call, code: diag.errUnknownFunction, msg: undefinedFunctionText("Array with {nameOfType(p, ms: ms, t: elem)}.{method}"), errs: errs)
+end 'checkArrayReadWordArgs'
+
+function checkArrayReadWord64Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "readWord64", errs: errs)
+end 'checkArrayReadWord64Args'
+
+function checkArrayReadWord32Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "readWord32", errs: errs)
+end 'checkArrayReadWord32Args'
+
+function checkArrayReadWord16Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "readWord16", errs: errs)
+end 'checkArrayReadWord16Args'
 
 // checkElementsComparable holds that a built-in method that compares elements is called only on an array whose elements
 // it compares in place (ast.comparesInPlace): integers, bools, enums and strings. For any other element the call runs the

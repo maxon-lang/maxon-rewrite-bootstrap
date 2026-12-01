@@ -592,6 +592,12 @@ func buildForms() []form {
 			name: "Rol32RegImm8", mnemonic: "rol", operands: []operand{reg("reg", fieldRM, readWrite), imm8()},
 			opcode: []byte{0xC1}, modrm: modDigit, digit: 0, effects: flags,
 		},
+		// A rotation of the low 16 bits by 8 swaps their two bytes and leaves the bits above them as they were, which are 0
+		// in the word of a 16-bit pattern: byteSwapped of one.
+		form{
+			name: "Rol16RegImm8", mnemonic: "rol", operands: []operand{reg("reg", fieldRM, readWrite), imm8()},
+			prefix: []byte{operandSizePrefix}, opcode: []byte{0xC1}, modrm: modDigit, digit: 0, effects: flags,
+		},
 		// A 32-bit add clears the upper half of its destination: the low 32 bits of a sum, whose high bits no operand's
 		// reach.
 		commutative(form{

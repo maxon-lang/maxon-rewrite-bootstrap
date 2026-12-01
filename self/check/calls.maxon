@@ -431,7 +431,7 @@ end 'methodNamed'
 // implements there. Each outranks the next, so a type's own method is the one called wherever the type is known.
 function methodLookup(c Checker, p ast.Project, ms ast.ModuleState, t ast.TypeID, name String) returns ast.MethodLookup
 	var own = methodNamed(p, ms: ms, t: t, name: name)
-	if t == p.builtins.stringTy or t == p.builtins.characterTy then own = primitiveMethodNamed(p, t: t, name: name)
+	if ast.hasPrimitiveMethods(p.builtins, t: t) then own = primitiveMethodNamed(p, t: t, name: name)
 	if own != ast.noFunc and not ast.runsBuiltin(p, ms: ms, t: t, fid: own) 'library'
 		return ast.extensionMethod(p, ms: ms, from: c.modID, owner: ast.extensionKey(p, ms: ms, t: t).unwrap(), name: ast.elementwiseMethod(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: own).intrinsic))
 	end 'library'
@@ -480,7 +480,7 @@ function extensionText(p ast.Project, ms ast.ModuleState, fid ast.FuncID, module
 	return "an extension in {module}"
 end 'extensionText'
 
-// primitiveMethodNamed is the method of that name of String or Character, or none.
+// primitiveMethodNamed is the method of that name of String, Character or a word, or none.
 function primitiveMethodNamed(p ast.Project, t ast.TypeID, name String) returns ast.FuncID
 	match ast.primitiveMethod(p.builtins, t: t, name: name) 'method'
 		some(fid) then return fid

@@ -63,14 +63,12 @@ function splitInto(mutates f ir.IrFunction, x ir.Instr) returns bool
 		let data = buffer(f, src: src)
 		f.instrs.push(ir.newByteAt(dst, data: data, index: index))
 	end 'byte' else if op == ir.Opcode.opLoadWord 'word'
-		let data = buffer(f, src: src)
+		let data = bytesOf(f, src: src, of: ir.loadWordOf(x))
 		let at = f.newReg(ir.IrKind.kindScalar)
 		f.instrs.push(ir.newBin(at, op: ir.BinOp.binAdd, left: data, right: index, unsigned: true, fail: ir.noBlock))
-		f.instrs.push(ir.newLoadRaw(dst, addr: at, width: ir.loadWordWidth(x)))
+		f.instrs.push(ir.newLoadRaw(dst, addr: at, width: ir.rawWidthOfBits(ir.loadWordWidth(x))))
 	end 'word' else if splitsStringByte(x) 'string'
-		let data = f.newReg(ir.IrKind.kindScalar)
-		let box = f.newFrameBox()
-		f.instrs.push(ir.newStrBytes(data, src: src, box: box))
+		let data = stringBytes(f, src: src)
 		f.instrs.push(ir.newByteAt(dst, data: data, index: index))
 	end 'string' else 'other'
 		return false
@@ -84,6 +82,23 @@ function buffer(mutates f ir.IrFunction, src ir.Reg) returns ir.Reg
 	f.instrs.push(ir.newBuffer(data, src: src))
 	return data
 end 'buffer'
+
+// stringBytes writes the address of the bytes of the String src after f's instructions and gives the register it is in: where
+// the String holds its bytes in its two words, the frame box they are written to.
+function stringBytes(mutates f ir.IrFunction, src ir.Reg) returns ir.Reg
+	let data = f.newReg(ir.IrKind.kindScalar)
+	let box = f.newFrameBox()
+	f.instrs.push(ir.newStrBytes(data, src: src, box: box))
+	return data
+end 'stringBytes'
+
+// bytesOf is the address of the bytes of src, an array or a byte array or a String as of says.
+function bytesOf(mutates f ir.IrFunction, src ir.Reg, of ir.Collection) returns ir.Reg
+	return match of 'of'
+		collectionArray gives buffer(f, src: src)
+		collectionString gives stringBytes(f, src: src)
+	end 'of'
+end 'bytesOf'
 
 // accessesElement is whether f has an element access that the split splits.
 function accessesElement(f ir.IrFunction) returns bool

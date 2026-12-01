@@ -51,7 +51,9 @@ var primTypes = []primType{
 	// Natural is the type of an integer whose alias is not known and that is not negative, the unsigned word, which any integer
 	// alias whose range it holds goes into, Count among them.
 	{"Natural", "b.anonU64Ty"},
-	{"OrderedWord", "b.orderedWordTy"},
+	{"Word64", "b.word64Ty"},
+	{"Word32", "b.word32Ty"},
+	{"Word16", "b.word16Ty"},
 	{"HashDigest", "b.hashDigestTy"},
 }
 
@@ -117,9 +119,12 @@ var stdAliases = []stdAlias{
 	{Name: "ThreadCpuTicks", Field: "threadCpuTicksTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 	{Name: "UnixSeconds", Field: "unixSecondsTy", Lo: "I128.i64Min()", Hi: "I128.i64Max()"},
 	{Name: "UnixNanos", Field: "unixNanosTy", Lo: "I128.i64Min()", Hi: "I128.i64Max()"},
-	// OrderedWord is the word maxon's library splits into bytes and assembles from them (maxon's stdlib/Builtins.maxon),
-	// and HashDigest a seeded 64-bit digest (maxon's stdlib/Hasher.maxon), which the hash intrinsics give and take.
-	{Name: "OrderedWord", Field: "orderedWordTy", Bits: 64},
+	// Word64, Word32 and Word16 are minimaxon's names of the bit patterns that a word of that many bits read from bytes is, whose
+	// arithmetic wraps (OrderedWord, maxon's name of the 64-bit one, is the same type under the typealias below), and HashDigest
+	// a seeded 64-bit digest (maxon's stdlib/Hasher.maxon), which the hash intrinsics give and take.
+	{Name: "Word64", Field: "word64Ty", Bits: 64},
+	{Name: "Word32", Field: "word32Ty", Bits: 32},
+	{Name: "Word16", Field: "word16Ty", Bits: 16},
 	{Name: "HashDigest", Field: "hashDigestTy", Bits: 64},
 	// FileSize and Timestamp are maxon's (stdlib/File.maxon): a size in bytes, and a moment in whole Unix seconds, which
 	// FileInfo's fields are.
@@ -143,6 +148,9 @@ var extraFields = []extraField{
 	{"fullRangeFloatTy", "TypeID", "noType"},
 	{"stringMethods", "FuncIDMap", "FuncIDMap.new()"},
 	{"characterMethods", "FuncIDMap", "FuncIDMap.new()"},
+	{"word64Methods", "FuncIDMap", "FuncIDMap.new()"},
+	{"word32Methods", "FuncIDMap", "FuncIDMap.new()"},
+	{"word16Methods", "FuncIDMap", "FuncIDMap.new()"},
 	{"stdlibTypeMap", "TypeIDMap", "TypeIDMap.new()"},
 	{"stdlibFuncMap", "FuncIDMap", "FuncIDMap.new()"},
 }
@@ -259,6 +267,9 @@ var typeAliases = []typeAlias{
 	// FullRangeIntArray and FilePathArray are the stdlib's names for arrays of those elements.
 	{Name: "FullRangeIntArray", Type: "Array with FullRangeInt"},
 	{Name: "FilePathArray", Type: "Array with FilePath"},
+	// OrderedWord is maxon's name (stdlib/Builtins.maxon) of the word its library splits into bytes and assembles from them,
+	// which is Word64 here: the seed knows only this name, so it stays until the uses of it move.
+	{Name: "OrderedWord", Type: "Word64"},
 }
 
 // recordType is a built-in record: a type whose fields a program reads as it reads its own record's, with the methods
@@ -646,6 +657,10 @@ type function struct {
 	Count string
 	// Measure is what the call reads of the receiver's count, one of measures: its value, or whether it is 0.
 	Measure string
+	// Width is how many elements the access covers from its argument 0 on, which requiresRoom needs inside the count: a word
+	// read of 8 bytes needs argument 0 + 8 at most the count. Left out it is 1, the one element that the other requirements
+	// are about; only a requiresRoom row may say it. Like Requires it is a fact about the intrinsic.
+	Width int
 	// Proven is the Field of the row that does what this row does where the call has proved Requires: the same method of
 	// the same type, with no Throws.
 	Proven string
@@ -657,6 +672,9 @@ const (
 	requiresNone       = "none"
 	requiresIndexBelow = "indexBelow"
 	requiresNonEmpty   = "nonEmpty"
+	// requiresRoom is argument 0 plus the row's Width at most the receiver's count: the elements that the access covers
+	// are all inside it.
+	requiresRoom = "room"
 
 	countKeep      = "keep"
 	countGrow      = "grow"
@@ -672,7 +690,7 @@ const (
 
 // requirements, countEffects and measures are the values of the columns, in the order of their enums.
 var (
-	requirements = []string{requiresNone, requiresIndexBelow, requiresNonEmpty}
+	requirements = []string{requiresNone, requiresIndexBelow, requiresNonEmpty, requiresRoom}
 	countEffects = []string{countKeep, countGrow, countGrowOne, countShrink, countShrinkOne, countChange}
 	measures     = []string{measureNone, measureCount, measureIsEmpty}
 )
@@ -966,6 +984,15 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "first", Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayFirstProven", Field: "ArrayFirstProven", Requires: requiresNonEmpty},
 	{Owner: "Array", Name: "last", Result: "Element", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArrayLast", Requires: requiresNonEmpty, Proven: "ArrayLastProven"},
 	{Owner: "Array", Name: "last", Result: "Element", Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayLastProven", Field: "ArrayLastProven", Requires: requiresNonEmpty},
+	// readWord64, readWord32 and readWord16 of a ByteArray are String's (the word of the bytes from the argument on, byte at
+	// the argument least significant on every target) and fail with indexOutOfBounds where the room is not inside count(); the
+	// checker holds them to an array of bytes (checkArrayReadWordArgs), as it does byteAt.
+	{Owner: "Array", Name: "readWord64", Params: []string{"at Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ArrayReadWord64", Checked: true, Requires: requiresRoom, Width: 8, Proven: "ArrayReadWord64Proven"},
+	{Owner: "Array", Name: "readWord64", Params: []string{"at Count"}, Result: "Word64", Intrinsic: "ArrayReadWord64Proven", Field: "ArrayReadWord64Proven", Requires: requiresRoom, Width: 8},
+	{Owner: "Array", Name: "readWord32", Params: []string{"at Count"}, Result: "Word32", Throws: "ArrayError", Intrinsic: "ArrayReadWord32", Checked: true, Requires: requiresRoom, Width: 4, Proven: "ArrayReadWord32Proven"},
+	{Owner: "Array", Name: "readWord32", Params: []string{"at Count"}, Result: "Word32", Intrinsic: "ArrayReadWord32Proven", Field: "ArrayReadWord32Proven", Requires: requiresRoom, Width: 4},
+	{Owner: "Array", Name: "readWord16", Params: []string{"at Count"}, Result: "Word16", Throws: "ArrayError", Intrinsic: "ArrayReadWord16", Checked: true, Requires: requiresRoom, Width: 2, Proven: "ArrayReadWord16Proven"},
+	{Owner: "Array", Name: "readWord16", Params: []string{"at Count"}, Result: "Word16", Intrinsic: "ArrayReadWord16Proven", Field: "ArrayReadWord16Proven", Requires: requiresRoom, Width: 2},
 
 	// A slot array's count, get, push and clear are the array's, at the same intrinsics. Its own are the operations that leave
 	// or meet an empty slot, which an array, whose every slot below its count is filled, does not have: create(n), whose n
@@ -1083,8 +1110,27 @@ var tableFunctions = []function{
 	{Owner: "SlotKey", Name: "fromWord", Static: true, Params: []string{"word Count"}, Result: "Self", Intrinsic: "SlotKeyFromWord", Raw: &rawSurface{What: "a slot key is made of a word", Instead: "use the slot key a slot map's 'insert' gives"}},
 	{Owner: "SlotKey", Name: "word", Result: "Count", Intrinsic: "SlotKeyWord", Raw: &rawSurface{What: "a slot key's word is read", Instead: "compare slot keys with '=='"}},
 
-	{Owner: "String", Name: "byteLength", Result: "Count", Intrinsic: "StringByteLength"},
+	// byteLength is the count that the range analysis follows of a String, as count() is of an array: a requires line and a
+	// loop's invariant may state it, and the reads of a word below prove against it.
+	{Owner: "String", Name: "byteLength", Result: "Count", Intrinsic: "StringByteLength", Measure: measureCount},
 	{Owner: "String", Name: "byteAt", Params: []string{"index Count"}, Result: "Byte", Intrinsic: "StringByteAt"},
+	// readWord64, readWord32 and readWord16 are the 8, 4 and 2 bytes from the byte at the argument on, read as one word whose
+	// least significant byte is the byte at the argument, on every target (little-endian: a target of the other order reads
+	// the bytes and swaps them, and byteSwapped of the result is then the plain load). Each fails with invalidIndex unless
+	// the argument plus the width is at most byteLength(); its twin, which the checker chooses for a call it proved the room
+	// of, does not fail.
+	{Owner: "String", Name: "readWord64", Params: []string{"at Count"}, Result: "Word64", Throws: "StringError", Intrinsic: "StringReadWord64", Requires: requiresRoom, Width: 8, Proven: "StringReadWord64Proven"},
+	{Owner: "String", Name: "readWord64", Params: []string{"at Count"}, Result: "Word64", Intrinsic: "StringReadWord64Proven", Field: "StringReadWord64Proven", Requires: requiresRoom, Width: 8},
+	{Owner: "String", Name: "readWord32", Params: []string{"at Count"}, Result: "Word32", Throws: "StringError", Intrinsic: "StringReadWord32", Requires: requiresRoom, Width: 4, Proven: "StringReadWord32Proven"},
+	{Owner: "String", Name: "readWord32", Params: []string{"at Count"}, Result: "Word32", Intrinsic: "StringReadWord32Proven", Field: "StringReadWord32Proven", Requires: requiresRoom, Width: 4},
+	{Owner: "String", Name: "readWord16", Params: []string{"at Count"}, Result: "Word16", Throws: "StringError", Intrinsic: "StringReadWord16", Requires: requiresRoom, Width: 2, Proven: "StringReadWord16Proven"},
+	{Owner: "String", Name: "readWord16", Params: []string{"at Count"}, Result: "Word16", Intrinsic: "StringReadWord16Proven", Field: "StringReadWord16Proven", Requires: requiresRoom, Width: 2},
+	// byteSwapped is the bytes of a word in the other order: x64's bswap of a register (rol r16, 8 for 16 bits) and arm64's
+	// rev (rev16 for 16 bits). It is how a big-endian word is read, as the load of it and a swap, which a target of the
+	// other byte order makes the plain load.
+	{Owner: "Word64", Name: "byteSwapped", Result: "Word64", Intrinsic: "Word64ByteSwapped"},
+	{Owner: "Word32", Name: "byteSwapped", Result: "Word32", Intrinsic: "Word32ByteSwapped"},
+	{Owner: "Word16", Name: "byteSwapped", Result: "Word16", Intrinsic: "Word16ByteSwapped"},
 	// sliceBytes is maxon's name for the byte range, which keeps slice for a range of graphemes. It and the other slicing
 	// methods (slice, sliceLength and the trims) lend a view of the receiver's bytes, which the caller copies to keep.
 	{Owner: "String", Name: "sliceBytes", Params: []string{"start Count", "endPos Count"}, Result: "String", Lends: true, Intrinsic: "StringSliceBytes"},
@@ -1516,10 +1562,10 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "hashCharacter", Static: true, Params: []string{"_ Character", "_ HashDigest"}, Result: "HashDigest", Intrinsic: "HashCharacter", Instead: "the character's hash()"},
 	// The ordered words of maxon's library: a read of the 2, 4 or 8 bytes at an index of an array, the first the most
 	// significant or the least, and an append of a word's low bytes in that order.
-	{Owner: "Builtins", Name: "readBigEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "OrderedWord", Throws: "ArrayError", Intrinsic: "ReadBigEndian", Instead: "readOrderedWord", Checked: true},
-	{Owner: "Builtins", Name: "readLittleEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "OrderedWord", Throws: "ArrayError", Intrinsic: "ReadLittleEndian", Instead: "readOrderedWord", Checked: true},
-	{Owner: "Builtins", Name: "appendBigEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ OrderedWord", "_ Count"}, Intrinsic: "AppendBigEndian", Instead: "appendOrderedWord", Checked: true},
-	{Owner: "Builtins", Name: "appendLittleEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ OrderedWord", "_ Count"}, Intrinsic: "AppendLittleEndian", Instead: "appendOrderedWord", Checked: true},
+	{Owner: "Builtins", Name: "readBigEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadBigEndian", Instead: "readOrderedWord", Checked: true},
+	{Owner: "Builtins", Name: "readLittleEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadLittleEndian", Instead: "readOrderedWord", Checked: true},
+	{Owner: "Builtins", Name: "appendBigEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ Word64", "_ Count"}, Intrinsic: "AppendBigEndian", Instead: "appendOrderedWord", Checked: true},
+	{Owner: "Builtins", Name: "appendLittleEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ Word64", "_ Count"}, Intrinsic: "AppendLittleEndian", Instead: "appendOrderedWord", Checked: true},
 	// The rows of an open file under the library's __ManagedFile (stdlib/system/file/managedFile.maxon), whose word they give and take:
 	// the opens of the bytes of a path, to read, to write (made or emptied, with the executable mode for a file it makes, or made
 	// where nothing is), and the close, which ends the handle whether or not it throws and throws writeFailed with what the

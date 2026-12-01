@@ -1739,8 +1739,26 @@ function lowerOperator(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	if ast.typeKind(ms.types, reads: p.types, t: ty) == ast.TypeKind.intRange 'range'
 		rangeCheck(l, p: p, ms: ms, v: d, t: ty, unsigned: unsigned, fails: fails, fail: overflow)
 	end 'range'
+	if wrapsAtWidth(binOp) then return cutToPattern(l, p: p, ms: ms, v: d, pattern: arith.operand)
 	return d
 end 'lowerOperator'
+
+// wrapsAtWidth is whether the operation op of two bit patterns of one width gives a word with bits above that width, which the
+// pattern's wrap drops: a sum, a difference, a product and a left shift.
+function wrapsAtWidth(op BinOp) returns bool
+	return op == BinOp.binAdd or op == BinOp.binSub or op == BinOp.binMul or op == BinOp.binShl
+end 'wrapsAtWidth'
+
+// cutToPattern is v, the word that an operation computed on values of the type pattern, with the bits above the width of the
+// pattern cleared, where the pattern is a bits(n) narrower than the word the operation computes in: it wraps modulo 2^n,
+// which the word's own wrap does only for n = 64. Any other type is v itself.
+function cutToPattern(mutates l Lowerer, p ast.Project, ms ast.ModuleState, v Reg, pattern ast.TypeID) returns Reg
+	if not ast.isBitPattern(ms.types, reads: p.types, t: pattern) or ast.isWordPattern(ms.types, reads: p.types, t: pattern) then return v
+	let mask = konst(l, value: wordOf(ast.typeEntry(ms.types, reads: p.types, t: pattern).maxVal.clone()))
+	let d = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newBin(d, op: BinOp.binAnd, left: v, right: mask, unsigned: true, fail: noBlock))
+	return d
+end 'cutToPattern'
 
 // signFree is whether op, the operator of the binary expression e, gives the same word read as signed or as unsigned: a
 // quotient, a remainder or a right shift of operands that are never negative, which as unsigned is a shift and a mask
@@ -1793,7 +1811,7 @@ function visitUnaryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	end 'neg'
 	requireInt(p, ms: ms, t: ty)
 	rangeCheck(l, p: p, ms: ms, v: d, t: ty, unsigned: op == "not" and ast.isUnsignedInt(ms.types, reads: p.types, t: exprType(p, module: l.module, node: operand)), fails: fails, fail: overflow)
-	return d
+	return cutToPattern(l, p: p, ms: ms, v: d, pattern: arithInfoAt(p, module: l.module, node: e).operand)
 end 'visitUnaryExpr'
 
 // rangeCheck checks that a result computed in a word, unsigned or signed, is in its type's range, where fails says it may

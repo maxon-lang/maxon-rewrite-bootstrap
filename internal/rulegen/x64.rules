@@ -138,10 +138,13 @@
 (elemAt d i [_]) => (LoadRegBaseIndex8Disp r d i [0])
 (byteAt d i) => (MovzxRegByteBaseIndex1Disp r d i [0])
 // An ordered word of the library's, read whole: the processor reads unaligned words, little-endian.
-(loadWord.8 s i) => (LoadRegBaseDisp d s [arrayDataOffset]) (MovzxRegByteBaseIndex1Disp r d i [0])
-(loadWord.16 s i) => (LoadRegBaseDisp d s [arrayDataOffset]) (LeaRegBaseIndex1Disp a d i [0]) (MovzxRegWordBaseDisp r a [0])
-(loadWord.32 s i) => (LoadRegBaseDisp d s [arrayDataOffset]) (LeaRegBaseIndex1Disp a d i [0]) (LoadReg32BaseDisp r a [0])
-(loadWord.64 s i) => (LoadRegBaseDisp d s [arrayDataOffset]) (LoadRegBaseIndex1Disp r d i [0])
+(loadWord.array s i [w]) && w == loadBits8 => (LoadRegBaseDisp d s [arrayDataOffset]) (MovzxRegByteBaseIndex1Disp r d i [0])
+(loadWord.array s i [w]) && w == loadBits16 => (LoadRegBaseDisp d s [arrayDataOffset]) (LeaRegBaseIndex1Disp a d i [0]) (MovzxRegWordBaseDisp r a [0])
+(loadWord.array s i [w]) && w == loadBits32 => (LoadRegBaseDisp d s [arrayDataOffset]) (LeaRegBaseIndex1Disp a d i [0]) (LoadReg32BaseDisp r a [0])
+(loadWord.array s i) => (LoadRegBaseDisp d s [arrayDataOffset]) (LoadRegBaseIndex1Disp r d i [0])
+// The bytes of a String are a word of its own (strbytes), where it holds them in its two words, so the optimizer splits a word of
+// a String into the address of its bytes and a load, and none reaches here whole.
+(loadWord.string) => (emitSplitStringWord)
 (elemAddrAt d (const [c]) [s]) && s == wordElementShift and wordElementFits(c) => (LeaRegBaseDisp r d [wordElementDisp(c)])
 (elemAddrAt d i [s]) && s == wordElementShift => (LeaRegBaseIndex8Disp r d i [0])
 (elemAddrAt) => (emitElemAddrAt)
@@ -201,9 +204,6 @@
 (bin.xor x y) => (XorRegReg x y)
 // A constant count within the word shifts by it; any other count past the word branches to the result every bit
 // leaving gives.
-// The four bytes that a 32-bit load read, reversed and brought down (a big-endian word of 4 bytes), are the load's register
-// swapped as 32 bits, which leaves the upper half clear: no 64-bit swap and shift.
-(bin.shr.unsigned s:(byteSwap x:(loadRaw.32 _)) (const [c])) && c == bswapHighHalf and sel.fuses(fn, r: s) => (Bswap32Reg x)
 (bin.shl.!checked x (const [c])) && shiftsInWord(c) => (ShlRegImm8 x [c])
 (bin.shr.unsigned x (const [c])) && shiftsInWord(c) => (ShrRegImm8 x [c])
 (bin.shr.!unsigned x (const [c])) && shiftsInWord(c) => (SarRegImm8 x [c])
@@ -213,7 +213,10 @@
 (neg.checked x [f]) => (NegReg x) (JccRel32 [MCond.overflow] [f])
 (not x) => (NotReg x)
 (trailingZeros x) => (TzcntRegReg r x)
-// bswap reverses the bytes of its register in place.
+// bswap reverses the bytes of its register in place, of 32 bits leaving the upper half clear. The bits of a 16-bit pattern above
+// them are 0, so the rotation of the low 16 bits by 8, a byte, swaps its two bytes and leaves them 0.
+(byteSwap x [w]) && w == wordBits32 => (Bswap32Reg x)
+(byteSwap x [w]) && w == wordBits16 => (Rol16RegImm8 x [8])
 (byteSwap x) => (BswapReg x)
 // At level avx2 (README, "CPU levels") the function has BMI2: a rotate by a constant is rorx, which writes a register of its
 // own and leaves the flags alone.

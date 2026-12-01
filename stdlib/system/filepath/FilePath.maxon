@@ -546,9 +546,7 @@ extension FilePath
 		var start = trimmedLen
 		let selfBytes = path.addressableBytes()
 		let firstByte = path.byteAtOrPanic(start)
-		if firstByte == pathSeparatorByte or firstByte == otherSeparatorByte 'hasSep'
-			start = try start + 1 otherwise panic("out of range")
-		end 'hasSep'
+		if firstByte == pathSeparatorByte or firstByte == otherSeparatorByte then start = start + 1
 		if start >= selfLen then return FilePath{path: ""}
 		let relManaged = try selfBytes.slice(start, selfLen) otherwise 'sliceErr'
 			panic("FilePath.relativeTo: slice — start < selfLen guaranteed")

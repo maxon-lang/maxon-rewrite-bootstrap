@@ -610,10 +610,10 @@ end 'rangeAssignPlace'
 
 // rangeAssignTo gives a place of the type t the value of the expression value, which has the span v. Where the value is a
 // place moved by a constant and the sum is exact, the place is that much above it afterwards: 'n = xs.count()' leaves n equal
-// to the count, and 'i = i + 1' moves what was known of i by one instead of forgetting it. A bits(64) pattern is not followed
+// to the count, and 'i = i + 1' moves what was known of i by one instead of forgetting it. A bit pattern is not followed
 // this way, since its sums wrap.
 function rangeAssignTo(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, value ast.NodeID, v Span, t ast.TypeID)
-	if not ast.isIntType(ms.types, reads: p.types, t: t) or ast.isWordPattern(ms.types, reads: p.types, t: t) 'other'
+	if not ast.isIntType(ms.types, reads: p.types, t: t) or ast.isBitPattern(ms.types, reads: p.types, t: t) 'other'
 		rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
 		return
 	end 'other'

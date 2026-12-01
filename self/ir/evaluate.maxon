@@ -225,11 +225,15 @@ function trailingZeros(a Word) returns Word
 	return count
 end 'trailingZeros'
 
-// byteSwap is a with its eight bytes in the reverse order.
-function byteSwap(a Word) returns Word
+// byteBits is the bits of a byte, which the width of a byte swap counts in.
+let byteBits = 8 as Count
+
+// byteSwap is the low width bits of a, 16, 32 or 64, with their bytes in the reverse order, and the bits above them 0.
+function byteSwap(a Word, width Word) returns Word
 	var bits = bitsOfWord(a)
 	var swapped = 0 as Count
-	for _ in 0 upto 8 'bytes'
+	let bytes = (try width as Count otherwise panic("ir: a byte swap of a negative width")) / byteBits
+	for _ in 0 upto bytes 'bytes'
 		swapped = (try swapped shl 8 otherwise panic("ir: a byte swap past the word")) or (bits and 0xFF)
 		bits = bits shr 8
 	end 'bytes'

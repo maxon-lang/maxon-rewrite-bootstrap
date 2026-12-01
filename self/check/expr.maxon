@@ -819,7 +819,7 @@ function checkIntegerOp(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'bitwise'
 	let word = operandWord(c, p: p, ms: ms, off: off, op: op, l: l, r: r, errs: errs)
 	if word == ast.noType then return ast.noType
-	let pattern = wordPatternOf(p, ms: ms, l: l, r: r)
+	let pattern = patternOf(p, ms: ms, l: l, r: r)
 	if pattern != ast.noType 'pattern'
 		setOperand(c, node: e, operand: pattern)
 		if typeHasKind(p, ms: ms, t: want, kind: ast.TypeKind.intRange) then return want
@@ -833,7 +833,7 @@ end 'checkIntegerOp'
 // anonymousInt is whether t is an integer type of no alias and no bit pattern, whose operations are typed by the span
 // of their result.
 function anonymousInt(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
-	return not typeIsNamedInt(ms.types, reads: p.types, t: t) and not ast.isWordPattern(ms.types, reads: p.types, t: t)
+	return not typeIsNamedInt(ms.types, reads: p.types, t: t) and not ast.isBitPattern(ms.types, reads: p.types, t: t)
 end 'anonymousInt'
 
 // exactResult is the anonymous range of op's exact result on values of the types l and r, computed in word.
@@ -865,13 +865,13 @@ function maskedAlias(p ast.Project, ms ast.ModuleState, l ast.TypeID, r ast.Type
 	return alias
 end 'maskedAlias'
 
-// wordPatternOf is the bits(64) type that an arithmetic operation on the operand types l and r computes in, which wraps
-// where another unsigned type fails, or noType where neither operand is one.
-function wordPatternOf(p ast.Project, ms ast.ModuleState, l ast.TypeID, r ast.TypeID) returns ast.TypeID
-	if ast.isWordPattern(ms.types, reads: p.types, t: l) then return l
-	if ast.isWordPattern(ms.types, reads: p.types, t: r) then return r
+// patternOf is the bit pattern, bits(n) of any width, that an arithmetic operation on the operand types l and r computes in,
+// which wraps modulo 2^n where another type fails, or noType where neither operand is one.
+function patternOf(p ast.Project, ms ast.ModuleState, l ast.TypeID, r ast.TypeID) returns ast.TypeID
+	if ast.isBitPattern(ms.types, reads: p.types, t: l) then return l
+	if ast.isBitPattern(ms.types, reads: p.types, t: r) then return r
 	return ast.noType
-end 'wordPatternOf'
+end 'patternOf'
 
 function foldedType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, off diag.U32, rightOff diag.U32, op String, l ast.TypeID, r ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let a = ast.typeEntry(ms.types, reads: p.types, t: l).minVal.clone()
@@ -981,7 +981,7 @@ function checkNot(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 end 'checkNot'
 
 function checkNegation(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, off diag.U32, t ast.TypeID, want ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
-	if ast.isWordPattern(ms.types, reads: p.types, t: t) then return t
+	if ast.isBitPattern(ms.types, reads: p.types, t: t) then return t
 	if ast.isUnsignedInt(ms.types, reads: p.types, t: t) 'unsigned'
 		checkFail(c.modID, off: off, code: diag.errUnsignedNegation, msg: diag.unsignedNegation(nameOfType(p, ms: ms, t: t)), errs: errs)
 		return ast.noType

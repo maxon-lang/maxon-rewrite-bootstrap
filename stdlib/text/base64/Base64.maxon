@@ -80,7 +80,7 @@ public type Base64
 	/// then the length, then where the padding sits, then the pad bits, so each input has one error.
 	public static function decode(text String) returns ByteArray throws Base64Error
 		let symbolCount = text.byteLength()
-		var bytes = ByteArray.create(try symbolCount / Base64GroupLength * Base64GroupBytes otherwise panic("out of range"), zeroed: false)
+		var bytes = ByteArray.create(symbolCount / Base64GroupLength * Base64GroupBytes, zeroed: false)
 		var padding = 0 as Count
 		var paddingInterrupted = false
 		var accumulator = 0 as Base64Accumulator

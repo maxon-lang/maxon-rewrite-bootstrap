@@ -187,8 +187,8 @@ export function evalTrailingZeros(a Word) returns Word
 end 'evalTrailingZeros'
 
 // evalByteSwap is what the operation ByteSwap computes, by byteSwap.
-export function evalByteSwap(a Word) returns Word
-	return byteSwap(a)
+export function evalByteSwap(a Word, width Word) returns Word
+	return byteSwap(a, width: width)
 end 'evalByteSwap'
 
 // evalRotateLeft is what the operation RotateLeft computes, by rotateLeft.

@@ -13,7 +13,7 @@ function emitHex(mutates code ByteArray, hex String)
 			let hi = hexDigit(c)
 			let lo = hexDigit(hex.byteAt(i + 1))
 			code.push(try hi * 16 + lo as Byte otherwise panic("not a byte"))
-			i = try i + 2 otherwise panic("hex too long")
+			i = i + 2
 		end 'digit' else 'space'
 			i = i + 1
 		end 'space'

@@ -232,10 +232,18 @@ export function initBuiltins(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	return b
 end 'initBuiltins'
 
-// primitiveMethod is the built-in method of that name of a primitive whose methods the table gives, String or Character, or none:
-// such a type has no declaration to hold them.
+// primitiveMethod is the built-in method of that name of a primitive whose methods the table gives, String, Character or one
+// of the words Word64, Word32 and Word16, or none: such a type has no declaration to hold them.
 export function primitiveMethod(b Builtins, t TypeID, name String) returns table.Option with FuncID
 	if t == b.stringTy then return b.stringMethods.get(name)
 	if t == b.characterTy then return b.characterMethods.get(name)
+	if t == b.word64Ty then return b.word64Methods.get(name)
+	if t == b.word32Ty then return b.word32Methods.get(name)
+	if t == b.word16Ty then return b.word16Methods.get(name)
 	return table.Option.none
 end 'primitiveMethod'
+
+// hasPrimitiveMethods is whether the table gives the type t methods of its own, which primitiveMethod finds.
+export function hasPrimitiveMethods(b Builtins, t TypeID) returns bool
+	return t == b.stringTy or t == b.characterTy or t == b.word64Ty or t == b.word32Ty or t == b.word16Ty
+end 'hasPrimitiveMethods'

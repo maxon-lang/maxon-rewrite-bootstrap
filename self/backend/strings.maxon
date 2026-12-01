@@ -302,6 +302,12 @@ function emitStringLoadByte(mutates sel Selector, fn ir.IrFunction, ins ir.Instr
 	sel.join(done, r: ins.dst)
 end 'emitStringLoadByte'
 
+// emitSplitStringWord is the word of a String, which the optimizer has split into strbytes and a load of the address it gives
+// (opt/buffers.maxon), so no read of a word of one reaches selection whole.
+function emitSplitStringWord(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
+	panic("backend: a word read of a String reaches selection whole, which opt/buffers splits")
+end 'emitSplitStringWord'
+
 function emitStrPtr(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let result = sel.resultOf(ins.dst)
 	sel.copy(result, src: vregOf(ir.strPtrSrc(ins)))

@@ -361,6 +361,12 @@ export enum Intrinsic
 	intrArrayFirstProven
 	intrArrayLast
 	intrArrayLastProven
+	intrArrayReadWord64
+	intrArrayReadWord64Proven
+	intrArrayReadWord32
+	intrArrayReadWord32Proven
+	intrArrayReadWord16
+	intrArrayReadWord16Proven
 	intrArrayEmptySlots
 	intrArrayIsFilled
 	intrArrayClearSlot
@@ -403,6 +409,15 @@ export enum Intrinsic
 	intrSlotKeyWord
 	intrStringByteLength
 	intrStringByteAt
+	intrStringReadWord64
+	intrStringReadWord64Proven
+	intrStringReadWord32
+	intrStringReadWord32Proven
+	intrStringReadWord16
+	intrStringReadWord16Proven
+	intrWord64ByteSwapped
+	intrWord32ByteSwapped
+	intrWord16ByteSwapped
 	intrStringSliceBytes
 	intrStringToByteArray
 	intrStringFrom
@@ -890,6 +905,7 @@ export enum Precondition
 	requiresNone
 	requiresIndexBelow
 	requiresNonEmpty
+	requiresRoom
 end 'Precondition'
 
 // intrinsicRequires is what a call of an intrinsic must have proved for it to leave through no failure exit.
@@ -961,6 +977,9 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrSlotKeyWord or
 		intrStringByteLength or
 		intrStringByteAt or
+		intrWord64ByteSwapped or
+		intrWord32ByteSwapped or
+		intrWord16ByteSwapped or
 		intrStringSliceBytes or
 		intrStringToByteArray or
 		intrStringFrom or
@@ -1344,6 +1363,18 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayFirstProven or
 		intrArrayLast or
 		intrArrayLastProven gives Precondition.requiresNonEmpty
+		intrArrayReadWord64 or
+		intrArrayReadWord64Proven or
+		intrArrayReadWord32 or
+		intrArrayReadWord32Proven or
+		intrArrayReadWord16 or
+		intrArrayReadWord16Proven or
+		intrStringReadWord64 or
+		intrStringReadWord64Proven or
+		intrStringReadWord32 or
+		intrStringReadWord32Proven or
+		intrStringReadWord16 or
+		intrStringReadWord16Proven gives Precondition.requiresRoom
 	end 'op'
 end 'intrinsicRequires'
 
@@ -1383,6 +1414,12 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArrayFirstProven or
 		intrArrayLast or
 		intrArrayLastProven or
+		intrArrayReadWord64 or
+		intrArrayReadWord64Proven or
+		intrArrayReadWord32 or
+		intrArrayReadWord32Proven or
+		intrArrayReadWord16 or
+		intrArrayReadWord16Proven or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayAwaitAny or
@@ -1410,6 +1447,15 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrSlotKeyWord or
 		intrStringByteLength or
 		intrStringByteAt or
+		intrStringReadWord64 or
+		intrStringReadWord64Proven or
+		intrStringReadWord32 or
+		intrStringReadWord32Proven or
+		intrStringReadWord16 or
+		intrStringReadWord16Proven or
+		intrWord64ByteSwapped or
+		intrWord32ByteSwapped or
+		intrWord16ByteSwapped or
 		intrStringSliceBytes or
 		intrStringToByteArray or
 		intrStringFrom or
@@ -1858,6 +1904,12 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayFirstProven or
 		intrArrayLast or
 		intrArrayLastProven or
+		intrArrayReadWord64 or
+		intrArrayReadWord64Proven or
+		intrArrayReadWord32 or
+		intrArrayReadWord32Proven or
+		intrArrayReadWord16 or
+		intrArrayReadWord16Proven or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -1897,8 +1949,16 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrGroupsClear or
 		intrSlotKeyFromWord or
 		intrSlotKeyWord or
-		intrStringByteLength or
 		intrStringByteAt or
+		intrStringReadWord64 or
+		intrStringReadWord64Proven or
+		intrStringReadWord32 or
+		intrStringReadWord32Proven or
+		intrStringReadWord16 or
+		intrStringReadWord16Proven or
+		intrWord64ByteSwapped or
+		intrWord32ByteSwapped or
+		intrWord16ByteSwapped or
 		intrStringSliceBytes or
 		intrStringToByteArray or
 		intrStringFrom or
@@ -2269,10 +2329,481 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrEnumFromRawValue or
 		intrEnumFromName gives MeasureKind.measureNone
 		intrArrayCount or
-		intrFixedArrayCount gives MeasureKind.measureCount
+		intrFixedArrayCount or
+		intrStringByteLength gives MeasureKind.measureCount
 		intrArrayIsEmpty gives MeasureKind.measureIsEmpty
 	end 'op'
 end 'intrinsicMeasure'
+
+// intrinsicWidth is how many elements a call of an intrinsic covers from its argument 0 on.
+export function intrinsicWidth(op Intrinsic) returns Count
+	return match op 'op'
+		intrNone or
+		intrArrayCreate or
+		intrArrayCreateZeroed or
+		intrArrayFromMemory or
+		intrArrayFilled or
+		intrArrayCount or
+		intrArrayIsEmpty or
+		intrArrayCapacity or
+		intrArrayGet or
+		intrArrayGetProven or
+		intrArraySet or
+		intrArraySetProven or
+		intrArrayPush or
+		intrArrayAppend or
+		intrArrayInsert or
+		intrArrayRemove or
+		intrArrayRemoveProven or
+		intrArraySwapRemove or
+		intrArraySwapRemoveProven or
+		intrArrayPop or
+		intrArrayPopProven or
+		intrArrayDropEmpty or
+		intrArrayClear or
+		intrArrayTruncate or
+		intrArrayReserve or
+		intrArrayResize or
+		intrArraySlice or
+		intrArrayGrowFilled or
+		intrArrayRefill or
+		intrArrayHashesAsStorage or
+		intrArrayStorageHash or
+		intrArrayContains or
+		intrArrayContainsSequence or
+		intrArrayEquals or
+		intrArrayFirst or
+		intrArrayFirstProven or
+		intrArrayLast or
+		intrArrayLastProven or
+		intrArrayEmptySlots or
+		intrArrayIsFilled or
+		intrArrayClearSlot or
+		intrArrayFillSlot or
+		intrArrayTakeSlot or
+		intrArrayAwaitAny or
+		intrArrayLendSlot or
+		intrCursorCreate or
+		intrSlotArrayDropEmpty or
+		intrFixedArrayCreate or
+		intrFixedArrayFilled or
+		intrFixedArrayCreateCounted or
+		intrFixedArrayCount or
+		intrFixedArrayRefill or
+		intrManagedByteAt or
+		intrArrayElementSize or
+		intrManagedMemoryCreate or
+		intrArraySwap or
+		intrCursorCurrent or
+		intrCursorIndex or
+		intrCursorAdvance or
+		intrCursorRetreat or
+		intrCursorSeek or
+		intrCursorPeek or
+		intrStringCursorCreate or
+		intrStringCursorCurrent or
+		intrStringCursorAdvance or
+		intrGroupsCreate or
+		intrGroupsCount or
+		intrGroupsControl or
+		intrGroupsSetControl or
+		intrGroupsFirst or
+		intrGroupsSecond or
+		intrGroupsPut or
+		intrGroupsSetSecond or
+		intrGroupsTakeFirst or
+		intrGroupsTakeSecond or
+		intrGroupsClear or
+		intrSlotKeyFromWord or
+		intrSlotKeyWord or
+		intrStringByteLength or
+		intrStringByteAt or
+		intrWord64ByteSwapped or
+		intrWord32ByteSwapped or
+		intrWord16ByteSwapped or
+		intrStringSliceBytes or
+		intrStringToByteArray or
+		intrStringFrom or
+		intrStringCStr or
+		intrStringFromCString or
+		intrStringBytes or
+		intrStringCodepoints or
+		intrStringUtf16 or
+		intrByteViewCreateIterator or
+		intrByteViewCount or
+		intrByteIteratorCurrent or
+		intrByteIteratorAdvance or
+		intrCodepointViewCreateIterator or
+		intrCodepointViewCount or
+		intrCodepointIteratorCurrent or
+		intrCodepointIteratorAdvance or
+		intrUtf16ViewCreateIterator or
+		intrUtf16ViewCount or
+		intrUtf16IteratorCurrent or
+		intrUtf16IteratorAdvance or
+		intrStringIsEmpty or
+		intrStringIsAscii or
+		intrStringHasSingleByteGraphemes or
+		intrStringEquals or
+		intrStringCount or
+		intrStringContains or
+		intrStringStartsWith or
+		intrStringEndsWith or
+		intrStringFindFirst or
+		intrStringFindLast or
+		intrStringIndexAfter or
+		intrStringStartIndex or
+		intrStringEndIndex or
+		intrStringSlice or
+		intrStringSliceLength or
+		intrStringReplace or
+		intrStringReplaceFirst or
+		intrStringToLower or
+		intrStringToUpper or
+		intrCharacterByteLength or
+		intrCharacterBytes or
+		intrCharacterCodepoints or
+		intrCharacterCodepoint or
+		intrCharacterAsciiValue or
+		intrCharacterEquals or
+		intrCharacterAdvanceBy or
+		intrCharacterFromCodepoint or
+		intrStringCharAt or
+		intrStringContainsCharacter or
+		intrStringIndexCharIndex or
+		intrStringIndexBytePos or
+		intrFreeze or
+		intrShare or
+		intrThaw or
+		intrFloatTrunc or
+		intrFloatRound or
+		intrFloatFloor or
+		intrFloatCeil or
+		intrFloatSqrt or
+		intrFloatAbs or
+		intrFloatMin or
+		intrFloatMax or
+		intrExchange or
+		intrCommandLineArgs or
+		intrProcessEnvironmentVariable or
+		intrProcessExecutablePath or
+		intrProcessId or
+		intrProcessSetExitCode or
+		intrProcessExitAtOnce or
+		intrProcessEnterBackgroundPriority or
+		intrClockNowNanos or
+		intrSchedulerProcessorCount or
+		intrSchedulerYield or
+		intrSchedulerPinToMachine or
+		intrSchedulerUnpinFromMachine or
+		intrSchedulerPinDepth or
+		intrSchedulerCurrentMachine or
+		intrSchedulerMachineCpuCount or
+		intrSchedulerCounters or
+		intrServiceShutdown or
+		intrServiceStopNow or
+		intrServiceStopped or
+		intrServicePost or
+		intrServiceNotifyStopped or
+		intrServiceMostQueued or
+		intrServiceOwnerWait or
+		intrServiceOwnerShutdown or
+		intrServiceOwnerStopNow or
+		intrPromiseCancel or
+		intrReplyAnswer or
+		intrReplyLater or
+		intrPromiseIsComplete or
+		intrFilePathFrom or
+		intrFilePathInit or
+		intrFilePathToString or
+		intrFileReadText or
+		intrFileReadBinary or
+		intrFileWriteText or
+		intrFileWriteBinary or
+		intrFileRename or
+		intrFileRenameNew or
+		intrFileDelete or
+		intrFileExists or
+		intrFileInfo or
+		intrDirectoryIsDirectory or
+		intrDirectoryCreate or
+		intrDirectoryCurrentPath or
+		intrDirectoryDelete or
+		intrDirectoryList or
+		intrSubprocessRun or
+		intrSubprocessRunWithDeadline or
+		intrSubprocessRunInDirectory or
+		intrCollectedOutputExitCode or
+		intrDebuggeeLaunch or
+		intrDebuggeeWaitEvent or
+		intrDebuggeeContinueEvent or
+		intrDebuggeeReadMemory or
+		intrDebuggeeWriteCode or
+		intrDebuggeeReadContext or
+		intrDebuggeeWriteContext or
+		intrDebuggeeSuspend or
+		intrDebuggeeResume or
+		intrDebuggeeBreakIn or
+		intrDebuggeeDetach or
+		intrDebuggeeCloseHandle or
+		intrDebuggeeTerminate or
+		intrCollectedOutputSucceeded or
+		intrSleep or
+		intrServiceUnderLoad or
+		intrServiceStopSelf or
+		intrServiceStopNowSelf or
+		intrServiceViewMark or
+		intrServiceViewMarked or
+		intrClockNowMillis or
+		intrClockTickMillis or
+		intrClockThreadCpuTicks or
+		intrClockUnixSeconds or
+		intrClockUnixNanos or
+		intrClockHttpDateInto or
+		intrReadStdin or
+		intrOsEnvironmentEntry or
+		intrBuiltinsRunProcess or
+		intrProcessIsAlive or
+		intrProcessNamespace or
+		intrProcessEndDescendants or
+		intrProcessExecutablePathBytes or
+		intrSubprocessSpawn or
+		intrSubprocessGetPid or
+		intrSubprocessWaitCollect or
+		intrSubprocessResultStatusKind or
+		intrSubprocessResultStatusCode or
+		intrSubprocessResultStdout or
+		intrSubprocessResultStderr or
+		intrSubprocessResultDurationMs or
+		intrSubprocessResultRelease or
+		intrSubprocessReleaseHandle or
+		intrSubprocessEndTree or
+		intrSubprocessSpawnStreaming or
+		intrSubprocessReadAvailable or
+		intrSubprocessStdoutState or
+		intrSubprocessStderrState or
+		intrSubprocessWriteStdinAll or
+		intrSubprocessWriteStdinBytes or
+		intrSubprocessQueueStdin or
+		intrSubprocessPushStdin or
+		intrSubprocessAwaitStdinWritable or
+		intrSubprocessCloseStdin or
+		intrSubprocessWaitExit or
+		intrSubprocessPollExit or
+		intrSubprocessExitSignal or
+		intrSubprocessLastErrorCode or
+		intrSubprocessLastErrorMessage or
+		intrSubprocessResolveOnPath or
+		intrSubprocessRunWithInput or
+		intrStdoutWantsColor or
+		intrEndChildrenWithProcess or
+		intrFloatToBits or
+		intrRandomFill or
+		intrBitsToFloat or
+		intrUcdByteAt or
+		intrUcdI64At or
+		intrTrailingZeros or
+		intrMulHigh or
+		intrAddWithCarry or
+		intrAddCarryOut or
+		intrSubtractWithBorrow or
+		intrSubtractBorrowOut or
+		intrCpuHasAes or
+		intrAesExpandKey or
+		intrAesEncryptBlock or
+		intrAesDecryptBlock or
+		intrAesCtrXor or
+		intrAesGcmInit or
+		intrAesGcmSeal or
+		intrAesGcmOpen or
+		intrAesGcmSealRange or
+		intrAesGcmOpenRange or
+		intrCpuHasSha or
+		intrSha256Blocks or
+		intrCpuHasSha512 or
+		intrSha512Blocks or
+		intrCpuHasChaCha or
+		intrCpuHasAvx2 or
+		intrChaCha20Xor or
+		intrSystemRootsStatus or
+		intrSystemRootsLoad or
+		intrSystemRootsFind or
+		intrPlatformVerifyChain or
+		intrChaCha20XorRange or
+		intrHeapProcessAllocs or
+		intrHeapProcessLive or
+		intrHeapProcessBytes or
+		intrHeapByTag or
+		intrHeapThreadAllocs or
+		intrHeapThreadFrees or
+		intrHeapThreadBytes or
+		intrHeapProcessFrees or
+		intrHeapScavenge or
+		intrHashSeed or
+		intrHashSeedDraw or
+		intrHashWord or
+		intrHashBytes or
+		intrHashStringBytes or
+		intrHashCharacter or
+		intrReadBigEndian or
+		intrReadLittleEndian or
+		intrAppendBigEndian or
+		intrAppendLittleEndian or
+		intrManagedFileOpenRead or
+		intrManagedFileOpenWrite or
+		intrManagedFileOpenWriteExecutable or
+		intrManagedFileOpenCreateNew or
+		intrManagedFileReadAppending or
+		intrManagedFileWrite or
+		intrManagedFileSync or
+		intrManagedFileSize or
+		intrManagedFilePosition or
+		intrManagedFileClose or
+		intrManagedDirectoryResolve or
+		intrManagedSocketListen or
+		intrManagedSocketBoundPort or
+		intrManagedSocketAccept or
+		intrManagedSocketConnect or
+		intrManagedSocketReadAppending or
+		intrManagedSocketSendFrom or
+		intrManagedSocketSendPair or
+		intrManagedSocketSendFile or
+		intrManagedSocketSetReadDeadline or
+		intrManagedSocketSetWriteDeadline or
+		intrManagedSocketSetKeepAlive or
+		intrManagedSocketTimedOut or
+		intrManagedSocketShutdownWrite or
+		intrManagedSocketClose or
+		intrServicePostedCancel or
+		intrServiceTimerNew or
+		intrServiceTimerRearm or
+		intrServiceTimerNext or
+		intrServiceTimerReset or
+		intrServiceTimerCancel or
+		intrManagedSocketNotify or
+		intrManagedSocketTryRead or
+		intrManagedSocketTrySend or
+		intrManagedSocketTryAccept or
+		intrManagedSocketResolve or
+		intrRawLoad8 or
+		intrRawLoad16 or
+		intrRawLoad32 or
+		intrRawLoad64 or
+		intrRawStore8 or
+		intrRawStore16 or
+		intrRawStore32 or
+		intrRawStore64 or
+		intrRawLoadAcquire or
+		intrRawStoreRelease or
+		intrRawWrappingAdd or
+		intrRawWrappingSub or
+		intrRawMulHigh or
+		intrRawAddressOf or
+		intrRawStringBytes or
+		intrRawStringLength or
+		intrRawStringAscii or
+		intrRawStringRoom or
+		intrRawFreeStringRoom or
+		intrRawStringOf or
+		intrRawStringSize or
+		intrRawStoreString or
+		intrRawStringBytesAt or
+		intrRawStringLengthAt or
+		intrRawStringFirstWord or
+		intrRawStringSecondWord or
+		intrRawStringOfWords or
+		intrRawVectorLoad or
+		intrRawVectorStore or
+		intrRawVectorZero or
+		intrRawVectorOfWords or
+		intrRawVectorWord or
+		intrRawVectorXor or
+		intrRawVectorAnd or
+		intrRawVectorOr or
+		intrRawVectorAddLanes32 or
+		intrRawVectorAddLanes64 or
+		intrRawVectorCompareBytesEqual or
+		intrRawVectorMatchMask or
+		intrRawVectorMatchStride or
+		intrRawVectorShuffleBytes or
+		intrRawVectorShiftBytesUp or
+		intrRawVectorShiftBytesDown or
+		intrRawVectorShiftLanesLeft or
+		intrRawVectorShiftLanesRight or
+		intrRawVectorShiftLanes32Left or
+		intrRawVectorShiftLanes32Right or
+		intrRawVectorShuffleDwords or
+		intrRawVectorAlignBytes or
+		intrRawVectorBlendWords or
+		intrRawVectorAesEncrypt or
+		intrRawVectorAesEncryptLast or
+		intrRawVectorAesDecrypt or
+		intrRawVectorAesDecryptLast or
+		intrRawVectorAesInverseMix or
+		intrRawVectorClmul or
+		intrRawVectorAese or
+		intrRawVectorAesd or
+		intrRawVectorAesmc or
+		intrRawVectorSha256Rounds2 or
+		intrRawVectorSha256Message1 or
+		intrRawVectorSha256Message2 or
+		intrRawVectorSha256H or
+		intrRawVectorSha256H2 or
+		intrRawVectorSha256Su0 or
+		intrRawVectorSha256Su1 or
+		intrRawVectorSha512H or
+		intrRawVectorSha512H2 or
+		intrRawVectorSha512Su0 or
+		intrRawVectorSha512Su1 or
+		intrRawCpuid or
+		intrRawCpuFeaturesAddress or
+		intrRawXgetbv or
+		intrRawAvx2Level or
+		intrRawFrameBuffer or
+		intrRawFrameBufferWiped or
+		intrRawHeapAddress or
+		intrRawStdoutAddress or
+		intrRawStderrAddress or
+		intrRawAtomicAdd or
+		intrRawAtomicExchange or
+		intrRawCompareExchange or
+		intrRawSpinPause or
+		intrRawCopyBytes or
+		intrRawThreadContext or
+		intrRawCallCode or
+		intrRawThreadStartAddress or
+		intrRawStackSwitchAddress or
+		intrRawGreenStartAddress or
+		intrRawAsyncPreemptAddress or
+		intrRawPreemptibleCodeAddress or
+		intrRawCalleeStackDepth or
+		intrRawWipeStack or
+		intrRawStoreVectorRegisters or
+		intrRawCodeAddress or
+		intrRawCallHost or
+		intrRawCallImport or
+		intrRawSyscall or
+		intrRawProcessStartAddress or
+		intrRawPreemptHandlerAddress or
+		intrRawSignalReturnAddress or
+		intrEnumHash or
+		intrEnumEquals or
+		intrEnumFromRawValue or
+		intrEnumFromName gives 1
+		intrArrayReadWord16 or
+		intrArrayReadWord16Proven or
+		intrStringReadWord16 or
+		intrStringReadWord16Proven gives 2
+		intrArrayReadWord32 or
+		intrArrayReadWord32Proven or
+		intrStringReadWord32 or
+		intrStringReadWord32Proven gives 4
+		intrArrayReadWord64 or
+		intrArrayReadWord64Proven or
+		intrStringReadWord64 or
+		intrStringReadWord64Proven gives 8
+	end 'op'
+end 'intrinsicWidth'
 
 // provenTwin is the row that does what a built-in row does where the checker proved what the row requires, with no failure
 // exit, or none for a row that has no such twin.
@@ -2284,8 +2815,14 @@ export function provenTwin(b Builtins, f FuncID) returns table.Option with FuncI
 	if f == b.arrayPopFunc then return table.Option.some(b.arrayPopProvenFunc)
 	if f == b.arrayFirstFunc then return table.Option.some(b.arrayFirstProvenFunc)
 	if f == b.arrayLastFunc then return table.Option.some(b.arrayLastProvenFunc)
+	if f == b.arrayReadWord64Func then return table.Option.some(b.arrayReadWord64ProvenFunc)
+	if f == b.arrayReadWord32Func then return table.Option.some(b.arrayReadWord32ProvenFunc)
+	if f == b.arrayReadWord16Func then return table.Option.some(b.arrayReadWord16ProvenFunc)
 	if f == b.fixedArrayGetFunc then return table.Option.some(b.fixedArrayGetProvenFunc)
 	if f == b.fixedArraySetFunc then return table.Option.some(b.fixedArraySetProvenFunc)
+	if f == b.stringReadWord64Func then return table.Option.some(b.stringReadWord64ProvenFunc)
+	if f == b.stringReadWord32Func then return table.Option.some(b.stringReadWord32ProvenFunc)
+	if f == b.stringReadWord16Func then return table.Option.some(b.stringReadWord16ProvenFunc)
 	return table.Option.none
 end 'provenTwin'
 
@@ -2628,7 +3165,9 @@ function declareStdAliases(mutates tt TypeSlot, reads TypeTable, mutates std Par
 	b.threadCpuTicksTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "ThreadCpuTicks", lo: I128.zero(), hi: I128.u64Max())
 	b.unixSecondsTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "UnixSeconds", lo: I128.i64Min(), hi: I128.i64Max())
 	b.unixNanosTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "UnixNanos", lo: I128.i64Min(), hi: I128.i64Max())
-	b.orderedWordTy = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "OrderedWord", width: 64)
+	b.word64Ty = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Word64", width: 64)
+	b.word32Ty = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Word32", width: 32)
+	b.word16Ty = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Word16", width: 16)
 	b.hashDigestTy = registerStdBitsAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "HashDigest", width: 64)
 	b.fileSizeTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "FileSize", lo: I128.zero(), hi: I128.u64Max())
 	b.timestampTy = registerStdAlias(tt, reads: reads, std: std, typeMap: typeMap, name: "Timestamp", lo: I128.zero(), hi: I128.u64Max())
@@ -2647,6 +3186,9 @@ function declareBuiltinTable(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	declareGroupMemoryMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareSlotKeyMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareStringMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
+	declareWord64Methods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
+	declareWord32Methods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
+	declareWord16Methods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareByteViewMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareByteIteratorMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareCodepointViewMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
@@ -2986,6 +3528,7 @@ function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std P
 	registerStdInstanceAlias(std, typeMap: typeMap, name: "FullRangeIntArray", ty: ty51)
 	let ty52 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
 	registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty52)
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "OrderedWord", ty: b.word64Ty)
 end 'declareBuiltinTypes'
 
 function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
@@ -3169,6 +3712,33 @@ function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	let p94 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	ft.lists[funcList(ft, f: f93)][funcIndex(ft, f: f93)].bounds.push(ParamBound.make(p94, ifaceTy: b.copyableTy))
 	b.arrayLastProvenFunc = f93
+	var ps95 = ParamSpecList.create(0)
+	ps95.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f96 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps95, listed: true)
+	ft.lists[funcList(ft, f: f96)][funcIndex(ft, f: f96)].errTy = b.arrayErrorTy
+	b.arrayReadWord64Func = f96
+	var ps97 = ParamSpecList.create(0)
+	ps97.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f98 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64Proven, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps97, listed: false)
+	b.arrayReadWord64ProvenFunc = f98
+	var ps99 = ParamSpecList.create(0)
+	ps99.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f100 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps99, listed: true)
+	ft.lists[funcList(ft, f: f100)][funcIndex(ft, f: f100)].errTy = b.arrayErrorTy
+	b.arrayReadWord32Func = f100
+	var ps101 = ParamSpecList.create(0)
+	ps101.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f102 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32Proven, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps101, listed: false)
+	b.arrayReadWord32ProvenFunc = f102
+	var ps103 = ParamSpecList.create(0)
+	ps103.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f104 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps103, listed: true)
+	ft.lists[funcList(ft, f: f104)][funcIndex(ft, f: f104)].errTy = b.arrayErrorTy
+	b.arrayReadWord16Func = f104
+	var ps105 = ParamSpecList.create(0)
+	ps105.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f106 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps105, listed: false)
+	b.arrayReadWord16ProvenFunc = f106
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAwaitAny, name: "awaitAny", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ParamSpecList.create(0), listed: true)
 end 'declareArrayMethods'
 
@@ -3509,217 +4079,289 @@ function declareStringMethods(mutates tt TypeSlot, reads TypeTable, mutates ft F
 	ft.lists[funcList(ft, f: f3)][funcIndex(ft, f: f3)].hasReceiver = true
 	b.stringMethods.insert("byteAt", value: f3)
 	var ps4 = ParamSpecList.create(0)
-	ps4.push(ParamSpec.make("start", ty: b.countTy, conv: Convention.convLet))
-	ps4.push(ParamSpec.make("endPos", ty: b.countTy, conv: Convention.convLet))
-	let f5 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSliceBytes, name: "sliceBytes", generics: TypeIDList.create(0), ret: b.stringTy, params: ps4, declareInStd: false)
-	ft.lists[funcList(ft, f: f5)][funcIndex(ft, f: f5)].result = ResultConv.resultBorrowed
+	ps4.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f5 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReadWord64, name: "readWord64", generics: TypeIDList.create(0), ret: b.word64Ty, params: ps4, declareInStd: false)
+	ft.lists[funcList(ft, f: f5)][funcIndex(ft, f: f5)].errTy = b.stringErrorTy
 	ft.lists[funcList(ft, f: f5)][funcIndex(ft, f: f5)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f5)][funcIndex(ft, f: f5)].isStatic = false
 	ft.lists[funcList(ft, f: f5)][funcIndex(ft, f: f5)].hasReceiver = true
-	b.stringMethods.insert("sliceBytes", value: f5)
-	let ty6 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
-	let f7 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToByteArray, name: "toByteArray", generics: TypeIDList.create(0), ret: ty6, params: ParamSpecList.create(0), declareInStd: false)
+	b.stringMethods.insert("readWord64", value: f5)
+	b.stringReadWord64Func = f5
+	var ps6 = ParamSpecList.create(0)
+	ps6.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f7 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReadWord64Proven, name: "readWord64", generics: TypeIDList.create(0), ret: b.word64Ty, params: ps6, declareInStd: false)
 	ft.lists[funcList(ft, f: f7)][funcIndex(ft, f: f7)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f7)][funcIndex(ft, f: f7)].isStatic = false
 	ft.lists[funcList(ft, f: f7)][funcIndex(ft, f: f7)].hasReceiver = true
-	b.stringMethods.insert("toByteArray", value: f7)
-	let ty8 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
-	var ps9 = ParamSpecList.create(0)
-	ps9.push(ParamSpec.make("bytes", ty: ty8, conv: Convention.convLet))
-	let f10 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFrom, name: "from", generics: TypeIDList.create(0), ret: b.stringTy, params: ps9, declareInStd: false)
-	ft.lists[funcList(ft, f: f10)][funcIndex(ft, f: f10)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f10)][funcIndex(ft, f: f10)].isStatic = true
-	ft.lists[funcList(ft, f: f10)][funcIndex(ft, f: f10)].hasReceiver = false
-	b.stringMethods.insert("from", value: f10)
-	var ps11 = ParamSpecList.create(0)
-	ps11.push(ParamSpec.make("index", ty: b.countTy, conv: Convention.convLet))
-	let f12 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringByteAt, name: "byteAtOrPanic", generics: TypeIDList.create(0), ret: b.byteTy, params: ps11, declareInStd: false)
-	ft.lists[funcList(ft, f: f12)][funcIndex(ft, f: f12)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f12)][funcIndex(ft, f: f12)].isStatic = false
-	ft.lists[funcList(ft, f: f12)][funcIndex(ft, f: f12)].hasReceiver = true
-	b.stringMethods.insert("byteAtOrPanic", value: f12)
-	let ty13 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
-	let f14 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToByteArray, name: "addressableBytes", generics: TypeIDList.create(0), ret: ty13, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f14)][funcIndex(ft, f: f14)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f14)][funcIndex(ft, f: f14)].isStatic = false
-	ft.lists[funcList(ft, f: f14)][funcIndex(ft, f: f14)].hasReceiver = true
-	b.stringMethods.insert("addressableBytes", value: f14)
-	let ty15 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	b.stringReadWord64ProvenFunc = f7
+	var ps8 = ParamSpecList.create(0)
+	ps8.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f9 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReadWord32, name: "readWord32", generics: TypeIDList.create(0), ret: b.word32Ty, params: ps8, declareInStd: false)
+	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].errTy = b.stringErrorTy
+	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].isStatic = false
+	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].hasReceiver = true
+	b.stringMethods.insert("readWord32", value: f9)
+	b.stringReadWord32Func = f9
+	var ps10 = ParamSpecList.create(0)
+	ps10.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f11 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReadWord32Proven, name: "readWord32", generics: TypeIDList.create(0), ret: b.word32Ty, params: ps10, declareInStd: false)
+	ft.lists[funcList(ft, f: f11)][funcIndex(ft, f: f11)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f11)][funcIndex(ft, f: f11)].isStatic = false
+	ft.lists[funcList(ft, f: f11)][funcIndex(ft, f: f11)].hasReceiver = true
+	b.stringReadWord32ProvenFunc = f11
+	var ps12 = ParamSpecList.create(0)
+	ps12.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f13 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReadWord16, name: "readWord16", generics: TypeIDList.create(0), ret: b.word16Ty, params: ps12, declareInStd: false)
+	ft.lists[funcList(ft, f: f13)][funcIndex(ft, f: f13)].errTy = b.stringErrorTy
+	ft.lists[funcList(ft, f: f13)][funcIndex(ft, f: f13)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f13)][funcIndex(ft, f: f13)].isStatic = false
+	ft.lists[funcList(ft, f: f13)][funcIndex(ft, f: f13)].hasReceiver = true
+	b.stringMethods.insert("readWord16", value: f13)
+	b.stringReadWord16Func = f13
+	var ps14 = ParamSpecList.create(0)
+	ps14.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f15 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReadWord16Proven, name: "readWord16", generics: TypeIDList.create(0), ret: b.word16Ty, params: ps14, declareInStd: false)
+	ft.lists[funcList(ft, f: f15)][funcIndex(ft, f: f15)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f15)][funcIndex(ft, f: f15)].isStatic = false
+	ft.lists[funcList(ft, f: f15)][funcIndex(ft, f: f15)].hasReceiver = true
+	b.stringReadWord16ProvenFunc = f15
 	var ps16 = ParamSpecList.create(0)
-	ps16.push(ParamSpec.make("managed", ty: ty15, conv: Convention.convLet))
-	let f17 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFrom, name: "init", generics: TypeIDList.create(0), ret: b.stringTy, params: ps16, declareInStd: false)
+	ps16.push(ParamSpec.make("start", ty: b.countTy, conv: Convention.convLet))
+	ps16.push(ParamSpec.make("endPos", ty: b.countTy, conv: Convention.convLet))
+	let f17 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSliceBytes, name: "sliceBytes", generics: TypeIDList.create(0), ret: b.stringTy, params: ps16, declareInStd: false)
+	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].result = ResultConv.resultBorrowed
 	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].isStatic = true
-	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].hasReceiver = false
-	b.stringMethods.insert("init", value: f17)
-	let f18 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCStr, name: "cstr", generics: TypeIDList.create(0), ret: b.cStringTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f18)][funcIndex(ft, f: f18)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f18)][funcIndex(ft, f: f18)].isStatic = false
-	ft.lists[funcList(ft, f: f18)][funcIndex(ft, f: f18)].hasReceiver = true
-	b.stringMethods.insert("cstr", value: f18)
-	var ps19 = ParamSpecList.create(0)
-	ps19.push(ParamSpec.make("cs", ty: b.cStringTy, conv: Convention.convLet))
-	let f20 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFromCString, name: "fromCString", generics: TypeIDList.create(0), ret: b.stringTy, params: ps19, declareInStd: false)
-	ft.lists[funcList(ft, f: f20)][funcIndex(ft, f: f20)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f20)][funcIndex(ft, f: f20)].isStatic = true
-	ft.lists[funcList(ft, f: f20)][funcIndex(ft, f: f20)].hasReceiver = false
-	b.stringMethods.insert("fromCString", value: f20)
-	let f21 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringBytes, name: "bytes", generics: TypeIDList.create(0), ret: b.byteViewTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f21)][funcIndex(ft, f: f21)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f21)][funcIndex(ft, f: f21)].isStatic = false
-	ft.lists[funcList(ft, f: f21)][funcIndex(ft, f: f21)].hasReceiver = true
-	b.stringMethods.insert("bytes", value: f21)
-	let f22 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCodepoints, name: "codepoints", generics: TypeIDList.create(0), ret: b.codepointViewTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].isStatic = false
+	ft.lists[funcList(ft, f: f17)][funcIndex(ft, f: f17)].hasReceiver = true
+	b.stringMethods.insert("sliceBytes", value: f17)
+	let ty18 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
+	let f19 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToByteArray, name: "toByteArray", generics: TypeIDList.create(0), ret: ty18, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f19)][funcIndex(ft, f: f19)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f19)][funcIndex(ft, f: f19)].isStatic = false
+	ft.lists[funcList(ft, f: f19)][funcIndex(ft, f: f19)].hasReceiver = true
+	b.stringMethods.insert("toByteArray", value: f19)
+	let ty20 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
+	var ps21 = ParamSpecList.create(0)
+	ps21.push(ParamSpec.make("bytes", ty: ty20, conv: Convention.convLet))
+	let f22 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFrom, name: "from", generics: TypeIDList.create(0), ret: b.stringTy, params: ps21, declareInStd: false)
 	ft.lists[funcList(ft, f: f22)][funcIndex(ft, f: f22)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f22)][funcIndex(ft, f: f22)].isStatic = false
-	ft.lists[funcList(ft, f: f22)][funcIndex(ft, f: f22)].hasReceiver = true
-	b.stringMethods.insert("codepoints", value: f22)
-	let f23 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringUtf16, name: "utf16", generics: TypeIDList.create(0), ret: b.utf16ViewTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f23)][funcIndex(ft, f: f23)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f23)][funcIndex(ft, f: f23)].isStatic = false
-	ft.lists[funcList(ft, f: f23)][funcIndex(ft, f: f23)].hasReceiver = true
-	b.stringMethods.insert("utf16", value: f23)
-	let f24 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIsEmpty, name: "isEmpty", generics: TypeIDList.create(0), ret: b.boolTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f22)][funcIndex(ft, f: f22)].isStatic = true
+	ft.lists[funcList(ft, f: f22)][funcIndex(ft, f: f22)].hasReceiver = false
+	b.stringMethods.insert("from", value: f22)
+	var ps23 = ParamSpecList.create(0)
+	ps23.push(ParamSpec.make("index", ty: b.countTy, conv: Convention.convLet))
+	let f24 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringByteAt, name: "byteAtOrPanic", generics: TypeIDList.create(0), ret: b.byteTy, params: ps23, declareInStd: false)
 	ft.lists[funcList(ft, f: f24)][funcIndex(ft, f: f24)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f24)][funcIndex(ft, f: f24)].isStatic = false
 	ft.lists[funcList(ft, f: f24)][funcIndex(ft, f: f24)].hasReceiver = true
-	b.stringMethods.insert("isEmpty", value: f24)
-	let f25 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIsAscii, name: "isAscii", generics: TypeIDList.create(0), ret: b.boolTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f25)][funcIndex(ft, f: f25)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f25)][funcIndex(ft, f: f25)].isStatic = false
-	ft.lists[funcList(ft, f: f25)][funcIndex(ft, f: f25)].hasReceiver = true
-	b.stringMethods.insert("isAscii", value: f25)
-	let f26 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringHasSingleByteGraphemes, name: "hasSingleByteGraphemes", generics: TypeIDList.create(0), ret: b.boolTy, params: ParamSpecList.create(0), declareInStd: false)
+	b.stringMethods.insert("byteAtOrPanic", value: f24)
+	let ty25 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	let f26 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToByteArray, name: "addressableBytes", generics: TypeIDList.create(0), ret: ty25, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f26)][funcIndex(ft, f: f26)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f26)][funcIndex(ft, f: f26)].isStatic = false
 	ft.lists[funcList(ft, f: f26)][funcIndex(ft, f: f26)].hasReceiver = true
-	b.stringMethods.insert("hasSingleByteGraphemes", value: f26)
-	var ps27 = ParamSpecList.create(0)
-	ps27.push(ParamSpec.make("other", ty: b.stringTy, conv: Convention.convLet))
-	let f28 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEquals, name: "equals", generics: TypeIDList.create(0), ret: b.boolTy, params: ps27, declareInStd: false)
-	ft.lists[funcList(ft, f: f28)][funcIndex(ft, f: f28)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f28)][funcIndex(ft, f: f28)].isStatic = false
-	ft.lists[funcList(ft, f: f28)][funcIndex(ft, f: f28)].hasReceiver = true
-	b.stringMethods.insert("equals", value: f28)
-	let f29 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCount, name: "count", generics: TypeIDList.create(0), ret: b.countTy, params: ParamSpecList.create(0), declareInStd: false)
+	b.stringMethods.insert("addressableBytes", value: f26)
+	let ty27 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
+	var ps28 = ParamSpecList.create(0)
+	ps28.push(ParamSpec.make("managed", ty: ty27, conv: Convention.convLet))
+	let f29 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFrom, name: "init", generics: TypeIDList.create(0), ret: b.stringTy, params: ps28, declareInStd: false)
 	ft.lists[funcList(ft, f: f29)][funcIndex(ft, f: f29)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f29)][funcIndex(ft, f: f29)].isStatic = false
-	ft.lists[funcList(ft, f: f29)][funcIndex(ft, f: f29)].hasReceiver = true
-	b.stringMethods.insert("count", value: f29)
-	var ps30 = ParamSpecList.create(0)
-	ps30.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
-	let f31 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringContains, name: "contains", generics: TypeIDList.create(0), ret: b.boolTy, params: ps30, declareInStd: false)
-	ft.lists[funcList(ft, f: f31)][funcIndex(ft, f: f31)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f31)][funcIndex(ft, f: f31)].isStatic = false
-	ft.lists[funcList(ft, f: f31)][funcIndex(ft, f: f31)].hasReceiver = true
-	b.stringMethods.insert("contains", value: f31)
-	var ps32 = ParamSpecList.create(0)
-	ps32.push(ParamSpec.make("prefix", ty: b.stringTy, conv: Convention.convLet))
-	let f33 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringStartsWith, name: "startsWith", generics: TypeIDList.create(0), ret: b.boolTy, params: ps32, declareInStd: false)
+	ft.lists[funcList(ft, f: f29)][funcIndex(ft, f: f29)].isStatic = true
+	ft.lists[funcList(ft, f: f29)][funcIndex(ft, f: f29)].hasReceiver = false
+	b.stringMethods.insert("init", value: f29)
+	let f30 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCStr, name: "cstr", generics: TypeIDList.create(0), ret: b.cStringTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f30)][funcIndex(ft, f: f30)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f30)][funcIndex(ft, f: f30)].isStatic = false
+	ft.lists[funcList(ft, f: f30)][funcIndex(ft, f: f30)].hasReceiver = true
+	b.stringMethods.insert("cstr", value: f30)
+	var ps31 = ParamSpecList.create(0)
+	ps31.push(ParamSpec.make("cs", ty: b.cStringTy, conv: Convention.convLet))
+	let f32 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFromCString, name: "fromCString", generics: TypeIDList.create(0), ret: b.stringTy, params: ps31, declareInStd: false)
+	ft.lists[funcList(ft, f: f32)][funcIndex(ft, f: f32)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f32)][funcIndex(ft, f: f32)].isStatic = true
+	ft.lists[funcList(ft, f: f32)][funcIndex(ft, f: f32)].hasReceiver = false
+	b.stringMethods.insert("fromCString", value: f32)
+	let f33 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringBytes, name: "bytes", generics: TypeIDList.create(0), ret: b.byteViewTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f33)][funcIndex(ft, f: f33)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f33)][funcIndex(ft, f: f33)].isStatic = false
 	ft.lists[funcList(ft, f: f33)][funcIndex(ft, f: f33)].hasReceiver = true
-	b.stringMethods.insert("startsWith", value: f33)
-	var ps34 = ParamSpecList.create(0)
-	ps34.push(ParamSpec.make("suffix", ty: b.stringTy, conv: Convention.convLet))
-	let f35 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEndsWith, name: "endsWith", generics: TypeIDList.create(0), ret: b.boolTy, params: ps34, declareInStd: false)
+	b.stringMethods.insert("bytes", value: f33)
+	let f34 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCodepoints, name: "codepoints", generics: TypeIDList.create(0), ret: b.codepointViewTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f34)][funcIndex(ft, f: f34)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f34)][funcIndex(ft, f: f34)].isStatic = false
+	ft.lists[funcList(ft, f: f34)][funcIndex(ft, f: f34)].hasReceiver = true
+	b.stringMethods.insert("codepoints", value: f34)
+	let f35 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringUtf16, name: "utf16", generics: TypeIDList.create(0), ret: b.utf16ViewTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f35)][funcIndex(ft, f: f35)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f35)][funcIndex(ft, f: f35)].isStatic = false
 	ft.lists[funcList(ft, f: f35)][funcIndex(ft, f: f35)].hasReceiver = true
-	b.stringMethods.insert("endsWith", value: f35)
-	var ps36 = ParamSpecList.create(0)
-	ps36.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
-	let f37 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFindFirst, name: "findFirst", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps36, declareInStd: false)
-	ft.lists[funcList(ft, f: f37)][funcIndex(ft, f: f37)].errTy = b.stringErrorTy
+	b.stringMethods.insert("utf16", value: f35)
+	let f36 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIsEmpty, name: "isEmpty", generics: TypeIDList.create(0), ret: b.boolTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f36)][funcIndex(ft, f: f36)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f36)][funcIndex(ft, f: f36)].isStatic = false
+	ft.lists[funcList(ft, f: f36)][funcIndex(ft, f: f36)].hasReceiver = true
+	b.stringMethods.insert("isEmpty", value: f36)
+	let f37 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIsAscii, name: "isAscii", generics: TypeIDList.create(0), ret: b.boolTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f37)][funcIndex(ft, f: f37)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f37)][funcIndex(ft, f: f37)].isStatic = false
 	ft.lists[funcList(ft, f: f37)][funcIndex(ft, f: f37)].hasReceiver = true
-	b.stringMethods.insert("findFirst", value: f37)
-	var ps38 = ParamSpecList.create(0)
-	ps38.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
-	let f39 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFindLast, name: "findLast", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps38, declareInStd: false)
-	ft.lists[funcList(ft, f: f39)][funcIndex(ft, f: f39)].errTy = b.stringErrorTy
-	ft.lists[funcList(ft, f: f39)][funcIndex(ft, f: f39)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f39)][funcIndex(ft, f: f39)].isStatic = false
-	ft.lists[funcList(ft, f: f39)][funcIndex(ft, f: f39)].hasReceiver = true
-	b.stringMethods.insert("findLast", value: f39)
-	var ps40 = ParamSpecList.create(0)
-	ps40.push(ParamSpec.make("idx", ty: b.stringIndexTy, conv: Convention.convLet))
-	let f41 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIndexAfter, name: "indexAfter", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps40, declareInStd: false)
-	ft.lists[funcList(ft, f: f41)][funcIndex(ft, f: f41)].errTy = b.stringErrorTy
+	b.stringMethods.insert("isAscii", value: f37)
+	let f38 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringHasSingleByteGraphemes, name: "hasSingleByteGraphemes", generics: TypeIDList.create(0), ret: b.boolTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f38)][funcIndex(ft, f: f38)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f38)][funcIndex(ft, f: f38)].isStatic = false
+	ft.lists[funcList(ft, f: f38)][funcIndex(ft, f: f38)].hasReceiver = true
+	b.stringMethods.insert("hasSingleByteGraphemes", value: f38)
+	var ps39 = ParamSpecList.create(0)
+	ps39.push(ParamSpec.make("other", ty: b.stringTy, conv: Convention.convLet))
+	let f40 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEquals, name: "equals", generics: TypeIDList.create(0), ret: b.boolTy, params: ps39, declareInStd: false)
+	ft.lists[funcList(ft, f: f40)][funcIndex(ft, f: f40)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f40)][funcIndex(ft, f: f40)].isStatic = false
+	ft.lists[funcList(ft, f: f40)][funcIndex(ft, f: f40)].hasReceiver = true
+	b.stringMethods.insert("equals", value: f40)
+	let f41 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCount, name: "count", generics: TypeIDList.create(0), ret: b.countTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f41)][funcIndex(ft, f: f41)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f41)][funcIndex(ft, f: f41)].isStatic = false
 	ft.lists[funcList(ft, f: f41)][funcIndex(ft, f: f41)].hasReceiver = true
-	b.stringMethods.insert("indexAfter", value: f41)
-	let f42 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringStartIndex, name: "startIndex", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f42)][funcIndex(ft, f: f42)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f42)][funcIndex(ft, f: f42)].isStatic = false
-	ft.lists[funcList(ft, f: f42)][funcIndex(ft, f: f42)].hasReceiver = true
-	b.stringMethods.insert("startIndex", value: f42)
-	let f43 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEndIndex, name: "endIndex", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ParamSpecList.create(0), declareInStd: false)
+	b.stringMethods.insert("count", value: f41)
+	var ps42 = ParamSpecList.create(0)
+	ps42.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
+	let f43 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringContains, name: "contains", generics: TypeIDList.create(0), ret: b.boolTy, params: ps42, declareInStd: false)
 	ft.lists[funcList(ft, f: f43)][funcIndex(ft, f: f43)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f43)][funcIndex(ft, f: f43)].isStatic = false
 	ft.lists[funcList(ft, f: f43)][funcIndex(ft, f: f43)].hasReceiver = true
-	b.stringMethods.insert("endIndex", value: f43)
+	b.stringMethods.insert("contains", value: f43)
 	var ps44 = ParamSpecList.create(0)
-	ps44.push(ParamSpec.make("start", ty: b.stringIndexTy, conv: Convention.convLet))
-	ps44.push(ParamSpec.make("endIndex", ty: b.stringIndexTy, conv: Convention.convLet))
-	let f45 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSlice, name: "slice", generics: TypeIDList.create(0), ret: b.stringTy, params: ps44, declareInStd: false)
-	ft.lists[funcList(ft, f: f45)][funcIndex(ft, f: f45)].result = ResultConv.resultBorrowed
+	ps44.push(ParamSpec.make("prefix", ty: b.stringTy, conv: Convention.convLet))
+	let f45 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringStartsWith, name: "startsWith", generics: TypeIDList.create(0), ret: b.boolTy, params: ps44, declareInStd: false)
 	ft.lists[funcList(ft, f: f45)][funcIndex(ft, f: f45)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f45)][funcIndex(ft, f: f45)].isStatic = false
 	ft.lists[funcList(ft, f: f45)][funcIndex(ft, f: f45)].hasReceiver = true
-	b.stringMethods.insert("slice", value: f45)
+	b.stringMethods.insert("startsWith", value: f45)
 	var ps46 = ParamSpecList.create(0)
-	ps46.push(ParamSpec.make("start", ty: b.stringIndexTy, conv: Convention.convLet))
-	ps46.push(ParamSpec.make("length", ty: b.countTy, conv: Convention.convLet))
-	let f47 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSliceLength, name: "sliceLength", generics: TypeIDList.create(0), ret: b.stringTy, params: ps46, declareInStd: false)
-	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].result = ResultConv.resultBorrowed
+	ps46.push(ParamSpec.make("suffix", ty: b.stringTy, conv: Convention.convLet))
+	let f47 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEndsWith, name: "endsWith", generics: TypeIDList.create(0), ret: b.boolTy, params: ps46, declareInStd: false)
 	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].isStatic = false
 	ft.lists[funcList(ft, f: f47)][funcIndex(ft, f: f47)].hasReceiver = true
-	b.stringMethods.insert("sliceLength", value: f47)
+	b.stringMethods.insert("endsWith", value: f47)
 	var ps48 = ParamSpecList.create(0)
-	ps48.push(ParamSpec.make("old", ty: b.stringTy, conv: Convention.convLet))
-	ps48.push(ParamSpec.make("with", ty: b.stringTy, conv: Convention.convLet))
-	let f49 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReplace, name: "replace", generics: TypeIDList.create(0), ret: b.stringTy, params: ps48, declareInStd: false)
+	ps48.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
+	let f49 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFindFirst, name: "findFirst", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps48, declareInStd: false)
+	ft.lists[funcList(ft, f: f49)][funcIndex(ft, f: f49)].errTy = b.stringErrorTy
 	ft.lists[funcList(ft, f: f49)][funcIndex(ft, f: f49)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f49)][funcIndex(ft, f: f49)].isStatic = false
 	ft.lists[funcList(ft, f: f49)][funcIndex(ft, f: f49)].hasReceiver = true
-	b.stringMethods.insert("replace", value: f49)
+	b.stringMethods.insert("findFirst", value: f49)
 	var ps50 = ParamSpecList.create(0)
-	ps50.push(ParamSpec.make("old", ty: b.stringTy, conv: Convention.convLet))
-	ps50.push(ParamSpec.make("with", ty: b.stringTy, conv: Convention.convLet))
-	let f51 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReplaceFirst, name: "replaceFirst", generics: TypeIDList.create(0), ret: b.stringTy, params: ps50, declareInStd: false)
+	ps50.push(ParamSpec.make("needle", ty: b.stringTy, conv: Convention.convLet))
+	let f51 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringFindLast, name: "findLast", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps50, declareInStd: false)
+	ft.lists[funcList(ft, f: f51)][funcIndex(ft, f: f51)].errTy = b.stringErrorTy
 	ft.lists[funcList(ft, f: f51)][funcIndex(ft, f: f51)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f51)][funcIndex(ft, f: f51)].isStatic = false
 	ft.lists[funcList(ft, f: f51)][funcIndex(ft, f: f51)].hasReceiver = true
-	b.stringMethods.insert("replaceFirst", value: f51)
-	let f52 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToLower, name: "toLower", generics: TypeIDList.create(0), ret: b.stringTy, params: ParamSpecList.create(0), declareInStd: false)
-	ft.lists[funcList(ft, f: f52)][funcIndex(ft, f: f52)].ownerTy = b.stringTy
-	ft.lists[funcList(ft, f: f52)][funcIndex(ft, f: f52)].isStatic = false
-	ft.lists[funcList(ft, f: f52)][funcIndex(ft, f: f52)].hasReceiver = true
-	b.stringMethods.insert("toLower", value: f52)
-	let f53 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToUpper, name: "toUpper", generics: TypeIDList.create(0), ret: b.stringTy, params: ParamSpecList.create(0), declareInStd: false)
+	b.stringMethods.insert("findLast", value: f51)
+	var ps52 = ParamSpecList.create(0)
+	ps52.push(ParamSpec.make("idx", ty: b.stringIndexTy, conv: Convention.convLet))
+	let f53 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringIndexAfter, name: "indexAfter", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ps52, declareInStd: false)
+	ft.lists[funcList(ft, f: f53)][funcIndex(ft, f: f53)].errTy = b.stringErrorTy
 	ft.lists[funcList(ft, f: f53)][funcIndex(ft, f: f53)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f53)][funcIndex(ft, f: f53)].isStatic = false
 	ft.lists[funcList(ft, f: f53)][funcIndex(ft, f: f53)].hasReceiver = true
-	b.stringMethods.insert("toUpper", value: f53)
-	var ps54 = ParamSpecList.create(0)
-	ps54.push(ParamSpec.make("idx", ty: b.stringIndexTy, conv: Convention.convLet))
-	let f55 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCharAt, name: "charAt", generics: TypeIDList.create(0), ret: b.characterTy, params: ps54, declareInStd: false)
+	b.stringMethods.insert("indexAfter", value: f53)
+	let f54 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringStartIndex, name: "startIndex", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f54)][funcIndex(ft, f: f54)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f54)][funcIndex(ft, f: f54)].isStatic = false
+	ft.lists[funcList(ft, f: f54)][funcIndex(ft, f: f54)].hasReceiver = true
+	b.stringMethods.insert("startIndex", value: f54)
+	let f55 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringEndIndex, name: "endIndex", generics: TypeIDList.create(0), ret: b.stringIndexTy, params: ParamSpecList.create(0), declareInStd: false)
 	ft.lists[funcList(ft, f: f55)][funcIndex(ft, f: f55)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f55)][funcIndex(ft, f: f55)].isStatic = false
 	ft.lists[funcList(ft, f: f55)][funcIndex(ft, f: f55)].hasReceiver = true
-	b.stringMethods.insert("charAt", value: f55)
+	b.stringMethods.insert("endIndex", value: f55)
 	var ps56 = ParamSpecList.create(0)
-	ps56.push(ParamSpec.make("character", ty: b.characterTy, conv: Convention.convLet))
-	let f57 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringContainsCharacter, name: "containsCharacter", generics: TypeIDList.create(0), ret: b.boolTy, params: ps56, declareInStd: false)
+	ps56.push(ParamSpec.make("start", ty: b.stringIndexTy, conv: Convention.convLet))
+	ps56.push(ParamSpec.make("endIndex", ty: b.stringIndexTy, conv: Convention.convLet))
+	let f57 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSlice, name: "slice", generics: TypeIDList.create(0), ret: b.stringTy, params: ps56, declareInStd: false)
+	ft.lists[funcList(ft, f: f57)][funcIndex(ft, f: f57)].result = ResultConv.resultBorrowed
 	ft.lists[funcList(ft, f: f57)][funcIndex(ft, f: f57)].ownerTy = b.stringTy
 	ft.lists[funcList(ft, f: f57)][funcIndex(ft, f: f57)].isStatic = false
 	ft.lists[funcList(ft, f: f57)][funcIndex(ft, f: f57)].hasReceiver = true
-	b.stringMethods.insert("containsCharacter", value: f57)
+	b.stringMethods.insert("slice", value: f57)
+	var ps58 = ParamSpecList.create(0)
+	ps58.push(ParamSpec.make("start", ty: b.stringIndexTy, conv: Convention.convLet))
+	ps58.push(ParamSpec.make("length", ty: b.countTy, conv: Convention.convLet))
+	let f59 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringSliceLength, name: "sliceLength", generics: TypeIDList.create(0), ret: b.stringTy, params: ps58, declareInStd: false)
+	ft.lists[funcList(ft, f: f59)][funcIndex(ft, f: f59)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f59)][funcIndex(ft, f: f59)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f59)][funcIndex(ft, f: f59)].isStatic = false
+	ft.lists[funcList(ft, f: f59)][funcIndex(ft, f: f59)].hasReceiver = true
+	b.stringMethods.insert("sliceLength", value: f59)
+	var ps60 = ParamSpecList.create(0)
+	ps60.push(ParamSpec.make("old", ty: b.stringTy, conv: Convention.convLet))
+	ps60.push(ParamSpec.make("with", ty: b.stringTy, conv: Convention.convLet))
+	let f61 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReplace, name: "replace", generics: TypeIDList.create(0), ret: b.stringTy, params: ps60, declareInStd: false)
+	ft.lists[funcList(ft, f: f61)][funcIndex(ft, f: f61)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f61)][funcIndex(ft, f: f61)].isStatic = false
+	ft.lists[funcList(ft, f: f61)][funcIndex(ft, f: f61)].hasReceiver = true
+	b.stringMethods.insert("replace", value: f61)
+	var ps62 = ParamSpecList.create(0)
+	ps62.push(ParamSpec.make("old", ty: b.stringTy, conv: Convention.convLet))
+	ps62.push(ParamSpec.make("with", ty: b.stringTy, conv: Convention.convLet))
+	let f63 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringReplaceFirst, name: "replaceFirst", generics: TypeIDList.create(0), ret: b.stringTy, params: ps62, declareInStd: false)
+	ft.lists[funcList(ft, f: f63)][funcIndex(ft, f: f63)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f63)][funcIndex(ft, f: f63)].isStatic = false
+	ft.lists[funcList(ft, f: f63)][funcIndex(ft, f: f63)].hasReceiver = true
+	b.stringMethods.insert("replaceFirst", value: f63)
+	let f64 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToLower, name: "toLower", generics: TypeIDList.create(0), ret: b.stringTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f64)][funcIndex(ft, f: f64)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f64)][funcIndex(ft, f: f64)].isStatic = false
+	ft.lists[funcList(ft, f: f64)][funcIndex(ft, f: f64)].hasReceiver = true
+	b.stringMethods.insert("toLower", value: f64)
+	let f65 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringToUpper, name: "toUpper", generics: TypeIDList.create(0), ret: b.stringTy, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f65)][funcIndex(ft, f: f65)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f65)][funcIndex(ft, f: f65)].isStatic = false
+	ft.lists[funcList(ft, f: f65)][funcIndex(ft, f: f65)].hasReceiver = true
+	b.stringMethods.insert("toUpper", value: f65)
+	var ps66 = ParamSpecList.create(0)
+	ps66.push(ParamSpec.make("idx", ty: b.stringIndexTy, conv: Convention.convLet))
+	let f67 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringCharAt, name: "charAt", generics: TypeIDList.create(0), ret: b.characterTy, params: ps66, declareInStd: false)
+	ft.lists[funcList(ft, f: f67)][funcIndex(ft, f: f67)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f67)][funcIndex(ft, f: f67)].isStatic = false
+	ft.lists[funcList(ft, f: f67)][funcIndex(ft, f: f67)].hasReceiver = true
+	b.stringMethods.insert("charAt", value: f67)
+	var ps68 = ParamSpecList.create(0)
+	ps68.push(ParamSpec.make("character", ty: b.characterTy, conv: Convention.convLet))
+	let f69 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrStringContainsCharacter, name: "containsCharacter", generics: TypeIDList.create(0), ret: b.boolTy, params: ps68, declareInStd: false)
+	ft.lists[funcList(ft, f: f69)][funcIndex(ft, f: f69)].ownerTy = b.stringTy
+	ft.lists[funcList(ft, f: f69)][funcIndex(ft, f: f69)].isStatic = false
+	ft.lists[funcList(ft, f: f69)][funcIndex(ft, f: f69)].hasReceiver = true
+	b.stringMethods.insert("containsCharacter", value: f69)
 end 'declareStringMethods'
+
+function declareWord64Methods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
+	let f1 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrWord64ByteSwapped, name: "byteSwapped", generics: TypeIDList.create(0), ret: b.word64Ty, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].ownerTy = b.word64Ty
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].isStatic = false
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].hasReceiver = true
+	b.word64Methods.insert("byteSwapped", value: f1)
+end 'declareWord64Methods'
+
+function declareWord32Methods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
+	let f1 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrWord32ByteSwapped, name: "byteSwapped", generics: TypeIDList.create(0), ret: b.word32Ty, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].ownerTy = b.word32Ty
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].isStatic = false
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].hasReceiver = true
+	b.word32Methods.insert("byteSwapped", value: f1)
+end 'declareWord32Methods'
+
+function declareWord16Methods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
+	let f1 = registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: Intrinsic.intrWord16ByteSwapped, name: "byteSwapped", generics: TypeIDList.create(0), ret: b.word16Ty, params: ParamSpecList.create(0), declareInStd: false)
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].ownerTy = b.word16Ty
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].isStatic = false
+	ft.lists[funcList(ft, f: f1)][funcIndex(ft, f: f1)].hasReceiver = true
+	b.word16Methods.insert("byteSwapped", value: f1)
+end 'declareWord16Methods'
 
 function declareByteViewMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let f1 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.byteViewTy, op: Intrinsic.intrByteViewCreateIterator, name: "createIterator", isStatic: false, selfConv: Convention.convLet, ret: b.byteIteratorTy, params: ParamSpecList.create(0), listed: true)
@@ -4555,25 +5197,25 @@ function declareBuiltinsMethods(mutates tt TypeSlot, reads TypeTable, mutates ft
 	ps142.push(ParamSpec.make("_", ty: ty141, conv: Convention.convLet))
 	ps142.push(ParamSpec.make("_", ty: b.elementIndexTy, conv: Convention.convLet))
 	ps142.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f143 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrReadBigEndian, name: "readBigEndian", isStatic: true, selfConv: Convention.convLet, ret: b.orderedWordTy, params: ps142, listed: true)
+	let f143 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrReadBigEndian, name: "readBigEndian", isStatic: true, selfConv: Convention.convLet, ret: b.word64Ty, params: ps142, listed: true)
 	ft.lists[funcList(ft, f: f143)][funcIndex(ft, f: f143)].errTy = b.arrayErrorTy
 	let ty144 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	var ps145 = ParamSpecList.create(0)
 	ps145.push(ParamSpec.make("_", ty: ty144, conv: Convention.convLet))
 	ps145.push(ParamSpec.make("_", ty: b.elementIndexTy, conv: Convention.convLet))
 	ps145.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
-	let f146 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrReadLittleEndian, name: "readLittleEndian", isStatic: true, selfConv: Convention.convLet, ret: b.orderedWordTy, params: ps145, listed: true)
+	let f146 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrReadLittleEndian, name: "readLittleEndian", isStatic: true, selfConv: Convention.convLet, ret: b.word64Ty, params: ps145, listed: true)
 	ft.lists[funcList(ft, f: f146)][funcIndex(ft, f: f146)].errTy = b.arrayErrorTy
 	let ty147 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	var ps148 = ParamSpecList.create(0)
 	ps148.push(ParamSpec.make("_", ty: ty147, conv: Convention.convMutates))
-	ps148.push(ParamSpec.make("_", ty: b.orderedWordTy, conv: Convention.convLet))
+	ps148.push(ParamSpec.make("_", ty: b.word64Ty, conv: Convention.convLet))
 	ps148.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrAppendBigEndian, name: "appendBigEndian", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps148, listed: true)
 	let ty149 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	var ps150 = ParamSpecList.create(0)
 	ps150.push(ParamSpec.make("_", ty: ty149, conv: Convention.convMutates))
-	ps150.push(ParamSpec.make("_", ty: b.orderedWordTy, conv: Convention.convLet))
+	ps150.push(ParamSpec.make("_", ty: b.word64Ty, conv: Convention.convLet))
 	ps150.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrAppendLittleEndian, name: "appendLittleEndian", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps150, listed: true)
 	let ty151 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))

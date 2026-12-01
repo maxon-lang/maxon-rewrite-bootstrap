@@ -465,6 +465,9 @@ var literal = []struct {
 	{"RolRegImm8", []int64{0, 16}, []byte{0x48, 0xC1, 0xC0, 0x10}},
 	{"RolRegImm8", []int64{12, 7}, []byte{0x49, 0xC1, 0xC4, 0x07}},
 	{"Rol32RegImm8", []int64{0, 16}, []byte{0xC1, 0xC0, 0x10}},
+	// rol ax, 8; rol r12w, 8.
+	{"Rol16RegImm8", []int64{0, 8}, []byte{0x66, 0xC1, 0xC0, 0x08}},
+	{"Rol16RegImm8", []int64{12, 8}, []byte{0x66, 0x41, 0xC1, 0xC4, 0x08}},
 	{"AdcRegReg", []int64{0, 1}, []byte{0x48, 0x11, 0xC8}},
 	{"AdcRegReg", []int64{9, 12}, []byte{0x4D, 0x11, 0xE1}},
 	{"SbbRegReg", []int64{0, 1}, []byte{0x48, 0x19, 0xC8}},

@@ -87,7 +87,7 @@ function witnessFor(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 	end 'found'
 	// A built-in method of String meets a requirement as it is: a call through the bound lowers it in place
 	// (lowerBuiltinWitness).
-	if recv == p.builtins.stringTy or recv == p.builtins.characterTy 'primitive'
+	if ast.hasPrimitiveMethods(p.builtins, t: recv) 'primitive'
 		match ast.primitiveMethod(p.builtins, t: recv, name: name) 'builtin'
 			some(fid) then return table.Option.some(fid)
 			none then break

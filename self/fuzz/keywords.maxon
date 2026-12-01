@@ -121,7 +121,7 @@ end 'hasPrefix'
 function textPosition(text String, needle String) returns table.Option with Count
 	let n = needle.byteLength()
 	if text.byteLength() < n then return table.Option.none
-	let last = (try text.byteLength() - n otherwise panic("fuzz: a needle longer than its text")) as Count
+	let last = (text.byteLength() - n) as Count
 	for at in 0 to last 'scan'
 		let finish = try at + n otherwise panic("fuzz: a needle past memory")
 		if text.sliceBytes(at, endPos: finish) == needle then return table.Option.some(at)
@@ -163,7 +163,7 @@ end 'withoutTab'
 function mentions(text String, name String) returns bool
 	let n = name.byteLength()
 	if text.byteLength() < n then return false
-	let last = (try text.byteLength() - n otherwise panic("fuzz: a name longer than its text")) as Count
+	let last = (text.byteLength() - n) as Count
 	for at in 0 to last 'scan'
 		let finish = try at + n otherwise panic("fuzz: a name past memory")
 		if text.sliceBytes(at, endPos: finish) == name 'candidate'

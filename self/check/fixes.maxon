@@ -710,7 +710,7 @@ export function ownerCloneFix(t ast.Tree, call ast.NodeID) returns diag.Fix
 	let until = whole.unwrap().until as Count
 	let written = ".{cloneMethod}()"
 	if until < written.byteLength() then return diag.Fix.none()
-	let begin = try until - written.byteLength() otherwise panic("fixes: a clone is longer than its call")
+	let begin = until - written.byteLength()
 	if t.text.sliceBytes(begin, endPos: until) != written then return diag.Fix.none()
 	var edits = diag.FixEdits.create(0)
 	edits.push(diag.FixEdit.make(t.module, begin: at32(begin), until: at32(until), text: ".{ast.serviceHandleMember}"))
@@ -1254,7 +1254,7 @@ function endsDeclFix(t ast.Tree, td ast.TypeDecl, calls ast.StringList) returns 
 		let clause = " where "
 		var scan = start
 		var past = clause.byteLength()
-		past = try past + scan otherwise panic("fixes: an offset past a module")
+		past = past + scan
 		while past <= lineEnd 'scan'
 			if t.text.sliceBytes(scan, endPos: past) == clause 'found'
 				at = scan

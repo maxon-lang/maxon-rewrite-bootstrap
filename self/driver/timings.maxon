@@ -187,13 +187,13 @@ end 'rule'
 
 function padRight(text String, width Count) returns String
 	if text.byteLength() >= width then return text.clone()
-	let missing = try width - text.byteLength() otherwise panic("driver: a column is narrower than its text")
+	let missing = width - text.byteLength()
 	return "{text}{repeated(missing, unit: " ")}"
 end 'padRight'
 
 function padLeft(text String, width Count) returns String
 	if text.byteLength() >= width then return text.clone()
-	let missing = try width - text.byteLength() otherwise panic("driver: a column is narrower than its text")
+	let missing = width - text.byteLength()
 	return "{repeated(missing, unit: " ")}{text}"
 end 'padLeft'
 

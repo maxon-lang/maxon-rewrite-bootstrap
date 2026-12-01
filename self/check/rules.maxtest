@@ -548,7 +548,7 @@ end 'applied'
 // is the twin, which moves the count by its exact step, and elsewhere the checked row, whose effect is true of both exits.
 function accessOn(mutates st RangeState, holder Count, index table.Option with Count, checked ast.Intrinsic, twin ast.Intrinsic)
 	var chosen = checked
-	if provenAccess(st, holder: holder, index: index, requirement: ast.intrinsicRequires(checked)) then chosen = twin
+	if provenAccess(st, holder: holder, index: index, requirement: ast.intrinsicRequires(checked), width: ast.intrinsicWidth(checked)) then chosen = twin
 	affectHolder(st, holder: holder, effect: ast.intrinsicCountEffect(chosen))
 end 'accessOn'
 
@@ -572,13 +572,13 @@ end 'isCollection'
 
 // provenAccess is whether the state proves an access's requirement on the count of the collection at holder, as the walk's
 // rangeProves decides it: from the count's span less the index's, or, for an index, the count's least distance above it.
-function provenAccess(st RangeState, holder Count, index table.Option with Count, requirement ast.Precondition) returns bool
+function provenAccess(st RangeState, holder Count, index table.Option with Count, requirement ast.Precondition, width Count) returns bool
 	if st.dead then return false
 	let count = placeCount(holderPlace(holder))
 	let known = spanOf(st, p: count)
 	return match index 'index'
-		some(i) gives provesPrecondition(requirement, least: countAbove(st, count: count, known: known, i: quantityPlace(i)), lowest: spanOf(st, p: quantityPlace(i)).lo)
-		none gives provesPrecondition(requirement, least: known.lo.clone(), lowest: ast.I128.zero())
+		some(i) gives provesPrecondition(requirement, least: countAbove(st, count: count, known: known, i: quantityPlace(i)), lowest: spanOf(st, p: quantityPlace(i)).lo, width: width)
+		none gives provesPrecondition(requirement, least: known.lo.clone(), lowest: ast.I128.zero(), width: width)
 	end 'index'
 end 'provenAccess'
 
@@ -836,8 +836,8 @@ end 'removedAt'
 // which has no check, would run where the checked row fails.
 function checkProof(st RangeState, op Op, v Ints)
 	let broken = match op 'op'
-		pop(h) gives provenAccess(st, holder: h, index: table.Option.none, requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayPop)) and v[countQuantity(h)] == 0
-		removeAt(h, i) gives provenAccess(st, holder: h, index: table.Option.some(i), requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayRemove)) and v[i] >= v[countQuantity(h)]
+		pop(h) gives provenAccess(st, holder: h, index: table.Option.none, requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayPop), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayPop)) and v[countQuantity(h)] == 0
+		removeAt(h, i) gives provenAccess(st, holder: h, index: table.Option.some(i), requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayRemove), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayRemove)) and v[i] >= v[countQuantity(h)]
 		midpoint(t, low, high) gives st.provesMidpoint(quantitySide(st, q: low), high: quantitySide(st, q: high)) and v[high] <= v[low]
 		compare(x, cmp, y) gives false
 		constant(x, cmp, k) gives false

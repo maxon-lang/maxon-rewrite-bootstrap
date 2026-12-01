@@ -1384,7 +1384,7 @@ end 'isSpecPath'
 
 function endsWith(text String, suffix String) returns bool
 	let n = text.byteLength()
-	return n >= suffix.byteLength() and text.sliceBytes(try n - suffix.byteLength() otherwise 0, endPos: n) == suffix
+	return n >= suffix.byteLength() and text.sliceBytes(n - suffix.byteLength(), endPos: n) == suffix
 end 'endsWith'
 
 // specFiles is the spec files at path in order: the file, or the .md files of the directory.

@@ -579,6 +579,9 @@ func buildForms() []form {
 		twoReg("RevRegReg", "rev", 0xDAC00C00, reg("dest", rdAt, write), reg("src", rnAt, read)),
 		// rev of the low 32 bits, which clears the upper half.
 		twoReg("RevWRegReg", "rev", 0x5AC00800, reg("dest", rdAt, write), reg("src", rnAt, read)),
+		// rev16 of 32 bits swaps the two bytes of each half: of a word of a 16-bit pattern, whose upper half is 0, the swap of
+		// its bytes with the upper half still 0.
+		twoReg("Rev16WRegReg", "rev16", 0x5AC00400, reg("dest", rdAt, write), reg("src", rnAt, read)),
 		twoReg("ClzRegReg", "clz", 0xDAC01000, reg("dest", rdAt, write), reg("src", rnAt, read)),
 		{name: "MaddRegRegRegReg", mnemonic: "madd", opcode: 0x9B000000, direct: true, operands: []operand{
 			reg("dest", rdAt, write), reg("left", rnAt, read), reg("right", rmAt, read), reg("addend", raAt, read)}},

@@ -470,20 +470,27 @@ function execLoadByte(mutates vm Vm, x ir.Instr) throws Halt
 	vm.setNum(x.dst, n: byte as ir.Word)
 end 'execLoadByte'
 
-// execLoadWord reads the bytes of an ordered word of a byte array, little-endian, as a native load of them does.
+// execLoadWord reads the bytes of a word of a byte array or of a string, and builds the word from them with the byte at the
+// index the least significant, which is what the IR defines whatever the host's byte order is: it never copies the host's
+// memory. A byte past the end is a proof of its room that was wrong, as a byte read's is.
 function execLoadWord(mutates vm Vm, x ir.Instr) throws Halt
 	let o = vm.ref(ir.loadWordSrc(x))
 	let at = ir.bitsOfWord(vm.num(ir.loadWordIndex(x)))
 	let bytes = match ir.loadWordWidth(x) 'width'
-		width8 gives 1 as Count
-		width16 gives 2 as Count
-		width32 gives 4 as Count
-		width64 gives 8 as Count
+		8 gives 1 as Count
+		16 gives 2 as Count
+		32 gives 4 as Count
+		64 gives 8 as Count
+		default panic("interp: a word read of {ir.loadWordWidth(x)} bits")
 	end 'width'
 	var word = 0 as Count
 	for k in 0 upto bytes 'eachByte'
-		let byte = try bufferByte(vm, o: o, i: try at + k otherwise panic("interp: a word past the end of memory"))
-		word = word or ((byte as Count) shl (k * 8))
+		let i = try at + k otherwise panic("interp: a word past the end of memory")
+		let byte = match ir.loadWordOf(x) 'of'
+			collectionArray gives try bufferByte(vm, o: o, i: i)
+			collectionString gives try textByte(vm, o: o, i: i)
+		end 'of'
+		word = word or ((byte as Count) shl (k * ir.bitsOfByte))
 	end 'eachByte'
 	vm.setNum(x.dst, n: ir.wordOfBits(word))
 end 'execLoadWord'

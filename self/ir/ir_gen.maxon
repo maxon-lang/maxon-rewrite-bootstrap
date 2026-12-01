@@ -438,7 +438,7 @@ export function rawWidthOf(code Byte) returns RawWidth
 	end 'code'
 end 'rawWidthOf'
 
-// Collection is the box a Length or a LoadByte reads: an array's or a byte array's, which share one layout, or a
+// Collection is the box a Length, a LoadByte or a LoadWord reads: an array's or a byte array's, which share one layout, or a
 // string's.
 export enum Collection
 	collectionArray
@@ -1369,11 +1369,13 @@ export function newTrailingZeros(dst Reg, src Reg) returns Instr
 	return r
 end 'newTrailingZeros'
 
-// ByteSwap is Src with its eight bytes in the reverse order: a big-endian word that a little-endian load read.
-export function newByteSwap(dst Reg, src Reg) returns Instr
+// ByteSwap is the Width bits of Src, 16, 32 or 64, with their bytes in the reverse order, and the bits above them 0: a
+// big-endian word that a little-endian load read. Src holds no bit above Width, as a value of a pattern of that width never does.
+export function newByteSwap(dst Reg, src Reg, width Word) returns Instr
 	var r = Instr.make(Opcode.opByteSwap)
 	r.dst = dst
 	r.a = src
+	r.imm = width
 	return r
 end 'newByteSwap'
 
@@ -1471,14 +1473,19 @@ export function newLoadByte(dst Reg, src Reg, index Reg, of Collection) returns 
 	return r
 end 'newLoadByte'
 
-// LoadWord reads Width bits, little-endian, from byte Index of the byte array Src on, where a Bounds has checked
-// the last of their bytes: an ordered word of a constant width that the library reads (ir/hash.maxon).
-export function newLoadWord(dst Reg, src Reg, index Reg, width RawWidth) returns Instr
+// LoadWord reads Width bits, 8, 16, 32 or 64, from byte Index of Src, a byte array or a string, on, where a Bounds has
+// checked the last of their bytes, as a number whose least significant byte is the byte at Index, on every target: the
+// word is DEFINED little-endian, not the target's own order. x64 and arm64 are little-endian and load it whole; a
+// big-endian target loads it and swaps its bytes (and byteSwapped of it is then the plain load). The interpreter builds the
+// word from the bytes in that order and never copies host memory. An ordered word of a constant width that the library
+// reads (ir/hash.maxon), and the word of a String or a ByteArray that readWord64, readWord32 and readWord16 read.
+export function newLoadWord(dst Reg, src Reg, index Reg, width Count, of Collection) returns Instr
 	var r = Instr.make(Opcode.opLoadWord)
 	r.dst = dst
 	r.a = src
 	r.b = index
-	r.sub = rawWidthCode(width)
+	r.imm = try width as Word otherwise panic("ir: loadWord width is out of range")
+	r.sub = collectionCode(of)
 	return r
 end 'newLoadWord'
 
@@ -2583,6 +2590,11 @@ export function byteSwapSrc(x Instr) returns Reg
 	return x.a
 end 'byteSwapSrc'
 
+export function byteSwapWidth(x Instr) returns Word
+	if x.op != Opcode.opByteSwap then wrongInstr("byteSwapWidth", found: x.op)
+	return x.imm
+end 'byteSwapWidth'
+
 export function rotateLeftSrc(x Instr) returns Reg
 	if x.op != Opcode.opRotateLeft then wrongInstr("rotateLeftSrc", found: x.op)
 	return x.a
@@ -2725,10 +2737,15 @@ export function loadWordIndex(x Instr) returns Reg
 	return x.b
 end 'loadWordIndex'
 
-export function loadWordWidth(x Instr) returns RawWidth
+export function loadWordWidth(x Instr) returns Count
 	if x.op != Opcode.opLoadWord then wrongInstr("loadWordWidth", found: x.op)
-	return rawWidthOf(x.sub)
+	return try x.imm as Count otherwise panic("ir: loadWord width is out of range")
 end 'loadWordWidth'
+
+export function loadWordOf(x Instr) returns Collection
+	if x.op != Opcode.opLoadWord then wrongInstr("loadWordOf", found: x.op)
+	return collectionOf(x.sub)
+end 'loadWordOf'
 
 export function vecLoadAddr(x Instr) returns Reg
 	if x.op != Opcode.opVecLoad then wrongInstr("vecLoadAddr", found: x.op)
@@ -6511,7 +6528,7 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 	end 'opNeg'
 	if x.op == Opcode.opNot then return "{resultText(x.dst)}not %{notSrc(x)}"
 	if x.op == Opcode.opTrailingZeros then return "{resultText(x.dst)}ctz %{trailingZerosSrc(x)}"
-	if x.op == Opcode.opByteSwap then return "{resultText(x.dst)}bswap %{byteSwapSrc(x)}"
+	if x.op == Opcode.opByteSwap then return "{resultText(x.dst)}bswap %{byteSwapSrc(x)}, {byteSwapWidth(x)}"
 	if x.op == Opcode.opRotateLeft then return "{resultText(x.dst)}rotl %{rotateLeftSrc(x)}, {rotateLeftAmount(x)}"
 	if x.op == Opcode.opCarry 'opCarry'
 		return "{resultText(x.dst)}carry.{carryOpText(carryOp(x))}({f.regsText(carryArgsStart(x), count: carryArgsCount(x))})"
@@ -6536,7 +6553,7 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 		return "{resultText(x.dst)}byte.{collectionText(loadByteOf(x))} %{loadByteSrc(x)}, %{loadByteIndex(x)}"
 	end 'opLoadByte'
 	if x.op == Opcode.opLoadWord 'opLoadWord'
-		return "{resultText(x.dst)}word.{rawWidthText(loadWordWidth(x))} %{loadWordSrc(x)}, %{loadWordIndex(x)}"
+		return "{resultText(x.dst)}word.{collectionText(loadWordOf(x))} %{loadWordSrc(x)}, %{loadWordIndex(x)}, {loadWordWidth(x)}"
 	end 'opLoadWord'
 	if x.op == Opcode.opVecLoad then return "{resultText(x.dst)}vecload %{vecLoadAddr(x)}"
 	if x.op == Opcode.opVecStore then return "vecstore %{vecStoreAddr(x)}, %{vecStoreSrc(x)}"
@@ -6897,10 +6914,8 @@ export function printedOpNames() returns ast.StringList
 	names.push("veczero")
 	names.push("when")
 	names.push("word")
-	names.push("word.16")
-	names.push("word.32")
-	names.push("word.64")
-	names.push("word.8")
+	names.push("word.array")
+	names.push("word.string")
 	names.push("xgetbv")
 	names.push("xor")
 	names.push("xor.u")

@@ -178,7 +178,7 @@ var enums = []enum{
 	{Name: "RawWidth", Prefix: "Width", Doc: "RawWidth is how many bits a LoadRaw or a StoreRaw moves.", Cases: []enumCase{
 		{"8", "8", noCase}, {"16", "16", noCase}, {"32", "32", noCase}, {"64", "64", noCase},
 	}},
-	{Name: "Collection", Prefix: "Collection", Doc: "Collection is the box a Length or a LoadByte reads: an array's or a byte array's, which share one layout, or a\n// string's.", Cases: []enumCase{
+	{Name: "Collection", Prefix: "Collection", Doc: "Collection is the box a Length, a LoadByte or a LoadWord reads: an array's or a byte array's, which share one layout, or a\n// string's.", Cases: []enumCase{
 		{"Array", "array", noCase}, {"String", "string", noCase},
 	}},
 	{Name: "VecBinOp", Prefix: "Vec", Doc: "VecBinOp is the operation of a VecBin on two 128-bit vectors: the bitwise xor, and and or, the sum of each\n// 32-bit lane and of each 64-bit lane (wrapping), and the bytes of Left picked by the bytes of Right (ShuffleBytes: a byte of Right below 16 gives\n// that byte of Left, and one of 128 or more gives 0; Right holds no other byte, where x64 and arm64 differ), and each\n// byte of the result is 255 where the bytes of Left and Right at its place are equal and 0 where they are not\n// (CompareBytesEqual), which VecMatchMask reads.", Cases: []enumCase{
@@ -361,8 +361,8 @@ var ops = []op{
 		Operands: []operand{reg("Src", fA)}, Text: "not {Src}"},
 	{Name: "TrailingZeros", Eval: call("trailingZeros"), Doc: "TrailingZeros is the number of 0 bits below the lowest 1 bit of Src, and 64 when Src is 0.",
 		Result: valueResult, Operands: []operand{reg("Src", fA)}, Text: "ctz {Src}"},
-	{Name: "ByteSwap", Eval: call("byteSwap"), Doc: "ByteSwap is Src with its eight bytes in the reverse order: a big-endian word that a little-endian load read.",
-		Result: valueResult, Operands: []operand{reg("Src", fA)}, Text: "bswap {Src}"},
+	{Name: "ByteSwap", Eval: call("byteSwap"), Doc: "ByteSwap is the Width bits of Src, 16, 32 or 64, with their bytes in the reverse order, and the bits above them 0: a\n// big-endian word that a little-endian load read. Src holds no bit above Width, as a value of a pattern of that width never does.",
+		Result: valueResult, Operands: []operand{reg("Src", fA), {Name: "Width", Kind: kWord, Field: fImm}}, Text: "bswap {Src}, {Width}"},
 	{Name: "RotateLeft", Eval: call("rotateLeft"), Doc: "RotateLeft is Src turned left by Amount bits, 1 to 63, the bits that leave the top coming in at the bottom:\n// (x shl k) or (x shr (64 - k)).",
 		Result: valueResult, Operands: []operand{reg("Src", fA), {Name: "Amount", Kind: kWord, Field: fImm}}, Text: "rotl {Src}, {Amount}"},
 	{Name: "Carry", Eval: noEval, Doc: "Carry is the word or the carry Op of the three words in Args, Left, Right and a carry or borrow in of 0 or 1,\n// __Builtins.addWithCarry's and the others': a sum and its carry of the same Args after it in a block are one add on\n// x64 and arm64, and a chain of them, each carry in the carry out just before it, one add and then adds with carry.",
@@ -387,9 +387,9 @@ var ops = []op{
 	{Name: "LoadByte", Eval: noEval, Doc: "LoadByte reads the byte at Index of Src, a byte array or a string, where a Bounds has checked the index.",
 		Result: valueResult, Operands: []operand{reg("Src", fA), reg("Index", fB), collectionOp}, Effects: []effect{effReads},
 		Text: "byte.{Of} {Src}, {Index}"},
-	{Name: "LoadWord", Eval: noEval, Doc: "LoadWord reads Width bits, little-endian, from byte Index of the byte array Src on, where a Bounds has checked\n// the last of their bytes: an ordered word of a constant width that the library reads (ir/hash.maxon).",
-		Result: valueResult, Operands: []operand{reg("Src", fA), reg("Index", fB), widthOp}, Effects: []effect{effReads},
-		Text: "word.{Width} {Src}, {Index}"},
+	{Name: "LoadWord", Eval: noEval, Doc: "LoadWord reads Width bits, 8, 16, 32 or 64, from byte Index of Src, a byte array or a string, on, where a Bounds has\n// checked the last of their bytes, as a number whose least significant byte is the byte at Index, on every target: the\n// word is DEFINED little-endian, not the target's own order. x64 and arm64 are little-endian and load it whole; a\n// big-endian target loads it and swaps its bytes (and byteSwapped of it is then the plain load). The interpreter builds the\n// word from the bytes in that order and never copies host memory. An ordered word of a constant width that the library\n// reads (ir/hash.maxon), and the word of a String or a ByteArray that readWord64, readWord32 and readWord16 read.",
+		Result: valueResult, Operands: []operand{reg("Src", fA), reg("Index", fB), num("Width"), collectionOp}, Effects: []effect{effReads},
+		Text: "word.{Of} {Src}, {Index}, {Width}"},
 	// The vector operations are on 128-bit values of the runtime's source, which a register of kind kindVector holds whole
 	// (self/ir/function.maxon): byte i of a vector is byte i of the memory it is loaded from, and lane 0 its low end.
 	{Name: "VecLoad", Eval: noEval, Doc: "VecLoad reads the 16 bytes at an address, which need no alignment.", Result: valueResult,

@@ -2443,8 +2443,8 @@ what a later pass such as reference counting or an optimization changes.
 | Group | Instructions |
 |---|---|
 | values | `const`, `str`, `datum` (a constant of the executable's data, see "Constants in the data section"), `load` and `store` (a slot; `store ... borrow` for a borrow), `addr` (a slot's address), `param`, `field`, `setfield` (`setfield ... borrow` for a field that borrows what it holds, a buffer cursor's, which its box neither drops nor copies), `fieldaddr`, `loadat`, `storeat`, `global` |
-| arithmetic | `bin` (add, sub, mul, div, mod, and, or, xor, shl, shr; `.u` for unsigned; checked ones have an `else` block), `cmp`, `neg`, `not`, `bswap` (the eight bytes reversed), `rotl` and `rotl32` (a word, or its low 32 bits with the rest 0, turned left by a constant: what `(x shl k) or (x shr (64 - k))` and the same of 32 bits masked to them fold to, the latter only of an `x` whose bits above 32 its definition shows are 0, and also what `(x or (x shl 32)) shr n` masked to 32 bits folds to, SHA-256's form, again of such an `x`, the mask going into the operands of an xor of such shifts and a mask of a word that fits 32 bits being the word; `rol` on x64, `extr` on arm64), `ctz` (the count of trailing zeros, 64 of 0; `tzcnt` on x64, `rbit` then `clz` on arm64), `carry.sum`, `carry.carry`, `carry.difference` and `carry.borrow` (of `left + right + carry in`, or `left - right - borrow in`, an in that is not 0 counting as 1: the word, or the carry or borrow out, 0 or 1; `__Builtins.addWithCarry`, `addCarryOut`, `subtractWithBorrow` and `subtractBorrowOut`, library tier. A word and its out of the same three words later in the block are one `add`/`adc` or `sub`/`sbb` on x64 and `adds`/`adcs` or `subs`/`sbcs` on arm64, the out taken by `setb` or `cset`; a word whose in is the out of the pair just before it, with only constants between, reads it from the carry flag, so a chain is one add and then adds with carry; an in of 0 is a plain add, and any other is put in the flag by `neg` of a copy on x64 and a compare on arm64; on arm64 a word that is the constant 0 is read from the zero register, so a row's high word plus its carry in is one `adcs` of it and `xzr`), `guard` |
-| collections | `length.array`, `length.string`, `bounds`, `elemaddr`, `elem`, `byte.array`, `byte.string`, `word.8` to `word.64`, and in a native build's passes after inlining `buffer`, `elemat`, `elemaddrat`, `byteat` (see "The primitives in the IR") |
+| arithmetic | `bin` (add, sub, mul, div, mod, and, or, xor, shl, shr; `.u` for unsigned; checked ones have an `else` block), `cmp`, `neg`, `not`, `bswap` (the low 16, 32 or 64 bits of its operand, the width its second operand says, with their bytes reversed and the bits above them 0), `rotl` and `rotl32` (a word, or its low 32 bits with the rest 0, turned left by a constant: what `(x shl k) or (x shr (64 - k))` and the same of 32 bits masked to them fold to, the latter only of an `x` whose bits above 32 its definition shows are 0, and also what `(x or (x shl 32)) shr n` masked to 32 bits folds to, SHA-256's form, again of such an `x`, the mask going into the operands of an xor of such shifts and a mask of a word that fits 32 bits being the word; `rol` on x64, `extr` on arm64), `ctz` (the count of trailing zeros, 64 of 0; `tzcnt` on x64, `rbit` then `clz` on arm64), `carry.sum`, `carry.carry`, `carry.difference` and `carry.borrow` (of `left + right + carry in`, or `left - right - borrow in`, an in that is not 0 counting as 1: the word, or the carry or borrow out, 0 or 1; `__Builtins.addWithCarry`, `addCarryOut`, `subtractWithBorrow` and `subtractBorrowOut`, library tier. A word and its out of the same three words later in the block are one `add`/`adc` or `sub`/`sbb` on x64 and `adds`/`adcs` or `subs`/`sbcs` on arm64, the out taken by `setb` or `cset`; a word whose in is the out of the pair just before it, with only constants between, reads it from the carry flag, so a chain is one add and then adds with carry; an in of 0 is a plain add, and any other is put in the flag by `neg` of a copy on x64 and a compare on arm64; on arm64 a word that is the constant 0 is read from the zero register, so a row's high word plus its carry in is one `adcs` of it and `xzr`), `guard` |
+| collections | `length.array`, `length.string`, `bounds`, `elemaddr`, `elem`, `byte.array`, `byte.string`, `word.array` and `word.string` (a load of 8 to 64 bits, whose width is the last operand), and in a native build's passes after inlining `buffer`, `elemat`, `elemaddrat`, `byteat` (see "The primitives in the IR") |
 | floats | `fadd`, `fsub`, `fmul`, `fdiv`, `fcmp`, `fsqrt`, `fround`, `ffloor`, `fceil`, `itof` (`.u` for unsigned), `ftoi` (see "Floats") |
 | calls | `call`, `runtime` (a runtime entry, with the `routine` it stores to call later), `alloc`, `when` (a service's message, see "Frozen values and the engine under services in the IR"), `async` (see "Coroutines: async and await"), `callvalue` (see "Function values in the IR") |
 | function values | `closure`, `funcvalue` (see "Function values in the IR") |
@@ -2622,7 +2622,7 @@ runtime each implement the entries. The element is always visible in the call:
   as `loadat` lends it), and `byte.array %a, %i` and `byte.string %s, %i` read a byte
   (`rt.bytes.get`, `rt.str.byteAt`). A read of an element is a `length`, a `bounds` and the read; the failure block of the
   `bounds`, one per read after the function's blocks, makes the call that was there and a `trap`: called there, the entry
-  traps with its own message and exit code, natively and under the interpreter, so a miss fails exactly as before. An ordered word of a constant width of 2, 4 or 8 bytes (`__Builtins.readLittleEndian(bytes, at, 8)`) is lowered as a `length`, a compare and a branch for each of its first and last bytes to be below it (two branches, not a bool of both), and `word.64 %a, %i` (`word.8`, `.16`, `.32`), one load of the bytes, which a native build splits into `buffer`, an add and a `loadraw`; a big-endian one (`readBigEndian`) then reverses them, `bswap` (`bswap` on x64, `rev` on arm64) and, below eight bytes, a `shr.u` of the bytes not read (a word of 4 bytes, the swap of a 32-bit load brought down by 32, is `bswap` of the 32-bit register on x64 and `rev` of a `w` register on arm64, whose upper half they clear); a word outside the array fails with `indexOutOfBounds` where it is, with no call and no slot (so the read is a leaf that its callers copy), and a variable width always calls `rt.bytes.readWord`, which fails with the index.
+  traps with its own message and exit code, natively and under the interpreter, so a miss fails exactly as before. An ordered word of a constant width of 2, 4 or 8 bytes (`__Builtins.readLittleEndian(bytes, at, 8)`) is lowered as a `length`, a compare and a branch for each of its first and last bytes to be below it (two branches, not a bool of both), and `word.array %a, %i, 64` (of 8, 16 or 32 bits too), one load of the bytes, which a native build splits into `buffer`, an add and a `loadraw`; a big-endian one (`readBigEndian`) then reverses them, `bswap %w, 64` (`bswap` on x64, `rev` on arm64), of the width read, which is no shift of the bytes not read: a word of 4 bytes is `bswap` of the 32-bit register on x64 and `rev` of a `w` register on arm64, whose upper half they clear, and one of 2 bytes is `rol r16, 8` and `rev16` (see "Words of bytes"); a word outside the array fails with `indexOutOfBounds` where it is, with no call and no slot (so the read is a leaf that its callers copy), and a variable width always calls `rt.bytes.readWord`, which fails with the index.
   Selection writes a `length` as a load, a `bounds` as a compare and a branch that ends its block (`emitBounds`: an edge
   in the middle of a block would keep what the trap block reads live to the block's end), and an element as a load of the
   buffer's address and an indexed access (`[data + index*8]`, `[data + index]`; a string's bytes are in its box, so a
@@ -4030,15 +4030,52 @@ door that refuses what a pattern admits. The widths are 1, 2, 4, 8, 16, 32 and 6
 no `(` is the unknown type it names, and a literal below 0 is `E3005` (`Value -1 is outside the range of 'Word'
 (bits(64))`).
 
-- `+`, `-`, `*`, `shl` and unary `-` over a `bits(64)` wrap modulo 2^64 and never fail, so they need no `try` (the
-  operands are one alias or a literal, as always); `/` and `mod` have their divisor's failure; `not`, `and`, `or`, `xor`
+- `+`, `-`, `*`, `shl` and unary `-` over a bit pattern wrap modulo 2^n of its width and never fail, so they need no `try`
+  (the operands are one alias or a literal, as always); `/` and `mod` have their divisor's failure; `not`, `and`, `or`, `xor`
   and `shr` keep the alias, and `shr` fills with zeros. An operation that is given another integer type to produce is
   checked against it as for any alias.
 - A cast to a `bits(64)` from any integer never fails and keeps the bits (`-1 as Word` of a variable is `u64.max`), and a
   cast from a `bits(64)` to an integer type that holds every signed word reinterprets them (`u64.max as Word as Integer` is
   `-1`); a cast to a narrower pattern or to a smaller range is checked like any other, so `bits(64)` into
   `int(0 to i64.max)` fails for a value with bit 63 set.
-- A pattern narrower than a word has the checked arithmetic of the unsigned range of its width.
+- A pattern narrower than a word wraps at its own width. Its operations are computed in the 64-bit word and cut to the width:
+  `x * y` of two `bits(32)` is the low 32 bits of the product, `-x` and `not x` those of the negation and the complement,
+  and a `shl` by the width or more is 0 (`self/ir/lower_expr.maxon`, `cutToPattern`; the range analysis gives such an
+  operation the whole range of the width, and a `try` on it is as needless as on a `bits(64)`'s). A cast to a narrower pattern
+  stays checked (`try x as bits(32)`), and a cast of a pattern to a wider one is free; only a `bits(64)` takes every integer.
+
+### Words of bytes
+
+`Word64`, `Word32` and `Word16` are built-in typealiases of `bits(64)`, `bits(32)` and `bits(16)`: the words that a String
+and a ByteArray read from their bytes. `OrderedWord`, maxon's name of the 64-bit pattern that its library reads and writes
+by byte order, is the same type as `Word64`: a typealias of it, which stays until its uses move to the new name, so a
+value of either goes where the other is expected. A program or a module may declare a `Word64` of its own, as it may a `Count`; its
+name then means the declaration.
+
+`text.readWord64(at)`, `text.readWord32(at)` and `text.readWord16(at)` of a String, and the same of a ByteArray, read the 8,
+4 or 2 bytes from the byte `at` on as one word of the type of its name. **The word is defined little-endian, and not by the
+target's byte order: the byte at `at` is its least significant byte, on every target.** On x64 and arm64, which are
+little-endian, it is one load of that width; a big-endian target would compile it as the load and a swap of its bytes, and
+`byteSwapped()` of it as a plain load. The interpreter builds the word from the bytes in that order, never by copying the
+host's memory (`execLoadWord`), and the IR operation says the same (`LoadWord`, `internal/irgen/irtable/table.go`). Each
+read is a pair of rows of `internal/builtingen`, as `Array.get` is: the checked row, which fails with `StringError.invalidIndex`
+for a String and `ArrayError.indexOutOfBounds` for a ByteArray unless `at + width <= byteLength()` (`count()` of a ByteArray),
+and its twin, which cannot fail and is one load. The twin is the call that the range analysis proves the room of, and then no
+`try` is needed (and one is `E3944`); a call it does not prove is `E3057` unless it is `try ... otherwise`, and the message says
+what it needs, as `at + 8 <= text.byteLength()`. What proves it is the facts the analysis follows of the count of a collection:
+the condition of a loop (`while at + 8 <= size`), an invariant that bounds the offset
+(`while at + 8 <= text.byteLength() requires at <= text.byteLength()`), a guard, a copy of the length in a local, the
+overlapping read of the tail at `size - 8` where `size >= 8`, and a `requires at <= text.byteLength() - 8` of the function
+that reads. A String's `byteLength()` is followed as an array's `count()` is (the `Measure` column of its row, `isMeasuredType`
+of a String, and `lowerPlace` reading the column in place of a method's name), so a `requires` line may state it (`E3975` before),
+and `x.byteLength() - 1` after a guard, or a sum with a byte length, needs no `try`. The requirement is one that takes the width
+of its row (`requiresRoom`, `Width`: argument 0 plus the width at most the count), which a later write of a word reuses.
+A read inside a String that holds its bytes in its two words (up to 15 bytes) reads them from the frame box that `strbytes`
+spills them to, which a loop does once, before it.
+
+`byteSwapped()` of a `Word64`, a `Word32` and a `Word16` gives the same type with its bytes reversed: `bswap` of the 64-bit,
+`bswap` of the 32-bit register and `rol r16, 8` on x64, `rev`, `rev` of a `w` register and `rev16` on arm64, the bits above the
+width staying 0. A big-endian word is read as `text.readWord32(at).byteSwapped()`.
 
 ### Floats
 
@@ -7346,8 +7383,16 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **A parameter's convention is part of a function type.** `fn(consumes Promise with T)` does not stand where
   `fn(Promise with T)` is expected, nor the other way: the caller of a function value passes its argument by the
   convention the type states. maxon's spec tests that pass such a function are skipped with this reason.
-- Bit patterns (see "Bit patterns"): only a `bits(64)` wraps; `bits(8)` and the other widths have the checked arithmetic of their
-  range, and `int(5)` is a syntax error (`E2010`) where `bits(5)` is `E3148`. A cast to the alias a value already has is
+- Bit patterns (see "Bit patterns"): every `bits(n)` wraps at its width, where maxon's wraps only a `bits(64)` and gives `bits(8)`
+  and the other widths the checked arithmetic of their range (a trap where the result leaves it), and `int(5)` is a
+  syntax error (`E2010`) where `bits(5)` is `E3148`.
+- **Words of bytes** (see "Words of bytes"). maxon has no read of a word of a String, and none of a ByteArray but `readOrderedWord`
+  of its library, which names its 64-bit pattern `OrderedWord` and reads by an order it is given; minimaxon has `readWord64(at)`,
+  `readWord32(at)` and `readWord16(at)` on a String and on a ByteArray, defined little-endian on every target, `byteSwapped()` on
+  `Word64`, `Word32` and `Word16`, which are built in (`OrderedWord` is the same type as `Word64`), and follows a String's
+  `byteLength()` as an array's `count()`, so that a `requires` line may state it and the range analysis proves a read of a word of a
+  String from a loop's condition. A `try` that the analysis now makes needless is `E3944` as it is for an array, which changed
+  a few lines of `self/` and of the library that had written one. A cast to the alias a value already has is
   not refused as unneeded (`E3010`), as for every other alias.
 - Raw values (see "Raw values"): integer, float and string raw values of an enum, and an integer, float or string tag on a
   union case; a case written with a character has none yet, and comparing a case with its raw value and using it where a number is expected are the library's and are not here.
