@@ -1593,7 +1593,7 @@ function resolveNamedTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 		end 'char'
 		if tName == "cstring" 'cstring'
 			if hasArgs then failNotGeneric(c, off: off, name: "cstring", errs: errs)
-			if refusesRawType(c, p: p, ms: ms, off: off, t: p.builtins.cStringTy, errs: errs) then return ast.noType
+			if refusesRawType(c, p: p, ms: ms, off: off, t: p.builtins.cStringTy, keeps: false, errs: errs) then return ast.noType
 			return p.builtins.cStringTy
 		end 'cstring'
 		if tName == "Self" 'slf'
@@ -1685,7 +1685,7 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		failUnknownType(c, p: p, ms: ms, tr: tr, errs: errs)
 		return ast.noType
 	end 'unk'
-	if refusesRawType(c, p: p, ms: ms, off: off, t: target, errs: errs) then return ast.noType
+	if not ast.declIsAlias(p, ref: ref) and refusesRawType(c, p: p, ms: ms, off: off, t: target, keeps: c.declaringAlias, errs: errs) then return ast.noType
 	let argsRef = ast.typeRefTypeArgsRef(ms.tree(), id: tr)
 	let argCount = ms.tree().listLen(argsRef)
 	if ast.typeEntry(ms.types, reads: p.types, t: target).typeParams.count() == 0 'nonGen'

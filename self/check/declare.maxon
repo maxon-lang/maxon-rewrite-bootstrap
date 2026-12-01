@@ -476,7 +476,7 @@ function typeNamed(c Checker, p ast.Project, ms ast.ModuleState, name ast.NodeID
 		some(ref) gives nominalTypeOf(p, ms: ms, ref: ref)
 		none gives ast.noType
 	end 'bound'
-	if named != ast.noType and refusesRawType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: name), t: named, errs: errs) 'raw'
+	if named != ast.noType and refusesRawType(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: name), t: named, keeps: false, errs: errs) 'raw'
 		return ast.noType
 	end 'raw'
 	return named

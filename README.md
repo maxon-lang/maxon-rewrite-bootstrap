@@ -1422,7 +1422,9 @@ left for it is dropped. The ownership pass of the verify ends what it reports of
 error in it, as the check ends a body; a halting error in an arm of a `match` leaves what the arms cover unknown, so the
 match is not judged exhaustive or not, and a destructuring whose value an error that goes on refused declares its names
 with no type, as a `let` does. An error at a site where maxon throws although it records the code's other refusals halts its body even
-though its code goes on (`CompileError.halts`): an assignment of a value of another type. A refused member typealias
+though its code goes on (`CompileError.halts`): an assignment of a value of another type. A type of the raw surface that a typealias
+outside the library tiers names (`E3185`) is refused there and kept, so a use of the alias is not refused again and each use
+of its surface is refused at its own door, as maxon keeps it; such a door halts its body. A refused member typealias
 refuses the type that declares it, as a refused field does, and a cycle of types (`E4014`) is reported once, at the first
 of its types. A use of a moved value (`E3102`) is all the ownership pass says of its site, as maxon says: a borrow found
 there too (`E3186`) is of a value that is gone, and a value that must be ended (one with a destructor) stays moved past
