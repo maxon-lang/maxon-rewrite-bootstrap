@@ -44,6 +44,18 @@ let featureAvx2 = 256 as Count
 	let cpuidVectorBaseline = 0x80200 as Count
 
 	let cpuidShaBit = 0x20000000 as Count
+
+	// Level avx2's bits: leaf 1's OSXSAVE and AVX in ecx, XCR0's SSE and AVX state (XGETBV of register 0, read only where
+	// OSXSAVE says the operating system keeps it), and leaf 7's BMI1, AVX2 and BMI2 in ebx.
+	let cpuidOsxsaveBit = 0x8000000 as Count
+
+	let cpuidAvxBit = 0x10000000 as Count
+
+	let xcr0Register = 0 as Count
+
+	let xcr0VectorState = 6 as Count
+
+	let cpuidAvx2Bits = 0x128 as Count
 #else
 	// Linux gives the processor's features as the auxiliary vector's AT_HWCAP: AES and PMULL together, SHA2, and SHA512
 	// (HWCAP_SHA512, bit 21).
@@ -183,8 +195,7 @@ function cpuHasAes() returns bool
 	return (cpuFeatures() and featureAes) != 0
 end 'cpuHasAes'
 
-// cpuHasAvx2 is __Builtins.cpuHasAvx2: whether the processor and the operating system run AVX2, BMI1 and BMI2. The bit is
-// the probe's to set, and probeCpu sets it with the XGETBV that the seed does not compile yet.
+// cpuHasAvx2 is __Builtins.cpuHasAvx2: whether the processor and the operating system run AVX2, BMI1 and BMI2.
 function cpuHasAvx2() returns bool
 	return (cpuFeatures() and featureAvx2) != 0
 end 'cpuHasAvx2'
@@ -202,6 +213,11 @@ end 'cpuHasAvx2'
 				found = found or featureSha
 			end 'sha'
 		end 'structured'
+		if (ecx and cpuidOsxsaveBit) != 0 and (ecx and cpuidAvxBit) != 0 and highest >= cpuidStructuredLeaf 'avx'
+			if (__Raw.xgetbv(xcr0Register) and xcr0VectorState) == xcr0VectorState 'saved'
+				if (__Raw.cpuid(cpuidStructuredLeaf, subleaf: 0, register: 1) and cpuidAvx2Bits) == cpuidAvx2Bits then found = found or featureAvx2
+			end 'saved'
+		end 'avx'
 		return found
 	end 'probeCpu'
 #else

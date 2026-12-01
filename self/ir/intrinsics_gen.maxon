@@ -745,6 +745,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 		return lowerAesGcmOpenRange(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrAesGcmOpenRange'
 	if op == ast.Intrinsic.intrCpuHasSha then return lowerCpuHasSha(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrCpuHasSha256 then return lowerCpuHasSha256(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSha256Blocks then return lowerSha256Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCpuHasSha512 then return lowerCpuHasSha512(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSha512Blocks then return lowerSha512Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -1540,6 +1541,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrAesGcmSealRange then return false
 	if op == ast.Intrinsic.intrAesGcmOpenRange then return false
 	if op == ast.Intrinsic.intrCpuHasSha then return false
+	if op == ast.Intrinsic.intrCpuHasSha256 then return false
 	if op == ast.Intrinsic.intrSha256Blocks then return false
 	if op == ast.Intrinsic.intrCpuHasSha512 then return false
 	if op == ast.Intrinsic.intrSha512Blocks then return false

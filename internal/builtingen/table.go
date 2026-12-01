@@ -1568,6 +1568,8 @@ var tableFunctions = []function{
 	// processor has them, and a count of 64-byte blocks of a buffer from an index compressed into a 32-byte state of eight
 	// little-endian words. A state of another size, or blocks past the end, ends the program.
 	{Owner: "Builtins", Name: "cpuHasSha", Static: true, Result: "Bool", Intrinsic: "CpuHasSha", Instead: "Digest.create(algorithm)"},
+	// cpuHasSha256 is cpuHasSha's name beside cpuHasSha512; the old name goes once the seed knows this one.
+	{Owner: "Builtins", Name: "cpuHasSha256", Static: true, Result: "Bool", Intrinsic: "CpuHasSha256", Instead: "Digest.create(algorithm)"},
 	{Owner: "Builtins", Name: "sha256Blocks", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ElementIndex", "_ Count"}, Intrinsic: "Sha256Blocks", Instead: "a Digest's update(bytes)"},
 	// SHA-512 on arm64's SHA-512 instructions (FEAT_SHA512), runtime/sha512.maxon, which SHA-384 shares: whether the processor
 	// has them (never on x64), and a count of 128-byte blocks of a buffer from an index compressed into a 64-byte state of
@@ -1883,6 +1885,7 @@ var entries = []entry{
 	{"AesGcmSealRange", "rt.aes.gcmSealRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data): the bytes from from to until sealed in place, the tag written from until"},
 	{"AesGcmOpenRange", "rt.aes.gcmOpenRange", "Source", roleCall, "(buffer ByteArray, from, until, key block, nonce, additional data) -> bool: whether the tag that ends the bytes from from to until is right, and only then their cipher text opened in place"},
 	{"CpuHasSha", "rt.sha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the SHA-256 instructions, which the first ask probes"},
+	{"CpuHasSha256", "rt.sha.cpuHas256", "Source", roleCall, "() -> bool: whether the processor has the SHA-256 instructions, which the first ask probes"},
 	{"Sha256Blocks", "rt.sha.blocks256", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the blocks of the data from at compressed into the state"},
 	{"CpuHasSha512", "rt.sha.cpuHas512", "Source", roleCall, "() -> bool: whether the processor has the SHA-512 instructions, which the first ask probes"},
 	{"Sha512Blocks", "rt.sha.blocks512", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the 128-byte blocks of the data from at compressed into the 64-byte state"},
@@ -2248,6 +2251,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"AesGcmSealRange", "aesGcmSealRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count)"},
 	{"AesGcmOpenRange", "aesGcmOpenRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count) Bool"},
 	{"CpuHasSha", "cpuHasSha() Bool"},
+	{"CpuHasSha256", "cpuHasSha256() Bool"},
 	{"Sha256Blocks", "sha256Blocks(state Count, data Count, dataAt Count, blocks Count)"},
 	{"CpuHasSha512", "cpuHasSha512() Bool"},
 	{"Sha512Blocks", "sha512Blocks(state Count, data Count, dataAt Count, blocks Count)"},

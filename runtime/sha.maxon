@@ -32,6 +32,11 @@ function cpuHasSha() returns bool
 	return (cpuFeatures() and shaTierFeatures) != 0
 end 'cpuHasSha'
 
+// cpuHasSha256 is __Builtins.cpuHasSha256, the same answer under the name beside cpuHasSha512.
+function cpuHasSha256() returns bool
+	return cpuHasSha()
+end 'cpuHasSha256'
+
 // sha256Blocks is __Builtins.sha256Blocks: the blocks from dataAt of the data compressed into the 32-byte state, which ends
 // the program when the state is another size or the blocks are not all in the data.
 function sha256Blocks(state Count, data Count, dataAt Count, blocks Count)

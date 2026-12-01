@@ -387,6 +387,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryCpuHasSha(vm, f: f, x: x)
 		return
 	end 'rtCpuHasSha'
+	if symbol == ir.Rt.rtCpuHasSha256 'rtCpuHasSha256'
+		entryCpuHasSha256(vm, f: f, x: x)
+		return
+	end 'rtCpuHasSha256'
 	if symbol == ir.Rt.rtSha256Blocks 'rtSha256Blocks'
 		try entrySha256Blocks(vm, f: f, x: x)
 		return
