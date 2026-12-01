@@ -607,6 +607,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrBuiltinsRunProcess 'intrBuiltinsRunProcess'
 		return lowerBuiltinsRunProcess(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrBuiltinsRunProcess'
+	if op == ast.Intrinsic.intrProcessSetPriority 'intrProcessSetPriority'
+		return lowerProcessSetPriority(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProcessSetPriority'
+	if op == ast.Intrinsic.intrProcessPriority 'intrProcessPriority'
+		return lowerProcessPriority(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProcessPriority'
 	if op == ast.Intrinsic.intrProcessIsAlive 'intrProcessIsAlive'
 		return lowerProcessIsAlive(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessIsAlive'
@@ -1485,6 +1491,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrReadStdin then return false
 	if op == ast.Intrinsic.intrOsEnvironmentEntry then return false
 	if op == ast.Intrinsic.intrBuiltinsRunProcess then return false
+	if op == ast.Intrinsic.intrProcessSetPriority then return false
+	if op == ast.Intrinsic.intrProcessPriority then return false
 	if op == ast.Intrinsic.intrProcessIsAlive then return false
 	if op == ast.Intrinsic.intrProcessNamespace then return false
 	if op == ast.Intrinsic.intrProcessEndDescendants then return false

@@ -198,6 +198,15 @@ function lowerProcessId(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c 
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessId, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerProcessId'
 
+function lowerProcessSetPriority(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let level = try args.get(0) otherwise panic("processSetPriority takes one argument, which the checker has seen")
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsSetPriority, kind: IrKind.kindScalar, args: argsOf1(level))
+end 'lowerProcessSetPriority'
+
+function lowerProcessPriority(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsPriority, kind: IrKind.kindScalar, args: RegList.create(0))
+end 'lowerProcessPriority'
+
 function lowerProcessIsAlive(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let pid = try args.get(0) otherwise panic("processIsAlive takes one argument, which the checker has seen")
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsProcessIsAlive, kind: IrKind.kindScalar, args: argsOf1(pid))

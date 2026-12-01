@@ -847,6 +847,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsEndChildrenWithProcess(vm, f: f, x: x)
 		return
 	end 'rtOsEndChildrenWithProcess'
+	if symbol == ir.Rt.rtOsSetPriority 'rtOsSetPriority'
+		try entryOsSetPriority(vm, f: f, x: x)
+		return
+	end 'rtOsSetPriority'
+	if symbol == ir.Rt.rtOsPriority 'rtOsPriority'
+		try entryOsPriority(vm, f: f, x: x)
+		return
+	end 'rtOsPriority'
 	if symbol == ir.Rt.rtOsProcessIsAlive 'rtOsProcessIsAlive'
 		try entryOsProcessIsAlive(vm, f: f, x: x)
 		return

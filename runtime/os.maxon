@@ -616,6 +616,22 @@ let nanosPerFileTimeStep = 100 as Count
 		return dword(__Raw.callImport1("GetPriorityClass", arg1: process))
 	end 'osEnterBackgroundPriority'
 
+	// errorAccessDenied is ERROR_ACCESS_DENIED, which SetPriorityClass answers for a class the process may not take.
+	let errorAccessDenied = 5 as Count
+
+	// osSetPriority sets the process's priority class, which Windows keeps for the process and its threads take, and gives 0, or
+	// 1 where Windows refuses it for want of rights, or 2 where it refuses it otherwise, as Linux's osSetPriority does.
+	function osSetPriority(priorityClass Count) returns Count
+		if dword(__Raw.callImport2("SetPriorityClass", arg1: __Raw.callImport0("GetCurrentProcess"), arg2: priorityClass)) != 0 then return 0
+		if dword(__Raw.callImport0("GetLastError")) == errorAccessDenied then return 1
+		return 2
+	end 'osSetPriority'
+
+	// osPriority is the process's priority class.
+	function osPriority() returns Count
+		return dword(__Raw.callImport1("GetPriorityClass", arg1: __Raw.callImport0("GetCurrentProcess")))
+	end 'osPriority'
+
 	// The form in which a path reaches Win32, as maxon's runtime gives it. Win32 reads a path of 260 units or more, and one
 	// with a `.` or `..` part, only in the extended form that begins \\?\, which it takes as it is. So a path of
 	// extendedPathThresholdUnits or more, and a path that is not rooted at a drive or a share, is resolved to its full path
