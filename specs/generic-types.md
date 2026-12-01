@@ -6663,7 +6663,6 @@ refused
 ```
 
 <!-- test: a-generic-factory-pushes-a-copy-of-a-type-parameter-argument-it-also-reassigns -->
-<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 A generic factory that copies its `T` parameter into a local it reassigns and pushes the local into an array it builds owns neither the
 caller's cell nor a second reference to the pushed value: the caller's variable and the array each keep what
 they hold, and the leak gate is clean.
@@ -6679,11 +6678,11 @@ type Hold uses U
 	typealias Items = Array with U
 	export var items as Items
 
-	static function of(first U, replacement U, swap bool) returns Hold
-		let xs = Items.create(0)
-		var chosen = first
+	static function of(first U, replacement U, swap bool) returns Hold where U implements Copyable
+		var xs = Items.create(0)
+		var chosen = first.clone()
 		if swap 'swapped'
-			chosen = replacement
+			chosen = replacement.clone()
 		end 'swapped'
 		xs.push(chosen)
 		return Hold{items: xs}
@@ -6982,7 +6981,6 @@ end 'main'
 ```
 
 <!-- test: a-generic-factory-stores-a-copy-of-a-type-parameter-argument-it-also-reassigns -->
-<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 A generic factory that copies its `T` parameter into a local it reassigns and then stores the local in the record it builds leaves the caller's
 variable and the record each holding their own reference, and the leak gate is clean.
 ```maxon
@@ -6996,10 +6994,10 @@ end 'longText'
 type Wrap uses U
 	export var item as U
 
-	static function of(first U, replacement U, swap bool) returns Wrap
-		var chosen = first
+	static function of(first U, replacement U, swap bool) returns Wrap where U implements Copyable
+		var chosen = first.clone()
 		if swap 'swapped'
-			chosen = replacement
+			chosen = replacement.clone()
 		end 'swapped'
 		return Wrap{item: chosen}
 	end 'of'

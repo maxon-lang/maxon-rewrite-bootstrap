@@ -11,6 +11,7 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 			some(ref) then target = declaredTypeOrNone(p, ms: ms, ref: ref)
 			none then break
 		end 'bound'
+		if namesEnclosingGeneric(c, p: p, ms: ms, t: target) then target = c.owner
 	end 'named'
 	if typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.builtinArray) 'array'
 		if typeName != "Self" and not literalAliasDeclaredInOwner(c, p: p, ms: ms, e: e) 'restricted'
@@ -47,6 +48,14 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'restricted'
 	return checkLiteralFields(c, p: p, ms: ms, e: e, rt: target, errs: errs)
 end 'checkStructLit'
+
+// namesEnclosingGeneric is whether the type t, the one a name is declared as, is the generic type whose code is checked: its
+// bare name there is the instance over its own parameters, as `Self` is.
+function namesEnclosingGeneric(c Checker, p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	if t == ast.noType or c.owner == ast.noType then return false
+	if ast.typeEntry(ms.types, reads: p.types, t: t).typeParams.count() == 0 then return false
+	return ast.originOf(ms.types, reads: p.types, t: c.owner) == t
+end 'namesEnclosingGeneric'
 
 // restrictionOffset is where a record literal written outside the type's own code is refused, as maxon places it: at the name
 // of the first field it gives, and at the type name of a literal that gives none.

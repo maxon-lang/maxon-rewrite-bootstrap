@@ -7062,7 +7062,7 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   `var inner as Box`, by its parameters' names (`Box uses T` is `Box with T`), and keeps a base whose parameters the scope
   does not declare as a bare base that binds nothing, refusing at a call on it that hands its parameters a value typed at
   `Outer`'s or that needs a layout descriptor (`E3162`). Here a generic type written without its type arguments is `E2056`
-  where it is written: name the instance with a typealias that gives each parameter a type argument.
+  where it is written: name the instance with a typealias that gives each parameter a type argument. A record literal written with the type's own bare name inside the type's own code (`Bag{items: xs}` in `type Bag uses T`) is the instance over its own parameters, as `Self{...}` is; outside that code it is `E2056`.
 - **A Character is held in two words.** maxon's `Character` is a record that owns a heap copy of its bytes, so each one
   taken from a String or written as a literal allocates. Here it is two words, laid out as a String is: a cluster of at most
   15 bytes, which is nearly every one, is held in the words themselves and owns nothing, as a String of so few bytes is, and a

@@ -3664,6 +3664,8 @@ generic-opaque-value-store.md: a-container-of-tuples-over-the-parameter-clones-i
 generic-opaque-value-store.md: a-generic-type-hands-its-value-parameter-to-a-map-upsert
 generic-opaque-value-store.md: a-generic-type-reaching-itself-with-a-parameter-fixed-runs
 generic-opaque-value-store.md: a-generic-type-reaching-itself-with-its-parameters-permuted-runs
+generic-opaque-value-store.md: a-generic-types-own-name-literal-in-a-static-builds-like-self @x64-windows,x64-linux
+generic-opaque-value-store.md: a-generic-types-own-name-local-literal-is-served @x64-windows,x64-linux
 generic-opaque-value-store.md: a-generic-types-own-name-static-call-in-its-body-is-served
 generic-opaque-value-store.md: a-heap-result-of-a-static-through-an-instance-alias-is-read-bound-interpolated-and-dropped
 generic-opaque-value-store.md: a-hundred-borrowed-stores-into-the-parameters-own-container-balance
@@ -3906,7 +3908,9 @@ generic-types.md: a-field-chain-through-a-generic-instance-field
 generic-types.md: a-field-chain-through-a-type-parameter-field
 generic-types.md: a-float-element-is-admitted-on-a-buffer-base
 generic-types.md: a-generic-factory-builds-two-records-from-one-managed-argument
+generic-types.md: a-generic-factory-pushes-a-copy-of-a-type-parameter-argument-it-also-reassigns @x64-windows,x64-linux
 generic-types.md: a-generic-factory-reads-its-argument-after-storing-it
+generic-types.md: a-generic-factory-stores-a-copy-of-a-type-parameter-argument-it-also-reassigns @x64-windows,x64-linux
 generic-types.md: a-generic-instance-of-a-file-private-alias-in-another-files-type
 generic-types.md: a-string-only-generic-factory-reads-its-argument-through-a-closure
 generic-types.md: a-string-only-generic-factory-stores-its-argument-in-every-loop-iteration

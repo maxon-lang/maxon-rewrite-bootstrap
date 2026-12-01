@@ -56,8 +56,13 @@ type Cell uses T
 	end 'make'
 end 'Cell'
 
+function stray(consumes n Score) returns Score
+	let c = Cell{item: n}
+	return 1
+end 'stray'
+
 function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E2056 at 55:10
+// expect-error: E2056 at 60:10

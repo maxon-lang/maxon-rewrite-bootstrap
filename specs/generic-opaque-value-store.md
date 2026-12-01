@@ -1725,7 +1725,6 @@ end 'main'
 ```
 
 <!-- test: a-generic-types-own-name-literal-in-a-static-builds-like-self -->
-<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 A generic type's own name, written as a literal in its `Self`-returning static, builds the record exactly as `Self{}` does, field defaults included.
 ```maxon
 type Bag uses T
@@ -1736,8 +1735,8 @@ type Bag uses T
 		return Bag{}
 	end 'make'
 
-	function add(x T)
-		self.items.push(x)
+	function add(mutates self, x T) where T implements Copyable
+		self.items.push(x.clone())
 	end 'add'
 end 'Bag'
 
@@ -1751,7 +1750,7 @@ function heapString(a String, b String) returns String
 end 'heapString'
 
 function main() returns ExitCode
-	let b = StrBag.make()
+	var b = StrBag.make()
 	b.add(heapString("first payload ", b: "long enough to allocate"))
 	print("{b.items.count()}\n")
 	return 0
@@ -1850,7 +1849,6 @@ end 'main'
 ```
 
 <!-- test: a-generic-types-own-name-local-literal-is-served -->
-<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 A local bound to a literal spelled with the generic type's own name builds the record as `Self{…}` does.
 ```maxon
 type Bag uses T
@@ -1861,13 +1859,13 @@ type Bag uses T
 		return Self{items: TArray.create(0)}
 	end 'make'
 
-	function add(x T)
-		self.items.push(x)
+	function add(mutates self, x T) where T implements Copyable
+		self.items.push(x.clone())
 	end 'add'
 
-	function withOne(y T) returns Self
-		let x = Bag{items: TArray.create(0)}
-		x.items.push(y)
+	function withOne(y T) returns Self where T implements Copyable
+		var x = Bag{items: TArray.create(0)}
+		x.items.push(y.clone())
 		return x
 	end 'withOne'
 end 'Bag'
