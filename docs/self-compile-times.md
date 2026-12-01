@@ -358,6 +358,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 5604c2ea | Spec tests: async temporaries and String.append skip under their recorded reasons | 190767 | 1469 | 1496 | 1468 | 7716396 | 723.4 | — | joyces-macbook-pro.local arm64-macos |  | 986 |
 | 2026-12-01 | bd72d65d | Spec tests: shared-record tests, maxon's library lines and rebinding skip under recorded reasons | 190781 | 1448 | 1499 | 1462 | 7717548 | 721.1 | — | joyces-macbook-pro.local arm64-macos |  | 996 |
 | 2026-12-01 | 2ee7cd00 | Spec tests: a frame area allocates nothing, and a cast fails into its try: both recorded | 190791 | 1454 | 1495 | 1469 | 7718444 | 717.6 | — | joyces-macbook-pro.local arm64-macos |  | 982 |
+| 2026-12-01 | 585cb387 | Generics stage 8: generic services, one service per instance | 191021 | 2087 | 2155 | 2102 | 7963576 | 724.5 | 753.2 | desky x64-windows |  | 1482 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
