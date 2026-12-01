@@ -355,12 +355,115 @@
 	// niceBias is what getpriority adds to the negated nice value so that its answer is positive.
 	let niceBias = 20 as Count
 
-	// osEnterBackgroundPriority sets the nice value to 10, as an absolute value so that asking twice sinks no further, and
-	// answers the nice value that the kernel reports then.
+	// osEnterBackgroundPriority sets the nice value of every thread of the process to 10, as an absolute value so that asking
+	// twice sinks no further (osSetPriority), and answers the nice value that the kernel reports then.
 	function osEnterBackgroundPriority() returns Count
-		_ = __Raw.syscall3(linuxSysSetpriority, arg1: linuxPrioProcess, arg2: 0, arg3: backgroundNice)
-		return __Raw.wrappingSub(niceBias, right: __Raw.syscall2(linuxSysGetpriority, arg1: linuxPrioProcess, arg2: 0))
+		_ = osSetPriority(backgroundNice)
+		return osPriority()
 	end 'osEnterBackgroundPriority'
+
+	// The answers of osSetPriority: done, refused for want of privilege (EPERM, EACCES: a nice below the thread's own needs
+	// RLIMIT_NICE or CAP_SYS_NICE), refused otherwise, and threads that kept starting while each was set.
+	let prioritySet = 0 as Count
+
+	let priorityNotPermitted = 1 as Count
+
+	let priorityRefused = 2 as Count
+
+	let priorityUnsettled = 3 as Count
+
+	// maxPriorityPasses is how many walks of the process's threads osSetPriority makes before it answers that threads kept
+	// starting: a walk sets every thread it finds, and a thread started during it inherits the nice value of the thread that
+	// started it, which the walk may have reached or not, so a further walk finds it.
+	let maxPriorityPasses = 8 as Count
+
+	let taskDirectory = "/proc/self/task"
+
+	// osSetPriority sets the nice value of every thread of the process, since Linux keeps one for each thread and setpriority of
+	// PRIO_PROCESS and 0 sets the calling thread's alone (Go's syscall.Setpriority is that call, and its programs walk the threads
+	// themselves). The calling thread is set first, so that a refusal for want of privilege, which is the same for every thread
+	// of the process, changes nothing; then each thread that /proc/self/task lists and that is not at the value is set, walk
+	// after walk until a walk finds none, at most maxPriorityPasses times. A thread that ends during a walk (ESRCH) is passed.
+	function osSetPriority(nice Count) returns Count
+		let own = __Raw.syscall3(linuxSysSetpriority, arg1: linuxPrioProcess, arg2: 0, arg3: nice)
+		if failed(own) then return priorityFailure(errnoOf(own))
+		for _ in 0 upto maxPriorityPasses 'passes'
+			var changed as bool
+			let walked = setTasksPriority(nice, changed: changed)
+			if walked != prioritySet then return walked
+			if not changed then return prioritySet
+		end 'passes'
+		return priorityUnsettled
+	end 'osSetPriority'
+
+	function priorityFailure(errno Count) returns Count
+		if errno == linuxEperm or errno == linuxEacces then return priorityNotPermitted
+		return priorityRefused
+	end 'priorityFailure'
+
+	// setTasksPriority walks /proc/self/task once, setting each thread whose nice value is not nice, and sets changed where it
+	// set one.
+	function setTasksPriority(nice Count, sets changed bool) returns Count
+		changed = false
+		let fd = openPath(taskDirectory, flags: linuxOpenDirectory, mode: 0)
+		if failed(fd) then return priorityRefused
+		let buffer = alloc(directoryBufferBytes)
+		var answer = prioritySet
+		var listing = true
+		while listing 'batches'
+			let filled = __Raw.syscall3(linuxSysGetdents64, arg1: fd, arg2: buffer, arg3: directoryBufferBytes)
+			if failed(filled) 'failed'
+				answer = priorityRefused
+				listing = false
+			end 'failed' else if filled == 0 'done'
+				listing = false
+			end 'done' else 'batch'
+				var at = 0 as Count
+				while at < filled and answer == prioritySet 'records'
+					let record = __Raw.wrappingAdd(buffer, right: at)
+					let tid = taskId(__Raw.wrappingAdd(record, right: linuxDirentNameOffset))
+					if tid != 0 'task'
+						let read = __Raw.syscall2(linuxSysGetpriority, arg1: linuxPrioProcess, arg2: tid)
+						if not failed(read) and __Raw.wrappingSub(niceBias, right: read) != nice 'other'
+							let set = __Raw.syscall3(linuxSysSetpriority, arg1: linuxPrioProcess, arg2: tid, arg3: nice)
+							if failed(set) 'refused'
+								if errnoOf(set) != linuxEsrch then answer = priorityFailure(errnoOf(set))
+							end 'refused' else 'set'
+								changed = true
+							end 'set'
+						end 'other'
+					end 'task'
+					at = __Raw.wrappingAdd(at, right: __Raw.loadWord16(record, offset: linuxDirentLengthOffset))
+				end 'records'
+				if answer != prioritySet then listing = false
+			end 'batch'
+		end 'batches'
+		free(buffer)
+		closeFd(fd)
+		return answer
+	end 'setTasksPriority'
+
+	// taskId is the thread id that the zero-terminated name of an entry of /proc/self/task spells, or 0 for `.` and `..`.
+	function taskId(name Count) returns Count
+		var id = 0 as Count
+		var at = 0 as Count
+		while true 'digits'
+			let byte = __Raw.loadByte(name, offset: at) as Count
+			if byte < digitZeroByte or byte > digitNineByte then return id
+			id = try id * decimalBase + (byte - digitZeroByte) otherwise panic("a thread id past a word")
+			at = __Raw.wrappingAdd(at, right: 1)
+		end 'digits'
+		return id
+	end 'taskId'
+
+	let digitZeroByte = 0x30 as Count
+
+	let digitNineByte = 0x39 as Count
+
+	// osPriority is the nice value of the calling thread, which osSetPriority makes every thread's.
+	function osPriority() returns Count
+		return __Raw.wrappingSub(niceBias, right: __Raw.syscall2(linuxSysGetpriority, arg1: linuxPrioProcess, arg2: 0))
+	end 'osPriority'
 
 	// osEndChildrenWithProcess is false: no job holds a process's children to its end here. A child whose parent dies runs on,
 	// reparented, until it ends of its own accord or its run's deadline, which only a live runner enforces.

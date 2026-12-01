@@ -762,6 +762,21 @@
 		return intResult(__Raw.callImport2("getpriority", arg1: darwinPrioProcess, arg2: 0))
 	end 'osEnterBackgroundPriority'
 
+	// osSetPriority sets the process's nice value, which Darwin keeps for the process and not for each thread (PRIO_PROCESS),
+	// and gives 0, or 1 where it refuses it for want of privilege (EPERM, EACCES: a nice below the process's own needs root), or
+	// 2 where it refuses it otherwise, as Linux's osSetPriority does.
+	function osSetPriority(nice Count) returns Count
+		if intResult(__Raw.callImport3("setpriority", arg1: darwinPrioProcess, arg2: 0, arg3: nice)) == 0 then return 0
+		let failure = errno()
+		if failure == macosEperm or failure == macosEacces then return 1
+		return 2
+	end 'osSetPriority'
+
+	// osPriority is the process's nice value.
+	function osPriority() returns Count
+		return intResult(__Raw.callImport2("getpriority", arg1: darwinPrioProcess, arg2: 0))
+	end 'osPriority'
+
 	// osEndChildrenWithProcess is false: no job holds a process's children to its end here. A child whose parent dies runs on,
 	// reparented, until it ends of its own accord or its run's deadline, which only a live runner enforces.
 	function osEndChildrenWithProcess() returns bool
