@@ -181,6 +181,77 @@ let managedDirectoryAccessDenied = 1
 
 let managedDirectoryResolveFailed = 10
 
+// The cases of FileLinkError, by their position in the enum.
+let linkNotFound = 0
+
+let linkAccessDenied = 1
+
+let linkNotALink = 2
+
+let linkFailed = 3
+
+// The word osFileMode gives, which the library's File.mode reads (stdlib/system/file): the permission bits low, the kind
+// from modeKindShift on, and modeNoPermissionsFlag where the system has no permission bits.
+let modeKindShift = 12
+
+// ModeKind is a kind of file as osFileMode writes it.
+typealias ModeKind = int(0 to 7)
+
+let modeNoPermissionsFlag = 0x10000
+
+let modeKindRegular = 0
+
+let modeKindDirectory = 1
+
+let modeKindSymbolicLink = 2
+
+let modeKindNamedPipe = 3
+
+let modeKindSocket = 4
+
+let modeKindDevice = 5
+
+let modeKindCharacterDevice = 6
+
+let modeKindIrregular = 7
+
+// The bits of a POSIX st_mode, the same on Linux and macOS: the type in posixModeTypeMask and the permission bits, with
+// set-user-ID, set-group-ID and sticky, in posixModePermissionMask.
+let posixModeTypeMask = 0xF000
+
+let posixModePermissionMask = 0xFFF
+
+let posixModeFifo = 0x1000
+
+let posixModeCharacterDevice = 0x2000
+
+let posixModeDirectory = 0x4000
+
+let posixModeBlockDevice = 0x6000
+
+let posixModeRegular = 0x8000
+
+let posixModeSymbolicLink = 0xA000
+
+let posixModeSocket = 0xC000
+
+// posixModeWord is the word of osFileMode for a POSIX st_mode.
+function posixModeWord(mode Count) returns Count
+	let kind = posixModeKind(mode and posixModeTypeMask)
+	return (mode and posixModePermissionMask) or ((kind as Count) shl modeKindShift)
+end 'posixModeWord'
+
+function posixModeKind(fileType Count) returns ModeKind
+	if fileType == posixModeRegular then return modeKindRegular
+	if fileType == posixModeDirectory then return modeKindDirectory
+	if fileType == posixModeSymbolicLink then return modeKindSymbolicLink
+	if fileType == posixModeFifo then return modeKindNamedPipe
+	if fileType == posixModeSocket then return modeKindSocket
+	if fileType == posixModeBlockDevice then return modeKindDevice
+	if fileType == posixModeCharacterDevice then return modeKindCharacterDevice
+	return modeKindIrregular
+end 'posixModeKind'
+
 // The bits of the attributes word that osFileInfo gives, which lowering reads FileInfo's flags from.
 let infoDirectoryFlag = 1
 
@@ -234,6 +305,67 @@ let infoNotReportedFlag = 4
 	let findDataSizeLowOffset = 32
 
 	let fileAttributeReadOnly = 0x1
+
+	// findDataReserved0Offset is where WIN32_FIND_DATAW holds the reparse tag of a file whose attributes have
+	// fileAttributeReparsePoint.
+	let findDataReserved0Offset = 36
+
+	let fileAttributeReparsePoint = 0x400
+
+	// The reparse tags that a file's kind turns on, as Go's os.Lstat reads them: a symbolic link, a Unix socket, a file that
+	// deduplication keeps (a regular file still), and a mount point, which with every other tag is irregular.
+	let ioReparseTagSymlink = 0xA000000C
+
+	let ioReparseTagMountPoint = 0xA0000003
+
+	let ioReparseTagAfUnix = 0x80000023
+
+	let ioReparseTagDedup = 0x80000013
+
+	// fileFlagOpenReparsePoint is FILE_FLAG_OPEN_REPARSE_POINT: CreateFileW opens a link itself, not what it names.
+	let fileFlagOpenReparsePoint = 0x00200000
+
+	// fsctlGetReparsePoint is FSCTL_GET_REPARSE_POINT, which DeviceIoControl answers with the REPARSE_DATA_BUFFER of a link.
+	let fsctlGetReparsePoint = 0x000900A8
+
+	// maximumReparseDataBytes is MAXIMUM_REPARSE_DATA_BUFFER_SIZE, room for any reparse point's data.
+	let maximumReparseDataBytes = 16384
+
+	// win32NotAReparsePoint is ERROR_NOT_A_REPARSE_POINT: the path names something that is no link.
+	let win32NotAReparsePoint = 4390
+
+	// Where a REPARSE_DATA_BUFFER holds the substitute name's offset and length in bytes, a symbolic link's flags, and the
+	// names themselves: after the flags for a symbolic link, after the lengths for a mount point.
+	let reparseSubstituteOffsetOffset = 8
+
+	let reparseSubstituteLengthOffset = 10
+
+	let reparseSymlinkFlagsOffset = 16
+
+	let reparseSymlinkPathOffset = 20
+
+	let reparseMountPointPathOffset = 16
+
+	// symlinkFlagRelative is SYMLINK_FLAG_RELATIVE: the link's text is a relative path, which is given as it is.
+	let symlinkFlagRelative = 1
+
+	// fileTypePipe is GetFileType's answer for a named pipe.
+	let fileTypePipe = 3
+
+	// byHandleInformationBytes is the size of BY_HANDLE_FILE_INFORMATION, whose first DWORD is the file's attributes.
+	let byHandleInformationBytes = 52
+
+	// The UTF-16 units of the `UNC` of a share that an absolute link's substitute name may hold after the object manager's
+	// prefix, and how long the prefix is with and without it.
+	let upperUUnit = 85
+
+	let upperNUnit = 78
+
+	let upperCUnit = 67
+
+	let objectManagerPrefixUnits = 4
+
+	let uncPrefixUnits = 8
 
 	// A FILETIME counts 100-nanosecond ticks from 1601: these make it Unix seconds.
 	let fileTimeTicksPerSecond = 10000000
@@ -315,6 +447,10 @@ end 'deleteFailures'
 function infoFailures() returns Count
 	return failureCases(infoNotFound, accessDenied: infoAccessDenied, busy: infoBusy, alreadyExists: infoFailed, other: infoFailed)
 end 'infoFailures'
+
+function linkFailures() returns Count
+	return failureCases(linkNotFound, accessDenied: linkAccessDenied, busy: linkFailed, alreadyExists: linkFailed, other: linkFailed)
+end 'linkFailures'
 
 function listFailures() returns Count
 	return failureCases(listNotFound, accessDenied: listAccessDenied, busy: listFailed, alreadyExists: listFailed, other: listFailed)
@@ -1196,6 +1332,144 @@ end 'osReadBinary'
 		succeed(errorAddress)
 		return modified
 	end 'osFileInfo'
+
+	// osFileMode is the word of a file's kind (see modeKindShift), its permission bits not reported, which Windows has none
+	// of: the file a link names opened as directoryResolve opens it and asked its type and attributes, or, where followLinks
+	// is false, the directory's record of the link itself (linkModeOf).
+	function osFileMode(path String, followLinks bool, errorAddress Count) returns Count
+		if not followLinks then return linkModeOf(path, errorAddress: errorAddress)
+		var win32 = 0 as Count
+		let handle = openWide(widePathOf(path), access: noAccess, share: fileShareAll, disposition: openExisting, flags: fileFlagBackupSemantics, win32Address: __Raw.addressOf(win32))
+		if handle == invalidHandle 'refused'
+			endWithError(errorAddress, osError: win32, table: infoFailures())
+			return 0
+		end 'refused'
+		let info = alloc(byHandleInformationBytes)
+		enterBlocking()
+		let fileType = dword(__Raw.callImport1("GetFileType", arg1: handle))
+		let read = dword(__Raw.callImport2("GetFileInformationByHandle", arg1: handle, arg2: info))
+		if read == 0 then win32 = win32Error()
+		exitBlocking()
+		closeHandle(handle)
+		let attributes = dword(__Raw.loadWord(info, offset: 0))
+		free(info)
+		var kind = modeKindRegular as ModeKind
+		if fileType == fileTypeChar 'character'
+			kind = modeKindCharacterDevice
+		end 'character' else if fileType == fileTypePipe 'pipe'
+			kind = modeKindNamedPipe
+		end 'pipe' else if read == 0 'unread'
+			endWithError(errorAddress, osError: win32, table: infoFailures())
+			return 0
+		end 'unread' else if (attributes and fileAttributeDirectory) != 0 'directory'
+			kind = modeKindDirectory
+		end 'directory'
+		succeed(errorAddress)
+		return ((kind as Count) shl modeKindShift) or modeNoPermissionsFlag
+	end 'osFileMode'
+
+	// linkModeOf is osFileMode of the directory's record of a path (FindFirstFileW, which follows no link), as Go's os.Lstat
+	// reads its attributes and reparse tag.
+	function linkModeOf(path String, errorAddress Count) returns Count
+		let widePath = widePathOf(path)
+		let findData = alloc(findDataBytes)
+		var win32 = 0 as Count
+		let search = findFirst(widePath, findData: findData, win32Address: __Raw.addressOf(win32))
+		free(widePath)
+		if search == invalidHandle 'missing'
+			free(findData)
+			endWithError(errorAddress, osError: win32, table: infoFailures())
+			return 0
+		end 'missing'
+		_ = __Raw.callImport1("FindClose", arg1: search)
+		let attributes = dword(__Raw.loadWord(findData, offset: findDataAttributesOffset))
+		let tag = dword(__Raw.loadWord(findData, offset: findDataReserved0Offset))
+		free(findData)
+		succeed(errorAddress)
+		return ((recordKind(attributes, tag: tag) as Count) shl modeKindShift) or modeNoPermissionsFlag
+	end 'linkModeOf'
+
+	// recordKind is the kind of a file of the attributes and the reparse tag of its directory record.
+	function recordKind(attributes Count, tag Count) returns ModeKind
+		if (attributes and fileAttributeReparsePoint) != 0 and tag != ioReparseTagDedup 'reparse'
+			if tag == ioReparseTagSymlink then return modeKindSymbolicLink
+			if tag == ioReparseTagAfUnix then return modeKindSocket
+			return modeKindIrregular
+		end 'reparse'
+		if (attributes and fileAttributeDirectory) != 0 then return modeKindDirectory
+		return modeKindRegular
+	end 'recordKind'
+
+	// osReadLink is the text a symbolic link or a mount point holds, its substitute name, as Go's os.Readlink reads it: a
+	// relative link's as it is, and an absolute one's without the object manager's prefix (linkText). A path that is no
+	// reparse point, or one of another tag, is notALink.
+	function osReadLink(path String, errorAddress Count) returns String
+		var win32 = 0 as Count
+		let handle = openWide(widePathOf(path), access: noAccess, share: fileShareAll, disposition: openExisting, flags: fileFlagOpenReparsePoint or fileFlagBackupSemantics, win32Address: __Raw.addressOf(win32))
+		if handle == invalidHandle 'refused'
+			endWithError(errorAddress, osError: win32, table: linkFailures())
+			return noString()
+		end 'refused'
+		let buffer = alloc(maximumReparseDataBytes)
+		var returned = 0 as Count
+		enterBlocking()
+		let done = dword(__Raw.callImport8("DeviceIoControl", arg1: handle, arg2: fsctlGetReparsePoint, arg3: 0, arg4: 0, arg5: buffer, arg6: maximumReparseDataBytes, arg7: __Raw.addressOf(returned), arg8: 0))
+		if done == 0 then win32 = win32Error()
+		exitBlocking()
+		closeHandle(handle)
+		if done == 0 'unread'
+			free(buffer)
+			if win32 == win32NotAReparsePoint 'notALink'
+				failWith(errorAddress, errorCase: linkNotALink)
+				return noString()
+			end 'notALink'
+			endWithError(errorAddress, osError: win32, table: linkFailures())
+			return noString()
+		end 'unread'
+		let tag = dword(__Raw.loadWord(buffer, offset: 0))
+		var names = 0 as Count
+		var relative = false
+		if tag == ioReparseTagSymlink 'symlink'
+			names = __Raw.wrappingAdd(buffer, right: reparseSymlinkPathOffset)
+			relative = (dword(__Raw.loadWord(buffer, offset: reparseSymlinkFlagsOffset)) and symlinkFlagRelative) != 0
+		end 'symlink' else if tag == ioReparseTagMountPoint 'mountPoint'
+			names = __Raw.wrappingAdd(buffer, right: reparseMountPointPathOffset)
+		end 'mountPoint' else 'other'
+			free(buffer)
+			failWith(errorAddress, errorCase: linkNotALink)
+			return noString()
+		end 'other'
+		let start = __Raw.wrappingAdd(names, right: __Raw.loadWord16(buffer, offset: reparseSubstituteOffsetOffset))
+		let units = __Raw.loadWord16(buffer, offset: reparseSubstituteLengthOffset) / wideUnitBytes
+		let text = linkText(start, units: units, relative: relative)
+		free(buffer)
+		succeed(errorAddress)
+		return text
+	end 'osReadLink'
+
+	// linkText is the UTF-8 of a link's substitute name of units UTF-16 units at start, as osReadLink gives it: an absolute
+	// one starts with the object manager's prefix, which is dropped before a drive (`C:\x`), and which with a share's `UNC`
+	// becomes the two backslashes of a UNC path (`\\server\share`).
+	function linkText(start Count, units Count, relative bool) returns String
+		var skip = 0 as Count
+		var share = false
+		if not relative and units >= objectManagerPrefixUnits and unitAt(start, index: 0) == pathSeparator and unitAt(start, index: 1) == questionMarkByte and unitAt(start, index: 2) == questionMarkByte and unitAt(start, index: 3) == pathSeparator 'objectManager'
+			if units > objectManagerPrefixUnits + 1 and unitAt(start, index: objectManagerPrefixUnits + 1) == driveColonByte 'drive'
+				skip = objectManagerPrefixUnits
+			end 'drive' else if units >= uncPrefixUnits and unitAt(start, index: 4) == upperUUnit and unitAt(start, index: 5) == upperNUnit and unitAt(start, index: 6) == upperCUnit and unitAt(start, index: 7) == pathSeparator 'unc'
+				// The backslash that ends `UNC\` is the second of the two, after the one written first.
+				skip = uncPrefixUnits - 1
+				share = true
+			end 'unc'
+		end 'objectManager'
+		let kept = __Raw.wrappingSub(units, right: skip)
+		if kept >= textUnitLimit then panic("link text too long to convert")
+		let room = __Raw.stringRoom(__Raw.wrappingAdd(kept * maxUtf8BytesPerUnit, right: 1))
+		var at = 0 as Count
+		if share then at = storeNextByte(room, offset: at, value: pathSeparator)
+		at = __Raw.wrappingAdd(at, right: utf8FromUtf16(__Raw.wrappingAdd(start, right: skip * wideUnitBytes), units: kept, dst: __Raw.wrappingAdd(room, right: at)))
+		return stringOfRoom(room, length: at)
+	end 'linkText'
 
 	// findFirst is the search handle of the first file a zero-terminated UTF-16 pattern names, its record at findData, or
 	// invalidHandle with the Win32 error stored at win32Address.

@@ -70,6 +70,79 @@ extension FileInfo
 	end 'create'
 end 'FileInfo'
 
+/// What kind of file a path names, as `File.mode` and `File.linkMode` read it: a regular file, a directory, a symbolic link
+/// (only `linkMode` sees one, since `mode` follows it), a named pipe, a socket, a block device, a character device, or
+/// something none of these is (a Windows mount point or reparse point of another tag).
+public enum FileKind
+	regular
+	directory
+	symbolicLink
+	namedPipe
+	socket
+	device
+	characterDevice
+	irregular
+end 'FileKind'
+
+/// The twelve permission bits of a POSIX mode: read, write and execute for the owner, the group and others, with
+/// set-user-ID, set-group-ID and sticky above them (`0o7777`).
+public typealias PermissionBits = int(0 to 4095)
+
+/// A file's permission bits where the system keeps them (Linux, macOS), and `notReported` where it has none (Windows, whose
+/// read-only attribute is `FileInfo.isReadOnly`).
+public union FilePermissions
+	bits(value PermissionBits)
+	notReported
+end 'FilePermissions'
+
+/// The kind and the permissions of a file, as Go's `os.FileMode` holds them.
+public type FileMode
+	public let kind as FileKind
+	public let permissions as FilePermissions
+
+	/// The mode of a kind and permissions.
+	public static function make(kind FileKind, consumes permissions FilePermissions) returns FileMode
+		return FileMode{kind: kind, permissions: permissions}
+	end 'make'
+
+	/// Whether the owner may execute the file: false where the system reports no permission bits.
+	public function isExecutableByOwner() returns bool
+		return match permissions 'permissions'
+			bits(value) gives (value and OwnerExecuteBit) != 0
+			notReported gives false
+		end 'permissions'
+	end 'isExecutableByOwner'
+end 'FileMode'
+
+let OwnerExecuteBit = 0x40
+
+// The fields of the word File.modeWord gives, as the runtime's osFileMode writes them.
+let ModeKindShift = 12
+
+let ModeKindMask = 15
+
+let ModeNoPermissionsFlag = 0x10000
+
+let ModePermissionMask = 0xFFF
+
+// modeOfWord is the FileMode of a word of File.modeWord.
+function modeOfWord(word Count) returns FileMode
+	let kind = match (word shr ModeKindShift) and ModeKindMask 'kind'
+		0 gives FileKind.regular
+		1 gives FileKind.directory
+		2 gives FileKind.symbolicLink
+		3 gives FileKind.namedPipe
+		4 gives FileKind.socket
+		5 gives FileKind.device
+		6 gives FileKind.characterDevice
+		7 gives FileKind.irregular
+		default panic("File.mode: a kind the runtime does not write")
+	end 'kind'
+	if (word and ModeNoPermissionsFlag) != 0 then return FileMode.make(kind, permissions: FilePermissions.notReported)
+	let bits = (word and ModePermissionMask) as PermissionBits
+	return FileMode.make(kind, permissions: FilePermissions.bits(bits))
+end 'modeOfWord'
+
 let FileReadFailedReason = "reading the file failed"
 
 public type FileSource implements stream.ByteSource
@@ -113,6 +186,18 @@ extension File
 	public static function openRead(path FilePath) returns FileStreamReader throws FileReadError
 		return stream.StreamReader.over(try FileSource.open(path.path))
 	end 'openRead'
+
+	/// The kind and the permissions of the file at `path`, of what a symbolic link names where `path` is one, as Go's
+	/// `os.Stat` reads them.
+	public static function mode(path FilePath) returns FileMode throws FileInfoError
+		return modeOfWord(try File.modeWord(path, followLinks: true))
+	end 'mode'
+
+	/// The kind and the permissions of the file at `path`, of a symbolic link itself where `path` is one, as Go's
+	/// `os.Lstat` reads them.
+	public static function linkMode(path FilePath) returns FileMode throws FileInfoError
+		return modeOfWord(try File.modeWord(path, followLinks: false))
+	end 'linkMode'
 
 	/// Create a new file holding `content`. Throws `alreadyExists` when the path is already there. A
 	/// failed write deletes the file it created and throws the write's error; `partialFileLeft` when

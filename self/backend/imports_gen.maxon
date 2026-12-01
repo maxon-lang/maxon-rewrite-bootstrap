@@ -17,6 +17,8 @@ export function macosImports() returns NameList
 	names.push("fcntl")
 	names.push("fstat")
 	names.push("stat")
+	names.push("lstat")
+	names.push("readlink")
 	names.push("mmap")
 	names.push("munmap")
 	names.push("mprotect")

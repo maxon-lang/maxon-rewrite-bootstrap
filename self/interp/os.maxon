@@ -501,6 +501,17 @@ function entryOsFileInfo(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	end 'found'
 end 'entryOsFileInfo'
 
+// entryOsFileMode and entryOsReadLink halt: the interpreter would read a file's mode and a link's text through the host's
+// File.modeWord and File.readLink, which the compiler that builds it (the seed) does not have until the seed is renewed, so a
+// program that asks for them says `// native-only` until then.
+function entryOsFileMode(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "File.mode and File.linkMode are not run by the interpreter until the seed has them: mark the program native-only")
+end 'entryOsFileMode'
+
+function entryOsReadLink(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw unmodelled(vm, what: "File.readLink is not run by the interpreter until the seed has it: mark the program native-only")
+end 'entryOsReadLink'
+
 // entryOsExists is whether a file or a directory is at a path, which the host can give the information of.
 function entryOsExists(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let at = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")

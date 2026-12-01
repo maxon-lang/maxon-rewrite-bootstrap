@@ -1197,6 +1197,9 @@ let linuxTimespecBytes = 16 as Count
 // linuxAtCwdNegated is AT_FDCWD, -100, negated: the directory fd of a path relative to the working directory.
 let linuxAtCwdNegated = 100 as Count
 
+// linuxAtSymlinkNoFollow is AT_SYMLINK_NOFOLLOW: the flag that makes newfstatat read a symbolic link itself, as lstat does.
+let linuxAtSymlinkNoFollow = 256 as Count
+
 // linuxAtRemoveDirectory is AT_REMOVEDIR: the flag that makes unlinkat remove an empty directory, as rmdir does, on arm64, which has no rmdir.
 let linuxAtRemoveDirectory = 512 as Count
 

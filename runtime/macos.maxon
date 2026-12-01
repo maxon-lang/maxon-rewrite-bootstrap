@@ -875,6 +875,56 @@
 		endDirectoryDelete(errorAddress, osError: osErrorOf(result), notDirectory: macosEnotdir, path: path)
 	end 'osDeleteDirectory'
 
+	// osFileMode is the word of a file's kind and permission bits (posixModeWord), of the link itself where followLinks is
+	// false, by lstat.
+	function osFileMode(path String, followLinks bool, errorAddress Count) returns Count
+		let stat = newStat()
+		var result = 0 as Count
+		if followLinks 'follow'
+			result = statPath(path, stat: stat)
+		end 'follow' else 'link'
+			let cPath = cPathOf(path)
+			enterBlocking()
+			result = checkedInt(__Raw.callImport2("lstat", arg1: cPath, arg2: stat))
+			exitBlocking()
+			free(cPath)
+		end 'link'
+		let osError = osErrorOf(result)
+		if osError != 0 'failed'
+			free(stat)
+			endWithError(errorAddress, osError: osError, table: infoFailures())
+			return 0
+		end 'failed'
+		let mode = statMode(stat)
+		free(stat)
+		succeed(errorAddress)
+		return posixModeWord(mode)
+	end 'osFileMode'
+
+	// osReadLink is the text a symbolic link holds, by readlink: EINVAL, a path that is no link, is notALink.
+	function osReadLink(path String, errorAddress Count) returns String
+		let cPath = cPathOf(path)
+		let buffer = alloc(macosPathBytes)
+		enterBlocking()
+		let length = checked(__Raw.callImport3("readlink", arg1: cPath, arg2: buffer, arg3: macosPathBytes))
+		exitBlocking()
+		free(cPath)
+		if failed(length) 'refused'
+			free(buffer)
+			if errnoOf(length) == macosEinval 'notALink'
+				failWith(errorAddress, errorCase: linkNotALink)
+				return noString()
+			end 'notALink'
+			endWithError(errorAddress, osError: errnoOf(length), table: linkFailures())
+			return noString()
+		end 'refused'
+		let text = __Raw.stringRoom(length)
+		copyBytes(buffer, target: text, count: length)
+		free(buffer)
+		succeed(errorAddress)
+		return stringOfRoom(text, length: length)
+	end 'osReadLink'
+
 	// osFileInfo is the time a file was last written, in Unix seconds, and stores its size, the times it was made and last
 	// read and a word of its attributes (infoDirectoryFlag, infoReadOnlyFlag) at the addresses given. macOS's struct stat
 	// holds the time a file was made.

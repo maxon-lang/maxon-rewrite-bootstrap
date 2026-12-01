@@ -527,6 +527,14 @@ var enumTypes = []enumType{
 		{"busy", "ErrorInfoBusy"},
 		{"failed", "ErrorInfoFailed"},
 	}},
+	// FileLinkError is what File.readLink throws: notALink where the path names something that is no symbolic link (EINVAL,
+	// ERROR_NOT_A_REPARSE_POINT), as Go's os.Readlink fails there.
+	{Key: "FileLinkError", Name: "FileLinkError", Cases: []enumCase{
+		{"notFound", "ErrorLinkNotFound"},
+		{"accessDenied", "ErrorLinkAccessDenied"},
+		{"notALink", "ErrorLinkNotALink"},
+		{"failed", "ErrorLinkFailed"},
+	}},
 	{Key: "DirectoryListError", Name: "DirectoryListError", Cases: []enumCase{
 		{"notFound", "ErrorListNotFound"},
 		{"accessDenied", "ErrorListAccessDenied"},
@@ -1393,6 +1401,10 @@ var tableFunctions = []function{
 	// exists is maxon's File.exists: whether a file or a directory is at the path.
 	{Owner: "File", Name: "exists", Static: true, Params: []string{"path FilePath"}, Result: "Bool", Intrinsic: "FileExists"},
 	{Owner: "File", Name: "info", Static: true, Params: []string{"path FilePath"}, Result: "FileInfo", Throws: "FileInfoError", Intrinsic: "FileInfo"},
+	// modeWord is the word of a file's kind and permission bits that the library's File.mode and File.linkMode read
+	// (stdlib/system/file), of the link itself where followLinks is false; readLink is the text a symbolic link holds.
+	{Owner: "File", Name: "modeWord", Static: true, Params: []string{"path FilePath", "followLinks Bool"}, Result: "Count", Throws: "FileInfoError", Intrinsic: "FileModeWord", Raw: &rawSurface{What: "a file's mode is read as a word", Instead: "use 'File.mode(path)' or 'File.linkMode(path)'"}},
+	{Owner: "File", Name: "readLink", Static: true, Params: []string{"path FilePath"}, Result: "String", Throws: "FileLinkError", Intrinsic: "FileReadLink"},
 	{Owner: "Directory", Name: "isDirectory", Static: true, Params: []string{"path FilePath"}, Result: "Bool", Intrinsic: "DirectoryIsDirectory"},
 	// exists is maxon's name for the same question: a path that names an entry that is not a directory is not one.
 	{Owner: "Directory", Name: "exists", Static: true, Params: []string{"path FilePath"}, Result: "Bool", Intrinsic: "DirectoryIsDirectory"},
@@ -2055,6 +2067,8 @@ var entries = []entry{
 	{"OsRenameNew", "rt.os.renameNew", "Os", roleCall, "(from String, to String, error): fails alreadyExists where something is at to, the check and the move one step"},
 	{"OsDelete", "rt.os.delete", "Os", roleCall, "(path String, error)"},
 	{"OsFileInfo", "rt.os.fileInfo", "Os", roleCall, "(path String, size, created, accessed, attributes, error) -> modified: the times in Unix seconds, and the attributes as a word whose bit 0 is whether the path is a directory, bit 1 whether it is read-only and bit 2 whether the system does not report when the file was made, which leaves `created` 0"},
+	{"OsFileMode", "rt.os.fileMode", "Os", roleCall, "(path String, followLinks bool, error) -> word: bits 0 to 11 the permission bits, bits 12 to 15 the kind (0 regular, 1 directory, 2 symbolic link, 3 named pipe, 4 socket, 5 device, 6 character device, 7 irregular) and bit 16 whether the system has no permission bits, which leaves bits 0 to 11 0"},
+	{"OsReadLink", "rt.os.readLink", "Os", roleCall, "(path String, error) -> String: the text a symbolic link holds, which the error's notALink case is where the path is no link"},
 	{"OsIsDirectory", "rt.os.isDirectory", "Os", roleCall, "(path String) -> bool"},
 	{"OsExists", "rt.os.exists", "Os", roleCall, "(path String) -> bool: whether a file or a directory is at the path"},
 	{"OsCreateDirectory", "rt.os.createDirectory", "Os", roleCall, "(path String) -> bool: makes the missing parents too, and is whether the directory is there after it"},
@@ -2416,6 +2430,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsRenameNew", "osRenameNew(source String, destination String, errorAddress Count)"},
 	{"OsDelete", "osDelete(path String, errorAddress Count)"},
 	{"OsFileInfo", "osFileInfo(path String, size Count, created Count, accessed Count, attributes Count, errorAddress Count) Count"},
+	{"OsFileMode", "osFileMode(path String, followLinks Bool, errorAddress Count) Count"},
+	{"OsReadLink", "osReadLink(path String, errorAddress Count) String"},
 	{"OsIsDirectory", "osIsDirectory(path String) Bool"},
 	{"OsExists", "osExists(path String) Bool"},
 	{"OsCreateDirectory", "osCreateDirectory(path String) Bool"},

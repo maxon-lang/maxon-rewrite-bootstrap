@@ -497,6 +497,8 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrFileDelete then return lowerFileDelete(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrFileExists then return lowerFileExists(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrFileInfo then return lowerFileInfo(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFileModeWord then return lowerFileModeWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrFileReadLink then return lowerFileReadLink(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrDirectoryIsDirectory 'intrDirectoryIsDirectory'
 		return lowerDirectoryIsDirectory(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrDirectoryIsDirectory'
@@ -1453,6 +1455,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrFileDelete then return false
 	if op == ast.Intrinsic.intrFileExists then return false
 	if op == ast.Intrinsic.intrFileInfo then return false
+	if op == ast.Intrinsic.intrFileModeWord then return false
+	if op == ast.Intrinsic.intrFileReadLink then return false
 	if op == ast.Intrinsic.intrDirectoryIsDirectory then return false
 	if op == ast.Intrinsic.intrDirectoryCreate then return false
 	if op == ast.Intrinsic.intrDirectoryCurrentPath then return false

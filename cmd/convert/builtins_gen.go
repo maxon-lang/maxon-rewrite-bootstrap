@@ -87,6 +87,7 @@ var builtinNames = map[string]bool{
 	"FileDeleteError":           true,
 	"FileRenameError":           true,
 	"FileInfoError":             true,
+	"FileLinkError":             true,
 	"DirectoryListError":        true,
 	"DirectoryDeleteError":      true,
 	"ProcessIntrospectionError": true,

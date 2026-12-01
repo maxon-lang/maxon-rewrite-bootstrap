@@ -171,6 +171,7 @@ var linuxABI = []layoutConst{
 
 	// Files.
 	{"linuxAtCwdNegated", 100, true, toRuntime, "AT_FDCWD, -100, negated: the directory fd of a path relative to the working directory."},
+	{"linuxAtSymlinkNoFollow", 0x100, true, toRuntime, "AT_SYMLINK_NOFOLLOW: the flag that makes newfstatat read a symbolic link itself, as lstat does."},
 	{"linuxAtRemoveDirectory", 0x200, true, toRuntime, "AT_REMOVEDIR: the flag that makes unlinkat remove an empty directory, as rmdir does, on arm64, which has no rmdir."},
 	{"linuxOpenReadOnly", 0x80000, true, toRuntime, "O_RDONLY | O_CLOEXEC."},
 	{"linuxOpenReplace", 0x80241, true, toRuntime, "O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC."},

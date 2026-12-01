@@ -493,6 +493,22 @@ function lowerFileDelete(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c
 	return konst(l, value: 0 as Word)
 end 'lowerFileDelete'
 
+// lowerFileModeWord is the word of a file's kind and permission bits by the runtime's entry, of the link itself where the
+// second argument says links are not followed.
+function lowerFileModeWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let path = pathText(l, path: try args.first() otherwise panic("a mode is of a path, which the checker has seen"))
+	let follow = try args.last() otherwise panic("a mode says whether it follows links, which the checker has seen")
+	let dst = newReg(l, kind: IrKind.kindScalar)
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsFileMode, args: argsOf2(path, b: follow))
+end 'lowerFileModeWord'
+
+// lowerFileReadLink is the text of a symbolic link by the runtime's entry.
+function lowerFileReadLink(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let path = pathText(l, path: try args.first() otherwise panic("a link is read at a path, which the checker has seen"))
+	let dst = newReg(l, kind: IrKind.kindString)
+	return failing(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), dst: dst, symbol: Rt.rtOsReadLink, args: argsOf1(path))
+end 'lowerFileReadLink'
+
 // fileInfoDirectoryShift, fileInfoReadOnlyShift and fileInfoNotReportedShift are where rt.os.fileInfo's attributes word holds
 // its three flags.
 let fileInfoDirectoryShift = 0 as Word

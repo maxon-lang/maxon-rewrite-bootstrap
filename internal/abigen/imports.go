@@ -41,6 +41,8 @@ var macosImports = []libSystemFunction{
 	{name: "fcntl", variadic: true, fixed: 2},
 	{name: "fstat"},
 	{name: "stat"},
+	{name: "lstat"},
+	{name: "readlink"},
 	{name: "mmap"},
 	{name: "munmap"},
 	{name: "mprotect"},

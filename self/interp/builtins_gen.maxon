@@ -947,6 +947,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsFileInfo(vm, f: f, x: x)
 		return
 	end 'rtOsFileInfo'
+	if symbol == ir.Rt.rtOsFileMode 'rtOsFileMode'
+		try entryOsFileMode(vm, f: f, x: x)
+		return
+	end 'rtOsFileMode'
+	if symbol == ir.Rt.rtOsReadLink 'rtOsReadLink'
+		try entryOsReadLink(vm, f: f, x: x)
+		return
+	end 'rtOsReadLink'
 	if symbol == ir.Rt.rtOsIsDirectory 'rtOsIsDirectory'
 		try entryOsIsDirectory(vm, f: f, x: x)
 		return

@@ -248,6 +248,14 @@ export let errorInfoBusy = 2 as Count
 
 export let errorInfoFailed = 3 as Count
 
+export let errorLinkNotFound = 0 as Count
+
+export let errorLinkAccessDenied = 1 as Count
+
+export let errorLinkNotALink = 2 as Count
+
+export let errorLinkFailed = 3 as Count
+
 export let errorListNotFound = 0 as Count
 
 export let errorListAccessDenied = 1 as Count
@@ -531,6 +539,8 @@ export enum Intrinsic
 	intrFileDelete
 	intrFileExists
 	intrFileInfo
+	intrFileModeWord
+	intrFileReadLink
 	intrDirectoryIsDirectory
 	intrDirectoryCreate
 	intrDirectoryCurrentPath
@@ -1159,6 +1169,8 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrFileDelete or
 		intrFileExists or
 		intrFileInfo or
+		intrFileModeWord or
+		intrFileReadLink or
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
@@ -1660,6 +1672,8 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrFileDelete or
 		intrFileExists or
 		intrFileInfo or
+		intrFileModeWord or
+		intrFileReadLink or
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
@@ -2204,6 +2218,8 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrFileDelete or
 		intrFileExists or
 		intrFileInfo or
+		intrFileModeWord or
+		intrFileReadLink or
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
@@ -2690,6 +2706,8 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrFileDelete or
 		intrFileExists or
 		intrFileInfo or
+		intrFileModeWord or
+		intrFileReadLink or
 		intrDirectoryIsDirectory or
 		intrDirectoryCreate or
 		intrDirectoryCurrentPath or
@@ -3325,6 +3343,9 @@ export function rawMemberSurface(b Builtins, owner TypeID, name String) returns 
 	if owner == b.serviceOrigin and name == "mostQueued" 'serviceMostQueued'
 		return table.Option.some(RawSurface.make("a service's queue length is read", instead: "let the runtime's backpressure bound it"))
 	end 'serviceMostQueued'
+	if owner == b.fileTy and name == "modeWord" 'fileModeWord'
+		return table.Option.some(RawSurface.make("a file's mode is read as a word", instead: "use 'File.mode(path)' or 'File.linkMode(path)'"))
+	end 'fileModeWord'
 	return table.Option.none
 end 'rawMemberSurface'
 
@@ -3655,83 +3676,89 @@ function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std P
 	var names34 = StringList.create(0)
 	names34.push("notFound")
 	names34.push("accessDenied")
-	names34.push("listFailed")
-	b.directoryListErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryListError", cases: names34)
+	names34.push("notALink")
+	names34.push("failed")
+	b.fileLinkErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileLinkError", cases: names34)
 	var names35 = StringList.create(0)
 	names35.push("notFound")
-	names35.push("notEmpty")
-	names35.push("deleteFailed")
-	b.directoryDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryDeleteError", cases: names35)
+	names35.push("accessDenied")
+	names35.push("listFailed")
+	b.directoryListErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryListError", cases: names35)
 	var names36 = StringList.create(0)
-	names36.push("pathUnavailable")
-	names36.push("variableUnset")
-	names36.push("environmentUnreadable")
-	b.processIntrospectionErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ProcessIntrospectionError", cases: names36)
+	names36.push("notFound")
+	names36.push("notEmpty")
+	names36.push("deleteFailed")
+	b.directoryDeleteErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DirectoryDeleteError", cases: names36)
 	var names37 = StringList.create(0)
-	names37.push("executableNotFound")
-	names37.push("spawnFailed")
-	names37.push("busy")
-	names37.push("ioFailed")
-	names37.push("timeout")
-	names37.push("treeNotEnded")
-	names37.push("detachRefused")
-	names37.push("inputTooLarge")
-	names37.push("statusLost")
-	b.subprocessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SubprocessError", cases: names37)
+	names37.push("pathUnavailable")
+	names37.push("variableUnset")
+	names37.push("environmentUnreadable")
+	b.processIntrospectionErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "ProcessIntrospectionError", cases: names37)
 	var names38 = StringList.create(0)
+	names38.push("executableNotFound")
 	names38.push("spawnFailed")
+	names38.push("busy")
+	names38.push("ioFailed")
+	names38.push("timeout")
+	names38.push("treeNotEnded")
+	names38.push("detachRefused")
+	names38.push("inputTooLarge")
 	names38.push("statusLost")
-	b.runProcessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "RunProcessError", cases: names38)
+	b.subprocessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "SubprocessError", cases: names38)
 	var names39 = StringList.create(0)
-	names39.push("open")
-	names39.push("atEof")
-	names39.push("readFailed")
-	names39.push("noSuchChild")
-	b.subprocessStreamStateTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__SubprocessStreamState", cases: names39)
+	names39.push("spawnFailed")
+	names39.push("statusLost")
+	b.runProcessErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "RunProcessError", cases: names39)
 	var names40 = StringList.create(0)
-	names40.push("unreadable")
-	names40.push("unwritable")
-	names40.push("outOfBounds")
-	b.debuggeeErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebuggeeError", cases: names40)
+	names40.push("open")
+	names40.push("atEof")
+	names40.push("readFailed")
+	names40.push("noSuchChild")
+	b.subprocessStreamStateTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__SubprocessStreamState", cases: names40)
 	var names41 = StringList.create(0)
-	names41.push("handled")
-	names41.push("unhandled")
-	b.debugDispositionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebugDisposition", cases: names41)
+	names41.push("unreadable")
+	names41.push("unwritable")
+	names41.push("outOfBounds")
+	b.debuggeeErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebuggeeError", cases: names41)
 	var names42 = StringList.create(0)
-	names42.push("notAscii")
-	b.characterErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CharacterError", cases: names42)
+	names42.push("handled")
+	names42.push("unhandled")
+	b.debugDispositionTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "DebugDisposition", cases: names42)
 	var names43 = StringList.create(0)
-	names43.push("notFound")
-	names43.push("invalidIndex")
-	b.stringErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "StringError", cases: names43)
+	names43.push("notAscii")
+	b.characterErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CharacterError", cases: names43)
 	var names44 = StringList.create(0)
-	names44.push("exhausted")
-	names44.push("atStart")
-	b.iterationErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "IterationError", cases: names44)
+	names44.push("notFound")
+	names44.push("invalidIndex")
+	b.stringErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "StringError", cases: names44)
 	var names45 = StringList.create(0)
-	names45.push("otherType")
-	b.castErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CastError", cases: names45)
+	names45.push("exhausted")
+	names45.push("atStart")
+	b.iterationErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "IterationError", cases: names45)
 	var names46 = StringList.create(0)
-	names46.push("noSuchRawValue")
-	names46.push("noSuchCaseName")
-	b.enumLookupErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__EnumLookupError", cases: names46)
+	names46.push("otherType")
+	b.castErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "CastError", cases: names46)
+	var names47 = StringList.create(0)
+	names47.push("noSuchRawValue")
+	names47.push("noSuchCaseName")
+	b.enumLookupErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__EnumLookupError", cases: names47)
 	b.copyableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Copyable")
 	b.droppableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Droppable")
 	b.awaitableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Awaitable")
 	b.errorTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Error")
 	b.initableFromStringLiteralTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "InitableFromStringLiteral")
 	tt.lists[typeList(tt, t: b.filePathTy)][typeIndex(tt, t: b.filePathTy)].conforms.push(b.initableFromStringLiteralTy)
-	let ty47 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArray", ty: ty47)
 	let ty48 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
-	let ty49 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(ty48))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArrays", ty: ty49)
-	let ty50 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "StringArray", ty: ty50)
-	let ty51 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.fullRangeIntTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "FullRangeIntArray", ty: ty51)
-	let ty52 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
-	registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty52)
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArray", ty: ty48)
+	let ty49 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
+	let ty50 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(ty49))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArrays", ty: ty50)
+	let ty51 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "StringArray", ty: ty51)
+	let ty52 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.fullRangeIntTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "FullRangeIntArray", ty: ty52)
+	let ty53 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
+	registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty53)
 	registerStdInstanceAlias(std, typeMap: typeMap, name: "OrderedWord", ty: b.word64Ty)
 end 'declareBuiltinTypes'
 
@@ -4866,6 +4893,15 @@ function declareFileMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fun
 	ps18.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
 	let f19 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileInfo, name: "info", isStatic: true, selfConv: Convention.convLet, ret: b.fileInfoTy, params: ps18, listed: true)
 	ft.lists[funcList(ft, f: f19)][funcIndex(ft, f: f19)].errTy = b.fileInfoErrorTy
+	var ps20 = ParamSpecList.create(0)
+	ps20.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
+	ps20.push(ParamSpec.make("followLinks", ty: b.boolTy, conv: Convention.convLet))
+	let f21 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileModeWord, name: "modeWord", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps20, listed: true)
+	ft.lists[funcList(ft, f: f21)][funcIndex(ft, f: f21)].errTy = b.fileInfoErrorTy
+	var ps22 = ParamSpecList.create(0)
+	ps22.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
+	let f23 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.fileTy, op: Intrinsic.intrFileReadLink, name: "readLink", isStatic: true, selfConv: Convention.convLet, ret: b.stringTy, params: ps22, listed: true)
+	ft.lists[funcList(ft, f: f23)][funcIndex(ft, f: f23)].errTy = b.fileLinkErrorTy
 end 'declareFileMethods'
 
 function declareDirectoryMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
