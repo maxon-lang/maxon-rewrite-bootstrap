@@ -2019,8 +2019,11 @@ end 'mentionsTypeParam'
 // holdsGrowingInstance is whether the type holds an instance of origin, itself or in its arguments, over an argument that
 // is built from type parameters without being one: the instances of origin that a program needs are then never all
 // found, since each holds a larger one. An argument that is a type parameter, as in a type that holds itself with its
-// parameters swapped, repeats.
+// parameters swapped, repeats. The types of a function's parameters and result are not held by value, so growth through
+// one is finite.
 export function holdsGrowingInstance(tt TypeSlot, reads TypeTable, t TypeID, origin TypeID) returns bool
+	// A function value holds its parameters' types by reference, so its layout is the same whatever they are.
+	if typeKind(tt, reads: reads, t: t) == TypeKind.funcTy then return false
 	let isInstanceOfOrigin = typeEntry(tt, reads: reads, t: t).typeArgs.count() > 0 and typeEntry(tt, reads: reads, t: t).effectiveOrigin() == origin
 	for i in 0 upto typeEntry(tt, reads: reads, t: t).typeArgs.count() 'each'
 		let arg = typeEntry(tt, reads: reads, t: t).typeArgs[i]

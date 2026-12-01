@@ -3899,6 +3899,7 @@ generic-types.md: a-bare-generic-factory-binds-t-from-a-bound-generic-function-r
 generic-types.md: a-bare-generic-factory-binds-t-from-a-generic-function-result
 generic-types.md: a-bare-generic-factory-binds-t-from-its-argument
 generic-types.md: a-bare-generic-factory-binds-t-through-a-binding
+generic-types.md: a-closure-is-accepted-by-a-function-type-over-a-nested-datatype @x64-windows,x64-linux
 generic-types.md: a-concrete-factory-pushes-a-string-argument-it-also-reassigns
 generic-types.md: a-concrete-string-factory-builds-two-records-from-one-argument
 generic-types.md: a-directory-qualified-generic-base-names-that-directorys-type
@@ -3912,6 +3913,7 @@ generic-types.md: a-generic-factory-pushes-a-copy-of-a-type-parameter-argument-i
 generic-types.md: a-generic-factory-reads-its-argument-after-storing-it
 generic-types.md: a-generic-factory-stores-a-copy-of-a-type-parameter-argument-it-also-reassigns @x64-windows,x64-linux
 generic-types.md: a-generic-instance-of-a-file-private-alias-in-another-files-type
+generic-types.md: a-nested-datatype-through-a-function-typed-field-compiles @x64-windows,x64-linux
 generic-types.md: a-string-only-generic-factory-reads-its-argument-through-a-closure
 generic-types.md: a-string-only-generic-factory-stores-its-argument-in-every-loop-iteration
 generic-types.md: a-three-hop-chain-through-an-instance-survives-both-substitutions
@@ -3934,12 +3936,15 @@ generic-types.md: both-spellings-agree-at-the-comparison
 generic-types.md: condition-form-try-over-a-substituted-return
 generic-types.md: condition-form-try-over-a-substituted-return-whose-receiver-is-a-fork-temporary
 generic-types.md: error.a-bare-generic-factory-argument-from-an-undefined-call-is-the-only-report
+generic-types.md: error.a-closure-over-a-nested-alias-of-an-unfixed-type-parameter-is-not-typed @x64-windows,x64-linux
 generic-types.md: error.a-concrete-factory-stores-a-promise-argument-in-a-loop
 generic-types.md: error.a-directory-qualified-generic-base-that-is-not-generic
 generic-types.md: error.a-directory-qualified-generic-base-the-directory-does-not-export
 generic-types.md: error.a-field-chain-through-a-builtin-instance-field-is-still-refused
 generic-types.md: error.a-field-reaching-its-owner-through-a-held-container-nests-without-end
 generic-types.md: error.a-nested-datatype-is-refused-rather-than-instantiated-forever
+generic-types.md: error.a-type-parameter-belongs-to-the-type-that-declares-it @x64-windows,x64-linux
+generic-types.md: error.a-type-parameter-belongs-to-the-type-that-declares-it-swapped @x64-windows,x64-linux
 generic-types.md: error.a-wrong-arity-alias-field-read-in-a-generic-body-still-reports-the-arity-error
 generic-types.md: error.a-wrong-arity-alias-field-read-reports-only-the-arity-error
 generic-types.md: error.a-wrong-arity-alias-in-a-conditional-extension-no-conformer-meets-reports-the-arity-error
@@ -3963,6 +3968,8 @@ generic-types.md: error.float-type-arg
 generic-types.md: error.instance-arg-wrong-instance
 generic-types.md: error.method-arg-wrong-instance
 generic-types.md: error.mutual-cycle-alias
+generic-types.md: error.mutually-recursive-generics-growing-through-another-base @x64-windows,x64-linux
+generic-types.md: error.mutually-recursive-generics-growing-through-another-base-across-files @x64-windows,x64-linux
 generic-types.md: error.nested-pair-arg-wrong-instance
 generic-types.md: error.non-generic-with
 generic-types.md: error.opaque-field-read-of-a-struct-argument-is-not-an-integer

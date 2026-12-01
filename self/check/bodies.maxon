@@ -24,7 +24,7 @@ function checkDeclBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
 		typeDecl(td) then checkRecordBody(c, p: p, ms: ms, td: td, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
-		unionDecl(ud) then checkNominalBody(c, p: p, ms: ms, id: ud.id, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
+		unionDecl(ud) then checkNominalBody(c, p: p, ms: ms, id: ud.id, tid: declTypeOf(p, ms: ms, ref: ref), fields: ast.FieldDeclList.create(0), errs: errs)
 		enumDecl(ed) then checkEnumBody(c, p: p, ms: ms, ed: ed, tid: declTypeOf(p, ms: ms, ref: ref), errs: errs)
 		funcDecl(_) then break
 		constDecl(_) then break
@@ -39,7 +39,7 @@ end 'checkDeclBody'
 function checkRecordBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, td ast.TypeDecl, tid ast.TypeID, mutates errs diag.ErrorList)
 	let mark = errs.count()
 	checkFieldDefaults(c, p: p, ms: ms, tid: tid, errs: errs)
-	checkNominalBody(c, p: p, ms: ms, id: td.id, tid: tid, errs: errs)
+	checkNominalBody(c, p: p, ms: ms, id: td.id, tid: tid, fields: td.fields, errs: errs)
 	if td.isService and not failedSince(errs, mark: mark) 'service'
 		checkServiceDecl(c, p: p, ms: ms, td: td, tid: tid, errs: errs)
 	end 'service'
@@ -47,8 +47,8 @@ end 'checkRecordBody'
 
 // checkNominalBody checks a type or a union as a whole: that it does not contain itself, and that it implements what it
 // says.
-function checkNominalBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, id ast.NodeID, tid ast.TypeID, mutates errs diag.ErrorList)
-	checkCycle(c, p: p, ms: ms, site: id, t: tid, errs: errs)
+function checkNominalBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, id ast.NodeID, tid ast.TypeID, fields ast.FieldDeclList, mutates errs diag.ErrorList)
+	checkCycle(c, p: p, ms: ms, site: id, t: tid, fields: fields, errs: errs)
 	checkConformance(c, p: p, ms: ms, site: id, nt: tid, granted: ast.TypeIDList.create(0), errs: errs)
 end 'checkNominalBody'
 

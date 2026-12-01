@@ -5344,7 +5344,6 @@ ok=11 err=1
 ```
 
 <!-- test: error.a-type-parameter-belongs-to-the-type-that-declares-it -->
-<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 <!-- positions: moved -->
 ⭐⭐ **`Array with U` IN ONE GENERIC TYPE AND `Array with V` IN ANOTHER ARE TWO TYPES, AND A DIAGNOSTIC
 MUST SAY WHICH.** A `typeParameter` is identified by a digest of `(declaring type, parameter name)`
@@ -5387,14 +5386,14 @@ type HoldA uses U
 	typealias Items = Array with U
 	export var items as Items
 
-	static function of(first U) returns HoldA
+	static function of(first U) returns HoldA where U implements Copyable
 		var xs = Items.create(0)
-		xs.push(first)
+		xs.push(first.clone())
 		return HoldA{items: xs}
 	end 'of'
 
 	function total(other Nums) returns Num
-		return other.count()
+		return try other.count() as Num otherwise panic("out of range")
 	end 'total'
 end 'HoldA'
 
@@ -5402,9 +5401,9 @@ type HoldB uses V
 	typealias Items = Array with V
 	export var items as Items
 
-	static function of(first V) returns HoldB
+	static function of(first V) returns HoldB where V implements Copyable
 		var xs = Items.create(0)
-		xs.push(first)
+		xs.push(first.clone())
 		return HoldB{items: xs}
 	end 'of'
 end 'HoldB'
@@ -5426,7 +5425,6 @@ error E3005: <fragment>:40:11: argument type mismatch for 'other': expected 'Num
 ```
 
 <!-- test: error.a-type-parameter-belongs-to-the-type-that-declares-it-swapped -->
-<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base that binds nothing and refuses a call on it that hands its parameters a value or needs a layout descriptor (E3162) (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 <!-- positions: moved -->
 The RED-GATE CONTROL of the case above: the same program with the two type declarations exchanged, and
 the same pinned sentence, to the byte. `HoldA` is 14 lines and `HoldB` is 10 either way, so
@@ -5443,9 +5441,9 @@ type HoldB uses V
 	typealias Items = Array with V
 	export var items as Items
 
-	static function of(first V) returns HoldB
+	static function of(first V) returns HoldB where V implements Copyable
 		var xs = Items.create(0)
-		xs.push(first)
+		xs.push(first.clone())
 		return HoldB{items: xs}
 	end 'of'
 end 'HoldB'
@@ -5454,14 +5452,14 @@ type HoldA uses U
 	typealias Items = Array with U
 	export var items as Items
 
-	static function of(first U) returns HoldA
+	static function of(first U) returns HoldA where U implements Copyable
 		var xs = Items.create(0)
-		xs.push(first)
+		xs.push(first.clone())
 		return HoldA{items: xs}
 	end 'of'
 
 	function total(other Nums) returns Num
-		return other.count()
+		return try other.count() as Num otherwise panic("out of range")
 	end 'total'
 end 'HoldA'
 
@@ -6188,8 +6186,8 @@ public type Nest uses T
 	export var v as T
 	var f as Grow
 
-	static function create(v T, f Grow) returns Self
-		return Self{v: v, f: f}
+	static function create(v T, consumes f Grow) returns Self where T implements Copyable
+		return Self{v: v.clone(), f: f}
 	end 'create'
 end 'Nest'
 
@@ -6227,8 +6225,8 @@ type Nest uses T
 	export var v as T
 	var f as Grow
 
-	static function create(v T, f Grow) returns Self
-		return Self{v: v, f: f}
+	static function create(v T, consumes f Grow) returns Self where T implements Copyable
+		return Self{v: v.clone(), f: f}
 	end 'create'
 end 'Nest'
 
@@ -6236,7 +6234,7 @@ typealias ValNest = Nest with Val
 
 function main() returns ExitCode
 	let n = ValNest.create(7, f: function(_) gives 0)
-	return n.v as ExitCode
+	return try n.v as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -6283,8 +6281,8 @@ type Nest uses T
 	export var v as T
 	var f as Grow
 
-	static function create(v T, f Grow) returns Self
-		return Self{v: v, f: f}
+	static function create(v T, consumes f Grow) returns Self where T implements Copyable
+		return Self{v: v.clone(), f: f}
 	end 'create'
 end 'Nest'
 

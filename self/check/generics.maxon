@@ -3,7 +3,7 @@
 // parameters they stand for.
 
 // checkCycle refuses a type or a union that contains itself, which would have no finite size.
-function checkCycle(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, site ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList)
+function checkCycle(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, site ast.NodeID, t ast.TypeID, fields ast.FieldDeclList, mutates errs diag.ErrorList)
 	let own = ast.selfType(ms.types, reads: p.types, declTy: t)
 	var path = ast.StringList.create(0)
 	var visited = BoolIntMap.new()
@@ -18,11 +18,37 @@ function checkCycle(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	end 'members'
 	let name = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).name.clone()
 	if growing 'growing'
-		failAt(c, p: p, ms: ms, node: site, code: diag.errTypeCycle, msg: "type '{name}' has no finite size: via {path[0]} it contains itself with a larger type argument each time", errs: errs)
+		// Each type of the loop is one declaration of it, which is refused once, at the first.
+		for m in members 'declared'
+			let origin = ast.originOf(ms.types, reads: p.types, t: m)
+			let kind = ast.typeKind(ms.types, reads: p.types, t: origin)
+			if kind == ast.TypeKind.record or kind == ast.TypeKind.unionTy 'nominal'
+				let instanceOfOwnParams = ast.selfType(ms.types, reads: p.types, declTy: origin)
+				c.cycled.insert(instanceOfOwnParams as Count, value: true)
+			end 'nominal'
+		end 'declared'
+		let first = try path.first() otherwise panic("a cycle that grows has a path")
+		refuseGrowth(c, p: p, ms: ms, site: site, t: t, fields: fields, first: first, errs: errs)
 		return
 	end 'growing'
 	failAt(c, p: p, ms: ms, node: site, code: diag.errTypeCycle, msg: diag.typeReferenceCycle(name, path: "{name} → {ast.joinNames(path, sep: " → ")}"), errs: errs)
 end 'checkCycle'
+
+// refuseGrowth refuses a type whose field first, the one the search for itself began with, holds it again over larger
+// arguments through other generic types. A union has no field to name, so it is refused as a type that contains itself.
+function refuseGrowth(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, site ast.NodeID, t ast.TypeID, fields ast.FieldDeclList, first String, mutates errs diag.ErrorList)
+	let name = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).name.clone()
+	for i in 0 upto fields.count() 'fields'
+		let f = fields.get(i)
+		if first.startsWith("{f.name}: ") 'named'
+			let own = ast.selfType(ms.types, reads: p.types, declTy: t)
+			let held = ast.fieldType(ms.types, reads: p.types, owner: own, index: i)
+			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: f.typeRef), code: diag.errGenericGrowsWithoutBound, msg: diag.genericTypeGrowsWithoutBound(f.name, owner: name, declared: declaredTypeName(p, ms: ms, c: c, tr: f.typeRef, t: held)), errs: errs)
+			return
+		end 'named'
+	end 'fields'
+	failAt(c, p: p, ms: ms, node: site, code: diag.errTypeCycle, msg: "type '{name}' has no finite size: via {first} it contains itself with a larger type argument each time", errs: errs)
+end 'refuseGrowth'
 
 // reaches is whether a value of type from contains one of type target. A type that contains itself with a larger type
 // argument each time never repeats, so it is found by how deeply its instances nest, and sets growing.
