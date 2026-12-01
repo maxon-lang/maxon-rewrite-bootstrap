@@ -297,6 +297,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 845ae5f4 | Range analysis: a conditional expression gives a place what each arm says, a difference of two places is compared like a sum, one guard on a block's start covers the reads at start plus a scaled index, and a count a test narrowed is what count() reads; the tries it proves needless removed from self/ and the converted specs, and the seeds renewed for it | 183941 | 1958 | 1992 | 2001 | 7624375 | 696.2 | 720.1 | desky x64-windows |  | 1416 |
 | 2026-12-01 | 8b94b72d | Loop heads are placed by the 32-byte fetch windows too: a head whose first 24 bytes would run into a second window is padded to the next window, or to the next line where that costs the loop a line (placeLoop) | 183974 | 2632 | 2650 | 2594 | 7662327 | 678.0 | 700.5 | eric-pc x64-windows |  | 1878 |
 | 2026-12-01 | b064727a | Attributes, step B: maxon's @heap is not taken; cmd/convert drops it, and no attribute stands on a binding | 183863 | 1404 | 1410 | 1402 | 7429544 | 703.5 | — | joyces-macbook-pro.local arm64-macos |  | 942 |
+| 2026-12-01 | b75f5c3f | Per-instance typealias: the typealias of an instance or a function type that the body of a type with no type parameters declares is also the bare name of that type in every file of its module (Stage 7 of the generics plan) | 183929 | 1971 | 2021 | 1973 | 7660087 | 698.6 | 725.5 | desky x64-windows |  | 1400 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
