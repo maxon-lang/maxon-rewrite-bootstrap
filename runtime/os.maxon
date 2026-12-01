@@ -122,6 +122,10 @@ let caseSpan = 256
 // The cases of the errors that the entries throw, by their position in the enum.
 let pathInvalidCharacter = 0
 
+let pathNotFileURL = 1
+
+let pathMalformedURL = 2
+
 let pathUnavailable = 0
 
 let variableUnset = 1
@@ -501,6 +505,98 @@ function endDirectoryDelete(errorAddress Count, osError Count, notDirectory Coun
 	end 'throughFile'
 	endWithError(errorAddress, osError: osError, table: directoryDeleteFailures())
 end 'endDirectoryDelete'
+
+// urlSchemeEnd is where the '://' of the text of a FilePath starts, or length where it holds none and is a path itself.
+function urlSchemeEnd(source Count, length Count) returns Count
+	if length < 3 then return length
+	for i in 0 upto length - 2 'scan'
+		if __Raw.loadByte(source, offset: i) == 0x3A and __Raw.loadByte(source, offset: __Raw.wrappingAdd(i, right: 1)) == 0x2F and __Raw.loadByte(source, offset: __Raw.wrappingAdd(i, right: 2)) == 0x2F then return i
+	end 'scan'
+	return length
+end 'urlSchemeEnd'
+
+// isSchemeByte is whether byte may stand in a URL's scheme past its first letter.
+function isSchemeByte(byte Count, first bool) returns bool
+	let letter = (byte >= 0x41 and byte <= 0x5A) or (byte >= 0x61 and byte <= 0x7A)
+	if first then return letter
+	return letter or (byte >= 0x30 and byte <= 0x39) or byte == 0x2B or byte == 0x2D or byte == 0x2E
+end 'isSchemeByte'
+
+// fileURLFailure is the failure that maxon's FilePath.create gives the text of a FilePath that holds '://' and is no file URL
+// it resolves, as a case of FilePathError plus one (failWith's word), or 0: a scheme that does not parse, or an authority with
+// a '[' its ']' does not close, is malformedURL, and a scheme other than file is notFileURL.
+function fileURLFailure(source Count, length Count) returns Count
+	let schemeEnd = urlSchemeEnd(source, length: length)
+	if schemeEnd == length then return 0
+	if schemeEnd == 0 then return pathMalformedURL + 1
+	for i in 0 upto schemeEnd 'scheme'
+		if not isSchemeByte(__Raw.loadByte(source, offset: i) as Count, first: i == 0) then return pathMalformedURL + 1
+	end 'scheme'
+	var open = false
+	for i in __Raw.wrappingAdd(schemeEnd, right: 3) upto length 'authority'
+		let byte = __Raw.loadByte(source, offset: i)
+		if byte == 0x2F and not open then break 'authority'
+		if byte == 0x5B then open = true
+		if byte == 0x5D then open = false
+	end 'authority'
+	if open then return pathMalformedURL + 1
+	if schemeEnd != 4 then return pathNotFileURL + 1
+	for i in 0 upto 4 'file'
+		var byte = __Raw.loadByte(source, offset: i) as Count
+		if byte >= 0x41 and byte <= 0x5A then byte = byte + 0x20
+		if byte != (__Raw.loadByte(__Raw.stringBytes("file"), offset: i) as Count) then return pathNotFileURL + 1
+	end 'file'
+	return 0
+end 'fileURLFailure'
+
+// fileURLPathStart is where the path of the text of a FilePath begins: 0 for a text that is a path itself, and for a file URL
+// the '/' past its authority (or its end, for a URL with no path).
+function fileURLPathStart(source Count, length Count) returns Count
+	let schemeEnd = urlSchemeEnd(source, length: length)
+	if schemeEnd == length then return 0
+	for i in __Raw.wrappingAdd(schemeEnd, right: 3) upto length 'authority'
+		if __Raw.loadByte(source, offset: i) == 0x2F then return i
+	end 'authority'
+	return length
+end 'fileURLPathStart'
+
+// hexValue is the value of an ASCII hexadecimal digit, or 16 for any other byte.
+function hexValue(byte Count) returns Count
+	if byte >= 0x30 and byte <= 0x39 then return byte - 0x30
+	if byte >= 0x41 and byte <= 0x46 then return byte - 0x37
+	if byte >= 0x61 and byte <= 0x66 then return byte - 0x57
+	return 16
+end 'hexValue'
+
+// copyPathBytes copies the bytes of a path from source, from at to length, into dest, the native separator in place of
+// other, and a URL's percent escapes decoded where decodes says so; it gives how many bytes it wrote.
+function copyPathBytes(source Count, at Count, length Count, dest Count, other Count, native Count, decodes bool) returns Count
+	var i = at
+	var out = 0 as Count
+	while i < length 'copy'
+		var byte = __Raw.loadByte(source, offset: i) as Count
+		i = __Raw.wrappingAdd(i, right: 1)
+		if decodes and byte == 0x25 and __Raw.wrappingAdd(i, right: 1) < length 'escape'
+			let high = hexValue(__Raw.loadByte(source, offset: i) as Count)
+			let low = hexValue(__Raw.loadByte(source, offset: __Raw.wrappingAdd(i, right: 1)) as Count)
+			if high < 16 and low < 16 'hex'
+				byte = __Raw.wrappingAdd(high * 16, right: low)
+				i = __Raw.wrappingAdd(i, right: 2)
+			end 'hex'
+		end 'escape'
+		__Raw.storeByte(dest, offset: out, value: try (native if byte == other else byte) as Byte otherwise 0)
+		out = __Raw.wrappingAdd(out, right: 1)
+	end 'copy'
+	return out
+end 'copyPathBytes'
+
+// asciiBytes is whether each of the length bytes at bytes is below 0x80.
+function asciiBytes(bytes Count, length Count) returns bool
+	for i in 0 upto length 'each'
+		if (__Raw.loadByte(bytes, offset: i) as Count) >= 0x80 then return false
+	end 'each'
+	return true
+end 'asciiBytes'
 
 // succeed clears the error word of an entry that did not fail.
 function succeed(errorAddress Count)
@@ -967,13 +1063,16 @@ let nanosPerFileTimeStep = 100 as Count
 				end 'refused'
 			end 'invalid'
 		end 'check'
+		let failure = fileURLFailure(source, length: length)
+		if failure != 0 'url'
+			__Raw.storeWord(errorAddress, offset: 0, value: failure)
+			return noString()
+		end 'url'
+		let start = fileURLPathStart(source, length: length)
 		let dest = __Raw.stringRoom(length)
-		for i in 0 upto length 'copy'
-			let byte = __Raw.loadByte(source, offset: i)
-			__Raw.storeByte(dest, offset: i, value: pathSeparator if byte == otherSeparator else byte)
-		end 'copy'
+		let written = copyPathBytes(source, at: start, length: length, dest: dest, other: otherSeparator as Count, native: pathSeparator as Count, decodes: start > 0)
 		succeed(errorAddress)
-		return ownedString(dest, length: length, ascii: __Raw.stringAscii(path))
+		return ownedString(dest, length: written, ascii: asciiBytes(dest, length: written))
 	end 'osPathFrom'
 
 	// openFile is the handle of a file that CreateFileW opened, or invalidHandle with the Win32 error stored at win32Address.

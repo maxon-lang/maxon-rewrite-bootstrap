@@ -160,13 +160,16 @@
 	function osPathFrom(path String, errorAddress Count) returns String
 		let length = __Raw.stringLength(path)
 		let source = __Raw.stringBytes(path)
+		let failure = fileURLFailure(source, length: length)
+		if failure != 0 'url'
+			__Raw.storeWord(errorAddress, offset: 0, value: failure)
+			return noString()
+		end 'url'
+		let start = fileURLPathStart(source, length: length)
 		let dest = __Raw.stringRoom(length)
-		for i in 0 upto length 'copy'
-			let byte = __Raw.loadByte(source, offset: i)
-			__Raw.storeByte(dest, offset: i, value: slashByte if byte == backslashByte else byte)
-		end 'copy'
+		let written = copyPathBytes(source, at: start, length: length, dest: dest, other: backslashByte as Count, native: slashByte as Count, decodes: start > 0)
 		succeed(errorAddress)
-		return ownedString(dest, length: length, ascii: __Raw.stringAscii(path))
+		return ownedString(dest, length: written, ascii: asciiBytes(dest, length: written))
 	end 'osPathFrom'
 
 	// readFileRoom is the whole content of a file in a string room that the caller owns: it stores the length at lengthAddress and

@@ -2882,6 +2882,7 @@ filepath.md: filepath-filename
 filepath.md: filepath-filename-fwd
 filepath.md: filepath-from-method
 filepath.md: filepath-from-string
+filepath.md: filepath-from-throws-invalid @arm64-macos
 filepath.md: filepath-from-valid-ok
 filepath.md: filepath-hidden-file
 filepath.md: filepath-inequality
@@ -2893,9 +2894,11 @@ filepath.md: filepath-join-chain
 filepath.md: filepath-join-empty-base
 filepath.md: filepath-join-filepath
 filepath.md: filepath-join-trailing-sep
+filepath.md: filepath-malformed-url @arm64-macos
 filepath.md: filepath-normalize
 filepath.md: filepath-normalize-folds-dot-segments
 filepath.md: filepath-normalize-stops-at-the-root
+filepath.md: filepath-not-file-url @arm64-macos
 filepath.md: filepath-parent
 filepath.md: filepath-parent-drive-relative-throws
 filepath.md: filepath-parent-fwd
@@ -3828,8 +3831,8 @@ generic-type-nested-array-typealias.md: a-member-array-of-self-releases-a-manage
 generic-type-nested-array-typealias.md: a-member-array-of-self-stays-distinct-per-instance
 generic-type-nested-array-typealias.md: a-member-array-of-the-types-own-name-releases-a-managed-element
 generic-type-nested-array-typealias.md: a-recursive-generic-type-holds-an-array-of-itself
-generic-type-nested-array-typealias.md: a-service-message-default-takes-its-subject-from-the-service-not-the-first-argument @x64-windows,x64-linux
-generic-type-nested-array-typealias.md: a-service-message-without-arguments-fills-a-default-that-reads-sizeof @x64-windows,x64-linux
+generic-type-nested-array-typealias.md: a-service-message-default-takes-its-subject-from-the-service-not-the-first-argument
+generic-type-nested-array-typealias.md: a-service-message-without-arguments-fills-a-default-that-reads-sizeof
 generic-type-nested-array-typealias.md: a-type-body-and-an-extension-in-two-directories-each-read-their-own-transform
 generic-type-nested-array-typealias.md: a-user-generic-of-self-takes-and-hands-back-self
 generic-type-nested-array-typealias.md: a-withheld-conditional-extension-scans-no-descriptor-site
@@ -8238,7 +8241,7 @@ service-message-capabilities.md: an-isolated-parameters-number-is-read-in-the-st
 service-message-capabilities.md: an-os-handle-needs-no-word-on-a-factory-or-a-reply
 service-message-capabilities.md: error.a-promise-parameter-keeps-e3217-after-an-unmarked-record
 service-message-capabilities.md: error.a-state-field-holding-a-promise-keeps-e3216-beside-an-unmarked-record
-service-message-capabilities.md: error.a-type-parameter-keeps-e3217-beside-an-unmarked-record @x64-windows,x64-linux
+service-message-capabilities.md: error.a-type-parameter-keeps-e3217-beside-an-unmarked-record
 service-message-capabilities.md: marked-parameters-replies-and-factories-run
 service-message-capabilities.md: marked-union-parameters-replies-and-factories-run
 service-registry.md: a-handle-converts-at-a-callees-argument
@@ -8262,12 +8265,12 @@ services.md: a-borrowed-string-parameter-is-copied-into-the-send
 services.md: a-call-after-shutdown-fails-service-stopped
 services.md: a-cloned-handle-keeps-the-service-alive
 services.md: a-factory-may-be-spelled-with-a-keyword
-services.md: a-generic-handle-is-an-opaque-element-of-another-generic @x64-windows,x64-linux
-services.md: a-generic-reply-that-is-the-services-own-string-state-crosses @x64-windows,x64-linux
-services.md: a-generic-service-handle-lives-in-a-struct-field @x64-windows,x64-linux
-services.md: a-generic-service-handle-reaches-a-parameter-through-its-spelling @x64-windows,x64-linux
-services.md: a-generic-service-is-instantiated-from-a-generic-function-result @x64-windows,x64-linux
-services.md: a-generic-service-is-supported @x64-windows,x64-linux
+services.md: a-generic-handle-is-an-opaque-element-of-another-generic
+services.md: a-generic-reply-that-is-the-services-own-string-state-crosses
+services.md: a-generic-service-handle-lives-in-a-struct-field
+services.md: a-generic-service-handle-reaches-a-parameter-through-its-spelling
+services.md: a-generic-service-is-instantiated-from-a-generic-function-result
+services.md: a-generic-service-is-supported
 services.md: a-handle-moved-into-another-service
 services.md: a-handle-payload-beside-a-consumed-string-payload
 services.md: a-handle-read-out-of-an-array-survives-a-second-send
@@ -8308,7 +8311,7 @@ services.md: a-throwing-message-is-sent-fire-and-forget
 services.md: an-export-reached-only-by-message-is-not-unused
 services.md: an-idle-service-holds-no-green-thread
 services.md: an-idle-service-that-is-never-sent-to-still-exits-zero
-services.md: an-unsent-message-of-a-generic-service-that-calls-the-library-still-compiles @x64-windows,x64-linux
+services.md: an-unsent-message-of-a-generic-service-that-calls-the-library-still-compiles
 services.md: an-unsent-message-that-calls-the-library-still-compiles
 services.md: borrow.a-cloned-let-string-is-sent-while-the-sender-keeps-its-source
 services.md: borrow.a-handler-may-write-a-copy-of-a-record-inside-its-sent-parameter-through-a-self-writing-method
@@ -8335,9 +8338,9 @@ services.md: deepmove.dag.a-string-and-its-bytes-cross-together
 services.md: dropping-the-last-handle-shuts-the-service-down
 services.md: error.a-factory-that-fills-a-promise-array-the-state-keeps-is-refused
 services.md: error.a-factory-that-starts-a-promise-the-state-keeps-is-refused
-services.md: error.a-generic-factory-that-fixes-no-type-argument-is-refused @x64-windows,x64-linux
+services.md: error.a-generic-factory-that-fixes-no-type-argument-is-refused
 services.md: error.a-generic-service-argument-from-an-undefined-call-is-the-only-report
-services.md: error.a-generic-service-spawned-over-an-interface-type-is-refused @x64-windows,x64-linux
+services.md: error.a-generic-service-spawned-over-an-interface-type-is-refused
 services.md: error.a-handle-of-another-service-is-refused
 services.md: error.a-message-argument-that-does-not-implement-the-interface
 services.md: error.a-message-that-awaits-a-peer-of-its-own-type-is-refused
@@ -8357,13 +8360,13 @@ services.md: error.a-sent-value-is-moved-and-reading-it-back-is-refused
 services.md: error.a-service-field-holding-a-promise-array-is-refused
 services.md: error.a-service-field-holding-a-promise-is-refused
 services.md: error.a-service-field-holding-a-record-that-holds-a-promise-is-refused
-services.md: error.a-spawn-inside-a-generic-body-is-refused @x64-windows,x64-linux
+services.md: error.a-spawn-inside-a-generic-body-is-refused
 services.md: error.a-spawn-of-a-hidden-generic-factory-is-not-exported
 services.md: error.a-spawn-whose-factory-returns-another-type-is-refused
 services.md: error.a-stored-reply-that-names-the-wrong-errors-is-refused
 services.md: error.a-throwing-factory-spawned-without-try-is-refused
 services.md: error.a-var-read-again-is-not-handed-to-a-function-that-sends-it-shared
-services.md: error.an-inner-alias-of-the-type-parameter-is-refused-at-its-declaration @x64-windows,x64-linux
+services.md: error.an-inner-alias-of-the-type-parameter-is-refused-at-its-declaration
 services.md: error.arithmetic-on-a-reply
 services.md: error.awaiting-shutdown-is-refused
 services.md: error.bare-try-propagation-of-a-two-member-reply-is-refused
@@ -8373,7 +8376,7 @@ services.md: error.message-param-array-of-promises-not-transferable
 services.md: error.message-param-empty-array-of-promises-not-transferable
 services.md: error.message-param-function-value-not-transferable
 services.md: error.message-param-promise-not-transferable
-services.md: error.message-param-type-parameter-not-transferable @x64-windows,x64-linux
+services.md: error.message-param-type-parameter-not-transferable
 services.md: error.message-param-union-carrying-a-promise-not-transferable
 services.md: error.plain-await-of-a-reply
 services.md: error.return-a-reply-as-its-result-type
@@ -8394,9 +8397,9 @@ services.md: services.a-conformer-holding-a-string-crosses
 services.md: services.a-factory-takes-ten-arguments-of-mixed-kinds-on-the-service
 services.md: services.a-factory-with-defaults-and-labels-runs-on-the-service
 services.md: services.a-factorys-prints-follow-the-spawners-until-the-spawner-waits
-services.md: services.a-generic-body-spawns-a-generic-service-over-a-concrete-type-from-every-instantiation @x64-windows,x64-linux
+services.md: services.a-generic-body-spawns-a-generic-service-over-a-concrete-type-from-every-instantiation
 services.md: services.a-generic-conformer-crosses-inside-an-interface-value
-services.md: services.a-generic-factory-runs-on-the-service-with-its-arguments @x64-windows,x64-linux
+services.md: services.a-generic-factory-runs-on-the-service-with-its-arguments
 services.md: services.a-handle-bound-to-a-local-then-pushed-is-freed-once
 services.md: services.a-message-argument-built-by-a-delegating-factory-crosses-once
 services.md: services.a-message-argument-built-from-a-temporarys-field-crosses-once
@@ -8418,8 +8421,8 @@ services.md: services.a-throwing-factory-in-a-try-block-routes-to-the-block-hand
 services.md: services.a-throwing-factory-that-fails-throws-at-the-spawn
 services.md: services.a-throwing-factory-that-succeeds-starts-the-service
 services.md: services.a-throwing-factory-with-a-payload-error-reports-the-payload
-services.md: services.a-throwing-generic-factory-releases-a-managed-argument-when-the-spawn-fails @x64-windows,x64-linux
-services.md: services.a-throwing-generic-factory-starts-a-generic-service @x64-windows,x64-linux
+services.md: services.a-throwing-generic-factory-releases-a-managed-argument-when-the-spawn-fails
+services.md: services.a-throwing-generic-factory-starts-a-generic-service
 services.md: services.a-var-reassigned-after-a-closure-captured-it-is-sent
 services.md: services.a-var-string-sent-to-a-service-is-moved
 services.md: services.a-view-of-an-immutable-record-sent-to-a-service-is-sent
@@ -8439,7 +8442,7 @@ services.md: spawn-is-not-a-keyword
 services.md: spawn-send-and-the-service-runs
 services.md: the-first-message-to-a-service-that-has-never-run-and-the-queue-behind-it-keep-fifo-order
 services.md: two-instances-are-independent
-services.md: two-instantiations-of-one-generic-service-coexist @x64-windows,x64-linux
+services.md: two-instantiations-of-one-generic-service-coexist
 set-string.md: construct-drop-loop-no-leak
 set-string.md: contains-false
 set-string.md: contains-true
@@ -9890,7 +9893,7 @@ tuple-assign.md: tuple-assign-in-loop
 tuple-assign.md: tuple-assign-let-decl
 tuple-assign.md: tuple-assign-mixed-var-decl
 tuples.md: a-bool-half-pair-return-is-read-back-correctly
-tuples.md: a-borrowed-trivial-tuple-starts-a-generic-service-as-a-copy @x64-windows,x64-linux
+tuples.md: a-borrowed-trivial-tuple-starts-a-generic-service-as-a-copy
 tuples.md: a-borrowed-trivial-tuple-starts-a-service-as-a-copy
 tuples.md: a-bound-tuple-literal-owns-both-when-another-signature-spells-the-tuple
 tuples.md: a-bound-tuple-of-two-records-returned-by-name-survives-destructuring
