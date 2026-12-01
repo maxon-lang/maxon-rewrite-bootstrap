@@ -1052,12 +1052,15 @@ end 'fixTargetOf'
 // is run, and fixed.
 let gateSetsEnvironment = true
 
+// gateIncludesNetwork is that the gate runs no test that reaches a real external host, as maxon's runner runs none by default.
+let gateIncludesNetwork = false
+
 // codeMismatchOf is the mismatch of a test that the runner would run, that expects a compile error, and whose first error
 // minimaxon reports under another code, compiled for the test's fix target to the executable at exe; nothing for any other
 // test. left is that executable when the system kept it from being deleted, and found what the compile reported.
 function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text String, mutates left LeftExecutable, mutates found diag.ErrorList) returns table.Option with CodeMismatch
 	let at = fixTargetOf(test)
-	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[at], setsEnvironment: gateSetsEnvironment).isSome() 'unrun'
+	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[at], setsEnvironment: gateSetsEnvironment, includesNetwork: gateIncludesNetwork).isSome() 'unrun'
 		return table.Option.none
 	end 'unrun'
 	let expected = expectedFirstCode(test, text: text)
@@ -1080,7 +1083,7 @@ end 'compileAsRun'
 // expectedRuleSkip is the skip line of a test that the runner would run and that the skip table names, or one of whose
 // expected codes it skips whatever minimaxon reports; nothing for any other test. file is the name of the test's spec file.
 function expectedRuleSkip(skips CodeSkips, file String, test SpecTest, text String) returns table.Option with String
-	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[fixTargetOf(test)], setsEnvironment: gateSetsEnvironment).isSome() 'unrun'
+	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[fixTargetOf(test)], setsEnvironment: gateSetsEnvironment, includesNetwork: gateIncludesNetwork).isSome() 'unrun'
 		return table.Option.none
 	end 'unrun'
 	let named = namedSkipLine(skips, file: file, test: test.name)

@@ -248,6 +248,7 @@ function commandFlags(command String) returns CommandNames
 		flags.push(runnerFlag)
 		flags.push(workerCountsFlag)
 		flags.push(envRunnerFlag)
+		flags.push(networkFlag)
 		flags.push(runnerRecordsFlag)
 		flags.push(verboseFlag)
 		flags.push(updatePositionsFlag)

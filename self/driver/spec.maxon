@@ -536,49 +536,97 @@ function discardSidecar(exe String)
 	try File.delete(path) otherwise ignore
 end 'discardSidecar'
 
-// procsDirective and preemptDirective set a variable of the scheduler's for the test's program alone (environmentOf), which the
-// runner does through cmd/envrun; processDirective keeps a test out of a process that runs others, as every test's program here
-// is already; runsDirective asks for a run with no other test's program beside it.
+// procsDirective, preemptDirective and envDirective set a variable for the test's program alone (environmentOf), which the
+// runner does through cmd/envrun; argsDirective gives the program its arguments (programArgumentsOf); stdinDirective feeds its
+// standard input a line once its output shows another (stdinAnchorOf); processDirective keeps a test out of a process that
+// runs others, as every test's program here is already; runsDirective runs it with no other test's program beside it
+// (runsAloneSpec); networkDirective marks a test that reaches a real external host, which a run includes only when asked to.
 let procsDirective = "procs"
 
 let preemptDirective = "preempt"
+
+let envDirective = "env"
+
+let argsDirective = "Args"
+
+let stdinDirective = "stdin"
 
 let processDirective = "process"
 
 let runsDirective = "runs"
 
+let runsAloneValue = "alone"
+
+let networkDirective = "network"
+
+let networkLiveValue = "live"
+
 let maxProcsVariable = "MAXON_MAX_PROCS"
 
 let preemptVariable = "MAXON_PREEMPT"
 
+let trackDescendantsVariable = "MAXON_TRACK_DESCENDANTS"
+
+// stdinAfterPrefix starts the one form of stdinDirective that a test can assert on, `after "<line>"`: maxon's `hold`, a pipe
+// that is never written, ends only at the deadline.
+let stdinAfterPrefix = "after \""
+
+let stdinAfterSuffix = "\""
+
+// stdinFedLine is what the runner writes to the program's standard input once its output shows the anchor, maxon's word.
+let stdinFedLine = "hello"
+
+let assignmentSeparator = "="
+
 // directiveSkip is why a directive keeps this runner from running the test, or nothing when the runner can honour it: a
-// directive that sets the program's environment only when the runner can set it (setsEnvironment). Each reason names a
-// feature of maxon's runtime or of its runner that this compiler does not have yet.
-function directiveSkip(directive String, setsEnvironment bool) returns table.Option with String
+// directive that sets the program's environment only when the runner can set it (setsEnvironment), and one that reaches a
+// real external host only in a run that includes those (includesNetwork). Each other reason names a feature of maxon's runtime
+// or of its runner that this compiler does not have.
+function directiveSkip(directive String, setsEnvironment bool, includesNetwork bool) returns table.Option with String
 	let key = directiveKey(directive)
-	if key == targetsDirective then return table.Option.none
+	let value = directiveValue(directive)
+	if key == targetsDirective or key == processDirective or key == argsDirective or key == debugInfoDirective then return table.Option.none
 	if key == tierDirective 'tier'
-		if isLibraryTier(directiveValue(directive)) then return table.Option.none
+		if isLibraryTier(value) then return table.Option.none
 		return table.Option.some("stages the program in a module of the library (tier)")
 	end 'tier'
-	if key == procsDirective or key == preemptDirective 'environment'
+	if key == procsDirective or key == preemptDirective or key == envDirective 'environment'
+		if key == envDirective and setsOwnVariable(value) then return table.Option.some("its env line sets a variable the runner sets itself ({value})")
 		if setsEnvironment then return table.Option.none
 		return table.Option.some("needs cmd/envrun to set the program's environment ({envRunnerFlag}) ({key})")
 	end 'environment'
-	if key == processDirective then return table.Option.none
-	if key == runsDirective then return table.Option.some("needs a run with no other test's program beside it (runs)")
-	if key == "network" or key == "stdin" or key == "Args" or key == "env" 'environment'
-		return table.Option.some("needs a runner feature that is not written yet ({key})")
-	end 'environment'
+	if key == runsDirective 'runs'
+		if value == runsAloneValue then return table.Option.none
+		return table.Option.some("unknown value of runs: {value}")
+	end 'runs'
+	if key == stdinDirective 'stdin'
+		if not stdinAnchor(value).isSome() then return table.Option.some("a stdin line that feeds the program nothing, which ends only at the deadline: {value}")
+		if setsEnvironment then return table.Option.none
+		return table.Option.some("needs cmd/envrun to feed the program's standard input ({envRunnerFlag}) ({key})")
+	end 'stdin'
+	if key == networkDirective 'network'
+		if value != networkLiveValue then return table.Option.some("unknown value of network: {value}")
+		if includesNetwork then return table.Option.none
+		return table.Option.some("reaches a real external host (network: live), which a run includes only with {networkFlag}")
+	end 'network'
 	if key == "MmTrace" or key == "LogTrace" or key == "AsyncTrace" 'trace'
 		return table.Option.some("needs maxon's memory trace ({key})")
 	end 'trace'
-	if key == debugInfoDirective then return table.Option.none
 	return table.Option.some("unknown directive {key}")
 end 'directiveSkip'
 
+// setsOwnVariable is whether an env line (NAME=VALUE) names a variable that the runner sets itself, which maxon's runner
+// refuses: one of the two would overrule the other without a word.
+function setsOwnVariable(assignment String) returns bool
+	let split = findText(assignment, needle: assignmentSeparator)
+	if not split.isSome() then return false
+	let name = assignment.sliceBytes(0, endPos: split.unwrap())
+	return name == maxProcsVariable or name == preemptVariable or name == trackDescendantsVariable
+end 'setsOwnVariable'
+
 // environmentOf is the assignments (NAME=VALUE) that the test's directives make for its program alone: maxon's runner sets
-// MAXON_MAX_PROCS for procs and MAXON_PREEMPT for preempt, with the directive's value.
+// MAXON_MAX_PROCS for procs and MAXON_PREEMPT for preempt, with the directive's value, and each env line's assignment as it
+// is written. They are the one list that cmd/envrun is given, so no variable is set twice.
 function environmentOf(test SpecTest) returns CommandNames
 	var environment = CommandNames.create(0)
 	for directive in test.directives 'directives'
@@ -587,10 +635,76 @@ function environmentOf(test SpecTest) returns CommandNames
 			environment.push("{maxProcsVariable}={directiveValue(directive)}")
 		end 'procs' else if key == preemptDirective 'preempt'
 			environment.push("{preemptVariable}={directiveValue(directive)}")
-		end 'preempt'
+		end 'preempt' else if key == envDirective 'env'
+			environment.push(directiveValue(directive))
+		end 'env'
 	end 'directives'
 	return environment
 end 'environmentOf'
+
+// programArgumentsOf is the arguments the test's Args line gives its program, as maxon's runner splits them: a space
+// separates, a run in double quotes is one argument and may be empty, and an unterminated quote runs to the end.
+function programArgumentsOf(test SpecTest) returns CommandNames
+	for directive in test.directives 'directives'
+		if directiveKey(directive) == argsDirective then return splitProgramArguments(directiveValue(directive))
+	end 'directives'
+	return CommandNames.create(0)
+end 'programArgumentsOf'
+
+function splitProgramArguments(payload String) returns CommandNames
+	var arguments = CommandNames.create(0)
+	var current = ""
+	var started = false
+	var quoted = false
+	var segment = 0 as Count
+	let n = payload.byteLength()
+	for at in 0 upto n 'bytes'
+		let b = payload.byteAt(at)
+		let isQuote = b == quoteByte
+		let isSeparator = not quoted and b == spaceByte
+		if isQuote or isSeparator 'segmentEnds'
+			current = "{current}{payload.sliceBytes(segment, endPos: at)}"
+			segment = offsetBy(at, by: 1)
+			if isQuote 'quote'
+				quoted = not quoted
+				started = true
+			end 'quote' else if started 'flush'
+				arguments.push(current)
+				current = ""
+				started = false
+			end 'flush'
+		end 'segmentEnds' else 'ordinary'
+			started = true
+		end 'ordinary'
+	end 'bytes'
+	current = "{current}{payload.sliceBytes(segment, endPos: n)}"
+	if started then arguments.push(current)
+	return arguments
+end 'splitProgramArguments'
+
+// stdinAnchorOf is the line whose appearance in the program's output has the runner feed its standard input, when the test
+// has a stdin line.
+function stdinAnchorOf(test SpecTest) returns table.Option with String
+	for directive in test.directives 'directives'
+		if directiveKey(directive) == stdinDirective then return stdinAnchor(directiveValue(directive))
+	end 'directives'
+	return table.Option.none
+end 'stdinAnchorOf'
+
+// stdinAnchor is the quoted line of a stdin value `after "<line>"`, or nothing for any other value.
+function stdinAnchor(value String) returns table.Option with String
+	let first = stdinAfterPrefix.byteLength()
+	if value.byteLength() <= first or not hasPrefix(value, prefix: stdinAfterPrefix) or not endsWith(value, suffix: stdinAfterSuffix) then return table.Option.none
+	return table.Option.some(value.sliceBytes(first, endPos: try value.byteLength() - stdinAfterSuffix.byteLength() otherwise panic("test: a value longer than its prefix")).clone())
+end 'stdinAnchor'
+
+// runsAloneSpec is whether the test's program runs with no other test's program beside it (runs: alone).
+function runsAloneSpec(test SpecTest) returns bool
+	for directive in test.directives 'directives'
+		if directiveKey(directive) == runsDirective and directiveValue(directive) == runsAloneValue then return true
+	end 'directives'
+	return false
+end 'runsAloneSpec'
 
 // fenceBase is the name of a result fence without its target, in small letters; fenceTarget is the target or nothing.
 function fenceBase(name String) returns String
@@ -651,13 +765,13 @@ end 'runTargets'
 
 // skipReasonFor is why the runner does not run a test's program for a target, or nothing when it runs it: the conversion's
 // skip, a directive or a block that needs more than this compiler has yet (or an environment the runner cannot set, unless
-// setsEnvironment), or a source that stages maxon's own library.
-function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnvironment bool) returns table.Option with String
+// setsEnvironment, or a real external host, unless includesNetwork), or a source that stages maxon's own library.
+function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnvironment bool, includesNetwork bool) returns table.Option with String
 	if test.skips.count() > 0 then return table.Option.some(test.skips[0].clone())
 	let onTarget = targetSkip(test, target: target)
 	if onTarget.isSome() then return onTarget
 	for i in 0 upto test.directives.count() 'directives'
-		let reason = directiveSkip(test.directives[i], setsEnvironment: setsEnvironment)
+		let reason = directiveSkip(test.directives[i], setsEnvironment: setsEnvironment, includesNetwork: includesNetwork)
 		if reason.isSome() then return reason
 	end 'directives'
 	for i in 0 upto test.fences.count() 'fences'
@@ -1558,7 +1672,7 @@ end 'fileStem'
 // or compiled to the executable at exe and checked against its result blocks as far as it can be before the executable runs.
 // A run that only compiles stops there (compiledOnly).
 function stageSpecTest(shared SharedRuntime, host SharedRuntime, job SpecJob, file SpecFile, index Count, exe String, options CorpusOptions) returns Staged
-	let reason = skipReasonFor(job.test, text: file.text, target: options.target, setsEnvironment: options.envRunner != "")
+	let reason = skipReasonFor(job.test, text: file.text, target: options.target, setsEnvironment: options.envRunner != "", includesNetwork: options.includesNetwork)
 	if reason.isSome() then return Staged.done(Finished.make(TestResult.unsupported(reason.unwrap())))
 	if not job.test.hasSource then return Staged.done(Finished.make(TestResult.failed("the test has no maxon block")))
 	let source = file.text.sliceBytes(job.test.sourceStart, endPos: job.test.sourceFinish)
@@ -1590,7 +1704,7 @@ end 'stageSpecTest'
 // processor count nor a preemption switch, so a test that sets either (environmentOf) is about the native scheduler's, and
 // runs natively only, as does a test with a native line (nativeKey), whose work the interpreter runs too slowly.
 function interpretsAsWritten(test SpecTest) returns bool
-	return environmentOf(test).count() == 0 and not test.native
+	return environmentOf(test).count() == 0 and programArgumentsOf(test).count() == 0 and not stdinAnchorOf(test).isSome() and not test.native
 end 'interpretsAsWritten'
 
 // compiledOnlyFailure is what a spec test that a compile-only run compiled for another target than the host, and that did not
@@ -1765,15 +1879,23 @@ function specRunDeadlineMs(test SpecTest) returns Count
 end 'specRunDeadlineMs'
 
 // checkSpecRun runs the compiled program through the runner of the run's target, in the run's directory (specRunDirectory), with
-// the environment its directives set (environmentOf) through the run's envRunner, and checks its exit code, when the test gives
+// the arguments, the standard input and the environment its directives give it (environmentOf) through the run's envRunner, and checks its exit code, when the test gives
 // one, and its output, which must be what the blocks of the run's target say or else nothing.
 function checkSpecRun(test SpecTest, text String, exe String, options CorpusOptions) returns TestResult
-	match consumes runExecutable(exe, runner: options.runner, directory: options.workingDirectory, environment: environmentOf(test), envRunner: options.envRunner, input: "", deadlineMs: specRunDeadlineMs(test)) 'run'
+	match consumes runExecutable(exe, runner: options.runner, directory: options.workingDirectory, environment: environmentOf(test), envRunner: options.envRunner, arguments: programArgumentsOf(test), input: specInput(test), deadlineMs: specRunDeadlineMs(test)) 'run'
 		ran(out) then return checkSpecOutput(test, text: text, out: out, target: options.target)
 		cannotStart(reason) then return TestResult.failed("cannot run the executable: {reason}")
 		timedOut then return TestResult.failed("timed out")
 	end 'run'
 end 'checkSpecRun'
+
+// specInput is the standard input of the test's program: empty, or the line maxon's runner feeds after the anchor of its stdin
+// line.
+function specInput(test SpecTest) returns StandardInput
+	let anchor = stdinAnchorOf(test)
+	if anchor.isSome() then return StandardInput.fedAfter(anchor.unwrap(), fedLine: stdinFedLine)
+	return StandardInput.text("")
+end 'specInput'
 
 function checkSpecOutput(test SpecTest, text String, out CollectedOutput, target ast.Target) returns TestResult
 	let code = out.exitCode()

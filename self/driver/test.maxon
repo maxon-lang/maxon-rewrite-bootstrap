@@ -485,6 +485,9 @@ let workerCountsFlag = "--worker-counts="
 
 let envRunnerFlag = "--env-runner="
 
+// networkFlag has a run of the spec tests include those that reach a real external host (network: live), as maxon's does.
+let networkFlag = "--network"
+
 // runnerRecordsFlag says that the --runner command keeps each run it is asked for for another machine to make, and gives no
 // result of it: the output it gives is not the program's, so a run asked for does not depend on what the runs before it gave,
 // and every run that the same flags ask for in a run of the results is asked for (runNativeRuns).
@@ -534,9 +537,11 @@ type CorpusOptions
 	// workingDirectory is where the spec tests' programs run (specRunDirectory); the corpus's run in the runner's own
 	// (inheritedDirectory).
 	var workingDirectory as String
+	// includesNetwork runs the spec tests that reach a real external host (networkFlag), which a run leaves out by default.
+	var includesNetwork as bool
 
 	static function new() returns CorpusOptions
-		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", recordsRuns: false, workingDirectory: inheritedDirectory}
+		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", recordsRuns: false, workingDirectory: inheritedDirectory, includesNetwork: false}
 	end 'new'
 end 'CorpusOptions'
 
@@ -620,7 +625,9 @@ function testCommand(rest CommandNames, given Options) returns ExitCode
 			corpus.compilesOnly = true
 		end 'compileOnly' else if rest[i] == interpretFlag 'interpret'
 			corpus.interprets = true
-		end 'interpret' else if hasPrefix(rest[i], prefix: repeatFlag) 'repeat'
+		end 'interpret' else if rest[i] == networkFlag 'network'
+			corpus.includesNetwork = true
+		end 'network' else if hasPrefix(rest[i], prefix: repeatFlag) 'repeat'
 			let runs = match consumes parseCount(afterPrefix(rest[i], prefix: repeatFlag)) 'runs'
 				some(n) gives n
 				none gives 0
@@ -1109,22 +1116,39 @@ end 'ExecutableRun'
 // inheritedDirectory is the directory of runExecutable that starts the executable in the runner's working directory.
 let inheritedDirectory = ""
 
-// runExecutable runs the executable at exe with no arguments and the input as its standard input, which then ends, through the
-// runner of its target, in directory, or in the runner's working directory for inheritedDirectory, for no longer than
-// deadlineMs. An environment of assignments (NAME=VALUE) is set for the executable alone by envRunner, cmd/envrun; with
-// none it inherits the runner's.
-function runExecutable(exe String, runner TargetRunner, directory String, environment CommandNames, envRunner String, input String, deadlineMs Count) returns ExecutableRun
+// StandardInput is what an executable reads: the bytes of text, which then end, or, for a spec test's stdin line, a pipe that
+// stays empty until the executable's standard output shows the line anchor and then gets fedLine (maxon's `stdin: after`),
+// which cmd/envrun does.
+union StandardInput
+	text(bytes String)
+	fedAfter(anchor String, fedLine String)
+end 'StandardInput'
+
+// runExecutable runs the executable at exe with the arguments and the standard input, through the runner of its target, in
+// directory, or in the runner's working directory for inheritedDirectory, for no longer than deadlineMs. An environment of
+// assignments (NAME=VALUE), and a fed standard input, are given to the executable alone by envRunner, cmd/envrun; with
+// neither it inherits the runner's environment.
+function runExecutable(exe String, runner TargetRunner, directory String, environment CommandNames, envRunner String, arguments CommandNames, input StandardInput, deadlineMs Count) returns ExecutableRun
 	let exePath = try FilePath.from(exe) otherwise return ExecutableRun.cannotStart("{exe} is not a path")
 	let deadline = WaitDeadline.within(deadlineMs)
 	var started = runnerExecutable(runner, exe: exePath)
-	var arguments = runnerArguments(runner, exe: exe)
-	if environment.count() > 0 'environment'
+	var startArguments = runnerArguments(runner, exe: exe)
+	for argument in arguments 'arguments'
+		startArguments.push(argument.clone())
+	end 'arguments'
+	var text = ""
+	var feed = CommandNames.create(0)
+	match input 'input'
+		text(bytes) then text = bytes.clone()
+		fedAfter(anchor, fedLine) then feed = envRunnerFeed(anchor, fedLine: fedLine)
+	end 'input'
+	if environment.count() > 0 or feed.count() > 0 'envRunner'
 		let endsAtMs = try deadlineMs - envRunnerGraceMs otherwise return ExecutableRun.cannotStart("the deadline of {deadlineMs} ms is no longer than the {envRunnerGraceMs} ms by which cmd/envrun ends the executable sooner")
-		arguments = envRunnerArguments(environment, started: started, arguments: arguments, endsAtMs: endsAtMs)
+		startArguments = envRunnerArguments(environment, feed: feed, started: started, arguments: startArguments, endsAtMs: endsAtMs)
 		started = Executable.name(envRunner.clone())
-	end 'environment'
+	end 'envRunner'
 	try 'run'
-		let out = startExecutable(started, arguments: arguments, directory: directory, input: input, deadline: deadline)
+		let out = startExecutable(started, arguments: startArguments, directory: directory, input: text, deadline: deadline)
 		return ExecutableRun.ran(out)
 	end 'run' otherwise (e) 'failed'
 		match e 'kind'
@@ -1158,7 +1182,7 @@ end 'startExecutable'
 function runNative(exe String, expect Expectation, runner TargetRunner, workers Count, envRunner String) returns TestResult
 	var environment = CommandNames.create(0)
 	if workers > 0 then environment.push("{workerCountVariable}={workers}")
-	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, input: expect.stdin, deadlineMs: testRunDeadlineMs) 'run'
+	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, arguments: CommandNames.create(0), input: StandardInput.text(expect.stdin.clone()), deadlineMs: testRunDeadlineMs) 'run'
 		ran(out) then return checkNativeOutput(out, exe: exe, expect: expect)
 		cannotStart(reason) then return TestResult.failed("cannot run {exe}: {reason}")
 		timedOut then return TestResult.failed("timed out")

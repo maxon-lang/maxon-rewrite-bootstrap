@@ -112,11 +112,30 @@ end 'commandArguments'
 // running when the runner ends envrun.
 let envRunnerGraceMs = 1000 as Count
 
+// envRunnerFeedAfterFlag and envRunnerFeedFlag have cmd/envrun write a line to the executable's standard input once its standard
+// output shows another.
+let envRunnerFeedAfterFlag = "--feed-after="
+
+let envRunnerFeedFlag = "--feed="
+
+// envRunnerFeed are the flags of cmd/envrun that write fedLine to the executable's standard input once its standard output
+// shows the line anchor.
+function envRunnerFeed(anchor String, fedLine String) returns CommandNames
+	var flags = CommandNames.create(0)
+	flags.push("{envRunnerFeedAfterFlag}{anchor}")
+	flags.push("{envRunnerFeedFlag}{fedLine}")
+	return flags
+end 'envRunnerFeed'
+
 // envRunnerArguments are the arguments of a run through cmd/envrun of what started would start with arguments, with the
-// environment's assignments (NAME=VALUE) for it alone, which ends the executable endsAtMs milliseconds after it starts.
-function envRunnerArguments(environment CommandNames, consumes started Executable, arguments CommandNames, endsAtMs Count) returns CommandNames
+// environment's assignments (NAME=VALUE) for it alone and the flags of a fed standard input (envRunnerFeed), which ends the
+// executable endsAtMs milliseconds after it starts.
+function envRunnerArguments(environment CommandNames, feed CommandNames, consumes started Executable, arguments CommandNames, endsAtMs Count) returns CommandNames
 	var wrapped = CommandNames.create(0)
 	wrapped.push("--deadline={endsAtMs}")
+	for flag in feed 'feed'
+		wrapped.push(flag.clone())
+	end 'feed'
 	for assignment in environment 'environment'
 		wrapped.push(assignment.clone())
 	end 'environment'

@@ -772,12 +772,12 @@ function startLine(job Job) returns String
 	end 'job'
 end 'startLine'
 
-// runsAlone is whether the test runs with the machine to itself: a program of the corpus that says `// runs: alone`. A spec test that
-// says it runs alone is skipped before it is compiled, so every spec test that runs shares the machine.
+// runsAlone is whether the test runs with the machine to itself: a program of the corpus that says `// runs: alone`, or a spec
+// test that says `runs: alone`.
 function runsAlone(job Job) returns bool
 	return match job 'job'
 		corpus(value) gives value.expect.runsAlone
-		spec(_) gives false
+		spec(value) gives runsAloneSpec(value.test)
 	end 'job'
 end 'runsAlone'
 
