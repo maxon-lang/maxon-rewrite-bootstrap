@@ -33,6 +33,7 @@ var primTypes = []primType{
 	{"Codepoint", "b.codepointTy"},
 	{"AsciiValue", "b.asciiValueTy"},
 	{"WorkerCount", "b.workerCountTy"},
+	{"MatchStride", "b.matchStrideTy"},
 	{"CodepointDelta", "b.codepointDeltaTy"},
 	{"NetworkPort", "b.networkPortTy"},
 	{"CodeUnit16", "b.codeUnit16Ty"},
@@ -114,6 +115,9 @@ var stdAliases = []stdAlias{
 	// WorkerCount is how many workers a parallel loop's @workers setting allows it and Scheduler.processorCount gives: at least 1,
 	// so that a cap of 0 is a value the type refuses and nothing aborts at run time.
 	{Name: "WorkerCount", Field: "workerCountTy", Lo: "I128.one()", Hi: "I128.u64Max()", Parent: "countTy"},
+	// MatchStride is the bits that vectorMatchMask gives each byte of a vector: 1 where one bit gathers a byte (x64), 4 where a
+	// nibble does (arm64). A quotient by it needs no try, since it is never 0.
+	{Name: "MatchStride", Field: "matchStrideTy", Lo: "I128.one()", Hi: "I128.fromCount(4 as Count)", Parent: "countTy"},
 	{Name: "AsciiValue", Field: "asciiValueTy", Lo: "I128.zero()", Hi: "I128.fromCount(127 as Count)"},
 	// CodepointDelta is maxon's (stdlib/Character.maxon): a step of Character.advanceBy along the scalar values, either way.
 	{Name: "CodepointDelta", Field: "codepointDeltaTy", Lo: "I128.fromCount(1114111 as Count).neg()", Hi: "I128.fromCount(1114111 as Count)"},
@@ -820,7 +824,7 @@ func rawFunctions() []function {
 		// match is cleared by mask and not (unit shl bit), unit being (1 shl stride) - 1.
 		raw("vectorCompareBytesEqual", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorCompareBytesEqual"),
 		raw("vectorMatchMask", []string{"value Vector128"}, "Count", "RawVectorMatchMask"),
-		raw("vectorMatchStride", nil, "Count", "RawVectorMatchStride"),
+		raw("vectorMatchStride", nil, "MatchStride", "RawVectorMatchStride"),
 		raw("vectorShuffleBytes", []string{"value Vector128", "picks Vector128"}, "Vector128", "RawVectorShuffleBytes"),
 		raw("vectorShiftBytesUp", []string{"value Vector128", "bytes Count"}, "Vector128", "RawVectorShiftBytesUp"),
 		raw("vectorShiftBytesDown", []string{"value Vector128", "bytes Count"}, "Vector128", "RawVectorShiftBytesDown"),

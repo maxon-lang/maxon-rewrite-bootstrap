@@ -33,14 +33,13 @@ function main() returns ExitCode
 	let none = noneMatch()
 	let every = allMatch()
 	let stride = __Raw.vectorMatchStride()
-	if stride == 0 then panic("a stride of no bits")
 	let unit = unitOf(stride)
 	report("compare", ok: compared)
 	report("mask", ok: mask == expectedMask(stride, unit: unit, first: 3, second: 7, third: 12))
 	report("none", ok: none == 0)
 	report("all", ok: every == expectedMask(stride, unit: unit, first: matchBytes, second: matchBytes, third: matchBytes))
 	let rest = mask and not (unit shl 0)
-	report("lowest", ok: lowestMatch(mask, stride: stride) == 0 and lowestMatch(rest, stride: stride) == 1)
+	report("lowest", ok: lowestMatch(mask) == 0 and lowestMatch(rest) == 1)
 	report("clear", ok: matches(mask, stride: stride, unit: unit) == 13)
 	return 0
 end 'main'
@@ -79,10 +78,10 @@ function unitOf(stride Count) returns Mask
 	return unit
 end 'unitOf'
 
-// lowestMatch is the byte of the lowest match of a mask that has one: its lowest set bit's place, over the stride.
-function lowestMatch(mask Mask, stride Count) returns Count
-	if stride == 0 then panic("a stride of no bits")
-	return __Builtins.trailingZeros(mask as Count) / stride
+// lowestMatch is the byte of the lowest match of a mask that has one: its lowest set bit's place, over the stride, which is
+// never 0, so that the quotient needs no try.
+function lowestMatch(mask Mask) returns Count
+	return __Builtins.trailingZeros(mask as Count) / __Raw.vectorMatchStride()
 end 'lowestMatch'
 
 // expectedMask is the mask of 16 bytes of which all match but the three at the places given, and all of them when those are
@@ -100,7 +99,7 @@ function matches(mask Mask, stride Count, unit Mask) returns Count
 	var rest = mask
 	var found = 0 as Count
 	while rest != 0 'rest'
-		let bit = try lowestMatch(rest, stride: stride) * stride otherwise panic("a mask past a word")
+		let bit = try lowestMatch(rest) * stride otherwise panic("a mask past a word")
 		rest = rest and not (unit shl bit)
 		found = try found + 1 otherwise panic("more matches than bytes")
 	end 'rest'
