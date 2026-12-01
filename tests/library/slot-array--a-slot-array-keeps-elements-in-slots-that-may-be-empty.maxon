@@ -58,7 +58,7 @@ function described(names Names, at Count) returns String
 			indexOutOfBounds gives "outside"
 		end 'why'
 	end 'missing'
-	return found
+	return found.clone()
 end 'described'
 
 // walked is the index of the last slot a cursor over the slot array steps to, empty or not: a move reads no slot.

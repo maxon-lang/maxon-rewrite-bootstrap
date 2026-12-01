@@ -470,7 +470,7 @@ export type MirFunction
 
 	// instrAt is a copy of instruction k.
 	export function instrAt(k Count) returns MInstr
-		return try instrs.get(k) otherwise panic("backend: an instruction past the function's")
+		return try instrs.get(k).clone() otherwise panic("backend: an instruction past the function's")
 	end 'instrAt'
 
 	// spanAt is the span of instruction k, or ir.noSpan when the function keeps none.

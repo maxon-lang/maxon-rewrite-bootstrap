@@ -29,7 +29,7 @@ type TlsReplacedClientHello implements TlsClientHelloSource
 	end 'first'
 
 	function second(built ByteArray) returns ByteArray
-		return try retryReplacements.first() otherwise built.clone()
+		return (try retryReplacements.first() otherwise built.clone()).clone()
 	end 'second'
 end 'TlsReplacedClientHello'
 

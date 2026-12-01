@@ -431,7 +431,7 @@ union RsaRecoveredBlock
 end 'RsaRecoveredBlock'
 
 function rsaIntegerAt(integers RsaIntegers, index ElementIndex) returns ByteArray
-	return try integers.get(index) otherwise panic("a key's INTEGER count was checked when it was read")
+	return try integers.get(index).clone() otherwise panic("a key's INTEGER count was checked when it was read")
 end 'rsaIntegerAt'
 
 function rsaFieldLimbs(integers RsaIntegers, field RsaPrivateKeyField) returns RsaLimbs

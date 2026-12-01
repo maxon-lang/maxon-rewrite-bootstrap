@@ -307,7 +307,7 @@ public type TlsSession
 	function acceptApplicationProtocol(mutates self, selected TlsProtocolNameArray, offered TlsProtocolNameArray) throws TlsHandshakeError
 		let name = try selected.first() otherwise throw TlsHandshakeError.internalError
 		if not offered.contains(name) then throw TlsHandshakeError.illegalParameter
-		alpn = TlsAlpnChoice.negotiated(name)
+		alpn = TlsAlpnChoice.negotiated(name.clone())
 	end 'acceptApplicationProtocol'
 
 	function refuseRenegotiation(mutates self) throws TlsHandshakeError

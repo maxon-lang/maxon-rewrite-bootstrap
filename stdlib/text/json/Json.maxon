@@ -127,7 +127,7 @@ public type JsonDoc
 	end 'add'
 
 	public function get(id JsonNodeId) returns JsonNode
-		return try nodes.get(id) otherwise 'getErr'
+		return try nodes.get(id).clone() otherwise 'getErr'
 			panic("JsonDoc.get: id {id} out of arena bounds (count={nodes.count()})")
 		end 'getErr'
 	end 'get'

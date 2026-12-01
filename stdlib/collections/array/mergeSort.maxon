@@ -32,7 +32,7 @@ export extension Array
 		let leftLen = try mid - lo otherwise panic("out of range")
 		var i = 0 as ElementIndex
 		while i < leftLen 'copyLeft'
-			scratch.push(try self.managed.get(lo + i) otherwise panic("mergeBufferedLeft: get OOB during copy"))
+			scratch.push(try self.managed.get(lo + i).clone() otherwise panic("mergeBufferedLeft: get OOB during copy"))
 			i = i + 1
 		end 'copyLeft'
 		var l = 0 as ElementIndex
@@ -42,16 +42,16 @@ export extension Array
 			let lv = try scratch.get(l) otherwise panic("mergeBufferedLeft: scratch.get OOB at l")
 			let rv = try self.managed.get(r) otherwise panic("mergeBufferedLeft: get OOB at r")
 			if cmp(lv, rv) == core.Ordering.greaterThan 'takeRight'
-				try self.managed.set(out, value: try self.managed.get(r) otherwise panic("mergeBufferedLeft: get OOB at r (right)")) otherwise panic("mergeBufferedLeft: set OOB at out (right)")
+				try self.managed.set(out, value: try self.managed.get(r).clone() otherwise panic("mergeBufferedLeft: get OOB at r (right)")) otherwise panic("mergeBufferedLeft: set OOB at out (right)")
 				r = r + 1
 			end 'takeRight' else 'takeLeft'
-				try self.managed.set(out, value: try scratch.get(l) otherwise panic("mergeBufferedLeft: scratch.get OOB at l (left)")) otherwise panic("mergeBufferedLeft: set OOB at out (left)")
+				try self.managed.set(out, value: try scratch.get(l).clone() otherwise panic("mergeBufferedLeft: scratch.get OOB at l (left)")) otherwise panic("mergeBufferedLeft: set OOB at out (left)")
 				l = l + 1
 			end 'takeLeft'
 			out = try out + 1 otherwise panic("out of range")
 		end 'pick'
 		while l < leftLen 'drainLeft'
-			try self.managed.set(out, value: try scratch.get(l) otherwise panic("mergeBufferedLeft: scratch.get OOB drain")) otherwise panic("mergeBufferedLeft: set OOB drain")
+			try self.managed.set(out, value: try scratch.get(l).clone() otherwise panic("mergeBufferedLeft: scratch.get OOB drain")) otherwise panic("mergeBufferedLeft: set OOB drain")
 			l = l + 1
 			out = try out + 1 otherwise panic("out of range")
 		end 'drainLeft'
@@ -75,7 +75,7 @@ export extension Array
 		let rightLen = try hi - mid otherwise panic("out of range")
 		var i = 0 as ElementIndex
 		while i < rightLen 'copyRight'
-			scratch.push(try self.managed.get(mid + i) otherwise panic("mergeBufferedRight: get OOB during copy"))
+			scratch.push(try self.managed.get(mid + i).clone() otherwise panic("mergeBufferedRight: get OOB during copy"))
 			i = i + 1
 		end 'copyRight'
 		// Exclusive end-pointers: lEnd = first index past unconsumed left;
@@ -89,10 +89,10 @@ export extension Array
 			let lv = try self.managed.get(lEnd - 1) otherwise panic("mergeBufferedRight: get OOB at lEnd-1")
 			let rv = try scratch.get(rEnd - 1) otherwise panic("mergeBufferedRight: scratch.get OOB at rEnd-1")
 			if cmp(lv, rv) == core.Ordering.greaterThan 'takeLeft'
-				try self.managed.set(outEnd - 1, value: try self.managed.get(lEnd - 1) otherwise panic("mergeBufferedRight: get OOB at lEnd-1 (left)")) otherwise panic("mergeBufferedRight: set OOB at outEnd-1 (left)")
+				try self.managed.set(outEnd - 1, value: try self.managed.get(lEnd - 1).clone() otherwise panic("mergeBufferedRight: get OOB at lEnd-1 (left)")) otherwise panic("mergeBufferedRight: set OOB at outEnd-1 (left)")
 				lEnd = lEnd - 1
 			end 'takeLeft' else 'takeRight'
-				try self.managed.set(outEnd - 1, value: try scratch.get(rEnd - 1) otherwise panic("mergeBufferedRight: scratch.get OOB at rEnd-1 (right)")) otherwise panic("mergeBufferedRight: set OOB at outEnd-1 (right)")
+				try self.managed.set(outEnd - 1, value: try scratch.get(rEnd - 1).clone() otherwise panic("mergeBufferedRight: scratch.get OOB at rEnd-1 (right)")) otherwise panic("mergeBufferedRight: set OOB at outEnd-1 (right)")
 				rEnd = rEnd - 1
 			end 'takeRight'
 			outEnd = try outEnd - 1 otherwise panic("out of range")
@@ -100,7 +100,7 @@ export extension Array
 		// Drain remaining scratch (right). Any remaining left tail is already
 		// in place since `managed` was untouched there during the copy.
 		while rEnd > 0 'drainRight'
-			try self.managed.set(outEnd - 1, value: try scratch.get(rEnd - 1) otherwise panic("mergeBufferedRight: scratch.get OOB at drain")) otherwise panic("mergeBufferedRight: set OOB at drain")
+			try self.managed.set(outEnd - 1, value: try scratch.get(rEnd - 1).clone() otherwise panic("mergeBufferedRight: scratch.get OOB at drain")) otherwise panic("mergeBufferedRight: set OOB at drain")
 			rEnd = rEnd - 1
 			outEnd = try outEnd - 1 otherwise panic("out of range")
 		end 'drainRight'

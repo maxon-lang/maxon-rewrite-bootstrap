@@ -69,7 +69,7 @@ type Labels implements Pair with (Pos, String)
 	end 'create'
 
 	function current() returns String
-		return try names.get(at as Count) otherwise "?"
+		return (try names.get(at as Count) otherwise "?").clone()
 	end 'current'
 
 	function advance(mutates self) throws IterationError

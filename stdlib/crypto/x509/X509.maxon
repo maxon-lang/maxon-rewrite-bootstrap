@@ -1084,7 +1084,7 @@ export function x509IssuerAndSubject(der ByteArray) returns (ByteArray, ByteArra
 	let issuerAt = 3 if x509Tag(first) == x509TagVersion else 2
 	let issuer = try fields.get(issuerAt) otherwise throw X509Error.invalidEncoding
 	let subject = try fields.get(issuerAt + 2) otherwise throw X509Error.invalidEncoding
-	return (issuer, subject)
+	return (issuer.clone(), subject.clone())
 end 'x509IssuerAndSubject'
 
 function x509TopElements(der ByteArray) returns ByteArrays throws X509Error
@@ -1206,7 +1206,7 @@ function x509PssField(item ByteArray, previous X509TaggedFields) returns X509Tag
 	if inner.count() != 1 then throw X509Error.invalidEncoding
 	let field = inner.get(0)
 	try x509CheckPssFieldShape(number, field: field)
-	return (number, field)
+	return (number, field.clone())
 end 'x509PssField'
 
 function x509CheckPssFieldShape(number Count, field ByteArray) throws X509Error

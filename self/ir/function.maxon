@@ -235,15 +235,15 @@ export type IrFunction
 
 	// instrAt, blockAt and caseAt are a copy of instruction k, block b and case i of the function.
 	export function instrAt(k Count) returns Instr
-		return try instrs.get(k) otherwise panic("ir: an instruction past the function's")
+		return try instrs.get(k).clone() otherwise panic("ir: an instruction past the function's")
 	end 'instrAt'
 
 	export function blockAt(b Count) returns Block
-		return try blocks.get(b) otherwise panic("ir: a block past the function's")
+		return try blocks.get(b).clone() otherwise panic("ir: a block past the function's")
 	end 'blockAt'
 
 	export function caseAt(i Count) returns SwitchCase
-		return try cases.get(i) otherwise panic("ir: a case past the function's")
+		return try cases.get(i).clone() otherwise panic("ir: a case past the function's")
 	end 'caseAt'
 
 	// keepFloats puts in the float pool the mask of the call whose arguments start at start, the last of the pool's, if it

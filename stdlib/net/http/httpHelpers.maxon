@@ -447,7 +447,7 @@ function unfoldedFieldLines(lines StringArray, from ElementIndex, side HttpMessa
 		if url.urlByteIsOneOf(line.byteAtOrPanic(0), bytes: FieldWhitespaceBytes) 'foldedOrIndented'
 			try unfoldInto(logical, continuation: line, side: side)
 		end 'foldedOrIndented' else 'aFieldLine'
-			logical.push(line)
+			logical.push(line.clone())
 		end 'aFieldLine'
 		lineIdx = lineIdx + 1
 	end 'eachLine'

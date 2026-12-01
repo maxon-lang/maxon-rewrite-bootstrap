@@ -46,7 +46,7 @@ type ProjectQualifications
 	// ofFile is the qualifications of the file, none when it has none.
 	function ofFile(file String) returns Qualifications
 		return match consumes index.get(file) 'slot'
-			some(slot) gives try found.get(slot) otherwise panic("qualify: a slot past the files")
+			some(slot) gives try found.get(slot).clone() otherwise panic("qualify: a slot past the files")
 			none gives Qualifications.create(0)
 		end 'slot'
 	end 'ofFile'

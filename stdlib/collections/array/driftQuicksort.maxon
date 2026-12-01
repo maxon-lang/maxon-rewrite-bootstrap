@@ -36,7 +36,7 @@ export extension Array
 	function stablePartition(mutates self, lo ElementIndex, hi ElementIndex, pivotIndex ElementIndex, mutates scratch MergeScratchArray, mutates pivotHold MergeScratchArray, cmp SortComparator) returns ElementIndex where Element implements Droppable and Copyable
 		scratch.truncate(0)
 		pivotHold.clear()
-		pivotHold.push(try self.managed.get(pivotIndex) otherwise panic("stablePartition: get OOB at pivot"))
+		pivotHold.push(try self.managed.get(pivotIndex).clone() otherwise panic("stablePartition: get OOB at pivot"))
 		let pv = pivotHold.get(0)
 		// Count the `< pivot` class so we can pick the smaller class to buffer.
 		var lessCount = 0 as ElementIndex
@@ -59,7 +59,7 @@ export extension Array
 			var k = 0 as ElementIndex
 			var i = lo
 			while i < hi 'splitGe'
-				let v = try self.managed.get(i) otherwise panic("stablePartition: get OOB at i (ge)")
+				let v = (try self.managed.get(i) otherwise panic("stablePartition: get OOB at i (ge)")).clone()
 				if cmp(v, pv) != core.Ordering.lessThan 'toScratch'
 					scratch.push(v)
 					k = try k + 1 otherwise panic("out of range")
@@ -72,7 +72,7 @@ export extension Array
 			var out = try lo + lessCount otherwise panic("out of range")
 			var s = 0 as ElementIndex
 			while s < geCount 'writeGe'
-				try self.managed.set(out, value: try scratch.get(s) otherwise panic("stablePartition: scratch.get OOB (ge)")) otherwise panic("stablePartition: set OOB at out (ge)")
+				try self.managed.set(out, value: try scratch.get(s).clone() otherwise panic("stablePartition: scratch.get OOB (ge)")) otherwise panic("stablePartition: set OOB at out (ge)")
 				out = try out + 1 otherwise panic("out of range")
 				s = s + 1
 			end 'writeGe'
@@ -88,7 +88,7 @@ export extension Array
 			var k = 0 as ElementIndex
 			var i = lo
 			while i < hi 'splitLess'
-				let v = try self.managed.get(i) otherwise panic("stablePartition: get OOB at i (less)")
+				let v = (try self.managed.get(i) otherwise panic("stablePartition: get OOB at i (less)")).clone()
 				if cmp(v, pv) == core.Ordering.lessThan 'toScratch2'
 					scratch.push(v)
 					k = try k + 1 otherwise panic("out of range")
@@ -102,13 +102,13 @@ export extension Array
 			// copying from the high end down so we never overwrite an unread slot.
 			var src = try lo + geCount otherwise panic("out of range")
 			while src > lo 'shiftGe'
-				try self.managed.set(src - 1 + lessCount, value: try self.managed.get(src - 1) otherwise panic("stablePartition: get OOB during shift")) otherwise panic("stablePartition: set OOB during shift")
+				try self.managed.set(src - 1 + lessCount, value: try self.managed.get(src - 1).clone() otherwise panic("stablePartition: get OOB during shift")) otherwise panic("stablePartition: set OOB during shift")
 				src = src - 1
 			end 'shiftGe'
 			var out = lo
 			var s = 0 as ElementIndex
 			while s < lessCount 'writeLess'
-				try self.managed.set(out, value: try scratch.get(s) otherwise panic("stablePartition: scratch.get OOB (less)")) otherwise panic("stablePartition: set OOB at out (less)")
+				try self.managed.set(out, value: try scratch.get(s).clone() otherwise panic("stablePartition: scratch.get OOB (less)")) otherwise panic("stablePartition: set OOB at out (less)")
 				out = try out + 1 otherwise panic("out of range")
 				s = s + 1
 			end 'writeLess'

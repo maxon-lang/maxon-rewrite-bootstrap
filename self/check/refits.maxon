@@ -284,9 +284,9 @@ function joinedReceiver(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		return receiver
 	end 'writes'
 	// The argument is not typed yet: the let it names is.
-	let entry = try c.typing.locals.get(local as Count) otherwise panic("check: a name reads a local that is not declared")
+	let declared = (try c.typing.locals.get(local as Count) otherwise panic("check: a name reads a local that is not declared")).ty
 	let off = offsetOf(c, p: p, ms: ms, node: call)
-	let joined = joinedConstants(c, p: p, ms: ms, off: off, ta: receiver, tb: entry.ty, errs: errs)
+	let joined = joinedConstants(c, p: p, ms: ms, off: off, ta: receiver, tb: declared, errs: errs)
 	if joined == ast.noType then return receiver
 	if not coerce(c, p: p, ms: ms, node: obj, at: off, src: receiver, target: joined, wrong: Mismatch.expectedGot, errs: errs) 'unfit'
 		return ast.noType

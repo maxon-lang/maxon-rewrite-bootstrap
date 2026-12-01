@@ -330,7 +330,7 @@ export type CarryPairs
 	end 'write'
 
 	function instr(i Count) returns ir.Instr
-		return try xs.get(i) otherwise panic("opt: a place past the block's")
+		return try xs.get(i).clone() otherwise panic("opt: a place past the block's")
 	end 'instr'
 
 	function setInstr(mutates self, i Count, consumes x ir.Instr)

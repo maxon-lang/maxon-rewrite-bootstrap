@@ -908,11 +908,11 @@ function regAt(a ir.RegList, i Count) returns ir.Reg
 end 'regAt'
 
 function edgeAt(a SwitchEdges, i Count) returns SwitchEdge
-	return try a.get(i) otherwise panic("opt: an arm past its list")
+	return try a.get(i).clone() otherwise panic("opt: an arm past its list")
 end 'edgeAt'
 
 function runAt(a SwitchRuns, i Count) returns SwitchRun
-	return try a.get(i) otherwise panic("opt: a run past its list")
+	return try a.get(i).clone() otherwise panic("opt: a run past its list")
 end 'runAt'
 
 function setCount(mutates a Array with Count, i Count, v Count)
