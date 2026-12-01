@@ -60,6 +60,7 @@ function transformStmtAndExpr(mutates line SourceLine, mutates w Warner)
 	toks = rewriteClosureParams(toks, line: line, w: w)
 	toks = rewriteTupleElements(toks)
 	toks = rewriteToStringCalls(toks)
+	toks = rewriteWriteStdout(toks)
 	line.code = toks.clone()
 	// The checks of the statement's head.
 	let head = textAt(toks, at: 0)

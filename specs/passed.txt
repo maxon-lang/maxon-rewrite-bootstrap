@@ -1171,6 +1171,7 @@ builtins-sleep.md: builtins-sleep.statement-position
 builtins-sleep.md: builtins-sleep.unknown-member-in-statement-position
 builtins-type.md: builtins-type.bits-to-float
 builtins-type.md: builtins-type.bits-to-float-round-trip
+builtins-type.md: builtins-type.direct-write-stdout @arm64-macos
 builtins-type.md: builtins-type.directory-exists
 builtins-type.md: builtins-type.error.bits-to-float-bool-arg
 builtins-type.md: builtins-type.error.bits-to-float-managed-arg
