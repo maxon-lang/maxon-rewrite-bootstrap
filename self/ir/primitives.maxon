@@ -330,6 +330,18 @@ end 'visitFromExpr'
 function lowerIntrinsic(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite) returns Reg
 	let op = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.fn).intrinsic
 	if ownsOperands(op) then return intrinsicCall(l, p: p, ms: ms, op: op, c: c, recv: noReg, args: RegList.create(0))
+	if op == ast.Intrinsic.intrArrayAppend 'append'
+		let slice = fusableSlice(l, p: p, ms: ms, c: c)
+		if slice != 0 'fused'
+			let mark = l.pending.count()
+			let target = lowerRead(l, p: p, ms: ms, e: c.receiver)
+			let sliceSite = callSite(l, p: p, node: slice)
+			let box = arrayOfCall(l, p: p, ms: ms, c: c)
+			appendSliceThrough(l, p: p, ms: ms, t: c.ordered[0], slice: sliceSite, box: box, arr: target)
+			popPending(l, n: mark)
+			return konst(l, value: 0 as Word)
+		end 'fused'
+	end 'append'
 	let mark = l.pending.count()
 	var recv = noReg
 	if c.receiver != 0 then recv = lowerRead(l, p: p, ms: ms, e: c.receiver)

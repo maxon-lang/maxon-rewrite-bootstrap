@@ -832,6 +832,40 @@ function arrayGrowZero(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	arrayFillZero(l, p: p, ms: ms, box: box, arr: arr, count: missing)
 end 'arrayGrowZero'
 
+// fusableSlice is the call of slice that the argument of an append is, made for the append alone: the argument is a try that
+// gives the slice's value or leaves the statement (ast.isTransparent), so nothing else takes the slice's value; 0 for any
+// other argument. Such an append is lowered as the slice's checks and one span appended from its array (appendSliceOf).
+function fusableSlice(l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite) returns ast.NodeID
+	if c.receiver == 0 or c.ordered.count() != 1 then return 0 as ast.NodeID
+	let argument = c.ordered[0]
+	if argument == 0 or p.modules[l.mi].tree.kindOf(argument) != ast.NodeKind.tryExpr or not ast.isTransparent(p.modules[l.mi].tree, e: argument) then return 0 as ast.NodeID
+	let covered = ast.tryExprE(p.modules[l.mi].tree, id: argument)
+	if p.modules[l.mi].tree.kindOf(covered) != ast.NodeKind.callExpr then return 0 as ast.NodeID
+	let info = callInfoAt(p, module: l.module, node: covered)
+	if info.kind == ast.CallKind.callBound or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).intrinsic != ast.Intrinsic.intrArraySlice then return 0 as ast.NodeID
+	if ast.callReceiver(p.modules[l.mi].tree, e: covered, kind: info.kind) == 0 then return 0 as ast.NodeID
+	return covered
+end 'fusableSlice'
+
+// appendSliceOf appends to arr the elements of the slice call's array from its start to below its end, failing with the
+// slice's indexOutOfBounds, before anything is appended, where the slice would: the checks arraySlice makes, then one span
+// (appendSpan), with no array made for the slice.
+function appendSliceOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, slice CallSite, box ArrayBox, arr Reg)
+	let mark = l.pending.count()
+	let source = lowerRead(l, p: p, ms: ms, e: slice.receiver)
+	let start = lowerConverted(l, p: p, ms: ms, e: slice.ordered[0], target: slice.info.paramSpecs[0].ty)
+	let endIndex = lowerConverted(l, p: p, ms: ms, e: slice.ordered[1], target: slice.info.paramSpecs[1].ty)
+	popPending(l, n: mark)
+	let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
+	failUnless(l, p: p, ms: ms, cond: ordered, errorCase: ast.errorIndexOutOfBounds)
+	let length = arrayLength(l, p: p, ms: ms, box: box, arr: source)
+	let within = compare(l, op: CmpOp.cmpLe, a: endIndex, b: length, unsigned: true)
+	failUnless(l, p: p, ms: ms, cond: within, errorCase: ast.errorIndexOutOfBounds)
+	let span = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newBin(span, op: BinOp.binSub, left: endIndex, right: start, unsigned: true, fail: noBlock))
+	appendSpan(l, p: p, ms: ms, box: box, arr: arr, other: source, start: start, span: span)
+end 'appendSliceOf'
+
 // arraySlice is a new array of copies of the elements from start to below endIndex, which fails with indexOutOfBounds unless
 // start is not above endIndex and endIndex is not above the length, as maxon's slice does.
 function arraySlice(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, start Reg, endIndex Reg) returns Reg

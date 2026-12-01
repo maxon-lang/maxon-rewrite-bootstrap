@@ -2506,6 +2506,10 @@ An element whose copy is its bytes (`ir.plainElementBytes`: a byte, a word of no
 copied with the rest of its span in one copy of the bytes: a slice and an append (`ir.appendSpan`) call `rt.array.appendSpan`,
 which makes the room once, and the array's copy routine copies its buffer whole (`copyPlain`). Any other element, a String or
 a box, is copied one at a time, a slice's and an append's into room reserved for the span first.
+An append whose argument is a slice made for it alone, `out.append(try source.slice(a, endIndex: b) otherwise …)` with a
+fallback that leaves (`ast.isTransparent`), is the slice's own bounds checks, its failure going where the try sends it
+before anything is appended, and then one span appended straight from the source (`ir.appendSliceOf`): no array is made
+for the slice, and the elements are copied once.
 A record of any kind but a tuple keeps the words of a field held in place among its own, one after another in
 declaration order (`ir.inlineFieldWords`; `recordFieldOffset` counts them), so records nest at any depth up to
 `deepestInline`: a field read is the address of the field's words (`fieldaddr`, a borrow of the record), an assignment
