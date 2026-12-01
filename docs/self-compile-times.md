@@ -290,6 +290,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 4fda5719 | A map's get lends: Map.get, StringMap.get and IntMap.get return the value where it lies, and the IR's record accessors lend theirs | 183266 | 1435 | 1396 | 1418 | 7405032 | 694.2 | — | joyces-macbook-pro.local arm64-macos |  | 942 |
 | 2026-11-30 | b031b447 | fuzz: the services template takes its promises out of their arrays by drain | 183266 | 1411 | 1409 | 1407 | 7405032 | 699.8 | — | joyces-macbook-pro.local arm64-macos |  | 946 |
 | 2026-11-30 | 40e36050 | layout: one blank line after a body's leading clause lines, before its first statement | 183388 | 1403 | 1410 | 1404 | 7409000 | 689.3 | — | joyces-macbook-pro.local arm64-macos |  | 949 |
+| 2026-12-01 | ae18afde | parallel: `@workers n` above a parallel loop caps its chunks in flight; WorkerCount, a count from 1, is its operand and processorCount's result | 183556 | 1407 | 1409 | 1403 | 7417320 | 693.0 | — | joyces-macbook-pro.local arm64-macos |  | 936 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
