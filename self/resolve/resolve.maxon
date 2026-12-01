@@ -1943,9 +1943,10 @@ function refuseSiblingIn(mutates r Resolver, p ast.Project, tr ast.NodeID, owner
 	for i in 0 upto r.tree.listLen(elemsRef) 'elems'
 		refuseSiblingIn(r, p: p, tr: r.tree.listAt(elemsRef, index: i) as ast.NodeID, owner: owner, aliases: aliases, errs: errs)
 	end 'elems'
-	match r.res.decls.get(tr as Count) 'bound'
-		some(ref) then refuseIfSibling(r, p: p, tr: tr, ref: ref, owner: owner, aliases: aliases, errs: errs)
-		none then break
+	var boundSlot as Count
+	if r.res.decls.find(tr as Count, slot: boundSlot) 'bound'
+		let ref = r.res.decls.valueAt(boundSlot).clone()
+		refuseIfSibling(r, p: p, tr: tr, ref: ref, owner: owner, aliases: aliases, errs: errs)
 	end 'bound'
 	let argsRef = ast.typeRefTypeArgsRef(r.tree, id: tr)
 	for i in 0 upto r.tree.listLen(argsRef) 'args'

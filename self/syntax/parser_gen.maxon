@@ -169,7 +169,7 @@ type ListStacks
 	var ids_TypeRef_Qualifier as ListStack with diag.U32
 	var ids_TypeRef_Elems as ListStack with diag.U32
 	var ids_aliasTypeArgs as ListStack with diag.U32
-	var ids_typeArgs as ListStack with diag.U32
+	var ids_TypeRef_TypeArgs as ListStack with diag.U32
 	var ids_Constraint_Bounds as ListStack with diag.U32
 	var ids_conformsClause as ListStack with diag.U32
 	var ids_extendsClause as ListStack with diag.U32
@@ -206,7 +206,7 @@ type ListStacks
 	var ptr_FuncSig as ListStack with ast.FuncSig
 
 	static function new() returns ListStacks
-		return ListStacks{ids_FuncType_Params: ListStack.new(), ids_TypeRef_Qualifier: ListStack.new(), ids_TypeRef_Elems: ListStack.new(), ids_aliasTypeArgs: ListStack.new(), ids_typeArgs: ListStack.new(), ids_Constraint_Bounds: ListStack.new(), ids_conformsClause: ListStack.new(), ids_extendsClause: ListStack.new(), ids_FuncSig_Requires: ListStack.new(), ids_block: ListStack.new(), ids_funcBody: ListStack.new(), ids_DestructStmt_Names: ListStack.new(), ids_TupleAssignStmt_Targets: ListStack.new(), ids_IfStmt_Else: ListStack.new(), ids_IfStmt_Then: ListStack.new(), ids_IfTryStmt_Else: ListStack.new(), ids_ForStmt_Settings: ListStack.new(), ids_ForStmt_Vars: ListStack.new(), ids_MatchCore_Arms: ListStack.new(), ids_MatchArm_Patterns: ListStack.new(), ids_Pattern_Bindings: ListStack.new(), ids_IndexExpr_Args: ListStack.new(), ids_CallExpr_Args: ListStack.new(), ids_TupleExpr_Elems: ListStack.new(), ids_StructLitExpr_Fields: ListStack.new(), ids_CollectionLitExpr_Elems: ListStack.new(), ids_CollectionLitExpr_Values: ListStack.new(), ids_ClosureExpr_Params: ListStack.new(), ids_ClosureExpr_Body: ListStack.new(), ptr_Param: ListStack.new(), ptr_AliasDecl: ListStack.new(), ptr_FieldDecl: ListStack.new(), ptr_ConstDecl: ListStack.new(), ptr_FuncDecl: ListStack.new(), ptr_EnumCaseDecl: ListStack.new(), ptr_UnionCaseDecl: ListStack.new(), ptr_TypeParam: ListStack.new(), ptr_Constraint: ListStack.new(), ptr_FuncSig: ListStack.new()}
+		return ListStacks{ids_FuncType_Params: ListStack.new(), ids_TypeRef_Qualifier: ListStack.new(), ids_TypeRef_Elems: ListStack.new(), ids_aliasTypeArgs: ListStack.new(), ids_TypeRef_TypeArgs: ListStack.new(), ids_Constraint_Bounds: ListStack.new(), ids_conformsClause: ListStack.new(), ids_extendsClause: ListStack.new(), ids_FuncSig_Requires: ListStack.new(), ids_block: ListStack.new(), ids_funcBody: ListStack.new(), ids_DestructStmt_Names: ListStack.new(), ids_TupleAssignStmt_Targets: ListStack.new(), ids_IfStmt_Else: ListStack.new(), ids_IfStmt_Then: ListStack.new(), ids_IfTryStmt_Else: ListStack.new(), ids_ForStmt_Settings: ListStack.new(), ids_ForStmt_Vars: ListStack.new(), ids_MatchCore_Arms: ListStack.new(), ids_MatchArm_Patterns: ListStack.new(), ids_Pattern_Bindings: ListStack.new(), ids_IndexExpr_Args: ListStack.new(), ids_CallExpr_Args: ListStack.new(), ids_TupleExpr_Elems: ListStack.new(), ids_StructLitExpr_Fields: ListStack.new(), ids_CollectionLitExpr_Elems: ListStack.new(), ids_CollectionLitExpr_Values: ListStack.new(), ids_ClosureExpr_Params: ListStack.new(), ids_ClosureExpr_Body: ListStack.new(), ptr_Param: ListStack.new(), ptr_AliasDecl: ListStack.new(), ptr_FieldDecl: ListStack.new(), ptr_ConstDecl: ListStack.new(), ptr_FuncDecl: ListStack.new(), ptr_EnumCaseDecl: ListStack.new(), ptr_UnionCaseDecl: ListStack.new(), ptr_TypeParam: ListStack.new(), ptr_Constraint: ListStack.new(), ptr_FuncSig: ListStack.new()}
 	end 'new'
 
 	function reset(mutates self)
@@ -214,7 +214,7 @@ type ListStacks
 		ids_TypeRef_Qualifier.reset()
 		ids_TypeRef_Elems.reset()
 		ids_aliasTypeArgs.reset()
-		ids_typeArgs.reset()
+		ids_TypeRef_TypeArgs.reset()
 		ids_Constraint_Bounds.reset()
 		ids_conformsClause.reset()
 		ids_extendsClause.reset()
@@ -1144,6 +1144,7 @@ function parseTypeRef(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newTypeRef(p.tree, start: t)
 	let mark_n_Qualifier = p.lists.ids_TypeRef_Qualifier.mark()
+	let mark_n_TypeArgs = p.lists.ids_TypeRef_TypeArgs.mark()
 	let mark_n_Elems = p.lists.ids_TypeRef_Elems.mark()
 	if p.inSet(lookahead35) and p.atTypeName() 'b1'
 		while p.at(TokenKind.kw_export) or (p.at(TokenKind.name) and p.peekIs(TokenKind.dot)) 'b2'
@@ -1163,33 +1164,53 @@ function parseTypeRef(mutates p Parser) returns ast.NodeID throws SyntaxError
 				let v5 = try parseTypeCount(p)
 				ast.setTypeRefCount(p.tree, id: n, value: v5)
 			end 'b6'
-			let v6 = try parseTypeArgs(p)
-			ast.setTypeRefTypeArgsRef(p.tree, id: n, ref: v6)
+			if p.at(TokenKind.lParen) and p.peekIn(lookahead8) 'b7'
+				try p.pass(TokenKind.lParen, what: "'('")
+				ast.setTypeRefIsList(p.tree, id: n)
+				let v6 = try parseTypeRef(p)
+				let v7 = v6 as diag.U32
+				p.lists.ids_TypeRef_TypeArgs.push(v7)
+				while p.at(TokenKind.comma) 'b8'
+					try p.pass(TokenKind.comma, what: "','")
+					let v8 = try parseTypeRef(p)
+					let v9 = v8 as diag.U32
+					p.lists.ids_TypeRef_TypeArgs.push(v9)
+				end 'b8'
+				try p.pass(TokenKind.rParen, what: "')'")
+			end 'b7' else if p.inSet(lookahead8) 'b9'
+				let v10 = try parseTypeRef(p)
+				let v11 = v10 as diag.U32
+				p.lists.ids_TypeRef_TypeArgs.push(v11)
+			end 'b9' else 'b10'
+				throw p.expected("'Self', 'export', 'int', '(' or a name")
+			end 'b10'
 		end 'b5'
-	end 'b1' else if p.at(TokenKind.lParen) 'b7'
+	end 'b1' else if p.at(TokenKind.lParen) 'b11'
 		try p.pass(TokenKind.lParen, what: "'('")
 		ast.setTypeRefIsTuple(p.tree, id: n)
-		let v7 = try parseTypeRef(p)
-		let v8 = v7 as diag.U32
-		p.lists.ids_TypeRef_Elems.push(v8)
+		let v12 = try parseTypeRef(p)
+		let v13 = v12 as diag.U32
+		p.lists.ids_TypeRef_Elems.push(v13)
 		try p.pass(TokenKind.comma, what: "','")
-		let v9 = try parseTypeRef(p)
-		let v10 = v9 as diag.U32
-		p.lists.ids_TypeRef_Elems.push(v10)
-		while p.at(TokenKind.comma) 'b8'
+		let v14 = try parseTypeRef(p)
+		let v15 = v14 as diag.U32
+		p.lists.ids_TypeRef_Elems.push(v15)
+		while p.at(TokenKind.comma) 'b12'
 			try p.pass(TokenKind.comma, what: "','")
-			let v11 = try parseTypeRef(p)
-			let v12 = v11 as diag.U32
-			p.lists.ids_TypeRef_Elems.push(v12)
-		end 'b8'
+			let v16 = try parseTypeRef(p)
+			let v17 = v16 as diag.U32
+			p.lists.ids_TypeRef_Elems.push(v17)
+		end 'b12'
 		try p.pass(TokenKind.rParen, what: "')'")
-	end 'b7' else 'b9'
+	end 'b11' else 'b13'
 		throw p.expected("'Self', 'export', 'int', '(' or a name")
-	end 'b9'
-	let v13 = takeIDs(p.tree, stack: p.lists.ids_TypeRef_Qualifier, mark: mark_n_Qualifier)
-	ast.setTypeRefQualifierRef(p.tree, id: n, ref: v13)
-	let v14 = takeIDs(p.tree, stack: p.lists.ids_TypeRef_Elems, mark: mark_n_Elems)
-	ast.setTypeRefElemsRef(p.tree, id: n, ref: v14)
+	end 'b13'
+	let v18 = takeIDs(p.tree, stack: p.lists.ids_TypeRef_Qualifier, mark: mark_n_Qualifier)
+	ast.setTypeRefQualifierRef(p.tree, id: n, ref: v18)
+	let v19 = takeIDs(p.tree, stack: p.lists.ids_TypeRef_TypeArgs, mark: mark_n_TypeArgs)
+	ast.setTypeRefTypeArgsRef(p.tree, id: n, ref: v19)
+	let v20 = takeIDs(p.tree, stack: p.lists.ids_TypeRef_Elems, mark: mark_n_Elems)
+	ast.setTypeRefElemsRef(p.tree, id: n, ref: v20)
 	return n
 end 'parseTypeRef'
 
@@ -1206,33 +1227,6 @@ function parseTypeCount(mutates p Parser) returns ast.NodeID throws SyntaxError
 	ast.setTypeCountValue(p.tree, id: n, value: v2)
 	return n
 end 'parseTypeCount'
-
-function parseTypeArgs(mutates p Parser) returns diag.U32 throws SyntaxError
-	var args = 0 as diag.U32
-	let mark_args = p.lists.ids_typeArgs.mark()
-	if p.at(TokenKind.lParen) and p.peekIn(lookahead8) 'b1'
-		try p.pass(TokenKind.lParen, what: "'('")
-		let v1 = try parseTypeRef(p)
-		let v2 = v1 as diag.U32
-		p.lists.ids_typeArgs.push(v2)
-		while p.at(TokenKind.comma) 'b2'
-			try p.pass(TokenKind.comma, what: "','")
-			let v3 = try parseTypeRef(p)
-			let v4 = v3 as diag.U32
-			p.lists.ids_typeArgs.push(v4)
-		end 'b2'
-		try p.pass(TokenKind.rParen, what: "')'")
-	end 'b1' else if p.inSet(lookahead8) 'b3'
-		let v5 = try parseTypeRef(p)
-		let v6 = v5 as diag.U32
-		p.lists.ids_typeArgs.push(v6)
-	end 'b3' else 'b4'
-		throw p.expected("type arguments")
-	end 'b4'
-	let v7 = takeIDs(p.tree, stack: p.lists.ids_typeArgs, mark: mark_args)
-	args = v7
-	return args
-end 'parseTypeArgs'
 
 function parseUsesClause(mutates p Parser) returns ast.TypeParamList throws SyntaxError
 	var params = ast.TypeParamList.create(0)
