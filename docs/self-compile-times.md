@@ -354,6 +354,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | cc95a816 | Generics stage 6: a static called through its generic type's bare name may leave a parameter erased | 190721 | 2064 | 2166 | 2073 | 7946872 | 713.0 | 740.8 | desky x64-windows |  | 1482 |
 | 2026-12-01 | 69e2292c | Spec tests: maxon's E2015 for a typealias of a plain name and a field read alone, and E3195 for create without a capacity | 190744 | 1463 | 1508 | 1456 | 7714860 | 719.9 | — | joyces-macbook-pro.local arm64-macos |  | 979 |
 | 2026-12-01 | 35543e09 | Spec tests: maxon's E3152 for any __Raw call outside the runtime, E3011 for a handle of a type nothing spawns | 190761 | 1458 | 1494 | 1465 | 7715884 | 718.6 | — | joyces-macbook-pro.local arm64-macos |  | 985 |
+| 2026-12-01 | ba4f0a2a | Spec tests: a parameter that maxon's parser refuses keeps maxon's spelling; a closure's capture write skips | 190762 | 1456 | 1516 | 1472 | 7716012 | 710.2 | — | joyces-macbook-pro.local arm64-macos |  | 978 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
