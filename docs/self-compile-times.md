@@ -251,6 +251,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | 342f2ac9 | The renewed seeds bound an 'and' by its non-negative operand, so the three masks of ir/spans and the arm64 immediate are plain casts again and table.masked is deleted | 177663 | 2217 | 2291 | 2025 | 7396215 | 674.5 | 699.0 | desky x64-windows | C2 +7.0%, ms per 1000 lines +6.6% | 1489 |
 | 2026-11-30 | 061e7103 | sha2: SHA-512 and SHA-384 compress on arm64's SHA-512 instructions where the processor has them: runtime/sha512.maxon is Go's arm64 routine step for step (__Builtins.cpuHasSha512 and sha512Blocks), the probe reads macOS's hw.optional.arm.FEAT_SHA512 and Linux's HWCAP_SHA512, and x64 answers false; 1,778 MB/s at 16 KiB against 610 before and Go's 1,804 | 177735 | 1431 | 1420 | 1368 | 7171560 | 670.3 | — | joyces-macbook-pro.local arm64-macos | C2 +3.2% | 895 |
 | 2026-11-30 | adad9a74 | Array.contains, containsSequence and equals leave their loop at the first element that decides the answer | 177737 | 2626 | 2649 | 2654 | 7399415 | 666.9 | 691.3 | eric-pc x64-windows | C2 +3.6%, ms per 1000 lines +3.2% | 1885 |
+| 2026-11-30 | cf1550b4 | An interpolation with a specifier calls a type's own toString(format) with it, as maxon hands it to a FormattedStringable | 177827 | 2005 | 2004 | 1990 | 7402615 | 678.1 | 702.5 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.1% | 1373 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
