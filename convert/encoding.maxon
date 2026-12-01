@@ -29,46 +29,6 @@ function isRefusedCharacter(r Codepoint) returns bool
 	return (r >= bidiEmbeddingFirst and r <= bidiEmbeddingLast) or (r >= bidiIsolateFirst and r <= bidiIsolateLast)
 end 'isRefusedCharacter'
 
-// Rune is a character decoded from UTF-8 and how many bytes it took: U+FFFD and one byte for malformed UTF-8, as Go's
-// utf8.DecodeRuneInString decodes it.
-type Rune
-	export var value as Codepoint
-	export var size as Count
-	export var valid as bool
-
-	static function make(value Codepoint, size Count, valid bool) returns Rune
-		return Rune{value: value, size: size, valid: valid}
-	end 'make'
-end 'Rune'
-
-function continuation(text String, at Count) returns bool
-	if at >= text.byteLength() then return false
-	let c = text.byteAt(at)
-	return c >= 128 and c < 192
-end 'continuation'
-
-// decodeRune is the character of text at at.
-function decodeRune(text String, at Count) returns Rune
-	let bad = Rune.make(runeError, size: 1, valid: false)
-	let c = text.byteAt(at) as Codepoint
-	if c < 128 then return Rune.make(c, size: 1, valid: true)
-	if c < 194 or c > 244 then return bad
-	if c < 224 'two'
-		if not continuation(text, at: try at + 1 otherwise panic("out of range")) then return bad
-		return Rune.make((c - 192) * 64 + ((text.byteAt(try at + 1 otherwise panic("out of range")) as Codepoint) - 128), size: 2, valid: true)
-	end 'two'
-	if not continuation(text, at: try at + 1 otherwise panic("out of range")) then return bad
-	let second = text.byteAt(try at + 1 otherwise panic("out of range")) as Codepoint
-	if c < 240 'three'
-		if (c == 224 and second < 160) or (c == 237 and second > 159) then return bad
-		if not continuation(text, at: try at + 2 otherwise panic("out of range")) then return bad
-		return Rune.make(try (c - 224) * 4096 + (second - 128) * 64 + ((text.byteAt(try at + 2 otherwise panic("out of range")) as Codepoint) - 128) otherwise panic("out of range"), size: 3, valid: true)
-	end 'three'
-	if (c == 240 and second < 144) or (c == 244 and second > 143) then return bad
-	if not continuation(text, at: try at + 2 otherwise panic("out of range")) or not continuation(text, at: try at + 3 otherwise panic("out of range")) then return bad
-	return Rune.make(try (c - 240) * 262144 + (second - 128) * 4096 + ((text.byteAt(try at + 2 otherwise panic("out of range")) as Codepoint) - 128) * 64 + ((text.byteAt(try at + 3 otherwise panic("out of range")) as Codepoint) - 128) otherwise panic("out of range"), size: 4, valid: true)
-end 'decodeRune'
-
 // hasRefusedText is whether src holds a refused character or malformed UTF-8 anywhere, so that a source with neither, which
 // is nearly every one, is not lexed again.
 function hasRefusedText(src String) returns bool

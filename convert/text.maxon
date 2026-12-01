@@ -40,15 +40,6 @@ function trimRightBlanks(text String) returns String
 	return text.sliceBytes(0, endPos: stop).clone()
 end 'trimRightBlanks'
 
-// tabs is count tabs.
-function tabs(count Count) returns String
-	var out = ""
-	for _ in 0 upto count 'each'
-		out = "{out}\t"
-	end 'each'
-	return out
-end 'tabs'
-
 // bytesFrom is text from the byte at start on.
 function bytesFrom(text String, start Count) returns String
 	if start >= text.byteLength() then return ""
@@ -60,6 +51,57 @@ function bytesBefore(text String, stop Count) returns String
 	if stop >= text.byteLength() then return text.clone()
 	return text.sliceBytes(0, endPos: stop).clone()
 end 'bytesBefore'
+
+// Depth is how deep brackets nest, which a stray closing bracket takes below zero.
+typealias Depth = int(-9223372036854775808 to 9223372036854775807)
+
+// interpolationParts are the innermost interpolations of a string's text, each `{...}` with no brace inside it, braces
+// included, in order.
+function interpolationParts(text String) returns StringArray
+	var parts = StringArray.create(0)
+	let n = text.byteLength()
+	var i = 0 as Count
+	while i < n 'parts'
+		if text.byteAt(i) != openBraceByte 'other'
+			i = i + 1
+			continue 'parts'
+		end 'other'
+		var j = i + 1
+		while j < n and text.byteAt(j) != openBraceByte and text.byteAt(j) != closeBraceByte 'inner'
+			j = j + 1
+		end 'inner'
+		if j >= n then return parts
+		if text.byteAt(j) == openBraceByte 'nested'
+			i = j
+			continue 'parts'
+		end 'nested'
+		parts.push(text.sliceBytes(i, endPos: j + 1).clone())
+		i = j + 1
+	end 'parts'
+	return parts
+end 'interpolationParts'
+
+// hasWord is whether text holds word with no letter, digit or underscore right before it (nor a dot, where dotBefore is
+// set) and none right after it (nor a dot, where dotAfter is set).
+function hasWord(text String, word String, dotBefore bool, dotAfter bool) returns bool
+	var from = 0 as Count
+	while true 'scan'
+		let found = indexOf(text, needle: word, from: from)
+		if not found.found then return false
+		from = try found.at + 1 otherwise panic("out of range")
+		if found.at > 0 'before'
+			let c = text.byteAt(found.at - 1)
+			if isIdentPart(c) or (dotBefore and c == dotByte) then continue 'scan'
+		end 'before'
+		let after = try found.at + word.byteLength() otherwise panic("out of range")
+		if after < text.byteLength() 'after'
+			let c = text.byteAt(after)
+			if isIdentPart(c) or (dotAfter and c == dotByte) then continue 'scan'
+		end 'after'
+		return true
+	end 'scan'
+	return false
+end 'hasWord'
 
 // Found is where a search found its needle, if it did.
 type Found
@@ -101,19 +143,6 @@ function lastIndexOf(text String, needle String) returns Found
 	end 'scan'
 	return Found.nowhere()
 end 'lastIndexOf'
-
-// joinLines is the lines one after another, separator between each two.
-function joinTexts(parts StringArray, separator String) returns String
-	var out = ""
-	for (i, part) in parts.enumerated() 'each'
-		if i == 0 'first'
-			out = part.clone()
-		end 'first' else 'next'
-			out = "{out}{separator}{part}"
-		end 'next'
-	end 'each'
-	return out
-end 'joinTexts'
 
 // splitLinesKeepingEnds is text cut after each newline, as Go's strings.SplitAfter cuts it: the last piece is what follows the
 // last newline, empty when text ends in one.

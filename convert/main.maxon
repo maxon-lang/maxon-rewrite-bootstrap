@@ -381,6 +381,7 @@ type WarningTally
 		var kind = (try kinds.get(at) otherwise panic("convert: a kind of warning went missing")).clone()
 		kind.count = try kind.count + 1 otherwise panic("out of range")
 		if not kind.files.contains(w.file) then kind.files.push(w.file.clone())
+		try kinds.set(at, value: kind) otherwise panic("convert: a kind of warning went missing")
 	end 'add'
 
 	// text is one line per kind, most frequent first and by message among equals: the count, the number of files, and the

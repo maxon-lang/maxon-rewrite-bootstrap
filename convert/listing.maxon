@@ -34,24 +34,3 @@ function readLibraryListing(file String) returns ListingRead
 	end 'lines'
 	return ListingRead.ok(modules)
 end 'readLibraryListing'
-
-// fields are the words of text between runs of spaces, tabs and line ends, as Go's strings.Fields splits it.
-function fields(text String) returns StringArray
-	var words = StringArray.create(0)
-	var start = 0 as Count
-	var inWord = false
-	let n = text.byteLength()
-	for i in 0 upto n 'each'
-		let c = text.byteAt(i)
-		let white = c == spaceByte or c == tabByte or c == newlineByte or c == 13 or c == 11 or c == 12
-		if white and inWord 'close'
-			words.push(text.sliceBytes(start, endPos: i).clone())
-			inWord = false
-		end 'close' else if not white and not inWord 'open'
-			start = i
-			inWord = true
-		end 'open'
-	end 'each'
-	if inWord then words.push(text.sliceBytes(start, endPos: n).clone())
-	return words
-end 'fields'

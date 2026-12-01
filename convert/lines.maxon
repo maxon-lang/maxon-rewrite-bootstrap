@@ -68,6 +68,27 @@ function lineAt(lines SourceLines, at Count) returns SourceLine
 	return try lines.get(at).clone() otherwise panic("convert: a line past the last")
 end 'lineAt'
 
+// setCode gives the line at at the code.
+function setCode(mutates lines SourceLines, at Count, consumes code Tokens)
+	var line = try lines.get(at).clone() otherwise panic("convert: a line past the last")
+	line.code = code
+	try lines.set(at, value: line) otherwise panic("convert: a line past the last")
+end 'setCode'
+
+// setLineText gives the token at at of the line line the text.
+function setLineText(mutates lines SourceLines, line Count, at Count, text String)
+	var l = try lines.get(line).clone() otherwise panic("convert: a line past the last")
+	setText(l.code, at: at, text: text)
+	try lines.set(line, value: l) otherwise panic("convert: a line past the last")
+end 'setLineText'
+
+// warnLine warns on the line at at.
+function warnLine(mutates w Warner, mutates lines SourceLines, at Count, message String)
+	var line = try lines.get(at).clone() otherwise panic("convert: a line past the last")
+	w.warn(line, message: message)
+	try lines.set(at, value: line) otherwise panic("convert: a line past the last")
+end 'warnLine'
+
 // nextCodeLine is the first kept line of code at or after from, or the count of the lines when there is none.
 function nextCodeLine(lines SourceLines, from Count) returns Found
 	var i = from

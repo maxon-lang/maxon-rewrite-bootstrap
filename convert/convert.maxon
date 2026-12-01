@@ -40,26 +40,38 @@ end 'InputKind'
 // ProgramNames are the names of a whole program, all its files together, which decide how a file of it names the
 // library's types.
 type ProgramNames
+	// own are the types of maxon's library that minimaxon names otherwise (Slot) and of libraryBesideBuiltins that the
+	// program declares itself, which it keeps.
+	export var own as StringArray
+	// ownLog are the types of the dropped log library that the program declares itself, which it keeps.
+	export var ownLog as StringArray
+	// spawned are the types that the program spawns, which are declared with `service` (README, "Services").
 	export var spawned as StringArray
+	// interfaceArities are the number of associated types of each generic interface that any file of the program declares, so
+	// that a conformance in one file parenthesizes the bindings of an interface another file declares.
+	export var interfaceArities as Arities
+	// usesLibrarySubprocess is whether the program runs a child through Subprocess and so names the library's types.
+	export var usesLibrarySubprocess as bool
+	// expectsError is whether the program is a spec test's that expects a compile error; errorLines are the lines of the
+	// test's block that its expectation names, and lineOffset is how many lines of the block stand before the program's.
+	export var expectsError as bool
+	export var errorLines as Counts
+	export var lineOffset as Count
 
 	static function withSpawned(consumes spawned StringArray) returns ProgramNames
-		return ProgramNames{spawned: spawned}
+		return ProgramNames{own: StringArray.create(0), ownLog: StringArray.create(0), spawned: spawned, interfaceArities: Arities.create(), usesLibrarySubprocess: false, expectsError: false, errorLines: Counts.create(0), lineOffset: 0}
 	end 'withSpawned'
 end 'ProgramNames'
 
-// Run is what one run of convert holds across the files it converts: the layouts of the formatter, and the library's
-// listing.
+// Run is what one run of convert holds across the files it converts: the layouts of the formatter, the library's listing,
+// and what it read of the library.
 type Run
 	export var layout as Layout
 	export var listing as ModulesByFile
 	export var listed as bool
+	export var library as LibraryNames
 
 	static function create() returns Run
-		return Run{layout: Layout.create(), listing: ModulesByFile.create(), listed: false}
+		return Run{layout: Layout.create(), listing: ModulesByFile.create(), listed: false, library: LibraryNames.create()}
 	end 'create'
 end 'Run'
-
-// spawnedTypesOf are the types that the source spawns.
-function spawnedTypesOf(src String) returns StringArray
-	return StringArray.create(0)
-end 'spawnedTypesOf'

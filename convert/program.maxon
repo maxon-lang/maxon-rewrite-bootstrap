@@ -7,11 +7,40 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 	text = joinBracketLines(text)
 	var lines = hoistBlocksInBrackets(splitLines(text))
 	var w = Warner.of(file.clone())
-	if kind == InputKind.sourceFile then dropBuiltinDeclarations(lines)
+	if kind == InputKind.sourceFile 'source'
+		let root = libraryRoot(file)
+		if root != "" 'library'
+			run.library.readHelpers(root)
+			exportMembersNamingHelpers(lines, helpers: run.library.helpers, dir: directoryOf(file))
+			dropLiteralMarkers(lines)
+		end 'library'
+		dropBuiltinDeclarations(lines)
+		if root != "" 'visibility'
+			keepProvidedDeclarations(file, lines: lines)
+			exportDeclarationsNamedElsewhere(lines, named: namedByOtherModules(run, root: root, file: file))
+		end 'visibility'
+	end 'source'
+	rewriteTypeNames(lines)
+	renameLibraryTypes(lines, ownTypes: names.own)
+	if kind == InputKind.specProgram and names.usesLibrarySubprocess then renameProgramBesideBuiltins(lines, own: names.own)
 	joinEndOtherwise(lines)
 	rewriteDestructors(lines, w: w)
-	transformLines(lines, otherFiles: Arities.create(), w: w)
+	rewriteStringBuilders(lines)
+	lines = rewriteFilledPrefix(lines)
+	rewriteWithIterator(lines, w: w)
+	dropMailboxCapacity(lines, w: w)
+	if kind == InputKind.specProgram then warnDroppedLibrary(lines, own: names.ownLog, w: w)
+	drainPromiseLoops(lines)
+	dropDiscardsOfExistingValues(lines, names: names, w: w)
+	transformLines(lines, otherFiles: names.interfaceArities, w: w)
+	if kind == InputKind.specProgram 'endings'
+		lines = rewriteSocketEndings(lines, expectsError: names.expectsError)
+		lines = pinMaxonSuites(lines)
+	end 'endings'
+	rewriteFileBuffers(lines)
 	warnIdentityOperators(lines, w: w)
+	if kind == InputKind.specProgram then lines = writeOwners(lines)
+	writeSpawnedTypesAsServices(lines, spawned: names.spawned)
 	let candidate = renderFallbackLayout(lines)
 	var laid = run.layout.format(candidate)
 	if laid.formatted and kind == InputKind.sourceFile then laid.text = writeLineIfs(laid.text)

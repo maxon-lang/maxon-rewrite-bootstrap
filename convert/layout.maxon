@@ -181,20 +181,6 @@ function fail(message String)
 	Process.exit(exitUsage)
 end 'fail'
 
-// temporaryDirectory is the system's directory of temporary files, as Go's os.TempDir finds it.
-function temporaryDirectory() returns String
-	if executableSuffix() != "" 'windows'
-		let named = try Process.environmentVariable("TMP") otherwise ""
-		if named != "" then return named
-		let other = try Process.environmentVariable("TEMP") otherwise ""
-		if other != "" then return other
-		return try Process.environmentVariable("USERPROFILE") otherwise "C:\\Windows"
-	end 'windows'
-	let named = try Process.environmentVariable("TMPDIR") otherwise ""
-	if named != "" then return named
-	return "/tmp"
-end 'temporaryDirectory'
-
 // formatTexts formats texts in one run of the compiler, each as a file of its own in a scratch directory, and gives what
 // each became, in their order.
 function formatTexts(texts StringArray, compiler String, dir String, batch Count) returns LaidOuts
