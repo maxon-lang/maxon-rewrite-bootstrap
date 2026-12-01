@@ -6794,9 +6794,11 @@ parameter-reassignment.md: a-mutable-parameter-takes-a-var-and-the-caller-sees-t
 parameter-reassignment.md: a-parameter-copied-into-a-local-var-may-be-reassigned
 parameter-reassignment.md: a-string-parameter-copied-into-a-local-var-may-be-appended-to
 parameter-reassignment.md: error.a-closure-with-a-mutable-parameter-does-not-fit-an-unmarked-function-type
+parameter-reassignment.md: error.a-factory-parameter-may-not-be-marked-mutable @arm64-macos
 parameter-reassignment.md: error.a-function-with-a-mutable-parameter-does-not-fit-an-unmarked-function-type
 parameter-reassignment.md: error.a-let-handed-to-a-mutable-parameter-is-refused
 parameter-reassignment.md: error.a-literal-handed-to-a-mutable-parameter-is-refused
+parameter-reassignment.md: error.a-message-parameter-may-not-be-marked-mutable @arm64-macos
 parameter-reassignment.md: error.a-method-reassigning-its-parameter-is-refused
 parameter-reassignment.md: error.a-parameter-reassigned-on-one-branch-is-refused
 parameter-reassignment.md: error.an-expression-handed-to-a-mutable-parameter-is-refused
@@ -7810,6 +7812,7 @@ regions-soundness.md: values-of-a-handed-back-result-taken-in-the-same-statement
 regions-soundness.md: values-read-from-an-isolated-part-leave-freely
 regions-syntax.md: a-capability-word-after-as-other-than-isolated-refused
 regions-syntax.md: capability-word-on-a-payload-union-parameter-and-result-runs
+regions-syntax.md: capability-word-on-a-value-type-refused @arm64-macos
 regions-syntax.md: capability-words-as-names-and-operands-compile-and-run
 regions-syntax.md: mutable-tuple-item-refused
 regions-syntax.md: region-operator-word-before-a-spaced-parenthesis-is-the-operator

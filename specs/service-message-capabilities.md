@@ -574,7 +574,7 @@ service Relay
 		return Self{seen: 0}
 	end 'create'
 
-	export function tell(consumes signal Signal)
+	export function tell(signal isolated Signal)
 		self.seen = self.seen + 1
 	end 'tell'
 end 'Relay'

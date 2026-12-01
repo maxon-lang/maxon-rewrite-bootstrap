@@ -5707,6 +5707,7 @@ error E3186: <fragment>:23:18: argument 'h.n' is read by another operand of this
 ```
 
 <!-- test: captured-record-field-cell-before -->
+<!-- skip: language difference: a closure writes what it captured only where its function type mutates captures, so a closure that hands a capture to a mutates parameter is E3210 before maxon's exclusivity check reaches the operands (README, Where it differs from Maxon: Function values) -->
 <!-- positions: moved -->
 A field of a captured record is handed by reference inside a closure body and read by an earlier operand of the same statement.
 

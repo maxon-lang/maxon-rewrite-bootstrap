@@ -31,6 +31,7 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 	if kind == InputKind.specProgram then warnDroppedLibrary(lines, own: names.ownLog, w: w)
 	drainPromiseLoops(lines)
 	dropDiscardsOfExistingValues(lines, names: names, w: w)
+	markParseErrorLines(lines, names: names)
 	transformLines(lines, otherFiles: names.interfaceArities, w: w)
 	if kind == InputKind.specProgram 'endings'
 		lines = rewriteSocketEndings(lines, expectsError: names.expectsError)
@@ -45,3 +46,16 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 	if laid.formatted and kind == InputKind.sourceFile then laid.text = writeLineIfs(laid.text)
 	return ConvertResult.make(laid.text.clone(), warnings: w.warnings.clone(), formatted: laid.formatted, rejected: laid.rejected.clone())
 end 'convertProgram'
+
+// markParseErrorLines marks the lines that a spec test expects maxon's parser to refuse, which keep maxon's spelling.
+function markParseErrorLines(mutates lines SourceLines, names ProgramNames)
+	if not names.expectsError or names.parseErrorLines.count() == 0 then return
+	for i in 0 upto lines.count() 'lines'
+		var line = lines.get(i).clone()
+		// maxon numbers the lines of a fragment from the line of its opening fence.
+		if names.parseErrorLines.contains(try names.lineOffset + line.origLine + 1 otherwise panic("out of range")) 'parse'
+			line.keepsSyntax = true
+			lines.set(i, value: line)
+		end 'parse'
+	end 'lines'
+end 'markParseErrorLines'

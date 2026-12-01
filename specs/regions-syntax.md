@@ -23,13 +23,12 @@ or function-type parameter of a value type is the one exception: it makes the pa
 ## Tests
 
 <!-- test: capability-word-on-a-value-type-refused -->
-<!-- positions: moved -->
 `immutable` qualifies a region, and a `Tally` is a number that belongs to none, so the word is refused.
 
 ```maxon
 typealias Tally = int(0 to u64.max)
 
-function echo(n frozen with Tally) returns Tally
+function echo(n immutable Tally) returns Tally
 	return n
 end 'echo'
 
@@ -44,7 +43,6 @@ error E2010: <fragment>:4:17: Expected 'a type' but got 'immutable'
 
 <!-- test: capability-word-on-a-payload-free-union-refused -->
 <!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
-<!-- positions: moved -->
 A union none of whose cases carries a payload is a plain tag value that belongs to no region, so `isolated` is refused as on an enum.
 
 ```maxon
@@ -53,7 +51,7 @@ union Mode
 	busy
 end 'Mode'
 
-function echo(consumes m Mode) returns Mode
+function echo(m isolated Mode) returns Mode
 	return m
 end 'echo'
 

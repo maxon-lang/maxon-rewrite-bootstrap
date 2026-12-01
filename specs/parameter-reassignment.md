@@ -420,7 +420,7 @@ service Counter
 		return Self{total: 0}
 	end 'create'
 
-	export function add(mutates amount Count)
+	export function add(amount mutable Count)
 		self.total = self.total + amount
 	end 'add'
 end 'Counter'
@@ -445,7 +445,7 @@ typealias Count = int(0 to 1000)
 service Counter
 	var total as Count
 
-	static function create(mutates start Count) returns Self
+	static function create(start mutable Count) returns Self
 		return Self{total: start}
 	end 'create'
 

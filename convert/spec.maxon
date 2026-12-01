@@ -129,6 +129,7 @@ function convertSpec(mutates run Run, file String, src String) returns SpecResul
 			var names = programNamesOf(testSource(lines, from: from))
 			names.expectsError = caseExpectsError(lines, from: from)
 			names.errorLines = caseErrorLines(lines, from: from)
+			names.parseErrorLines = caseParseErrorLines(lines, from: from)
 			c.names = names
 		end 'test' else if line.startsWith(specHeadingPrefix) 'heading'
 			c.closeTest()
@@ -390,6 +391,29 @@ function caseErrorLines(lines StringArray, from Count) returns Counts
 end 'caseErrorLines'
 
 // fragmentLines adds the line of each `<fragment>:L:` of text to into.
+// caseParseErrorLines is caseErrorLines of the expected errors that are maxon's parser's, E2010.
+function caseParseErrorLines(lines StringArray, from Count) returns Counts
+	var out = Counts.create(0)
+	var i = from
+	while i < lines.count() 'lines'
+		let line = lines.get(i)
+		if endsCase(line) then return out
+		let fence = openingFence(line)
+		if fence == "" 'plain'
+			i = i + 1
+			continue 'lines'
+		end 'plain'
+		let close = closingFence(lines, open: i, fence: fence)
+		if isErrorExpectation(line) 'expectation'
+			for l in slicedTexts(lines, start: i + 1, stop: close) 'expected'
+				if l.contains("error E2010:") then fragmentLines(l, into: out)
+			end 'expected'
+		end 'expectation'
+		i = try close + 1 otherwise panic("out of range")
+	end 'lines'
+	return out
+end 'caseParseErrorLines'
+
 function fragmentLines(text String, mutates into Counts)
 	let marker = "<fragment>:"
 	var from = 0 as Count

@@ -56,10 +56,12 @@ type ProgramNames
 	// test's block that its expectation names, and lineOffset is how many lines of the block stand before the program's.
 	export var expectsError as bool
 	export var errorLines as Counts
+	// parseErrorLines are the lines of the errors among errorLines that are maxon's parser's (E2010).
+	export var parseErrorLines as Counts
 	export var lineOffset as Count
 
 	static function withSpawned(consumes spawned StringArray) returns ProgramNames
-		return ProgramNames{own: StringArray.create(0), ownLog: StringArray.create(0), spawned: spawned, interfaceArities: Arities.create(), usesLibrarySubprocess: false, expectsError: false, errorLines: Counts.create(0), lineOffset: 0}
+		return ProgramNames{own: StringArray.create(0), ownLog: StringArray.create(0), spawned: spawned, interfaceArities: Arities.create(), usesLibrarySubprocess: false, expectsError: false, errorLines: Counts.create(0), parseErrorLines: Counts.create(0), lineOffset: 0}
 	end 'withSpawned'
 end 'ProgramNames'
 

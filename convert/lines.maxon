@@ -9,14 +9,17 @@ type SourceLine
 	export var origLine as Count
 	export var todos as StringArray
 	export var removed as bool
+	// keepsSyntax is a line that a spec test expects maxon's parser to refuse (E2010), whose parameters keep maxon's
+	// spelling, so minimaxon's parser refuses it too rather than reading a rewrite that means something.
+	export var keepsSyntax as bool
 
 	static function make(origLine Count) returns SourceLine
-		return SourceLine{indent: "", code: Tokens.create(0), trailing: "", comment: "", blank: false, origLine: origLine, todos: StringArray.create(0), removed: false}
+		return SourceLine{indent: "", code: Tokens.create(0), trailing: "", comment: "", blank: false, origLine: origLine, todos: StringArray.create(0), removed: false, keepsSyntax: false}
 	end 'make'
 
 	// commentOnly is a line of a comment alone, which the layout puts at the indent of the code after it.
 	static function commentOnly(consumes indent String, consumes comment String) returns SourceLine
-		return SourceLine{indent: indent, code: Tokens.create(0), trailing: "", comment: comment, blank: false, origLine: 0, todos: StringArray.create(0), removed: false}
+		return SourceLine{indent: indent, code: Tokens.create(0), trailing: "", comment: comment, blank: false, origLine: 0, todos: StringArray.create(0), removed: false, keepsSyntax: false}
 	end 'commentOnly'
 
 	// isCode is whether the line is kept and holds code.
