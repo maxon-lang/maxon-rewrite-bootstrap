@@ -367,6 +367,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | aed98d2b | ir: an arm that a match falls into takes the subject apart only where its own patterns enter it | 191089 | 1526 | 1576 | 1515 | 7736108 | 724.0 | — | joyces-macbook-pro.local arm64-macos |  | 1004 |
 | 2026-12-01 | 958b19f1 | Spec runner: Args, env, stdin, runs: alone and network directives, as maxon's runner | 191237 | 2184 | 2252 | 2123 | 7976888 | 717.3 | 742.5 | desky x64-windows |  | 1505 |
 | 2026-12-01 | a84b0add | Spec tests: slice views, cancel's wait, raw setLength and allocation counts skip under their recorded reasons | 191243 | 1480 | 1487 | 1476 | 7744044 | 717.0 | — | joyces-macbook-pro.local arm64-macos |  | 977 |
+| 2026-12-01 | 684c4fa4 | The runners take maxon's spellings: spec-test, test of a project's modules, and corpus | 191409 | 2102 | 2171 | 2359 | 7987896 | 725.5 | 752.4 | desky x64-windows | C2 +12.3%, ms per 1000 lines +12.0% | 1549 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
