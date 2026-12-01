@@ -1982,15 +1982,19 @@ function parseForStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	if p.at(TokenKind.kw_parallel) 'b1'
 		try p.pass(TokenKind.kw_parallel, what: "'parallel'")
 		ast.setForStmtIsParallel(p.tree, id: n)
-	end 'b1'
-	try p.pass(TokenKind.kw_for, what: "'for'")
-	if p.inSet(lookahead52) 'b2'
+		if p.at(TokenKind.kw_for) then try p.pass(TokenKind.kw_for, what: "'for'")
+	end 'b1' else if p.at(TokenKind.kw_for) 'b3'
+		try p.pass(TokenKind.kw_for, what: "'for'")
+	end 'b3' else 'b4'
+		throw p.expected("'for' or 'parallel'")
+	end 'b4'
+	if p.inSet(lookahead52) 'b5'
 		if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
 		let v1 = try p.next()
 		p.nameWord(v1, keywords: lookahead17)
 		let v2 = p.textRef(v1)
 		ast.setForStmtVarRef(p.tree, id: n, ref: v2)
-	end 'b2' else if p.at(TokenKind.lParen) 'b4'
+	end 'b5' else if p.at(TokenKind.lParen) 'b7'
 		try p.pass(TokenKind.lParen, what: "'('")
 		let v3 = try parseBindName(p)
 		let v4 = v3 as diag.U32
@@ -1999,41 +2003,41 @@ function parseForStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 		let v5 = try parseBindName(p)
 		let v6 = v5 as diag.U32
 		p.lists.ids_ForStmt_Vars.push(v6)
-		while p.at(TokenKind.comma) 'b5'
+		while p.at(TokenKind.comma) 'b8'
 			try p.pass(TokenKind.comma, what: "','")
 			let v7 = try parseBindName(p)
 			let v8 = v7 as diag.U32
 			p.lists.ids_ForStmt_Vars.push(v8)
-		end 'b5'
+		end 'b8'
 		try p.pass(TokenKind.rParen, what: "')'")
-	end 'b4' else 'b6'
+	end 'b7' else 'b9'
 		throw p.expected("'_', '(' or a name")
-	end 'b6'
+	end 'b9'
 	try p.pass(TokenKind.kw_in, what: "'in'")
 	let v9 = try parseExpr(p)
 	ast.setForStmtFrom(p.tree, id: n, value: v9)
-	if p.inSet(lookahead27) 'b7'
-		if p.at(TokenKind.kw_to) 'b8'
+	if p.inSet(lookahead27) 'b10'
+		if p.at(TokenKind.kw_to) 'b11'
 			try p.pass(TokenKind.kw_to, what: "'to'")
 			ast.setForStmtInclusive(p.tree, id: n)
-		end 'b8' else if p.at(TokenKind.kw_upto) 'b9'
+		end 'b11' else if p.at(TokenKind.kw_upto) 'b12'
 			try p.pass(TokenKind.kw_upto, what: "'upto'")
-		end 'b9' else 'b10'
+		end 'b12' else 'b13'
 			throw p.expected("'to' or 'upto'")
-		end 'b10'
+		end 'b13'
 		let v10 = try parseExpr(p)
 		ast.setForStmtTo(p.tree, id: n, value: v10)
-	end 'b7'
+	end 'b10'
 	let v11 = try p.expect(TokenKind.label, what: "a label")
 	let v12 = p.textRef(v11)
 	ast.setForStmtLabelRef(p.tree, id: n, ref: v12)
 	let v13 = try parseBlock(p)
 	ast.setForStmtBodyRef(p.tree, id: n, ref: v13)
 	try p.pass(TokenKind.kw_end, what: "'end'")
-	if p.inSet(lookahead6) 'b11'
+	if p.inSet(lookahead6) 'b14'
 		let v14 = try parseEndLabel(p)
 		ast.setForStmtEnd(p.tree, id: n, value: v14)
-	end 'b11'
+	end 'b14'
 	let v15 = takeIDs(p.tree, stack: p.lists.ids_ForStmt_Vars, mark: mark_n_Vars)
 	ast.setForStmtVarsRef(p.tree, id: n, ref: v15)
 	return n

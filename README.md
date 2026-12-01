@@ -6172,7 +6172,9 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
 
 ### The parallel loop
 
-`parallel for` is `for` whose iterations run at once on the processors, one obvious spelling for each need:
+`parallel for` is `for` whose iterations run at once on the processors, one obvious spelling for each need. The keyword
+`parallel` alone is its spelling to come (`parallel i in a upto b 'l'`, `parallel x in xs 'l'`, `parallel (i, x) in
+xs.enumerated() 'l'`), which the compiler accepts beside `parallel for` until the seed knows it and every program moves to it:
 
 - `parallel for i in a upto b` (or `to`) runs the body for each integer of the range;
 - `parallel for x in xs` over an `Array` lends each iteration its own element, `x`, to change: parts of it as a plain
