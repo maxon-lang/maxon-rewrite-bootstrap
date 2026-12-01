@@ -337,6 +337,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | b1306768 | The runtime's log sinks, stream and file: a table of records under green threads' mutexes, and print under a joined stream's lock | 189008 | 2062 | 2075 | 2060 | 7881720 | 716.5 | 743.5 | desky x64-windows |  | 1427 |
 | 2026-12-01 | 6f3be247 | opt: an array lent to a call that stays is a frame area when the callee's parameter leaves it where it is | 189314 | 1446 | 1463 | 1454 | 7658412 | 707.2 | — | joyces-macbook-pro.local arm64-macos |  | 970 |
 | 2026-12-01 | e3e2dde1 | A log sink of a custom writer: __LogSink with W, whose write the compiler lowers to the sink's lock around a direct call of W's write | 189605 | 2046 | 2115 | 2074 | 7900408 | 705.9 | 734.5 | desky x64-windows |  | 1474 |
+| 2026-12-01 | bfd17a2d | A frame array lent as a view to a reader that stays keeps its frame; ChaCha20-Poly1305's one-time key is made by the seal or the open | 189766 | 1466 | 1487 | 1466 | 7672748 | 708.5 | — | joyces-macbook-pro.local arm64-macos |  | 976 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
