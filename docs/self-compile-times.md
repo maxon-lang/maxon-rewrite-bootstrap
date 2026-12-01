@@ -314,6 +314,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 15c73a5f | macOS reads a link's own mode again, through the imports its seed knows | 184607 | 1435 | 1437 | 1416 | 7454760 | 694.9 | — | joyces-macbook-pro.local arm64-macos |  | 945 |
 | 2026-12-01 | 385e87b0 | A read of an element lends it with the caller's access: get, first and last of an array, a fixed array and a slot array, and a Map's get, change the element where it lies through a var | 184654 | 1426 | 1441 | 1394 | 7456936 | 697.7 | — | joyces-macbook-pro.local arm64-macos |  | 926 |
 | 2026-12-01 | 5e19ad0e | A while loop's counter keeps its bound at the top of the next trip | 184801 | 1441 | 1436 | 1406 | 7465384 | 697.9 | — | joyces-macbook-pro.local arm64-macos |  | 962 |
+| 2026-12-01 | 9b80a97b | fix copies a consumed receiver where its name ends, not after the method's name | 184806 | 1423 | 1448 | 1397 | 7465768 | 702.2 | — | joyces-macbook-pro.local arm64-macos |  | 942 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
