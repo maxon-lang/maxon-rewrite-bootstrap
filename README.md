@@ -7194,9 +7194,12 @@ their rule).
   (an integer, a `Byte`, a bool, a payload-free enum, a float) is read as a value, as a scalar is everywhere. So an element
   of any type can be read, a promise included, and none is moved out by a read: maxon's read of a promise out of an array
   moves it out at run time, which is not done here, and an element leaves an array by `pop`, `remove(at)` or `drain()`. A
-  method of a collection that hands out copies of elements (`filter`) takes the element type Copyable, so an
-  element that is not Copyable is refused there by the bound (`E3017`): a promise, which maxon refuses at the door
-  (`E3141`), and a noncopyable record or a value that holds one. A door that only moves an element in or out, drops it or
+  method of a collection that hands out copies of elements (the `filter` of a borrowed iterable, `Iterable`'s) takes the
+  element type Copyable, so an element that is not Copyable is refused there by the bound (`E3017`): a promise, which
+  maxon refuses at the door (`E3141`), and a noncopyable record or a value that holds one. An array's own `filter`
+  consumes the array instead and moves each element it keeps into the result, dropping the rest, so it takes any element
+  (`Droppable` alone), where maxon's `filter` copies the elements it keeps and leaves the array whole; a program that uses
+  the array after writes `.clone()` first. A door that only moves an element in or out, drops it or
   reads it in place (`push`, `append`, `pop`, `remove`, a `Map`'s `upsert` and `remove`, a `Cell`'s `fill`, `held` and
   `take`) takes any element, bounded `Droppable` alone where it drops one.
 - **A call that stores its argument moves it in.** `Array.append(other)` consumes `other` and moves its elements in, where

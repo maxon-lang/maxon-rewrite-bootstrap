@@ -76,6 +76,8 @@ public extension Array where Element implements core.Comparable
 end 'Array'
 
 public extension Array
+	public typealias ElementKeep = function(Element) returns bool
+
 	/// Sort in place using the supplied comparator. Stable.
 	public function sortBy(mutates self, cmp SortComparator) where Element implements Copyable
 		let lo = 0
@@ -89,4 +91,16 @@ public extension Array
 		let hi = self.managed.length()
 		self.pdqsortRange(lo, hi: hi, cmp: cmp)
 	end 'sortUnstableBy'
+
+	/// The elements that `keep` holds for, in order: the array is consumed, each kept element is moved into the result and
+	/// the rest are dropped, so nothing is copied and an element of any type is kept. A borrowed iterable's filter, which
+	/// copies, is the core's.
+	public function filter(consumes self, keep ElementKeep) returns Self where Element implements Droppable
+		var kept = Self.create(0)
+		var all = self
+		for item in all.drain() 'each'
+			if keep(item) then kept.push(item)
+		end 'each'
+		return kept
+	end 'filter'
 end 'Array'

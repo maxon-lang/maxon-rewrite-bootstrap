@@ -15,7 +15,7 @@ end 'call'
 
 function lent(words Words, s String) returns Count
 	let joined = words.map(function(w) gives "{w}{s}")
-	let long = words.filter(function(w) gives w.byteLength() > s.byteLength())
+	let long = words.clone().filter(function(w) gives w.byteLength() > s.byteLength())
 	return try joined.count() + long.count() otherwise panic("overflow")
 end 'lent'
 

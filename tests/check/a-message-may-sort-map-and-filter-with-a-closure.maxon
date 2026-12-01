@@ -23,7 +23,7 @@ service Sorter
 	end 'doubled'
 
 	export function kept(mutates self)
-		self.items = self.items.filter(function(x Amount) gives x > 1)
+		self.items = self.items.clone().filter(function(x Amount) gives x > 1)
 	end 'kept'
 end 'Sorter'
 
