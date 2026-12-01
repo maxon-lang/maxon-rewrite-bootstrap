@@ -11,7 +11,7 @@
 //	go run ./cmd/gate land [--squash --message-file=<path>] [--gated] [--dry-run] [--who=<name>] [--wait=<duration>] [--rounds=<n>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]
 //	go run ./cmd/gate suites [--host-only] <compiler> [test args...]
 //	go run ./cmd/gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>]
-//	go run ./cmd/gate seed [--staged]
+//	go run ./cmd/gate seed [--staged | --from=<rev>]
 //	go run ./cmd/gate specs [--advance-source] <maxon specs dir>
 //	go run ./cmd/gate specs --record
 //	go run ./cmd/gate stdlib [--check] <maxon stdlib dir>
@@ -59,7 +59,11 @@ const usage = `usage:
   gate selftime [--tree=<dir>] [--commit=<rev>] [--note=<text>] [--table=<file>]
                                      build self/ with the seed, C1 and C2 (the best of 3 builds) and write one row of the times, the
                                      size of C2's code, its memory and this host to docs/self-compile-times.md (README, "Tests")
-  gate seed [--staged]               renew the seeds, each proven to reproduce itself; --staged for a change of a layout\n                                     the seed bakes in, which it cannot compile the runtime of: run before committing it
+  gate seed [--staged | --from=<rev>]
+                                     renew the seeds, each proven to reproduce itself; --staged for a change of a layout
+                                     the seed bakes in, which it cannot compile the runtime of: run before committing it;
+                                     --from for a change that makes the compiler prove more than the seed: C0 is built of the
+                                     self/ and runtime/ of <rev>, an ancestor of HEAD, and builds C1 of the working tree
   gate specs [--advance-source] <maxon specs dir>
                                      regenerate specs/ from maxon's spec tests and write specs/passed.txt again; specs/SOURCE
                                      pins the content they are converted from, and the flag moves the pin on purpose
@@ -155,11 +159,11 @@ func gate() {
 	case selfTimeCommand:
 		err = selfTimeMain(h, args)
 	case "seed":
-		staged := len(args) == 1 && args[0] == "--staged"
-		if len(args) > 0 && !staged {
-			fail(errors.New("seed: the one option is --staged, for a change of a layout that the seed bakes in (seed/README.md)"))
+		opts, perr := parseSeedArgs(args)
+		if perr != nil {
+			fail(perr)
 		}
-		err = renewSeeds(h, staged)
+		err = renewSeeds(h, opts)
 		printStepTable()
 	case "specs":
 		if len(args) == 1 && args[0] == recordFlag {

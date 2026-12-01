@@ -29,17 +29,31 @@ import (
 // shares with that code, such as a String's two words: the seed can compile neither the new runtime nor code that agrees
 // with it. The seed then first builds C0, the new self/ against the runtime it was renewed with, which is HEAD's while the
 // change is not committed (stageSeed), and C0, which makes code of the new layout, builds C1 in the seed's place.
-func renewSeeds(h host, staged bool) error {
+//
+// A renewal from a revision is the one for a change that makes the compiler prove more than the seed: today's self/ then
+// holds no check that the new compiler finds needless, so the seed, which needs them, cannot build it. The seed first builds
+// C0 of the self/ and runtime/ of the revision, which it compiles, and C0, which proves what the change proves, builds C1 of
+// today's sources in the seed's place.
+func renewSeeds(h host, opts seedOptions) error {
 	if !h.windows() {
 		return errors.New("seed: the seeds are renewed on x64 Windows with WSL and the Mac's share, which run and prove all three; another host cannot run the Windows seed")
+	}
+	src, staging := opts.c0Source()
+	if opts.from != "" {
+		commit, tree, err := fromRevision(opts.from)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("seed: C0 is built of the self/ and runtime/ of %s (commit %s, tree %s)\n", opts.from, commit, tree)
+		src.revision = commit
 	}
 	if err := os.MkdirAll(binDirName, 0o755); err != nil {
 		return err
 	}
 	first := abs(h.seed)
-	if staged {
+	if staging {
 		c0 := h.compiler("c0")
-		if err := stageSeed(h, c0); err != nil {
+		if err := stageSeed(h, src, c0); err != nil {
 			return err
 		}
 		first = abs(c0)
@@ -99,34 +113,132 @@ func renewSeeds(h host, staged bool) error {
 	return nil
 }
 
-// seedStageDir is where a staged renewal puts together the seed, the runtime and the sources it builds C0 from.
+// seedStageDir is where a renewal puts together the seed, the runtime and the sources it builds C0 from.
 var seedStageDir = filepath.Join(binDirName, "seed-stage")
 
-// stagedRuntimeRevision is the commit whose runtime the seed compiles in a staged renewal: the change of the layout is
-// renewed for before it is committed, so HEAD's runtime is the one the seed was renewed with.
-const stagedRuntimeRevision = "HEAD"
+const (
+	// stagedFlag is `gate seed --staged`, the renewal for a change of a layout that the seed bakes in.
+	stagedFlag = "--staged"
+	// fromFlag is `gate seed --from=<rev>`, the renewal for a change that makes the compiler prove more than the seed.
+	fromFlag = "--from="
+	// stagedRuntimeRevision is the commit whose runtime the seed compiles in a staged renewal: the change of the layout is
+	// renewed for before it is committed, so HEAD's runtime is the one the seed was renewed with.
+	stagedRuntimeRevision = "HEAD"
+	compilerTree          = "self"
+	runtimeTree           = "runtime"
+)
 
-// stageSeed has the seed build c0 of today's self/ against the runtime of stagedRuntimeRevision. A compiler finds the
-// runtime and its own source by its executable's directory (README, "The runtime"), so the seed runs from bin/seed-stage,
-// which holds a copy of it, that runtime and today's self/; each build is uncached, since the cache does not know which
-// runtime a module was compiled against.
-func stageSeed(h host, c0 string) error {
+// seedOptions are the options of `gate seed`. At most one of them is set.
+type seedOptions struct {
+	staged bool
+	from   string
+}
+
+// parseSeedArgs reads the options of `gate seed`.
+func parseSeedArgs(args []string) (seedOptions, error) {
+	var opts seedOptions
+	for _, a := range args {
+		switch {
+		case a == stagedFlag && !opts.staged:
+			opts.staged = true
+		case strings.HasPrefix(a, fromFlag) && opts.from == "":
+			opts.from = strings.TrimPrefix(a, fromFlag)
+			if opts.from == "" {
+				return seedOptions{}, errors.New("seed: --from names the revision whose self/ and runtime/ the seed builds C0 of: --from=<rev>")
+			}
+		default:
+			return seedOptions{}, fmt.Errorf("seed: %s is no option; the options are %s, for a change of a layout that the seed bakes in, and %s<rev>, for a change that makes the compiler prove more than the seed (seed/README.md)", a, stagedFlag, fromFlag)
+		}
+	}
+	if opts.staged && opts.from != "" {
+		return seedOptions{}, fmt.Errorf("seed: %s and %s are two renewals, each with a C0 of its own: name one", stagedFlag, fromFlag)
+	}
+	return opts, nil
+}
+
+// c0Source is what the seed builds C0 of: the trees extracted from a revision, and with them, when workingSelf is set, the
+// working tree's self/.
+type c0Source struct {
+	revision    string
+	trees       []string
+	workingSelf bool
+	// what names C0 in the step, and hint is said when the seed cannot build it.
+	what, hint string
+}
+
+// c0Source is what the renewal builds C0 of, and whether it builds one: a plain renewal has the seed build C1 itself.
+//
+// Building self/ reads self/ and runtime/ alone: a compiler compiles its own source, the self/ nearest its executable,
+// without the standard library, so the stdlib/ of the revision is never staged, and a C0 is the compiler of exactly the
+// trees staged.
+func (o seedOptions) c0Source() (c0Source, bool) {
+	switch {
+	case o.staged:
+		return c0Source{
+			revision:    stagedRuntimeRevision,
+			trees:       []string{runtimeTree},
+			workingSelf: true,
+			what:        "the new self/ against the runtime of " + stagedRuntimeRevision,
+			hint:        "a staged renewal is run before the change of the layout is committed, so that the seed compiles the runtime of " + stagedRuntimeRevision,
+		}, true
+	case o.from != "":
+		return c0Source{
+			revision: o.from,
+			trees:    []string{compilerTree, runtimeTree},
+			what:     "the self/ and runtime/ of " + o.from,
+			hint:     "the revision of --from is the last one whose self/ and runtime/ the seed compiles, before the change that makes the compiler prove more",
+		}, true
+	}
+	return c0Source{}, false
+}
+
+// fromRevision is the commit and the tree of the revision of --from, which must be an ancestor of HEAD: a renewal goes from
+// the sources the seed compiles to those that follow them, never from another line of work.
+func fromRevision(rev string) (commit, tree string, err error) {
+	out, err := output(nil, "", gitCommand, "rev-parse", "--verify", "--end-of-options", rev+"^{commit}")
+	if err != nil {
+		return "", "", fmt.Errorf("%sseed: --from=%s names no commit: %w", out, rev, err)
+	}
+	commit = strings.TrimSpace(out)
+	out, err = output(nil, "", gitCommand, "merge-base", "--is-ancestor", commit, "HEAD")
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && exit.ExitCode() == 1 {
+			return "", "", fmt.Errorf("seed: --from=%s (%s) is not an ancestor of HEAD; name the last commit of this branch whose self/ and runtime/ the seed compiles", rev, commit)
+		}
+		return "", "", fmt.Errorf("%s%w", out, err)
+	}
+	out, err = output(nil, "", gitCommand, "rev-parse", "--verify", commit+"^{tree}")
+	if err != nil {
+		return "", "", fmt.Errorf("%s%w", out, err)
+	}
+	return commit, strings.TrimSpace(out), nil
+}
+
+// stageSeed has the seed build c0 of src. A compiler finds the runtime and its own source by its executable's directory
+// (README, "The runtime"), so the seed runs from bin/seed-stage, which holds a copy of it and the trees of src; each build is
+// uncached, since the cache does not know which runtime a module was compiled against.
+func stageSeed(h host, src c0Source, c0 string) error {
 	dir := seedStageDir
 	if err := os.RemoveAll(dir); err != nil {
 		return err
 	}
-	if err := extractTree(stagedRuntimeRevision, "runtime", dir); err != nil {
-		return fmt.Errorf("seed not renewed: cannot stage the runtime of %s: %w", stagedRuntimeRevision, err)
+	for _, tree := range src.trees {
+		if err := extractTree(src.revision, tree, dir); err != nil {
+			return fmt.Errorf("seed not renewed: cannot stage the %s/ of %s: %w", tree, src.revision, err)
+		}
 	}
-	if err := robocopy(context.Background(), "self", filepath.Join(dir, "self"), "/E"); err != nil {
-		return fmt.Errorf("seed not renewed: cannot stage self: %w", err)
+	if src.workingSelf {
+		if err := robocopy(context.Background(), compilerTree, filepath.Join(dir, compilerTree), "/E"); err != nil {
+			return fmt.Errorf("seed not renewed: cannot stage self: %w", err)
+		}
 	}
 	seed := filepath.Join(dir, filepath.Base(h.seed))
 	if err := copyFile(h.seed, seed); err != nil {
 		return err
 	}
-	if err := stage(filepath.Base(c0)+", the new self/ against the runtime of "+stagedRuntimeRevision, cacheOffEnvironment(), abs(seed), "build", abs(filepath.Join(dir, "self")), "-o", c0); err != nil {
-		return fmt.Errorf("%w\na staged renewal is run before the change of the layout is committed, so that the seed compiles the runtime of %s", err, stagedRuntimeRevision)
+	if err := stage(filepath.Base(c0)+", "+src.what, cacheOffEnvironment(), abs(seed), "build", abs(filepath.Join(dir, compilerTree)), "-o", c0); err != nil {
+		return fmt.Errorf("%w\n%s", err, src.hint)
 	}
 	return nil
 }

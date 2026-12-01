@@ -62,3 +62,22 @@ committed:
    and only then are the three seeds replaced.
 3. `.\check.ps1`: the gate builds its compiler from the new seed.
 4. Commit the change and the three seeds together, saying in the message that the seeds were renewed for the layout.
+
+## A change that makes the compiler prove more than the seed
+
+When the compiler learns to prove more, it refuses what it now proves needless (a `try` that cannot fail is `E3944`), so the
+change removes those from `self/` and `runtime/`, and the seed, which does not prove them, can no longer build its sources.
+Such a change lands as one commit with the seeds renewed for it, by a renewal from the revision before the removal:
+
+1. On a branch of `main`, commit the compiler's change alone, with `self/` and `runtime/` still written for the seed (the
+   seed builds that commit), then the removal of what the new compiler refuses.
+2. `.\seed.ps1 --from=<the first commit>` (`go run ./cmd/gate seed --from=<rev>`), with the removal committed or in the
+   working tree. The revision must be an ancestor of `HEAD`. The seed builds `bin\c0.exe` of the `self/` and `runtime/` of
+   that revision, from `bin\seed-stage\`, which holds a copy of the seed and those two trees (from `git archive`); building
+   `self/` reads nothing else, since a compiler compiles its own source without the standard library, so the revision's
+   `stdlib/` is not staged. C0 proves what the change proves, so it builds C1 of the working tree's `self/` and `runtime/`
+   in the seed's place, and the renewal goes on as above: C1 builds C2, C2 builds a C3 identical to it and passes the
+   suites, the Linux and macOS compilers are proven (the Mac's `run.sh` when the renewal asks, and the renewal again), and
+   only then are the three seeds replaced. The renewal prints the revision's commit and tree.
+3. Make the change, the removal and the three seeds one commit, saying in the message that the seeds were renewed because
+   the compiler proves more than the old seed, and naming the tree of the revision C0 was built of.
