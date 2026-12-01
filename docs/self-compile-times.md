@@ -259,6 +259,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-11-30 | d0d31cbb | A call's arguments are each refused for a constant outside their parameter's range, past the first | 178253 | 1994 | 1994 | 1941 | 7417655 | 668.7 | 701.7 | desky x64-windows |  | 1385 |
 | 2026-11-30 | 745c1d1d | A bare name that two other modules each keep unexported stays unknown (E3004), not hidden (E3008) | 178257 | 2005 | 2004 | 1945 | 7417719 | 670.4 | 694.5 | desky x64-windows |  | 1352 |
 | 2026-11-30 | 74a6c343 | A type parameter one type is given is fixed where its parameters' types name it, in their order; only a join of aliases overrides that | 178304 | 2011 | 2021 | 1978 | 7419447 | 688.2 | 715.3 | desky x64-windows |  | 1392 |
+| 2026-11-30 | 7298bd1d | arrays: an array made for a count, and a copy, whose elements take at most 232 bytes is one allocation, its buffer right after the box's words (rt.array.newWith, rt.bytes.newWith; boxWithBuffer in the copy routines); outgrown, the elements move to a heap buffer and the room stays unused, and a drop frees the buffer only when it is not the box's own. An array made empty stays a box alone. TLS 1.3 handshake 5,713 to 4,066 allocations; SHA-256 Digest 10 to 6 | 178410 | 1370 | 1375 | 1359 | 7236264 | 676.5 | — | joyces-macbook-pro.local arm64-macos |  | 922 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
