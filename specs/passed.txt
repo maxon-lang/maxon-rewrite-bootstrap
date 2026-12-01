@@ -1579,6 +1579,7 @@ collection.md: map-struct-element-preserved
 collection.md: set-basic
 command-line-args.md: args-length-no-extra
 command-line-args.md: executable-path
+command-line-args.md: optional-int-argument-absent @x64-windows,x64-linux
 common-subexpression-elimination.md: a-commutative-pair-is-one-expression-and-a-subtraction-is-not
 common-subexpression-elimination.md: a-division-is-never-reused
 common-subexpression-elimination.md: a-dominating-block-supplies-the-value
@@ -8837,6 +8838,9 @@ stdlib-loading.md: stdlib-loading.a-user-print-outranks-the-stdlib-module
 stdlib-loading.md: stdlib-loading.a-value-returning-user-free-function-outranks-a-void-stdlib-one
 stdlib-loading.md: stdlib-loading.ascii-classifiers-from-stdlib
 stdlib-loading.md: stdlib-loading.both-print-modules-from-stdlib
+stdlib-loading.md: stdlib-loading.build-config-asks-for-a-rebuild-with-its-output @x64-windows,x64-linux
+stdlib-loading.md: stdlib-loading.build-config-escapes-strings @x64-windows,x64-linux
+stdlib-loading.md: stdlib-loading.build-config-from-stdlib @x64-windows,x64-linux
 stdlib-loading.md: stdlib-loading.clock-from-stdlib
 stdlib-loading.md: stdlib-loading.declining-the-single-byte-shortcut-agrees-with-taking-it
 stdlib-loading.md: stdlib-loading.elapsed-through-a-sibling

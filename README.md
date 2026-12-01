@@ -763,7 +763,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
 
 - **The path given to `build`, `run` or `check` is the project's root**, as maxon's: only what lies beneath it is compiled, and
   no project file above it changes that. A `.maxproj` file is only a marker for now: minimaxon does not compile or run it as a
-  program, and it has no `Build` library or targets, so `build` with no path is still a usage error. A directory of the walk,
+  program: the library has maxon's `Build` (`stdlib/system/build`), but nothing runs a project file to read what it describes and there are no targets, so `build` with no path is still a usage error. A directory of the walk,
   the root included, that holds a `.maxproj` file is `E2074` when the directory above it, or one higher, holds another
   `.maxproj` file, whichever of the two projects is built; it is reported at the nested file with maxon's message. A directory
   that holds a `.maxonignore` file is left out of the walk, with everything below it, unless it is the root of the compile. A
@@ -794,7 +794,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   - `net`: `net`, `http` (`HttpClient` and `HttpServer`), `tls`, `url`;
   - `text`: `string`, `character`, `characterset`, `unicode`, `ascii`, `parsable`, `base64`, `json`;
   - `collections`: `array` (the methods of `Array` and its sorts), `list`, `map`, `set`, `range`, `slotmap`, `cell`;
-  - `system`: `file`, `filepath`, `directory`, `process`, `subprocess`, `console`, `clock`, `sleep`, `heap`, `stream`.
+  - `system`: `file`, `filepath`, `directory`, `process`, `subprocess`, `console`, `clock`, `sleep`, `heap`, `stream`, `log`, `build` (maxon's `Build` and `BuildConfig`, which describe a build as JSON to the file `MAXON_BUILD_DESCRIPTION` names, or to standard output when it is unset), `commandline` (maxon's option helpers of `CommandLine`: `readOptionalIntArgument`, `optionValue`, `getOptionValue`).
 
   **A group directory is a namespace for naming and nothing else.** A module of the library is named, by the library's own
   code, by the last name of its path (`chacha` for `stdlib/crypto/chacha`: `chacha.Key`) wherever no other module of the
@@ -931,7 +931,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   TLS helpers of `net/tls` graduated after it, the seventeen files of maxon's `helpers/tls` at once, and the rules that only
   they needed went with them (the trust store's `dropTlsSessions`, `requireServiceOfTlsInterfaces`,
   `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `tls.go` keeps the spec conversion's
-  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
+  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `Build.maxon` (`system/build`) came in graduated, converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
   for the spec conversion.
   What the spec conversion still uses of what the graduated files needed: the five
   types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
