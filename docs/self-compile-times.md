@@ -329,6 +329,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 3260625f | An element access at an index that is a register plus or less a constant takes the constant as its displacement, for every target | 188135 | 2720 | 2795 | 2755 | 7840120 | 715.8 | 742.6 | eric-pc x64-windows | C2 +5.4%, ms per 1000 lines +3.2% | 1947 |
 | 2026-12-01 | 0ba8ff05 | Lazy parameters in the fuzz programs, and E3983 names the place a lazy argument passes to a mutates or sets parameter | 188360 | 2095 | 2113 | 2082 | 7853944 | 729.7 | 756.0 | desky x64-windows |  | 1463 |
 | 2026-12-01 | 1493dc57 | The runtime's mutex of green threads: Go's sync.Mutex over its runtime semaphore, parking the green thread, never its thread | 188360 | 2050 | 2100 | 2074 | 7853944 | 715.7 | 743.9 | desky x64-windows |  | 1448 |
+| 2026-12-01 | 6a92d495 | The exclusivity check asks once a call whether any argument may be a view | 188376 | 1504 | 1479 | 1462 | 7621676 | 725.3 | — | joyces-macbook-pro.local arm64-macos | C2 +3.8% | 977 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
