@@ -1497,14 +1497,25 @@ function verifyInterfaceTarget(mutates c Checker, p ast.Project, mutates ms ast.
 	let argsRef = ast.typeRefTypeArgsRef(ms.tree(), id: tr)
 	let argCount = ms.tree().listLen(argsRef)
 	let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: tid).typeParams)
+	let listed = ast.typeRefIsList(ms.tree(), id: tr)
 	if params.count() == 0 'plain'
-		if argCount > 0 'hasArgs'
+		if argCount > 0 and listed 'listed'
+			refuseSurplusList(c, p: p, ms: ms, argsRef: argsRef, tName: tName, declared: params.count(), errs: errs)
+			return ast.noType
+		end 'listed'
+		if argCount > 0 and isBound 'bound'
 			failNotGeneric(c, off: off, name: tName, errs: errs)
 			return ast.noType
-		end 'hasArgs'
+		end 'bound'
+		// A bare argument that an interface with no associated type has nothing to bind is no part of the conformance, as
+		// maxon reads it: a comma after it belongs to the `implements` list.
 		return tid
 	end 'plain'
 	if argCount == 0 and not isBound then return tid
+	if listed and argCount > params.count() and params.count() > 1 'surplus'
+		refuseSurplusList(c, p: p, ms: ms, argsRef: argsRef, tName: tName, declared: params.count(), errs: errs)
+		return ast.noType
+	end 'surplus'
 	if argCount != params.count() 'badCount'
 		var names = ast.StringList.create(0)
 		for i in 0 upto params.count() 'names'
@@ -1515,13 +1526,28 @@ function verifyInterfaceTarget(mutates c Checker, p ast.Project, mutates ms ast.
 	end 'badCount'
 	var args = ast.TypeIDList.create(0)
 	for i in 0 upto argCount 'args'
-		let at = resolveTypeArg(c, p: p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID, selfTy: selfTy, buffer: false, errs: errs)
+		let at = resolveBindingArg(c, p: p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID, selfTy: selfTy, errs: errs)
 		if at == ast.noType then return ast.noType
 		args.push(at)
 	end 'args'
 	queueBorrowFree(c, p: p, ms: ms, off: off, params: params, args: args)
 	return ast.instantiateType(ms.types, reads: p.types, origin: tid, args: args)
 end 'verifyInterfaceTarget'
+
+// refuseSurplusList refuses a parenthesized list that binds more types than the interface declares, at its parenthesis.
+function refuseSurplusList(c Checker, p ast.Project, ms ast.ModuleState, argsRef diag.U32, tName String, declared Count, mutates errs diag.ErrorList)
+	let first = ms.tree().listAt(argsRef, index: 0) as ast.NodeID
+	checkFail(c.modID, off: ms.tree().listOpenStart(first), code: diag.errConformanceWithArgSurplus, msg: diag.conformanceWithArgSurplus(tName, declared: "{declared}", given: "{ms.tree().listLen(argsRef)}"), errs: errs)
+end 'refuseSurplusList'
+
+// resolveBindingArg resolves a type that a conformance or a bound binds an associated type to. A bare 'int' or 'float' is the
+// full range of its kind there, as in maxon, where an argument of a type argument list may be neither.
+function resolveBindingArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	let bare = bareNumberName(p, ms: ms, tr: tr)
+	if bare == "int" then return p.builtins.fullRangeIntTy
+	if bare == "float" then return p.builtins.fullRangeFloatTy
+	return resolveTypeArg(c, p: p, ms: ms, tr: tr, selfTy: selfTy, buffer: false, errs: errs)
+end 'resolveBindingArg'
 
 export function resolveTypeRef(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	if ast.typeRefIsTuple(ms.tree(), id: tr) 'tuple'

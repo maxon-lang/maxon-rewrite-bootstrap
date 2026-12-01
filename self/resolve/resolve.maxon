@@ -1916,6 +1916,7 @@ function resolveInterfaceDecl(mutates r Resolver, p ast.Project, ms ast.ModuleSt
 	let ifs = Surface.make(tier, noun: "interface", name: ifd.name.clone(), at: r.tree.reportStartOf(ifd.id))
 	let outer = enterTypeParams(r, p: p, owner: ifd.name, s: ifs, params: ifd.typeParams, constraints: ifd.whereList, errs: errs)
 	resolveNestedAliases(r, p: p, ms: ms, owner: ifd.name, aliases: ifd.aliases, statics: ast.ConstDeclList.create(0), s: ifs, errs: errs)
+	refuseSiblingAliases(r, p: p, owner: ifd.name, aliases: ifd.aliases, errs: errs)
 	resolveInterfaceList(r, p: p, s: ifs, interfaces: ifd.parents, position: "in its extends clause", errs: errs)
 	r.expandsMembers = true
 	for i in 0 upto ifd.methods.count() 'sigs'
@@ -1928,6 +1929,36 @@ function resolveInterfaceDecl(mutates r Resolver, p ast.Project, ms ast.ModuleSt
 	r.members = ast.DeclRefIndex.new()
 	r.typeParams = outer
 end 'resolveInterfaceDecl'
+
+// refuseSiblingAliases refuses a typealias of an interface whose target names another typealias of the same interface, as
+// maxon does: a requirement spells the interface's typealiases, but a target names only the interface's type parameters.
+function refuseSiblingAliases(mutates r Resolver, p ast.Project, owner String, aliases ast.AliasDeclList, mutates errs diag.ErrorList)
+	for i in 0 upto aliases.count() 'targets'
+		if aliases[i].instance != 0 then refuseSiblingIn(r, p: p, tr: aliases[i].instance, owner: owner, aliases: aliases, errs: errs)
+	end 'targets'
+end 'refuseSiblingAliases'
+
+function refuseSiblingIn(mutates r Resolver, p ast.Project, tr ast.NodeID, owner String, aliases ast.AliasDeclList, mutates errs diag.ErrorList)
+	let elemsRef = ast.typeRefElemsRef(r.tree, id: tr)
+	for i in 0 upto r.tree.listLen(elemsRef) 'elems'
+		refuseSiblingIn(r, p: p, tr: r.tree.listAt(elemsRef, index: i) as ast.NodeID, owner: owner, aliases: aliases, errs: errs)
+	end 'elems'
+	match r.res.decls.get(tr as Count) 'bound'
+		some(ref) then refuseIfSibling(r, p: p, tr: tr, ref: ref, owner: owner, aliases: aliases, errs: errs)
+		none then break
+	end 'bound'
+	let argsRef = ast.typeRefTypeArgsRef(r.tree, id: tr)
+	for i in 0 upto r.tree.listLen(argsRef) 'args'
+		refuseSiblingIn(r, p: p, tr: r.tree.listAt(argsRef, index: i) as ast.NodeID, owner: owner, aliases: aliases, errs: errs)
+	end 'args'
+end 'refuseSiblingIn'
+
+function refuseIfSibling(mutates r Resolver, p ast.Project, tr ast.NodeID, ref ast.DeclRef, owner String, aliases ast.AliasDeclList, mutates errs diag.ErrorList)
+	for j in 0 upto aliases.count() 'siblings'
+		let sibling = ast.nestedAliasName(owner, name: aliases[j].name)
+		if ref.module == r.modID and ast.declName(p, ref: ref) == sibling then pushErr(errs, modID: r.modID, off: r.tree.startOf(tr), code: diag.errUnknownType, msg: diag.unknownType(sibling))
+	end 'siblings'
+end 'refuseIfSibling'
 
 // resolveSigRequires resolves the 'requires' lines of a requirement, which name its parameters as a body's do.
 function resolveSigRequires(mutates r Resolver, p ast.Project, ms ast.ModuleState, m ast.FuncSig, mutates errs diag.ErrorList)

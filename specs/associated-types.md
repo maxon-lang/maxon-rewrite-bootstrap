@@ -814,7 +814,7 @@ typealias Score = int(i64.min to i64.max)
 
 typealias Weight = float(f64.min to f64.max)
 
-type Both implements Duo with Score, Weight
+type Both implements Duo with (Score, Weight)
 	let a as Score
 	let b as Weight
 
@@ -833,7 +833,7 @@ end 'Both'
 
 function main() returns ExitCode
 	let v = Both.create(42, b: 1.5)
-	return v.getFirst()
+	return try v.getFirst() as ExitCode otherwise panic("out of range")
 end 'main'
 
 // --- file: b.maxon
@@ -960,7 +960,7 @@ end 'Duo'
 
 function main() returns ExitCode
 	let v = Both.create(42, b: 1.5)
-	return v.getFirst()
+	return try v.getFirst() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -1001,7 +1001,7 @@ end 'Odd'
 
 function main() returns ExitCode
 	let o = Odd.create(42)
-	return o.value()
+	return try o.value() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -2463,7 +2463,7 @@ function useIt(t Derived) returns Integer
 end 'useIt'
 
 function main() returns ExitCode
-	return useIt(FloatRunner.create(0)) as ExitCode
+	return try useIt(FloatRunner.create(0)) as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Real = float(f64.min to f64.max)

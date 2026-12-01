@@ -264,10 +264,14 @@ bound
 // name a type.
 /** a type */
 typeRef
-    : ( {atTypeName}? (qualifier+=(Name | 'export') '.')* name=(Name | 'Self' | 'int') ('with' count=typeCount? typeArgs=typeArgs)?
+    : ( {atTypeName}? (qualifier+=(Name | 'export') '.')* name=(Name | 'Self' | 'int') ('with' count=typeCount? (isList='(' typeArgs+=typeRef (',' typeArgs+=typeRef)* ')' | typeArgs+=typeRef))?
       | isTuple='(' elems+=typeRef (',' elems+=typeRef)+ ')'
       )
     ;
+
+@ast::TypeRef {
+	TypeArgs []*TypeRef
+}
 
 // The count of a fixed-size type, `FixedArray with 3 Int`: an integer literal, which the checker holds to; a negative one
 // parses so that the checker can say why it is not a count.
@@ -279,12 +283,6 @@ typeCount
 @ast::TypeCount {
 	Value I128
 }
-
-/** type arguments */
-typeArgs returns [[]*TypeRef args]
-    : '(' args+=typeRef (',' args+=typeRef)* ')'
-    | args+=typeRef
-    ;
 
 usesClause returns [[]*TypeParam params]
     : 'uses' params+=typeParam (',' params+=typeParam)*

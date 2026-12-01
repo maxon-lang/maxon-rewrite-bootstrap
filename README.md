@@ -4930,7 +4930,8 @@ end 'wrap'
   there, and the type's parameters are in scope in its target, so `Items` of `Pool with Element` is the instance at the
   type's own parameter. Declaring one twice in a body is `E3061`. A field that holds the type again over a type built from its parameters (`var kids as Array with (Nest with (T, Cell with U))`) is `E3184`, since its instances never end; so is one that holds another generic type over its own parameters that holds this one again, and the error is at the field, before the `E4014` of a type that contains itself. A field of a function type has a finite layout whatever its parameters and result name, so growth through one is no error. An `interface`'s body declares
   them the same way, over its own parameters, and a requirement spells one by its bare name; the interface's typealias is no member that
-  `Holder.Items` names (`E3011`), and a type that implements the interface declares its own. Not supported: a typealias in an `enum`
+  `Holder.Items` names (`E3011`), nor is it one that another typealias of the interface names (`typealias Nested = Array with Items` in it is
+  `E3011`, `Unknown type 'Holder.Items'`), and a type that implements the interface declares its own. Not supported: a typealias in an `enum`
   or a `union` (the parser's generic `E2010`, as in Maxon), and a ranged one in a generic type (a type for each instance, `E2015`).
 - **Typealiases of an extension.** An `extension` body may declare typealiases as a `type`'s does, `typealias Level = int(0 to 64)` or
   `typealias Pairs = Array with T`, over the type parameters of the type it extends, with `Self` the type. The bodies of
@@ -7768,12 +7769,16 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - A generic interface's associated types are bound as type arguments are: one bare, several in parentheses (`implements
   Duo with (Score, Weight)`), where maxon also takes a bare list as long as the interface's arity and ignores a surplus
   in it; a parenthesized list against an interface with one associated type is that many arguments (`E2056`), not a
-  tuple, which is written in its own parentheses (`with ((A, B))`). A bound binds every associated type (`where S
-  implements Cursor with E`): maxon also takes a bare bound and types a call through it for each instance, but a
-  generic body here is checked once, so its calls need the types. `cmd/convert` parenthesizes the lists of an
-  interface that the file declares.
-- An interface extends only interfaces without associated types (`E2015`), since maxon does not inherit their bindings
-  either; a type lists such an interface in its own `implements`.
+  tuple, which is written in its own parentheses (`with ((A, B))`). A bare argument of an `implements` clause that the
+  interface has no associated type to bind (`implements Plain with Score`) binds nothing, as in maxon, where the comma
+  after it belongs to the clause; a parenthesized list longer than the interface's associated types is `E2066`, at its
+  parenthesis (`with (Integer)` against an interface of none, a bound's included), except against an interface with one,
+  which is `E2056` as above. A bare `int` or `float` as a binding is the full range of its kind (`FullRangeInt`,
+  `FullRangeFloat`), where any other type argument that names no range is `E2061` or `E2062`. A bound binds every
+  associated type (`where S implements Cursor with E`): maxon also takes a bare bound and types a call through it for
+  each instance, but a generic body here is checked once, so its calls need the types. `cmd/convert` parenthesizes the
+  lists of an interface that any file of the converted program declares, and for a library file the lists of the
+  interfaces that file declares.
 - Generics are written as in Maxon (`uses`, `with`, `where`), with four differences: an instance is written wherever a
   type is (`returns Option with (Box with T)`), not only through a typealias; a bound is `where T implements Shape`,
   the word a type declares conformance with, rather than `where T is Shape`; a union can be generic; and a call whose

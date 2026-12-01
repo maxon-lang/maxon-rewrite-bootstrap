@@ -114,6 +114,7 @@ returnInInitializer	ErrReturnInInitializer	`return` has no function to leave in 
 bareTypeArgument	ErrBareTypeArgument	Cannot use bare type '{name}' as a type argument; use a ranged typealias instead (e.g. typealias MyType = {name}(...))
 bareFloatTypeArgument	ErrFloatTypeArgument	Cannot use bare type 'float' as a type argument; use a ranged typealias instead (e.g. typealias MyType = float(...))
 baseNotGeneric	ErrBaseNotGeneric	Type '{name}' has no associated types
+conformanceWithArgSurplus	ErrConformanceWithArgSurplus	interface '{iface}' declares {declared} associated type(s), but this parenthesized 'with' clause binds {given}
 promiseStorageMismatch	ErrPromiseStorageMismatch	a promise of {held} cannot be stored in '{slot}', which holds {claim}
 comparisonWritesParameter	ErrComparisonMethodWrites	'{method}' writes its parameter '{param}', but a method behind the comparison operators may not modify its operand — `==`, `!=`, `<`, `<=`, `>` and `>=` pass it by value
 comparisonWritesReceiver	ErrComparisonMethodWrites	'{method}' writes its receiver, but a method behind the comparison operators may not modify its receiver — `==`, `!=`, `<`, `<=`, `>` and `>=` pass it by value

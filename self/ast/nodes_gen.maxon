@@ -571,6 +571,14 @@ export function setTypeRefCount(mutates t Tree, id NodeID, value NodeID)
 	t.setBlockWordAt(id, offset: 1 as Count, value: value as diag.U32)
 end 'setTypeRefCount'
 
+export function typeRefIsList(t Tree, id NodeID) returns bool
+	return (t.records[id as Count].flags and (1 as Byte)) != 0
+end 'typeRefIsList'
+
+export function setTypeRefIsList(mutates t Tree, id NodeID)
+	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+end 'setTypeRefIsList'
+
 export function typeRefTypeArgsRef(t Tree, id NodeID) returns diag.U32
 	return t.blockWordAt(id, offset: 2 as Count)
 end 'typeRefTypeArgsRef'
@@ -580,11 +588,11 @@ export function setTypeRefTypeArgsRef(mutates t Tree, id NodeID, ref diag.U32)
 end 'setTypeRefTypeArgsRef'
 
 export function typeRefIsTuple(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return (t.records[id as Count].flags and (2 as Byte)) != 0
 end 'typeRefIsTuple'
 
 export function setTypeRefIsTuple(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
 end 'setTypeRefIsTuple'
 
 export function typeRefElemsRef(t Tree, id NodeID) returns diag.U32

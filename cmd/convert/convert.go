@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -111,7 +112,7 @@ func convertProgram(file, src string, kind inputKind, names programNames) Result
 	}
 	drainPromiseLoops(lines)
 	dropDiscardsOfExistingValues(lines, names, addWarn)
-	transformLines(lines, addWarn)
+	transformLines(lines, names.interfaceArities, addWarn)
 	if kind == specProgram {
 		lines = rewriteSocketEndings(lines, names.expectsError)
 		lines = pinMaxonSuites(lines)
@@ -826,7 +827,7 @@ func lapGoesOn(lines []sourceLine, fn, j int) bool {
 	return true
 }
 
-func transformLines(lines []sourceLine, warn func(*sourceLine, string)) {
+func transformLines(lines []sourceLine, otherFiles map[string]int, warn func(*sourceLine, string)) {
 	type blockKind int
 	const (
 		blockOther blockKind = iota
@@ -851,6 +852,7 @@ func transformLines(lines []sourceLine, warn func(*sourceLine, string)) {
 	var matches []openMatch
 	handlerNames := map[string]bool{}
 	arities := interfaceArities(lines)
+	maps.Copy(arities, otherFiles)
 
 	currentBlock := func() blockKind {
 		if len(stack) == 0 {

@@ -540,6 +540,11 @@ export function baseNotGeneric(name String) returns String
 	return "Type '{name}' has no associated types"
 end 'baseNotGeneric'
 
+// The text of errConformanceWithArgSurplus for: interface '{iface}' declares {declared} associated type(s), but this parenthesized 'with' clause binds {given}
+export function conformanceWithArgSurplus(iface String, declared String, given String) returns String
+	return "interface '{iface}' declares {declared} associated type(s), but this parenthesized 'with' clause binds {given}"
+end 'conformanceWithArgSurplus'
+
 // The text of errPromiseStorageMismatch for: a promise of {held} cannot be stored in '{slot}', which holds {claim}
 export function promiseStorageMismatch(held String, slot String, claim String) returns String
 	return "a promise of {held} cannot be stored in '{slot}', which holds {claim}"

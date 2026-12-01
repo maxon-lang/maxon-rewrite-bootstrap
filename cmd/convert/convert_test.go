@@ -662,6 +662,17 @@ func TestConvertDeclaresSpawnedTypesAsServices(t *testing.T) {
 	}
 }
 
+// TestConvertParenthesizesTheBindingsOfAnInterfaceDeclaredInAnotherFile covers the arity of a generic interface that a
+// program's other file declares, which the conformance in this file needs to write its bindings as a list.
+func TestConvertParenthesizesTheBindingsOfAnInterfaceDeclaredInAnotherFile(t *testing.T) {
+	program := "interface Duo uses P, Q\n\tfunction first() returns P\nend 'Duo'\n"
+	in := "type Both implements Duo with Count, String\n\tvar side as Count\nend 'Both'\n"
+	res := convertProgram("a.maxon", in, specProgram, programNamesOf(program+in))
+	if want := "type Both implements Duo with (Count, String)\n"; !strings.HasPrefix(res.Text, want) {
+		t.Errorf("got:\n%s\nwant it to start with %q", res.Text, want)
+	}
+}
+
 // TestConvertWarnsOfSharedValueAndTheLogLibrary covers the types minimaxon lacks: a program that names SharedValue gets the
 // permanent warning, one that names a type of the Log library gets the temporary one, and a program that declares a type of
 // that name itself, or reaches one as a member, keeps its own.

@@ -50,6 +50,7 @@ ErrFloatTypeArgument	E2062	genericFloatTypeArg	halts	A type argument is a bare f
 ErrDirectiveUnbalanced	E2063	directiveUnbalanced	halts	A '#if' has no '#endif', or an '#else' or '#endif' has no '#if'.
 ErrDirectiveUnknownPredicate	E2064	directiveUnknownPredicate	halts	A '#if' condition calls a function that is not 'os', 'arch', 'testing', 'rcSanitize', 'leakReport' or 'debugstream'.
 ErrDirectiveMalformedCondition	E2065	directiveMalformedCondition	halts	A '#if' condition is not a combination of predicate calls, or text follows it on its line.
+ErrConformanceWithArgSurplus	E2066	conformanceWithArgSurplus	halts	A parenthesized 'with' list binds more associated types than the interface declares.
 ErrBuiltinArgNamed	E2067	builtinArgNamed	halts	A call labels an argument of a built-in function whose arguments are positional.
 ErrFixedArrayCount	E2069	fixedArraySizeMalformed	halts	The count of a fixed array is not an integer literal from 1 to 4294967295.
 ErrUcdTableLabelUnknown	E2070	ucdTableLabelUnknown	halts	A __Builtins UCD table read names a table other than the one its intrinsic reads.

@@ -93,6 +93,9 @@ let endKeywordToLabelName = 5 as diag.U32
 // the reference is one past the start of the name.
 let labelNameToApostrophe = 2 as diag.U32
 
+// listOpenToFirst is how many bytes the first item of a parenthesized list lies after its '(': the layout puts none between.
+let listOpenToFirst = 1 as diag.U32
+
 // asKeywordToType is how many bytes the type of a cast lies after its 'as': 'as' and a space.
 let asKeywordToType = 3 as diag.U32
 
@@ -243,6 +246,11 @@ export type Tree
 	export function castKeywordStart(typeRef NodeID) returns diag.U32
 		return try records[typeRef as Count].start - asKeywordToType otherwise panic("a cast's type starts before its 'as'")
 	end 'castKeywordStart'
+
+	// listOpenStart is where the '(' of a parenthesized list starts, given the first item of the list.
+	export function listOpenStart(first NodeID) returns diag.U32
+		return try records[first as Count].start - listOpenToFirst otherwise panic("a list's first item starts before its '('")
+	end 'listOpenStart'
 
 	// letKeywordStart is where the 'let' of a binding starts, given the binding's declaration.
 	export function letKeywordStart(id NodeID) returns diag.U32
