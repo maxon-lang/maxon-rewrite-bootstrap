@@ -324,6 +324,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 5cba9d90 | Caller-location defaults: a parameter whose whole default is __line__ or __file__ is the position of the call that leaves it out | 186147 | 2069 | 2076 | 2029 | 7740855 | 706.0 | 733.5 | desky x64-windows |  | 1472 |
 | 2026-12-01 | 8182e9ff | Testing.maxon graduates with Expect: the assertion library takes the caller's file and line by __file__ and __line__ | 186125 | 2051 | 2053 | 2022 | 7738935 | 709.0 | 735.4 | desky x64-windows |  | 1450 |
 | 2026-12-01 | cf0432ef | Library callees take views on the hot byte paths: a view's source and start doors, the hashes, HMAC, MGF1 and the TLS record layer | 186163 | 1428 | 1447 | 1430 | 7512104 | 712.2 | — | joyces-macbook-pro.local arm64-macos |  | 944 |
+| 2026-12-01 | 146fe8eb | A built-in's read array parameter takes a view, through span entries | 186543 | 1477 | 1450 | 1414 | 7527848 | 714.4 | — | joyces-macbook-pro.local arm64-macos |  | 953 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
