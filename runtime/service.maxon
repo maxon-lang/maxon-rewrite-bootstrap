@@ -463,12 +463,10 @@ function serviceViewOpen(state Count, slot Count, policy Count) returns Count
 		if record == last then break 'count'
 		record = recordAfter(record)
 	end 'count'
-	let view = arrayNew()
-	var data = 0 as Count
-	if n > 0 then data = alloc(try n * wordBytes otherwise panic("a view past memory"))
+	// The view's box and its room are one allocation where the room fits arrayInlineBytes, as an array made with its count is.
+	let view = arrayNewWith(n, elementBytes: wordBytes)
 	__Raw.storeWord(view, offset: arrayLengthOffset, value: n)
-	__Raw.storeWord(view, offset: arrayCapacityOffset, value: n)
-	__Raw.storeWord(view, offset: arrayDataOffset, value: data)
+	let data = __Raw.loadWord(view, offset: arrayDataOffset)
 	var at = 0 as Count
 	record = first
 	while true 'fill'
