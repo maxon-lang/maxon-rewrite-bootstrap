@@ -459,6 +459,30 @@ Measured on an Apple M3 (arm64 macOS), `ROUNDS=20000`, the median of three runs:
 Both are one allocation and one copy of the bytes (`rt.array.appendSpan`, then the runtime's `copyBytes`). Before, a slice of
 bytes pushed one element at a time, 1803 ps a byte, and a slice of words 275.
 
+## push: an element pushed into the room an array keeps
+
+What a push costs an element, the array cleared and filled again into its capacity, against Go's append of the same.
+
+- `bench/push/push.maxon <rounds>` pushes 4096 elements into a `ByteArray` and into an `Array with Count`, `rounds` times each,
+  and prints `result <lane> <ns a round> <ps an element>`.
+- `bench/push/gobench` (Go, `go build` only) cuts a slice to length 0 and appends the same elements into the capacity it keeps.
+- `bench/push/run.sh` builds both and runs each; `ROUNDS` sets the rounds (20000 by default).
+
+Measured on an Apple M3 (arm64 macOS), `ROUNDS=20000`, three runs:
+
+| lane | before | now | Go |
+|---|---|---|---|
+| push-bytes-4k | 1732 ps an element | 741-796 | 518-534 |
+| push-words-4k | 1729-1737 | 514-568 | 277-285 |
+
+A push reads the array's length and capacity and then stores the length (isel's pushInPlace). The arm64 encoder made the two
+reads one ldp, and an ldp of 16 bytes cannot take its value from the 8-byte store of the round before: it waited for the store
+to retire, 1.7 ns a time (a C loop of `ldp; add; str` to one header: 1.73 ns, of `ldr; ldr; add; str`: 0.27 to 0.31). It no
+longer pairs two loads over a store through the same base earlier in their block or in a loop around it, nor two stores under
+a narrower load after them (`stp` then an 8-byte `ldr` of one word: 1.99 ns, against 1.11 for two `str`), arm64PairForwards in
+self/backend/encode_arm64.maxon. What is left against Go is the per-element reads of the header and store of the length, which
+a loop that only pushes to an array of its own could keep in registers.
+
 ## crypto: the graduated crypto against maxon
 
 The same program on both sides, so a conversion that loses maxon's speed shows (the conversions keep maxon's speed).

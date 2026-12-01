@@ -21,6 +21,7 @@ let arm64PreIndexReach = 504
 export function encodeArm64Function(mutates u CodeUnit, fn MirFunction, instance bool, start Count, mutates lay BlockLayout)
 	lay.plan(fn)
 	lay.framed = arm64NeedsFrame(fn)
+	arm64NoteAccesses(fn, lay: lay)
 	lay.sites.clear()
 	lay.relaxed.clear()
 	u.beginSection()
@@ -50,6 +51,7 @@ function arm64EncodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay Block
 	for pos in 0 upto lay.order.count() 'blocks'
 		let b = lay.order[pos]
 		u.asm.bind(b as LabelID)
+		lay.encodingPos = pos
 		var next = noNextBlock
 		if pos + 1 < lay.order.count() then next = lay.order[pos + 1] as ir.Index
 		var k = fn.blocks[b as Count].first
@@ -75,7 +77,7 @@ function arm64EncodeAt(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayo
 		return after
 	end 'entry'
 	if not arm64IsEdgeBranch(fn.instrs[k]) 'other'
-		if after < stop and arm64Pairs(fn.instrs[k], next: fn.instrs[after]) 'pair'
+		if after < stop and arm64Pairs(fn.instrs[k], next: fn.instrs[after]) and arm64PairForwards(lay, first: fn.instrAt(k), next: fn.instrAt(after), at: k) 'pair'
 			arm64EncodePair(u, first: fn.instrs[k], next: fn.instrs[after])
 			return nextCount(after)
 		end 'pair'
@@ -128,6 +130,146 @@ function arm64Pairs(x MInstr, next MInstr) returns bool
 	end 'offsets'
 	return not loads or (x.a != x.b and x.a != next.a)
 end 'arm64Pairs'
+
+// arm64AccessBytes is how many bytes a load or a store at a constant offset from its base reaches, or 0 for an instruction
+// that is no such access.
+function arm64AccessBytes(x MInstr) returns Count
+	if x.ref != MRef.none then return 0
+	if isArm64Form(x, form: Arm64Form.str64Off) or isArm64Form(x, form: Arm64Form.str64Unscaled) or isArm64Form(x, form: Arm64Form.strDOff) or isArm64Form(x, form: Arm64Form.strDUnscaled) then return 8
+	if isArm64Form(x, form: Arm64Form.ldr64Off) or isArm64Form(x, form: Arm64Form.ldr64Unscaled) or isArm64Form(x, form: Arm64Form.ldrDOff) or isArm64Form(x, form: Arm64Form.ldrDUnscaled) then return 8
+	if isArm64Form(x, form: Arm64Form.str32Off) or isArm64Form(x, form: Arm64Form.ldr32Off) then return 4
+	if isArm64Form(x, form: Arm64Form.strhOff) or isArm64Form(x, form: Arm64Form.ldrhOff) then return 2
+	if isArm64Form(x, form: Arm64Form.strbOff) or isArm64Form(x, form: Arm64Form.ldrbOff) then return 1
+	if isArm64Form(x, form: Arm64Form.strQOff) or isArm64Form(x, form: Arm64Form.ldrQOff) then return 16
+	return 0
+end 'arm64AccessBytes'
+
+// arm64AccessIndexed is whether an instruction loads or stores through a base and an index register, at an offset not known.
+function arm64AccessIndexed(x MInstr) returns bool
+	if isArm64Form(x, form: Arm64Form.str64Idx) or isArm64Form(x, form: Arm64Form.str64Idx1) or isArm64Form(x, form: Arm64Form.strbIdx) or isArm64Form(x, form: Arm64Form.strDIdx) then return true
+	return isArm64Form(x, form: Arm64Form.ldr64Idx) or isArm64Form(x, form: Arm64Form.ldr64Idx1) or isArm64Form(x, form: Arm64Form.ldrbIdx) or isArm64Form(x, form: Arm64Form.ldrDIdx) or isArm64Form(x, form: Arm64Form.ldrswIdx4)
+end 'arm64AccessIndexed'
+
+// arm64AccessStores is whether an access that arm64AccessBytes or arm64AccessIndexed names is a store.
+function arm64AccessStores(x MInstr) returns bool
+	return isArm64Form(x, form: Arm64Form.str64Off) or isArm64Form(x, form: Arm64Form.str64Unscaled) or isArm64Form(x, form: Arm64Form.strDOff) or isArm64Form(x, form: Arm64Form.strDUnscaled) or isArm64Form(x, form: Arm64Form.str32Off) or isArm64Form(x, form: Arm64Form.strhOff) or isArm64Form(x, form: Arm64Form.strbOff) or isArm64Form(x, form: Arm64Form.strQOff) or isArm64Form(x, form: Arm64Form.str64Idx) or isArm64Form(x, form: Arm64Form.str64Idx1) or isArm64Form(x, form: Arm64Form.strbIdx) or isArm64Form(x, form: Arm64Form.strDIdx)
+end 'arm64AccessStores'
+
+// noAccessOffset and everyAccessByte are the first byte and the byte after the last that an indexed access may reach, not
+// known.
+let noAccessOffset = -9223372036854775807 as FullRangeInt
+
+let everyAccessByte = 9223372036854775807 as FullRangeInt
+
+// noAccess ends a list of accesses through one base.
+let noAccess = 18446744073709551615 as Count
+
+// arm64NoteAccesses keeps the loads and stores of fn through a base register for arm64PairForwards, with the blocks they are
+// in, and the outermost loop around the block at each position of the layout.
+function arm64NoteAccesses(fn MirFunction, mutates lay BlockLayout)
+	lay.accessBases.clear()
+	lay.accessHead.clear()
+	lay.accessNext.clear()
+	for _ in 0 upto firstVirtual as Count 'registers'
+		lay.accessHead.push(noAccess)
+	end 'registers'
+	lay.accessStores.clear()
+	lay.accessFrom.clear()
+	lay.accessTo.clear()
+	lay.accessPos.clear()
+	lay.accessAt.clear()
+	lay.loopFrom.clear()
+	lay.loopTo.clear()
+	let positions = lay.order.count()
+	for pos in 0 upto positions 'own'
+		lay.loopFrom.push(pos)
+		lay.loopTo.push(pos)
+	end 'own'
+	for head in 0 upto positions 'loops'
+		if not lay.isLoopHead(head) then continue
+		let past = lay.loopEndOf(head)
+		for pos in head upto past 'inside'
+			if pos >= positions then break 'inside'
+			let widest = try lay.loopTo.get(pos) otherwise panic("backend: a position past the layout")
+			if widest == pos or past > widest 'wider'
+				try lay.loopFrom.set(pos, value: head) otherwise panic("backend: a position past the layout")
+				try lay.loopTo.set(pos, value: past) otherwise panic("backend: a position past the layout")
+			end 'wider'
+		end 'inside'
+	end 'loops'
+	// The instructions are read where they are, each with the position of its block, which the blocks' ranges give; a block
+	// the layout leaves out holds only its jump.
+	lay.positionAt.clear()
+	for _ in 0 upto fn.instrs.count() 'unplaced'
+		lay.positionAt.push(positions)
+	end 'unplaced'
+	for pos in 0 upto positions 'placed'
+		let id = lay.order.get(pos)
+		let range = try fn.blocks.get(id as Count) otherwise panic("backend: a block past the function's")
+		for at in range.first upto range.endAt 'instrs'
+			try lay.positionAt.set(at, value: pos) otherwise panic("backend: an instruction past the function's")
+		end 'instrs'
+	end 'placed'
+	var k = 0 as Count
+	for x in fn.instrs 'instrs'
+		let pos = try lay.positionAt.get(k) otherwise panic("backend: an instruction past the function's")
+		let at = k
+		k = nextCount(k)
+		if x.kind != MKind.target or x.ref != MRef.none or pos >= positions then continue 'instrs'
+		let bytes = arm64AccessBytes(x)
+		if bytes == 0 and not arm64AccessIndexed(x) then continue 'instrs'
+		if not isPhysical(x.b) then continue 'instrs'
+		let register = physicalNumber(x.b) as Count
+		let index = lay.accessBases.count()
+		lay.accessNext.push(try lay.accessHead.get(register) otherwise panic("backend: a register past the register file"))
+		try lay.accessHead.set(register, value: index) otherwise panic("backend: a register past the register file")
+		lay.accessBases.push(x.b)
+		lay.accessStores.push(arm64AccessStores(x))
+		lay.accessPos.push(pos)
+		lay.accessAt.push(at)
+		if bytes > 0 'offset'
+			lay.accessFrom.push(x.aux as FullRangeInt)
+			lay.accessTo.push(try (x.aux as FullRangeInt) + (try bytes as FullRangeInt otherwise panic("backend: an access wider than a vector")) otherwise panic("backend: an access's offset past the words"))
+		end 'offset' else 'indexed'
+			lay.accessFrom.push(noAccessOffset)
+			lay.accessTo.push(everyAccessByte)
+		end 'indexed'
+	end 'instrs'
+end 'arm64NoteAccesses'
+
+// arm64PairForwards is whether two word loads or stores that arm64Pairs would make one ldp or stp, the first of them
+// instruction at, keep store-to-load forwarding: a load cannot take its value from a store of another width over its bytes,
+// and waits for the store to retire (about 1 ns a time on Apple's cores, measured) where same-width accesses forward. So an
+// ldp is not made where a narrower store through the same base reaches either word before it, and an stp is not made where a
+// narrower load through it reads either word after it. Before them is earlier in their block; after them is later in it; and
+// both are anywhere in a loop around their block, whose back edge runs the one before the other again. A push's read of an
+// array's length and capacity, whose length the push then stores, is one; an access in code that no loop repeats, on the far
+// side of the pair, is not.
+function arm64PairForwards(lay BlockLayout, first MInstr, next MInstr, at Count) returns bool
+	let loads = arm64WordLoad(first)
+	let base = first.b
+	let low = (first.aux if first.aux < next.aux else next.aux) as FullRangeInt
+	let high = low + arm64PairBytes
+	let here = lay.encodingPos
+	let from = try lay.loopFrom.get(here) otherwise panic("backend: a position past the layout")
+	let to = try lay.loopTo.get(here) otherwise panic("backend: a position past the layout")
+	if not isPhysical(base) then return true
+	var i = try lay.accessHead.get(physicalNumber(base) as Count) otherwise panic("backend: a register past the register file")
+	while i != noAccess 'accesses'
+		let this = i
+		i = try lay.accessNext.get(this) otherwise panic("backend: an access past its list")
+		// The other kind of access is the one that cannot forward to or from the pair: a store before an ldp, a load after an stp.
+		if (try lay.accessStores.get(this) otherwise panic("backend: an access past its list")) != loads then continue
+		let reachFrom = try lay.accessFrom.get(this) otherwise panic("backend: an access past its list")
+		let reachTo = try lay.accessTo.get(this) otherwise panic("backend: an access past its list")
+		if reachFrom >= high or reachTo <= low or (reachFrom == low and reachTo == high) then continue
+		let pos = try lay.accessPos.get(this) otherwise panic("backend: an access past its list")
+		let k = try lay.accessAt.get(this) otherwise panic("backend: an access past its list")
+		if pos == here and ((loads and k < at) or (not loads and k > nextCount(at))) then return false
+		if to > from and pos >= from and pos < to then return false
+	end 'accesses'
+	return true
+end 'arm64PairForwards'
 
 // arm64EncodePair writes the ldp or stp of x and next, which arm64Pairs holds to be one, with the register of the lower
 // word first.
