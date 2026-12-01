@@ -153,3 +153,26 @@ function lowercasedFirst(text String) returns String
 	out.append(bytesFrom(text, start: 1).toByteArray())
 	return String.from(out)
 end 'lowercasedFirst'
+
+// Stands for the count of a substring's non-overlapping occurrences (Go strings.Count).
+function occurrences(text String, needle String) returns Count
+	var n = 0 as Count
+	var from = 0 as Count
+	while true 'scan'
+		let found = indexOf(text, needle: needle, from: from)
+		if not found.found then return n
+		n = try n + 1 otherwise panic("out of range")
+		from = try found.at + needle.byteLength() otherwise panic("out of range")
+	end 'scan'
+	return n
+end 'occurrences'
+
+// Stands for an ASCII lower-case conversion of a String (Go strings.ToLower over ASCII text).
+function lowercased(text String) returns String
+	var out = text.toByteArray()
+	for i in 0 upto out.count() 'bytes'
+		let c = out.get(i)
+		if c >= 65 and c <= 90 then out.set(i, value: c + 32)
+	end 'bytes'
+	return String.from(out)
+end 'lowercased'
