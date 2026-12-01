@@ -26,7 +26,7 @@ there. A fault raised after the stack has grown dispatches within it and is the 
 ## Tests
 
 <!-- test: an-error-logged-before-a-stack-overflow-is-written -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
 <!-- unsupported-targets: wasm32-wasi -->
@@ -41,9 +41,9 @@ end 'descend'
 
 function main() returns ExitCode
 	let textLogHandler = spawn TextLogHandler.create(LogHandlerOptions.create(LogStream.standardError, addTime: false, addSource: false))
-	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
-	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	Log.error("boom")
 	let reached = descend(0)
 	print("{reached}\n")
@@ -161,7 +161,7 @@ Stack trace:
 ```
 
 <!-- test: an-error-logged-before-an-access-violation-is-written -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- tier: stdlib -->
 <!-- procs: 1 -->
 <!-- preempt: off -->
@@ -183,9 +183,9 @@ end 'descend'
 
 function main() returns ExitCode
 	let textLogHandler = spawn TextLogHandler.create(LogHandlerOptions.create(LogStream.standardError, addTime: false, addSource: false))
-	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
-	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	Log.error("boom")
 	if descend(1000) != 1000 'grownWrongly'
 		return 2

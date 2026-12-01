@@ -675,7 +675,7 @@ end 'main'
 ```
 
 <!-- test: a-write-through-a-cloned-arrays-record-element-leaves-the-source-alone -->
-<!-- skip: not yet: Array.get gives a copy of the element until it lends at the subscript-removal stage (1R), so a write through what it gave does not reach the array -->
+<!-- skip: language difference: a value has one owner, so the copy of an element that the conversion binds to a var (var x = a.get(i).clone(), which fix writes) changes alone and the array's element keeps its value, where maxon's binding shares the element's record by a reference count and sees the write (README, Where it differs from Maxon: A value has one owner) -->
 ### A write through an element of the clone does not reach the source
 The clone deep-copies each record element, so `e` is the copy's own record and the source's element still reads `1`.
 ```maxon

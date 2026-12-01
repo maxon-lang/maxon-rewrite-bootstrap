@@ -297,9 +297,42 @@ function failVoidTry(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID,
 	if ms.tree().kindOf(e) != ast.NodeKind.tryExpr then return false
 	let call = ast.tryExprE(ms.tree(), id: e)
 	if ms.tree().kindOf(call) != ast.NodeKind.callExpr then return false
+	if failVoidSend(c, p: p, ms: ms, call: call, errs: errs) then return true
 	failAt(c, p: p, ms: ms, node: e, code: diag.errErrorTypeMismatch, msg: diag.callReturnsNoValue(voidCalleeText(c, p: p, ms: ms, call: call)), errs: errs)
 	return true
 end 'failVoidTry'
+
+// failVoidSend refuses, as maxon does (E2015), the value of a send of a message that returns and throws nothing, which has no
+// reply slot, and of a handle's own shutdown, which is no message, and tells whether call was one.
+function failVoidSend(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, mutates errs diag.ErrorList) returns bool
+	if ms.tree().kindOf(call) != ast.NodeKind.callExpr then return false
+	let callee = ast.callExprCallee(ms.tree(), id: call)
+	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return false
+	var slot as Count
+	if not c.typing.calls.find(call as Count, slot: slot) then return false
+	let member = ast.memberExprName(ms.tree(), id: callee)
+	let receiver = c.typing.calls.valueAt(slot).receiverTy
+	if c.typing.calls.valueAt(slot).kind == ast.CallKind.callSend and not ast.isInterfaceHandle(ms.types, reads: p.types, t: receiver) 'send'
+		let state = declaredNameOfType(p, ms: ms, t: ast.serviceState(ms.types, reads: p.types, t: receiver))
+		failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: diag.sendHasNoValue("{state}.{member}", member: member), errs: errs)
+		return true
+	end 'send'
+	let fn = c.typing.calls.valueAt(slot).fn
+	let op = c.typing.calls.valueAt(slot).intrinsic
+	let declared = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).intrinsic if fn != ast.noFunc else ast.Intrinsic.intrNone
+	if not isShutdown(op) and not isShutdown(declared) then return false
+	let handle = ast.contentType(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: ast.memberExprObj(ms.tree(), id: callee)))
+	if handle == ast.noType then return false
+	if not ast.isServiceType(ms.types, reads: p.types, t: handle) and not ast.isOwnerType(ms.types, reads: p.types, t: handle) then return false
+	let state = declaredNameOfType(p, ms: ms, t: ast.serviceState(ms.types, reads: p.types, t: handle))
+	failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: diag.shutdownHasNoValue(state), errs: errs)
+	return true
+end 'failVoidSend'
+
+// isShutdown is whether op is a handle's or an owner's shutdown.
+function isShutdown(op ast.Intrinsic) returns bool
+	return op == ast.Intrinsic.intrServiceShutdown or op == ast.Intrinsic.intrServiceOwnerShutdown
+end 'isShutdown'
 
 // voidCalleeText is the callee of a call that returns nothing, as maxon names it: a method of a declared type with its type's name,\n// a method of a built-in type by its own name alone.
 function voidCalleeText(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns String

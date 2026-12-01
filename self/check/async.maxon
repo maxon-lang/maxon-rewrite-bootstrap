@@ -99,6 +99,7 @@ function checkAwait(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let t = checkExpr(c, p: p, ms: ms, e: operand, errs: errs)
 	if t == ast.noType then return ast.noType
 	if not ast.isPromiseType(ms.types, reads: p.types, t: t) 'notPromise'
+		if failVoidSend(c, p: p, ms: ms, call: operand, errs: errs) then return ast.noType
 		// maxon's library declares Reply, and its message names an instance of a generic type by its kind.
 		let got = "genericInstance" if ast.isReplyType(ms.types, reads: p.types, t: t) else nameOfType(p, ms: ms, t: t)
 		failAt(c, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: diag.awaitNeedsPromise(got), errs: errs)

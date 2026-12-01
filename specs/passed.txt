@@ -4227,7 +4227,6 @@ immutable-constants.md: a-constant-module-let-is-read-by-a-reading-parameter-and
 immutable-constants.md: a-constant-module-let-is-stored-into-an-immutable-field
 immutable-constants.md: a-constant-module-let-passed-to-a-parameter-a-plain-field-keeps-is-read-only-for-the-caller
 immutable-constants.md: a-constant-name-kept-by-a-field-an-element-and-a-map-key-is-frozen-into-an-array
-immutable-constants.md: a-constant-record-of-let-values-is-stored-in-a-plain-field @x64-windows,x64-linux
 immutable-constants.md: a-constant-static-let-passed-to-a-parameter-a-plain-field-keeps-is-read-only-for-the-caller
 immutable-constants.md: a-fresh-frozen-name-is-stored-into-an-immutable-field
 immutable-constants.md: a-frozen-fresh-key-is-inserted-into-a-map-and-a-set
@@ -8300,6 +8299,7 @@ services.md: error.a-handle-of-another-service-is-refused
 services.md: error.a-message-argument-that-does-not-implement-the-interface
 services.md: error.a-message-that-awaits-a-peer-of-its-own-type-is-refused
 services.md: error.a-message-that-calls-a-waiting-closure-is-refused
+services.md: error.a-message-that-returns-nothing-and-throws-nothing-has-no-value @arm64-macos
 services.md: error.a-message-that-starts-a-waiting-coroutine-is-refused
 services.md: error.a-message-that-waits-through-a-helper-is-refused
 services.md: error.a-message-with-two-awaits-is-refused-at-the-first
@@ -8320,6 +8320,7 @@ services.md: error.a-stored-reply-that-names-the-wrong-errors-is-refused
 services.md: error.a-throwing-factory-spawned-without-try-is-refused
 services.md: error.a-var-read-again-is-not-handed-to-a-function-that-sends-it-shared
 services.md: error.arithmetic-on-a-reply
+services.md: error.awaiting-shutdown-is-refused @arm64-macos
 services.md: error.bare-try-propagation-of-a-two-member-reply-is-refused
 services.md: error.clone-a-reply
 services.md: error.double-await-of-a-reply

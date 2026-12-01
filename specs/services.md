@@ -4309,12 +4309,12 @@ n=2
 ```
 
 <!-- test: a-handle-of-a-service-the-program-never-spawns-is-cloned -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 A handle type names a service whether or not the program spawns it. A program that spawns nothing holds no handle,
 so a `.clone()` it writes runs on none, and the program still compiles and runs.
 ```maxon
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias TextHandles = Array with TextLogHandler.handle
 
 function main() returns ExitCode
@@ -4335,12 +4335,12 @@ end 'main'
 ```
 
 <!-- test: an-array-of-handles-of-a-service-the-program-never-spawns-is-cloned -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 Cloning an array of handles clones each handle. In a program that spawns nothing the array is empty and the clone
 is too.
 ```maxon
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias TextHandles = Array with TextLogHandler.handle
 
 function main() returns ExitCode
@@ -4358,14 +4358,14 @@ end 'main'
 ```
 
 <!-- test: a-union-that-can-carry-a-handle-is-cloned-in-a-program-that-spawns-nothing -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 A union with a case that carries a handle has values that carry none. An array of them is cloned element by
 element in a program that spawns nothing.
 ```maxon
 union MaybeLog
 	nothing
-	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	some(log TextLogHandler.handle)
 end 'MaybeLog'
 
@@ -4387,11 +4387,11 @@ end 'main'
 ```
 
 <!-- test: an-array-of-arrays-of-handles-is-cloned-in-a-program-that-spawns-nothing -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 An array of handle arrays holds empty arrays in a program that spawns nothing, and cloning it clones each.
 ```maxon
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias TextHandles = Array with TextLogHandler.handle
 
 typealias HandleRows = Array with TextHandles
@@ -4412,16 +4412,16 @@ end 'main'
 ```
 
 <!-- test: an-array-of-structs-holding-a-handle-is-cloned-in-a-program-that-spawns-nothing -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 A struct with a handle field has no value in a program that spawns nothing, so an array of them is empty and so is
 its clone.
 ```maxon
 type LogHolder
-	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	var log as TextLogHandler.handle
 
-	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	static function holding(log TextLogHandler.handle) returns Self
 		return Self{log: log}
 	end 'holding'
@@ -4444,11 +4444,11 @@ end 'main'
 ```
 
 <!-- test: a-handle-of-a-service-the-program-never-spawns-is-shut-down -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 `shutdown` is written against the handle type, so a program that spawns nothing may write it; it runs on no handle.
 ```maxon
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias TextHandles = Array with TextLogHandler.handle
 
 function main() returns ExitCode
@@ -4468,12 +4468,12 @@ end 'main'
 ```
 
 <!-- test: an-interface-handle-is-cloned-in-a-program-that-spawns-nothing -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 An interface handle type names whichever service implements the interface, whether or not the program spawns one. A
 program that spawns nothing holds no such handle, so a `.clone()` it writes runs on none.
 ```maxon
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias LogHandlers = Array with LogHandler.handle
 
 function main() returns ExitCode
@@ -4494,12 +4494,12 @@ end 'main'
 ```
 
 <!-- test: an-array-of-interface-handles-is-cloned-in-a-program-that-spawns-nothing -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 Cloning an array of interface handles clones each handle. In a program that spawns nothing the array is empty and the
 clone is too.
 ```maxon
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias LogHandlers = Array with LogHandler.handle
 
 function main() returns ExitCode
@@ -4517,12 +4517,12 @@ end 'main'
 ```
 
 <!-- test: an-interface-handle-is-shut-down-in-a-program-that-spawns-nothing -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- process: own -->
 `shutdown` is written against an interface handle type as against a service's own, so a program that spawns
 nothing may write it; it runs on no handle.
 ```maxon
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias LogHandlers = Array with LogHandler.handle
 
 function main() returns ExitCode
@@ -4542,17 +4542,17 @@ end 'main'
 ```
 
 <!-- test: error.a-handle-clone-and-shutdown-are-rejected-on-wasm -->
-<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
+<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: x64-windows, x64-linux, arm64-macos, arm64-linux -->
 A `.clone()` or `.shutdown()` written on a service handle, or on an interface handle, lowers to an entry of the
 green-thread substrate, so on a target with none each call is refused with `E3104` at its own span. A clone that
 only an array's clone reaches is not refused.
 ```maxon
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias TextHandles = Array with TextLogHandler.handle
 
-// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
+// TODO: not yet: Log is not designed yet (README, Services: not yet)
 typealias LogHandlers = Array with LogHandler.handle
 
 function main() returns ExitCode
@@ -10112,8 +10112,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function bump()
-		self.count = self.count + 1
+	export function bump(mutates self)
+		self.count = try self.count + 1 otherwise panic("out of range")
 	end 'bump'
 end 'Calc'
 
@@ -12232,8 +12232,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function bump() returns Whole
-		self.count = self.count + 1
+	export function bump(mutates self) returns Whole
+		self.count = try self.count + 1 otherwise panic("out of range")
 		return self.count
 	end 'bump'
 end 'Calc'
