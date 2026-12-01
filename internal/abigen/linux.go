@@ -191,6 +191,8 @@ var linuxABI = []layoutConst{
 	{"linuxExecutableFileMode", 0x1ED, true, toRuntime, "0755, which the umask narrows: the mode of a file the runtime makes for FilePermission.executable."},
 	{"linuxDirectoryMode", 0x1FF, true, toRuntime, "0777, which the umask narrows: the mode of a directory the runtime makes."},
 	{"linuxStatBytes", 144, true, toRuntime, "the size of a struct stat."},
+	{"linuxStatDeviceOffset", 0, true, toRuntime, "where a struct stat holds st_dev, the device of the file, on x64 and arm64: with st_ino the file's identity."},
+	{"linuxStatInodeOffset", 8, true, toRuntime, "where a struct stat holds st_ino, the file's inode on its device, on x64 and arm64."},
 	{"linuxStatModeOffset", 24, true, toRuntime, "where a struct stat holds st_mode, 32 bits."},
 	{"linuxStatSizeOffset", 48, true, toRuntime, "where a struct stat holds st_size."},
 	{"linuxSeekCur", 1, true, toRuntime, "SEEK_CUR: an lseek from the file's position, which an lseek of 0 reads."},

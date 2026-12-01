@@ -365,6 +365,14 @@ let infoNotReportedFlag = 4
 	// byHandleInformationBytes is the size of BY_HANDLE_FILE_INFORMATION, whose first DWORD is the file's attributes.
 	let byHandleInformationBytes = 52
 
+	// Where BY_HANDLE_FILE_INFORMATION holds dwVolumeSerialNumber, nFileIndexHigh and nFileIndexLow, a DWORD each: together the
+	// file's identity, as Go's os.SameFile reads it.
+	let byHandleVolumeSerialOffset = 28
+
+	let byHandleFileIndexHighOffset = 44
+
+	let byHandleFileIndexLowOffset = 48
+
 	// The UTF-16 units of the `UNC` of a share that an absolute link's substitute name may hold after the object manager's
 	// prefix, and how long the prefix is with and without it.
 	let upperUUnit = 85
@@ -1001,6 +1009,29 @@ let nanosPerFileTimeStep = 100 as Count
 		if file == invalidHandle then return 0
 		return file
 	end 'openFileBytes'
+
+	// openLogFile is the HANDLE of a log sink's file (logsinks.maxon), the file that the bytes of a path name opened to append and
+	// made where it is not there, as Go's syscall.Open for O_APPEND opens it, read and write shared, which no child inherits; or it
+	// stores the Win32 error at osErrorAddress and gives 0. It is never opened overlapped, since its writes are plain calls.
+	function openLogFile(path Count, length Count, osErrorAddress Count) returns Count
+		let file = openWide(widePathOfBytes(path, length: length), access: appendAccess, share: fileShareReadWrite, disposition: openAlways, flags: fileAttributeNormal, win32Address: osErrorAddress)
+		if file == invalidHandle then return 0
+		return file
+	end 'openLogFile'
+
+	// logFileIdentity writes the identity of the file of a HANDLE, its volume's serial number and its file index
+	// (GetFileInformationByHandle), as two words at identity, and gives the Win32 error, read before exitBlocking, or 0.
+	function logFileIdentity(file Count, identity Count) returns Count
+		var win32 = 0 as Count
+		let info = alloc(byHandleInformationBytes)
+		enterBlocking()
+		if dword(__Raw.callImport2("GetFileInformationByHandle", arg1: file, arg2: info)) == 0 then win32 = win32Error()
+		exitBlocking()
+		__Raw.storeWord(identity, offset: 0, value: __Raw.loadWord32(info, offset: byHandleVolumeSerialOffset))
+		__Raw.storeWord(identity, offset: wordBytes, value: (((__Raw.loadWord32(info, offset: byHandleFileIndexHighOffset) as Word64) shl 32) as Count) or __Raw.loadWord32(info, offset: byHandleFileIndexLowOffset))
+		free(info)
+		return win32
+	end 'logFileIdentity'
 
 	// closeFileHandle closes the HANDLE of an owned file handle in the blocking bracket, since a close may wait on its file system
 	// (an SMB server's), and gives its Win32 error, read before exitBlocking, or 0.

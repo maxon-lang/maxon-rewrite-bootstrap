@@ -525,14 +525,18 @@ var layouts = []layoutConst{
 		"where the scheduler's record holds the service table (servicetable.maxon): its lock, its free lists and how many records it has carved, made with the scheduler."},
 	{"schedDescendantsOffset", 318, false, toRuntime,
 		"where the scheduler's record holds the tracking of the process's descendants (process.maxon), decided before main runs: 0 where the process does not track them, and else the address of the tracking's record."},
-	// The service table's two words start a line of the record's own (word 319 is left empty; 318 holds the descendants' tracking), which only the
-	// processors' addresses after them share: every handle's decode reads the directory, and the counters before it are
-	// stepped by every thread.
+	// The service table's two words start a line of the record's own (318 holds the descendants' tracking, 319 the system's
+	// roots), which only the log sinks' two words and the processors' addresses after them share: every handle's decode reads
+	// the directory, every print reads the logged streams, and the counters before it are stepped by every thread.
 	{"schedSystemRootsOffset", 319, false, toRuntime,
 		"where the scheduler's record holds the address of the system's roots on disk (trust_roots.maxon), a block kept for the process and set once by a compare-and-swap: the load's status, the index of its certificates by the hash of their raw subjects, and their DER; 0 until the first load."},
 	{"schedServiceDirectoryOffset", 320, false, toRuntime,
 		"where the scheduler's record holds the service table's directory, the address of each of its segments by its number, a word each, 0 until it is carved: a handle's index is found by one load of it and an offset in the segment."},
-	{"schedProcessorsOffset", 322, false, toRuntime,
+	{"schedLogTableOffset", 322, false, toRuntime,
+		"where the scheduler's record holds the table of the log sinks (logsinks.maxon), 0 until the first sink, set once by a compare-and-swap."},
+	{"schedLoggedStreamsOffset", 323, false, toRuntime,
+		"where the scheduler's record holds a bit for each standard stream that a log sink has joined to its lock (logsinks.maxon), which print and writeStandard read: set once, and never cleared."},
+	{"schedProcessorsOffset", 324, false, toRuntime,
 		"where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made."},
 
 	// A processor (Go's P): what a thread must hold to run green threads, its local run queue (a ring that its owner puts

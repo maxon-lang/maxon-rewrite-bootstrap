@@ -45,8 +45,13 @@ let lineEnd = "\n"
 
 // write is the program's write to a handle, which a pipe or a console may block: a blocking call, whose thread's processor
 // the monitor may hand to another thread meanwhile. A panic writes with writeHandle alone, since it may come from code that
-// holds the scheduler's lock.
+// holds the scheduler's lock. Once a log sink has joined a standard stream to its lock (logsinks.maxon), a write to that stream
+// takes the lock, so it never splits a log record; until then the check is one load and a branch.
 function write(handle Count, text String)
+	if loggedStreams() != 0 'logged'
+		logStandardWrite(standardOutputStream if handle == __Raw.loadWord(__Raw.stdoutAddress(), offset: 0) else standardErrorStream, data: __Raw.stringBytes(text), length: __Raw.stringLength(text))
+		return
+	end 'logged'
 	enterBlocking()
 	writeHandle(handle, text: text)
 	exitBlocking()
@@ -58,11 +63,13 @@ let standardOutputStream = 0 as Count
 let standardErrorStream = 1 as Count
 
 // osWriteStandard writes the bytes of a byte array whole to standard output or standard error, as write writes a String, in the
-// blocking bracket; a failure is dropped, as print's is.
+// blocking bracket, under the stream's log sink's lock as write takes it; a failure is dropped, as print's is.
 function osWriteStandard(stream Count, bytes Count)
-	var handle = __Raw.loadWord(__Raw.stdoutAddress(), offset: 0)
-	if stream == standardErrorStream then handle = standardError()
-	_ = writeFileHandle(handle, buffer: collectionData(bytes), length: collectionLength(bytes))
+	if loggedStreams() != 0 'logged'
+		logStandardWrite(stream, data: collectionData(bytes), length: collectionLength(bytes))
+		return
+	end 'logged'
+	_ = writeFileHandle(standardHandle(stream), buffer: collectionData(bytes), length: collectionLength(bytes))
 end 'osWriteStandard'
 
 // panicWith is what a panic runs: it writes the message to standard error and exits.

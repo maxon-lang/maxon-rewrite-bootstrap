@@ -1747,6 +1747,20 @@ var tableFunctions = []function{
 	// writeStandard writes the bytes to standard output (stream 0) or standard error (stream 1) as they are, unbuffered as print
 	// writes a String, with no String made of them; a failed write is dropped, as print's is.
 	{Owner: "Builtins", Name: "writeStandard", Static: true, Params: []string{"_ Count", "_ ManagedMemory with Byte"}, Intrinsic: "WriteStandard", Instead: "print"},
+	// The runtime's log sinks (runtime/logsinks.maxon), which the library's log is written over: a sink is a record of the
+	// runtime's with a green threads' mutex, named by an id, its index and its generation, so an id whose sink has ended is
+	// refused, and its record is never freed. logStream gives the record of standard output (0) or standard error (1), which is
+	// there from the start and never ends, and from then on print and writeStandard take that record's lock. logOpenFile opens
+	// a file to append, made where it is not there, as Logger.file's record, which one file shares whatever path names it and
+	// which never ends; logOpenRootFile opens it as a record of its own, which logEnd closes. logWrite writes the bytes whole
+	// under the sink's lock; a write to an ended sink, one made by the writer of the sink itself, and one the system refuses
+	// are dropped and counted, which logDropped reads.
+	{Owner: "Builtins", Name: "logStream", Static: true, Params: []string{"_ Count"}, Result: "Count", Intrinsic: "LogStream", Instead: "Logger"},
+	{Owner: "Builtins", Name: "logOpenFile", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "LogOpenFile", Instead: "Logger"},
+	{Owner: "Builtins", Name: "logOpenRootFile", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "Count", Throws: "ManagedFileError", Intrinsic: "LogOpenRootFile", Instead: "Logger"},
+	{Owner: "Builtins", Name: "logWrite", Static: true, Params: []string{"_ Count", "_ ManagedMemory with Byte"}, Intrinsic: "LogWrite", Instead: "Logger"},
+	{Owner: "Builtins", Name: "logDropped", Static: true, Params: []string{"_ Count"}, Result: "Count", Intrinsic: "LogDropped", Instead: "Logger"},
+	{Owner: "Builtins", Name: "logEnd", Static: true, Params: []string{"_ Count"}, Throws: "ManagedFileError", Intrinsic: "LogEnd", Instead: "Logger"},
 	// The row under the library's __ManagedDirectory (stdlib/system/filepath/managedDirectory.maxon): the physical path of the bytes
 	// of a path, every link followed, as the bytes of a new buffer, which FilePath.resolvedPhysically makes a String of.
 	{Owner: "Builtins", Name: "directoryResolve", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "ManagedMemory with Byte", Throws: "ManagedDirectoryError", Intrinsic: "ManagedDirectoryResolve", Instead: "FilePath"},
@@ -2250,6 +2264,13 @@ var entries = []entry{
 	{"SubprocessResolveOnPath", "rt.subprocess.resolveOnPath", "Os", roleCall, "(name cstring) -> ByteArray: the path of the program that the name asks for, searched for as the system's own lookup does (PATH and PATHEXT on Windows, PATH on POSIX), or the name itself where none is found", arraysChange},
 	{"OsReadStdin", "rt.os.readStdin", "Os", roleCall, "(most) -> ByteArray: up to most bytes of standard input, parking until one arrives; empty only at its end or a failure", arraysChange},
 	{"OsWriteStandard", "rt.os.writeStandard", "Os", roleCall, "(stream, bytes ByteArray): the bytes written whole to standard output (0) or standard error (1), in the blocking bracket; a failure is dropped", arraysChange},
+	{"LogStream", "rt.log.stream", "Os", roleCall, "(stream) -> id: the log sink of standard output (0) or standard error (1), whose lock print and writeStandard take from then on", arraysChange},
+	{"LogOpenFile", "rt.log.openFile", "Os", roleCall, "(path ByteArray, error) -> id: the log sink of the file opened to append, shared by every open of the same file (device and inode, or volume and file index), never ended", arraysChange},
+	{"LogOpenRootFile", "rt.log.openRootFile", "Os", roleCall, "(path ByteArray, error) -> id: the log sink of the file opened to append, a record of its own, which rt.log.end closes", arraysChange},
+	{"LogWrite", "rt.log.write", "Os", roleCall, "(id, bytes ByteArray): the bytes written whole under the sink's lock; dropped and counted where the sink has ended, its holder writes again, or the system refuses", arraysRead},
+	{"LogDropped", "rt.log.dropped", "Os", roleCall, "(id) -> how many writes the sink has dropped", arraysChange},
+	{"LogEnd", "rt.log.end", "Os", roleCall, "(id, error): ends a sink that rt.log.openRootFile opened, its generation stepped under its lock, and closes its file; an ended sink is left as it is", arraysChange},
+	{"LogStandardWrite", "rt.log.standardWrite", "Source", roleInternal, "(stream, data, length): a write to a standard stream under its log sink's lock, which print and writeStandard call once a logger has joined them to it; the link puts rt.unbracketed in its place in a program without the scheduler, which has no log sink", arraysChange},
 	{"OsStdoutWantsColor", "rt.os.stdoutWantsColor", "Os", roleCall, "() -> bool: whether standard output is a character device, NO_COLOR is unset and TERM is not dumb", arraysChange},
 	{"UcdByteAt", "rt.ucd.byteAt", "Runtime", roleCall, "(offset) -> the General_Category byte of the BMP code point at offset", arraysRead},
 	{"UcdI64At", "rt.ucd.i64At", "Runtime", roleCall, "(index) -> the packed supplementary General_Category range at index", arraysRead},
@@ -2607,6 +2628,13 @@ var runtimeFunctions = []runtimeFunction{
 	{"SubprocessResolveOnPath", "subprocessResolveOnPath(name String) Count"},
 	{"OsReadStdin", "osReadStdin(most Count) Count"},
 	{"OsWriteStandard", "osWriteStandard(stream Count, bytes Count)"},
+	{"LogStream", "logStream(stream Count) Count"},
+	{"LogOpenFile", "logOpenFile(path Count, errorAddress Count) Count"},
+	{"LogOpenRootFile", "logOpenRootFile(path Count, errorAddress Count) Count"},
+	{"LogWrite", "logWrite(id Count, bytes Count)"},
+	{"LogDropped", "logDropped(id Count) Count"},
+	{"LogEnd", "logEnd(id Count, errorAddress Count)"},
+	{"LogStandardWrite", "logStandardWrite(stream Count, data Count, length Count)"},
 	{"OsStdoutWantsColor", "osStdoutWantsColor() Bool"},
 	{"DebugLaunch", "debugLaunch(executable String, arguments Count, outputToError Bool, errorAddress Count) Count"},
 	{"DebugWaitEvent", "debugWaitEvent(budgetMs Count) Count"},

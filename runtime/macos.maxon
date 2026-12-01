@@ -479,6 +479,25 @@
 		return fd
 	end 'openFileBytes'
 
+	// openLogFile is the fd of a log sink's file (logsinks.maxon), the file that the bytes of a path name opened to append and made
+	// where it is not there, close on exec; or it stores the errno at osErrorAddress and gives 0.
+	function openLogFile(path Count, length Count, osErrorAddress Count) returns Count
+		return openFileBytes(path, length: length, how: openToAppend, osErrorAddress: osErrorAddress)
+	end 'openLogFile'
+
+	// logFileIdentity writes the identity of the file of an fd, its device and its inode (fstat), as two words at identity, and
+	// gives the errno of the fstat, or 0.
+	function logFileIdentity(fd Count, identity Count) returns Count
+		let stat = newStat()
+		enterBlocking()
+		let statted = sysFstat(fd, stat: stat)
+		exitBlocking()
+		__Raw.storeWord(identity, offset: 0, value: __Raw.loadWord32(stat, offset: macosStatDeviceOffset))
+		__Raw.storeWord(identity, offset: wordBytes, value: __Raw.loadWord(stat, offset: macosStatInodeOffset))
+		free(stat)
+		return osErrorOf(statted)
+	end 'logFileIdentity'
+
 	// closeFileHandle closes the fd of an owned file handle in the blocking bracket, since a close may wait on its file system (a
 	// flush to NFS or SMB, a macFUSE daemon's), and gives its errno, read before exitBlocking, or 0. A close that a signal breaks
 	// off has still freed the fd, so it is not made again.

@@ -405,6 +405,43 @@ function lowerWriteStandard(mutates l Lowerer, p ast.Project, ms ast.ModuleState
 	return konst(l, value: 0 as Word)
 end 'lowerWriteStandard'
 
+// lowerLogStream is the id of the log sink of the standard stream that the call's argument names, by the runtime's entry.
+function lowerLogStream(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let stream = try args.get(0) otherwise panic("a log stream takes the number of a stream, which the checker has seen")
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtLogStream, kind: IrKind.kindScalar, args: argsOf1(stream))
+end 'lowerLogStream'
+
+// lowerLogOpenFile and lowerLogOpenRootFile are the id of a log sink of the file that the bytes of the call's argument name, by
+// the runtime's entry, which sets the error word with a __ManagedFileError's case where the open fails.
+function lowerLogOpenFile(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return openHandle(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtLogOpenFile)
+end 'lowerLogOpenFile'
+
+function lowerLogOpenRootFile(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return openHandle(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtLogOpenRootFile)
+end 'lowerLogOpenRootFile'
+
+// lowerLogWrite writes the bytes of the call's second argument to the log sink whose id is its first, by the runtime's entry,
+// which gives nothing back.
+function lowerLogWrite(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let id = try args.get(0) otherwise panic("a log write takes a sink's id, which the checker has seen")
+	let bytes = try args.get(1) otherwise panic("a log write takes its bytes, which the checker has seen")
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtLogWrite, args: argsOf2(id, b: bytes))
+	return konst(l, value: 0 as Word)
+end 'lowerLogWrite'
+
+// lowerLogDropped is how many writes the log sink whose id is the call's argument has dropped, by the runtime's entry.
+function lowerLogDropped(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let id = try args.get(0) otherwise panic("a log sink's count takes its id, which the checker has seen")
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtLogDropped, kind: IrKind.kindScalar, args: argsOf1(id))
+end 'lowerLogDropped'
+
+// lowerLogEnd ends the log sink whose id is the call's argument and closes its file, by the runtime's entry, which sets the error
+// word with writeFailed where the system's close reports an error.
+function lowerLogEnd(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return lowerManagedFileHandleEntry(l, p: p, ms: ms, c: c, args: args, symbol: Rt.rtLogEnd)
+end 'lowerLogEnd'
+
 // lowerManagedDirectoryResolve is the physical path of the bytes of the call's one argument, by the runtime's entry, as a new
 // byte array, which the library's __ManagedDirectory.resolve gives; the error word is a __ManagedDirectoryError's.
 function lowerManagedDirectoryResolve(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

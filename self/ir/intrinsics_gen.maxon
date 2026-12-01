@@ -923,6 +923,14 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrWriteStandard 'intrWriteStandard'
 		return lowerWriteStandard(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrWriteStandard'
+	if op == ast.Intrinsic.intrLogStream then return lowerLogStream(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrLogOpenFile then return lowerLogOpenFile(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrLogOpenRootFile 'intrLogOpenRootFile'
+		return lowerLogOpenRootFile(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrLogOpenRootFile'
+	if op == ast.Intrinsic.intrLogWrite then return lowerLogWrite(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrLogDropped then return lowerLogDropped(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrLogEnd then return lowerLogEnd(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrManagedDirectoryResolve 'intrManagedDirectoryResolve'
 		return lowerManagedDirectoryResolve(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedDirectoryResolve'
@@ -1692,6 +1700,12 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrManagedFilePosition then return false
 	if op == ast.Intrinsic.intrManagedFileClose then return false
 	if op == ast.Intrinsic.intrWriteStandard then return false
+	if op == ast.Intrinsic.intrLogStream then return false
+	if op == ast.Intrinsic.intrLogOpenFile then return false
+	if op == ast.Intrinsic.intrLogOpenRootFile then return false
+	if op == ast.Intrinsic.intrLogWrite then return false
+	if op == ast.Intrinsic.intrLogDropped then return false
+	if op == ast.Intrinsic.intrLogEnd then return false
 	if op == ast.Intrinsic.intrManagedDirectoryResolve then return false
 	if op == ast.Intrinsic.intrManagedSocketListen then return false
 	if op == ast.Intrinsic.intrManagedSocketBoundPort then return false

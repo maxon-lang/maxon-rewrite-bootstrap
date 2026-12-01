@@ -576,8 +576,14 @@ let schedSystemRootsOffset = 2552 as Count
 // schedServiceDirectoryOffset is where the scheduler's record holds the service table's directory, the address of each of its segments by its number, a word each, 0 until it is carved: a handle's index is found by one load of it and an offset in the segment.
 let schedServiceDirectoryOffset = 2560 as Count
 
+// schedLogTableOffset is where the scheduler's record holds the table of the log sinks (logsinks.maxon), 0 until the first sink, set once by a compare-and-swap.
+let schedLogTableOffset = 2576 as Count
+
+// schedLoggedStreamsOffset is where the scheduler's record holds a bit for each standard stream that a log sink has joined to its lock (logsinks.maxon), which print and writeStandard read: set once, and never cleared.
+let schedLoggedStreamsOffset = 2584 as Count
+
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2576 as Count
+let schedProcessorsOffset = 2592 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count
@@ -1254,6 +1260,12 @@ let linuxExecutableFileMode = 493 as Count
 // linuxDirectoryMode is 0777, which the umask narrows: the mode of a directory the runtime makes.
 let linuxDirectoryMode = 511 as Count
 
+// linuxStatDeviceOffset is where a struct stat holds st_dev, the device of the file, on x64 and arm64: with st_ino the file's identity.
+let linuxStatDeviceOffset = 0 as Count
+
+// linuxStatInodeOffset is where a struct stat holds st_ino, the file's inode on its device, on x64 and arm64.
+let linuxStatInodeOffset = 8 as Count
+
 // linuxStatSizeOffset is where a struct stat holds st_size.
 let linuxStatSizeOffset = 48 as Count
 
@@ -1445,6 +1457,12 @@ let macosPathBytes = 1024 as Count
 
 // macosStatBytes is the size of a struct stat, whose inode is 64 bits on arm64.
 let macosStatBytes = 144 as Count
+
+// macosStatDeviceOffset is where a struct stat holds st_dev, the device of the file, 32 bits: with st_ino the file's identity.
+let macosStatDeviceOffset = 0 as Count
+
+// macosStatInodeOffset is where a struct stat holds st_ino, the file's inode on its device, 64 bits.
+let macosStatInodeOffset = 8 as Count
 
 // macosStatModeOffset is where a struct stat holds st_mode, 16 bits.
 let macosStatModeOffset = 4 as Count

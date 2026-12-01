@@ -43,6 +43,8 @@ export function schedulerSwaps() returns LinkSwapList
 	swaps.push(LinkSwap.make(Rt.rtSchedPin, alone: pinAloneSymbol))
 	swaps.push(LinkSwap.make(Rt.rtSchedUnpin, alone: unpinAloneSymbol))
 	swaps.push(LinkSwap.make(Rt.rtSchedPinDepth, alone: pinDepthAloneSymbol))
+	// A program without the scheduler has no log sink, so its prints never take a sink's lock, which would park.
+	swaps.push(LinkSwap.make(Rt.rtLogStandardWrite, alone: unbracketedSymbol))
 	return swaps
 end 'schedulerSwaps'
 

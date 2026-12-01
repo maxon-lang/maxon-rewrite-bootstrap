@@ -519,6 +519,33 @@
 		return fd
 	end 'openFileBytes'
 
+	// openLogFile is the fd of a log sink's file (logsinks.maxon), the file that the bytes of a path name opened to append and made
+	// where it is not there, close on exec; or it stores the errno at osErrorAddress and gives 0. It stays off the writers' list,
+	// which guards the run of a file that this process wrote and closed while the child of a clone still held its fd: Logger.file's
+	// fd is never closed while the process lives, and a root's, which logEnd closes, is of a log, which a program does not run, so
+	// neither can be busy at a run, and the open takes no fork lock.
+	function openLogFile(path Count, length Count, osErrorAddress Count) returns Count
+		let fd = openPathBytes(path, length: length, flags: linuxOpenAppend, mode: linuxFileMode)
+		if failed(fd) 'refused'
+			__Raw.storeWord(osErrorAddress, offset: 0, value: errnoOf(fd))
+			return 0
+		end 'refused'
+		return fd
+	end 'openLogFile'
+
+	// logFileIdentity writes the identity of the file of an fd, its device and its inode (fstat), as two words at identity, and
+	// gives the errno of the fstat, or 0.
+	function logFileIdentity(fd Count, identity Count) returns Count
+		let stat = alloc(linuxStatBytes)
+		enterBlocking()
+		let statted = __Raw.syscall2(linuxSysFstat, arg1: fd, arg2: stat)
+		exitBlocking()
+		__Raw.storeWord(identity, offset: 0, value: __Raw.loadWord(stat, offset: linuxStatDeviceOffset))
+		__Raw.storeWord(identity, offset: wordBytes, value: __Raw.loadWord(stat, offset: linuxStatInodeOffset))
+		free(stat)
+		return osErrorOf(statted)
+	end 'logFileIdentity'
+
 	// openWriterBytes is the fd of the file that the bytes of a path name, opened with flags to write, or -errno, put on the
 	// writers' list. It holds the fork lock shared for the open and the list, so that no clone comes between them: a slot of the
 	// list is taken first (takeWriterSlot), so that a list that is full refuses the open with EMFILE before the file is made or

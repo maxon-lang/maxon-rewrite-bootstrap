@@ -34,6 +34,8 @@ var macosABI = []layoutConst{
 	{"macosDirectoryMode", 0x1FF, true, toRuntime, "0777, which the umask narrows: the mode of a directory the runtime makes."},
 	{"macosPathBytes", 1024, true, toRuntime, "PATH_MAX, the longest path libSystem gives back, with its terminator."},
 	{"macosStatBytes", 144, true, toRuntime, "the size of a struct stat, whose inode is 64 bits on arm64."},
+	{"macosStatDeviceOffset", 0, true, toRuntime, "where a struct stat holds st_dev, the device of the file, 32 bits: with st_ino the file's identity."},
+	{"macosStatInodeOffset", 8, true, toRuntime, "where a struct stat holds st_ino, the file's inode on its device, 64 bits."},
 	{"macosStatModeOffset", 4, true, toRuntime, "where a struct stat holds st_mode, 16 bits."},
 	{"macosStatAccessedOffset", 32, true, toRuntime, "where a struct stat holds st_atimespec, whose first word is its seconds."},
 	{"macosStatModifiedOffset", 48, true, toRuntime, "where a struct stat holds st_mtimespec, whose first word is its seconds."},

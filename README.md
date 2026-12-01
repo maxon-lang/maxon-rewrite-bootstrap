@@ -3901,6 +3901,26 @@ across a preemption, a blocking call handed off, timers and a completion of the 
   nanoseconds over the plain loop. Across processors a loop pays the fork and join, about a microsecond, so it gains
   from some thousands of nanoseconds of work up.
 
+**Log sinks.** The library's log writes through the runtime's sinks (`runtime/logsinks.maxon`, the rows `__Builtins.logStream`,
+`logOpenFile`, `logOpenRootFile`, `logWrite`, `logDropped` and `logEnd`, library tier only): a record of the runtime's for each sink,
+with a green threads' mutex (`runtime/mutex.maxon`) under which each write is made whole, named by an id that is its index and
+its generation, as a service handle is, so an id whose sink has ended is refused. The table is made with the first sink, so a
+program that never logs pays nothing, and a record is never freed: it counts what its sink drops for the life of the process. A
+write is dropped and counted where the sink has ended, where the green thread that holds its lock writes to it again, or where the
+system refuses it. The sinks of standard output and error are there from the start and never end; once a logger has joined one
+(`logStream`), `print`, `printError` and `writeStandard` to that stream take its lock too, so they never split a record, and until
+then `print` pays the load of its thread's scheduler, a test of it (a program without the scheduler has none, and no sink, and the
+link puts a routine that does nothing in place of the locked write, `rt.log.standardWrite`), one load of the scheduler's word of the
+logged streams and a branch. `logOpenFile` is `Logger.file`'s sink: the file opened to append, made where it is not there, shared by
+the file's identity (device and inode by `fstat` on Linux and macOS, volume serial and file index by `GetFileInformationByHandle` on
+Windows, as Go's `os.SameFile` reads them), so two paths of one file are one sink, one descriptor and one lock; it is never ended,
+and the system closes it at exit. `logOpenRootFile` opens a sink of its own, which `logEnd` ends and closes. A log file is opened
+as Go's `O_APPEND|O_CREATE` opens it, read and write shared on Windows, and stays off the Linux writers' list: that list guards the
+run of a file the process wrote and closed while a cloned child still held it, and a log is never run. A panic writes without any
+lock, so its line may come between the bytes of a log record. The interpreter models the sinks as rows of a table
+(`self/interp/logsinks.maxon`), its standard streams captures, and shares `Logger.file`'s sinks by path, since its file layer asks no
+file its identity.
+
 **Faults and the stack.** The executable's main thread has a 256 MB stack reserve (`peStackReserve` in
 `self/backend/pe.maxon`): the compiler's passes recurse once per level of nesting of an expression, except down a chain of
 operators, which each pass walks with a loop (`ast.leftChain`), so a sum of 200,000 terms needs no deep stack. A reserve is address space, committed a page at a time as the stack grows:
