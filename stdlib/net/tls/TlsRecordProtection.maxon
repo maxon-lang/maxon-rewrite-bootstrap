@@ -446,7 +446,7 @@ public function tlsRecordByte(bytes ByteArray, offset ElementIndex) returns Byte
 end 'tlsRecordByte'
 
 public function tlsRecordPart(bytes ByteArray, start ElementIndex, endIndex ElementIndex) returns ByteArray
-	return try bytes.slice(start, endIndex: endIndex) otherwise panic("tlsRecordPart: the range was checked against the length")
+	return try bytes.slice(start, endIndex: endIndex).toArray() otherwise panic("tlsRecordPart: the range was checked against the length")
 end 'tlsRecordPart'
 
 function tls12ExplicitNonce(sequenceNumber TlsSequenceNumber, bytes Count) returns ByteArray

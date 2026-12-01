@@ -3580,7 +3580,7 @@ function main() returns ExitCode
 	print("{report("Ed25519 key for a P-256 certificate", certificates: pemOf("CERTIFICATE", hex: leafP256Hex), key: pemOf("PRIVATE KEY", hex: keyEd25519Hex))}\n")
 	print("{report("P-384 key for a P-256 certificate", certificates: pemOf("CERTIFICATE", hex: leafP256Hex), key: pemOf("PRIVATE KEY", hex: keyP384Hex))}\n")
 	let whole = fromHex(keyP256Hex)
-	let damaged = try whole.slice(0, endIndex: whole.count() - 1) otherwise return 1
+	let damaged = try whole.slice(0, endIndex: whole.count() - 1).toArray() otherwise return 1
 	print("{reportDer("truncated key", chain: ByteArrays from [fromHex(leafP256Hex)], key: damaged)}\n")
 	print("{reportDer("empty chain", chain: ByteArrays.create(0), key: whole)}\n")
 	print("{reportDer("certificate that is not X.509", chain: ByteArrays from [fromHex(keyP256Hex)], key: whole)}\n")
@@ -3727,7 +3727,7 @@ function join(first ByteArray, second ByteArray) returns ByteArray
 end 'join'
 
 function lastBytes(der ByteArray, count Count) returns ByteArray
-	return try der.slice(der.count() - count, endIndex: der.count()) otherwise panic("the key is longer than its scalar")
+	return try der.slice(der.count() - count, endIndex: der.count()).toArray() otherwise panic("the key is longer than its scalar")
 end 'lastBytes'
 
 function otherScalar(scalar ByteArray) returns ByteArray

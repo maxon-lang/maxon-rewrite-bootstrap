@@ -35,7 +35,7 @@ function filler(seed Byte, count Count) returns ByteArray
 end 'filler'
 
 function part(bytes ByteArray, start Count, endIndex Count) returns ByteArray
-	return try bytes.slice(start, endIndex: endIndex) otherwise panic("the slice lies inside the array")
+	return try bytes.slice(start, endIndex: endIndex).toArray() otherwise panic("the slice lies inside the array")
 end 'part'
 
 // Case is one vector: a cipher's key, nonce, additional data, plaintext and the sealed bytes, ciphertext then tag.

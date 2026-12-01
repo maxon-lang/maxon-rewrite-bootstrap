@@ -247,8 +247,8 @@ function nistParseSignature(der ByteArray) returns (ByteArray, ByteArray) throws
 	let (rStart, rEnd) = try nistDerInteger(der, position: start)
 	let (sStart, sEnd) = try nistDerInteger(der, position: rEnd)
 	if sEnd != limit then throw NistRefusal.invalidEncoding
-	let r = try der.slice(rStart, endIndex: rEnd) otherwise panic("nist: integer span checked against the input")
-	let s = try der.slice(sStart, endIndex: sEnd) otherwise panic("nist: integer span checked against the input")
+	let r = try der.slice(rStart, endIndex: rEnd).toArray() otherwise panic("nist: integer span checked against the input")
+	let s = try der.slice(sStart, endIndex: sEnd).toArray() otherwise panic("nist: integer span checked against the input")
 	return (r, s)
 end 'nistParseSignature'
 

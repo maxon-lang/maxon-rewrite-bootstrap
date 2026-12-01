@@ -1310,7 +1310,7 @@ function main() returns ExitCode
 	arr.push(11)
 	arr.push(22)
 	arr.push(33)
-	var sub = try arr.slice(0, endIndex: 2) otherwise panic("slice: 0..2 of a length-3 array")
+	var sub = try arr.slice(0, endIndex: 2).toArray() otherwise panic("slice: 0..2 of a length-3 array")
 	try sub.managed.set(1, value: 99) otherwise return 1
 	try sub.managed.set(2, value: 99) otherwise 'pastTheDetachedCapacity'
 		let parent = arr.get(1)
@@ -1466,7 +1466,7 @@ function main() returns ExitCode
 	arr.push(11)
 	arr.push(22)
 	arr.push(33)
-	let sub = try arr.slice(0, endIndex: 2) otherwise panic("slice: 0..2 of a length-3 array")
+	let sub = try arr.slice(0, endIndex: 2).toArray() otherwise panic("slice: 0..2 of a length-3 array")
 	try arr.managed.set(0, value: 99) otherwise panic("set: index 0 of a length-3 buffer")
 	let viewed = try sub.get(0) otherwise panic("get: index 0 of a length-2 view")
 	let owner = arr.get(0)
@@ -4647,7 +4647,7 @@ gives `cstring` a producer and a consumer; while nothing does, no user program c
 ```maxon
 function main() returns ExitCode
 	let bytes = "abcd".toByteArray()
-	let sub = try bytes.slice(0, endIndex: 2) otherwise panic("slice: 0..2 of a length-4 array")
+	let sub = try bytes.slice(0, endIndex: 2).toArray() otherwise panic("slice: 0..2 of a length-4 array")
 	let p = sub.managed
 	return 0
 end 'main'

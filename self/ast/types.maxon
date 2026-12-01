@@ -2874,11 +2874,12 @@ export function lendsByAddress(p Project, typing Typing, module diag.ModuleID, f
 end 'lendsByAddress'
 
 // lendsAsView is whether a value of the type have, given to a let parameter of the type want, is lent as a view of the whole
-// array: have is an `Array with T` and want an `ArrayView with T` of the same T. Never the other way: a view owns nothing,
-// so it is no array.
+// array: have is an `Array with T` or a `FixedArray` of T, whose box is an array's, and want an `ArrayView with T` of the same
+// T. Never the other way: a view owns nothing, so it is no array.
 export function lendsAsView(tt TypeSlot, reads TypeTable, b Builtins, have TypeID, want TypeID) returns bool
 	if have == noType or want == noType then return false
-	if originOf(tt, reads: reads, t: have) != b.arrayOrigin or originOf(tt, reads: reads, t: want) != b.arrayViewOrigin then return false
+	let source = originOf(tt, reads: reads, t: have)
+	if (source != b.arrayOrigin and source != b.fixedArrayOrigin) or originOf(tt, reads: reads, t: want) != b.arrayViewOrigin then return false
 	return typeArgAt(tt, reads: reads, t: have, index: 0) == typeArgAt(tt, reads: reads, t: want, index: 0)
 end 'lendsAsView'
 

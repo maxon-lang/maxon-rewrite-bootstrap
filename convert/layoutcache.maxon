@@ -138,7 +138,7 @@ type CacheReader
 			failed = true
 			return ""
 		end 'short'
-		let bytes = try data.slice(at, endIndex: stop) otherwise ByteArray.create(0)
+		let bytes = try data.slice(at, endIndex: stop).toArray() otherwise ByteArray.create(0)
 		at = stop
 		return String.from(bytes)
 	end 'text'

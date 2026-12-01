@@ -42,7 +42,7 @@
 	export function aesGcmHardwareOpen(keys AesGcmKeyBlock, nonce ByteArray, sealed ByteArray, additionalData ByteArray, ciphertextBytes Count) returns ByteArray throws aead.AeadError
 		// The plaintext is made of a copy of the ciphertext, which the routine overwrites: one copy, where a new byte array
 		// of zeros and the routine's writing over them would be two passes.
-		var plaintext = try sealed.slice(0, endIndex: ciphertextBytes) otherwise panic("aesGcmHardwareOpen: the ciphertext lies in the sealed bytes")
+		var plaintext = try sealed.slice(0, endIndex: ciphertextBytes).toArray() otherwise panic("aesGcmHardwareOpen: the ciphertext lies in the sealed bytes")
 		if not __Builtins.aesGcmOpen(plaintext, aesHardwareFirstByte, keys, nonce, additionalData, sealed) 'forged'
 			throw aead.AeadError.authenticationFailed
 		end 'forged'

@@ -143,7 +143,7 @@ function main() returns ExitCode
 	for i in 0 upto 4 'seed'
 		a.push(i)
 	end 'seed'
-	var b = try a.slice(0, endIndex: 4) otherwise panic("main: 0..4 is within a")
+	var b = try a.slice(0, endIndex: 4).toArray() otherwise panic("main: 0..4 is within a")
 	overwrite(b, n: 4)
 	var sumA = 0 as Word
 	for v in a 'readA'

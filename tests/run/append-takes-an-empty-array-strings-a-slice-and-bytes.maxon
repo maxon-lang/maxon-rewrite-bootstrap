@@ -27,11 +27,11 @@ function main() returns ExitCode
 	more.push("c")
 	names.append(more.clone())
 	more[0] = "z"
-	names.append(try more.slice(1, endIndex: 2) otherwise return 1)
+	names.append(try more.slice(1, endIndex: 2).toArray() otherwise return 1)
 	print("{joinedText(names)} {joinedText(more)}\n")
 	var bytes = "ab".toByteArray()
 	bytes.append("cd".toByteArray())
-	bytes.append(try bytes.slice(0, endIndex: 2) otherwise return 2)
+	bytes.append(try bytes.slice(0, endIndex: 2).toArray() otherwise return 2)
 	print("{String.from(bytes)}\n")
 	return 0
 end 'main'

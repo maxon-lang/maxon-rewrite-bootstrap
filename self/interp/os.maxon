@@ -711,7 +711,7 @@ function entryOsReadStdin(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let left = try vm.stdin.count() - vm.stdinRead otherwise panic("interp: the standard input was read past its end")
 	let taken = most if most < left else left
 	let stop = try vm.stdinRead + taken otherwise panic("interp: the standard input past a count")
-	let bytes = try vm.stdin.slice(vm.stdinRead, endIndex: stop) otherwise panic("interp: the standard input was read past its end")
+	let bytes = copiedBytes(vm.stdin, start: vm.stdinRead, stop: stop)
 	vm.stdinRead = stop
 	let made = newBytes(vm, buf: bytes)
 	giveRef(vm, x: x, o: made)

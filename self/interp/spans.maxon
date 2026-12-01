@@ -1,0 +1,25 @@
+// The copies of a run of an array that the interpreter keeps: the elements of a slice, pushed one by one into an array of
+// their own. The seed's slice copies the run and the compiler's lends it as a view (README, "Where it differs from Maxon"),
+// so a walk of the slice is the one form both compile; a copy made with toArray() takes its place once the seed has it.
+
+// copiedBytes is a copy of the bytes of source from start up to stop, a run inside it.
+function copiedBytes(source ByteArray, start Count, stop Count) returns ByteArray
+	var out = ByteArray.create(0)
+	let run = try source.slice(start, endIndex: stop) otherwise panic("interp: a run of bytes outside its array")
+	out.reserve(run.count())
+	for b in run 'bytes'
+		out.push(b)
+	end 'bytes'
+	return out
+end 'copiedBytes'
+
+// copiedCells is a copy of the cells of source from start up to stop, a run inside it.
+function copiedCells(source project.CountList, start Count, stop Count) returns project.CountList
+	var out = project.CountList.create(0)
+	let run = try source.slice(start, endIndex: stop) otherwise panic("interp: a run of cells outside its array")
+	out.reserve(run.count())
+	for c in run 'cells'
+		out.push(c)
+	end 'cells'
+	return out
+end 'copiedCells'

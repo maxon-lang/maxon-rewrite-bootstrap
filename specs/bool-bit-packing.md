@@ -438,7 +438,7 @@ end 'printBits'
 
 function main() returns ExitCode
 	let c = [true, false, true, false, true]
-	let s = try c.slice(1, endIndex: 4) otherwise panic("test invariant: slice OOB")
+	let s = try c.slice(1, endIndex: 4).toArray() otherwise panic("test invariant: slice OOB")
 	printBits(s)
 	return 0
 end 'main'

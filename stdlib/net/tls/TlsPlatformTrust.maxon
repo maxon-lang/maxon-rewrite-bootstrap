@@ -164,7 +164,7 @@ function tlsChainsOf(built ByteArray) returns TlsChainList
 		for _ in 0 upto count 'eachCertificate'
 			let size = (try built.readWord64(at as Count) otherwise panic("tlsChainsOf: the runtime writes whole lengths")) as Count
 			let start = try at + tlsDerLengthBytes otherwise panic("out of range")
-			chain.push(try built.slice(start, endIndex: try start + size otherwise panic("out of range")) otherwise panic("tlsChainsOf: the runtime writes whole certificates"))
+			chain.push(try built.slice(start, endIndex: try start + size otherwise panic("out of range")).toArray() otherwise panic("tlsChainsOf: the runtime writes whole certificates"))
 			at = try start + size otherwise panic("out of range")
 		end 'eachCertificate'
 		chains.push(chain)

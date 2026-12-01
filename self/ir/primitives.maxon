@@ -332,6 +332,15 @@ function lowerIntrinsic(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 			popPending(l, n: mark)
 			return konst(l, value: 0 as Word)
 		end 'fused'
+		let copied = fusableViewCopy(l, p: p, ms: ms, c: c)
+		if copied != 0 'viewCopy'
+			let mark = l.pending.count()
+			let target = lowerRead(l, p: p, ms: ms, e: c.receiver)
+			let box = arrayOfCall(l, p: p, ms: ms, c: c)
+			appendViewThrough(l, p: p, ms: ms, argument: c.ordered[0], copied: copied, box: box, arr: target)
+			popPending(l, n: mark)
+			return konst(l, value: 0 as Word)
+		end 'viewCopy'
 	end 'append'
 	let mark = l.pending.count()
 	var recv = noReg

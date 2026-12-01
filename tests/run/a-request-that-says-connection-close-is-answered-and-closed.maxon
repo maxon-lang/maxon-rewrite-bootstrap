@@ -83,11 +83,11 @@ type Answers
 		while true 'reading'
 			let past = headEnd(self.held)
 			if past > 0 'head'
-				let length = statedLength(String.from(try self.held.slice(0, endIndex: past as ElementIndex) otherwise ByteArray.create(0)))
+				let length = statedLength(String.from(try self.held.slice(0, endIndex: past as ElementIndex).toArray() otherwise ByteArray.create(0)))
 				let whole = try past + length otherwise 0
 				if self.held.count() >= whole 'whole'
-					let answer = try self.held.slice(0, endIndex: whole as ElementIndex) otherwise ByteArray.create(0)
-					self.held = try self.held.slice(whole as ElementIndex, endIndex: self.held.count() as ElementIndex) otherwise ByteArray.create(0)
+					let answer = try self.held.slice(0, endIndex: whole as ElementIndex).toArray() otherwise ByteArray.create(0)
+					self.held = try self.held.slice(whole as ElementIndex, endIndex: self.held.count() as ElementIndex).toArray() otherwise ByteArray.create(0)
 					return shown(String.from(answer))
 				end 'whole'
 			end 'head'

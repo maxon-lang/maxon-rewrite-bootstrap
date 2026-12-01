@@ -746,6 +746,58 @@ function frozenFix(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	return diag.Fix.none()
 end 'frozenFix'
 
+// copiesView is whether t is a view of an array, which `.toArray()` copies out into an array of its own (where its elements
+// are Copyable, as maxon's slice needs them to be, which the copy's bound then holds).
+export function copiesView(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	return t != ast.noType and ast.originOf(ms.types, reads: p.types, t: t) == p.builtins.arrayViewOrigin
+end 'copiesView'
+
+// viewCopyAt copies the view that e gives out into an array of its own (toArrayFix): where e names a local bound to the
+// view, at the value it was bound to when bound is set or the local is a var, so the local holds the one copy that every use
+// of it that needs an array, or changes it, reads.
+export function viewCopyAt(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, bound bool) returns diag.Fix
+	let t = ms.tree()
+	if t.kindOf(e) != ast.NodeKind.nameExpr then return viewCopyOf(c, p: p, ms: ms, e: e)
+	var slot as Count
+	if not c.typing.names.find(e as Count, slot: slot) then return viewCopyOf(c, p: p, ms: ms, e: e)
+	let info = c.typing.names.valueAt(slot)
+	if info.kind != ast.NameKind.nameLocal then return viewCopyOf(c, p: p, ms: ms, e: e)
+	let local = c.typing.locals[info.local as Count].clone()
+	if not bound and not local.isVar then return viewCopyOf(c, p: p, ms: ms, e: e)
+	let stmt = local.definedAt
+	if stmt == 0 or t.kindOf(stmt) != ast.NodeKind.letStmt or ast.letStmtType(t, id: stmt) != 0 or ast.letStmtInit(t, id: stmt) == 0 then return viewCopyOf(c, p: p, ms: ms, e: e)
+	return viewCopyOf(c, p: p, ms: ms, e: ast.letStmtInit(t, id: stmt))
+end 'viewCopyAt'
+
+// viewCopyOf copies the view that e gives out into an array of its own: `.toArray()` after it, or in place of the `clone()`
+// of a view, which copies the view and not its elements, as maxon's clone of a slice copied them.
+function viewCopyOf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns diag.Fix
+	let t = ms.tree()
+	if t.kindOf(e) == ast.NodeKind.callExpr and t.listLen(ast.callExprArgsRef(t, id: e)) == 0 'call'
+		let callee = ast.callExprCallee(t, id: e)
+		if t.kindOf(callee) == ast.NodeKind.memberExpr and ast.memberExprName(t, id: callee) == cloneMethod 'clone'
+			let receiver = ast.memberExprObj(t, id: callee)
+			let found = ast.exprEnd(t, e: e)
+			var until = 0 as Count
+			if found.isSome() then until = found.unwrap()
+			let wrote = try cloneMethod.byteLength() + 2 otherwise panic("check: a name past memory")
+			let rt = ast.nodeType(c.typing, node: receiver)
+			if until >= wrote and rt != ast.noType and ast.typeKind(ms.types, reads: p.types, t: rt) == ast.TypeKind.builtinView 'view'
+				var edits = diag.FixEdits.create(0)
+				edits.push(diag.FixEdit.make(t.module, begin: try (until - wrote) as diag.U32 otherwise panic("check: an offset past a module"), until: try until as diag.U32 otherwise panic("check: an offset past a module"), text: "toArray()"))
+				return diag.Fix.make(fixKindToArray, edits: edits)
+			end 'view'
+		end 'clone'
+	end 'call'
+	return toArrayFix(t, e: e)
+end 'viewCopyOf'
+
+// viewForArray is whether a view of an array, of the type src, is given where an array of its elements, target, is needed,
+// which a copy of it, `.toArray()`, is.
+function viewForArray(p ast.Project, ms ast.ModuleState, src ast.TypeID, target ast.TypeID) returns bool
+	return ast.originOf(ms.types, reads: p.types, t: target) == p.builtins.arrayOrigin and ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: target, want: src)
+end 'viewForArray'
+
 // coerce requires the value of node, of type src, where a target is needed, and reports a refusal at the offset at, which is
 // where maxon points for the place that needs the value. An integer of another type is fixed by a cast
 // to the target, which is what the language converts with.
@@ -846,7 +898,9 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	let integers = sk == ast.TypeKind.intRange and dk == ast.TypeKind.intRange and castNameable(p, ms: ms, target: target) and not spelledAlike(p, ms: ms, a: target, b: src)
 	if integers 'cast'
 		fix = castFix(ms.tree(), e: node, target: castTarget)
-	end 'cast' else 'frozen'
+	end 'cast' else if viewForArray(p, ms: ms, src: src, target: target) 'view'
+		fix = viewCopyAt(c, p: p, ms: ms, e: node, bound: true)
+	end 'view' else 'frozen'
 		fix = frozenFix(c, p: p, ms: ms, node: node, src: src, target: target)
 	end 'frozen'
 	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(clashName(p, ms: ms, t: target, other: src), got: clashName(p, ms: ms, t: src, other: target), castable: integers), fix: fix, errs: errs)

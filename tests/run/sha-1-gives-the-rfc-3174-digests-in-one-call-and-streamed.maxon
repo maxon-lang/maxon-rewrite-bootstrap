@@ -20,7 +20,7 @@ function streamed(message ByteArray) returns ByteArray
 	var at = 0 as Count
 	while at < message.count() 'chunks'
 		let stop = min(at + 7, message.count())
-		digest.update(try message.slice(at, endIndex: stop) otherwise panic("a chunk inside the message"))
+		digest.update(try message.slice(at, endIndex: stop).toArray() otherwise panic("a chunk inside the message"))
 		at = stop
 	end 'chunks'
 	return digest.finalize()

@@ -1068,7 +1068,7 @@ type Container uses Element
 	end 'count'
 
 	function sliceFirst() returns Self where Element implements Copyable
-		let s = try self.items.slice(0, endIndex: 1) otherwise panic("in bounds")
+		let s = try self.items.slice(0, endIndex: 1).toArray() otherwise panic("in bounds")
 		return Self{items: s}
 	end 'sliceFirst'
 end 'Container'

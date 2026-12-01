@@ -181,14 +181,14 @@ function lowerArrayViewEquals(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	l.cur = walk
 	let yes = konst(l, value: 1 as Word)
 	emit(l, i: newStoreSlot(result, src: yes, borrow: false))
-	let place1 = load(l, slot: mine)
-	let limit = viewWord(l, view: place1, word: viewCountWord)
+	let counted = load(l, slot: mine)
+	let limit = viewWord(l, view: counted, word: viewCountWord)
 	let loop = countedLoopBegin(l, limit: limit)
 	let i = countedLoopIndex(l, loop: loop)
-	let place2 = load(l, slot: mine)
-	let a = viewElement(l, p: p, ms: ms, box: box, view: place2, index: i)
-	let place3 = load(l, slot: theirs)
-	let b = viewElement(l, p: p, ms: ms, box: box, view: place3, index: i)
+	let ownView = load(l, slot: mine)
+	let a = viewElement(l, p: p, ms: ms, box: box, view: ownView, index: i)
+	let otherView = load(l, slot: theirs)
+	let b = viewElement(l, p: p, ms: ms, box: box, view: otherView, index: i)
 	let same = elementsEqual(l, p: p, ms: ms, box: box, a: a, b: b)
 	let differ = isZero(l, v: same)
 	leaveLoopWhen(l, loop: loop, slot: result, cond: differ, value: 0 as Word)
@@ -205,53 +205,31 @@ function heldView(mutates l Lowerer, view Reg) returns Count
 	return slot
 end 'heldView'
 
-// viewSearch walks the elements of a view to the first equal to value: the slot that says whether one was found, and the
-// slot of its index.
-function viewSearch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, view Reg, value Reg) returns ViewFound
+// viewSearch walks the elements of a view to the first equal to value: the slot that says whether one was found.
+function viewSearch(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, view Reg, value Reg) returns Count
 	let at = heldView(l, view: view)
 	let sought = l.b.f.newSlot(regKind(l, v: value))
 	emit(l, i: newStoreSlot(sought, src: value, borrow: owning(regKind(l, v: value))))
 	let found = l.b.f.newSlot(IrKind.kindScalar)
-	let index = l.b.f.newSlot(IrKind.kindScalar)
 	let no = konst(l, value: 0 as Word)
 	emit(l, i: newStoreSlot(found, src: no, borrow: false))
 	let count = viewWord(l, view: view, word: viewCountWord)
 	let loop = countedLoopBegin(l, limit: count)
 	let i = countedLoopIndex(l, loop: loop)
-	emit(l, i: newStoreSlot(index, src: i, borrow: false))
-	let place4 = load(l, slot: at)
-	let element = viewElement(l, p: p, ms: ms, box: box, view: place4, index: i)
-	let place5 = load(l, slot: sought)
-	let same = elementsEqual(l, p: p, ms: ms, box: box, a: element, b: place5)
+	let searched = load(l, slot: at)
+	let element = viewElement(l, p: p, ms: ms, box: box, view: searched, index: i)
+	let wanted = load(l, slot: sought)
+	let same = elementsEqual(l, p: p, ms: ms, box: box, a: element, b: wanted)
 	leaveLoopWhen(l, loop: loop, slot: found, cond: same, value: 1 as Word)
 	countedLoopEnd(l, loop: loop)
-	return ViewFound.make(found, index: index)
+	return found
 end 'viewSearch'
-
-// ViewFound is what viewSearch leaves: the slot of whether an element was found and the slot of its index.
-type ViewFound
-	export var found as Count
-	export var index as Count
-
-	static function make(found Count, index Count) returns ViewFound
-		return ViewFound{found: found, index: index}
-	end 'make'
-end 'ViewFound'
 
 function lowerArrayViewContains(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let box = viewOfCall(l, p: p, ms: ms, c: c)
-	let search = viewSearch(l, p: p, ms: ms, box: box, view: recv, value: args[0])
-	return load(l, slot: search.found)
+	let found = viewSearch(l, p: p, ms: ms, box: box, view: recv, value: args[0])
+	return load(l, slot: found)
 end 'lowerArrayViewContains'
-
-// lowerArrayViewIndexOf is the index of the first element equal to the one given, failing with indexOutOfBounds where none is.
-function lowerArrayViewIndexOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let box = viewOfCall(l, p: p, ms: ms, c: c)
-	let search = viewSearch(l, p: p, ms: ms, box: box, view: recv, value: args[0])
-	let found = load(l, slot: search.found)
-	failUnless(l, p: p, ms: ms, cond: found, errorCase: ast.errorIndexOutOfBounds)
-	return load(l, slot: search.index)
-end 'lowerArrayViewIndexOf'
 
 // viewWordAt is the word of bytes bytes of a view of bytes from its index at on, which the checker proved or the caller tested
 // inside the view: one load from the array at the view's start plus at.
@@ -317,15 +295,15 @@ function visitForView(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let zero = konst(l, value: 0 as Word)
 	emit(l, i: newStoreSlot(index, src: zero, borrow: false))
 	goTo(l, target: top)
-	let place6 = load(l, slot: at)
-	let n = viewWord(l, view: place6, word: viewCountWord)
+	let bounded = load(l, slot: at)
+	let n = viewWord(l, view: bounded, word: viewCountWord)
 	let i = load(l, slot: index)
 	let below = compare(l, op: CmpOp.cmpLt, a: i, b: n, unsigned: true)
 	l.b.terminate(l.cur, t: newBranch(below, ifTrue: body, ifFalse: exit))
 	l.cur = body
 	let position = load(l, slot: index)
-	let place7 = load(l, slot: at)
-	let elem = viewElement(l, p: p, ms: ms, box: box, view: place7, index: position)
+	let walked = load(l, slot: at)
+	let elem = viewElement(l, p: p, ms: ms, box: box, view: walked, index: position)
 	emit(l, i: newStoreSlot(slotOf(sym), src: elem, borrow: owning(regKind(l, v: elem))))
 	let indexLocal = indexLocalOf(p, module: l.module, node: s)
 	if indexLocal != ast.noLocal 'enumerated'
@@ -344,3 +322,55 @@ function visitForView(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	goTo(l, target: top)
 	l.cur = exit
 end 'visitForView'
+
+// fusableViewCopy is the call of a view's toArray() that the argument of an append is, made for the append alone: the
+// argument itself, or a try that gives its value or leaves the statement (ast.isTransparent), as `a.append(b.slice(i,
+// endIndex: j).toArray())` is; 0 for any other argument. Such an append is lowered as one span appended from the view's
+// array (appendViewOf), with no array made for the copy.
+function fusableViewCopy(l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite) returns ast.NodeID
+	if c.receiver == 0 or c.ordered.count() != 1 then return 0 as ast.NodeID
+	var copied = c.ordered[0]
+	if copied == 0 then return 0 as ast.NodeID
+	if p.modules[l.mi].tree.kindOf(copied) == ast.NodeKind.tryExpr 'covered'
+		if not ast.isTransparent(p.modules[l.mi].tree, e: copied) then return 0 as ast.NodeID
+		copied = ast.tryExprE(p.modules[l.mi].tree, id: copied)
+	end 'covered'
+	if p.modules[l.mi].tree.kindOf(copied) != ast.NodeKind.callExpr then return 0 as ast.NodeID
+	let info = callInfoAt(p, module: l.module, node: copied)
+	if info.kind == ast.CallKind.callBound or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).intrinsic != ast.Intrinsic.intrArrayViewToArray then return 0 as ast.NodeID
+	if ast.callReceiver(p.modules[l.mi].tree, e: copied, kind: info.kind) == 0 then return 0 as ast.NodeID
+	return copied
+end 'fusableViewCopy'
+
+// appendViewThrough lowers an append whose argument is a copy of a view made for it alone (fusableViewCopy), under the try
+// the argument is, if it is one: a failure of the view's making goes where the try sends it, before anything is appended.
+function appendViewThrough(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, argument ast.NodeID, copied ast.NodeID, box ArrayBox, arr Reg)
+	if argument == copied 'plain'
+		appendViewOf(l, p: p, ms: ms, copied: copied, box: box, arr: arr)
+		return
+	end 'plain'
+	if ast.propagates(p.modules[l.mi].tree, e: argument) 'propagates'
+		let added = enterPropagating(l)
+		appendViewOf(l, p: p, ms: ms, copied: copied, box: box, arr: arr)
+		if added then leaveTry(l)
+		return
+	end 'propagates'
+	let exit = l.b.newBlock()
+	let h = enterTry(l, target: exit, binding: tryBindingSlot(l, p: p, node: argument))
+	appendViewOf(l, p: p, ms: ms, copied: copied, box: box, arr: arr)
+	leaveTry(l)
+	lowerTryExit(l, p: p, ms: ms, t: argument, h: h, exit: exit)
+end 'appendViewThrough'
+
+// appendViewOf appends to arr the elements of the view whose toArray() the call copied is, straight from the view's array:
+// one span (appendSpan).
+function appendViewOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, copied ast.NodeID, box ArrayBox, arr Reg)
+	let info = callInfoAt(p, module: l.module, node: copied)
+	let mark = l.pending.count()
+	let view = lowerRead(l, p: p, ms: ms, e: ast.callReceiver(p.modules[l.mi].tree, e: copied, kind: info.kind))
+	popPending(l, n: mark)
+	let count = viewWord(l, view: view, word: viewCountWord)
+	let start = viewWord(l, view: view, word: viewStartWord)
+	let source = viewSource(l, view: view)
+	appendSpan(l, p: p, ms: ms, box: box, arr: arr, other: source, start: start, span: count)
+end 'appendViewOf'

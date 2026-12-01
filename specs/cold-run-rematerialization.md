@@ -28,7 +28,7 @@ end 'stamp'
 
 function main() returns ExitCode
 	var arr = WordArray from [10, 20, 30]
-	let view = try arr.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let view = try arr.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	stamp(arr)
 	let stored = try arr.get(1) otherwise panic("get: index 1 of a three-element array")
 	let kept = try view.get(1) otherwise panic("get: index 1 of a three-element view")
@@ -55,7 +55,7 @@ end 'stamp'
 
 function main() returns ExitCode
 	var arr = WordArray from [10, 20, 30]
-	let view = try arr.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let view = try arr.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	stamp(arr)
 	let stored = try arr.get(1) otherwise panic("get: index 1 of a three-element array")
 	let kept = try view.get(1) otherwise panic("get: index 1 of a three-element view")
@@ -81,7 +81,7 @@ end 'stamp'
 
 function main() returns ExitCode
 	var arr = WordArray from [10, 20, 30]
-	let view = try arr.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let view = try arr.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	stamp(arr)
 	let stored = try arr.get(1) otherwise panic("get: index 1 of a three-element array")
 	let kept = try view.get(1) otherwise panic("get: index 1 of a three-element view")
@@ -113,10 +113,10 @@ end 'stampNext'
 
 function main() returns ExitCode
 	var widest = WordArray from [10, 20, 30]
-	let widestView = try widest.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let widestView = try widest.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	stampWidest(widest)
 	var next = WordArray from [10, 20, 30]
-	let nextView = try next.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let nextView = try next.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	stampNext(next)
 	let widestStored = try widest.get(1) otherwise panic("get: index 1 of a three-element array")
 	let widestKept = try widestView.get(1) otherwise panic("get: index 1 of a three-element view")
@@ -147,7 +147,7 @@ end 'stamp'
 
 function main() returns ExitCode
 	var arr = WordArray from [10, 20, 30]
-	let view = try arr.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let view = try arr.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	let answer = stamp(arr, at: 2, tag: 41)
 	let stored = try arr.get(2) otherwise panic("get: index 2 of a three-element array")
 	let kept = try view.get(2) otherwise panic("get: index 2 of a three-element view")
@@ -171,11 +171,11 @@ typealias Word = int(i64.min to i64.max)
 typealias WordArray = Array with Word
 
 function stamp(mutates arr WordArray, seed Word) returns bool
-	let first = try arr.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let first = try arr.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	try arr.set(0, value: 0x123456789ABCDEF0) otherwise panic("set: index 0 of a three-element array")
-	let second = try arr.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let second = try arr.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	try arr.set(1, value: seed * 3) otherwise panic("set: index 1 of a three-element array")
-	let third = try arr.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let third = try arr.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	try arr.set(2, value: -1) otherwise panic("set: index 2 of a three-element array")
 	let first0 = try first.get(0) otherwise panic("get: index 0 of a three-element view")
 	let first1 = try first.get(1) otherwise panic("get: index 1 of a three-element view")
@@ -223,10 +223,10 @@ end 'stamp'
 
 function main() returns ExitCode
 	var taken = WordArray from [10, 20, 30]
-	let takenView = try taken.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let takenView = try taken.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	let viaEdge = stamp(taken, flag: 1)
 	var skipped = WordArray from [10, 20, 30]
-	let skippedView = try skipped.slice(0, endIndex: 3) otherwise panic("slice: 0..3 of a three-element array")
+	let skippedView = try skipped.slice(0, endIndex: 3).toArray() otherwise panic("slice: 0..3 of a three-element array")
 	let direct = stamp(skipped, flag: 0)
 	let takenStored = try taken.get(1) otherwise panic("get: index 1 of a three-element array")
 	let skippedStored = try skipped.get(1) otherwise panic("get: index 1 of a three-element array")

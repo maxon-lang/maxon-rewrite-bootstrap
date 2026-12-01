@@ -1899,7 +1899,7 @@ end 'x509AreNameLabels'
 function x509SubtreeBytes(subtree String) returns ByteArray
 	let bytes = subtree.toByteArray()
 	if subtree.startsWith(".") 'leadingDot'
-		return try bytes.slice(1, endIndex: bytes.count()) otherwise panic("the leading dot is inside the subtree")
+		return try bytes.slice(1, endIndex: bytes.count()).toArray() otherwise panic("the leading dot is inside the subtree")
 	end 'leadingDot'
 	return bytes
 end 'x509SubtreeBytes'
@@ -1997,7 +1997,7 @@ end 'x509IsIpAddress'
 
 export function x509WithoutTrailingDot(bytes ByteArray) returns ByteArray
 	if bytes.isEmpty() or (bytes.get(bytes.count() - 1)) != x509Dot then return bytes.clone()
-	return try bytes.slice(0, endIndex: bytes.count() - 1) otherwise panic("the dot is inside the host")
+	return try bytes.slice(0, endIndex: bytes.count() - 1).toArray() otherwise panic("the dot is inside the host")
 end 'x509WithoutTrailingDot'
 
 function x509Ipv4(bytes ByteArray) returns ByteArray throws X509Malformation

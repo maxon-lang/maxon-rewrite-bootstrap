@@ -88,7 +88,7 @@ end 'segmentIs'
 
 function headIs(got ByteArray, from Count) returns bool
 	let stop = try from + Head.byteLength() otherwise return false
-	return String.from(try got.slice(from, endIndex: stop) otherwise return false) == Head
+	return String.from(try got.slice(from, endIndex: stop).toArray() otherwise return false) == Head
 end 'headIs'
 
 function main() returns ExitCode

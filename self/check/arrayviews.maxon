@@ -1,6 +1,6 @@
 // The checks of the built-in methods of a view of an array that the signature alone cannot make (README, "Primitives").
 
-// checkViewComparesArgs refuses a method of a view that compares elements, equals, contains or indexOf, on a view whose
+// checkViewComparesArgs refuses a method of a view that compares elements, equals or contains, on a view whose
 // elements this compiler does not compare in place (ast.comparesInPlace): a view has no library method that compares them
 // through their own equals, as an array has.
 function checkViewComparesArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, method String, mutates errs diag.ErrorList)
@@ -16,10 +16,6 @@ end 'checkArrayViewEqualsArgs'
 function checkArrayViewContainsArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	checkViewComparesArgs(c, p: p, ms: ms, call: call, method: "contains", errs: errs)
 end 'checkArrayViewContainsArgs'
-
-function checkArrayViewIndexOfArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
-	checkViewComparesArgs(c, p: p, ms: ms, call: call, method: "indexOf", errs: errs)
-end 'checkArrayViewIndexOfArgs'
 
 // checkViewReadWordArgs refuses a word read of a view whose elements are not bytes, as an array's is refused.
 function checkViewReadWordArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, method String, mutates errs diag.ErrorList)

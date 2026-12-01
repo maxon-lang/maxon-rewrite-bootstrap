@@ -49,7 +49,6 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	end 'intrArrayTruncate'
 	if op == ast.Intrinsic.intrArrayReserve then return lowerArrayReserve(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayResize then return lowerArrayResize(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	if op == ast.Intrinsic.intrArraySlice then return lowerArraySlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayMakeView 'intrArrayMakeView'
 		return lowerArrayMakeView(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayMakeView'
@@ -157,9 +156,6 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayViewContains 'intrArrayViewContains'
 		return lowerArrayViewContains(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayViewContains'
-	if op == ast.Intrinsic.intrArrayViewIndexOf 'intrArrayViewIndexOf'
-		return lowerArrayViewIndexOf(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayViewIndexOf'
 	if op == ast.Intrinsic.intrArrayViewReadWord64 'intrArrayViewReadWord64'
 		return lowerArrayViewReadWord64(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayViewReadWord64'
@@ -228,6 +224,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 		return lowerManagedMemoryCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrManagedMemoryCreate'
 	if op == ast.Intrinsic.intrArraySwap then return lowerArraySwap(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrArraySlice then return lowerArraySlice(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCursorCurrent 'intrCursorCurrent'
 		return lowerCursorCurrent(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrCursorCurrent'
@@ -1334,7 +1331,6 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayTruncate then return false
 	if op == ast.Intrinsic.intrArrayReserve then return false
 	if op == ast.Intrinsic.intrArrayResize then return false
-	if op == ast.Intrinsic.intrArraySlice then return false
 	if op == ast.Intrinsic.intrArrayMakeView then return false
 	if op == ast.Intrinsic.intrArrayGrowFilled then return false
 	if op == ast.Intrinsic.intrArrayRefill then return false
@@ -1374,7 +1370,6 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayViewSlice then return false
 	if op == ast.Intrinsic.intrArrayViewEquals then return false
 	if op == ast.Intrinsic.intrArrayViewContains then return false
-	if op == ast.Intrinsic.intrArrayViewIndexOf then return false
 	if op == ast.Intrinsic.intrArrayViewReadWord64 then return false
 	if op == ast.Intrinsic.intrArrayViewReadWord64Proven then return false
 	if op == ast.Intrinsic.intrArrayViewReadWord32 then return false
@@ -1399,6 +1394,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayElementSize then return false
 	if op == ast.Intrinsic.intrManagedMemoryCreate then return false
 	if op == ast.Intrinsic.intrArraySwap then return false
+	if op == ast.Intrinsic.intrArraySlice then return false
 	if op == ast.Intrinsic.intrCursorCurrent then return false
 	if op == ast.Intrinsic.intrCursorIndex then return false
 	if op == ast.Intrinsic.intrCursorAdvance then return false

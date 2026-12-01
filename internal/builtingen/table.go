@@ -1037,10 +1037,9 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "truncate", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArrayTruncate", Count: countShrink},
 	{Owner: "Array", Name: "reserve", Self: "mutates", Params: []string{"minCapacity ElementIndex"}, Intrinsic: "ArrayReserve", Count: countKeep},
 	{Owner: "Array", Name: "resize", Self: "mutates", Params: []string{"newLength ElementIndex"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArrayResize", Checked: true},
-	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "Self", Bounds: []string{"Element Copyable"}, Throws: "ArrayError", Intrinsic: "ArraySlice"},
-	// view is a view of the elements from start up to endIndex, which fails with indexOutOfBounds where they are not a run of
-	// the array; it copies nothing, so it has no Copyable bound.
-	{Owner: "Array", Name: "view", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Throws: "ArrayError", Intrinsic: "ArrayMakeView"},
+	// slice is a view of the elements from start up to endIndex, which fails with indexOutOfBounds where they are not a run of
+	// the array; it copies nothing, so it has no Copyable bound, where maxon's slice copies: toArray() is the copy.
+	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Throws: "ArrayError", Intrinsic: "ArrayMakeView"},
 	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
 	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// hashesAsStorage and storageHash are maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self),
@@ -1096,12 +1095,11 @@ var tableFunctions = []function{
 	// slice is a view of the view's elements from start up to endIndex, which fails with indexOutOfBounds where they are not a
 	// run of the view, and borrows the array the view does.
 	{Owner: "ArrayView", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "Self", Throws: "ArrayError", Intrinsic: "ArrayViewSlice"},
-	// equals, contains and indexOf compare elements as an array's built-in equals and contains do, which the checker holds to
-	// the elements this compiler compares in place (checkArrayViewEqualsArgs); indexOf is the index of the first element equal
-	// to the one given, and fails with indexOutOfBounds where none is.
+	// equals and contains compare elements as an array's built-in equals and contains do, which the checker holds to the
+	// elements this compiler compares in place (checkArrayViewEqualsArgs). findFirst is the library's, an array's and a view's
+	// alike (stdlib/collections/array).
 	{Owner: "ArrayView", Name: "equals", Params: []string{"other Self"}, Result: "Bool", Intrinsic: "ArrayViewEquals", Checked: true},
 	{Owner: "ArrayView", Name: "contains", Params: []string{"element Element"}, Result: "Bool", Intrinsic: "ArrayViewContains", Checked: true},
-	{Owner: "ArrayView", Name: "indexOf", Params: []string{"element Element"}, Result: "ElementIndex", Throws: "ArrayError", Intrinsic: "ArrayViewIndexOf", Checked: true},
 	// readWord64, readWord32 and readWord16 of a view of bytes are a ByteArray's over the view's run, from its index 0.
 	{Owner: "ArrayView", Name: "readWord64", Params: []string{"at Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ArrayViewReadWord64", Checked: true, Requires: requiresRoom, Width: 8, Proven: "ArrayViewReadWord64Proven"},
 	{Owner: "ArrayView", Name: "readWord64", Params: []string{"at Count"}, Result: "Word64", Intrinsic: "ArrayViewReadWord64Proven", Field: "ArrayViewReadWord64Proven", Requires: requiresRoom, Width: 8},

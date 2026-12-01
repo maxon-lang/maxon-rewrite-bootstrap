@@ -1500,6 +1500,11 @@ function checkFallback(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		failJoin(c, p: p, ms: ms, off: off, clash: Clash.fallback, a: result, b: other, errs: errs)
 		return ast.noType
 	end 'kind'
+	if viewForArray(p, ms: ms, src: result, target: other) 'view'
+		// A slice's view against an array fallback: the copy of the view is the value the try gives on a success.
+		checkFailFixed(c.modID, off: off, code: diag.errErrorTypeMismatch, msg: diag.otherwiseTypeMismatch(clashName(p, ms: ms, t: other, other: result), expected: clashName(p, ms: ms, t: result, other: other)), fix: toArrayFix(ms.tree(), e: e), errs: errs)
+		return ast.noType
+	end 'view'
 	let joined = joinTypes(c, p: p, ms: ms, off: off, clash: Clash.fallback, a: result, b: other, errs: errs)
 	if joined == ast.noType or refusesJoinedBrand(c, p: p, ms: ms, joined: brandOf(c, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: e)), value: fallback, clash: Clash.fallback, off: off, errs: errs) 'refused'
 		return ast.noType

@@ -13,12 +13,12 @@
 typealias Counts = Array with Count
 
 function bytesRange(mutates out ByteArray, source ByteArray, start Count, until Count) returns bool
-	out.append(try source.slice(start, endIndex: until) otherwise return false)
+	out.append(try source.slice(start, endIndex: until).toArray() otherwise return false)
 	return true
 end 'bytesRange'
 
 function countsRange(mutates out Counts, source Counts, start Count, until Count) returns bool
-	out.append(try source.slice(start, endIndex: until) otherwise return false)
+	out.append(try source.slice(start, endIndex: until).toArray() otherwise return false)
 	return true
 end 'countsRange'
 

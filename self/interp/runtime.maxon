@@ -875,11 +875,11 @@ function entryArrayAppendSpan(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 	if count == 0 then return
 	try restructure(vm, o: a)
 	if kind == kindBytes 'bytes'
-		let span = try vm.h.buffers[source].slice(start, endIndex: stop) otherwise panic("interp: a span that lies in the buffer is outside it")
+		let span = copiedBytes(vm.h.buffers[source], start: start, stop: stop)
 		vm.h.buffers[vm.h.oData[a]].append(span)
 		return
 	end 'bytes'
-	let cells = try vm.h.elements[source].slice(start, endIndex: stop) otherwise panic("interp: a span that lies in the array is outside it")
+	let cells = copiedCells(vm.h.elements[source], start: start, stop: stop)
 	for i in 0 upto count 'elements'
 		let dst = elementPlace(vm, a: a)
 		try copyCell(vm, dst: dst, source: cells[i])

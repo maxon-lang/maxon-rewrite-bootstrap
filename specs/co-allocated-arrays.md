@@ -914,7 +914,7 @@ end 'build'
 
 function cut() returns Names
 	let source = build()
-	return try source.slice(1, endIndex: 4) otherwise panic("slice")
+	return try source.slice(1, endIndex: 4).toArray() otherwise panic("slice")
 end 'cut'
 
 function main() returns ExitCode

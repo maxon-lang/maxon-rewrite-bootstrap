@@ -73,7 +73,7 @@ function make() returns IntArray
 end 'make'
 
 function main() returns ExitCode
-	let s = try make().slice(1, endIndex: 3) otherwise return 9
+	let s = try make().slice(1, endIndex: 3).toArray() otherwise return 9
 	return try s.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```

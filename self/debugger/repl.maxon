@@ -42,9 +42,9 @@ type LineInput
 	function take(mutates self, length Count, skipping Count) returns String
 		var textLength = length
 		if length > 0 and backlog[length - 1] == carriageReturn then textLength = length - 1
-		let text = String.from(try backlog.slice(0, endIndex: textLength) otherwise panic("debugger: a line past the input read"))
+		let text = String.from(copiedBytes(backlog, start: 0, stop: textLength))
 		let rest = try length + skipping otherwise panic("debugger: a line past a count")
-		backlog = try backlog.slice(rest, endIndex: backlog.count()) otherwise panic("debugger: a line past the input read")
+		backlog = copiedBytes(backlog, start: rest, stop: backlog.count())
 		return text
 	end 'take'
 end 'LineInput'
@@ -103,3 +103,15 @@ function printReplies(replies DebugReplies)
 		end 'lines'
 	end 'replies'
 end 'printReplies'
+
+// copiedBytes is a copy of the bytes of source from start up to stop, a run inside it: a walk of the slice, which the seed's
+// slice (a copy) and the compiler's (a view) both give, until the seed has toArray().
+function copiedBytes(source ByteArray, start Count, stop Count) returns ByteArray
+	var out = ByteArray.create(0)
+	let run = try source.slice(start, endIndex: stop) otherwise panic("debugger: a line past the input read")
+	out.reserve(run.count())
+	for b in run 'bytes'
+		out.push(b)
+	end 'bytes'
+	return out
+end 'copiedBytes'

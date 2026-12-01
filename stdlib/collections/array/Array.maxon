@@ -22,14 +22,29 @@ public extension Array where Element implements core.Equatable
 	public typealias ElementArray = Array with Element
 
 	/// The index of the first element equal to `element`, as `String.findFirst` finds a needle: it throws
-	/// `ArraySearchError.notFound` where no element is.
+	/// `ArraySearchError.notFound` where no element is. The array is lent to the search as a view of all of it.
 	public function findFirst(element Element) returns ElementIndex throws ArraySearchError
-		for i in 0 upto count() 'each'
-			if self.get(i) == element then return i
-		end 'each'
-		throw ArraySearchError.notFound
+		return try firstIndexIn(self, element: element)
 	end 'findFirst'
 end 'Array'
+
+// A view's findFirst is an array's, over the run it sees.
+public extension ArrayView where Element implements core.Equatable
+	/// The index in the view of its first element equal to `element`, throwing `ArraySearchError.notFound` where no
+	/// element is.
+	public function findFirst(element Element) returns ElementIndex throws ArraySearchError
+		return try firstIndexIn(self, element: element)
+	end 'findFirst'
+end 'ArrayView'
+
+// firstIndexIn is the one search of an array's and a view's findFirst: the index of the first element of the view equal to
+// element.
+function firstIndexIn(elements ArrayView with T, element T) uses T returns ElementIndex throws ArraySearchError where T implements core.Equatable
+	for i in 0 upto elements.count() 'each'
+		if elements.get(i) == element then return i
+	end 'each'
+	throw ArraySearchError.notFound
+end 'firstIndexIn'
 
 /// What `findFirst` throws where the array holds no element equal to the one it is given.
 public enum ArraySearchError implements Error

@@ -795,7 +795,9 @@ function projectionConflict(mutates o Ownership, p ast.Project, mutates ms ast.M
 		return
 	end 'capture'
 	if k == OwnProjectionKind.projectBorrow 'borrow'
-		fail(o, p: p, site: site, code: diag.errExclusivity, msg: "'{held}' is borrowed by {pr.holder}, which holds a borrow of it until its scope ends, so '{text}' cannot be changed or moved here; change it after that scope, or end the borrowing value in a block of its own")
+		var fix = diag.Fix.none()
+		if pr.bound != 0 and copiesView(p, ms: ms, t: ownType(o, node: pr.bound)) then fix = toArrayFix(ms.tree(), e: pr.bound)
+		failFixed(o, p: p, site: site, code: diag.errExclusivity, msg: "'{held}' is borrowed by {pr.holder}, which holds a borrow of it until its scope ends, so '{text}' cannot be changed or moved here; change it after that scope, or end the borrowing value in a block of its own", fix: fix)
 		return
 	end 'borrow'
 	if k == OwnProjectionKind.projectLent 'lent'

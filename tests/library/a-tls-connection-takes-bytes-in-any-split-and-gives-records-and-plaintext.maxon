@@ -73,7 +73,7 @@ function fed(consumes conn TlsConnection, bytes ByteArray, step Count) returns B
 	while at < bytes.count() 'chunks'
 		var until = try at + step otherwise bytes.count()
 		if until > bytes.count() then until = bytes.count()
-		try held.feed(try bytes.slice(at as ElementIndex, endIndex: until as ElementIndex) otherwise panic("a slice inside the bytes")) otherwise panic("the server refused the hello")
+		try held.feed(try bytes.slice(at as ElementIndex, endIndex: until as ElementIndex).toArray() otherwise panic("a slice inside the bytes")) otherwise panic("the server refused the hello")
 		at = until
 	end 'chunks'
 	var out = ByteArray.create(0)
@@ -105,7 +105,7 @@ function main() returns ExitCode
 	while at < whole.count() 'eachRecord'
 		let length = (whole[at + 3] as Count) * 256 + (whole[at + 4] as Count)
 		let until = at + 5 + length
-		try splitClient.feed(try whole.slice(at as ElementIndex, endIndex: until as ElementIndex) otherwise panic("a record inside the flight")) otherwise return 11
+		try splitClient.feed(try whole.slice(at as ElementIndex, endIndex: until as ElementIndex).toArray() otherwise panic("a record inside the flight")) otherwise return 11
 		at = until
 	end 'eachRecord'
 	var splitAnswer = ByteArray.create(0)

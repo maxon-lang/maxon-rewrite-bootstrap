@@ -1425,7 +1425,7 @@ function toHex(bytes ByteArray) returns String
 end 'toHex'
 
 function prefixHex(bytes ByteArray, count Count) returns String
-	return toHex(try bytes.slice(0, endIndex: count) otherwise panic("the record is shorter than its prefix"))
+	return toHex(try bytes.slice(0, endIndex: count).toArray() otherwise panic("the record is shorter than its prefix"))
 end 'prefixHex'
 
 function secretOf(entropy TlsClientEntropy, group TlsGroupCode) returns TlsKeySecret
@@ -1457,7 +1457,7 @@ function main() returns ExitCode
 	let records = client.session().takeRecords()
 	let record = try records.get(0) otherwise return 4
 	let framed = readOrderedWord(record, off: 3, width: 2, limit: record.count(), order: ByteOrder.bigEndian) == (try (record.count() - 5) as OrderedWord otherwise panic("out of range"))
-	let body = try record.slice(5, endIndex: record.count()) otherwise return 5
+	let body = try record.slice(5, endIndex: record.count()).toArray() otherwise return 5
 	let message = try TlsHandshakeCodec.decode(body, protocol: TlsProtocol.tls13) otherwise return 6
 	print("hello-records={records.count()} prefix={prefixHex(record, count: 3)} framed={framed}\n")
 	match message 'message'
@@ -1856,7 +1856,7 @@ function main() returns ExitCode
 		let keys = try Tls13KeySchedule.trafficKeys(suite, trafficSecret: fromHex("9e40646ce79a7f9dc05af8889bce6552875afa0b06df0087f792ebb7c17504a5")) otherwise return 9
 		var reader = try Tls13RecordProtection.create(suite, key: keys.key, iv: keys.iv) otherwise return 10
 		let opened = try reader.open(alertRecord) otherwise return 11
-		print("records={records.count()} prefix={toHex(try alertRecord.slice(0, endIndex: 5) otherwise return 12)} type={opened.contentType.rawValue} plaintext={toHex(opened.plaintext())}\n")
+		print("records={records.count()} prefix={toHex(try alertRecord.slice(0, endIndex: 5).toArray() otherwise return 12)} type={opened.contentType.rawValue} plaintext={toHex(opened.plaintext())}\n")
 	end 'refused'
 	return 0
 end 'main'

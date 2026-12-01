@@ -8,6 +8,9 @@ export let fixKindCast = "as"
 
 export let fixKindClone = "clone"
 
+// fixKindToArray copies a view of an array out into an array of its own, `.toArray()`, where a slice's view is kept or changed.
+export let fixKindToArray = "toArray"
+
 export let fixKindConsumes = "consumes"
 
 export let fixKindMutates = "mutates"
@@ -623,6 +626,18 @@ export function cloneFix(t ast.Tree, e ast.NodeID) returns diag.Fix
 	edits.push(diag.FixEdit.insert(t.module, at: at32(found.unwrap()), text: ".clone()"))
 	return fixOf(fixKindClone, edits: edits)
 end 'cloneFix'
+
+// toArrayFix copies the view that e gives out into an array of its own, writing `.toArray()` after it: inside a try, after
+// what the try covers, so `try a.slice(i, endIndex: j) otherwise ...` becomes `try a.slice(i, endIndex: j).toArray() otherwise
+// ...`, the copy made where the slice succeeded.
+export function toArrayFix(t ast.Tree, e ast.NodeID) returns diag.Fix
+	if t.kindOf(e) == ast.NodeKind.tryExpr then return toArrayFix(t, e: ast.tryExprE(t, id: e))
+	let found = ast.exprEnd(t, e: e)
+	if not found.isSome() then return diag.Fix.none()
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.insert(t.module, at: at32(found.unwrap()), text: ".toArray()"))
+	return fixOf(fixKindToArray, edits: edits)
+end 'toArrayFix'
 
 // thawFix passes an owned copy of the contents of the frozen value e instead of the frozen value.
 function thawFix(t ast.Tree, e ast.NodeID) returns diag.Fix

@@ -119,7 +119,7 @@ type Layout
 		while start < missing.count() 'cut'
 			var stop = start + size
 			if stop > missing.count() then stop = missing.count()
-			runs.push(Batch.make(try missing.slice(start, endIndex: stop) otherwise panic("out of range"), number: nextBatch()))
+			runs.push(Batch.make(try missing.slice(start, endIndex: stop).toArray() otherwise panic("out of range"), number: nextBatch()))
 			start = stop
 		end 'cut'
 		let path = compilerPath()

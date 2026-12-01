@@ -138,7 +138,7 @@ function entryHashBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if at > length or count > length - at 'outside'
 		throw trap(vm, message: "a hashed span reaches past the end of its array")
 	end 'outside'
-	let input = HashInput.make(try vm.h.buffers[vm.h.oData[b]].slice(at, endIndex: at + count) otherwise panic("interp: a hashed span checked inside its array is not"))
+	let input = HashInput.make(copiedBytes(vm.h.buffers[vm.h.oData[b]], start: at, stop: try at + count otherwise panic("interp: a hashed span past a count")))
 	giveNum(vm, x: x, n: ir.wordOfBits(hashSpan(input, count: count, seed: seed) as Count))
 end 'entryHashBytes'
 
@@ -153,7 +153,7 @@ function entryHashStringBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 	if at > length or count > length - at 'outside'
 		throw trap(vm, message: "a hashed span reaches past the end of its string")
 	end 'outside'
-	let input = HashInput.make(try bytes.slice(at, endIndex: at + count) otherwise panic("interp: a hashed span checked inside its string is not"))
+	let input = HashInput.make(copiedBytes(bytes, start: at, stop: try at + count otherwise panic("interp: a hashed span past a count")))
 	if at == 0 and count == length 'whole'
 		giveNum(vm, x: x, n: ir.wordOfBits(hashWholeText(input, count: count, seed: seed) as Count))
 		return

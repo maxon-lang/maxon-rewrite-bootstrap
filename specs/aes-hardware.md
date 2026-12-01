@@ -647,7 +647,7 @@ function mismatches(keyBytes Count) returns Count
 				var expected = ByteArray.create(0)
 				for block in 0 upto group 'eachBlock'
 					let word = ((counter + offset + block) mod 4294967296) as AesCounter
-					let plain = try region.slice(block * 16, endIndex: block * 16 + 16) otherwise panic("the block lies inside the region")
+					let plain = try region.slice(block * 16, endIndex: block * 16 + 16).toArray() otherwise panic("the block lies inside the region")
 					let single = try software.xorKeyStream(nonce, counter: word, data: plain) otherwise panic("the counter fits")
 					expected.append(single)
 				end 'eachBlock'
@@ -1062,7 +1062,7 @@ function bytesFor(seed Count, count Count) returns ByteArray
 end 'bytesFor'
 
 function flipped(sealed ByteArray, at Count) returns ByteArray
-	var forged = try sealed.slice(0, endIndex: sealed.count()) otherwise panic("a copy of the whole array")
+	var forged = try sealed.slice(0, endIndex: sealed.count()).toArray() otherwise panic("a copy of the whole array")
 	let original = try forged.get(at) otherwise panic("the forged byte lies inside the array")
 	try forged.set(at, value: original xor 1) otherwise panic("the forged byte lies inside the array")
 	return forged
@@ -1189,11 +1189,11 @@ function frameIntact(array ByteArray, bodyBytes Count) returns bool
 end 'frameIntact'
 
 function bodyOf(array ByteArray, bodyBytes Count) returns ByteArray
-	return try array.slice(3, endIndex: 3 + bodyBytes) otherwise panic("the body lies inside the frame")
+	return try array.slice(3, endIndex: 3 + bodyBytes).toArray() otherwise panic("the body lies inside the frame")
 end 'bodyOf'
 
 function flipped(bytes ByteArray, at Count) returns ByteArray
-	var forged = try bytes.slice(0, endIndex: bytes.count()) otherwise panic("a copy of the whole array")
+	var forged = try bytes.slice(0, endIndex: bytes.count()).toArray() otherwise panic("a copy of the whole array")
 	let original = try forged.get(at) otherwise panic("the forged byte lies inside the array")
 	try forged.set(at, value: original xor 1) otherwise panic("the forged byte lies inside the array")
 	return forged

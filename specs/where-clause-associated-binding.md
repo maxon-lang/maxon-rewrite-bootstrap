@@ -838,7 +838,7 @@ end 'main'
 ```maxon
 typealias Val = int(i64.min to i64.max)
 
-type Bag uses T implements Equatable where T implements Copyable
+type Bag uses T implements Equatable
 	export typealias Items = Array with T
 	var items as Items
 
@@ -864,7 +864,7 @@ type Keeper uses A where A implements Equatable
 	end 'touch'
 end 'Keeper'
 
-type Outer uses U where U implements Copyable
+type Outer uses U
 	export typealias Bagged = Bag with U
 	export typealias Kept = Keeper with Bagged
 	var kept as Kept

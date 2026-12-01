@@ -102,8 +102,8 @@ end 'aeadCiphertextBytes'
 /// ciphertext is longer than `plaintextLimit`.
 export function aeadSplitSealed(sealed ByteArray, tagBytes Count, plaintextLimit Count) returns AeadSealedParts throws AeadError
 	let ciphertextBytes = try aeadCiphertextBytes(sealed, tagBytes: tagBytes, plaintextLimit: plaintextLimit)
-	let ciphertext = try sealed.slice(0, endIndex: ciphertextBytes) otherwise panic("aeadSplitSealed: ciphertext range unreachable")
-	let tag = try sealed.slice(ciphertextBytes, endIndex: sealed.count()) otherwise panic("aeadSplitSealed: tag range unreachable")
+	let ciphertext = try sealed.slice(0, endIndex: ciphertextBytes).toArray() otherwise panic("aeadSplitSealed: ciphertext range unreachable")
+	let tag = try sealed.slice(ciphertextBytes, endIndex: sealed.count()).toArray() otherwise panic("aeadSplitSealed: tag range unreachable")
 	return AeadSealedParts.create(ciphertext, tag: tag)
 end 'aeadSplitSealed'
 

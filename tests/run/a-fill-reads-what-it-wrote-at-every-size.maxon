@@ -118,7 +118,7 @@ function main() returns ExitCode
 	end 'reals'
 	print("floats and flags: {reals.count()} {nonzero} {flags.count()}\n")
 	let points = Points.filled(4097, value: Point.at(-5, y: 6))
-	let half = try points.slice(1, endIndex: 4097) otherwise panic("slice")
+	let half = try points.slice(1, endIndex: 4097).toArray() otherwise panic("slice")
 	let copy = points.clone()
 	var off = 0 as Count
 	for i in 0 upto 4096 'points'

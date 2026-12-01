@@ -71,10 +71,6 @@ function checkIntrinsicArgs(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		checkArrayViewContainsArgs(c, p: p, ms: ms, call: call, ordered: ordered, errs: errs)
 		return
 	end 'checkArrayViewContains'
-	if op == ast.Intrinsic.intrArrayViewIndexOf 'checkArrayViewIndexOf'
-		checkArrayViewIndexOfArgs(c, p: p, ms: ms, call: call, ordered: ordered, errs: errs)
-		return
-	end 'checkArrayViewIndexOf'
 	if op == ast.Intrinsic.intrArrayViewReadWord64 'checkArrayViewReadWord64'
 		checkArrayViewReadWord64Args(c, p: p, ms: ms, call: call, ordered: ordered, errs: errs)
 		return
@@ -166,40 +162,40 @@ function checkIntrinsicArgs(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	if op == ast.Intrinsic.intrArrayPop or op == ast.Intrinsic.intrArrayPopProven or op == ast.Intrinsic.intrArrayDropEmpty or op == ast.Intrinsic.intrArrayClear 'signature4'
 		return
 	end 'signature4'
-	if op == ast.Intrinsic.intrArrayTruncate or op == ast.Intrinsic.intrArrayReserve or op == ast.Intrinsic.intrArraySlice or op == ast.Intrinsic.intrArrayMakeView 'signature5'
+	if op == ast.Intrinsic.intrArrayTruncate or op == ast.Intrinsic.intrArrayReserve or op == ast.Intrinsic.intrArrayMakeView or op == ast.Intrinsic.intrArrayGrowFilled 'signature5'
 		return
 	end 'signature5'
-	if op == ast.Intrinsic.intrArrayGrowFilled or op == ast.Intrinsic.intrArrayRefill or op == ast.Intrinsic.intrArrayHashesAsStorage or op == ast.Intrinsic.intrArrayStorageHash 'signature6'
+	if op == ast.Intrinsic.intrArrayRefill or op == ast.Intrinsic.intrArrayHashesAsStorage or op == ast.Intrinsic.intrArrayStorageHash or op == ast.Intrinsic.intrArrayFirst 'signature6'
 		return
 	end 'signature6'
-	if op == ast.Intrinsic.intrArrayFirst or op == ast.Intrinsic.intrArrayFirstProven or op == ast.Intrinsic.intrArrayLast or op == ast.Intrinsic.intrArrayLastProven 'signature7'
+	if op == ast.Intrinsic.intrArrayFirstProven or op == ast.Intrinsic.intrArrayLast or op == ast.Intrinsic.intrArrayLastProven or op == ast.Intrinsic.intrArrayReadWord64Proven 'signature7'
 		return
 	end 'signature7'
-	if op == ast.Intrinsic.intrArrayReadWord64Proven or op == ast.Intrinsic.intrArrayReadWord32Proven or op == ast.Intrinsic.intrArrayReadWord16Proven or op == ast.Intrinsic.intrArrayWriteWord64Proven 'signature8'
+	if op == ast.Intrinsic.intrArrayReadWord32Proven or op == ast.Intrinsic.intrArrayReadWord16Proven or op == ast.Intrinsic.intrArrayWriteWord64Proven or op == ast.Intrinsic.intrArrayWriteWord32Proven 'signature8'
 		return
 	end 'signature8'
-	if op == ast.Intrinsic.intrArrayWriteWord32Proven or op == ast.Intrinsic.intrArrayWriteWord16Proven or op == ast.Intrinsic.intrArrayViewCount or op == ast.Intrinsic.intrArrayViewIsEmpty 'signature9'
+	if op == ast.Intrinsic.intrArrayWriteWord16Proven or op == ast.Intrinsic.intrArrayViewCount or op == ast.Intrinsic.intrArrayViewIsEmpty or op == ast.Intrinsic.intrArrayViewGet 'signature9'
 		return
 	end 'signature9'
-	if op == ast.Intrinsic.intrArrayViewGet or op == ast.Intrinsic.intrArrayViewGetProven or op == ast.Intrinsic.intrArrayViewFirst or op == ast.Intrinsic.intrArrayViewFirstProven 'signature10'
+	if op == ast.Intrinsic.intrArrayViewGetProven or op == ast.Intrinsic.intrArrayViewFirst or op == ast.Intrinsic.intrArrayViewFirstProven or op == ast.Intrinsic.intrArrayViewLast 'signature10'
 		return
 	end 'signature10'
-	if op == ast.Intrinsic.intrArrayViewLast or op == ast.Intrinsic.intrArrayViewLastProven or op == ast.Intrinsic.intrArrayViewToArray or op == ast.Intrinsic.intrArrayViewSlice 'signature11'
+	if op == ast.Intrinsic.intrArrayViewLastProven or op == ast.Intrinsic.intrArrayViewToArray or op == ast.Intrinsic.intrArrayViewSlice or op == ast.Intrinsic.intrArrayViewReadWord64Proven 'signature11'
 		return
 	end 'signature11'
-	if op == ast.Intrinsic.intrArrayViewReadWord64Proven or op == ast.Intrinsic.intrArrayViewReadWord32Proven or op == ast.Intrinsic.intrArrayViewReadWord16Proven or op == ast.Intrinsic.intrArrayEmptySlots 'signature12'
+	if op == ast.Intrinsic.intrArrayViewReadWord32Proven or op == ast.Intrinsic.intrArrayViewReadWord16Proven or op == ast.Intrinsic.intrArrayEmptySlots or op == ast.Intrinsic.intrArrayIsFilled 'signature12'
 		return
 	end 'signature12'
-	if op == ast.Intrinsic.intrArrayIsFilled or op == ast.Intrinsic.intrArrayClearSlot or op == ast.Intrinsic.intrArrayFillSlot or op == ast.Intrinsic.intrArrayTakeSlot 'signature13'
+	if op == ast.Intrinsic.intrArrayClearSlot or op == ast.Intrinsic.intrArrayFillSlot or op == ast.Intrinsic.intrArrayTakeSlot or op == ast.Intrinsic.intrArrayLendSlot 'signature13'
 		return
 	end 'signature13'
-	if op == ast.Intrinsic.intrArrayLendSlot or op == ast.Intrinsic.intrCursorCreate or op == ast.Intrinsic.intrSlotArrayDropEmpty or op == ast.Intrinsic.intrFixedArrayFilled 'signature14'
+	if op == ast.Intrinsic.intrCursorCreate or op == ast.Intrinsic.intrSlotArrayDropEmpty or op == ast.Intrinsic.intrFixedArrayFilled or op == ast.Intrinsic.intrFixedArrayCount 'signature14'
 		return
 	end 'signature14'
-	if op == ast.Intrinsic.intrFixedArrayCount or op == ast.Intrinsic.intrFixedArrayRefill or op == ast.Intrinsic.intrArrayElementSize or op == ast.Intrinsic.intrManagedMemoryCreate 'signature15'
+	if op == ast.Intrinsic.intrFixedArrayRefill or op == ast.Intrinsic.intrArrayElementSize or op == ast.Intrinsic.intrManagedMemoryCreate or op == ast.Intrinsic.intrArraySwap 'signature15'
 		return
 	end 'signature15'
-	if op == ast.Intrinsic.intrArraySwap or op == ast.Intrinsic.intrCursorCurrent or op == ast.Intrinsic.intrCursorIndex or op == ast.Intrinsic.intrCursorAdvance 'signature16'
+	if op == ast.Intrinsic.intrArraySlice or op == ast.Intrinsic.intrCursorCurrent or op == ast.Intrinsic.intrCursorIndex or op == ast.Intrinsic.intrCursorAdvance 'signature16'
 		return
 	end 'signature16'
 	if op == ast.Intrinsic.intrCursorRetreat or op == ast.Intrinsic.intrCursorSeek or op == ast.Intrinsic.intrCursorPeek or op == ast.Intrinsic.intrStringCursorCreate 'signature17'

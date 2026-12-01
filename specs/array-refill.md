@@ -136,7 +136,7 @@ function main() returns ExitCode
 	arr.push(2)
 	arr.push(3)
 	arr.push(4)
-	let view = try arr.slice(0, endIndex: 2) otherwise panic("slice: [0, 2) is inside a four-element array")
+	let view = try arr.slice(0, endIndex: 2).toArray() otherwise panic("slice: [0, 2) is inside a four-element array")
 	arr.refill(4, value: 9)
 	let v0 = try view.get(0) otherwise 0
 	let v1 = try view.get(1) otherwise 0

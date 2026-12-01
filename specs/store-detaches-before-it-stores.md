@@ -82,7 +82,7 @@ typealias IntArray = Array with Int
 
 function main() returns ExitCode
 	var arr = IntArray from [11, 22, 33]
-	let sub = try arr.slice(0, endIndex: 2) otherwise panic("slice: 0..2 of a length-3 array")
+	let sub = try arr.slice(0, endIndex: 2).toArray() otherwise panic("slice: 0..2 of a length-3 array")
 	try arr.set(0, value: 99) otherwise panic("set: index 0 of a length-3 array")
 	try arr.set(1, value: 98) otherwise panic("set: index 1 of a length-3 array")
 	let viewed = try sub.get(0) otherwise panic("get: index 0 of a length-2 view")
@@ -107,7 +107,7 @@ typealias IntArray = Array with Int
 
 function main() returns ExitCode
 	let arr = IntArray from [11, 22, 33]
-	var sub = try arr.slice(1, endIndex: 3) otherwise panic("slice: 1..3 of a length-3 array")
+	var sub = try arr.slice(1, endIndex: 3).toArray() otherwise panic("slice: 1..3 of a length-3 array")
 	try sub.set(0, value: 77) otherwise panic("set: index 0 of a length-2 view")
 	try sub.set(1, value: 78) otherwise panic("set: index 1 of a length-2 view")
 	let parentFirst = try arr.get(1) otherwise panic("get: index 1 of a length-3 array")
@@ -217,7 +217,7 @@ typealias IntArray = Array with Int
 
 function main() returns ExitCode
 	var arr = IntArray from [11, 22, 33]
-	let sub = try arr.slice(0, endIndex: 2) otherwise panic("slice: 0..2 of a length-3 array")
+	let sub = try arr.slice(0, endIndex: 2).toArray() otherwise panic("slice: 0..2 of a length-3 array")
 	let before = arr.capacity()
 	var refused = false
 	try arr.set(3, value: 5) otherwise 'outOfRange'
@@ -264,7 +264,7 @@ typealias NameArray = Array with String
 
 function main() returns ExitCode
 	var names = NameArray from ["alpha", "beta", "gamma"]
-	let sub = try names.slice(0, endIndex: 2) otherwise panic("slice: 0..2 of a length-3 array")
+	let sub = try names.slice(0, endIndex: 2).toArray() otherwise panic("slice: 0..2 of a length-3 array")
 	try names.set(0, value: "one") otherwise panic("set: index 0 of a length-3 array")
 	let viewed = try sub.get(0) otherwise panic("get: index 0 of a length-2 view")
 	let owner = try names.get(0) otherwise panic("get: index 0 of a length-3 array")
@@ -358,7 +358,7 @@ typealias IntArray = Array with Int
 
 function main() returns ExitCode
 	let arr = IntArray.create(0)
-	var sub = try arr.slice(0, endIndex: 0) otherwise panic("slice: 0..0 of an empty array")
+	var sub = try arr.slice(0, endIndex: 0).toArray() otherwise panic("slice: 0..0 of an empty array")
 	var refused = false
 	try sub.managed.set(0, value: 5) otherwise 'outOfRange'
 		refused = true

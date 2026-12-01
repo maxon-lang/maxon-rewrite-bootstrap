@@ -7,7 +7,7 @@ end 'Holder'
 
 function keep(mutates h Holder)
 	let a = [1, 2, 3] as Array with Score
-	h.v = try a.view(0, endIndex: 2) otherwise panic("a run")
+	h.v = try a.slice(0, endIndex: 2) otherwise panic("a run")
 end 'keep'
 
 function main() returns ExitCode

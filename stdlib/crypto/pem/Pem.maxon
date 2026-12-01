@@ -99,7 +99,7 @@ type PemScanner
 	end 'isBegin'
 
 	function labelOf(line ByteArray, boundaryLength Count) returns ByteArray
-		return try line.slice(beginPrefix.count(), endIndex: suffixStart(boundaryLength)) otherwise panic("a boundary line is longer than its prefix and suffix")
+		return try line.slice(beginPrefix.count(), endIndex: suffixStart(boundaryLength)).toArray() otherwise panic("a boundary line is longer than its prefix and suffix")
 	end 'labelOf'
 
 	function suffixStart(boundaryLength Count) returns ElementIndex

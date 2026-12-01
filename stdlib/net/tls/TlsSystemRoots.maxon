@@ -170,7 +170,7 @@ function tlsAddRoots(mutates candidates ByteArrays, subject ByteArray)
 	while at < found.count() 'eachRoot'
 		let size = (try found.readWord64(at as Count) otherwise panic("tlsAddRoots: the runtime writes whole lengths")) as Count
 		let start = at + tlsDerLengthBytes
-		let root = try found.slice(start, endIndex: try start + size otherwise panic("out of range")) otherwise panic("tlsAddRoots: the runtime gives whole roots")
+		let root = try found.slice(start, endIndex: try start + size otherwise panic("out of range")).toArray() otherwise panic("tlsAddRoots: the runtime gives whole roots")
 		if not candidates.contains(root) then candidates.push(root)
 		at = try start + size otherwise panic("out of range")
 	end 'eachRoot'

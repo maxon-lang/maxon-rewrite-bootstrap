@@ -3902,7 +3902,7 @@ function main() returns ExitCode
 		let keys = try Tls13KeySchedule.trafficKeys(suite, trafficSecret: fromHex("dd962e033fab1421beac25be66794c191b2f355c67d82f8f2d4e6d7cf2c4133d")) otherwise return 9
 		var reader = try Tls13RecordProtection.create(suite, key: keys.key, iv: keys.iv) otherwise return 10
 		let opened = try reader.open(alertRecord) otherwise return 11
-		print("records={records.count()} prefix={toHex(try alertRecord.slice(0, endIndex: 5) otherwise return 12)} type={opened.contentType.rawValue} plaintext={toHex(opened.plaintext())}\n")
+		print("records={records.count()} prefix={toHex(try alertRecord.slice(0, endIndex: 5).toArray() otherwise return 12)} type={opened.contentType.rawValue} plaintext={toHex(opened.plaintext())}\n")
 	end 'refused'
 	return 0
 end 'main'

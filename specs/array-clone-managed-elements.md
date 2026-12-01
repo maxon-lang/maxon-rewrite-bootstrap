@@ -431,7 +431,7 @@ function makeSlice() returns StringArrayArray
 	second.push("kept inner string, long enough to need a heap record")
 	src.push(first)
 	src.push(second)
-	return try src.slice(1, endIndex: 2) otherwise StringArrayArray.create(0)
+	return try src.slice(1, endIndex: 2).toArray() otherwise StringArrayArray.create(0)
 // src and BOTH inner arrays are freed when this function returns
 end 'makeSlice'
 

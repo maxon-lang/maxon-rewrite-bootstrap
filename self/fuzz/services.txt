@@ -280,7 +280,7 @@ function main() returns ExitCode
 	var tallies = [try n0.tally() otherwise panic("the first node is sent to before anything stops it")]
 	var parks = [try n0.park() otherwise panic("the first node is sent to before anything stops it")]
 	for i in 0 upto starts 'starts'
-		send(n0.handle, policy: policy, left: hops, at: 0, edges: edges.clone(), n0: n0, n1: n1, n2: n2, n3: n3)
+		send(n0.handle, policy: policy, left: hops, at: 0, edges: edges.toArray(), n0: n0, n1: n1, n2: n2, n3: n3)
 		if i == 0 and stop > nodes 'stopNow'
 			try pick(stop - nodes - 1, n0: n0, n1: n1, n2: n2, n3: n3).halt() otherwise ignore
 		end 'stopNow' else if i == 0 and stop > 0 'stop'

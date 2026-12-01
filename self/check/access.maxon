@@ -264,7 +264,10 @@ function checkIndex(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let t = ast.contentType(ms.types, reads: p.types, t: typed)
 	let k = kindOfType(p, ms: ms, t: t)
 	if k != ast.TypeKind.builtinArray 'notSubscriptable'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errTypeMismatch, msg: "{nameOfType(p, ms: ms, t: t)} has no elements to index: only an array does", errs: errs)
+		// A slice's view is read by get(i); a fix copies it where maxon's program indexes the copy its slice made.
+		var fix = diag.Fix.none()
+		if copiesView(p, ms: ms, t: t) then fix = viewCopyAt(c, p: p, ms: ms, e: obj, bound: true)
+		checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: e), code: diag.errTypeMismatch, msg: "{nameOfType(p, ms: ms, t: t)} has no elements to index: only an array does", fix: fix, errs: errs)
 		return ast.noType
 	end 'notSubscriptable'
 	let argsRef = ast.indexExprArgsRef(ms.tree(), id: e)
@@ -746,7 +749,10 @@ function failUnknownMember(c Checker, p ast.Project, ms ast.ModuleState, node as
 		diag.pushConsequence(errs, code: diag.errUnknownField, message: msg, module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: node))
 		return
 	end 'refused'
-	failAt(c, p: p, ms: ms, node: node, code: diag.errUnknownField, msg: msg, errs: errs)
+	// A slice's view has no buffer and no fields of an array: a fix copies it where maxon's program reads them of its copy.
+	var fix = diag.Fix.none()
+	if copiesView(p, ms: ms, t: t) and ms.tree().kindOf(node) == ast.NodeKind.memberExpr then fix = viewCopyAt(c, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: node), bound: true)
+	checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: diag.errUnknownField, msg: msg, fix: fix, errs: errs)
 end 'failUnknownMember'
 
 // selfHandle is the member `self.handle` reads in a message of a type that declares no field of the name: the handle of the

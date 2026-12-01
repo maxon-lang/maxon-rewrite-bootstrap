@@ -40,9 +40,9 @@ function fed(algorithm HashAlgorithm, whole ByteArray, software bool, chunked bo
 	if chunked 'chunks'
 		let first = whole.count() / 3
 		let second = try first * 2 otherwise panic("out of range")
-		digest.update(try whole.slice(0, endIndex: first) otherwise panic("a cut inside the message"))
-		digest.update(try whole.slice(first, endIndex: second) otherwise panic("a cut inside the message"))
-		digest.update(try whole.slice(second, endIndex: whole.count()) otherwise panic("a cut inside the message"))
+		digest.update(try whole.slice(0, endIndex: first).toArray() otherwise panic("a cut inside the message"))
+		digest.update(try whole.slice(first, endIndex: second).toArray() otherwise panic("a cut inside the message"))
+		digest.update(try whole.slice(second, endIndex: whole.count()).toArray() otherwise panic("a cut inside the message"))
 	end 'chunks' else 'whole'
 		digest.update(whole)
 	end 'whole'

@@ -166,7 +166,7 @@ function main() returns ExitCode
 	a.push(2)
 	a.push(3)
 	a.set(1, value: 10)
-	let view = try a.slice(0, endIndex: 2) otherwise panic("main: 0..2 is within a")
+	let view = try a.slice(0, endIndex: 2).toArray() otherwise panic("main: 0..2 is within a")
 	a.set(1, value: 20)
 	if (try view.get(1) otherwise 0) != 10 'viewKeepsTheFirstWrite'
 		return 1

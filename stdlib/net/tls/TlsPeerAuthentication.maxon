@@ -132,7 +132,7 @@ function tlsAuthenticateChain(chain ByteArrays, host x509.X509VerifyHost, mutate
 	let leaf = try x509.X509.parse(leafDer) otherwise (failure) 'unparsed'
 		throw tlsParseFailure(failure)
 	end 'unparsed'
-	let intermediates = try chain.slice(1, endIndex: chain.count()) otherwise panic("tlsAuthenticateChain: a chain with a leaf has an intermediate range")
+	let intermediates = try chain.slice(1, endIndex: chain.count()).toArray() otherwise panic("tlsAuthenticateChain: a chain with a leaf has an intermediate range")
 	try peer.verifyChain(leafDer, intermediates: intermediates, host: host)
 	session.peerChain = chain.clone()
 	return leaf

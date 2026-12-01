@@ -3,7 +3,7 @@ typealias Score = int(i64.min to i64.max)
 
 function main() returns ExitCode
 	var a = [1, 2, 3] as Array with Score
-	for x in try a.view(0, endIndex: 3) otherwise panic("a run") 'each'
+	for x in try a.slice(0, endIndex: 3) otherwise panic("a run") 'each'
 		a.push(x)
 	end 'each'
 	return 0

@@ -1534,7 +1534,7 @@ Modifying a slice must not affect the original array.
 ```maxon
 function main() returns ExitCode
 	let arr = FullRangeIntArray from [10, 20, 30, 40, 50]
-	var sub = try arr.slice(1, endIndex: 4) otherwise return 1
+	var sub = try arr.slice(1, endIndex: 4).toArray() otherwise return 1
 	try sub.set(0, value: 99) otherwise panic("test invariant: set OOB")
 	// Original should be unchanged
 	let original = try arr.get(1) otherwise 0
@@ -1556,7 +1556,7 @@ Modifying the original array must not affect an existing slice.
 ```maxon
 function main() returns ExitCode
 	var arr = FullRangeIntArray from [10, 20, 30, 40, 50]
-	let sub = try arr.slice(1, endIndex: 4) otherwise return 1
+	let sub = try arr.slice(1, endIndex: 4).toArray() otherwise return 1
 	try arr.set(1, value: 99) otherwise panic("test invariant: set OOB")
 	// Slice should be unchanged
 	let sliceVal = try sub.get(0) otherwise 0
@@ -1587,7 +1587,7 @@ no buffer was allocated: an eager copy would report a grown positive capacity fr
 ```maxon
 function main() returns ExitCode
 	let arr = FullRangeIntArray from [10, 20, 30, 40, 50]
-	var sub = try arr.slice(1, endIndex: 4) otherwise return 1
+	var sub = try arr.slice(1, endIndex: 4).toArray() otherwise return 1
 	let notMine = -1
 	let asView = sub.capacity()
 	try sub.set(0, value: 99) otherwise panic("index 0 is in bounds")
@@ -1646,7 +1646,7 @@ function makeParent() returns IntArray
 end 'makeParent'
 
 function tail(v IntArray) returns IntArray
-	return try v.slice(1, endIndex: 4) otherwise IntArray.create(0)
+	return try v.slice(1, endIndex: 4).toArray() otherwise IntArray.create(0)
 end 'tail'
 
 function main() returns ExitCode
@@ -1682,7 +1682,7 @@ Slicing a slice windows within the window, and writing to the inner one leaves t
 function main() returns ExitCode
 	let arr = FullRangeIntArray from [10, 20, 30, 40, 50, 60]
 	let s1 = try arr.slice(1, endIndex: 5) otherwise return 1
-	var s2 = try s1.slice(1, endIndex: 3) otherwise return 2
+	var s2 = try s1.slice(1, endIndex: 3).toArray() otherwise return 2
 	let a = try s2.get(0) otherwise 0
 	let b = try s2.get(1) otherwise 0
 	try s2.set(0, value: 7) otherwise panic("index 0 is in bounds")
@@ -1712,7 +1712,7 @@ of the two for which 1 is right.
 ```maxon
 function main() returns ExitCode
 	let arr = FullRangeIntArray from [10, 20, 30, 40, 50]
-	var sub = try arr.slice(1, endIndex: 4) otherwise return 1
+	var sub = try arr.slice(1, endIndex: 4).toArray() otherwise return 1
 	try sub.set(0, value: 99) otherwise panic("index 0 is in bounds")
 	let a = try sub.get(0) otherwise 0
 	let b = try sub.get(1) otherwise 0
@@ -1748,8 +1748,8 @@ function build() returns IntArray
 end 'build'
 
 function innerOf(a IntArray) returns IntArray
-	let mid = try a.slice(2, endIndex: 8) otherwise IntArray.create(0)
-	return try mid.slice(1, endIndex: 4) otherwise IntArray.create(0)
+	let mid = try a.slice(2, endIndex: 8).toArray() otherwise IntArray.create(0)
+	return try mid.slice(1, endIndex: 4).toArray() otherwise IntArray.create(0)
 end 'innerOf'
 
 function main() returns ExitCode
@@ -1771,9 +1771,9 @@ viewer, viewer-of-a-viewer) runs, and each side keeps the bytes it had when it c
 ```maxon
 function main() returns ExitCode
 	var arr = FullRangeIntArray from [1, 2, 3, 4, 5, 6]
-	var a = try arr.slice(0, endIndex: 3) otherwise return 1
-	var b = try arr.slice(3, endIndex: 6) otherwise return 2
-	var c = try a.slice(0, endIndex: 2) otherwise return 3
+	var a = try arr.slice(0, endIndex: 3).toArray() otherwise return 1
+	var b = try arr.slice(3, endIndex: 6).toArray() otherwise return 2
+	var c = try a.slice(0, endIndex: 2).toArray() otherwise return 3
 	try arr.set(0, value: 100) otherwise panic("index 0 is in bounds")
 	try b.set(0, value: 200) otherwise panic("index 0 is in bounds")
 	try c.set(0, value: 300) otherwise panic("index 0 is in bounds")
@@ -1792,8 +1792,8 @@ slices keep reading the original bytes.
 ```maxon
 function main() returns ExitCode
 	var arr = FullRangeIntArray from [10, 20, 30, 40]
-	let v1 = try arr.slice(0, endIndex: 2) otherwise return 1
-	let v2 = try arr.slice(2, endIndex: 4) otherwise return 2
+	let v1 = try arr.slice(0, endIndex: 2).toArray() otherwise return 1
+	let v2 = try arr.slice(2, endIndex: 4).toArray() otherwise return 2
 	try arr.set(0, value: 99) otherwise panic("index 0 is in bounds")
 	try arr.set(3, value: 88) otherwise panic("index 3 is in bounds")
 	let a = try v1.get(0) otherwise 0
@@ -1815,7 +1815,7 @@ Pushing onto the parent reallocates its buffer. The slice keeps the old one.
 ```maxon
 function main() returns ExitCode
 	var arr = FullRangeIntArray from [10, 20, 30]
-	let sub = try arr.slice(0, endIndex: 3) otherwise return 1
+	let sub = try arr.slice(0, endIndex: 3).toArray() otherwise return 1
 	arr.push(40)
 	arr.push(50)
 	let s0 = try sub.get(0) otherwise 0
@@ -1837,7 +1837,7 @@ array is coherent: the destination copies out first and the slice still names th
 ```maxon
 function main() returns ExitCode
 	var arr = FullRangeIntArray from [1, 2, 3]
-	let sub = try arr.slice(0, endIndex: 2) otherwise return 1
+	let sub = try arr.slice(0, endIndex: 2).toArray() otherwise return 1
 	arr.append(sub.clone())
 	var sum = 0 as FullRangeInt
 	var i = 0 as Count
@@ -1865,7 +1865,7 @@ typealias IntArray = Array with Integer
 
 function main() returns ExitCode
 	let empty = IntArray.create(0)
-	var e = try empty.slice(0, endIndex: 0) otherwise return 1
+	var e = try empty.slice(0, endIndex: 0).toArray() otherwise return 1
 	e.push(5)
 	let v = e.get(0)
 	if v == 5 and e.count() == 1 and empty.count() == 0 'ok'
@@ -1892,7 +1892,7 @@ typealias IntArray = Array with Integer
 
 function emptyViewOfAnArrayThatGrew() returns IntArray
 	var src = IntArray.create(0)
-	let view = try src.slice(0, endIndex: 0) otherwise panic("an empty slice of an empty array is in bounds")
+	let view = try src.slice(0, endIndex: 0).toArray() otherwise panic("an empty slice of an empty array is in bounds")
 	src.push(1)
 	src.push(2)
 	src.push(3)
@@ -1917,7 +1917,7 @@ writing to it copies the window out first.
 ```maxon
 function main() returns ExitCode
 	let lit = b"hello"
-	var mid = try lit.slice(1, endIndex: 4) otherwise return 1
+	var mid = try lit.slice(1, endIndex: 4).toArray() otherwise return 1
 	try mid.set(0, value: 88) otherwise panic("index 0 is in bounds")
 	let m0 = try mid.get(0) otherwise 0
 	let m1 = try mid.get(1) otherwise 0
@@ -1947,7 +1947,7 @@ recycling, poisoning allocator is an OPEN QUESTION.**
 ```maxon
 function main() returns ExitCode
 	var arr = FullRangeIntArray from [10, 20, 30, 40, 50]
-	var sub = try arr.slice(1, endIndex: 4) otherwise return 1
+	var sub = try arr.slice(1, endIndex: 4).toArray() otherwise return 1
 	try arr.set(1, value: 91) otherwise panic("index 1 is in bounds")
 	try sub.set(0, value: 92) otherwise panic("index 0 is in bounds")
 	let s0 = try sub.get(0) otherwise 0
@@ -1968,7 +1968,7 @@ The same pair in the other order.
 ```maxon
 function main() returns ExitCode
 	var arr = FullRangeIntArray from [10, 20, 30, 40, 50]
-	var sub = try arr.slice(1, endIndex: 4) otherwise return 1
+	var sub = try arr.slice(1, endIndex: 4).toArray() otherwise return 1
 	try sub.set(0, value: 92) otherwise panic("index 0 is in bounds")
 	try arr.set(1, value: 91) otherwise panic("index 1 is in bounds")
 	let s0 = try sub.get(0) otherwise 0
@@ -2005,17 +2005,17 @@ end 'make'
 
 function main() returns ExitCode
 	let src = make()
-	var vClear = try src.slice(1, endIndex: 5) otherwise return 1
+	var vClear = try src.slice(1, endIndex: 5).toArray() otherwise return 1
 	vClear.clear()
-	var vPop = try src.slice(1, endIndex: 5) otherwise return 2
+	var vPop = try src.slice(1, endIndex: 5).toArray() otherwise return 2
 	let popped = try vPop.pop() otherwise -1
-	var vRemove = try src.slice(2, endIndex: 6) otherwise return 3
+	var vRemove = try src.slice(2, endIndex: 6).toArray() otherwise return 3
 	let removed = try vRemove.remove(0) otherwise -1
-	var vInsert = try src.slice(0, endIndex: 3) otherwise return 4
+	var vInsert = try src.slice(0, endIndex: 3).toArray() otherwise return 4
 	vInsert.insert(1, value: 99)
-	var vResize = try src.slice(0, endIndex: 4) otherwise return 5
+	var vResize = try src.slice(0, endIndex: 4).toArray() otherwise return 5
 	vResize.resize(2)
-	var vGrow = try src.slice(0, endIndex: 2) otherwise return 6
+	var vGrow = try src.slice(0, endIndex: 2).toArray() otherwise return 6
 	vGrow.reserve(64)
 	vGrow.push(1000)
 	// Not one of those writes may have reached the shared source.

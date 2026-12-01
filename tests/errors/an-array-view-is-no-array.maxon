@@ -7,7 +7,7 @@ end 'total'
 
 function main() returns ExitCode
 	let a = [1, 2, 3] as Array with Score
-	let v = try a.view(0, endIndex: 2) otherwise panic("a run")
+	let v = try a.slice(0, endIndex: 2) otherwise panic("a run")
 	_ = total(v)
 	return 0
 end 'main'

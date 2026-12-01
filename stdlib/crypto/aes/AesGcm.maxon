@@ -277,7 +277,7 @@ type AesGcmSoftware
 		let (firstLane, secondLane) = applyBehindMaskInPlace(nonce, buffer: buffer, from: from, until: textEnd)
 		var expected = ByteArray.create(aesGcmTagBytes, zeroed: false)
 		ghashAppendTag(expected, high: digestHigh xor ghashReverseBytes(firstLane as GhashWord), low: digestLow xor ghashReverseBytes(secondLane as GhashWord))
-		let received = try buffer.slice(textEnd, endIndex: until) otherwise panic("AesGcm: the range holds a tag")
+		let received = try buffer.slice(textEnd, endIndex: until).toArray() otherwise panic("AesGcm: the range holds a tag")
 		try aead.aeadRequireTag(expected, received: received) otherwise (failure) 'forged'
 			aead.aeadZeroRange(buffer, from: from, until: textEnd)
 			throw failure

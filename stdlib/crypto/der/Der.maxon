@@ -304,7 +304,7 @@ public type DerReader
 		let first = try content.get(0) otherwise panic("a minimal INTEGER has a first octet")
 		if first >= derSignBit then throw DerError.negativeInteger
 		if first == 0 and content.count() > 1 'signOctet'
-			return try content.slice(1, endIndex: content.count()) otherwise panic("the sign octet precedes at least one octet")
+			return try content.slice(1, endIndex: content.count()).toArray() otherwise panic("the sign octet precedes at least one octet")
 		end 'signOctet'
 		return content
 	end 'readInteger'
@@ -339,7 +339,7 @@ public type DerReader
 		let header = try peekHeader()
 		let start = position
 		position = header.contentEnd()
-		return try bytes.slice(start, endIndex: position) otherwise panic("a header's element lies inside its reader")
+		return try bytes.slice(start, endIndex: position).toArray() otherwise panic("a header's element lies inside its reader")
 	end 'readElement'
 
 	/// The next element, a primitive context-specific `[tagNumber]`, as its content octets: the implicit tag
@@ -461,7 +461,7 @@ public type DerReader
 
 	export function take(mutates self, header DerHeader) returns ByteArray
 		position = header.contentEnd()
-		return try bytes.slice(header.contentStart, endIndex: header.contentEnd()) otherwise panic("a header's content lies inside its reader")
+		return try bytes.slice(header.contentStart, endIndex: header.contentEnd()).toArray() otherwise panic("a header's content lies inside its reader")
 	end 'take'
 end 'DerReader'
 
@@ -507,7 +507,7 @@ function derBitString(content ByteArray) returns DerBitString throws DerError
 	if unused > derMaxUnusedBits or (unused > 0 and content.count() == 1) or (last and ((1 shl unused) - 1)) != 0 'badPadding'
 		throw DerError.invalidBitString
 	end 'badPadding'
-	let bits = try content.slice(1, endIndex: content.count()) otherwise panic("the unused-bits octet is inside the content")
+	let bits = try content.slice(1, endIndex: content.count()).toArray() otherwise panic("the unused-bits octet is inside the content")
 	return DerBitString.create(bits, unusedBits: unused as DerUnusedBits)
 end 'derBitString'
 

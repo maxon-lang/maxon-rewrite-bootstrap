@@ -698,7 +698,7 @@ function main() returns ExitCode
 	parent.push(1)
 	parent.push(2)
 	parent.push(3)
-	var part = touch(try parent.slice(0, endIndex: 2) otherwise TallyArray.create(0))
+	var part = touch(try parent.slice(0, endIndex: 2).toArray() otherwise TallyArray.create(0))
 	part.push(9)
 	for _ in 0 upto 2 'each'
 		part = touch(part)

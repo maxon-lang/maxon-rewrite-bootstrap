@@ -357,7 +357,6 @@ export enum Intrinsic
 	intrArrayTruncate
 	intrArrayReserve
 	intrArrayResize
-	intrArraySlice
 	intrArrayMakeView
 	intrArrayGrowFilled
 	intrArrayRefill
@@ -397,7 +396,6 @@ export enum Intrinsic
 	intrArrayViewSlice
 	intrArrayViewEquals
 	intrArrayViewContains
-	intrArrayViewIndexOf
 	intrArrayViewReadWord64
 	intrArrayViewReadWord64Proven
 	intrArrayViewReadWord32
@@ -422,6 +420,7 @@ export enum Intrinsic
 	intrArrayElementSize
 	intrManagedMemoryCreate
 	intrArraySwap
+	intrArraySlice
 	intrCursorCurrent
 	intrCursorIndex
 	intrCursorAdvance
@@ -1030,7 +1029,6 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayTruncate or
 		intrArrayReserve or
 		intrArrayResize or
-		intrArraySlice or
 		intrArrayMakeView or
 		intrArrayGrowFilled or
 		intrArrayRefill or
@@ -1048,7 +1046,6 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayViewSlice or
 		intrArrayViewEquals or
 		intrArrayViewContains or
-		intrArrayViewIndexOf or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -1067,6 +1064,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayElementSize or
 		intrManagedMemoryCreate or
 		intrArraySwap or
+		intrArraySlice or
 		intrCursorCurrent or
 		intrCursorIndex or
 		intrCursorAdvance or
@@ -1560,7 +1558,6 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArraySet or
 		intrArraySetProven or
 		intrArrayReserve or
-		intrArraySlice or
 		intrArrayMakeView or
 		intrArrayHashesAsStorage or
 		intrArrayStorageHash or
@@ -1595,7 +1592,6 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArrayViewSlice or
 		intrArrayViewEquals or
 		intrArrayViewContains or
-		intrArrayViewIndexOf or
 		intrArrayViewReadWord64 or
 		intrArrayViewReadWord64Proven or
 		intrArrayViewReadWord32 or
@@ -1615,6 +1611,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrManagedByteAt or
 		intrArrayElementSize or
 		intrManagedMemoryCreate or
+		intrArraySlice or
 		intrCursorCurrent or
 		intrCursorIndex or
 		intrCursorPeek or
@@ -2101,7 +2098,6 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayTruncate or
 		intrArrayReserve or
 		intrArrayResize or
-		intrArraySlice or
 		intrArrayMakeView or
 		intrArrayGrowFilled or
 		intrArrayRefill or
@@ -2139,7 +2135,6 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayViewSlice or
 		intrArrayViewEquals or
 		intrArrayViewContains or
-		intrArrayViewIndexOf or
 		intrArrayViewReadWord64 or
 		intrArrayViewReadWord64Proven or
 		intrArrayViewReadWord32 or
@@ -2163,6 +2158,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayElementSize or
 		intrManagedMemoryCreate or
 		intrArraySwap or
+		intrArraySlice or
 		intrCursorCurrent or
 		intrCursorIndex or
 		intrCursorAdvance or
@@ -2626,7 +2622,6 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayTruncate or
 		intrArrayReserve or
 		intrArrayResize or
-		intrArraySlice or
 		intrArrayMakeView or
 		intrArrayGrowFilled or
 		intrArrayRefill or
@@ -2654,7 +2649,6 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayViewSlice or
 		intrArrayViewEquals or
 		intrArrayViewContains or
-		intrArrayViewIndexOf or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -2673,6 +2667,7 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayElementSize or
 		intrManagedMemoryCreate or
 		intrArraySwap or
+		intrArraySlice or
 		intrCursorCurrent or
 		intrCursorIndex or
 		intrCursorAdvance or
@@ -4001,142 +3996,134 @@ function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	let f58 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayResize, name: "resize", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps57, listed: true)
 	let p59 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	ft.lists[funcList(ft, f: f58)][funcIndex(ft, f: f58)].bounds.push(ParamBound.make(p59, ifaceTy: b.droppableTy))
-	let ty60 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
-	var ps61 = ParamSpecList.create(0)
-	ps61.push(ParamSpec.make("start", ty: b.elementIndexTy, conv: Convention.convLet))
-	ps61.push(ParamSpec.make("endIndex", ty: b.elementIndexTy, conv: Convention.convLet))
-	let f62 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArraySlice, name: "slice", isStatic: false, selfConv: Convention.convLet, ret: ty60, params: ps61, listed: true)
-	let p63 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	ft.lists[funcList(ft, f: f62)][funcIndex(ft, f: f62)].bounds.push(ParamBound.make(p63, ifaceTy: b.copyableTy))
-	ft.lists[funcList(ft, f: f62)][funcIndex(ft, f: f62)].errTy = b.arrayErrorTy
+	let p60 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	let ty61 = instantiateType(tt, reads: reads, origin: b.arrayViewOrigin, args: oneArgList(p60))
+	var ps62 = ParamSpecList.create(0)
+	ps62.push(ParamSpec.make("start", ty: b.elementIndexTy, conv: Convention.convLet))
+	ps62.push(ParamSpec.make("endIndex", ty: b.elementIndexTy, conv: Convention.convLet))
+	let f63 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayMakeView, name: "slice", isStatic: false, selfConv: Convention.convLet, ret: ty61, params: ps62, listed: true)
+	ft.lists[funcList(ft, f: f63)][funcIndex(ft, f: f63)].errTy = b.arrayErrorTy
 	let p64 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let ty65 = instantiateType(tt, reads: reads, origin: b.arrayViewOrigin, args: oneArgList(p64))
-	var ps66 = ParamSpecList.create(0)
-	ps66.push(ParamSpec.make("start", ty: b.elementIndexTy, conv: Convention.convLet))
-	ps66.push(ParamSpec.make("endIndex", ty: b.elementIndexTy, conv: Convention.convLet))
-	let f67 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayMakeView, name: "view", isStatic: false, selfConv: Convention.convLet, ret: ty65, params: ps66, listed: true)
-	ft.lists[funcList(ft, f: f67)][funcIndex(ft, f: f67)].errTy = b.arrayErrorTy
+	var ps65 = ParamSpecList.create(0)
+	ps65.push(ParamSpec.make("newLength", ty: b.elementIndexTy, conv: Convention.convLet))
+	ps65.push(ParamSpec.make("value", ty: p64, conv: Convention.convConsumes))
+	let f66 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayGrowFilled, name: "growFilled", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps65, listed: true)
+	let p67 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	ft.lists[funcList(ft, f: f66)][funcIndex(ft, f: f66)].bounds.push(ParamBound.make(p67, ifaceTy: b.copyableTy))
 	let p68 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	var ps69 = ParamSpecList.create(0)
 	ps69.push(ParamSpec.make("newLength", ty: b.elementIndexTy, conv: Convention.convLet))
 	ps69.push(ParamSpec.make("value", ty: p68, conv: Convention.convConsumes))
-	let f70 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayGrowFilled, name: "growFilled", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps69, listed: true)
+	let f70 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayRefill, name: "refill", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps69, listed: true)
 	let p71 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
 	ft.lists[funcList(ft, f: f70)][funcIndex(ft, f: f70)].bounds.push(ParamBound.make(p71, ifaceTy: b.copyableTy))
-	let p72 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	var ps73 = ParamSpecList.create(0)
-	ps73.push(ParamSpec.make("newLength", ty: b.elementIndexTy, conv: Convention.convLet))
-	ps73.push(ParamSpec.make("value", ty: p72, conv: Convention.convConsumes))
-	let f74 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayRefill, name: "refill", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps73, listed: true)
-	let p75 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	ft.lists[funcList(ft, f: f74)][funcIndex(ft, f: f74)].bounds.push(ParamBound.make(p75, ifaceTy: b.copyableTy))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayHashesAsStorage, name: "hashesAsStorage", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
+	var ps72 = ParamSpecList.create(0)
+	ps72.push(ParamSpec.make("seed", ty: b.hashDigestTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayStorageHash, name: "storageHash", isStatic: false, selfConv: Convention.convLet, ret: b.hashDigestTy, params: ps72, listed: true)
+	let p73 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	var ps74 = ParamSpecList.create(0)
+	ps74.push(ParamSpec.make("element", ty: p73, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayContains, name: "contains", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps74, listed: true)
+	let ty75 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
 	var ps76 = ParamSpecList.create(0)
-	ps76.push(ParamSpec.make("seed", ty: b.hashDigestTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayStorageHash, name: "storageHash", isStatic: false, selfConv: Convention.convLet, ret: b.hashDigestTy, params: ps76, listed: true)
-	let p77 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	ps76.push(ParamSpec.make("sequence", ty: ty75, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayContainsSequence, name: "containsSequence", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps76, listed: true)
+	let ty77 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
 	var ps78 = ParamSpecList.create(0)
-	ps78.push(ParamSpec.make("element", ty: p77, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayContains, name: "contains", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps78, listed: true)
-	let ty79 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
-	var ps80 = ParamSpecList.create(0)
-	ps80.push(ParamSpec.make("sequence", ty: ty79, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayContainsSequence, name: "containsSequence", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps80, listed: true)
-	let ty81 = selfType(tt, reads: reads, declTy: b.arrayOrigin)
-	var ps82 = ParamSpecList.create(0)
-	ps82.push(ParamSpec.make("other", ty: ty81, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayEquals, name: "equals", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps82, listed: true)
+	ps78.push(ParamSpec.make("other", ty: ty77, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayEquals, name: "equals", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps78, listed: true)
+	let p79 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	let f80 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirst, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p79, params: ParamSpecList.create(0), listed: true)
+	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].lendsPlace = true
+	ft.lists[funcList(ft, f: f80)][funcIndex(ft, f: f80)].errTy = b.arrayErrorTy
+	b.arrayFirstFunc = f80
+	let p81 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
+	let f82 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirstProven, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p81, params: ParamSpecList.create(0), listed: false)
+	ft.lists[funcList(ft, f: f82)][funcIndex(ft, f: f82)].result = ResultConv.resultBorrowed
+	ft.lists[funcList(ft, f: f82)][funcIndex(ft, f: f82)].lendsPlace = true
+	b.arrayFirstProvenFunc = f82
 	let p83 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let f84 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirst, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p83, params: ParamSpecList.create(0), listed: true)
+	let f84 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLast, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p83, params: ParamSpecList.create(0), listed: true)
 	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].result = ResultConv.resultBorrowed
 	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].lendsPlace = true
 	ft.lists[funcList(ft, f: f84)][funcIndex(ft, f: f84)].errTy = b.arrayErrorTy
-	b.arrayFirstFunc = f84
+	b.arrayLastFunc = f84
 	let p85 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let f86 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayFirstProven, name: "first", isStatic: false, selfConv: Convention.convLet, ret: p85, params: ParamSpecList.create(0), listed: false)
+	let f86 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLastProven, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p85, params: ParamSpecList.create(0), listed: false)
 	ft.lists[funcList(ft, f: f86)][funcIndex(ft, f: f86)].result = ResultConv.resultBorrowed
 	ft.lists[funcList(ft, f: f86)][funcIndex(ft, f: f86)].lendsPlace = true
-	b.arrayFirstProvenFunc = f86
-	let p87 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let f88 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLast, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p87, params: ParamSpecList.create(0), listed: true)
-	ft.lists[funcList(ft, f: f88)][funcIndex(ft, f: f88)].result = ResultConv.resultBorrowed
-	ft.lists[funcList(ft, f: f88)][funcIndex(ft, f: f88)].lendsPlace = true
+	b.arrayLastProvenFunc = f86
+	var ps87 = ParamSpecList.create(0)
+	ps87.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f88 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps87, listed: true)
 	ft.lists[funcList(ft, f: f88)][funcIndex(ft, f: f88)].errTy = b.arrayErrorTy
-	b.arrayLastFunc = f88
-	let p89 = typeEntry(tt, reads: reads, t: b.arrayOrigin).typeParams[0]
-	let f90 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayLastProven, name: "last", isStatic: false, selfConv: Convention.convLet, ret: p89, params: ParamSpecList.create(0), listed: false)
-	ft.lists[funcList(ft, f: f90)][funcIndex(ft, f: f90)].result = ResultConv.resultBorrowed
-	ft.lists[funcList(ft, f: f90)][funcIndex(ft, f: f90)].lendsPlace = true
-	b.arrayLastProvenFunc = f90
+	b.arrayReadWord64Func = f88
+	var ps89 = ParamSpecList.create(0)
+	ps89.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f90 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64Proven, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps89, listed: false)
+	b.arrayReadWord64ProvenFunc = f90
 	var ps91 = ParamSpecList.create(0)
 	ps91.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f92 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps91, listed: true)
+	let f92 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps91, listed: true)
 	ft.lists[funcList(ft, f: f92)][funcIndex(ft, f: f92)].errTy = b.arrayErrorTy
-	b.arrayReadWord64Func = f92
+	b.arrayReadWord32Func = f92
 	var ps93 = ParamSpecList.create(0)
 	ps93.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f94 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord64Proven, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps93, listed: false)
-	b.arrayReadWord64ProvenFunc = f94
+	let f94 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32Proven, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps93, listed: false)
+	b.arrayReadWord32ProvenFunc = f94
 	var ps95 = ParamSpecList.create(0)
 	ps95.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f96 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps95, listed: true)
+	let f96 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps95, listed: true)
 	ft.lists[funcList(ft, f: f96)][funcIndex(ft, f: f96)].errTy = b.arrayErrorTy
-	b.arrayReadWord32Func = f96
+	b.arrayReadWord16Func = f96
 	var ps97 = ParamSpecList.create(0)
 	ps97.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f98 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord32Proven, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps97, listed: false)
-	b.arrayReadWord32ProvenFunc = f98
+	let f98 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps97, listed: false)
+	b.arrayReadWord16ProvenFunc = f98
 	var ps99 = ParamSpecList.create(0)
 	ps99.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f100 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps99, listed: true)
+	ps99.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	let f100 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps99, listed: true)
 	ft.lists[funcList(ft, f: f100)][funcIndex(ft, f: f100)].errTy = b.arrayErrorTy
-	b.arrayReadWord16Func = f100
+	b.arrayWriteWord64Func = f100
 	var ps101 = ParamSpecList.create(0)
 	ps101.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f102 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps101, listed: false)
-	b.arrayReadWord16ProvenFunc = f102
+	ps101.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	let f102 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64Proven, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps101, listed: false)
+	b.arrayWriteWord64ProvenFunc = f102
 	var ps103 = ParamSpecList.create(0)
 	ps103.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps103.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
-	let f104 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps103, listed: true)
+	ps103.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	let f104 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps103, listed: true)
 	ft.lists[funcList(ft, f: f104)][funcIndex(ft, f: f104)].errTy = b.arrayErrorTy
-	b.arrayWriteWord64Func = f104
+	b.arrayWriteWord32Func = f104
 	var ps105 = ParamSpecList.create(0)
 	ps105.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps105.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
-	let f106 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64Proven, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps105, listed: false)
-	b.arrayWriteWord64ProvenFunc = f106
+	ps105.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	let f106 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32Proven, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps105, listed: false)
+	b.arrayWriteWord32ProvenFunc = f106
 	var ps107 = ParamSpecList.create(0)
 	ps107.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps107.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
-	let f108 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps107, listed: true)
+	ps107.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
+	let f108 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps107, listed: true)
 	ft.lists[funcList(ft, f: f108)][funcIndex(ft, f: f108)].errTy = b.arrayErrorTy
-	b.arrayWriteWord32Func = f108
+	b.arrayWriteWord16Func = f108
 	var ps109 = ParamSpecList.create(0)
 	ps109.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps109.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
-	let f110 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32Proven, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps109, listed: false)
-	b.arrayWriteWord32ProvenFunc = f110
+	ps109.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
+	let f110 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16Proven, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps109, listed: false)
+	b.arrayWriteWord16ProvenFunc = f110
 	var ps111 = ParamSpecList.create(0)
-	ps111.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	ps111.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
-	let f112 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps111, listed: true)
-	ft.lists[funcList(ft, f: f112)][funcIndex(ft, f: f112)].errTy = b.arrayErrorTy
-	b.arrayWriteWord16Func = f112
+	ps111.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord64, name: "appendWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps111, listed: true)
+	var ps112 = ParamSpecList.create(0)
+	ps112.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord32, name: "appendWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps112, listed: true)
 	var ps113 = ParamSpecList.create(0)
-	ps113.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
 	ps113.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
-	let f114 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16Proven, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps113, listed: false)
-	b.arrayWriteWord16ProvenFunc = f114
-	var ps115 = ParamSpecList.create(0)
-	ps115.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord64, name: "appendWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps115, listed: true)
-	var ps116 = ParamSpecList.create(0)
-	ps116.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord32, name: "appendWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps116, listed: true)
-	var ps117 = ParamSpecList.create(0)
-	ps117.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord16, name: "appendWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps117, listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord16, name: "appendWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps113, listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAwaitAny, name: "awaitAny", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ParamSpecList.create(0), listed: true)
 end 'declareArrayMethods'
 
@@ -4193,38 +4180,33 @@ function declareArrayViewMethods(mutates tt TypeSlot, reads TypeTable, mutates f
 	var ps25 = ParamSpecList.create(0)
 	ps25.push(ParamSpec.make("element", ty: p24, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewContains, name: "contains", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps25, listed: true)
-	let p26 = typeEntry(tt, reads: reads, t: b.arrayViewOrigin).typeParams[0]
-	var ps27 = ParamSpecList.create(0)
-	ps27.push(ParamSpec.make("element", ty: p26, conv: Convention.convLet))
-	let f28 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewIndexOf, name: "indexOf", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ps27, listed: true)
-	ft.lists[funcList(ft, f: f28)][funcIndex(ft, f: f28)].errTy = b.arrayErrorTy
-	var ps29 = ParamSpecList.create(0)
-	ps29.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f30 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord64, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps29, listed: true)
-	ft.lists[funcList(ft, f: f30)][funcIndex(ft, f: f30)].errTy = b.arrayErrorTy
-	b.arrayViewReadWord64Func = f30
-	var ps31 = ParamSpecList.create(0)
-	ps31.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f32 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord64Proven, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps31, listed: false)
-	b.arrayViewReadWord64ProvenFunc = f32
-	var ps33 = ParamSpecList.create(0)
-	ps33.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f34 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord32, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps33, listed: true)
-	ft.lists[funcList(ft, f: f34)][funcIndex(ft, f: f34)].errTy = b.arrayErrorTy
-	b.arrayViewReadWord32Func = f34
-	var ps35 = ParamSpecList.create(0)
-	ps35.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f36 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord32Proven, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps35, listed: false)
-	b.arrayViewReadWord32ProvenFunc = f36
-	var ps37 = ParamSpecList.create(0)
-	ps37.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f38 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord16, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps37, listed: true)
-	ft.lists[funcList(ft, f: f38)][funcIndex(ft, f: f38)].errTy = b.arrayErrorTy
-	b.arrayViewReadWord16Func = f38
-	var ps39 = ParamSpecList.create(0)
-	ps39.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
-	let f40 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps39, listed: false)
-	b.arrayViewReadWord16ProvenFunc = f40
+	var ps26 = ParamSpecList.create(0)
+	ps26.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f27 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord64, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps26, listed: true)
+	ft.lists[funcList(ft, f: f27)][funcIndex(ft, f: f27)].errTy = b.arrayErrorTy
+	b.arrayViewReadWord64Func = f27
+	var ps28 = ParamSpecList.create(0)
+	ps28.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f29 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord64Proven, name: "readWord64", isStatic: false, selfConv: Convention.convLet, ret: b.word64Ty, params: ps28, listed: false)
+	b.arrayViewReadWord64ProvenFunc = f29
+	var ps30 = ParamSpecList.create(0)
+	ps30.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f31 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord32, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps30, listed: true)
+	ft.lists[funcList(ft, f: f31)][funcIndex(ft, f: f31)].errTy = b.arrayErrorTy
+	b.arrayViewReadWord32Func = f31
+	var ps32 = ParamSpecList.create(0)
+	ps32.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f33 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord32Proven, name: "readWord32", isStatic: false, selfConv: Convention.convLet, ret: b.word32Ty, params: ps32, listed: false)
+	b.arrayViewReadWord32ProvenFunc = f33
+	var ps34 = ParamSpecList.create(0)
+	ps34.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f35 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord16, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps34, listed: true)
+	ft.lists[funcList(ft, f: f35)][funcIndex(ft, f: f35)].errTy = b.arrayErrorTy
+	b.arrayViewReadWord16Func = f35
+	var ps36 = ParamSpecList.create(0)
+	ps36.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	let f37 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayViewOrigin, op: Intrinsic.intrArrayViewReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps36, listed: false)
+	b.arrayViewReadWord16ProvenFunc = f37
 end 'declareArrayViewMethods'
 
 function declareSlotArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)

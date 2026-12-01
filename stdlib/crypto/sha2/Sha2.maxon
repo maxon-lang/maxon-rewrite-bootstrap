@@ -553,7 +553,7 @@ public type Digest
 
 	// buffer keeps the bytes of data from firstIndex to below limit for the next block, by one copy.
 	export function buffer(mutates self, data ByteArray, firstIndex ElementIndex, limit ElementIndex)
-		pending.append(try data.slice(firstIndex, endIndex: limit) otherwise panic("Digest: buffered bytes past the data the caller sized"))
+		pending.append(try data.slice(firstIndex, endIndex: limit).toArray() otherwise panic("Digest: buffered bytes past the data the caller sized"))
 	end 'buffer'
 end 'Digest'
 

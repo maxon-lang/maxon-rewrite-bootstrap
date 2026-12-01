@@ -338,7 +338,7 @@ export service Conn implements services.Ends
 	// once, here or where the last is answered, so that each byte is copied at most once whatever the number of requests.
 	function compact(mutates self)
 		if self.consumed == 0 then return
-		self.arrived = try self.arrived.slice(self.consumed as ElementIndex, endIndex: self.arrived.count() as ElementIndex) otherwise panic("Conn.compact: the request being read lies in what has come")
+		self.arrived = try self.arrived.slice(self.consumed as ElementIndex, endIndex: self.arrived.count() as ElementIndex).toArray() otherwise panic("Conn.compact: the request being read lies in what has come")
 		self.consumed = 0
 	end 'compact'
 
@@ -377,7 +377,7 @@ export service Conn implements services.Ends
 		// The body is copied once, out of the bytes that have come, as the handler is given it.
 		var requestBody = ByteArray.create(0)
 		if bodyEnd > bodyStart 'body'
-			requestBody = try self.arrived.slice(bodyStart as ElementIndex, endIndex: bodyEnd as ElementIndex) otherwise panic("Conn.answer: the body lies in what has come")
+			requestBody = try self.arrived.slice(bodyStart as ElementIndex, endIndex: bodyEnd as ElementIndex).toArray() otherwise panic("Conn.answer: the body lies in what has come")
 		end 'body'
 		// A handler is not interrupted: the phase's timer stays armed while it answers, and a fire that comes meanwhile is
 		// dropped by the arm of the phase after the answer, or found stale by timedOut in the deferred phase.

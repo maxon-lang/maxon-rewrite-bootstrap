@@ -151,7 +151,7 @@ function slicedTexts(texts StringArray, start Count, stop Count) returns StringA
 	var last = stop
 	if last > texts.count() then last = texts.count()
 	if start >= last then return StringArray.create(0)
-	return try texts.slice(start, endIndex: last) otherwise StringArray.create(0)
+	return try texts.slice(start, endIndex: last).toArray() otherwise StringArray.create(0)
 end 'slicedTexts'
 
 // SpecConverter holds the state of one spec file's conversion.

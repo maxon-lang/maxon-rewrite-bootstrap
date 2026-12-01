@@ -23,15 +23,15 @@ type Point
 end 'Point'
 
 function bytesOf(bytes ByteArray, start ElementIndex, upTo ElementIndex) returns ByteArray
-	return try bytes.slice(start, endIndex: upTo) otherwise ByteArray.create(0)
+	return try bytes.slice(start, endIndex: upTo).toArray() otherwise ByteArray.create(0)
 end 'bytesOf'
 
 function countsOf(counts Array with Count, start ElementIndex, upTo ElementIndex) returns Array with Count
-	return try counts.slice(start, endIndex: upTo) otherwise Array.create(0)
+	return try counts.slice(start, endIndex: upTo).toArray() otherwise Array.create(0)
 end 'countsOf'
 
 function pointsOf(points Array with Point, start ElementIndex, upTo ElementIndex) returns Array with Point
-	return try points.slice(start, endIndex: upTo) otherwise Array.create(0)
+	return try points.slice(start, endIndex: upTo).toArray() otherwise Array.create(0)
 end 'pointsOf'
 
 function joined(mutates counts Array with Count, consumes more Array with Count)
@@ -39,7 +39,7 @@ function joined(mutates counts Array with Count, consumes more Array with Count)
 end 'joined'
 
 function namesOf(names Array with String, start ElementIndex, upTo ElementIndex) returns Array with String
-	return try names.slice(start, endIndex: upTo) otherwise Array.create(0)
+	return try names.slice(start, endIndex: upTo).toArray() otherwise Array.create(0)
 end 'namesOf'
 
 function main() returns ExitCode

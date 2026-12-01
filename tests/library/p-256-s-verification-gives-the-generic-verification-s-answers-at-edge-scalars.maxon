@@ -119,7 +119,7 @@ end 'publicKey'
 // rOf is r for the nonce k: the x of k G, mod n.
 function rOf(k ByteArray) returns ByteArray
 	let point = publicKey(k)
-	let x = try point.slice(1, endIndex: 33) otherwise panic("an uncompressed point")
+	let x = try point.slice(1, endIndex: 33).toArray() otherwise panic("an uncompressed point")
 	return times(x, b: fromHex(oneHex))
 end 'rOf'
 

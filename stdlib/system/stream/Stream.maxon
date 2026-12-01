@@ -200,7 +200,7 @@ export type ByteBacklog
 
 	export function append(mutates self, arrived ByteArray)
 		if self.consumed > 0 'compact'
-			self.bytes = try self.bytes.slice(self.consumed, endIndex: self.bytes.count()) otherwise panic("ByteBacklog.append: the consumed bytes are inside the backlog")
+			self.bytes = try self.bytes.slice(self.consumed, endIndex: self.bytes.count()).toArray() otherwise panic("ByteBacklog.append: the consumed bytes are inside the backlog")
 			self.consumed = 0
 		end 'compact'
 		self.bytes.append(arrived.clone())
@@ -213,7 +213,7 @@ export type ByteBacklog
 
 	export function take(mutates self, length BytePos, skipping BytePos) returns ByteArray
 		let stop = try self.consumed + length otherwise panic("ByteBacklog.take: {length} bytes are past a position")
-		let taken = try self.bytes.slice(self.consumed, endIndex: stop) otherwise panic("ByteBacklog.take: {length} bytes are unread from {self.consumed}")
+		let taken = try self.bytes.slice(self.consumed, endIndex: stop).toArray() otherwise panic("ByteBacklog.take: {length} bytes are unread from {self.consumed}")
 		self.consumed = try stop + skipping otherwise panic("ByteBacklog.take: {skipping} bytes are past a position")
 		if self.consumed == self.bytes.count() 'drained'
 			self.bytes.clear()

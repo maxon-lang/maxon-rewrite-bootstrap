@@ -1133,7 +1133,7 @@ function bytesFor(seed Count, count Count) returns ByteArray
 end 'bytesFor'
 
 function part(bytes ByteArray, start Count, endIndex Count) returns ByteArray
-	return try bytes.slice(start, endIndex: endIndex) otherwise panic("the slice lies inside the array")
+	return try bytes.slice(start, endIndex: endIndex).toArray() otherwise panic("the slice lies inside the array")
 end 'part'
 
 function zeros(count Count) returns ByteArray
@@ -1214,7 +1214,7 @@ function bytesFor(seed Count, count Count) returns ByteArray
 end 'bytesFor'
 
 function part(bytes ByteArray, start Count, endIndex Count) returns ByteArray
-	return try bytes.slice(start, endIndex: endIndex) otherwise panic("the slice lies inside the array")
+	return try bytes.slice(start, endIndex: endIndex).toArray() otherwise panic("the slice lies inside the array")
 end 'part'
 
 enum Aliased

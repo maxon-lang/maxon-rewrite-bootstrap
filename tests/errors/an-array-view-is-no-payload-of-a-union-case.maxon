@@ -8,7 +8,7 @@ end 'Seen'
 
 function main() returns ExitCode
 	let a = [1, 2, 3] as Array with Score
-	let s = Seen.run(try a.view(0, endIndex: 2) otherwise panic("a run"))
+	let s = Seen.run(try a.slice(0, endIndex: 2) otherwise panic("a run"))
 	match s 'seen'
 		nothing then print("nothing\n")
 		run(v) then print("{v.count()}\n")

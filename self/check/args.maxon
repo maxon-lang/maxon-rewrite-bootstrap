@@ -280,7 +280,9 @@ function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 			end 'subtype' else if ast.isIntType(ms.types, reads: p.types, t: t) and ast.isIntType(ms.types, reads: p.types, t: spec.ty) 'integers'
 				msg = diag.argTypeMismatchCast("'{spec.name}'", expected: expected, got: got)
 			end 'integers'
-			failAt(c, p: p, ms: ms, node: call, code: diag.errTypeMismatch, msg: msg, errs: errs)
+			var fix = diag.Fix.none()
+			if spec.conv == ast.Convention.convMutates and viewForArray(p, ms: ms, src: t, target: spec.ty) then fix = viewCopyAt(c, p: p, ms: ms, e: value, bound: true)
+			checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errTypeMismatch, msg: msg, fix: fix, errs: errs)
 			return false
 		end 'different'
 		return true
@@ -372,7 +374,8 @@ function unifyType(p ast.Project, ms ast.ModuleState, param ast.TypeID, arg ast.
 		end 'sameDeclaration'
 		// An array given where a view of its elements is taken, which a let parameter lends as a view of the whole array
 		// (ast.lendsAsView), fixes the view's element from the array's.
-		if ast.originOf(ms.types, reads: p.types, t: param) == p.builtins.arrayViewOrigin and ast.originOf(ms.types, reads: p.types, t: arg) == p.builtins.arrayOrigin 'view'
+		let source = ast.originOf(ms.types, reads: p.types, t: arg)
+		if ast.originOf(ms.types, reads: p.types, t: param) == p.builtins.arrayViewOrigin and (source == p.builtins.arrayOrigin or source == p.builtins.fixedArrayOrigin) 'view'
 			unifyAll(p, ms: ms, param: ast.typeEntry(ms.types, reads: p.types, t: param).typeArgs.clone(), arg: ast.typeEntry(ms.types, reads: p.types, t: arg).typeArgs.clone(), params: params, args: args)
 		end 'view'
 	end 'instance'

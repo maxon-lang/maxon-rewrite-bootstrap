@@ -613,8 +613,8 @@ function rsaPssMatches(block ByteArray, hash sha2.HashAlgorithm, message ByteArr
 		return false
 	end 'malformed'
 	let dataEnd = try block.count() - digestBytes - 1 otherwise panic("out of range")
-	let maskedData = try block.slice(start, endIndex: dataEnd) otherwise panic("the data block lies inside the encoded message")
-	let seed = try block.slice(dataEnd, endIndex: block.count() - 1) otherwise panic("the seed lies inside the encoded message")
+	let maskedData = try block.slice(start, endIndex: dataEnd).toArray() otherwise panic("the data block lies inside the encoded message")
+	let seed = try block.slice(dataEnd, endIndex: block.count() - 1).toArray() otherwise panic("the seed lies inside the encoded message")
 	let data = rsaMaskBlock(hash, seed: seed, block: maskedData, topBits: topBits)
 	let paddingLength = try encodedLength - 2 * digestBytes - rsaPssFramingBytes otherwise panic("out of range")
 	for (iter, byte) in data.enumerated() 'eachPaddingByte'
@@ -624,7 +624,7 @@ function rsaPssMatches(block ByteArray, hash sha2.HashAlgorithm, message ByteArr
 		end 'separator'
 		if byte != 0 then return false
 	end 'eachPaddingByte'
-	let salt = try data.slice(data.count() - digestBytes, endIndex: data.count()) otherwise panic("the salt lies inside the data block")
+	let salt = try data.slice(data.count() - digestBytes, endIndex: data.count()).toArray() otherwise panic("the salt lies inside the data block")
 	return sha2.constantTimeEqual(seed, b: rsaPssDigest(hash, message: message, salt: salt))
 end 'rsaPssMatches'
 

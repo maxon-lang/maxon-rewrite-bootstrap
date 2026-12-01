@@ -150,12 +150,18 @@ function bindBorrowHolder(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	let b = valueBorrows(o, p: p, ms: ms, e: e)
 	let name = o.c.typing.locals[local as Count].name.clone()
 	if b.untracked 'untracked'
-		fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errBorrowEscapes, msg: "'{name}' holds a borrow of a value that ends with this statement, or of one the compiler cannot follow here; bind what it borrows to a variable first, and make the value from that variable")
+		// A slice of a temporary array, which maxon's copy outlived: a fix keeps a copy of the view instead.
+		var fix = diag.Fix.none()
+		if copiesView(p, ms: ms, t: ty) then fix = toArrayFix(ms.tree(), e: e)
+		failFixed(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errBorrowEscapes, msg: "'{name}' holds a borrow of a value that ends with this statement, or of one the compiler cannot follow here; bind what it borrows to a variable first, and make the value from that variable", fix: fix)
 		return
 	end 'untracked'
 	for i in 0 upto b.roots.count() 'roots'
 		let root = o.c.typing.locals[b.roots[i] as Count].clone()
-		o.projections.push(OwnProjection.capture(AccessPath.at(b.roots[i]), kind: OwnProjectionKind.projectBorrow, ty: root.ty, holder: "'{name}'"))
+		var held = OwnProjection.capture(AccessPath.at(b.roots[i]), kind: OwnProjectionKind.projectBorrow, ty: root.ty, holder: "'{name}'")
+		// The value the local is bound to, which a fix copies where it is a view of an array.
+		held.bound = e
+		o.projections.push(held)
 	end 'roots'
 	o.holders.push(OwnHolder.make(local, borrows: b))
 end 'bindBorrowHolder'
