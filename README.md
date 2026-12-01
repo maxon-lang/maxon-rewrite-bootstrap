@@ -4855,6 +4855,12 @@ end 'wrap'
   (see "Primitives"), or moves the field out of an owned value.
 - **Copyable and Droppable.** Two built-in interfaces in the stdlib, with no methods, name capabilities of a type; a
   bound is written like any other (`where T implements Copyable and Droppable`). See "Capabilities and destructors".
+- **Awaitable.** A third built-in interface with no methods, minimaxon's own, that a type has by being a promise
+  (`Promise with T`, `Promise with (T, E)`) and that nothing else has: no declaration implements it (`E3921`), and a type
+  argument that is not a promise is `E3017`. It is a bound on the capability machinery (`Builtins.isCapability`, met at the
+  instance by `check.requireConforms`, no conformance table): a method under `where T implements Awaitable` may call an
+  `awaitAny` of a slot array of `T` (`check.checkArrayAwaitAnyArgs` takes a type parameter bounded by it as a promise),
+  as `Slots.awaitAny()` does.
 - **A method's `where`.** A method may bound its type's parameters further: `function peek() returns T where T
   implements Copyable` inside `type Stack uses T` is a method that only a `Stack` of copyable elements has, so one
   container serves both kinds of element. The bound holds in that method's body, and a call checks the receiver's type
@@ -5484,6 +5490,22 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   `for x in list` walks it front to back through the iteration protocol (`ListIterator with T`, a cursor over the ring), each
   element lent, the list held while the body runs (`E3186`). A place `get` lends does not outlive a change of the list. A
   List of byte-sized elements lends each element's byte, as a SlotMap of them does (see "Ownership").
+- **Slots are the library's** (`stdlib/collections/slots/Slots.maxon`, minimaxon's own): `Slots with T` is a fixed number of
+  slots, each holding one `T` or none, at indexes that never move, over a slot array as a `Cell`'s one slot is, so it holds a
+  value of any type with no `Copyable` bound. `create(count)` makes `count` empty slots and `count()` says how many there are;
+  `Slots.from(values)` makes a slot for each value of an array, every one filled, with no bound, which is how slots of values
+  that cannot be dropped (promises) are filled. `isEmpty(at)` is whether a slot holds nothing, as a slot past the last
+  does. `put(at, value: v)` fills an empty slot and refuses a full one (`full`), dropping `v` where it refuses, so it is
+  `where T implements Droppable`: a Slots of promises has no `put`, and a slot whose promise was taken stays empty.
+  `awaitAny()` (`where T implements Awaitable`) waits until a slot's promise has finished and gives that slot's index, as an
+  array's `awaitAny` does, through the same `rt.async.awaitAny` (`__SlotArray.awaitAny`): it consumes none, and skips an
+  empty slot, so a loop takes the slots in the order their promises finish. `take(at)` moves a value out and leaves its slot
+  empty, the one door by which a value leaves its slot, and `drain()` moves every value out, in the order of their slots, into
+  an `Array with T` (walked with `for v in values.drain()`), leaving every slot empty. `get(at)` lends the value, which stays
+  in its slot, so moving what it lends is `E3900`. `replace(at, value: v)` puts a value in a slot and drops what it held, so
+  it is `where T implements Droppable`, and drops `v` where it refuses. Each misuse is a `SlotError` the caller handles,
+  never an abort: `empty` (a take or a get of an empty slot, so a second take of a slot is a handled failure), `full` and
+  `outOfRange` past the last slot.
 - **The Map is the library's** (`stdlib/collections/map/Map.maxon`), on the design of Go's map: `Map with (K, V)` where `K implements Hashable and Equatable`,
   with maxon's API: `create()`, `insert(k, value: v)` (`MapError.keyAlreadyExists`), `upsert`, `get(k)` (a copy,
   `MapError.keyNotFound`), `contains`, `remove`, `count()`, `getCapacity()` and `createIterator()`. A key's 32-bit `hash()` is
@@ -6787,6 +6809,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 
 ### Where it differs from Maxon
 
+- **`Awaitable` is a built-in interface maxon lacks.** A bound that only a promise meets (see "Generics"), so a library
+  collection of promises can offer `awaitAny` (`Slots with T`, `stdlib/collections/slots`); maxon has `awaitAny` only on an
+  array of promises.
 - **A lend ends at its last use.** A `let` or a `var` bound to a borrowed result holds what it is lent from until it is
   read for the last time on every path, as Hylo's projections do, where maxon shares the value (a copy on write): the
   lender may change after that, and a change before a later read is `E3186` at the change, naming the line of the read

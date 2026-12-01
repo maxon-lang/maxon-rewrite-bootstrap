@@ -581,8 +581,9 @@ var enumTypes = []enumType{
 	}},
 }
 
-// capabilities are the interfaces a bound can name and no declaration implements: a type has one by its parts.
-var capabilities = []string{"Copyable", "Droppable"}
+// capabilities are the interfaces a bound can name and no declaration implements: a type has one by its parts, and
+// Awaitable, minimaxon's own, by being a promise, which nothing else is (check.requireConforms).
+var capabilities = []string{"Copyable", "Droppable", "Awaitable"}
 
 // markers are the interfaces with no methods that a declaration says it implements: Error, which an error enum does, and
 // InitableFromStringLiteral, which a type with a static `init(value String)` does to be written `Type from "text"`.
@@ -986,6 +987,8 @@ var tableFunctions = []function{
 	{Owner: "SlotArray", Name: "clearSlot", Self: "mutates", Params: []string{"at ElementIndex"}, Bounds: []string{"T Droppable"}, Throws: "ArrayError", Intrinsic: "ArrayClearSlot"},
 	{Owner: "SlotArray", Name: "fillSlot", Self: "mutates", Params: []string{"at ElementIndex", "consumes value T"}, Intrinsic: "ArrayFillSlot"},
 	{Owner: "SlotArray", Name: "takeSlot", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "T", Throws: "ArrayError", Intrinsic: "ArrayTakeSlot"},
+	// awaitAny of a slot array of promises is an array's (Array's awaitAny): the same box, a slot that holds none skipped.
+	{Owner: "SlotArray", Name: "awaitAny", Result: "ElementIndex", Intrinsic: "ArrayAwaitAny", Checked: true},
 	{Owner: "SlotArray", Name: "lendSlot", Params: []string{"at ElementIndex"}, Result: "T", Lends: true, Place: true, Intrinsic: "ArrayLendSlot"},
 	{Owner: "SlotArray", Name: "createCursor", Result: "SlotArrayCursor with T", Throws: "ManagedMemoryError", Intrinsic: "CursorCreate"},
 	// clear drops the element of every filled slot, skipping the empty ones as an array's drop does, and keeps the buffer.

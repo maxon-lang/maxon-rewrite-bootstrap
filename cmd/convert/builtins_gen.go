@@ -98,6 +98,7 @@ var builtinNames = map[string]bool{
 	"__EnumLookupError":         true,
 	"Copyable":                  true,
 	"Droppable":                 true,
+	"Awaitable":                 true,
 	"Error":                     true,
 	"InitableFromStringLiteral": true,
 	"ByteArray":                 true,

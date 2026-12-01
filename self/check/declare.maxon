@@ -208,6 +208,7 @@ end 'refusesUnknownInterface'
 
 function optOutAdvice(p ast.Project, iface ast.TypeID) returns String
 	if iface == p.builtins.copyableTy then return ", and write 'is noncopyable' after the name to opt out"
+	if iface == p.builtins.awaitableTy then return "; a promise is Awaitable, and nothing else is"
 	return ""
 end 'optOutAdvice'
 

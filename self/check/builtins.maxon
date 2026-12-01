@@ -116,10 +116,12 @@ function checkElementsComparable(mutates c Checker, p ast.Project, ms ast.Module
 end 'checkElementsComparable'
 
 // checkArrayAwaitAnyArgs refuses awaitAny on an array whose elements are not promises, which has no such method, as maxon's
-// has none.
+// has none. An element that is a type parameter bounded by Awaitable is a promise in every instance (a slot array of a
+// library collection's elements, as Slots' awaitAny has).
 function checkArrayAwaitAnyArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	let elem = callElement(c, call: call)
-	if not ast.isPromiseType(ms.types, reads: p.types, t: elem) 'notPromises'
+	let awaitable = typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) and boundsExtend(p, ms: ms, bounds: boundsOfParam(p, ms: ms, boundedFn: c.boundedFn, paramTy: elem), iface: p.builtins.awaitableTy)
+	if not awaitable and not ast.isPromiseType(ms.types, reads: p.types, t: elem) 'notPromises'
 		failAt(c, p: p, ms: ms, node: call, code: diag.errUnknownFunction, msg: undefinedFunctionText("Array with {nameOfType(p, ms: ms, t: elem)}.awaitAny"), errs: errs)
 	end 'notPromises'
 end 'checkArrayAwaitAnyArgs'

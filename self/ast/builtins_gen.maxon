@@ -366,6 +366,7 @@ export enum Intrinsic
 	intrArrayClearSlot
 	intrArrayFillSlot
 	intrArrayTakeSlot
+	intrArrayAwaitAny
 	intrArrayLendSlot
 	intrCursorCreate
 	intrSlotArrayDropEmpty
@@ -493,7 +494,6 @@ export enum Intrinsic
 	intrPromiseCancel
 	intrReplyAnswer
 	intrReplyLater
-	intrArrayAwaitAny
 	intrPromiseIsComplete
 	intrFilePathFrom
 	intrFilePathInit
@@ -924,6 +924,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayClearSlot or
 		intrArrayFillSlot or
 		intrArrayTakeSlot or
+		intrArrayAwaitAny or
 		intrArrayLendSlot or
 		intrCursorCreate or
 		intrSlotArrayDropEmpty or
@@ -1051,7 +1052,6 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrPromiseCancel or
 		intrReplyAnswer or
 		intrReplyLater or
-		intrArrayAwaitAny or
 		intrPromiseIsComplete or
 		intrFilePathFrom or
 		intrFilePathInit or
@@ -1385,6 +1385,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArrayLastProven or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
+		intrArrayAwaitAny or
 		intrArrayLendSlot or
 		intrCursorCreate or
 		intrFixedArrayCreate or
@@ -1492,7 +1493,6 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrServiceNotifyStopped or
 		intrServiceMostQueued or
 		intrReplyLater or
-		intrArrayAwaitAny or
 		intrPromiseIsComplete or
 		intrFilePathFrom or
 		intrFilePathInit or
@@ -1863,6 +1863,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayClearSlot or
 		intrArrayFillSlot or
 		intrArrayTakeSlot or
+		intrArrayAwaitAny or
 		intrArrayLendSlot or
 		intrCursorCreate or
 		intrSlotArrayDropEmpty or
@@ -1989,7 +1990,6 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrPromiseCancel or
 		intrReplyAnswer or
 		intrReplyLater or
-		intrArrayAwaitAny or
 		intrPromiseIsComplete or
 		intrFilePathFrom or
 		intrFilePathInit or
@@ -2971,6 +2971,7 @@ function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std P
 	b.enumLookupErrorTy = registerEnumType(tt, reads: reads, std: std, typeMap: typeMap, name: "__EnumLookupError", cases: names46)
 	b.copyableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Copyable")
 	b.droppableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Droppable")
+	b.awaitableTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Awaitable")
 	b.errorTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "Error")
 	b.initableFromStringLiteralTy = registerInterfaceType(tt, reads: reads, std: std, typeMap: typeMap, name: "InitableFromStringLiteral")
 	tt.lists[typeList(tt, t: b.filePathTy)][typeIndex(tt, t: b.filePathTy)].conforms.push(b.initableFromStringLiteralTy)
@@ -3213,6 +3214,7 @@ function declareSlotArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates f
 	ps20.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
 	let f21 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayTakeSlot, name: "takeSlot", isStatic: false, selfConv: Convention.convMutates, ret: p19, params: ps20, listed: true)
 	ft.lists[funcList(ft, f: f21)][funcIndex(ft, f: f21)].errTy = b.arrayErrorTy
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayAwaitAny, name: "awaitAny", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ParamSpecList.create(0), listed: true)
 	let p22 = typeEntry(tt, reads: reads, t: b.slotArrayOrigin).typeParams[0]
 	var ps23 = ParamSpecList.create(0)
 	ps23.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
