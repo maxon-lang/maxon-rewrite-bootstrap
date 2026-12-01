@@ -1576,7 +1576,7 @@ error E3004: <fragment>:5:10: call to undefined function 'nothere'
 
 
 <!-- test: error.a-let-initializer-call-to-a-name-only-invisible-declarations-carry -->
-<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
+<!-- positions: moved -->
 `gamma`'s and `alpha`'s `make` are both unmarked, so `app/` can name neither; the `let` initializer is
 refused as a body call naming it is.
 ```maxon
@@ -1584,7 +1584,7 @@ refused as a body call naming it is.
 public typealias Integer = int(0 to 125)
 
 function make(n Integer) returns Integer
-	return n + 1
+	return try n + 1 otherwise panic("out of range")
 end 'make'
 
 public function useRoot() returns Integer
@@ -1592,18 +1592,18 @@ public function useRoot() returns Integer
 end 'useRoot'
 
 // --- file: alpha/a.maxon
-function make(n Integer) returns Integer
-	return n + 2
+function make(n gamma.Integer) returns gamma.Integer
+	return try n + 2 otherwise panic("out of range")
 end 'make'
 
-export function useAlpha() returns Integer
+export function useAlpha() returns gamma.Integer
 	return make(1)
 end 'useAlpha'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
 	let G = make(7)
-	return (useRoot() + useAlpha() + G) as ExitCode
+	return (gamma.useRoot() + alpha.useAlpha() + G) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

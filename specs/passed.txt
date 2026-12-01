@@ -6174,6 +6174,7 @@ namespace-qualified-resolution.md: error.a-directory-whose-name-is-not-a-name-ca
 namespace-qualified-resolution.md: error.a-file-private-alias-beside-its-directorys-exported-one-is-a-duplicate
 namespace-qualified-resolution.md: error.a-hidden-qualified-type-as-a-static-call-head-is-refused-once
 namespace-qualified-resolution.md: error.a-keyword-named-directory-cannot-be-a-namespace
+namespace-qualified-resolution.md: error.a-let-initializer-call-to-a-name-only-invisible-declarations-carry @x64-windows,x64-linux
 namespace-qualified-resolution.md: error.a-method-call-through-a-parameter-of-a-hidden-qualified-type-is-refused-once
 namespace-qualified-resolution.md: error.a-qualified-alias-beside-a-same-named-type-takes-its-own-declarations-range
 namespace-qualified-resolution.md: error.a-root-contestant-does-not-inherit-a-subdirectorys-default
@@ -9583,6 +9584,7 @@ top-level-let.md: error.a-constant-refused-for-an-unknown-type-leaves-another-fi
 top-level-let.md: error.a-derived-exit-code-local-is-refused-where-a-ranged-alias-is-required
 top-level-let.md: error.a-diagnostic-recorded-inside-one-method-hides-no-independent-error-on-its-type
 top-level-let.md: error.a-failed-file-beside-a-same-named-function-reports-the-healthy-files-argument-mistake
+top-level-let.md: error.a-failed-file-beside-a-same-named-private-function-reports-the-healthy-declarations-refusal @x64-windows,x64-linux
 top-level-let.md: error.a-failed-file-beside-a-same-named-type-reports-the-healthy-files-mistake
 top-level-let.md: error.a-field-of-an-unknown-type-used-in-arithmetic-reports-only-the-unknown-type
 top-level-let.md: error.a-file-with-many-independent-refusals-reports-every-one

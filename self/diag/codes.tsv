@@ -128,6 +128,7 @@ ErrValueNotShareable	E3171	registryValueNotShareable	goes-on	A frozen value, whi
 ErrHandleImplementerDisagrees	E3177	interfaceHandleImplementersDisagree	halts	A service's handle becomes an interface handle while one of its messages takes, gives or fails with other than what the interface's requirement declares.
 ErrAliasRangeDoesNotFit	E3178	aliasImplementsRangeDoesNotFit	halts	A typealias implements one whose range does not hold its own, or that is over another primitive or signedness.
 ErrCannotInfer	E3179	genericTypeParameterNotInferable	halts	A type parameter of a generic function is fixed by no argument.
+ErrNoCommonTypeArgument	E3180	genericArgumentsHaveNoCommonType	halts	The arguments of a generic call give one type parameter types that share no alias they both implement.
 ErrBadModuleName	E3182	namespaceDirectoryNotNameable	halts	A directory of the program cannot be spelled as a module name.
 ErrGenericGrowsWithoutBound	E3184	genericTypeGrowsWithoutBound	halts	A field of a generic type holds that type again over a type built from its own parameters, so its instances never end.
 ErrRawSurfaceOutsideLibrary	E3185	rawSurfaceOutsideLibraryTier	halts	A source file outside the library tiers names a part of the raw surface or of the library tiers' machinery: a __Builtins call, a .managed read, or a __ManagedMemory type or a method of one.

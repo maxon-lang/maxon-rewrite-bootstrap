@@ -403,6 +403,9 @@ end 'openArgs'
 // that fixes some of them by neither, and cause the cause it is given.
 function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList, result ast.TypeID, code String, cause diag.ErrorCause, mutates errs diag.ErrorList) returns ast.TypeIDList
 	var args = openArgs(params.count())
+	let mark = errs.count()
+	joinDirectArgs(c, p: p, ms: ms, node: node, callee: callee, params: params, specs: specs, ordered: ordered, args: args, errs: errs)
+	if failedSince(errs, mark: mark) then return args
 	for i in 0 upto specs.count() 'each'
 		if ordered[i] == 0 then continue 'each'
 		unifyType(p, ms: ms, param: specs[i].ty, arg: ast.nodeType(c.typing, node: ordered[i]), params: params, args: args)
@@ -411,6 +414,41 @@ function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.No
 	let spans = literalSpans(c, p: p, ms: ms, params: params, specs: specs, ordered: ordered)
 	return inferRest(c, p: p, ms: ms, node: node, callee: callee, params: params, args: args, spans: spans, result: result, code: code, cause: cause, errs: errs)
 end 'infer'
+
+// joinDirectArgs fixes each type parameter that is the declared type of parameters whose arguments have types of their own
+// to the nearest alias that every one of them implements, as maxon joins aliases of numbers at their nearest common
+// ancestor under `implements`, and refuses a call whose arguments give one type parameter two aliases that share none
+// (E3180). A literal has no type of its own and takes the type the others give.
+function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList, mutates args ast.TypeIDList, mutates errs diag.ErrorList)
+	for pi in 0 upto params.count() 'params'
+		var joined = ast.noType
+		for i in 0 upto specs.count() 'given'
+			if ordered[i] == 0 or specs[i].ty != params[pi] then continue 'given'
+			let given = ast.nodeType(c.typing, node: ordered[i])
+			if given == ast.noType or not nameable(p, ms: ms, t: given) or given == joined then continue 'given'
+			if joined == ast.noType 'first'
+				joined = given
+				continue 'given'
+			end 'first'
+			// A value of any other type goes in where the first fixed the parameter, or is refused there.
+			if not isNamedNumber(p, ms: ms, t: joined) or not isNamedNumber(p, ms: ms, t: given) then continue 'given'
+			let common = ast.commonSupertype(ms.types, reads: p.types, a: joined, b: given)
+			if common == ast.noType 'none'
+				let param = ast.typeEntry(ms.types, reads: p.types, t: params[pi]).name.clone()
+				checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: diag.errNoCommonTypeArgument, msg: diag.noCommonTypeArgument(callee, param: param, first: nameOfType(p, ms: ms, t: joined), second: nameOfType(p, ms: ms, t: given)), errs: errs)
+				return
+			end 'none'
+			joined = common
+		end 'given'
+		if joined != ast.noType then args[pi] = joined
+	end 'params'
+end 'joinDirectArgs'
+
+// isNamedNumber is whether t is a typealias of an integer or a float range, which joins another at an alias they both
+// implement.
+function isNamedNumber(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	return typeIsNamedInt(ms.types, reads: p.types, t: t) or typeIsNamedFloat(ms.types, reads: p.types, t: t)
+end 'isNamedNumber'
 
 // literalSpans is, for each type parameter, the type that the bare literals given it span (literalSpan).
 function literalSpans(c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList) returns ast.TypeIDList
