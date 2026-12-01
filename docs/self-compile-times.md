@@ -349,6 +349,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 4c0c3851 | opt: a copy of a constant is not its data where a box read out of the copy is changed | 190476 | 1556 | 1504 | 1480 | 7702828 | 716.7 | — | joyces-macbook-pro.local arm64-macos |  | 986 |
 | 2026-12-01 | 61de87a2 | Spec tests: a run with maxon's deadline goes through the library; frozen joins skip under their recorded reason | 190482 | 1576 | 1607 | 1544 | 7703340 | 713.4 | — | joyces-macbook-pro.local arm64-macos | C2 +4.4%, ms per 1000 lines +4.2% | 1058 |
 | 2026-12-01 | 9e3a2c5b | Generics: the Q2 difference and its skip rows, brands of a tuple typealias, the join of two arrays of bare numbers | 190540 | 2074 | 2220 | 2109 | 7938488 | 718.9 | 750.3 | desky x64-windows |  | 1514 |
+| 2026-12-01 | df30a759 | Spec tests: maxon's codes for unexported String methods, raw literals and tuple alias cycles; module cycles recorded | 190624 | 1485 | 1513 | 1471 | 7709100 | 721.5 | — | joyces-macbook-pro.local arm64-macos |  | 981 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
