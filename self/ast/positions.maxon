@@ -277,6 +277,7 @@ export function hiddenElsewhere(mods ModuleList, e diag.CompileError) returns St
 	end 'notProgram'
 	let from = modIndex(m)
 	var why = ""
+	var hiders = 0 as Count
 	for i in 0 upto mods.count() 'each'
 		if i == from or mods[i].isLibrary then continue 'each'
 		if not mods[i].names.has(e.unqualified) then continue 'each'
@@ -284,10 +285,13 @@ export function hiddenElsewhere(mods ModuleList, e diag.CompileError) returns St
 		if declaresConstant(mods[i], name: e.unqualified) or isVisible(level, owner: mods[i].id, ownerPath: mods[i].path, from: m, fromPath: mods[from].path) 'reached'
 			return ""
 		end 'reached'
+		hiders = hiders + 1
 		if why == "" 'first'
 			why = notVisibleText(e.unqualified, v: level, ownerWord: describeModuleOf(mods[i]), tree: parentPath(mods[i].path), fromWord: describeModuleOf(mods[from]))
 		end 'first'
 	end 'each'
+	// A name that two modules each keep to themselves is no one declaration's, so it stays unknown, as maxon finds no callee.
+	if hiders > 1 then return ""
 	return why
 end 'hiddenElsewhere'
 
