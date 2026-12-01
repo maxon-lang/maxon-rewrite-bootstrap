@@ -27,13 +27,15 @@ let tlsSlotPastTheTeb = "the runtime's thread-local slot is not one of the TEB's
 // threadExitCode is what a thread the runtime makes returns to Windows when its worker is done.
 let threadExitCode = 0
 
-// RuntimeOptions say how the entry stub is built.
+// RuntimeOptions say how the entry stub is built and what the link reports.
 export type RuntimeOptions
 	// countAllocations has the entry fail when main returns with a heap box still live.
 	export var countAllocations as bool
+	// countsInstanceCopies has the link count the copies of instances it drops, which --timings reports (InstanceCopies).
+	export var countsInstanceCopies as bool
 
 	export static function make(countAllocations bool) returns RuntimeOptions
-		return RuntimeOptions{countAllocations: countAllocations}
+		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false}
 	end 'make'
 end 'RuntimeOptions'
 

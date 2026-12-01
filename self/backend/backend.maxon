@@ -45,7 +45,7 @@ function linkCalling(mutates p ast.Project, consumes modules UnitList, ready fro
 	let routines = emitTypeRoutines(p, ms: ms, units: units)
 	ast.giveBack(p, ms: ms)
 	units.add(routines)
-	return link(units, entry: ir.rtSymbol(ir.Rt.rtEntry), choice: schedulerChoice(), target: p.target, mapsSymbols: mapsSymbols, describesLines: p.keepsSpans)
+	return link(units, entry: ir.rtSymbol(ir.Rt.rtEntry), choice: schedulerChoice(), target: p.target, mapsSymbols: mapsSymbols, describesLines: p.keepsSpans, countsCopies: options.countsInstanceCopies)
 end 'linkCalling'
 
 // compileProgram writes the executable that linkProgram makes of the modules' units to out, the map of its code's symbols to
@@ -61,6 +61,7 @@ export function compileProgram(mutates p ast.Project, consumes modules UnitList,
 		ast.unwritableOutput(out.toString(), reason: ast.writeRefusal(e))
 	end 'image'
 	if symbolMap != "" then ast.writeOutputText(symbolMap, content: linked.symbolMap)
+	if options.countsInstanceCopies then printError(linked.copies.report())
 	if p.keepsSpans 'debugInfo'
 		try writeSidecar(p, lines: linked.lines, out: out) otherwise (e) 'sidecar'
 			ast.unwritableOutput(sidecarPathOf(out.toString()), reason: ast.writeRefusal(e))

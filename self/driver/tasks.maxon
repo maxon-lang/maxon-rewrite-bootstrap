@@ -1145,7 +1145,9 @@ function linkUnits(c Compile, mutates p ast.Project, consumes units backend.Unit
 	end 'unnamed'
 	var symbolMap = ""
 	if c.options.emitMap then symbolMap = "{c.output}{mapExtension}"
-	return backend.compileProgram(p, modules: units, ready: ready, entry: entry, tests: tests, options: backend.RuntimeOptions.make(c.options.countAllocations), out: out, symbolMap: symbolMap)
+	var options = backend.RuntimeOptions.make(c.options.countAllocations)
+	options.countsInstanceCopies = c.options.timings
+	return backend.compileProgram(p, modules: units, ready: ready, entry: entry, tests: tests, options: options, out: out, symbolMap: symbolMap)
 end 'linkUnits'
 
 typealias ErrorLists = Array with diag.ErrorList

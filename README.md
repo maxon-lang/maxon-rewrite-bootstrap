@@ -219,8 +219,8 @@ and its symbol, which `cmd/sample` reads. A profile of `self/` is two commands:
 `--verify-ir` checks the IR of every function with the IR verifier (see "The IR") as lowered and again in SSA form, before code is made, and holds
 the register allocation of every function to its invariants (spilling's to `verifyPressure`, colouring's to `checkColouring`), and stops the compile
 with an internal error naming the rules the first broken function breaks. `--timings` (on `build`, `run` and `check`) prints on standard error, once the stages have run, a table with one line for
-each stage of the task graph: the wall time its tasks took, in milliseconds, and its share of the total, a `ranges` line for the part of the `verify` stage that the range analysis took, and the five modules whose
-tasks took longest; a `build` prints it for the runtime's compile, which every build does first, and for the program's. A
+each stage of the task graph: the wall time its tasks took, in milliseconds, and its share of the total, a `ranges` line for the part of the `verify` stage that the range analysis took, the five modules whose
+tasks took longest, and, for a `build`'s link, the instance copies it dropped and their share of the code; a `build` prints it for the runtime's compile, which every build does first, and for the program's. A
 `build` or `check` runs its tasks on every core, so the stages' times add up to the work the compile did, which is more than
 its wall time. The clock is read twice per task and only when the flag is on.
 Beneath the stages, a compile that optimized code splits the lower and inline stages by phase (`opt.OptPhase`): the lowering itself, then
@@ -4977,6 +4977,13 @@ end 'wrap'
   depends only on the module and the declarations of what it imports; calls to the types of other modules are symbolic.
   A module finds its instances itself, from its own functions and through the generics it reaches (`findInstances` in `ir`),
   so a module that needs an instance another one needs lowers and emits it too, and the link keeps the first unit's copy.
+  Instances stay per module, so the duplicates are measured, not removed: `--timings` on a `build` prints `instance copies in the link`, the
+  definitions of repeatable code symbols (instances, and the routines made once per unit that need them) that the link met after the first of
+  their symbol, and the bytes of their code against the code of every unit; nothing is counted without the flag. On `self/` (cache off,
+  2026-11-30) it is 2045 copies, 344,666 of 8,121,925 bytes (4.2%), which bounds what one instance per project could save of the lower, inline
+  and emit time. Reopen the question when the share passes 10%, after running the counter on a project of many modules over the library's
+  `Map` (`self/` uses its own `IntMap` and `StringMap`); the first thing to try then is that a module skips an instance that a module it names
+  already made, which keeps a module's output a function of the module and what it imports.
   The order of a module's instances is the order it found them in, and modules are lowered in a fixed order, so the same
   unit keeps an instance on every run. A compile that stops short of generate (`check`) still has each module find its
   instances, which is where `E3906` is raised.

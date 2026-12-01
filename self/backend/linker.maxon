@@ -151,11 +151,52 @@ export type Linked
 	export var symbolMap as String
 	export var lines as CodeLines
 	export var scheduled as bool
+	export var copies as InstanceCopies
 
-	static function make(consumes image Image, consumes symbolMap String, consumes lines CodeLines, scheduled bool) returns Linked
-		return Linked{image: image, symbolMap: symbolMap, lines: lines, scheduled: scheduled}
+	static function make(consumes image Image, consumes symbolMap String, consumes lines CodeLines, scheduled bool, consumes copies InstanceCopies) returns Linked
+		return Linked{image: image, symbolMap: symbolMap, lines: lines, scheduled: scheduled, copies: copies}
 	end 'make'
 end 'Linked'
+
+let permilleOfCode = 1000 as Count
+
+let permillePerPercentOfCode = 10 as Count
+
+// InstanceCopies is what --timings reports of the instances that several units define: the definitions the link met after
+// the first one of their symbol, which it never reaches, and the code they hold against the code of every unit. Nothing is
+// counted unless the link is asked to (counts).
+export type InstanceCopies
+	var counts as bool
+	var copies as Count
+	var copyBytes as Count
+	var codeBytes as Count
+
+	export static function make(counts bool) returns InstanceCopies
+		return InstanceCopies{counts: counts, copies: 0, copyBytes: 0, codeBytes: 0}
+	end 'make'
+
+	// noteCopy counts a definition of an instance that another unit defined first, which holds bytes of code.
+	function noteCopy(mutates self, bytes Count)
+		copies = try copies + 1 otherwise panic("link: more instance copies than memory")
+		copyBytes = try copyBytes + bytes otherwise panic("link: more code than memory")
+	end 'noteCopy'
+
+	// noteUnit counts the code of a unit among the code the copies are a share of.
+	function noteUnit(mutates self, bytes Count)
+		codeBytes = try codeBytes + bytes otherwise panic("link: more code than memory")
+	end 'noteUnit'
+
+	// report is the line --timings prints, or nothing when the link did not count.
+	export function report() returns String
+		if not counts then return ""
+		var permille = 0 as Count
+		if codeBytes > 0 'share'
+			let scaled = try copyBytes * permilleOfCode otherwise panic("link: the share of the copies passes a word")
+			permille = scaled / codeBytes
+		end 'share'
+		return "instance copies in the link: {copies} extra, {copyBytes} of {codeBytes} bytes of code ({permille / permillePerPercentOfCode}.{permille mod permillePerPercentOfCode}%)\n"
+	end 'report'
+end 'InstanceCopies'
 
 // Substitute is a symbol that a program without the scheduler links to another definition: a routine of the scheduler that
 // code outside it names, and its form for a program of one thread.
@@ -303,7 +344,8 @@ end 'LinkUnits'
 // link is the executable of the units for the system, with the code reachable from the entry symbol, and the scheduler
 // only when the program needs it (choice). With mapsSymbols it also gives the map of the code's symbols (see
 // symbolMapText), and with describesLines the lines of its code (describeLines).
-export function link(units LinkUnits, entry String, choice SchedulerChoice, target ast.Target, mapsSymbols bool, describesLines bool) returns Linked
+export function link(units LinkUnits, entry String, choice SchedulerChoice, target ast.Target, mapsSymbols bool, describesLines bool, countsCopies bool) returns Linked
+	var copies = InstanceCopies.make(countsCopies)
 	var links = LinkUnitList.create(0)
 	for i in 0 upto units.count() 'units'
 		links.push(newLinkUnit(units.at(i)))
@@ -318,10 +360,10 @@ export function link(units LinkUnits, entry String, choice SchedulerChoice, targ
 	var symbols = SymbolIds.new()
 	var defined = LinkTargetList.filled(try preemptibleCode + 1 otherwise panic("link: more symbols than memory"), value: LinkTarget.make(LinkTargetKind.linkUndefined, unit: 0, part: 0, offset: 0))
 	for i in 0 upto links.count() 'define'
-		defineSymbols(links[i], u: units.at(i), index: i, symbols: symbols, defined: defined)
+		defineSymbols(links[i], u: units.at(i), index: i, symbols: symbols, defined: defined, copies: copies)
 	end 'define'
 	defined[preemptibleCode] = LinkTarget.make(LinkTargetKind.linkPreemptibleCode, unit: 0, part: 0, offset: 0)
-	defineSymbol(symbols, id: preemptibleCode, symbol: ir.rtSymbol(ir.Rt.rtPreemptibleCode), repeatable: false)
+	_ = defineSymbol(symbols, id: preemptibleCode, symbol: ir.rtSymbol(ir.Rt.rtPreemptibleCode), repeatable: false)
 	let startId = lookupSymbol(symbols, symbol: entry)
 	let start = defined[startId].clone()
 	if start.kind != LinkTargetKind.linkCode then panic("no entry symbol {entry}")
@@ -385,7 +427,7 @@ export function link(units LinkUnits, entry String, choice SchedulerChoice, targ
 		end 'options'
 		symbolMap = symbolMapText(links, units: units, symbols: symbols, defined: defined, textRva: image.textRva, codeSize: sizes.code)
 	end 'map'
-	return Linked.make(image, symbolMap: symbolMap, lines: lines, scheduled: scheduled)
+	return Linked.make(image, symbolMap: symbolMap, lines: lines, scheduled: scheduled, copies: copies)
 end 'link'
 
 // livePointers are the words of the live data that hold the address of other data, with both where they end up in the data
@@ -512,13 +554,15 @@ typealias SymbolIds = table.StringMap with Count
 
 // defineSymbol records the symbol of an id. A symbol that another id defines too is an internal error unless it is
 // repeatable: an instance of a generic function, which every unit that needs it defines. The table finds the first
-// unit's, so the others' code is never reached and the mark drops it.
-function defineSymbol(mutates symbols SymbolIds, id Count, symbol String, repeatable bool)
+// unit's, so the others' code is never reached and the mark drops it. It gives whether the symbol was entered, which is
+// false for such a copy.
+function defineSymbol(mutates symbols SymbolIds, id Count, symbol String, repeatable bool) returns bool
 	if symbols.has(symbol) 'held'
 		if not repeatable then panic("symbol {symbol} is defined twice")
-		return
+		return false
 	end 'held'
 	symbols.insert(symbol.clone(), value: id)
+	return true
 end 'defineSymbol'
 
 // lookupSymbol is the id of the definition of a symbol, or 0 for none.
@@ -530,18 +574,24 @@ function lookupSymbol(symbols SymbolIds, symbol String) returns Count
 end 'lookupSymbol'
 
 // defineSymbols enters what the unit defines into the table, and where each definition is.
-function defineSymbols(mutates l LinkUnit, u CodeUnit, index Count, mutates symbols SymbolIds, mutates defined LinkTargetList)
+function defineSymbols(mutates l LinkUnit, u CodeUnit, index Count, mutates symbols SymbolIds, mutates defined LinkTargetList, mutates copies InstanceCopies)
+	if copies.counts then copies.noteUnit(u.asm.code.count())
 	var id = l.firstID
 	for i in 0 upto u.codeSymbols.count() 'code'
 		let offset = u.codeSymbols[i].offset
 		defined[id] = LinkTarget.make(LinkTargetKind.linkCode, unit: index, part: containing(l.sectionStarts, offset: offset), offset: offset)
-		defineSymbol(symbols, id: id, symbol: u.codeSymbols[i].symbol, repeatable: u.codeSymbols[i].instance)
+		let entered = defineSymbol(symbols, id: id, symbol: u.codeSymbols[i].symbol, repeatable: u.codeSymbols[i].instance)
+		if not entered and copies.counts 'copy'
+			let part = containing(l.sectionStarts, offset: offset)
+			let next = try part + 1 otherwise panic("link: more sections than memory")
+			copies.noteCopy(try l.sectionStarts[next] - l.sectionStarts[part] otherwise panic("link: sections out of order"))
+		end 'copy'
 		id = try id + 1 otherwise panic("link: more symbols than memory")
 	end 'code'
 	for i in 0 upto u.dataSymbols.count() 'data'
 		let offset = u.dataSymbols[i].offset
 		defined[id] = LinkTarget.make(LinkTargetKind.linkData, unit: index, part: containing(l.pieces, offset: offset), offset: offset)
-		defineSymbol(symbols, id: id, symbol: u.dataSymbols[i].symbol, repeatable: u.dataSymbols[i].instance)
+		_ = defineSymbol(symbols, id: id, symbol: u.dataSymbols[i].symbol, repeatable: u.dataSymbols[i].instance)
 		id = try id + 1 otherwise panic("link: more symbols than memory")
 	end 'data'
 end 'defineSymbols'
