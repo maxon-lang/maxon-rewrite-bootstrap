@@ -877,6 +877,7 @@ error E3092: pkg/<fragment>:5:17: exported function 'pkg.subtreeOnly' is never r
 ```
 
 <!-- test: subtree-only-is-not-a-finding-when-an-outside-file-reaches-a-member -->
+<!-- skip: language difference: modules do not depend on each other in a cycle, as in Go, so a program whose modules name each other is E2012, where maxon resolves them; the shared part goes to a third module (README, Where it differs from Maxon: Modules do not depend on each other in a cycle) -->
 ⭐⭐ **THE SUBTREE RULE HAS THE SAME HOLE, AND IT IS CLOSED BY THE SAME REFERENCE.** `pkg/sub/user.maxon` is the
 only file that NAMES `Item` and it is strictly nested, so a subtree rule counting names would fire — while
 `main.maxon`, which is outside the subtree entirely, reaches INTO an `Item` through `h.items`. Narrowing
@@ -906,21 +907,21 @@ end 'Holder'
 
 export function makeHolder() returns Holder
 	let xs = ItemArray.create(0)
-	xs.push(Item.create(pkg.sub.itemValue(Item.create(7)) as Integer))
+	xs.push(Item.create(itemValue(Item.create(7)) as Integer))
 	return Holder.create(xs)
 end 'makeHolder'
 
 // --- file: pkg/sub/user.maxon
 export typealias Num = int(i64.min to i64.max)
 
-export function itemValue(i pkg.Item) returns Num
+export function itemValue(i Item) returns Num
 	return i.n
 end 'itemValue'
 
 // --- file: main.maxon
 typealias Count = int(i64.min to i64.max)
 
-function total(h pkg.Holder) returns Count
+function total(h Holder) returns Count
 	var t = 0 as Count
 	for it in h.items 'each'
 		t = t + it.n as Count
@@ -929,7 +930,7 @@ function total(h pkg.Holder) returns Count
 end 'total'
 
 function main() returns ExitCode
-	return total(pkg.makeHolder())
+	return total(makeHolder())
 end 'main'
 ```
 ```exitcode

@@ -1329,3 +1329,13 @@ end 'sendHasNoValue'
 export function shutdownHasNoValue(typeName String) returns String
 	return "Unsupported: the value of `{typeName}.shutdown()` — `shutdown` is the HANDLE's own method and not a message of `{typeName}`, so no declaration says what it hands back and an expression has nothing to bind. Write `<handle>.shutdown()` as a statement: it closes the mailbox once everything already queued has run, and dropping the last handle does the same"
 end 'shutdownHasNoValue'
+
+// The text of errNotExported for: function '{name}' is not exported
+export function functionNotExported(name String) returns String
+	return "function '{name}' is not exported"
+end 'functionNotExported'
+
+// The text of errBuiltinTypeConstruction for: '{typeName}' is a compiler builtin type and cannot be constructed directly
+export function builtinTypeConstruction(typeName String) returns String
+	return "'{typeName}' is a compiler builtin type and cannot be constructed directly"
+end 'builtinTypeConstruction'

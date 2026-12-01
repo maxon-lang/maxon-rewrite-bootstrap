@@ -189,6 +189,9 @@ type builtinType struct {
 // is or reaches, and what a program uses instead.
 type rawSurface struct {
 	What, Instead string
+	// Hidden is a method that maxon's library declares without `public`: a call of it from outside the library tiers is
+	// maxon's E3008, "function 'Owner.name' is not exported", where any other door is E3185.
+	Hidden bool
 }
 
 // rawType is a type of the raw surface: naming it is one door, and calling a method on a value of it is another.
@@ -1287,13 +1290,13 @@ var tableFunctions = []function{
 	// The library's doors to a String's bytes as a buffer: maxon's addressableBytes() lends the String's own buffer, and
 	// init(managed) wraps a buffer as a String. A String here owns its bytes, which the String itself may hold where they
 	// are few, so each is a copy, read through the String's bytes as every member reads them.
-	{Owner: "String", Name: "addressableBytes", Result: "ManagedMemory with Byte", Intrinsic: "StringToByteArray", Raw: &rawSurface{What: "a String's bytes are taken as a raw '__ManagedMemory' buffer", Instead: "use 'toByteArray()' or 'bytes()'"}},
+	{Owner: "String", Name: "addressableBytes", Result: "ManagedMemory with Byte", Intrinsic: "StringToByteArray", Raw: &rawSurface{What: "a String's bytes are taken as a raw '__ManagedMemory' buffer", Instead: "use 'toByteArray()' or 'bytes()'", Hidden: true}},
 	{Owner: "String", Name: "init", Static: true, Params: []string{"managed ManagedMemory with Byte"}, Result: "String", Intrinsic: "StringFrom", Raw: &rawSurface{What: "a String is made of a raw '__ManagedMemory' buffer", Instead: "use 'String.from(bytes)'"}},
 	// A cstring is the two words of the String it was made of, a distinct type that only the library tiers name: cstr() hands
 	// them over as they are and costs nothing, and a runtime row that takes one makes the zero-terminated copy it needs
 	// itself and frees it before it returns. fromCString is its inverse, a copy of the bytes before the first NUL.
 	{Owner: "String", Name: "cstr", Result: "CString", Intrinsic: "StringCStr", Raw: &rawSurface{What: "a String's bytes are taken as a NUL-terminated 'cstring'", Instead: "pass the String itself"}},
-	{Owner: "String", Name: "fromCString", Static: true, Params: []string{"cs CString"}, Result: "String", Intrinsic: "StringFromCString", Raw: &rawSurface{What: "a String is made of a NUL-terminated 'cstring'", Instead: "use 'String.from(bytes)'"}},
+	{Owner: "String", Name: "fromCString", Static: true, Params: []string{"cs CString"}, Result: "String", Intrinsic: "StringFromCString", Raw: &rawSurface{What: "a String is made of a NUL-terminated 'cstring'", Instead: "use 'String.from(bytes)'", Hidden: true}},
 	{Owner: "String", Name: "bytes", Result: "ByteView", Intrinsic: "StringBytes"},
 	{Owner: "String", Name: "codepoints", Result: "CodepointView", Intrinsic: "StringCodepoints"},
 	{Owner: "String", Name: "utf16", Result: "Utf16View", Intrinsic: "StringUtf16"},
@@ -1315,7 +1318,7 @@ var tableFunctions = []function{
 	// grapheme walks of helpers/string/grapheme.maxon ask before they walk. maxon keeps it in a field of the String; here
 	// it is the String's ASCII bit where that is set and a scan of the bytes where it is not (rt.str.singleByteGraphemes).
 	{Owner: "String", Name: "isAscii", Result: "Bool", Intrinsic: "StringIsAscii"},
-	{Owner: "String", Name: "hasSingleByteGraphemes", Result: "Bool", Intrinsic: "StringHasSingleByteGraphemes", Raw: &rawSurface{What: "a String is asked whether each grapheme cluster is one byte", Instead: "use 'count()' and 'byteLength()'"}},
+	{Owner: "String", Name: "hasSingleByteGraphemes", Result: "Bool", Intrinsic: "StringHasSingleByteGraphemes", Raw: &rawSurface{What: "a String is asked whether each grapheme cluster is one byte", Instead: "use 'count()' and 'byteLength()'", Hidden: true}},
 	{Owner: "String", Name: "equals", Params: []string{"other String"}, Result: "Bool", Intrinsic: "StringEquals"},
 	// append moves the string to a new one, joined, and stores that in the receiver's place.
 	// count and every position in a string are of grapheme clusters; startIndex, endIndex and the searches give a StringIndex.

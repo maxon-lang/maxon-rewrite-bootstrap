@@ -90,6 +90,7 @@ ErrDuplicateTypeAlias	E3061	semanticDuplicateTypeAlias	halts	A typealias is decl
 ErrEnumNotComparable	E3066	semanticEnumNotComparable	halts	A union is compared with '==' or '!='.
 ErrDiscardOfExistingValue	E3067	semanticSelfAssignment	goes-on	A discard '_ = e' whose value already exists, a name, a field, an element or a value made of them, with no call, send, await or panic in it: it does nothing, and it ends no owned value, which lives on until its scope ends. maxon's self-assignment half of the code is not checked.
 ErrUnreachableCode	E3071	semanticUnreachableCode	halts	A statement follows a 'return', 'throw', 'break', 'continue' or 'panic' in its block, so it never runs.
+ErrBuiltinTypeConstruction	E3072	semanticBuiltinTypeConstruction	goes-on	A literal writes a type of the raw surface, which only its own factories make, inside the library tiers.
 ErrMatchQualifiedCaseName	E3075	matchQualifiedCaseName	halts	A match arm names a case of an enum or union with its type's name, which the subject already gives.
 ErrConstructorRestriction	E3076	semanticConstructorRestriction	halts	A struct literal is written outside the methods of its type.
 ErrEmptyBlock	E3082	semanticEmptyBlock	halts	A block other than a function body holds no statement.

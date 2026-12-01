@@ -31,6 +31,37 @@ end 'positionIn'
 
 // aliasCycle spells the loop that visiting the typealias at ord closes, from the first alias of path that is it: one
 // name for an alias that names itself, else each alias in turn and the first again.
+// How a cycle of typealiases closes, which decides maxon's code for it: through a tuple's element (E3005, which maxon reports
+// where a value meets the type that has no tuple), or otherwise (E2012). maxon's E3091 for a cycle through type arguments
+// rests on its typealiases being scoped by file, and a name that two files declare: here a typealias is the module's.
+let cycleThroughTuple = 1 as Count
+
+let cycleThroughOther = 0 as Count
+
+// cycleThrough is how the cycle of typealiases that path closes at ord passes from one to the next.
+function cycleThrough(p ast.Project, ms ast.ModuleState, m ast.Module, path ast.OrdinalList, ord ast.DeclOrdinal) returns Count
+	for i in positionIn(path, ord: ord) upto path.count() 'each'
+		if aliasStep(ms, decl: m.decls[path[i] as Count].clone()) == cycleThroughTuple then return cycleThroughTuple
+	end 'each'
+	return cycleThroughOther
+end 'cycleThrough'
+
+// aliasStep is how the typealias decl names the next typealias of a cycle: inside a tuple, or otherwise.
+function aliasStep(ms ast.ModuleState, decl ast.Decl) returns Count
+	let instance = match decl 'k'
+		aliasDecl(ad) gives ad.instance if ad.fn == 0 else 0
+		funcDecl(_) gives 0
+		constDecl(_) gives 0
+		typeDecl(_) gives 0
+		enumDecl(_) gives 0
+		unionDecl(_) gives 0
+		interfaceDecl(_) gives 0
+		extensionDecl(_) gives 0
+	end 'k'
+	if instance == 0 then return cycleThroughOther
+	return cycleThroughTuple if ast.typeRefIsTuple(ms.tree(), id: instance) else cycleThroughOther
+end 'aliasStep'
+
 function aliasCycle(m ast.Module, path ast.OrdinalList, ord ast.DeclOrdinal) returns String
 	let first = positionIn(path, ord: ord)
 	var names = ast.StringList.create(0)
@@ -179,7 +210,13 @@ function visitAlias(mutates w AliasWalk, mutates c Checker, p ast.Project, mutat
 	let st = w.state[ord as Count]
 	if st == aliasDone then return
 	if st == aliasVisiting 'cycle'
-		checkFail(c.modID, off: w.via, code: diag.errDependsOnItself, msg: diag.circularTypealias(aliasCycle(p.modules[c.modIdx], path: w.path, ord: ord)), errs: errs)
+		let chain = aliasCycle(p.modules[c.modIdx], path: w.path, ord: ord)
+		let through = cycleThrough(p, ms: ms, m: p.modules[c.modIdx], path: w.path, ord: ord)
+		if through == cycleThroughTuple 'tuple'
+			checkFail(c.modID, off: w.via, code: diag.errTypeMismatch, msg: "the tuple typealias '{p.modules[c.modIdx].decls[ord as Count].name()}' holds itself ({chain}), so no tuple is of its type", errs: errs)
+		end 'tuple' else 'plain'
+			checkFail(c.modID, off: w.via, code: diag.errDependsOnItself, msg: diag.circularTypealias(chain), errs: errs)
+		end 'plain'
 		return
 	end 'cycle'
 	w.state[ord as Count] = aliasVisiting

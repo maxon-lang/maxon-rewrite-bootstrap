@@ -42,6 +42,12 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		checkFail(c.modID, off: off, code: diag.errTypeArgumentCount, msg: "a literal of the generic '{tName}' is written 'Self\{...\}', which gives it its own type parameters", errs: errs)
 		return ast.noType
 	end 'generic'
+	// A literal of a type of the raw surface outside the library tiers names the type first, as maxon refuses it (E3185).
+	if c.owner != target and refusesRawType(c, p: p, ms: ms, off: off, t: target, keeps: false, errs: errs) then return ast.noType
+	if c.owner != target and isRawSurfaceType(p, ms: ms, t: target) 'builtin'
+		checkFail(c.modID, off: restrictionOffset(c, p: p, ms: ms, literal: e), code: diag.errBuiltinTypeConstruction, msg: diag.builtinTypeConstruction(tName), errs: errs)
+		return ast.noType
+	end 'builtin'
 	if not c.inRawValue and (c.owner != target or (c.fn == ast.noFunc and c.constName == "")) 'restricted'
 		checkFail(c.modID, off: restrictionOffset(c, p: p, ms: ms, literal: e), code: diag.errConstructorRestriction, msg: diag.constructorRestricted(tName), errs: errs)
 		return ast.noType

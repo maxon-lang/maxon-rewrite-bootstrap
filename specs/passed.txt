@@ -4829,6 +4829,7 @@ library-tier-surface.md: error.a-managed-read-is-refused-outside-the-library-tie
 library-tier-surface.md: error.a-managed-socket-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-scalar-builtins-member-is-refused-too
 library-tier-surface.md: error.a-self-managed-call-in-an-array-extension-is-refused-at-the-field
+library-tier-surface.md: error.a-user-call-to-string-from-cstring-is-refused @arm64-macos
 library-tier-surface.md: error.an-async-builtins-call-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-cursor-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-first-raw-door-in-source-order-is-the-one-reported
@@ -5031,10 +5032,14 @@ loop-unswitching.md: a-store-loop-carries-its-shape-guards-outside
 loop-unswitching.md: a-value-carried-out-of-two-loops-is-left-alone
 loop-unswitching.md: a-view-detaches-on-its-first-write
 loop-unswitching.md: an-out-of-bounds-fallback-keeps-the-fast-loop-going
+managed-directory.md: managed-directory.error-direct-construction @arm64-macos
+managed-directory.md: managed-directory.error-direct-construction-in-the-library-tier @arm64-macos
 managed-directory.md: managed-directory.error-enum-name-is-reserved
 managed-field-store-order.md: field-store-aliasing-through-two-parameters
 managed-field-store-order.md: self-field-store-aliasing-its-own-receiver
 managed-field-store-order.md: string-field-store-aliasing-through-two-parameters
+managed-file.md: managed-file.error-direct-construction @arm64-macos
+managed-file.md: managed-file.error-direct-construction-in-the-library-tier @arm64-macos
 managed-file.md: managed-file.open-read-not-found-variant
 managed-file.md: managed-file.open-read-without-try
 managed-file.md: managed-file.open-write-executable-without-try
@@ -5125,6 +5130,8 @@ managed-memory-shift-swap.md: swap-managed-elements-keeps-both-alive
 managed-memory-shift-swap.md: swap-out-of-range-is-index-out-of-bounds
 managed-memory-shift-swap.md: swap-two-byte-slots
 managed-memory-shift-swap.md: swapping-managed-elements-through-a-whole-reversal
+managed-socket.md: managed-socket.error-direct-construction @arm64-macos
+managed-socket.md: managed-socket.error-direct-construction-in-the-library-tier @arm64-macos
 map-promise-values.md: a-map-literal-record-holding-a-promise-is-reclaimed-at-scope-exit
 map-promise-values.md: a-map-literal-union-carrying-a-promise-is-reclaimed-at-scope-exit
 map-promise-values.md: a-map-upserted-record-holding-a-promise-is-reclaimed-at-scope-exit
@@ -7596,6 +7603,7 @@ regions-everywhere.md: a-function-value-throwing-a-clone-of-its-parameter-conver
 regions-everywhere.md: a-result-through-a-writable-interface-value-is-writable
 regions-everywhere.md: a-var-written-through-and-passed-to-a-reading-function-is-accepted
 regions-everywhere.md: a-write-through-a-let-bound-to-ordinary-data-is-legal
+regions-everywhere.md: error.self-referential-tuple-alias-in-a-file-that-spells-async @arm64-macos
 regions-freeze.md: a-frozen-interface-holder-is-read-by-two-services
 regions-freeze.md: a-string-conformer-widened-to-a-share-reached-interface-runs
 regions-freeze.md: clone-in-a-generic-body-of-a-record-that-holds-itself-through-an-array-runs
@@ -8803,6 +8811,10 @@ stdlib-loading.md: stdlib-loading.range-iterates-through-its-iterable-conformanc
 stdlib-loading.md: stdlib-loading.the-corpus-segmenter-agrees-with-the-synthesized-one
 stdlib-loading.md: stdlib-loading.unicode-is-whitespace-from-stdlib
 stdlib-loading.md: stdlib-loading.unreached-host-sibling-still-compiles-on-wasm
+stdlib-only-string-methods.md: error.addressable-bytes-is-stdlib-only @arm64-macos
+stdlib-only-string-methods.md: error.addressable-bytes-on-a-string-variable-is-stdlib-only @arm64-macos
+stdlib-only-string-methods.md: error.has-single-byte-graphemes-is-stdlib-only @arm64-macos
+stdlib-only-string-methods.md: error.set-byte-is-stdlib-only @arm64-macos
 stdlib-only-string-methods.md: error.unknown-string-method-names-the-stdlib-only-pair
 stdlib-only-string-methods.md: unknown-string-method-still-gets-the-roster
 stdlib-user-shadows.md: stdlib-user-shadows.a-cast-of-a-library-float-alias-to-the-programs-own-alias-of-that-name-is-not-unneeded
@@ -9349,7 +9361,7 @@ temporary-borrow-lifetime.md: a-var-binding-of-a-borrow-out-of-a-temporary
 temporary-borrow-lifetime.md: both-ternary-arms-give-a-borrow-out-of-their-own-temporary
 temporary-borrow-lifetime.md: control-a-borrow-out-of-a-match-arms-payload-binding
 temporary-borrow-lifetime.md: control-a-trivial-element-out-of-a-temporary-is-copied
-temporary-borrow-lifetime.md: control-an-arm-giving-a-read-of-an-immutable-global @x64-windows,x64-linux
+temporary-borrow-lifetime.md: control-an-arm-giving-a-read-of-an-immutable-global
 temporary-borrow-lifetime.md: control-an-element-borrowed-out-of-a-bound-container
 temporary-borrow-lifetime.md: control-pop-out-of-a-temporary-is-an-owned-move-out
 temporary-borrow-lifetime.md: element-borrowed-out-of-a-temporary-array
@@ -9937,7 +9949,7 @@ tuples.md: error.a-tuple-range-bound-names-the-tuple-type
 tuples.md: error.a-tuple-returned-as-a-scalar-names-the-tuple-type
 tuples.md: error.a-tuple-scrutinee-names-the-tuple-type
 tuples.md: error.a-tuple-ternary-condition-names-the-tuple-type
-tuples.md: error.a-tuple-typealias-keeps-its-element-brands @x64-windows,x64-linux
+tuples.md: error.a-tuple-typealias-keeps-its-element-brands
 tuples.md: error.an-interpolated-tuple-names-the-tuple-type
 tuples.md: error.destructure-arity-mismatch
 tuples.md: error.destructure-of-a-non-tuple
@@ -9945,6 +9957,8 @@ tuples.md: error.iterating-a-tuple-names-the-tuple-type
 tuples.md: error.nested-tuple-name-does-not-depend-on-which-file-declares-it
 tuples.md: error.nested-tuple-name-does-not-depend-on-which-file-declares-it-swapped
 tuples.md: error.not-of-a-tuple-names-the-tuple-type
+tuples.md: error.self-referential-tuple-alias @arm64-macos
+tuples.md: error.self-referential-tuple-alias-with-an-unrelated-tuple-interned-alongside @arm64-macos
 tuples.md: error.the-same-tuple-on-both-sides-of-an-operator-names-the-tuple-type
 tuples.md: error.two-different-tuples-on-an-operator-name-both-tuple-types
 tuples.md: error.two-tuples-differing-only-by-brand-name-the-brands

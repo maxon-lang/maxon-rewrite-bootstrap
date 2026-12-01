@@ -1554,6 +1554,7 @@ error E2045: <fragment>:15:20: Function calls are not allowed in global variable
 
 
 <!-- test: a-builtin-call-past-a-hidden-same-name-declaration-folds-to-a-constant -->
+<!-- skip: language difference: modules do not depend on each other in a cycle, as in Go, so a program whose modules name each other is E2012, where maxon resolves them; the shared part goes to a third module (README, Where it differs from Maxon: Modules do not depend on each other in a cycle) -->
 Another directory declares an unmarked `sqrt`; from `main.maxon` the bare call means the math builtin, as a
 body call does, and a builtin over a constant is the constant the body knows it to be, so `R` is 2.0.
 ```maxon
@@ -1563,18 +1564,18 @@ public typealias Real = float(0.0 to 10.0)
 let R = sqrt(4.0)
 
 function main() returns ExitCode
-	if R > a.useSqrt() 'big'
+	if R > useSqrt() 'big'
 		return 1
 	end 'big'
 	return 0
 end 'main'
 
 // --- file: a/a.maxon
-function sqrt(x export.Real) returns export.Real
+function sqrt(x Real) returns Real
 	return x
 end 'sqrt'
 
-export function useSqrt() returns export.Real
+export function useSqrt() returns Real
 	return sqrt(1.0)
 end 'useSqrt'
 ```
@@ -1583,6 +1584,7 @@ end 'useSqrt'
 ```
 
 <!-- test: a-builtin-call-in-a-function-body-past-a-hidden-same-name-declaration-calls-the-builtin -->
+<!-- skip: language difference: modules do not depend on each other in a cycle, as in Go, so a program whose modules name each other is E2012, where maxon resolves them; the shared part goes to a third module (README, Where it differs from Maxon: Modules do not depend on each other in a cycle) -->
 The same bare call in a function body means the math builtin.
 ```maxon
 // --- file: main.maxon
@@ -1590,18 +1592,18 @@ public typealias Real = float(0.0 to 10.0)
 
 function main() returns ExitCode
 	let r = sqrt(4.0)
-	if r > a.useSqrt() 'big'
+	if r > useSqrt() 'big'
 		return 1
 	end 'big'
 	return 0
 end 'main'
 
 // --- file: a/a.maxon
-function sqrt(x export.Real) returns export.Real
+function sqrt(x Real) returns Real
 	return x
 end 'sqrt'
 
-export function useSqrt() returns export.Real
+export function useSqrt() returns Real
 	return sqrt(1.0)
 end 'useSqrt'
 ```

@@ -285,7 +285,7 @@ result must be explicitly discarded with `_ =`.
 ```maxon
 function main() returns ExitCode
 	let s = "direct\n"
-	_ = __Builtins.writeStdout(s.toByteArray().managed)
+	__Builtins.writeStandard(0, s.toByteArray().managed)
 	return 0
 end 'main'
 ```

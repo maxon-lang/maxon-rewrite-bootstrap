@@ -3559,6 +3559,15 @@ export function rawMemberSurface(b Builtins, owner TypeID, name String) returns 
 	return table.Option.none
 end 'rawMemberSurface'
 
+// rawMemberHidden is whether the method of that name of a type of the table is one that maxon's library does not export, so
+// a call of it from outside the library tiers is E3008, as maxon reports it.
+export function rawMemberHidden(b Builtins, owner TypeID, name String) returns bool
+	if owner == b.stringTy and name == "addressableBytes" then return true
+	if owner == b.stringTy and name == "fromCString" then return true
+	if owner == b.stringTy and name == "hasSingleByteGraphemes" then return true
+	return false
+end 'rawMemberHidden'
+
 // BuiltinView is a member of a built-in generic type that is the same value seen as an instance of another type of the
 // table, at the same type arguments, and the door of the raw surface that reading it is.
 export type BuiltinView

@@ -208,6 +208,7 @@ end 'main'
 ```
 
 <!-- test: function-backing.contested-name-resolves-at-the-declaring-file -->
+<!-- skip: language difference: modules do not depend on each other in a cycle, as in Go, so a program whose modules name each other is E2012, where maxon resolves them; the shared part goes to a third module (README, Where it differs from Maxon: Modules do not depend on each other in a cycle) -->
 A case's function name is resolved where the ENUM is declared, under the bare-call rule: `doubleFn` is
 declared in `alpha/` (unmarked) and in `beta/` (exported), so from `api/dispatch.maxon` it means
 beta's. The read happens inside `alpha/a.maxon`, where alpha's own `doubleFn` is visible — so a name
@@ -222,23 +223,23 @@ function doubleFn(x Integer) returns Integer
 end 'doubleFn'
 
 export function viaEnum() returns Integer
-	let f = api.Op.doubleOp.rawValue
+	let f = Op.doubleOp.rawValue
 	return f(10) + doubleFn(1)
 end 'viaEnum'
 
 // --- file: beta/ops.maxon
-export function doubleFn(x alpha.Integer) returns alpha.Integer
+export function doubleFn(x Integer) returns Integer
 	return x * 2
 end 'doubleFn'
 
 // --- file: api/dispatch.maxon
 export enum Op
-	doubleOp = beta.doubleFn
+	doubleOp = doubleFn
 end 'Op'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	return alpha.viaEnum() as ExitCode
+	return viaEnum() as ExitCode
 end 'main'
 ```
 ```exitcode

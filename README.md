@@ -7263,6 +7263,10 @@ their rule).
 - **Lazy parameters.** maxon has none and evaluates every argument before the call; here `lazy message String` makes the
   argument run only where the callee reads it (see "Lazy parameters"), which logging is built on: a disabled call costs a
   compare and a branch.
+- **Modules do not depend on each other in a cycle.** Module A depends on B when it names one of B's declarations, and a
+  cycle of such dependencies is `E2012` (see "Modules"), as Go refuses an import cycle, where maxon resolves the names of
+  modules that name each other. A program moves what the modules share to a third module that both name. The order in which
+  modules settle and the build cache's keys (see "Build cache") rest on the graph having no cycle.
 - **The log library is minimaxon's own** (see "The log library"), where maxon's `Log` sits on a program-wide default: there
   is no static `Log.`, no `default LogSink`, no `setDefault` and no `Log.default()`, and a program makes a `LogRoot`, a
   `Logger.console()` or a `Logger.file(path)` and passes `Logger`s. Only `LogLevel`, `LogLevels`, the level names, the quoting

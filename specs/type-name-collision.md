@@ -2854,6 +2854,7 @@ end 'main'
 
 
 <!-- test: crossfile-indirect-call-through-a-contested-returning-alias -->
+<!-- skip: language difference: modules do not depend on each other in a cycle, as in Go, so a program whose modules name each other is E2012, where maxon resolves them; the shared part goes to a third module (README, Where it differs from Maxon: Modules do not depend on each other in a cycle) -->
 An INDIRECT call through a function-alias value whose return type is a coexisting name. The result's type
 is a slot of the file that declared the ALIAS, not of the file making the call — and `lib/c.maxon` below
 declares neither `Token` nor `Cb`, so a call scoped by the caller resolved `Token` to `lib/b.maxon`'s struct
@@ -2871,7 +2872,7 @@ function three() returns Token
 end 'three'
 
 export function goA() returns ExitCode
-	return lib.callIt(three)
+	return callIt(three)
 end 'goA'
 
 // --- file: lib/b.maxon
@@ -2890,14 +2891,14 @@ function fromB() returns lib.Token
 end 'fromB'
 
 // --- file: lib/c.maxon
-export function callIt(f ext.Cb) returns ExitCode
+export function callIt(f Cb) returns ExitCode
 	return f()
 end 'callIt'
 
 // --- file: lib/main.maxon
 function main() returns ExitCode
 	let boxed = fromB()
-	return ext.goA() + (boxed.value as ExitCode)
+	return goA() + (boxed.value as ExitCode)
 end 'main'
 ```
 ```exitcode

@@ -416,6 +416,14 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 		}
 	}
 	sb.WriteString("\treturn table.Option.none\nend 'rawMemberSurface'\n\n")
+	sb.WriteString("// rawMemberHidden is whether the method of that name of a type of the table is one that maxon's library does not export, so\n// a call of it from outside the library tiers is E3008, as maxon reports it.\n")
+	sb.WriteString("export function rawMemberHidden(b Builtins, owner TypeID, name String) returns bool\n")
+	for _, f := range t.fns {
+		if f.Raw != nil && f.Raw.Hidden {
+			fmt.Fprintf(sb, "\tif owner == %s and name == %q then return true\n", maxonOwner(f.Owner), f.Name)
+		}
+	}
+	sb.WriteString("\treturn false\nend 'rawMemberHidden'\n\n")
 	sb.WriteString("// BuiltinView is a member of a built-in generic type that is the same value seen as an instance of another type of the\n// table, at the same type arguments, and the door of the raw surface that reading it is.\n")
 	sb.WriteString("export type BuiltinView\n\texport var origin as TypeID\n\texport var surface as RawSurface\n\n")
 	sb.WriteString("\tstatic function make(origin TypeID, consumes surface RawSurface) returns BuiltinView\n\t\treturn BuiltinView{origin: origin, surface: surface}\n\tend 'make'\nend 'BuiltinView'\n\n")

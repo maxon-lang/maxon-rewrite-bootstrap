@@ -22,6 +22,13 @@ function refusesRawType(c Checker, p ast.Project, ms ast.ModuleState, off diag.U
 	return not keeps
 end 'refusesRawType'
 
+// isRawSurfaceType is whether t is a type of the raw surface, a built-in one or one the library declares (__ManagedFile).
+function isRawSurfaceType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	let origin = ast.originOf(ms.types, reads: p.types, t: t)
+	if ast.rawTypeSurface(p.builtins, origin: origin).isSome() then return true
+	return ast.typeEntry(ms.types, reads: p.types, t: origin).hasDecl and ast.rawLibraryTypeSurface(ast.typeEntry(ms.types, reads: p.types, t: origin).name.clone()).isSome()
+end 'isRawSurfaceType'
+
 // refusesMissingFacility refuses a type of the library that is a facility the target's system does not have yet (E3104,
 // ast.missingFacility), named at off by a module outside the library: TcpClient on x64-windows. The library's own modules name
 // it freely, since a program that never names it compiles them too.
@@ -65,6 +72,11 @@ function refusesRawCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		some(instead) then return refuseRawCall(c, p: p, ms: ms, call: call, ownerName: ast.typeEntry(ms.types, reads: p.types, t: origin).name.clone(), name: name, instead: instead, errs: errs)
 		none then break
 	end 'call'
+	if ast.rawMemberHidden(p.builtins, owner: origin, name: name) 'hidden'
+		let ownerName = ast.typeEntry(ms.types, reads: p.types, t: origin).name.clone()
+		if not refusesArgumentFirst(c, p: p, ms: ms, call: call, errs: errs) then failAt(c, p: p, ms: ms, node: call, code: diag.errNotExported, msg: diag.functionNotExported("{ownerName}.{name}"), errs: errs)
+		return true
+	end 'hidden'
 	match consumes ast.rawMemberSurface(p.builtins, owner: origin, name: name.clone()) 'member'
 		some(door) then return refuseRawMember(c, p: p, ms: ms, call: call, name: name, door: door, errs: errs)
 		none then break
