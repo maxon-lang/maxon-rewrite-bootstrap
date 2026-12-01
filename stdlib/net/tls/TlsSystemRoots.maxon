@@ -133,7 +133,7 @@ function tlsAppendCertificates(mutates bundle ByteArray, text String)
 	let blocks = try pem.Pem.decode(text) otherwise return
 	for block in blocks 'eachBlock'
 		if block.label != "CERTIFICATE" then continue 'eachBlock'
-		_helpers.appendOrderedWord(bundle, word: block.bytes.count() as OrderedWord, width: tlsDerLengthBytes, order: _helpers.ByteOrder.littleEndian)
+		bundle.appendWord64(block.bytes.count() as Word64)
 		bundle.append(block.bytes)
 	end 'eachBlock'
 end 'tlsAppendCertificates'
@@ -168,7 +168,7 @@ function tlsAddRoots(mutates candidates ByteArrays, subject ByteArray)
 	if __Builtins.systemRootsFind(found, subject) == 0 then return
 	var at = 0 as ElementIndex
 	while at < found.count() 'eachRoot'
-		let size = _helpers.readOrderedWord(found, off: at, width: tlsDerLengthBytes, limit: found.count(), order: _helpers.ByteOrder.littleEndian) as Count
+		let size = (try found.readWord64(at as Count) otherwise panic("tlsAddRoots: the runtime writes whole lengths")) as Count
 		let start = at + tlsDerLengthBytes
 		let root = try found.slice(start, endIndex: try start + size otherwise panic("out of range")) otherwise panic("tlsAddRoots: the runtime gives whole roots")
 		if not candidates.contains(root) then candidates.push(root)

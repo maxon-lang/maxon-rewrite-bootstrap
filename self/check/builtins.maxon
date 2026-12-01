@@ -109,7 +109,8 @@ function isByteElement(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns 
 end 'isByteElement'
 
 // checkArrayReadWordArgs refuses a word read, readWord64, readWord32 or readWord16, of an array whose elements are not bytes,
-// which has no such method: the words of a ByteArray are the bytes it holds, and any other array is read by get.
+// which has no such method, and a word write or append (writeWord64, appendWord32, ...) as well: the words of a ByteArray
+// are the bytes it holds, and any other array is read by get and written by set.
 function checkArrayReadWordArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, method String, mutates errs diag.ErrorList)
 	let elem = callElement(c, call: call)
 	if isByteElement(p, ms: ms, t: elem) then return
@@ -127,6 +128,30 @@ end 'checkArrayReadWord32Args'
 function checkArrayReadWord16Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "readWord16", errs: errs)
 end 'checkArrayReadWord16Args'
+
+function checkArrayWriteWord64Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "writeWord64", errs: errs)
+end 'checkArrayWriteWord64Args'
+
+function checkArrayWriteWord32Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "writeWord32", errs: errs)
+end 'checkArrayWriteWord32Args'
+
+function checkArrayWriteWord16Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "writeWord16", errs: errs)
+end 'checkArrayWriteWord16Args'
+
+function checkArrayAppendWord64Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "appendWord64", errs: errs)
+end 'checkArrayAppendWord64Args'
+
+function checkArrayAppendWord32Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "appendWord32", errs: errs)
+end 'checkArrayAppendWord32Args'
+
+function checkArrayAppendWord16Args(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	checkArrayReadWordArgs(c, p: p, ms: ms, call: call, method: "appendWord16", errs: errs)
+end 'checkArrayAppendWord16Args'
 
 // checkElementsComparable holds that a built-in method that compares elements is called only on an array whose elements
 // it compares in place (ast.comparesInPlace): integers, bools, enums and strings. For any other element the call runs the

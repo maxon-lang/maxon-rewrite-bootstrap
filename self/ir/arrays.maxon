@@ -1,9 +1,10 @@
 // writtenInPlace is whether the backend writes the common case of a call of the runtime entry symbol in place, so that the
 // call costs no more than the instructions around it: reading the length of an array, a byte array or a string, or what a
 // frozen value holds, is a load, and reading, writing or pushing one element calls the entry only for an index out of range
-// or a buffer that has to grow.
+// or a buffer that has to grow; a word of a constant width written over a byte array's bytes, whose room the lowering
+// checked, is a store, and one appended in the little-endian order calls the entry only for a buffer that has to grow.
 export function writtenInPlace(symbol Rt) returns bool
-	return symbol == Rt.rtArrayLen or symbol == Rt.rtBytesLen or symbol == Rt.rtStrLen or symbol == Rt.rtFrozenGet or symbol == Rt.rtArrayElem or symbol == Rt.rtStrsElem or symbol == Rt.rtBytesGet or symbol == Rt.rtStrByteAt or symbol == Rt.rtBytesSet or symbol == Rt.rtArrayInsert or symbol == Rt.rtStrsOpen or symbol == Rt.rtBytesInsert or symbol == Rt.rtRecsElem or symbol == Rt.rtRecsOpen
+	return symbol == Rt.rtBytesWriteWord or symbol == Rt.rtBytesAppendWord or symbol == Rt.rtArrayLen or symbol == Rt.rtBytesLen or symbol == Rt.rtStrLen or symbol == Rt.rtFrozenGet or symbol == Rt.rtArrayElem or symbol == Rt.rtStrsElem or symbol == Rt.rtBytesGet or symbol == Rt.rtStrByteAt or symbol == Rt.rtBytesSet or symbol == Rt.rtArrayInsert or symbol == Rt.rtStrsOpen or symbol == Rt.rtBytesInsert or symbol == Rt.rtRecsElem or symbol == Rt.rtRecsOpen
 end 'writtenInPlace'
 
 // onlyReads is whether a call of the runtime entry symbol changes nothing its caller can read: it reads its arguments and

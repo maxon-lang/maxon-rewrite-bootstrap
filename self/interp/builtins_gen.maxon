@@ -439,6 +439,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryBytesAppendWord(vm, f: f, x: x)
 		return
 	end 'rtBytesAppendWord'
+	if symbol == ir.Rt.rtBytesWriteWord 'rtBytesWriteWord'
+		try entryBytesWriteWord(vm, f: f, x: x)
+		return
+	end 'rtBytesWriteWord'
 	if symbol == ir.Rt.rtServiceNew 'rtServiceNew'
 		try entryServiceNew(vm, f: f, x: x)
 		return

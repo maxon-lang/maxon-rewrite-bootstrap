@@ -4130,6 +4130,22 @@ spills them to, which a loop does once, before it.
 `bswap` of the 32-bit register and `rol r16, 8` on x64, `rev`, `rev` of a `w` register and `rev16` on arm64, the bits above the
 width staying 0. A big-endian word is read as `text.readWord32(at).byteSwapped()`.
 
+A ByteArray is written by words as well (a String's bytes never change): `bytes.writeWord64(at, value: w)`,
+`bytes.writeWord32(at, value: w)` and `bytes.writeWord16(at, value: w)` write the 8, 4 or 2 bytes of a word of that type over
+those from `at` on, its least significant byte at `at` on every target, as `readWord` reads it, and `bytes.appendWord64(w)`,
+`appendWord32` and `appendWord16` add its bytes in that order after the last; a big-endian word is written as
+`bytes.writeWord32(at, value: w.byteSwapped())`. A write is a pair of rows as a read is, on the same requirement (`requiresRoom`
+with its `Width`): the checked row fails with `ArrayError.indexOutOfBounds` unless `at + width <= count()`, testing the first and
+the last byte as a read does, and the twin, which the range analysis proves, tests nothing; each changes no count (`countKeep`).
+An append only grows the count (`countGrow`), which the analysis follows as a push's. The checker holds all six to an array of
+bytes (`checkArrayReadWordArgs`). A write is the runtime entry `rt.bytes.writeWord` and an append `rt.bytes.appendWord` in its
+little-endian order, the entry the library's ordered append calls (`self/ir/words.maxon`), and the backend writes both in place
+where the width is a constant (`ir.writtenInPlace`, `emitCallRuntime`): a write is one store of the width at the buffer plus
+`at` (`mov` of 16, 32 or 64 bits on x64, `strh`, `str w` and `str x` on arm64), and an append loads the length and the capacity,
+calls the entry only where the length plus the width passes the capacity, and otherwise stores the new length and the word where
+the old length ended. Eight appends of a 4-byte word into a new 32-byte array take 8.2 ns where the library's
+`appendOrderedWord`, which called the entry for each, took 23.5; it now takes the same path.
+
 ### Floats
 
 `typealias Ratio = float(0.0 to 1.0)` declares a float alias: its bounds are float or integer literals or `f64.min`,
@@ -7461,7 +7477,9 @@ the checker reports where Maxon's parser does, as it needs the type of the value
 - **Words of bytes** (see "Words of bytes"). maxon has no read of a word of a String, and none of a ByteArray but `readOrderedWord`
   of its library, which names its 64-bit pattern `OrderedWord` and reads by an order it is given; minimaxon has `readWord64(at)`,
   `readWord32(at)` and `readWord16(at)` on a String and on a ByteArray, defined little-endian on every target, `byteSwapped()` on
-  `Word64`, `Word32` and `Word16`, which are built in (`OrderedWord` is the same type as `Word64`), and follows a String's
+  `Word64`, `Word32` and `Word16`, which are built in (`OrderedWord` is the same type as `Word64`), `writeWord64(at, value:)`,
+  `writeWord32`, `writeWord16`, `appendWord64(w)`, `appendWord32` and `appendWord16` on a ByteArray, where maxon writes by
+  `appendOrderedWord` and has no word write over a ByteArray's bytes, and follows a String's
   `byteLength()` as an array's `count()`, so that a `requires` line may state it and the range analysis proves a read of a word of a
   String from a loop's condition. A `try` that the analysis now makes needless is `E3944` as it is for an array, which changed
   a few lines of `self/` and of the library that had written one. A cast to the alias a value already has is

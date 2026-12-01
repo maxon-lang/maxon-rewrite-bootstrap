@@ -230,6 +230,6 @@ test 'a small program reaches the library modules that its code names and no mor
 	var files = project.SourceFiles.create(0)
 	files.push(fixtureFile(project.joinPath(fixtureProgram, name: "main.maxon"), text: "function main() returns ExitCode\n\tvar pieces = \"pear fig apple\".split(\" \")\n\tpieces.sort()\n\t// Map, sleep\n\tlet note = \"Random Console sha256 HeapStats\"\n\tprint(\"\{pieces.count()\} \{note\}\\n\")\n\treturn 0\nend 'main'\n"))
 	let reached = reachedLibraryOf(files)
-	let expected = " stdlib._helpers stdlib.collections.array stdlib.core stdlib.text.string"
+	let expected = " stdlib.collections.array stdlib.core stdlib.text.string"
 	if reached != expected then panic("the program reaches{reached}, not{expected}")
 end 'a small program reaches the library modules that its code names and no more'

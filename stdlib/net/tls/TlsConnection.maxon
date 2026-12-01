@@ -59,7 +59,7 @@ export type TlsConnection
 	function cutRecords(mutates self) throws tlserror.TlsError
 		while (try inbound.count() - consumed otherwise panic("out of range")) >= tlsRecordHeaderBytes 'records'
 			try screenHeader()
-			let bodyBytes = _helpers.readOrderedWord(inbound, off: try consumed + tlsRecordLengthOffset otherwise panic("out of range"), width: tlsRecordFieldBytes, limit: inbound.count(), order: _helpers.ByteOrder.bigEndian) as Count
+			let bodyBytes = (try inbound.readWord16(try consumed + tlsRecordLengthOffset otherwise panic("out of range")) otherwise panic("cutRecords: a whole header was checked")).byteSwapped() as Count
 			if bodyBytes > tlsMaxCiphertext12Bytes then throw reject(TlsHandshakeError.recordOverflow)
 			let recordBytes = tlsRecordHeaderBytes + bodyBytes
 			if (try inbound.count() - consumed otherwise panic("out of range")) < recordBytes then break 'records'

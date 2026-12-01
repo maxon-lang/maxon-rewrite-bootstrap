@@ -19,14 +19,14 @@ public type HashSeed
 	/// The seed as exactly 8 bytes, which `fromBytes` reads back as the same seed.
 	public function toBytes() returns ByteArray
 		var bytes = ByteArray.create(0)
-		_helpers.appendOrderedWord(bytes, word: self.word as OrderedWord, width: HashSeedBytes, order: _helpers.ByteOrder.littleEndian)
+		bytes.appendWord64(self.word as Word64)
 		return bytes
 	end 'toBytes'
 
 	/// The seed 8 bytes spell; any other count throws `HashSeedError.wrongByteCount`.
 	public static function fromBytes(bytes ByteArray) returns HashSeed throws HashSeedError
 		if bytes.count() != HashSeedBytes then throw HashSeedError.wrongByteCount
-		let word = _helpers.readOrderedWord(bytes, off: 0, width: HashSeedBytes, limit: bytes.count(), order: _helpers.ByteOrder.littleEndian) as HashDigest
+		let word = bytes.readWord64(0) as HashDigest
 		return Self.ofWord(word)
 	end 'fromBytes'
 

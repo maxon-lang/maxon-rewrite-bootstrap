@@ -149,8 +149,8 @@ public type ChaCha20Poly1305 implements aead.Aead
 		chaCha20Poly1305PadToBlock(input)
 		input.append(ciphertext)
 		chaCha20Poly1305PadToBlock(input)
-		_helpers.appendOrderedWord(input, word: additionalData.count() as OrderedWord, width: chaCha20Poly1305LengthFieldBytes, order: _helpers.ByteOrder.littleEndian)
-		_helpers.appendOrderedWord(input, word: ciphertext.count() as OrderedWord, width: chaCha20Poly1305LengthFieldBytes, order: _helpers.ByteOrder.littleEndian)
+		input.appendWord64(additionalData.count() as Word64)
+		input.appendWord64(ciphertext.count() as Word64)
 		return try Poly1305.mac(oneTimeKey, message: input) otherwise panic("ChaCha20Poly1305: Poly1305 refused a 32-byte key")
 	end 'authenticate'
 end 'ChaCha20Poly1305'

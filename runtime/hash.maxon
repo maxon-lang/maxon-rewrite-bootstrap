@@ -350,6 +350,24 @@ end 'swapBytes32'
 
 // bytesAppendWord appends the width low bytes of a word to a byte array, the most significant first where bigEndian: a
 // word or a half of one in one store.
+// bytesWriteWord writes the low width bytes of a word over the bytes of an array from at on, the least significant first, as
+// writeWord64, writeWord32 and writeWord16 do where the backend does not write them in place: the caller checked that the
+// bytes are inside the array.
+function bytesWriteWord(array Count, at Count, word Count, width Count)
+	let place = __Raw.wrappingAdd(collectionData(array), right: at)
+	if width == wordBytes 'word'
+		__Raw.storeWord(place, offset: 0, value: word)
+		return
+	end 'word'
+	if width == halfWordBytes 'half'
+		__Raw.storeWord32(place, offset: 0, value: word and lowHalfMask)
+		return
+	end 'half'
+	for i in 0 upto width 'bytes'
+		__Raw.storeByte(place, offset: i, value: orderedWordByte(word as HashWord, index: i, width: width, bigEndian: false))
+	end 'bytes'
+end 'bytesWriteWord'
+
 function bytesAppendWord(array Count, word Count, width Count, bigEndian bool)
 	let at = collectionExtend(array, count: width, elementBytes: byteBytes)
 	if width == wordBytes 'word'

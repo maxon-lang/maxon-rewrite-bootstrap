@@ -787,8 +787,30 @@ function entryBytesSet(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let data = vm.h.oData[b]
 	if i >= vm.h.buffers[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
 	try restructure(vm, o: b)
-	vm.h.buffers[data][i] = lowByte(argNum(vm, f: f, x: x, i: 2))
+	storeBufferByte(vm, data: data, at: i, value: lowByte(argNum(vm, f: f, x: x, i: 2)))
 end 'entryBytesSet'
+
+// storeBufferByte writes a byte at an index of the buffer data, which the caller checked is inside it.
+function storeBufferByte(mutates vm Vm, data Count, at Count, value Byte)
+	vm.h.buffers[data][at] = value
+end 'storeBufferByte'
+
+// entryBytesWriteWord writes the low width bytes of a word over those of a byte array from at on, the least significant
+// first, which the lowering checked are inside it, as the native entry and the in-place write do.
+function entryBytesWriteWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let o = argRef(vm, f: f, x: x, i: 0)
+	let b = try collection(vm, o: o, kind: kindBytes, what: "a word write")
+	let at = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
+	let word = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2))
+	let width = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 3))
+	let room = try at + width otherwise throw trap(vm, message: indexOutOfRangeMessage)
+	if room > ir.bitsOfWord(try arrayCount(vm, o: o)) then throw trap(vm, message: indexOutOfRangeMessage)
+	try restructure(vm, o: b)
+	let data = try vm.h.oData.get(b) otherwise throw trap(vm, message: indexOutOfRangeMessage)
+	for i in 0 upto width 'bytes'
+		storeBufferByte(vm, data: data, at: try at + i otherwise room, value: ((word shr (try i * 8 otherwise 0)) and 255) as Byte)
+	end 'bytes'
+end 'entryBytesWriteWord'
 
 function entryBytesInsert(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "an insert")

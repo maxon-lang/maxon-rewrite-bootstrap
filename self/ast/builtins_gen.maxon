@@ -367,6 +367,15 @@ export enum Intrinsic
 	intrArrayReadWord32Proven
 	intrArrayReadWord16
 	intrArrayReadWord16Proven
+	intrArrayWriteWord64
+	intrArrayWriteWord64Proven
+	intrArrayWriteWord32
+	intrArrayWriteWord32Proven
+	intrArrayWriteWord16
+	intrArrayWriteWord16Proven
+	intrArrayAppendWord64
+	intrArrayAppendWord32
+	intrArrayAppendWord16
 	intrArrayEmptySlots
 	intrArrayIsFilled
 	intrArrayClearSlot
@@ -995,6 +1004,9 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayContains or
 		intrArrayContainsSequence or
 		intrArrayEquals or
+		intrArrayAppendWord64 or
+		intrArrayAppendWord32 or
+		intrArrayAppendWord16 or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -1447,6 +1459,12 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayReadWord32Proven or
 		intrArrayReadWord16 or
 		intrArrayReadWord16Proven or
+		intrArrayWriteWord64 or
+		intrArrayWriteWord64Proven or
+		intrArrayWriteWord32 or
+		intrArrayWriteWord32Proven or
+		intrArrayWriteWord16 or
+		intrArrayWriteWord16Proven or
 		intrStringReadWord64 or
 		intrStringReadWord64Proven or
 		intrStringReadWord32 or
@@ -1498,6 +1516,12 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArrayReadWord32Proven or
 		intrArrayReadWord16 or
 		intrArrayReadWord16Proven or
+		intrArrayWriteWord64 or
+		intrArrayWriteWord64Proven or
+		intrArrayWriteWord32 or
+		intrArrayWriteWord32Proven or
+		intrArrayWriteWord16 or
+		intrArrayWriteWord16Proven or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayAwaitAny or
@@ -1913,7 +1937,10 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrEnumEquals or
 		intrEnumFromRawValue or
 		intrEnumFromName gives CountEffect.countKeep
-		intrArrayAppend gives CountEffect.countGrow
+		intrArrayAppend or
+		intrArrayAppendWord64 or
+		intrArrayAppendWord32 or
+		intrArrayAppendWord16 gives CountEffect.countGrow
 		intrArrayPush or
 		intrArrayInsert gives CountEffect.countGrowOne
 		intrArrayRemove or
@@ -2006,6 +2033,15 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayReadWord32Proven or
 		intrArrayReadWord16 or
 		intrArrayReadWord16Proven or
+		intrArrayWriteWord64 or
+		intrArrayWriteWord64Proven or
+		intrArrayWriteWord32 or
+		intrArrayWriteWord32Proven or
+		intrArrayWriteWord16 or
+		intrArrayWriteWord16Proven or
+		intrArrayAppendWord64 or
+		intrArrayAppendWord32 or
+		intrArrayAppendWord16 or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -2490,6 +2526,9 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayFirstProven or
 		intrArrayLast or
 		intrArrayLastProven or
+		intrArrayAppendWord64 or
+		intrArrayAppendWord32 or
+		intrArrayAppendWord16 or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
 		intrArrayClearSlot or
@@ -2924,14 +2963,20 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrEnumFromName gives 1
 		intrArrayReadWord16 or
 		intrArrayReadWord16Proven or
+		intrArrayWriteWord16 or
+		intrArrayWriteWord16Proven or
 		intrStringReadWord16 or
 		intrStringReadWord16Proven gives 2
 		intrArrayReadWord32 or
 		intrArrayReadWord32Proven or
+		intrArrayWriteWord32 or
+		intrArrayWriteWord32Proven or
 		intrStringReadWord32 or
 		intrStringReadWord32Proven gives 4
 		intrArrayReadWord64 or
 		intrArrayReadWord64Proven or
+		intrArrayWriteWord64 or
+		intrArrayWriteWord64Proven or
 		intrStringReadWord64 or
 		intrStringReadWord64Proven gives 8
 	end 'op'
@@ -2950,6 +2995,9 @@ export function provenTwin(b Builtins, f FuncID) returns table.Option with FuncI
 	if f == b.arrayReadWord64Func then return table.Option.some(b.arrayReadWord64ProvenFunc)
 	if f == b.arrayReadWord32Func then return table.Option.some(b.arrayReadWord32ProvenFunc)
 	if f == b.arrayReadWord16Func then return table.Option.some(b.arrayReadWord16ProvenFunc)
+	if f == b.arrayWriteWord64Func then return table.Option.some(b.arrayWriteWord64ProvenFunc)
+	if f == b.arrayWriteWord32Func then return table.Option.some(b.arrayWriteWord32ProvenFunc)
+	if f == b.arrayWriteWord16Func then return table.Option.some(b.arrayWriteWord16ProvenFunc)
 	if f == b.fixedArrayGetFunc then return table.Option.some(b.fixedArrayGetProvenFunc)
 	if f == b.fixedArraySetFunc then return table.Option.some(b.fixedArraySetProvenFunc)
 	if f == b.stringReadWord64Func then return table.Option.some(b.stringReadWord64ProvenFunc)
@@ -3869,6 +3917,48 @@ function declareArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	ps99.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
 	let f100 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayReadWord16Proven, name: "readWord16", isStatic: false, selfConv: Convention.convLet, ret: b.word16Ty, params: ps99, listed: false)
 	b.arrayReadWord16ProvenFunc = f100
+	var ps101 = ParamSpecList.create(0)
+	ps101.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	ps101.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	let f102 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps101, listed: true)
+	ft.lists[funcList(ft, f: f102)][funcIndex(ft, f: f102)].errTy = b.arrayErrorTy
+	b.arrayWriteWord64Func = f102
+	var ps103 = ParamSpecList.create(0)
+	ps103.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	ps103.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	let f104 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord64Proven, name: "writeWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps103, listed: false)
+	b.arrayWriteWord64ProvenFunc = f104
+	var ps105 = ParamSpecList.create(0)
+	ps105.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	ps105.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	let f106 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps105, listed: true)
+	ft.lists[funcList(ft, f: f106)][funcIndex(ft, f: f106)].errTy = b.arrayErrorTy
+	b.arrayWriteWord32Func = f106
+	var ps107 = ParamSpecList.create(0)
+	ps107.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	ps107.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	let f108 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord32Proven, name: "writeWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps107, listed: false)
+	b.arrayWriteWord32ProvenFunc = f108
+	var ps109 = ParamSpecList.create(0)
+	ps109.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	ps109.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
+	let f110 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps109, listed: true)
+	ft.lists[funcList(ft, f: f110)][funcIndex(ft, f: f110)].errTy = b.arrayErrorTy
+	b.arrayWriteWord16Func = f110
+	var ps111 = ParamSpecList.create(0)
+	ps111.push(ParamSpec.make("at", ty: b.countTy, conv: Convention.convLet))
+	ps111.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
+	let f112 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayWriteWord16Proven, name: "writeWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps111, listed: false)
+	b.arrayWriteWord16ProvenFunc = f112
+	var ps113 = ParamSpecList.create(0)
+	ps113.push(ParamSpec.make("value", ty: b.word64Ty, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord64, name: "appendWord64", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps113, listed: true)
+	var ps114 = ParamSpecList.create(0)
+	ps114.push(ParamSpec.make("value", ty: b.word32Ty, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord32, name: "appendWord32", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps114, listed: true)
+	var ps115 = ParamSpecList.create(0)
+	ps115.push(ParamSpec.make("value", ty: b.word16Ty, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAppendWord16, name: "appendWord16", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps115, listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.arrayOrigin, op: Intrinsic.intrArrayAwaitAny, name: "awaitAny", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ParamSpecList.create(0), listed: true)
 end 'declareArrayMethods'
 

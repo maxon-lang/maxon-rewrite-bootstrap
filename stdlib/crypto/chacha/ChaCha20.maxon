@@ -74,11 +74,11 @@ function chaChaInitialState(key ByteArray, nonce ByteArray) returns ChaChaWords
 	var state = ChaChaWords.create(chaChaBlockWords, zeroed: false)
 	state.append(chaChaConstantWords)
 	for i in 0 upto chaChaKeyWords 'keyWords'
-		state.push(_helpers.readOrderedWord(key, off: i * chaChaWordBytes, width: chaChaWordBytes, limit: key.count(), order: _helpers.ByteOrder.littleEndian) as ChaChaWord)
+		state.push((try key.readWord32(i * chaChaWordBytes) otherwise panic("chaChaInitialState: the key was checked to hold its words")) as ChaChaWord)
 	end 'keyWords'
 	state.push(chaChaZeroWord)
 	for i in 0 upto chaChaNonceWords 'nonceWords'
-		state.push(_helpers.readOrderedWord(nonce, off: i * chaChaWordBytes, width: chaChaWordBytes, limit: nonce.count(), order: _helpers.ByteOrder.littleEndian) as ChaChaWord)
+		state.push((try nonce.readWord32(i * chaChaWordBytes) otherwise panic("chaChaInitialState: the nonce was checked to hold its words")) as ChaChaWord)
 	end 'nonceWords'
 	return state
 end 'chaChaInitialState'

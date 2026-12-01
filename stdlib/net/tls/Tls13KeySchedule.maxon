@@ -230,7 +230,7 @@ end 'tls13Expand'
 function tls13ExpandWith(key sha2.HmacKey, label String, context ByteArray, length sha2.HkdfOutputLength) returns ByteArray
 	let fullLabel = "{tls13LabelPrefix}{label}".toByteArray()
 	var info = ByteArray.create(0)
-	_helpers.appendOrderedWord(info, word: length as OrderedWord, width: tls13LengthFieldBytes, order: _helpers.ByteOrder.bigEndian)
+	info.appendWord16((length as Word16).byteSwapped())
 	info.push(try fullLabel.count() as Byte otherwise panic("out of range"))
 	info.append(fullLabel)
 	info.push(try context.count() as Byte otherwise panic("out of range"))

@@ -1039,6 +1039,19 @@ var tableFunctions = []function{
 	{Owner: "Array", Name: "readWord32", Params: []string{"at Count"}, Result: "Word32", Intrinsic: "ArrayReadWord32Proven", Field: "ArrayReadWord32Proven", Requires: requiresRoom, Width: 4},
 	{Owner: "Array", Name: "readWord16", Params: []string{"at Count"}, Result: "Word16", Throws: "ArrayError", Intrinsic: "ArrayReadWord16", Checked: true, Requires: requiresRoom, Width: 2, Proven: "ArrayReadWord16Proven"},
 	{Owner: "Array", Name: "readWord16", Params: []string{"at Count"}, Result: "Word16", Intrinsic: "ArrayReadWord16Proven", Field: "ArrayReadWord16Proven", Requires: requiresRoom, Width: 2},
+	// writeWord64, writeWord32 and writeWord16 of a ByteArray write a word over the bytes from the argument on, the word's least
+	// significant byte at the argument on every target, as readWord reads it, and fail with indexOutOfBounds where the room is
+	// not inside count(); appendWord64, appendWord32 and appendWord16 add the word's bytes in that order after the last, so
+	// the count only grows. The checker holds both to an array of bytes (checkArrayWriteWordArgs), as it does readWord.
+	{Owner: "Array", Name: "writeWord64", Self: "mutates", Params: []string{"at Count", "value Word64"}, Throws: "ArrayError", Intrinsic: "ArrayWriteWord64", Checked: true, Requires: requiresRoom, Width: 8, Count: countKeep, Proven: "ArrayWriteWord64Proven"},
+	{Owner: "Array", Name: "writeWord64", Self: "mutates", Params: []string{"at Count", "value Word64"}, Intrinsic: "ArrayWriteWord64Proven", Field: "ArrayWriteWord64Proven", Requires: requiresRoom, Width: 8, Count: countKeep},
+	{Owner: "Array", Name: "writeWord32", Self: "mutates", Params: []string{"at Count", "value Word32"}, Throws: "ArrayError", Intrinsic: "ArrayWriteWord32", Checked: true, Requires: requiresRoom, Width: 4, Count: countKeep, Proven: "ArrayWriteWord32Proven"},
+	{Owner: "Array", Name: "writeWord32", Self: "mutates", Params: []string{"at Count", "value Word32"}, Intrinsic: "ArrayWriteWord32Proven", Field: "ArrayWriteWord32Proven", Requires: requiresRoom, Width: 4, Count: countKeep},
+	{Owner: "Array", Name: "writeWord16", Self: "mutates", Params: []string{"at Count", "value Word16"}, Throws: "ArrayError", Intrinsic: "ArrayWriteWord16", Checked: true, Requires: requiresRoom, Width: 2, Count: countKeep, Proven: "ArrayWriteWord16Proven"},
+	{Owner: "Array", Name: "writeWord16", Self: "mutates", Params: []string{"at Count", "value Word16"}, Intrinsic: "ArrayWriteWord16Proven", Field: "ArrayWriteWord16Proven", Requires: requiresRoom, Width: 2, Count: countKeep},
+	{Owner: "Array", Name: "appendWord64", Self: "mutates", Params: []string{"value Word64"}, Intrinsic: "ArrayAppendWord64", Checked: true, Count: countGrow},
+	{Owner: "Array", Name: "appendWord32", Self: "mutates", Params: []string{"value Word32"}, Intrinsic: "ArrayAppendWord32", Checked: true, Count: countGrow},
+	{Owner: "Array", Name: "appendWord16", Self: "mutates", Params: []string{"value Word16"}, Intrinsic: "ArrayAppendWord16", Checked: true, Count: countGrow},
 
 	// A slot array's count, get, push and clear are the array's, at the same intrinsics. Its own are the operations that leave
 	// or meet an empty slot, which an array, whose every slot below its count is filled, does not have: create(n), whose n
@@ -1883,6 +1896,7 @@ var entries = []entry{
 	{"ChaCha20XorRange", "rt.chacha.xorRange", "Source", roleCall, "(buffer ByteArray, from, until, key, nonce, counter): the bytes from from to until XORed in place with the key stream"},
 	{"BytesReadWord", "rt.bytes.readWord", "Source", roleCall, "(ByteArray, at, width, bigEndian, error) -> the width bytes from at as a word, the first the most significant where bigEndian; past the end sets the error to indexOutOfBounds"},
 	{"BytesAppendWord", "rt.bytes.appendWord", "Source", roleCall, "(ByteArray, word, width, bigEndian): appends the word's low width bytes, the most significant first where bigEndian"},
+	{"BytesWriteWord", "rt.bytes.writeWord", "Source", roleCall, "(ByteArray, at, word, width): writes the word's low width bytes over those from at on, the least significant first, which the caller checked are inside the array"},
 	{"ServiceNew", "rt.service.new", "Source", roleCall, "(state) -> handle: a service, a cown that holds its state and its mailbox's gate, whose state the factory's behaviour stores when it is 0"},
 	{"ServiceReserve", "rt.service.reserve", "Source", roleCall, "(handle) -> the service's record, or the SendError case plus 1, below the least record (sendRecordFloor): takes a place in the service's mailbox for a message, unless the service is shut down, and slows the sender when the service is behind"},
 	{"ServiceStart", "rt.service.start", "Source", roleCall, "(state address): what the behaviour of a message calls as it starts, which gives its place in the mailbox back and makes the service the one its green thread runs a message of"},
@@ -2247,6 +2261,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"ChaCha20XorRange", "chacha20XorRange(buffer Count, from Count, until Count, key Count, nonce Count, counter Count)"},
 	{"BytesReadWord", "bytesReadWord(array Count, at Count, width Count, bigEndian Bool, errorAddress Count) Count"},
 	{"BytesAppendWord", "bytesAppendWord(array Count, word Count, width Count, bigEndian Bool)"},
+	{"BytesWriteWord", "bytesWriteWord(array Count, at Count, word Count, width Count)"},
 	{"ServiceNew", "serviceCreate(state Count) Count"},
 	{"ServiceReserve", "serviceReserve(handle Count) Count"},
 	{"ServiceStart", "serviceStart(state Count)"},

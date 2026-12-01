@@ -781,6 +781,28 @@ export type Selector
 		end 'arch'
 	end 'storeIndexedByte'
 
+	// storeWidth stores the low bytes bytes of src, 2, 4 or 8, at the address base.
+	function storeWidth(mutates self, base MReg, src MReg, bytes Count)
+		match arch 'arch'
+			x64 then self.target(x64StoreOfWidth(bytes), a: base, b: src, c: noMReg, aux: 0, imm: 0)
+			arm64 then self.arm64Instr(arm64StoreOfWidth(bytes), a: src, b: base, c: noMReg, aux: 0, imm: 0)
+		end 'arch'
+	end 'storeWidth'
+
+	// wordWidthArg is the width in bytes, 2, 4 or 8, of a word that a call of rt.bytes.writeWord or rt.bytes.appendWord, its
+	// arguments from start, writes, where the call states it as a constant and, for an append, the little-endian order; 0
+	// for any other call, which the entry serves.
+	function wordWidthArg(f ir.IrFunction, symbol ir.Rt, start Count) returns Count
+		let widthAt = 3 if symbol == ir.Rt.rtBytesWriteWord else 2 as Count
+		if not self.definedBy(f, r: f.args[try start + widthAt otherwise panic("backend: an argument past the pool")], op: ir.Opcode.opConst) then return 0
+		let bytes = self.constantArg(f, start: start, index: widthAt)
+		if bytes != 2 and bytes != 4 and bytes != 8 then return 0
+		if symbol == ir.Rt.rtBytesWriteWord then return bytes
+		if not self.definedBy(f, r: f.args[try start + 3 otherwise panic("backend: an argument past the pool")], op: ir.Opcode.opConst) then return 0
+		if self.constantArg(f, start: start, index: 3) != 0 then return 0
+		return bytes
+	end 'wordWidthArg'
+
 	// storeIndexedWord stores the word src at an index of the buffer at base.
 	function storeIndexedWord(mutates self, base MReg, index MReg, src MReg)
 		match arch 'arch'
@@ -1228,10 +1250,21 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	// An element of an array of records held in place is written in place where its size is a constant, as lowering gives it.
 	let records = symbol == ir.Rt.rtRecsElem or symbol == ir.Rt.rtRecsOpen
 	let sized = records and sel.definedBy(fn, r: fn.args[nextCount(nextCount(start))], op: ir.Opcode.opConst)
-	if not ir.writtenInPlace(symbol) or (reads and ins.dst == ir.noReg) or (records and not sized) 'call'
+	// A word written over a byte array's bytes or appended to it is written in place where its width is a constant whole
+	// word, and an appended one where its order is the little-endian one, as writeWord and appendWord give them.
+	let words = symbol == ir.Rt.rtBytesWriteWord or symbol == ir.Rt.rtBytesAppendWord
+	let wordWidth = sel.wordWidthArg(fn, symbol: symbol, start: start) if words else 0 as Count
+	if not ir.writtenInPlace(symbol) or (reads and ins.dst == ir.noReg) or (records and not sized) or (words and wordWidth == 0) 'call'
 		sel.callWords(fn, symbol: ir.rtSymbol(symbol), start: start, count: ir.callRuntimeArgsCount(ins), dst: ins.dst)
 		return
 	end 'call'
+	if symbol == ir.Rt.rtBytesWriteWord 'writeWord'
+		// The lowering checked the room, or the checker proved it, so the word is one store at the index.
+		let data = sel.load(argAt(fn, start: start, index: 0), disp: imm32Of(arrayDataOffset))
+		let at = sel.elementAddress(data, index: argAt(fn, start: start, index: 1), shift: 0)
+		sel.storeWidth(at, src: argAt(fn, start: start, index: 2), bytes: wordWidth)
+		return
+	end 'writeWord'
 	if not reads and not opens and ins.dst != ir.noReg 'result'
 		panic("backend: {ir.rtSymbol(symbol)} is written in place and gives no result, and this call keeps one")
 	end 'result'
@@ -1292,7 +1325,21 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		sel.storeIndexedByte(data, index: index, src: argAt(fn, start: start, index: 2))
 		sel.args.clear()
 		sel.jumpTo(done)
-	end 'bytesInsert' else if symbol == ir.Rt.rtStrByteAt 'stringByteAt'
+	end 'bytesInsert' else if symbol == ir.Rt.rtBytesAppendWord 'appendWord'
+		// The room past the length holds the word where the capacity does: the length grows by the width and the word is one
+		// store where the length was; a buffer that has to grow is the entry's.
+		let length = sel.load(box, disp: imm32Of(arrayLengthOffset))
+		let room = sel.offset(length, disp: imm32Of(wordWidth))
+		let capacity = sel.load(box, disp: imm32Of(arrayCapacityOffset))
+		sel.compare(room, b: capacity)
+		sel.branchTo(MCond.above, block: slow)
+		sel.store(box, disp: imm32Of(arrayLengthOffset), src: room)
+		let data = sel.load(box, disp: imm32Of(arrayDataOffset))
+		let at = sel.elementAddress(data, index: length, shift: 0)
+		sel.storeWidth(at, src: index, bytes: wordWidth)
+		sel.args.clear()
+		sel.jumpTo(done)
+	end 'appendWord' else if symbol == ir.Rt.rtStrByteAt 'stringByteAt'
 		// A String that holds its bytes in its words has its byte read from them.
 		let held = sel.mir.addBlock()
 		sel.branchIfInline(sel.secondOf(fn.args[start]), block: held)
@@ -1942,3 +1989,17 @@ export function emitModule(p ast.Project, mutates ms ast.ModuleState, fns ir.IrF
 	clock = exchange(sel.allocator.spiller.clock, value: EmitClock.off())
 	return exchange(sel.u, value: CodeUnit.new())
 end 'emitModule'
+
+// x64StoreOfWidth is the x64 store of the low bytes bytes of a register, 2, 4 or 8.
+function x64StoreOfWidth(bytes Count) returns X64Form
+	if bytes == 2 then return X64Form.storeBaseDispReg16
+	if bytes == 4 then return X64Form.storeBaseDispReg32
+	return X64Form.storeBaseDispReg
+end 'x64StoreOfWidth'
+
+// arm64StoreOfWidth is the arm64 store of the low bytes bytes of a register, 2, 4 or 8.
+function arm64StoreOfWidth(bytes Count) returns Arm64Form
+	if bytes == 2 then return Arm64Form.strhOff
+	if bytes == 4 then return Arm64Form.str32Off
+	return Arm64Form.str64Off
+end 'arm64StoreOfWidth'

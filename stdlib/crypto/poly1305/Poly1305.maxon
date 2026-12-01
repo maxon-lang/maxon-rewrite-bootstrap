@@ -104,8 +104,8 @@ public type Poly1305
 		let tag0 = poly1305Add(low, right: s0, carry: poly1305ZeroWord)
 		let tag1 = high + s1 + poly1305Carry(low, right: s0, carry: poly1305ZeroWord)
 		var tag = ByteArray.create(poly1305BlockBytes, zeroed: false)
-		_helpers.appendOrderedWord(tag, word: tag0 as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
-		_helpers.appendOrderedWord(tag, word: tag1 as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
+		tag.appendWord64(tag0 as Word64)
+		tag.appendWord64(tag1 as Word64)
 		return tag
 	end 'mac'
 end 'Poly1305'
@@ -126,8 +126,8 @@ function poly1305Finish(key ByteArray, h0 Poly1305Word, h1 Poly1305Word, h2 Poly
 	let tag0 = poly1305Add(low, right: s0, carry: poly1305ZeroWord)
 	let tag1 = high + s1 + poly1305Carry(low, right: s0, carry: poly1305ZeroWord)
 	var tag = ByteArray.create(poly1305BlockBytes, zeroed: false)
-	_helpers.appendOrderedWord(tag, word: tag0 as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
-	_helpers.appendOrderedWord(tag, word: tag1 as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
+	tag.appendWord64(tag0 as Word64)
+	tag.appendWord64(tag1 as Word64)
 	return tag
 end 'poly1305Finish'
 
@@ -155,8 +155,8 @@ type Poly1305Aead
 
 	export function tag(additionalBytes Count, textBytes Count) returns ByteArray
 		var lengths = ByteArray.create(poly1305BlockBytes, zeroed: false)
-		_helpers.appendOrderedWord(lengths, word: additionalBytes as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
-		_helpers.appendOrderedWord(lengths, word: textBytes as OrderedWord, width: poly1305HalfBlockBytes, order: _helpers.ByteOrder.littleEndian)
+		lengths.appendWord64(additionalBytes as Word64)
+		lengths.appendWord64(textBytes as Word64)
 		let (f0, f1, f2) = poly1305Absorb(r0, r1: r1, start0: h0, start1: h1, start2: h2, data: lengths, from: 0, until: poly1305BlockBytes)
 		return poly1305Finish(key, h0: f0, h1: f1, h2: f2)
 	end 'tag'

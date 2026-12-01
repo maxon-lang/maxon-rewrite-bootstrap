@@ -62,7 +62,7 @@ function tlsPlatformVerify(leaf ByteArray, intermediates ByteArrays, host x509.X
 	let status = __Builtins.platformVerifyChain(built, given, tlsPlatformHostBytes(host), try time as Count otherwise 0)
 	if status == tlsPlatformCannotAsk then throw TlsPlatformOutcome.unavailable
 	if status != 0 then throw TlsPlatformOutcome.refused(tlsPlatformFailure(status))
-	let top = _helpers.readOrderedWord(built, off: 0, width: tlsDerLengthBytes, limit: built.count(), order: _helpers.ByteOrder.littleEndian) as Count
+	let top = (try built.readWord64(0) otherwise panic("tlsPlatformVerify: the platform writes its first word whole")) as Count
 	try tlsPlatformChecks(tlsChainsOf(built), top: top, host: host, purpose: purpose) otherwise (failure) 'refused'
 		throw TlsPlatformOutcome.refused(failure)
 	end 'refused'
@@ -158,11 +158,11 @@ function tlsChainsOf(built ByteArray) returns TlsChainList
 	var chains = TlsChainList.create(0)
 	var at = tlsDerLengthBytes as ElementIndex
 	while at < built.count() 'eachChain'
-		let count = _helpers.readOrderedWord(built, off: at, width: tlsDerLengthBytes, limit: built.count(), order: _helpers.ByteOrder.littleEndian) as Count
+		let count = (try built.readWord64(at as Count) otherwise panic("tlsChainsOf: the runtime writes whole counts")) as Count
 		at = at + tlsDerLengthBytes
 		var chain = ByteArrays.create(0)
 		for _ in 0 upto count 'eachCertificate'
-			let size = _helpers.readOrderedWord(built, off: at, width: tlsDerLengthBytes, limit: built.count(), order: _helpers.ByteOrder.littleEndian) as Count
+			let size = (try built.readWord64(at as Count) otherwise panic("tlsChainsOf: the runtime writes whole lengths")) as Count
 			let start = try at + tlsDerLengthBytes otherwise panic("out of range")
 			chain.push(try built.slice(start, endIndex: try start + size otherwise panic("out of range")) otherwise panic("tlsChainsOf: the runtime writes whole certificates"))
 			at = try start + size otherwise panic("out of range")
@@ -189,7 +189,7 @@ function tlsWithoutTrailingDot(bytes ByteArray) returns ByteArray
 end 'tlsWithoutTrailingDot'
 
 function tlsAppendDer(mutates list ByteArray, der ByteArray)
-	_helpers.appendOrderedWord(list, word: der.count() as OrderedWord, width: tlsDerLengthBytes, order: _helpers.ByteOrder.littleEndian)
+	list.appendWord64(der.count() as Word64)
 	list.append(der)
 end 'tlsAppendDer'
 
