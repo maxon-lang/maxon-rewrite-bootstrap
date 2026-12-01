@@ -183,6 +183,7 @@ end 'brandSpelling'
 // to the place's typealias re-brands at no cost, and is what fix writes. wrong says where the value goes, reported at at.
 function refusesBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, expected ast.Brand, wrong Mismatch, at diag.U32, mutates errs diag.ErrorList) returns bool
 	if expected == ast.noBrand then return false
+	if e != 0 and ms.tree().kindOf(e) == ast.NodeKind.collectionLitExpr then return refusesElementBrands(c, p: p, ms: ms, literal: e, expected: ast.elemBrandOf(p, ms: ms, b: expected), errs: errs)
 	let got = brandOf(c, p: p, ms: ms, e: e)
 	if not brandsConflict(p, ms: ms, expected: expected, got: got) then return false
 	var fix = diag.Fix.none()
@@ -190,6 +191,24 @@ function refusesBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(brandName(p, b: expected), got: brandName(p, b: got), castable: false), fix: fix, errs: errs)
 	return true
 end 'refusesBrand'
+
+// refusesElementBrands refuses an element of the array literal that carries another brand than expected, the brand of the
+// elements of the place the literal goes to: a literal carries no brand of its own, and maxon judges each element as `push`
+// judges the value it stores. An element that is itself written from a literal (`B from [1]`) is a literal there too, and
+// carries none, as in maxon.
+function refusesElementBrands(c Checker, p ast.Project, ms ast.ModuleState, literal ast.NodeID, expected ast.Brand, mutates errs diag.ErrorList) returns bool
+	if expected == ast.noBrand then return false
+	let elems = ast.collectionLitExprElemsRef(ms.tree(), id: literal)
+	for i in 0 upto ms.tree().listLen(elems) 'each'
+		let el = ms.tree().listAt(elems, index: i) as ast.NodeID
+		if ms.tree().kindOf(el) == ast.NodeKind.fromExpr then continue 'each'
+		if refusesBrand(c, p: p, ms: ms, e: el, expected: expected, wrong: Mismatch.argument(argumentLabel(elementParamName), element: true), at: offsetOf(c, p: p, ms: ms, node: el), errs: errs) then return true
+	end 'each'
+	return false
+end 'refusesElementBrands'
+
+// elementParamName is the name of the parameter of `push` that takes the element, which a refused element of a literal is named by.
+let elementParamName = "value"
 
 // refusesAssignedBrand refuses the value of an assignment to a variable or a field that carries another brand than the place
 // (refusesBrand). A variable of no brand takes the brand of the first value of one stored into it, in the order of the

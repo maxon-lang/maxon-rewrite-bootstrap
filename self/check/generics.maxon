@@ -380,7 +380,7 @@ function witnessMatches(c Checker, p ast.Project, mutates ms ast.ModuleState, m 
 		ret = ast.substituteType(ms.types, reads: p.types, t: ret, params: generics, args: args)
 		err = ast.substituteType(ms.types, reads: p.types, t: err, params: generics, args: args)
 	end 'ofInterface'
-	if not sameSpecs(specs, b: wantSpecs) or ret != wantReturn or err != wantError then return false
+	if not sameSpecs(p, ms: ms, a: specs, b: wantSpecs) or not unnamedSlotMet(p, ms: ms, have: ret, want: wantReturn) or err != wantError then return false
 	if not meetsResult(p, ms: ms, have: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).result, want: wantResult, t: ret) then return false
 	return sameBrands(p, ms: ms, specs: specs, want: wantSpecs, ret: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).retBrand, wantRet: wantBrand)
 end 'witnessMatches'
@@ -469,13 +469,24 @@ end 'conformanceTo'
 
 // sameSpecs is whether two parameter lists take the same types under the same conventions, as maxon matches a conformer's
 // method to a requirement: the names a conformer gives its parameters are its own.
-function sameSpecs(a ast.ParamSpecList, b ast.ParamSpecList) returns bool
+function sameSpecs(p ast.Project, ms ast.ModuleState, a ast.ParamSpecList, b ast.ParamSpecList) returns bool
 	if a.count() != b.count() then return false
 	for i in 0 upto a.count() 'each'
-		if a[i].ty != b[i].ty or a[i].conv != b[i].conv then return false
+		if not unnamedSlotMet(p, ms: ms, have: a[i].ty, want: b[i].ty) or a[i].conv != b[i].conv then return false
 	end 'each'
 	return true
 end 'sameSpecs'
+
+// unnamedSlotMet is whether a method's parameter or result of type have meets a requirement's of type want: the same type,
+// or, where the requirement's is the unnamed full range of integers or floats (an associated type bound to a bare 'int' or
+// 'float'), an alias of that kind, at a parameter and at the result alike, as maxon's builtinMeetsType lets a named value
+// decay into an unnamed slot.
+function unnamedSlotMet(p ast.Project, ms ast.ModuleState, have ast.TypeID, want ast.TypeID) returns bool
+	if have == want then return true
+	if want == p.builtins.anon64Ty then return typeIsNamedInt(ms.types, reads: p.types, t: have)
+	if want == p.builtins.anonFloatTy then return typeIsNamedFloat(ms.types, reads: p.types, t: have)
+	return false
+end 'unnamedSlotMet'
 
 // signatureText is a method as maxon lists it in an incomplete implementation.
 function signatureText(p ast.Project, ms ast.ModuleState, name String, isStatic bool, specs ast.ParamSpecList, ret ast.TypeID, err ast.TypeID, result ast.ResultConv, retBrand ast.Brand) returns String

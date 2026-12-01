@@ -4856,7 +4856,9 @@ library's are brands alike, whatever their visibility. A brand is compared only 
 What carries one: a parameter, a field, a payload and a result as declared, a local as its value, a match binding as its
 payload, a `Self` result as its receiver (or the typealias of its static call), a `Self` parameter (`equals`' operand, the
 right side of `==`) as its receiver, and a cast as its target. A literal, an instance written out, a call of a function that
-declares no typealias and a merge of values of no brand carry none, and fit any brand; any value fits a place of no brand. A
+declares no typealias and a merge of values of no brand carry none, and fit any brand; any value fits a place of no brand. An
+array literal at a place of a brand (an argument, `Rows from [b]`) has each element judged against the brand of the place's
+elements, as `push` judges it, but for an element written from a literal itself (`B from [1]`), which carries none there. A
 `var` of no brand takes the brand of its first branded store and keeps it; where that first store is of another `var` of no
 brand yet, it takes the brand that `var` settles on, settled at the end of the function in the order of the first stores (a
 `var` whose source is the one being settled takes the brand of its own first branded store). `return` re-brands as it
@@ -5028,7 +5030,10 @@ end 'wrap'
   parentheses, as any type arguments: `type IntCur implements Cursor with Integer`, `type Both implements Duo with
   (Score, Weight)`, `type Holder uses E implements Cursor with E`. A conformance that binds none is `E3016` (`Type
   'Broken' does not define required associated type 'Element' ...`), any other count `E2056`, and each method is
-  checked against the requirement with the bound types in place of the associated ones. A bound binds them all
+  checked against the requirement with the bound types in place of the associated ones. A bare `int` or `float` bound
+  there (`implements Taker with float`) is the unnamed full range of its kind, which a method's parameter or result written
+  with any alias of that kind meets (`take(e Real)`, `give() returns Real`), as maxon lets a named value decay into an
+  unnamed slot; an alias bound there is met only by itself. A bound binds them all
   (`where S implements Cursor with E`, `E2056` otherwise), so a call through it is typed in the generic body once:
   `s.current()` is an `E`. A call infers a type parameter that a bound binds from what the argument's declaration binds
   (`first(IntCur.create(5))` with `where S implements Cursor with E` takes `E` as `Integer`), and an argument whose
@@ -5053,7 +5058,7 @@ end 'wrap'
   `typealias Items = Array with Element`, or `typealias Name = int(0 to 99)`. It is a declaration of the module like a
   top-level one, named `Pool.Items` in messages, with the type as its scope: the bare name spells it in the type's
   own body (a field, a signature, an expression such as `Items.create(0)`) and shadows a module typealias of the same name
-  there, and the type's parameters are in scope in its target, so `Items` of `Pool with Element` is the instance at the
+  there, but not the type's own name, which stays the type in its body as in maxon, and the type's parameters are in scope in its target, so `Items` of `Pool with Element` is the instance at the
   type's own parameter. The body of a type with no type parameters has one instance, so its typealias of an instance or of a function type is also the bare name of that type in every file of the module (`Bag.create(0)`, `returns Bag`), as in maxon (`ast.indexFileScopeMembers`); a ranged or tuple one, one of a generic type, an interface or an extension, and a name that a declaration of the module or another such member takes, has none. Declaring one twice in a body is `E3061`. A field that holds the type again over a type built from its parameters (`var kids as Array with (Nest with (T, Cell with U))`) is `E3184`, since its instances never end; so is one that holds another generic type over its own parameters that holds this one again, and the error is at the field, before the `E4014` of a type that contains itself. A field of a function type has a finite layout whatever its parameters and result name, so growth through one is no error. An `interface`'s body declares
   them the same way, over its own parameters, and a requirement spells one by its bare name; the interface's typealias is no member that
   `Holder.Items` names (`E3011`), nor is it one that another typealias of the interface names (`typealias Nested = Array with Items` in it is
@@ -7720,7 +7725,9 @@ their rule).
 - `extension`: there is no `typealias` in the extension of an enum or a union, and none of `Set` or other library types
   the compiler does not have. A typealias of an extension of an interface names the interface's associated types as its
   methods do: `typealias ElementArray = Array with Element` in `extension Iterable` is an array of each conformer's
-  `Element` where a method that names it is instantiated. An extension of an interface is Hylo's: its body is checked once, generic over the
+  `Element` where a method that names it is instantiated. It is the extension's for every conformer: a conformer that declares
+  a typealias of that name in its own body keeps its own there, and the extension's methods still read the extension's,
+  where maxon's copy of the extension for that conformer reads the conformer's. An extension of an interface is Hylo's: its body is checked once, generic over the
   conformer, where maxon parses it again for each conformer with the conformer's names in scope, so there it may use what
   one conformer has (a field, a method the interface does not require, an operator or a value of another type for an
   associated type) and its errors name the conformer (`type 'Square1' has no field named 'spare'`, here `'Self'`). Its

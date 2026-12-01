@@ -1601,11 +1601,12 @@ function refuseSurplusList(c Checker, p ast.Project, ms ast.ModuleState, argsRef
 end 'refuseSurplusList'
 
 // resolveBindingArg resolves a type that a conformance or a bound binds an associated type to. A bare 'int' or 'float' is the
-// full range of its kind there, as in maxon, where an argument of a type argument list may be neither.
+// full range of its kind there, as in maxon, where an argument of a type argument list may be neither: the unnamed range,
+// which no alias names, so a method that spells an alias of its kind meets a requirement written over it (unnamedSlotMet).
 function resolveBindingArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, selfTy ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let bare = bareNumberName(p, ms: ms, tr: tr)
-	if bare == "int" then return p.builtins.fullRangeIntTy
-	if bare == "float" then return p.builtins.fullRangeFloatTy
+	if bare == "int" then return p.builtins.anon64Ty
+	if bare == "float" then return p.builtins.anonFloatTy
 	return resolveTypeArg(c, p: p, ms: ms, tr: tr, selfTy: selfTy, buffer: false, errs: errs)
 end 'resolveBindingArg'
 

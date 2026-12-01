@@ -308,7 +308,7 @@ function main() returns ExitCode
 	var b = B.create(0)
 	b.push(1)
 	let rows = Rows from [b]
-	return try rows.count() as ExitCode otherwise panic("out of range")
+	return rows.count() as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -360,7 +360,7 @@ function main() returns ExitCode
 	first.push(1)
 	var second = B.create(0)
 	second.push(2)
-	return try width([first, second]) as ExitCode otherwise panic("out of range")
+	return width([first, second]) as ExitCode
 end 'main'
 ```
 ```maxoncstderr

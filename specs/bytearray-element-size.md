@@ -551,6 +551,7 @@ error E3005: specs/bytearray-element-size/byte-string-global-refused-when-a-byte
 ```
 
 <!-- test: readers-own-byte-decides-which-literal-bytes-fit -->
+<!-- skip: language difference: a byte string is always the built-in ByteArray, where maxon gives it the program's own Byte alias and checks each byte against its range (README, Where it differs from Maxon: ByteArray is a built-in typealias) -->
 ### A byte legal under ONE file's `Byte` stays legal there while a sibling file's is narrower
 The RANGE half of the rule that the reading file's `Byte` decides: `wide.maxon`'s literal is checked against `wide.maxon`'s `int(0 to u8.max)`, and `main.maxon`'s
 against its own `int(0 to 100)`. Both declarations are unmarked, so each file sees exactly one `Byte`.
@@ -569,13 +570,13 @@ export typealias Integer = int(i64.min to i64.max)
 // --- file: main.maxon
 typealias Byte = int(0 to 100)
 
-function narrow(b Byte) returns wide.Integer
+function narrow(b Byte) returns Integer
 	return b
 end 'narrow'
 
 function main() returns ExitCode
 	let mine = b"\x41"
-	return try wide.anyByte(narrow(try (try mine.get(0) otherwise 0) as Byte otherwise panic("out of range"))) as ExitCode otherwise panic("out of range")
+	return anyByte(narrow(try mine.get(0) otherwise 0)) as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -2297,6 +2298,7 @@ end 'main'
 ```
 
 <!-- test: a-bare-byte-means-the-sibling-export-and-so-does-the-literal -->
+<!-- skip: language difference: a byte string is always the built-in ByteArray, where maxon gives it the program's own Byte alias and checks each byte against its range (README, Where it differs from Maxon: ByteArray is a built-in typealias) -->
 The library's `Byte` never takes part in an ambiguity, so the bare `Byte` means `sibling.maxon`'s export,
 and so does the `b"hi"` literal's element. The export fits one byte, so the literal is legal, and `-` meets
 one declaration on both sides: `104 - 56`.

@@ -56,7 +56,10 @@ function checkFromCollection(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	if not bare then want = ty
 	let literal = checkExpecting(c, p: p, ms: ms, e: value, want: want, errs: errs)
 	if literal == ast.noType then return ast.noType
-	if not bare then return ty
+	if not bare 'stated'
+		_ = refusesBrand(c, p: p, ms: ms, e: value, expected: typeNameBrand(p, ms: ms, node: ast.fromExprHead(ms.tree(), id: e)), wrong: Mismatch.expectedGot, at: offsetOf(c, p: p, ms: ms, node: value), errs: errs)
+		return ty
+	end 'stated'
 	var args = ast.TypeIDList.create(0)
 	let element = ast.typeArgAt(ms.types, reads: p.types, t: literal, index: 0)
 	args.push(element if ast.originOf(ms.types, reads: p.types, t: ty) == p.builtins.arrayOrigin else growableElement(p, ms: ms, element: element))

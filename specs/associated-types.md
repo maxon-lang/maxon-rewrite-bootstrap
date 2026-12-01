@@ -1744,7 +1744,7 @@ type Runner implements Taker with float
 	let base as Integer
 
 	function take(e Real) returns Integer
-		return base + (20 if e > 19.0 else 0)
+		return try base + (20 if e > 19.0 else 0) otherwise panic("out of range")
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -1830,7 +1830,7 @@ type Runner implements Taker with float
 	let base as Integer
 
 	function take(e Real) returns Integer
-		return base + (20 if e > 19.0 else 0)
+		return try base + (20 if e > 19.0 else 0) otherwise panic("out of range")
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -2077,7 +2077,7 @@ type FloatRunner implements Taker with float
 	let base as Integer
 
 	function take(e Real) returns Integer
-		return base + (20 if e > 19.0 else 0)
+		return try base + (20 if e > 19.0 else 0) otherwise panic("out of range")
 	end 'take'
 
 	static function create(base Integer) returns Self
@@ -2446,7 +2446,7 @@ type FloatRunner implements Derived with float
 	let base as Integer
 
 	function take(e Real) returns Integer
-		return self.base + (20 if e > 19.0 else 0)
+		return try self.base + (20 if e > 19.0 else 0) otherwise panic("out of range")
 	end 'take'
 
 	function extra() returns Integer

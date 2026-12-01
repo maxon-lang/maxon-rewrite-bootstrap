@@ -524,6 +524,8 @@ associated-types.md: an-unclaimed-dispatch-of-another-requirement-does-not-read-
 associated-types.md: associated-type-in-param
 associated-types.md: associated-types.a-generic-conformers-binding-is-resolved-through-its-own-instance
 associated-types.md: associated-types.a-held-position-carries-its-own-with-arguments-through-the-dispatch
+associated-types.md: associated-types.assoc-bound-to-float-returned-through-an-alias @x64-windows,x64-linux
+associated-types.md: associated-types.conformers-disagree-but-nothing-dispatches @x64-windows,x64-linux
 associated-types.md: associated-types.disagreement-in-a-requirement-no-dispatch-reaches
 associated-types.md: associated-types.existential-field-at-an-opaque-claim-is-filled-directly-through-a-concrete-instance
 associated-types.md: associated-types.existential-field-at-an-opaque-claim-is-filled-through-a-checked-parameter
@@ -4227,7 +4229,7 @@ immutable-constants.md: a-constant-module-let-is-read-by-a-reading-parameter-and
 immutable-constants.md: a-constant-module-let-is-stored-into-an-immutable-field
 immutable-constants.md: a-constant-module-let-passed-to-a-parameter-a-plain-field-keeps-is-read-only-for-the-caller
 immutable-constants.md: a-constant-name-kept-by-a-field-an-element-and-a-map-key-is-frozen-into-an-array
-immutable-constants.md: a-constant-record-of-let-values-is-stored-in-a-plain-field @arm64-macos
+immutable-constants.md: a-constant-record-of-let-values-is-stored-in-a-plain-field
 immutable-constants.md: a-constant-static-let-passed-to-a-parameter-a-plain-field-keeps-is-read-only-for-the-caller
 immutable-constants.md: a-fresh-frozen-name-is-stored-into-an-immutable-field
 immutable-constants.md: a-frozen-fresh-key-is-inserted-into-a-map-and-a-set
@@ -4388,6 +4390,9 @@ inline-records.md: inline-records.passed-and-returned-through-functions
 inline-records.md: inline-records.sixty-five-bits-stays-a-heap-record
 inline-records.md: inline-records.try-otherwise-over-a-factory-returning-one
 inner-alias-construction.md: a-static-factory-result-is-checked-as-its-own-type
+inner-alias-construction.md: an-inner-alias-shadowing-its-own-type @x64-windows,x64-linux
+inner-alias-construction.md: an-inner-alias-shadowing-its-own-type-loses-IN-BODY-too @x64-windows,x64-linux
+inner-alias-construction.md: an-inner-alias-shadowing-its-own-types-static @x64-windows,x64-linux
 inner-alias-construction.md: another-types-inner-alias-is-restricted
 inner-alias-construction.md: error.an-inner-alias-shadows-a-file-scope-alias-at-the-from-door
 inner-alias-construction.md: error.an-inner-alias-shadows-a-file-scope-alias-at-the-static-door
@@ -6299,7 +6304,9 @@ nested-typed-array-literal.md: nested-typed-array-literal-over-ints
 nested-typed-array-literal.md: nested-typed-array-literal-over-records
 nested-typed-array-literal.md: nested-typed-array-literal-the-same-brand-fits
 nested-typed-array-literal.md: nested-typed-array-literal-three-levels
+nested-typed-array-literal.md: nested-typed-array-literal.error.a-value-of-another-brand @x64-windows,x64-linux
 nested-typed-array-literal.md: nested-typed-array-literal.error.an-element-of-another-instance
+nested-typed-array-literal.md: nested-typed-array-literal.error.an-outer-literal-of-another-brand-at-a-declared-slot @x64-windows,x64-linux
 nested-typed-array-literal.md: nested-typed-array-literal.error.push-refuses-the-same-brand
 netpoll-idle.md: netpoll-idle.a-close-under-a-parked-accept-from-another-owner-is-refused
 netpoll-idle.md: netpoll-idle.an-earlier-timer-interrupts-a-later-wait
@@ -8300,7 +8307,7 @@ services.md: error.a-handle-of-another-service-is-refused
 services.md: error.a-message-argument-that-does-not-implement-the-interface
 services.md: error.a-message-that-awaits-a-peer-of-its-own-type-is-refused
 services.md: error.a-message-that-calls-a-waiting-closure-is-refused
-services.md: error.a-message-that-returns-nothing-and-throws-nothing-has-no-value @arm64-macos
+services.md: error.a-message-that-returns-nothing-and-throws-nothing-has-no-value
 services.md: error.a-message-that-starts-a-waiting-coroutine-is-refused
 services.md: error.a-message-that-waits-through-a-helper-is-refused
 services.md: error.a-message-with-two-awaits-is-refused-at-the-first
@@ -8321,7 +8328,7 @@ services.md: error.a-stored-reply-that-names-the-wrong-errors-is-refused
 services.md: error.a-throwing-factory-spawned-without-try-is-refused
 services.md: error.a-var-read-again-is-not-handed-to-a-function-that-sends-it-shared
 services.md: error.arithmetic-on-a-reply
-services.md: error.awaiting-shutdown-is-refused @arm64-macos
+services.md: error.awaiting-shutdown-is-refused
 services.md: error.bare-try-propagation-of-a-two-member-reply-is-refused
 services.md: error.clone-a-reply
 services.md: error.double-await-of-a-reply
