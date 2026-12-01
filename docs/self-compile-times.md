@@ -352,6 +352,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | df30a759 | Spec tests: maxon's codes for unexported String methods, raw literals and tuple alias cycles; module cycles recorded | 190624 | 1485 | 1513 | 1471 | 7709100 | 721.5 | — | joyces-macbook-pro.local arm64-macos |  | 981 |
 | 2026-12-01 | f0fd41f8 | Spec tests: recorded send errors and file-scoped alias cycles skip; Set's MemberCount and TcpStreamReader | 190634 | 1469 | 1516 | 1472 | 7709996 | 722.9 | — | joyces-macbook-pro.local arm64-macos |  | 976 |
 | 2026-12-01 | cc95a816 | Generics stage 6: a static called through its generic type's bare name may leave a parameter erased | 190721 | 2064 | 2166 | 2073 | 7946872 | 713.0 | 740.8 | desky x64-windows |  | 1482 |
+| 2026-12-01 | 69e2292c | Spec tests: maxon's E2015 for a typealias of a plain name and a field read alone, and E3195 for create without a capacity | 190744 | 1463 | 1508 | 1456 | 7714860 | 719.9 | — | joyces-macbook-pro.local arm64-macos |  | 979 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
