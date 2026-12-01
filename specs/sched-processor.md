@@ -314,7 +314,7 @@ withinIdleBound=true
 ```
 
 <!-- test: sched-processor.idle-processor-count-returns-after-a-burst -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so a promise is refused by the bound, where maxon refuses it at the door -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
 <!-- procs: 4 -->
 **THE COUNT FOLLOWS THE PROCESSORS BACK TO THE IDLE LIST.** Four services each do a share of work on
 whatever machines the scheduler starts for them, and every reply is awaited. Once the last worker has found

@@ -6939,8 +6939,11 @@ the checker reports where Maxon's parser does, as it needs the type of the value
   (`Process.enterBackgroundPriority()`) once its worker branch is past, so its workers and test binaries inherit it.
   minimaxon does so for `test`, `selftest`, `fuzz`, `build` and `check` as well, and its gate lowers itself the same way.
 - **A copying door bounds its element Copyable.** A method of a collection that hands out a copy of an element (`get`,
-  `first`, `last`, `append`, `filter`) takes the element type Copyable, so a promise there is refused by the bound
-  (`E3017`), where maxon refuses it at the door (`E3141`). Both refuse the same programs.
+  `first`, `last`, `append`, `filter`) takes the element type Copyable, so an element that is not Copyable is refused
+  there by the bound (`E3017`): a promise, which maxon refuses at the door (`E3141`), and a noncopyable record or a value
+  that holds one, which maxon's `get` reads in place and its `append` copies, a unique value among them. A door that only
+  moves an element in or out, drops it or reads it in place (`push`, `pop`, `remove`, a `Map`'s `upsert` and `remove`, a
+  `Cell`'s `fill`, `held` and `take`) takes any element, bounded `Droppable` alone where it drops one.
 - **Frozen and fresh data are different types.** A frozen value has the type `frozen with T` (see "Immutable values"), so a
   match, a ternary, an assignment or a result that joins frozen and fresh data is a type error (`E3005`), where maxon gives
   the joined value the read-only side and refuses a write through it (`E3197`).

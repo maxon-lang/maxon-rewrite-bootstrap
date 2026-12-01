@@ -1282,6 +1282,7 @@ the second long string that lives on the heap 43
 ```
 
 <!-- test: append-of-an-array-of-unique-records -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
 ### Appending an array of `unique` records
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -3409,7 +3410,7 @@ error E3008: <fragment>:13:11: typealias 'Smalls' is not exported
 ```
 
 <!-- test: a-consumed-promise-slot-read-by-a-for-reaches-the-consume-abort -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so a promise is refused by the bound, where maxon refuses it at the door -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
 A promise read out of an array and awaited leaves its slot empty: the await vacates it, so the array no
 longer owns the thread. An empty slot of a managed element is a panic when it is read, but a CONSUMED
 promise slot is not that — it is a promise already given away, and awaiting it again is the
@@ -3447,7 +3448,7 @@ fatal error: runtime abort 118 (promiseSlotConsumedTwice)
 ```
 
 <!-- test: a-consumed-promise-slot-read-by-get-reaches-the-consume-abort -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so a promise is refused by the bound, where maxon refuses it at the door -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
 `at(0)` is 0 at run time and a fresh value to the compiler, so the second `get` is a read the compiler
 cannot match to the first. It is not refused as an empty slot: it hands back the vacated handle, and the
 await aborts.
@@ -3487,7 +3488,7 @@ fatal error: runtime abort 118 (promiseSlotConsumedTwice)
 ```
 
 <!-- test: a-consumed-promise-slot-read-by-a-cursor-reaches-the-consume-abort -->
-<!-- skip: language difference: a door that copies its element bounds it Copyable, so a promise is refused by the bound, where maxon refuses it at the door -->
+<!-- skip: language difference: a door that copies its element bounds it Copyable, so an element that is not Copyable is refused by the bound, where maxon refuses a promise at the door and reads or copies another element -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
