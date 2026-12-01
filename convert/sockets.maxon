@@ -673,7 +673,7 @@ function closeAtScopeEnds(consumes lines SourceLines) returns SourceLines
 		end 'ifLet'
 		if last.found and not exits(try lines.get(last.at) otherwise panic("out of range")) and not endsEndlessLoop(lines, last: last.at) and stop <= lines.count() 'end'
 			var texts = StringArray.create(0)
-			texts.push("{tabs(bodyDepth)}{socketClose(name)}")
+			texts.push("{tabText.repeated(bodyDepth)}{socketClose(name)}")
 			inserts.push(Insertion.make(stop, texts: texts))
 		end 'end'
 	end 'lines'

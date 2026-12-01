@@ -100,6 +100,30 @@ extension String
 		return sliceBytes(0, endPos: last)
 	end 'trimEnd'
 
+	/// The pieces of the String between runs of the clusters of the set, in order: none is empty, so a String of nothing
+	/// but the set's clusters has none. Each piece is a copy, as `split`'s are.
+	public function splitOn(chars CharacterSet = CharacterSet.whitespacesAndNewlines) returns StringArray
+		var pieces = StringArray.create(0)
+		let length = byteLength()
+		var start = 0 as Count
+		var inPiece = false
+		var index = startIndex()
+		while index.bytePos() < length 'clusters'
+			let next = try indexAfter(index) otherwise panic("String.splitOn: a cluster before the end has one after it")
+			let held = chars.contains(charAt(index))
+			if held and inPiece 'close'
+				pieces.push(sliceBytes(start, endPos: index.bytePos()).clone())
+				inPiece = false
+			end 'close' else if not held and not inPiece 'open'
+				start = index.bytePos()
+				inPiece = true
+			end 'open'
+			index = next
+		end 'clusters'
+		if inPiece then pieces.push(sliceBytes(start, endPos: length).clone())
+		return pieces
+	end 'splitOn'
+
 	// trimBounds is the byte position of the first cluster the set does not hold, or the length, and, where toEnd, the
 	// position after the last such cluster, or 0: a String has no index at a byte position to scan back from, so one scan
 	// forward finds both.

@@ -104,6 +104,9 @@ function hasWord(text String, word String, dotBefore bool, dotAfter bool) return
 end 'hasWord'
 
 // Found is where a search found its needle, if it did.
+// tabText is a tab, which an indentation repeats.
+let tabText = "\t"
+
 type Found
 	export var found as bool
 	export var at as Count
@@ -116,6 +119,12 @@ type Found
 		return Found{found: false, at: 0}
 	end 'nowhere'
 end 'Found'
+
+// textIndex is where text first is in texts.
+function textIndex(texts StringArray, text String) returns Found
+	let at = try texts.findFirst(text) otherwise return Found.nowhere()
+	return Found.of(at as Count)
+end 'textIndex'
 
 // indexOf is where needle first starts in text at or after from.
 function indexOf(text String, needle String, from Count) returns Found

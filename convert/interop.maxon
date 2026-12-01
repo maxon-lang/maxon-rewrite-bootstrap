@@ -57,7 +57,7 @@ function rewriteInteropSpec(file String, text String) returns RewrittenSpec
 	if baseName(file) != interopSpecFile then return RewrittenSpec.make(text.clone(), warnings: Warnings.create(0))
 	var rewritten = text.clone()
 	for (i, r) in interopRewrites().enumerated() 'rewrites'
-		let got = occurrences(rewritten, needle: r.old)
+		let got = rewritten.countOccurrences(r.old)
 		if got != r.count 'changed'
 			var warnings = Warnings.create(0)
 			warnings.push(Warning.make(file.clone(), line: 1, message: "the listener-speaks-first rewrite {try i + 1 otherwise panic("out of range")} matches {got} times, not {r.count}: maxon's tls-interop.md changed"))

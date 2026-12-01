@@ -18,8 +18,39 @@ extension Array
 end 'Array'
 
 // Conditional extension: contains is only available when Element is Equatable
-public extension Array where Element implements Equatable
+public extension Array where Element implements core.Equatable
 	public typealias ElementArray = Array with Element
+
+	/// The index of the first element equal to `element`, as `String.findFirst` finds a needle: it throws
+	/// `ArraySearchError.notFound` where no element is.
+	public function findFirst(element Element) returns ElementIndex throws ArraySearchError
+		for i in 0 upto count() 'each'
+			if self.get(i) == element then return i
+		end 'each'
+		throw ArraySearchError.notFound
+	end 'findFirst'
+end 'Array'
+
+/// What `findFirst` throws where the array holds no element equal to the one it is given.
+public enum ArraySearchError implements Error
+	notFound
+end 'ArraySearchError'
+
+// The text of the elements one after another, for an array whose elements are written as text.
+public extension Array where Element implements core.Stringable
+	/// The elements written one after another as interpolation writes them, with the separator between each two: empty
+	/// for an empty array.
+	public function joined(separator String = "") returns String
+		var out = ""
+		for (i, element) in self.enumerated() 'each'
+			if i == 0 'first'
+				out = "{element}"
+			end 'first' else 'next'
+				out = "{out}{separator}{element}"
+			end 'next'
+		end 'each'
+		return out
+	end 'joined'
 end 'Array'
 
 // The sort entry points. The bodies here dispatch; the algorithms are in stdlib/helpers/sort/.

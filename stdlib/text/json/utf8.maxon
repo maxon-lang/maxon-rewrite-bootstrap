@@ -2,6 +2,9 @@
 
 export typealias ByteWidth = int(1 to 4)
 
+/// The width of a well-formed UTF-8 sequence, or 0 for none (`utf8SequenceWidth`).
+public typealias Utf8SequenceWidth = int(0 to 4)
+
 // BytePos exported by stdlib/String.maxon.
 
 // UTF-8 encoding:
@@ -79,7 +82,7 @@ end 'utf8EncodeLength'
 // valid pieces) — so a truncated sequence is a REACHABLE input and not a corrupt-memory signal.
 //
 // **A sequence the buffer cannot complete decodes as its own lead byte and advances ONE**, so no read
-// leaves the buffer and no legal program is refused. These two functions must agree on that rule to the
+// leaves the buffer and no legal program is refused; so does any other byte that starts no well-formed sequence. These two functions must agree on that rule to the
 // byte: `utf8ByteLengthAt` is what advances the scan and `utf8DecodeAt` is what reads it, so a width one of
 // them takes and the other declines would step INTO a sequence it had just declined to decode.
 //
@@ -91,58 +94,48 @@ function utf8WidthFits(s String, pos BytePos, width ByteWidth) returns bool
 	return (try pos + (width as BytePos) otherwise panic("out of range")) <= s.byteLength()
 end 'utf8WidthFits'
 
-/// Get the UTF-8 sequence length from the lead byte at `pos`
-export function utf8ByteLengthAt(s String, pos BytePos) returns ByteWidth
-	let b0 = s.byteAt(pos as Count)
-	if b0 < 128 then return 1
-	if b0 < 224 'two'
-		if utf8WidthFits(s, pos: pos, width: 2) then return 2
-		return 1
-	end 'two'
-	if b0 < 240 'three'
-		if utf8WidthFits(s, pos: pos, width: 3) then return 3
-		return 1
-	end 'three'
-	if utf8WidthFits(s, pos: pos, width: 4) then return 4
-	return 1
+/// The number of bytes of the well-formed UTF-8 sequence (RFC 3629) that starts at the byte `pos` of `s`, 1 to 4, or 0
+/// where none does: a continuation byte, a lead that no sequence starts with (0xC0, 0xC1, 0xF5 and up), a second byte
+/// outside the range its lead allows (an overlong form, a surrogate, a value past U+10FFFF), a later byte that is no
+/// continuation, or a sequence the String ends inside. `utf8ByteLengthAt` and `utf8DecodeAt` read by it, so the width one
+/// steps by is the width the other decodes.
+public function utf8SequenceWidth(s String, pos BytePos) returns Utf8SequenceWidth
+	let lead = s.byteAt(pos as Count)
+	if lead < Utf8ContinuationMarker then return 1
+	if lead < Utf8TwoByteLeadFirst or lead > Utf8FourByteLeadLast then return 0
+	let width = utf8ByteLength(lead)
+	if not utf8WidthFits(s, pos: pos, width: width) then return 0
+	let second = try s.byteAt(pos + 1) otherwise panic("utf8SequenceWidth: the sequence was checked to fit")
+	if not utf8SecondByteFits(lead, second: second) then return 0
+	for offset in 2 upto width as Count 'eachContinuation'
+		let next = try s.byteAt(pos + offset) otherwise panic("utf8SequenceWidth: the sequence was checked to fit")
+		if not utf8IsContinuation(next) then return 0
+	end 'eachContinuation'
+	return width
+end 'utf8SequenceWidth'
+
+/// The number of bytes of the UTF-8 sequence that starts at the byte `pos` of `s`: 1 to 4 for a well-formed sequence
+/// (RFC 3629), and 1 for a byte that starts none (a continuation byte, an overlong form, a surrogate, a value past
+/// U+10FFFF, a sequence the String ends inside), so a scan that steps by it moves past a malformed byte alone.
+public function utf8ByteLengthAt(s String, pos BytePos) returns ByteWidth
+	let width = utf8SequenceWidth(s, pos: pos)
+	if width == 0 then return 1
+	return width
 end 'utf8ByteLengthAt'
 
-/// Decode the UTF-8 codepoint at the given byte position
-export function utf8DecodeAt(s String, pos BytePos) returns Codepoint
+/// The code point of the UTF-8 sequence that starts at the byte `pos` of `s`, and for a byte that starts no well-formed
+/// sequence that byte itself, which `utf8ByteLengthAt` steps over as one byte (`utf8SequenceWidth` tells the two apart).
+public function utf8DecodeAt(s String, pos BytePos) returns Codepoint
+	let width = utf8SequenceWidth(s, pos: pos)
 	let b0 = s.byteAt(pos as Count)
-	if b0 < 128 then return b0
-	// A lead the buffer cannot complete decodes as ITSELF and the scan advances one — see `utf8WidthFits`.
-	// The width test comes BEFORE the read, which is what makes the read unnecessary rather than merely
-	// checked.
-	if b0 < 224 'two'
-		if not utf8WidthFits(s, pos: pos, width: 2) then return b0
-		let b1 = try s.byteAt(pos + 1) otherwise 'b1Err'
-			panic("utf8DecodeAt: 2-byte seq continuation out of bounds")
-		end 'b1Err'
-		return (((b0 and Utf8TwoByteLeadMask) as Count) shl Utf8ContinuationShift) or ((b1 and Utf8ContinuationMask) as Count)
-	end 'two'
-	if b0 < 240 'three'
-		if not utf8WidthFits(s, pos: pos, width: 3) then return b0
-		let b1 = try s.byteAt(pos + 1) otherwise 'b1Err2'
-			panic("utf8DecodeAt: 3-byte seq byte 1 out of bounds")
-		end 'b1Err2'
-		let b2 = try s.byteAt(pos + 2) otherwise 'b2Err'
-			panic("utf8DecodeAt: 3-byte seq byte 2 out of bounds")
-		end 'b2Err'
-		return (((b0 and Utf8ThreeByteLeadMask) as Count) shl (Utf8ContinuationShift * 2)) or (((b1 and Utf8ContinuationMask) as Count) shl Utf8ContinuationShift) or ((b2 and Utf8ContinuationMask) as Count)
-	end 'three'
-	if not utf8WidthFits(s, pos: pos, width: 4) then return b0
-	let b1 = try s.byteAt(pos + 1) otherwise 'b1Err3'
-		panic("utf8DecodeAt: 4-byte seq byte 1 out of bounds")
-	end 'b1Err3'
-	let b2 = try s.byteAt(pos + 2) otherwise 'b2Err2'
-		panic("utf8DecodeAt: 4-byte seq byte 2 out of bounds")
-	end 'b2Err2'
-	let b3 = try s.byteAt(pos + 3) otherwise 'b3Err'
-		panic("utf8DecodeAt: 4-byte seq byte 3 out of bounds")
-	end 'b3Err'
+	if width < 2 then return b0
+	let b1 = try s.byteAt(pos + 1) otherwise panic("utf8DecodeAt: the sequence was checked to fit")
+	if width == 2 then return (((b0 and Utf8TwoByteLeadMask) as Count) shl Utf8ContinuationShift) or ((b1 and Utf8ContinuationMask) as Count)
+	let b2 = try s.byteAt(pos + 2) otherwise panic("utf8DecodeAt: the sequence was checked to fit")
+	if width == 3 then return (((b0 and Utf8ThreeByteLeadMask) as Count) shl (Utf8ContinuationShift * 2)) or (((b1 and Utf8ContinuationMask) as Count) shl Utf8ContinuationShift) or ((b2 and Utf8ContinuationMask) as Count)
+	let b3 = try s.byteAt(pos + 3) otherwise panic("utf8DecodeAt: the sequence was checked to fit")
 	let value = (((b0 and Utf8FourByteLeadMask) as Count) shl (Utf8ContinuationShift * 3)) or (((b1 and Utf8ContinuationMask) as Count) shl (Utf8ContinuationShift * 2)) or (((b2 and Utf8ContinuationMask) as Count) shl Utf8ContinuationShift) or ((b3 and Utf8ContinuationMask) as Count)
-	return try value as Codepoint otherwise panic("utf8DecodeAt: a 4-byte sequence decodes past U+10FFFF")
+	return try value as Codepoint otherwise panic("utf8DecodeAt: a well-formed sequence is at most U+10FFFF")
 end 'utf8DecodeAt'
 
 let Utf8LeadMarkers = ByteArray from [0x00, 0x00, 0xC0, 0xE0, 0xF0]
@@ -169,10 +162,6 @@ let Utf8FourByteSecondFirst = 0x90
 
 let Utf8LastLeadSecondLast = 0x8F
 
-enum Utf8Malformation implements Error
-	malformed
-end 'Utf8Malformation'
-
 /// Append the UTF-8 encoding of `codepoint` to `out`. A surrogate (U+D800 to U+DFFF) has no encoding
 /// and panics.
 export function utf8AppendCodepoint(codepoint Codepoint, mutates out ByteArray)
@@ -189,38 +178,25 @@ export function utf8AppendCodepoint(codepoint Codepoint, mutates out ByteArray)
 	end 'eachContinuation'
 end 'utf8AppendCodepoint'
 
-/// Whether `bytes` is well-formed UTF-8 (RFC 3629): no overlong form, surrogate, value above U+10FFFF or
+/// Whether `bytes` is well-formed UTF-8 (RFC 3629): no overlong form, surrogate, value past U+10FFFF or
 /// truncated sequence.
 export function utf8IsWellFormed(bytes ByteArray) returns bool
-	var position = 0 as ElementIndex
-	while position < bytes.count() 'eachSequence'
-		position = try utf8SequenceEnd(bytes, start: position) otherwise return false
+	let text = String.from(bytes.clone())
+	var position = 0 as BytePos
+	while position < text.byteLength() 'eachSequence'
+		let width = utf8SequenceWidth(text, pos: position)
+		if width == 0 then return false
+		position = position + (width as BytePos)
 	end 'eachSequence'
 	return true
 end 'utf8IsWellFormed'
 
-function utf8SecondByteRange(lead Byte) returns (Byte, Byte)
-	if lead == Utf8ThreeByteLeadFirst then return (Utf8ThreeByteSecondFirst, Utf8ContinuationLast)
-	if lead == Utf8SurrogateLead then return (Utf8ContinuationMarker, Utf8SurrogateLeadSecondLast)
-	if lead == Utf8FourByteLeadFirst then return (Utf8FourByteSecondFirst, Utf8ContinuationLast)
-	if lead == Utf8FourByteLeadLast then return (Utf8ContinuationMarker, Utf8LastLeadSecondLast)
-	return (Utf8ContinuationMarker, Utf8ContinuationLast)
-end 'utf8SecondByteRange'
-
-function utf8SequenceEnd(bytes ByteArray, start ElementIndex) returns ElementIndex throws Utf8Malformation
-	let lead = try bytes.get(start) otherwise panic("a sequence starts inside the bytes")
-	if lead < Utf8ContinuationMarker then return try start + 1 otherwise panic("out of range")
-	let width = utf8ByteLength(lead) as ElementIndex
-	if lead < Utf8TwoByteLeadFirst or lead > Utf8FourByteLeadLast or (try start + width otherwise panic("out of range")) > bytes.count() 'badLead'
-		throw Utf8Malformation.malformed
-	end 'badLead'
-	let (low, high) = utf8SecondByteRange(lead)
-	let second = try bytes.get(start + 1) otherwise panic("the sequence was checked to fit")
-	if second < low or second > high then throw Utf8Malformation.malformed
-	for offset in 2 upto width 'eachContinuation'
-		if not utf8IsContinuation(try bytes.get(start + offset) otherwise panic("the sequence was checked to fit")) 'notContinuation'
-			throw Utf8Malformation.malformed
-		end 'notContinuation'
-	end 'eachContinuation'
-	return try start + width otherwise panic("out of range")
-end 'utf8SequenceEnd'
+// utf8SecondByteFits is whether second may follow lead: a continuation byte, narrowed for the leads whose next byte decides
+// whether the sequence is an overlong form (0xE0, 0xF0), a surrogate (0xED) or past U+10FFFF (0xF4).
+function utf8SecondByteFits(lead Byte, second Byte) returns bool
+	if lead == Utf8ThreeByteLeadFirst then return second >= Utf8ThreeByteSecondFirst and second <= Utf8ContinuationLast
+	if lead == Utf8SurrogateLead then return second >= Utf8ContinuationMarker and second <= Utf8SurrogateLeadSecondLast
+	if lead == Utf8FourByteLeadFirst then return second >= Utf8FourByteSecondFirst and second <= Utf8ContinuationLast
+	if lead == Utf8FourByteLeadLast then return second >= Utf8ContinuationMarker and second <= Utf8LastLeadSecondLast
+	return utf8IsContinuation(second)
+end 'utf8SecondByteFits'

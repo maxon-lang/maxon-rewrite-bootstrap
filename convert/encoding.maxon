@@ -34,9 +34,10 @@ end 'isRefusedCharacter'
 function hasRefusedText(src String) returns bool
 	var i = 0 as Count
 	while i < src.byteLength() 'scan'
-		let r = decodeRune(src, at: i)
-		if not r.valid or isRefusedCharacter(r.value) then return true
-		i = try i + r.size otherwise panic("out of range")
+		let at = i as BytePos
+		let width = utf8SequenceWidth(src, pos: at)
+		if width == 0 or isRefusedCharacter(utf8DecodeAt(src, pos: at)) then return true
+		i = i + (width as Count)
 	end 'scan'
 	return false
 end 'hasRefusedText'
@@ -98,18 +99,20 @@ function mapRefused(text String, kind EscapeKind, validated bool) returns String
 	var i = 0 as Count
 	var inBad = false
 	while i < text.byteLength() 'scan'
-		let r = decodeRune(text, at: i)
-		if not r.valid and validated 'bad'
+		let at = i as BytePos
+		let valid = utf8SequenceWidth(text, pos: at) > 0
+		let size = utf8ByteLengthAt(text, pos: at) as Count
+		if not valid and validated 'bad'
 			if not inBad then out = "{out}{codepointText(runeError)}"
 			inBad = true
-		end 'bad' else if isRefusedCharacter(r.value) and r.valid 'refused'
-			out = "{out}{escapeOf(r.value, kind: kind)}"
+		end 'bad' else if valid and isRefusedCharacter(utf8DecodeAt(text, pos: at)) 'refused'
+			out = "{out}{escapeOf(utf8DecodeAt(text, pos: at), kind: kind)}"
 			inBad = false
 		end 'refused' else 'kept'
-			out = "{out}{text.sliceBytes(i, endPos: try i + r.size otherwise panic("out of range"))}"
+			out = "{out}{text.sliceBytes(i, endPos: i + size)}"
 			inBad = false
 		end 'kept'
-		i = try i + r.size otherwise panic("out of range")
+		i = i + size
 	end 'scan'
 	return out
 end 'mapRefused'

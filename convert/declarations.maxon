@@ -317,7 +317,7 @@ function libraryRoot(file String) returns String
 			for k in 0 to i 'parts'
 				kept.push(try parts.get(k).clone() otherwise "")
 			end 'parts'
-			let joined = joinTexts(kept, separator: "/")
+			let joined = kept.joined(separator: "/")
 			return joined.replace("/", with: FilePath.separator())
 		end 'root'
 	end 'up'

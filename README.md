@@ -4190,7 +4190,10 @@ holds every double, the infinities and NaN among them. A float is an IEEE-754 do
   with a NaN holds only for `!=`. `-x` flips the sign bit. There is no float `mod`.
 - The built-in functions `trunc(x)` (a `FullRangeInt`, toward zero, and an integer `x` itself, with its type, as maxon's:
   there is nothing to truncate, and a double would lose the bits past its mantissa), `round` (ties to even), `floor`, `ceil`, `sqrt`,
-  `abs`, `min(a, b)` and `max(a, b)` take their arguments by place, as maxon's do (`E2067` for a label).
+  `abs`, `min(a, b)` and `max(a, b)` take their arguments by place, as maxon's do (`E2067` for a label). `min` and `max` of two
+  integers are an integer (see "Where it differs from Maxon"): compared in the word that holds both, as an operator's operands
+  are, two aliases with no common ancestor refused as an operator's are (`E3005`), and the result of the operands' alias or,
+  with none, of the exact range of the smaller or the larger (`self/check/floats.maxon`, `callPick`).
 - A float prints as maxon prints one: the shortest decimal that reads back as the same double, always with a fraction and
   never with an exponent (`100.0`, `0.1`, `-0.0`, `inf`, `nan`); a diagnostic writes maxon's notation (`2.5`, `1E+20`).
 
@@ -7576,6 +7579,25 @@ their rule).
   String from a loop's condition. A `try` that the analysis now makes needless is `E3944` as it is for an array, which changed
   a few lines of `self/` and of the library that had written one. A cast to the alias a value already has is
   not refused as unneeded (`E3010`), as for every other alias.
+- **`min` and `max` of two integers are an integer** of the operands' alias, or of the exact range of the result (see
+  "Floats"), where maxon promotes both to floats and gives a float, so that the integers need no `trunc` and no cast back. A
+  float on either side is maxon's float function.
+- **Text and number basics the library adds** (all public, each with a test in `tests/run/`): `splitOn(chars)` of a String
+  (`stdlib/text/characterset`), the pieces between runs of the clusters a `CharacterSet` holds, white space and newlines
+  when it is left out, none empty; `repeated(count)` and `countOccurrences(needle)` of a String (`stdlib/text/string`), the
+  String written count times and the count of a needle's occurrences that do not overlap; `joined(separator)` of an array
+  whose elements are `Stringable` and `findFirst(element)` of one whose elements are `Equatable` (`stdlib/collections/array`),
+  the latter throwing `ArraySearchError.notFound` as a String's `findFirst` throws `StringError.notFound`;
+  `Directory.temporary()` (`stdlib/system/directory`), the directory of temporary files as the system names it (TMP, TEMP,
+  USERPROFILE, then SystemRoot on Windows, as `GetTempPath` reads them; TMPDIR or `/tmp` elsewhere); and the UTF-8 decoder
+  of `stdlib/text/json/utf8.maxon` made public and strict, the one decoder the library and its users read with:
+  `utf8SequenceWidth(s, pos:)` is the width of the well-formed sequence (RFC 3629) at a byte position, or 0 where none starts
+  there, and `utf8ByteLengthAt` and `utf8DecodeAt` step by it and decode it, a byte that starts no well-formed sequence
+  read as itself and one byte long, as maxon's decoders read a sequence the String ends inside. maxon has none of these
+  (its `utf8DecodeAt` decoded an overlong form, a surrogate or a lead before a byte that is no continuation as a sequence).
+  What the library already had serves the rest: a lower-case String is `toLower()`, which maps the ASCII letters only, as
+  maxon's does; a prefix from a byte position is `sliceBytes(at, endPos: byteLength()).startsWith(prefix)`, a view with no
+  copy; and a path's directory and last name are `FilePath`'s `parent()` and `filename()`.
 - Raw values (see "Raw values"): integer, float and string raw values of an enum, and an integer, float or string tag on a
   union case; a case written with a character has none yet, and comparing a case with its raw value and using it where a number is expected are the library's and are not here.
   An enum whose cases write raw values interpolates its raw value, as maxon's does, and one that writes none its name.
@@ -7627,7 +7649,7 @@ their rule).
   here. A float `as` and a `return` to a narrower float alias that may not fit fail with `ArithmeticError.overflow` (a NaN
   too), as an integer's do, where maxon traps. Float division by 0 is IEEE's (an infinity or NaN), where maxon's throws
   `divisionByZero` and refuses a constant zero divisor (`E3103`). The float functions take a float or an integer constant,
-  not a value of an integer alias, which is cast first.
+  not a value of an integer alias, which is cast first; `trunc`, `min` and `max` take integers as well.
   `fromString(text)` is maxon's, written in the library (minimaxon's own files, since maxon's are the compiler-owned
   `Builtins.maxon`'s `__int_fromString`, `__float_fromString` and `__bool_fromString`), with the text they accept and
   `ParseError` (`invalidFormat`, and `outOfRange`, see the last item of this section): `int.fromString` is one optional `-` and

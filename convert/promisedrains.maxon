@@ -115,7 +115,7 @@ function interpolatesAwait(text String, name String) returns bool
 			while at < part.byteLength() and isRegexSpace(part.byteAt(at)) 'spaces'
 				at = at + 1
 			end 'spaces'
-			if at == spaces or not startsAt(part, at: at, prefix: name) then continue 'awaits'
+			if at == spaces or not part.sliceBytes(at, endPos: part.byteLength()).startsWith(name) then continue 'awaits'
 			let after = try at + name.byteLength() otherwise panic("out of range")
 			if after == part.byteLength() or not (isIdentPart(part.byteAt(after)) or part.byteAt(after) == dotByte) then return true
 		end 'awaits'

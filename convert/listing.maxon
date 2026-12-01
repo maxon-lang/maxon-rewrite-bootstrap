@@ -21,7 +21,7 @@ function readLibraryListing(file String) returns ListingRead
 	let text = try File.readText(path) otherwise return ListingRead.failed("open {file}: cannot read it")
 	var modules = ModulesByFile.create()
 	for line in text.split("\n") 'lines'
-		let words = fields(line)
+		let words = line.splitOn()
 		if words.count() == 0 then continue 'lines'
 		if words.count() == 1 then return ListingRead.failed("{file}: '{line}' names no module: write the module's directory after the file")
 		let source = words.get(0)

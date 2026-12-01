@@ -58,7 +58,7 @@ test 'only an error test whose block moved is marked, and the conversion reads i
 	let moved = "<!-- test: moved -->\n```maxon\nfunction main() returns ExitCode\n\t\tlet x = 1\n\n\t\treturn x\nend 'main'\n```\n```maxoncstderr\nerror E3005: <fragment>:5:10: oops\n```\n\n"
 	let runs = "<!-- test: runs -->\n```maxon\nfunction main() returns ExitCode\n\t\tlet x = 1\n\n\t\treturn x\nend 'main'\n```\n```exitcode\n1\n```\n"
 	let res = specConverted("## Tests\n\n{kept}{moved}{runs}")
-	if occurrences(res.text, needle: specPositionsMarker) != 1 then panic("not one positions mark:\n{res.text}")
+	if res.text.countOccurrences(specPositionsMarker) != 1 then panic("not one positions mark:\n{res.text}")
 	expectHolds(res.text, part: "<!-- test: moved -->\n{specPositionsMarker}\n```maxon", what: "the moved test")
 	expectText(specConverted(res.text).text, want: res.text, what: "the converted spec converted again")
 end 'only an error test whose block moved is marked, and the conversion reads its own output'

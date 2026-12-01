@@ -184,7 +184,7 @@ end 'fail'
 // formatTexts formats texts in one run of the compiler, each as a file of its own in a scratch directory, and gives what
 // each became, in their order.
 function formatTexts(texts StringArray, compiler String, dir String, batch Count) returns LaidOuts
-	let base = temporaryDirectory() if dir == "" else dir.clone()
+	let base = Directory.temporary().toString() if dir == "" else dir.clone()
 	let scratch = try FilePath.from(base) otherwise panic("convert: {base} is not a path")
 	let place = scratch.join("convert-layout-{Process.id()}-{batch}")
 	if not Directory.create(place) then fail("cannot create {place.toString()}")

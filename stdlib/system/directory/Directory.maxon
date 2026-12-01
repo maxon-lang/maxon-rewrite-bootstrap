@@ -4,6 +4,21 @@ let FirstBusyPauseMs = 1
 
 let LongestBusyPauseMs = 100
 
+#if os(Windows)
+	// The directory Windows is installed in unless its setup was told otherwise, for an environment that names none.
+	let DefaultWindowsDirectory = "C:\\Windows"
+
+	// The length of a drive's root, `C:\`, which keeps its separator.
+	let DriveRootLength = 3
+
+	// The two separators a Windows path may end with.
+	let BackslashByte = 92
+
+	let SlashByte = 47
+#else
+	let DefaultTemporaryDirectory = "/tmp"
+#endif
+
 enum RemovalScope
 	tree
 	contents
@@ -17,6 +32,36 @@ end 'StuckAnswer'
 
 /// Static directory operations.
 extension Directory
+	/// The directory of temporary files. On Windows it is the first of the variables TMP, TEMP and USERPROFILE that is
+	/// set and not empty, and else the Windows directory (SystemRoot), as the system's GetTempPath finds it, without the
+	/// separator at its end unless it is a root; elsewhere it is TMPDIR, or /tmp where that is unset or empty. Whether the
+	/// directory exists is not asked.
+	public static function temporary() returns FilePath
+		#if os(Windows)
+			for name in ["TMP", "TEMP", "USERPROFILE", "SystemRoot"] 'variables'
+				let named = try Process.environmentVariable(name) otherwise ""
+				if named != "" then return FilePath.init(withoutTrailingSeparator(named))
+			end 'variables'
+			return FilePath.init(DefaultWindowsDirectory)
+		#else
+			let named = try Process.environmentVariable("TMPDIR") otherwise ""
+			if named != "" then return FilePath.init(named)
+			return FilePath.init(DefaultTemporaryDirectory)
+		#endif
+	end 'temporary'
+
+	#if os(Windows)
+		// withoutTrailingSeparator is a directory's path without the separator at its end, which GetTempPath writes and Go's
+		// os.TempDir removes, unless the path is a drive's root (`C:\`).
+		static function withoutTrailingSeparator(path String) returns String
+			let length = path.byteLength()
+			if length <= DriveRootLength then return path.clone()
+			let last = path.byteAt(length - 1)
+			if last != BackslashByte and last != SlashByte then return path.clone()
+			return path.sliceBytes(0, endPos: length - 1).clone()
+		end 'withoutTrailingSeparator'
+	#endif
+
 	/// Remove `path` and everything below it, and answer the entries that could not be removed; an empty
 	/// answer means nothing is left. A path that does not exist answers empty. A link is removed as one
 	/// entry and never followed. `waitForBusy` `none` removes in one pass; `within(ms)` asks a file

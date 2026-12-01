@@ -123,7 +123,7 @@ function normalizeText(source String) returns String
 	end 'each'
 	alignOrChains(lines)
 	indentByDepth(lines)
-	var res = joinTexts(lines, separator: "\n")
+	var res = lines.joined(separator: "\n")
 	if res != "" and not res.endsWith("\n") then res = "{res}\n"
 	return res
 end 'normalizeText'
@@ -141,7 +141,7 @@ function indentByDepth(mutates lines StringArray)
 			_ = open.pop()
 		end 'close'
 		if open.count() == 0 or (open.last()) < count then open.push(count)
-		lines.set(i, value: "{tabs(open.count() - 1)}{bytesFrom(line, start: count)}")
+		lines.set(i, value: "{tabText.repeated(open.count() - 1)}{bytesFrom(line, start: count)}")
 	end 'lines'
 end 'indentByDepth'
 
@@ -211,7 +211,7 @@ function convertLeadingSpaces(line String, spaceUnit Count) returns String
 	end 'lead'
 	if spaces > 0 then count = try count + (spaces + spaceUnit - 1) / spaceUnit otherwise panic("out of range")
 	if count == 0 then return bytesFrom(line, start: i)
-	return "{tabs(count)}{bytesFrom(line, start: i)}"
+	return "{tabText.repeated(count)}{bytesFrom(line, start: i)}"
 end 'convertLeadingSpaces'
 
 // convertBlockComments rewrites /* ... */ comments into // line comments, since minimaxon rejects block comments.

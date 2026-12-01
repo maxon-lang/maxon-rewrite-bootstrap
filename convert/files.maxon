@@ -18,6 +18,19 @@ function walkFiles(path String, isRoot bool, ext String, mutates files StringArr
 	end 'each'
 end 'walkFiles'
 
+// directoryOf is the directory of a path, in the system's separators: "." for a path of one name.
+function directoryOf(path String) returns String
+	let at = try FilePath.from(path) otherwise panic("convert: {path} is not a path")
+	let parent = try at.parent() otherwise return "."
+	return parent.toString()
+end 'directoryOf'
+
+// baseName is the last name of a path.
+function baseName(path String) returns String
+	let at = try FilePath.from(path) otherwise panic("convert: {path} is not a path")
+	return at.filename()
+end 'baseName'
+
 // joinPath is rel under dir, with the system's separator between them.
 function joinPath(dir String, rel String) returns String
 	if dir == "" then return rel.clone()

@@ -131,7 +131,7 @@ end 'freshName'
 // lowerFirstWord is a type's name as a local's: its first letter lower case.
 function lowerFirstWord(name String) returns String
 	if name == "" then return "spawned"
-	return lowercasedFirst(name)
+	return "{name.sliceBytes(0, endPos: 1).toLower()}{bytesFrom(name, start: 1)}"
 end 'lowerFirstWord'
 
 // SpawnBinding is the local that a line binds to a spawn, `let x = spawn T.f()` or `var x as T.handle = spawn T.f()`, and the

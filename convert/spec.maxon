@@ -141,7 +141,7 @@ function convertSpec(mutates run Run, file String, src String) returns SpecResul
 	end 'lines'
 	c.closeTest()
 	if c.tests.count() == 0 then return SpecResult.make(text.clone(), warnings: Warnings.create(0), changed: false, tests: SpecTests.create(0))
-	let out = joinTexts(c.out, separator: "\n")
+	let out = c.out.joined(separator: "\n")
 	let changed = out != text
 	return SpecResult.make(out, warnings: c.warnings.clone(), changed: changed, tests: c.tests.clone())
 end 'convertSpec'
@@ -277,7 +277,7 @@ type SpecConverter
 		if first == last then return body.clone()
 		var sectionNames = names.clone()
 		sectionNames.lineOffset = try firstLine - blockFirst + first otherwise panic("out of range")
-		let res = convertProgram(run, file: file, src: joinTexts(slicedTexts(body, start: first, stop: last), separator: "\n"), kind: InputKind.specProgram, names: sectionNames)
+		let res = convertProgram(run, file: file, src: slicedTexts(body, start: first, stop: last).joined(separator: "\n"), kind: InputKind.specProgram, names: sectionNames)
 		let converted = moveLibraryListing(res.text)
 		for w in res.warnings 'warnings'
 			var shifted = w.clone()
@@ -346,7 +346,7 @@ function testSource(lines StringArray, from Count) returns String
 		end 'fence'
 		i = try i + 1 otherwise panic("out of range")
 	end 'lines'
-	return joinTexts(src, separator: "\n")
+	return src.joined(separator: "\n")
 end 'testSource'
 
 // caseExpectsError is whether the case that starts at from has a compiler-error expectation.
@@ -441,7 +441,7 @@ function isErrorExpectation(fenceLine String) returns bool
 	while at < fenceLine.byteLength() and fenceLine.byteAt(at) == backtickByte 'ticks'
 		at = at + 1
 	end 'ticks'
-	return lowercased(bytesFrom(fenceLine, start: at)).startsWith(errorExpectation)
+	return bytesFrom(fenceLine, start: at).toLower().startsWith(errorExpectation)
 end 'isErrorExpectation'
 
 // firstErrorCode is the code of the first error line of an expectation block, or empty.

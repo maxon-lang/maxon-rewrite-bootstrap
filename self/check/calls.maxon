@@ -1011,6 +1011,9 @@ function callFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	if info.intrinsic == ast.Intrinsic.intrFloatTrunc 'trunc'
 		return callTrunc(c, p: p, ms: ms, call: call, callee: callee, specs: specs, info: info, errs: errs)
 	end 'trunc'
+	if info.intrinsic == ast.Intrinsic.intrFloatMin or info.intrinsic == ast.Intrinsic.intrFloatMax 'pick'
+		return callPick(c, p: p, ms: ms, call: call, callee: callee, specs: specs, info: info, errs: errs)
+	end 'pick'
 	if declares(c, p: p, ms: ms, f: target) 'declared'
 		let mark = errs.count()
 		info.ordered = bindArgs(c, p: p, ms: ms, call: call, callee: callee, specs: specs, receivers: receiverCount(p, ms: ms, f: target), argsChecked: false, payload: false, errs: errs)

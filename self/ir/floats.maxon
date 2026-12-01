@@ -174,10 +174,44 @@ function floatPick(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	return load(l, slot: slot)
 end 'floatPick'
 
+// integerPick is min or max of two integers, the first where it compares op to the second and the second otherwise,
+// compared in the unsigned word where either may pass i64.max, as the checker's word for them is (wordSpanning).
+function integerPick(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, args RegList, op CmpOp) returns Reg
+	let a = try args.first() otherwise panic("lower: min and max take two arguments")
+	let b = try args.last() otherwise panic("lower: min and max take two arguments")
+	let unsigned = passesI64(l, p: p, ms: ms, e: try c.ordered.first() otherwise panic("lower: min and max take two arguments")) or passesI64(l, p: p, ms: ms, e: try c.ordered.last() otherwise panic("lower: min and max take two arguments"))
+	let slot = l.b.f.newSlot(IrKind.kindScalar)
+	emit(l, i: newStoreSlot(slot, src: b, borrow: false))
+	let cond = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newCmp(cond, op: op, left: a, right: b, unsigned: unsigned))
+	let take = l.b.newBlock()
+	let join = l.b.newBlock()
+	l.b.terminate(l.cur, t: newBranch(cond, ifTrue: take, ifFalse: join))
+	l.cur = take
+	emit(l, i: newStoreSlot(slot, src: a, borrow: false))
+	goTo(l, target: join)
+	l.cur = join
+	return load(l, slot: slot)
+end 'integerPick'
+
+// passesI64 is whether the integer argument e may be above i64.max.
+function passesI64(l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns bool
+	let t = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e))
+	return not ast.typeEntry(ms.types, reads: p.types, t: t).maxVal.fitsI64()
+end 'passesI64'
+
+// picksIntegers is whether a call of min or max is of two integers, which the checker typed as an integer.
+function picksIntegers(l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite) returns bool
+	let t = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node))
+	return ast.isIntType(ms.types, reads: p.types, t: t)
+end 'picksIntegers'
+
 function lowerFloatMin(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	if picksIntegers(l, p: p, ms: ms, c: c) then return integerPick(l, p: p, ms: ms, c: c, args: args, op: CmpOp.cmpLt)
 	return floatPick(l, p: p, ms: ms, c: c, args: args, op: CmpOp.cmpLt)
 end 'lowerFloatMin'
 
 function lowerFloatMax(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	if picksIntegers(l, p: p, ms: ms, c: c) then return integerPick(l, p: p, ms: ms, c: c, args: args, op: CmpOp.cmpGt)
 	return floatPick(l, p: p, ms: ms, c: c, args: args, op: CmpOp.cmpGt)
 end 'lowerFloatMax'
