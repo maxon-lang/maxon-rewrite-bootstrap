@@ -436,6 +436,7 @@ function checkConst(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		refuseHiddenConstantType(c, p: p, ms: ms, cd: cd, t: t, errs: errs)
 		var value = constantValue(p, ms: ms, t: t)
 		if c.constNamesParams then value.instanceOf = ast.originOf(ms.types, reads: p.types, t: owner)
+		laidOutValue(c, p: p, ms: ms, e: cd.value, value: value)
 		if not ranged then s = rangeConstant(c, p: p, ms: ms, value: cd.value, errs: errs)
 		if ast.isIntType(ms.types, reads: p.types, t: t) 'int'
 			value.low = s.lo.clone()

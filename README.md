@@ -2653,9 +2653,17 @@ A datum is one piece of the data, its boxes laid out as lowering would build the
 address of the piece are written by the link and listed in the image's base relocations (`.reloc`, `IMAGE_REL_BASED_DIR64`
 entries in blocks of a page, in address order), so the loader moves them with the image. The data section stays writable and a
 constant has no count and no marker: the checker refuses writing a constant or moving a part out of it (`E2013`, `E3901`), a
-read that only borrows reads the data, and a read that takes the value (a `let`, a `consumes` argument, a box of an
-interface) takes a copy (`settle`), so nothing ever drops, counts or writes a datum, and the strings it holds own nothing, as
-every literal's word says. The interpreter makes each datum once by its symbol, as immortal objects, and reports a
+read that only borrows reads the data, and so does a `let` bound to the constant, of a type that owns heap (`let names =
+NAMES`, `let origin = Pt.ORIGIN`, a module's own constant or another's): the let is lent the datum, as a let bound to `get`
+is lent an element (see "Where it differs from Maxon"), and owns nothing, so a use that must own it (returned, stored in a
+field or a collection, given to a `consumes` parameter, moved) is `E3900`, which `fix` mends with `.clone()` at the use, as
+for the element. Any other read that takes the value (a `var`, a `consumes` argument, a box of an interface) takes a copy
+(`settle`), so nothing ever drops, counts or writes a datum, and the strings it holds own nothing, as every literal's word
+says. The checker knows which constants are laid out when it types each one (`ConstValue.laidOut`, `check.datumForm`, the
+walk of `ir.datumWord` over what it knows then: a field's default and a literal factory's body, typed later or in another
+module, are taken as known), so a module that reads another's constant knows it from that module's tables; a constant it
+takes for laid out that lowering builds after all is owned by the let it is bound to, still only read there. A constant
+built where it is read (a map, a list, an interpolated string, ...) gives a `let` a value of its own, as before. The interpreter makes each datum once by its symbol, as immortal objects, and reports a
 drop of one, a store into one or a move out of one as a violation.
 
 ### The primitives in the IR
@@ -7458,6 +7466,11 @@ their rule).
   `@workers Scheduler.processorCount()` needs no conversion and a parallel loop's cap of 0 is a value its type refuses. It
   implements `Count`, so every place of a count takes it as before. The loop setting `@workers` itself is minimaxon's, as the
   parallel loop is.
+- **A let bound to a constant laid out in the data is lent it.** maxon's read of a constant copies it wherever it is
+  taken; here `let x = CONST`, for a top-level or `static let` whose value is a box laid out in the executable's data, lends
+  the datum, as a read of an element lends it (below): the binding owns nothing, and a use that would own it is `E3900`, where
+  `fix` writes `.clone()` (see "Constants in the data section"). A `var` bound to it, a `consumes` argument and a box of an
+  interface still take a copy, and a constant built where it is read gives a let its own value.
 - **A process sets its scheduling priority to one of four levels and reads it back** (`Process.setPriority`, `Process.priority`),
   the owner's addition: maxon has only `enterBackgroundPriority`, which lowers it to one level. The levels mean the same on
   every host, a level the host refuses is a typed error and never a substitute, and on Linux every thread of the process is set,

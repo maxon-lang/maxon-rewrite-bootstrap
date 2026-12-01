@@ -18,13 +18,13 @@ nothing; a record is handed to the handler without waiting, and a panic or the p
 ## Tests
 
 <!-- test: log-info-needs-no-setup -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 <!-- unsupported-targets: wasm32-wasi -->
 The program runs itself as a child whose only statement is `Log.info("test")`, and checks the SHAPE of the
 child's stderr: the timestamp varies, so each digit is read as a digit and every other byte is pinned.
 ```maxon
 function child() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("test")
 	return 0
 end 'child'
@@ -71,21 +71,21 @@ ok
 ```
 
 <!-- test: a-disabled-level-writes-nothing -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.debug("hidden")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.trace("hidden")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("shown")
 	return 0
 end 'main'
@@ -98,35 +98,34 @@ level=INFO msg=shown
 ```
 
 <!-- test: a-custom-level -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 An unnamed level prints relative to the named level at or below it, as slog does; a named level prints its
 name. Filtering is by rank: at WARN, rank 2 is dropped and rank 6 is written.
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.trace))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	let audit = LogLevel.named("AUDIT", rank: 2)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.log(LogLevel.create(2), message: "two")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.log(LogLevel.create(-6), message: "minusSix")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.log(audit, message: "audited")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.log(LogLevel.create(12), message: "twelve")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setLevel(LogLevel.warn)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.log(LogLevel.create(2), message: "twoAgain")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.log(audit, message: "auditedAgain")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.log(LogLevel.create(6), message: "six")
 	return 0
 end 'main'
@@ -143,19 +142,19 @@ level=WARN+2 msg=six
 ```
 
 <!-- test: typed-attrs-in-text -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 A text value is quoted when it holds a space, an `=`, a `"` or a control byte, with `Json.quote`'s escapes; a
 float prints its shortest round-trip form; a group's attrs print with dotted keys.
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("request", attrs: [LogAttr.string("path", value: "/a b"), LogAttr.int("status", value: 200), LogAttr.int("delta", value: -3), LogAttr.float("ratio", value: 0.5), LogAttr.bool("ok", value: true), LogAttr.group("req", attrs: [LogAttr.string("method", value: "GET"), LogAttr.int("bytes", value: 12)]), LogAttr.string("eq", value: "a=b"), LogAttr.string("said", value: "say \"hi\""), LogAttr.string("tabbed", value: "a\tb"), LogAttr.string("plain", value: "word")])
 	return 0
 end 'main'
@@ -168,18 +167,18 @@ level=INFO msg=request path="/a b" status=200 delta=-3 ratio=0.5 ok=true req.met
 ```
 
 <!-- test: typed-attrs-in-json -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 The same record through `JsonLogHandler`: one object per line, a group nested as an object.
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let jsonLogHandler = spawn JsonLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(jsonLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("request", attrs: [LogAttr.string("path", value: "/a b"), LogAttr.int("status", value: 200), LogAttr.int("delta", value: -3), LogAttr.float("ratio", value: 0.5), LogAttr.bool("ok", value: true), LogAttr.group("req", attrs: [LogAttr.string("method", value: "GET"), LogAttr.int("bytes", value: 12)]), LogAttr.string("eq", value: "a=b"), LogAttr.string("said", value: "say \"hi\""), LogAttr.string("tabbed", value: "a\tb"), LogAttr.string("plain", value: "word")])
 	return 0
 end 'main'
@@ -192,23 +191,23 @@ end 'main'
 ```
 
 <!-- test: with-attrs-and-with-group -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 `withAttrs` binds attrs before the record's own; after `withGroup("req")` every following attr, bound or
 passed, is qualified by `req`.
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let base = Log.default().withAttrs([LogAttr.string("service", value: "api")]).withGroup("req")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	base.info("served", attrs: [LogAttr.string("method", value: "GET"), LogAttr.int("status", value: 200)])
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	base.withAttrs([LogAttr.int("id", value: 7)]).info("again")
 	return 0
 end 'main'
@@ -222,22 +221,22 @@ level=INFO msg=again service=api req.id=7
 ```
 
 <!-- test: with-attrs-and-with-group-in-json -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 The same loggers through `JsonLogHandler`: the group nests the attrs that follow it.
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let jsonLogHandler = spawn JsonLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(jsonLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let base = Log.default().withAttrs([LogAttr.string("service", value: "api")]).withGroup("req")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	base.info("served", attrs: [LogAttr.string("method", value: "GET"), LogAttr.int("status", value: 200)])
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	base.withAttrs([LogAttr.int("id", value: 7)]).info("again")
 	return 0
 end 'main'
@@ -251,33 +250,33 @@ end 'main'
 ```
 
 <!-- test: add-source-names-the-callers-line -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 With `addSource`, the record names the file and line of the call that logged it, in text and in JSON.
 ```maxon
 // --- file: main.maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: true)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("first")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.warn("second")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.default().info("third")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.error("fourth")
 	_ = Scheduler.quiesce()
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let jsonOptions = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: true)
 	let jsonLogHandler = spawn JsonLogHandler.create(jsonOptions)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(jsonLogHandler.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("fifth")
 	return 0
 end 'main'
@@ -294,27 +293,27 @@ level=ERROR source=main.maxon:9 msg=fourth
 ```
 
 <!-- test: a-group-level-override -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 A group's own level overrides the minimum for loggers in that group and for no other.
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setGroupLevel("a", level: LogLevel.debug)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let a = Log.default().withGroup("a")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let b = Log.default().withGroup("b")
 	a.debug("fromA")
 	b.debug("fromB")
 	b.info("infoFromB")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.debug("ungrouped")
 	return 0
 end 'main'
@@ -328,7 +327,7 @@ level=INFO msg=infoFromB
 ```
 
 <!-- test: set-level-takes-effect-on-the-next-call -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 The level is live: the next call on any thread obeys a change, whether `main` made it or a handler did.
 ```maxon
 service Tuner
@@ -339,7 +338,7 @@ service Tuner
 	end 'create'
 
 	export function lower() returns Integer
-		// TODO: not yet: Log is not designed yet (README, Services: not yet)
+		// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 		Log.setLevel(LogLevel.debug)
 		self.tuned = self.tuned + 1
 		return self.tuned
@@ -347,26 +346,26 @@ service Tuner
 end 'Tuner'
 
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.debug("before")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setLevel(LogLevel.debug)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.debug("after")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setLevel(LogLevel.info)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.debug("restored")
 	let tuner = spawn Tuner.create()
 	let tuned = try await tuner.lower() otherwise 0
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.debug("fromHandler")
 	return tuned as ExitCode
 end 'main'
@@ -382,7 +381,7 @@ level=DEBUG msg=fromHandler
 ```
 
 <!-- test: set-level-for-one-group-leaves-the-others -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 `Log.groupLevel(g)` is the level in effect for group `g`: its own override, else the minimum.
 ```maxon
 function report()
@@ -391,13 +390,13 @@ end 'report'
 
 function main() returns ExitCode
 	report()
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setGroupLevel("a", level: LogLevel.debug)
 	report()
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setLevel(LogLevel.warn)
 	report()
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.clearGroupLevel("a")
 	report()
 	return 0
@@ -414,7 +413,7 @@ a=WARN b=WARN min=WARN
 ```
 
 <!-- test: concurrent-set-levels-lose-nothing -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 <!-- procs: 4 -->
 Eight handlers each set a different group's level at once; every setter re-reads and retries until its
 change lands, so no override is lost.
@@ -428,7 +427,7 @@ service Setter
 	end 'create'
 
 	export function apply() returns Integer
-		// TODO: not yet: Log is not designed yet (README, Services: not yet)
+		// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 		Log.setGroupLevel(self.group, level: LogLevel.warn if self.quiet else LogLevel.debug)
 		return 1
 	end 'apply'
@@ -469,32 +468,30 @@ g7=WARN
 ```
 
 <!-- test: levels-belong-to-the-handler -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 Each sink carries its own `LogLevelVar`, so `setLevel` through a logger on one sink changes nothing a logger
 on the other writes. `Scheduler.quiesce()` waits for `la`'s line, which orders the two handlers' output.
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let optionsA = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
 	let textLogHandler = spawn TextLogHandler.create(optionsA)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let la = Log.default().withAttrs([LogAttr.string("via", value: "a")])
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let optionsB = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
 	let textLogHandler2 = spawn TextLogHandler.create(optionsB)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler2.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let lb = Log.default().withAttrs([LogAttr.string("via", value: "b")])
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	lb.setLevel(LogLevel.debug)
 	la.debug("hidden")
 	la.error("fromA")
 	_ = Scheduler.quiesce()
 	lb.debug("shown")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	if la.enabled(LogLevel.debug) or not lb.enabled(LogLevel.debug) 'levels'
 		return 1
 	end 'levels'
@@ -510,20 +507,20 @@ level=DEBUG msg=shown via=b
 ```
 
 <!-- test: a-logger-built-before-set-level-obeys-it -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let l = Log.default()
 	l.debug("before")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setLevel(LogLevel.debug)
 	l.debug("after")
 	return 0
@@ -537,23 +534,23 @@ level=DEBUG msg=after
 ```
 
 <!-- test: a-new-default-brings-its-own-levels -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 The new sink writes to stderr at DEBUG; a logger built on the old one keeps writing to stdout at INFO.
 ```maxon
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let toStdout = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
 	let textLogHandler = spawn TextLogHandler.create(toStdout)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let old = Log.default().withAttrs([LogAttr.string("via", value: "old")])
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let toStderr = LogHandlerOptions.create(LogStream.standardError, addTime: false, addSource: false)
 	let textLogHandler2 = spawn TextLogHandler.create(toStderr)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler2.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.debug))))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.debug("fresh")
 	old.debug("stale")
 	old.info("kept")
@@ -571,7 +568,7 @@ level=DEBUG msg=fresh
 ```
 
 <!-- test: handlers-log-without-a-handle -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 A handler logs through `Log` with no handle passed to it. Worker `a` is awaited before `b` starts, so `a`'s
 record is queued first.
 ```maxon
@@ -583,19 +580,19 @@ service Worker
 	end 'create'
 
 	export function work() returns Integer
-		// TODO: not yet: Log is not designed yet (README, Services: not yet)
+		// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 		Log.info("working", attrs: [LogAttr.string("worker", value: self.name)])
 		return 1
 	end 'work'
 end 'Worker'
 
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: false)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
 	let a = spawn Worker.create("a")
 	let doneA = try await a.work() otherwise 0
@@ -615,11 +612,11 @@ level=INFO msg=working worker=b
 ```
 
 <!-- test: registering-a-sink-reroutes-every-thread -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 A user handler implements `LogHandler`; once its sink is the default, records from `main` and from a worker's
 handler both reach it.
 ```maxon
-// TODO: not yet: Log is not designed yet (README, Services: not yet)
+// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 service Collect implements LogHandler
 	var count as Integer
 
@@ -627,7 +624,7 @@ service Collect implements LogHandler
 		return Self{count: 0}
 	end 'create'
 
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	export function handle(record frozen with LogRecord) returns bool
 		self.count = self.count + 1
 		print("collected {self.count}: {record.level.name()} {record.message}\n")
@@ -644,7 +641,7 @@ service Worker
 
 	export function work() returns Integer
 		self.runs = self.runs + 1
-		// TODO: not yet: Log is not designed yet (README, Services: not yet)
+		// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 		Log.info("fromWorker")
 		return self.runs
 	end 'work'
@@ -652,9 +649,9 @@ end 'Worker'
 
 function main() returns ExitCode
 	let collect = spawn Collect.create()
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(collect.handle, levels: LogLevelVar.create(LogLevels.minimum(LogLevel.info))))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("fromMain")
 	let worker = spawn Worker.create()
 	let runs = try await worker.work() otherwise 0
@@ -672,20 +669,20 @@ collected 2: INFO fromWorker
 ```
 
 <!-- test: an-error-logged-before-the-program-exits-is-written -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 <!-- unsupported-targets: wasm32-wasi -->
 The child logs three records, then `Log.error`, then returns a failing exit code. The program's exit lets the
 handler write what was handed to it, so all four lines reach the child's stderr and the child's exit code is
 the one it returned.
 ```maxon
 function child() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("one")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("two")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("three")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.error("boom")
 	return 5
 end 'child'
@@ -728,19 +725,19 @@ ok
 ```
 
 <!-- test: an-error-logged-before-a-panic-is-written -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 <!-- unsupported-targets: wasm32-wasi -->
 The child logs three records, then `Log.error`, then panics. The panic first lets the handler write what was
 handed to it, and the handler's mailbox is FIFO, so all four lines precede the panic on the child's stderr.
 ```maxon
 function child()
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("one")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("two")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("three")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.error("boom")
 	panic("after")
 end 'child'
@@ -782,53 +779,51 @@ ok
 <!-- test: an-extension-adds-a-custom-level-helper -->
 <!-- skip: extensions of 'Log' are not supported in minimaxon -->
 <!-- skip: extensions of 'Logger' are not supported in minimaxon -->
-<!-- skip: not yet: Log is not designed yet (README, Services: not yet) -->
+<!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 A program adds its own level helper to `Log` and `Logger` by extension, forwarding its caller's location, so
 the record names the line that called the helper; the level filters it by rank.
 ```maxon
 // --- file: main.maxon
-// TODO: not yet: Log is not designed yet (README, Services: not yet)
 function auditLevel() returns LogLevel
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
 	return LogLevel.named("AUDIT", rank: 2)
 end 'auditLevel'
 
-// TODO: not yet: Log is not designed yet (README, Services: not yet)
+// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 // TODO: extensions of 'Log' are not supported in minimaxon
 extension Log
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	public static function audit(message String, attrs LogAttrArray = LogAttrArray.create(0), file String = __file__, line SourceLineNumber = __line__)
-		// TODO: not yet: Log is not designed yet (README, Services: not yet)
+		// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 		Log.log(auditLevel(), message: message, attrs: attrs, file: file, line: line)
 	end 'audit'
 end 'Log'
 
-// TODO: not yet: Log is not designed yet (README, Services: not yet)
+// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 // TODO: extensions of 'Logger' are not supported in minimaxon
 extension Logger
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	public function audit(message String, attrs LogAttrArray = LogAttrArray.create(0), file String = __file__, line SourceLineNumber = __line__)
 		self.log(auditLevel(), message: message, attrs: attrs, file: file, line: line)
 	end 'audit'
 end 'Logger'
 
 function main() returns ExitCode
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let options = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: true)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let levels = LogLevelVar.create(LogLevels.minimum(LogLevel.info))
 	let textLogHandler = spawn TextLogHandler.create(options)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.audit("static")
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let logger = Log.default().withAttrs([LogAttr.string("via", value: "logger")])
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	logger.audit("instance", attrs: [LogAttr.int("n", value: 1)])
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.setLevel(LogLevel.warn)
-	// TODO: not yet: Log is not designed yet (README, Services: not yet)
+	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.audit("dropped")
 	logger.audit("droppedToo")
 	return 0

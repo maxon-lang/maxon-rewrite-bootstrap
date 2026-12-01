@@ -125,9 +125,10 @@ end 'letStmtOwn'
 
 // lentLetOwn checks a let that borrows what it is bound to (check.bindsLent): a borrowed result, such as a view of a
 // String's bytes, or what a destructuring of a lent tuple makes (check/destructure.maxon), an element of the tuple or the
-// tuple a call lends. It borrows that place instead of moving it, and holds what the place borrows from until its last use:
-// a change of what it holds makes it stale (requireNotProjected), which a later read refuses (readRoot), and binding it
-// again, as the next pass of a loop does, ends that. It owns nothing, so nothing drops.
+// tuple a call lends, or a constant laid out in the data (check.lendsConstant), which lends from nothing of the function.
+// It borrows that place instead of moving it, and holds what the place borrows from until its last use: a change of what
+// it holds makes it stale (requireNotProjected), which a later read refuses (readRoot), and binding it again, as the next
+// pass of a loop does, ends that. It owns nothing, so nothing drops.
 function lentLetOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, sym ast.LocalID, init ast.NodeID, consumes s OwnState) returns OwnState
 	let out = expr(o, p: p, ms: ms, e: init, s: s)
 	let name = o.c.typing.locals[sym as Count].name.clone()

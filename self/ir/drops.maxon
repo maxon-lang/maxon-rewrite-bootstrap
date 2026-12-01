@@ -76,6 +76,19 @@ function ownTemp(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v
 	l.scopes[top].drops.push(PendingDrop.ofReg(v, ty: ty))
 end 'ownTemp'
 
+// disownTemp takes the value v off the temporaries of the innermost scope (ownTemp), for an owner that takes it after.
+function disownTemp(mutates l Lowerer, v Reg)
+	var scope = try l.scopes.pop() otherwise panic("ir: a temporary with no scope")
+	var found = scope.drops.count()
+	var i = 0 as Count
+	for d in scope.drops 'each'
+		if not d.inSlot and d.reg == v then found = i
+		i = succ(i)
+	end 'each'
+	if found < i then _ = try scope.drops.remove(found) otherwise panic("ir: a temporary past its scope's")
+	l.scopes.push(scope)
+end 'disownTemp'
+
 // dropValue drops an owned value now.
 function dropValue(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v Reg, t ast.TypeID)
 	if owning(regKind(l, v: v)) 'managed'

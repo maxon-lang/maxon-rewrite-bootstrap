@@ -20,3 +20,13 @@ test 'a consumed receiver is copied where its name ends'
 	let fixed = try outcome.files.get(0) otherwise panic("fix gave no file")
 	if not fixed.text.contains("return bag.clone().emptied()") then panic("fix wrote:\n{fixed.text}")
 end 'a consumed receiver is copied where its name ends'
+
+// A let bound to a constant laid out in the data is lent it, so returning it is refused, as returning a let bound to `get`
+// is, and fix writes the copy at the use.
+let lentConstantProgram = "type Box\n\texport var n as Count\n\n\tstatic function make(n Count) returns Self\n\t\treturn Self\{n: n\}\n\tend 'make'\nend 'Box'\n\nlet ONE = Box.make(1)\n\nfunction one() returns Box\n\tlet b = ONE\n\treturn b\nend 'one'\n\nfunction main() returns ExitCode\n\tprint(\"\{one().n\}\\n\")\n\treturn 0\nend 'main'\n"
+
+test 'a let lent a constant is copied where it is kept'
+	let outcome = fixSource("constant.maxon", text: lentConstantProgram)
+	let fixed = try outcome.files.get(0) otherwise panic("fix gave no file")
+	if not fixed.text.contains("\tlet b = ONE\n\treturn b.clone()\n") then panic("fix wrote:\n{fixed.text}")
+end 'a let lent a constant is copied where it is kept'

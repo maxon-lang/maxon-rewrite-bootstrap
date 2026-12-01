@@ -415,10 +415,19 @@ end 'condition'
 function visitLetStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)
 	let sym = localEntry(p, module: l.fnModule, id: localOfNode(p, module: l.module, node: s))
 	let init = ast.letStmtInit(p.modules[l.mi].tree, id: s)
-	// A let that a destructuring of a lent tuple makes borrows what it is bound to, and owns nothing.
+	// A let that a destructuring of a lent tuple makes, or that is bound to a borrowed result or a constant of the data,
+	// borrows what it is bound to, and owns nothing.
 	if sym.projected 'lent'
 		let v = lowerExpr(l, p: p, ms: ms, e: init)
-		emit(l, i: newStoreSlot(slotOf(sym), src: v, borrow: owning(regKind(l, v: v))))
+		if not readsBuiltConstant(l, p: p, ms: ms, e: init) 'borrowed'
+			emit(l, i: newStoreSlot(slotOf(sym), src: v, borrow: owning(regKind(l, v: v))))
+			return
+		end 'borrowed'
+		// The checker lends a constant it judged laid out in the data (check.lendsConstant), and only reads the let: one
+		// that is built where it is read instead is a fresh value, which the let owns for its scope.
+		disownTemp(l, v: v)
+		emit(l, i: newStoreSlot(slotOf(sym), src: v, borrow: false))
+		ownLocal(l, p: p, ms: ms, slot: slotOf(sym), t: sym.ty)
 		return
 	end 'lent'
 	if init != 0 'init'

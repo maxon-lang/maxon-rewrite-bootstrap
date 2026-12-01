@@ -546,6 +546,7 @@ end 'throughElement'
 // what the call it is bound to lends, and any other is a binding of a match.
 function lenderName(o Ownership, p ast.Project, ms ast.ModuleState, root ast.LocalEntry) returns String
 	if isForVariable(ms.tree(), l: root) then return "the collection the loop walks"
+	if isLentConstant(ms.tree(), l: root) then return "the constant it is bound to"
 	if isLentLet(ms.tree(), l: root) then return "what the call it is bound to lends from"
 	return "the match subject"
 end 'lenderName'
@@ -560,10 +561,17 @@ function lentLetCloneFix(mutates o Ownership, p ast.Project, mutates ms ast.Modu
 end 'lentLetCloneFix'
 
 // isLentLet is whether a local that borrows is a let or a var bound to a borrowed result: a view of a String's bytes, a place that a
-// function returns borrowed, or an element of a tuple one lends.
+// function returns borrowed, an element of a tuple one lends, or a constant laid out in the data.
 function isLentLet(tree ast.Tree, l ast.LocalEntry) returns bool
 	return l.projected and l.definedAt != 0 and tree.kindOf(l.definedAt) == ast.NodeKind.letStmt
 end 'isLentLet'
+
+// isLentConstant is whether a local that borrows is a let bound to a constant laid out in the data (check.lendsConstant).
+function isLentConstant(tree ast.Tree, l ast.LocalEntry) returns bool
+	if not isLentLet(tree, l: l) then return false
+	let init = ast.letStmtInit(tree, id: l.definedAt)
+	return init != 0 and tree.kindOf(ast.through(tree, e: init)) == ast.NodeKind.nameExpr
+end 'isLentConstant'
 
 // isForVariable is whether a local is the variable of a for: a count, or each element of a collection in turn, which a
 // local that borrows is unless it is a binding of a match.

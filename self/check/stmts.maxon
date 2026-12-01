@@ -1015,7 +1015,7 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		return
 	end 'bareNumber'
 	let local = declareLet(c, p: p, ms: ms, s: s, name: name, t: t, isVar: isVar, off: off, errs: errs)
-	if local != ast.noLocal and bindsLent(c, p: p, ms: ms, e: initNode, t: t) 'lent'
+	if local != ast.noLocal and (bindsLent(c, p: p, ms: ms, e: initNode, t: t) or (not isVar and lendsConstant(c, p: p, ms: ms, e: initNode, t: t))) 'lent'
 		c.typing.locals[local as Count].projected = true
 	end 'lent'
 end 'checkLet'

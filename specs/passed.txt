@@ -4227,6 +4227,7 @@ immutable-constants.md: a-constant-module-let-is-read-by-a-reading-parameter-and
 immutable-constants.md: a-constant-module-let-is-stored-into-an-immutable-field
 immutable-constants.md: a-constant-module-let-passed-to-a-parameter-a-plain-field-keeps-is-read-only-for-the-caller
 immutable-constants.md: a-constant-name-kept-by-a-field-an-element-and-a-map-key-is-frozen-into-an-array
+immutable-constants.md: a-constant-record-of-let-values-is-stored-in-a-plain-field @arm64-macos
 immutable-constants.md: a-constant-static-let-passed-to-a-parameter-a-plain-field-keeps-is-read-only-for-the-caller
 immutable-constants.md: a-fresh-frozen-name-is-stored-into-an-immutable-field
 immutable-constants.md: a-frozen-fresh-key-is-inserted-into-a-map-and-a-set

@@ -108,6 +108,14 @@ function readsDatum(mutates l Lowerer, p ast.Project, ms ast.ModuleState, e ast.
 	return rawDatums(p, ms: ms, origin: ast.typeEntry(ms.types, reads: p.types, t: owner).effectiveOrigin()).isSome()
 end 'readsDatum'
 
+// readsBuiltConstant is whether e names a constant that is built where it is read, no datum of the executable.
+function readsBuiltConstant(mutates l Lowerer, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	let through = ast.through(p.modules[l.mi].tree, e: e)
+	if p.modules[l.mi].tree.kindOf(through) != ast.NodeKind.nameExpr then return false
+	if nameInfoAt(p, module: l.module, node: through).kind != ast.NameKind.nameConst then return false
+	return not readsDatum(l, p: p, ms: ms, e: e)
+end 'readsBuiltConstant'
+
 // datumReg is the value of a constant of the executable's data, which no one owns.
 function datumReg(mutates l Lowerer, consumes d Datum) returns Reg
 	let r = newReg(l, kind: IrKind.kindManaged)
