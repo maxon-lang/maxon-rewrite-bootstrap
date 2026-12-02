@@ -749,20 +749,24 @@ end 'callPrimitiveStatic'
 
 // nestedTypeNamed is the type that the parser declares for a type and that the expression e names: the message union of a
 // type, `Api.Message`, which a program writes before one of its cases to make a message, as a test of a policy's admit does,
-// or the companion of a union, `Shape.unionCases`, before one of its cases or its lookups; noType for any other expression.
+// a service's request union, `Calc.request`, or the companion of a union, `Shape.unionCases` or `Calc.request.unionCases`,
+// before one of its cases or its lookups; noType for any other expression.
 function nestedTypeNamed(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.TypeID
 	if ms.tree().kindOf(e) != ast.NodeKind.memberExpr then return ast.noType
 	let member = ast.memberExprName(ms.tree(), id: e)
 	var kind = ast.TypeKind.record
 	if member == ast.unionCasesMember 'companion'
 		kind = ast.TypeKind.unionTy
-	end 'companion' else if member != ast.messageUnionMember 'other'
+	end 'companion' else if member != ast.messageUnionMember and member != ast.requestUnionMember 'other'
 		return ast.noType
 	end 'other'
 	let head = ast.memberExprObj(ms.tree(), id: e)
-	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr then return ast.noType
-	var probe = diag.ErrorList.create(0)
-	let owner = typeNamed(c, p: p, ms: ms, name: head, errs: probe)
+	var owner = nestedTypeNamed(c, p: p, ms: ms, e: head)
+	if owner == ast.noType 'named'
+		if ms.tree().kindOf(head) != ast.NodeKind.nameExpr then return ast.noType
+		var probe = diag.ErrorList.create(0)
+		owner = typeNamed(c, p: p, ms: ms, name: head, errs: probe)
+	end 'named'
 	if owner == ast.noType or ast.typeKind(ms.types, reads: p.types, t: owner) != kind then return ast.noType
 	return ast.nestedTypeOf(p, ms: ms, nt: owner, member: member)
 end 'nestedTypeNamed'

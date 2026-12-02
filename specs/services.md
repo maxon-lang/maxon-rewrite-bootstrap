@@ -4895,8 +4895,10 @@ service Calc
 end 'Calc'
 
 function main() returns ExitCode
-	spawn Calc.create()
+	let calc = spawn Calc.create()
 	print("{Calc.request.unionCases.bump.rawValue} {Calc.request.unionCases.total.rawValue}\n")
+	calc.handle.shutdown()
+	calc.wait()
 	return 0
 end 'main'
 

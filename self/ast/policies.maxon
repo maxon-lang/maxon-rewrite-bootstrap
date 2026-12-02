@@ -20,6 +20,10 @@ export let admitName = "admit"
 // a case for each of its message kinds, which a policy reads a message as.
 export let messageUnionMember = "Message"
 
+// requestUnionMember is the member that names maxon's request union of a service, `Calc.request`: a case for each of its
+// message kinds, as its message union has.
+export let requestUnionMember = "request"
+
 // isMessageKind is whether the method of a type's body is a message kind of the type, a case of its message union: an export
 // instance method, which a send through the type's handle runs.
 export function isMessageKind(f FuncDecl) returns bool

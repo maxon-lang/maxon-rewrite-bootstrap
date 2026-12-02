@@ -6845,7 +6845,9 @@ maxon's surface, on the records of the service table, behaviours and green threa
   arguments, so the value a view lends is the behaviour's own words, with no copy or allocation, and the one admit is lent is
   a frame area of the sender's that borrows the arguments, made only once the send found the service behind: a plain send
   and a send of a kind with a policy to a service that is not behind compile as they did, and a type with no message that
-  names a policy has no union. The library's `PerClientFair` (`PerClientFair.create(clientOf)`, a field of the service) is
+  names a policy has no union. maxon's companion `T.request`, a union of the same cases with the first message at 0, is
+  declared so for a service whose module writes `T.request` (in code or in an interpolation, `requestUnionDecl`), with its
+  `T.request.unionCases`; its payloads are the parameters alone, where maxon's add a `__reply` slot to a kind with a reply. The library's `PerClientFair` (`PerClientFair.create(clientOf)`, a field of the service) is
   fair to the clients of a service that is behind: it sheds the oldest messages of each client that holds more than its
   share of a turn, the client named by the key function it is given, which reads the message's arguments.
 - **Shedding** (`SheddingPolicy`, `PendingView` and `DropOldest` in `stdlib/services/Overload.maxon`, `startShedding` in
@@ -8315,7 +8317,7 @@ their rule).
   handle, every requirement a message whose send and await fail with no more than the requirement declares, where maxon looks,
   at each send through the interface handle, for the program's services behind it and refuses one that declares the
   requirement another way ("Interface handles"; the spec tests that pin maxon's place for it are skipped with that reason).
-  Not yet: `T.request`, a message with type parameters,
+  Not yet: a message with type parameters,
   one `try await h.m()` over a message that throws, and services in the interpreter. Not yet either: `@abandon`, the form that
   a later loosening of the rules of a linear kind would take ("Services", "A linear kind"): a one-line mark on a destructor of the
   type that can be given up without being ended, `@abandon function cancel(destructs self)`, which takes nothing, returns nothing and

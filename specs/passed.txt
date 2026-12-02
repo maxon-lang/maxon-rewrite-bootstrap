@@ -8477,6 +8477,7 @@ services.md: borrow.error.a-let-string-read-after-its-awaited-send-is-use-after-
 services.md: borrow.one-graph-cloned-into-many-sends-to-one-service
 services.md: borrow.two-services-and-the-sender-each-read-a-copy-of-one-graph
 services.md: companions-come-from-a-spawn-in-another-file
+services.md: companions-resolve-as-types @arm64-macos
 services.md: completed-reply-dropped-is-reclaimed
 services.md: deep-chain-of-continuations-runs
 services.md: deepmove.a-cloned-array-detaches-its-shared-buffer-at-the-send
@@ -8599,6 +8600,7 @@ services.md: spawn-send-and-the-service-runs
 services.md: the-first-message-to-a-service-that-has-never-run-and-the-queue-behind-it-keep-fifo-order
 services.md: two-instances-are-independent
 services.md: two-instantiations-of-one-generic-service-coexist
+services.md: unioncases-tags-the-request-variants @arm64-macos
 set-string.md: construct-drop-loop-no-leak
 set-string.md: contains-false
 set-string.md: contains-true
