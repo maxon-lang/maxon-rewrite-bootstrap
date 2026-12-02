@@ -373,6 +373,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | e1d4507e | Spec tests: a test whose output names its own lines keeps them where maxon's are; ParseError and raw-count rows | 191426 | 1489 | 1563 | 1523 | 7753388 | 743.3 | — | joyces-macbook-pro.local arm64-macos |  | 1046 |
 | 2026-12-01 | d5a9486c | runtime: a run whose pipes cannot be made fails as too many open files; cancel waits and the deadlock exit skip | 191431 | 1469 | 1546 | 1530 | 7753772 | 735.9 | — | joyces-macbook-pro.local arm64-macos |  | 1039 |
 | 2026-12-01 | 5c16b694 | runtime: an end of the descendants lists again after its kills, for what a process was forking when it was stopped | 191432 | 2869 | 4630 | 4624 | 7754028 | 745.5 | — | joyces-macbook-pro.local arm64-macos | C2 +203.7%, ms per 1000 lines +203.6% | 2334 |
+| 2026-12-01 | 8d295fa6 | Spec tests: extension dispatch, an overflow into a send's try and shared tuple records skip under recorded reasons | 191436 | 1636 | 1780 | 1568 | 7754284 | 741.0 | — | joyces-macbook-pro.local arm64-macos |  | 1041 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
