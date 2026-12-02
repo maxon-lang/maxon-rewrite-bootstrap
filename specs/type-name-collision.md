@@ -3902,6 +3902,7 @@ b missing
 ```
 
 <!-- test: error.extension-alias-pair-compiling-to-one-name -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E3006: it names an instance by joining the base and its arguments with '_', which two instances can share), which this compiler does not share: an instance's link name writes its arguments in brackets (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 ⭐ The same non-injective `_` join as `error.two-instantiations-compile-to-one-name`, reached through the
 door that case cannot reach: a `typealias` declared INSIDE an `extension`, minted once per conforming
 type rather than once where it is written. `Both = Pair with (K, V)` is one line of source, and

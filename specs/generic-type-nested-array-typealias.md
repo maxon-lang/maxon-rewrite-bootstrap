@@ -1375,6 +1375,7 @@ line kept as a `note:`; `specs/array-conditional-conformance-withheld.md` explai
 the blame edge once, for all four such cases.
 
 <!-- test: opaque-copy-uncopyable-instantiation-rejected -->
+<!-- skip: language difference: an open file is a linear value, and nothing closes it but its close -->
 <!-- positions: moved -->
 <!-- tier: stdlib -->
 ```maxon

@@ -3409,6 +3409,7 @@ error E2015: <fragment>:33:22: Unsupported: a type argument inferred from a fact
 ```
 
 <!-- test: error.a-generic-function-building-an-array-of-its-parameter-is-refused-at-an-interface-argument -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E3181: a generic function's type parameter is inferred as a number, String, bool, Character, a type declaration or an enum, and a generic instance, whichever typealias names it, is none of these), which this compiler does not share: a type parameter takes any type (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 <!-- positions: moved -->
 A generic function that builds an array of its parameter's type refuses a call whose argument is held at an interface type, so no array of interfaces is built.
 ```maxon

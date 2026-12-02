@@ -7268,6 +7268,7 @@ error E3102: <fragment>:16:21: use of moved value 'item': its ownership moved to
 ```
 
 <!-- test: error.a-generic-factory-over-a-promise-hands-its-argument-back-through-a-closure -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 A `T` argument captured by a closure that gives it away is refused when some instantiation of `T` is a promise,
 as a captured promise is: the closure owns its capture and its body may run any number of times.

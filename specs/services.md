@@ -12050,6 +12050,7 @@ typealias Small = int(0 to 100)
 ```
 
 <!-- test: error.a-type-parameter-reply-through-a-bare-handle-slot-is-refused -->
+<!-- skip: language difference: a generic type written without its type arguments is refused where it is written (E2056), where maxon keeps a bare base and reads the member it names (README, Where it differs from Maxon: a generic type is named with its arguments) -->
 <!-- positions: moved -->
 The boundary the three cases above sit inside. A slot typed at the BARE `Box.handle` names no instantiation —
 there is one handle companion and every instantiation shares it — so a message replying at `T` has no type to

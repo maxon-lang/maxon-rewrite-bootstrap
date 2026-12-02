@@ -596,6 +596,7 @@ end 'main'
 ```
 
 <!-- test: a-let-alias-of-a-field-of-the-holder-is-not-another-name-for-its-cell -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 <!-- positions: moved -->
 `g` names the same record as `h.a`, and a field of a `let` is refused at a `mutable` parameter, so no second spelling of the cell reaches the statement.
 

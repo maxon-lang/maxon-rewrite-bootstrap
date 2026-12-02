@@ -1334,6 +1334,7 @@ error E4014: <fragment>:8:6: type 'Cell' contains a reference cycle (via Cell �
 ```
 
 <!-- test: cycle-through-a-generic-instance-conformer -->
+<!-- skip: language difference: a type may hold itself through a container or an interface value, which maxon refuses as a reference cycle (E4014) and this compiler accepts (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 ⭐⭐ **THE CONFORMER IS THE INSTANCE, NOT THE BASE, AND CREDITING THE BASE LOSES THE CYCLE.** A generic
 base's fields are opaque type parameters, so its node holds nothing and is a SINK; the argument that closes

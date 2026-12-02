@@ -1702,6 +1702,7 @@ end 'main'
 ```
 
 <!-- test: isolated-local-passed-through-a-function-type-is-moved -->
+<!-- skip: language difference: the convention of a parameter is part of a function type, so a function that takes a parameter consumes does not stand where one that borrows it is expected (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 `Take` declares its parameter isolated, so calling it with `a` takes the region from `a` whichever function it names.
 
