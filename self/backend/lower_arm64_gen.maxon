@@ -1775,17 +1775,19 @@ function arm64Rule67(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (arm64LdrDOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA) and sel.inXmm(ins.dst)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldrDOff, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:67 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldrDOff, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:67 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule67'
 
@@ -1796,17 +1798,19 @@ function arm64Rule67v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) ret
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	if not (arm64LdrDOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA) and sel.inXmm(ins.dst)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldrDOff, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:67 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldrDOff, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:67 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule67v2'
 
@@ -1816,19 +1820,21 @@ function arm64Rule68(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (arm64Ldr64OffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA) and not sel.inXmm(ins.dst)) 'm5'
 		return false
 	end 'm5'
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldr64Off, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:68 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldr64Off, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:68 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule68'
 
@@ -1839,19 +1845,21 @@ function arm64Rule68v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) ret
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	if not (arm64Ldr64OffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA) and not sel.inXmm(ins.dst)) 'm5'
 		return false
 	end 'm5'
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldr64Off, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:68 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldr64Off, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:68 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule68v2'
 
@@ -1861,17 +1869,19 @@ function arm64Rule69(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	let vV = ir.storeAtSrc(ins)
 	if not (arm64StrDOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA) and sel.inXmm(vV)) then return false
-	var mi5 = newArm64Target(Arm64Form.strDOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:69 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.strDOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:69 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule69'
 
@@ -1882,17 +1892,19 @@ function arm64Rule69v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) ret
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	let vV = ir.storeAtSrc(ins)
 	if not (arm64StrDOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA) and sel.inXmm(vV)) then return false
-	var mi5 = newArm64Target(Arm64Form.strDOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:69 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.strDOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:69 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule69v2'
 
@@ -1902,17 +1914,19 @@ function arm64Rule70(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	let vV = ir.storeAtSrc(ins)
 	if not (arm64Str64OffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA) and not sel.inXmm(vV)) then return false
-	var mi5 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:70 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:70 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule70'
 
@@ -1923,17 +1937,19 @@ function arm64Rule70v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) ret
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	let vV = ir.storeAtSrc(ins)
 	if not (arm64Str64OffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA) and not sel.inXmm(vV)) then return false
-	var mi5 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:70 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:70 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule70v2'
 
@@ -1944,17 +1960,19 @@ function arm64Rule71(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (arm64LdrbOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldrbOff, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:71 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldrbOff, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:71 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule71'
 
@@ -1966,17 +1984,19 @@ function arm64Rule71v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) ret
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	if not (arm64LdrbOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldrbOff, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:71 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldrbOff, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:71 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule71v2'
 
@@ -1987,14 +2007,15 @@ function arm64Rule72(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let vY = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let vY = ir.binRight(ins3)
 	if not (sel.fuses(fn, r: vA)) then return false
-	let t3 = sel.resultOf(ins.dst)
-	var mi4 = newArm64Target(Arm64Form.ldrbIdx, a: t3, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
-	sel.emit(mi4)
+	let t4 = sel.resultOf(ins.dst)
+	var mi5 = newArm64Target(Arm64Form.ldrbIdx, a: t4, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
+	sel.emit(mi5)
 	return true
 end 'arm64Rule72'
 
@@ -2005,17 +2026,19 @@ function arm64Rule73(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (arm64Ldr64OffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldr64Off, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:73 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldr64Off, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:73 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule73'
 
@@ -2027,17 +2050,19 @@ function arm64Rule73v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) ret
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	if not (arm64Ldr64OffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldr64Off, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:73 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldr64Off, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:73 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule73v2'
 
@@ -2048,14 +2073,15 @@ function arm64Rule74(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let vY = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let vY = ir.binRight(ins3)
 	if not (sel.fuses(fn, r: vA)) then return false
-	let t3 = sel.resultOf(ins.dst)
-	var mi4 = newArm64Target(Arm64Form.ldr64Idx1, a: t3, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
-	sel.emit(mi4)
+	let t4 = sel.resultOf(ins.dst)
+	var mi5 = newArm64Target(Arm64Form.ldr64Idx1, a: t4, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
+	sel.emit(mi5)
 	return true
 end 'arm64Rule74'
 
@@ -2066,17 +2092,19 @@ function arm64Rule75(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	let vV = ir.storeRawSrc(ins)
 	if not (arm64StrbOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	var mi5 = newArm64Target(Arm64Form.strbOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:75 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.strbOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:75 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule75'
 
@@ -2088,17 +2116,19 @@ function arm64Rule75v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) ret
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	let vV = ir.storeRawSrc(ins)
 	if not (arm64StrbOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	var mi5 = newArm64Target(Arm64Form.strbOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:75 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.strbOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:75 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule75v2'
 
@@ -2109,14 +2139,15 @@ function arm64Rule76(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let vY = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let vY = ir.binRight(ins3)
 	let vV = ir.storeRawSrc(ins)
 	if not (sel.fuses(fn, r: vA)) then return false
-	var mi3 = newArm64Target(Arm64Form.strbIdx, a: vregOf(vV), b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
-	sel.emit(mi3)
+	var mi4 = newArm64Target(Arm64Form.strbIdx, a: vregOf(vV), b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
+	sel.emit(mi4)
 	return true
 end 'arm64Rule76'
 
@@ -2127,17 +2158,19 @@ function arm64Rule77(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	let vV = ir.storeRawSrc(ins)
 	if not (arm64Str64OffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	var mi5 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:77 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:77 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule77'
 
@@ -2149,17 +2182,19 @@ function arm64Rule77v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) ret
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	let vV = ir.storeRawSrc(ins)
 	if not (arm64Str64OffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	var mi5 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:77 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:77 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule77v2'
 
@@ -2170,14 +2205,15 @@ function arm64Rule78(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let vY = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let vY = ir.binRight(ins3)
 	let vV = ir.storeRawSrc(ins)
 	if not (sel.fuses(fn, r: vA)) then return false
-	var mi3 = newArm64Target(Arm64Form.str64Idx1, a: vregOf(vV), b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
-	sel.emit(mi3)
+	var mi4 = newArm64Target(Arm64Form.str64Idx1, a: vregOf(vV), b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
+	sel.emit(mi4)
 	return true
 end 'arm64Rule78'
 
@@ -2187,16 +2223,17 @@ function arm64Rule81(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddr) then return false
 	let def2 = sel.defOf(reg1)
-	let vArr = ir.elemAddrArr(fn.instrs[def2])
-	let vI = ir.elemAddrIndex(fn.instrs[def2])
-	let vS = ir.elemAddrShift(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vArr = ir.elemAddrArr(ins3)
+	let vI = ir.elemAddrIndex(ins3)
+	let vS = ir.elemAddrShift(ins3)
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA) and sel.inXmm(ins.dst)) then return false
-	let t3 = sel.newTemp()
-	var mi4 = newArm64Target(Arm64Form.ldr64Off, a: t3, b: vregOf(vArr), c: noMReg, aux: (arrayDataOffset) as Imm32, imm: 0)
-	sel.emit(mi4)
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldrDIdx, a: t5, b: t3, c: vregOf(vI), aux: 0, imm: 0)
-	sel.emit(mi6)
+	let t4 = sel.newTemp()
+	var mi5 = newArm64Target(Arm64Form.ldr64Off, a: t4, b: vregOf(vArr), c: noMReg, aux: (arrayDataOffset) as Imm32, imm: 0)
+	sel.emit(mi5)
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.ldrDIdx, a: t6, b: t4, c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule81'
 
@@ -2206,16 +2243,17 @@ function arm64Rule82(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddr) then return false
 	let def2 = sel.defOf(reg1)
-	let vArr = ir.elemAddrArr(fn.instrs[def2])
-	let vI = ir.elemAddrIndex(fn.instrs[def2])
-	let vS = ir.elemAddrShift(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vArr = ir.elemAddrArr(ins3)
+	let vI = ir.elemAddrIndex(ins3)
+	let vS = ir.elemAddrShift(ins3)
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA)) then return false
-	let t3 = sel.newTemp()
-	var mi4 = newArm64Target(Arm64Form.ldr64Off, a: t3, b: vregOf(vArr), c: noMReg, aux: (arrayDataOffset) as Imm32, imm: 0)
-	sel.emit(mi4)
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldr64Idx, a: t5, b: t3, c: vregOf(vI), aux: 0, imm: 0)
-	sel.emit(mi6)
+	let t4 = sel.newTemp()
+	var mi5 = newArm64Target(Arm64Form.ldr64Off, a: t4, b: vregOf(vArr), c: noMReg, aux: (arrayDataOffset) as Imm32, imm: 0)
+	sel.emit(mi5)
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.ldr64Idx, a: t6, b: t4, c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule82'
 
@@ -2225,16 +2263,17 @@ function arm64Rule83(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddr) then return false
 	let def2 = sel.defOf(reg1)
-	let vArr = ir.elemAddrArr(fn.instrs[def2])
-	let vI = ir.elemAddrIndex(fn.instrs[def2])
-	let vS = ir.elemAddrShift(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vArr = ir.elemAddrArr(ins3)
+	let vI = ir.elemAddrIndex(ins3)
+	let vS = ir.elemAddrShift(ins3)
 	let vV = ir.storeAtSrc(ins)
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA) and sel.inXmm(vV)) then return false
-	let t3 = sel.newTemp()
-	var mi4 = newArm64Target(Arm64Form.ldr64Off, a: t3, b: vregOf(vArr), c: noMReg, aux: (arrayDataOffset) as Imm32, imm: 0)
-	sel.emit(mi4)
-	var mi5 = newArm64Target(Arm64Form.strDIdx, a: vregOf(vV), b: t3, c: vregOf(vI), aux: 0, imm: 0)
+	let t4 = sel.newTemp()
+	var mi5 = newArm64Target(Arm64Form.ldr64Off, a: t4, b: vregOf(vArr), c: noMReg, aux: (arrayDataOffset) as Imm32, imm: 0)
 	sel.emit(mi5)
+	var mi6 = newArm64Target(Arm64Form.strDIdx, a: vregOf(vV), b: t4, c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule83'
 
@@ -2244,16 +2283,17 @@ function arm64Rule84(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddr) then return false
 	let def2 = sel.defOf(reg1)
-	let vArr = ir.elemAddrArr(fn.instrs[def2])
-	let vI = ir.elemAddrIndex(fn.instrs[def2])
-	let vS = ir.elemAddrShift(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vArr = ir.elemAddrArr(ins3)
+	let vI = ir.elemAddrIndex(ins3)
+	let vS = ir.elemAddrShift(ins3)
 	let vV = ir.storeAtSrc(ins)
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA)) then return false
-	let t3 = sel.newTemp()
-	var mi4 = newArm64Target(Arm64Form.ldr64Off, a: t3, b: vregOf(vArr), c: noMReg, aux: (arrayDataOffset) as Imm32, imm: 0)
-	sel.emit(mi4)
-	var mi5 = newArm64Target(Arm64Form.str64Idx, a: vregOf(vV), b: t3, c: vregOf(vI), aux: 0, imm: 0)
+	let t4 = sel.newTemp()
+	var mi5 = newArm64Target(Arm64Form.ldr64Off, a: t4, b: vregOf(vArr), c: noMReg, aux: (arrayDataOffset) as Imm32, imm: 0)
 	sel.emit(mi5)
+	var mi6 = newArm64Target(Arm64Form.str64Idx, a: vregOf(vV), b: t4, c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule84'
 
@@ -2263,19 +2303,21 @@ function arm64Rule88(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let reg3 = ir.elemAddrAtIndex(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let reg4 = ir.elemAddrAtIndex(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	if not (vS == wordElementShift and wordElementFits(vC) and arm64LdrDOffHolds(wordElementDisp(vC) as FullRangeInt) and sel.fuses(fn, r: vA) and sel.inXmm(ins.dst)) 'm4'
 		return false
 	end 'm4'
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldrDOff, a: t5, b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:88 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldrDOff, a: t7, b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:88 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule88'
 
@@ -2285,19 +2327,21 @@ function arm64Rule89(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let reg3 = ir.elemAddrAtIndex(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let reg4 = ir.elemAddrAtIndex(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	if not (vS == wordElementShift and wordElementFits(vC) and arm64Ldr64OffHolds(wordElementDisp(vC) as FullRangeInt) and sel.fuses(fn, r: vA) and not sel.inXmm(ins.dst)) 'm4'
 		return false
 	end 'm4'
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldr64Off, a: t5, b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:89 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldr64Off, a: t7, b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:89 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule89'
 
@@ -2307,19 +2351,21 @@ function arm64Rule90(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let reg3 = ir.elemAddrAtIndex(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let reg4 = ir.elemAddrAtIndex(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	let vV = ir.storeAtSrc(ins)
 	if not (vS == wordElementShift and wordElementFits(vC) and arm64StrDOffHolds(wordElementDisp(vC) as FullRangeInt) and sel.fuses(fn, r: vA) and sel.inXmm(vV)) 'm4'
 		return false
 	end 'm4'
-	var mi5 = newArm64Target(Arm64Form.strDOff, a: vregOf(vV), b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:90 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.strDOff, a: vregOf(vV), b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:90 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule90'
 
@@ -2329,19 +2375,21 @@ function arm64Rule91(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let reg3 = ir.elemAddrAtIndex(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let reg4 = ir.elemAddrAtIndex(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	let vV = ir.storeAtSrc(ins)
 	if not (vS == wordElementShift and wordElementFits(vC) and arm64Str64OffHolds(wordElementDisp(vC) as FullRangeInt) and sel.fuses(fn, r: vA) and not sel.inXmm(vV)) 'm4'
 		return false
 	end 'm4'
-	var mi5 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:91 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.str64Off, a: vregOf(vV), b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:91 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule91'
 
@@ -2351,14 +2399,15 @@ function arm64Rule92(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let vI = ir.elemAddrAtIndex(fn.instrs[def2])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let vI = ir.elemAddrAtIndex(ins3)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA) and sel.inXmm(ins.dst)) then return false
-	let t3 = sel.resultOf(ins.dst)
-	var mi4 = newArm64Target(Arm64Form.ldrDIdx, a: t3, b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
-	sel.emit(mi4)
+	let t4 = sel.resultOf(ins.dst)
+	var mi5 = newArm64Target(Arm64Form.ldrDIdx, a: t4, b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi5)
 	return true
 end 'arm64Rule92'
 
@@ -2368,14 +2417,15 @@ function arm64Rule93(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let vI = ir.elemAddrAtIndex(fn.instrs[def2])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let vI = ir.elemAddrAtIndex(ins3)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA)) then return false
-	let t3 = sel.resultOf(ins.dst)
-	var mi4 = newArm64Target(Arm64Form.ldr64Idx, a: t3, b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
-	sel.emit(mi4)
+	let t4 = sel.resultOf(ins.dst)
+	var mi5 = newArm64Target(Arm64Form.ldr64Idx, a: t4, b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi5)
 	return true
 end 'arm64Rule93'
 
@@ -2385,14 +2435,15 @@ function arm64Rule94(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let vI = ir.elemAddrAtIndex(fn.instrs[def2])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let vI = ir.elemAddrAtIndex(ins3)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	let vV = ir.storeAtSrc(ins)
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA) and sel.inXmm(vV)) then return false
-	var mi3 = newArm64Target(Arm64Form.strDIdx, a: vregOf(vV), b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
-	sel.emit(mi3)
+	var mi4 = newArm64Target(Arm64Form.strDIdx, a: vregOf(vV), b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi4)
 	return true
 end 'arm64Rule94'
 
@@ -2402,14 +2453,15 @@ function arm64Rule95(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let vI = ir.elemAddrAtIndex(fn.instrs[def2])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let vI = ir.elemAddrAtIndex(ins3)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	let vV = ir.storeAtSrc(ins)
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA)) then return false
-	var mi3 = newArm64Target(Arm64Form.str64Idx, a: vregOf(vV), b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
-	sel.emit(mi3)
+	var mi4 = newArm64Target(Arm64Form.str64Idx, a: vregOf(vV), b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi4)
 	return true
 end 'arm64Rule95'
 
@@ -2419,14 +2471,15 @@ function arm64Rule96(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let vI = ir.elemAddrAtIndex(fn.instrs[def2])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let vI = ir.elemAddrAtIndex(ins3)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	if not (vS == byteElementShift and sel.fuses(fn, r: vA)) then return false
-	let t3 = sel.resultOf(ins.dst)
-	var mi4 = newArm64Target(Arm64Form.ldrbIdx, a: t3, b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
-	sel.emit(mi4)
+	let t4 = sel.resultOf(ins.dst)
+	var mi5 = newArm64Target(Arm64Form.ldrbIdx, a: t4, b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi5)
 	return true
 end 'arm64Rule96'
 
@@ -2436,14 +2489,15 @@ function arm64Rule97(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vD = ir.elemAddrAtData(fn.instrs[def2])
-	let vI = ir.elemAddrAtIndex(fn.instrs[def2])
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
-	if ir.elemAddrAtDisp(fn.instrs[def2]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vD = ir.elemAddrAtData(ins3)
+	let vI = ir.elemAddrAtIndex(ins3)
+	let vS = ir.elemAddrAtShift(ins3)
+	if ir.elemAddrAtDisp(ins3) != 0 then return false
 	let vV = ir.storeByteAtSrc(ins)
 	if not (vS == byteElementShift and sel.fuses(fn, r: vA)) then return false
-	var mi3 = newArm64Target(Arm64Form.strbIdx, a: vregOf(vV), b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
-	sel.emit(mi3)
+	var mi4 = newArm64Target(Arm64Form.strbIdx, a: vregOf(vV), b: vregOf(vD), c: vregOf(vI), aux: 0, imm: 0)
+	sel.emit(mi4)
 	return true
 end 'arm64Rule97'
 
@@ -2453,7 +2507,8 @@ function arm64Rule98(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vS = ir.elemAddrAtShift(ins3)
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA)) then return false
 	emitArm64DisplacedLoadAt(sel, fn: fn, ins: ins)
 	return true
@@ -2465,7 +2520,8 @@ function arm64Rule99(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vS = ir.elemAddrAtShift(ins3)
 	if not (vS == wordElementShift and sel.fuses(fn, r: vA)) then return false
 	emitArm64DisplacedStoreAt(sel, fn: fn, ins: ins)
 	return true
@@ -2477,7 +2533,8 @@ function arm64Rule100(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vS = ir.elemAddrAtShift(ins3)
 	if not (vS == byteElementShift and sel.fuses(fn, r: vA)) then return false
 	emitArm64DisplacedLoadByteAt(sel, fn: fn, ins: ins)
 	return true
@@ -2489,7 +2546,8 @@ function arm64Rule101(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let vS = ir.elemAddrAtShift(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vS = ir.elemAddrAtShift(ins3)
 	if not (vS == byteElementShift and sel.fuses(fn, r: vA)) then return false
 	emitArm64DisplacedStoreByteAt(sel, fn: fn, ins: ins)
 	return true
@@ -2874,14 +2932,15 @@ function arm64Rule153(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.elemAtIndex(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if ir.elemAtDisp(ins) != 0 then return false
 	if not (wordElementFits(vC) and arm64LdrDOffHolds(wordElementDisp(vC) as FullRangeInt) and sel.inXmm(ins.dst)) 'm3'
 		return false
 	end 'm3'
-	let t3 = sel.resultOf(ins.dst)
-	var mi4 = newArm64Target(Arm64Form.ldrDOff, a: t3, b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:153 does not fit Imm32"), imm: 0)
-	sel.emit(mi4)
+	let t4 = sel.resultOf(ins.dst)
+	var mi5 = newArm64Target(Arm64Form.ldrDOff, a: t4, b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:153 does not fit Imm32"), imm: 0)
+	sel.emit(mi5)
 	return true
 end 'arm64Rule153'
 
@@ -2891,14 +2950,15 @@ function arm64Rule154(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.elemAtIndex(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if ir.elemAtDisp(ins) != 0 then return false
 	if not (wordElementFits(vC) and arm64Ldr64OffHolds(wordElementDisp(vC) as FullRangeInt) and not sel.inXmm(ins.dst)) 'm3'
 		return false
 	end 'm3'
-	let t3 = sel.resultOf(ins.dst)
-	var mi4 = newArm64Target(Arm64Form.ldr64Off, a: t3, b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:154 does not fit Imm32"), imm: 0)
-	sel.emit(mi4)
+	let t4 = sel.resultOf(ins.dst)
+	var mi5 = newArm64Target(Arm64Form.ldr64Off, a: t4, b: vregOf(vD), c: noMReg, aux: try (wordElementDisp(vC)) as Imm32 otherwise panic("backend: a value of arm64.rules:154 does not fit Imm32"), imm: 0)
+	sel.emit(mi5)
 	return true
 end 'arm64Rule154'
 
@@ -3052,12 +3112,13 @@ function arm64Rule174(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:174 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:174 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule174'
 
@@ -3069,13 +3130,14 @@ function arm64Rule174v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:174 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:174 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule174v2'
 
@@ -3087,12 +3149,13 @@ function arm64Rule175(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (arm64HoldsNegatedImm12(vC as FullRangeInt)) then return false
-	let i3 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:175 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.subRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
+	let i4 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:175 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.subRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule175'
 
@@ -3104,13 +3167,14 @@ function arm64Rule175v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (arm64HoldsNegatedImm12(vC as FullRangeInt)) then return false
-	let i3 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:175 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.subRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
+	let i4 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:175 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.subRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule175v2'
 
@@ -3123,18 +3187,20 @@ function arm64Rule177(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vS = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binShl then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vY = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binShl then return false
+	if ir.binHasFail(ins3) then return false
+	let vY = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (shiftsInWord(vC) and sel.fuses(fn, r: vS)) then return false
-	let i5 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:177 does not fit Arm64Imm6")
-	let t6 = sel.resultOf(ins.dst)
-	var mi7 = newArm64Target(Arm64Form.addRegRegLsl, a: t6, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi7)
+	let i7 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:177 does not fit Arm64Imm6")
+	let t8 = sel.resultOf(ins.dst)
+	var mi9 = newArm64Target(Arm64Form.addRegRegLsl, a: t8, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i7 as FullRangeInt)
+	sel.emit(mi9)
 	return true
 end 'arm64Rule177'
 
@@ -3147,19 +3213,21 @@ function arm64Rule177v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let vS = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binShl then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vY = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binShl then return false
+	if ir.binHasFail(ins3) then return false
+	let vY = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins)
 	if not (shiftsInWord(vC) and sel.fuses(fn, r: vS)) then return false
-	let i5 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:177 does not fit Arm64Imm6")
-	let t6 = sel.resultOf(ins.dst)
-	var mi7 = newArm64Target(Arm64Form.addRegRegLsl, a: t6, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi7)
+	let i7 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:177 does not fit Arm64Imm6")
+	let t8 = sel.resultOf(ins.dst)
+	var mi9 = newArm64Target(Arm64Form.addRegRegLsl, a: t8, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i7 as FullRangeInt)
+	sel.emit(mi9)
 	return true
 end 'arm64Rule177v2'
 
@@ -3172,18 +3240,20 @@ function arm64Rule178(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vS = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binShr then return false
-	if not ir.binUnsigned(fn.instrs[def2]) then return false
-	let vY = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binShr then return false
+	if not ir.binUnsigned(ins3) then return false
+	let vY = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (shiftsInWord(vC) and sel.fuses(fn, r: vS)) then return false
-	let i5 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:178 does not fit Arm64Imm6")
-	let t6 = sel.resultOf(ins.dst)
-	var mi7 = newArm64Target(Arm64Form.addRegRegLsr, a: t6, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi7)
+	let i7 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:178 does not fit Arm64Imm6")
+	let t8 = sel.resultOf(ins.dst)
+	var mi9 = newArm64Target(Arm64Form.addRegRegLsr, a: t8, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i7 as FullRangeInt)
+	sel.emit(mi9)
 	return true
 end 'arm64Rule178'
 
@@ -3196,19 +3266,21 @@ function arm64Rule178v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let vS = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binShr then return false
-	if not ir.binUnsigned(fn.instrs[def2]) then return false
-	let vY = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binShr then return false
+	if not ir.binUnsigned(ins3) then return false
+	let vY = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins)
 	if not (shiftsInWord(vC) and sel.fuses(fn, r: vS)) then return false
-	let i5 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:178 does not fit Arm64Imm6")
-	let t6 = sel.resultOf(ins.dst)
-	var mi7 = newArm64Target(Arm64Form.addRegRegLsr, a: t6, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi7)
+	let i7 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:178 does not fit Arm64Imm6")
+	let t8 = sel.resultOf(ins.dst)
+	var mi9 = newArm64Target(Arm64Form.addRegRegLsr, a: t8, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i7 as FullRangeInt)
+	sel.emit(mi9)
 	return true
 end 'arm64Rule178v2'
 
@@ -3233,19 +3305,20 @@ function arm64Rule180(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:180 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.aboveEqual
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:180 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.aboveEqual
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule180'
 
@@ -3258,20 +3331,21 @@ function arm64Rule180v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:180 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.aboveEqual
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:180 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.aboveEqual
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule180v2'
 
@@ -3303,19 +3377,20 @@ function arm64Rule182(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:182 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.overflow
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:182 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.overflow
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule182'
 
@@ -3327,20 +3402,21 @@ function arm64Rule182v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:182 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.overflow
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:182 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.overflow
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule182v2'
 
@@ -3352,19 +3428,20 @@ function arm64Rule183(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsNegatedImm12(vC as FullRangeInt)) then return false
-	let i3 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:183 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.subsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.overflow
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:183 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.subsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.overflow
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule183'
 
@@ -3376,20 +3453,21 @@ function arm64Rule183v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsNegatedImm12(vC as FullRangeInt)) then return false
-	let i3 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:183 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.subsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.overflow
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:183 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.subsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.overflow
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule183v2'
 
@@ -3420,12 +3498,13 @@ function arm64Rule185(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:185 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.subRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:185 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.subRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule185'
 
@@ -3437,12 +3516,13 @@ function arm64Rule186(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (arm64HoldsNegatedImm12(vC as FullRangeInt)) then return false
-	let i3 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:186 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
+	let i4 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:186 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule186'
 
@@ -3455,18 +3535,20 @@ function arm64Rule187(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vS = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binShl then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vY = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binShl then return false
+	if ir.binHasFail(ins3) then return false
+	let vY = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (shiftsInWord(vC) and sel.fuses(fn, r: vS)) then return false
-	let i5 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:187 does not fit Arm64Imm6")
-	let t6 = sel.resultOf(ins.dst)
-	var mi7 = newArm64Target(Arm64Form.subRegRegLsl, a: t6, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi7)
+	let i7 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:187 does not fit Arm64Imm6")
+	let t8 = sel.resultOf(ins.dst)
+	var mi9 = newArm64Target(Arm64Form.subRegRegLsl, a: t8, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: i7 as FullRangeInt)
+	sel.emit(mi9)
 	return true
 end 'arm64Rule187'
 
@@ -3491,19 +3573,20 @@ function arm64Rule189(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:189 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.subsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.below
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:189 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.subsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.below
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule189'
 
@@ -3535,19 +3618,20 @@ function arm64Rule191(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsImm12(vC as FullRangeInt)) then return false
-	let i3 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:191 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.subsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.overflow
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:191 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.subsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.overflow
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule191'
 
@@ -3559,19 +3643,20 @@ function arm64Rule192(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (arm64HoldsNegatedImm12(vC as FullRangeInt)) then return false
-	let i3 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:192 does not fit Arm64Imm12")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addsRegImm, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
-	var mi7 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.cond = MCond.overflow
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	let i4 = try (-vC) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:192 does not fit Arm64Imm12")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addsRegImm, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vF, start: 0, count: 0)
+	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.cond = MCond.overflow
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule192'
 
@@ -3602,12 +3687,13 @@ function arm64Rule197(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (arm64ShiftedAddFactor(vC)) then return false
-	let i3 = try (arm64ShiftOfFactor(vC)) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:197 does not fit Arm64Imm6")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addRegRegLsl, a: t4, b: vregOf(vX), c: vregOf(vX), aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
+	let i4 = try (arm64ShiftOfFactor(vC)) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:197 does not fit Arm64Imm6")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addRegRegLsl, a: t5, b: vregOf(vX), c: vregOf(vX), aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule197'
 
@@ -3619,13 +3705,14 @@ function arm64Rule197v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (arm64ShiftedAddFactor(vC)) then return false
-	let i3 = try (arm64ShiftOfFactor(vC)) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:197 does not fit Arm64Imm6")
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.addRegRegLsl, a: t4, b: vregOf(vX), c: vregOf(vX), aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi5)
+	let i4 = try (arm64ShiftOfFactor(vC)) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:197 does not fit Arm64Imm6")
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.addRegRegLsl, a: t5, b: vregOf(vX), c: vregOf(vX), aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule197v2'
 
@@ -3791,18 +3878,20 @@ function arm64Rule215(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let vY = ir.binRight(fn.instrs[def2])
-	let reg3 = ir.binRight(ins)
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let vY = ir.binRight(ins3)
+	let reg4 = ir.binRight(ins)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (vC == lowWordMask and sel.fuses(fn, r: vA)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.addWRegReg, a: t5, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.addWRegReg, a: t7, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule215'
 
@@ -3813,19 +3902,21 @@ function arm64Rule215v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
-	let reg3 = ir.binRight(ins)
-	let vA = reg3
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opBin) then return false
-	let def4 = sel.defOf(reg3)
-	if ir.binOp(fn.instrs[def4]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def4]) then return false
-	let vX = ir.binLeft(fn.instrs[def4])
-	let vY = ir.binRight(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
+	let reg4 = ir.binRight(ins)
+	let vA = reg4
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opBin) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins6) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins6) then return false
+	let vX = ir.binLeft(ins6)
+	let vY = ir.binRight(ins6)
 	if not (vC == lowWordMask and sel.fuses(fn, r: vA)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.addWRegReg, a: t5, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.addWRegReg, a: t7, b: vregOf(vX), c: vregOf(vY), aux: 0, imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule215v2'
 
@@ -3836,12 +3927,13 @@ function arm64Rule216(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (arm64IsLogicalImmediate(vC as FullRangeInt)) then return false
-	let i3 = (vC) as FullRangeInt
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.andRegMask, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3)
-	sel.emit(mi5)
+	let i4 = (vC) as FullRangeInt
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.andRegMask, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule216'
 
@@ -3852,13 +3944,14 @@ function arm64Rule216v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (arm64IsLogicalImmediate(vC as FullRangeInt)) then return false
-	let i3 = (vC) as FullRangeInt
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.andRegMask, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3)
-	sel.emit(mi5)
+	let i4 = (vC) as FullRangeInt
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.andRegMask, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule216v2'
 
@@ -3880,12 +3973,13 @@ function arm64Rule218(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (arm64IsLogicalImmediate(vC as FullRangeInt)) then return false
-	let i3 = (vC) as FullRangeInt
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.orrRegMask, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3)
-	sel.emit(mi5)
+	let i4 = (vC) as FullRangeInt
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.orrRegMask, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule218'
 
@@ -3896,13 +3990,14 @@ function arm64Rule218v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (arm64IsLogicalImmediate(vC as FullRangeInt)) then return false
-	let i3 = (vC) as FullRangeInt
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.orrRegMask, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3)
-	sel.emit(mi5)
+	let i4 = (vC) as FullRangeInt
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.orrRegMask, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule218v2'
 
@@ -3924,12 +4019,13 @@ function arm64Rule220(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (arm64IsLogicalImmediate(vC as FullRangeInt)) then return false
-	let i3 = (vC) as FullRangeInt
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.eorRegMask, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3)
-	sel.emit(mi5)
+	let i4 = (vC) as FullRangeInt
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.eorRegMask, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule220'
 
@@ -3940,13 +4036,14 @@ function arm64Rule220v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (arm64IsLogicalImmediate(vC as FullRangeInt)) then return false
-	let i3 = (vC) as FullRangeInt
-	let t4 = sel.resultOf(ins.dst)
-	var mi5 = newArm64Target(Arm64Form.eorRegMask, a: t4, b: vregOf(vX), c: noMReg, aux: 0, imm: i3)
-	sel.emit(mi5)
+	let i4 = (vC) as FullRangeInt
+	let t5 = sel.resultOf(ins.dst)
+	var mi6 = newArm64Target(Arm64Form.eorRegMask, a: t5, b: vregOf(vX), c: noMReg, aux: 0, imm: i4)
+	sel.emit(mi6)
 	return true
 end 'arm64Rule220v2'
 
@@ -3969,13 +4066,14 @@ function arm64Rule224(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (shiftsInWord(vC)) then return false
-	let i3 = try (arm64LslImmr(vC)) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:224 does not fit Arm64Imm6")
-	let x4 = try (arm64LslImms(vC)) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:224 does not fit Arm64Imm6")
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ubfmRegReg, a: t5, b: vregOf(vX), c: noMReg, aux: x4 as Imm32, imm: i3 as FullRangeInt)
-	sel.emit(mi6)
+	let i4 = try (arm64LslImmr(vC)) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:224 does not fit Arm64Imm6")
+	let x5 = try (arm64LslImms(vC)) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:224 does not fit Arm64Imm6")
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.ubfmRegReg, a: t6, b: vregOf(vX), c: noMReg, aux: x5 as Imm32, imm: i4 as FullRangeInt)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule224'
 
@@ -3987,13 +4085,14 @@ function arm64Rule225(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (shiftsInWord(vC)) then return false
-	let i3 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:225 does not fit Arm64Imm6")
-	let x4 = (arm64SignShift) as Arm64Imm6
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ubfmRegReg, a: t5, b: vregOf(vX), c: noMReg, aux: x4 as Imm32, imm: i3 as FullRangeInt)
-	sel.emit(mi6)
+	let i4 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:225 does not fit Arm64Imm6")
+	let x5 = (arm64SignShift) as Arm64Imm6
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.ubfmRegReg, a: t6, b: vregOf(vX), c: noMReg, aux: x5 as Imm32, imm: i4 as FullRangeInt)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule225'
 
@@ -4005,13 +4104,14 @@ function arm64Rule226(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vC = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins3)
 	if not (shiftsInWord(vC)) then return false
-	let i3 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:226 does not fit Arm64Imm6")
-	let x4 = (arm64SignShift) as Arm64Imm6
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.sbfmRegReg, a: t5, b: vregOf(vX), c: noMReg, aux: x4 as Imm32, imm: i3 as FullRangeInt)
-	sel.emit(mi6)
+	let i4 = try (vC) as Arm64Imm6 otherwise panic("backend: a value of arm64.rules:226 does not fit Arm64Imm6")
+	let x5 = (arm64SignShift) as Arm64Imm6
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.sbfmRegReg, a: t6, b: vregOf(vX), c: noMReg, aux: x5 as Imm32, imm: i4 as FullRangeInt)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule226'
 
@@ -4136,17 +4236,19 @@ function arm64Rule245(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	if not (arm64LdrQOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldrQOff, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:245 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldrQOff, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:245 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule245'
 
@@ -4157,17 +4259,19 @@ function arm64Rule245v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	if not (arm64LdrQOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.ldrQOff, a: t5, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:245 does not fit Imm32"), imm: 0)
-	sel.emit(mi6)
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.ldrQOff, a: t7, b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:245 does not fit Imm32"), imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule245v2'
 
@@ -4186,17 +4290,19 @@ function arm64Rule247(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let vX = ir.binLeft(fn.instrs[def2])
-	let reg3 = ir.binRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let vX = ir.binLeft(ins3)
+	let reg4 = ir.binRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
 	let vV = ir.vecStoreSrc(ins)
 	if not (arm64LdrQOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	var mi5 = newArm64Target(Arm64Form.strQOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:247 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.strQOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:247 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule247'
 
@@ -4207,17 +4313,19 @@ function arm64Rule247v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) re
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.binOp(fn.instrs[def2]) != ir.BinOp.binAdd then return false
-	if ir.binHasFail(fn.instrs[def2]) then return false
-	let reg3 = ir.binLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vC = ir.constValue(fn.instrs[def4])
-	let vX = ir.binRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
+	if ir.binHasFail(ins3) then return false
+	let reg4 = ir.binLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vC = ir.constValue(ins6)
+	let vX = ir.binRight(ins3)
 	let vV = ir.vecStoreSrc(ins)
 	if not (arm64LdrQOffHolds(vC as FullRangeInt) and sel.fuses(fn, r: vA)) then return false
-	var mi5 = newArm64Target(Arm64Form.strQOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:247 does not fit Imm32"), imm: 0)
-	sel.emit(mi5)
+	var mi7 = newArm64Target(Arm64Form.strQOff, a: vregOf(vV), b: vregOf(vX), c: noMReg, aux: try (vC) as Imm32 otherwise panic("backend: a value of arm64.rules:247 does not fit Imm32"), imm: 0)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule247v2'
 
@@ -4256,14 +4364,16 @@ function arm64Rule251(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.vecConstLow(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.constValue(fn.instrs[def2]) != 0 then return false
-	let reg3 = ir.vecConstHigh(ins)
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	if ir.constValue(fn.instrs[def4]) != 0 then return false
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.fmovDX, a: t5, b: arm64PhysReg(Arm64Register.sp), c: noMReg, aux: 0, imm: 0)
-	sel.emit(mi6)
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins3) != 0 then return false
+	let reg4 = ir.vecConstHigh(ins)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins6) != 0 then return false
+	let t7 = sel.resultOf(ins.dst)
+	var mi8 = newArm64Target(Arm64Form.fmovDX, a: t7, b: arm64PhysReg(Arm64Register.sp), c: noMReg, aux: 0, imm: 0)
+	sel.emit(mi8)
 	return true
 end 'arm64Rule251'
 
@@ -4272,23 +4382,25 @@ function arm64Rule252(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.vecConstLow(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vLo = ir.constValue(fn.instrs[def2])
-	let reg3 = ir.vecConstHigh(ins)
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vHi = ir.constValue(fn.instrs[def4])
-	let r5 = sel.vectorRef(vLo, high: vHi)
-	let t6 = sel.newTemp()
-	var mi7 = newArm64Target(Arm64Form.adrp, a: t6, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.ref = r5.ref
-	mi7.aux = r5.aux
-	sel.emit(mi7)
-	let r8 = sel.vectorRef(vLo, high: vHi)
-	let t9 = sel.resultOf(ins.dst)
-	var mi10 = newArm64Target(Arm64Form.ldrQPageOff, a: t9, b: t6, c: noMReg, aux: 0, imm: 0)
-	mi10.ref = r8.ref
-	mi10.aux = r8.aux
-	sel.emit(mi10)
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vLo = ir.constValue(ins3)
+	let reg4 = ir.vecConstHigh(ins)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vHi = ir.constValue(ins6)
+	let r7 = sel.vectorRef(vLo, high: vHi)
+	let t8 = sel.newTemp()
+	var mi9 = newArm64Target(Arm64Form.adrp, a: t8, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi9.ref = r7.ref
+	mi9.aux = r7.aux
+	sel.emit(mi9)
+	let r10 = sel.vectorRef(vLo, high: vHi)
+	let t11 = sel.resultOf(ins.dst)
+	var mi12 = newArm64Target(Arm64Form.ldrQPageOff, a: t11, b: t8, c: noMReg, aux: 0, imm: 0)
+	mi12.ref = r10.ref
+	mi12.aux = r10.aux
+	sel.emit(mi12)
 	return true
 end 'arm64Rule252'
 
@@ -4730,15 +4842,16 @@ function arm64Rule304(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.cmpRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vK = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vK = ir.constValue(ins3)
 	if not (arm64HoldsImm12(vK as FullRangeInt)) then return false
-	let i3 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:304 does not fit Arm64Imm12")
-	var mi4 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi4)
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.csetReg, a: t5, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi6.cond = cmpCondition(ins)
-	sel.emit(mi6)
+	let i4 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:304 does not fit Arm64Imm12")
+	var mi5 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi5)
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.csetReg, a: t6, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi7.cond = cmpCondition(ins)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule304'
 
@@ -4747,16 +4860,17 @@ function arm64Rule305(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.cmpLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vK = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vK = ir.constValue(ins3)
 	let vX = ir.cmpRight(ins)
 	if not (arm64HoldsImm12(vK as FullRangeInt)) then return false
-	let i3 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:305 does not fit Arm64Imm12")
-	var mi4 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi4)
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.csetReg, a: t5, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi6.cond = swapped(cmpCondition(ins))
-	sel.emit(mi6)
+	let i4 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:305 does not fit Arm64Imm12")
+	var mi5 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi5)
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.csetReg, a: t6, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi7.cond = swapped(cmpCondition(ins))
+	sel.emit(mi7)
 	return true
 end 'arm64Rule305'
 
@@ -4766,15 +4880,16 @@ function arm64Rule306(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.cmpRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vK = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vK = ir.constValue(ins3)
 	if not (arm64HoldsNegatedImm12(vK as FullRangeInt)) then return false
-	let i3 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:306 does not fit Arm64Imm12")
-	var mi4 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi4)
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.csetReg, a: t5, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi6.cond = cmpCondition(ins)
-	sel.emit(mi6)
+	let i4 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:306 does not fit Arm64Imm12")
+	var mi5 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi5)
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.csetReg, a: t6, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi7.cond = cmpCondition(ins)
+	sel.emit(mi7)
 	return true
 end 'arm64Rule306'
 
@@ -4783,16 +4898,17 @@ function arm64Rule307(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.cmpLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let vK = ir.constValue(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vK = ir.constValue(ins3)
 	let vX = ir.cmpRight(ins)
 	if not (arm64HoldsNegatedImm12(vK as FullRangeInt)) then return false
-	let i3 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:307 does not fit Arm64Imm12")
-	var mi4 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i3 as FullRangeInt)
-	sel.emit(mi4)
-	let t5 = sel.resultOf(ins.dst)
-	var mi6 = newArm64Target(Arm64Form.csetReg, a: t5, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi6.cond = swapped(cmpCondition(ins))
-	sel.emit(mi6)
+	let i4 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:307 does not fit Arm64Imm12")
+	var mi5 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i4 as FullRangeInt)
+	sel.emit(mi5)
+	let t6 = sel.resultOf(ins.dst)
+	var mi7 = newArm64Target(Arm64Form.csetReg, a: t6, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi7.cond = swapped(cmpCondition(ins))
+	sel.emit(mi7)
 	return true
 end 'arm64Rule307'
 
@@ -5244,24 +5360,26 @@ function arm64Rule368(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let vX = ir.cmpLeft(fn.instrs[def2])
-	let reg3 = ir.cmpRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	if ir.constValue(fn.instrs[def4]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vX = ir.cmpLeft(ins3)
+	let reg4 = ir.cmpRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins6) != 0 then return false
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC) and arm64HoldsAtZero(condOf(sel, fn: fn, r: vC))) then return false
-	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi6 = newArm64Target(Arm64Form.cbnz, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi6.ref = r5.ref
-	mi6.aux = r5.aux
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.cbnz, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: 0)
 	mi8.ref = r7.ref
 	mi8.aux = r7.aux
 	sel.emit(mi8)
+	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.ref = r9.ref
+	mi10.aux = r9.aux
+	sel.emit(mi10)
 	return true
 end 'arm64Rule368'
 
@@ -5271,24 +5389,26 @@ function arm64Rule369(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let vX = ir.cmpLeft(fn.instrs[def2])
-	let reg3 = ir.cmpRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	if ir.constValue(fn.instrs[def4]) != 0 then return false
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vX = ir.cmpLeft(ins3)
+	let reg4 = ir.cmpRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins6) != 0 then return false
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC) and arm64HoldsOffZero(condOf(sel, fn: fn, r: vC))) then return false
-	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi6 = newArm64Target(Arm64Form.cbz, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi6.ref = r5.ref
-	mi6.aux = r5.aux
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.cbz, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: 0)
 	mi8.ref = r7.ref
 	mi8.aux = r7.aux
 	sel.emit(mi8)
+	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.ref = r9.ref
+	mi10.aux = r9.aux
+	sel.emit(mi10)
 	return true
 end 'arm64Rule369'
 
@@ -5298,24 +5418,26 @@ function arm64Rule370(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let reg3 = ir.cmpLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	if ir.constValue(fn.instrs[def4]) != 0 then return false
-	let vX = ir.cmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let reg4 = ir.cmpLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins6) != 0 then return false
+	let vX = ir.cmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC) and arm64HoldsAtZero(swapped(condOf(sel, fn: fn, r: vC)))) then return false
-	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi6 = newArm64Target(Arm64Form.cbnz, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi6.ref = r5.ref
-	mi6.aux = r5.aux
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.cbnz, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: 0)
 	mi8.ref = r7.ref
 	mi8.aux = r7.aux
 	sel.emit(mi8)
+	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.ref = r9.ref
+	mi10.aux = r9.aux
+	sel.emit(mi10)
 	return true
 end 'arm64Rule370'
 
@@ -5325,24 +5447,26 @@ function arm64Rule371(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let reg3 = ir.cmpLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	if ir.constValue(fn.instrs[def4]) != 0 then return false
-	let vX = ir.cmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let reg4 = ir.cmpLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins6) != 0 then return false
+	let vX = ir.cmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC) and arm64HoldsOffZero(swapped(condOf(sel, fn: fn, r: vC)))) then return false
-	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi6 = newArm64Target(Arm64Form.cbz, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi6.ref = r5.ref
-	mi6.aux = r5.aux
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.cbz, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: 0)
 	mi8.ref = r7.ref
 	mi8.aux = r7.aux
 	sel.emit(mi8)
+	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.ref = r9.ref
+	mi10.aux = r9.aux
+	sel.emit(mi10)
 	return true
 end 'arm64Rule371'
 
@@ -5352,28 +5476,30 @@ function arm64Rule372(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let vX = ir.cmpLeft(fn.instrs[def2])
-	let reg3 = ir.cmpRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vK = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vX = ir.cmpLeft(ins3)
+	let reg4 = ir.cmpRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vK = ir.constValue(ins6)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (arm64HoldsImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
-	let i5 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:372 does not fit Arm64Imm12")
-	var mi6 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi8.cond = negated(condOf(sel, fn: fn, r: vC))
-	mi8.ref = r7.ref
-	mi8.aux = r7.aux
+	let i7 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:372 does not fit Arm64Imm12")
+	var mi8 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i7 as FullRangeInt)
 	sel.emit(mi8)
-	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	let r9 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.cond = negated(condOf(sel, fn: fn, r: vC))
 	mi10.ref = r9.ref
 	mi10.aux = r9.aux
 	sel.emit(mi10)
+	let r11 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi12 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi12.ref = r11.ref
+	mi12.aux = r11.aux
+	sel.emit(mi12)
 	return true
 end 'arm64Rule372'
 
@@ -5383,28 +5509,30 @@ function arm64Rule374(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let reg3 = ir.cmpLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vK = ir.constValue(fn.instrs[def4])
-	let vX = ir.cmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let reg4 = ir.cmpLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vK = ir.constValue(ins6)
+	let vX = ir.cmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (arm64HoldsImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
-	let i5 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:374 does not fit Arm64Imm12")
-	var mi6 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi8.cond = negated(swapped(condOf(sel, fn: fn, r: vC)))
-	mi8.ref = r7.ref
-	mi8.aux = r7.aux
+	let i7 = try (vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:374 does not fit Arm64Imm12")
+	var mi8 = newArm64Target(Arm64Form.cmpRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i7 as FullRangeInt)
 	sel.emit(mi8)
-	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	let r9 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.cond = negated(swapped(condOf(sel, fn: fn, r: vC)))
 	mi10.ref = r9.ref
 	mi10.aux = r9.aux
 	sel.emit(mi10)
+	let r11 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi12 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi12.ref = r11.ref
+	mi12.aux = r11.aux
+	sel.emit(mi12)
 	return true
 end 'arm64Rule374'
 
@@ -5414,28 +5542,30 @@ function arm64Rule376(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let vX = ir.cmpLeft(fn.instrs[def2])
-	let reg3 = ir.cmpRight(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vK = ir.constValue(fn.instrs[def4])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vX = ir.cmpLeft(ins3)
+	let reg4 = ir.cmpRight(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vK = ir.constValue(ins6)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (arm64HoldsNegatedImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
-	let i5 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:376 does not fit Arm64Imm12")
-	var mi6 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi8.cond = negated(condOf(sel, fn: fn, r: vC))
-	mi8.ref = r7.ref
-	mi8.aux = r7.aux
+	let i7 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:376 does not fit Arm64Imm12")
+	var mi8 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i7 as FullRangeInt)
 	sel.emit(mi8)
-	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	let r9 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.cond = negated(condOf(sel, fn: fn, r: vC))
 	mi10.ref = r9.ref
 	mi10.aux = r9.aux
 	sel.emit(mi10)
+	let r11 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi12 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi12.ref = r11.ref
+	mi12.aux = r11.aux
+	sel.emit(mi12)
 	return true
 end 'arm64Rule376'
 
@@ -5445,28 +5575,30 @@ function arm64Rule378(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let reg3 = ir.cmpLeft(fn.instrs[def2])
-	if not sel.definedBy(fn, r: reg3, op: ir.Opcode.opConst) then return false
-	let def4 = sel.defOf(reg3)
-	let vK = ir.constValue(fn.instrs[def4])
-	let vX = ir.cmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let reg4 = ir.cmpLeft(ins3)
+	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = sel.defOf(reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let vK = ir.constValue(ins6)
+	let vX = ir.cmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (arm64HoldsNegatedImm12(vK as FullRangeInt) and sel.fuses(fn, r: vC)) then return false
-	let i5 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:378 does not fit Arm64Imm12")
-	var mi6 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i5 as FullRangeInt)
-	sel.emit(mi6)
-	let r7 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi8 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi8.cond = negated(swapped(condOf(sel, fn: fn, r: vC)))
-	mi8.ref = r7.ref
-	mi8.aux = r7.aux
+	let i7 = try (-vK) as Arm64Imm12 otherwise panic("backend: a value of arm64.rules:378 does not fit Arm64Imm12")
+	var mi8 = newArm64Target(Arm64Form.cmnRegImm, a: vregOf(vX), b: noMReg, c: noMReg, aux: 0, imm: i7 as FullRangeInt)
 	sel.emit(mi8)
-	let r9 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi10 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	let r9 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi10 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi10.cond = negated(swapped(condOf(sel, fn: fn, r: vC)))
 	mi10.ref = r9.ref
 	mi10.aux = r9.aux
 	sel.emit(mi10)
+	let r11 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi12 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi12.ref = r11.ref
+	mi12.aux = r11.aux
+	sel.emit(mi12)
 	return true
 end 'arm64Rule378'
 
@@ -5476,24 +5608,25 @@ function arm64Rule380(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let vX = ir.cmpLeft(fn.instrs[def2])
-	let vY = ir.cmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let vX = ir.cmpLeft(ins3)
+	let vY = ir.cmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC)) then return false
-	var mi3 = newArm64Target(Arm64Form.cmpRegReg, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
-	sel.emit(mi3)
-	let r4 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi5 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi5.cond = negated(condOf(sel, fn: fn, r: vC))
-	mi5.ref = r4.ref
-	mi5.aux = r4.aux
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi7 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	var mi4 = newArm64Target(Arm64Form.cmpRegReg, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
+	sel.emit(mi4)
+	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi6 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi6.cond = negated(condOf(sel, fn: fn, r: vC))
+	mi6.ref = r5.ref
+	mi6.aux = r5.aux
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule380'
 
@@ -5503,25 +5636,26 @@ function arm64Rule383(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.fCmpOp(fn.instrs[def2]) != ir.CmpOp.cmpEq then return false
-	let vX = ir.fCmpLeft(fn.instrs[def2])
-	let vY = ir.fCmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.fCmpOp(ins3) != ir.CmpOp.cmpEq then return false
+	let vX = ir.fCmpLeft(ins3)
+	let vY = ir.fCmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC)) then return false
-	var mi3 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
-	sel.emit(mi3)
-	let r4 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi5 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi5.cond = MCond.notEqual
-	mi5.ref = r4.ref
-	mi5.aux = r4.aux
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi7 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	var mi4 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
+	sel.emit(mi4)
+	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi6 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi6.cond = MCond.notEqual
+	mi6.ref = r5.ref
+	mi6.aux = r5.aux
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule383'
 
@@ -5531,25 +5665,26 @@ function arm64Rule384(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.fCmpOp(fn.instrs[def2]) != ir.CmpOp.cmpNe then return false
-	let vX = ir.fCmpLeft(fn.instrs[def2])
-	let vY = ir.fCmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.fCmpOp(ins3) != ir.CmpOp.cmpNe then return false
+	let vX = ir.fCmpLeft(ins3)
+	let vY = ir.fCmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC)) then return false
-	var mi3 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
-	sel.emit(mi3)
-	let r4 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi5 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi5.cond = MCond.equal
-	mi5.ref = r4.ref
-	mi5.aux = r4.aux
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi7 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	var mi4 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
+	sel.emit(mi4)
+	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi6 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi6.cond = MCond.equal
+	mi6.ref = r5.ref
+	mi6.aux = r5.aux
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule384'
 
@@ -5559,25 +5694,26 @@ function arm64Rule385(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.fCmpOp(fn.instrs[def2]) != ir.CmpOp.cmpLt then return false
-	let vX = ir.fCmpLeft(fn.instrs[def2])
-	let vY = ir.fCmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.fCmpOp(ins3) != ir.CmpOp.cmpLt then return false
+	let vX = ir.fCmpLeft(ins3)
+	let vY = ir.fCmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC)) then return false
-	var mi3 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
-	sel.emit(mi3)
-	let r4 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi5 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi5.cond = MCond.aboveEqual
-	mi5.ref = r4.ref
-	mi5.aux = r4.aux
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi7 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	var mi4 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
+	sel.emit(mi4)
+	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi6 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi6.cond = MCond.aboveEqual
+	mi6.ref = r5.ref
+	mi6.aux = r5.aux
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule385'
 
@@ -5587,25 +5723,26 @@ function arm64Rule386(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.fCmpOp(fn.instrs[def2]) != ir.CmpOp.cmpLe then return false
-	let vX = ir.fCmpLeft(fn.instrs[def2])
-	let vY = ir.fCmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.fCmpOp(ins3) != ir.CmpOp.cmpLe then return false
+	let vX = ir.fCmpLeft(ins3)
+	let vY = ir.fCmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC)) then return false
-	var mi3 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
-	sel.emit(mi3)
-	let r4 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi5 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi5.cond = MCond.above
-	mi5.ref = r4.ref
-	mi5.aux = r4.aux
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi7 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	var mi4 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
+	sel.emit(mi4)
+	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi6 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi6.cond = MCond.above
+	mi6.ref = r5.ref
+	mi6.aux = r5.aux
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule386'
 
@@ -5615,25 +5752,26 @@ function arm64Rule387(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.fCmpOp(fn.instrs[def2]) != ir.CmpOp.cmpGt then return false
-	let vX = ir.fCmpLeft(fn.instrs[def2])
-	let vY = ir.fCmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.fCmpOp(ins3) != ir.CmpOp.cmpGt then return false
+	let vX = ir.fCmpLeft(ins3)
+	let vY = ir.fCmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC)) then return false
-	var mi3 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
-	sel.emit(mi3)
-	let r4 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi5 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi5.cond = MCond.lessEqual
-	mi5.ref = r4.ref
-	mi5.aux = r4.aux
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi7 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	var mi4 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
+	sel.emit(mi4)
+	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi6 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi6.cond = MCond.lessEqual
+	mi6.ref = r5.ref
+	mi6.aux = r5.aux
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule387'
 
@@ -5643,25 +5781,26 @@ function arm64Rule388(mutates sel Selector, fn ir.IrFunction, ins ir.Term) retur
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	if ir.fCmpOp(fn.instrs[def2]) != ir.CmpOp.cmpGe then return false
-	let vX = ir.fCmpLeft(fn.instrs[def2])
-	let vY = ir.fCmpRight(fn.instrs[def2])
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.fCmpOp(ins3) != ir.CmpOp.cmpGe then return false
+	let vX = ir.fCmpLeft(ins3)
+	let vY = ir.fCmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
 	if not (sel.fuses(fn, r: vC)) then return false
-	var mi3 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
-	sel.emit(mi3)
-	let r4 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
-	var mi5 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi5.cond = MCond.less
-	mi5.ref = r4.ref
-	mi5.aux = r4.aux
-	sel.emit(mi5)
-	let r6 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
-	var mi7 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
-	mi7.ref = r6.ref
-	mi7.aux = r6.aux
-	sel.emit(mi7)
+	var mi4 = newArm64Target(Arm64Form.fcmp, a: vregOf(vX), b: vregOf(vY), c: noMReg, aux: 0, imm: 0)
+	sel.emit(mi4)
+	let r5 = sel.edgeTo(fn, target: vNo, start: ir.branchFalseArgsStart(ins), count: ir.branchFalseArgsCount(ins))
+	var mi6 = newArm64Target(Arm64Form.bCond, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi6.cond = MCond.less
+	mi6.ref = r5.ref
+	mi6.aux = r5.aux
+	sel.emit(mi6)
+	let r7 = sel.edgeTo(fn, target: vYes, start: ir.branchTrueArgsStart(ins), count: ir.branchTrueArgsCount(ins))
+	var mi8 = newArm64Target(Arm64Form.b, a: noMReg, b: noMReg, c: noMReg, aux: 0, imm: 0)
+	mi8.ref = r7.ref
+	mi8.aux = r7.aux
+	sel.emit(mi8)
 	return true
 end 'arm64Rule388'
 

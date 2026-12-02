@@ -45,7 +45,7 @@ func emitGeneric(sets []ruleSet) string {
 	b.WriteString("// rewriteInstr applies to the instruction at of fn the first rule of generic.rules that matches it, or with raises of\n")
 	b.WriteString("// pressure.rules, and says whether one did; out then holds what the instruction is rewritten to.\n")
 	fmt.Fprintf(&b, "export function rewriteInstr(%s) returns bool\n", dispatchParams)
-	b.WriteString("\tlet op = fn.instrs[at].op\n")
+	fmt.Fprintf(&b, "\tlet op = (%s).op\n", instrAt("at"))
 	for _, o := range irtable.Ops {
 		if o.Term {
 			continue
@@ -169,7 +169,8 @@ func emitRule(b *strings.Builder, s ruleSet, c checked, i int, v *term) {
 	fmt.Fprintf(b, "function %s(%s) returns bool\n", fn, ruleParams)
 	e := &ruleEmitter{b: b, r: r, vars: map[string]*binding{}, bound: map[string]bool{}, tg: genericTarget, made: map[string]string{}}
 	checkMatch(r, v, e.vars, true, genericTarget)
-	e.matchRoot(v, "fn.instrs[at]")
+	e.line("let %s = %s", rootInstr, instrAt("at"))
+	e.matchRoot(v, rootInstr)
 	b.WriteString("\tout.pre.clear()\n")
 	res := r.results[0]
 	switch res.kind {
@@ -179,7 +180,7 @@ func emitRule(b *strings.Builder, s ruleSet, c checked, i int, v *term) {
 	case termOp:
 		dst := ""
 		if res.op.Result != irtable.NoResult {
-			b.WriteString("\tlet dst = fn.instrs[at].dst\n")
+			e.line("let dst = %s.dst", rootInstr)
 			dst = "dst"
 		}
 		fmt.Fprintf(b, "\tout.instr = %s\n", e.build(res, dst))
@@ -190,6 +191,14 @@ func emitRule(b *strings.Builder, s ruleSet, c checked, i int, v *term) {
 		panic(fmt.Sprintf("rulegen: a term of kind %d", res.kind))
 	}
 	fmt.Fprintf(b, "\treturn true\nend '%s'\n", fn)
+}
+
+// rootInstr is the local of a generic rule that lends the instruction the rule rewrites.
+const rootInstr = "root"
+
+// instrAt is the instruction of fn at the index that the local index holds, lent where it lies in the function's list.
+func instrAt(index string) string {
+	return "try fn.instrs.get(" + index + ") otherwise panic(\"an instruction past the function's\")"
 }
 
 func (e *ruleEmitter) line(format string, args ...any) {
@@ -291,7 +300,9 @@ func (e *ruleEmitter) matchReg(a *term, expr string) {
 			e.reject(fmt.Sprintf("not definedBy(fn, defs: defs, r: %s, op: ir.Opcode.op%s)", reg, a.op.Name))
 			e.line("let %s = defOf(defs, r: %s)", def, reg)
 		}
-		e.matchOp(a, "fn.instrs["+def+"]")
+		ins := e.temp("ins")
+		e.line("let %s = %s", ins, instrAt(def))
+		e.matchOp(a, ins)
 	case termAux:
 		panic("rulegen: a register matched by " + a.String())
 	default:
