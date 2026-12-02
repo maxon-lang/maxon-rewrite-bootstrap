@@ -1541,6 +1541,10 @@ end 'resolveBoundTypeRef'
 // failUnknownType refuses a type reference that names no type. With type arguments it names a base that is not generic, as
 // maxon words it.
 function failUnknownType(c Checker, p ast.Project, ms ast.ModuleState, tr ast.NodeID, mutates errs diag.ErrorList)
+	if ast.typeRefCount(ms.tree(), id: tr) != 0 'counted'
+		refuseCountOutsideFixedArray(c, ms: ms, count: ast.typeRefCount(ms.tree(), id: tr), errs: errs)
+		return
+	end 'counted'
 	let off = ms.tree().startOf(tr)
 	let tName = ast.typeRefName(ms.tree(), id: tr)
 	let applied = ms.tree().listLen(ast.typeRefTypeArgsRef(ms.tree(), id: tr)) > 0
@@ -1869,7 +1873,7 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	end 'uncounted'
 	let unsized = instantiateGeneric(c, p: p, ms: ms, off: off, orig: target, args: resolvedArgs, errs: errs)
 	if unsized == ast.noType then return ast.noType
-	return countedInstance(c, p: p, ms: ms, unsized: unsized, tName: tName, count: count, errs: errs)
+	return countedInstance(c, p: p, ms: ms, unsized: unsized, count: count, errs: errs)
 end 'applyTypeArgs'
 
 // fixedArrayCountLimit is the largest count a fixed array's type states, maxon's.
@@ -1877,19 +1881,31 @@ let fixedArrayCountLimit = 4294967295 as Count
 
 // countedInstance is the instance of a fixed array that states the count a type reference writes after 'with', which is
 // an integer literal from 1 to fixedArrayCountLimit.
-function countedInstance(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, unsized ast.TypeID, tName String, count ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
+function countedInstance(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, unsized ast.TypeID, count ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let off = ms.tree().startOf(count)
 	if ast.originOf(ms.types, reads: p.types, t: unsized) != p.builtins.fixedArrayOrigin 'notFixed'
-		checkFail(c.modID, off: off, code: diag.errTypeArgumentCount, msg: "'{tName}' states no count: only a 'FixedArray' takes one before its element, as in 'FixedArray with 3 Int'", errs: errs)
+		refuseCountOutsideFixedArray(c, ms: ms, count: count, errs: errs)
 		return ast.noType
 	end 'notFixed'
 	let value = ast.typeCountValue(ms.tree(), id: count)
 	let negative = ast.typeCountNegative(ms.tree(), id: count)
 	if negative or value.isZero() or value.gt(ast.I128.fromCount(fixedArrayCountLimit)) 'outside'
-		var written = value.toString()
-		if negative then written = "-{written}"
+		let written = writtenCount(ms, count: count)
 		checkFail(c.modID, off: off, code: diag.errFixedArrayCount, msg: "A `FixedArray` element count runs from 1 to {fixedArrayCountLimit}, and the element count of a `FixedArray` type is an integer literal, not `{written}`", errs: errs)
 		return ast.noType
 	end 'outside'
 	return ast.countedType(ms.types, reads: p.types, unsized: unsized, count: value.lo)
 end 'countedInstance'
+
+// refuseCountOutsideFixedArray refuses a count written after the 'with' of a type that is not a FixedArray, as maxon's parser
+// does: only a FixedArray takes one before its element, and anywhere else a type argument is expected where the count stands.
+function refuseCountOutsideFixedArray(c Checker, ms ast.ModuleState, count ast.NodeID, mutates errs diag.ErrorList)
+	checkFail(c.modID, off: ms.tree().startOf(count), code: diag.errExpectedToken, msg: diag.expectedToken("'a type'", got: writtenCount(ms, count: count)), errs: errs)
+end 'refuseCountOutsideFixedArray'
+
+// writtenCount is the count a type reference writes after 'with', as it is written.
+function writtenCount(ms ast.ModuleState, count ast.NodeID) returns String
+	let value = ast.typeCountValue(ms.tree(), id: count).toString()
+	if ast.typeCountNegative(ms.tree(), id: count) then return "-{value}"
+	return value
+end 'writtenCount'

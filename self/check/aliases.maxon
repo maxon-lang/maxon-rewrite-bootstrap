@@ -187,6 +187,10 @@ function declareAliasType(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let off = ms.tree().startOf(a.instance)
 	if not ast.typeRefIsTuple(ms.tree(), id: a.instance) and ms.tree().listLen(ast.typeRefTypeArgsRef(ms.tree(), id: a.instance)) == 0 'plain'
 		let target = ast.typeRefName(ms.tree(), id: a.instance)
+		if ms.tree().listLen(ast.typeRefQualifierRef(ms.tree(), id: a.instance)) == 0 and ast.isSizedTypeName(target) 'sized'
+			checkFail(c.modID, off: off, code: diag.errExpectedType, msg: "Bare sized type '{target}' is not allowed. Use explicit range syntax, e.g. 'int({target}.min to {target}.max)'", errs: errs)
+			return
+		end 'sized'
 		checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: "Unsupported: a typealias over 'identifier' (a typealias names `int(low to high)`, `float(low to high)`, `bits(n)`, `function(...)`, a tuple `(A, B)` or a generic instance `Base with …`): write '{target}' itself where '{a.name}' is used", errs: errs)
 		return
 	end 'plain'

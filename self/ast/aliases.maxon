@@ -13,6 +13,12 @@ function sizedBounds(name String) returns table.Option with I128Pair
 	end 'sized'
 end 'sizedBounds'
 
+// isSizedTypeName is whether name is a sized numeric type's, which names a width and no range: one of the sized integers that
+// a bound names, or f32 or f64.
+export function isSizedTypeName(name String) returns bool
+	return sizedBounds(name).isSome() or name == "f32" or name == "f64"
+end 'isSizedTypeName'
+
 type I128Pair
 	export var lo as I128
 	export var hi as I128
@@ -29,7 +35,8 @@ function sizedLimit(modID diag.ModuleID, off diag.U32, b Bound, mutates errs dia
 		some(r) then return sizedLimitOf(modID, off: off, b: b, r: r, errs: errs)
 		none then break
 	end 'range'
-	diag.pushSiteError(errs, code: diag.errUnknownType, message: "'{b.sized}' is not a sized integer; a bound names one of u8, u16, u32, u64, i8, i16, i32 or i64", module: modID, offset: off)
+	// Maxon's parser reads a bound's qualifier as one of the sized types' names, and refuses any other there.
+	diag.pushSiteError(errs, code: diag.errExpectedToken, message: diag.expectedToken("'a sized numeric type (u8/u16/u32/u64/i8/i16/i32/i64/f32/f64)'", got: b.sized), module: modID, offset: off)
 	return table.Option.none
 end 'sizedLimit'
 
