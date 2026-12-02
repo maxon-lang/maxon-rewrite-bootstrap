@@ -622,7 +622,7 @@ deliberately different, and `ranged-typealias.md` pins the same digits as they r
 typealias FBits = int(i64.min to i64.max)
 
 function main() returns ExitCode
-	print("{float.textFromBits(4636737291354636288 as FBits)} {float.textFromBits(4614253070214989087 as FBits)} {float.textFromBits(-9223372036854775808 as FBits)}")
+	print("{float.textFromBits(4636737291354636288 as FullRangeInt)} {float.textFromBits(4614253070214989087 as FullRangeInt)} {float.textFromBits(-9223372036854775808 as FullRangeInt)}")
 	match float.bitsFromText("3.14") 'decoded'
 		bits(value) then return 7 if value == 4614253070214989087 else 1
 		overflow then return 2
