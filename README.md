@@ -8891,7 +8891,9 @@ their rule).
   no two calls wait on one socket in one mode. `TcpClient.maxon` and `TcpListener.maxon` were converted from maxon's, and are edited by hand since they
   graduated (see "Modules"). `__ManagedSocket.tcpConnect(host, port:)` waits with no limit, as maxon's two-argument form
   does: its `milliseconds` defaults to 0. A spec test's program is written as maxon's runs it (`convert/sockets.maxon`): a socket it lets
-  die is closed where it dies, a discarded one at once, and one that a try makes and no one takes after the try's handler where that exits, a
+  die is closed where it dies, a discarded one at once, one that a try makes and no one takes after the try's handler where that exits, and an
+  open one before a try of its scope that passes its failure on (a handler that closes it and throws the failure on), one that an element
+  store moves into a collection is left to it, a
   port that maxon's code gives `tcpConnect` or `bindListener` by its place is given by its label (`port:`), a close is `try ... otherwise ignore` (maxon's throws nothing), a
   parameter that the function closes or moves on is passed `consumes` and one it only accepts, sends or reads on `mutates`
   (and is never closed by it), and an exit between an `async` call lent a socket and its await cancels the promise first, as

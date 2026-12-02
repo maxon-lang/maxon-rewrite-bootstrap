@@ -48,7 +48,10 @@ reference goes out of scope, the socket is automatically closed via the destruct
 function runEcho() returns ExitCode throws NetworkError
 	var client = try TcpClient.connect("tcpbin.com", port: 4242)
 	let msg = "Hello Maxon\n"
-	_ = try client.send(msg)
+	_ = try client.send(msg) otherwise (socketFailure) 'failedExit1'
+		try client.close() otherwise ignore
+		throw socketFailure
+	end 'failedExit1'
 	let response = try client.readSome(1024) otherwise 'clientEnded'
 		try client.close() otherwise ignore
 		return 1

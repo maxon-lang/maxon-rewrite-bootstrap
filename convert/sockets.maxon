@@ -21,6 +21,12 @@ let socketResult = "socketResult"
 // closedExit starts the label of the block that endAtExits makes of an `otherwise return`.
 let closedExit = "closedExit"
 
+// failedExit starts the label of the block that closeBeforeFailures makes of a try that passes its failure on, and
+// passedFailure is the name it gives the failure it passes on.
+let failedExit = "failedExit"
+
+let passedFailure = "socketFailure"
+
 // cancelledExit is the label of the block that cancelBeforeLentExits makes of an `otherwise return`.
 let cancelledExit = "beforeExit"
 
@@ -149,11 +155,18 @@ function movesOn(l SourceLine, name String) returns bool
 		if k > 0 'before'
 			let before = try texts.get(k - 1) otherwise panic("out of range")
 			if before == "return" or before == ":" or before == "consumes" then return true
+			// A whole argument of an element store, `held.push(client)`, moves into the collection.
+			if before == "(" and k > 1 and isElementStore(try texts.get(k - 2) otherwise panic("out of range")) and stringAt(texts, at: try k + 1 otherwise panic("out of range")) == ")" then return true
 		end 'before'
 		if texts.contains("adopt") or texts.contains("\{") then return true
 	end 'each'
 	return false
 end 'movesOn'
+
+// isElementStore is whether a method of a collection stores its argument as an element.
+function isElementStore(method String) returns bool
+	return method == "push" or method == "append" or method == "insert"
+end 'isElementStore'
 
 // written is the lines of a text, each counted at a line of the source.
 function written(text String, origLine Count) returns SourceLines
@@ -226,6 +239,7 @@ function rewriteSocketEndings(consumes lines SourceLines, expectsError bool) ret
 	tryBareCloses(out, names: names)
 	out = mutateSocketParameters(out)
 	out = cancelBeforeLentExits(out, names: names)
+	out = closeBeforeFailures(out)
 	if expectsError then out = endAtExits(out)
 	return closeAtScopeEnds(out)
 end 'rewriteSocketEndings'
@@ -432,6 +446,92 @@ function endAtExits(consumes source SourceLines) returns SourceLines
 	end 'write'
 	return out
 end 'endAtExits'
+
+// closeBeforeFailures closes each socket that a `let` or a `var` binds before a try of its scope that passes its failure on
+// while the socket is open, as maxon's failure drops it and so closes it: the try's statement gets a block handler that closes
+// the socket and throws the failure on. A statement with one try and no `otherwise` is such a try; a return of one takes its
+// value into a let first and closes the socket on its way out too. The scope ends where the socket is closed or moved on.
+function closeBeforeFailures(consumes source SourceLines) returns SourceLines
+	var lines = source
+	var closing = nameLists(lines.count())
+	var hasClosing = Flags.create(0)
+	for _ in 0 upto lines.count() 'flags'
+		hasClosing.push(false)
+	end 'flags'
+	for i in 0 upto lines.count() 'lines'
+		let l = lines.get(i).clone()
+		if not l.isCode() then continue 'lines'
+		let decl = socketDeclaration(l)
+		if decl.name == "" or decl.ifLet then continue 'lines'
+		let name = decl.name.clone()
+		let depth = indentDepth(l)
+		var from = i + 1
+		let n = l.code.count()
+		if n >= 2 and textAt(l.code, at: n - 2) == "otherwise" and kindAt(l.code, at: n - 1) == TokKind.label 'ownBlock'
+			while from < lines.count() and not (lines.get(from).isCode() and indentDepth(lines.get(from)) == depth and lines.get(from).first() == "end") 'skip'
+				from = from + 1
+			end 'skip'
+			from = from + 1
+		end 'ownBlock'
+		var k = from
+		while k < lines.count() and (not lines.get(k).isCode() or indentDepth(lines.get(k)) >= depth) 'scope'
+			let at = k
+			k = k + 1
+			let r = lines.get(at).clone()
+			if not r.isCode() then continue 'scope'
+			if closes(r, name: name) or movesOn(r, name: name) then break 'scope'
+			if passesFailureOn(r) 'passes'
+				addName(closing, at: at, name: name)
+				try hasClosing.set(at, value: true) otherwise panic("out of range")
+			end 'passes'
+		end 'scope'
+	end 'lines'
+	var out = SourceLines.create(0)
+	var serial = 0 as Count
+	for (k, l) in lines.enumerated() 'write'
+		if not (try hasClosing.get(k) otherwise panic("out of range")) 'plain'
+			out.push(l.clone())
+			continue 'write'
+		end 'plain'
+		serial = try serial + 1 otherwise panic("out of range")
+		let label = "'{failedExit}{serial}'"
+		let returning = l.first() == "return"
+		let result = "{failedExit}Result{serial}"
+		if returning 'returns'
+			// The value is taken first, and the sockets are closed on both paths before it is returned.
+			out.append(written("{l.indent}let {result} = {renderCodeTokens(tokensFrom(l.code, start: 1))} otherwise ({passedFailure}) {label}", origLine: l.origLine))
+		end 'returns' else 'statement'
+			out.append(written("{l.indent}{renderCodeTokens(l.code)} otherwise ({passedFailure}) {label}", origLine: l.origLine))
+		end 'statement'
+		for name in try closing.get(k) otherwise panic("out of range") 'closes'
+			out.append(written("{l.indent}\t{socketClose(name)}", origLine: l.origLine))
+		end 'closes'
+		out.append(written("{l.indent}\tthrow {passedFailure}", origLine: l.origLine))
+		out.append(written("{l.indent}end {label}", origLine: l.origLine))
+		if returning 'closesAfter'
+			for name in try closing.get(k) otherwise panic("out of range") 'closes'
+				out.append(written("{l.indent}{socketClose(name)}", origLine: l.origLine))
+			end 'closes'
+			out.append(written("{l.indent}return {result}", origLine: l.origLine))
+		end 'closesAfter'
+	end 'write'
+	return out
+end 'closeBeforeFailures'
+
+// passesFailureOn is whether a statement holds one try, which has no `otherwise` and so passes its failure on, and is no
+// throw nor a block's header. A return passes it on only where its value starts with the try, `return try f(x)`.
+function passesFailureOn(l SourceLine) returns bool
+	let texts = codeTexts(l.code)
+	if texts.count() == 0 or l.first() == "throw" or texts.contains("otherwise") then return false
+	if l.first() == "return" and stringAt(texts, at: 1) != "try" then return false
+	if kindAt(l.code, at: try l.code.count() - 1 otherwise panic("out of range")) == TokKind.label then return false
+	let first = textIndex(texts, text: "try")
+	if not first.found then return false
+	for t in tokensFrom(l.code, start: try first.at + 1 otherwise panic("out of range")) 'rest'
+		if t.text == "try" then return false
+	end 'rest'
+	return true
+end 'passesFailureOn'
 
 // cancelBeforeLentExits cancels the promise of an async call that is lent a socket of the names before each exit that would
 // leave it unawaited, between the call and the first line that awaits, cancels or otherwise names the promise: maxon cancels

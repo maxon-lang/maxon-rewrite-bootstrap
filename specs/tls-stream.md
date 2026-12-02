@@ -5155,7 +5155,10 @@ let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502
 
 function acceptOne(mutates listener TlsListener) returns TlsStream throws TlsError
 	let stream = try listener.accept()
-	try stream.handshake()
+	try stream.handshake() otherwise (socketFailure) 'failedExit1'
+		try stream.close() otherwise ignore
+		throw socketFailure
+	end 'failedExit1'
 	return stream
 end 'acceptOne'
 

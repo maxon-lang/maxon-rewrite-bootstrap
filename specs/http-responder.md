@@ -389,7 +389,10 @@ function serveOne(server HttpServer) returns ExitCode throws HttpServerError
 	let exchange = try server.accept()
 	let responder = try exchange.respondLater() otherwise (e) 'refused'
 		print("deferral refused: {e.name}\n")
-		try exchange.respondWith(StatusCode.ok, body: "answered directly", contentType: "text/plain")
+		try exchange.respondWith(StatusCode.ok, body: "answered directly", contentType: "text/plain") otherwise (socketFailure) 'failedExit1'
+			try exchange.close() otherwise ignore
+			throw socketFailure
+		end 'failedExit1'
 		return 0
 	end 'refused'
 	responder.abandon()

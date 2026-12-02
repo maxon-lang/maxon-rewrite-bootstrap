@@ -83,6 +83,11 @@ test 'a socket whose try no one takes and whose handler runs off its end is left
 	if specConverted(src).text.contains("discardedSocket") then panic("a try whose handler runs off its end was bound:\n{specConverted(src).text}")
 end 'a socket whose try no one takes and whose handler runs off its end is left to the fixes'
 
+test 'a socket open at a try that passes its failure on is closed before the failure goes on'
+	let src = "---\nfeature: demo\n---\n\n## Tests\n\n<!-- test: echo -->\n```maxon\nfunction echo(port NetworkPort) returns ExitCode throws NetworkError\n\tlet client = try TcpClient.connect(\"127.0.0.1\", port: port)\n\t_ = try client.send(\"hi\")\n\tclient.close()\n\treturn 0\nend 'echo'\n\nfunction main() returns ExitCode\n\treturn 0\nend 'main'\n```\n```exitcode\n0\n```\n"
+	expectHolds(specConverted(src).text, part: "\t_ = try client.send(\"hi\") otherwise (socketFailure) 'failedExit1'\n\t\ttry client.close() otherwise ignore\n\t\tthrow socketFailure\n\tend 'failedExit1'\n", what: "the close before the failure")
+end 'a socket open at a try that passes its failure on is closed before the failure goes on'
+
 test 'the maxon suites are pinned where a program reads the suite'
 	let reads = programConverted("function main() returns ExitCode\n\tlet options = TlsClientOptions.create()\n\tlet suite = try stream.cipherSuite() otherwise return 1\n\treturn 0\nend 'main'\n")
 	expectHolds(reads.text, part: "var options = TlsClientOptions.create()\n\ttry options.setCipherSuites(TlsCipherSuiteArray from [TlsCipherSuite.tls13(Tls13CipherSuite.chaCha20Poly1305Sha256)", what: "the pinned suites")

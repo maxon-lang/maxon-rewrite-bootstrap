@@ -212,7 +212,10 @@ io_resume #1 [net_close]
 ```maxon
 function echo() returns ExitCode throws NetworkError
 	var client = try TcpClient.connect("tcpbin.com", port: 4242)
-	_ = try client.send("Hello Async\n")
+	_ = try client.send("Hello Async\n") otherwise (socketFailure) 'failedExit1'
+		try client.close() otherwise ignore
+		throw socketFailure
+	end 'failedExit1'
 	let response = try client.readSome(1024) otherwise 'clientEnded'
 		try client.close() otherwise ignore
 		return 1
