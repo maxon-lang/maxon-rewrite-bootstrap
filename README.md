@@ -5189,7 +5189,7 @@ end 'wrap'
   or a `union` (the parser's generic `E2010`, as in Maxon), and a ranged one in a generic type (a type for each instance, `E2015`).
 - **Typealiases of an extension.** An `extension` body may declare typealiases as a `type`'s does, `typealias Level = int(0 to 64)` or
   `typealias Pairs = Array with T`, over the type parameters of the type it extends, with `Self` the type. The bodies of
-  the extensions of the type that its module writes spell one by its bare name, and those of any module's extensions spell the typealiases that
+  the extensions of the type that its module writes, and the type's own body where its module declares the type (as in maxon), spell one by its bare name, and those of any module's extensions spell the typealiases that
   the type's own body declares as well. It is named from anywhere as `Type.Level` (`shapes.Counter.Level` for another module's type),
   in the places that take a type, and is a declaration of the extension's module, named `Counter.Level` in messages
   (`Array.Level` for an extension of the built-in `Array`): its own visibility, never the extension's. It is scoped as the

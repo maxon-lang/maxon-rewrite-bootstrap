@@ -1627,6 +1627,10 @@ end 'resolveStandaloneExpr'
 function resolveTypeDecl(mutates r Resolver, p ast.Project, ms ast.ModuleState, td ast.TypeDecl, s Surface, mutates errs diag.ErrorList)
 	checkEnd(r, label: td.name, endNode: td.endRef, errs: errs)
 	let outer = enterTypeParams(r, p: p, owner: td.name, s: s, params: td.typeParams, constraints: td.whereList, errs: errs)
+	// A bare name in the body may mean a typealias that an extension of the module declares for the type, as in maxon, but for
+	// one that takes the type's own name, which does not shadow it (resolveNestedAliases).
+	ast.nestedMembers(p, declaring: r.modID, owner: td.name, from: r.modID, out: r.members)
+	_ = r.members.remove(td.name)
 	resolveNestedAliases(r, p: p, ms: ms, owner: td.name, aliases: td.aliases, statics: td.statics, s: s, errs: errs)
 	resolveConforms(r, p: p, s: s, conforms: td.conforms, errs: errs)
 	var fNames = BoolStrMap.new()
