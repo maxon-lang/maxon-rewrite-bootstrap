@@ -1550,14 +1550,24 @@ function failUnknownType(c Checker, p ast.Project, ms ast.ModuleState, tr ast.No
 		diag.pushUnqualifiedError(errs, code: code, message: message, module: c.modID, offset: off, name: tName.clone())
 		return
 	end 'bare'
-	if c.failedBefore 'refused'
-		// The resolve refuses a qualified name that it finds no visible declaration for (E3008, E2073), which is why the check
-		// finds none.
+	if ast.resolutionOf(p, ms: ms).refusedTypeRefs.has(tr as Count) or ms.tables.memberRefused(tr) 'refused'
+		// The resolve refused the qualified name, which it finds no visible declaration for (E3008, E2073), or the aliases
+		// stage found no typealias for Owner.member, and reported why: that is why the check finds none.
 		diag.pushConsequence(errs, code: code, message: message, module: c.modID, offset: off)
 		return
 	end 'refused'
+	if namesMemberTypealias(p, ms: ms, tr: tr) then ast.readBeforeDeclared(ms, what: "typealias", name: tName, declaring: "aliases")
 	checkFailCaused(c.modID, off: off, code: code, msg: message, cause: diag.rawSurfaceCause(tName), errs: errs)
 end 'failUnknownType'
+
+// namesMemberTypealias is whether tr is a type written Owner.member that names a typealias, which the aliases stage binds or
+// refuses (bindMemberRefs), as against a service's handle or owner.
+function namesMemberTypealias(p ast.Project, ms ast.ModuleState, tr ast.NodeID) returns bool
+	for ref in ast.resolutionOf(p, ms: ms).memberRefs 'each'
+		if ref.node == tr then return not isHandleRef(p, ref: ref)
+	end 'each'
+	return false
+end 'namesMemberTypealias'
 
 // failNotGeneric refuses type arguments given to the type of the name, which has no type parameters.
 function failNotGeneric(c Checker, off diag.U32, name String, mutates errs diag.ErrorList)
@@ -1815,11 +1825,13 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		none then target = ast.noType
 	end 'dt'
 	if target == ast.noType 'unk'
-		if ast.declIsType(p, ref: ref) 'refused'
-			// The name declares a type, which has none only where an error refused its declaration and reported why.
+		if ast.declIsType(p, ref: ref) 'typeless'
+			// Only a typealias declares a type that it may have none of: the stage that declares it refused it and reported
+			// why, or it has not run yet.
+			if not ast.declRefused(p, ms: ms, ref: ref) then ast.readBeforeDeclared(ms, what: "type", name: tName, declaring: "aliases")
 			diag.pushConsequence(errs, code: diag.errUnknownType, message: diag.unknownType(tName), module: c.modID, offset: off)
 			return ast.noType
-		end 'refused'
+		end 'typeless'
 		failUnknownType(c, p: p, ms: ms, tr: tr, errs: errs)
 		return ast.noType
 	end 'unk'

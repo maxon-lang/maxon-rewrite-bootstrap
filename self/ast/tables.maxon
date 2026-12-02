@@ -452,6 +452,9 @@ export type Resolution
 	// shadowingLocals are, by the node of a type written after a module's name, `url.URL.parse(...)`, the local, parameter or
 	// field of that name that the module's name was read past (resolve's namesModuleTypeMember).
 	export var shadowingLocals as NodeStrMap
+	// refusedTypeRefs are the types written with a qualifier, by their node, whose name the resolve refused, which it reported:
+	// the check finds no declaration for them as a consequence.
+	export var refusedTypeRefs as NodeBoolMap
 
 	export static function new(module diag.ModuleID) returns Resolution
 		let dm = NodeDeclMap.new()
@@ -462,7 +465,7 @@ export type Resolution
 		let eps = NodeSlotMap.new()
 		let ds = NodeBoolMap.new()
 		let cm = NodeStrListMap.new()
-		return Resolution{module: module, decls: dm, modules: mm, becomeNames: bm, typeParams: tps, typeParamSlots: tpsm, extParams: eps, deps: ModuleDepList.create(0), depSeen: ds, aliasDeps: ModuleAliasesMap.new(), aliasReaches: AliasReachMap.new(), extendsOwnTypes: true, captures: cm, unbound: UnboundNameList.create(0), memberRefs: MemberRefList.create(0), sendErrorRefs: MemberRefList.create(0), keys: NodeKeyNamesMap.new(), shadowingLocals: NodeStrMap.new()}
+		return Resolution{module: module, decls: dm, modules: mm, becomeNames: bm, typeParams: tps, typeParamSlots: tpsm, extParams: eps, deps: ModuleDepList.create(0), depSeen: ds, aliasDeps: ModuleAliasesMap.new(), aliasReaches: AliasReachMap.new(), extendsOwnTypes: true, captures: cm, unbound: UnboundNameList.create(0), memberRefs: MemberRefList.create(0), sendErrorRefs: MemberRefList.create(0), keys: NodeKeyNamesMap.new(), shadowingLocals: NodeStrMap.new(), refusedTypeRefs: NodeBoolMap.new()}
 	end 'new'
 
 	export function addTypeParam(mutates self, consumes tp TypeParam) returns Count

@@ -54,7 +54,11 @@ function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.Mod
 			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: cases.nodes[i]), code: diag.errEnumRawValueTypeMismatch, msg: diag.rawValueTypeMismatch(settledNoun.clone(), got: noun), errs: errs)
 		end 'mismatch'
 	end 'each'
-	if not failedSince(errs, mark: mark) then ast.setRawType(ms, t: tid, raw: settled)
+	if failedSince(errs, mark: mark) 'refused'
+		ast.refuseRaw(ms, t: tid)
+		return
+	end 'refused'
+	ast.setRawType(ms, t: tid, raw: settled)
 end 'checkTypeRawValues'
 
 // checkRawValue types the value that the case at index writes as the value of a constant, and gives its type, or none after
@@ -104,6 +108,7 @@ end 'rawValuesUntyped'
 
 // failRawUntyped makes a use of the raw values of t, whose typing failed, a consequence of the error that refused them.
 function failRawUntyped(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, t ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	if not ast.rawRefused(p, ms: ms, t: ast.originOf(ms.types, reads: p.types, t: t)) then ast.readBeforeDeclared(ms, what: "raw values' type", name: nameOfType(p, ms: ms, t: t), declaring: "constants")
 	diag.pushConsequence(errs, code: diag.errExpressionError, message: "the raw values of '{nameOfType(p, ms: ms, t: t)}' have no type", module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: e))
 	return ast.noType
 end 'failRawUntyped'

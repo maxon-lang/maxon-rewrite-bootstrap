@@ -217,6 +217,7 @@ function visitAlias(mutates w AliasWalk, mutates c Checker, p ast.Project, mutat
 		end 'tuple' else 'plain'
 			checkFail(c.modID, off: w.via, code: diag.errDependsOnItself, msg: diag.circularTypealias(chain), errs: errs)
 		end 'plain'
+		ast.refuseDecl(ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 		return
 	end 'cycle'
 	try w.state.set(ord as Count, value: aliasVisiting) otherwise panic("check: no element {ord} in state")
@@ -255,9 +256,14 @@ function declareVisitedAlias(mutates w AliasWalk, mutates c Checker, p ast.Proje
 			w.via = try offs.get(i) otherwise panic("a typealias is named at no place")
 			visitAlias(w, c: c, p: p, ms: ms, ord: dep.ordinal, errs: errs)
 		end 'own'
-		if not ast.declType(p, ms: ms, ref: dep).isSome() then return
+		if not ast.declType(p, ms: ms, ref: dep).isSome() 'refusedDep'
+			// A typealias it names was refused, which reported why: this one is refused as its consequence.
+			ast.refuseDecl(ms, ref: ref)
+			return
+		end 'refusedDep'
 	end 'deps'
 	declareAlias(c, p: p, ms: ms, a: a, ref: ref, errs: errs)
+	if not ast.declType(p, ms: ms, ref: ref).isSome() then ast.refuseDecl(ms, ref: ref)
 	declareElemBrand(p, ms: ms, ad: a, ref: ref)
 end 'declareVisitedAlias'
 

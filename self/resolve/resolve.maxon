@@ -560,6 +560,14 @@ function resolveTypeRef(mutates r Resolver, p ast.Project, tr ast.NodeID, mutate
 		end 'decl'
 		return
 	end 'unqual'
+	let mark = errs.count()
+	resolveQualifiedTypeRef(r, p: p, tr: tr, qualRef: qualRef, qualCount: qualCount, tName: tName, off: off, errs: errs)
+	if errs.count() > mark then r.res.refusedTypeRefs.insert(tr as Count, value: true)
+end 'resolveTypeRef'
+
+// resolveQualifiedTypeRef binds the type tr written with a qualifier, Module.Name, Owner.member or Owner.message.sendError,
+// or reports why it names none.
+function resolveQualifiedTypeRef(mutates r Resolver, p ast.Project, tr ast.NodeID, qualRef diag.U32, qualCount Count, tName String, off diag.U32, mutates errs diag.ErrorList)
 	let firstQual = r.tree.nameAt(r.tree.listAt(qualRef, index: 0 as Count)).clone()
 	if not isModuleRoot(p, module: r.modID, name: firstQual) 'noMod'
 		if tName == ast.sendErrorSuffix and qualCount == 2 'sendError'
@@ -583,7 +591,7 @@ function resolveTypeRef(mutates r Resolver, p ast.Project, tr ast.NodeID, mutate
 		some(decl) then checkAndBindTypeDecl(r, p: p, tr: tr, decl: decl, used: used, path: path, qualRef: qualRef, tName: tName, off: off, errs: errs)
 		none then break
 	end 'hit'
-end 'resolveTypeRef'
+end 'resolveQualifiedTypeRef'
 
 // resolveOwnSendError notes a type written Owner.message.sendError, the error of a send of a message of the service Owner, which
 // the module or the standard library declares: the check finds the error where the service's messages are known.

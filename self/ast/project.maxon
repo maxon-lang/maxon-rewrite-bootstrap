@@ -266,6 +266,47 @@ export type ModuleTables
 		open[k].declConsts.insert(ord as Count, value: value)
 	end 'setDeclConst'
 
+	export function declRefused(ord DeclOrdinal) returns bool
+		for k in 0 upto partCount() 'parts'
+			if part(k).refusedDecls.contains(ord) then return true
+		end 'parts'
+		return false
+	end 'declRefused'
+
+	export function refuseDecl(mutates self, ord DeclOrdinal)
+		let k = written()
+		if not open[k].refusedDecls.contains(ord) then open[k].refusedDecls.push(ord)
+	end 'refuseDecl'
+
+	export function rawRefused(t TypeID) returns bool
+		for k in 0 upto partCount() 'parts'
+			if part(k).refusedRaws.contains(t) then return true
+		end 'parts'
+		return false
+	end 'rawRefused'
+
+	export function refuseRaw(mutates self, t TypeID)
+		let k = written()
+		open[k].refusedRaws.push(t)
+	end 'refuseRaw'
+
+	export function memberRefused(node NodeID) returns bool
+		for k in 0 upto partCount() 'parts'
+			if part(k).refusedMembers.contains(node) then return true
+		end 'parts'
+		return false
+	end 'memberRefused'
+
+	export function refuseMember(mutates self, node NodeID)
+		let k = written()
+		open[k].refusedMembers.push(node)
+	end 'refuseMember'
+
+	// phaseName names the stage whose part the holder writes, which an internal error of the order of the stages names.
+	export function phaseName() returns String
+		return (try Phase.allCaseNames.get(phase) otherwise panic("the tables are written by no stage")).clone()
+	end 'phaseName'
+
 	export function rawType(t TypeID) returns TypeID
 		var k = partCount()
 		while k > 0 'parts'
@@ -488,9 +529,19 @@ type TablesPart
 	// `(Xs, Item)`, by tupleItemKey of the node of the tuple type and the item's index: brands share the tuple type as they
 	// share an instance.
 	var tupleBrands as OrdinalBrandMap
+	// refusedDecls are the declarations, by their ordinal, whose type or value the stage refused, which reported why: a
+	// typealias left without a type, a constant without a value. A read of what such a declaration lacks is a consequence of
+	// that refusal, and a read of what one lacks that is not here is a read before the stage that declares it.
+	var refusedDecls as OrdinalList
+	// refusedRaws are the enums and unions, by their handle, whose raw values the constants stage refused to type, which it
+	// reported, as refusedDecls are for a declaration.
+	var refusedRaws as TypeIDList
+	// refusedMembers are the types written Owner.member, by their node, that the stage found no typealias for, which it
+	// reported.
+	var refusedMembers as NodeIDList
 
 	static function new() returns Self
-		return Self{declTypes: TypeIDList.create(0), paramTypes: NodeTypeMap.new(), declFuncs: FuncIDList.create(0), nodeFuncs: NodeFuncMap.new(), declConsts: OrdinalConstMap.new(), rawTypes: TypeRawMap.new(), localsAt: FuncLocalsMap.new(), funcLocals: FuncLocalsList.create(0), extMethods: ExtMethodList.create(0), extAliases: ExtAliasList.create(0), extConforms: ExtConformList.create(0), memberDecls: NodeDeclMap.new(), elemBrands: OrdinalBrandMap.new(), tupleBrands: OrdinalBrandMap.new()}
+		return Self{declTypes: TypeIDList.create(0), paramTypes: NodeTypeMap.new(), declFuncs: FuncIDList.create(0), nodeFuncs: NodeFuncMap.new(), declConsts: OrdinalConstMap.new(), rawTypes: TypeRawMap.new(), localsAt: FuncLocalsMap.new(), funcLocals: FuncLocalsList.create(0), extMethods: ExtMethodList.create(0), extAliases: ExtAliasList.create(0), extConforms: ExtConformList.create(0), memberDecls: NodeDeclMap.new(), elemBrands: OrdinalBrandMap.new(), tupleBrands: OrdinalBrandMap.new(), refusedDecls: OrdinalList.create(0), refusedRaws: TypeIDList.create(0), refusedMembers: NodeIDList.create(0)}
 	end 'new'
 
 	function setDeclType(mutates self, ord DeclOrdinal, t TypeID)
@@ -723,6 +774,44 @@ export function rawTypeOf(p Project, ms ModuleState, t TypeID) returns TypeID
 	p.modules[modIndex(module)].tables.requireHeld()
 	return p.modules[modIndex(module)].tables.rawType(t)
 end 'rawTypeOf'
+
+// declRefused is whether the stage of the module that declares ref that gives it its type or its value refused that
+// (TablesPart.refusedDecls).
+export function declRefused(p Project, ms ModuleState, ref DeclRef) returns bool
+	if ref.module == diag.stdlibID then return p.stdlib.tables.declRefused(ref.ordinal)
+	if ref.module == ms.module then return ms.tables.declRefused(ref.ordinal)
+	p.modules[modIndex(ref.module)].tables.requireHeld()
+	return p.modules[modIndex(ref.module)].tables.declRefused(ref.ordinal)
+end 'declRefused'
+
+// refuseDecl marks the declaration ref refused by the stage that writes, which reported why.
+export function refuseDecl(mutates ms ModuleState, ref DeclRef)
+	requireOwn(ms, module: ref.module)
+	ms.tables.refuseDecl(ref.ordinal)
+end 'refuseDecl'
+
+// readBeforeDeclared panics for a read of what the declaration named lacks, which no stage refused: the stage that reads
+// it ran before the one that declares it, which is a fault of the order of the stages.
+export function readBeforeDeclared(ms ModuleState, what String, name String, declaring String)
+	panic("the {ms.tables.phaseName()} stage of module {ms.module} reads the {what} that '{name}' names before the {declaring} stage declares it")
+end 'readBeforeDeclared'
+
+// rawRefused is whether the constants stage of the module that declares the enum or union t, an origin, refused to type its
+// raw values (TablesPart.refusedRaws).
+export function rawRefused(p Project, ms ModuleState, t TypeID) returns bool
+	if not typeEntry(ms.types, reads: p.types, t: t).hasDecl then return false
+	let module = typeEntry(ms.types, reads: p.types, t: t).decl.module
+	if module == diag.stdlibID then return p.stdlib.tables.rawRefused(t)
+	if module == ms.module then return ms.tables.rawRefused(t)
+	p.modules[modIndex(module)].tables.requireHeld()
+	return p.modules[modIndex(module)].tables.rawRefused(t)
+end 'rawRefused'
+
+// refuseRaw marks the raw values of the enum or union t refused by the constants stage, which reported why.
+export function refuseRaw(mutates ms ModuleState, t TypeID)
+	requireOwn(ms, module: heldTypeEntry(ms.types, t: t).decl.module)
+	ms.tables.refuseRaw(t)
+end 'refuseRaw'
 
 // setRawType records the type of the raw values of t, which the module that declares it has typed: one of the slot its
 // task holds.

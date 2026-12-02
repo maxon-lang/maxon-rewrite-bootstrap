@@ -305,17 +305,33 @@ end 'visitConst'
 // constantOrder is the module's constants and its enums and unions whose raw values are constants, each after those of the
 // module that its value names, so that each is typed after them. The constants of other modules that it names are typed already, since the module graph has no cycle and
 // the module's constants wait for those of the modules it depends on. A constant that names itself through others is
-// refused, and then no constant of the module is ordered.
-export function constantOrder(c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList) returns ast.OrdinalList
+// refused, and then no constant of the module is ordered: each is refused.
+export function constantOrder(c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList) returns ast.OrdinalList
 	var w = ConstOrder.make(p.modules[c.modIdx].decls.count())
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		if typedByConstants(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord)) 'constant'
-			if not visitConst(w, c: c, p: p, ms: ms, ord: ord, errs: errs) then return ast.OrdinalList.create(0)
+			if not visitConst(w, c: c, p: p, ms: ms, ord: ord, errs: errs) 'cycle'
+				refuseConstants(c, p: p, ms: ms)
+				return ast.OrdinalList.create(0)
+			end 'cycle'
 		end 'constant'
 	end 'each'
 	return w.order.clone()
 end 'constantOrder'
+
+// refuseConstants marks refused every constant of the module and the raw values of every enum and union whose raw values are
+// constants, which a cycle of its constants leaves untyped.
+function refuseConstants(c Checker, p ast.Project, mutates ms ast.ModuleState)
+	for i in 0 upto p.modules[c.modIdx].decls.count() 'each'
+		let ref = ast.DeclRef.make(c.modID, ordinal: try i as ast.DeclOrdinal otherwise panic("too many declarations"))
+		if ast.declIsConst(p, ref: ref) 'constant'
+			ast.refuseDecl(ms, ref: ref)
+		end 'constant' else if typedByConstants(p, ms: ms, ref: ref) 'raw'
+			ast.refuseRaw(ms, t: declTypeOf(p, ms: ms, ref: ref))
+		end 'raw'
+	end 'each'
+end 'refuseConstants'
 
 // checkConstantType refuses a constant whose value has no type to give it: a range that no type names, no value, a
 // string that interpolates, or a type that cannot be copied. The constant is named name and declared at node, and value is
@@ -522,12 +538,18 @@ function declNoun(p ast.Project, ref ast.DeclRef) returns String
 	end 'k'
 end 'declNoun'
 
+// checkConstOrRefuse types the constant ref, or marks it refused where checkConst gave it no value, which reported why.
+function checkConstOrRefuse(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ref ast.DeclRef, mutates errs diag.ErrorList)
+	checkConst(c, p: p, ms: ms, ord: ref.ordinal, errs: errs)
+	if not ast.declConst(p, ms: ms, ref: ref).isSome() then ast.refuseDecl(ms, ref: ref)
+end 'checkConstOrRefuse'
+
 // checkConstants types the module's constants and the raw values of its enums and unions in the order constantOrder gave.
 export function checkConstants(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, order ast.OrdinalList, mutates errs diag.ErrorList)
 	for i in 0 upto order.count() 'each'
 		let ref = ast.DeclRef.make(c.modID, ordinal: order[i])
 		match p.modules[c.modIdx].decls[order[i] as Count].clone() 'k'
-			constDecl(_) then checkConst(c, p: p, ms: ms, ord: order[i], errs: errs)
+			constDecl(_) then checkConstOrRefuse(c, p: p, ms: ms, ref: ref, errs: errs)
 			enumDecl(ed) then checkTypeRawValues(c, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ref), cases: enumRawCases(ed), errs: errs)
 			unionDecl(ud) then checkTypeRawValues(c, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ref), cases: unionRawCases(ud), errs: errs)
 			funcDecl(_) then panic("the constants stage orders the function at ordinal {order[i]}")

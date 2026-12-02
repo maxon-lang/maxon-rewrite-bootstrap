@@ -329,6 +329,7 @@ end 'refuseExtensionAliases'
 function fileExtensionAlias(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, a ast.AliasDecl, ord ast.DeclOrdinal, key ast.TypeID, nt ast.TypeID, mutates errs diag.ErrorList)
 	if nt == ast.noType or refuseExtensionAlias(c, p: p, ms: ms, a: a, key: key, nt: nt, errs: errs) 'refused'
 		ms.tables.pushExtAlias(ast.ExtAlias.make(ast.noType, name: a.name.clone(), ordinal: ord, extended: ast.noType, isStatic: false))
+		if not ast.declType(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord)).isSome() then ast.refuseDecl(ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 		return
 	end 'refused'
 	ms.tables.pushExtAlias(ast.ExtAlias.make(key, name: a.name.clone(), ordinal: ord, extended: nt, isStatic: false))
@@ -353,7 +354,10 @@ end 'refuseExtensionAlias'
 // declaration declares, or one that an extension seen from the module adds, as its methods are found.
 export function bindMemberRefs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto ast.resolutionOf(p, ms: ms).memberRefs.count() 'each'
-		bindMemberRef(c, p: p, ms: ms, ref: ast.resolutionOf(p, ms: ms).memberRefs[i].clone(), errs: errs)
+		let ref = ast.resolutionOf(p, ms: ms).memberRefs[i].clone()
+		let mark = errs.count()
+		bindMemberRef(c, p: p, ms: ms, ref: ref, errs: errs)
+		if failedSince(errs, mark: mark) then ms.tables.refuseMember(ref.node)
 	end 'each'
 end 'bindMemberRefs'
 

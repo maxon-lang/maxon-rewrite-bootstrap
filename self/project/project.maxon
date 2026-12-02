@@ -709,11 +709,17 @@ function createShellType(mutates ms ast.ModuleState, p ast.Project, modID diag.M
 		unionDecl(ud) then allocUnionShell(ms, p: p, ref: ref, ud: ud, errs: errs)
 		interfaceDecl(ifd) then allocIfaceShell(ms, p: p, ref: ref, ifd: ifd, errs: errs)
 		extensionDecl(_) then break
-		aliasDecl(ad) then ast.declareRangeAlias(ms, p: p, ref: ref, ad: ad, errs: errs)
+		aliasDecl(ad) then declareRangeAliasOrRefuse(ms, p: p, ref: ref, ad: ad, errs: errs)
 		funcDecl(_) then break
 		constDecl(_) then break
 	end 'k'
 end 'createShellType'
+
+// declareRangeAliasOrRefuse gives a typealias of a range its type, or marks it refused where its range was refused.
+function declareRangeAliasOrRefuse(mutates ms ast.ModuleState, p ast.Project, ref ast.DeclRef, ad ast.AliasDecl, mutates errs diag.ErrorList)
+	ast.declareRangeAlias(ms, p: p, ref: ref, ad: ad, errs: errs)
+	if not ast.aliasNamesInstance(ad) and not ast.declType(p, ms: ms, ref: ref).isSome() then ast.refuseDecl(ms, ref: ref)
+end 'declareRangeAliasOrRefuse'
 
 function allocRecordShell(mutates ms ast.ModuleState, p ast.Project, ref ast.DeclRef, td ast.TypeDecl, mutates errs diag.ErrorList)
 	var e = ast.TypeEntry.make(ast.TypeKind.record, name: td.name.clone())
