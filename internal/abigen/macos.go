@@ -24,7 +24,6 @@ var macosABI = []layoutConst{
 	// Files.
 	{"macosOpenReadOnly", 0x1000000, true, toRuntime, "O_RDONLY | O_CLOEXEC."},
 	{"macosOpenEventOnly", 0x1008000, true, toRuntime, "O_EVTONLY | O_CLOEXEC: an fd that names a file for its events alone, asking no access to read it, as a path is resolved through."},
-	{"macosOpenLinkItself", 0x1208004, true, toRuntime, "O_EVTONLY | O_SYMLINK | O_NONBLOCK | O_CLOEXEC: an fd of a symbolic link itself rather than what it names, for its events alone, which never waits for a pipe's other end: fstat of it reads what lstat reads."},
 	{"macosOpenReadWrite", 2, true, toRuntime, "O_RDWR, without O_CLOEXEC: an fd that an exec keeps, as a standard stream is."},
 	{"macosOpenReplace", 0x1000601, true, toRuntime, "O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC."},
 	{"macosOpenAppend", 0x1000209, true, toRuntime, "O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC: Go's os.OpenFile for appending, which makes the file where it is not there and writes at its end."},

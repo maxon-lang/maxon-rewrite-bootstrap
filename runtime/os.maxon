@@ -495,7 +495,9 @@ end 'directoryDeleteFailures'
 // and for one that passes through a file: Directory.delete says deleteFailed for the first and notFound for the second, as
 // RemoveDirectoryW tells them apart, so a path that has a status is the first.
 function endDirectoryDelete(errorAddress Count, osError Count, notDirectory Count, path String)
-	if osError == notDirectory and osExists(path) 'file'
+	// An entry that is no directory, a symbolic link whose target is gone among them, is refused, and only where nothing is
+	// at the path is it not found.
+	if osError == notDirectory and osEntryExists(path) 'file'
 		failWith(errorAddress, errorCase: directoryDeleteFailed)
 		return
 	end 'file'
@@ -1688,6 +1690,11 @@ end 'osReadBinary'
 		free(widePath)
 		return attributes != invalidFileAttributes
 	end 'osExists'
+
+	// osEntryExists is osExists: a directory delete does not ask it on Windows.
+	function osEntryExists(path String) returns bool
+		return osExists(path)
+	end 'osEntryExists'
 
 	// createDirectoryAt makes the directory that a zero-terminated UTF-16 path names, if it is not there.
 	function createDirectoryAt(widePath Count)

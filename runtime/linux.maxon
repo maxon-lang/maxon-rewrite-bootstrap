@@ -1016,6 +1016,19 @@
 		return not failed(result)
 	end 'osExists'
 
+	// osEntryExists is whether an entry is at a path, a symbolic link whose target is gone among them: a status of the link
+	// itself.
+	function osEntryExists(path String) returns bool
+		let cPath = cPathOf(path)
+		let record = alloc(linuxStatBytes)
+		enterBlocking()
+		let result = __Raw.syscall4(linuxSysNewfstatat, arg1: atCwd(), arg2: cPath, arg3: record, arg4: linuxAtSymlinkNoFollow)
+		exitBlocking()
+		free(cPath)
+		free(record)
+		return not failed(result)
+	end 'osEntryExists'
+
 	// osCreateDirectory makes a directory and the parents it is missing, each prefix that ends before a separator first,
 	// and gives whether the directory is there after it. A directory that is there already fails to be made, which is no
 	// matter.
