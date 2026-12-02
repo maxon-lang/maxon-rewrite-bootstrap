@@ -1389,7 +1389,7 @@ function frozenBag() returns frozen with Bag
 end 'frozenBag'
 
 function describe(bag frozen with Bag) returns String
-	return bag.text
+	return bag.text.clone()
 end 'describe'
 
 // --- file: b.maxon

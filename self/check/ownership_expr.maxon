@@ -163,7 +163,8 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	end 'parallel'
 	if path.crossesFrozen() 'frozen'
 		let advice = copyAdvice(o, p: p, ms: ms, t: t, ifCopyable: "use '{text}.clone()'", fallback: "")
-		fail(o, p: p, site: site, code: diag.errMoveOutOfField, msg: "'{text}' is part of a frozen value, which keeps its contents and shares them with its other owners, so it cannot be moved out of it into {dest.text()}; {advice}")
+		let fix = cloneFixIf(o, p: p, ms: ms, e: e, t: t)
+		failFixed(o, p: p, site: site, code: diag.errMoveOutOfField, msg: "'{text}' is part of a frozen value, which keeps its contents and shares them with its other owners, so it cannot be moved out of it into {dest.text()}; {advice}", fix: fix)
 		return out
 	end 'frozen'
 	if isBorrowed(o.c.typing.locals[path.root as Count]) and ast.isPromiseType(ms.types, reads: p.types, t: t) 'borrowedPromise'
