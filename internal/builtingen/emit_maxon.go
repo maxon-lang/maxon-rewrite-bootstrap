@@ -61,7 +61,7 @@ func (m *maxonBody) strings(xs []string) string {
 // ownerParam binds a parameter of a type of the table.
 func (m *maxonBody) ownerParam(owner string, i int) string {
 	v := m.fresh("p")
-	m.line("let %s = typeEntry(tt, reads: reads, t: %s).typeParams[%d]", v, maxonOwner(owner), i)
+	m.line("let %s = typeParamOf(tt, reads: reads, t: %s, index: %d)", v, maxonOwner(owner), i)
 	return v
 }
 
@@ -281,7 +281,7 @@ func emitMaxon(t table) string {
 	}
 	for _, r := range recordTypes {
 		for _, iface := range r.Implements {
-			types.line("tt.lists[typeList(tt, t: %[1]s)][typeIndex(tt, t: %[1]s)].conforms.push(b.%s)", maxonOwner(r.Key), maxonField(iface, false))
+			types.line("conformBuiltin(tt, t: %s, iface: b.%s)", maxonOwner(r.Key), maxonField(iface, false))
 		}
 	}
 	for _, a := range typeAliases {
@@ -481,7 +481,7 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 		m.retBrand(f, id)
 		for _, bd := range f.bounds {
 			p := m.ownerParam(f.Owner, paramIndex(ownerParams(f.Owner), bd.param))
-			m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].bounds.push(ParamBound.make(%s, ifaceTy: b.%s))", id, p, maxonField(bd.iface, false))
+			m.line("boundBuiltin(ft, f: %s, param: %s, iface: b.%s)", id, p, maxonField(bd.iface, false))
 		}
 		m.errorType(f, id)
 		if f.Field != "" {
@@ -518,14 +518,12 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 	m.lends(f, id)
 	m.retBrand(f, id)
 	if f.gbound != "" {
-		m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].bounds.push(ParamBound.make(%s, ifaceTy: b.%s))", id, generic, maxonField(f.gbound, false))
+		m.line("boundBuiltin(ft, f: %s, param: %s, iface: b.%s)", id, generic, maxonField(f.gbound, false))
 	}
 	if prefix, ok := primOwners[f.Owner]; ok {
-		m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].ownerTy = b.%[2]sTy", id, prefix)
-		m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].isStatic = %v", id, f.Static)
-		m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].hasReceiver = %v", id, !f.Static)
+		m.line("ownBuiltin(ft, f: %s, owner: b.%sTy, isStatic: %v)", id, prefix, f.Static)
 		if f.Self != "" {
-			m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].selfConv = %s", id, maxonConv(f.Self))
+			m.line("builtinSelfConv(ft, f: %s, conv: %s)", id, maxonConv(f.Self))
 		}
 		// A twin is chosen by the checker for a call of the row it stands in for, so a call of the name finds the row that has it.
 		if f.Field == "" {
@@ -543,17 +541,17 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 // lends makes the function id lend a place, or a view, rather than give a value, when its row says so.
 func (m *maxonBody) lends(f fn, id string) {
 	if f.Lends {
-		m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].result = ResultConv.resultBorrowed", id)
+		m.line("lendBuiltinResult(ft, f: %s)", id)
 	}
 	if f.Place {
-		m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].lendsPlace = true", id)
+		m.line("lendBuiltinPlace(ft, f: %s)", id)
 	}
 }
 
 // errorType sets the error that the function id throws, when it throws one.
 func (m *maxonBody) errorType(f fn, id string) {
 	if f.Throws != "" {
-		m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].errTy = b.%s", id, maxonField(f.Throws, false))
+		m.line("builtinThrows(ft, f: %s, errTy: b.%s)", id, maxonField(f.Throws, false))
 	}
 }
 

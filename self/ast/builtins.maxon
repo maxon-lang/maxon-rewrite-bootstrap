@@ -71,6 +71,65 @@ function brandResult(mutates ft FuncSlot, f FuncID, brand Brand)
 	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).retBrand = brand
 end 'brandResult'
 
+// The functions below change the entry of a built-in where it lies, through the lend of its slot's list and of the list's
+// element, as brandResult does, so that each row of builtins_gen is one call.
+
+// builtinThrows gives the built-in f the error it throws.
+function builtinThrows(mutates ft FuncSlot, f FuncID, errTy TypeID)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).errTy = errTy
+end 'builtinThrows'
+
+// lendBuiltinResult makes the built-in f lend its result rather than give it.
+function lendBuiltinResult(mutates ft FuncSlot, f FuncID)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).result = ResultConv.resultBorrowed
+end 'lendBuiltinResult'
+
+// lendBuiltinPlace makes the result the built-in f lends a place, which the caller may change.
+function lendBuiltinPlace(mutates ft FuncSlot, f FuncID)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).lendsPlace = true
+end 'lendBuiltinPlace'
+
+// boundBuiltin bounds the type parameter param of the built-in f by the interface iface.
+function boundBuiltin(mutates ft FuncSlot, f FuncID, param TypeID, iface TypeID)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).bounds.push(ParamBound.make(param, ifaceTy: iface))
+end 'boundBuiltin'
+
+// ownBuiltin makes the built-in f a member of the primitive type owner: a static one, or a method with a receiver.
+function ownBuiltin(mutates ft FuncSlot, f FuncID, owner TypeID, isStatic bool)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).ownerTy = owner
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).isStatic = isStatic
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).hasReceiver = not isStatic
+end 'ownBuiltin'
+
+// builtinSelfConv gives the receiver of the built-in f its convention.
+function builtinSelfConv(mutates ft FuncSlot, f FuncID, conv Convention)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).selfConv = conv
+end 'builtinSelfConv'
+
+// conformBuiltin records that the built-in type t conforms to the interface iface.
+function conformBuiltin(mutates tt TypeSlot, t TypeID, iface TypeID)
+	let l = typeList(tt, t: t)
+	let i = typeIndex(tt, t: t)
+	(try (try tt.lists.get(l) otherwise panic("the list {l} of a built-in type's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in type is not in its list")).conforms.push(iface)
+end 'conformBuiltin'
+
+// typeParamOf is the type parameter at index of the built-in type t, read in place.
+function typeParamOf(tt TypeSlot, reads TypeTable, t TypeID, index Count) returns TypeID
+	return try typeEntry(tt, reads: reads, t: t).typeParams.get(index) otherwise panic("the built-in type has no type parameter {index}")
+end 'typeParamOf'
+
 function addStdTypeParam(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, owner TypeID, consumes name String) returns TypeID
 	var tp = TypeEntry.make(TypeKind.typeParam, name: name.clone())
 	let tid = allocType(tt, module: diag.stdlibID, e: tp)
