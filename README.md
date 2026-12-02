@@ -6453,7 +6453,14 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   is `E3057`. `sleep(milliseconds)` (a `Milliseconds`) parks the green thread, maxon's library function (`stdlib/system/sleep`,
   converted, over `__Builtins.sleep`, with `ForeverMs`), and `Scheduler.yield()` lets the members of
   its strand that wait run first, else the runnable green threads. `File.exists(path)` is maxon's, as I/O.
-- Refused as maxon refuses them (`E2015`): `async` of what is not a call, of a method of a value, of a built-in, of a
+- **An async call of a built-in operation of `File`** (`readText`, `readBinary`, `writeText`, `writeBinary`, `rename`,
+  `renameNew`, `delete`, `exists`, `info`, `readLink`), which the compiler lowers in place and which so names no function
+  a green thread could start at, starts the core's function that makes the call (`stdlib/core/File.maxon`,
+  `ast.coroutineMethod`), as maxon's coroutine makes it: the check records the call as one of that function, which declares
+  the built-in's parameters and takes each value it is given `consumes`, so `async File.readText(FilePath from "a.txt")` passes
+  the path the statement makes as maxon's program does, where the coroutine is lent only a local, and a local passed is moved
+  into the coroutine (a later use takes `.clone()`, which `fix` writes).
+- Refused as maxon refuses them (`E2015`): `async` of what is not a call, of a method of a value, of another built-in, of a
   function that returns a float (and, minimaxon's, one that takes more than eight arguments, the words a coroutine holds,
   or gives a `consumes` parameter a value that is not `Droppable`, a promise aside, which a cancel before the start would
   have to drop).
@@ -6525,7 +6532,7 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   Go's select shares one sudog among its cases (`rt.async.awaitAny`); it consumes none. It is a wait on another party
   (`E3221` in a message or a factory), as maxon has it; on an array of anything else it is `E3004`.
 - Not yet: `get(i)`, `first()` and `last()` of an array of promises as reads of a slot (maxon's), which want `T`
-  `Copyable` here (`E3017`), an async call of a built-in such as `File.readText`, the deadlock exit 92,
+  `Copyable` here (`E3017`), an async call of a built-in other than `File`'s operations, the deadlock exit 92,
   and I/O on the event queue.
 
 ### The parallel loop
@@ -7882,7 +7889,9 @@ their rule).
   at a `let` parameter is the coroutine's to read until the promise is awaited, so the caller may read it but not change
   it, move it or pass it `mutates` meanwhile (`E3943`, minimaxon's), where maxon lets the caller write a `var` its
   coroutine reads, kept alive by reference counts; a temporary at a `let` parameter is refused (`E2015`), where maxon
-  counts it. The spec tests that write such a variable while the call is pending are skipped with that reason. A tied
+  counts it. An async call of a built-in operation of `File` starts the core's function that makes the call, which takes
+  what it is given `consumes` (see "Coroutines: async and await"): a temporary passes as maxon's does, and a local is moved
+  where maxon counts it. The spec tests that write such a variable while the call is pending are skipped with that reason. A tied
   promise is any whose call lent a place, not only mutable data, and it may not be assigned to a variable declared before
   it. An async call takes at most eight arguments, and none that is not `Droppable` at a `consumes` parameter (`E2015`),
   where maxon refuses only a float result. `p.cancel()` waits for a coroutine that has started, as maxon's does for a tied

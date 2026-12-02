@@ -1,0 +1,47 @@
+// The functions an async call of a built-in operation of File starts its coroutine at, each making the call that the compiler
+// lowers in place, which names no function a green thread could start at (ast.coroutineMethod): `async File.readText(path)`
+// starts readTextCoroutine(path), as maxon's coroutine makes the call. Each takes what it is given consumes: the coroutine
+// owns it until it ends, so a value the statement makes is passed as maxon's program passes it, where a built-in's parameter
+// would be lent and a coroutine is lent only a local. They are the core's, which every module of a program names, so an async
+// call finds them wherever it is written; a program reaches them through the built-in alone.
+extension File
+	export static function readTextCoroutine(consumes path FilePath) returns String throws FileReadError
+		return try File.readText(path)
+	end 'readTextCoroutine'
+
+	export static function readBinaryCoroutine(consumes path FilePath) returns ByteArray throws FileReadError
+		return try File.readBinary(path)
+	end 'readBinaryCoroutine'
+
+	export static function writeTextCoroutine(consumes path FilePath, consumes content String, mode FilePermission = FilePermission.normal) throws FileWriteError
+		try File.writeText(path, content: content, mode: mode)
+	end 'writeTextCoroutine'
+
+	export static function writeBinaryCoroutine(consumes path FilePath, consumes content ByteArray, mode FilePermission = FilePermission.normal) throws FileWriteError
+		try File.writeBinary(path, content: content, mode: mode)
+	end 'writeBinaryCoroutine'
+
+	export static function renameCoroutine(consumes from FilePath, consumes to FilePath) throws FileRenameError
+		try File.rename(from, to: to)
+	end 'renameCoroutine'
+
+	export static function renameNewCoroutine(consumes from FilePath, consumes to FilePath) throws FileRenameError
+		try File.renameNew(from, to: to)
+	end 'renameNewCoroutine'
+
+	export static function deleteCoroutine(consumes path FilePath) throws FileDeleteError
+		try File.delete(path)
+	end 'deleteCoroutine'
+
+	export static function existsCoroutine(consumes path FilePath) returns bool
+		return File.exists(path)
+	end 'existsCoroutine'
+
+	export static function infoCoroutine(consumes path FilePath) returns FileInfo throws FileInfoError
+		return try File.info(path)
+	end 'infoCoroutine'
+
+	export static function readLinkCoroutine(consumes path FilePath) returns String throws FileLinkError
+		return try File.readLink(path)
+	end 'readLinkCoroutine'
+end 'File'

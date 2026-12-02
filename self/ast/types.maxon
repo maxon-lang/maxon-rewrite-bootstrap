@@ -2792,6 +2792,23 @@ export function elementwiseMethod(op Intrinsic) returns String
 	return ""
 end 'elementwiseMethod'
 
+// coroutineMethod is the static of the core's extension of File that an async call of the built-in operation op starts
+// its coroutine at, or "" for a built-in that has none: the operation is lowered in place and names no function a green
+// thread could start at, so the library's function makes the call (stdlib/core/File.maxon), as maxon's coroutine does.
+export function coroutineMethod(op Intrinsic) returns String
+	if op == Intrinsic.intrFileReadText then return "readTextCoroutine"
+	if op == Intrinsic.intrFileReadBinary then return "readBinaryCoroutine"
+	if op == Intrinsic.intrFileWriteText then return "writeTextCoroutine"
+	if op == Intrinsic.intrFileWriteBinary then return "writeBinaryCoroutine"
+	if op == Intrinsic.intrFileRename then return "renameCoroutine"
+	if op == Intrinsic.intrFileRenameNew then return "renameNewCoroutine"
+	if op == Intrinsic.intrFileDelete then return "deleteCoroutine"
+	if op == Intrinsic.intrFileExists then return "existsCoroutine"
+	if op == Intrinsic.intrFileInfo then return "infoCoroutine"
+	if op == Intrinsic.intrFileReadLink then return "readLinkCoroutine"
+	return ""
+end 'coroutineMethod'
+
 // builtinOfElementwise is the name of the built-in method that the library's elementwise method stands for, or "" for a
 // name that is no elementwise method. A program never names an elementwise method: it is reached through the built-in.
 export function builtinOfElementwise(name String) returns String
