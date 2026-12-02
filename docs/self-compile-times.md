@@ -460,6 +460,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 9c29e33b | Loops over a whole array whose body reads only the element walk it with for x in xs, which reads each element proven | 198053 | 2403 | 2358 | 2390 | 8147061 | 772.2 | 801.0 | desky x64-windows |  | 1650 |
 | 2026-12-02 | 16674761 | Every subscript of self/ that the range analysis proves is a get or a set, the spelling the subscript gives way to: the same proven access with no check | 198053 | 2401 | 2412 | 2373 | 8147189 | 774.7 | 802.2 | desky x64-windows |  | 1630 |
 | 2026-12-02 | 11c36fed | A get, a set or another access that the range analysis may prove adds its error to a try block's handler only where no other error is certain | 198073 | 2327 | 2430 | 2346 | 8147893 | 771.6 | 800.0 | desky x64-windows |  | 1649 |
+| 2026-12-02 | de9b2fe8 | Table with (K, T), stage S1 of typed indices: a grow-only built-in table whose keys index it with no bounds test | 198346 | 2347 | 2358 | 2411 | 8161397 | 770.5 | 796.5 | desky x64-windows | Cached +21.7% | 1982 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
