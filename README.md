@@ -7960,7 +7960,9 @@ their rule).
   methods do: `typealias ElementArray = Array with Element` in `extension Iterable` is an array of each conformer's
   `Element` where a method that names it is instantiated. It is the extension's for every conformer: a conformer that declares
   a typealias of that name in its own body keeps its own there, and the extension's methods still read the extension's,
-  where maxon's copy of the extension for that conformer reads the conformer's. An extension of an interface is Hylo's: its body is checked once, generic over the
+  where maxon's copy of the extension for that conformer reads the conformer's. So two conditional extensions of one interface
+  cannot declare one name (`E3061`), even where each is withheld from the conformers the other reaches, where maxon gives each
+  conformer the extensions that reach it. An extension of an interface is Hylo's: its body is checked once, generic over the
   conformer, where maxon parses it again for each conformer with the conformer's names in scope, so there it may use what
   one conformer has (a field, a method the interface does not require, an operator or a value of another type for an
   associated type) and its errors name the conformer (`type 'Square1' has no field named 'spare'`, here `'Self'`). Its

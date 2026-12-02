@@ -1191,6 +1191,7 @@ end 'main'
 ```
 
 <!-- test: conditional-extensions-withheld-from-a-conformer-declare-one-member -->
+<!-- skip: language difference: a typealias of an extension of an interface is the extension's for every conformer, so two conditional extensions of one interface cannot declare one name (E3061), where maxon gives each conformer the extensions that reach it (README, Where it differs from Maxon: extension) -->
 Two CONDITIONAL extensions declaring `Items`, each withheld from the conformer the other reaches: a
 withheld extension gives its conformer no members, so `Flagged.Items` and `Ranked.Items` each have ONE
 declaration.
