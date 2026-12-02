@@ -126,8 +126,7 @@ var macosImports = []libSystemFunction{
 	{name: "link"},
 	// The Mach calls of the sampler, as maxon binds them (its OsImportSlot, MachOWriter's names): the task of a process and of
 	// this one, the threads of a task and what each reports, a thread suspended, read and resumed, another task's memory read,
-	// a port's right and a region of memory given back. Nothing in runtime/ calls them yet: they are bound from the seed's next
-	// renewal on, when runtime/profile.maxon's calls through dlsym become plain imports.
+	// a port's right and a region of memory given back, which runtime/profile.maxon calls as plain imports.
 	{name: "mach_task_self"},
 	{name: "task_for_pid"},
 	{name: "task_threads"},

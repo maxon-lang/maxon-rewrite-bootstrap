@@ -65,29 +65,13 @@ function handleClose(handle Count)
 		_ = __Raw.callImport1("CloseHandle", arg1: handle)
 	#endif
 	#if os(macOS)
-		let task = __Raw.callHost0(machFunction("mach_task_self"))
-		_ = __Raw.callHost2(machFunction("mach_port_deallocate"), arg1: task, arg2: handle)
+		let task = __Raw.callImport0("mach_task_self")
+		_ = __Raw.callImport2("mach_port_deallocate", arg1: task, arg2: handle)
 	#endif
 	#if os(Linux)
 		panic("a handle of the sampler was closed on Linux, whose sampler holds none of the system's")
 	#endif
 end 'handleClose'
-
-#if os(macOS)
-	// RTLD_DEFAULT, dlsym's handle of every image the process has loaded.
-	let machDefaultImages = 0xFFFFFFFFFFFFFFFE as Count
-
-	// machFunction is the address of a function of libSystem's Mach interface, found by dlsym, which the seed's link knows,
-	// as the platform's trust finds its frameworks' functions (macos_trust.maxon): the committed seed binds a fixed list of
-	// libSystem's functions, which lacks the Mach calls.
-	function machFunction(name String) returns Count
-		let text = cStringOf(name)
-		let address = __Raw.callImport2("dlsym", arg1: machDefaultImages, arg2: text)
-		free(text)
-		if address == 0 then panic("a function of libSystem's Mach interface is missing")
-		return address
-	end 'machFunction'
-#endif
 
 // The word of the box of a __ManagedHandle (stdlib/system/debuggee/managedHandle.maxon): the handle, 0 once it is closed.
 let handleWordOffset = 0 as Count
@@ -370,7 +354,7 @@ let sampleChunkBytes = 4096 as Count
 
 function profileMachSelfTask() returns Count
 	#if os(macOS)
-		return machResult(__Raw.callHost0(machFunction("mach_task_self")))
+		return machResult(__Raw.callImport0("mach_task_self"))
 	#else
 		panic("a Mach call was asked of a system that has none")
 	#endif
@@ -378,7 +362,7 @@ end 'profileMachSelfTask'
 
 function profileMachTaskForPid(a0 Count, a1 Count, a2 Count) returns Count
 	#if os(macOS)
-		return machResult(__Raw.callHost3(machFunction("task_for_pid"), arg1: a0, arg2: a1, arg3: a2))
+		return machResult(__Raw.callImport3("task_for_pid", arg1: a0, arg2: a1, arg3: a2))
 	#else
 		panic("a Mach call was asked of a system that has none")
 	#endif
@@ -386,7 +370,7 @@ end 'profileMachTaskForPid'
 
 function profileMachTaskThreads(a0 Count, a1 Count, a2 Count) returns Count
 	#if os(macOS)
-		return machResult(__Raw.callHost3(machFunction("task_threads"), arg1: a0, arg2: a1, arg3: a2))
+		return machResult(__Raw.callImport3("task_threads", arg1: a0, arg2: a1, arg3: a2))
 	#else
 		panic("a Mach call was asked of a system that has none")
 	#endif
@@ -394,7 +378,7 @@ end 'profileMachTaskThreads'
 
 function profileMachThreadInfo(a0 Count, a1 Count, a2 Count, a3 Count) returns Count
 	#if os(macOS)
-		return machResult(__Raw.callHost4(machFunction("thread_info"), arg1: a0, arg2: a1, arg3: a2, arg4: a3))
+		return machResult(__Raw.callImport4("thread_info", arg1: a0, arg2: a1, arg3: a2, arg4: a3))
 	#else
 		panic("a Mach call was asked of a system that has none")
 	#endif
@@ -402,7 +386,7 @@ end 'profileMachThreadInfo'
 
 function profileMachReadMemory(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) returns Count
 	#if os(macOS)
-		return machResult(__Raw.callHost5(machFunction("mach_vm_read_overwrite"), arg1: a0, arg2: a1, arg3: a2, arg4: a3, arg5: a4))
+		return machResult(__Raw.callImport5("mach_vm_read_overwrite", arg1: a0, arg2: a1, arg3: a2, arg4: a3, arg5: a4))
 	#else
 		panic("a Mach call was asked of a system that has none")
 	#endif
@@ -410,7 +394,7 @@ end 'profileMachReadMemory'
 
 function profileMachTaskInfo(a0 Count, a1 Count, a2 Count, a3 Count) returns Count
 	#if os(macOS)
-		return machResult(__Raw.callHost4(machFunction("task_info"), arg1: a0, arg2: a1, arg3: a2, arg4: a3))
+		return machResult(__Raw.callImport4("task_info", arg1: a0, arg2: a1, arg3: a2, arg4: a3))
 	#else
 		panic("a Mach call was asked of a system that has none")
 	#endif
@@ -418,7 +402,7 @@ end 'profileMachTaskInfo'
 
 function profileMachReleasePort(a0 Count, a1 Count) returns Count
 	#if os(macOS)
-		return machResult(__Raw.callHost2(machFunction("mach_port_deallocate"), arg1: a0, arg2: a1))
+		return machResult(__Raw.callImport2("mach_port_deallocate", arg1: a0, arg2: a1))
 	#else
 		panic("a Mach call was asked of a system that has none")
 	#endif
@@ -426,7 +410,7 @@ end 'profileMachReleasePort'
 
 function profileMachReleaseMemory(a0 Count, a1 Count, a2 Count) returns Count
 	#if os(macOS)
-		return machResult(__Raw.callHost3(machFunction("mach_vm_deallocate"), arg1: a0, arg2: a1, arg3: a2))
+		return machResult(__Raw.callImport3("mach_vm_deallocate", arg1: a0, arg2: a1, arg3: a2))
 	#else
 		panic("a Mach call was asked of a system that has none")
 	#endif
@@ -438,8 +422,9 @@ end 'profileMachReleaseMemory'
 // trampoline's entry (the word after the state holds it) has the interrupted fp, lr, sp and pc read from the signal's ucontext
 // into the state instead, so the sample is charged to the code the signal interrupted. Then its stack is copied from sp into the
 // window, a chunk at a time up to the capacity, its THREAD_BASIC_INFO read into info, and it is resumed. The answer is the bytes
-// copied, or sampleThreadGone, sampleNoRegisters or sampleCallingThread. Every Mach function and the scratch are taken before
-// the suspend: a thread of this process could be suspended holding the loader's or the allocator's lock.
+// copied, or sampleThreadGone, sampleNoRegisters or sampleCallingThread. The scratch is taken before the suspend, and the Mach
+// functions are imports the loader bound at the start: a thread of this process could be suspended holding the loader's or
+// the allocator's lock.
 function profileMachSample(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count, a5 Count) returns Count
 	#if os(macOS)
 		let task = a0
@@ -448,36 +433,28 @@ function profileMachSample(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count, a5 
 		let info = a3
 		let window = a4
 		let capacity = a5
-		let taskSelf = machFunction("mach_task_self")
-		let threadSelf = machFunction("mach_thread_self")
-		let release = machFunction("mach_port_deallocate")
-		let suspend = machFunction("thread_suspend")
-		let resume = machFunction("thread_resume")
-		let getState = machFunction("thread_get_state")
-		let readMemory = machFunction("mach_vm_read_overwrite")
-		let threadInfo = machFunction("thread_info")
-		let own = machResult(__Raw.callHost0(threadSelf))
-		_ = __Raw.callHost2(release, arg1: machResult(__Raw.callHost0(taskSelf)), arg2: own)
+		let own = machResult(__Raw.callImport0("mach_thread_self"))
+		_ = __Raw.callImport2("mach_port_deallocate", arg1: machResult(__Raw.callImport0("mach_task_self")), arg2: own)
 		if thread == own then return sampleCallingThread
 		let scratch = alloc(24)
 		let countAddress = scratch
 		let sizeAddress = __Raw.wrappingAdd(scratch, right: 8)
 		let contextAddress = __Raw.wrappingAdd(scratch, right: 16)
-		if machResult(__Raw.callHost1(suspend, arg1: thread)) != machSuccessCode 'refused'
+		if machResult(__Raw.callImport1("thread_suspend", arg1: thread)) != machSuccessCode 'refused'
 			free(scratch)
 			return sampleThreadGone
 		end 'refused'
 		var result = sampleNoRegisters
 		__Raw.storeWord(countAddress, offset: 0, value: machArmThreadState64Words)
-		let gotState = machResult(__Raw.callHost4(getState, arg1: thread, arg2: machArmThreadState64, arg3: state, arg4: countAddress))
+		let gotState = machResult(__Raw.callImport4("thread_get_state", arg1: thread, arg2: machArmThreadState64, arg3: state, arg4: countAddress))
 		if gotState == machSuccessCode 'registers'
 			if __Raw.loadWord(state, offset: machStateProgramCounterOffset) == __Raw.loadWord(state, offset: machStateTrampolineOffset) 'trampoline'
 				let signalContext = __Raw.loadWord(state, offset: machStateSignalContextOffset)
 				let pointer = __Raw.wrappingAdd(signalContext, right: darwinUcontextMcontextOffset)
-				if machResult(__Raw.callHost5(readMemory, arg1: task, arg2: pointer, arg3: 8, arg4: contextAddress, arg5: sizeAddress)) == machSuccessCode 'context'
+				if machResult(__Raw.callImport5("mach_vm_read_overwrite", arg1: task, arg2: pointer, arg3: 8, arg4: contextAddress, arg5: sizeAddress)) == machSuccessCode 'context'
 					let registers = __Raw.wrappingAdd(__Raw.loadWord(contextAddress, offset: 0), right: darwinMcontextFramePointerOffset)
 					let into = __Raw.wrappingAdd(state, right: machStateFramePointerOffset)
-					_ = __Raw.callHost5(readMemory, arg1: task, arg2: registers, arg3: darwinMcontextRegisterBytes, arg4: into, arg5: sizeAddress)
+					_ = __Raw.callImport5("mach_vm_read_overwrite", arg1: task, arg2: registers, arg3: darwinMcontextRegisterBytes, arg4: into, arg5: sizeAddress)
 				end 'context'
 			end 'trampoline'
 			let stackPointer = __Raw.loadWord(state, offset: machStateStackPointerOffset)
@@ -487,7 +464,7 @@ function profileMachSample(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count, a5 
 				let toBoundary = sampleChunkBytes - (address and (sampleChunkBytes - 1))
 				let remaining = capacity - copied
 				let want = toBoundary if toBoundary < remaining else remaining
-				let moved = machResult(__Raw.callHost5(readMemory, arg1: task, arg2: address, arg3: want, arg4: __Raw.wrappingAdd(window, right: copied), arg5: sizeAddress))
+				let moved = machResult(__Raw.callImport5("mach_vm_read_overwrite", arg1: task, arg2: address, arg3: want, arg4: __Raw.wrappingAdd(window, right: copied), arg5: sizeAddress))
 				if moved != machSuccessCode then break 'chunks'
 				copied = __Raw.wrappingAdd(copied, right: want)
 			end 'chunks'
@@ -496,8 +473,8 @@ function profileMachSample(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count, a5 
 			result = sampleThreadGone
 		end 'gone'
 		__Raw.storeWord(countAddress, offset: 0, value: machThreadBasicInfoWords)
-		_ = __Raw.callHost4(threadInfo, arg1: thread, arg2: machThreadBasicInfo, arg3: info, arg4: countAddress)
-		_ = __Raw.callHost1(resume, arg1: thread)
+		_ = __Raw.callImport4("thread_info", arg1: thread, arg2: machThreadBasicInfo, arg3: info, arg4: countAddress)
+		_ = __Raw.callImport1("thread_resume", arg1: thread)
 		free(scratch)
 		return result
 	#else
