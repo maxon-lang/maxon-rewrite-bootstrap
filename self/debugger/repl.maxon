@@ -104,14 +104,7 @@ function printReplies(replies DebugReplies)
 	end 'replies'
 end 'printReplies'
 
-// copiedBytes is a copy of the bytes of source from start up to stop, a run inside it: a walk of the slice, which the seed's
-// slice (a copy) and the compiler's (a view) both give, until the seed has toArray().
+// copiedBytes is a copy of the bytes of source from start up to stop, a run inside it.
 function copiedBytes(source ByteArray, start Count, stop Count) returns ByteArray
-	var out = ByteArray.create(0)
-	let run = try source.slice(start, endIndex: stop) otherwise panic("debugger: a line past the input read")
-	out.reserve(run.count())
-	for b in run 'bytes'
-		out.push(b)
-	end 'bytes'
-	return out
+	return (try source.slice(start, endIndex: stop) otherwise panic("debugger: a line past the input read")).toArray()
 end 'copiedBytes'
