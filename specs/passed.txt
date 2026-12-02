@@ -4162,6 +4162,7 @@ hasher.md: a-fold-with-no-steps-is-not-its-seed
 hasher.md: a-folded-word-never-forgets-the-state
 hasher.md: a-keyed-hasher-needs-a-seed-for-its-empty-state
 hasher.md: a-keyed-hasher-needs-a-seed-to-create
+hasher.md: a-malformed-seed-is-refused @x64-windows,x64-linux
 hasher.md: a-pinned-process-draws-the-same-random-seeds-on-every-run
 hasher.md: a-pinned-seed-from-the-environment-is-not-readable-from-the-empty-fold
 hasher.md: a-pinned-seed-is-the-process-seed-in-every-process
@@ -4177,6 +4178,8 @@ hasher.md: a-pure-fold-nests-where-a-hasher-cannot
 hasher.md: a-seed-survives-its-bytes
 hasher.md: an-environment-assignment-reaches-the-program-under-a-read-only-shell-name
 hasher.md: an-environment-assignment-reaches-the-program-whatever-its-name
+hasher.md: an-unknown-tier-is-refused @x64-windows,x64-linux
+hasher.md: an-unknown-tier-is-refused-by-the-environment @x64-windows,x64-linux
 hasher.md: concurrent-pinned-draws-never-repeat-an-index
 hasher.md: each-tier-is-its-own-hash
 hasher.md: equal-process-folds-finalize-equal
@@ -4189,6 +4192,7 @@ hasher.md: the-fold-separates-the-parts
 hasher.md: the-hash-methods-are-the-process-fold
 hasher.md: the-process-seed-differs-between-processes
 hasher.md: the-process-seed-has-no-public-accessor
+hasher.md: the-sha-tier-is-refused-like-any-unknown-tier @x64-windows,x64-linux
 hasher.md: the-software-tier-has-no-seed-independent-collision
 hasher.md: the-two-faces-are-one-fold
 hasher.md: two-pins-draw-different-random-seeds

@@ -1,6 +1,6 @@
 // The __Raw vector256 intrinsics of the runtime's source: each is one vector operation of the IR, or two, on registers of kind
-// kindVector256, which only x64's AVX2 has a register for, and only those that the SHA-256 and SHA-512 routines of AVX2 are
-// written with (a row is added with its first user). The operations that the 128-bit intrinsics lower to (VecBin, VecShift,
+// kindVector256, which only x64's AVX2 has a register for, and only those that the SHA-256 and SHA-512 routines of AVX2 and the
+// search of bytes are written with (a row is added with its first user). The operations that the 128-bit intrinsics lower to (VecBin, VecShift,
 // VecShuffleDwords, VecAlignBytes, VecLoad, VecStore) take their width from the kinds of their registers, so these lower to them
 // with a register of the wider kind; the intrinsics that join and cross the halves are operations of their own. Where a shift or a
 // selection is a constant, the limits are those of vectors.maxon's.
@@ -56,6 +56,16 @@ end 'lowerRawVector256And'
 function lowerRawVector256Or(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return vector256Bin(l, op: VecBinOp.vecOr, args: args)
 end 'lowerRawVector256Or'
+
+function lowerRawVector256CompareBytesEqual(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vector256Bin(l, op: VecBinOp.vecCompareBytesEqual, args: args)
+end 'lowerRawVector256CompareBytesEqual'
+
+// lowerRawVector256MatchMask is the 128-bit intrinsic's VecMatchMask, whose operand's kind says how many bytes it gathers: 32 bits,
+// stride 1, since only x64 has 256-bit vectors.
+function lowerRawVector256MatchMask(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return lowerRawVectorMatchMask(l, p: p, ms: ms, c: c, recv: recv, args: args)
+end 'lowerRawVector256MatchMask'
 
 function lowerRawVector256AddLanes32(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return vector256Bin(l, op: VecBinOp.vecAddLanes32, args: args)

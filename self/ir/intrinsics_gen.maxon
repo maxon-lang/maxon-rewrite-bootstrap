@@ -1156,6 +1156,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawVector256Or 'intrRawVector256Or'
 		return lowerRawVector256Or(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVector256Or'
+	if op == ast.Intrinsic.intrRawVector256CompareBytesEqual 'intrRawVector256CompareBytesEqual'
+		return lowerRawVector256CompareBytesEqual(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256CompareBytesEqual'
+	if op == ast.Intrinsic.intrRawVector256MatchMask 'intrRawVector256MatchMask'
+		return lowerRawVector256MatchMask(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVector256MatchMask'
 	if op == ast.Intrinsic.intrRawVector256AddLanes32 'intrRawVector256AddLanes32'
 		return lowerRawVector256AddLanes32(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVector256AddLanes32'
@@ -1830,6 +1836,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrRawVector256Xor then return false
 	if op == ast.Intrinsic.intrRawVector256And then return false
 	if op == ast.Intrinsic.intrRawVector256Or then return false
+	if op == ast.Intrinsic.intrRawVector256CompareBytesEqual then return false
+	if op == ast.Intrinsic.intrRawVector256MatchMask then return false
 	if op == ast.Intrinsic.intrRawVector256AddLanes32 then return false
 	if op == ast.Intrinsic.intrRawVector256AddLanes64 then return false
 	if op == ast.Intrinsic.intrRawVector256ShiftLanes32Left then return false

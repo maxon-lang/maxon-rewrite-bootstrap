@@ -277,7 +277,10 @@
 (vecBin.addlanes32 x y) => (PadddRegReg x y)
 (vecBin.addlanes64 x y) => (PaddqRegReg x y)
 (vecBin.shufflebytes x y) => (PshufbRegReg x y)
-// The search of bytes: pcmpeqb, and pmovmskb's one bit for each byte, the stride that lowering gives an x64 target.
+// The search of bytes: pcmpeqb, and pmovmskb's one bit for each byte, the stride that lowering gives an x64 target. On a 256-bit
+// vector they are vpcmpeqb and vpmovmskb of a ymm register, whose mask is 32 bits.
+(vecBin.comparebytesequal x y) && sel.wide(ins.dst) => (VpcmpeqbYmmRegRegReg r x y)
+(vecMatchMask x [_]) && sel.wide(x) => (VpmovmskbYmmRegXmm r x)
 (vecBin.comparebytesequal x y) => (PcmpeqbRegReg x y)
 (vecMatchMask x [_]) => (PmovmskbRegXmm r x)
 (vecShift.lanesleft x [n]) && sel.wide(x) => (VpsllqYmmRegRegImm8 r x [n])

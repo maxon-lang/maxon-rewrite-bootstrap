@@ -10,7 +10,8 @@ import (
 // vbroadcasti128, vpblendd). Each has the two-byte prefix where its registers and its
 // map allow it and the three-byte one where an r/m, index or base register is r8 or above or the map is not 0F, a register of
 // vvvv above r8, a memory operand with a SIB byte, an index and a rip-relative one. The registers are in the order of the form's
-// parameters.
+// parameters. The bytes of vpcmpeqb and vpmovmskb are those of `clang -cc1as -triple x86_64-pc-linux-gnu -show-encoding` for the
+// instruction in Intel syntax.
 var wideLiteral = []struct {
 	form string
 	vals []int64
@@ -36,6 +37,14 @@ var wideLiteral = []struct {
 	{"VpandYmmRegRegReg", []int64{9, 10, 11}, []byte{0xC4, 0x41, 0x2D, 0xDB, 0xCB}},
 	{"VporYmmRegRegReg", []int64{1, 2, 3}, []byte{0xC5, 0xED, 0xEB, 0xCB}},
 	{"VporYmmRegRegReg", []int64{1, 9, 2}, []byte{0xC5, 0xB5, 0xEB, 0xCA}},
+	{"VpcmpeqbYmmRegRegReg", []int64{1, 2, 3}, []byte{0xC5, 0xED, 0x74, 0xCB}},
+	{"VpcmpeqbYmmRegRegReg", []int64{9, 10, 11}, []byte{0xC4, 0x41, 0x2D, 0x74, 0xCB}},
+	{"VpcmpeqbYmmRegRegReg", []int64{1, 9, 2}, []byte{0xC5, 0xB5, 0x74, 0xCA}},
+	{"VpmovmskbYmmRegXmm", []int64{0, 1}, []byte{0xC5, 0xFD, 0xD7, 0xC1}},
+	{"VpmovmskbYmmRegXmm", []int64{9, 10}, []byte{0xC4, 0x41, 0x7D, 0xD7, 0xCA}},
+	{"VpmovmskbYmmRegXmm", []int64{0, 9}, []byte{0xC4, 0xC1, 0x7D, 0xD7, 0xC1}},
+	{"VpmovmskbYmmRegXmm", []int64{12, 1}, []byte{0xC5, 0x7D, 0xD7, 0xE1}},
+	{"VpmovmskbYmmRegXmm", []int64{3, 0}, []byte{0xC5, 0xFD, 0xD7, 0xD8}},
 	{"VpadddYmmRegRegReg", []int64{1, 2, 3}, []byte{0xC5, 0xED, 0xFE, 0xCB}},
 	{"VpadddYmmRegRegReg", []int64{9, 10, 11}, []byte{0xC4, 0x41, 0x2D, 0xFE, 0xCB}},
 	{"VpaddqYmmRegRegReg", []int64{1, 2, 3}, []byte{0xC5, 0xED, 0xD4, 0xCB}},

@@ -366,6 +366,82 @@ test 'a function that holds 256-bit vectors is selected to the forms of AVX2'
 	if vzeroupperCount(code) != 1 then panic("the function has {vzeroupperCount(code)} vzeroupper, not the one before its return")
 end 'a function that holds 256-bit vectors is selected to the forms of AVX2'
 
+// searchFunction is the IR of a function at level avx2 that is the search of bytes on 256-bit vectors: two vectors loaded from
+// memory are each compared with a third by CompareBytesEqual, the two results are or-ed, and the mask of the or is returned.
+function searchFunction(decl ast.FuncID) returns ir.IrFunction
+	var b = ir.FnBuilder.new(decl, name: "search", paramCount: 3)
+	b.f.level = ast.CpuLevel.avx2
+	let x = b.reg()
+	b.emit(ir.newLoadParam(x, param: 0))
+	let y = b.reg()
+	b.emit(ir.newLoadParam(y, param: 1))
+	let z = b.reg()
+	b.emit(ir.newLoadParam(z, param: 2))
+	let first = b.regOf(ir.IrKind.kindVector256)
+	b.emit(ir.newVecLoad(first, addr: x))
+	let second = b.regOf(ir.IrKind.kindVector256)
+	b.emit(ir.newVecLoad(second, addr: y))
+	let pattern = b.regOf(ir.IrKind.kindVector256)
+	b.emit(ir.newVecLoad(pattern, addr: z))
+	let equalFirst = b.regOf(ir.IrKind.kindVector256)
+	b.emit(ir.newVecBin(equalFirst, op: ir.VecBinOp.vecCompareBytesEqual, left: first, right: pattern))
+	let equalSecond = b.regOf(ir.IrKind.kindVector256)
+	b.emit(ir.newVecBin(equalSecond, op: ir.VecBinOp.vecCompareBytesEqual, left: second, right: pattern))
+	let either = b.regOf(ir.IrKind.kindVector256)
+	b.emit(ir.newVecBin(either, op: ir.VecBinOp.vecOr, left: equalFirst, right: equalSecond))
+	let mask = b.reg()
+	b.emit(ir.newVecMatchMask(mask, src: either, stride: 1))
+	b.finish(ir.newRet(mask))
+	return b.f
+end 'searchFunction'
+
+// vexLengthCount is how many times code holds an instruction of the map 0F with the mandatory prefix 66 and an opcode in the VEX
+// encoding of a length, 256 bits (long) or 128, in its two-byte prefix (C5) or its three-byte one (C4): the length bit and the
+// prefix are the low three bits of the prefix's last byte.
+function vexLengthCount(code ByteArray, opcode Count, long bool) returns Count
+	let lengthAndPrefix = 5 if long else 1
+	var found = 0 as Count
+	if code.count() < 4 then return found
+	let last = code.count() - 3
+	for at in 0 upto last 'scan'
+		let nextAt = at + 1
+		let thirdAt = at + 2
+		let fourthAt = at + 3
+		let escape = codeByte(code, at: at)
+		let second = codeByte(code, at: nextAt)
+		let third = codeByte(code, at: thirdAt)
+		let fourth = codeByte(code, at: fourthAt)
+		if escape == 0xC5 and (second and 7) == lengthAndPrefix and third == opcode then found = nextCount(found)
+		if escape == 0xC4 and (second and 0x1F) == 1 and (third and 7) == lengthAndPrefix and fourth == opcode then found = nextCount(found)
+	end 'scan'
+	return found
+end 'vexLengthCount'
+
+let pcmpeqbOpcode = 0x74 as Count
+
+let porOpcode = 0xEB as Count
+
+let pmovmskbOpcode = 0xD7 as Count
+
+// The search of bytes on 256-bit vectors is selected to the ymm forms of AVX2, one vpcmpeqb for each comparison, one vpor and one
+// vpmovmskb, and to none of their 128-bit forms.
+test 'the search of bytes on 256-bit vectors is selected to vpcmpeqb, vpor and vpmovmskb of ymm registers'
+	var p = ast.Project.new("self")
+	p.target = ast.Target.linuxX64()
+	_ = ast.addModule(p, m: ast.Module.new(0 as diag.ModuleID, path: "", text: "", files: ast.FileSpanList.create(0)))
+	let id = addFunction(p, name: "search", errTy: ast.noType)
+	let code = codeOf(p, f: searchFunction(id))
+	let compares = vexLengthCount(code, opcode: pcmpeqbOpcode, long: true)
+	let ors = vexLengthCount(code, opcode: porOpcode, long: true)
+	let masks = vexLengthCount(code, opcode: pmovmskbOpcode, long: true)
+	if compares != 2 or ors != 1 or masks != 1 'selected'
+		panic("the function has {compares} vpcmpeqb, {ors} vpor and {masks} vpmovmskb of ymm registers, not 2, 1 and 1")
+	end 'selected'
+	let narrow = vexLengthCount(code, opcode: pcmpeqbOpcode, long: false) + vexLengthCount(code, opcode: porOpcode, long: false) + vexLengthCount(code, opcode: pmovmskbOpcode, long: false)
+	if narrow != 0 then panic("the function has {narrow} of the 128-bit forms of vpcmpeqb, vpor and vpmovmskb")
+	if vzeroupperCount(code) != 1 then panic("the function has {vzeroupperCount(code)} vzeroupper, not the one before its return")
+end 'the search of bytes on 256-bit vectors is selected to vpcmpeqb, vpor and vpmovmskb of ymm registers'
+
 // arm64 has no register for a 256-bit vector: a function that holds one is refused with E5901 where it is compiled for arm64,
 // before any code is selected, and the same function compiled for x64 is not.
 test 'a function that holds a 256-bit vector is refused on arm64'

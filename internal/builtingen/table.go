@@ -875,8 +875,8 @@ func rawFunctions() []function {
 		raw("vectorBlendWords", []string{"left Vector128", "right Vector128", "mask Count"}, "Vector128", "RawVectorBlendWords"),
 		// The 256-bit vectors of AVX2 (the same IR operations on registers of kind kindVector256), which a function at level avx2
 		// alone may use (the checker holds each to the marker __Raw.avx2Level()) and only x64 has. The rows are those that the SHA-256
-		// and SHA-512 routines of AVX2 are written with (Go's crypto/internal/fips140/sha256 and sha512 for amd64); a row is added with
-		// its first user. A 256-bit operation acts on each 128-bit half of its operands by itself, as the instructions do: so the
+		// and SHA-512 routines of AVX2 are written with (Go's crypto/internal/fips140/sha256 and sha512 for amd64) and the search of bytes;
+		// a row is added with its first user. A 256-bit operation acts on each 128-bit half of its operands by itself, as the instructions do: so the
 		// per-lane operations (the bitwise ones, the sums, the shifts of lanes) are the 128-bit operation of the same name on both
 		// halves, and the shuffles of bytes and of 32-bit lanes and the alignment of bytes take the same constant for each half and
 		// move bytes within it. vector256Load and Store move 32 bytes at any address; OfWords is lane 0 to 3 from the low end; Broadcast128
@@ -891,6 +891,11 @@ func rawFunctions() []function {
 		raw256("vector256Xor", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256Xor"),
 		raw256("vector256And", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256And"),
 		raw256("vector256Or", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256Or"),
+		// The search of bytes on 32 bytes at a time, as vectorCompareBytesEqual and vectorMatchMask are on 16 (vpcmpeqb ymm; vpmovmskb
+		// ymm, whose mask holds one bit a byte, the stride that vectorMatchStride() gives x64, in its low 32 bits). The byte that a
+		// search looks for is spread over the 32 bytes by vector256OfWords, four equal words.
+		raw256("vector256CompareBytesEqual", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256CompareBytesEqual"),
+		raw256("vector256MatchMask", []string{"value Vector256"}, "Count", "RawVector256MatchMask"),
 		raw256("vector256AddLanes32", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256AddLanes32"),
 		raw256("vector256AddLanes64", []string{"left Vector256", "right Vector256"}, "Vector256", "RawVector256AddLanes64"),
 		raw256("vector256ShiftLanes32Left", []string{"value Vector256", "bits Count"}, "Vector256", "RawVector256ShiftLanes32Left"),

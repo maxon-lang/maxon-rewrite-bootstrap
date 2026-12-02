@@ -2259,6 +2259,20 @@ export function encodeVpalignrYmmRegRegRegImm8(mutates code ByteArray, dest X64R
 	writeImm8(code, value: imm)
 end 'encodeVpalignrYmmRegRegRegImm8'
 
+// vpcmpeqb dest, left, src: VEX.256.66.0F.W0 74 /r.
+export function encodeVpcmpeqbYmmRegRegReg(mutates code ByteArray, dest X64Register, left X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: left)
+	code.push(0x74)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVpcmpeqbYmmRegRegReg'
+
+// vpmovmskb dest, src: VEX.256.66.0F.W0 D7 /r.
+export function encodeVpmovmskbYmmRegXmm(mutates code ByteArray, dest X64Register, src X64Register)
+	emitVex(code, wide: false, escape: 1, pp: 1, length256: true, regField: dest, indexField: X64Register.rax, rmField: src, vvvvField: X64Register.rax)
+	code.push(0xD7)
+	writeModRmReg(code, regBits: regLow3(dest), rm: src)
+end 'encodeVpmovmskbYmmRegXmm'
+
 // int3 : CC.
 export function encodeInt3(mutates code ByteArray)
 	code.push(0xCC)
@@ -2653,6 +2667,8 @@ export enum X64Form
 	vpslldYmmRegRegImm8
 	vpshufdYmmRegRegImm8
 	vpalignrYmmRegRegRegImm8
+	vpcmpeqbYmmRegRegReg
+	vpmovmskbYmmRegXmm
 	int3
 	nop1
 	nop2
@@ -2981,16 +2997,18 @@ export function encodeMachineForm(mutates code ByteArray, form FormID, a X64Regi
 		250 then encodeVpslldYmmRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpslldYmmRegRegImm8 does not fit it"))
 		251 then encodeVpshufdYmmRegRegImm8(code, dest: a, src: b, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpshufdYmmRegRegImm8 does not fit it"))
 		252 then encodeVpalignrYmmRegRegRegImm8(code, dest: a, left: b, src: c, imm: try imm as Imm8 otherwise panic("backend: the immediate of VpalignrYmmRegRegRegImm8 does not fit it"))
-		253 then encodeInt3(code)
-		254 then encodeNop1(code)
-		255 then encodeNop2(code)
-		256 then encodeNop3(code)
-		257 then encodeNop4(code)
-		258 then encodeNop5(code)
-		259 then encodeNop6(code)
-		260 then encodeNop7(code)
-		261 then encodeNop8(code)
-		262 then encodeNop9(code)
+		253 then encodeVpcmpeqbYmmRegRegReg(code, dest: a, left: b, src: c)
+		254 then encodeVpmovmskbYmmRegXmm(code, dest: a, src: b)
+		255 then encodeInt3(code)
+		256 then encodeNop1(code)
+		257 then encodeNop2(code)
+		258 then encodeNop3(code)
+		259 then encodeNop4(code)
+		260 then encodeNop5(code)
+		261 then encodeNop6(code)
+		262 then encodeNop7(code)
+		263 then encodeNop8(code)
+		264 then encodeNop9(code)
 		default then panic("backend: a machine instruction of a form of no x64 form")
 	end 'form'
 end 'encodeMachineForm'

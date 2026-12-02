@@ -147,7 +147,8 @@ func twinOperands(f form) []operand {
 
 // wideLegacy are the legacy xmm forms whose twin has a 256-bit counterpart, the L = 1 form of AVX2 on a whole ymm register: the
 // forms that the SHA-256 and SHA-512 routines of AVX2 are written with (Go's crypto/internal/fips140/sha256 and sha512 for amd64:
-// the moves, vpxor, vpor, vpand, vpaddd and vpaddq, the shifts of 32-bit and 64-bit lanes, vpshufb, vpshufd and vpalignr), and
+// the moves, vpxor, vpor, vpand, vpaddd and vpaddq, the shifts of 32-bit and 64-bit lanes, vpshufb, vpshufd and vpalignr), the search
+// of bytes (vpcmpeqb, and vpmovmskb, whose 256-bit form VpmovmskbYmmRegXmm keeps the Xmm of its legacy form's name for its source), and
 // xorps, whose twin is the exclusive or that exchanges two registers. A form is added with its first user. The forms with a
 // vector of the read-only data for an operand have none (a constant is 16 bytes, and AVX2 reads 32 without an alignment rule
 // only from a register or a frame), nor do the AES, carry-less and float forms, which are not AVX2.
@@ -155,6 +156,7 @@ var wideLegacy = []string{
 	"MovapsRegReg", "MovupsRegBaseDisp", "MovupsBaseDispReg", "MovupsRegBaseIndex1Disp", "MovupsBaseIndex1DispReg",
 	"XorpsRegReg", "PxorRegReg", "PandRegReg", "PorRegReg", "PadddRegReg", "PaddqRegReg", "PshufbRegReg",
 	"PsrlqRegImm8", "PsllqRegImm8", "PsrldRegImm8", "PslldRegImm8", "PshufdRegRegImm8", "PalignrRegRegImm8",
+	"PcmpeqbRegReg", "PmovmskbRegXmm",
 }
 
 // wideTwinName is the name of the 256-bit counterpart of the twin of a legacy form, and whether the form has one: the twin's name
