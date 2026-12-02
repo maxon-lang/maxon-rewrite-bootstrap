@@ -104,7 +104,7 @@ type ModuleWork
 	// the module's verify and lower once its bodies loaded it.
 	var checkedState as ByteArray
 	var checkedKey as table.Digest
-	var checkedFound as table.Option with CheckedEntry
+	var checkedFound as FoundChecked
 	var restored as Restored
 	// named are, for a module of the standard library that the compile parsed, the modules of the library its source may name
 	// (the library's names index, which the scan of its text made), and namesRead whether they were read.
@@ -191,7 +191,7 @@ type CheckStart
 	var speculated as bool
 	var summary as table.Digest
 	var checkedKey as table.Digest
-	var checked as table.Option with CheckedEntry
+	var checked as FoundChecked
 
 	static function make(consumes reads ast.SlotList, role check.EntryRole, reach Reach) returns CheckStart
 		return CheckStart{reads: reads, role: role, reach: reach, key: table.Digest.none(), found: FoundEntry.none, speculated: false, summary: table.Digest.none(), checkedKey: table.Digest.none(), checked: FoundChecked.none}
@@ -604,7 +604,7 @@ end 'endLoadedCheck'
 // to its own, as the stage would.
 function restoredTask(c Compile, mutates work ModuleWork, stage Stage) returns frozen with Product
 	if stage == Stage.bodies 'bodies'
-		restoreChecked(work, dir: c.cache.dir)
+		restoreChecked(work)
 	end 'bodies' else if stage == Stage.verify 'verify'
 		work.checked = exchange(work.restored.checked, value: check.ModuleChecked.none())
 		work.checkEnded = true

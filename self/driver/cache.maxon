@@ -531,7 +531,7 @@ type CachePlan
 	// checkedKey is the key of the module's checked state, where its key is known, and checked the state found under it for a
 	// module that is restored.
 	var checkedKey as table.Digest
-	var checked as table.Option with CheckedEntry
+	var checked as FoundChecked
 
 	static function make(reach Reach) returns CachePlan
 		return CachePlan{key: table.Digest.none(), found: FoundEntry.none, reach: reach, speculated: false, summary: table.Digest.none(), checkedKey: table.Digest.none(), checked: FoundChecked.none}
@@ -593,7 +593,7 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 		if settled[slot] and not checked[slot] 'ready'
 			plans[slot].reach = Reach.loaded
 		end 'ready' else if settled[slot] and not c.cache.verifies 'restored'
-			plans[slot].checked = readChecked(c.cache, key: plans[slot].checkedKey)
+			plans[slot].checked = findChecked(c.cache, key: plans[slot].checkedKey)
 			if plans[slot].checked.isSome() then plans[slot].reach = Reach.restored
 		end 'restored'
 	end 'loaded'
@@ -944,8 +944,17 @@ function checkedPath(dir String, key table.Digest) returns String
 end 'checkedPath'
 
 // CheckedEntry is the checked state of a module as a compile found it: its bytes and their digest, which its load holds them
-// to. FoundChecked is the one found under a module's checked key, or none.
-typealias FoundChecked = table.Option with CheckedEntry
+// to. CheckedFile is the file of the one that the order found under a module's checked key, which the module's bodies read
+// and load, on the module's own core; FoundChecked is it, or none.
+typealias FoundChecked = table.Option with CheckedFile
+
+type CheckedFile
+	var path as String
+
+	static function make(consumes path String) returns CheckedFile
+		return CheckedFile{path: path}
+	end 'make'
+end 'CheckedFile'
 
 type CheckedEntry
 	var check as table.Digest
@@ -964,16 +973,51 @@ function readChecked(setup CacheSetup, key table.Digest) returns table.Option wi
 	let text = try File.readText(path) otherwise return table.Option.none
 	markUsed(setup.now, path: checkedPath(dir, key: key), bytes: text)
 	var r = table.ByteReader.of(text)
+	var check = table.Digest.none()
+	match consumes checkedPayload(r, key: key) 'payload'
+		some(d) then check = d
+		none then return table.Option.none
+	end 'payload'
+	let payload = r.text()
+	if r.broken or not r.atEnd() then return table.Option.none
+	return table.Option.some(CheckedEntry.make(check, payload: payload))
+end 'readChecked'
+
+// findChecked is the file of the checked state that the cache holds under key, or none, for the bodies of the module to read
+// and load (restoreChecked), so that the order, which every module waits on, reads none of the states' bytes. A file that
+// was last used long enough ago to be refreshed (markUsed) is read and written again here, so that no trim of another
+// compile, which deletes only files unused for days, can take it before the bodies read it.
+function findChecked(setup CacheSetup, key table.Digest) returns FoundChecked
+	let path = checkedPath(setup.dir.clone(), key: key)
+	var written = 0 as Count
+	match fileTime(path) 'w'
+		some(t) then written = t
+		none then return FoundChecked.none
+	end 'w'
+	match setup.now 'n'
+		some(now) then refreshChecked(path, written: written, now: now)
+		none then break
+	end 'n'
+	return FoundChecked.some(CheckedFile.make(path))
+end 'findChecked'
+
+function refreshChecked(path String, written Count, now Count)
+	if not needsRefresh(written, now: now) then return
+	let file = try FilePath.from(path) otherwise return
+	let text = try File.readText(file) otherwise return
+	writeWhole(path, bytes: text.toByteArray())
+end 'refreshChecked'
+
+// checkedPayload reads the head of a checked state's file under key, up to its payload, which is left as the rest of the
+// file: the payload's digest, or none for a file that is no whole entry of this layout under that key.
+function checkedPayload(mutates r table.ByteReader, key table.Digest) returns table.Option with table.Digest
 	let magic = r.text()
 	let format = r.count()
 	let found = r.digest()
 	let check = r.digest()
-	let payload = r.text()
-	if r.broken or not r.atEnd() or magic != checkedMagic or format != checkedFormat or not found.equals(key) 'none'
-		return table.Option.none
-	end 'none'
-	return table.Option.some(CheckedEntry.make(check, payload: payload))
-end 'readChecked'
+	if r.broken or magic != checkedMagic or format != checkedFormat or not found.equals(key) then return table.Option.none
+	return table.Option.some(check)
+end 'checkedPayload'
 
 // writeChecked keeps the checked state payload under key, written whole and renamed over its name, as every entry is.
 function writeChecked(dir String, key table.Digest, payload ByteArray)
@@ -1024,22 +1068,32 @@ type Restored
 	end 'make'
 end 'Restored'
 
-// restoreChecked makes the checked state that the entry the order found holds the module's: its home's parts at once, and
-// what its verify and its lower give in work.restored. An entry whose bytes are not those it was written with is damage of
-// the cache that no compile can go on from, as the stages that would make the state did not run.
-function restoreChecked(mutates work ModuleWork, dir String)
+// restoreChecked makes the checked state that the file the order found holds the module's: its home's parts at once, and
+// what its verify and its lower give in work.restored. A file that is gone, or whose bytes are no whole entry under its key
+// or not those it was written with, is damage of the cache that no compile can go on from, as the stages that would make
+// the state did not run; its digest and its sizes are checked before any of its values is read, and every value is checked
+// against its type as it is read.
+function restoreChecked(mutates work ModuleWork)
 	var found = exchange(work.checkedFound, value: FoundChecked.none)
-	var entry = match consumes found 'f'
-		some(e) gives e
+	let path = match consumes found 'f'
+		some(file) gives file.path
 		none panic("driver: the checked state of a module that the cache holds none of")
 	end 'f'
+	let file = try FilePath.from(path) otherwise panic("driver: the build cache's entry {path} has no path")
+	let text = try File.readText(file) otherwise panic("driver: the build cache's entry {path} could not be read; build again")
+	var head = table.ByteReader.of(text)
+	var check = table.Digest.none()
+	match consumes checkedPayload(head, key: work.checkedKey) 'payload'
+		some(d) then check = d
+		none then panic("driver: the build cache's entry {path} is damaged; delete it")
+	end 'payload'
+	let start = head.runStart()
+	if head.broken or not head.atEnd() then panic("driver: the build cache's entry {path} is damaged; delete it")
+	let source = head.takeSource()
 	var digest = table.Hasher.new()
-	digest.addText(entry.payload)
-	let path = checkedPath(dir, key: work.checkedKey)
-	if not digest.digest().equals(entry.check) 'damaged'
-		panic("driver: the build cache's entry {path} is damaged; delete it")
-	end 'damaged'
-	var r = table.CacheReader.of(exchange(entry.payload, value: ""))
+	digest.addRange(source, begin: start, finish: source.byteLength())
+	if not digest.digest().equals(check) then panic("driver: the build cache's entry {path} is damaged; delete it")
+	var r = table.CacheReader.from(source, start: start)
 	work.home.loadChecked(r)
 	let checked = check.ModuleChecked.cacheLoad(r)
 	let leaves = opt.Leaves.cacheLoad(r)

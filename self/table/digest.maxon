@@ -223,6 +223,33 @@ export type ByteReader
 		return ByteReader{source: source, at: 0, broken: false}
 	end 'of'
 
+	// runStart reads the count of a run of bytes and moves past them, giving the place of the first, where the run lies in
+	// what is left; otherwise it makes the reader broken.
+	export function runStart(mutates self) returns Count
+		let n = self.count()
+		if broken or self.left() < n 'short'
+			broken = true
+			return at
+		end 'short'
+		let first = at
+		at = try at + n otherwise panic("table: a read past memory")
+		return first
+	end 'runStart'
+
+	// skip moves the reader past n bytes, where that many are left; otherwise it makes the reader broken.
+	export function skip(mutates self, n Count)
+		if broken or self.left() < n 'short'
+			broken = true
+			return
+		end 'short'
+		at = try at + n otherwise panic("table: a read past memory")
+	end 'skip'
+
+	// takeSource gives the bytes the reader reads, and leaves it none.
+	export function takeSource(mutates self) returns String
+		return exchange(source, value: "")
+	end 'takeSource'
+
 	function left() returns Count
 		return try source.byteLength() - at otherwise 0
 	end 'left'

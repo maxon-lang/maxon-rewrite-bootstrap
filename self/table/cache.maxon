@@ -100,7 +100,13 @@ export type CacheReader
 	export var broken as bool
 
 	export static function of(consumes source String) returns CacheReader
+		return CacheReader.from(source, start: 0)
+	end 'of'
+
+	// from reads what a CacheWriter laid out from the byte start of source on to its end, as of reads it from its first.
+	export static function from(consumes source String, start Count) returns CacheReader
 		var r = ByteReader.of(source)
+		r.skip(start)
 		let n = r.items()
 		var strings as Array with String
 		strings = Array.create(0)
@@ -109,8 +115,8 @@ export type CacheReader
 		end 'strings'
 		let at = r.at
 		let broken = r.broken
-		return CacheReader{source: exchange(r.source, value: ""), at: at, strings: strings, broken: broken}
-	end 'of'
+		return CacheReader{source: r.takeSource(), at: at, strings: strings, broken: broken}
+	end 'from'
 
 	// block is the place of the first of count values of size bytes each, stored one after another, which it moves the
 	// reader past: a load reads each of them at its place (word8At to flagAt). Fewer bytes left than they take make the

@@ -1861,7 +1861,9 @@ the directory `MINIMAXON_CACHE` names, or `%LOCALAPPDATA%\minimaxon\cache` when 
   `ModuleTables`, its tree as the bodies desugared it, its `Typing`, its `check.ModuleChecked`, and its leaves with their IR
   (a function of its code that is no leaf is kept as its handle, since what reads the code of a module it names reads its
   leaves alone). `publish` cuts a slot by segment and picks shells by stage, so the home as the inline left it gives each of
-  those stages' products exactly: a restored module's bodies load it (`restoreChecked`), its verify gives what its check
+  those stages' products exactly: the order only finds the file (`findChecked`, which writes again one that `markUsed` would,
+  so that no trim takes it first), and a restored module's bodies read and load it on the module's own core (`restoreChecked`:
+  its head, sizes and digest before any value, and each value against its type), its verify gives what its check
   ended with and its lower its leaves, and none of them, nor its inline, checks or lowers anything. It is written only by a settled module
   that ran its check because a module that names it did not settle, the one place it is needed, so a compile of new source,
   one with an empty cache among them, writes none. Its values are stored by the functions `internal/cachegen` generates from
