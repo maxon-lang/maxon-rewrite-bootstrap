@@ -182,16 +182,16 @@ export type ModuleTables
 		seal(n)
 	end 'sealAll'
 
-	export function declType(ord DeclOrdinal) returns table.Option with TypeID
+	export function declType(ord DeclOrdinal) returns Option with TypeID
 		let i = ord as Count
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
 			if i < part(k).declTypes.count() and part(k).declTypes[i] != noType 'hit'
-				return table.Option.some(part(k).declTypes[i])
+				return Option.some(part(k).declTypes[i])
 			end 'hit'
 		end 'parts'
-		return table.Option.none
+		return Option.none
 	end 'declType'
 
 	export function setDeclType(mutates self, ord DeclOrdinal, t TypeID)
@@ -199,17 +199,17 @@ export type ModuleTables
 		open[k].setDeclType(ord, t: t)
 	end 'setDeclType'
 
-	export function paramType(node NodeID) returns table.Option with TypeID
+	export function paramType(node NodeID) returns Option with TypeID
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
 			if part(k).paramTypes.isEmpty() then continue 'parts'
 			var slot as Count
 			if part(k).paramTypes.find(node as Count, slot: slot) 'hit'
-				return table.Option.some(part(k).paramTypes.valueAt(slot))
+				return Option.some(part(k).paramTypes.valueAt(slot))
 			end 'hit'
 		end 'parts'
-		return table.Option.none
+		return Option.none
 	end 'paramType'
 
 	export function setParamType(mutates self, node NodeID, t TypeID)
@@ -217,16 +217,16 @@ export type ModuleTables
 		open[k].paramTypes.insert(node as Count, value: t)
 	end 'setParamType'
 
-	export function declFunc(ord DeclOrdinal) returns table.Option with FuncID
+	export function declFunc(ord DeclOrdinal) returns Option with FuncID
 		let i = ord as Count
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
 			if i < part(k).declFuncs.count() and part(k).declFuncs[i] != noFunc 'hit'
-				return table.Option.some(part(k).declFuncs[i])
+				return Option.some(part(k).declFuncs[i])
 			end 'hit'
 		end 'parts'
-		return table.Option.none
+		return Option.none
 	end 'declFunc'
 
 	export function setDeclFunc(mutates self, ord DeclOrdinal, f FuncID)
@@ -234,17 +234,17 @@ export type ModuleTables
 		open[k].setDeclFunc(ord, f: f)
 	end 'setDeclFunc'
 
-	export function nodeFunc(node NodeID) returns table.Option with FuncID
+	export function nodeFunc(node NodeID) returns Option with FuncID
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
 			if part(k).nodeFuncs.isEmpty() then continue 'parts'
 			var slot as Count
 			if part(k).nodeFuncs.find(node as Count, slot: slot) 'hit'
-				return table.Option.some(part(k).nodeFuncs.valueAt(slot))
+				return Option.some(part(k).nodeFuncs.valueAt(slot))
 			end 'hit'
 		end 'parts'
-		return table.Option.none
+		return Option.none
 	end 'nodeFunc'
 
 	export function setNodeFunc(mutates self, node NodeID, f FuncID)
@@ -252,13 +252,13 @@ export type ModuleTables
 		open[k].nodeFuncs.insert(node as Count, value: f)
 	end 'setNodeFunc'
 
-	export function declConst(ord DeclOrdinal) returns table.Option with ConstValue
+	export function declConst(ord DeclOrdinal) returns Option with ConstValue
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
 			if part(k).declConsts.has(ord as Count) then return part(k).declConsts.copied(ord as Count)
 		end 'parts'
-		return table.Option.none
+		return Option.none
 	end 'declConst'
 
 	export function setDeclConst(mutates self, ord DeclOrdinal, consumes value ConstValue)
@@ -325,7 +325,7 @@ export type ModuleTables
 
 	// localsPart is the part that holds the locals the bodies stage bound to the function f, where it bound any, and sets at
 	// to their place in it.
-	function localsPart(f FuncID, sets at Count) returns table.Option with Count
+	function localsPart(f FuncID, sets at Count) returns Option with Count
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
@@ -333,11 +333,11 @@ export type ModuleTables
 			var slot as Count
 			if part(k).localsAt.find(f as Count, slot: slot) 'hit'
 				at = part(k).localsAt.valueAt(slot)
-				return table.Option.some(k)
+				return Option.some(k)
 			end 'hit'
 		end 'parts'
 		at = 0 as Count
-		return table.Option.none
+		return Option.none
 	end 'localsPart'
 
 	export function receiverLocal(f FuncID) returns LocalID
@@ -370,7 +370,7 @@ export type ModuleTables
 
 	// memberDecl is the typealias that a check stage bound the type written Owner.member at node to, or the static let that an
 	// extension adds that it bound the value written so to.
-	export function memberDecl(node Count) returns table.Option with DeclRef
+	export function memberDecl(node Count) returns Option with DeclRef
 		var k = partCount()
 		while k > 0 'parts'
 			k = k - 1
@@ -378,7 +378,7 @@ export type ModuleTables
 				return part(k).memberDecls.copied(node)
 			end 'hit'
 		end 'parts'
-		return table.Option.none
+		return Option.none
 	end 'memberDecl'
 
 	export function bindMemberDecl(mutates self, node NodeID, consumes d DeclRef)
@@ -593,7 +593,7 @@ function requireOwn(ms ModuleState, module diag.ModuleID)
 end 'requireOwn'
 
 // declType is the type that the module which declares ref gave it.
-export function declType(p Project, ms ModuleState, ref DeclRef) returns table.Option with TypeID
+export function declType(p Project, ms ModuleState, ref DeclRef) returns Option with TypeID
 	if ref.module == diag.stdlibID then return p.stdlib.tables.declType(ref.ordinal)
 	if ref.module == ms.module then return ms.tables.declType(ref.ordinal)
 	p.modules[modIndex(ref.module)].tables.requireHeld()
@@ -632,7 +632,7 @@ export function setDeclType(mutates ms ModuleState, ref DeclRef, t TypeID)
 end 'setDeclType'
 
 // paramType is the type of the type parameter that module declares at node.
-export function paramType(p Project, ms ModuleState, module diag.ModuleID, node NodeID) returns table.Option with TypeID
+export function paramType(p Project, ms ModuleState, module diag.ModuleID, node NodeID) returns Option with TypeID
 	if module == ms.module then return ms.tables.paramType(node)
 	p.modules[modIndex(module)].tables.requireHeld()
 	return p.modules[modIndex(module)].tables.paramType(node)
@@ -644,7 +644,7 @@ export function setParamType(mutates ms ModuleState, module diag.ModuleID, node 
 end 'setParamType'
 
 // declFunc is the function that the declaration ref is.
-export function declFunc(p Project, ms ModuleState, ref DeclRef) returns table.Option with FuncID
+export function declFunc(p Project, ms ModuleState, ref DeclRef) returns Option with FuncID
 	if ref.module == diag.stdlibID then return p.stdlib.tables.declFunc(ref.ordinal)
 	if ref.module == ms.module then return ms.tables.declFunc(ref.ordinal)
 	p.modules[modIndex(ref.module)].tables.requireHeld()
@@ -657,7 +657,7 @@ export function setDeclFunc(mutates ms ModuleState, ref DeclRef, f FuncID)
 end 'setDeclFunc'
 
 // nodeFunc is the function that the function declaration module declares at node is.
-export function nodeFunc(p Project, ms ModuleState, module diag.ModuleID, node NodeID) returns table.Option with FuncID
+export function nodeFunc(p Project, ms ModuleState, module diag.ModuleID, node NodeID) returns Option with FuncID
 	if module == ms.module then return ms.tables.nodeFunc(node)
 	p.modules[modIndex(module)].tables.requireHeld()
 	return p.modules[modIndex(module)].tables.nodeFunc(node)
@@ -669,7 +669,7 @@ export function setNodeFunc(mutates ms ModuleState, module diag.ModuleID, node N
 end 'setNodeFunc'
 
 // declConst is the value of the constant ref, once the module that declares it has typed it.
-export function declConst(p Project, ms ModuleState, ref DeclRef) returns table.Option with ConstValue
+export function declConst(p Project, ms ModuleState, ref DeclRef) returns Option with ConstValue
 	if ref.module == diag.stdlibID then return p.stdlib.tables.declConst(ref.ordinal)
 	if ref.module == ms.module then return ms.tables.declConst(ref.ordinal)
 	p.modules[modIndex(ref.module)].tables.requireHeld()
@@ -881,7 +881,7 @@ export type Project
 	export var rootModule as diag.ModuleID
 	// library is the root module of the standard library's source when the project holds it (see "Modules" in the README). It
 	// holds no file: the library's declarations are in the modules below it.
-	export var library as table.Option with diag.ModuleID
+	export var library as Option with diag.ModuleID
 	export var modules as ModuleList
 	export var stdlib as Module
 	export var byPath as frozen with PathModMap
@@ -904,7 +904,7 @@ export type Project
 		returnTypeSlot(tt, held: shared)
 		returnFuncSlot(ft, held: sharedFuncs)
 		let bp = PathModMap.new()
-		var p = Project{root: root, target: Target.host(), entry: ProgramEntry.main(), checksStrings: false, keepsSpans: false, rootModule: 0 as diag.ModuleID, library: table.Option.none, modules: ModuleList.create(0), stdlib: std, byPath: freeze(bp), types: tt, funcs: ft, builtins: freeze(bs), resolutions: Array.create(0), typings: Array.create(0)}
+		var p = Project{root: root, target: Target.host(), entry: ProgramEntry.main(), checksStrings: false, keepsSpans: false, rootModule: 0 as diag.ModuleID, library: Option.none, modules: ModuleList.create(0), stdlib: std, byPath: freeze(bp), types: tt, funcs: ft, builtins: freeze(bs), resolutions: Array.create(0), typings: Array.create(0)}
 		for i in 0 upto p.stdlib.decls.count() 'stdReg'
 			let ord = try i as DeclOrdinal otherwise 0 as DeclOrdinal
 			let name = p.stdlib.decls[i].name()
@@ -922,7 +922,7 @@ export type Project
 		return p
 	end 'new'
 
-	static function view(consumes root String, consumes target Target, consumes entry ProgramEntry, checksStrings bool, keepsSpans bool, rootModule diag.ModuleID, consumes library table.Option with diag.ModuleID, consumes modules ModuleList, consumes stdlib Module, consumes byPath frozen with PathModMap, consumes types TypeTable, consumes funcs FuncTable, consumes builtins frozen with Builtins, consumes resolutions Array with frozen with Resolution, consumes typings Array with frozen with Typing) returns Project
+	static function view(consumes root String, consumes target Target, consumes entry ProgramEntry, checksStrings bool, keepsSpans bool, rootModule diag.ModuleID, consumes library Option with diag.ModuleID, consumes modules ModuleList, consumes stdlib Module, consumes byPath frozen with PathModMap, consumes types TypeTable, consumes funcs FuncTable, consumes builtins frozen with Builtins, consumes resolutions Array with frozen with Resolution, consumes typings Array with frozen with Typing) returns Project
 		return Project{root: root, target: target, entry: entry, checksStrings: checksStrings, keepsSpans: keepsSpans, rootModule: rootModule, library: library, modules: modules, stdlib: stdlib, byPath: byPath, types: types, funcs: funcs, builtins: builtins, resolutions: resolutions, typings: typings}
 	end 'view'
 end 'Project'
@@ -1050,10 +1050,10 @@ end 'isRuntimeModule'
 
 // libraryModuleNamed is the module of the standard library whose path ends with the name, wherever its group directory is,
 // or none when the project holds no library, the library has no such module or has more than one.
-export function libraryModuleNamed(p Project, name String) returns table.Option with diag.ModuleID
+export function libraryModuleNamed(p Project, name String) returns Option with diag.ModuleID
 	return match p.library 'library'
 		some(root) gives p.modules[modIndex(root)].leaves.find(name)
-		none gives table.Option.none
+		none gives Option.none
 	end 'library'
 end 'libraryModuleNamed'
 
@@ -1402,7 +1402,7 @@ export function qualifiedHead(p Project, module diag.ModuleID, head String, rest
 end 'qualifiedHead'
 
 // groupHead is the head that a group directory stands for, when the last name has no module.
-function groupHead(consumes group table.Option with diag.ModuleID) returns QualifiedHead
+function groupHead(consumes group Option with diag.ModuleID) returns QualifiedHead
 	return match group 'g'
 		some(id) gives QualifiedHead.module(id)
 		none gives QualifiedHead.absent

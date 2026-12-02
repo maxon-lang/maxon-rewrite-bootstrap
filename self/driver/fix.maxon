@@ -87,56 +87,56 @@ typealias CodeSkips = Array with CodeSkip
 
 // codeSkipLine is the skip line of the pair that a test's first expected and first reported codes make, or nothing when the
 // pair is not in the table.
-function codeSkipLine(skips CodeSkips, expected String, reported String) returns table.Option with String
+function codeSkipLine(skips CodeSkips, expected String, reported String) returns Option with String
 	for i in 0 upto skips.count() 'pairs'
 		if skips[i].kind == CodeSkipKind.pair and skips[i].expected == expected and skips[i].reported == reported 'found'
-			return table.Option.some(skips[i].line.clone())
+			return Option.some(skips[i].line.clone())
 		end 'found'
 	end 'pairs'
-	return table.Option.none
+	return Option.none
 end 'codeSkipLine'
 
 // expectedSkipLine is the skip line of a test one of whose expected codes the table skips whatever minimaxon reports, or
 // nothing.
-function expectedSkipLine(skips CodeSkips, expected String) returns table.Option with String
+function expectedSkipLine(skips CodeSkips, expected String) returns Option with String
 	for i in 0 upto skips.count() 'rows'
 		if skips[i].kind == CodeSkipKind.expectedOnly and skips[i].expected == expected 'found'
-			return table.Option.some(skips[i].line.clone())
+			return Option.some(skips[i].line.clone())
 		end 'found'
 	end 'rows'
-	return table.Option.none
+	return Option.none
 end 'expectedSkipLine'
 
 // refusedRunSkipLine is the skip line of a test that runs a program which minimaxon refuses with the code left, when the
 // table skips it, or nothing.
-function refusedRunSkipLine(skips CodeSkips, left String) returns table.Option with String
+function refusedRunSkipLine(skips CodeSkips, left String) returns Option with String
 	for i in 0 upto skips.count() 'rows'
 		if skips[i].kind == CodeSkipKind.refusedRun and skips[i].reported == left 'found'
-			return table.Option.some(skips[i].line.clone())
+			return Option.some(skips[i].line.clone())
 		end 'found'
 	end 'rows'
-	return table.Option.none
+	return Option.none
 end 'refusedRunSkipLine'
 
 // unreachedSkipLine is the skip line of a test that expects the compile error expected and whose fixes do not make it the
 // first: the pair it makes with left, the first code after the fixes, or else the row of left; nothing when the table has
 // neither. A program that checks clean after the fixes has no left, so a code it expects that minimaxon never reports is
 // never skipped as a difference of a rule.
-function unreachedSkipLine(skips CodeSkips, expected table.Option with String, left String) returns table.Option with String
-	if left == "" then return table.Option.none
+function unreachedSkipLine(skips CodeSkips, expected Option with String, left String) returns Option with String
+	if left == "" then return Option.none
 	let pair = pairAfterFixes(skips, expected: expected, left: left)
 	if pair.isSome() then return pair
 	for i in 0 upto skips.count() 'rows'
 		if skips[i].kind == CodeSkipKind.reportedFirst and skips[i].reported == left 'found'
-			return table.Option.some(skips[i].line.clone())
+			return Option.some(skips[i].line.clone())
 		end 'found'
 	end 'rows'
-	return table.Option.none
+	return Option.none
 end 'unreachedSkipLine'
 
 // haltCodes is the codes that make a pair of the table with the code expected: a test whose fixes leave one of them first is
 // skipped for it, so fixing stops there instead of changing the program to reach another diagnostic.
-function haltCodes(skips CodeSkips, expected table.Option with String) returns ast.StringList
+function haltCodes(skips CodeSkips, expected Option with String) returns ast.StringList
 	var codes = ast.StringList.create(0)
 	if not expected.isSome() then return codes
 	let code = expected.clone().unwrap()
@@ -147,10 +147,10 @@ function haltCodes(skips CodeSkips, expected table.Option with String) returns a
 end 'haltCodes'
 
 // pairAfterFixes is the skip line of the pair that the code a test expects makes with left, the first code after its fixes.
-function pairAfterFixes(skips CodeSkips, expected table.Option with String, left String) returns table.Option with String
+function pairAfterFixes(skips CodeSkips, expected Option with String, left String) returns Option with String
 	return match expected 'expects'
 		some(code) gives codeSkipLine(skips, expected: code, reported: left)
-		none gives table.Option.none
+		none gives Option.none
 	end 'expects'
 end 'pairAfterFixes'
 
@@ -159,30 +159,30 @@ let nativeEvery = "*"
 
 // testLine is the line of the row of this kind that names the test of the spec file named file (a native or deadline row also by
 // nativeEvery), or nothing.
-function testLine(skips CodeSkips, kind CodeSkipKind, file String, test String) returns table.Option with String
+function testLine(skips CodeSkips, kind CodeSkipKind, file String, test String) returns Option with String
 	for skip in skips 'rows'
 		if skip.kind == kind and skip.file == file and (skip.test == test or ((kind == CodeSkipKind.nativeTest or kind == CodeSkipKind.deadlineTest) and skip.test == nativeEvery)) 'found'
-			return table.Option.some(skip.line.clone())
+			return Option.some(skip.line.clone())
 		end 'found'
 	end 'rows'
-	return table.Option.none
+	return Option.none
 end 'testLine'
 
 // namedSkipLine is the skip line of the test of the spec file named file that the table names, or nothing.
-function namedSkipLine(skips CodeSkips, file String, test String) returns table.Option with String
+function namedSkipLine(skips CodeSkips, file String, test String) returns Option with String
 	return testLine(skips, kind: CodeSkipKind.namedTest, file: file, test: test)
 end 'namedSkipLine'
 
 // causeSkipLine is the skip line of a test whose first diagnostic left after the fixes has a cause that the table skips, or
 // nothing.
-function causeSkipLine(skips CodeSkips, cause diag.ErrorCause) returns table.Option with String
-	if cause == diag.ErrorCause.none then return table.Option.none
+function causeSkipLine(skips CodeSkips, cause diag.ErrorCause) returns Option with String
+	if cause == diag.ErrorCause.none then return Option.none
 	for i in 0 upto skips.count() 'rows'
 		if skips[i].kind == CodeSkipKind.byCause and skips[i].cause == cause 'found'
-			return table.Option.some(skips[i].line.clone())
+			return Option.some(skips[i].line.clone())
 		end 'found'
 	end 'rows'
-	return table.Option.none
+	return Option.none
 end 'causeSkipLine'
 
 typealias Flags = Array with bool
@@ -275,11 +275,11 @@ type FixProgram
 		return FixProgram{root: root, name: name, single: single, files: files, inLibrary: false, stagedModule: "", inRuntime: false, targets: targets, kept: Kept.none(), qualifies: false, endsOwners: false}
 	end 'make'
 
-	function fileIndex(path String) returns table.Option with Count
+	function fileIndex(path String) returns Option with Count
 		for i in 0 upto files.count() 'files'
-			if files[i].path == path then return table.Option.some(i)
+			if files[i].path == path then return Option.some(i)
 		end 'files'
-		return table.Option.none
+		return Option.none
 	end 'fileIndex'
 end 'FixProgram'
 
@@ -295,11 +295,11 @@ type FixOutcome
 	var leftCause as diag.ErrorCause
 	var broken as bool
 	var said as String
-	var watched as table.Option with String
+	var watched as Option with String
 	// rounds are the rounds that made a fix.
 	var rounds as Count
 
-	static function make(consumes files project.SourceFiles, consumes changed Flags, consumes kinds ast.StringList, consumes left String, leftCause diag.ErrorCause, broken bool, consumes said String, consumes watched table.Option with String, rounds Count) returns FixOutcome
+	static function make(consumes files project.SourceFiles, consumes changed Flags, consumes kinds ast.StringList, consumes left String, leftCause diag.ErrorCause, broken bool, consumes said String, consumes watched Option with String, rounds Count) returns FixOutcome
 		return FixOutcome{files: files, changed: changed, kinds: kinds, left: left, leftCause: leftCause, broken: broken, said: said, watched: watched, rounds: rounds}
 	end 'make'
 
@@ -336,7 +336,7 @@ end 'fixTargets'
 let conditionalMark = "#if"
 
 // SharedLibraryOption is the library checked once for a target, or nothing when each check checks it again.
-typealias SharedLibraryOption = table.Option with SharedLibrary
+typealias SharedLibraryOption = Option with SharedLibrary
 
 // FixLibraries are the libraries that the checks of a run of fix share, by the place of their target among the compiler's
 // (ast.knownTargets), or none, where every check checks the library itself: a run that fixes one program checks it once for
@@ -357,7 +357,7 @@ function prepareFixLibraries(needed Flags) returns FixLibraries
 			options.target = known[i].clone()
 			libraries.push(SharedLibrary.prepare(options))
 		end 'needed' else 'unneeded'
-			libraries.push(table.Option.none)
+			libraries.push(Option.none)
 		end 'unneeded'
 	end 'targets'
 	return libraries
@@ -553,7 +553,7 @@ end 'addKind'
 // program keeps (Kept). With only, a fix of another kind is left alone. The ending of a value that an exit would drop
 // (check.fixKindEnding) waits for a round with no other fix: another fix may end the value itself, as a parameter declared
 // consumes ends what is passed to it, and an ending written before it would end the value twice.
-function chooseFixes(prog FixProgram, errs diag.ErrorList, expected table.Option with String, only table.Option with String) returns Choice
+function chooseFixes(prog FixProgram, errs diag.ErrorList, expected Option with String, only Option with String) returns Choice
 	var choice = Choice.new()
 	addFixes(choice, prog: prog, errs: errs, expected: expected, only: only, endings: false)
 	if choice.edits.count() == 0 'settled'
@@ -563,7 +563,7 @@ function chooseFixes(prog FixProgram, errs diag.ErrorList, expected table.Option
 end 'chooseFixes'
 
 // addFixes adds to choice the fixes of the diagnostics that fit, the endings or the others.
-function addFixes(mutates choice Choice, prog FixProgram, errs diag.ErrorList, expected table.Option with String, only table.Option with String, endings bool)
+function addFixes(mutates choice Choice, prog FixProgram, errs diag.ErrorList, expected Option with String, only Option with String, endings bool)
 	for e in errs 'errors'
 		if isExpectedCode(e.code, expected: expected) or (prog.kept.isActive() and prog.kept.leaves(e)) 'about'
 			continue 'errors'
@@ -582,7 +582,7 @@ end 'isEnding'
 // of a program whose first diagnostic is the expected one, which the passes that follow values find in the sound bodies beside
 // it: a copy is what maxon's read of an element or binding of a var makes where minimaxon writes it, `.clone()`. Those of the
 // expected code are left alone, as chooseFixes leaves them.
-function fixesPast(prog FixProgram, errs diag.ErrorList, expected table.Option with String) returns Choice
+function fixesPast(prog FixProgram, errs diag.ErrorList, expected Option with String) returns Choice
 	var choice = Choice.new()
 	for e in errs 'errors'
 		let mends = (prog.endsOwners and isOwnerFix(e.fix)) or (e.code == diag.errUncheckedFailure and e.fix.kind == check.fixKindTry) or e.fix.kind == check.fixKindClone
@@ -599,7 +599,7 @@ function isOwnerFix(fix diag.Fix) returns bool
 end 'isOwnerFix'
 
 // isChosenKind is whether the fix is of the one kind that only names, or of any kind where it names none.
-function isChosenKind(fix diag.Fix, only table.Option with String) returns bool
+function isChosenKind(fix diag.Fix, only Option with String) returns bool
 	return match only 'only'
 		some(kind) gives fix.kind == kind
 		none gives true
@@ -607,7 +607,7 @@ function isChosenKind(fix diag.Fix, only table.Option with String) returns bool
 end 'isChosenKind'
 
 // isExpectedCode is whether code is the first code that a test expects, when it expects a compile error.
-function isExpectedCode(code String, expected table.Option with String) returns bool
+function isExpectedCode(code String, expected Option with String) returns bool
 	return match expected 'expected'
 		some(wanted) gives code == wanted
 		none gives false
@@ -670,7 +670,7 @@ let maxFixRounds = 64 as Count
 // a test that expects a compile error it stops as soon as the first diagnostic has the expected code, or has no fix, and leaves the
 // diagnostics of that code alone. The first of the watched codes to be a round's first diagnostic is kept (FixOutcome.watched).
 // With only, the fixes of that kind are the only ones made.
-function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected table.Option with String, watches ast.StringList, only table.Option with String) returns FixOutcome
+function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected Option with String, watches ast.StringList, only Option with String) returns FixOutcome
 	let original = prog.files.clone()
 	var current = prog
 	var changed = Flags.create(0)
@@ -683,7 +683,7 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 	var leftCause = diag.ErrorCause.none
 	var broken = false
 	var said = ""
-	var watched = table.Option.none as table.Option with String
+	var watched = Option.none as Option with String
 	let rounds = maxFixRounds
 	var applied = 0 as Count
 	if current.qualifies 'qualifies'
@@ -722,7 +722,7 @@ function fixProgram(consumes prog FixProgram, libraries FixLibraries, expected t
 			addKinds(kinds, added: owned.kinds)
 			continue 'rounds'
 		end 'reached'
-		if not watched.isSome() and holdsKind(watches, kind: left) then watched = table.Option.some(left.clone())
+		if not watched.isSome() and holdsKind(watches, kind: left) then watched = Option.some(left.clone())
 		if expected.isSome() and not errs[0].fix.isSome() then break 'rounds'
 		if round == rounds 'last'
 			said = "{said}unended  fixing {current.name}: did not converge after {rounds} rounds, so it is left as it was\n"
@@ -907,7 +907,7 @@ type FixResult
 	var left as LeftExecutable
 
 	static function new() returns FixResult
-		return FixResult{out: "", writes: project.SourceFiles.create(0), edits: syntax.Edits.create(0), tally: FixTally.new(), left: table.Option.none}
+		return FixResult{out: "", writes: project.SourceFiles.create(0), edits: syntax.Edits.create(0), tally: FixTally.new(), left: Option.none}
 	end 'new'
 
 	function say(mutates self, text String)
@@ -959,7 +959,7 @@ end 'programAt'
 // fixProgramAt fixes the program at path: the files it changed are to be written, or with check named.
 function fixProgramAt(path String, libraries FixLibraries, checkOnly bool) returns FixResult
 	var result = FixResult.new()
-	let outcome = fixProgram(programAt(path), libraries: libraries, expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
+	let outcome = fixProgram(programAt(path), libraries: libraries, expected: Option.none, watches: ast.StringList.create(0), only: Option.none)
 	result.say(outcome.said)
 	result.tally.count(outcome)
 	if not outcome.anyChanged() then return result
@@ -981,7 +981,7 @@ end 'fixProgramAt'
 function fixSource(path String, text String) returns FixOutcome
 	var files = project.SourceFiles.create(0)
 	files.push(project.SourceFile.make(path.clone(), text: text.clone()))
-	return fixProgram(FixProgram.make(path.clone(), name: path.clone(), single: true, files: files, candidates: ast.knownTargets()), libraries: noFixLibraries(), expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
+	return fixProgram(FixProgram.make(path.clone(), name: path.clone(), single: true, files: files, candidates: ast.knownTargets()), libraries: noFixLibraries(), expected: Option.none, watches: ast.StringList.create(0), only: Option.none)
 end 'fixSource'
 
 // isFixable is whether fix may change a spec test: one that the conversion did not skip, that runs a program rather than
@@ -1085,21 +1085,21 @@ let gateIncludesNetwork = false
 // codeMismatchOf is the mismatch of a test that the runner would run, that expects a compile error, and whose first error
 // minimaxon reports under another code, compiled for the test's fix target to the executable at exe; nothing for any other
 // test. left is that executable when the system kept it from being deleted, and found what the compile reported.
-function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text String, mutates left LeftExecutable, mutates found diag.ErrorList) returns table.Option with CodeMismatch
+function codeMismatchOf(shared SharedRuntimes, exe String, test SpecTest, text String, mutates left LeftExecutable, mutates found diag.ErrorList) returns Option with CodeMismatch
 	let at = fixTargetOf(test)
 	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[at], setsEnvironment: gateSetsEnvironment, includesNetwork: gateIncludesNetwork).isSome() 'unrun'
-		return table.Option.none
+		return Option.none
 	end 'unrun'
 	let expected = expectedFirstCode(test, text: text)
-	if not expected.isSome() then return table.Option.none
+	if not expected.isSome() then return Option.none
 	let source = text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)
 	compileAsRun(shared, exe: exe, test: test, source: source, sections: splitSections(source), errs: found)
 	if found.count() == 0 'compiled'
 		left = discarded(exe)
-		return table.Option.none
+		return Option.none
 	end 'compiled'
-	if isExpectedCode(found[0].code, expected: expected) then return table.Option.none
-	return table.Option.some(CodeMismatch.make(expected.unwrap(), reported: found[0].code.clone()))
+	if isExpectedCode(found[0].code, expected: expected) then return Option.none
+	return Option.some(CodeMismatch.make(expected.unwrap(), reported: found[0].code.clone()))
 end 'codeMismatchOf'
 
 // compileAsRun compiles the source of a test as the runner does, for the test's fix target, to the executable at exe.
@@ -1109,9 +1109,9 @@ end 'compileAsRun'
 
 // expectedRuleSkip is the skip line of a test that the runner would run and that the skip table names, or one of whose
 // expected codes it skips whatever minimaxon reports; nothing for any other test. file is the name of the test's spec file.
-function expectedRuleSkip(skips CodeSkips, file String, test SpecTest, text String) returns table.Option with String
+function expectedRuleSkip(skips CodeSkips, file String, test SpecTest, text String) returns Option with String
 	if not test.hasSource or skipReasonFor(test, text: text, target: ast.knownTargets()[fixTargetOf(test)], setsEnvironment: gateSetsEnvironment, includesNetwork: gateIncludesNetwork).isSome() 'unrun'
-		return table.Option.none
+		return Option.none
 	end 'unrun'
 	let named = namedSkipLine(skips, file: file, test: test.name)
 	if named.isSome() then return named
@@ -1120,7 +1120,7 @@ function expectedRuleSkip(skips CodeSkips, file String, test SpecTest, text Stri
 		let line = expectedSkipLine(skips, expected: codes[i])
 		if line.isSome() then return line
 	end 'codes'
-	return table.Option.none
+	return Option.none
 end 'expectedRuleSkip'
 
 // maxTestPasses bounds the passes of fixing one spec test (fixSpecTestAt). Most tests take one pass, and a test whose fixes make
@@ -1198,11 +1198,11 @@ function fixSpecTestPass(shared SharedRuntimes, libraries FixLibraries, exe Stri
 		// A code that the table pairs with the expected one skips the test only where fixing does not get past it
 		// (unreachedSkipLine): a fix of an earlier diagnostic that reaches the expected error is the test's to run.
 		let pair = mismatch.unwrap()
-		fixSpecTest(libraries, test: test, text: text, display: display, skips: skips, expected: table.Option.some(pair.expected.clone()), result: result)
+		fixSpecTest(libraries, test: test, text: text, display: display, skips: skips, expected: Option.some(pair.expected.clone()), result: result)
 		return result
 	end 'mismatched'
 	if isFixable(test, text: text) 'runs'
-		fixSpecTest(libraries, test: test, text: text, display: display, skips: skips, expected: table.Option.none, result: result)
+		fixSpecTest(libraries, test: test, text: text, display: display, skips: skips, expected: Option.none, result: result)
 	end 'runs' else if isFixableBlock(test, text: text) and not passesAsRun(test, text: text, display: display, found: found) 'refused'
 		fixAroundExpected(shared, libraries: libraries, exe: exe, test: test, text: text, display: display, result: result)
 	end 'refused'
@@ -1237,7 +1237,7 @@ function mendAroundExpected(shared SharedRuntimes, libraries FixLibraries, exe S
 	let sections = splitSections(source)
 	var prog = specProgram(test, display: display, source: source, sections: sections)
 	prog.kept = Kept.of(test, expected: expected, display: display, sections: sections, tryOnly: tryOnly)
-	let outcome = fixProgram(prog, libraries: libraries, expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
+	let outcome = fixProgram(prog, libraries: libraries, expected: Option.none, watches: ast.StringList.create(0), only: Option.none)
 	if not outcome.anyChanged() then return false
 	let fixed = fixedBlock(source, sections: sections, outcome: outcome)
 	let fixedSections = splitSections(fixed)
@@ -1305,10 +1305,10 @@ end 'spansDirectories'
 // fixes did; otherwise it is skipped when the table names why for the first code the fixes leave (unreachedSkipLine), the
 // fixes stopping at a code that makes a pair of the table with the expected one. A program that is clean after the fixes is
 // changed so that the test fails for the one thing missing: the diagnostic.
-function fixSpecTest(libraries FixLibraries, test SpecTest, text String, display String, skips CodeSkips, expected table.Option with String, mutates result FixResult)
+function fixSpecTest(libraries FixLibraries, test SpecTest, text String, display String, skips CodeSkips, expected Option with String, mutates result FixResult)
 	let source = text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)
 	let sections = splitSections(source)
-	let outcome = fixProgram(specProgram(test, display: display, source: source, sections: sections), libraries: libraries, expected: expected, watches: haltCodes(skips, expected: expected), only: table.Option.none)
+	let outcome = fixProgram(specProgram(test, display: display, source: source, sections: sections), libraries: libraries, expected: expected, watches: haltCodes(skips, expected: expected), only: Option.none)
 	result.say(outcome.said)
 	result.tally.count(outcome)
 	let caused = causeSkipLine(skips, cause: outcome.leftCause)

@@ -386,11 +386,11 @@ export type LibraryLeaves
 	end 'addClash'
 
 	// find is the module that the last name names, when one module has it.
-	export function find(name String) returns table.Option with diag.ModuleID
+	export function find(name String) returns Option with diag.ModuleID
 		for leaf in leaves 'each'
-			if leaf.name == name then return table.Option.some(leaf.id)
+			if leaf.name == name then return Option.some(leaf.id)
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'find'
 
 	// clashes is whether more than one module has the last name.
@@ -474,11 +474,11 @@ export type Module
 		return isRuntime or isLibrary or stagedInLibrary or isCompiler
 	end 'inLibraryTier'
 
-	export function findChild(name String) returns table.Option with diag.ModuleID
+	export function findChild(name String) returns Option with diag.ModuleID
 		for i in 0 upto childNames.count() 'each'
-			if childNames[i] == name then return table.Option.some(childIDs[i])
+			if childNames[i] == name then return Option.some(childIDs[i])
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'findChild'
 
 	// viewOf is the module as a task sees it that waited on the stages that made tree and, where parsed, on its parse: where it
@@ -549,13 +549,13 @@ export type ParsedModule
 		decls.push(d)
 	end 'appendRawDecl'
 
-	export function indexDecl(mutates self, ord DeclOrdinal) returns table.Option with DeclOrdinal
-		if decls[ord as Count].isExtension() then return table.Option.none
+	export function indexDecl(mutates self, ord DeclOrdinal) returns Option with DeclOrdinal
+		if decls[ord as Count].isExtension() then return Option.none
 		let n = decls[ord as Count].name()
 		var dupSlot as Count
-		if names.find(n, slot: dupSlot) then return table.Option.some(names.valueAt(dupSlot))
+		if names.find(n, slot: dupSlot) then return Option.some(names.valueAt(dupSlot))
 		names.insert(n, value: ord)
-		return table.Option.none
+		return Option.none
 	end 'indexDecl'
 
 	export function declare(mutates self, consumes d Decl) returns bool

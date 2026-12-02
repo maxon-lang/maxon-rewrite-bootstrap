@@ -122,15 +122,15 @@ function hasPrefix(text String, prefix String) returns bool
 end 'hasPrefix'
 
 // textPosition is where needle first stands in text, when it does.
-function textPosition(text String, needle String) returns table.Option with Count
+function textPosition(text String, needle String) returns Option with Count
 	let n = needle.byteLength()
-	if text.byteLength() < n then return table.Option.none
+	if text.byteLength() < n then return Option.none
 	let last = (text.byteLength() - n) as Count
 	for at in 0 to last 'scan'
 		let finish = at + n
-		if text.sliceBytes(at, endPos: finish) == needle then return table.Option.some(at)
+		if text.sliceBytes(at, endPos: finish) == needle then return Option.some(at)
 	end 'scan'
-	return table.Option.none
+	return Option.none
 end 'textPosition'
 
 // containsText is whether needle stands anywhere in text.

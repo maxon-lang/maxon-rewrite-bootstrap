@@ -77,11 +77,11 @@ function holdsLends(s OwnState, holder ast.LocalID) returns bool
 end 'holdsLends'
 
 // lendOf is the first lend that holder holds, which says where its async call is.
-function lendOf(s OwnState, holder ast.LocalID) returns table.Option with OwnLend
+function lendOf(s OwnState, holder ast.LocalID) returns Option with OwnLend
 	for i in 0 upto s.lends.count() 'each'
-		if s.lends[i].holder == holder then return table.Option.some(s.lends[i].clone())
+		if s.lends[i].holder == holder then return Option.some(s.lends[i].clone())
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'lendOf'
 
 // bindLends gives the lends the statement's async call made to the local its promise is bound to.

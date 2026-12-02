@@ -103,25 +103,25 @@ end 'refuseMissingMethod'
 // character, a string index) or a number or a bool named by its keyword (`int`, not a typealias of it, which a type of its
 // own may declare under another scope), or a type whose name maxon's compiler owns. Any other type the library declares has
 // the library's statics alone, and a static it lacks is E3004; there are no words for it.
-function missingStaticWords(p ast.Project, ms ast.ModuleState, t ast.TypeID, spelled String, member String) returns table.Option with String
+function missingStaticWords(p ast.Project, ms ast.ModuleState, t ast.TypeID, spelled String, member String) returns Option with String
 	let surface = surfaceOf(p, ms: ms, t: t)
 	match surface 'surface'
 		none then break
-		array then return table.Option.some(diag.noArrayStatic(member))
-		buffer then return table.Option.some(diag.noBufferStatic(member))
-		cursor then return table.Option.some(diag.noCursorStatic(member))
+		array then return Option.some(diag.noArrayStatic(member))
+		buffer then return Option.some(diag.noBufferStatic(member))
+		cursor then return Option.some(diag.noCursorStatic(member))
 		string or
 		character or
-		stringIndex then return table.Option.some(diag.noOwnedStatic(surfaceTypeName(surface), member: member))
+		stringIndex then return Option.some(diag.noOwnedStatic(surfaceTypeName(surface), member: member))
 	end 'surface'
 	if isPrimitiveReceiver(p, ms: ms, t: t) and spelled == primitiveFamilyName(p, ms: ms, t: t) 'primitive'
-		return table.Option.some(diag.noPrimitiveStatic(spelled, member: member))
+		return Option.some(diag.noPrimitiveStatic(spelled, member: member))
 	end 'primitive'
 	let declared = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).name.clone()
 	if isCompilerOwnedTypeName(declared) and not declaredByProgram(p, ms: ms, t: t) 'owned'
-		return table.Option.some(diag.noOwnedStatic(declared, member: member))
+		return Option.some(diag.noOwnedStatic(declared, member: member))
 	end 'owned'
-	return table.Option.none
+	return Option.none
 end 'missingStaticWords'
 
 // isCompilerOwnedTypeName is whether maxon's compiler owns the type name, which no program of maxon's declares, so a static

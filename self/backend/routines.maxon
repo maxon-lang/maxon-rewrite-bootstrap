@@ -87,7 +87,7 @@ export type RoutineSet
 		return RoutineSet{list: TypeRoutineList.create(0), dropSymbols: RoutineSymbols.new(), copySymbols: RoutineSymbols.new()}
 	end 'new'
 
-	function known(kind RoutineKind, ty ast.TypeID) returns table.Option with String
+	function known(kind RoutineKind, ty ast.TypeID) returns Option with String
 		if kind == RoutineKind.dropRoutine then return dropSymbols.copied(ty as Count)
 		return copySymbols.copied(ty as Count)
 	end 'known'

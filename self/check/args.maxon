@@ -26,12 +26,12 @@ end 'funcSymbol'
 
 // argSlot is the parameter that the index-th argument given stands for: one without a label by its place, every other by its
 // label. It is none for a label that names no parameter.
-function argSlot(index Count, label String, specs ast.ParamSpecList) returns table.Option with Count
-	if label == "" then return table.Option.some(index)
+function argSlot(index Count, label String, specs ast.ParamSpecList) returns Option with Count
+	if label == "" then return Option.some(index)
 	for j in 0 upto specs.count() 'each'
-		if specs[j].name == label then return table.Option.some(j)
+		if specs[j].name == label then return Option.some(j)
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'argSlot'
 
 function argumentCount(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns Count
@@ -429,11 +429,11 @@ function nameable(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	return t != p.builtins.voidTy and t != p.builtins.neverTy
 end 'nameable'
 
-function indexOfType(types ast.TypeIDList, t ast.TypeID) returns table.Option with Count
+function indexOfType(types ast.TypeIDList, t ast.TypeID) returns Option with Count
 	for i in 0 upto types.count() 'each'
-		if types[i] == t then return table.Option.some(i)
+		if types[i] == t then return Option.some(i)
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'indexOfType'
 
 // unifyType fixes the type parameters that the type of an argument gives, where the parameter's type mentions them.

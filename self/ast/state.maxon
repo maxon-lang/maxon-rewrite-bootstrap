@@ -319,7 +319,7 @@ end 'resolutionOf'
 // nodeDecl is the declaration that the name or the type written at node, in the module of ms, is bound to: by the resolve,
 // or, for a type written Owner.member, which the resolve leaves unbound, by the stage of the check that found the typealias
 // it names.
-export function nodeDecl(p Project, ms ModuleState, node Count) returns table.Option with DeclRef
+export function nodeDecl(p Project, ms ModuleState, node Count) returns Option with DeclRef
 	let bound = p.resolutions[modIndex(ms.module)].decls.copied(node)
 	if bound.isSome() then return bound
 	return ms.tables.memberDecl(node)

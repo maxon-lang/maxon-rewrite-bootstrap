@@ -106,8 +106,8 @@ end 'rawSymbol'
 
 // constantDatum is the datum of the constant a name stands for, or none when the constant is read as it is lowered: its
 // value is a number, a string or a function, or is not known before the program runs.
-function constantDatum(p ast.Project, ms ast.ModuleState, name ast.NameInfo) returns table.Option with Datum
-	if isInstanceConstant(p, ms: ms, ref: name.decl) then return table.Option.none
+function constantDatum(p ast.Project, ms ast.ModuleState, name ast.NameInfo) returns Option with Datum
+	if isInstanceConstant(p, ms: ms, ref: name.decl) then return Option.none
 	return datumOf(p, ms: ms, symbol: constantSymbol(p, ref: name.decl), e: constantExpr(p, name: name))
 end 'constantDatum'
 
@@ -122,21 +122,21 @@ end 'isInstanceConstant'
 
 // rawDatums are the datums of the raw values of the cases of an enum or a union, in the order of the cases, or none when
 // a case's raw value is not one: then every case's is built where it is read, so a read has one owner whichever case it is.
-function rawDatums(p ast.Project, ms ast.ModuleState, origin ast.TypeID) returns table.Option with DatumList
-	if ast.typeEntry(ms.types, reads: p.types, t: origin).rawKind != ast.RawKind.value then return table.Option.none
+function rawDatums(p ast.Project, ms ast.ModuleState, origin ast.TypeID) returns Option with DatumList
+	if ast.typeEntry(ms.types, reads: p.types, t: origin).rawKind != ast.RawKind.value then return Option.none
 	let module = ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module
 	var out = DatumList.create(0)
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: origin).cases.count() 'each'
 		let e = ExprRef.make(module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).cases[i].rawExpr)
 		if not pushFound(out, found: datumOf(p, ms: ms, symbol: rawSymbol(p, ms: ms, origin: origin, index: i), e: e)) 'unknown'
-			return table.Option.none
+			return Option.none
 		end 'unknown'
 	end 'each'
-	return table.Option.some(out)
+	return Option.some(out)
 end 'rawDatums'
 
 // pushFound adds a datum that was found to out, and gives whether there was one.
-function pushFound(mutates out DatumList, consumes found table.Option with Datum) returns bool
+function pushFound(mutates out DatumList, consumes found Option with Datum) returns bool
 	match consumes found 'found'
 		some(d) then out.push(d)
 		none then return false
@@ -146,16 +146,16 @@ end 'pushFound'
 
 // datumOf lays out the value of the constant expression e as the datum symbol, or gives none when the value is no box or is
 // not known before the program runs. This is the one place that decides which constants live in the executable's data.
-function datumOf(p ast.Project, ms ast.ModuleState, consumes symbol String, e ExprRef) returns table.Option with Datum
+function datumOf(p ast.Project, ms ast.ModuleState, consumes symbol String, e ExprRef) returns Option with Datum
 	var b = DatumBuild.make(symbol)
 	var w = DatumWord.make(DatumPart.scalar, value: 0 as Word)
-	if not datumWord(b, p: p, ms: ms, module: e.module, e: e.node, w: w) then return table.Option.none
+	if not datumWord(b, p: p, ms: ms, module: e.module, e: e.node, w: w) then return Option.none
 	if w.part != DatumPart.box 'notBox'
 		// A number is a constant of the code, and a string a literal, which the executable holds already.
-		return table.Option.none
+		return Option.none
 	end 'notBox'
 	b.d.root = try w.value as Count otherwise panic("ir: a constant's box that is not one")
-	return table.Option.some(b.d)
+	return Option.some(b.d)
 end 'datumOf'
 
 function wordAt(v Count) returns Word

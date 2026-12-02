@@ -67,17 +67,17 @@ end 'applyAll'
 // the instance of a generic one, or for a call through a bound the method of the type that stands in for the parameter.
 // bindWitnesses are the conformances that the code around the call was given. It is none after it refused an instance
 // whose conformance the module of the call does not see.
-export function resolveCall(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, node ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+export function resolveCall(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, node ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	return resolveTarget(p, ms: ms, module: module, site: node, receiver: ast.callReceiver(p.modules[ast.modIndex(module)].tree, e: node, kind: info.kind), info: info, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs)
 end 'resolveCall'
 
 // resolveTarget is resolveCall for a call at site whose object is already known.
-export function resolveTarget(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, receiver ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+export function resolveTarget(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, receiver ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	if info.kind == ast.CallKind.callFunction or info.kind == ast.CallKind.callStatic or info.kind == ast.CallKind.callMethod or info.kind == ast.CallKind.callSend 'direct'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).generics.count() == 0 'plain'
-			return table.Option.some(info.fn)
+			return Option.some(info.fn)
 		end 'plain'
-		if not requireErasable(p, ms: ms, module: module, site: site, info: info, errs: errs) then return table.Option.none
+		if not requireErasable(p, ms: ms, module: module, site: site, info: info, errs: errs) then return Option.none
 		let args = applyAll(ms.types, reads: p.types, ts: info.typeArgs, params: bindParams, args: bindArgs)
 		return instantiateWith(p, ms: ms, module: module, site: site, origin: info.fn, written: info.typeArgs, args: args, enclosing: bindWitnesses, errs: errs)
 	end 'direct'
@@ -157,12 +157,12 @@ end 'readsTypeParams'
 // call is bound to: the writer type's own write (check.checkLogSinkWriteArgs held it to the sink's signature, or its bound
 // did), at its instance where the type is generic. A type parameter bound to a type that is no record is refused here, as the
 // check refuses such a type where it is written, and gives none.
-export function logSinkWriter(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+export function logSinkWriter(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, info ast.CallInfo, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	let written = try info.typeArgs.get(0) otherwise panic("a log sink's write has no writer type")
 	let writer = ast.substituteType(ms.types, reads: p.types, t: written, params: bindParams, args: bindArgs)
 	if ast.typeKind(ms.types, reads: p.types, t: writer) != ast.TypeKind.record 'notRecord'
 		pushInstanceError(p, module: module, site: site, code: diag.errLogWriterSignature, message: ast.logWriterText(ast.typeName(ms.types, reads: p.types, t: writer)), errs: errs)
-		return table.Option.none
+		return Option.none
 	end 'notRecord'
 	return witnessFor(p, ms: ms, module: module, site: site, recv: writer, name: ast.logWriteMethod, conformance: module, errs: errs)
 end 'logSinkWriter'
@@ -170,7 +170,7 @@ end 'logSinkWriter'
 // witnessFor is the method of that name that meets a requirement for the type recv: the type's own, or else the one that
 // an extension of the type adds where the module of the conformance sees it, as an instance for a generic type's
 // arguments, or else the instance for recv of the one that an extension of an interface it implements adds there.
-function witnessFor(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, recv ast.TypeID, name String, conformance diag.ModuleID, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+function witnessFor(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, recv ast.TypeID, name String, conformance diag.ModuleID, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	let origin = ast.typeEntry(ms.types, reads: p.types, t: recv).effectiveOrigin()
 	match consumes ast.typeEntry(ms.types, reads: p.types, t: origin).findMethod(name) 'found'
 		some(method) then return ownWitness(p, ms: ms, module: module, site: site, method: method, recv: recv, conformance: conformance, errs: errs)
@@ -180,7 +180,7 @@ function witnessFor(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 	// (lowerBuiltinWitness).
 	if ast.hasPrimitiveMethods(p.builtins, t: recv) 'primitive'
 		match ast.primitiveMethod(p.builtins, t: recv, name: name) 'builtin'
-			some(fid) then return table.Option.some(fid)
+			some(fid) then return Option.some(fid)
 			none then break
 		end 'builtin'
 	end 'primitive'
@@ -203,7 +203,7 @@ end 'witnessFor'
 // ownWitness is the method of the type recv's own that meets a requirement: a built-in one of a built-in generic type (an
 // Array's equals) as it is, since a call through the bound lowers it in place (lowerBuiltinWitness), but for an array's
 // equals that the library's elementwise method is instead (ast.runsBuiltin), and any other at its instance for recv.
-function ownWitness(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, method ast.FuncID, recv ast.TypeID, conformance diag.ModuleID, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+function ownWitness(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, method ast.FuncID, recv ast.TypeID, conformance diag.ModuleID, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	if not ast.runsBuiltin(p, ms: ms, t: recv, fid: method) 'library'
 		let name = ast.elementwiseMethod(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).intrinsic)
 		match consumes ast.extensionMethod(p, ms: ms, from: conformance, owner: ast.extensionKey(p, ms: ms, t: recv).unwrap(), name: name) 'elementwise'
@@ -213,14 +213,14 @@ function ownWitness(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 		end 'elementwise'
 	end 'library'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).intrinsic != ast.Intrinsic.intrNone 'builtIn'
-		return table.Option.some(method)
+		return Option.some(method)
 	end 'builtIn'
 	return instantiateMethod(p, ms: ms, module: module, site: site, method: method, recv: recv, errs: errs)
 end 'ownWitness'
 
 // instantiateExtension is the instance for the type recv, which implements the interfaces have, of a method that an
 // extension of an interface adds.
-function instantiateExtension(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, method ast.FuncID, recv ast.TypeID, have ast.TypeIDList, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+function instantiateExtension(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, method ast.FuncID, recv ast.TypeID, have ast.TypeIDList, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	let args = match consumes ast.interfaceExtensionArgs(p, ms: ms, recv: recv, have: have, fid: method) 'bound'
 		some(a) gives a
 		none gives panic("ir: a call of an interface extension's method on a conformance that binds none of its associated types was checked")
@@ -244,7 +244,7 @@ end 'passedWitness'
 // wrote a type parameter of the code around it (written), the conformance that code was given travels on, and for any other
 // type argument it is the one that the module of the call sees. It is none after it refused a conformance the module does
 // not see, or sees twice.
-function instantiateWith(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, origin ast.FuncID, written ast.TypeIDList, args ast.TypeIDList, enclosing ast.WitnessList, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+function instantiateWith(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, origin ast.FuncID, written ast.TypeIDList, args ast.TypeIDList, enclosing ast.WitnessList, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	let slots = ast.boundSlots(p, ms: ms, fn: origin)
 	let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).generics)
 	var witnesses = ast.WitnessList.create(0)
@@ -273,12 +273,12 @@ function instantiateWith(p ast.Project, mutates ms ast.ModuleState, module diag.
 			ambiguous(first, second) then pushInstanceError(p, module: module, site: site, code: diag.errAmbiguousConformance, message: ast.ambiguousConformanceText(p, from: module, typeName: argName, ifaceName: ifaceName, first: first, second: second), errs: errs)
 			absent then pushInstanceError(p, module: module, site: site, code: diag.errBoundNotMet, message: "'{argName}' must implement {ifaceName} for '{funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: origin)}', but {ast.describeModule(p, modID: module)}, which makes this call, sees no declaration that says so: declare 'extension {argName} implements {ifaceName}' in it or in a module it names", errs: errs)
 		end 'source'
-		if errs.count() > mark then return table.Option.none
+		if errs.count() > mark then return Option.none
 	end 'slots'
 	if not requireOneConformance(p, ms: ms, module: module, site: site, origin: origin, args: args, witnesses: witnesses, errs: errs) 'diamond'
-		return table.Option.none
+		return Option.none
 	end 'diamond'
-	return table.Option.some(ast.instantiateFunc(ms.funcs, funcReads: p.funcs, tt: ms.types, reads: p.types, origin: origin, args: args, witnesses: witnesses))
+	return Option.some(ast.instantiateFunc(ms.funcs, funcReads: p.funcs, tt: ms.types, reads: p.types, origin: origin, args: args, witnesses: witnesses))
 end 'instantiateWith'
 
 // requireOneConformance refuses two bounds of one type parameter that both extend an interface where the type argument
@@ -327,10 +327,8 @@ end 'indexOfParam'
 
 // instantiateMethod is a method of the type recv: itself, or for one of a generic type the instance for the type's
 // arguments, with the conformances that the module of the call sees.
-function instantiateMethod(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, method ast.FuncID, recv ast.TypeID, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
-	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics.count() == 0 'plain'
-		return table.Option.some(method)
-	end 'plain'
+function instantiateMethod(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, method ast.FuncID, recv ast.TypeID, mutates errs diag.ErrorList) returns Option with ast.FuncID
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics.count() == 0 then return Option.some(method)
 	let args = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: recv).typeArgs)
 	return instantiateWith(p, ms: ms, module: module, site: site, origin: method, written: args, args: args, enclosing: ast.WitnessList.create(0), errs: errs)
 end 'instantiateMethod'
@@ -596,7 +594,7 @@ end 'noteWidening'
 
 // noteInstance adds the instance a call at site runs to those found, when it is a new one, and says whether its type
 // arguments are finite. A target that is none was refused already.
-function noteInstance(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, consumes target table.Option with ast.FuncID, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
+function noteInstance(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, consumes target Option with ast.FuncID, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
 	if not target.isSome() then return false
 	return noteFound(p, ms: ms, module: module, site: site, target: target.unwrap(), found: found, errs: errs)
 end 'noteInstance'

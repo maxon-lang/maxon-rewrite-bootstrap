@@ -65,29 +65,29 @@ export type LibraryHeads
 	export var modules as CountList
 	var heads as LibraryHeadList
 	// core is the place of the core among the heads, if the library has one.
-	var core as table.Option with Count
+	var core as Option with Count
 
-	static function make(consumes modules CountList, consumes heads LibraryHeadList, consumes core table.Option with Count) returns LibraryHeads
+	static function make(consumes modules CountList, consumes heads LibraryHeadList, consumes core Option with Count) returns LibraryHeads
 		return LibraryHeads{modules: modules, heads: heads, core: core}
 	end 'make'
 
 	// none is the heads of a compile that has no library.
 	export static function none() returns LibraryHeads
-		return LibraryHeads.make(CountList.create(0), heads: LibraryHeadList.create(0), core: table.Option.none)
+		return LibraryHeads.make(CountList.create(0), heads: LibraryHeadList.create(0), core: Option.none)
 	end 'none'
 
 	// of is the heads of the library modules of p from the module at first on.
 	export static function of(p ast.Project, first Count) returns LibraryHeads
 		var modules = CountList.create(0)
 		var heads = LibraryHeadList.create(0)
-		var core as table.Option with Count
-		core = table.Option.none
+		var core as Option with Count
+		core = Option.none
 		let coreModule = ast.libraryModuleNamed(p, name: ast.libraryCoreModule)
 		var m = 0 as Count
 		for candidate in p.modules 'modules'
 			if m >= first and candidate.isLibrary 'library'
 				if coreModule.isSome() and candidate.id == coreModule.clone().unwrap() 'core'
-					core = table.Option.some(heads.count())
+					core = Option.some(heads.count())
 				end 'core'
 				modules.push(m)
 				heads.push(LibraryHead.make(ast.libraryPathOf(candidate)))
@@ -110,10 +110,10 @@ export type LibraryHeads
 	end 'modulesAt'
 
 	// coreModule is the core's place among the project's modules, if the library has one.
-	export function coreModule() returns table.Option with Count
+	export function coreModule() returns Option with Count
 		return match core.clone() 'core'
-			some(k) gives table.Option.some(try modules.get(k) otherwise panic("project: the core is no module of the library"))
-			none gives table.Option.none
+			some(k) gives Option.some(try modules.get(k) otherwise panic("project: the core is no module of the library"))
+			none gives Option.none
 		end 'core'
 	end 'coreModule'
 end 'LibraryHeads'
@@ -365,7 +365,7 @@ export function scanModule(paths ast.StringList, heads LibraryHeads, memory Sour
 	var scan = LibraryScan.of(heads)
 	for path in paths 'files'
 		let text = match consumes memoryText(memory, path: path) 'held'
-			some(held) gives table.Option.some(held)
+			some(held) gives Option.some(held)
 			none gives readTextFile(path)
 		end 'held'
 		match consumes text 'read'

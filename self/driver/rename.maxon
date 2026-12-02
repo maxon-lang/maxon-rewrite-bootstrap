@@ -94,22 +94,22 @@ type Cut
 end 'Cut'
 
 // indexOfText is where needle first stands in text from the byte from on.
-function indexOfText(text String, needle String, from Count) returns table.Option with Count
+function indexOfText(text String, needle String, from Count) returns Option with Count
 	var at = from
 	while at < text.byteLength() 'scan'
-		if matchesAt(text, at: at, needle: needle) then return table.Option.some(at)
+		if matchesAt(text, at: at, needle: needle) then return Option.some(at)
 		at = increment(at)
 	end 'scan'
-	return table.Option.none
+	return Option.none
 end 'indexOfText'
 
 // cutText is text split at the first separator in it, or nothing when it has none.
-function cutText(text String, separator String) returns table.Option with Cut
+function cutText(text String, separator String) returns Option with Cut
 	let found = indexOfText(text, needle: separator, from: 0)
-	if not found.isSome() then return table.Option.none
+	if not found.isSome() then return Option.none
 	let at = found.unwrap()
 	let tailStart = try at + separator.byteLength() otherwise panic("rename: a rule longer than memory")
-	return table.Option.some(Cut.make(text.sliceBytes(0, endPos: at).clone(), tail: text.sliceBytes(tailStart, endPos: text.byteLength()).clone()))
+	return Option.some(Cut.make(text.sliceBytes(0, endPos: at).clone(), tail: text.sliceBytes(tailStart, endPos: text.byteLength()).clone()))
 end 'cutText'
 
 // RenameRule is one rule: what it renames, and what it writes instead.
@@ -134,11 +134,11 @@ end 'RenameRule'
 typealias RenameRules = Array with RenameRule
 
 // parseRenameRule is the rule that text writes, or nothing when it is no rule.
-function parseRenameRule(text String) returns table.Option with RenameRule
+function parseRenameRule(text String) returns Option with RenameRule
 	let split = cutText(text, separator: ruleSeparator)
-	if not split.isSome() then return table.Option.none
+	if not split.isSome() then return Option.none
 	let sides = split.unwrap()
-	if sides.head == "" or sides.tail == "" then return table.Option.none
+	if sides.head == "" or sides.tail == "" then return Option.none
 	var rule = RenameRule.new()
 	rule.newName = sides.tail.clone()
 	let args = cutText(sides.tail, separator: argumentsOpen)
@@ -156,19 +156,19 @@ function parseRenameRule(text String) returns table.Option with RenameRule
 			rule.free = true
 			rule.old = call.head.clone()
 			if call.tail != "" 'suffixed'
-				if not hasPrefix(call.tail, prefix: memberSeparator) then return table.Option.none
+				if not hasPrefix(call.tail, prefix: memberSeparator) then return Option.none
 				rule.suffix = call.tail.sliceBytes(1, endPos: call.tail.byteLength()).clone()
 			end 'suffixed'
-			if call.head != "" and rule.template != "" then return table.Option.some(rule)
-			return table.Option.none
+			if call.head != "" and rule.template != "" then return Option.some(rule)
+			return Option.none
 		end 'freeFunction'
 	end 'freeCandidate'
 	let member = cutText(sides.head, separator: memberSeparator)
 	if not member.isSome() 'typeRule'
 		rule.isType = true
 		rule.old = sides.head.clone()
-		if rule.template == "" then return table.Option.some(rule)
-		return table.Option.none
+		if rule.template == "" then return Option.some(rule)
+		return Option.none
 	end 'typeRule'
 	let names = member.unwrap()
 	rule.owner = names.head.clone()
@@ -180,8 +180,8 @@ function parseRenameRule(text String) returns table.Option with RenameRule
 	end 'withSuffix' else 'plainMethod'
 		rule.old = names.tail.clone()
 	end 'plainMethod'
-	if rule.old != "" then return table.Option.some(rule)
-	return table.Option.none
+	if rule.old != "" then return Option.some(rule)
+	return Option.none
 end 'parseRenameRule'
 
 // TemplatePart is a part of what a template writes: literal text, or the text of an argument, which is itself written with the
@@ -502,7 +502,7 @@ end 'needsParens'
 
 // templateParts is what a template writes: its text, and the text of the argument that each placeholder in it names. It gives
 // nothing when a placeholder names no argument.
-function templateParts(template String, args ArgSpans) returns table.Option with TemplateParts
+function templateParts(template String, args ArgSpans) returns Option with TemplateParts
 	var parts = TemplateParts.create(0)
 	var at = 0 as Count
 	while at < template.byteLength() 'scan'
@@ -518,15 +518,15 @@ function templateParts(template String, args ArgSpans) returns table.Option with
 		while closing < template.byteLength() and template.byteAt(closing) != closeBraceByte 'findClose'
 			closing = increment(closing)
 		end 'findClose'
-		if closing == template.byteLength() then return table.Option.none
+		if closing == template.byteLength() then return Option.none
 		if open > at then parts.push(TemplatePart.text(template.sliceBytes(at, endPos: open).clone()))
 		let found = args.copied(template.sliceBytes(increment(open), endPos: closing))
-		if not found.isSome() then return table.Option.none
+		if not found.isSome() then return Option.none
 		let span = found.unwrap()
 		parts.push(TemplatePart.argument(span.begin, until: span.until))
 		at = increment(closing)
 	end 'scan'
-	return table.Option.some(parts)
+	return Option.some(parts)
 end 'templateParts'
 
 // withParens is parts with parentheses around them.
@@ -622,7 +622,7 @@ function typeName(p ast.Project, s Scan, id ast.NodeID, name String, qualifiers 
 end 'typeName'
 
 // builtinMethod is the method name of the built-in type that a rule names, or of String, Character or a word.
-function builtinMethod(p ast.Project, owner String, name String) returns table.Option with ast.FuncID
+function builtinMethod(p ast.Project, owner String, name String) returns Option with ast.FuncID
 	if owner == "String" then return p.builtins.stringMethods.copied(name)
 	if owner == "Character" then return p.builtins.characterMethods.copied(name)
 	let ty = p.builtins.stdlibTypeMap.copied(owner)
@@ -662,11 +662,11 @@ end 'callInfoOf'
 
 // argTexts are the spans of the arguments of a call whose parentheses are at open and before close, by the name of the
 // parameter of the old signature each is given to. It gives nothing when the arguments are not the ones the call writes.
-function argTexts(p ast.Project, s Scan, src String, id ast.NodeID, info ast.CallInfo, open Count, close Count) returns table.Option with ArgSpans
+function argTexts(p ast.Project, s Scan, src String, id ast.NodeID, info ast.CallInfo, open Count, close Count) returns Option with ArgSpans
 	let args = splitArgs(src, begin: increment(open), until: try close - 1 otherwise panic("rename: a call closed before it opened"))
 	let argsRef = ast.callExprArgsRef(p.modules[s.module].tree, id: id)
 	let written = p.modules[s.module].tree.listLen(argsRef)
-	if args.count() != written then return table.Option.none
+	if args.count() != written then return Option.none
 	var spans = ArgSpans.new()
 	for i in 0 upto info.paramSpecs.count() 'specs'
 		if i >= info.ordered.count() then break 'specs'
@@ -679,7 +679,7 @@ function argTexts(p ast.Project, s Scan, src String, id ast.NodeID, info ast.Cal
 			end 'value'
 		end 'written'
 	end 'specs'
-	return table.Option.some(spans)
+	return Option.some(spans)
 end 'argTexts'
 
 // suffixText is the call that a rule's suffix names, as the source writes it.
@@ -959,12 +959,12 @@ function reportMissed(file String, at Count, name String)
 end 'reportMissed'
 
 // segmentOf is the index of the segment that holds the edit, or nothing when none does.
-function segmentOf(segments Segments, e RenameEdit) returns table.Option with Count
+function segmentOf(segments Segments, e RenameEdit) returns Option with Count
 	for s in 0 upto segments.count() 'segments'
 		let stop = try segments[s].begin + segments[s].length otherwise panic("rename: a segment past memory")
-		if e.begin >= segments[s].begin and e.until <= stop then return table.Option.some(s)
+		if e.begin >= segments[s].begin and e.until <= stop then return Option.some(s)
 	end 'segments'
-	return table.Option.none
+	return Option.none
 end 'segmentOf'
 
 // shifted is the offset of the checked text at the place its segment came from.

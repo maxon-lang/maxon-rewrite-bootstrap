@@ -30,16 +30,16 @@ end 'findFileIndex'
 // file of the module that has text, the first in the order the files lie. It is the same place for every call of the module
 // that needs an anchor, so that the fixes of those calls are one edit, which a round of fixes makes once. It is none when no
 // file of the module has text.
-export function beforeLastNewlineOfFirstFile(p Project, modID diag.ModuleID) returns table.Option with diag.U32
+export function beforeLastNewlineOfFirstFile(p Project, modID diag.ModuleID) returns Option with diag.U32
 	for candidate in p.modules 'modules'
 		if candidate.id != modID then continue 'modules'
 		for file in candidate.files 'files'
 			if file.endOff > file.start 'text'
 				let before = (file.endOff as Count) - 1
-				return table.Option.some(before as diag.U32)
+				return Option.some(before as diag.U32)
 			end 'text'
 		end 'files'
-		return table.Option.none
+		return Option.none
 	end 'modules'
 	panic("positions: no module has the id {modID}")
 end 'beforeLastNewlineOfFirstFile'

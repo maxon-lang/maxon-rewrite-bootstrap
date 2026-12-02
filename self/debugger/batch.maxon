@@ -8,11 +8,11 @@ let commandSeparator = ";"
 let scriptPrefix = "@"
 
 // batchCommands are the commands a `--commands=` spelling names: separated by `;`, or the lines of the file after `@`.
-export function batchCommands(spelling String) returns table.Option with StringArray
-	if not spelling.startsWith(scriptPrefix) then return table.Option.some(splitCommands(spelling))
-	let path = try FilePath.from(spelling.sliceBytes(1, endPos: spelling.byteLength())) otherwise return table.Option.none
-	let body = try File.readText(path) otherwise return table.Option.none
-	return table.Option.some(splitCommands(body.replace("\r", with: "").replace("\n", with: commandSeparator)))
+export function batchCommands(spelling String) returns Option with StringArray
+	if not spelling.startsWith(scriptPrefix) then return Option.some(splitCommands(spelling))
+	let path = try FilePath.from(spelling.sliceBytes(1, endPos: spelling.byteLength())) otherwise return Option.none
+	let body = try File.readText(path) otherwise return Option.none
+	return Option.some(splitCommands(body.replace("\r", with: "").replace("\n", with: commandSeparator)))
 end 'batchCommands'
 
 function splitCommands(spelling String) returns StringArray

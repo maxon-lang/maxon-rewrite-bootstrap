@@ -189,10 +189,10 @@ export type FrameAreas
 
 	// promotedWord is the word of the areas that the word at offset bytes into the area obj is the address of is, where
 	// that area is made slots.
-	function promotedWord(obj ir.Reg, offset Count) returns table.Option with Count
+	function promotedWord(obj ir.Reg, offset Count) returns Option with Count
 		let area = areaOfReg[regIndex(obj)]
-		if area == noArea or kept[area - 1] then return table.Option.none
-		return table.Option.some(areaSum(wordStart[area - 1], b: offset / ir.wordBytes))
+		if area == noArea or kept[area - 1] then return Option.none
+		return Option.some(areaSum(wordStart[area - 1], b: offset / ir.wordBytes))
 	end 'promotedWord'
 end 'FrameAreas'
 

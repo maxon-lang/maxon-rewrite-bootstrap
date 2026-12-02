@@ -193,16 +193,16 @@ export type WindowsHost
 	end 'wait'
 
 	// readMemory is count bytes of the program's memory at an address, or none.
-	export function readMemory(address Count, count Count) returns table.Option with ByteArray
-		let bytes = try Debuggee.readMemory(process, address: address, count: count) otherwise return table.Option.none
-		return table.Option.some(bytes)
+	export function readMemory(address Count, count Count) returns Option with ByteArray
+		let bytes = try Debuggee.readMemory(process, address: address, count: count) otherwise return Option.none
+		return Option.some(bytes)
 	end 'readMemory'
 
 	// readWord is the little-endian word of the program's memory at an address, or none.
-	export function readWord(address Count) returns table.Option with Count
+	export function readWord(address Count) returns Option with Count
 		return match consumes self.readMemory(address, count: wordBytes) 'read'
-			some(bytes) gives table.Option.some(word(bytes, at: 0, width: wordBytes))
-			none gives table.Option.none
+			some(bytes) gives Option.some(word(bytes, at: 0, width: wordBytes))
+			none gives Option.none
 		end 'read'
 	end 'readWord'
 
@@ -212,11 +212,11 @@ export type WindowsHost
 	end 'writeMemory'
 
 	// context is the registers of a thread, or none.
-	export function context(thread Count) returns table.Option with ByteArray
+	export function context(thread Count) returns Option with ByteArray
 		let handle = self.handleOf(thread)
-		if handle == 0 then return table.Option.none
-		let bytes = try Debuggee.readContext(handle) otherwise return table.Option.none
-		return table.Option.some(bytes)
+		if handle == 0 then return Option.none
+		let bytes = try Debuggee.readContext(handle) otherwise return Option.none
+		return Option.some(bytes)
 	end 'context'
 
 	export function setContext(thread Count, context ByteArray) returns bool

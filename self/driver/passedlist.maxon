@@ -53,35 +53,35 @@ union PassedRowsRead
 end 'PassedRowsRead'
 
 // hostRank is where the name stands among the recording hosts, or nothing for a name that is none.
-function hostRank(name String) returns table.Option with Count
+function hostRank(name String) returns Option with Count
 	let hosts = recordingHosts()
 	var at = 0 as Count
 	for host in hosts 'hosts'
-		if host == name then return table.Option.some(at)
+		if host == name then return Option.some(at)
 		at = offsetBy(at, by: 1)
 	end 'hosts'
-	return table.Option.none
+	return Option.none
 end 'hostRank'
 
 // scopeFault is why the text after a row's marker is no scope, or nothing when it is one: one or more recording hosts, each once,
 // in the order of recordingHosts.
-function scopeFault(scope String) returns table.Option with String
+function scopeFault(scope String) returns Option with String
 	let order = joinWith(recordingHosts(), separator: scopeSeparator)
-	if scope == "" then return table.Option.some("the scope names no target (a scope is some of {order})")
+	if scope == "" then return Option.some("the scope names no target (a scope is some of {order})")
 	var next = 0 as Count
 	let named = project.splitAtByte(scope, separator: commaByte)
 	for name in named 'names'
 		let rank = hostRank(name)
 		if not rank.isSome() 'unknown'
-			return table.Option.some("\"{name}\" is no target that records (a scope is some of {order})")
+			return Option.some("\"{name}\" is no target that records (a scope is some of {order})")
 		end 'unknown'
 		let position = rank.unwrap()
 		if position < next 'order'
-			return table.Option.some("\"{name}\" is repeated or out of order (a scope names its targets in the order {order})")
+			return Option.some("\"{name}\" is repeated or out of order (a scope names its targets in the order {order})")
 		end 'order'
 		next = offsetBy(position, by: 1)
 	end 'names'
-	return table.Option.none
+	return Option.none
 end 'scopeFault'
 
 // parsePassedRow reads a row of the list, or says why it is not one.

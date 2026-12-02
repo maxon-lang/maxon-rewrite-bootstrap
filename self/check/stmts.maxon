@@ -30,19 +30,19 @@ end 'endsInEndlessLoop'
 // keywordTerminator is the word that ends a block by being written as a statement: no statement after it runs, whatever
 // follows. A call of a function that never returns, or a statement that ends on every path, does not count: those are not
 // named by a keyword at the start of the statement.
-function keywordTerminator(tree ast.Tree, s ast.NodeID) returns table.Option with String
+function keywordTerminator(tree ast.Tree, s ast.NodeID) returns Option with String
 	let k = tree.kindOf(s)
-	if k == ast.NodeKind.returnStmt then return table.Option.some("return")
-	if k == ast.NodeKind.throwStmt then return table.Option.some("throw")
-	if k == ast.NodeKind.breakStmt then return table.Option.some("break")
-	if k == ast.NodeKind.continueStmt then return table.Option.some("continue")
+	if k == ast.NodeKind.returnStmt then return Option.some("return")
+	if k == ast.NodeKind.throwStmt then return Option.some("throw")
+	if k == ast.NodeKind.breakStmt then return Option.some("break")
+	if k == ast.NodeKind.continueStmt then return Option.some("continue")
 	if k == ast.NodeKind.exprStmt and tree.kindOf(ast.exprStmtE(tree, id: s)) == ast.NodeKind.panicExpr 'panic'
-		return table.Option.some("panic")
+		return Option.some("panic")
 	end 'panic'
 	if k == ast.NodeKind.exprStmt and ast.exitsProcess(tree, e: ast.exprStmtE(tree, id: s)) 'exit'
-		return table.Option.some("Process.exit")
+		return Option.some("Process.exit")
 	end 'exit'
-	return table.Option.none
+	return Option.none
 end 'keywordTerminator'
 
 // failUnreachable reports the statement that follows a keyword terminator, where the code after it starts.
@@ -572,13 +572,13 @@ function walkedVariable(c Checker, p ast.Project, ms ast.ModuleState, s ast.Node
 end 'walkedVariable'
 
 // innermostParallel is the index of the block of the innermost parallel loop whose body is being checked, or none.
-function innermostParallel(c Checker) returns table.Option with Count
+function innermostParallel(c Checker) returns Option with Count
 	var i = c.blocks.count()
 	while i > 0 'blocks'
 		i = i - 1
-		if c.blocks[i].isParallel then return table.Option.some(i)
+		if c.blocks[i].isParallel then return Option.some(i)
 	end 'blocks'
-	return table.Option.none
+	return Option.none
 end 'innermostParallel'
 
 // requireParallelRead refuses a variable from around a parallel loop that its body names where the iterations cannot all
@@ -1547,7 +1547,7 @@ end 'refuseParallelJump'
 
 // resolveJump is the loop or match that a break or a continue leaves or repeats, or none after it reported why there is
 // none.
-function resolveJump(c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID, label String, isBreak bool, mutates errs diag.ErrorList) returns table.Option with ast.NodeID
+function resolveJump(c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID, label String, isBreak bool, mutates errs diag.ErrorList) returns Option with ast.NodeID
 	var word = "continue"
 	if isBreak then word = "break"
 	var i = c.blocks.count()
@@ -1555,22 +1555,22 @@ function resolveJump(c Checker, p ast.Project, ms ast.ModuleState, s ast.NodeID,
 		i = i - 1
 		let frame = c.blocks[i].clone()
 		if label == "" 'unlabelled'
-			if isBreak or frame.isLoop then return table.Option.some(frame.node)
+			if isBreak or frame.isLoop then return Option.some(frame.node)
 			continue 'blocks'
 		end 'unlabelled'
 		if frame.label != label then continue 'blocks'
 		if not isBreak and not frame.isLoop 'notLoop'
 			failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "'continue' names '{label}', which is not a loop", errs: errs)
-			return table.Option.none
+			return Option.none
 		end 'notLoop'
-		return table.Option.some(frame.node)
+		return Option.some(frame.node)
 	end 'blocks'
 	if label == "" 'noLoop'
 		failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "'{word}' outside a loop", errs: errs)
-		return table.Option.none
+		return Option.none
 	end 'noLoop'
 	failAt(c, p: p, ms: ms, node: s, code: diag.errUnexpectedToken, msg: "no enclosing loop or match is labelled '{label}'", errs: errs)
-	return table.Option.none
+	return Option.none
 end 'resolveJump'
 
 // catching: beginCatching and endCatching surround code whose failures a try catches, and give the errors they fail with.

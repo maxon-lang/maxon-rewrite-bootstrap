@@ -488,25 +488,25 @@ export type TypeEntry
 		return TypeEntry{id: noType, kind: kind, name: name, inferred: false, minVal: z.clone(), maxVal: z, bitsWidth: 0 as Count, hasDecl: false, decl: DeclRef.make(0 as diag.ModuleID, ordinal: 0 as DeclOrdinal), isNoncopyable: false, isService: false, requiresService: false, origin: noType, declaring: false, typeParams: TypeIDList.create(0), typeArgs: TypeIDList.create(0), conforms: TypeIDList.create(0), bounds: ParamBoundList.create(0), fields: FieldInfoList.create(0), cases: CaseInfoList.create(0), hasExplicitRaw: false, rawKind: RawKind.integer, methods: MethodRefList.create(0), sigs: FuncIDList.create(0), boundIface: noType, dropFunc: noFunc, selfParam: noType, paramConvs: ConventionList.create(0), isTuple: false, mutatesCaptures: false, isBrand: false, brandKey: "", supertype: noType, mayBorrow: false, family: noType, refused: false, statesPreconditions: false}
 	end 'make'
 
-	export function findMethod(methodName String) returns table.Option with FuncID
+	export function findMethod(methodName String) returns Option with FuncID
 		for i in 0 upto methods.count() 'each'
-			if methods[i].name == methodName then return table.Option.some(methods[i].func)
+			if methods[i].name == methodName then return Option.some(methods[i].func)
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'findMethod'
 
-	export function findField(fieldName String) returns table.Option with Count
+	export function findField(fieldName String) returns Option with Count
 		for i in 0 upto fields.count() 'each'
-			if fields[i].name == fieldName then return table.Option.some(i)
+			if fields[i].name == fieldName then return Option.some(i)
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'findField'
 
-	export function findCase(caseName String) returns table.Option with Count
+	export function findCase(caseName String) returns Option with Count
 		for i in 0 upto cases.count() 'each'
-			if cases[i].name == caseName then return table.Option.some(i)
+			if cases[i].name == caseName then return Option.some(i)
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'findCase'
 
 	export function effectiveOrigin() returns TypeID
@@ -1636,22 +1636,22 @@ end 'extendsInterface'
 // ancestorBindings are what the associated types of the interface declaration want stand for where it is an interface that
 // the interface have extends, directly or through others, at the associated types that have binds; none where have does not
 // extend it.
-export function ancestorBindings(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns table.Option with TypeIDList
+export function ancestorBindings(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns Option with TypeIDList
 	return ancestorBindingsOf(tt, reads: reads, orig: typeEntry(tt, reads: reads, t: have).effectiveOrigin(), bindings: typeArgsOf(tt, reads: reads, t: have), want: want)
 end 'ancestorBindings'
 
-function ancestorBindingsOf(tt TypeSlot, reads TypeTable, orig TypeID, bindings TypeIDList, want TypeID) returns table.Option with TypeIDList
+function ancestorBindingsOf(tt TypeSlot, reads TypeTable, orig TypeID, bindings TypeIDList, want TypeID) returns Option with TypeIDList
 	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
 		let parent = typeEntry(tt, reads: reads, t: orig).conforms[i]
 		let parentBindings = inheritedBindings(tt, reads: reads, child: orig, bindings: bindings, parent: parent)
 		let parentOrigin = typeEntry(tt, reads: reads, t: parent).effectiveOrigin()
-		if parentOrigin == want then return table.Option.some(parentBindings)
+		if parentOrigin == want then return Option.some(parentBindings)
 		match consumes ancestorBindingsOf(tt, reads: reads, orig: parentOrigin, bindings: parentBindings, want: want) 'deeper'
-			some(found) then return table.Option.some(found)
+			some(found) then return Option.some(found)
 			none then break
 		end 'deeper'
 	end 'parents'
-	return table.Option.none
+	return Option.none
 end 'ancestorBindingsOf'
 
 // isSubtypeOf is whether the ranged alias sub implements sup, directly or through the aliases it implements.
@@ -2647,26 +2647,26 @@ export function typeParamOwnerName(tt TypeSlot, reads TypeTable, ft FuncSlot, fu
 	panic("the type parameter '{typeName(tt, reads: reads, t: param)}' is declared by no type or function")
 end 'typeParamOwnerName'
 
-function typeParamOwnerIn(slot TypeSlot, param TypeID) returns table.Option with String
+function typeParamOwnerIn(slot TypeSlot, param TypeID) returns Option with String
 	for l in 0 upto slot.listCount() 'lists'
 		for i in 0 upto slot.listLength(l) 'types'
 			if slot.entryIn(l, index: i).origin == noType and slot.entryIn(l, index: i).typeParams.contains(param) 'type'
-				return table.Option.some(slot.entryIn(l, index: i).name.clone())
+				return Option.some(slot.entryIn(l, index: i).name.clone())
 			end 'type'
 		end 'types'
 	end 'lists'
-	return table.Option.none
+	return Option.none
 end 'typeParamOwnerIn'
 
-function funcParamOwnerIn(slot FuncSlot, param TypeID) returns table.Option with String
+function funcParamOwnerIn(slot FuncSlot, param TypeID) returns Option with String
 	for l in 0 upto slot.listCount() 'lists'
 		for i in 0 upto slot.listLength(l) 'funcs'
 			if slot.entryIn(l, index: i).generics.contains(param) 'func'
-				return table.Option.some(slot.entryIn(l, index: i).name.clone())
+				return Option.some(slot.entryIn(l, index: i).name.clone())
 			end 'func'
 		end 'funcs'
 	end 'lists'
-	return table.Option.none
+	return Option.none
 end 'funcParamOwnerIn'
 
 // instantiateFunc is the instance of the generic function origin at the type arguments args, given the conformances

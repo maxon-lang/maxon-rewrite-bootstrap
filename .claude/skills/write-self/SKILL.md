@@ -35,13 +35,13 @@ differs from Maxon" are the rules.
 | a closed set of kinds | a `union` with payload cases and methods that `match self` (`ast.Decl` in `self/ast/decls.maxon`), or an `enum`; code over every member matches on every one, or ends an `if` chain in `panic` (`self/resolve/resolve.maxon`) |
 | a reference to a shared thing | a handle: `ast.FuncID`, `ast.TypeID`, `ast.NodeID`, `diag.ModuleID`, an index into a table the owner holds |
 | a compile error | append to a `mutates errs diag.ErrorList` with `diag.pushSiteError` (or `check.checkFail`) and return |
-| a result that can fail | a result union (`LexResult`, `ParseResult`: `ok(...)` / `err(...)`) or `table.Option with T` (`self/table/option.maxon`: nothing is built in), taken with `match consumes` |
+| a result that can fail | a result union (`LexResult`, `ParseResult`: `ok(...)` / `err(...)`) or `Option with T` (the library's core `stdlib/core/Option.maxon`: nothing is built in), taken with `match consumes` |
 | a broken invariant | `panic("what broke")`, also as `try ... otherwise panic("...")` on a cast that cannot fail |
 | an integer of a width | typealiased ranges (`diag.U32`, `ast.U16`); arithmetic that can fail takes `try`, `try x as T otherwise ...` |
 
 Programs use maxon's built-in names (`Array`, `Map`, `push`, `append(other)`, `contains`, `clone()`, `ByteArray`,
 `File.readText(path)` with `FilePath`, `Subprocess.run`), built-ins that fail throw (`try a.pop() otherwise ...`), error
-enums and `throws` exist (README "Errors of the program"), there is no built-in `Option` (`table.Option`), and another
+enums and `throws` exist (README "Errors of the program"), there is no built-in `Option` (the library's core `Option`, named bare), and another
 module's names are always qualified (`ast.Tree`; `minimaxon qualify self` writes missing qualifiers). `minimaxon
 rename` rewrites built-in names by what the checker resolved. New code follows the error style of the code around it
 (result unions in the front end).

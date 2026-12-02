@@ -76,41 +76,41 @@ end 'lineColumns'
 // lineIfEdit is the edit that writes the block if id of t as a single-line if, or nothing where the form does not say the
 // same, the if is not laid out as three lines alone, its header, its one statement and its end, with no comment on them, or
 // the single-line if would be wider than lineIfWidth.
-function lineIfEdit(t ast.Tree, id ast.NodeID, comments Offsets) returns table.Option with Edit
-	if ast.ifStmtIsLine(t, id: id) or ast.ifStmtHasElse(t, id: id) then return table.Option.none
+function lineIfEdit(t ast.Tree, id ast.NodeID, comments Offsets) returns Option with Edit
+	if ast.ifStmtIsLine(t, id: id) or ast.ifStmtHasElse(t, id: id) then return Option.none
 	let thenRef = ast.ifStmtThenRef(t, id: id)
-	if t.listLen(thenRef) != 1 then return table.Option.none
+	if t.listLen(thenRef) != 1 then return Option.none
 	let s = t.listAt(thenRef, index: 0) as ast.NodeID
 	let label = ast.ifStmtLabel(t, id: id)
-	if not takesLine(t, s: s, label: label) then return table.Option.none
+	if not takesLine(t, s: s, label: label) then return Option.none
 	let ifAt = t.startOf(id) as Count
 	var lineBegin = ifAt
 	while lineBegin > 0 and t.text.byteAt(before(lineBegin)) != byteNewline 'lineStart'
 		lineBegin = before(lineBegin)
 	end 'lineStart'
 	let indent = t.text.sliceBytes(lineBegin, endPos: ifAt)
-	if indentEnd(t.text, begin: lineBegin, until: ifAt) != ifAt then return table.Option.none
+	if indentEnd(t.text, begin: lineBegin, until: ifAt) != ifAt then return Option.none
 	let headerEnd = lineEndAt(t.text, at: ifAt)
 	let labelAt = t.labelStart(ast.ifStmtLabelRef(t, id: id)) as Count
 	if ast.labelEnd(t.text, at: labelAt) != trimSpaceUntil(t.text, begin: labelAt, until: headerEnd) or headerEnd >= t.text.byteLength() 'header'
-		return table.Option.none
+		return Option.none
 	end 'header'
 	let stmtLine = after(headerEnd)
 	let stmtAt = t.startOf(s) as Count
-	if stmtAt < stmtLine or t.text.sliceBytes(stmtLine, endPos: stmtAt) != "{indent}\t" then return table.Option.none
+	if stmtAt < stmtLine or t.text.sliceBytes(stmtLine, endPos: stmtAt) != "{indent}\t" then return Option.none
 	let stmtEnd = lineEndAt(t.text, at: stmtAt)
-	if stmtEnd >= t.text.byteLength() then return table.Option.none
+	if stmtEnd >= t.text.byteLength() then return Option.none
 	let endLine = after(stmtEnd)
 	let endStop = trimSpaceUntil(t.text, begin: endLine, until: lineEndAt(t.text, at: endLine))
 	let closing = t.text.sliceBytes(endLine, endPos: endStop)
-	if closing != "{indent}{endWord}" and closing != "{indent}{endWord} '{label}'" then return table.Option.none
-	if holdsOffset(comments, begin: lineBegin, until: endStop) then return table.Option.none
+	if closing != "{indent}{endWord}" and closing != "{indent}{endWord} '{label}'" then return Option.none
+	if holdsOffset(comments, begin: lineBegin, until: endStop) then return Option.none
 	let condAt = ifAt + ifWord.byteLength()
 	let cond = t.text.sliceBytes(condAt, endPos: trimSpaceUntil(t.text, begin: condAt, until: labelAt))
 	let statement = t.text.sliceBytes(stmtAt, endPos: trimSpaceUntil(t.text, begin: stmtAt, until: stmtEnd))
 	let line = "{ifWord}{cond}{thenWord}{statement}"
-	if lineColumns(line, tabs: indent.byteLength()) > lineIfWidth then return table.Option.none
-	return table.Option.some(Edit.make(lineBegin, until: endStop, replacement: "{indent}{line}"))
+	if lineColumns(line, tabs: indent.byteLength()) > lineIfWidth then return Option.none
+	return Option.some(Edit.make(lineBegin, until: endStop, replacement: "{indent}{line}"))
 end 'lineIfEdit'
 
 // singleLineIfEdits writes as a single-line if every block if of src that says the same in that form: an if with no else whose

@@ -79,15 +79,15 @@ let selfDirName = "self"
 let fuzzDirName = "fuzz"
 
 // fuzzFlagValue is what a flag with a value gives, when the argument is that flag.
-function fuzzFlagValue(arg String, prefix String) returns table.Option with String
+function fuzzFlagValue(arg String, prefix String) returns Option with String
 	if hasPrefix(arg, prefix: prefix) 'flag'
-		return table.Option.some(arg.sliceBytes(prefix.byteLength(), endPos: arg.byteLength()).clone())
+		return Option.some(arg.sliceBytes(prefix.byteLength(), endPos: arg.byteLength()).clone())
 	end 'flag'
-	return table.Option.none
+	return Option.none
 end 'fuzzFlagValue'
 
 // fuzzNumber is the number a flag's value writes, or a usage error.
-function fuzzNumber(text String, flag String) returns table.Option with Count
+function fuzzNumber(text String, flag String) returns Option with Count
 	let number = parseSeed(text)
 	if not number.isSome() then printError("{flag} takes a number\n")
 	return number
@@ -95,9 +95,9 @@ end 'fuzzNumber'
 
 // libraryText is the generic code that every generated program starts with, which lives beside the generator's source: the file
 // of the generator the options choose.
-function libraryText(options FuzzOptions) returns table.Option with String
+function libraryText(options FuzzOptions) returns Option with String
 	let selfDir = project.nearestDirectory(selfDirName)
-	if not selfDir.isSome() then return table.Option.none
+	if not selfDir.isSome() then return Option.none
 	let fuzzDir = project.joinPath(selfDir.unwrap(), name: fuzzDirName)
 	return project.readTextFile(project.joinPath(fuzzDir, name: libraryFileOf(options)))
 end 'libraryText'
@@ -142,7 +142,7 @@ type FuzzOptions
 end 'FuzzOptions'
 
 // readFuzzOptions reads the flags after the command, or says why it cannot.
-function readFuzzOptions(args StringArray) returns table.Option with FuzzOptions
+function readFuzzOptions(args StringArray) returns Option with FuzzOptions
 	var options = FuzzOptions.new()
 	var counted = false
 	var scheduled = false
@@ -153,16 +153,16 @@ function readFuzzOptions(args StringArray) returns table.Option with FuzzOptions
 		let keep = fuzzFlagValue(args[i], prefix: commandline.fuzzKeepFlag)
 		if seed.isSome() 'seed'
 			let number = fuzzNumber(seed.unwrap(), flag: "--seed")
-			if not number.isSome() then return table.Option.none
+			if not number.isSome() then return Option.none
 			options.first = number.unwrap()
 		end 'seed' else if count.isSome() 'count'
 			let number = fuzzNumber(count.unwrap(), flag: "--count")
-			if not number.isSome() then return table.Option.none
+			if not number.isSome() then return Option.none
 			options.count = number.unwrap()
 			counted = true
 		end 'count' else if schedules.isSome() 'schedules'
 			let number = fuzzNumber(schedules.unwrap(), flag: "--schedules")
-			if not number.isSome() then return table.Option.none
+			if not number.isSome() then return Option.none
 			options.schedules = number.unwrap()
 			scheduled = true
 		end 'schedules' else if keep.isSome() 'keep'
@@ -181,14 +181,14 @@ function readFuzzOptions(args StringArray) returns table.Option with FuzzOptions
 			options.concurrent = true
 		end 'concurrent' else 'unknown'
 			printError("fuzz: unknown argument {args[i]}\n")
-			return table.Option.none
+			return Option.none
 		end 'unknown'
 	end 'args'
 	if options.services and not counted then options.count = everyGraph
 	if options.concurrent and not scheduled then options.schedules = concurrentScheduleSeeds
 	if options.services and not scheduled then options.schedules = laneScheduleSeeds
 	if options.proofs and options.keep == "" then options.keep = ast.temporaryPath(proofsKeepDirName)
-	return table.Option.some(options)
+	return Option.some(options)
 end 'readFuzzOptions'
 
 // fuzzCommand is `fuzz [--seed=N] [--count=N] [--schedules=N] [--keep=DIR] [--native] [--proofs] [--concurrent] [--services] [--dump]`: it runs
@@ -512,13 +512,13 @@ end 'fail'
 // fixedProgram is the program after the compiler's own fix pass: it removes the handler of each access, and the try of each
 // piece of arithmetic, that the analysis proves cannot fail (E3944), and adds a try that panics to what the generator wrote
 // bare, so the program that is left is what the analysis accepts. With only, the fixes of that kind are the only ones made.
-function fixedProgram(source String, libraries FixLibraries, only table.Option with String) returns String
+function fixedProgram(source String, libraries FixLibraries, only Option with String) returns String
 	var files = project.SourceFiles.create(0)
 	files.push(project.SourceFile.make(generatedPath.clone(), text: source.clone()))
 	var prog = FixProgram.make(generatedPath.clone(), name: generatedPath.clone(), single: true, files: files, candidates: ast.knownTargets())
 	// A generated program is checked in the library tier (runGenerated), so its fixes are made there too.
 	prog.inLibrary = true
-	let outcome = fixProgram(prog, libraries: libraries, expected: table.Option.none, watches: ast.StringList.create(0), only: only)
+	let outcome = fixProgram(prog, libraries: libraries, expected: Option.none, watches: ast.StringList.create(0), only: only)
 	return outcome.files[0].text.clone()
 end 'fixedProgram'
 
@@ -579,12 +579,12 @@ function fuzzWorker(options FuzzOptions, library String) returns ExitCode
 		print("{workerMarker}{seed}\n")
 		let generated = generatedProgram(options, seed: seed, library: library)
 		var source = generated.source.clone()
-		if options.proofs then source = fixedProgram(source, libraries: libraries, only: table.Option.none)
+		if options.proofs then source = fixedProgram(source, libraries: libraries, only: Option.none)
 		var outcome = runGenerated(source, schedules: options.schedules, everySchedule: options.concurrent)
 		if outcome.rejected and outcome.rejectedCode == diag.errNeedlessTry 'needless'
 			// The generator writes a try on every piece of arithmetic, which the analysis may prove cannot fail; what it is
 			// refused for is nothing the program is about, so the program runs without those tries.
-			source = fixedProgram(source, libraries: libraries, only: table.Option.some(check.fixKindUntry.clone()))
+			source = fixedProgram(source, libraries: libraries, only: Option.some(check.fixKindUntry.clone()))
 			outcome = runGenerated(source, schedules: options.schedules, everySchedule: options.concurrent)
 		end 'needless'
 		if outcome.syntaxFail 'syntax'

@@ -454,22 +454,22 @@ end 'invariantFormText'
 
 // rangeSideOf is the side of a comparison that the integer expression e is, with the span its place has in the state s: a
 // constant, or a place moved by a constant whose sum is exact. A sum that may wrap says nothing of its place.
-function rangeSideOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, s Count) returns table.Option with CompareSide
-	if not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: e)) then return table.Option.none
+function rangeSideOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, s Count) returns Option with CompareSide
+	if not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: e)) then return Option.none
 	match consumes rangeConstantOf(r, p: p, ms: ms, e: e) 'constant'
-		some(c) then return table.Option.some(CompareSide.constant(c))
+		some(c) then return Option.some(CompareSide.constant(c))
 		none then break
 	end 'constant'
 	match consumes rangeOffsetOf(r, p: p, ms: ms, e: e) 'offset'
 		some(o) then return rangeOffsetSide(r, p: p, ms: ms, o: o, s: s)
-		none then return table.Option.none
+		none then return Option.none
 	end 'offset'
 end 'rangeSideOf'
 
-function rangeOffsetSide(r Ranges, p ast.Project, ms ast.ModuleState, o Offset, s Count) returns table.Option with CompareSide
-	if not o.exact then return table.Option.none
+function rangeOffsetSide(r Ranges, p ast.Project, ms ast.ModuleState, o Offset, s Count) returns Option with CompareSide
+	if not o.exact then return Option.none
 	let span = rangeSpanAt(r, p: p, ms: ms, s: s, place: o.at, t: typeOf(r, e: o.node))
-	return table.Option.some(CompareSide.placed(o.at.clone(), span: span, by: o.by.clone()))
+	return Option.some(CompareSide.placed(o.at.clone(), span: span, by: o.by.clone()))
 end 'rangeOffsetSide'
 
 // rangeUnproven is the first comparison of the invariant e, whose form rangeInvariantForm accepted, that the state s does not

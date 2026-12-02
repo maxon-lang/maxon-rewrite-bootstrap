@@ -87,13 +87,13 @@ end 'IrFunctionText'
 typealias IrFunctionTexts = Array with IrFunctionText
 
 // firstClaimWord is where the earliest of the words of a claim stands in it.
-function firstClaimWord(text String) returns table.Option with Count
+function firstClaimWord(text String) returns Option with Count
 	for at in 0 upto text.byteLength() 'scan'
 		if matchesAt(text, at: at, needle: hasWord) or matchesAt(text, at: at, needle: callsWord) or matchesAt(text, at: at, needle: doesNotCallWord) 'found'
-			return table.Option.some(at)
+			return Option.some(at)
 		end 'found'
 	end 'scan'
-	return table.Option.none
+	return Option.none
 end 'firstClaimWord'
 
 // parseIrClaim reads what an expect-ir directive says after its marker.

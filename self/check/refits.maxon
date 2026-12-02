@@ -130,16 +130,14 @@ end 'sameCollection'
 // or a tuple whose every column is an integer type that admits the numbers of the let's column. It gives true where the use is
 // the literal built again as target, false where a number does not fit, which it refuses at at in maxon's words, naming
 // the bound of the column that the type does not hold, and none where node is no such use.
-function refitConstant(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, at diag.U32, src ast.TypeID, target ast.TypeID, mutates errs diag.ErrorList) returns table.Option with bool
-	if not sameCollection(p, ms: ms, a: src, b: target) then return table.Option.none
+function refitConstant(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, at diag.U32, src ast.TypeID, target ast.TypeID, mutates errs diag.ErrorList) returns Option with bool
+	if not sameCollection(p, ms: ms, a: src, b: target) then return Option.none
 	let literal = constantLiteral(c, p: p, ms: ms, node: node)
-	if literal == 0 then return table.Option.none
-	if not fitsShape(c, p: p, ms: ms, node: literal, want: target, nested: false) then return table.Option.none
-	if refusedNumber(c, p: p, ms: ms, node: literal, want: target, at: at, errs: errs) 'unfit'
-		return table.Option.some(false)
-	end 'unfit'
+	if literal == 0 then return Option.none
+	if not fitsShape(c, p: p, ms: ms, node: literal, want: target, nested: false) then return Option.none
+	if refusedNumber(c, p: p, ms: ms, node: literal, want: target, at: at, errs: errs) then return Option.some(false)
 	if isLibraryMap(p, ms: ms, t: target) and not recordMapInit(c, p: p, ms: ms, node: node, at: at, t: target) 'noInit'
-		return table.Option.none
+		return Option.none
 	end 'noInit'
 	let e = ast.through(ms.tree(), e: node)
 	recordType(c, e: node, t: target)
@@ -147,7 +145,7 @@ function refitConstant(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	var name = nameInfoOf(c.typing, node: e).clone()
 	name.refit = literal
 	c.typing.names.insert(e as Count, value: name)
-	return table.Option.some(true)
+	return Option.some(true)
 end 'refitConstant'
 
 // fitsShape is whether the literal at node can be built again as want: a number as an integer type, and a tuple, an

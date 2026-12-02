@@ -6,7 +6,7 @@ function libraryHeads() returns LibraryHeads
 	var modules = CountList.create(0)
 	modules.push(10)
 	modules.push(11)
-	return LibraryHeads.make(modules, heads: heads, core: table.Option.some(0 as Count))
+	return LibraryHeads.make(modules, heads: heads, core: Option.some(0 as Count))
 end 'libraryHeads'
 
 function wordsText(words ast.StringList) returns String
@@ -101,7 +101,7 @@ function groupedHeads() returns LibraryHeads
 	for place in 10 upto 15 'places'
 		modules.push(place)
 	end 'places'
-	return LibraryHeads.make(modules, heads: heads, core: table.Option.some(0 as Count))
+	return LibraryHeads.make(modules, heads: heads, core: Option.some(0 as Count))
 end 'groupedHeads'
 
 // namedBy is the places of the modules of the grouped library that a text names, each followed by a space.

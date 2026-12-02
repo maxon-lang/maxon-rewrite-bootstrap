@@ -7,38 +7,38 @@
 // extensionKey is the key under which the extensions of the type t are filed, or none for a type no extension can name:
 // the declaration of a type, an enum, a union or a built-in generic type, String, bool, for every integer the one
 // anonymous integer type that `int` names, and for every float the one that `float` names.
-export function extensionKey(p Project, ms ModuleState, t TypeID) returns table.Option with TypeID
+export function extensionKey(p Project, ms ModuleState, t TypeID) returns Option with TypeID
 	return match typeKind(ms.types, reads: p.types, t: t) 'k'
-		record gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		enumTy gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		unionTy gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinArray gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinSlotKey gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinLogSink gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinVector128 gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinVector256 gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinFrozen gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinCursor gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinView gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinGroups gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinPromise gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinReply gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinService gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		builtinOwner gives table.Option.some(originOf(ms.types, reads: p.types, t: t))
-		primBool gives table.Option.some(p.builtins.boolTy)
-		primString gives table.Option.some(p.builtins.stringTy)
-		primCharacter gives table.Option.some(p.builtins.characterTy)
-		primCString gives table.Option.some(p.builtins.cStringTy)
-		intRange gives table.Option.some(p.builtins.anon64Ty)
-		constInt gives table.Option.some(p.builtins.anon64Ty)
-		invalid gives table.Option.none
-		primVoid gives table.Option.none
-		primNever gives table.Option.none
-		typeParam gives table.Option.none
-		interfaceTy gives table.Option.none
-		floatRange gives table.Option.some(p.builtins.anonFloatTy)
-		constFloat gives table.Option.some(p.builtins.anonFloatTy)
-		funcTy gives table.Option.none
+		record gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		enumTy gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		unionTy gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinArray gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinSlotKey gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinLogSink gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinVector128 gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinVector256 gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinFrozen gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinCursor gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinView gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinGroups gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinPromise gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinReply gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinService gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		builtinOwner gives Option.some(originOf(ms.types, reads: p.types, t: t))
+		primBool gives Option.some(p.builtins.boolTy)
+		primString gives Option.some(p.builtins.stringTy)
+		primCharacter gives Option.some(p.builtins.characterTy)
+		primCString gives Option.some(p.builtins.cStringTy)
+		intRange gives Option.some(p.builtins.anon64Ty)
+		constInt gives Option.some(p.builtins.anon64Ty)
+		invalid gives Option.none
+		primVoid gives Option.none
+		primNever gives Option.none
+		typeParam gives Option.none
+		interfaceTy gives Option.none
+		floatRange gives Option.some(p.builtins.anonFloatTy)
+		constFloat gives Option.some(p.builtins.anonFloatTy)
+		funcTy gives Option.none
 	end 'k'
 end 'extensionKey'
 
@@ -52,23 +52,23 @@ end 'methodIn'
 
 // aliasIn is the typealias of that name that the module's extensions add to the type owner, or the static let where isStatic,
 // or none.
-function aliasIn(module diag.ModuleID, tables ModuleTables, owner TypeID, name String, isStatic bool) returns table.Option with DeclRef
+function aliasIn(module diag.ModuleID, tables ModuleTables, owner TypeID, name String, isStatic bool) returns Option with DeclRef
 	for i in 0 upto tables.extAliasCount() 'each'
 		if tables.extAlias(i).owner == owner and tables.extAlias(i).name == name and tables.extAlias(i).isStatic == isStatic 'hit'
-			return table.Option.some(DeclRef.make(module, ordinal: tables.extAlias(i).ordinal))
+			return Option.some(DeclRef.make(module, ordinal: tables.extAlias(i).ordinal))
 		end 'hit'
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'aliasIn'
 
 // bodyAlias is the typealias that the body of the declaration of the type t declares under that name, or none: a type that
 // has no declaration, as Array, declares none.
-export function bodyAlias(p Project, ms ModuleState, t TypeID, member String) returns table.Option with DeclRef
+export function bodyAlias(p Project, ms ModuleState, t TypeID, member String) returns Option with DeclRef
 	let origin = originOf(ms.types, reads: p.types, t: t)
-	if not typeEntry(ms.types, reads: p.types, t: origin).hasDecl then return table.Option.none
+	if not typeEntry(ms.types, reads: p.types, t: origin).hasDecl then return Option.none
 	let owner = typeEntry(ms.types, reads: p.types, t: origin).decl.clone()
 	let key = nestedAliasName(typeEntry(ms.types, reads: p.types, t: origin).name, name: member)
-	var found as table.Option with DeclOrdinal
+	var found as Option with DeclOrdinal
 	if owner.module == diag.stdlibID 'std'
 		found = p.stdlib.names.copied(key)
 	end 'std' else 'module'
@@ -76,23 +76,23 @@ export function bodyAlias(p Project, ms ModuleState, t TypeID, member String) re
 	end 'module'
 	match consumes found 'declared'
 		some(ord) then return aliasOfBody(p, owner: owner, ref: DeclRef.make(owner.module, ordinal: ord))
-		none then return table.Option.none
+		none then return Option.none
 	end 'declared'
 end 'bodyAlias'
 
 // aliasOfBody is the declaration at ref, when it is a typealias that the body of the declaration owner declares, and not one of
 // its extensions.
-function aliasOfBody(p Project, owner DeclRef, ref DeclRef) returns table.Option with DeclRef
+function aliasOfBody(p Project, owner DeclRef, ref DeclRef) returns Option with DeclRef
 	if declKindOf(p, ref: ref) == DeclKind.aliasDecl and declaresAliasNode(moduleDecl(p, ref: owner), id: declNodeID(p, ref: ref)) 'alias'
-		return table.Option.some(ref.clone())
+		return Option.some(ref.clone())
 	end 'alias'
 	if declKindOf(p, ref: ref) == DeclKind.unionDecl and isMessageUnion(declName(p, ref: ref)) 'messages'
-		return table.Option.some(ref.clone())
+		return Option.some(ref.clone())
 	end 'messages'
 	if declKindOf(p, ref: ref) == DeclKind.enumDecl and isUnionCasesCompanion(declName(p, ref: ref)) 'companion'
-		return table.Option.some(ref.clone())
+		return Option.some(ref.clone())
 	end 'companion'
-	return table.Option.none
+	return Option.none
 end 'aliasOfBody'
 
 // isRefusedExtensionAlias is whether the typealias at the ordinal is one that an extension declares and that was refused, which
@@ -224,13 +224,13 @@ end 'outranked'
 // value of the type recv, which implements the interfaces have: recv, then the associated types that the one of them that
 // is the extended interface binds, at recv's type arguments. They are none where no conformance of recv binds each of them:
 // one that binds no associated type, which the conformance check refuses (E3016), so that a use of it is a consequence.
-export function interfaceExtensionArgs(p Project, mutates ms ModuleState, recv TypeID, have TypeIDList, fid FuncID) returns table.Option with TypeIDList
+export function interfaceExtensionArgs(p Project, mutates ms ModuleState, recv TypeID, have TypeIDList, fid FuncID) returns Option with TypeIDList
 	var args = TypeIDList.create(0)
 	args.push(recv)
 	let origin = funcEntry(ms.funcs, funcReads: p.funcs, f: fid).extendedIface
 	args.append(extendedBindings(p, ms: ms, recv: recv, have: have, origin: origin))
-	if args.count() != funcEntry(ms.funcs, funcReads: p.funcs, f: fid).generics.count() then return table.Option.none
-	return table.Option.some(args)
+	if args.count() != funcEntry(ms.funcs, funcReads: p.funcs, f: fid).generics.count() then return Option.none
+	return Option.some(args)
 end 'interfaceExtensionArgs'
 
 // extendedBindings are the associated types of the interface origin that the interface of have that is origin, or extends it,
@@ -426,13 +426,13 @@ end 'boxConformance'
 // in the table; a parameter comes from the caller, whose value of the interface may hold any type, so a position that a
 // parameter names is never widened, nor one that a result names inside another type, whose value would have to be made
 // anew. None where t is not widened to iface.
-export function widening(p Project, mutates ms ModuleState, from diag.ModuleID, t TypeID, iface TypeID) returns table.Option with Widening
+export function widening(p Project, mutates ms ModuleState, from diag.ModuleID, t TypeID, iface TypeID) returns Option with Widening
 	if typeKind(ms.types, reads: p.types, t: iface) != TypeKind.interfaceTy or isInterfaceHandle(ms.types, reads: p.types, t: iface) 'notAnInterface'
-		return table.Option.none
+		return Option.none
 	end 'notAnInterface'
 	// A String's or a Character's method takes its receiver as words a table passes through a routine of its own.
 	if t == p.builtins.stringTy or t == p.builtins.characterTy or typeArgsOf(ms.types, reads: p.types, t: iface).count() == 0 'unwidened'
-		return table.Option.none
+		return Option.none
 	end 'unwidened'
 	let wantOrig = originOf(ms.types, reads: p.types, t: iface)
 	let written = seenInterfaces(p, ms: ms, from: from, t: t)
@@ -447,16 +447,16 @@ export function widening(p Project, mutates ms ModuleState, from diag.ModuleID, 
 			refused(_) then continue 'each'
 		end 'results'
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'widening'
 
 // declaredWidening is the widening of the requirements' results, by the declaration that code in the module from sees
 // say t implements have; none where it sees none, or two.
-function declaredWidening(p Project, mutates ms ModuleState, from diag.ModuleID, t TypeID, have TypeID, consumes results Widening) returns table.Option with Widening
+function declaredWidening(p Project, mutates ms ModuleState, from diag.ModuleID, t TypeID, have TypeID, consumes results Widening) returns Option with Widening
 	return match consumes conformanceSource(p, ms: ms, from: from, t: t, iface: have) 'source'
-		found(c) gives table.Option.some(Widening.make(have, source: c, from: results.from, heldAt: results.heldAt))
-		absent gives table.Option.none
-		ambiguous(_, _) gives table.Option.none
+		found(c) gives Option.some(Widening.make(have, source: c, from: results.from, heldAt: results.heldAt))
+		absent gives Option.none
+		ambiguous(_, _) gives Option.none
 	end 'source'
 end 'declaredWidening'
 
@@ -549,8 +549,8 @@ end 'heldOnly'
 
 // conformerBindings are the types the interface instance have binds for the associated types of the interface declaration
 // want, which it is an instance of or extends, or none.
-function conformerBindings(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns table.Option with TypeIDList
-	if originOf(tt, reads: reads, t: have) == want then return table.Option.some(typeArgsOf(tt, reads: reads, t: have))
+function conformerBindings(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns Option with TypeIDList
+	if originOf(tt, reads: reads, t: have) == want then return Option.some(typeArgsOf(tt, reads: reads, t: have))
 	return ancestorBindings(tt, reads: reads, have: have, want: want)
 end 'conformerBindings'
 
@@ -780,11 +780,11 @@ export function inheritedBindings(tt TypeSlot, reads TypeTable, child TypeID, bi
 end 'inheritedBindings'
 
 // requirementIndex is the place of the requirement sig among reqs, or none.
-export function requirementIndex(reqs RequirementList, sig FuncID) returns table.Option with Count
+export function requirementIndex(reqs RequirementList, sig FuncID) returns Option with Count
 	for i in 0 upto reqs.count() 'each'
-		if reqs[i].sig == sig then return table.Option.some(i)
+		if reqs[i].sig == sig then return Option.some(i)
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'requirementIndex'
 
 // requirementSlot is the place of the requirement sig in the table of a value of the interface iface.
@@ -818,7 +818,7 @@ function methodOf(p Project, ms ModuleState, module diag.ModuleID, owner TypeID,
 	return methodIn(p.modules[modIndex(module)].tables, owner: owner, name: name)
 end 'methodOf'
 
-function aliasOf(p Project, ms ModuleState, module diag.ModuleID, owner TypeID, name String, isStatic bool) returns table.Option with DeclRef
+function aliasOf(p Project, ms ModuleState, module diag.ModuleID, owner TypeID, name String, isStatic bool) returns Option with DeclRef
 	if module == ms.module then return aliasIn(module, tables: ms.tables, owner: owner, name: name, isStatic: isStatic)
 	p.modules[modIndex(module)].tables.requireHeld()
 	return aliasIn(module, tables: p.modules[modIndex(module)].tables, owner: owner, name: name, isStatic: isStatic)
@@ -893,7 +893,7 @@ export let fixKindName = "name"
 
 // extensionHostOf is the module of the library, other than from, whose extensions add a member of the name, when exactly one
 // does. It reads what the modules declare as they are parsed, which every module may, so it holds nothing back.
-export function extensionHostOf(p Project, from diag.ModuleID, name String) returns table.Option with diag.ModuleID
+export function extensionHostOf(p Project, from diag.ModuleID, name String) returns Option with diag.ModuleID
 	var hosts = 0 as Count
 	var host = from
 	for candidate in p.modules 'modules'
@@ -903,8 +903,8 @@ export function extensionHostOf(p Project, from diag.ModuleID, name String) retu
 			host = candidate.id
 		end 'adds'
 	end 'modules'
-	if hosts == 1 then return table.Option.some(host)
-	return table.Option.none
+	if hosts == 1 then return Option.some(host)
+	return Option.none
 end 'extensionHostOf'
 
 // addsMember is whether an extension of the module adds a member of the name.
@@ -923,13 +923,13 @@ end 'addsMember'
 // another module writes to name the module: the first declaration that is not private and is an enum, a typealias or a type
 // with no type parameters, which a bare name stands for. A nested typealias is a declaration of its own, under a dotted name
 // that no bare name writes.
-export function namedTypeOf(m Module) returns table.Option with String
+export function namedTypeOf(m Module) returns Option with String
 	for decl in m.decls 'decls'
 		if decl.level() != Visibility.unexported and namesWholeType(decl) and not decl.name().contains(".") 'named'
-			return table.Option.some(decl.name())
+			return Option.some(decl.name())
 		end 'named'
 	end 'decls'
-	return table.Option.none
+	return Option.none
 end 'namedTypeOf'
 
 function namesWholeType(d Decl) returns bool

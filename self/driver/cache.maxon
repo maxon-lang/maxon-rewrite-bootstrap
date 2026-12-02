@@ -141,7 +141,7 @@ end 'compilerIdentity'
 let buildIdField = "minimaxon build id 00000000000000000000000000000000"
 
 // builtId is the build ID the link wrote into buildIdField, or none where the zeros are still there.
-function builtId() returns table.Option with table.Digest
+function builtId() returns Option with table.Digest
 	let field = buildIdField
 	let start = backend.buildIdPrefix.byteLength()
 	var hi = 0 as Word64
@@ -155,7 +155,7 @@ function builtId() returns table.Option with table.Digest
 		end 'decimal' else if c >= 97 and c <= 102 'letter'
 			v = (c - 87) as Word64
 		end 'letter' else 'other'
-			return table.Option.none
+			return Option.none
 		end 'other'
 		if c != 48 then any = true
 		if i < 16 'high'
@@ -164,8 +164,8 @@ function builtId() returns table.Option with table.Digest
 			lo = (lo shl 4) or v
 		end 'low'
 	end 'digits'
-	if not any then return table.Option.none
-	return table.Option.some(table.Digest.make(hi, lo: lo))
+	if not any then return Option.none
+	return Option.some(table.Digest.make(hi, lo: lo))
 end 'builtId'
 
 // CacheSetup is how a compile uses the cache: its directory (none when the compile uses no cache), the digest of what every
@@ -180,13 +180,13 @@ type CacheSetup
 	// their entries before it is lowered; a compile whose module then makes another is done again without (finishCompile).
 	var speculates as bool
 	// now is the file system's time when the compile began, which an entry's time is held to, or none where it cannot be read.
-	var now as table.Option with Count
+	var now as Option with Count
 
 	static function off() returns CacheSetup
-		return CacheSetup{dir: "", base: table.Digest.none(), verifies: false, speculates: false, now: table.Option.none}
+		return CacheSetup{dir: "", base: table.Digest.none(), verifies: false, speculates: false, now: Option.none}
 	end 'off'
 
-	static function make(consumes dir String, consumes base table.Digest, verifies bool, speculates bool, consumes now table.Option with Count) returns CacheSetup
+	static function make(consumes dir String, consumes base table.Digest, verifies bool, speculates bool, consumes now Option with Count) returns CacheSetup
 		return CacheSetup{dir: dir, base: base, verifies: verifies, speculates: speculates, now: now}
 	end 'make'
 
@@ -479,7 +479,7 @@ end 'shownOf'
 // CachedEntry is an entry of the cache as a compile found it: the summary of the module it was made for and its unit's bytes,
 // with their digest.
 // FoundEntry is the entry found under a module's key, or none.
-typealias FoundEntry = table.Option with CachedEntry
+typealias FoundEntry = Option with CachedEntry
 
 type CachedEntry
 	var summary as table.Digest
@@ -497,10 +497,10 @@ end 'entryPath'
 
 // readEntry is the entry of the cache at dir under key, or nothing when there is none, or a file there that is no whole entry
 // of this layout under that key, which is then no entry.
-function readEntry(setup CacheSetup, key table.Digest) returns table.Option with CachedEntry
+function readEntry(setup CacheSetup, key table.Digest) returns Option with CachedEntry
 	let dir = setup.dir.clone()
-	let path = try FilePath.from(entryPath(dir, key: key)) otherwise return table.Option.none
-	let text = try File.readText(path) otherwise return table.Option.none
+	let path = try FilePath.from(entryPath(dir, key: key)) otherwise return Option.none
+	let text = try File.readText(path) otherwise return Option.none
 	markUsed(setup.now, path: entryPath(dir, key: key), bytes: text)
 	var r = table.ByteReader.of(text)
 	let magic = r.text()
@@ -510,9 +510,9 @@ function readEntry(setup CacheSetup, key table.Digest) returns table.Option with
 	let check = r.digest()
 	let payload = r.text()
 	if r.broken or not r.atEnd() or magic != entryMagic or format != entryFormat or not found.equals(key) 'none'
-		return table.Option.none
+		return Option.none
 	end 'none'
-	return table.Option.some(CachedEntry.make(summary, check: check, payload: payload))
+	return Option.some(CachedEntry.make(summary, check: check, payload: payload))
 end 'readEntry'
 
 // writeEntry keeps unit, of a module whose summary is summary, in the cache at dir under key: written whole to a file of its
@@ -534,7 +534,7 @@ function writeEntry(dir String, key table.Digest, summary table.Digest, unit bac
 end 'writeEntry'
 
 // unitOf is the unit that the entry found under key holds.
-function unitOf(found table.Option with CachedEntry, dir String, key table.Digest) returns backend.CodeUnit
+function unitOf(found Option with CachedEntry, dir String, key table.Digest) returns backend.CodeUnit
 	return match found 'f'
 		some(entry) gives unitIn(entry, dir: dir, key: key)
 		none panic("driver: the unit of an entry that was not found")
@@ -556,7 +556,7 @@ end 'unitIn'
 
 // holdToEntry holds unit, which the emit of the module at path made where the compile verifies the cache, to the unit of the
 // entry found under its key: a difference is a fault of the key, which leaves out something the unit is made from.
-function holdToEntry(found table.Option with CachedEntry, unit backend.CodeUnit, path String)
+function holdToEntry(found Option with CachedEntry, unit backend.CodeUnit, path String)
 	var body = table.ByteWriter.new()
 	backend.writeUnit(unit, w: body)
 	let made = String.from(body.bytes)
@@ -573,7 +573,7 @@ end 'holdToEntry'
 // them, and how far its stages run.
 type CachePlan
 	var key as table.Digest
-	var found as table.Option with CachedEntry
+	var found as Option with CachedEntry
 	var reach as Reach
 	// speculated is the summary the module is taken to make, where its key finds no entry and speculationKey a summary.
 	var speculated as bool
@@ -720,17 +720,17 @@ function speculationPath(dir String, key table.Digest) returns String
 end 'speculationPath'
 
 // readSpeculation is the summary kept under key, or nothing.
-function readSpeculation(setup CacheSetup, key table.Digest) returns table.Option with table.Digest
+function readSpeculation(setup CacheSetup, key table.Digest) returns Option with table.Digest
 	let dir = setup.dir.clone()
-	let path = try FilePath.from(speculationPath(dir, key: key)) otherwise return table.Option.none
-	let text = try File.readText(path) otherwise return table.Option.none
+	let path = try FilePath.from(speculationPath(dir, key: key)) otherwise return Option.none
+	let text = try File.readText(path) otherwise return Option.none
 	markUsed(setup.now, path: speculationPath(dir, key: key), bytes: text)
 	var r = table.ByteReader.of(text)
 	let magic = r.text()
 	let found = r.digest()
 	let summary = r.digest()
-	if r.broken or not r.atEnd() or magic != entryMagic or not found.equals(key) then return table.Option.none
-	return table.Option.some(summary)
+	if r.broken or not r.atEnd() or magic != entryMagic or not found.equals(key) then return Option.none
+	return Option.some(summary)
 end 'readSpeculation'
 
 // writeSpeculation keeps the summary a module made under key, written whole and renamed over its name.
@@ -763,19 +763,19 @@ end 'temporarySuffix'
 
 // fileTime is the time the file at path was last written, in seconds on the file system's clock, or none where there is no
 // such file or it cannot be read.
-function fileTime(path String) returns table.Option with Count
-	let at = try FilePath.from(path) otherwise return table.Option.none
-	let info = try File.info(at) otherwise return table.Option.none
-	return table.Option.some(info.modifiedTime as Count)
+function fileTime(path String) returns Option with Count
+	let at = try FilePath.from(path) otherwise return Option.none
+	let info = try File.info(at) otherwise return Option.none
+	return Option.some(info.modifiedTime as Count)
 end 'fileTime'
 
 // fileSystemNow is the file system's time now, as the time of a file of the cache at dir that this process writes and
 // deletes, or none where it cannot: each call names its own (temporarySuffix), so two compiles never write one.
-function fileSystemNow(dir String) returns table.Option with Count
-	if dir == "" then return table.Option.none
+function fileSystemNow(dir String) returns Option with Count
+	if dir == "" then return Option.none
 	let path = project.joinPath(dir, name: "{clockName}{temporarySuffix()}")
-	let at = try FilePath.from(path) otherwise return table.Option.none
-	try File.writeText(at.clone(), content: "") otherwise return table.Option.none
+	let at = try FilePath.from(path) otherwise return Option.none
+	try File.writeText(at.clone(), content: "") otherwise return Option.none
 	let now = fileTime(path)
 	try File.delete(at) otherwise ignore
 	return now
@@ -791,7 +791,7 @@ end 'needsRefresh'
 // compile that has none (it cannot read it) does not: where its time is older than the refresh allows, it is written again
 // whole, as any write of the cache is, so that a reader meets the old bytes or the same new ones. A write that fails leaves the
 // use unrecorded, which can cost a trim that comes too early, so a miss, and never a wrong build.
-function markUsed(at table.Option with Count, path String, bytes String)
+function markUsed(at Option with Count, path String, bytes String)
 	var now = 0 as Count
 	match at 'n'
 		some(t) then now = t
@@ -806,7 +806,7 @@ function markUsed(at table.Option with Count, path String, bytes String)
 end 'markUsed'
 
 // trimDue is whether a trim that was last done at stamp, where there was one, is due at now (trimIntervalSeconds).
-function trimDue(stamp table.Option with Count, now Count) returns bool
+function trimDue(stamp Option with Count, now Count) returns bool
 	return match stamp 's'
 		some(t) gives now < t or now - t >= trimIntervalSeconds
 		none gives true
@@ -1000,7 +1000,7 @@ end 'checkedPath'
 // CheckedEntry is the checked state of a module as a compile found it: its bytes and their digest, which its load holds them
 // to. CheckedFile is the file of the one that the order found under a module's checked key, which the module's bodies read
 // and load, on the module's own core; FoundChecked is it, or none.
-typealias FoundChecked = table.Option with CheckedFile
+typealias FoundChecked = Option with CheckedFile
 
 type CheckedFile
 	var path as String
@@ -1021,20 +1021,20 @@ end 'CheckedEntry'
 
 // readChecked is the checked state that the cache holds under key, or none where it holds none, or a file there that is no
 // whole entry of this layout under that key.
-function readChecked(setup CacheSetup, key table.Digest) returns table.Option with CheckedEntry
+function readChecked(setup CacheSetup, key table.Digest) returns Option with CheckedEntry
 	let dir = setup.dir.clone()
-	let path = try FilePath.from(checkedPath(dir, key: key)) otherwise return table.Option.none
-	let text = try File.readText(path) otherwise return table.Option.none
+	let path = try FilePath.from(checkedPath(dir, key: key)) otherwise return Option.none
+	let text = try File.readText(path) otherwise return Option.none
 	markUsed(setup.now, path: checkedPath(dir, key: key), bytes: text)
 	var r = table.ByteReader.of(text)
 	var check = table.Digest.none()
 	match consumes checkedPayload(r, key: key) 'payload'
 		some(d) then check = d
-		none then return table.Option.none
+		none then return Option.none
 	end 'payload'
 	let payload = r.text()
-	if r.broken or not r.atEnd() then return table.Option.none
-	return table.Option.some(CheckedEntry.make(check, payload: payload))
+	if r.broken or not r.atEnd() then return Option.none
+	return Option.some(CheckedEntry.make(check, payload: payload))
 end 'readChecked'
 
 // findChecked is the file of the checked state that the cache holds under key, or none, for the bodies of the module to read
@@ -1064,13 +1064,13 @@ end 'refreshChecked'
 
 // checkedPayload reads the head of a checked state's file under key, up to its payload, which is left as the rest of the
 // file: the payload's digest, or none for a file that is no whole entry of this layout under that key.
-function checkedPayload(mutates r table.ByteReader, key table.Digest) returns table.Option with table.Digest
+function checkedPayload(mutates r table.ByteReader, key table.Digest) returns Option with table.Digest
 	let magic = r.text()
 	let format = r.count()
 	let found = r.digest()
 	let check = r.digest()
-	if r.broken or magic != checkedMagic or format != checkedFormat or not found.equals(key) then return table.Option.none
-	return table.Option.some(check)
+	if r.broken or magic != checkedMagic or format != checkedFormat or not found.equals(key) then return Option.none
+	return Option.some(check)
 end 'checkedPayload'
 
 // writeChecked keeps the checked state payload under key, written whole and renamed over its name, as every entry is.

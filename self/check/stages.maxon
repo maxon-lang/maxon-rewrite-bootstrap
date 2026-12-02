@@ -34,7 +34,7 @@ end 'ModuleState'
 // EntryPlan is what the declarations of every module decide about the program's entry function, which the task that orders
 // the modules finds: the module whose declare checks it, and whether the program needs one that no module declares.
 export type EntryPlan
-	export var module as table.Option with Count
+	export var module as Option with Count
 	export var missing as bool
 	// makesProgram is whether the compile makes an executable, which needs a main even in the runtime's own project.
 	export var makesProgram as bool
@@ -42,7 +42,7 @@ export type EntryPlan
 	export var name as String
 
 	export static function none(makesProgram bool) returns EntryPlan
-		return EntryPlan{module: table.Option.none, missing: false, makesProgram: makesProgram, name: ""}
+		return EntryPlan{module: Option.none, missing: false, makesProgram: makesProgram, name: ""}
 	end 'none'
 end 'EntryPlan'
 
@@ -205,7 +205,7 @@ end 'projectEntry'
 
 // firstEntryModule is the module whose entry function comes first in the order of the program's files, or none where no module
 // declares one.
-function firstEntryModule(plan EntryPlan, p ast.Project, order ModuleOrder) returns table.Option with Count
+function firstEntryModule(plan EntryPlan, p ast.Project, order ModuleOrder) returns Option with Count
 	var found = false
 	var first = 0 as Count
 	var firstOrder = ""
@@ -219,11 +219,11 @@ function firstEntryModule(plan EntryPlan, p ast.Project, order ModuleOrder) retu
 			found = true
 		end 'earlier'
 	end 'each'
-	if found then return table.Option.some(first)
-	return table.Option.none
+	if found then return Option.some(first)
+	return Option.none
 end 'firstEntryModule'
 
-function isModule(found table.Option with Count, modIdx Count) returns bool
+function isModule(found Option with Count, modIdx Count) returns bool
 	return match found 'o'
 		some(m) gives m == modIdx
 		none gives false

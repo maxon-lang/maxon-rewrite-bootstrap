@@ -247,7 +247,7 @@ end 'checkInterpolation'
 let stringableBound = "Stringable"
 
 // constantOf is the constant that a name written as an expression stands for, if it is one.
-function constantOf(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns table.Option with ast.ConstValue
+function constantOf(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns Option with ast.ConstValue
 	return ast.declConst(p, ms: ms, ref: ref)
 end 'constantOf'
 
@@ -481,7 +481,7 @@ function closureReceiver(mutates c Checker, p ast.Project, mutates ms ast.Module
 end 'closureReceiver'
 
 // foldOp is the value of an operator on two constants, or none after it reported why the operator gives none.
-function foldOp(c Checker, off diag.U32, rightOff diag.U32, op String, a ast.I128, b ast.I128, mutates errs diag.ErrorList) returns table.Option with ast.I128
+function foldOp(c Checker, off diag.U32, rightOff diag.U32, op String, a ast.I128, b ast.I128, mutates errs diag.ErrorList) returns Option with ast.I128
 	var r = ast.I128.zero()
 	if op == "+" 'add'
 		r = a.add(b)
@@ -492,7 +492,7 @@ function foldOp(c Checker, off diag.U32, rightOff diag.U32, op String, a ast.I12
 	end 'mul' else if op == "/" or op == "mod" 'div'
 		if b.isZero() 'zero'
 			checkFail(c.modID, off: off, code: diag.errDivisionByZero, msg: diag.divisionByProvableZero(op), errs: errs)
-			return table.Option.none
+			return Option.none
 		end 'zero'
 		if op == "/" 'quotient'
 			r = ast.quoTrunc(a, b: b)
@@ -509,15 +509,15 @@ function foldOp(c Checker, off diag.U32, rightOff diag.U32, op String, a ast.I12
 		return foldShift(c, off: rightOff, op: op, a: a, b: b, errs: errs)
 	end 'shift' else 'unknown'
 		checkFail(c.modID, off: off, code: diag.errUnsupported, msg: "cannot fold '{op}'", errs: errs)
-		return table.Option.none
+		return Option.none
 	end 'unknown'
 	return checkedFold(c, off: off, r: r, errs: errs)
 end 'foldOp'
 
-function foldShift(c Checker, off diag.U32, op String, a ast.I128, b ast.I128, mutates errs diag.ErrorList) returns table.Option with ast.I128
+function foldShift(c Checker, off diag.U32, op String, a ast.I128, b ast.I128, mutates errs diag.ErrorList) returns Option with ast.I128
 	if b.isNeg() 'negative'
 		checkFail(c.modID, off: off, code: diag.errShiftCountNegative, msg: diag.shiftCountNegative(b.toString()), errs: errs)
-		return table.Option.none
+		return Option.none
 	end 'negative'
 	var count = shiftLimit
 	if b.lt(ast.I128.fromCount(shiftLimit)) then count = b.lo
@@ -529,12 +529,12 @@ function foldShift(c Checker, off diag.U32, op String, a ast.I128, b ast.I128, m
 end 'foldShift'
 
 // checkedFold is a folded value, refused where it is past the 64 bits that a word holds.
-function checkedFold(c Checker, off diag.U32, consumes r ast.I128, mutates errs diag.ErrorList) returns table.Option with ast.I128
+function checkedFold(c Checker, off diag.U32, consumes r ast.I128, mutates errs diag.ErrorList) returns Option with ast.I128
 	if r.lt(ast.I128.i64Min()) or r.gt(ast.I128.u64Max()) 'past'
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "the constant expression overflows 64 bits", errs: errs)
-		return table.Option.none
+		return Option.none
 	end 'past'
-	return table.Option.some(r)
+	return Option.some(r)
 end 'checkedFold'
 
 // setOperand records the arithmetic of an operator or a cast, which every one that types has, so that the lowering finds

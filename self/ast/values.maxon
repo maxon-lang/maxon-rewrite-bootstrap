@@ -26,7 +26,7 @@ let utf8ContinuationSpan = 64 as Count
 
 // charLitCodepoint is the code point of a character literal whose cluster is one code point, which is what it is beside an
 // integer; a cluster of several has none.
-export function charLitCodepoint(t Tree, id NodeID) returns table.Option with Count
+export function charLitCodepoint(t Tree, id NodeID) returns Option with Count
 	let text = charLitText(t, id: id)
 	let first = text.byteAt(0) as Count
 	var length = 1 as Count
@@ -41,11 +41,11 @@ export function charLitCodepoint(t Tree, id NodeID) returns table.Option with Co
 		length = 2
 		cp = first and 0x1F
 	end 'two'
-	if length != text.byteLength() then return table.Option.none
+	if length != text.byteLength() then return Option.none
 	for i in 1 upto length 'continuation'
 		cp = try cp * utf8ContinuationSpan + ((text.byteAt(i) as Count) and utf8ContinuationBits) otherwise panic("ast: a code point past a word")
 	end 'continuation'
-	return table.Option.some(cp)
+	return Option.some(cp)
 end 'charLitCodepoint'
 
 // floatLitBits is the double of a float literal, its sign flipped when it is written with a minus.
@@ -65,13 +65,13 @@ end 'intLitValue'
 // nestedTextParts is the parts of the part at index of an interpolated literal when that part is itself an interpolated
 // literal written with no format: the outer literal takes its parts in its place, so the inner String is never made and its
 // parts are joined with the outer ones.
-export function nestedTextParts(t Tree, partsRef diag.U32, index Count) returns table.Option with diag.U32
+export function nestedTextParts(t Tree, partsRef diag.U32, index Count) returns Option with diag.U32
 	if not t.strPartIsExpr(partsRef, index: index) or t.strPartFormat(partsRef, index: index).byteLength() > 0 'other'
-		return table.Option.none
+		return Option.none
 	end 'other'
 	let inner = through(t, e: t.strPartExpr(partsRef, index: index))
-	if t.kindOf(inner) != NodeKind.strLit then return table.Option.none
+	if t.kindOf(inner) != NodeKind.strLit then return Option.none
 	let innerRef = strLitPartsRef(t, id: inner)
-	if t.strIsPlain(innerRef) then return table.Option.none
-	return table.Option.some(innerRef)
+	if t.strIsPlain(innerRef) then return Option.none
+	return Option.some(innerRef)
 end 'nestedTextParts'

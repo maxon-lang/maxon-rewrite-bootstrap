@@ -424,7 +424,7 @@ func emitMaxonGetters(w *writer) {
 			}
 			if optional(x) {
 				w.p("export function %s(%s) returns bool\n%s\treturn %s\nend '%s'\n\n", maxonHas(o, x), v+" "+rec, maxonKindCheck(o, maxonHas(o, x)), maxonPresent(o, x), maxonHas(o, x))
-				w.p("export function %s(%s) returns table.Option with %s\n\tif not %s '%s'\n\t\treturn table.Option.none\n\tend '%s'\n\treturn table.Option.some(%s)\nend '%s'\n\n",
+				w.p("export function %s(%s) returns Option with %s\n\tif not %s '%s'\n\t\treturn Option.none\n\tend '%s'\n\treturn Option.some(%s)\nend '%s'\n\n",
 					g, params, maxonType(x), maxonHas(o, x)+"("+v+")", "absent", "absent", maxonRead(o, x), g)
 				continue
 			}
@@ -434,32 +434,32 @@ func emitMaxonGetters(w *writer) {
 }
 
 func emitMaxonQueries(w *writer) {
-	w.p("// instrDef is the register an instruction writes, if it writes one.\nexport function instrDef(x Instr) returns table.Option with Reg\n")
+	w.p("// instrDef is the register an instruction writes, if it writes one.\nexport function instrDef(x Instr) returns Option with Reg\n")
 	emitDispatch(w, "x.op", instrOps(), func(w *writer, o op) {
 		w.p("\tif x.op == %s '%s'\n", maxonConst(o), maxonCase(o))
 		switch o.Result {
 		case valueResult:
-			w.p("\t\treturn table.Option.some(x.dst)\n")
+			w.p("\t\treturn Option.some(x.dst)\n")
 		case optionalResult:
-			w.p("\t\tif x.dst == noReg 'none'\n\t\t\treturn table.Option.none\n\t\tend 'none'\n\t\treturn table.Option.some(x.dst)\n")
+			w.p("\t\tif x.dst == noReg 'none'\n\t\t\treturn Option.none\n\t\tend 'none'\n\t\treturn Option.some(x.dst)\n")
 		case noResult:
-			w.p("\t\treturn table.Option.none\n")
+			w.p("\t\treturn Option.none\n")
 		}
 		w.p("\tend '%s'\n", maxonCase(o))
 	})
 	w.p("\tpanic(\"ir: an instruction has no opcode\")\nend 'instrDef'\n\n")
 
-	w.p("// instrFail is the block an instruction goes to when its check fails, if it has one.\nexport function instrFail(x Instr) returns table.Option with BlockID\n")
+	w.p("// instrFail is the block an instruction goes to when its check fails, if it has one.\nexport function instrFail(x Instr) returns Option with BlockID\n")
 	emitDispatch(w, "x.op", instrOps(), func(w *writer, o op) {
 		w.p("\tif x.op == %s '%s'\n", maxonConst(o), maxonCase(o))
 		x, ok := failOperand(o)
 		switch {
 		case !ok:
-			w.p("\t\treturn table.Option.none\n")
+			w.p("\t\treturn Option.none\n")
 		case optional(x):
 			w.p("\t\treturn %s(x)\n", maxonGetter(o, x))
 		default:
-			w.p("\t\treturn table.Option.some(%s(x))\n", maxonGetter(o, x))
+			w.p("\t\treturn Option.some(%s(x))\n", maxonGetter(o, x))
 		}
 		w.p("\tend '%s'\n", maxonCase(o))
 	})

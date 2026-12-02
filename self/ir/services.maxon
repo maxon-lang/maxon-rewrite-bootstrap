@@ -322,7 +322,7 @@ function policyMethod(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 end 'policyMethod'
 
 // policyMethodOf is the method of the policy type named so, or its instance at the policy's type arguments.
-function policyMethodOf(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, policy ast.TypeID, name String, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
+function policyMethodOf(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, policy ast.TypeID, name String, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	let origin = ast.typeEntry(ms.types, reads: p.types, t: policy).effectiveOrigin()
 	let method = match ast.typeEntry(ms.types, reads: p.types, t: origin).findMethod(name) 'found'
 		some(f) gives f

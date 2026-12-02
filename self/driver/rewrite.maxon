@@ -23,16 +23,16 @@ end 'Rename'
 
 // splitRename is the rename that the text after --keyword= says, old=new, or nothing when it has no = or leaves old or new
 // empty.
-function splitRename(text String) returns table.Option with Rename
+function splitRename(text String) returns Option with Rename
 	var at = 0 as Count
 	while at < text.byteLength() and text.sliceBytes(at, endPos: (at + keywordSeparator.byteLength())) != keywordSeparator 'scan'
 		at = at + 1
 	end 'scan'
-	if at >= text.byteLength() then return table.Option.none
+	if at >= text.byteLength() then return Option.none
 	let old = text.sliceBytes(0, endPos: at)
 	let replacement = text.sliceBytes(at + keywordSeparator.byteLength(), endPos: text.byteLength())
-	if old == "" or replacement == "" then return table.Option.none
-	return table.Option.some(Rename.make(old.clone(), replacement: replacement.clone()))
+	if old == "" or replacement == "" then return Option.none
+	return Option.some(Rename.make(old.clone(), replacement: replacement.clone()))
 end 'splitRename'
 
 // rewriteCommand is the rewrite command: rest holds its name, --keyword=old=new and the paths.
@@ -412,20 +412,20 @@ end 'isBlankInLine'
 
 // headerWordBefore is the offset of the word `type` that stands before the name of a type at nameAt in text, or nothing where
 // something else does.
-function headerWordBefore(text String, nameAt Count) returns table.Option with Count
+function headerWordBefore(text String, nameAt Count) returns Option with Count
 	var stop = nameAt
 	while stop > 0 and isBlankInLine(text.byteAt(stop - 1)) 'blanks'
 		stop = stop - 1
 	end 'blanks'
-	let begin = try stop - typeKeyword.byteLength() otherwise return table.Option.none
-	if not hasName(text, at: begin, name: typeKeyword) then return table.Option.none
-	if begin > 0 and isNameByte(text.byteAt(begin - 1)) then return table.Option.none
-	return table.Option.some(begin)
+	let begin = try stop - typeKeyword.byteLength() otherwise return Option.none
+	if not hasName(text, at: begin, name: typeKeyword) then return Option.none
+	if begin > 0 and isNameByte(text.byteAt(begin - 1)) then return Option.none
+	return Option.some(begin)
 end 'headerWordBefore'
 
 // headerOf is the header word of the type that the node id of a module declares, or nothing where the module's text does not
 // say `type` before its name.
-function headerOf(m ast.Module, id ast.NodeID, name String) returns table.Option with ServiceTarget
+function headerOf(m ast.Module, id ast.NodeID, name String) returns Option with ServiceTarget
 	let nameAt = m.tree.reportStartOf(id)
 	var file = ""
 	var start = 0 as diag.U32
@@ -435,11 +435,11 @@ function headerOf(m ast.Module, id ast.NodeID, name String) returns table.Option
 			start = span.start
 		end 'inside'
 	end 'files'
-	if file == "" then return table.Option.none
+	if file == "" then return Option.none
 	let local = try (nameAt as Count) - (start as Count) otherwise panic("rewrite: a declaration before its file")
 	let word = headerWordBefore(readSourceText(file), nameAt: local)
-	if not word.isSome() then return table.Option.none
-	return table.Option.some(ServiceTarget.make(file.clone(), offset: word.unwrap(), name: name.clone()))
+	if not word.isSome() then return Option.none
+	return Option.some(ServiceTarget.make(file.clone(), offset: word.unwrap(), name: name.clone()))
 end 'headerOf'
 
 // noteSpawn adds the type that the spawn at id starts, which the checker resolved, to found: the type that owns the static
@@ -559,7 +559,7 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 		let tier = corpusTierOf(program)
 		checked = increment(checked)
 		let prog = ownersProgramAt(program, tier: tier)
-		let outcome = fixProgram(prog, libraries: noFixLibraries(), expected: table.Option.none, watches: ast.StringList.create(0), only: table.Option.none)
+		let outcome = fixProgram(prog, libraries: noFixLibraries(), expected: Option.none, watches: ast.StringList.create(0), only: Option.none)
 		print(outcome.said)
 		for i in 0 upto outcome.files.count() 'files'
 			if outcome.changed[i] 'changed'
@@ -620,13 +620,13 @@ function serviceProgramsOf(root String, mutates programs ast.StringList) returns
 end 'serviceProgramsOf'
 
 // rootOf is the index of the first of roots that holds file, or nothing.
-function rootOf(roots ast.StringList, file String) returns table.Option with Count
+function rootOf(roots ast.StringList, file String) returns Option with Count
 	var index = 0 as Count
 	for root in roots 'roots'
-		if project.isWithinPath(file, root: root) then return table.Option.some(index)
+		if project.isWithinPath(file, root: root) then return Option.some(index)
 		index = increment(index)
 	end 'roots'
-	return table.Option.none
+	return Option.none
 end 'rootOf'
 
 // listsFile is whether files has file.

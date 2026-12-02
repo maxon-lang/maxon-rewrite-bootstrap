@@ -130,14 +130,14 @@ end 'entryLogStream'
 
 // logOpen opens the file at the path that the call names to append, made where it is not there, and gives its program path, or
 // sets the error word and gives none.
-function logOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns table.Option with String throws Halt
+function logOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) returns Option with String throws Halt
 	let name = try bytesOf(vm, f: f, x: x, index: 0, what: "a path")
 	let path = programPath(vm, text: String.from(name))
 	var word = 0 as ir.Word
 	if not File.exists(path) then word = createEmpty(path)
 	try errorWord(vm, f: f, x: x, word: word)
-	if word != 0 then return table.Option.none
-	return table.Option.some(path.toString())
+	if word != 0 then return Option.none
+	return Option.some(path.toString())
 end 'logOpen'
 
 // sharedFileRow is the row of Logger.file's sink of the path, made where there is none.

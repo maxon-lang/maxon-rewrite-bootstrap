@@ -71,13 +71,13 @@ end 'localBorrows'
 
 // heldBy is what the function value bound to a local borrows, from its innermost binding: none for a local bound to no
 // value that holds borrows.
-function heldBy(o Ownership, local ast.LocalID) returns table.Option with OwnBorrows
+function heldBy(o Ownership, local ast.LocalID) returns Option with OwnBorrows
 	var i = o.holders.count()
 	while i > 0 'each'
 		i = i - 1
-		if o.holders[i].local == local then return table.Option.some(o.holders[i].borrows.clone())
+		if o.holders[i].local == local then return Option.some(o.holders[i].borrows.clone())
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'heldBy'
 
 // requireNoBorrows refuses a function value that holds a borrow where it escapes, which what says.

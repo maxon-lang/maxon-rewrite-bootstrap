@@ -211,15 +211,15 @@ type SharedLibrary
 
 	// prepare is the library checked for the options' target, or nothing when it has an error, which a check that shares it
 	// would not report.
-	static function prepare(options Options) returns table.Option with SharedLibrary
+	static function prepare(options Options) returns Option with SharedLibrary
 		var p = projectFor(options)
 		var errs = diag.ErrorList.create(0)
 		match consumes project.libraryDirectory() 'found'
 			some(dir) then _ = compileLibrary(p, dir: dir, options: options, errs: errs)
 			none then break
 		end 'found'
-		if errs.count() > 0 then return table.Option.none
-		return table.Option.some(SharedLibrary{p: freeze(p)})
+		if errs.count() > 0 then return Option.none
+		return Option.some(SharedLibrary{p: freeze(p)})
 	end 'prepare'
 
 	// projectForProgram is a copy of the project for one program to be added to.
@@ -356,21 +356,21 @@ end 'prepareRuntime'
 // the runtime names no module), and an entry exists only for a compile that passed the check of the compiler's functions
 // (checkRuntimeFunctions) of the same compiler, so a hit has nothing left to check, and nothing after the runtime's compile
 // reads its declarations, types or bodies, which are what its stages would make.
-function loadedRuntime(mutates p ast.Project, options Options) returns table.Option with backend.UnitList
+function loadedRuntime(mutates p ast.Project, options Options) returns Option with backend.UnitList
 	let setup = cacheSetupOf(p, first: 0, options: runtimeOptionsOf(options))
 	var digest = table.Digest.none()
 	match consumes project.diskSourceDigest(p.modules[0]) 'digested'
 		some(found) then digest = found
-		none then return table.Option.none
+		none then return Option.none
 	end 'digested'
 	var h = unitKeyHasher(setup.base, path: p.modules[0].path, source: digest)
 	let key = h.digest()
 	let found = readEntry(setup, key: key)
-	if not found.isSome() then return table.Option.none
+	if not found.isSome() then return Option.none
 	p.modules[0].sourceDigest = digest
 	var units = backend.UnitList.create(0)
 	units.push(unitOf(found, dir: setup.dir, key: key))
-	return table.Option.some(units)
+	return Option.some(units)
 end 'loadedRuntime'
 
 // runtimeOptionsOf are the options of the compile of the runtime that options ask for the program's compile: those that the

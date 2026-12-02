@@ -1,15 +1,15 @@
 // sizedBounds are the ranges a bound can name as, for example i64.min: the sized integer's lowest and highest value.
-function sizedBounds(name String) returns table.Option with I128Pair
+function sizedBounds(name String) returns Option with I128Pair
 	return match name 'sized'
-		"u8" gives table.Option.some(I128Pair.make(I128.zero(), hi: I128.fromCount(255 as Count)))
-		"u16" gives table.Option.some(I128Pair.make(I128.zero(), hi: I128.fromCount(65535 as Count)))
-		"u32" gives table.Option.some(I128Pair.make(I128.zero(), hi: I128.fromCount(4294967295 as Count)))
-		"u64" gives table.Option.some(I128Pair.make(I128.zero(), hi: I128.u64Max()))
-		"i8" gives table.Option.some(I128Pair.make(I128.fromInt(-128 as FullRangeInt), hi: I128.fromInt(127 as FullRangeInt)))
-		"i16" gives table.Option.some(I128Pair.make(I128.fromInt(-32768 as FullRangeInt), hi: I128.fromInt(32767 as FullRangeInt)))
-		"i32" gives table.Option.some(I128Pair.make(I128.fromInt(-2147483648 as FullRangeInt), hi: I128.fromInt(2147483647 as FullRangeInt)))
-		"i64" gives table.Option.some(I128Pair.make(I128.i64Min(), hi: I128.i64Max()))
-		default gives table.Option.none
+		"u8" gives Option.some(I128Pair.make(I128.zero(), hi: I128.fromCount(255 as Count)))
+		"u16" gives Option.some(I128Pair.make(I128.zero(), hi: I128.fromCount(65535 as Count)))
+		"u32" gives Option.some(I128Pair.make(I128.zero(), hi: I128.fromCount(4294967295 as Count)))
+		"u64" gives Option.some(I128Pair.make(I128.zero(), hi: I128.u64Max()))
+		"i8" gives Option.some(I128Pair.make(I128.fromInt(-128 as FullRangeInt), hi: I128.fromInt(127 as FullRangeInt)))
+		"i16" gives Option.some(I128Pair.make(I128.fromInt(-32768 as FullRangeInt), hi: I128.fromInt(32767 as FullRangeInt)))
+		"i32" gives Option.some(I128Pair.make(I128.fromInt(-2147483648 as FullRangeInt), hi: I128.fromInt(2147483647 as FullRangeInt)))
+		"i64" gives Option.some(I128Pair.make(I128.i64Min(), hi: I128.i64Max()))
+		default gives Option.none
 	end 'sized'
 end 'sizedBounds'
 
@@ -30,36 +30,36 @@ end 'I128Pair'
 
 // sizedLimit is the value that a bound written as a sized integer's limit names, or none after it reported why it names
 // none.
-function sizedLimit(modID diag.ModuleID, off diag.U32, b Bound, mutates errs diag.ErrorList) returns table.Option with I128
+function sizedLimit(modID diag.ModuleID, off diag.U32, b Bound, mutates errs diag.ErrorList) returns Option with I128
 	match consumes sizedBounds(b.sized) 'range'
 		some(r) then return sizedLimitOf(modID, off: off, b: b, r: r, errs: errs)
 		none then break
 	end 'range'
 	// Maxon's parser reads a bound's qualifier as one of the sized types' names, and refuses any other there.
 	diag.pushSiteError(errs, code: diag.errExpectedToken, message: diag.expectedToken("'a sized numeric type (u8/u16/u32/u64/i8/i16/i32/i64/f32/f64)'", got: b.sized), module: modID, offset: off)
-	return table.Option.none
+	return Option.none
 end 'sizedLimit'
 
-function sizedLimitOf(modID diag.ModuleID, off diag.U32, b Bound, r I128Pair, mutates errs diag.ErrorList) returns table.Option with I128
+function sizedLimitOf(modID diag.ModuleID, off diag.U32, b Bound, r I128Pair, mutates errs diag.ErrorList) returns Option with I128
 	match consumes limitOf(r, member: b.limit) 'limit'
-		some(v) then return table.Option.some(v)
+		some(v) then return Option.some(v)
 		none then break
 	end 'limit'
 	diag.pushSiteError(errs, code: diag.errUnknownField, message: "'{b.sized}.{b.limit}' is not a bound; write '{b.sized}.min' or '{b.sized}.max'", module: modID, offset: off)
-	return table.Option.none
+	return Option.none
 end 'sizedLimitOf'
 
 // boundValue is the value a bound of a range alias writes, or none after it reported why the bound names none.
-function boundValue(modID diag.ModuleID, tree Tree, b Bound, mutates errs diag.ErrorList) returns table.Option with I128
+function boundValue(modID diag.ModuleID, tree Tree, b Bound, mutates errs diag.ErrorList) returns Option with I128
 	var v = b.value.clone()
 	if b.sized != "" 'sized'
 		match consumes sizedLimit(modID, off: tree.startOf(b.id), b: b, errs: errs) 'limit'
 			some(limit) then v = limit
-			none then return table.Option.none
+			none then return Option.none
 		end 'limit'
 	end 'sized'
-	if b.negative then return table.Option.some(v.neg())
-	return table.Option.some(v)
+	if b.negative then return Option.some(v.neg())
+	return Option.some(v)
 end 'boundValue'
 
 // boundSpelling is a bound that names a sized integer's limit as the source writes it.
@@ -243,20 +243,20 @@ end 'declareFloatAlias'
 
 // floatBound is the double a bound of a float range writes, or none after it reported why it names none. A bound that
 // is no float literal is an integer literal, whose double it is; both read 0 for 0.
-function floatBound(modID diag.ModuleID, tree Tree, b Bound, mutates errs diag.ErrorList) returns table.Option with Count
+function floatBound(modID diag.ModuleID, tree Tree, b Bound, mutates errs diag.ErrorList) returns Option with Count
 	var bits = b.real.lo
 	if b.sized != "" 'sized'
 		let limit = floatMaxBits if b.sized == "f64" else f32MaxBits
 		if (b.sized != "f64" and b.sized != "f32") or (b.limit != "min" and b.limit != "max") 'unknown'
 			diag.pushSiteError(errs, code: diag.errUnknownField, message: "'{b.sized}.{b.limit}' is not a bound of a float range; write f64.min, f64.max, f32.min or f32.max", module: modID, offset: tree.startOf(b.id))
-			return table.Option.none
+			return Option.none
 		end 'unknown'
 		bits = limit if b.limit == "max" else floatNegate(limit)
 	end 'sized' else if bits == 0 'integer'
 		bits = floatFromInt(b.value)
 	end 'integer'
-	if b.negative then return table.Option.some(floatNegate(bits))
-	return table.Option.some(bits)
+	if b.negative then return Option.some(floatNegate(bits))
+	return Option.some(bits)
 end 'floatBound'
 
 // nestedOwnerSeparator is the dot that ends the owner's name in the name of a typealias declared in the body of a type or in
@@ -285,11 +285,11 @@ end 'extensionOwnerName'
 
 // nestedOwnerLength is where the last dot is in the name of a nested typealias: the length of its owner's name, or none for
 // a name that is not one.
-function nestedOwnerLength(name String) returns table.Option with Count
-	var last as table.Option with Count
-	last = table.Option.none
+function nestedOwnerLength(name String) returns Option with Count
+	var last as Option with Count
+	last = Option.none
 	for i in 0 upto name.byteLength() 'each'
-		if name.byteAt(i) == nestedOwnerSeparator then last = table.Option.some(i)
+		if name.byteAt(i) == nestedOwnerSeparator then last = Option.some(i)
 	end 'each'
 	return last
 end 'nestedOwnerLength'
@@ -449,27 +449,27 @@ end 'nestedVisibility'
 
 // nestedAliasOwner is the name of the type whose body declares the typealias of the name, or none for a name that is
 // no nested typealias's.
-export function nestedAliasOwner(name String) returns table.Option with String
+export function nestedAliasOwner(name String) returns Option with String
 	match nestedOwnerLength(name) 'dot'
-		some(n) then return table.Option.some(name.sliceBytes(0 as Count, endPos: n).clone())
-		none then return table.Option.none
+		some(n) then return Option.some(name.sliceBytes(0 as Count, endPos: n).clone())
+		none then return Option.none
 	end 'dot'
 end 'nestedAliasOwner'
 
 // sizedLimitValue is the value that `name.member` is in an expression, as in `u64.max`, or none when name is no sized
 // integer or member is neither of its limits.
-export function sizedLimitValue(name String, member String) returns table.Option with I128
+export function sizedLimitValue(name String, member String) returns Option with I128
 	match consumes sizedBounds(name) 'range'
 		some(r) then return limitOf(r, member: member)
-		none then return table.Option.none
+		none then return Option.none
 	end 'range'
-	return table.Option.none
+	return Option.none
 end 'sizedLimitValue'
 
-function limitOf(r I128Pair, member String) returns table.Option with I128
-	if member == "min" then return table.Option.some(r.lo.clone())
-	if member == "max" then return table.Option.some(r.hi.clone())
-	return table.Option.none
+function limitOf(r I128Pair, member String) returns Option with I128
+	if member == "min" then return Option.some(r.lo.clone())
+	if member == "max" then return Option.some(r.hi.clone())
+	return Option.none
 end 'limitOf'
 
 // isInstanceAlias is whether the declaration is a typealias of an instance.

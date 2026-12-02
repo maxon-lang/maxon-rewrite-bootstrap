@@ -22,20 +22,20 @@ type LineInput
 	end 'new'
 
 	// next is the next line without its LF or a CR before it, a last line without an LF as it is, and none at the end.
-	function next(mutates self) returns table.Option with String
+	function next(mutates self) returns Option with String
 		while true 'lines'
 			for i in 0 upto backlog.count() 'scan'
-				if backlog[i] == lineFeed then return table.Option.some(self.take(i, skipping: 1))
+				if backlog[i] == lineFeed then return Option.some(self.take(i, skipping: 1))
 			end 'scan'
 			if ended 'atEnd'
-				if backlog.count() == 0 then return table.Option.none
-				return table.Option.some(self.take(backlog.count(), skipping: 0))
+				if backlog.count() == 0 then return Option.none
+				return Option.some(self.take(backlog.count(), skipping: 0))
 			end 'atEnd'
 			let arrived = ByteArray.init(__Builtins.readStdin(stdinChunkBytes))
 			if arrived.isEmpty() then ended = true
 			backlog.append(arrived)
 		end 'lines'
-		return table.Option.none
+		return Option.none
 	end 'next'
 
 	// take hands out the first length bytes as a line, dropping a CR at their end, and the skipped bytes after them.

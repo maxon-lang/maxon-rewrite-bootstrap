@@ -91,11 +91,11 @@ export type DebugEngine
 	end 'endWith'
 
 	// trapAt is the index of the trap at an offset, or none.
-	function trapAt(offset Count) returns table.Option with Count
+	function trapAt(offset Count) returns Option with Count
 		for i in 0 upto traps.count() 'traps'
-			if traps[i].offset == offset then return table.Option.some(i)
+			if traps[i].offset == offset then return Option.some(i)
 		end 'traps'
-		return table.Option.none
+		return Option.none
 	end 'trapAt'
 
 	// plant writes int3 at an offset for a breakpoint or a return point, saving the byte it covers, and gives whether it
@@ -156,7 +156,7 @@ export type DebugEngine
 	end 'isUserTrap'
 
 	// context is the registers of the stopped thread, or none.
-	export function context() returns table.Option with ByteArray
+	export function context() returns Option with ByteArray
 		return host.context(thread)
 	end 'context'
 
@@ -256,15 +256,15 @@ export type DebugEngine
 	end 'runFree'
 
 	// stepOffTrap steps a thread off a trap it stands on, and gives the outcome when that step was itself a stop.
-	function stepOffTrap(mutates self, t Count) returns table.Option with Outcome
+	function stepOffTrap(mutates self, t Count) returns Option with Outcome
 		let pc = match consumes host.context(t) 'read'
 			some(c) gives contextProgramCounter(c)
 			none gives 0
 		end 'read'
-		if not self.trapAt(minus(pc, by: textBase)).isSome() then return table.Option.none
+		if not self.trapAt(minus(pc, by: textBase)).isSome() then return Option.none
 		let outcome = self.stepInstruction(t)
-		if outcomeReason(outcome) == stepReason then return table.Option.none
-		return table.Option.some(outcome)
+		if outcomeReason(outcome) == stepReason then return Option.none
+		return Option.some(outcome)
 	end 'stepOffTrap'
 
 	// isPassedReturnPoint is whether a stop is the return point reached by another frame than the step's, which the run

@@ -1194,15 +1194,15 @@ end 'prunedWalk'
 
 // frameTest is what the comparison x gives where it compares an address in the caller's frame (plan.inFrame) with the
 // constant 0, which such an address never is: 1 for `ne`, 0 for `eq`, and nothing for any other comparison.
-function frameTest(plan InlinePlan, x ir.Instr) returns table.Option with ir.Word
+function frameTest(plan InlinePlan, x ir.Instr) returns Option with ir.Word
 	let op = ir.cmpOp(x)
-	if op != ir.CmpOp.cmpEq and op != ir.CmpOp.cmpNe then return table.Option.none
+	if op != ir.CmpOp.cmpEq and op != ir.CmpOp.cmpNe then return Option.none
 	let left = regIndex(ir.cmpLeft(x))
 	let right = regIndex(ir.cmpRight(x))
 	let leftZero = boolAt(plan.known, i: left) and wordAt(plan.values, i: left) == 0
 	let rightZero = boolAt(plan.known, i: right) and wordAt(plan.values, i: right) == 0
-	if not ((boolAt(plan.inFrame, i: left) and rightZero) or (boolAt(plan.inFrame, i: right) and leftZero)) then return table.Option.none
-	return table.Option.some(truth(op == ir.CmpOp.cmpNe))
+	if not ((boolAt(plan.inFrame, i: left) and rightZero) or (boolAt(plan.inFrame, i: right) and leftZero)) then return Option.none
+	return Option.some(truth(op == ir.CmpOp.cmpNe))
 end 'frameTest'
 
 // reachTargets reaches the blocks the terminator t of callee may go to, by what plan knows of its registers.

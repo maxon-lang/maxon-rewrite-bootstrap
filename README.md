@@ -878,7 +878,7 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   The library is converted from maxon's `stdlib/` by the converter but for the files that have graduated (below) and the files that are minimaxon's own (`Map.maxon`,
   `Set.maxon`, `Stream.maxon`, `Console.maxon`, `Character.maxon`, `Parsable.maxon`,
   `IntText.maxon`, `FloatText.maxon`, `BoolText.maxon`, `CharacterText.maxon`,
-  `InitableFromArrayLiteral.maxon`, `Overload.maxon`, the log library `system/log` (see "The log library") and `crypto/curves/P256.maxon`, P-256's own arithmetic of 64-bit words, where maxon's `NistCurves.maxon` has the generic field alone; see "Where it differs from Maxon"), which no
+  `InitableFromArrayLiteral.maxon`, `Option.maxon`, `Overload.maxon`, the log library `system/log` (see "The log library") and `crypto/curves/P256.maxon`, P-256's own arithmetic of 64-bit words, where maxon's `NistCurves.maxon` has the generic field alone; see "Where it differs from Maxon"), which no
   conversion touches; maxon's `StringBuilder.maxon` is left out, since an interpolation builds a String here.
   `stdlib/files.txt` lists the files converted so far, each with the library module it goes to (its directory under
   `stdlib/`, group included) and, where two files of one module would share a name, the name it takes (`StringHash.maxon`), and the word `graduated` last on the line of a file that has graduated; `stdlib/split.txt`
@@ -1149,7 +1149,7 @@ without the library. Such a module must compile with the seed, which builds C1 f
 | Module | Holds | Imports |
 |---|---|---|
 | `diag` | `CompileError` (a code, a message and a place: a `Site`, a module handle and an offset, until the error is located, then file, line and column), `ErrorList`, `sortErrors`, the error codes (generated from `codes.tsv`) and the message functions (from `messages.tsv`) | — |
-| `table` | `StringMap` and `IntMap` (open addressing, their values in a `__SlotArray`) and `Option`, which nothing built in provides; `arrange` (`arrange.maxon`), which puts a list in a new order by swaps; `Digest`, `Hasher`, `ByteWriter` and `ByteReader` (`digest.maxon`), which the build cache names its entries by and stores them with, and `CacheWriter` and `CacheReader` (`cache.maxon`), which the generated functions store a module's checked state with | — |
+| `table` | `StringMap` and `IntMap` (open addressing, their values in a `__SlotArray`) (the compiler's `Option` is the library's core one); `arrange` (`arrange.maxon`), which puts a list in a new order by swaps; `Digest`, `Hasher`, `ByteWriter` and `ByteReader` (`digest.maxon`), which the build cache names its entries by and stores them with, and `CacheWriter` and `CacheReader` (`cache.maxon`), which the generated functions store a module's checked state with | — |
 | `mxdbg` | the `.mxdbg` sidecar's format, maxon's (`format.maxon`), its writer (`MxdbgWriter`) and its reader (`MxdbgReader`), which the backend writes and the `debug` command reads (see "Debug info") | `table` |
 | `ast` | the program model: `Tree`, a module's nodes as flat `Record`s, the generated node kinds, accessors and declaration structs, `Module` and `Project`, the project's `TypeTable` and `FuncTable` of per-module slots and the accessors every read of an entry goes through (`typeEntry`, `funcEntry`), the `ModuleState` a module's task writes, which holds its module's slots (`state.maxon`), the built-in types and functions (generated), `Resolution` and `Typing`, the per-module tables the phases fill in (see "The AST"), link names, locating an error, `I128` | `diag`, `table` |
 | `syntax` | the grammar (`Maxon.g4`), the generated tokens and parser, the lexer loop, the layout rules, the formatter (the parser in a mode that writes the layout instead of checking it) and the edits that rename a keyword | `ast`, `diag`, `table` |
@@ -1886,6 +1886,8 @@ cache's directory itself (the gate, `selfab`, `selftouch` and CI's cross-builds 
 - **Digests.** `table.Hasher` makes a 128-bit `table.Digest`: two lanes of 64 bits read the same words, each with xxHash64's
   round under its own constants and rotation, and each is finished by MurmurHash3's fmix64 with the length. For inputs nobody
   made to collide, two of n entries share a digest with a chance of about n² / 2^129, so a digest is taken for what it stands for.
+  It is the compiler's own because no hasher of the library is both stable across processes and as fast: the library's map
+  hash is seeded per process, and its SHA-256 made a cached rebuild of `self/` 4 to 5% slower.
 - **A module's digests** are made by its parse (`ModuleDigests`): its *source* (`project.sourceDigest`, which the module keeps as
   `Module.sourceDigest`, so that a program's compile holds the runtime's source in its base after the runtime's body was
   taken), its path and each file's name and bytes; and its
@@ -5869,7 +5871,7 @@ runs (`let path = FilePath from "a/b"`). The literal has no interpolated part (`
 the type is known (`Shelf{items: Array.create(0)}`). An operation that changes the primitive takes `mutates self`, and one that adds an element takes it `consumes`.
 `dropEmpty()` takes `consumes self`, ends the collection and traps if an element is left: it is how a collection of values with destructors, which cannot be
 dropped, ends after every element was taken out. An array's is a test of its count, which is 0 once every element was
-taken out; a library slot array's (`__SlotArray`) makes no test, as the slot table that ends it tests its own count of elements. Nothing built in returns an `Option`, and there is none built in.
+taken out; a library slot array's (`__SlotArray`) makes no test, as the slot table that ends it tests its own count of elements. Nothing built in returns an `Option`, and there is none built in: `Option` is the library's core type (see "Where it differs from Maxon").
 - **Operations that fail throw.** `remove`, `pop`, `removeFirst`, `removeLast`, `first`, `last`, `next` and `prev` throw
   maxon's error, so a call of one is covered by a `try` like any other that throws (`E3057`), unless the range analysis
   proves it cannot fail (an `Array`'s `remove`, `pop`, `first` and `last`, see "Proven accesses"): `try a.pop() otherwise
@@ -8270,6 +8272,12 @@ their rule).
   marked as for working with what names things by it (git's object names, old protocols) and never for security, on the SHA-2
   module's one block machinery (`BlockHash`: one Digest, one padding, one one-shot path; the processor's SHA instructions
   where it has them, software rounds otherwise); and `File.mode`, `File.linkMode` and `File.readLink` (see "The OS"), which maxon does not have.
+- **`Option` is a library type maxon lacks.** `stdlib/core/Option.maxon`, minimaxon's own: `union Option uses T` with the
+  cases `some(value T)` and `none`, `isSome()`, and `unwrap()`, which gives the value up and panics on `none`. It is the
+  compiler's own option, moved out of `self/table` so that every program has it. maxon's library and specs declare no `Option`,
+  and a program's own still wins, as over any name of the library: a module that declares an `Option` names its own bare, and
+  one declared in another module of the program hides the library's from the whole program, whose bare `Option` is then
+  refused with the fix of naming the program's with its module (`util.Option`).
 - Raw values (see "Raw values"): integer, float and string raw values of an enum, and an integer, float or string tag on a
   union case; a case written with a character has none yet, and comparing a case with its raw value and using it where a number is expected are the library's and are not here.
   An enum whose cases write raw values interpolates its raw value, as maxon's does, and one that writes none its name.

@@ -37,12 +37,12 @@ function row(a String, b String, c String) returns StringArray
 end 'row'
 
 // canonicalCommand is the name of the command a word names, or none.
-function canonicalCommand(word String) returns table.Option with String
+function canonicalCommand(word String) returns Option with String
 	let rows = commandRows()
 	for i in 0 upto rows.count() 'rows'
-		if rows[i].contains(word) then return table.Option.some(rows[i][0].clone())
+		if rows[i].contains(word) then return Option.some(rows[i][0].clone())
 	end 'rows'
-	return table.Option.none
+	return Option.none
 end 'canonicalCommand'
 
 function helpLines() returns StringArray
@@ -128,7 +128,7 @@ export type DebugSession
 	end 'perform'
 
 	// stoppedFunction is the function the stopped thread stands in, its offset and what its values are read with.
-	function stoppedFunction() returns table.Option with Count
+	function stoppedFunction() returns Option with Count
 		return engine.reader.functionAt(minus(engine.programCounter(), by: engine.textBase))
 	end 'stoppedFunction'
 
@@ -397,13 +397,13 @@ function leafName(symbol String) returns String
 	return local
 end 'leafName'
 
-function lastColon(spelling String) returns table.Option with Count
+function lastColon(spelling String) returns Option with Count
 	var at = spelling.byteLength()
 	while at > 0 'back'
 		at = at - 1
-		if spelling.byteAt(at) == colonByte then return table.Option.some(at)
+		if spelling.byteAt(at) == colonByte then return Option.some(at)
 	end 'back'
-	return table.Option.none
+	return Option.none
 end 'lastColon'
 
 let decimalRadix = 10 as Count
@@ -423,14 +423,14 @@ let upperA = 65 as Byte
 let upperF = 70 as Byte
 
 // parseNumber is a decimal or 0x-prefixed hexadecimal number, or none.
-export function parseNumber(spelled String) returns table.Option with Count
+export function parseNumber(spelled String) returns Option with Count
 	var radix = decimalRadix
 	var at = 0 as Count
 	if spelled.startsWith("0x") 'hex'
 		radix = hexRadix
 		at = 2
 	end 'hex'
-	if at >= spelled.byteLength() then return table.Option.none
+	if at >= spelled.byteLength() then return Option.none
 	var value = 0 as Count
 	for i in at upto spelled.byteLength() 'digits'
 		let c = spelled.byteAt(i)
@@ -442,8 +442,8 @@ export function parseNumber(spelled String) returns table.Option with Count
 		end 'lower' else if c >= upperA and c <= upperF 'upper'
 			digit = (c - upperA) as Count + 10
 		end 'upper'
-		if digit >= radix then return table.Option.none
-		value = try value * radix + digit otherwise return table.Option.none
+		if digit >= radix then return Option.none
+		value = try value * radix + digit otherwise return Option.none
 	end 'digits'
-	return table.Option.some(value)
+	return Option.some(value)
 end 'parseNumber'

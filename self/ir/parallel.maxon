@@ -147,7 +147,7 @@ end 'ParallelWalk'
 // rangeStart stores the count of a range's values in the slot count and gives the slot of its first value.
 // workersCap evaluates the operand of the loop's `@workers` setting, before anything of the loop, into a slot it gives, or
 // gives none for a loop with no setting, which runs on every processor and calls rt.parallelRun as it always has.
-function workersCap(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID) returns table.Option with Count
+function workersCap(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID) returns Option with Count
 	let settings = ast.forStmtSettingsRef(p.modules[l.mi].tree, id: s)
 	for i in 0 upto p.modules[l.mi].tree.listLen(settings) 'settings'
 		let setting = p.modules[l.mi].tree.listAt(settings, index: i) as ast.NodeID
@@ -155,9 +155,9 @@ function workersCap(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		let value = lowerConverted(l, p: p, ms: ms, e: ast.loopSettingValue(p.modules[l.mi].tree, id: setting), target: p.builtins.workerCountTy)
 		let slot = l.b.f.newSlot(IrKind.kindScalar)
 		emit(l, i: newStoreSlot(slot, src: value, borrow: false))
-		return table.Option.some(slot)
+		return Option.some(slot)
 	end 'settings'
-	return table.Option.none
+	return Option.none
 end 'workersCap'
 
 function rangeStart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, count Count) returns Count

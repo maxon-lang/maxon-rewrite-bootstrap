@@ -563,100 +563,100 @@ export type Cse
 	// b below: the edge leaves a branch, or a block that ends in a jump and is entered from one segment, whose own edge
 	// leaves such a branch, on the side where the branch's condition says so. Values are SSA registers, so what the
 	// branch compared holds all the way along.
-	function edgeBound(f ir.IrFunction, p Count, to Count, j Count, analysis Analysis) returns table.Option with ir.Reg
-		if analysis.flow.endsInFailure(p) then return table.Option.none
+	function edgeBound(f ir.IrFunction, p Count, to Count, j Count, analysis Analysis) returns Option with ir.Reg
+		if analysis.flow.endsInFailure(p) then return Option.none
 		let from = analysis.flow.segBlock[p]
 		let arg = edgeArg(f, from: from, to: to, j: j)
-		if not arg.isSome() then return table.Option.none
+		if not arg.isSome() then return Option.none
 		var block = from
 		var into = to
 		for _ in 0 upto maxProofSteps 'back'
 			if f.blocks[block].term.kind == ir.TermKind.termBranch 'branch'
 				let yes = ir.blockIndex(ir.branchIfTrue(f.blocks[block].term))
 				let no = ir.blockIndex(ir.branchIfFalse(f.blocks[block].term))
-				if yes == no then return table.Option.none
+				if yes == no then return Option.none
 				return self.boundAt(f, cond: ir.branchCond(f.blocks[block].term), holds: yes == into, index: arg.unwrap(), analysis: analysis)
 			end 'branch'
 			let start = analysis.flow.segBase[block]
 			if f.blocks[block].term.kind != ir.TermKind.termJump or plusOne(analysis.flow.predStart[start]) != analysis.flow.predStart[plusOne(start)] 'notPassing'
-				return table.Option.none
+				return Option.none
 			end 'notPassing'
 			let before = analysis.flow.pred[analysis.flow.predStart[start]]
-			if analysis.flow.endsInFailure(before) then return table.Option.none
+			if analysis.flow.endsInFailure(before) then return Option.none
 			into = block
 			block = analysis.flow.segBlock[before]
 		end 'back'
-		return table.Option.none
+		return Option.none
 	end 'edgeBound'
 
 	// boundAt is the length that the branch on cond proves index below, on its true side where holds says so and on its
 	// false side otherwise.
-	function boundAt(f ir.IrFunction, cond ir.Reg, holds bool, index ir.Reg, analysis Analysis) returns table.Option with ir.Reg
+	function boundAt(f ir.IrFunction, cond ir.Reg, holds bool, index ir.Reg, analysis Analysis) returns Option with ir.Reg
 		let below = self.comparedBelow(f, cond: cond, holds: holds, analysis: analysis)
 		if below.isSome() 'compared'
 			let pair = below.unwrap()
-			if self.sameOperand(self.canon(pair.index), b: self.canon(index)) then return table.Option.some(pair.length)
+			if self.sameOperand(self.canon(pair.index), b: self.canon(index)) then return Option.some(pair.length)
 		end 'compared'
 		if self.isConstant(index) and constantValue[regIndex(index)] == 0 'zero'
 			return self.nonZero(f, cond: cond, holds: holds, analysis: analysis)
 		end 'zero'
-		return table.Option.none
+		return Option.none
 	end 'boundAt'
 
 	// comparedBelow is the index and the length that the comparison cond proves the one below the other, as unsigned
 	// words, where it holds, or fails when holds is false.
-	function comparedBelow(f ir.IrFunction, cond ir.Reg, holds bool, analysis Analysis) returns table.Option with BelowPair
+	function comparedBelow(f ir.IrFunction, cond ir.Reg, holds bool, analysis Analysis) returns Option with BelowPair
 		let x = self.definition(f, r: cond, analysis: analysis)
-		if not x.isSome() then return table.Option.none
+		if not x.isSome() then return Option.none
 		let c = x.unwrap()
-		if not ir.cmpUnsigned(c) then return table.Option.none
+		if not ir.cmpUnsigned(c) then return Option.none
 		let op = ir.cmpOp(c)
 		if (op == ir.CmpOp.cmpLt and holds) or (op == ir.CmpOp.cmpGe and not holds) 'leftBelow'
-			return table.Option.some(BelowPair.make(ir.cmpLeft(c), length: ir.cmpRight(c)))
+			return Option.some(BelowPair.make(ir.cmpLeft(c), length: ir.cmpRight(c)))
 		end 'leftBelow'
 		if (op == ir.CmpOp.cmpGt and holds) or (op == ir.CmpOp.cmpLe and not holds) 'rightBelow'
-			return table.Option.some(BelowPair.make(ir.cmpRight(c), length: ir.cmpLeft(c)))
+			return Option.some(BelowPair.make(ir.cmpRight(c), length: ir.cmpLeft(c)))
 		end 'rightBelow'
-		return table.Option.none
+		return Option.none
 	end 'comparedBelow'
 
 	// nonZero is the register that the comparison cond proves is not 0, which 0 is below, where it holds, or fails when
 	// holds is false.
-	function nonZero(f ir.IrFunction, cond ir.Reg, holds bool, analysis Analysis) returns table.Option with ir.Reg
+	function nonZero(f ir.IrFunction, cond ir.Reg, holds bool, analysis Analysis) returns Option with ir.Reg
 		let x = self.definition(f, r: cond, analysis: analysis)
-		if not x.isSome() then return table.Option.none
+		if not x.isSome() then return Option.none
 		let c = x.unwrap()
 		let op = ir.cmpOp(c)
-		if not ((op == ir.CmpOp.cmpNe and holds) or (op == ir.CmpOp.cmpEq and not holds)) then return table.Option.none
+		if not ((op == ir.CmpOp.cmpNe and holds) or (op == ir.CmpOp.cmpEq and not holds)) then return Option.none
 		if self.isConstant(ir.cmpRight(c)) and constantValue[regIndex(ir.cmpRight(c))] == 0 'rightZero'
-			return table.Option.some(ir.cmpLeft(c))
+			return Option.some(ir.cmpLeft(c))
 		end 'rightZero'
 		if self.isConstant(ir.cmpLeft(c)) and constantValue[regIndex(ir.cmpLeft(c))] == 0 'leftZero'
-			return table.Option.some(ir.cmpRight(c))
+			return Option.some(ir.cmpRight(c))
 		end 'leftZero'
-		return table.Option.none
+		return Option.none
 	end 'nonZero'
 
 	// definition is the comparison that defines r, if one does.
-	function definition(f ir.IrFunction, r ir.Reg, analysis Analysis) returns table.Option with ir.Instr
+	function definition(f ir.IrFunction, r ir.Reg, analysis Analysis) returns Option with ir.Instr
 		return self.definedBy(f, r: r, op: ir.Opcode.opCmp, analysis: analysis)
 	end 'definition'
 
 	// definedBy is the instruction of the operation op that defines r, if one does.
-	function definedBy(f ir.IrFunction, r ir.Reg, op ir.Opcode, analysis Analysis) returns table.Option with ir.Instr
+	function definedBy(f ir.IrFunction, r ir.Reg, op ir.Opcode, analysis Analysis) returns Option with ir.Instr
 		let at = analysis.flow.defs.instr[regIndex(r)]
-		if at == ir.noDef then return table.Option.none
+		if at == ir.noDef then return Option.none
 		let x = f.instrAt(at as Count)
-		if x.op != op then return table.Option.none
-		return table.Option.some(x.clone())
+		if x.op != op then return Option.none
+		return Option.some(x.clone())
 	end 'definedBy'
 
 	// constantCount is the number that a constant gives r, if it gives one and it is no less than 0.
-	function constantCount(r ir.Reg) returns table.Option with Count
-		if not self.isConstant(r) then return table.Option.none
+	function constantCount(r ir.Reg) returns Option with Count
+		if not self.isConstant(r) then return Option.none
 		let word = try constantValue.get(regIndex(r)) otherwise panic("opt: a constant past the function's registers")
-		if word < 0 then return table.Option.none
-		return table.Option.some(word as Count)
+		if word < 0 then return Option.none
+		return Option.some(word as Count)
 	end 'constantCount'
 
 	// canon is the register a read of r reads once the replacements found so far are made.
@@ -772,27 +772,27 @@ end 'mirroredCmp'
 // leastWhere is how much a value is at least where `value op n` holds, n being a number of 0 or more. An order, signed or
 // not, puts a value at least at n (above n for >), and so does equality; a value that an unsigned test says is not 0 is at
 // least 1, which a signed one does not, since a value below 0 is not 0 either. An upper bound says nothing of the least.
-function leastWhere(op ir.CmpOp, n Count, unsigned bool) returns table.Option with Count
+function leastWhere(op ir.CmpOp, n Count, unsigned bool) returns Option with Count
 	return match op 'op'
-		cmpEq gives table.Option.some(n)
+		cmpEq gives Option.some(n)
 		cmpNe gives leastNonZero(n, unsigned: unsigned)
-		cmpGe gives table.Option.some(n)
+		cmpGe gives Option.some(n)
 		cmpGt gives leastAbove(n)
-		cmpLt gives table.Option.none
-		cmpLe gives table.Option.none
+		cmpLt gives Option.none
+		cmpLe gives Option.none
 	end 'op'
 end 'leastWhere'
 
 // leastNonZero is 1 where an unsigned test says a value is not n and n is 0.
-function leastNonZero(n Count, unsigned bool) returns table.Option with Count
-	if not unsigned or n != 0 then return table.Option.none
-	return table.Option.some(1)
+function leastNonZero(n Count, unsigned bool) returns Option with Count
+	if not unsigned or n != 0 then return Option.none
+	return Option.some(1)
 end 'leastNonZero'
 
 // leastAbove is n plus 1, which is none where that is past a count.
-function leastAbove(n Count) returns table.Option with Count
-	let next = try n + 1 otherwise return table.Option.none
-	return table.Option.some(next)
+function leastAbove(n Count) returns Option with Count
+	let next = try n + 1 otherwise return Option.none
+	return Option.some(next)
 end 'leastAbove'
 
 // agreedVersion is the version that segment s starts with when every predecessor the entry reaches (for a loop's header,
@@ -817,7 +817,7 @@ function agreedVersion(s Count, exits Array with Count, loopWrites bool, analysi
 end 'agreedVersion'
 
 // edgeArg is the argument that block from passes to the parameter j of block to along its one edge to it, if it has one.
-function edgeArg(f ir.IrFunction, from Count, to Count, j Count) returns table.Option with ir.Reg
+function edgeArg(f ir.IrFunction, from Count, to Count, j Count) returns Option with ir.Reg
 	let term = f.blocks[from].term.clone()
 	var start = 0 as Count
 	if term.kind == ir.TermKind.termJump and ir.blockIndex(ir.jumpTarget(term)) == to 'jump'
@@ -827,9 +827,9 @@ function edgeArg(f ir.IrFunction, from Count, to Count, j Count) returns table.O
 	end 'yes' else if term.kind == ir.TermKind.termBranch and ir.blockIndex(ir.branchIfFalse(term)) == to and ir.blockIndex(ir.branchIfTrue(term)) != to 'no'
 		start = ir.branchFalseArgsStart(term)
 	end 'no' else 'other'
-		return table.Option.none
+		return Option.none
 	end 'other'
-	return table.Option.some(f.args[try start + j otherwise panic("opt: an argument past the pool")])
+	return Option.some(f.args[try start + j otherwise panic("opt: an argument past the pool")])
 end 'edgeArg'
 
 // regPart is the bits of a register field, which an operand that is not there holds as 0 or ir.noReg.

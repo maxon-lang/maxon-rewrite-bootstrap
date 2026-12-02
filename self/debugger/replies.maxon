@@ -111,19 +111,19 @@ end 'DebugReply'
 export typealias DebugReplies = Array with DebugReply
 
 // eventLine is the JSON object of a reply, or none for a reply that has none (help's lines, quit).
-export function eventLine(reply DebugReply) returns table.Option with String
+export function eventLine(reply DebugReply) returns Option with String
 	return match reply 'which'
-		breakpoint(answer) gives table.Option.some(breakpointObject(answer))
-		stopped(stop) gives table.Option.some(stopObject(stop))
-		walked(frames) gives table.Option.some("\{\"event\":\"backtrace\",{listOrAbsence("frames", list: frameArray(frames), present: frames.count() > 0, reason: noBacktraceReason)}\}")
-		locals(functionName, values) gives table.Option.some("\{\"event\":\"locals\"{functionField(functionName)},\"locals\":{valueArray(values, indices: values.roots)}\}")
-		value(tree) gives table.Option.some("\{\"event\":\"value\",\"value\":{valueObject(tree, index: tree.roots[0])}\}")
-		exited(code) gives table.Option.some("\{\"event\":\"exit\",\"code\":{code}\}")
-		crashed(status) gives table.Option.some("\{\"event\":\"crash\",\"status\":{jsonString(hexWord(status))}\}")
-		timedOut(waitingFor) gives table.Option.some("\{\"event\":\"timeout\",\"waitingFor\":{jsonString(waitingFor)}\}")
-		failed(message) gives table.Option.some("\{\"event\":\"error\",\"message\":{jsonString(message)}\}")
-		spoken(lines) gives table.Option.none
-		quit gives table.Option.none
+		breakpoint(answer) gives Option.some(breakpointObject(answer))
+		stopped(stop) gives Option.some(stopObject(stop))
+		walked(frames) gives Option.some("\{\"event\":\"backtrace\",{listOrAbsence("frames", list: frameArray(frames), present: frames.count() > 0, reason: noBacktraceReason)}\}")
+		locals(functionName, values) gives Option.some("\{\"event\":\"locals\"{functionField(functionName)},\"locals\":{valueArray(values, indices: values.roots)}\}")
+		value(tree) gives Option.some("\{\"event\":\"value\",\"value\":{valueObject(tree, index: tree.roots[0])}\}")
+		exited(code) gives Option.some("\{\"event\":\"exit\",\"code\":{code}\}")
+		crashed(status) gives Option.some("\{\"event\":\"crash\",\"status\":{jsonString(hexWord(status))}\}")
+		timedOut(waitingFor) gives Option.some("\{\"event\":\"timeout\",\"waitingFor\":{jsonString(waitingFor)}\}")
+		failed(message) gives Option.some("\{\"event\":\"error\",\"message\":{jsonString(message)}\}")
+		spoken(lines) gives Option.none
+		quit gives Option.none
 	end 'which'
 end 'eventLine'
 

@@ -98,10 +98,10 @@ end 'hasLocal'
 // second word.
 export function renderLocal(mutates tree ValueTree, host WindowsHost, reader mxdbg.MxdbgReader, f Count, offset Count, reading Reading, name String) returns Count
 	let first = reader.funcLocalFirst(f)
-	var held as table.Option with Count
-	var second as table.Option with Count
-	held = table.Option.none
-	second = table.Option.none
+	var held as Option with Count
+	var second as Option with Count
+	held = Option.none
+	second = Option.none
 	var optimizedOut = false
 	var typeId = 0 as Count
 	for k in first upto plus(first, by: reader.funcLocalCount(f)) 'locals'
@@ -113,9 +113,9 @@ export function renderLocal(mutates tree ValueTree, host WindowsHost, reader mxd
 		end 'gone'
 		if reader.localStart(k) <= offset and offset < reader.localEnd(k) 'live'
 			if (reader.localFlags(k) and mxdbg.MxdbgLocalFlagSecondWord) != 0 'second'
-				second = table.Option.some(k)
+				second = Option.some(k)
 			end 'second' else 'first'
-				held = table.Option.some(k)
+				held = Option.some(k)
 			end 'first'
 		end 'live'
 	end 'locals'
@@ -146,21 +146,21 @@ end 'renderLocal'
 
 // recordWord is the word a local's record says where to find: a register of the stopped frame, or a slot from its frame
 // pointer.
-function recordWord(host WindowsHost, record Count, reader mxdbg.MxdbgReader, reading Reading) returns table.Option with Count
+function recordWord(host WindowsHost, record Count, reader mxdbg.MxdbgReader, reading Reading) returns Option with Count
 	let kind = reader.localKind(record)
 	let value = reader.localValue(record)
 	if kind == mxdbg.MxdbgLocKindRegister 'register'
-		if value < 0 or value as Count >= registerFileSize then return table.Option.none
+		if value < 0 or value as Count >= registerFileSize then return Option.none
 		if value as Count >= generalRegisters 'vector'
-			return table.Option.some(contextVectorLow(reading.context, number: try value as Count - generalRegisters otherwise 0))
+			return Option.some(contextVectorLow(reading.context, number: try value as Count - generalRegisters otherwise 0))
 		end 'vector'
-		return table.Option.some(contextRegister(reading.context, number: value as Count))
+		return Option.some(contextRegister(reading.context, number: value as Count))
 	end 'register'
 	if kind == mxdbg.MxdbgLocKindStackSlot 'slot'
 		let displacement = value as Word
 		return host.readWord(plus(reading.fp, by: displacement as Count))
 	end 'slot'
-	return table.Option.none
+	return Option.none
 end 'recordWord'
 
 function missing(mutates tree ValueTree, name String, typeName String, kind String, reason String) returns Count
@@ -176,11 +176,11 @@ function withChildren(mutates tree ValueTree, name String, typeName String, kind
 end 'withChildren'
 
 // firstWord is the word a value is: the one read, or the one at its place.
-function firstWord(host WindowsHost, source Source) returns table.Option with Count
+function firstWord(host WindowsHost, source Source) returns Option with Count
 	return match source 'source'
-		words(first, second) gives table.Option.some(first)
+		words(first, second) gives Option.some(first)
 		memory(address) gives host.readWord(address)
-		nowhere gives table.Option.none
+		nowhere gives Option.none
 	end 'source'
 end 'firstWord'
 
@@ -310,19 +310,19 @@ type StringWords
 	end 'make'
 end 'StringWords'
 
-function stringWords(host WindowsHost, source Source) returns table.Option with StringWords
+function stringWords(host WindowsHost, source Source) returns Option with StringWords
 	return match source 'source'
-		words(first, second) gives table.Option.some(StringWords.make(first, lengthWord: second))
+		words(first, second) gives Option.some(StringWords.make(first, lengthWord: second))
 		memory(address) gives stringWordsAt(host, address: address)
-		nowhere gives table.Option.none
+		nowhere gives Option.none
 	end 'source'
 end 'stringWords'
 
-function stringWordsAt(host WindowsHost, address Count) returns table.Option with StringWords
+function stringWordsAt(host WindowsHost, address Count) returns Option with StringWords
 	let first = host.readWord(address)
 	let second = host.readWord(plus(address, by: wordBytes))
-	if not first.isSome() or not second.isSome() then return table.Option.none
-	return table.Option.some(StringWords.make(first.unwrap(), lengthWord: second.unwrap()))
+	if not first.isSome() or not second.isSome() then return Option.none
+	return Option.some(StringWords.make(first.unwrap(), lengthWord: second.unwrap()))
 end 'stringWordsAt'
 
 // renderUnion is the case a union's box holds, with its payload as a child.
@@ -357,10 +357,10 @@ let offsetSignBit = 0x80000000 as Count
 function renderUnionWord(mutates tree ValueTree, host WindowsHost, reader mxdbg.MxdbgReader, name String, typeId Count, kind String, raw Count) returns Count
 	let typeName = reader.typeName(typeId)
 	let first = reader.typeFieldFirst(typeId)
-	var carrier = table.Option.none as table.Option with Count
+	var carrier = Option.none as Option with Count
 	for k in first upto plus(first, by: reader.typeFieldCount(typeId)) 'cases'
 		if reader.typeName(reader.fieldType(k) as Count) != voidPayloadName 'carries'
-			carrier = table.Option.some(k)
+			carrier = Option.some(k)
 			continue 'cases'
 		end 'carries'
 		var word = reader.fieldOffset(k) as Count
@@ -474,9 +474,9 @@ function floatText(raw Count) returns String
 end 'floatText'
 
 // renderPath renders a local and then the field each dotted name after it names, maxon's `print` of a path.
-export function renderPath(host WindowsHost, reader mxdbg.MxdbgReader, f Count, offset Count, reading Reading, path String) returns table.Option with ValueTree
+export function renderPath(host WindowsHost, reader mxdbg.MxdbgReader, f Count, offset Count, reading Reading, path String) returns Option with ValueTree
 	let parts = splitDots(path)
-	if parts.count() == 0 or not hasLocal(reader, f: f, name: parts[0]) then return table.Option.none
+	if parts.count() == 0 or not hasLocal(reader, f: f, name: parts[0]) then return Option.none
 	var tree = ValueTree.new()
 	var at = renderLocal(tree, host: host, reader: reader, f: f, offset: offset, reading: reading, name: parts[0])
 	for i in 1 upto parts.count() 'fields'
@@ -488,11 +488,11 @@ export function renderPath(host WindowsHost, reader mxdbg.MxdbgReader, f Count, 
 				found = true
 			end 'match'
 		end 'children'
-		if not found then return table.Option.none
+		if not found then return Option.none
 	end 'fields'
 	tree.nodes[at].name = path.clone()
 	tree.roots.push(at)
-	return table.Option.some(tree)
+	return Option.some(tree)
 end 'renderPath'
 
 let dotByte = 46 as Byte

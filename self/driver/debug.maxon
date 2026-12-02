@@ -102,7 +102,7 @@ end 'refuseOption'
 let decimalPoint = 46 as Byte
 
 // secondsAsMillis is a number of seconds, with up to three decimals, in milliseconds, none for 0 or a spelling that is not.
-function secondsAsMillis(spelled String) returns table.Option with Count
+function secondsAsMillis(spelled String) returns Option with Count
 	var point = spelled.byteLength()
 	for i in 0 upto spelled.byteLength() 'point'
 		if spelled.byteAt(i) == decimalPoint and point == spelled.byteLength() then point = i
@@ -113,12 +113,12 @@ function secondsAsMillis(spelled String) returns table.Option with Count
 	while fraction.byteLength() < 3 'pad'
 		fraction = "{fraction}0"
 	end 'pad'
-	let seconds = (parseNumber(whole) if whole != "" else table.Option.some(0 as Count))
+	let seconds = (parseNumber(whole) if whole != "" else Option.some(0 as Count))
 	let millis = parseNumber(fraction)
-	if not seconds.isSome() or not millis.isSome() then return table.Option.none
-	let total = try seconds.unwrap() * millisPerSecond + millis.unwrap() otherwise return table.Option.none
-	if total == 0 then return table.Option.none
-	return table.Option.some(total)
+	if not seconds.isSome() or not millis.isSome() then return Option.none
+	let total = try seconds.unwrap() * millisPerSecond + millis.unwrap() otherwise return Option.none
+	if total == 0 then return Option.none
+	return Option.some(total)
 end 'secondsAsMillis'
 
 function refuseDebug(exe String, reason String) returns ExitCode
@@ -149,23 +149,23 @@ end 'loadSidecar'
 // sidecarWalkFault is what keeps the sidecar beside the executable at exe from being walked, as maxon's runner walks the one a
 // `<!-- DebugInfo -->` case builds, or nothing: it must load (its tables in the file, every type id in the type table), name
 // some type, and give the functions windows of locals that follow each other with no gap or overlap.
-function sidecarWalkFault(exe String) returns table.Option with String
+function sidecarWalkFault(exe String) returns Option with String
 	return match consumes loadSidecar(exe) 'loaded'
 		read(reader) gives walkFault(reader)
-		refused(reason) gives table.Option.some("the sidecar cannot be read: {reason}")
+		refused(reason) gives Option.some("the sidecar cannot be read: {reason}")
 	end 'loaded'
 end 'sidecarWalkFault'
 
-function walkFault(reader mxdbg.MxdbgReader) returns table.Option with String
-	if reader.typeCount() == 0 then return table.Option.some("the sidecar describes no type")
+function walkFault(reader mxdbg.MxdbgReader) returns Option with String
+	if reader.typeCount() == 0 then return Option.some("the sidecar describes no type")
 	var next = 0 as Count
 	for i in 0 upto reader.functionCount() 'functions'
 		if reader.funcLocalFirst(i) != next 'apart'
-			return table.Option.some("function {i} ({reader.funcName(i)}) opens its locals at {reader.funcLocalFirst(i)}, where the functions before it end at {next}")
+			return Option.some("function {i} ({reader.funcName(i)}) opens its locals at {reader.funcLocalFirst(i)}, where the functions before it end at {next}")
 		end 'apart'
 		next = sumCounts(next, b: reader.funcLocalCount(i))
 	end 'functions'
-	return table.Option.none
+	return Option.none
 end 'walkFault'
 
 function vouchedSidecar(consumes reader mxdbg.MxdbgReader, exe String) returns mxdbg.MxdbgParse
@@ -184,30 +184,30 @@ end 'vouchedSidecar'
 // codeOfImage is the code of an executable, which the sidecar's figures place at ImageTextRva from its base, ImageTextBytes
 // long: in a PE image at the file offset of the section at that address, and in an ELF or Mach-O image, whose code segment
 // maps the file from its start, at that offset of the file.
-function codeOfImage(image ByteArray, reader mxdbg.MxdbgReader) returns table.Option with ByteArray
+function codeOfImage(image ByteArray, reader mxdbg.MxdbgReader) returns Option with ByteArray
 	var start = 0 as Count
 	var bytes = 0 as Count
 	match consumes reader.figureCountNamed(mxdbg.ImageTextRvaFigureName) 'rva'
 		some(rva) then start = rva
-		none then return table.Option.none
+		none then return Option.none
 	end 'rva'
 	match consumes reader.figureCountNamed(mxdbg.ImageTextBytesFigureName) 'size'
 		some(size) then bytes = size
-		none then return table.Option.none
+		none then return Option.none
 	end 'size'
 	if isPeImage(image) 'pe'
 		match peFileOffset(image, rva: start) 'placed'
 			some(at) then start = at
-			none then return table.Option.none
+			none then return Option.none
 		end 'placed'
 	end 'pe'
-	let finish = try start + bytes otherwise return table.Option.none
-	if finish > image.count() then return table.Option.none
+	let finish = try start + bytes otherwise return Option.none
+	if finish > image.count() then return Option.none
 	var code = ByteArray.create(0)
 	for i in start upto finish 'bytes'
 		code.push(image[i])
 	end 'bytes'
-	return table.Option.some(code)
+	return Option.some(code)
 end 'codeOfImage'
 
 // The PE fields that place a section: the offset of the PE header, and in it the section count, the optional header's
@@ -235,7 +235,7 @@ function isPeImage(image ByteArray) returns bool
 end 'isPeImage'
 
 // peFileOffset is the file offset of the PE section whose address is rva.
-function peFileOffset(image ByteArray, rva Count) returns table.Option with Count
+function peFileOffset(image ByteArray, rva Count) returns Option with Count
 	let pe = littleEndian(image, at: peSignatureOffsetAt, bytes: 4)
 	let sections = littleEndian(image, at: sumCounts(pe, b: peSectionCountAt), bytes: 2)
 	let optional = littleEndian(image, at: sumCounts(pe, b: peOptionalSizeAt), bytes: 2)
@@ -243,10 +243,10 @@ function peFileOffset(image ByteArray, rva Count) returns table.Option with Coun
 	for s in 0 upto sections 'sections'
 		let header = sumCounts(table0, b: try s * peSectionHeaderBytes otherwise panic("debug: a section past memory"))
 		if littleEndian(image, at: sumCounts(header, b: peSectionAddressAt), bytes: 4) == rva 'found'
-			return table.Option.some(littleEndian(image, at: sumCounts(header, b: peSectionFileOffsetAt), bytes: 4))
+			return Option.some(littleEndian(image, at: sumCounts(header, b: peSectionFileOffsetAt), bytes: 4))
 		end 'found'
 	end 'sections'
-	return table.Option.none
+	return Option.none
 end 'peFileOffset'
 
 // littleEndian is the word of bytes bytes at at, or 0 past the end of the image.
@@ -288,39 +288,39 @@ end 'unparsedOffset'
 
 // parseCodeOffset is the code offset spelled: a number, or a fault line's address, which the image's base and the place of
 // its code take it to.
-function parseCodeOffset(reader mxdbg.MxdbgReader, spelled String) returns table.Option with Count
+function parseCodeOffset(reader mxdbg.MxdbgReader, spelled String) returns Option with Count
 	if hasPrefix(spelled, prefix: imagePrefix) then return parseImageOffset(reader, spelled: spelled.sliceBytes(imagePrefix.byteLength(), endPos: spelled.byteLength()))
 	if not hasPrefix(spelled, prefix: ripPrefix) then return parseNumber(spelled)
 	var address = 0 as Count
 	var textRva = 0 as Count
 	match consumes parseNumber(spelled.sliceBytes(ripPrefix.byteLength(), endPos: spelled.byteLength())) 'address'
 		some(a) then address = a
-		none then return table.Option.none
+		none then return Option.none
 	end 'address'
 	match consumes reader.figureCountNamed(mxdbg.ImageTextRvaFigureName) 'rva'
 		some(rva) then textRva = rva
-		none then return table.Option.none
+		none then return Option.none
 	end 'rva'
-	let codeStart = try reader.imageBase() + textRva otherwise return table.Option.none
-	let offset = try address - codeStart otherwise return table.Option.none
-	return table.Option.some(offset)
+	let codeStart = try reader.imageBase() + textRva otherwise return Option.none
+	let offset = try address - codeStart otherwise return Option.none
+	return Option.some(offset)
 end 'parseCodeOffset'
 
 // parseImageOffset is the code offset of an offset from the start of the image: the offset less the place of the code in the
 // image, which a sampler's offset from the load address is (on macOS the code starts after the Mach-O header, 0x400 in).
-function parseImageOffset(reader mxdbg.MxdbgReader, spelled String) returns table.Option with Count
+function parseImageOffset(reader mxdbg.MxdbgReader, spelled String) returns Option with Count
 	var offset = 0 as Count
 	var textRva = 0 as Count
 	match consumes parseNumber(spelled) 'offset'
 		some(o) then offset = o
-		none then return table.Option.none
+		none then return Option.none
 	end 'offset'
 	match consumes reader.figureCountNamed(mxdbg.ImageTextRvaFigureName) 'rva'
 		some(rva) then textRva = rva
-		none then return table.Option.none
+		none then return Option.none
 	end 'rva'
-	let code = try offset - textRva otherwise return table.Option.none
-	return table.Option.some(code)
+	let code = try offset - textRva otherwise return Option.none
+	return Option.some(code)
 end 'parseImageOffset'
 
 let decimalRadix = 10 as Count
@@ -340,14 +340,14 @@ let upperF = 70 as Byte
 let letterDigitBase = 10 as Count
 
 // parseNumber is a decimal or 0x-prefixed hexadecimal number, or none.
-function parseNumber(spelled String) returns table.Option with Count
+function parseNumber(spelled String) returns Option with Count
 	var radix = decimalRadix
 	var at = 0 as Count
 	if hasPrefix(spelled, prefix: hexPrefix) 'hex'
 		radix = hexRadix
 		at = hexPrefix.byteLength()
 	end 'hex'
-	if at >= spelled.byteLength() then return table.Option.none
+	if at >= spelled.byteLength() then return Option.none
 	var value = 0 as Count
 	for i in at upto spelled.byteLength() 'digits'
 		let c = spelled.byteAt(i)
@@ -359,10 +359,10 @@ function parseNumber(spelled String) returns table.Option with Count
 		end 'lower' else if c >= upperA and c <= upperF 'upper'
 			digit = sumCounts((c - upperA) as Count, b: letterDigitBase)
 		end 'upper'
-		if digit >= radix then return table.Option.none
-		value = try value * radix + digit otherwise return table.Option.none
+		if digit >= radix then return Option.none
+		value = try value * radix + digit otherwise return Option.none
 	end 'digits'
-	return table.Option.some(value)
+	return Option.some(value)
 end 'parseNumber'
 
 // symbolized is maxon's line for a code offset, `0x0151  app.maxon:25:15  (in main)`, and a line for each inlined call the
@@ -383,8 +383,8 @@ function symbolized(reader mxdbg.MxdbgReader, offset Count) returns String
 		let s = site.unwrap()
 		out.append("  inlined {reader.siteName(s)} called at {reader.place(reader.siteCallFile(s), line: reader.siteCallLine(s), column: reader.siteCallColumn(s))}\n".toByteArray())
 		let parent = reader.siteParent(s)
-		site = table.Option.none
-		if parent != mxdbg.MxdbgNoInlineSite then site = table.Option.some(parent as Count)
+		site = Option.none
+		if parent != mxdbg.MxdbgNoInlineSite then site = Option.some(parent as Count)
 	end 'sites'
 	return String.from(out)
 end 'symbolized'

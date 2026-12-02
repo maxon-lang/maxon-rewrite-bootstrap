@@ -94,7 +94,7 @@ type ModuleWork
 	// order found under it, which its emit links in place of the unit it would make.
 	var digests as ModuleDigests
 	var key as table.Digest
-	var found as table.Option with CachedEntry
+	var found as Option with CachedEntry
 	// speculated is whether the order took the module's summary to be the one it made the last time (CacheSetup.speculates),
 	// and mispredicted whether its lower then made another.
 	var speculated as bool
@@ -190,7 +190,7 @@ type CheckStart
 	var role as check.EntryRole
 	var reach as Reach
 	var key as table.Digest
-	var found as table.Option with CachedEntry
+	var found as Option with CachedEntry
 	var speculated as bool
 	var summary as table.Digest
 	var checkedKey as table.Digest
@@ -202,7 +202,7 @@ type CheckStart
 end 'CheckStart'
 
 // foundSummary is the summary that the entry the order found holds.
-function foundSummary(found table.Option with CachedEntry) returns table.Digest
+function foundSummary(found Option with CachedEntry) returns table.Digest
 	return match found 'f'
 		some(entry) gives entry.summary.clone()
 		none panic("driver: the summary of an entry that was not found")
@@ -944,15 +944,15 @@ end 'Ordered'
 
 // orderTask sorts the modules by what they name, each after the modules it names, from what their resolve recorded, which
 // it knows. A cycle stops the compile here, with nothing ordered.
-function orderTask(c Compile, known Known, mutates errs diag.ErrorList) returns table.Option with Ordered
+function orderTask(c Compile, known Known, mutates errs diag.ErrorList) returns Option with Ordered
 	let inputs = inputsOf(c, known: known)
 	let view = taskView(c, known: known, inputs: inputs, held: ast.noneSlot)
 	let graph = project.newGraph(view)
 	match project.checkAcyclic(graph, p: view) 'cycle'
 		some(cycleError) then errs.push(cycleError.clone())
-		none then return table.Option.some(orderedOf(c, view: view, graph: graph, known: known))
+		none then return Option.some(orderedOf(c, view: view, graph: graph, known: known))
 	end 'cycle'
-	return table.Option.none
+	return Option.none
 end 'orderTask'
 
 // orderedOf is what the order decides of the modules of view, whose graph has no cycle.

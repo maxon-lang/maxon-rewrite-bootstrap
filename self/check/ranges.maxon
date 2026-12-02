@@ -434,44 +434,44 @@ end 'rangeChanged'
 
 // rangePlaceOf is the place an expression names, if it names one the analysis follows: a local, a field of the receiver,
 // or a field of a place that is not too deep already.
-function rangePlaceOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns table.Option with Place
-	if r.fn == ast.noFunc then return table.Option.none
+function rangePlaceOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Option with Place
+	if r.fn == ast.noFunc then return Option.none
 	let k = ms.tree().kindOf(e)
 	if k == ast.NodeKind.nameExpr 'name'
 		let name = nameInfoOf(r.typing, node: e)
-		if name.kind == ast.NameKind.nameLocal then return table.Option.some(Place.local(slotOf(r, local: name.local)))
+		if name.kind == ast.NameKind.nameLocal then return Option.some(Place.local(slotOf(r, local: name.local)))
 		if name.kind == ast.NameKind.nameSelfField 'selfField'
 			let holder = selfPlace(r, p: p, ms: ms) if name.local == ast.noLocal else Place.local(slotOf(r, local: name.local))
 			return placeField(holder, field: name.fieldIndex)
 		end 'selfField'
-		return table.Option.none
+		return Option.none
 	end 'name'
-	if k == ast.NodeKind.selfExpr then return table.Option.some(selfPlace(r, p: p, ms: ms))
+	if k == ast.NodeKind.selfExpr then return Option.some(selfPlace(r, p: p, ms: ms))
 	if k == ast.NodeKind.memberExpr 'member'
 		let info = memberInfoOf(r, e: e)
 		if info.kind == ast.MemberKind.memberField 'field'
 			return match consumes rangePlaceOf(r, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e)) 'obj'
 				some(obj) gives placeField(obj, field: info.fieldIndex)
-				none gives table.Option.none
+				none gives Option.none
 			end 'obj'
 		end 'field'
 	end 'member'
 	if k == ast.NodeKind.callExpr 'call'
 		return rangeMeasuredPlace(r, p: p, ms: ms, e: e, measure: ast.MeasureKind.measureCount)
 	end 'call'
-	return table.Option.none
+	return Option.none
 end 'rangePlaceOf'
 
 // rangeMeasuredPlace is the count of the collection whose count the call e reads as measure says, if the call is one and
 // the collection is a place whose count the analysis follows.
-function rangeMeasuredPlace(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, measure ast.MeasureKind) returns table.Option with Place
+function rangeMeasuredPlace(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, measure ast.MeasureKind) returns Option with Place
 	let call = r.typing.calls.expect(e as Count, what: "call")
-	if ast.intrinsicMeasure(call.intrinsic) != measure then return table.Option.none
+	if ast.intrinsicMeasure(call.intrinsic) != measure then return Option.none
 	let receiver = ast.callReceiver(ms.tree(), e: e, kind: call.kind)
-	if receiver == 0 or not isMeasuredType(p, ms: ms, t: typeOf(r, e: receiver)) then return table.Option.none
+	if receiver == 0 or not isMeasuredType(p, ms: ms, t: typeOf(r, e: receiver)) then return Option.none
 	return match consumes rangePlaceOf(r, p: p, ms: ms, e: receiver) 'collection'
-		some(q) gives table.Option.some(placeCount(q))
-		none gives table.Option.none
+		some(q) gives Option.some(placeCount(q))
+		none gives Option.none
 	end 'collection'
 end 'rangeMeasuredPlace'
 
@@ -483,7 +483,7 @@ function memberInfoOf(r Ranges, e ast.NodeID) returns borrowed ast.MemberInfo
 	return r.typing.members.expect(e as Count, what: "member")
 end 'memberInfoOf'
 
-function nodeLocalOf(r Ranges, node ast.NodeID) returns table.Option with ast.LocalID
+function nodeLocalOf(r Ranges, node ast.NodeID) returns Option with ast.LocalID
 	return r.typing.nodeLocals.copied(node as Count)
 end 'nodeLocalOf'
 
@@ -610,7 +610,7 @@ end 'rangeAssignPlace'
 // else size - 8' leaves the window as far below the size as each arm does.
 function rangeAssignValue(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, value ast.NodeID, t ast.TypeID)
 	if ms.tree().kindOf(value) == ast.NodeKind.condExpr and ast.isIntType(ms.types, reads: p.types, t: t) and not ast.isBitPattern(ms.types, reads: p.types, t: t) 'arms'
-		_ = rangeCondValue(r, p: p, ms: ms, e: value, target: table.Option.some(place.clone()), t: t)
+		_ = rangeCondValue(r, p: p, ms: ms, e: value, target: Option.some(place.clone()), t: t)
 		return
 	end 'arms'
 	let v = rangeEval(r, p: p, ms: ms, e: value)
@@ -1057,11 +1057,11 @@ function rangeMatch(mutates r Ranges, p ast.Project, ms ast.ModuleState, core as
 	_ = rangeEval(r, p: p, ms: ms, e: subject)
 	let start = rangeKeep(r)
 	let subjectTy = typeOf(r, e: subject)
-	var subjectPlace as table.Option with Place
+	var subjectPlace as Option with Place
 	if ast.isIntType(ms.types, reads: p.types, t: subjectTy) 'int'
 		subjectPlace = rangePlaceOf(r, p: p, ms: ms, e: subject)
 	end 'int' else 'other'
-		subjectPlace = table.Option.none
+		subjectPlace = Option.none
 	end 'other'
 	r.frames.push(RangeFrame.make(core))
 	var ended = deadState

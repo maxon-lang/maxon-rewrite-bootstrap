@@ -115,14 +115,14 @@ end 'failRawUntyped'
 
 // rawBackingField is the index of the field named member in the record that the raw values of an enum or a union are, or
 // none: `.name`, `.ordinal` and `.rawValue` are the value's own and are never read from it.
-function rawBackingField(p ast.Project, ms ast.ModuleState, t ast.TypeID, member String) returns table.Option with Count
+function rawBackingField(p ast.Project, ms ast.ModuleState, t ast.TypeID, member String) returns Option with Count
 	let k = kindOfType(p, ms: ms, t: t)
 	if member == "name" or member == "ordinal" or member == "rawValue" or (k != ast.TypeKind.enumTy and k != ast.TypeKind.unionTy) 'own'
-		return table.Option.none
+		return Option.none
 	end 'own'
 	let orig = ast.originOf(ms.types, reads: p.types, t: t)
 	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind != ast.RawKind.value or not typeHasKind(p, ms: ms, t: ast.rawTypeOf(p, ms: ms, t: orig), kind: ast.TypeKind.record) 'noRecord'
-		return table.Option.none
+		return Option.none
 	end 'noRecord'
 	return ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: ast.rawTypeOf(p, ms: ms, t: orig))).findField(member)
 end 'rawBackingField'
@@ -169,24 +169,24 @@ end 'CaseRead'
 // payloadCaseNamed is the case that obj names as `Type.case`, when Type is a union that is not generic and the case has a
 // payload, and none for any other expression. Making such a case needs its payload, so a member of it that its tag answers
 // (`Op.mul.latency`) is read without making one.
-function payloadCaseNamed(mutates c Checker, p ast.Project, ms ast.ModuleState, obj ast.NodeID) returns table.Option with CaseRead
-	if ms.tree().kindOf(obj) != ast.NodeKind.memberExpr then return table.Option.none
+function payloadCaseNamed(mutates c Checker, p ast.Project, ms ast.ModuleState, obj ast.NodeID) returns Option with CaseRead
+	if ms.tree().kindOf(obj) != ast.NodeKind.memberExpr then return Option.none
 	let head = ast.memberExprObj(ms.tree(), id: obj)
-	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr then return table.Option.none
+	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr then return Option.none
 	var probe = diag.ErrorList.create(0)
 	let named = typeNamed(c, p: p, ms: ms, name: head, errs: probe)
 	if probe.count() > 0 or not typeHasKind(p, ms: ms, t: named, kind: ast.TypeKind.unionTy) or ast.typeEntry(ms.types, reads: p.types, t: named).typeParams.count() > 0 'notUnion'
-		return table.Option.none
+		return Option.none
 	end 'notUnion'
 	match consumes ast.typeEntry(ms.types, reads: p.types, t: named).findCase(ast.memberExprName(ms.tree(), id: obj)) 'found'
 		some(i) then return payloadRead(p, ms: ms, t: named, caseIndex: i)
-		none then return table.Option.none
+		none then return Option.none
 	end 'found'
 end 'payloadCaseNamed'
 
-function payloadRead(p ast.Project, ms ast.ModuleState, t ast.TypeID, caseIndex Count) returns table.Option with CaseRead
-	if ast.typeEntry(ms.types, reads: p.types, t: t).cases[caseIndex].payload.count() == 0 then return table.Option.none
-	return table.Option.some(CaseRead.make(t, caseIndex: caseIndex))
+function payloadRead(p ast.Project, ms ast.ModuleState, t ast.TypeID, caseIndex Count) returns Option with CaseRead
+	if ast.typeEntry(ms.types, reads: p.types, t: t).cases[caseIndex].payload.count() == 0 then return Option.none
+	return Option.some(CaseRead.make(t, caseIndex: caseIndex))
 end 'payloadRead'
 
 // checkCaseRead types a member that the tag of a case with a payload answers: its name, its ordinal, its raw value, or a

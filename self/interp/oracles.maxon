@@ -129,22 +129,22 @@ end 'taskSender'
 // of the relay sends it one message. The header counts a service's messages from its first slowed send to its mute, which
 // is a whole handler's, so a relay whose handler sends more passes its consumer more per mute, and that shape states no
 // number.
-function queueBound(d Deliveries, svc Count, turn Count) returns table.Option with Count
+function queueBound(d Deliveries, svc Count, turn Count) returns Option with Count
 	let senders = d.sendersOf(svc)
 	let receivers = d.receiversOf(serviceSender(svc))
 	let posted = postedOutstanding()
 	if receivers.count() == 0 and onlyTasks(senders) 'leaf'
 		let tasks = senders.count()
 		let parked = tasks if tasks > turn else turn
-		return table.Option.some(try parked + tasks + posted otherwise panic("interp: a bound past a word"))
+		return Option.some(try parked + tasks + posted otherwise panic("interp: a bound past a word"))
 	end 'leaf'
 	if isRelay(d, svc: svc) 'relay'
-		return table.Option.some(try turn + 2 + posted otherwise panic("interp: a bound past a word"))
+		return Option.some(try turn + 2 + posted otherwise panic("interp: a bound past a word"))
 	end 'relay'
 	if receivers.count() == 0 and senders.count() == 1 and not isTaskSender(senders[0]) and isRelay(d, svc: senders[0] / senderTag) and d.sendsPerHandler(senders[0], to: svc) <= 1 'consumer'
-		return table.Option.some(try 2 * turn + 4 + posted otherwise panic("interp: a bound past a word"))
+		return Option.some(try 2 * turn + 4 + posted otherwise panic("interp: a bound past a word"))
 	end 'consumer'
-	return table.Option.none
+	return Option.none
 end 'queueBound'
 
 // postedOutstanding is the term of a bound for the posted messages queued on a service and not started, which a timer, a

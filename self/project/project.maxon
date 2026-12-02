@@ -152,23 +152,23 @@ let dotByte = 46 as Byte
 // runtimeDirectory is the runtime's source as maxon finds its library tiers: the runtime directory of the nearest
 // directory, from the compiler's executable's upward, that has one. A compiler built in a checkout finds the checkout's, and
 // an installed one the one installed beside it.
-export function runtimeDirectory() returns table.Option with String
+export function runtimeDirectory() returns Option with String
 	return nearestDirectory(runtimeDirName)
 end 'runtimeDirectory'
 
 // nearestDirectory is the directory called name of the nearest directory, from the compiler's executable's upward, that has
 // one.
-export function nearestDirectory(name String) returns table.Option with String
-	let exe = try Process.executablePath() otherwise return table.Option.none
+export function nearestDirectory(name String) returns Option with String
+	let exe = try Process.executablePath() otherwise return Option.none
 	var dir = parentDir(exe.toString())
 	while true 'up'
 		let candidate = joinPath(dir, name: name)
-		if isDirectoryPath(candidate) then return table.Option.some(candidate)
+		if isDirectoryPath(candidate) then return Option.some(candidate)
 		let parent = parentDir(dir)
-		if parent == dir or parent == "." then return table.Option.none
+		if parent == dir or parent == "." then return Option.none
 		dir = parent
 	end 'up'
-	return table.Option.none
+	return Option.none
 end 'nearestDirectory'
 
 // isRuntimeDirectory is whether a project's directory is the runtime's source, which is then checked as the runtime: it
@@ -181,7 +181,7 @@ export function isRuntimeDirectory(path String) returns bool
 end 'isRuntimeDirectory'
 
 // libraryDirectory is the standard library's source, found as the runtime's is.
-export function libraryDirectory() returns table.Option with String
+export function libraryDirectory() returns Option with String
 	return nearestDirectory(libraryDirName)
 end 'libraryDirectory'
 
@@ -249,10 +249,10 @@ end 'getsLibrary'
 
 // addLibraryAt adds the modules of the library's source at dir to p and gives its root, or none when dir holds no module. Its
 // files are the ones in memory when there are any, as a project's are.
-function addLibraryAt(mutates p ast.Project, dir String, memory SourceFiles, mutates errs diag.ErrorList) returns table.Option with diag.ModuleID
+function addLibraryAt(mutates p ast.Project, dir String, memory SourceFiles, mutates errs diag.ErrorList) returns Option with diag.ModuleID
 	var nodes = DiscDirList.create(0)
 	let scanned = scanDirectory(nodes, dir: dir.clone(), modPath: ast.stdlibQualifier, isRoot: true, memory: memory, errs: errs)
-	if not scanned.isSome() then return table.Option.none
+	if not scanned.isSome() then return Option.none
 	refuseLibraryGroupFiles(nodes, errs: errs)
 	let first = p.modules.count()
 	let root = collectModuleTree(nodes, nodeIdx: 0 as Count, p: p)
@@ -260,8 +260,8 @@ function addLibraryAt(mutates p ast.Project, dir String, memory SourceFiles, mut
 		p.modules[m].isLibrary = true
 	end 'modules'
 	p.modules[ast.modIndex(root)].leaves = libraryLeavesOf(p, first: first)
-	p.library = table.Option.some(root)
-	return table.Option.some(root)
+	p.library = Option.some(root)
+	return Option.some(root)
 end 'addLibraryAt'
 
 // refuseLibraryGroupFiles reports each source file in a directory of the library that holds modules below it, the root or a
@@ -389,10 +389,10 @@ export function isDirectoryPath(text String) returns bool
 end 'isDirectoryPath'
 
 // readTextFile is the text of the file that text names, or none when it names no file that can be read.
-export function readTextFile(text String) returns table.Option with String
-	let path = try FilePath.from(text) otherwise return table.Option.none
-	let content = try File.readText(path) otherwise return table.Option.none
-	return table.Option.some(content)
+export function readTextFile(text String) returns Option with String
+	let path = try FilePath.from(text) otherwise return Option.none
+	let content = try File.readText(path) otherwise return Option.none
+	return Option.some(content)
 end 'readTextFile'
 
 // deleteFile is whether the file at path is gone after trying to delete it.
@@ -531,20 +531,20 @@ export function containsString(list ast.StringList, text String) returns bool
 end 'containsString'
 
 // memoryText is the text of the file at path when it is held in memory.
-function memoryText(memory SourceFiles, path String) returns table.Option with String
+function memoryText(memory SourceFiles, path String) returns Option with String
 	for i in 0 upto memory.count() 'each'
-		if memory[i].path == path then return table.Option.some(memory[i].text.clone())
+		if memory[i].path == path then return Option.some(memory[i].text.clone())
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'memoryText'
 
-function scanDirectory(mutates nodes DiscDirList, consumes dir String, consumes modPath String, isRoot bool, memory SourceFiles, mutates errs diag.ErrorList) returns table.Option with Count
-	if memory.count() == 0 and not isDirectoryPath(dir) then return table.Option.none
+function scanDirectory(mutates nodes DiscDirList, consumes dir String, consumes modPath String, isRoot bool, memory SourceFiles, mutates errs diag.ErrorList) returns Option with Count
+	if memory.count() == 0 and not isDirectoryPath(dir) then return Option.none
 	var rawFiles = ast.StringList.create(0)
 	var rawProjects = ast.StringList.create(0)
 	var rawDirs = ast.StringList.create(0)
 	let ignored = listDirectory(dir, memory: memory, files: rawFiles, projectFiles: rawProjects, dirs: rawDirs)
-	if ignored and not isRoot then return table.Option.none
+	if ignored and not isRoot then return Option.none
 	let myIdx = nodes.count()
 	nodes.push(DiscoveredDir.make(modPath.clone(), dir: dir.clone()))
 	nodes[myIdx].filePaths = rawFiles
@@ -564,8 +564,8 @@ function scanDirectory(mutates nodes DiscDirList, consumes dir String, consumes 
 	let emptyMod = (not isRoot) and nodes[myIdx].filePaths.count() == 0 and childIdxs.count() == 0
 	nodes[myIdx].subNames = childNames
 	nodes[myIdx].children = childIdxs
-	if emptyMod then return table.Option.none
-	return table.Option.some(myIdx)
+	if emptyMod then return Option.none
+	return Option.some(myIdx)
 end 'scanDirectory'
 
 function checkChildQualifier(isRoot bool, consumes subName String, consumes childDir String, childIdx Count, mutates childNames ast.StringList, mutates childIdxs CountList, mutates errs diag.ErrorList)
@@ -578,10 +578,10 @@ function checkChildQualifier(isRoot bool, consumes subName String, consumes chil
 end 'checkChildQualifier'
 
 // projectFileIn is the project file that the directory holds, the first by name when it holds several, or none.
-function projectFileIn(dir String) returns table.Option with String
+function projectFileIn(dir String) returns Option with String
 	let found = projectFilesIn(dir)
-	let first = try found.first() otherwise return table.Option.none
-	return table.Option.some(first.clone())
+	let first = try found.first() otherwise return Option.none
+	return Option.some(first.clone())
 end 'projectFileIn'
 
 // projectFilesIn is the paths of the project files that the directory holds, in order.
@@ -604,11 +604,11 @@ export function filesEndingIn(dir String, suffix String) returns ast.StringList
 end 'filesEndingIn'
 
 // enclosingDirectory is the directory that holds the absolute path dir, or none for the root of a drive.
-function enclosingDirectory(dir String) returns table.Option with String
+function enclosingDirectory(dir String) returns Option with String
 	var parent = parentDir(dir)
 	if isDriveName(parent) then parent = "{parent}\\"
-	if parent == "." or parent == dir then return table.Option.none
-	return table.Option.some(parent)
+	if parent == "." or parent == dir then return Option.none
+	return Option.some(parent)
 end 'enclosingDirectory'
 
 // isDriveName is whether a path is a drive's name alone, without the separator that makes it the drive's root.
@@ -617,19 +617,19 @@ function isDriveName(path String) returns bool
 end 'isDriveName'
 
 // nearestProjectFile is the project file of the nearest directory, from the absolute path dir upward, that holds one.
-function nearestProjectFile(dir String) returns table.Option with String
+function nearestProjectFile(dir String) returns Option with String
 	var at = dir.clone()
 	while true 'up'
 		match consumes projectFileIn(at) 'here'
-			some(file) then return table.Option.some(file)
+			some(file) then return Option.some(file)
 			none then break
 		end 'here'
 		match consumes enclosingDirectory(at) 'above'
 			some(parent) then at = parent.clone()
-			none then return table.Option.none
+			none then return Option.none
 		end 'above'
 	end 'up'
-	return table.Option.none
+	return Option.none
 end 'nearestProjectFile'
 
 // pushNestedProject reports the project file nested, which lies below the project of the project file outer.
@@ -977,15 +977,15 @@ end 'copyParsedIntoModule'
 
 // diskSourceDigest is the digest of the source that the files of the module m hold on disk, which its parse would make, or none
 // where a file cannot be read.
-export function diskSourceDigest(m ast.Module) returns table.Option with table.Digest
+export function diskSourceDigest(m ast.Module) returns Option with table.Digest
 	var texts = ast.StringList.create(0)
 	for path in m.filePaths 'files'
 		match consumes readTextFile(path) 'read'
 			some(text) then texts.push(text)
-			none then return table.Option.none
+			none then return Option.none
 		end 'read'
 	end 'files'
-	return table.Option.some(sourceDigest(m.path, filePaths: m.filePaths, fileTexts: texts))
+	return Option.some(sourceDigest(m.path, filePaths: m.filePaths, fileTexts: texts))
 end 'diskSourceDigest'
 
 // sourceDigest is the digest of a module's source: its path, and each file's name and bytes, in order. The parse makes it of
@@ -1017,10 +1017,10 @@ export function sourceFiles(dir String) returns ast.StringList
 end 'sourceFiles'
 
 // loadProject is the project at rootPath: a directory of modules, or a single source file.
-export function loadProject(rootPath String, mutates errs diag.ErrorList) returns table.Option with ast.Project
+export function loadProject(rootPath String, mutates errs diag.ErrorList) returns Option with ast.Project
 	var p = ast.Project.new(rootPath.clone())
-	if not loadProjectInto(p, rootPath: rootPath, errs: errs) then return table.Option.none
-	return table.Option.some(p)
+	if not loadProjectInto(p, rootPath: rootPath, errs: errs) then return Option.none
+	return Option.some(p)
 end 'loadProject'
 
 // loadProjectInto adds the project at rootPath to p, whose modules stay as they are: the new modules come after them, so
@@ -1038,17 +1038,17 @@ end 'loadProjectInto'
 // discoverProjectInto is loadProjectInto short of parsing: it adds the modules of the project at rootPath to p, and gives the
 // files that parseModule reads their source from, which is none but the one file of a single-file project, or none at all
 // when the path names no file or directory.
-export function discoverProjectInto(mutates p ast.Project, rootPath String, mutates errs diag.ErrorList) returns table.Option with SourceFiles
+export function discoverProjectInto(mutates p ast.Project, rootPath String, mutates errs diag.ErrorList) returns Option with SourceFiles
 	p.root = rootPath.clone()
 	if isDirectoryPath(rootPath) 'dir'
 		discoverDirectory(p, rootPath: rootPath, memory: SourceFiles.create(0), errs: errs)
-		return table.Option.some(SourceFiles.create(0))
+		return Option.some(SourceFiles.create(0))
 	end 'dir'
 	match consumes readTextFile(rootPath) 'rf'
-		some(text) then return table.Option.some(discoverSingleFile(p, path: rootPath, text: text, errs: errs))
+		some(text) then return Option.some(discoverSingleFile(p, path: rootPath, text: text, errs: errs))
 		none then _ = failMissingInput(rootPath, errs: errs)
 	end 'rf'
-	return table.Option.none
+	return Option.none
 end 'discoverProjectInto'
 
 // loadFilesInto is loadProjectInto for a project whose files are held in memory, as a directory rootPath that holds them

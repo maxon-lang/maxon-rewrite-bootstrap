@@ -484,7 +484,7 @@ end 'collectionStates'
 
 // guardSide narrows x by 'x + dx op y + dy', as the walk's rangeCompareAt does: the relation the comparison records, then
 // x's span by other, the span of y's side as the walk's rangeSidePeek gives it.
-function guardSide(mutates st RangeState, x Place, dx ast.I128, op String, y table.Option with Place, dy ast.I128, exact bool, other Span)
+function guardSide(mutates st RangeState, x Place, dx ast.I128, op String, y Option with Place, dy ast.I128, exact bool, other Span)
 	if st.dead then return
 	match y 'y'
 		some(py) then relateShifted(st, x: x, dx: dx, op: op, y: py, dy: dy, exact: exact)
@@ -527,17 +527,17 @@ function applied(st RangeState, op Op) returns RangeState
 	let zero = ast.I128.zero()
 	match op 'op'
 		compare(x, cmp, y) then guardBoth(out, x: x, dx: 0, op: cmp, y: y, dy: 0, wraps: false)
-		constant(x, cmp, k) then guardSide(out, x: quantityPlace(x), dx: zero, op: cmp, y: table.Option.none, dy: zero, exact: true, other: exact(k))
+		constant(x, cmp, k) then guardSide(out, x: quantityPlace(x), dx: zero, op: cmp, y: Option.none, dy: zero, exact: true, other: exact(k))
 		shifted(x, dx, cmp, y, dy, wraps) then guardBoth(out, x: x, dx: dx, op: cmp, y: y, dy: dy, wraps: wraps)
-		empty(q, truth) then guardSide(out, x: quantityPlace(q), dx: zero, op: emptyComparison(truth), y: table.Option.none, dy: zero, exact: true, other: exact(0 as Count))
+		empty(q, truth) then guardSide(out, x: quantityPlace(q), dx: zero, op: emptyComparison(truth), y: Option.none, dy: zero, exact: true, other: exact(0 as Count))
 		effect(h, e) then affectHolder(out, holder: h, effect: e)
 		write(h) then out.drop(Gone.overlapping(holderPlace(h)))
 		assign(t, k) then assignLocal(out, target: t, v: exact(k))
 		assignAny(t) then assignLocal(out, target: t, v: countSpan())
 		bind(t, source, k) then bindShifted(out, target: t, source: source, k: k)
 		forget(mask) then forgetRoots(out, mask: mask)
-		pop(h) then accessOn(out, holder: h, index: table.Option.none, checked: ast.Intrinsic.intrArrayPop, twin: ast.Intrinsic.intrArrayPopProven)
-		removeAt(h, i) then accessOn(out, holder: h, index: table.Option.some(i), checked: ast.Intrinsic.intrArrayRemove, twin: ast.Intrinsic.intrArrayRemoveProven)
+		pop(h) then accessOn(out, holder: h, index: Option.none, checked: ast.Intrinsic.intrArrayPop, twin: ast.Intrinsic.intrArrayPopProven)
+		removeAt(h, i) then accessOn(out, holder: h, index: Option.some(i), checked: ast.Intrinsic.intrArrayRemove, twin: ast.Intrinsic.intrArrayRemoveProven)
 		midpoint(t, low, high) then bindMidpoint(out, target: t, low: low, high: high)
 	end 'op'
 	return out
@@ -546,7 +546,7 @@ end 'applied'
 // accessOn is the success of an access on the collection at holder, at the index the quantity index holds or with none,
 // as the walk's rangeAccess and rangeCallExpr take it: where the state proves the precondition of the checked row, the call
 // is the twin, which moves the count by its exact step, and elsewhere the checked row, whose effect is true of both exits.
-function accessOn(mutates st RangeState, holder Count, index table.Option with Count, checked ast.Intrinsic, twin ast.Intrinsic)
+function accessOn(mutates st RangeState, holder Count, index Option with Count, checked ast.Intrinsic, twin ast.Intrinsic)
 	var chosen = checked
 	if provenAccess(st, holder: holder, index: index, requirement: ast.intrinsicRequires(checked), width: ast.intrinsicWidth(checked)) then chosen = twin
 	affectHolder(st, holder: holder, effect: ast.intrinsicCountEffect(chosen))
@@ -572,7 +572,7 @@ end 'isCollection'
 
 // provenAccess is whether the state proves an access's requirement on the count of the collection at holder, as the walk's
 // rangeProves decides it: from the count's span less the index's, or, for an index, the count's least distance above it.
-function provenAccess(st RangeState, holder Count, index table.Option with Count, requirement ast.Precondition, width Count) returns bool
+function provenAccess(st RangeState, holder Count, index Option with Count, requirement ast.Precondition, width Count) returns bool
 	if st.dead then return false
 	let count = placeCount(holderPlace(holder))
 	let known = spanOf(st, p: count)
@@ -607,10 +607,10 @@ function guardBoth(mutates st RangeState, x Count, dx FullRangeInt, op String, y
 	let iy = ast.I128.fromInt(dy)
 	let exactSums = not wraps
 	let ySide = sideSpan(st, p: py, d: iy, exact: exactSums)
-	guardSide(st, x: px, dx: ix, op: op, y: table.Option.some(py.clone()), dy: iy, exact: exactSums, other: ySide)
+	guardSide(st, x: px, dx: ix, op: op, y: Option.some(py.clone()), dy: iy, exact: exactSums, other: ySide)
 	let xSide = sideSpan(st, p: px, d: ix, exact: exactSums)
 	let flipped = flippedComparison(op)
-	guardSide(st, x: py, dx: iy, op: flipped, y: table.Option.some(px.clone()), dy: ix, exact: exactSums, other: xSide)
+	guardSide(st, x: py, dx: iy, op: flipped, y: Option.some(px.clone()), dy: ix, exact: exactSums, other: xSide)
 end 'guardBoth'
 
 // assignLocal writes the local quantity target, as the walk's rangeWrite does.
@@ -842,8 +842,8 @@ end 'removedAt'
 // which has no check, would run where the checked row fails.
 function checkProof(st RangeState, op Op, v Ints)
 	let broken = match op 'op'
-		pop(h) gives provenAccess(st, holder: h, index: table.Option.none, requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayPop), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayPop)) and v[countQuantity(h)] == 0
-		removeAt(h, i) gives provenAccess(st, holder: h, index: table.Option.some(i), requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayRemove), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayRemove)) and v[i] >= v[countQuantity(h)]
+		pop(h) gives provenAccess(st, holder: h, index: Option.none, requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayPop), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayPop)) and v[countQuantity(h)] == 0
+		removeAt(h, i) gives provenAccess(st, holder: h, index: Option.some(i), requirement: ast.intrinsicRequires(ast.Intrinsic.intrArrayRemove), width: ast.intrinsicWidth(ast.Intrinsic.intrArrayRemove)) and v[i] >= v[countQuantity(h)]
 		midpoint(t, low, high) gives st.provesMidpoint(quantitySide(st, q: low), high: quantitySide(st, q: high)) and v[high] <= v[low]
 		compare(x, cmp, y) gives false
 		constant(x, cmp, k) gives false

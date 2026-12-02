@@ -26,12 +26,12 @@ end 'holdsDestructor'
 // linearParam is the first parameter of the message kind f that takes a value that cannot be dropped (README, "Services"): a
 // service that cannot handle such a message must still end the value, which only its handler may, so the kind is carried to
 // its handler or given back to its sender, and never dropped.
-function linearParam(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncID) returns table.Option with ast.ParamSpec
+function linearParam(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, f ast.FuncID) returns Option with ast.ParamSpec
 	let params = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).params.clone()
 	for param in params 'params'
-		if holdsDestructor(c, p: p, ms: ms, t: param.ty) then return table.Option.some(param.clone())
+		if holdsDestructor(c, p: p, ms: ms, t: param.ty) then return Option.some(param.clone())
 	end 'params'
-	return table.Option.none
+	return Option.none
 end 'linearParam'
 
 // linearText says of the parameter param of a kind what makes it linear, for the error that refuses a way to lose its message:

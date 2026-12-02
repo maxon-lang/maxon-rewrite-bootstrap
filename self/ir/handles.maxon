@@ -12,7 +12,7 @@ let shutdownName = "shutdown"
 // handleTable is the table that the handle concrete, of the service's own type, is boxed with to be the interface handle
 // wanted, with the stubs of the conformance the module sees, which the verify stage held to the requirements. It is none
 // after it refused a conformance that the module does not see, or sees twice.
-function handleTable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, concrete ast.TypeID, wanted ast.TypeID, mutates errs diag.ErrorList) returns table.Option with WitnessTable
+function handleTable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, concrete ast.TypeID, wanted ast.TypeID, mutates errs diag.ErrorList) returns Option with WitnessTable
 	let state = ast.serviceState(ms.types, reads: p.types, t: concrete)
 	let iface = ast.serviceState(ms.types, reads: p.types, t: wanted)
 	let mark = errs.count()
@@ -24,7 +24,7 @@ function handleTable(p ast.Project, mutates ms ast.ModuleState, module diag.Modu
 		ambiguous(first, second) then pushInstanceError(p, module: module, site: site, code: diag.errAmbiguousConformance, message: ast.ambiguousConformanceText(p, from: module, typeName: stateName, ifaceName: ifaceName, first: first, second: second), errs: errs)
 		absent then pushInstanceError(p, module: module, site: site, code: diag.errTypeMismatch, message: diag.notConforming(stateName, iface: ifaceName), errs: errs)
 	end 'source'
-	if errs.count() > mark then return table.Option.none
+	if errs.count() > mark then return Option.none
 	let origin = ast.typeEntry(ms.types, reads: p.types, t: state).effectiveOrigin()
 	let declaring = ast.declaringModuleIn(ms.types, reads: p.types, t: state)
 	let ifaceLink = ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: iface)
@@ -55,7 +55,7 @@ function handleTable(p ast.Project, mutates ms ast.ModuleState, module diag.Modu
 	methods.push(ast.sendStub(ms.funcs, funcReads: p.funcs, module: declaring, handler: shutdown, sendTy: concrete, ifaceHandle: concrete, reply: p.builtins.voidTy, sendError: ast.noType, name: shutdownName))
 	methods.append(discarding)
 	let symbol = "{tableWord} {ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: concrete)} as {ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: wanted)} by {ast.moduleLinkPath(p, modID: conformance)}"
-	return table.Option.some(WitnessTable.make(symbol, concrete: concrete, iface: wanted, methods: methods))
+	return Option.some(WitnessTable.make(symbol, concrete: concrete, iface: wanted, methods: methods))
 end 'handleTable'
 
 // stubReply is what a send of the requirement sig gives: the promise of its reply, of what it returns and throws, or

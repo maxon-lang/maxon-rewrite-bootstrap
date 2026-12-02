@@ -117,17 +117,17 @@ end 'clashMessage'
 
 // takeShape is the type a lookup found, which the running task's slot then holds, or none where it found nothing; it stops
 // the compile at a clash.
-function takeShape(mutates tt TypeSlot, reads TypeTable, consumes hit ShapeHit) returns table.Option with TypeID
+function takeShape(mutates tt TypeSlot, reads TypeTable, consumes hit ShapeHit) returns Option with TypeID
 	match consumes hit 'hit'
-		absent then return table.Option.none
+		absent then return Option.none
 		same(id, place) then return adoptedShape(tt, reads: reads, id: id, place: place)
 		clash(message) then panic("{message}")
 	end 'hit'
 end 'takeShape'
 
-function adoptedShape(mutates tt TypeSlot, reads TypeTable, id TypeID, place Count) returns table.Option with TypeID
+function adoptedShape(mutates tt TypeSlot, reads TypeTable, id TypeID, place Count) returns Option with TypeID
 	adoptShape(tt, reads: reads, place: place, word: id as Count)
-	return table.Option.some(id)
+	return Option.some(id)
 end 'adoptedShape'
 
 function intRangeWord(aliasName String, minVal I128, maxVal I128, inferred bool) returns Count

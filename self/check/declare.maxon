@@ -70,12 +70,12 @@ end 'boundedParamOf'
 
 // paramNamed is the shell parameter of a generic declaration that a declared parameter has, found by its name because
 // the shells leave out a parameter that repeats one.
-function paramNamed(p ast.Project, ms ast.ModuleState, owner ast.TypeID, name String) returns table.Option with ast.TypeID
+function paramNamed(p ast.Project, ms ast.ModuleState, owner ast.TypeID, name String) returns Option with ast.TypeID
 	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: owner).typeParams.count() 'each'
 		let tid = ast.typeEntry(ms.types, reads: p.types, t: owner).typeParams[i]
-		if ast.typeEntry(ms.types, reads: p.types, t: tid).name == name then return table.Option.some(tid)
+		if ast.typeEntry(ms.types, reads: p.types, t: tid).name == name then return Option.some(tid)
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'paramNamed'
 
 // repeatsEarlier is whether the name at index is one of the names before it.

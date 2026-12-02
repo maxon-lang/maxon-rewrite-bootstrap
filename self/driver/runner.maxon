@@ -169,7 +169,7 @@ type Bench
 end 'Bench'
 
 // LeftExecutable is the executable of a test that the system kept from being deleted.
-typealias LeftExecutable = table.Option with String
+typealias LeftExecutable = Option with String
 
 // Finished is what became of a test: its result, and its executable when the system kept it from being deleted.
 type Finished
@@ -177,7 +177,7 @@ type Finished
 	var left as LeftExecutable
 
 	static function make(consumes result TestResult) returns Finished
-		return Finished{result: result, left: table.Option.none}
+		return Finished{result: result, left: Option.none}
 	end 'make'
 end 'Finished'
 
@@ -440,7 +440,7 @@ type Slowest
 end 'Slowest'
 
 // ResultSlot is the result of a test, once it is in and until it is taken in.
-typealias ResultSlot = table.Option with TestResult
+typealias ResultSlot = Option with TestResult
 
 typealias ResultSlots = Array with ResultSlot
 
@@ -483,7 +483,7 @@ service Board
 	static function create(tests Count, consumes tally Tally, consumes scratch Scratch) returns Self
 		var results = ResultSlots.create(0)
 		for _ in 0 upto tests 'slots'
-			results.push(table.Option.none)
+			results.push(Option.none)
 		end 'slots'
 		return Self{results: results, compiles: SharedCompiles.new(), sharing: SharingCounts.new(), next: 0, underWay: 0, running: 0, deferred: project.CountList.create(0), deferredAt: 0, starts: project.CountList.create(0), startsAt: 0, waiting: PendingRuns.create(0), resting: Resting.new(), taken: 0, ended: false, tally: tally, scratch: scratch, code: 0}
 	end 'create'
@@ -605,7 +605,7 @@ service Board
 
 	// store keeps the result of the test at index until it is taken in.
 	function store(mutates self, index Count, consumes result TestResult)
-		results[index] = table.Option.some(result)
+		results[index] = Option.some(result)
 	end 'store'
 
 	// startCopy starts the copy at index of a repeated program, which compiles nothing: it ends with the result of the first

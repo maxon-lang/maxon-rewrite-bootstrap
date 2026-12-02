@@ -57,7 +57,7 @@ type FixBench
 	end 'make'
 end 'FixBench'
 
-typealias FixSlot = table.Option with FixResult
+typealias FixSlot = Option with FixResult
 
 typealias FixSlots = Array with FixSlot
 
@@ -91,7 +91,7 @@ service FixBoard
 	static function create(jobs Count, consumes scratch Scratch) returns Self
 		var results = FixSlots.create(0)
 		for _ in 0 upto jobs 'slots'
-			results.push(table.Option.none)
+			results.push(Option.none)
 		end 'slots'
 		return Self{results: results, next: 0, underWay: 0, starts: project.CountList.create(0), startsAt: 0, resting: Resting.new(), taken: 0, ended: false, tally: FixTally.new(), edits: syntax.Edits.create(0), scratch: scratch, code: 0}
 	end 'create'
@@ -128,7 +128,7 @@ service FixBoard
 
 	// settle takes in the result of the job at index, and starts the next.
 	export function settle(mutates self, bench frozen with FixBench, index Count, consumes result FixResult)
-		results[index] = table.Option.some(result)
+		results[index] = Option.some(result)
 		underWay = try underWay - 1 otherwise panic("fix: a job ends that never started")
 		fill(bench)
 	end 'settle'
@@ -302,7 +302,7 @@ function fixSpecText(display String, text String, exe String) returns FixResult
 			all.edits.push(edit.clone())
 		end 'edits'
 		match consumes exchange(result.left, value: LeftExecutable.none) 'left'
-			some(path) then all.left = table.Option.some(path)
+			some(path) then all.left = Option.some(path)
 			none then continue 'tests'
 		end 'left'
 	end 'tests'

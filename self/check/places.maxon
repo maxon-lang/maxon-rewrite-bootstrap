@@ -63,8 +63,8 @@ end 'Place'
 typealias PlaceList = Array with Place
 
 // placeField is the place of a field of p, if p is not too deep to follow one.
-function placeField(p Place, field Count) returns table.Option with Place
-	if p.depth == placeDepth then return table.Option.none
+function placeField(p Place, field Count) returns Option with Place
+	if p.depth == placeDepth then return Option.none
 	var out = p.clone()
 	if p.depth == 0 'first'
 		out.first = field
@@ -72,7 +72,7 @@ function placeField(p Place, field Count) returns table.Option with Place
 		out.second = field
 	end 'second'
 	out.depth = p.depth + 1
-	return table.Option.some(out)
+	return Option.some(out)
 end 'placeField'
 
 // placeCount is the place of the count of the collection at p.
@@ -125,16 +125,16 @@ end 'Relation'
 // CompareSide is a side of a comparison that a state may prove: a place moved by a constant, with the span the place has
 // where it is compared, or a constant, its value the span and at none.
 type CompareSide
-	export var at as table.Option with Place
+	export var at as Option with Place
 	export var span as Span
 	export var by as ast.I128
 
 	static function placed(consumes at Place, consumes span Span, consumes by ast.I128) returns CompareSide
-		return CompareSide{at: table.Option.some(at), span: span, by: by}
+		return CompareSide{at: Option.some(at), span: span, by: by}
 	end 'placed'
 
 	static function constant(value ast.I128) returns CompareSide
-		return CompareSide{at: table.Option.none, span: Span.exactly(value), by: ast.I128.zero()}
+		return CompareSide{at: Option.none, span: Span.exactly(value), by: ast.I128.zero()}
 	end 'constant'
 
 	// place is the place of a side that has one.
@@ -183,12 +183,12 @@ type RangeState
 	end 'make'
 
 	// at is what is known of an integer place, if anything beyond its type.
-	function at(p Place) returns table.Option with Span
-		if p.isLocal() then return table.Option.some(spans[p.root].clone())
+	function at(p Place) returns Option with Span
+		if p.isLocal() then return Option.some(spans[p.root].clone())
 		for i in 0 upto fields.count() 'each'
-			if fields[i].at.same(p) then return table.Option.some(fields[i].span.clone())
+			if fields[i].at.same(p) then return Option.some(fields[i].span.clone())
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'at'
 
 	// refine records what is known of an integer place.
@@ -242,20 +242,18 @@ type RangeState
 	end 'equate'
 
 	// gap is how far hi is known to lie above lo, if anything is known of it.
-	function gap(hi Place, lo Place) returns table.Option with ast.I128
+	function gap(hi Place, lo Place) returns Option with ast.I128
 		for i in 0 upto relations.count() 'each'
-			if relations[i].hi.same(hi) and relations[i].lo.same(lo) 'found'
-				return table.Option.some(relations[i].gap.clone())
-			end 'found'
+			if relations[i].hi.same(hi) and relations[i].lo.same(lo) then return Option.some(relations[i].gap.clone())
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'gap'
 
 	// least is the least that hi - lo can be by the relations, along a chain of at most three of them from hi down to lo:
 	// each says one place lies at least its gap above the next, so the gaps add, and 0 for one place. Gaps are bounded by the
 	// spans of the words and counts they relate, so three of them add far inside an I128.
-	function least(hi Place, lo Place) returns table.Option with ast.I128
-		if hi.same(lo) then return table.Option.some(ast.I128.zero())
+	function least(hi Place, lo Place) returns Option with ast.I128
+		if hi.same(lo) then return Option.some(ast.I128.zero())
 		var found = false
 		var best = ast.I128.zero()
 		for i in 0 upto relations.count() 'first'
@@ -281,20 +279,20 @@ type RangeState
 				end 'second'
 			end 'fromHi'
 		end 'first'
-		if not found then return table.Option.none
-		return table.Option.some(best)
+		if not found then return Option.none
+		return Option.some(best)
 	end 'least'
 
 	// knownSpan is what the state knows of a place that a relation names, for bounding another through it: a local's span
 	// is always held, and a count lies between 0 and maxElementCount where nothing else is known.
-	function knownSpan(p Place) returns table.Option with Span
-		if p.isLocal() then return table.Option.some(spans[p.root].clone())
+	function knownSpan(p Place) returns Option with Span
+		if p.isLocal() then return Option.some(spans[p.root].clone())
 		match consumes self.at(p) 'known'
-			some(s) then return table.Option.some(s)
+			some(s) then return Option.some(s)
 			none then break
 		end 'known'
-		if p.counted then return table.Option.some(Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount)))
-		return table.Option.none
+		if p.counted then return Option.some(Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount)))
+		return Option.none
 	end 'knownSpan'
 
 	// tightened is the span cur of the place p, cut by each relation that bounds p by a place whose span is known: q - p >= g
@@ -331,8 +329,8 @@ type RangeState
 
 	// sidesGap is the least that the place of hi lies above the place of lo along a chain of relations, 0 for one place, or
 	// none where either side has no place or no chain relates them.
-	function sidesGap(hi CompareSide, lo CompareSide) returns table.Option with ast.I128
-		if not hi.at.isSome() or not lo.at.isSome() then return table.Option.none
+	function sidesGap(hi CompareSide, lo CompareSide) returns Option with ast.I128
+		if not hi.at.isSome() or not lo.at.isSome() then return Option.none
 		return self.least(hi.place(), lo: lo.place())
 	end 'sidesGap'
 
@@ -604,11 +602,11 @@ type LoopScans
 	end 'new'
 
 	// find is the loop of the node s, if it was scanned.
-	function find(s ast.NodeID) returns table.Option with Count
+	function find(s ast.NodeID) returns Option with Count
 		for i in 0 upto loops.count() 'each'
-			if loops[i].node == s then return table.Option.some(i)
+			if loops[i].node == s then return Option.some(i)
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'find'
 
 	// enter begins the scan of the loop of the node s, inside the loops being scanned, and gives the loop.
@@ -647,15 +645,15 @@ type LoopScans
 	// body is opaque.
 	// writesTo is how many of the effects of the loop change the place q, or none where the loop runs code that may change q
 	// unseen (an opaque effect, of a q that may be assigned).
-	function writesTo(loop Count, q Place, mutable ByteArray) returns table.Option with Count
+	function writesTo(loop Count, q Place, mutable ByteArray) returns Option with Count
 		let scan = try loops.get(loop) otherwise panic("ranges: the loop {loop} was never scanned")
 		var n = 0 as Count
 		for (i, e) in effects.enumerated() 'effects'
 			if i < scan.first or i >= scan.past then continue 'effects'
-			if e.opaque and (try mutable.get(q.root) otherwise 1) != 0 then return table.Option.none
+			if e.opaque and (try mutable.get(q.root) otherwise 1) != 0 then return Option.none
 			if not e.opaque and e.at.overlaps(q) then n = try n + 1 otherwise panic("ranges: more effects than memory")
 		end 'effects'
-		return table.Option.some(n)
+		return Option.some(n)
 	end 'writesTo'
 
 	function effectOn(loop Count, q Place, mutable ByteArray) returns ast.CountEffect
@@ -723,13 +721,13 @@ end 'provesPrecondition'
 // boundGap is how far a for loop's bound place lies above its counter on every iteration, for a bound written as the place
 // plus by, where the body only raises the place or leaves it (risesOnly): 'bound > counter', or 'bound >= counter' for a
 // loop that reaches its bound, held by the value the loop evaluated once, which the place never falls under.
-function boundGap(by ast.I128, exact bool, inclusive bool) returns table.Option with ast.I128
+function boundGap(by ast.I128, exact bool, inclusive bool) returns Option with ast.I128
 	return comparedGap(">=" if inclusive else ">", dx: by, dy: ast.I128.zero(), exact: exact)
 end 'boundGap'
 
 // startGap is how far a for loop's counter lies above its start place on every iteration, for a start written as the place
 // plus by, where the body only lowers the place or leaves it (fallsOnly): the counter only rises from where it started.
-function startGap(by ast.I128, exact bool) returns table.Option with ast.I128
+function startGap(by ast.I128, exact bool) returns Option with ast.I128
 	return comparedGap(">=", dx: ast.I128.zero(), dy: by, exact: exact)
 end 'startGap'
 
@@ -780,18 +778,18 @@ end 'shiftedSpan'
 // comparedGap is what 'x + dx op y + dy' says of x - y, if it says something: the comparison's gap, moved by the offsets.
 // Only a sum computed exactly says anything of its operand: one that fails past its word never gets to the comparison, and
 // one computed modulo the word (exact is false) may have wrapped.
-function comparedGap(op String, dx ast.I128, dy ast.I128, exact bool) returns table.Option with ast.I128
-	if not exact and not (dx.isZero() and dy.isZero()) then return table.Option.none
+function comparedGap(op String, dx ast.I128, dy ast.I128, exact bool) returns Option with ast.I128
+	if not exact and not (dx.isZero() and dy.isZero()) then return Option.none
 	return match consumes relationGap(op) 'gap'
-		some(g) gives table.Option.some(g.sub(dx).add(dy))
-		none gives table.Option.none
+		some(g) gives Option.some(g.sub(dx).add(dy))
+		none gives Option.none
 	end 'gap'
 end 'comparedGap'
 
 // comparedSpan is what 'x + dx op y' leaves of x's span cur, where y's side has the span other, if the sum is exact.
-function comparedSpan(cur Span, op String, other Span, dx ast.I128, exact bool) returns table.Option with Span
-	if not exact and not dx.isZero() then return table.Option.none
-	return table.Option.some(narrowedSpan(cur, op: op, other: shiftedSpan(other, by: dx.neg())))
+function comparedSpan(cur Span, op String, other Span, dx ast.I128, exact bool) returns Option with Span
+	if not exact and not dx.isZero() then return Option.none
+	return Option.some(narrowedSpan(cur, op: op, other: shiftedSpan(other, by: dx.neg())))
 end 'comparedSpan'
 
 // rulesOut is whether a span holds no value, so that no path reaches where it is known.
@@ -800,10 +798,10 @@ function rulesOut(s Span) returns bool
 end 'rulesOut'
 
 // relationGap is how far 'x op y' puts x above y, for a comparison that bounds x - y from below.
-function relationGap(op String) returns table.Option with ast.I128
-	if op == ">" then return table.Option.some(ast.I128.one())
-	if op == ">=" or op == "==" then return table.Option.some(ast.I128.zero())
-	return table.Option.none
+function relationGap(op String) returns Option with ast.I128
+	if op == ">" then return Option.some(ast.I128.one())
+	if op == ">=" or op == "==" then return Option.some(ast.I128.zero())
+	return Option.none
 end 'relationGap'
 
 // emptyComparison is the comparison of a count with 0 that a test of whether the collection is empty proves when it
@@ -847,11 +845,11 @@ type States
 
 	// knownAt is what the state s knows of an integer place, if anything beyond its type, and leastAt the least that hi - lo can
 	// be in it by the relations: the queries of a state that is not the one being changed.
-	function knownAt(s Count, place Place) returns table.Option with Span
+	function knownAt(s Count, place Place) returns Option with Span
 		return try list.get(s).at(place) otherwise panic("ranges: a state past the arena's")
 	end 'knownAt'
 
-	function leastAt(s Count, hi Place, lo Place) returns table.Option with ast.I128
+	function leastAt(s Count, hi Place, lo Place) returns Option with ast.I128
 		return try list.get(s).least(hi, lo: lo) otherwise panic("ranges: a state past the arena's")
 	end 'leastAt'
 

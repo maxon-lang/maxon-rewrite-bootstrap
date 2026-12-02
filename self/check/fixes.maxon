@@ -312,7 +312,7 @@ end 'spaceBefore'
 // functionSpan is the extent of the function whose body holds at: from the start of its header's line, the nearest line
 // above at that is less indented and declares a function, to the end of the line of the end that closes it. It is nothing
 // outside a function.
-function functionSpan(text String, at Count) returns table.Option with ast.Extent
+function functionSpan(text String, at Count) returns Option with ast.Extent
 	let depth = indentWidth(text, begin: ast.lineBegin(text, at: at))
 	var line = ast.lineBegin(text, at: at)
 	while line > 0 'up'
@@ -324,14 +324,14 @@ function functionSpan(text String, at Count) returns table.Option with ast.Exten
 			while close < text.byteLength() 'down'
 				let next = ast.lineAfter(text, at: close)
 				if indentWidth(text, begin: close) == width and holdsAt(text, at: offsetPast(close, by: width), word: "end ") 'closed'
-					return table.Option.some(ast.Extent.make(at32(line), until: at32(next)))
+					return Option.some(ast.Extent.make(at32(line), until: at32(next)))
 				end 'closed'
 				close = next
 			end 'down'
-			return table.Option.none
+			return Option.none
 		end 'header'
 	end 'up'
-	return table.Option.none
+	return Option.none
 end 'functionSpan'
 
 // offsetPast is at moved on by by.
@@ -492,9 +492,9 @@ end 'untryExprFix'
 // wrappedEnd is past the expression e and the parentheses that stand around all of it, as many closing ones as there are
 // opening ones between begin and the start of its extent. It is nothing where the end of e is not known or the parentheses
 // do not close.
-function wrappedEnd(t ast.Tree, begin Count, e ast.NodeID) returns table.Option with Count
+function wrappedEnd(t ast.Tree, begin Count, e ast.NodeID) returns Option with Count
 	let found = ast.exprExtent(t, e: e)
-	if not found.isSome() then return table.Option.none
+	if not found.isSome() then return Option.none
 	let extent = found.unwrap()
 	var opened = 0 as Count
 	for i in begin upto extent.begin as Count 'between'
@@ -505,11 +505,11 @@ function wrappedEnd(t ast.Tree, begin Count, e ast.NodeID) returns table.Option 
 	var at = extent.until as Count
 	while opened > 0 'close'
 		let next = ast.skipSpace(t.text, at: at)
-		if next >= t.text.byteLength() or t.text.byteAt(next) != closeParenByte then return table.Option.none
+		if next >= t.text.byteLength() or t.text.byteAt(next) != closeParenByte then return Option.none
 		at = next + 1
 		opened = opened - 1
 	end 'close'
-	return table.Option.some(at)
+	return Option.some(at)
 end 'wrappedEnd'
 
 // untryBlockFix removes the 'try' line of a try block, the line of the 'end' that closes its body and its handler, and one
@@ -547,7 +547,7 @@ end 'endLabelPast'
 
 // tryEnd is where a try expression ends, whose covered expression ends at covered: after its fallback, the value of its
 // return or throw, the statement or the block its handler is, or the word ignore.
-function tryEnd(t ast.Tree, e ast.NodeID, covered Count) returns table.Option with Count
+function tryEnd(t ast.Tree, e ast.NodeID, covered Count) returns Option with Count
 	let ret = ast.tryExprRet(t, id: e)
 	if ret != 0 and ast.returnStmtValue(t, id: ret) != 0 'returns'
 		return wrappedEnd(t, begin: ast.wordEnd(t.text, at: t.startOf(ret) as Count), e: ast.returnStmtValue(t, id: ret))
@@ -559,15 +559,15 @@ function tryEnd(t ast.Tree, e ast.NodeID, covered Count) returns table.Option wi
 	var jump = ast.tryExprBrk(t, id: e)
 	if jump == 0 then jump = ast.tryExprCont(t, id: e)
 	if jump == 0 then jump = ret
-	if jump != 0 then return table.Option.some(ast.jumpEnd(t.text, at: t.startOf(jump) as Count))
+	if jump != 0 then return Option.some(ast.jumpEnd(t.text, at: t.startOf(jump) as Count))
 	if ast.tryExprIgnore(t, id: e) 'ignores'
-		return table.Option.some(ast.wordEnd(t.text, at: ast.skipSpace(t.text, at: ast.wordEnd(t.text, at: ast.skipSpace(t.text, at: covered)))))
+		return Option.some(ast.wordEnd(t.text, at: ast.skipSpace(t.text, at: ast.wordEnd(t.text, at: ast.skipSpace(t.text, at: covered)))))
 	end 'ignores'
 	let handler = ast.tryExprHandler(t, id: e)
 	if handler != 0 and ast.handlerBlockEnd(t, id: handler) != 0 'block'
-		return table.Option.some(endLabelPast(t, label: ast.handlerBlockEnd(t, id: handler)))
+		return Option.some(endLabelPast(t, label: ast.handlerBlockEnd(t, id: handler)))
 	end 'block'
-	if handler != 0 then return table.Option.none
+	if handler != 0 then return Option.none
 	let fallback = ast.tryFallback(t, e: e)
 	if fallback == 0 then panic("fixes: a try with no handler that does not pass its failure on")
 	return wrappedEnd(t, begin: ast.wordEnd(t.text, at: ast.skipSpace(t.text, at: covered)), e: fallback)

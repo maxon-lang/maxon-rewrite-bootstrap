@@ -552,37 +552,37 @@ let assignmentSeparator = "="
 // directive that sets the program's environment only when the runner can set it (setsEnvironment), and one that reaches a
 // real external host only in a run that includes those (includesNetwork). Each other reason names a feature of maxon's runtime
 // or of its runner that this compiler does not have.
-function directiveSkip(directive String, setsEnvironment bool, includesNetwork bool) returns table.Option with String
+function directiveSkip(directive String, setsEnvironment bool, includesNetwork bool) returns Option with String
 	let key = directiveKey(directive)
 	let value = directiveValue(directive)
-	if key == targetsDirective or key == processDirective or key == argsDirective or key == debugInfoDirective then return table.Option.none
+	if key == targetsDirective or key == processDirective or key == argsDirective or key == debugInfoDirective then return Option.none
 	if key == tierDirective 'tier'
-		if isLibraryTier(value) then return table.Option.none
-		return table.Option.some("stages the program in a module of the library (tier)")
+		if isLibraryTier(value) then return Option.none
+		return Option.some("stages the program in a module of the library (tier)")
 	end 'tier'
 	if key == procsDirective or key == preemptDirective or key == envDirective 'environment'
-		if key == envDirective and setsOwnVariable(value) then return table.Option.some("its env line sets a variable the runner sets itself ({value})")
-		if setsEnvironment then return table.Option.none
-		return table.Option.some("needs cmd/envrun to set the program's environment ({commandline.envRunnerFlag}) ({key})")
+		if key == envDirective and setsOwnVariable(value) then return Option.some("its env line sets a variable the runner sets itself ({value})")
+		if setsEnvironment then return Option.none
+		return Option.some("needs cmd/envrun to set the program's environment ({commandline.envRunnerFlag}) ({key})")
 	end 'environment'
 	if key == runsDirective 'runs'
-		if value == runsAloneValue then return table.Option.none
-		return table.Option.some("unknown value of runs: {value}")
+		if value == runsAloneValue then return Option.none
+		return Option.some("unknown value of runs: {value}")
 	end 'runs'
 	if key == stdinDirective 'stdin'
-		if not stdinAnchor(value).isSome() then return table.Option.some("a stdin line that feeds the program nothing, which ends only at the deadline: {value}")
-		if setsEnvironment then return table.Option.none
-		return table.Option.some("needs cmd/envrun to feed the program's standard input ({commandline.envRunnerFlag}) ({key})")
+		if not stdinAnchor(value).isSome() then return Option.some("a stdin line that feeds the program nothing, which ends only at the deadline: {value}")
+		if setsEnvironment then return Option.none
+		return Option.some("needs cmd/envrun to feed the program's standard input ({commandline.envRunnerFlag}) ({key})")
 	end 'stdin'
 	if key == networkDirective 'network'
-		if value != networkLiveValue then return table.Option.some("unknown value of network: {value}")
-		if includesNetwork then return table.Option.none
-		return table.Option.some("reaches a real external host (network: live), which a run includes only with {commandline.networkFlag}")
+		if value != networkLiveValue then return Option.some("unknown value of network: {value}")
+		if includesNetwork then return Option.none
+		return Option.some("reaches a real external host (network: live), which a run includes only with {commandline.networkFlag}")
 	end 'network'
 	if key == "MmTrace" or key == "LogTrace" or key == "AsyncTrace" 'trace'
-		return table.Option.some("needs maxon's memory trace ({key})")
+		return Option.some("needs maxon's memory trace ({key})")
 	end 'trace'
-	return table.Option.some("unknown directive {key}")
+	return Option.some("unknown directive {key}")
 end 'directiveSkip'
 
 // setsOwnVariable is whether an env line (NAME=VALUE) names a variable that the runner sets itself, which maxon's runner
@@ -654,18 +654,18 @@ end 'splitProgramArguments'
 
 // stdinAnchorOf is the line whose appearance in the program's output has the runner feed its standard input, when the test
 // has a stdin line.
-function stdinAnchorOf(test SpecTest) returns table.Option with String
+function stdinAnchorOf(test SpecTest) returns Option with String
 	for directive in test.directives 'directives'
 		if directiveKey(directive) == stdinDirective then return stdinAnchor(directiveValue(directive))
 	end 'directives'
-	return table.Option.none
+	return Option.none
 end 'stdinAnchorOf'
 
 // stdinAnchor is the quoted line of a stdin value `after "<line>"`, or nothing for any other value.
-function stdinAnchor(value String) returns table.Option with String
+function stdinAnchor(value String) returns Option with String
 	let first = stdinAfterPrefix.byteLength()
-	if value.byteLength() <= first or not hasPrefix(value, prefix: stdinAfterPrefix) or not endsWith(value, suffix: stdinAfterSuffix) then return table.Option.none
-	return table.Option.some(value.sliceBytes(first, endPos: try value.byteLength() - stdinAfterSuffix.byteLength() otherwise panic("test: a value longer than its prefix")).clone())
+	if value.byteLength() <= first or not hasPrefix(value, prefix: stdinAfterPrefix) or not endsWith(value, suffix: stdinAfterSuffix) then return Option.none
+	return Option.some(value.sliceBytes(first, endPos: try value.byteLength() - stdinAfterSuffix.byteLength() otherwise panic("test: a value longer than its prefix")).clone())
 end 'stdinAnchor'
 
 // runsAloneSpec is whether the test's program runs with no other test's program beside it (runs: alone).
@@ -694,31 +694,31 @@ function isKnownFence(base String) returns bool
 end 'isKnownFence'
 
 // fenceSkip is why a block of the test keeps this runner from running it, or nothing.
-function fenceSkip(fence SpecFence) returns table.Option with String
+function fenceSkip(fence SpecFence) returns Option with String
 	let base = fenceBase(fence.name)
-	if endsWith(base, suffix: traceFences) then return table.Option.some("needs maxon's memory trace ({base})")
-	if not isKnownFence(base) then return table.Option.some("unknown result block {fence.name}")
-	return table.Option.none
+	if endsWith(base, suffix: traceFences) then return Option.some("needs maxon's memory trace ({base})")
+	if not isKnownFence(base) then return Option.some("unknown result block {fence.name}")
+	return Option.none
 end 'fenceSkip'
 
 // targetSkip is why the test does not run for a target: its directive excludes the target, it has a result block for
 // another target, or its source names a type of the library that the target's system does not have yet (ast.missingFacility).
-function targetSkip(test SpecTest, target ast.Target) returns table.Option with String
+function targetSkip(test SpecTest, target ast.Target) returns Option with String
 	let name = target.name()
 	for i in 0 upto test.facilities.count() 'facilities'
 		let why = ast.missingFacility(test.facilities[i].clone(), system: target.system)
-		if not why.isEmpty() then return table.Option.some("unsupported on {name}: {why}")
+		if not why.isEmpty() then return Option.some("unsupported on {name}: {why}")
 	end 'facilities'
 	for i in 0 upto test.directives.count() 'directives'
 		if directiveKey(test.directives[i]) == targetsDirective and listsTarget(directiveValue(test.directives[i]), target: name) 'excluded'
-			return table.Option.some("unsupported on {name}")
+			return Option.some("unsupported on {name}")
 		end 'excluded'
 	end 'directives'
 	for i in 0 upto test.fences.count() 'fences'
 		let fenced = fenceTarget(test.fences[i].name)
-		if fenced != "" and fenced != name then return table.Option.some("a result block for the target {fenced}")
+		if fenced != "" and fenced != name then return Option.some("a result block for the target {fenced}")
 	end 'fences'
-	return table.Option.none
+	return Option.none
 end 'targetSkip'
 
 // runTargets are the targets the test runs for, in the order of the compiler's targets; the first of them when none is
@@ -736,8 +736,8 @@ end 'runTargets'
 // skipReasonFor is why the runner does not run a test's program for a target, or nothing when it runs it: the conversion's
 // skip, a directive or a block that needs more than this compiler has yet (or an environment the runner cannot set, unless
 // setsEnvironment, or a real external host, unless includesNetwork), or a source that stages maxon's own library.
-function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnvironment bool, includesNetwork bool) returns table.Option with String
-	if test.skips.count() > 0 then return table.Option.some(test.skips[0].clone())
+function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnvironment bool, includesNetwork bool) returns Option with String
+	if test.skips.count() > 0 then return Option.some(test.skips[0].clone())
 	let onTarget = targetSkip(test, target: target)
 	if onTarget.isSome() then return onTarget
 	for i in 0 upto test.directives.count() 'directives'
@@ -749,9 +749,9 @@ function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnviro
 		if reason.isSome() then return reason
 	end 'fences'
 	if test.hasSource and sourceHasOverlay(text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)) 'overlay'
-		return table.Option.some("stages a stdlib or runtime overlay")
+		return Option.some("stages a stdlib or runtime overlay")
 	end 'overlay'
-	return table.Option.none
+	return Option.none
 end 'skipReasonFor'
 
 // sourceHasOverlay is whether a block has a line that stages a private copy of maxon's stdlib or runtime.
@@ -772,28 +772,28 @@ end 'sourceHasOverlay'
 
 // resultFence is the block of the test with that name, the one qualified for the target when there is one and the
 // unqualified one otherwise.
-function resultFence(test SpecTest, base String, target ast.Target) returns table.Option with SpecFence
+function resultFence(test SpecTest, base String, target ast.Target) returns Option with SpecFence
 	var best = 0 as Count
 	var found = false
 	for i in 0 upto test.fences.count() 'fences'
 		if fenceBase(test.fences[i].name) == base 'named'
-			if fenceTarget(test.fences[i].name) == target.name() then return table.Option.some(test.fences[i].clone())
+			if fenceTarget(test.fences[i].name) == target.name() then return Option.some(test.fences[i].clone())
 			if not found 'first'
 				best = i
 				found = true
 			end 'first'
 		end 'named'
 	end 'fences'
-	if not found then return table.Option.none
-	return table.Option.some(test.fences[best].clone())
+	if not found then return Option.none
+	return Option.some(test.fences[best].clone())
 end 'resultFence'
 
 // fenceText is the text of the test's result block with that name, or nothing when it has none.
-function fenceText(test SpecTest, text String, base String, target ast.Target) returns table.Option with String
+function fenceText(test SpecTest, text String, base String, target ast.Target) returns Option with String
 	let fence = resultFence(test, base: base, target: target)
-	if not fence.isSome() then return table.Option.none
+	if not fence.isSome() then return Option.none
 	let found = fence.unwrap()
-	return table.Option.some(text.sliceBytes(found.start, endPos: found.finish).clone())
+	return Option.some(text.sliceBytes(found.start, endPos: found.finish).clone())
 end 'fenceText'
 
 // SourceSection is one file of a multi-file block: its name, its text, where the text is in the block, and the number that
@@ -1171,7 +1171,7 @@ type SpecRun
 
 	// skippedForTarget is why the test does not run for the target of this run, though it may for another (targetSkip). A test of
 	// the list skipped so was recorded for another target, and is kept in the list rather than lost.
-	function skippedForTarget(test SpecTest) returns table.Option with String
+	function skippedForTarget(test SpecTest) returns Option with String
 		let target = targetNamed(host)
 		if not target.isSome() then panic("test: the run is for {host}, which is no target of the compiler")
 		return targetSkip(test, target: target.unwrap())
@@ -1671,17 +1671,17 @@ let shardDigestBytes = 8 as Count
 let byteValues = 256 as Count
 
 // parseShard is the part that a value of commandline.shardFlag names, `K/N`, or nothing for a value that names none.
-function parseShard(value String) returns table.Option with SpecShard
+function parseShard(value String) returns Option with SpecShard
 	let split = findText(value, needle: shardSeparator)
-	if not split.isSome() then return table.Option.none
+	if not split.isSome() then return Option.none
 	let at = split.unwrap()
 	let index = parseCount(value.sliceBytes(0, endPos: at))
 	let count = parseCount(value.sliceBytes(offsetBy(at, by: 1), endPos: value.byteLength()))
-	if not index.isSome() or not count.isSome() then return table.Option.none
+	if not index.isSome() or not count.isSome() then return Option.none
 	let k = index.unwrap()
 	let n = count.unwrap()
-	if k < 1 or n > mostShards or k > n then return table.Option.none
-	return table.Option.some(SpecShard.of(k as ShardNumber, count: n as ShardNumber))
+	if k < 1 or n > mostShards or k > n then return Option.none
+	return Option.some(SpecShard.of(k as ShardNumber, count: n as ShardNumber))
 end 'parseShard'
 
 function refusedShard(value String) returns ExitCode
@@ -1859,23 +1859,23 @@ end 'expectedCodes'
 
 // expectedFirstCode is the code of the first error that the test's maxoncstderr block lists, or nothing when the test
 // expects no compile error.
-function expectedFirstCode(test SpecTest, text String) returns table.Option with String
+function expectedFirstCode(test SpecTest, text String) returns Option with String
 	let codes = expectedCodes(test, text: text)
-	if codes.count() == 0 then return table.Option.none
-	return table.Option.some(codes[0].clone())
+	if codes.count() == 0 then return Option.none
+	return Option.some(codes[0].clone())
 end 'expectedFirstCode'
 
 // checkSpecTest is whether a compile that gave errs is what the result blocks of the test say, or nothing when the compile
 // made an executable that is to say it (checkSpecRun).
-function checkSpecTest(test SpecTest, text String, stem String, errs diag.ErrorList, sections SourceSections) returns table.Option with TestResult
+function checkSpecTest(test SpecTest, text String, stem String, errs diag.ErrorList, sections SourceSections) returns Option with TestResult
 	let expected = fenceText(test, text: text, base: compilerErrorFence, target: hostTarget())
 	if expected.isSome() 'expectsError'
-		return table.Option.some(checkSpecError(test, expected: expected.unwrap(), stem: stem, errs: errs, sections: sections))
+		return Option.some(checkSpecError(test, expected: expected.unwrap(), stem: stem, errs: errs, sections: sections))
 	end 'expectsError'
 	if errs.count() > 0 'failed'
-		return table.Option.some(TestResult.failed("unexpected compile error: {oneLine(errs[0].code, limit: detailLimit)} {oneLine(errs[0].message, limit: detailLimit)}"))
+		return Option.some(TestResult.failed("unexpected compile error: {oneLine(errs[0].code, limit: detailLimit)} {oneLine(errs[0].message, limit: detailLimit)}"))
 	end 'failed'
-	return table.Option.none
+	return Option.none
 end 'checkSpecTest'
 
 // checkSpecError is whether the diagnostics are what the maxoncstderr block says, by code and place (diagnosticPlaces),

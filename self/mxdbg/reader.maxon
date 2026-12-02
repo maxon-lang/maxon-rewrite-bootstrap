@@ -396,27 +396,27 @@ export type MxdbgReader
 	end 'figure'
 
 	// figureNamed is the layout figure of the name, or none.
-	export function figureNamed(name String) returns table.Option with MxdbgRecordFigure
+	export function figureNamed(name String) returns Option with MxdbgRecordFigure
 		for i in 0 upto figures.count 'figures'
-			if self.figureName(i) == name then return table.Option.some(self.figure(i))
+			if self.figureName(i) == name then return Option.some(self.figure(i))
 		end 'figures'
-		return table.Option.none
+		return Option.none
 	end 'figureNamed'
 
 	// figureCountNamed is the layout figure of the name when there is one and it counts something, which is not below 0.
-	export function figureCountNamed(name String) returns table.Option with Count
+	export function figureCountNamed(name String) returns Option with Count
 		for i in 0 upto figures.count 'figures'
 			if self.figureName(i) == name 'found'
 				let figure = self.figure(i)
-				if figure < 0 then return table.Option.none
-				return table.Option.some(figure as Count)
+				if figure < 0 then return Option.none
+				return Option.some(figure as Count)
 			end 'found'
 		end 'figures'
-		return table.Option.none
+		return Option.none
 	end 'figureCountNamed'
 
 	// functionAt is the function whose code holds the code offset, or none.
-	export function functionAt(offset Count) returns table.Option with Count
+	export function functionAt(offset Count) returns Option with Count
 		var lo = 0 as Count
 		var hi = funcs.count
 		while lo < hi 'search'
@@ -427,14 +427,12 @@ export type MxdbgReader
 				hi = mid
 			end 'before'
 		end 'search'
-		if lo < funcs.count and self.funcStart(lo) <= offset and offset < self.funcEnd(lo) 'held'
-			return table.Option.some(lo)
-		end 'held'
-		return table.Option.none
+		if lo < funcs.count and self.funcStart(lo) <= offset and offset < self.funcEnd(lo) then return Option.some(lo)
+		return Option.none
 	end 'functionAt'
 
 	// rowAt is the line row of function f that holds the code offset: the last at or before it, or none before its first.
-	export function rowAt(f Count, offset Count) returns table.Option with Count
+	export function rowAt(f Count, offset Count) returns Option with Count
 		let first = self.funcLineFirst(f)
 		var lo = first
 		let stop = try first + self.funcLineCount(f) otherwise panic("mxdbg: a window past memory")
@@ -447,12 +445,12 @@ export type MxdbgReader
 				hi = mid
 			end 'after'
 		end 'search'
-		if lo == first then return table.Option.none
-		return table.Option.some(try lo - 1 otherwise panic("mxdbg: a row before the first"))
+		if lo == first then return Option.none
+		return Option.some(try lo - 1 otherwise panic("mxdbg: a row before the first"))
 	end 'rowAt'
 
 	// siteAt is the innermost inline site whose code holds the code offset, or none.
-	export function siteAt(offset Count) returns table.Option with Count
+	export function siteAt(offset Count) returns Option with Count
 		var lo = 0 as Count
 		var hi = ranges.count
 		while lo < hi 'search'
@@ -464,9 +462,9 @@ export type MxdbgReader
 			end 'before'
 		end 'search'
 		if lo < ranges.count and self.rangeStart(lo) <= offset and offset < self.rangeEnd(lo) 'held'
-			return table.Option.some(self.rangeSite(lo) as Count)
+			return Option.some(self.rangeSite(lo) as Count)
 		end 'held'
-		return table.Option.none
+		return Option.none
 	end 'siteAt'
 
 	// place is file:line:column of a row, or of an inline site's call, by its file, line and column words.

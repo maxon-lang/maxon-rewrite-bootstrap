@@ -454,22 +454,22 @@ type Generator
 	end 'elementType'
 
 	// recordIndex is the index of the record that declares t, when t is a record.
-	function recordIndex(t Count) returns table.Option with Count
+	function recordIndex(t Count) returns Option with Count
 		for i in 0 upto records.count() 'each'
-			if records[i].t == t then return table.Option.some(i)
+			if records[i].t == t then return Option.some(i)
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'recordIndex'
 
 	function isRecord(t Count) returns bool
 		return self.recordIndex(t).isSome()
 	end 'isRecord'
 
-	function unionIndex(t Count) returns table.Option with Count
+	function unionIndex(t Count) returns Option with Count
 		for i in 0 upto unions.count() 'each'
-			if unions[i].t == t then return table.Option.some(i)
+			if unions[i].t == t then return Option.some(i)
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'unionIndex'
 
 	function isUnion(t Count) returns bool
@@ -940,10 +940,10 @@ type Generator
 		return self.placesWhere(Accept.of(want), mutable: mutable)
 	end 'places'
 
-	function place(mutates self, want Count, mutable bool) returns table.Option with Count
+	function place(mutates self, want Count, mutable bool) returns Option with Count
 		let ps = self.places(want, mutable: mutable)
-		if ps.count() == 0 then return table.Option.none
-		return table.Option.some(ps[self.pick(ps.count())])
+		if ps.count() == 0 then return Option.none
+		return Option.some(ps[self.pick(ps.count())])
 	end 'place'
 
 	// movable are the variables that own a value of type want and may give it away here.
@@ -1005,7 +1005,7 @@ type Generator
 		return "({kwTry} {left} {op} {right} {kwOtherwise} {fallback})"
 	end 'arithmetic'
 
-	function countOfCollection(mutates self) returns table.Option with String
+	function countOfCollection(mutates self) returns Option with String
 		var found = StringList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
@@ -1013,8 +1013,8 @@ type Generator
 			if vars[v].moved then continue 'each'
 			if self.isCollection(vars[v].t) then found.push("{vars[v].name}.count()")
 		end 'each'
-		if found.count() == 0 then return table.Option.none
-		return table.Option.some(found[self.pick(found.count())].clone())
+		if found.count() == 0 then return Option.none
+		return Option.some(found[self.pick(found.count())].clone())
 	end 'countOfCollection'
 
 	function boolExpr(mutates self, depth Depth) returns String
@@ -1074,7 +1074,7 @@ type Generator
 	end 'boolExpr'
 
 	// queryExpr is a bool that asks a collection or an option a question.
-	function queryExpr(mutates self) returns table.Option with String
+	function queryExpr(mutates self) returns Option with String
 		var found = StringList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
@@ -1086,24 +1086,24 @@ type Generator
 				found.push("{vars[v].name}.isSome()")
 			end 'option'
 		end 'each'
-		if found.count() == 0 then return table.Option.none
-		return table.Option.some(found[self.pick(found.count())].clone())
+		if found.count() == 0 then return Option.none
+		return Option.some(found[self.pick(found.count())].clone())
 	end 'queryExpr'
 
 	// ownedFromStorage is a value of type t taken from storage, as an owned copy or by moving a whole variable.
-	function ownedFromStorage(mutates self, t Count) returns table.Option with String
+	function ownedFromStorage(mutates self, t Count) returns Option with String
 		if self.careless() 'careless'
 			// A move out of a place that is not a whole local that owns its value: a field, a borrow, an element.
 			let found = self.place(t, mutable: false)
 			if found.isSome() 'borrowed'
 				let p = found.unwrap()
-				if not store[p].whole then return table.Option.some(store[p].src.clone())
+				if not store[p].whole then return Option.some(store[p].src.clone())
 			end 'borrowed'
 			let seen = self.visible()
 			for i in 0 upto seen.count() 'locals'
 				let v = seen[i]
 				if vars[v].t == t and not vars[v].owned 'borrow'
-					if self.chance(50) then return table.Option.some(vars[v].name.clone())
+					if self.chance(50) then return Option.some(vars[v].name.clone())
 				end 'borrow'
 			end 'locals'
 			let c = self.collectionOf(t)
@@ -1112,7 +1112,7 @@ type Generator
 				let e = self.elementOf(cv, mutable: false)
 				if e.isSome() 'element'
 					let p = e.unwrap()
-					return table.Option.some(store[p].src.clone())
+					return Option.some(store[p].src.clone())
 				end 'element'
 			end 'collection'
 			// A field of a value that is only a temporary.
@@ -1122,7 +1122,7 @@ type Generator
 						if self.chance(40) 'taken'
 							let fieldName = records[ri].fields[k].name.clone()
 							let value = self.recordExpr(ri, depth: 1)
-							return table.Option.some("{value}.{fieldName}")
+							return Option.some("{value}.{fieldName}")
 						end 'taken'
 					end 'candidate'
 				end 'fields'
@@ -1134,7 +1134,7 @@ type Generator
 			if self.chance(30) 'taken'
 				let v = opts[self.pick(opts.count())]
 				vars[v].moved = true
-				return table.Option.some("{vars[v].name}.unwrap()")
+				return Option.some("{vars[v].name}.unwrap()")
 			end 'taken'
 		end 'options'
 		let moves = self.movable(t)
@@ -1142,15 +1142,15 @@ type Generator
 			if self.chance(55) 'taken'
 				let v = moves[self.pick(moves.count())]
 				vars[v].moved = true
-				return table.Option.some(vars[v].name.clone())
+				return Option.some(vars[v].name.clone())
 			end 'taken'
 		end 'moves'
 		let copied = self.place(t, mutable: false)
 		if copied.isSome() 'copy'
 			let p = copied.unwrap()
-			return table.Option.some("{store[p].src}.clone()")
+			return Option.some("{store[p].src}.clone()")
 		end 'copy'
-		return table.Option.none
+		return Option.none
 	end 'ownedFromStorage'
 
 	// owned is an expression of type t whose value the receiver owns: it is fresh, a copy, or a variable moved.
@@ -1392,7 +1392,7 @@ type Generator
 	end 'armLines'
 
 	// matchSubject is a place or a fresh value of a union or option type, with the arms that cover it.
-	function matchSubject(mutates self) returns table.Option with Subject
+	function matchSubject(mutates self) returns Option with Subject
 		var candidates = SubjectList.create(0)
 		for u in 0 upto unions.count() 'unions'
 			let t = unions[u].t
@@ -1412,8 +1412,8 @@ type Generator
 				candidates.push(Subject.make(vars[v].name.clone(), t: tys[vars[v].t].args[0]))
 			end 'frozen'
 		end 'each'
-		if candidates.count() == 0 then return table.Option.none
-		return table.Option.some(candidates[self.pick(candidates.count())].clone())
+		if candidates.count() == 0 then return Option.none
+		return Option.some(candidates[self.pick(candidates.count())].clone())
 	end 'matchSubject'
 
 	function armsOf(t Count) returns ArmList
@@ -1451,7 +1451,7 @@ type Generator
 
 	// Calls
 	// callReturning is a call of a function that returns t, or a method; its arguments follow the parameters' conventions.
-	function callReturning(mutates self, t Count, depth Depth) returns table.Option with String
+	function callReturning(mutates self, t Count, depth Depth) returns Option with String
 		var candidates = project.CountList.create(0)
 		for i in 0 upto fns.count() 'each'
 			if fns[i].hasRet and fns[i].ret == t then candidates.push(i)
@@ -1472,17 +1472,17 @@ type Generator
 	end 'callReturning'
 
 	// callText writes a call with an argument for each parameter, following its convention.
-	function callText(mutates self, callee String, params ParamList, depth Depth) returns table.Option with String
+	function callText(mutates self, callee String, params ParamList, depth Depth) returns Option with String
 		return self.callTextRoots(callee, params: params, depth: depth, earlier: project.CountList.create(0))
 	end 'callText'
 
 	// callTextRoots is a call whose arguments may reuse the variables of earlier ones, such as the receiver.
-	function callTextRoots(mutates self, callee String, params ParamList, depth Depth, earlier project.CountList) returns table.Option with String
+	function callTextRoots(mutates self, callee String, params ParamList, depth Depth, earlier project.CountList) returns Option with String
 		var parts = StringList.create(0)
 		var roots = earlier.clone()
 		for i in 0 upto params.count() 'each'
 			let arg = self.argument(params[i].clone(), depth: depth, earlier: roots)
-			if not arg.isSome() then return table.Option.none
+			if not arg.isSome() then return Option.none
 			if recentOK then roots.push(store[recent].root)
 			if i == 0 'first'
 				parts.push(arg.unwrap())
@@ -1490,21 +1490,21 @@ type Generator
 				parts.push("{params[i].name}: {arg.unwrap()}")
 			end 'labelled'
 		end 'each'
-		return table.Option.some("{callee}({joinStrings(parts, separator: ", ")})")
+		return Option.some("{callee}({joinStrings(parts, separator: ", ")})")
 	end 'callTextRoots'
 
 	// callTextFirst is a call whose first argument is given.
-	function callTextFirst(mutates self, fi Count, first String, depth Depth) returns table.Option with String
+	function callTextFirst(mutates self, fi Count, first String, depth Depth) returns Option with String
 		var parts = StringList.create(0)
 		parts.push(first.clone())
 		let params = fns[fi].params.clone()
 		let name = fns[fi].name.clone()
 		for i in 1 upto params.count() 'each'
 			let arg = self.argument(params[i].clone(), depth: depth, earlier: project.CountList.create(0))
-			if not arg.isSome() then return table.Option.none
+			if not arg.isSome() then return Option.none
 			parts.push("{params[i].name}: {arg.unwrap()}")
 		end 'each'
-		return table.Option.some("{name}({joinStrings(parts, separator: ", ")})")
+		return Option.some("{name}({joinStrings(parts, separator: ", ")})")
 	end 'callTextFirst'
 
 	// pickOverlapping is a place among ps that lies in a variable an earlier argument used, in the way an adversarial program
@@ -1519,21 +1519,21 @@ type Generator
 
 	// argument is an argument for a parameter: a read for a let, a place that can change for mutates, an owned value for consumes.
 	// Sometimes it is a place the arguments before it already used, to try the exclusivity rule.
-	function argument(mutates self, p Param, depth Depth, earlier project.CountList) returns table.Option with String
+	function argument(mutates self, p Param, depth Depth, earlier project.CountList) returns Option with String
 		recentOK = false
 		if p.conv == kwMutates 'mutates'
 			let candidates = self.places(p.t, mutable: true)
 			let ps = self.notSelf(candidates)
-			if ps.count() == 0 then return table.Option.none
+			if ps.count() == 0 then return Option.none
 			var pl = ps[self.pick(ps.count())]
 			if earlier.count() > 0 'earlier'
 				if self.adversarial() then pl = self.pickOverlapping(ps, picked: pl, earlier: earlier)
 			end 'earlier'
 			recent = pl
 			recentOK = true
-			return table.Option.some(store[pl].src.clone())
+			return Option.some(store[pl].src.clone())
 		end 'mutates'
-		if p.conv == kwConsumes then return table.Option.some(self.owned(p.t, depth: lower(depth)))
+		if p.conv == kwConsumes then return Option.some(self.owned(p.t, depth: lower(depth)))
 		if p.conv == kwSets 'sets'
 			// A variable with no value, which the call gives one.
 			let name = self.fresh("v")
@@ -1541,7 +1541,7 @@ type Generator
 			let v = self.declare(name, t: p.t, owned: true, mutable: true)
 			vars[v].moved = true
 			pendingInit.push(v)
-			return table.Option.some(name)
+			return Option.some(name)
 		end 'sets'
 		if self.chance(60) 'read'
 			let ps = self.places(p.t, mutable: false)
@@ -1552,23 +1552,23 @@ type Generator
 				end 'earlier'
 				recent = pl
 				recentOK = true
-				return table.Option.some(store[pl].src.clone())
+				return Option.some(store[pl].src.clone())
 			end 'some'
 		end 'read'
-		return table.Option.some(self.owned(p.t, depth: lower(depth)))
+		return Option.some(self.owned(p.t, depth: lower(depth)))
 	end 'argument'
 
 	// methodCall calls a method of a record that returns a Count: one that reads, one that changes, one that consumes.
-	function methodCall(mutates self, t Count, depth Depth) returns table.Option with String
+	function methodCall(mutates self, t Count, depth Depth) returns Option with String
 		var recs = project.CountList.create(0)
 		for i in 0 upto records.count() 'each'
 			if records[i].methods.count() > 0 then recs.push(i)
 		end 'each'
-		if recs.count() == 0 then return table.Option.none
+		if recs.count() == 0 then return Option.none
 		let ri = recs[self.pick(recs.count())]
 		let mi = self.pick(records[ri].methods.count())
 		let m = records[ri].methods[mi].clone()
-		if not m.hasRet or m.ret != t or m.params.count() > 0 then return table.Option.none
+		if not m.hasRet or m.ret != t or m.params.count() > 0 then return Option.none
 		let rt = records[ri].t
 		if m.recv == kwConsumes 'consumes'
 			let moves = self.movable(rt)
@@ -1576,40 +1576,40 @@ type Generator
 			if not fresh then fresh = not self.chance(60)
 			if fresh 'fresh'
 				let value = self.recordExpr(ri, depth: lower(depth))
-				return table.Option.some("{value}.{m.name}()")
+				return Option.some("{value}.{m.name}()")
 			end 'fresh'
 			let v = moves[self.pick(moves.count())]
 			vars[v].moved = true
-			return table.Option.some("{vars[v].name}.{m.name}()")
+			return Option.some("{vars[v].name}.{m.name}()")
 		end 'consumes'
 		let found = self.place(rt, mutable: false)
-		if found.isSome() then return table.Option.some("{store[found.unwrap()].src}.{m.name}()")
-		return table.Option.none
+		if found.isSome() then return Option.some("{store[found.unwrap()].src}.{m.name}()")
+		return Option.none
 	end 'methodCall'
 
 	// libraryCount is a call of the library's generic functions that gives a Count.
-	function libraryCount(mutates self, depth Depth) returns table.Option with String
+	function libraryCount(mutates self, depth Depth) returns Option with String
 		let meterT = self.meterType()
 		let meters = self.places(meterT, mutable: false)
 		if meters.count() > 0 'meters'
 			if self.chance(60) 'total'
 				let metered = meters[self.pick(meters.count())]
-				return table.Option.some("total({store[metered].src})")
+				return Option.some("total({store[metered].src})")
 			end 'total'
 		end 'meters'
 		let counts = self.arrayOf(tCount)
 		let a = self.place(counts, mutable: true)
-		if a.isSome() then return table.Option.some("shrink({store[a.unwrap()].src})")
+		if a.isSome() then return Option.some("shrink({store[a.unwrap()].src})")
 		if sharing 'sharing'
 			let frozen = self.varsOf(Kind.kFrozen)
 			for i in 0 upto frozen.count() 'each'
 				let v = frozen[i]
 				if tys[vars[v].t].args[0] == meterT and not vars[v].moved 'meter'
-					return table.Option.some("totalFrozen({vars[v].name})")
+					return Option.some("totalFrozen({vars[v].name})")
 				end 'meter'
 			end 'each'
 		end 'sharing'
-		return table.Option.none
+		return Option.none
 	end 'libraryCount'
 
 	function meterType(mutates self) returns Count
@@ -1617,34 +1617,34 @@ type Generator
 	end 'meterType'
 
 	// libraryCall is a call of a library function that gives a value of type t.
-	function libraryCall(mutates self, t Count, depth Depth) returns table.Option with String
+	function libraryCall(mutates self, t Count, depth Depth) returns Option with String
 		let below = lower(depth)
 		if tys[t].kind == Kind.kRecord and tys[t].name == "Meter" 'meter'
 			let n = self.countExpr(below)
-			return table.Option.some("Meter.make({n})")
+			return Option.some("Meter.make({n})")
 		end 'meter' else if tys[t].kind == Kind.kOption 'option'
 			let elemT = tys[t].args[0]
 			let arrayT = self.arrayOf(elemT)
 			let a = self.place(arrayT, mutable: false)
-			if a.isSome() then return table.Option.some("firstOf({store[a.unwrap()].src})")
+			if a.isSome() then return Option.some("firstOf({store[a.unwrap()].src})")
 		end 'option'
-		if not self.managed(t) then return table.Option.none
+		if not self.managed(t) then return Option.none
 		let n = self.pick(4)
 		if n == 0 'keep'
 			let value = self.owned(t, depth: below)
-			return table.Option.some("keep({self.typedOf(t, value: value)})")
+			return Option.some("keep({self.typedOf(t, value: value)})")
 		end 'keep'
 		if n == 1 'pass2'
 			let first = self.owned(t, depth: below)
 			let second = self.owned(t, depth: below)
 			let which = self.boolExpr(below)
-			return table.Option.some("pass2({self.typedOf(t, value: first)}, b: {self.typedOf(t, value: second)}, first: {which})")
+			return Option.some("pass2({self.typedOf(t, value: first)}, b: {self.typedOf(t, value: second)}, first: {which})")
 		end 'pass2'
 		if n == 2 'dup'
 			let p = self.place(t, mutable: false)
-			if p.isSome() then return table.Option.some("dup({store[p.unwrap()].src})")
+			if p.isSome() then return Option.some("dup({store[p.unwrap()].src})")
 		end 'dup'
-		return table.Option.none
+		return Option.none
 	end 'libraryCall'
 
 	// typedOf is a value of type t that names its type, so a call that infers its type arguments from it gets t: an integer
@@ -1661,7 +1661,7 @@ type Generator
 	end 'careless'
 
 	// collectionOf is a collection in scope whose elements are of type t.
-	function collectionOf(mutates self, t Count) returns table.Option with Count
+	function collectionOf(mutates self, t Count) returns Option with Count
 		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
@@ -1672,8 +1672,8 @@ type Generator
 				if tys[vars[v].t].args[0] == t then found.push(v)
 			end 'sequence'
 		end 'each'
-		if found.count() == 0 then return table.Option.none
-		return table.Option.some(found[self.pick(found.count())])
+		if found.count() == 0 then return Option.none
+		return Option.some(found[self.pick(found.count())])
 	end 'collectionOf'
 
 	// notSelf leaves out 'self' itself: a method's receiver cannot be passed as a mutates argument, and a field of it can.
@@ -1729,22 +1729,22 @@ type Generator
 	end 'guardedEnd'
 
 	// elementOf is a place for an element of a collection variable: it needs the guard that the element exists.
-	function elementOf(mutates self, v Count, mutable bool) returns table.Option with Count
+	function elementOf(mutates self, v Count, mutable bool) returns Option with Count
 		let found = self.elementPlace(v, mutable: mutable)
 		if found.isSome() 'some'
 			let p = found.unwrap()
 			for i in 0 upto store[p].guards.count() 'guards'
 				guards.push(store[p].guards[i].clone())
 			end 'guards'
-			return table.Option.some(p)
+			return Option.some(p)
 		end 'some'
-		return table.Option.none
+		return Option.none
 	end 'elementOf'
 
 	// elementPlace is a place for an element of a collection variable, with the guard that the element exists among its guards.
 	// Nothing is written for it, so a caller that does not use the place leaves no guard behind.
-	function elementPlace(mutates self, v Count, mutable bool) returns table.Option with Count
-		if vars[v].moved or (mutable and (not vars[v].mutable or vars[v].frozen > 0)) then return table.Option.none
+	function elementPlace(mutates self, v Count, mutable bool) returns Option with Count
+		if vars[v].moved or (mutable and (not vars[v].mutable or vars[v].frozen > 0)) then return Option.none
 		let name = vars[v].name.clone()
 		let t = vars[v].t
 		let k = tys[t].kind
@@ -1752,23 +1752,23 @@ type Generator
 		if k == Kind.kArray 'array'
 			let elemT = tys[t].args[0]
 			let inner = self.inside(whole, src: "{name}[0]", t: elemT, mutable: mutable)
-			return table.Option.some(self.element(inner, guard: "{name}.count() > 0"))
+			return Option.some(self.element(inner, guard: "{name}.count() > 0"))
 		end 'array'
 		if k == Kind.kList 'list'
 			// The first element, which get lends, read: a try with a value on a failure covers no assignment's target (E2001).
 			let elemT = tys[t].args[0]
 			let inner = self.inside(whole, src: "({kwTry} {name}.get(0) {kwOtherwise} panic(\"the list is empty\"))", t: elemT, mutable: false)
-			return table.Option.some(self.element(inner, guard: "{name}.count() > 0"))
+			return Option.some(self.element(inner, guard: "{name}.count() > 0"))
 		end 'list'
 		if k == Kind.kFrozen 'frozen'
 			let held = tys[t].args[0]
 			if tys[held].kind == Kind.kArray 'array'
 				let heldElemT = tys[held].args[0]
 				let inner = self.inside(whole, src: "{name}[0]", t: heldElemT, mutable: false)
-				return table.Option.some(self.element(inner, guard: "{name}.count() > 0"))
+				return Option.some(self.element(inner, guard: "{name}.count() > 0"))
 			end 'array'
 		end 'frozen'
-		return table.Option.none
+		return Option.none
 	end 'elementPlace'
 
 	function stmt(mutates self, depth Depth)
@@ -2308,7 +2308,7 @@ type Generator
 	end 'armAction'
 
 	// Collections
-	function collectionVar(mutates self, kinds KindList) returns table.Option with Count
+	function collectionVar(mutates self, kinds KindList) returns Option with Count
 		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
@@ -2318,8 +2318,8 @@ type Generator
 				if tys[vars[v].t].kind == kinds[k] then found.push(v)
 			end 'kinds'
 		end 'each'
-		if found.count() == 0 then return table.Option.none
-		return table.Option.some(found[self.pick(found.count())])
+		if found.count() == 0 then return Option.none
+		return Option.some(found[self.pick(found.count())])
 	end 'collectionVar'
 
 	function actArray(mutates self, depth Depth) returns bool
@@ -2914,7 +2914,7 @@ type Generator
 
 	// writableRecord is a record with a field to assign, for a list whose elements lentWrite writes: one with a Small field
 	// where there is one, more often than not.
-	function writableRecord(mutates self) returns table.Option with Count
+	function writableRecord(mutates self) returns Option with Count
 		var found = project.CountList.create(0)
 		var smalls = project.CountList.create(0)
 		for i in 0 upto records.count() 'records'
@@ -2929,13 +2929,13 @@ type Generator
 			if assignable then found.push(records[i].t)
 			if small then smalls.push(records[i].t)
 		end 'records'
-		if smalls.count() > 0 and self.chance(85) then return table.Option.some(smalls[self.pick(smalls.count())])
-		if found.count() == 0 then return table.Option.none
-		return table.Option.some(found[self.pick(found.count())])
+		if smalls.count() > 0 and self.chance(85) then return Option.some(smalls[self.pick(smalls.count())])
+		if found.count() == 0 then return Option.none
+		return Option.some(found[self.pick(found.count())])
 	end 'writableRecord'
 
 	// anyPlace is a place of any managed type that is in scope, to be borrowed.
-	function anyPlace(mutates self, mutable bool) returns table.Option with Count
+	function anyPlace(mutates self, mutable bool) returns Option with Count
 		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
@@ -2956,8 +2956,8 @@ type Generator
 				end 'fields'
 			end 'record'
 		end 'each'
-		if found.count() == 0 then return table.Option.none
-		return table.Option.some(found[self.pick(found.count())])
+		if found.count() == 0 then return Option.none
+		return Option.some(found[self.pick(found.count())])
 	end 'anyPlace'
 
 	// actBoth passes a borrowed place and a place that is changed to a generic function that reads the first after it changed the
@@ -3208,7 +3208,7 @@ type Generator
 	// lazyArgument is an argument for a lazy parameter of type t that reads the caller's places, whose variables it adds to
 	// roots: a place, a call of a function whose arguments are places, a copy, or a string made of a place. A careless program
 	// passes any call, which may change or move what it reads.
-	function lazyArgument(mutates self, t Count, mutates roots project.CountList) returns table.Option with String
+	function lazyArgument(mutates self, t Count, mutates roots project.CountList) returns Option with String
 		if self.careless() then return self.callReturning(t, depth: 1)
 		let form = self.pick(3)
 		if form == 1 'call'
@@ -3219,23 +3219,23 @@ type Generator
 		if ps.count() > 0 'place'
 			let pl = ps[self.pick(ps.count())]
 			roots.push(store[pl].root)
-			if form == 2 and self.managed(t) then return table.Option.some("{store[pl].src}.clone()")
-			return table.Option.some(store[pl].src.clone())
+			if form == 2 and self.managed(t) then return Option.some("{store[pl].src}.clone()")
+			return Option.some(store[pl].src.clone())
 		end 'place'
 		if t == tString 'text'
 			let shown = self.places(tCount, mutable: false)
-			if shown.count() == 0 then return table.Option.some(quoted("lazy text"))
+			if shown.count() == 0 then return Option.some(quoted("lazy text"))
 			let pl = shown[self.pick(shown.count())]
 			roots.push(store[pl].root)
-			return table.Option.some(quoted("lazy {braced(store[pl].src)}"))
+			return Option.some(quoted("lazy {braced(store[pl].src)}"))
 		end 'text'
-		if t == tCount then return table.Option.some("{literal(self.pick(10))} {kwAs} Count")
-		if t == tBool then return table.Option.some(kwFalse.clone())
-		return table.Option.none
+		if t == tCount then return Option.some("{literal(self.pick(10))} {kwAs} Count")
+		if t == tBool then return Option.some(kwFalse.clone())
+		return Option.none
 	end 'lazyArgument'
 
 	// lazyCall is a call of a function that returns t and takes each of its parameters with no convention, a place for each.
-	function lazyCall(mutates self, t Count, mutates roots project.CountList) returns table.Option with String
+	function lazyCall(mutates self, t Count, mutates roots project.CountList) returns Option with String
 		var candidates = project.CountList.create(0)
 		for i in 0 upto fns.count() 'fns'
 			if not fns[i].hasRet or fns[i].ret != t then continue 'fns'
@@ -3245,13 +3245,13 @@ type Generator
 			end 'params'
 			if plain then candidates.push(i)
 		end 'fns'
-		if candidates.count() == 0 then return table.Option.none
+		if candidates.count() == 0 then return Option.none
 		let f = candidates[self.pick(candidates.count())]
 		let params = fns[f].params.clone()
 		var parts = StringList.create(0)
 		for k in 0 upto params.count() 'params'
 			let ps = self.places(params[k].t, mutable: false)
-			if ps.count() == 0 then return table.Option.none
+			if ps.count() == 0 then return Option.none
 			let pl = ps[self.pick(ps.count())]
 			roots.push(store[pl].root)
 			if k == 0 'first'
@@ -3260,7 +3260,7 @@ type Generator
 				parts.push("{params[k].name}: {store[pl].src}")
 			end 'labelled'
 		end 'params'
-		return table.Option.some("{fns[f].name}({joinStrings(parts, separator: ", ")})")
+		return Option.some("{fns[f].name}({joinStrings(parts, separator: ", ")})")
 	end 'lazyCall'
 
 	// actTargetHold assigns to a part of an element with a value that changes the collection: the address of the element is
@@ -3389,7 +3389,7 @@ type Generator
 
 	// siblingCall is a call that gives result, of type t, and is written after the borrowed place in one expression. With broken
 	// set it changes or consumes the place or what it lies in; otherwise it reads them or works on another variable.
-	function siblingCall(mutates self, borrowed Count, t Count, result String, broken bool) returns table.Option with String
+	function siblingCall(mutates self, borrowed Count, t Count, result String, broken bool) returns Option with String
 		let path = self.around(borrowed)
 		var calls = SiblingList.create(0)
 		if broken 'broken'
@@ -3431,21 +3431,21 @@ type Generator
 				if self.movesFrom(v) then calls.push(Sibling.make(SiblingKind.swallow, src: "", name: "", v: v))
 			end 'each'
 		end 'reading'
-		if calls.count() == 0 then return table.Option.none
+		if calls.count() == 0 then return Option.none
 		let c = calls[self.pick(calls.count())].clone()
-		if c.kind == SiblingKind.rebuild then return table.Option.some("rebuildReturning({c.src}, result: {result})")
-		if c.kind == SiblingKind.erase then return table.Option.some("eraseReturning({c.src}, result: {result})")
-		if c.kind == SiblingKind.mutatingMethod then return table.Option.some("{c.src}.{c.name}()")
+		if c.kind == SiblingKind.rebuild then return Option.some("rebuildReturning({c.src}, result: {result})")
+		if c.kind == SiblingKind.erase then return Option.some("eraseReturning({c.src}, result: {result})")
+		if c.kind == SiblingKind.mutatingMethod then return Option.some("{c.src}.{c.name}()")
 		if c.kind == SiblingKind.swallow 'swallow'
 			vars[c.v].moved = true
 			// The variable is typed, as look's place is, so that a match or a conditional of literals fixes T.
-			return table.Option.some("swallowReturning({self.typedOf(vars[c.v].t, value: vars[c.v].name)}, result: {result})")
+			return Option.some("swallowReturning({self.typedOf(vars[c.v].t, value: vars[c.v].name)}, result: {result})")
 		end 'swallow'
 		if c.kind == SiblingKind.consumingMethod 'consuming'
 			vars[c.v].moved = true
-			return table.Option.some("{vars[c.v].name}.{c.name}()")
+			return Option.some("{vars[c.v].name}.{c.name}()")
 		end 'consuming'
-		return table.Option.some("lookReturning({c.src}, result: {result})")
+		return Option.some("lookReturning({c.src}, result: {result})")
 	end 'siblingCall'
 
 	// movesFrom says whether the variable can be given away at this point.
@@ -3466,29 +3466,29 @@ type Generator
 	end 'textTail'
 
 	// stringMethod is the method of a record that gives a String and has the convention, if there is one.
-	function stringMethod(t Count, recv String) returns table.Option with String
+	function stringMethod(t Count, recv String) returns Option with String
 		let ri = self.recordIndex(t)
-		if not ri.isSome() then return table.Option.none
+		if not ri.isSome() then return Option.none
 		let r = ri.unwrap()
 		for i in 0 upto records[r].methods.count() 'each'
 			let m = records[r].methods[i].clone()
 			if m.hasRet and m.ret == tString and m.recv == recv and m.params.count() == 0 'found'
-				return table.Option.some(m.name.clone())
+				return Option.some(m.name.clone())
 			end 'found'
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'stringMethod'
 
 	// heldCompare is a comparison of a place with a later operand, which is a call, another place or a literal. A comparison
 	// written inside a condition has no guard to put elements behind, so it takes none.
-	function heldCompare(mutates self, broken bool, elements bool) returns table.Option with String
+	function heldCompare(mutates self, broken bool, elements bool) returns Option with String
 		var accept = Accept.of(tString)
 		if self.chance(15) then accept = Accept.of(tCount)
 		let candidates = self.pathPlaces(accept, mutable: false, elements: elements)
-		if candidates.count() == 0 then return table.Option.none
+		if candidates.count() == 0 then return Option.none
 		let left = candidates[self.pick(candidates.count())]
 		let later = self.laterOperand(left, broken: broken)
-		if not later.isSome() then return table.Option.none
+		if not later.isSome() then return Option.none
 		for i in 0 upto store[left].guards.count() 'guards'
 			guards.push(store[left].guards[i].clone())
 		end 'guards'
@@ -3498,13 +3498,13 @@ type Generator
 			if self.chance(20) 'swapped'
 				// The call is evaluated first, so the place is read after whatever it did, which is only a legal read when the
 				// call did not give the place away.
-				return table.Option.some("{later.unwrap()} {op} {store[left].src}")
+				return Option.some("{later.unwrap()} {op} {store[left].src}")
 			end 'swapped'
 		end 'held'
-		return table.Option.some("{store[left].src} {op} {later.unwrap()}")
+		return Option.some("{store[left].src} {op} {later.unwrap()}")
 	end 'heldCompare'
 
-	function laterOperand(mutates self, left Count, broken bool) returns table.Option with String
+	function laterOperand(mutates self, left Count, broken bool) returns Option with String
 		var result = quoted("s{self.pick(3)}")
 		let leftT = store[left].t
 		if leftT == tCount then result = typed(Kind.kCount, value: literal(self.pick(3)))
@@ -3515,9 +3515,9 @@ type Generator
 			if c.isSome() then return c
 		end 'call' else if n < 9 'place'
 			let p = self.place(leftT, mutable: false)
-			if p.isSome() then return table.Option.some(store[p.unwrap()].src.clone())
+			if p.isSome() then return Option.some(store[p.unwrap()].src.clone())
 		end 'place'
-		return table.Option.some(result)
+		return Option.some(result)
 	end 'laterOperand'
 
 	// actHeldCompare writes a comparison as a condition, as a printed value or as a bool that is kept.
@@ -3553,14 +3553,14 @@ type Generator
 	// with no text between them. Lowering joins the parts from the left, so the first stays a borrow while the call runs, whereas
 	// a text between the parts is joined to the first at once. A scalar first part is converted at once as well, and a call that
 	// comes first leaves nothing borrowed.
-	function heldInterpolation(mutates self, broken bool, elements bool) returns table.Option with String
+	function heldInterpolation(mutates self, broken bool, elements bool) returns Option with String
 		var accept = Accept.of(tString)
 		if self.chance(15) then accept = Accept.of(tCount)
 		let candidates = self.pathPlaces(accept, mutable: false, elements: elements)
-		if candidates.count() == 0 then return table.Option.none
+		if candidates.count() == 0 then return Option.none
 		let left = candidates[self.pick(candidates.count())]
-		var call as table.Option with String
-		call = table.Option.none
+		var call as Option with String
+		call = Option.none
 		var haveCall = false
 		if self.chance(15) 'direct'
 			call = self.callReturning(tString, depth: 2)
@@ -3571,27 +3571,27 @@ type Generator
 			call = self.siblingCall(left, t: tString, result: result, broken: broken)
 			haveCall = call.isSome()
 		end 'sibling'
-		if not haveCall then return table.Option.none
+		if not haveCall then return Option.none
 		for i in 0 upto store[left].guards.count() 'guards'
 			guards.push(store[left].guards[i].clone())
 		end 'guards'
 		let callText = call.unwrap()
 		let leftSrc = store[left].src.clone()
 		if not vars[store[left].root].moved 'held'
-			if self.chance(15) then return table.Option.some("{braced(callText)}{braced(leftSrc)}")
+			if self.chance(15) then return Option.some("{braced(callText)}{braced(leftSrc)}")
 		end 'held'
-		if self.chance(15) then return table.Option.some("{braced(leftSrc)} {braced(callText)}")
-		return table.Option.some("{braced(leftSrc)}{braced(callText)}")
+		if self.chance(15) then return Option.some("{braced(leftSrc)} {braced(callText)}")
+		return Option.some("{braced(leftSrc)}{braced(callText)}")
 	end 'heldInterpolation'
 
 	// heldInterpolationCompare compares such a string with a literal.
-	function heldInterpolationCompare(mutates self, broken bool, elements bool) returns table.Option with String
+	function heldInterpolationCompare(mutates self, broken bool, elements bool) returns Option with String
 		let found = self.heldInterpolation(broken, elements: elements)
-		if not found.isSome() then return table.Option.none
+		if not found.isSome() then return Option.none
 		var op = "=="
 		if self.pick(2) == 1 then op = "!="
 		let which = self.pick(3)
-		return table.Option.some("\"{found.unwrap()}\" {op} \"s{which}\"")
+		return Option.some("\"{found.unwrap()}\" {op} \"s{which}\"")
 	end 'heldInterpolationCompare'
 
 	// actHeldInterpolation uses such a string where strings are used: printed, kept, passed as an argument and compared.
@@ -3728,23 +3728,23 @@ type Generator
 	end 'heldSubscript'
 
 	// countField is the name of a field of a record type that holds a Count and can be changed.
-	function countField(t Count) returns table.Option with String
+	function countField(t Count) returns Option with String
 		let ri = self.recordIndex(t)
 		if ri.isSome() 'record'
 			let r = ri.unwrap()
 			for k in 0 upto records[r].fields.count() 'fields'
 				if records[r].fields[k].t == tCount and records[r].fields[k].isVar 'found'
-					return table.Option.some(records[r].fields[k].name.clone())
+					return Option.some(records[r].fields[k].name.clone())
 				end 'found'
 			end 'fields'
 		end 'record'
-		return table.Option.none
+		return Option.none
 	end 'countField'
 
 	// ensureElement makes an element of the collection exist, by adding one when it can be changed and otherwise by a guard, so
 	// the statement does not stop at a trap before it has done anything. It gives the index that names the element, and the same
 	// index written as an argument.
-	function ensureElement(mutates self, b Count) returns table.Option with Access
+	function ensureElement(mutates self, b Count) returns Option with Access
 		let bt = store[b].t
 		let elem = self.elementTypeOf(bt)
 		let k = tys[bt].kind
@@ -3757,7 +3757,7 @@ type Generator
 			end 'push' else 'guard'
 				guards.push("{src}.count() > 0")
 			end 'guard'
-			return table.Option.some(Access.make("0", result: typed(Kind.kCount, value: "0")))
+			return Option.some(Access.make("0", result: typed(Kind.kCount, value: "0")))
 		end 'array'
 		panic("ensureElement: not a collection: {tys[bt].src}")
 	end 'ensureElement'

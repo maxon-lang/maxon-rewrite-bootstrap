@@ -345,15 +345,15 @@ func emitMaxonColumns(sb *strings.Builder, t table) {
 		fmt.Fprintf(sb, "\tend 'op'\nend '%s'\n\n", c.function)
 	}
 	emitMaxonWidths(sb, t)
-	sb.WriteString("// provenTwin is the row that does what a built-in row does where the checker proved what the row requires, with no failure\n// exit, or none for a row that has no such twin.\nexport function provenTwin(b Builtins, f FuncID) returns table.Option with FuncID\n")
+	sb.WriteString("// provenTwin is the row that does what a built-in row does where the checker proved what the row requires, with no failure\n// exit, or none for a row that has no such twin.\nexport function provenTwin(b Builtins, f FuncID) returns Option with FuncID\n")
 	for _, f := range t.fns {
 		if f.Proven == "" {
 			continue
 		}
 		label := lowerFirst(f.provenCheckedField())
-		fmt.Fprintf(sb, "\tif f == b.%sFunc '%s'\n\t\treturn table.Option.some(b.%sFunc)\n\tend '%s'\n", label, label, lowerFirst(f.Proven), label)
+		fmt.Fprintf(sb, "\tif f == b.%sFunc '%s'\n\t\treturn Option.some(b.%sFunc)\n\tend '%s'\n", label, label, lowerFirst(f.Proven), label)
 	}
-	sb.WriteString("\treturn table.Option.none\nend 'provenTwin'\n\n")
+	sb.WriteString("\treturn Option.none\nend 'provenTwin'\n\n")
 }
 
 // emitMaxonWidths writes intrinsicWidth, how many elements a call of an intrinsic covers from its argument 0 on, which the
@@ -383,7 +383,7 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 	sb.WriteString("export type RawSurface\n\texport var what as String\n\texport var instead as String\n\n")
 	sb.WriteString("\tstatic function make(consumes what String, consumes instead String) returns RawSurface\n\t\treturn RawSurface{what: what, instead: instead}\n\tend 'make'\nend 'RawSurface'\n\n")
 	some := func(s rawSurface) string {
-		return fmt.Sprintf("table.Option.some(RawSurface.make(%q, instead: %q))", s.What, s.Instead)
+		return fmt.Sprintf("Option.some(RawSurface.make(%q, instead: %q))", s.What, s.Instead)
 	}
 	for _, door := range []struct {
 		name, doc string
@@ -393,7 +393,7 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 		{"rawMethodSurface", "calling a method of a type of the table is", func(r rawType) rawSurface { return r.Methods }},
 	} {
 		fmt.Fprintf(sb, "// %s is the door of the raw surface that %s, or none for a type that is no part of it.\n", door.name, door.doc)
-		fmt.Fprintf(sb, "export function %s(b Builtins, origin TypeID) returns table.Option with RawSurface\n", door.name)
+		fmt.Fprintf(sb, "export function %s(b Builtins, origin TypeID) returns Option with RawSurface\n", door.name)
 		for _, bt := range builtinTypes {
 			// A type whose values are a program's but whose name is the library's has a door for its name alone.
 			if bt.Raw != nil && door.of(*bt.Raw).What != "" {
@@ -405,24 +405,24 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 				fmt.Fprintf(sb, "\tif origin == %s 'raw%s'\n\t\treturn %s\n\tend 'raw%s'\n", maxonOwner(p.Key), p.Key, some(surface), p.Key)
 			}
 		}
-		fmt.Fprintf(sb, "\treturn table.Option.none\nend '%s'\n\n", door.name)
+		fmt.Fprintf(sb, "\treturn Option.none\nend '%s'\n\n", door.name)
 	}
 	sb.WriteString("// rawLibraryTypeSurface is the door of the raw surface that naming a type the library declares by the name is, or none for\n// a name that is no part of it.\n")
-	sb.WriteString("export function rawLibraryTypeSurface(name String) returns table.Option with RawSurface\n")
+	sb.WriteString("export function rawLibraryTypeSurface(name String) returns Option with RawSurface\n")
 	for _, r := range rawLibraryTypes {
 		label := "raw" + strings.TrimLeft(r.Name, "_")
 		fmt.Fprintf(sb, "\tif name == %q '%s'\n\t\treturn %s\n\tend '%s'\n", r.Name, label, some(r.Named), label)
 	}
-	sb.WriteString("\treturn table.Option.none\nend 'rawLibraryTypeSurface'\n\n")
+	sb.WriteString("\treturn Option.none\nend 'rawLibraryTypeSurface'\n\n")
 	sb.WriteString("// rawAbsentTypeSurface is the door of the raw surface that naming a handle type of maxon's that nothing here declares is, or\n// none for a name that is no such type.\n")
-	sb.WriteString("export function rawAbsentTypeSurface(name String) returns table.Option with RawSurface\n")
+	sb.WriteString("export function rawAbsentTypeSurface(name String) returns Option with RawSurface\n")
 	for _, r := range rawAbsentTypes {
 		label := "raw" + strings.TrimLeft(r.Name, "_")
 		fmt.Fprintf(sb, "\tif name == %q '%s'\n\t\treturn %s\n\tend '%s'\n", r.Name, label, some(r.Named), label)
 	}
-	sb.WriteString("\treturn table.Option.none\nend 'rawAbsentTypeSurface'\n\n")
+	sb.WriteString("\treturn Option.none\nend 'rawAbsentTypeSurface'\n\n")
 	sb.WriteString("// rawCallInstead is what a program calls in place of a static function of a record of the table whose calls are raw, or\n// none for a function of any other owner.\n")
-	sb.WriteString("export function rawCallInstead(b Builtins, owner TypeID, name String) returns table.Option with String\n")
+	sb.WriteString("export function rawCallInstead(b Builtins, owner TypeID, name String) returns Option with String\n")
 	for _, r := range recordTypes {
 		if !r.RawCalls {
 			continue
@@ -430,20 +430,20 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 		fmt.Fprintf(sb, "\tif owner == %s 'raw%s'\n", maxonOwner(r.Key), r.Key)
 		for _, f := range t.fns {
 			if f.Owner == r.Key {
-				fmt.Fprintf(sb, "\t\tif name == %q '%s'\n\t\t\treturn table.Option.some(%q)\n\t\tend '%s'\n", f.Name, f.Name, f.Instead, f.Name)
+				fmt.Fprintf(sb, "\t\tif name == %q '%s'\n\t\t\treturn Option.some(%q)\n\t\tend '%s'\n", f.Name, f.Name, f.Instead, f.Name)
 			}
 		}
 		fmt.Fprintf(sb, "\t\tpanic(\"'{name}' is no static function of %s\")\n\tend 'raw%s'\n", r.Name, r.Key)
 	}
-	sb.WriteString("\treturn table.Option.none\nend 'rawCallInstead'\n\n")
+	sb.WriteString("\treturn Option.none\nend 'rawCallInstead'\n\n")
 	sb.WriteString("// rawMemberSurface is the door of the raw surface that calling a method of that name of a type of the table is, for a\n// method that is one, or none.\n")
-	sb.WriteString("export function rawMemberSurface(b Builtins, owner TypeID, name String) returns table.Option with RawSurface\n")
+	sb.WriteString("export function rawMemberSurface(b Builtins, owner TypeID, name String) returns Option with RawSurface\n")
 	for _, f := range t.fns {
 		if f.Raw != nil {
 			fmt.Fprintf(sb, "\tif owner == %s and name == %q '%s%s'\n\t\treturn %s\n\tend '%s%s'\n", maxonOwner(f.Owner), f.Name, lowerFirst(f.Owner), upperFirst(f.Name), some(*f.Raw), lowerFirst(f.Owner), upperFirst(f.Name))
 		}
 	}
-	sb.WriteString("\treturn table.Option.none\nend 'rawMemberSurface'\n\n")
+	sb.WriteString("\treturn Option.none\nend 'rawMemberSurface'\n\n")
 	sb.WriteString("// rawMemberHidden is whether the method of that name of a type of the table is one that maxon's library does not export, so\n// a call of it from outside the library tiers is E3008, as maxon reports it.\n")
 	sb.WriteString("export function rawMemberHidden(b Builtins, owner TypeID, name String) returns bool\n")
 	for _, f := range t.fns {
@@ -456,12 +456,12 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 	sb.WriteString("export type BuiltinView\n\texport var origin as TypeID\n\texport var surface as RawSurface\n\n")
 	sb.WriteString("\tstatic function make(origin TypeID, consumes surface RawSurface) returns BuiltinView\n\t\treturn BuiltinView{origin: origin, surface: surface}\n\tend 'make'\nend 'BuiltinView'\n\n")
 	sb.WriteString("// builtinView is the view of that name of a built-in generic type, or none.\n")
-	sb.WriteString("export function builtinView(b Builtins, owner TypeID, name String) returns table.Option with BuiltinView\n")
+	sb.WriteString("export function builtinView(b Builtins, owner TypeID, name String) returns Option with BuiltinView\n")
 	for _, v := range views {
-		fmt.Fprintf(sb, "\tif owner == %s and name == %q '%s%s'\n\t\treturn table.Option.some(BuiltinView.make(%s, surface: RawSurface.make(%q, instead: %q)))\n\tend '%s%s'\n",
+		fmt.Fprintf(sb, "\tif owner == %s and name == %q '%s%s'\n\t\treturn Option.some(BuiltinView.make(%s, surface: RawSurface.make(%q, instead: %q)))\n\tend '%s%s'\n",
 			maxonOwner(v.Owner), v.Name, lowerFirst(v.Owner), upperFirst(v.Name), maxonOwner(v.Type), v.Raw.What, v.Raw.Instead, lowerFirst(v.Owner), upperFirst(v.Name))
 	}
-	sb.WriteString("\treturn table.Option.none\nend 'builtinView'\n\n")
+	sb.WriteString("\treturn Option.none\nend 'builtinView'\n\n")
 }
 
 func maxonGroupFunction(owner string) string {

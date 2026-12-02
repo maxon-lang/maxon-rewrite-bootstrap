@@ -106,12 +106,12 @@ end 'lendsResult'
 // tupleSource types the tuple that the statement s takes apart, and holds it in a local of its own when it is not a place
 // that can be read once for each element. It gives none after it reported why the value is no tuple of as many elements as
 // there are names.
-function tupleSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, value ast.NodeID, names Count, assignment bool, mutates syn ast.NodeIDList, mutates errs diag.ErrorList) returns table.Option with TupleSource
+function tupleSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, value ast.NodeID, names Count, assignment bool, mutates syn ast.NodeIDList, mutates errs diag.ErrorList) returns Option with TupleSource
 	let t = checkExpr(c, p: p, ms: ms, e: value, errs: errs)
-	if t == ast.noType then return table.Option.none
+	if t == ast.noType then return Option.none
 	if not ast.isTupleType(ms.types, reads: p.types, t: t) 'notTuple'
 		failAt(c, p: p, ms: ms, node: s, code: diag.errUnsupportedFeature, msg: diag.destructureNonTuple(gotName(p, ms: ms, t: t)), errs: errs)
-		return table.Option.none
+		return Option.none
 	end 'notTuple'
 	let elements = ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs.count()
 	if elements != names 'arity'
@@ -120,10 +120,10 @@ function tupleSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		end 'assign' else 'declare'
 			failAt(c, p: p, ms: ms, node: s, code: diag.errUnsupportedFeature, msg: diag.destructureArity("{names}", elements: "{elements}"), errs: errs)
 		end 'declare'
-		return table.Option.none
+		return Option.none
 	end 'arity'
 	if isPurePlace(ms.tree(), typing: c.typing, e: value) 'place'
-		return table.Option.some(TupleSource.make(value, ty: t, lends: placeLends(c, tree: ms.tree(), e: value)))
+		return Option.some(TupleSource.make(value, ty: t, lends: placeLends(c, tree: ms.tree(), e: value)))
 	end 'place'
 	let hold = ast.newLetStmt(ms.ownTree, start: ms.tree().startOf(s))
 	ast.setLetStmtNameRef(ms.ownTree, id: hold, ref: nameRefAt(ms.tree().startOf(s)))
@@ -137,7 +137,7 @@ function tupleSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	ast.setNameExprNameRef(ms.ownTree, id: name, ref: nameRefAt(ms.tree().startOf(s)))
 	c.typing.names.insert(name as Count, value: ast.NameInfo.localName(local))
 	ast.setNodeType(c.typing, node: name, ty: t)
-	return table.Option.some(TupleSource.make(name, ty: t, lends: lends))
+	return Option.some(TupleSource.make(name, ty: t, lends: lends))
 end 'tupleSource'
 
 // bindElement is a let that binds the element at index of the tuple to a name, which the name's node places and the ref

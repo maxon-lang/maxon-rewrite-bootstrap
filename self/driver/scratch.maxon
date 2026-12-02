@@ -51,7 +51,7 @@ type Scratch
 end 'Scratch'
 
 // discarded deletes the executable at exe if the system lets it, and is the path when it does not.
-function discarded(exe String) returns table.Option with String
-	if project.deleteFile(exe) then return table.Option.none
-	return table.Option.some(exe.clone())
+function discarded(exe String) returns Option with String
+	if project.deleteFile(exe) then return Option.none
+	return Option.some(exe.clone())
 end 'discarded'

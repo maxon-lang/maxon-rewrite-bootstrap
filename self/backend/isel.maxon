@@ -549,7 +549,7 @@ export type Selector
 		end 'kept'
 	end 'takeResult'
 
-	function takeError(mutates self, err table.Option with ir.Reg)
+	function takeError(mutates self, err Option with ir.Reg)
 		match err 'throws'
 			some(r) then self.copy(vregOf(r), src: physOfNumber(internalErrorOf(arch)))
 			none then return
@@ -1062,7 +1062,7 @@ function isUnsignedProduct(x ir.Instr, op ir.BinOp) returns bool
 end 'isUnsignedProduct'
 
 // PartnerAt is the instruction of the high half of a product's pair, if it has one.
-typealias PartnerAt = table.Option with Count
+typealias PartnerAt = Option with Count
 
 // highPartner is, where instruction low of block b is a product of two words of no sign that fails on nothing, the first mulhi.u
 // after it in the block of the same two operands, in either order: the two halves of one product.

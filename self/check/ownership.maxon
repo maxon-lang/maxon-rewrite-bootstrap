@@ -140,11 +140,11 @@ export type OwnState
 	end 'isEmptied'
 
 	// find is the index of the fact of a local, or the count of facts when it has none.
-	export function find(l ast.LocalID) returns table.Option with Count
+	export function find(l ast.LocalID) returns Option with Count
 		for i in 0 upto facts.count() 'each'
-			if facts[i].local == l then return table.Option.some(i)
+			if facts[i].local == l then return Option.some(i)
 		end 'each'
-		return table.Option.none
+		return Option.none
 	end 'find'
 
 	export function has(l ast.LocalID) returns bool
@@ -959,9 +959,9 @@ let endingParts = 4 as Count
 // endingOf is the one way to end a value of type t that takes nothing: its one destructor without parameters (`.close()`),
 // its `close` where it has others without parameters too (a TlsStream's closeAfterDraining), or, for a record without
 // destructors, the ending of its one part that cannot be dropped (`.file.close()`); none where there is no single such way.
-function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, depth Count) returns table.Option with Ending
+function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, depth Count) returns Option with Ending
 	if depth >= endingParts or ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.record 'opaque'
-		return table.Option.none
+		return Option.none
 	end 'opaque'
 	let orig = ast.originOf(ms.types, reads: p.types, t: t)
 	var ended = false
@@ -983,12 +983,12 @@ function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		end 'destructor'
 	end 'methods'
 	if ended 'destructors'
-		if nullary.count() > 1 and closes then return table.Option.some(Ending.make(".close()", fails: closeThrows))
-		if nullary.count() != 1 then return table.Option.none
+		if nullary.count() > 1 and closes then return Option.some(Ending.make(".close()", fails: closeThrows))
+		if nullary.count() != 1 then return Option.none
 		for only in nullary 'only'
-			return table.Option.some(Ending.make(".{only}()", fails: throwing))
+			return Option.some(Ending.make(".{only}()", fails: throwing))
 		end 'only'
-		return table.Option.none
+		return Option.none
 	end 'destructors'
 	var parts = ast.StringList.create(0)
 	var partType = ast.noType
@@ -999,14 +999,14 @@ function endingOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 			partType = fTy
 		end 'linear'
 	end 'fields'
-	if parts.count() != 1 then return table.Option.none
+	if parts.count() != 1 then return Option.none
 	for part in parts 'part'
 		match consumes endingOf(c, p: p, ms: ms, t: partType, depth: depth + 1) 'inner'
-			some(ending) then return table.Option.some(Ending.make(".{part}{ending.path}", fails: ending.fails))
-			none then return table.Option.none
+			some(ending) then return Option.some(Ending.make(".{part}{ending.path}", fails: ending.fails))
+			none then return Option.none
 		end 'inner'
 	end 'part'
-	return table.Option.none
+	return Option.none
 end 'endingOf'
 
 // requireTemporaryDroppable is the drop of a fresh value that the statement does not give to anything: of a promise it is reported

@@ -27,10 +27,10 @@ end 'a file of the cache unused for five days is trimmed, and nothing else is'
 
 test 'a trim is due once a day'
 	let now = 100 * day
-	if not trimDue(table.Option.none, now: now) then panic("a cache never trimmed is not due")
-	if trimDue(table.Option.some(now - 23 * hour), now: now) then panic("a trim is due within a day of the last")
-	if not trimDue(table.Option.some(now - day), now: now) then panic("a trim is not due a day after the last")
-	if not trimDue(table.Option.some(now + hour), now: now) 'ahead'
+	if not trimDue(Option.none, now: now) then panic("a cache never trimmed is not due")
+	if trimDue(Option.some(now - 23 * hour), now: now) then panic("a trim is due within a day of the last")
+	if not trimDue(Option.some(now - day), now: now) then panic("a trim is not due a day after the last")
+	if not trimDue(Option.some(now + hour), now: now) 'ahead'
 		panic("a trim whose stamp is ahead of the clock is never due")
 	end 'ahead'
 end 'a trim is due once a day'

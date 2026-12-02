@@ -276,24 +276,24 @@ function matchesAt(text String, at Count, needle String) returns bool
 end 'matchesAt'
 
 // findText is where needle first stands in text.
-function findText(text String, needle String) returns table.Option with Count
+function findText(text String, needle String) returns Option with Count
 	for at in 0 upto text.byteLength() 'scan'
-		if matchesAt(text, at: at, needle: needle) then return table.Option.some(at)
+		if matchesAt(text, at: at, needle: needle) then return Option.some(at)
 	end 'scan'
-	return table.Option.none
+	return Option.none
 end 'findText'
 
 // parseCount is the number that text writes in decimal digits.
-function parseCount(text String) returns table.Option with Count
-	if text.byteLength() == 0 then return table.Option.none
+function parseCount(text String) returns Option with Count
+	if text.byteLength() == 0 then return Option.none
 	var value = 0 as Count
 	for i in 0 upto text.byteLength() 'digits'
 		let c = text.byteAt(i)
-		if c < zeroByte or c > nineByte then return table.Option.none
+		if c < zeroByte or c > nineByte then return Option.none
 		let digit = (c - zeroByte) as Count
-		value = try value * decimalBase + digit otherwise return table.Option.none
+		value = try value * decimalBase + digit otherwise return Option.none
 	end 'digits'
-	return table.Option.some(value)
+	return Option.some(value)
 end 'parseCount'
 
 // withoutCarriageReturns is text with each CRLF made LF, and each lone CR too when loneToo is set.
@@ -716,15 +716,15 @@ function usageError() returns ExitCode
 end 'usageError'
 
 // corpusRootOf is the directory of tests that holds the program at file, the nearest one up from it.
-function corpusRootOf(file String) returns table.Option with String
+function corpusRootOf(file String) returns Option with String
 	var dir = project.parentDir(file)
 	while true 'up'
-		if project.lastComponent(dir) == testsDirName then return table.Option.some(dir)
+		if project.lastComponent(dir) == testsDirName then return Option.some(dir)
 		let parent = project.parentDir(dir)
-		if parent == dir or parent == "." then return table.Option.none
+		if parent == dir or parent == "." then return Option.none
 		dir = parent
 	end 'up'
-	return table.Option.none
+	return Option.none
 end 'corpusRootOf'
 
 // runTests runs every program and project of the corpus in dir, on the lanes of a run (runJobs), which print a line for each in
@@ -1260,7 +1260,7 @@ function runFixTest(file String, expected String) returns TestResult
 			some(wanted) gives wanted.clone()
 			none gives ""
 		end 'leaving'
-		let built = fixProgram(prog, libraries: noFixLibraries(), expected: code, watches: ast.StringList.create(0), only: table.Option.none)
+		let built = fixProgram(prog, libraries: noFixLibraries(), expected: code, watches: ast.StringList.create(0), only: Option.none)
 		print(built.said)
 		return fixedResult(built, expected: expected, leaves: leaving, wanted: withoutFinalNewline(wanted), actual: withoutFinalNewline(fixedBlock(text, sections: sections, outcome: built)))
 	end 'project'
@@ -1270,12 +1270,12 @@ function runFixTest(file String, expected String) returns TestResult
 end 'runFixTest'
 
 // specCaseCode is the code that a fix case of a spec test's program expects, or nothing for any other case.
-function specCaseCode(text String) returns table.Option with String
-	if not hasPrefix(text, prefix: specCasePrefix) then return table.Option.none
+function specCaseCode(text String) returns Option with String
+	if not hasPrefix(text, prefix: specCasePrefix) then return Option.none
 	for line in splitLines(text) 'first'
-		return table.Option.some(line.sliceBytes(specCasePrefix.byteLength(), endPos: line.byteLength()).clone())
+		return Option.some(line.sliceBytes(specCasePrefix.byteLength(), endPos: line.byteLength()).clone())
 	end 'first'
-	return table.Option.none
+	return Option.none
 end 'specCaseCode'
 
 // fixedResult is whether the fixed program checks clean, or has the error that leaves names first, in at most fixCaseRounds

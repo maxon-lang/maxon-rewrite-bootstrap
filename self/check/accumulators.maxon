@@ -51,13 +51,13 @@ end 'AccBound'
 typealias AccBoundList = Array with AccBound
 
 // rangeBoundOf is the bound of an accumulator of a loop that is being walked, the tightest when loops are nested.
-function rangeBoundOf(r Ranges, local Count) returns table.Option with Span
+function rangeBoundOf(r Ranges, local Count) returns Option with Span
 	var i = r.bounds.count()
 	while i > 0 'bounds'
 		i = i - 1
-		if r.bounds[i].local == local then return table.Option.some(r.bounds[i].span.clone())
+		if r.bounds[i].local == local then return Option.some(r.bounds[i].span.clone())
 	end 'bounds'
-	return table.Option.none
+	return Option.none
 end 'rangeBoundOf'
 
 // rangeBind makes bound the bound of an accumulator for the loop being walked, within the one an enclosing loop gave it,
@@ -96,32 +96,30 @@ type Accumulation
 end 'Accumulation'
 
 // rangeAccumulation is the shape of an assignment, if it is one that an accumulator is changed by.
-function rangeAccumulation(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID) returns table.Option with Accumulation
+function rangeAccumulation(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID) returns Option with Accumulation
 	let target = ast.assignStmtTarget(ms.tree(), id: s)
 	let sum = ast.assignStmtValue(ms.tree(), id: s)
 	if ms.tree().kindOf(target) != ast.NodeKind.nameExpr or ms.tree().kindOf(sum) != ast.NodeKind.binaryExpr 'shape'
-		return table.Option.none
+		return Option.none
 	end 'shape'
 	return match consumes rangePlaceOf(r, p: p, ms: ms, e: target) 'place'
 		some(place) gives accumulationOf(r, p: p, ms: ms, place: place, target: target, sum: sum)
-		none gives table.Option.none
+		none gives Option.none
 	end 'place'
 end 'rangeAccumulation'
 
-function accumulationOf(r Ranges, p ast.Project, ms ast.ModuleState, place Place, target ast.NodeID, sum ast.NodeID) returns table.Option with Accumulation
-	if place.depth != 0 or not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: target)) 'notLocal'
-		return table.Option.none
-	end 'notLocal'
+function accumulationOf(r Ranges, p ast.Project, ms ast.ModuleState, place Place, target ast.NodeID, sum ast.NodeID) returns Option with Accumulation
+	if place.depth != 0 or not ast.isIntType(ms.types, reads: p.types, t: typeOf(r, e: target)) then return Option.none
 	let op = ast.binaryExprOp(ms.tree(), id: sum)
 	let subtract = op == "-"
-	if op != "+" and not subtract then return table.Option.none
+	if op != "+" and not subtract then return Option.none
 	if namesPlace(r, p: p, ms: ms, e: ast.binaryExprL(ms.tree(), id: sum), place: place) 'left'
-		return table.Option.some(Accumulation.make(place.clone(), sum: sum, subtract: subtract, eIsLeft: false))
+		return Option.some(Accumulation.make(place.clone(), sum: sum, subtract: subtract, eIsLeft: false))
 	end 'left'
 	if not subtract and namesPlace(r, p: p, ms: ms, e: ast.binaryExprR(ms.tree(), id: sum), place: place) 'right'
-		return table.Option.some(Accumulation.make(place.clone(), sum: sum, subtract: false, eIsLeft: true))
+		return Option.some(Accumulation.make(place.clone(), sum: sum, subtract: false, eIsLeft: true))
 	end 'right'
-	return table.Option.none
+	return Option.none
 end 'accumulationOf'
 
 function namesPlace(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, place Place) returns bool

@@ -54,26 +54,26 @@ end 'ReplayedRead'
 // run, a failure or a loss is never replayed, since one that was by chance would otherwise be the verdict of every retry of the
 // same inputs. A test that is run by hand has no result to give.
 function replayedResult(kept ReplayedResults, at Count, key String, reruns bool) returns ResultSlot
-	let keptKey = try kept.keys.get(at) otherwise return table.Option.none
-	if keptKey != key then return table.Option.none
-	let result = try kept.results.get(at) otherwise return table.Option.none
-	if result.outcome == TestOutcome.testManual then return table.Option.none
-	if result.outcome != TestOutcome.testPassed and reruns then return table.Option.none
-	return table.Option.some(result.clone())
+	let keptKey = try kept.keys.get(at) otherwise return Option.none
+	if keptKey != key then return Option.none
+	let result = try kept.results.get(at) otherwise return Option.none
+	if result.outcome == TestOutcome.testManual then return Option.none
+	if result.outcome != TestOutcome.testPassed and reruns then return Option.none
+	return Option.some(result.clone())
 end 'replayedResult'
 
 // replayRefusal is why the kept results are not of the run's tests, which they must be, in the run's order, for the run to take
 // the passes from them, and nothing when they are.
-function replayRefusal(jobs Jobs, kept ReplayedResults) returns table.Option with String
+function replayRefusal(jobs Jobs, kept ReplayedResults) returns Option with String
 	if kept.keys.count() != jobs.count() 'count'
-		return table.Option.some("the results are of {kept.keys.count()} tests and the run has {jobs.count()}")
+		return Option.some("the results are of {kept.keys.count()} tests and the run has {jobs.count()}")
 	end 'count'
 	for i in 0 upto jobs.count() 'each'
 		let key = specJobKey(jobs.get(i))
 		let keptKey = kept.keys.get(i)
-		if keptKey != key then return table.Option.some("the results hold {keptKey} where the run has {key}")
+		if keptKey != key then return Option.some("the results hold {keptKey} where the run has {key}")
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'replayRefusal'
 
 // resultTag is the tag of a line for the outcome of a test. A test that the run left out has no result to keep.
@@ -86,12 +86,12 @@ function resultTag(outcome TestOutcome) returns String
 end 'resultTag'
 
 // resultOf is the result that a line's tag and detail stand for, or nothing for a tag no line has.
-function resultOf(tag String, consumes detail String) returns table.Option with TestResult
-	if tag == passedTag then return table.Option.some(TestResult.passed())
-	if tag == failedTag then return table.Option.some(TestResult.failed(detail))
-	if tag == unsupportedTag then return table.Option.some(TestResult.unsupported(detail))
-	if tag == manualTag then return table.Option.some(TestResult.manual())
-	return table.Option.none
+function resultOf(tag String, consumes detail String) returns Option with TestResult
+	if tag == passedTag then return Option.some(TestResult.passed())
+	if tag == failedTag then return Option.some(TestResult.failed(detail))
+	if tag == unsupportedTag then return Option.some(TestResult.unsupported(detail))
+	if tag == manualTag then return Option.some(TestResult.manual())
+	return Option.none
 end 'resultOf'
 
 // escapedField is a field of a line with its backslashes, tabs and line breaks written as escapes, so that it stays on its
@@ -120,7 +120,7 @@ function escapedField(text String) returns String
 end 'escapedField'
 
 // unescapedField is the field that escapedField wrote, or nothing when the text holds an escape that it never writes.
-function unescapedField(text String) returns table.Option with String
+function unescapedField(text String) returns Option with String
 	var out = ByteArray.create(0)
 	let n = text.byteLength()
 	var at = 0 as Count
@@ -131,7 +131,7 @@ function unescapedField(text String) returns table.Option with String
 			at = offsetBy(at, by: 1)
 		end 'plain' else 'escape'
 			let escaped = offsetBy(at, by: 1)
-			if escaped >= n then return table.Option.none
+			if escaped >= n then return Option.none
 			let e = text.byteAt(escaped)
 			if e == backslashByte 'backslash'
 				out.push(backslashByte)
@@ -142,12 +142,12 @@ function unescapedField(text String) returns table.Option with String
 			end 'carriageReturn' else if e == lowerT 'tab'
 				out.push(tabByte)
 			end 'tab' else 'unknown'
-				return table.Option.none
+				return Option.none
 			end 'unknown'
 			at = offsetBy(escaped, by: 1)
 		end 'escape'
 	end 'each'
-	return table.Option.some(String.from(out))
+	return Option.some(String.from(out))
 end 'unescapedField'
 
 // resultLine is the line of results that says what became of the test with this key.

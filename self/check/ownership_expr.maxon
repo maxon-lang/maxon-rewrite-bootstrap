@@ -532,11 +532,11 @@ end 'parallelWriteText'
 
 // lenderOf is the collection that the variable of an enclosing for borrows its elements from: none for any other local,
 // and for one over a temporary.
-function lenderOf(o Ownership, local ast.LocalID) returns table.Option with AccessPath
+function lenderOf(o Ownership, local ast.LocalID) returns Option with AccessPath
 	for i in 0 upto o.lenders.count() 'each'
-		if o.lenders[i].local == local then return table.Option.some(o.lenders[i].collection.clone())
+		if o.lenders[i].local == local then return Option.some(o.lenders[i].collection.clone())
 	end 'each'
-	return table.Option.none
+	return Option.none
 end 'lenderOf'
 
 // throughElement is a part of the variable of a for as the same part of the element it borrows from the collection.

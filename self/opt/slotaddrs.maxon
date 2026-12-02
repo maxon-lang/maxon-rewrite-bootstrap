@@ -132,10 +132,10 @@ export type SlotAddrs
 	end 'keepRead'
 
 	// promotedSlot is the slot whose address addr is, where that slot is made loads and stores.
-	function promotedSlot(addr ir.Reg) returns table.Option with Count
+	function promotedSlot(addr ir.Reg) returns Option with Count
 		let slot = countAt(slotOfReg, i: regIndex(addr))
-		if slot == noSlotAddr or boolAt(kept, i: slot - 1) then return table.Option.none
-		return table.Option.some(slot - 1)
+		if slot == noSlotAddr or boolAt(kept, i: slot - 1) then return Option.none
+		return Option.some(slot - 1)
 	end 'promotedSlot'
 end 'SlotAddrs'
 

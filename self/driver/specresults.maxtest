@@ -3,14 +3,14 @@ function keptOf(keys ast.StringList, results ResultList) returns ReplayedResults
 end 'keptOf'
 
 // replayedOutcome is the outcome that the kept results replay for the first test of the run, or nothing.
-function replayedOutcome(kept ReplayedResults, key String, reruns bool) returns table.Option with TestOutcome
+function replayedOutcome(kept ReplayedResults, key String, reruns bool) returns Option with TestOutcome
 	return match replayedResult(kept, at: 0, key: key, reruns: reruns) 'replayed'
-		some(result) gives table.Option.some(result.outcome)
-		none gives table.Option.none
+		some(result) gives Option.some(result.outcome)
+		none gives Option.none
 	end 'replayed'
 end 'replayedOutcome'
 
-function requireOutcome(got table.Option with TestOutcome, want TestOutcome, what String)
+function requireOutcome(got Option with TestOutcome, want TestOutcome, what String)
 	let matches = match got 'outcome'
 		some(outcome) gives outcome == want
 		none gives false

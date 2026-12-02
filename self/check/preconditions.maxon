@@ -216,15 +216,15 @@ end 'lowerConjunction'
 
 // lowerSide is the side of a comparison that the integer expression e of a line of fid's precondition is, if it is one: a
 // number, a constant moved by a number, or an integer place of the receiver or a parameter moved by a number.
-function lowerSide(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.NodeID) returns table.Option with ast.RequireSide
+function lowerSide(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.NodeID) returns Option with ast.RequireSide
 	let t = ms.tree()
 	match consumes literalOf(t, e: e) 'literal'
-		some(v) then return table.Option.some(ast.RequireSide.literal(v))
+		some(v) then return Option.some(ast.RequireSide.literal(v))
 		none then break
 	end 'literal'
 	if t.kindOf(e) == ast.NodeKind.binaryExpr 'sum'
 		let op = ast.binaryExprOp(t, id: e)
-		if op != "+" and op != "-" then return table.Option.none
+		if op != "+" and op != "-" then return Option.none
 		match consumes literalOf(t, e: ast.binaryExprR(t, id: e)) 'right'
 			some(v) then return shiftedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprL(t, id: e)), by: v.neg() if op == "-" else v)
 			none then break
@@ -233,47 +233,47 @@ function lowerSide(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.Node
 			some(k) then return movedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprL(t, id: e)), by: k.constant, move: ast.RequireMove.moveDown if op == "-" else ast.RequireMove.moveUp)
 			none then break
 		end 'rightConstant'
-		if op == "-" then return table.Option.none
+		if op == "-" then return Option.none
 		match consumes literalOf(t, e: ast.binaryExprL(t, id: e)) 'left'
 			some(v) then return shiftedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprR(t, id: e)), by: v)
 			none then break
 		end 'left'
 		return match consumes constantSide(p, ms: ms, e: ast.binaryExprL(t, id: e)) 'leftConstant'
 			some(k) gives movedSide(lowerSide(p, ms: ms, fid: fid, e: ast.binaryExprR(t, id: e)), by: k.constant, move: ast.RequireMove.moveUp)
-			none gives table.Option.none
+			none gives Option.none
 		end 'leftConstant'
 	end 'sum'
 	let place = lowerPlace(p, ms: ms, fid: fid, e: e)
-	if not place.isSome() then return table.Option.none
+	if not place.isSome() then return Option.none
 	let side = place.unwrap()
-	if side.isPlace() and not side.counted and not ast.isIntType(ms.types, reads: p.types, t: side.ty) then return table.Option.none
-	return table.Option.some(side)
+	if side.isPlace() and not side.counted and not ast.isIntType(ms.types, reads: p.types, t: side.ty) then return Option.none
+	return Option.some(side)
 end 'lowerSide'
 
 // literalOf is the value of a number written in a line, or of one negated.
-function literalOf(t ast.Tree, e ast.NodeID) returns table.Option with ast.I128
-	if t.kindOf(e) == ast.NodeKind.intLit then return table.Option.some(ast.intLitValue(t, id: e))
+function literalOf(t ast.Tree, e ast.NodeID) returns Option with ast.I128
+	if t.kindOf(e) == ast.NodeKind.intLit then return Option.some(ast.intLitValue(t, id: e))
 	if t.kindOf(e) == ast.NodeKind.unaryExpr and ast.unaryExprOp(t, id: e) == "-" and t.kindOf(ast.unaryExprE(t, id: e)) == ast.NodeKind.intLit 'negated'
-		return table.Option.some(ast.intLitValue(t, id: ast.unaryExprE(t, id: e)).neg())
+		return Option.some(ast.intLitValue(t, id: ast.unaryExprE(t, id: e)).neg())
 	end 'negated'
-	return table.Option.none
+	return Option.none
 end 'literalOf'
 
-function shiftedSide(consumes side table.Option with ast.RequireSide, by ast.I128) returns table.Option with ast.RequireSide
+function shiftedSide(consumes side Option with ast.RequireSide, by ast.I128) returns Option with ast.RequireSide
 	return match consumes side 'side'
-		some(s) gives table.Option.some(shiftSide(s, by: by))
-		none gives table.Option.none
+		some(s) gives Option.some(shiftSide(s, by: by))
+		none gives Option.none
 	end 'side'
 end 'shiftedSide'
 
 // movedSide is side moved by the constant ref, which a side may be by one constant at most.
-function movedSide(consumes side table.Option with ast.RequireSide, by ast.DeclRef, move ast.RequireMove) returns table.Option with ast.RequireSide
-	if not side.isSome() then return table.Option.none
+function movedSide(consumes side Option with ast.RequireSide, by ast.DeclRef, move ast.RequireMove) returns Option with ast.RequireSide
+	if not side.isSome() then return Option.none
 	var out = side.unwrap()
-	if out.moved != ast.RequireMove.moveNone then return table.Option.none
+	if out.moved != ast.RequireMove.moveNone then return Option.none
 	out.moved = move
 	out.offset = by.clone()
-	return table.Option.some(out)
+	return Option.some(out)
 end 'movedSide'
 
 function shiftSide(consumes s ast.RequireSide, by ast.I128) returns ast.RequireSide
@@ -284,25 +284,25 @@ end 'shiftSide'
 
 // lowerPlace is the side that e names, moved by nothing: a constant, the receiver, a parameter, a field of one of those or of a
 // field of it, or the count() of an array that one of those is.
-function lowerPlace(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.NodeID) returns table.Option with ast.RequireSide
+function lowerPlace(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.NodeID) returns Option with ast.RequireSide
 	let t = ms.tree()
 	let k = t.kindOf(e)
 	if k == ast.NodeKind.nameExpr 'name'
 		let name = ast.nameExprName(t, id: e)
 		for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.count() 'params'
 			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].name == name 'param'
-				return table.Option.some(ast.RequireSide.placed(ast.RequireRoot.requireParam, param: i, ty: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].ty))
+				return Option.some(ast.RequireSide.placed(ast.RequireRoot.requireParam, param: i, ty: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].ty))
 			end 'param'
 		end 'params'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).hasReceiver 'selfField'
 			match consumes fieldSide(p, ms: ms, holder: receiverSide(p, ms: ms, fid: fid), name: name) 'field'
-				some(side) then return table.Option.some(side)
+				some(side) then return Option.some(side)
 				none then break
 			end 'field'
 		end 'selfField'
 		return constantSide(p, ms: ms, e: e)
 	end 'name'
-	if k == ast.NodeKind.selfExpr and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).hasReceiver then return table.Option.some(receiverSide(p, ms: ms, fid: fid))
+	if k == ast.NodeKind.selfExpr and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).hasReceiver then return Option.some(receiverSide(p, ms: ms, fid: fid))
 	if k == ast.NodeKind.memberExpr 'member'
 		match consumes lowerPlace(p, ms: ms, fid: fid, e: ast.memberExprObj(t, id: e)) 'holder'
 			some(holder) then return fieldSide(p, ms: ms, holder: holder, name: ast.memberExprName(t, id: e))
@@ -312,19 +312,19 @@ function lowerPlace(p ast.Project, ms ast.ModuleState, fid ast.FuncID, e ast.Nod
 	if k == ast.NodeKind.callExpr 'call'
 		let callee = ast.callExprCallee(t, id: e)
 		if t.kindOf(callee) != ast.NodeKind.memberExpr or t.listLen(ast.callExprArgsRef(t, id: e)) != 0 'other'
-			return table.Option.none
+			return Option.none
 		end 'other'
 		let collection = lowerPlace(p, ms: ms, fid: fid, e: ast.memberExprObj(t, id: callee))
-		if not collection.isSome() then return table.Option.none
+		if not collection.isSome() then return Option.none
 		var out = collection.unwrap()
 		if not out.isPlace() or out.counted or not isMeasuredType(p, ms: ms, t: out.ty) or not measuresCount(p, ms: ms, t: out.ty, name: ast.memberExprName(t, id: callee)) 'notACount'
-			return table.Option.none
+			return Option.none
 		end 'notACount'
 		out.counted = true
 		out.ty = p.builtins.countTy
-		return table.Option.some(out)
+		return Option.some(out)
 	end 'call'
-	return table.Option.none
+	return Option.none
 end 'lowerPlace'
 
 function receiverSide(p ast.Project, ms ast.ModuleState, fid ast.FuncID) returns ast.RequireSide
@@ -333,14 +333,14 @@ end 'receiverSide'
 
 // fieldSide is the side that names the field name of the record that holder is, if holder is a place not too deep to follow
 // one and its record has the field.
-function fieldSide(p ast.Project, ms ast.ModuleState, consumes holder ast.RequireSide, name String) returns table.Option with ast.RequireSide
-	if not holder.isPlace() or holder.counted or holder.depth == placeDepth as Count or holder.ty == ast.noType then return table.Option.none
-	if ast.typeKind(ms.types, reads: p.types, t: holder.ty) == ast.TypeKind.typeParam then return table.Option.none
+function fieldSide(p ast.Project, ms ast.ModuleState, consumes holder ast.RequireSide, name String) returns Option with ast.RequireSide
+	if not holder.isPlace() or holder.counted or holder.depth == placeDepth as Count or holder.ty == ast.noType then return Option.none
+	if ast.typeKind(ms.types, reads: p.types, t: holder.ty) == ast.TypeKind.typeParam then return Option.none
 	let origin = ast.originOf(ms.types, reads: p.types, t: holder.ty)
-	if ast.typeKind(ms.types, reads: p.types, t: origin) != ast.TypeKind.record then return table.Option.none
+	if ast.typeKind(ms.types, reads: p.types, t: origin) != ast.TypeKind.record then return Option.none
 	return match consumes ast.typeEntry(ms.types, reads: p.types, t: origin).findField(name) 'field'
-		some(index) gives table.Option.some(fieldOf(holder, index: index, ty: ast.typeEntry(ms.types, reads: p.types, t: origin).fields[index].ty))
-		none gives table.Option.none
+		some(index) gives Option.some(fieldOf(holder, index: index, ty: ast.typeEntry(ms.types, reads: p.types, t: origin).fields[index].ty))
+		none gives Option.none
 	end 'field'
 end 'fieldSide'
 
@@ -357,10 +357,10 @@ function fieldOf(consumes holder ast.RequireSide, index Count, ty ast.TypeID) re
 end 'fieldOf'
 
 // constantSide is the side that names a constant, if e names one.
-function constantSide(p ast.Project, ms ast.ModuleState, e ast.NodeID) returns table.Option with ast.RequireSide
+function constantSide(p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Option with ast.RequireSide
 	let bound = ast.nodeDecl(p, ms: ms, node: e as Count)
-	if not bound.isSome() then return table.Option.none
+	if not bound.isSome() then return Option.none
 	let ref = bound.unwrap()
-	if not ast.declIsConst(p, ref: ref) then return table.Option.none
-	return table.Option.some(ast.RequireSide.constantNamed(ref))
+	if not ast.declIsConst(p, ref: ref) then return Option.none
+	return Option.some(ast.RequireSide.constantNamed(ref))
 end 'constantSide'

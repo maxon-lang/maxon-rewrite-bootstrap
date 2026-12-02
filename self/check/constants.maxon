@@ -75,26 +75,26 @@ end 'constRefs'
 // staticReadBy is the static let that the member read e names, Type.member, where the resolve has not made it a name: one
 // that a typealias of the type, an instance of it or a primitive family's name is written before, or that an extension
 // adds, or none.
-function staticReadBy(p ast.Project, ms ast.ModuleState, tree ast.Tree, res ast.Resolution, e ast.NodeID) returns table.Option with ast.DeclRef
+function staticReadBy(p ast.Project, ms ast.ModuleState, tree ast.Tree, res ast.Resolution, e ast.NodeID) returns Option with ast.DeclRef
 	let obj = ast.memberExprObj(tree, id: e)
-	if tree.kindOf(obj) != ast.NodeKind.nameExpr then return table.Option.none
+	if tree.kindOf(obj) != ast.NodeKind.nameExpr then return Option.none
 	var nt = familyNamed(p, name: ast.nameExprName(tree, id: obj))
 	if nt == ast.noType 'declared'
-		let ref = try res.decls.get(obj as Count) otherwise return table.Option.none
+		let ref = try res.decls.get(obj as Count) otherwise return Option.none
 		nt = declaredOrNone(p, ms: ms, ref: ref)
 	end 'declared'
-	if nt == ast.noType then return table.Option.none
+	if nt == ast.noType then return Option.none
 	let member = ast.memberExprName(tree, id: e)
 	match consumes bodyStaticOf(p, ms: ms, nt: nt, member: member) 'body'
-		some(ref) then return table.Option.some(ref)
+		some(ref) then return Option.some(ref)
 		none then break
 	end 'body'
 	let key = ast.extensionKey(p, ms: ms, t: nt)
-	if not key.isSome() then return table.Option.none
+	if not key.isSome() then return Option.none
 	match consumes ast.extensionStatic(p, ms: ms, from: ms.module, owner: key.unwrap(), name: member) 'lookup'
-		found(ref) then return table.Option.some(ref)
-		ambiguous(_, _) then return table.Option.none
-		absent then return table.Option.none
+		found(ref) then return Option.some(ref)
+		ambiguous(_, _) then return Option.none
+		absent then return Option.none
 	end 'lookup'
 end 'staticReadBy'
 
@@ -491,37 +491,37 @@ end 'refuseHiddenConstantType'
 
 // hiddenDeclIn is the first declaration less visible than tier that the type t names, itself or through its type arguments,
 // or none.
-function hiddenDeclIn(p ast.Project, ms ast.ModuleState, t ast.TypeID, tier ast.Visibility) returns table.Option with ast.DeclRef
-	if t == ast.noType then return table.Option.none
+function hiddenDeclIn(p ast.Project, ms ast.ModuleState, t ast.TypeID, tier ast.Visibility) returns Option with ast.DeclRef
+	if t == ast.noType then return Option.none
 	let e = ast.typeEntry(ms.types, reads: p.types, t: t)
 	if e.hasDecl and e.decl.module != diag.stdlibID and ast.declLevel(p, ref: e.decl).ordinal < tier.ordinal 'hidden'
-		return table.Option.some(e.decl.clone())
+		return Option.some(e.decl.clone())
 	end 'hidden'
 	let args = ast.cloneTypeArgs(e.typeArgs)
 	for i in 0 upto args.count() 'args'
 		let inner = hiddenDeclIn(p, ms: ms, t: args[i], tier: tier)
 		if inner.isSome() then return inner
 	end 'args'
-	return table.Option.none
+	return Option.none
 end 'hiddenDeclIn'
 
 // hiddenSpelling is the typealias less visible than tier that a constant's value is built through, `Tallies.create(0)`, where
 // the value is of the alias's type: the alias is the constant's spelling of its type, as maxon reads it. It is none otherwise.
-function hiddenSpelling(mutates c Checker, p ast.Project, ms ast.ModuleState, value ast.NodeID, t ast.TypeID, tier ast.Visibility) returns table.Option with ast.DeclRef
-	if ms.tree().kindOf(value) != ast.NodeKind.callExpr then return table.Option.none
+function hiddenSpelling(mutates c Checker, p ast.Project, ms ast.ModuleState, value ast.NodeID, t ast.TypeID, tier ast.Visibility) returns Option with ast.DeclRef
+	if ms.tree().kindOf(value) != ast.NodeKind.callExpr then return Option.none
 	let callee = ast.callExprCallee(ms.tree(), id: value)
-	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return table.Option.none
+	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return Option.none
 	let obj = ast.memberExprObj(ms.tree(), id: callee)
-	if ms.tree().kindOf(obj) != ast.NodeKind.nameExpr then return table.Option.none
+	if ms.tree().kindOf(obj) != ast.NodeKind.nameExpr then return Option.none
 	let ref = ast.nodeDecl(p, ms: ms, node: obj as Count)
-	if not ref.isSome() then return table.Option.none
+	if not ref.isSome() then return Option.none
 	let alias = ref.unwrap()
 	if alias.module == diag.stdlibID or ast.declLevel(p, ref: alias).ordinal >= tier.ordinal or declNoun(p, ref: alias) != "typealias" 'visible'
-		return table.Option.none
+		return Option.none
 	end 'visible'
 	var probe = diag.ErrorList.create(0)
-	if typeNamed(c, p: p, ms: ms, name: obj, errs: probe) != t then return table.Option.none
-	return table.Option.some(alias)
+	if typeNamed(c, p: p, ms: ms, name: obj, errs: probe) != t then return Option.none
+	return Option.some(alias)
 end 'hiddenSpelling'
 
 // declNoun names the kind of the type declaration ref in a message.

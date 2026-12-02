@@ -41,7 +41,7 @@ function listRun(host String, list String, record bool) returns SpecRun
 end 'listRun'
 
 function jobOf(key String, test SpecTest) returns SpecJob
-	return SpecJob.make(0, key: key.clone(), test: test.clone(), listed: false, byHand: false, replayed: table.Option.none)
+	return SpecJob.make(0, key: key.clone(), test: test.clone(), listed: false, byHand: false, replayed: Option.none)
 end 'jobOf'
 
 function passes(mutates tally SpecRun, key String, test SpecTest)
@@ -73,7 +73,7 @@ end 'elsewhereRun'
 
 // tested is the run's taking of the test with this key: left out when the run leaves it out, and else with the result.
 function tested(mutates tally SpecRun, key String, result TestResult)
-	let job = SpecJob.make(0, key: key.clone(), test: SpecTest.make("t"), listed: tally.leavesOutByList(key), byHand: false, replayed: table.Option.none)
+	let job = SpecJob.make(0, key: key.clone(), test: SpecTest.make("t"), listed: tally.leavesOutByList(key), byHand: false, replayed: Option.none)
 	tally.take(job, result: result)
 end 'tested'
 

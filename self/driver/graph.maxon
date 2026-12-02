@@ -165,7 +165,7 @@ type TaskGraph
 	// a module of library for those and for the parses of program: a module of the library is parsed only when the program's
 	// words reach it (reachedByProgram). The core is reached whatever the program writes, so its parse waits for its own scan
 	// only, and runs beside the program's.
-	function addParseTasks(mutates self, program check.ModuleOrder, library check.ModuleOrder, core table.Option with Count)
+	function addParseTasks(mutates self, program check.ModuleOrder, library check.ModuleOrder, core Option with Count)
 		let before = group.clone()
 		var scans = TaskIDs.create(0)
 		for i in 0 upto library.count() 'scans'

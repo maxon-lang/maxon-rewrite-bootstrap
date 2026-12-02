@@ -1429,7 +1429,7 @@ export function proofAccessTally(source String) returns project.CountList
 end 'proofAccessTally'
 
 // proofAccessAt is where the first access of a line begins, when it has one.
-function proofAccessAt(text String) returns table.Option with Count
+function proofAccessAt(text String) returns Option with Count
 	var found = false
 	var first = 0 as Count
 	for needle in proofAccessNeedles() 'needles'
@@ -1442,8 +1442,8 @@ function proofAccessAt(text String) returns table.Option with Count
 			end 'earlier'
 		end 'some'
 	end 'needles'
-	if not found then return table.Option.none
-	return table.Option.some(first)
+	if not found then return Option.none
+	return Option.some(first)
 end 'proofAccessAt'
 
 // proofAccessNeedles are how an access of a scenario is written: a get, a set, a first, a last, a pop and a remove.

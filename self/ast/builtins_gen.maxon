@@ -3298,33 +3298,33 @@ end 'intrinsicWidth'
 
 // provenTwin is the row that does what a built-in row does where the checker proved what the row requires, with no failure
 // exit, or none for a row that has no such twin.
-export function provenTwin(b Builtins, f FuncID) returns table.Option with FuncID
-	if f == b.arrayGetFunc then return table.Option.some(b.arrayGetProvenFunc)
-	if f == b.arraySetFunc then return table.Option.some(b.arraySetProvenFunc)
-	if f == b.arrayRemoveFunc then return table.Option.some(b.arrayRemoveProvenFunc)
-	if f == b.arraySwapRemoveFunc then return table.Option.some(b.arraySwapRemoveProvenFunc)
-	if f == b.arrayPopFunc then return table.Option.some(b.arrayPopProvenFunc)
-	if f == b.arraySliceFunc then return table.Option.some(b.arrayMakeViewProvenFunc)
-	if f == b.arrayFirstFunc then return table.Option.some(b.arrayFirstProvenFunc)
-	if f == b.arrayLastFunc then return table.Option.some(b.arrayLastProvenFunc)
-	if f == b.arrayReadWord64Func then return table.Option.some(b.arrayReadWord64ProvenFunc)
-	if f == b.arrayReadWord32Func then return table.Option.some(b.arrayReadWord32ProvenFunc)
-	if f == b.arrayReadWord16Func then return table.Option.some(b.arrayReadWord16ProvenFunc)
-	if f == b.arrayWriteWord64Func then return table.Option.some(b.arrayWriteWord64ProvenFunc)
-	if f == b.arrayWriteWord32Func then return table.Option.some(b.arrayWriteWord32ProvenFunc)
-	if f == b.arrayWriteWord16Func then return table.Option.some(b.arrayWriteWord16ProvenFunc)
-	if f == b.arrayViewGetFunc then return table.Option.some(b.arrayViewGetProvenFunc)
-	if f == b.arrayViewFirstFunc then return table.Option.some(b.arrayViewFirstProvenFunc)
-	if f == b.arrayViewLastFunc then return table.Option.some(b.arrayViewLastProvenFunc)
-	if f == b.arrayViewReadWord64Func then return table.Option.some(b.arrayViewReadWord64ProvenFunc)
-	if f == b.arrayViewReadWord32Func then return table.Option.some(b.arrayViewReadWord32ProvenFunc)
-	if f == b.arrayViewReadWord16Func then return table.Option.some(b.arrayViewReadWord16ProvenFunc)
-	if f == b.fixedArrayGetFunc then return table.Option.some(b.fixedArrayGetProvenFunc)
-	if f == b.fixedArraySetFunc then return table.Option.some(b.fixedArraySetProvenFunc)
-	if f == b.stringReadWord64Func then return table.Option.some(b.stringReadWord64ProvenFunc)
-	if f == b.stringReadWord32Func then return table.Option.some(b.stringReadWord32ProvenFunc)
-	if f == b.stringReadWord16Func then return table.Option.some(b.stringReadWord16ProvenFunc)
-	return table.Option.none
+export function provenTwin(b Builtins, f FuncID) returns Option with FuncID
+	if f == b.arrayGetFunc then return Option.some(b.arrayGetProvenFunc)
+	if f == b.arraySetFunc then return Option.some(b.arraySetProvenFunc)
+	if f == b.arrayRemoveFunc then return Option.some(b.arrayRemoveProvenFunc)
+	if f == b.arraySwapRemoveFunc then return Option.some(b.arraySwapRemoveProvenFunc)
+	if f == b.arrayPopFunc then return Option.some(b.arrayPopProvenFunc)
+	if f == b.arraySliceFunc then return Option.some(b.arrayMakeViewProvenFunc)
+	if f == b.arrayFirstFunc then return Option.some(b.arrayFirstProvenFunc)
+	if f == b.arrayLastFunc then return Option.some(b.arrayLastProvenFunc)
+	if f == b.arrayReadWord64Func then return Option.some(b.arrayReadWord64ProvenFunc)
+	if f == b.arrayReadWord32Func then return Option.some(b.arrayReadWord32ProvenFunc)
+	if f == b.arrayReadWord16Func then return Option.some(b.arrayReadWord16ProvenFunc)
+	if f == b.arrayWriteWord64Func then return Option.some(b.arrayWriteWord64ProvenFunc)
+	if f == b.arrayWriteWord32Func then return Option.some(b.arrayWriteWord32ProvenFunc)
+	if f == b.arrayWriteWord16Func then return Option.some(b.arrayWriteWord16ProvenFunc)
+	if f == b.arrayViewGetFunc then return Option.some(b.arrayViewGetProvenFunc)
+	if f == b.arrayViewFirstFunc then return Option.some(b.arrayViewFirstProvenFunc)
+	if f == b.arrayViewLastFunc then return Option.some(b.arrayViewLastProvenFunc)
+	if f == b.arrayViewReadWord64Func then return Option.some(b.arrayViewReadWord64ProvenFunc)
+	if f == b.arrayViewReadWord32Func then return Option.some(b.arrayViewReadWord32ProvenFunc)
+	if f == b.arrayViewReadWord16Func then return Option.some(b.arrayViewReadWord16ProvenFunc)
+	if f == b.fixedArrayGetFunc then return Option.some(b.fixedArrayGetProvenFunc)
+	if f == b.fixedArraySetFunc then return Option.some(b.fixedArraySetProvenFunc)
+	if f == b.stringReadWord64Func then return Option.some(b.stringReadWord64ProvenFunc)
+	if f == b.stringReadWord32Func then return Option.some(b.stringReadWord32ProvenFunc)
+	if f == b.stringReadWord16Func then return Option.some(b.stringReadWord16ProvenFunc)
+	return Option.none
 end 'provenTwin'
 
 // RawSurface is a door of maxon's raw surface, which only the library tiers may go through (E3185): what it is or reaches,
@@ -3339,340 +3339,328 @@ export type RawSurface
 end 'RawSurface'
 
 // rawTypeSurface is the door of the raw surface that naming a type of the table is, or none for a type that is no part of it.
-export function rawTypeSurface(b Builtins, origin TypeID) returns table.Option with RawSurface
+export function rawTypeSurface(b Builtins, origin TypeID) returns Option with RawSurface
 	if origin == b.managedMemoryOrigin 'rawManagedMemory'
-		return table.Option.some(RawSurface.make("the raw buffer type is nameable", instead: "use 'Array'"))
+		return Option.some(RawSurface.make("the raw buffer type is nameable", instead: "use 'Array'"))
 	end 'rawManagedMemory'
 	if origin == b.slotArrayOrigin 'rawSlotArray'
-		return table.Option.some(RawSurface.make("the slot array of the library's slot tables is nameable", instead: "use 'Array', or a 'SlotMap' to keep elements by key"))
+		return Option.some(RawSurface.make("the slot array of the library's slot tables is nameable", instead: "use 'Array', or a 'SlotMap' to keep elements by key"))
 	end 'rawSlotArray'
 	if origin == b.managedMemoryCursorOrigin 'rawManagedMemoryCursor'
-		return table.Option.some(RawSurface.make("the raw buffer cursor type is nameable", instead: "walk an 'Array' with 'for'"))
+		return Option.some(RawSurface.make("the raw buffer cursor type is nameable", instead: "walk an 'Array' with 'for'"))
 	end 'rawManagedMemoryCursor'
 	if origin == b.slotArrayCursorOrigin 'rawSlotArrayCursor'
-		return table.Option.some(RawSurface.make("the cursor of the library's slot arrays is nameable", instead: "walk an 'Array' with 'for'"))
+		return Option.some(RawSurface.make("the cursor of the library's slot arrays is nameable", instead: "walk an 'Array' with 'for'"))
 	end 'rawSlotArrayCursor'
 	if origin == b.stringCursorTy 'rawStringCursor'
-		return table.Option.some(RawSurface.make("the raw string cursor type is nameable", instead: "walk a 'String' with 'for'"))
+		return Option.some(RawSurface.make("the raw string cursor type is nameable", instead: "walk a 'String' with 'for'"))
 	end 'rawStringCursor'
 	if origin == b.groupMemoryOrigin 'rawGroupMemory'
-		return table.Option.some(RawSurface.make("the raw buffer of a table's groups is nameable", instead: "use 'Map'"))
+		return Option.some(RawSurface.make("the raw buffer of a table's groups is nameable", instead: "use 'Map'"))
 	end 'rawGroupMemory'
 	if origin == b.vector128Ty 'rawVector128'
-		return table.Option.some(RawSurface.make("the runtime's 128-bit vector type is nameable", instead: "use the library's operations on byte arrays"))
+		return Option.some(RawSurface.make("the runtime's 128-bit vector type is nameable", instead: "use the library's operations on byte arrays"))
 	end 'rawVector128'
 	if origin == b.vector256Ty 'rawVector256'
-		return table.Option.some(RawSurface.make("the runtime's 256-bit vector type is nameable", instead: "use the library's operations on byte arrays"))
+		return Option.some(RawSurface.make("the runtime's 256-bit vector type is nameable", instead: "use the library's operations on byte arrays"))
 	end 'rawVector256'
 	if origin == b.logSinkOrigin 'rawLogSink'
-		return table.Option.some(RawSurface.make("the runtime's log sink of a custom writer is nameable", instead: "use 'Logger'"))
+		return Option.some(RawSurface.make("the runtime's log sink of a custom writer is nameable", instead: "use 'Logger'"))
 	end 'rawLogSink'
 	if origin == b.serviceOrigin 'rawService'
-		return table.Option.some(RawSurface.make("the handle type of a service is nameable by its built-in name", instead: "write 'T.handle'"))
+		return Option.some(RawSurface.make("the handle type of a service is nameable by its built-in name", instead: "write 'T.handle'"))
 	end 'rawService'
 	if origin == b.serviceOwnerOrigin 'rawServiceOwner'
-		return table.Option.some(RawSurface.make("the owner type of a service is nameable by its built-in name", instead: "write 'T.owner'"))
+		return Option.some(RawSurface.make("the owner type of a service is nameable by its built-in name", instead: "write 'T.owner'"))
 	end 'rawServiceOwner'
 	if origin == b.cStringTy 'rawCString'
-		return table.Option.some(RawSurface.make("the NUL-terminated pointer type is nameable", instead: "use 'String'"))
+		return Option.some(RawSurface.make("the NUL-terminated pointer type is nameable", instead: "use 'String'"))
 	end 'rawCString'
-	return table.Option.none
+	return Option.none
 end 'rawTypeSurface'
 
 // rawMethodSurface is the door of the raw surface that calling a method of a type of the table is, or none for a type that is no part of it.
-export function rawMethodSurface(b Builtins, origin TypeID) returns table.Option with RawSurface
+export function rawMethodSurface(b Builtins, origin TypeID) returns Option with RawSurface
 	if origin == b.managedMemoryOrigin 'rawManagedMemory'
-		return table.Option.some(RawSurface.make("a raw '__ManagedMemory' buffer is reachable", instead: "use the 'Array' methods"))
+		return Option.some(RawSurface.make("a raw '__ManagedMemory' buffer is reachable", instead: "use the 'Array' methods"))
 	end 'rawManagedMemory'
 	if origin == b.slotArrayOrigin 'rawSlotArray'
-		return table.Option.some(RawSurface.make("a raw '__SlotArray' is reachable", instead: "use the 'Array' methods"))
+		return Option.some(RawSurface.make("a raw '__SlotArray' is reachable", instead: "use the 'Array' methods"))
 	end 'rawSlotArray'
 	if origin == b.managedMemoryCursorOrigin 'rawManagedMemoryCursor'
-		return table.Option.some(RawSurface.make("a raw '__ManagedMemoryCursor' is reachable", instead: "walk an 'Array' with 'for'"))
+		return Option.some(RawSurface.make("a raw '__ManagedMemoryCursor' is reachable", instead: "walk an 'Array' with 'for'"))
 	end 'rawManagedMemoryCursor'
 	if origin == b.slotArrayCursorOrigin 'rawSlotArrayCursor'
-		return table.Option.some(RawSurface.make("a raw '__SlotArrayCursor' is reachable", instead: "walk an 'Array' with 'for'"))
+		return Option.some(RawSurface.make("a raw '__SlotArrayCursor' is reachable", instead: "walk an 'Array' with 'for'"))
 	end 'rawSlotArrayCursor'
 	if origin == b.stringCursorTy 'rawStringCursor'
-		return table.Option.some(RawSurface.make("a raw '__StringCursor' is reachable", instead: "walk a 'String' with 'for'"))
+		return Option.some(RawSurface.make("a raw '__StringCursor' is reachable", instead: "walk a 'String' with 'for'"))
 	end 'rawStringCursor'
 	if origin == b.groupMemoryOrigin 'rawGroupMemory'
-		return table.Option.some(RawSurface.make("a raw '__GroupMemory' buffer is reachable", instead: "use 'Map'"))
+		return Option.some(RawSurface.make("a raw '__GroupMemory' buffer is reachable", instead: "use 'Map'"))
 	end 'rawGroupMemory'
-	return table.Option.none
+	return Option.none
 end 'rawMethodSurface'
 
 // rawLibraryTypeSurface is the door of the raw surface that naming a type the library declares by the name is, or none for
 // a name that is no part of it.
-export function rawLibraryTypeSurface(name String) returns table.Option with RawSurface
+export function rawLibraryTypeSurface(name String) returns Option with RawSurface
 	if name == "__ManagedFile" 'rawManagedFile'
-		return table.Option.some(RawSurface.make("the raw OS file handle type is nameable", instead: "use 'File'"))
+		return Option.some(RawSurface.make("the raw OS file handle type is nameable", instead: "use 'File'"))
 	end 'rawManagedFile'
 	if name == "__ManagedSocket" 'rawManagedSocket'
-		return table.Option.some(RawSurface.make("the raw OS socket type is nameable", instead: "use 'TcpClient' or 'TcpListener'"))
+		return Option.some(RawSurface.make("the raw OS socket type is nameable", instead: "use 'TcpClient' or 'TcpListener'"))
 	end 'rawManagedSocket'
 	if name == "__ManagedDirectory" 'rawManagedDirectory'
-		return table.Option.some(RawSurface.make("the raw OS directory type is nameable", instead: "use 'Directory' or 'FilePath'"))
+		return Option.some(RawSurface.make("the raw OS directory type is nameable", instead: "use 'Directory' or 'FilePath'"))
 	end 'rawManagedDirectory'
-	return table.Option.none
+	return Option.none
 end 'rawLibraryTypeSurface'
 
 // rawAbsentTypeSurface is the door of the raw surface that naming a handle type of maxon's that nothing here declares is, or
 // none for a name that is no such type.
-export function rawAbsentTypeSurface(name String) returns table.Option with RawSurface
+export function rawAbsentTypeSurface(name String) returns Option with RawSurface
 	if name == "__ManagedPages" 'rawManagedPages'
-		return table.Option.some(RawSurface.make("the raw page-reservation handle type is nameable", instead: "it has no public replacement"))
+		return Option.some(RawSurface.make("the raw page-reservation handle type is nameable", instead: "it has no public replacement"))
 	end 'rawManagedPages'
 	if name == "__ManagedHandle" 'rawManagedHandle'
-		return table.Option.some(RawSurface.make("the raw OS handle type is nameable", instead: "it has no public replacement"))
+		return Option.some(RawSurface.make("the raw OS handle type is nameable", instead: "it has no public replacement"))
 	end 'rawManagedHandle'
 	if name == "__ManagedPin" 'rawManagedPin'
-		return table.Option.some(RawSurface.make("the raw machine-pin handle type is nameable", instead: "use 'MachinePin'"))
+		return Option.some(RawSurface.make("the raw machine-pin handle type is nameable", instead: "use 'MachinePin'"))
 	end 'rawManagedPin'
-	return table.Option.none
+	return Option.none
 end 'rawAbsentTypeSurface'
 
 // rawCallInstead is what a program calls in place of a static function of a record of the table whose calls are raw, or
 // none for a function of any other owner.
-export function rawCallInstead(b Builtins, owner TypeID, name String) returns table.Option with String
+export function rawCallInstead(b Builtins, owner TypeID, name String) returns Option with String
 	if owner == b.builtinsTy 'rawBuiltins'
-		if name == "sleep" then return table.Option.some("sleep(milliseconds)")
-		if name == "serviceUnderLoad" then return table.Option.some("underLoad()")
-		if name == "serviceStop" then return table.Option.some("self.stop()")
-		if name == "serviceStopNow" then return table.Option.some("self.stopNow()")
-		if name == "serviceViewMark" then return table.Option.some("pending.shed(i) or pending.keep(i)")
-		if name == "serviceViewMarked" then return table.Option.some("pending.isShed(i)")
-		if name == "cpuCount" then return table.Option.some("Scheduler.machineCpuCount()")
-		if name == "currentProcessId" then return table.Option.some("Process.id()")
-		if name == "currentTimeNanos" then return table.Option.some("Clock.nowNanos()")
-		if name == "currentTimeMs" then return table.Option.some("Clock.nowMs()")
-		if name == "tickCountMs" then return table.Option.some("Clock.osTickMs()")
-		if name == "threadCpuTicks" then return table.Option.some("Clock.threadCpuTicks()")
-		if name == "currentUnixTimeSeconds" then return table.Option.some("WallClock.nowUnixSeconds()")
-		if name == "currentUnixTimeNanos" then return table.Option.some("WallClock.nowUnixNanos()")
-		if name == "httpDateInto" then return table.Option.some("the Date field HttpServer states")
-		if name == "readStdin" then return table.Option.some("Console.stdin().readBytes(n)")
-		if name == "osEnvironmentEntry" then return table.Option.some("Process.currentEnvironmentEntries()")
-		if name == "commandLineArg" then return table.Option.some("CommandLine.args()")
-		if name == "managedIsNull" then return table.Option.some("Subprocess")
-		if name == "forceSegfault" then return table.Option.some("it has no public replacement")
-		if name == "runProcess" then return table.Option.some("Subprocess.run(executable, arguments: arguments)")
-		if name == "processSetPriority" then return table.Option.some("Process.setPriority(level)")
-		if name == "processPriority" then return table.Option.some("Process.priority()")
-		if name == "processIsAlive" then return table.Option.some("Process.isAlive(pid)")
-		if name == "processNamespace" then return table.Option.some("Process.namespace()")
-		if name == "processEndDescendants" then return table.Option.some("Process.endDescendants()")
-		if name == "executablePath" then return table.Option.some("Process.executablePath()")
-		if name == "subprocessSpawn" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessDetach" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessGetPid" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessWaitCollect" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessResultStatusKind" 'subprocessResultStatusKind'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessResultStatusKind'
-		if name == "subprocessResultStatusCode" 'subprocessResultStatusCode'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessResultStatusCode'
-		if name == "subprocessResultStdout" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessResultStderr" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessResultDurationMs" 'subprocessResultDurationMs'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessResultDurationMs'
-		if name == "subprocessResultRelease" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessReleaseHandle" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessEndTree" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessSpawnStreaming" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessReadAvailable" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessStdoutState" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessStderrState" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessWriteStdinAll" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessWriteStdinBytes" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessQueueStdin" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessPushStdin" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessAwaitStdinWritable" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessCloseStdin" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessWaitExit" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessPollExit" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessExitSignal" then return table.Option.some("StreamingSubprocess")
-		if name == "subprocessLastErrorCode" then return table.Option.some("Subprocess.run or a Configuration's run()")
-		if name == "subprocessLastErrorMessage" 'subprocessLastErrorMessage'
-			return table.Option.some("Subprocess.run or a Configuration's run()")
-		end 'subprocessLastErrorMessage'
-		if name == "subprocessResolveOnPath" then return table.Option.some("Subprocess.run or a Configuration's run()")
+		if name == "sleep" then return Option.some("sleep(milliseconds)")
+		if name == "serviceUnderLoad" then return Option.some("underLoad()")
+		if name == "serviceStop" then return Option.some("self.stop()")
+		if name == "serviceStopNow" then return Option.some("self.stopNow()")
+		if name == "serviceViewMark" then return Option.some("pending.shed(i) or pending.keep(i)")
+		if name == "serviceViewMarked" then return Option.some("pending.isShed(i)")
+		if name == "cpuCount" then return Option.some("Scheduler.machineCpuCount()")
+		if name == "currentProcessId" then return Option.some("Process.id()")
+		if name == "currentTimeNanos" then return Option.some("Clock.nowNanos()")
+		if name == "currentTimeMs" then return Option.some("Clock.nowMs()")
+		if name == "tickCountMs" then return Option.some("Clock.osTickMs()")
+		if name == "threadCpuTicks" then return Option.some("Clock.threadCpuTicks()")
+		if name == "currentUnixTimeSeconds" then return Option.some("WallClock.nowUnixSeconds()")
+		if name == "currentUnixTimeNanos" then return Option.some("WallClock.nowUnixNanos()")
+		if name == "httpDateInto" then return Option.some("the Date field HttpServer states")
+		if name == "readStdin" then return Option.some("Console.stdin().readBytes(n)")
+		if name == "osEnvironmentEntry" then return Option.some("Process.currentEnvironmentEntries()")
+		if name == "commandLineArg" then return Option.some("CommandLine.args()")
+		if name == "managedIsNull" then return Option.some("Subprocess")
+		if name == "forceSegfault" then return Option.some("it has no public replacement")
+		if name == "runProcess" then return Option.some("Subprocess.run(executable, arguments: arguments)")
+		if name == "processSetPriority" then return Option.some("Process.setPriority(level)")
+		if name == "processPriority" then return Option.some("Process.priority()")
+		if name == "processIsAlive" then return Option.some("Process.isAlive(pid)")
+		if name == "processNamespace" then return Option.some("Process.namespace()")
+		if name == "processEndDescendants" then return Option.some("Process.endDescendants()")
+		if name == "executablePath" then return Option.some("Process.executablePath()")
+		if name == "subprocessSpawn" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessDetach" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessGetPid" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessWaitCollect" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessResultStatusKind" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessResultStatusCode" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessResultStdout" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessResultStderr" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessResultDurationMs" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessResultRelease" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessReleaseHandle" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessEndTree" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessSpawnStreaming" then return Option.some("StreamingSubprocess")
+		if name == "subprocessReadAvailable" then return Option.some("StreamingSubprocess")
+		if name == "subprocessStdoutState" then return Option.some("StreamingSubprocess")
+		if name == "subprocessStderrState" then return Option.some("StreamingSubprocess")
+		if name == "subprocessWriteStdinAll" then return Option.some("StreamingSubprocess")
+		if name == "subprocessWriteStdinBytes" then return Option.some("StreamingSubprocess")
+		if name == "subprocessQueueStdin" then return Option.some("StreamingSubprocess")
+		if name == "subprocessPushStdin" then return Option.some("StreamingSubprocess")
+		if name == "subprocessAwaitStdinWritable" then return Option.some("StreamingSubprocess")
+		if name == "subprocessCloseStdin" then return Option.some("StreamingSubprocess")
+		if name == "subprocessWaitExit" then return Option.some("StreamingSubprocess")
+		if name == "subprocessPollExit" then return Option.some("StreamingSubprocess")
+		if name == "subprocessExitSignal" then return Option.some("StreamingSubprocess")
+		if name == "subprocessLastErrorCode" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessLastErrorMessage" then return Option.some("Subprocess.run or a Configuration's run()")
+		if name == "subprocessResolveOnPath" then return Option.some("Subprocess.run or a Configuration's run()")
 		if name == "runWithInput" 'runWithInput'
-			return table.Option.some("a Configuration whose standardInput is InputSource.bytes(text)")
+			return Option.some("a Configuration whose standardInput is InputSource.bytes(text)")
 		end 'runWithInput'
-		if name == "stdoutWantsAnsiColor" then return table.Option.some("Console.stdoutWantsColor()")
-		if name == "endChildrenWithProcess" then return table.Option.some("a deadline on the child's Subprocess.run")
-		if name == "floatToBits" then return table.Option.some("the float's own operations")
-		if name == "fillRandom" then return table.Option.some("Random.bytes(count)")
-		if name == "bitsToFloat" then return table.Option.some("the float's own operations")
-		if name == "ucdByteAt" then return table.Option.some("unicodeGeneralCategory(cp)")
-		if name == "ucdI64At" then return table.Option.some("unicodeGeneralCategory(cp)")
-		if name == "trailingZeros" then return table.Option.some("a loop over the word's bits")
-		if name == "mulHigh" then return table.Option.some("a product of the words' 32-bit halves")
+		if name == "stdoutWantsAnsiColor" then return Option.some("Console.stdoutWantsColor()")
+		if name == "endChildrenWithProcess" then return Option.some("a deadline on the child's Subprocess.run")
+		if name == "floatToBits" then return Option.some("the float's own operations")
+		if name == "fillRandom" then return Option.some("Random.bytes(count)")
+		if name == "bitsToFloat" then return Option.some("the float's own operations")
+		if name == "ucdByteAt" then return Option.some("unicodeGeneralCategory(cp)")
+		if name == "ucdI64At" then return Option.some("unicodeGeneralCategory(cp)")
+		if name == "trailingZeros" then return Option.some("a loop over the word's bits")
+		if name == "mulHigh" then return Option.some("a product of the words' 32-bit halves")
 		if name == "addWithCarry" 'addWithCarry'
-			return table.Option.some("a sum of the words and its carry by the bits of the operands")
+			return Option.some("a sum of the words and its carry by the bits of the operands")
 		end 'addWithCarry'
-		if name == "addCarryOut" then return table.Option.some("the carry of a sum by the bits of the operands")
+		if name == "addCarryOut" then return Option.some("the carry of a sum by the bits of the operands")
 		if name == "subtractWithBorrow" 'subtractWithBorrow'
-			return table.Option.some("a difference of the words and its borrow by the bits of the operands")
+			return Option.some("a difference of the words and its borrow by the bits of the operands")
 		end 'subtractWithBorrow'
-		if name == "subtractBorrowOut" 'subtractBorrowOut'
-			return table.Option.some("the borrow of a difference by the bits of the operands")
-		end 'subtractBorrowOut'
-		if name == "cpuHasAes" then return table.Option.some("Aes.create(key)")
-		if name == "aesExpandKey" then return table.Option.some("Aes.create(key)")
-		if name == "aesEncryptBlock" then return table.Option.some("an Aes's encryptBlock(block)")
-		if name == "aesDecryptBlock" then return table.Option.some("an Aes's decryptBlock(block)")
-		if name == "aesCtrXor" then return table.Option.some("an Aes's xorKeyStream(nonce, counter, data)")
-		if name == "aesGcmInit" then return table.Option.some("AesGcm.create(key)")
-		if name == "aesGcmSeal" then return table.Option.some("an AesGcm's seal(nonce, plaintext, additionalData)")
-		if name == "aesGcmOpen" then return table.Option.some("an AesGcm's open(nonce, sealed, additionalData)")
+		if name == "subtractBorrowOut" then return Option.some("the borrow of a difference by the bits of the operands")
+		if name == "cpuHasAes" then return Option.some("Aes.create(key)")
+		if name == "aesExpandKey" then return Option.some("Aes.create(key)")
+		if name == "aesEncryptBlock" then return Option.some("an Aes's encryptBlock(block)")
+		if name == "aesDecryptBlock" then return Option.some("an Aes's decryptBlock(block)")
+		if name == "aesCtrXor" then return Option.some("an Aes's xorKeyStream(nonce, counter, data)")
+		if name == "aesGcmInit" then return Option.some("AesGcm.create(key)")
+		if name == "aesGcmSeal" then return Option.some("an AesGcm's seal(nonce, plaintext, additionalData)")
+		if name == "aesGcmOpen" then return Option.some("an AesGcm's open(nonce, sealed, additionalData)")
 		if name == "aesGcmSealRange" 'aesGcmSealRange'
-			return table.Option.some("an AesGcm's sealInPlace(buffer, from:, until:, nonce:, additionalData:)")
+			return Option.some("an AesGcm's sealInPlace(buffer, from:, until:, nonce:, additionalData:)")
 		end 'aesGcmSealRange'
 		if name == "aesGcmOpenRange" 'aesGcmOpenRange'
-			return table.Option.some("an AesGcm's openInPlace(buffer, from:, until:, nonce:, additionalData:)")
+			return Option.some("an AesGcm's openInPlace(buffer, from:, until:, nonce:, additionalData:)")
 		end 'aesGcmOpenRange'
-		if name == "cpuHasSha" then return table.Option.some("Digest.create(algorithm)")
-		if name == "cpuHasSha256" then return table.Option.some("Digest.create(algorithm)")
-		if name == "sha256Blocks" then return table.Option.some("a Digest's update(bytes)")
-		if name == "cpuHasSha512" then return table.Option.some("Digest.create(algorithm)")
-		if name == "sha512Blocks" then return table.Option.some("a Digest's update(bytes)")
-		if name == "cpuHasSha1" then return table.Option.some("Digest.createSha1()")
-		if name == "sha1Blocks" then return table.Option.some("a Digest's update(bytes)")
-		if name == "cpuHasChaCha" then return table.Option.some("ChaCha20.xorKeyStream(key, nonce:, counter:, data:)")
-		if name == "cpuHasAvx2" then return table.Option.some("a library routine, which picks its own tier")
-		if name == "chacha20Xor" then return table.Option.some("ChaCha20.xorKeyStream(key, nonce:, counter:, data:)")
-		if name == "systemRootsStatus" then return table.Option.some("TlsClientOptions with the system's trust")
-		if name == "systemRootsLoad" then return table.Option.some("TlsClientOptions with the system's trust")
-		if name == "systemRootsFind" then return table.Option.some("TlsClientOptions with the system's trust")
-		if name == "platformVerifyChain" then return table.Option.some("TlsClientOptions with the system's trust")
+		if name == "cpuHasSha" then return Option.some("Digest.create(algorithm)")
+		if name == "cpuHasSha256" then return Option.some("Digest.create(algorithm)")
+		if name == "sha256Blocks" then return Option.some("a Digest's update(bytes)")
+		if name == "cpuHasSha512" then return Option.some("Digest.create(algorithm)")
+		if name == "sha512Blocks" then return Option.some("a Digest's update(bytes)")
+		if name == "cpuHasSha1" then return Option.some("Digest.createSha1()")
+		if name == "sha1Blocks" then return Option.some("a Digest's update(bytes)")
+		if name == "cpuHasChaCha" then return Option.some("ChaCha20.xorKeyStream(key, nonce:, counter:, data:)")
+		if name == "cpuHasAvx2" then return Option.some("a library routine, which picks its own tier")
+		if name == "chacha20Xor" then return Option.some("ChaCha20.xorKeyStream(key, nonce:, counter:, data:)")
+		if name == "systemRootsStatus" then return Option.some("TlsClientOptions with the system's trust")
+		if name == "systemRootsLoad" then return Option.some("TlsClientOptions with the system's trust")
+		if name == "systemRootsFind" then return Option.some("TlsClientOptions with the system's trust")
+		if name == "platformVerifyChain" then return Option.some("TlsClientOptions with the system's trust")
 		if name == "chacha20XorRange" 'chacha20XorRange'
-			return table.Option.some("ChaCha20.xorKeyStreamInPlace(key, nonce:, counter:, buffer:, from:, until:)")
+			return Option.some("ChaCha20.xorKeyStreamInPlace(key, nonce:, counter:, buffer:, from:, until:)")
 		end 'chacha20XorRange'
-		if name == "mmAllocTotal" then return table.Option.some("HeapStats.allocationsMade()")
-		if name == "mmAllocLive" then return table.Option.some("HeapStats.allocationsLive()")
-		if name == "mmAllocBytes" then return table.Option.some("HeapStats.bytesAllocated()")
-		if name == "mmAllocTotalByTag" then return table.Option.some("HeapStats.allocationsTagged(tag)")
-		if name == "mmAllocBytesByTag" then return table.Option.some("HeapStats.bytesTagged(tag)")
-		if name == "threadAllocTotal" then return table.Option.some("HeapStats.threadAllocations()")
-		if name == "threadFreeTotal" then return table.Option.some("HeapStats.threadFrees()")
-		if name == "threadAllocBytes" then return table.Option.some("HeapStats.threadBytes()")
-		if name == "processAllocTotal" then return table.Option.some("HeapStats.processAllocations()")
-		if name == "processFreeTotal" then return table.Option.some("HeapStats.processFrees()")
-		if name == "processAllocBytes" then return table.Option.some("HeapStats.processBytes()")
-		if name == "scavengeMemory" then return table.Option.some("HeapStats.scavenge()")
-		if name == "hashSeed" then return table.Option.some("Hasher.create()")
-		if name == "drawHashSeed" then return table.Option.some("HashSeed.random()")
-		if name == "hashWord" then return table.Option.some("a Hasher's combine(value)")
-		if name == "hashBytes" then return table.Option.some("a Hasher's combineBytes(bytes)")
-		if name == "hashBytes" then return table.Option.some("a Hasher's combineBytes(bytes)")
-		if name == "elementsHashAsStorage" then return table.Option.some("it has no public replacement")
-		if name == "hashArrayStorage" then return table.Option.some("it has no public replacement")
-		if name == "hashCharacter" then return table.Option.some("the character's hash()")
-		if name == "readBigEndian" then return table.Option.some("readOrderedWord")
-		if name == "readLittleEndian" then return table.Option.some("readOrderedWord")
-		if name == "appendBigEndian" then return table.Option.some("appendOrderedWord")
-		if name == "appendLittleEndian" then return table.Option.some("appendOrderedWord")
-		if name == "fileOpenRead" then return table.Option.some("File")
-		if name == "fileOpenWrite" then return table.Option.some("File")
-		if name == "fileOpenWriteExecutable" then return table.Option.some("File")
-		if name == "fileOpenCreateNew" then return table.Option.some("File")
-		if name == "fileOpenAppend" then return table.Option.some("File")
-		if name == "fileReadAppending" then return table.Option.some("File")
-		if name == "fileWrite" then return table.Option.some("File")
-		if name == "fileSync" then return table.Option.some("File")
-		if name == "fileSize" then return table.Option.some("File")
-		if name == "filePosition" then return table.Option.some("File")
-		if name == "fileClose" then return table.Option.some("File")
-		if name == "writeStandard" then return table.Option.some("print")
-		if name == "logStream" then return table.Option.some("Logger")
-		if name == "logOpenFile" then return table.Option.some("Logger")
-		if name == "logOpenRootFile" then return table.Option.some("Logger")
-		if name == "logWrite" then return table.Option.some("Logger")
-		if name == "logDropped" then return table.Option.some("Logger")
-		if name == "logEnd" then return table.Option.some("Logger")
-		if name == "scratchBytes" then return table.Option.some("ByteArray.create")
-		if name == "returnScratchBytes" then return table.Option.some("ByteArray.create")
-		if name == "directoryResolve" then return table.Option.some("FilePath")
-		if name == "socketListen" then return table.Option.some("TcpListener.bind(host, port)")
-		if name == "socketBoundPort" then return table.Option.some("a TcpListener's port()")
-		if name == "socketAccept" then return table.Option.some("a TcpListener's accept()")
-		if name == "socketConnect" then return table.Option.some("TcpClient.connect(host, port)")
-		if name == "socketReadAppending" then return table.Option.some("a TcpClient's readSome(most)")
-		if name == "socketSendFrom" then return table.Option.some("a TcpClient's send(data)")
-		if name == "socketSendPair" then return table.Option.some("a TcpClient's sendPair(head, body)")
-		if name == "socketSendFile" then return table.Option.some("a TcpClient's sendFile(file)")
-		if name == "socketSetReadDeadline" then return table.Option.some("a TcpClient's setReadDeadline(milliseconds)")
-		if name == "socketSetWriteDeadline" 'socketSetWriteDeadline'
-			return table.Option.some("a TcpClient's setWriteDeadline(milliseconds)")
-		end 'socketSetWriteDeadline'
-		if name == "socketSetKeepAlive" then return table.Option.some("a TcpClient's setKeepAlivePeriod(milliseconds)")
-		if name == "socketTimedOut" then return table.Option.some("the NetworkError a TcpClient throws")
-		if name == "socketShutdownWrite" then return table.Option.some("a TcpClient's shutdownWrite()")
-		if name == "socketClose" then return table.Option.some("a TcpClient's close()")
-		if name == "postedCancel" then return table.Option.some("a PostedMessage's cancel()")
-		if name == "timerNew" then return table.Option.some("services.Timer.notifyAfter(ms, message: m)")
+		if name == "mmAllocTotal" then return Option.some("HeapStats.allocationsMade()")
+		if name == "mmAllocLive" then return Option.some("HeapStats.allocationsLive()")
+		if name == "mmAllocBytes" then return Option.some("HeapStats.bytesAllocated()")
+		if name == "mmAllocTotalByTag" then return Option.some("HeapStats.allocationsTagged(tag)")
+		if name == "mmAllocBytesByTag" then return Option.some("HeapStats.bytesTagged(tag)")
+		if name == "threadAllocTotal" then return Option.some("HeapStats.threadAllocations()")
+		if name == "threadFreeTotal" then return Option.some("HeapStats.threadFrees()")
+		if name == "threadAllocBytes" then return Option.some("HeapStats.threadBytes()")
+		if name == "processAllocTotal" then return Option.some("HeapStats.processAllocations()")
+		if name == "processFreeTotal" then return Option.some("HeapStats.processFrees()")
+		if name == "processAllocBytes" then return Option.some("HeapStats.processBytes()")
+		if name == "scavengeMemory" then return Option.some("HeapStats.scavenge()")
+		if name == "hashSeed" then return Option.some("Hasher.create()")
+		if name == "drawHashSeed" then return Option.some("HashSeed.random()")
+		if name == "hashWord" then return Option.some("a Hasher's combine(value)")
+		if name == "hashBytes" then return Option.some("a Hasher's combineBytes(bytes)")
+		if name == "hashBytes" then return Option.some("a Hasher's combineBytes(bytes)")
+		if name == "elementsHashAsStorage" then return Option.some("it has no public replacement")
+		if name == "hashArrayStorage" then return Option.some("it has no public replacement")
+		if name == "hashCharacter" then return Option.some("the character's hash()")
+		if name == "readBigEndian" then return Option.some("readOrderedWord")
+		if name == "readLittleEndian" then return Option.some("readOrderedWord")
+		if name == "appendBigEndian" then return Option.some("appendOrderedWord")
+		if name == "appendLittleEndian" then return Option.some("appendOrderedWord")
+		if name == "fileOpenRead" then return Option.some("File")
+		if name == "fileOpenWrite" then return Option.some("File")
+		if name == "fileOpenWriteExecutable" then return Option.some("File")
+		if name == "fileOpenCreateNew" then return Option.some("File")
+		if name == "fileOpenAppend" then return Option.some("File")
+		if name == "fileReadAppending" then return Option.some("File")
+		if name == "fileWrite" then return Option.some("File")
+		if name == "fileSync" then return Option.some("File")
+		if name == "fileSize" then return Option.some("File")
+		if name == "filePosition" then return Option.some("File")
+		if name == "fileClose" then return Option.some("File")
+		if name == "writeStandard" then return Option.some("print")
+		if name == "logStream" then return Option.some("Logger")
+		if name == "logOpenFile" then return Option.some("Logger")
+		if name == "logOpenRootFile" then return Option.some("Logger")
+		if name == "logWrite" then return Option.some("Logger")
+		if name == "logDropped" then return Option.some("Logger")
+		if name == "logEnd" then return Option.some("Logger")
+		if name == "scratchBytes" then return Option.some("ByteArray.create")
+		if name == "returnScratchBytes" then return Option.some("ByteArray.create")
+		if name == "directoryResolve" then return Option.some("FilePath")
+		if name == "socketListen" then return Option.some("TcpListener.bind(host, port)")
+		if name == "socketBoundPort" then return Option.some("a TcpListener's port()")
+		if name == "socketAccept" then return Option.some("a TcpListener's accept()")
+		if name == "socketConnect" then return Option.some("TcpClient.connect(host, port)")
+		if name == "socketReadAppending" then return Option.some("a TcpClient's readSome(most)")
+		if name == "socketSendFrom" then return Option.some("a TcpClient's send(data)")
+		if name == "socketSendPair" then return Option.some("a TcpClient's sendPair(head, body)")
+		if name == "socketSendFile" then return Option.some("a TcpClient's sendFile(file)")
+		if name == "socketSetReadDeadline" then return Option.some("a TcpClient's setReadDeadline(milliseconds)")
+		if name == "socketSetWriteDeadline" then return Option.some("a TcpClient's setWriteDeadline(milliseconds)")
+		if name == "socketSetKeepAlive" then return Option.some("a TcpClient's setKeepAlivePeriod(milliseconds)")
+		if name == "socketTimedOut" then return Option.some("the NetworkError a TcpClient throws")
+		if name == "socketShutdownWrite" then return Option.some("a TcpClient's shutdownWrite()")
+		if name == "socketClose" then return Option.some("a TcpClient's close()")
+		if name == "postedCancel" then return Option.some("a PostedMessage's cancel()")
+		if name == "timerNew" then return Option.some("services.Timer.notifyAfter(ms, message: m)")
 		if name == "timerRearm" 'timerRearm'
-			return table.Option.some("a Timer's rearm(ms, message: m) or a Ticker's reset(period, message: m)")
+			return Option.some("a Timer's rearm(ms, message: m) or a Ticker's reset(period, message: m)")
 		end 'timerRearm'
-		if name == "timerNext" then return table.Option.some("a Ticker's next(message: m)")
-		if name == "timerReset" then return table.Option.some("a Timer's reset(ms)")
-		if name == "timerCancel" then return table.Option.some("a Timer's or a Ticker's cancel()")
+		if name == "timerNext" then return Option.some("a Ticker's next(message: m)")
+		if name == "timerReset" then return Option.some("a Timer's reset(ms)")
+		if name == "timerCancel" then return Option.some("a Timer's or a Ticker's cancel()")
 		if name == "socketNotify" 'socketNotify'
-			return table.Option.some("a TcpClient's notifyReadable(message) or a TcpListener's notifyAcceptable(message)")
+			return Option.some("a TcpClient's notifyReadable(message) or a TcpListener's notifyAcceptable(message)")
 		end 'socketNotify'
-		if name == "socketTryRead" then return table.Option.some("a TcpClient's readAvailable(most)")
-		if name == "socketTrySend" then return table.Option.some("a TcpClient's trySend(data)")
-		if name == "socketTryAccept" then return table.Option.some("a TcpListener's tryAccept()")
-		if name == "socketResolve" then return table.Option.some("TcpClient.connect(host, port)")
+		if name == "socketTryRead" then return Option.some("a TcpClient's readAvailable(most)")
+		if name == "socketTrySend" then return Option.some("a TcpClient's trySend(data)")
+		if name == "socketTryAccept" then return Option.some("a TcpListener's tryAccept()")
+		if name == "socketResolve" then return Option.some("TcpClient.connect(host, port)")
 		panic("'{name}' is no static function of __Builtins")
 	end 'rawBuiltins'
-	return table.Option.none
+	return Option.none
 end 'rawCallInstead'
 
 // rawMemberSurface is the door of the raw surface that calling a method of that name of a type of the table is, for a
 // method that is one, or none.
-export function rawMemberSurface(b Builtins, owner TypeID, name String) returns table.Option with RawSurface
+export function rawMemberSurface(b Builtins, owner TypeID, name String) returns Option with RawSurface
 	if owner == b.arrayViewOrigin and name == "source" 'arrayViewSource'
-		return table.Option.some(RawSurface.make("the array a view sees is reachable", instead: "read the view"))
+		return Option.some(RawSurface.make("the array a view sees is reachable", instead: "read the view"))
 	end 'arrayViewSource'
 	if owner == b.arrayViewOrigin and name == "start" 'arrayViewStart'
-		return table.Option.some(RawSurface.make("the index of a view's run in its array is reachable", instead: "read the view from its index 0"))
+		return Option.some(RawSurface.make("the index of a view's run in its array is reachable", instead: "read the view from its index 0"))
 	end 'arrayViewStart'
 	if owner == b.slotKeyOrigin and name == "fromWord" 'slotKeyFromWord'
-		return table.Option.some(RawSurface.make("a slot key is made of a word", instead: "use the slot key a slot map's 'insert' gives"))
+		return Option.some(RawSurface.make("a slot key is made of a word", instead: "use the slot key a slot map's 'insert' gives"))
 	end 'slotKeyFromWord'
 	if owner == b.slotKeyOrigin and name == "word" 'slotKeyWord'
-		return table.Option.some(RawSurface.make("a slot key's word is read", instead: "compare slot keys with '=='"))
+		return Option.some(RawSurface.make("a slot key's word is read", instead: "compare slot keys with '=='"))
 	end 'slotKeyWord'
 	if owner == b.stringTy and name == "addressableBytes" 'stringAddressableBytes'
-		return table.Option.some(RawSurface.make("a String's bytes are taken as a raw '__ManagedMemory' buffer", instead: "use 'toByteArray()' or 'bytes()'"))
+		return Option.some(RawSurface.make("a String's bytes are taken as a raw '__ManagedMemory' buffer", instead: "use 'toByteArray()' or 'bytes()'"))
 	end 'stringAddressableBytes'
 	if owner == b.stringTy and name == "init" 'stringInit'
-		return table.Option.some(RawSurface.make("a String is made of a raw '__ManagedMemory' buffer", instead: "use 'String.from(bytes)'"))
+		return Option.some(RawSurface.make("a String is made of a raw '__ManagedMemory' buffer", instead: "use 'String.from(bytes)'"))
 	end 'stringInit'
 	if owner == b.stringTy and name == "cstr" 'stringCstr'
-		return table.Option.some(RawSurface.make("a String's bytes are taken as a NUL-terminated 'cstring'", instead: "pass the String itself"))
+		return Option.some(RawSurface.make("a String's bytes are taken as a NUL-terminated 'cstring'", instead: "pass the String itself"))
 	end 'stringCstr'
 	if owner == b.stringTy and name == "fromCString" 'stringFromCString'
-		return table.Option.some(RawSurface.make("a String is made of a NUL-terminated 'cstring'", instead: "use 'String.from(bytes)'"))
+		return Option.some(RawSurface.make("a String is made of a NUL-terminated 'cstring'", instead: "use 'String.from(bytes)'"))
 	end 'stringFromCString'
 	if owner == b.stringTy and name == "hasSingleByteGraphemes" 'stringHasSingleByteGraphemes'
-		return table.Option.some(RawSurface.make("a String is asked whether each grapheme cluster is one byte", instead: "use 'count()' and 'byteLength()'"))
+		return Option.some(RawSurface.make("a String is asked whether each grapheme cluster is one byte", instead: "use 'count()' and 'byteLength()'"))
 	end 'stringHasSingleByteGraphemes'
 	if owner == b.serviceOrigin and name == "mostQueued" 'serviceMostQueued'
-		return table.Option.some(RawSurface.make("a service's queue length is read", instead: "let the runtime's backpressure bound it"))
+		return Option.some(RawSurface.make("a service's queue length is read", instead: "let the runtime's backpressure bound it"))
 	end 'serviceMostQueued'
 	if owner == b.fileTy and name == "modeWord" 'fileModeWord'
-		return table.Option.some(RawSurface.make("a file's mode is read as a word", instead: "use 'File.mode(path)' or 'File.linkMode(path)'"))
+		return Option.some(RawSurface.make("a file's mode is read as a word", instead: "use 'File.mode(path)' or 'File.linkMode(path)'"))
 	end 'fileModeWord'
 	if owner == b.directoryTy and name == "systemTemporaryPath" 'directorySystemTemporaryPath'
-		return table.Option.some(RawSurface.make("the system's directory of temporary files is asked of the runtime", instead: "use 'Directory.temporary()'"))
+		return Option.some(RawSurface.make("the system's directory of temporary files is asked of the runtime", instead: "use 'Directory.temporary()'"))
 	end 'directorySystemTemporaryPath'
-	return table.Option.none
+	return Option.none
 end 'rawMemberSurface'
 
 // rawMemberHidden is whether the method of that name of a type of the table is one that maxon's library does not export, so
@@ -3696,11 +3684,11 @@ export type BuiltinView
 end 'BuiltinView'
 
 // builtinView is the view of that name of a built-in generic type, or none.
-export function builtinView(b Builtins, owner TypeID, name String) returns table.Option with BuiltinView
+export function builtinView(b Builtins, owner TypeID, name String) returns Option with BuiltinView
 	if owner == b.arrayOrigin and name == "managed" 'arrayManaged'
-		return table.Option.some(BuiltinView.make(b.managedMemoryOrigin, surface: RawSurface.make("a value's raw '__ManagedMemory' buffer is reachable", instead: "use the 'Array' methods")))
+		return Option.some(BuiltinView.make(b.managedMemoryOrigin, surface: RawSurface.make("a value's raw '__ManagedMemory' buffer is reachable", instead: "use the 'Array' methods")))
 	end 'arrayManaged'
-	return table.Option.none
+	return Option.none
 end 'builtinView'
 
 function declareStdAliases(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap)

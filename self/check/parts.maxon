@@ -155,9 +155,9 @@ end 'readPart'
 // assignPart is an assignment to a field path of a local that has lost some of its fields. Assigning a gone field gives
 // it a value again, and the local is whole once it has them all. The old value of a field that is partly gone is
 // dropped in its remaining parts. It is none when the local has lost nothing that the assignment touches.
-function assignPart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, target ast.NodeID, path AccessPath, s OwnState) returns table.Option with OwnState
-	if o.partials == 0 or s.dead or path.crossesElement() then return table.Option.none
-	if not s.hasPartial(path.root) then return table.Option.none
+function assignPart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, target ast.NodeID, path AccessPath, s OwnState) returns Option with OwnState
+	if o.partials == 0 or s.dead or path.crossesElement() then return Option.none
+	if not s.hasPartial(path.root) then return Option.none
 	let fact = s.factOf(path.root)
 	let site = offsetOfOwn(o, p: p, ms: ms, node: st)
 	var kept = OwnMoves.create(0)
@@ -174,7 +174,7 @@ function assignPart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 		end 'inside' else 'around'
 			let moved = moveText(o, p: p, ms: ms, m: fact.moves[i], root: path.root)
 			fail(o, p: p, site: site, code: diag.errUseAfterMove, msg: "'{pathText(o, p: p, ms: ms, path: path)}' lies inside '{moved}', which was moved into {fact.moves[i].dest.text()} at line {lineOf(o, p: p, ms: ms, site: fact.moves[i].site)}; assign '{moved}' again first")
-			return table.Option.some(s.clone())
+			return Option.some(s.clone())
 		end 'around'
 	end 'each'
 	if not reinitialised 'kept'
@@ -182,11 +182,11 @@ function assignPart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 			requireRemainder(o, p: p, ms: ms, site: site, ty: ownType(o, node: target), depth: path.steps.count(), moves: under, name: pathText(o, p: p, ms: ms, path: path), kind: OwnDropKind.dropOverwrite, destroys: false)
 		end 'under' else 'untouched'
 			requireOverwriteDroppable(o, p: p, ms: ms, st: st, target: target, s: s)
-			return table.Option.some(s.clone())
+			return Option.some(s.clone())
 		end 'untouched'
 	end 'kept'
-	if kept.count() == 0 then return table.Option.some(without(s.clone(), l: path.root))
-	return table.Option.some(withFact(s.clone(), fact: OwnFact.partly(path.root, site: fact.site, moves: kept)))
+	if kept.count() == 0 then return Option.some(without(s.clone(), l: path.root))
+	return Option.some(withFact(s.clone(), fact: OwnFact.partly(path.root, site: fact.site, moves: kept)))
 end 'assignPart'
 
 // requireRemainder is the drop of what a value of type ty keeps when the moves have taken their fields out of it: each

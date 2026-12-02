@@ -237,18 +237,18 @@ end 'conformanceRequires'
 // requirementNamed is the method of the name that an interface the type nt implements requires, written with the interface
 // that declares it ('Equatable.equals'), or none. Its own declaration and the extensions the module from sees say which
 // interfaces it implements.
-function requirementNamed(p ast.Project, ms ast.ModuleState, from diag.ModuleID, nt ast.TypeID, name String) returns table.Option with String
+function requirementNamed(p ast.Project, ms ast.ModuleState, from diag.ModuleID, nt ast.TypeID, name String) returns Option with String
 	let conforms = ast.seenInterfaces(p, ms: ms, from: from, t: nt)
 	for i in 0 upto conforms.count() 'interfaces'
 		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: conforms[i])
 		for j in 0 upto reqs.count() 'requirements'
 			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[j].sig).name == name 'required'
 				let iface = ast.originOf(ms.types, reads: p.types, t: reqs[j].iface)
-				return table.Option.some("{ast.typeName(ms.types, reads: p.types, t: iface)}.{name}")
+				return Option.some("{ast.typeName(ms.types, reads: p.types, t: iface)}.{name}")
 			end 'required'
 		end 'requirements'
 	end 'interfaces'
-	return table.Option.none
+	return Option.none
 end 'requirementNamed'
 
 // addMethods declares the methods of a type, a union or an enum.
@@ -284,22 +284,22 @@ end 'addMethod'
 
 // mainDecl is the declaration of the entry function that the module declares, or none where it declares no function of
 // that name.
-function mainDecl(p ast.Project, modIdx Count) returns table.Option with ast.FuncDecl
+function mainDecl(p ast.Project, modIdx Count) returns Option with ast.FuncDecl
 	match consumes entryOrdinal(p, modIdx: modIdx) 'named'
 		some(ord) then return functionOf(p.modules[modIdx].decls[ord as Count].clone())
-		none then return table.Option.none
+		none then return Option.none
 	end 'named'
 end 'mainDecl'
 
 // entryOrdinal is where the module declares its entry function, or none where it declares no function of that name.
-function entryOrdinal(p ast.Project, modIdx Count) returns table.Option with ast.DeclOrdinal
-	let ord = try p.modules[modIdx].names.get(p.entry.name) otherwise return table.Option.none
+function entryOrdinal(p ast.Project, modIdx Count) returns Option with ast.DeclOrdinal
+	let ord = try p.modules[modIdx].names.get(p.entry.name) otherwise return Option.none
 	return onlyIfFunction(p, modIdx: modIdx, ord: ord)
 end 'entryOrdinal'
 
-function onlyIfFunction(p ast.Project, modIdx Count, ord ast.DeclOrdinal) returns table.Option with ast.DeclOrdinal
-	if functionOf(p.modules[modIdx].decls[ord as Count].clone()).isSome() then return table.Option.some(ord)
-	return table.Option.none
+function onlyIfFunction(p ast.Project, modIdx Count, ord ast.DeclOrdinal) returns Option with ast.DeclOrdinal
+	if functionOf(p.modules[modIdx].decls[ord as Count].clone()).isSome() then return Option.some(ord)
+	return Option.none
 end 'onlyIfFunction'
 
 // declaresEntry is whether the module declares the entry function.
@@ -307,16 +307,16 @@ export function declaresEntry(p ast.Project, modIdx Count) returns bool
 	return entryOrdinal(p, modIdx: modIdx).isSome()
 end 'declaresEntry'
 
-function functionOf(consumes d ast.Decl) returns table.Option with ast.FuncDecl
+function functionOf(consumes d ast.Decl) returns Option with ast.FuncDecl
 	return match consumes d 'k'
-		funcDecl(f) gives table.Option.some(f)
-		constDecl(_) gives table.Option.none
-		typeDecl(_) gives table.Option.none
-		enumDecl(_) gives table.Option.none
-		unionDecl(_) gives table.Option.none
-		aliasDecl(_) gives table.Option.none
-		interfaceDecl(_) gives table.Option.none
-		extensionDecl(_) gives table.Option.none
+		funcDecl(f) gives Option.some(f)
+		constDecl(_) gives Option.none
+		typeDecl(_) gives Option.none
+		enumDecl(_) gives Option.none
+		unionDecl(_) gives Option.none
+		aliasDecl(_) gives Option.none
+		interfaceDecl(_) gives Option.none
+		extensionDecl(_) gives Option.none
 	end 'k'
 end 'functionOf'
 
@@ -688,13 +688,13 @@ function namesSendError(p ast.Project, ms ast.ModuleState, tr ast.NodeID) return
 end 'namesSendError'
 
 // sendErrorTypeOf is the error of a send that the type reference tr names, `Owner.message.sendError`, when it is one.
-function sendErrorTypeOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, mutates errs diag.ErrorList) returns table.Option with ast.TypeID
+function sendErrorTypeOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, mutates errs diag.ErrorList) returns Option with ast.TypeID
 	for ref in ast.resolutionOf(p, ms: ms).sendErrorRefs.clone() 'refs'
 		if ref.node == tr 'named'
-			return table.Option.some(sendErrorNamed(c, p: p, ms: ms, ref: ref, off: ms.tree().startOf(tr), errs: errs))
+			return Option.some(sendErrorNamed(c, p: p, ms: ms, ref: ref, off: ms.tree().startOf(tr), errs: errs))
 		end 'named'
 	end 'refs'
-	return table.Option.none
+	return Option.none
 end 'sendErrorTypeOf'
 
 // madeSendError is the error that the message of the service nt has made for its send, or noType where it has made none.
@@ -729,11 +729,11 @@ function pendingSendError(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	return made
 end 'pendingSendError'
 
-function findPendingSendError(c Checker, nt ast.TypeID, message String) returns table.Option with ast.TypeID
+function findPendingSendError(c Checker, nt ast.TypeID, message String) returns Option with ast.TypeID
 	for pending in c.pendingSendErrors 'pending'
-		if pending.nt == nt and pending.message == message then return table.Option.some(pending.ty)
+		if pending.nt == nt and pending.message == message then return Option.some(pending.ty)
 	end 'pending'
-	return table.Option.none
+	return Option.none
 end 'findPendingSendError'
 
 // allocSendError makes the type of the error of the send of the message of the service nt, a union named as maxon names a
