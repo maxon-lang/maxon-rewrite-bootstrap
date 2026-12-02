@@ -938,6 +938,11 @@ function rangeRequirePropagates(mutates r Ranges, p ast.Project, ms ast.ModuleSt
 		rangeRaise(r, p: p, ms: ms, node: site, code: diag.errErrorTypeMismatch, msg: "a 'try' without 'otherwise' passes a failure to the caller, and nothing waits for a behaviour: give 'otherwise' what to do")
 		return
 	end 'behaviour'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: r.fn).isClosure and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: r.fn).errTy == ast.noType 'closure'
+		// A function type has no throws clause, so the only fix a closure has is the otherwise, which maxon's parser names.
+		rangeRaise(r, p: p, ms: ms, node: site, code: diag.errUnexpectedToken, msg: "try without otherwise requires the enclosing function to have 'throws'")
+		return
+	end 'closure'
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: r.fn).errTy == ast.noType 'noThrows'
 		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: r.fn).name.clone()
 		rangeRaise(r, p: p, ms: ms, node: site, code: diag.errErrorTypeMismatch, msg: "a 'try' without 'otherwise' passes a failure to the caller, but '{name}' does not throw: give 'otherwise' what to do, or declare '{name}' 'throws' the error")
