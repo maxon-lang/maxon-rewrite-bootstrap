@@ -786,7 +786,10 @@ function requireMessage(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'borrowed'
 	let replyWhy = "" if ast.mentionsTypeParam(ms.types, reads: p.types, t: reply) else unsendable(p, ms: ms, t: reply)
 	if replyWhy != "" 'reply'
-		failAt(c, p: p, ms: ms, node: e, code: diag.errReplyNotCarriable, msg: "{what} replies with a '{nameOfType(p, ms: ms, t: reply)}', which cannot cross back to the sender: {replyWhy}; reply with the value it is derived from", errs: errs)
+		// maxon refuses a function value, a closure record that does not cross to another thread, as what does not cross into a
+		// service (E3217), and any other reply that cannot cross back as one the reply cannot carry (E3140).
+		let code = diag.errNotSendable if ast.typeKind(ms.types, reads: p.types, t: reply) == ast.TypeKind.funcTy else diag.errReplyNotCarriable
+		failAt(c, p: p, ms: ms, node: e, code: code, msg: "{what} replies with a '{nameOfType(p, ms: ms, t: reply)}', which cannot cross back to the sender: {replyWhy}; reply with the value it is derived from", errs: errs)
 	end 'reply'
 	let thrown = ast.replyErrorOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method))
 	if thrown != ast.noType and not ast.mentionsTypeParam(ms.types, reads: p.types, t: thrown) 'throws'
