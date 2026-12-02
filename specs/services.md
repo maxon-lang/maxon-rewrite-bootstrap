@@ -16741,6 +16741,7 @@ function main() returns ExitCode
 		workers.push(worker)
 	end 'spawnThem'
 	var sum = 0 as Integer
+	if workers.count() == 0 then panic("an array always yields an iterator")
 	for (_, w) in workers.enumerated() 'walk'
 		sum = try sum + (try await w.add(1) otherwise 0) otherwise panic("out of range")
 	end 'walk'

@@ -25,9 +25,11 @@ typealias OpenLoops = Array with OpenLoop
 
 // rewriteWithIterator turns each `for (iter, x) in xs.withIterator()` into `for (iter, x) in xs.enumerated()` and each
 // `iter.index()` in its body into `iter`, the index that the loop now binds under the iterator's name. Any other use of the
-// iterator is left as it is and warned of. A loop's body is the lines indented deeper than its `for`.
+// iterator is left as it is and warned of. A loop's body is the lines indented deeper than its `for`. A loop whose
+// withIterator() traps on an empty collection gets its guard on a line of its own before it (plainPairHead).
 function rewriteWithIterator(mutates lines SourceLines, mutates w Warner)
 	var open = OpenLoops.create(0)
+	var guards = GuardLines.create(0)
 	for i in 0 upto lines.count() 'lines'
 		if lines.get(i).removed or lines.get(i).code.count() == 0 then continue 'lines'
 		let width = lines.get(i).indent.byteLength()
@@ -44,7 +46,8 @@ function rewriteWithIterator(mutates lines SourceLines, mutates w Warner)
 			lines.get(i).code = rewritten
 		end 'loops'
 		let plain = plainPairHead(lines.get(i).code)
-		lines.get(i).code = plain
+		lines.get(i).code = plain.code.clone()
+		if plain.guard.count() > 0 then guards.push(GuardLine.make(i, code: plain.guard.clone()))
 		let call = withIteratorCall(lines.get(i).code)
 		if not call.found 'other'
 			if callsWithIterator(lines.get(i).code) then w.warn(lines.get(i), message: iteratorUseMessage)
@@ -55,21 +58,65 @@ function rewriteWithIterator(mutates lines SourceLines, mutates w Warner)
 		let iterator = textAt(line.code, at: 2)
 		if iterator != "_" then open.push(OpenLoop.make(line.indent.clone(), iterator: iterator))
 	end 'lines'
+	if guards.count() == 0 then return
+	var out = SourceLines.create(0)
+	var next = 0 as Count
+	for (i, l) in lines.enumerated() 'guarded'
+		if next < guards.count() and guards.get(next).at == i 'guard'
+			var guard = SourceLine.make(l.origLine)
+			guard.indent = l.indent.clone()
+			guard.code = guards.get(next).code.clone()
+			out.push(guard)
+			next = next + 1
+		end 'guard'
+		out.push(l.clone())
+	end 'guarded'
+	lines = out
 end 'rewriteWithIterator'
 
+// GuardLine is the code of a guard to write before the line at at.
+type GuardLine
+	export var at as Count
+	export var code as Tokens
+
+	static function make(at Count, consumes code Tokens) returns GuardLine
+		return GuardLine{at: at, code: code}
+	end 'make'
+end 'GuardLine'
+
+typealias GuardLines = Array with GuardLine
+
+// PlainHead is a pair loop's line with its sequence written bare (plainPairHead), and the guard to write before it, the
+// code of `if xs.count() == 0 then panic(...)`, or no tokens where it needs none.
+type PlainHead
+	export var code as Tokens
+	export var guard as Tokens
+
+	static function make(consumes code Tokens, consumes guard Tokens) returns PlainHead
+		return PlainHead{code: code, guard: guard}
+	end 'make'
+end 'PlainHead'
+
 // plainPairHead is the line of a `for (iter, x) in` loop whose sequence is a withIterator() call written in parentheses or
-// as `try xs.withIterator() otherwise panic(...)`, with the sequence written bare: the for absorbs the IterationError that
-// an empty collection's withIterator() throws as it absorbs it from a bare call, and the panic, which in maxon traps only
-// on an empty collection, claims that the collection is not empty, which enumerated() needs no claim for. Any other line is
-// as it was.
-function plainPairHead(toks Tokens) returns Tokens
+// as `try xs.withIterator() otherwise panic(...)`, with the sequence written bare as `xs.enumerated()`. In parentheses the
+// for absorbs the IterationError that an empty collection's withIterator() throws, as it does from a bare call, and runs
+// no trips, as enumerated() does. Under a `try` the panic is no claim but a trap: maxon's Array.createIterator throws
+// IterationError.exhausted on an empty array (ArrayIterator.create, `createCursor() otherwise throw`), so maxon's run of
+// the loop over an empty array panics with the message and exits 1, and over [5] runs. That form gets the guard
+// `if xs.count() == 0 then panic(...)` with the same argument, written only where xs is a name or a field path, which the
+// guard and the loop may each evaluate; any other line, a receiver that is a call or an index among them, is as it was,
+// and keeps the warning of a withIterator() outside a pair loop.
+function plainPairHead(toks Tokens) returns PlainHead
+	let none = PlainHead.make(toks.clone(), guard: Tokens.create(0))
 	let n = toks.count()
-	if n < 9 or textAt(toks, at: 0) != "for" or textAt(toks, at: 1) != "(" or kindAt(toks, at: n - 1) != TokKind.label then return toks.clone()
+	if n < 9 or textAt(toks, at: 0) != "for" or textAt(toks, at: 1) != "(" or kindAt(toks, at: n - 1) != TokKind.label then return none
 	let inAt = findToken(toks, from: 0, text: "in")
-	if not inAt.found then return toks.clone()
+	if not inAt.found then return none
 	let first = try inAt.at + 1 otherwise panic("out of range")
 	var start = first
 	var stop = n - 1
+	var message = Tokens.create(0)
+	var traps = false
 	var peeling = true
 	while peeling and start < stop 'peel'
 		peeling = false
@@ -77,23 +124,55 @@ function plainPairHead(toks Tokens) returns Tokens
 			start = start + 1
 			stop = stop - 1
 			peeling = true
-		end 'group' else if isWordAt(toks, at: start, word: "try") 'try'
+		end 'group' else if isWordAt(toks, at: start, word: "try") and not traps 'try'
 			let other = otherwiseAt(toks, start: start + 1, stop: stop)
 			let fallback = try other.at + 1 otherwise panic("out of range")
-			if other.found and isWordAt(toks, at: fallback, word: "panic") and closesAt(toks, open: try fallback + 1 otherwise panic("out of range"), at: stop - 1) 'panics'
+			let opening = try fallback + 1 otherwise panic("out of range")
+			if other.found and isWordAt(toks, at: fallback, word: "panic") and closesAt(toks, open: opening, at: stop - 1) 'panics'
+				message = tokensBetween(toks, start: try opening + 1 otherwise panic("out of range"), stop: stop - 1)
+				traps = true
 				start = start + 1
 				stop = other.at
 				peeling = true
 			end 'panics'
 		end 'try'
 	end 'peel'
-	if start == first or stop < (try start + 4 otherwise panic("out of range")) then return toks.clone()
-	if textAt(toks, at: stop - 4) != "." or textAt(toks, at: stop - 3) != withIteratorMethod or textAt(toks, at: stop - 2) != "(" or textAt(toks, at: stop - 1) != ")" then return toks.clone()
+	if start == first or stop < (try start + 5 otherwise panic("out of range")) then return none
+	if textAt(toks, at: stop - 4) != "." or textAt(toks, at: stop - 3) != withIteratorMethod or textAt(toks, at: stop - 2) != "(" or textAt(toks, at: stop - 1) != ")" then return none
+	let receiver = tokensBetween(toks, start: start, stop: stop - 4)
+	var guard = Tokens.create(0)
+	if traps 'guard'
+		if not isPlacePath(receiver) then return none
+		guard.push(ident("if"))
+		guard.append(receiver.clone())
+		guard.push(punct("."))
+		guard.push(ident("count"))
+		guard.push(punct("("))
+		guard.push(punct(")"))
+		guard.push(punct("=="))
+		guard.push(Token.of(TokKind.int, text: "0"))
+		guard.push(ident("then"))
+		guard.push(ident("panic"))
+		guard.push(punct("("))
+		guard.append(message)
+		guard.push(punct(")"))
+	end 'guard'
 	var out = tokensBetween(toks, start: 0, stop: first)
 	out.append(tokensBetween(toks, start: start, stop: stop))
 	out.push(toks.get(n - 1).clone())
-	return out
+	return PlainHead.make(out, guard: guard)
 end 'plainPairHead'
+
+// isPlacePath is whether the tokens are a name or a field path, `a`, `self.items`, `a.b.c`, which reads the same each time.
+function isPlacePath(toks Tokens) returns bool
+	var name = true
+	for t in toks 'each'
+		if name and t.kind != TokKind.ident then return false
+		if not name and t.text != "." then return false
+		name = not name
+	end 'each'
+	return not name
+end 'isPlacePath'
 
 // closesAt is whether the bracket at open is a `(` that the token at at closes.
 function closesAt(toks Tokens, open Count, at Count) returns bool

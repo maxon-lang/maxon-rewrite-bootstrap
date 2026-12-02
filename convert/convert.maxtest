@@ -137,12 +137,23 @@ test 'a tuple element spelled with an underscore is written by its number in the
 	expectText(got, want: "\"\{p.0\} \{f(q).12\} \{r[i].1.x\} p._0 \\\{p._0\} \{p._0x\} \{a._b\}\"", what: "the rewritten string")
 end 'a tuple element spelled with an underscore is written by its number in the braces of a string as in code'
 
-test 'a pair loop over withIterator in parentheses or under a try that panics walks enumerated'
+test 'a pair loop over withIterator in parentheses or under a try that panics walks enumerated, the second guarded'
 	let grouped = programConverted("function main() returns ExitCode\n\tfor (_, x) in (xs.withIterator()) 'each'\n\t\tprint(\"\{x\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
 	expectHolds(grouped.text, part: "for (_, x) in xs.enumerated() 'each'", what: "the loop over a group")
 	let tried = programConverted("function main() returns ExitCode\n\tfor (iter, x) in try xs.withIterator() otherwise panic(\"never empty\") 'each'\n\t\tprint(\"\{iter.index()\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
 	expectHolds(tried.text, part: "for (iter, x) in xs.enumerated() 'each'", what: "the loop under a try")
 	expectHolds(tried.text, part: "print(\"\{iter\}\")", what: "the index of the loop under a try")
+	expectHolds(tried.text, part: "\tif xs.count() == 0 then panic(\"never empty\")\n\tfor (iter, x)", what: "the guard of the loop under a try")
 	let falls = programConverted("function main() returns ExitCode\n\tfor (_, x) in try xs.withIterator() otherwise return 1 'each'\n\t\tprint(\"\{x\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
 	if falls.text.contains("xs.enumerated()") then panic("a fallback other than a panic is dropped:\n{falls.text}")
-end 'a pair loop over withIterator in parentheses or under a try that panics walks enumerated'
+end 'a pair loop over withIterator in parentheses or under a try that panics walks enumerated, the second guarded'
+
+test 'a pair loop over withIterator under a try that panics is guarded where its receiver is a place'
+	let named = programConverted("function main() returns ExitCode\n\tfor (_, x) in try self.items.withIterator() otherwise panic(\"M\") 'each'\n\t\tprint(\"\{x\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
+	expectHolds(named.text, part: "\tif self.items.count() == 0 then panic(\"M\")\n\tfor (_, x) in self.items.enumerated() 'each'\n", what: "the guarded loop")
+	let called = programConverted("function main() returns ExitCode\n\tfor (_, x) in try make().withIterator() otherwise panic(\"M\") 'each'\n\t\tprint(\"\{x\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
+	if called.text.contains("make().enumerated()") or called.text.contains("count() == 0") then panic("a call receiver is rewritten:\n{called.text}")
+	expectHolds(called.text, part: "// TODO: a use of withIterator()", what: "the warning of a call receiver")
+	let grouped = programConverted("function main() returns ExitCode\n\tfor (_, x) in (xs.withIterator()) 'each'\n\t\tprint(\"\{x\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
+	if grouped.text.contains("count() == 0") then panic("a parenthesized loop is guarded:\n{grouped.text}")
+end 'a pair loop over withIterator under a try that panics is guarded where its receiver is a place'
