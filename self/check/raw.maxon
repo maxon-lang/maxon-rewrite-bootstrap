@@ -57,6 +57,18 @@ function refusesRawLibraryType(c Checker, p ast.Project, ms ast.ModuleState, off
 	return true
 end 'refusesRawLibraryType'
 
+// refusesAbsentRawType refuses head, a name of a handle type of maxon's raw surface that nothing here declares, where a module
+// outside the library tiers names it, and is whether it did: maxon refuses the name before anything is resolved on it.
+function refusesAbsentRawType(c Checker, p ast.Project, ms ast.ModuleState, head ast.NodeID, mutates errs diag.ErrorList) returns bool
+	if checksLibraryTier(c, p: p) then return false
+	let name = ast.nameExprName(ms.tree(), id: head).clone()
+	match consumes ast.rawAbsentTypeSurface(name.clone()) 'raw'
+		some(door) then checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: head), code: diag.errRawSurfaceOutsideLibrary, msg: diag.rawTypeOutsideLibrary(name, what: door.what, instead: door.instead), errs: errs)
+		none then return false
+	end 'raw'
+	return true
+end 'refusesAbsentRawType'
+
 // refusesRawCall refuses a call that a module outside the library tiers makes of a raw static function, of a raw member of a
 // type that is not raw (a door such as `SlotKey.fromWord`), or of a method of a type of the raw surface. Any other static
 // function of such a type is called on its name, which refusesRawType refused already.

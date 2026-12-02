@@ -3417,6 +3417,21 @@ export function rawLibraryTypeSurface(name String) returns table.Option with Raw
 	return table.Option.none
 end 'rawLibraryTypeSurface'
 
+// rawAbsentTypeSurface is the door of the raw surface that naming a handle type of maxon's that nothing here declares is, or
+// none for a name that is no such type.
+export function rawAbsentTypeSurface(name String) returns table.Option with RawSurface
+	if name == "__ManagedPages" 'rawManagedPages'
+		return table.Option.some(RawSurface.make("the raw page-reservation handle type is nameable", instead: "it has no public replacement"))
+	end 'rawManagedPages'
+	if name == "__ManagedHandle" 'rawManagedHandle'
+		return table.Option.some(RawSurface.make("the raw OS handle type is nameable", instead: "it has no public replacement"))
+	end 'rawManagedHandle'
+	if name == "__ManagedPin" 'rawManagedPin'
+		return table.Option.some(RawSurface.make("the raw machine-pin handle type is nameable", instead: "use 'MachinePin'"))
+	end 'rawManagedPin'
+	return table.Option.none
+end 'rawAbsentTypeSurface'
+
 // rawCallInstead is what a program calls in place of a static function of a record of the table whose calls are raw, or
 // none for a function of any other owner.
 export function rawCallInstead(b Builtins, owner TypeID, name String) returns table.Option with String

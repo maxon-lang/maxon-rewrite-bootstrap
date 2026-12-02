@@ -87,6 +87,17 @@ var rawLibraryTypes = []struct {
 	{"__ManagedDirectory", "stdlib/system/filepath/managedDirectory.maxon", []string{"resolve"}, rawSurface{What: "the raw OS directory type is nameable", Instead: "use 'Directory' or 'FilePath'"}},
 }
 
+// rawAbsentTypes are the handle types of maxon's raw surface that nothing here declares: a module outside the library tiers that
+// names one is refused for naming it (E3185), as maxon refuses it, rather than for a type or an intrinsic nothing declares.
+var rawAbsentTypes = []struct {
+	Name  string
+	Named rawSurface
+}{
+	{"__ManagedPages", rawSurface{What: "the raw page-reservation handle type is nameable", Instead: "it has no public replacement"}},
+	{"__ManagedHandle", rawSurface{What: "the raw OS handle type is nameable", Instead: "it has no public replacement"}},
+	{"__ManagedPin", rawSurface{What: "the raw machine-pin handle type is nameable", Instead: "use 'MachinePin'"}},
+}
+
 // stdAlias is a built-in ranged alias of maxon's stdlib (`Count`, `ExitCode`...), which the rows of the table name and
 // so is declared before them: its name, the Builtins field that holds it, and the Maxon expressions of its bounds.
 type stdAlias struct {

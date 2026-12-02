@@ -687,6 +687,7 @@ function chainNamesNothing(c Checker, p ast.Project, ms ast.ModuleState, head as
 	let written = "{qualifier}.{ast.memberExprName(ms.tree(), id: callee)}"
 	let off = offsetOf(c, p: p, ms: ms, node: call)
 	if isReservedName(name) 'reserved'
+		if refusesAbsentRawType(c, p: p, ms: ms, head: head, errs: errs) then return true
 		checkFail(c.modID, off: off, code: diag.errUnknownFunction, msg: diag.undefinedReservedFunction(written), errs: errs)
 		return true
 	end 'reserved'
