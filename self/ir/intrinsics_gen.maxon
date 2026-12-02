@@ -192,6 +192,7 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayTakeSlot 'intrArrayTakeSlot'
 		return lowerArrayTakeSlot(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayTakeSlot'
+	if op == ast.Intrinsic.intrTableCreate then return lowerTableCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTablePush then return lowerTablePush(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTableCheck then return lowerTableCheck(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayAwaitAny 'intrArrayAwaitAny'
@@ -1471,6 +1472,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayClearSlot then return false
 	if op == ast.Intrinsic.intrArrayFillSlot then return false
 	if op == ast.Intrinsic.intrArrayTakeSlot then return false
+	if op == ast.Intrinsic.intrTableCreate then return false
 	if op == ast.Intrinsic.intrTablePush then return false
 	if op == ast.Intrinsic.intrTableCheck then return false
 	if op == ast.Intrinsic.intrArrayAwaitAny then return false

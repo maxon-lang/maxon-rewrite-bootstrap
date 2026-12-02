@@ -5579,8 +5579,9 @@ can say where it comes from and how to get it back. Every copy decision goes thr
 `Table with (K, T)` is a grow-only array whose elements are named by keys of a type of their own, which the range analysis
 proves without a test (`self/check/ranges.maxon`). The key `K` is a ranged typealias that implements the built-in `TableKey`
 over its whole range, `int(0 to i64.max)` (`typealias NodeKey = int(0 to i64.max) implements TableKey`): a word, up to the
-largest length, so every count a push gives is a key. Any other key is `E3005`, so no plain integer indexes a table. A table is an array underneath, the same box and layout. Its operations are `Table.create(0)` (through a typealias of the
-instance, as an array's), `count()`, `isEmpty()`, `reserve(n)`, `push(value)`, which gives the key of the element it added,
+largest length, so every count a push gives is a key. Any other key is `E3005`, so no plain integer indexes a table. A table is an array underneath, the same box and layout. Its operations are `Table.create()`, which makes an empty table
+(through a typealias of the instance, as an array's; there is no `create(n)`, since an element a table held from the start
+would have a key nobody was given), `count()`, `isEmpty()`, `reserve(n)`, `push(value)`, which gives the key of the element it added,
 `get(k)`, which lends the element, `set(k, value: v)`, and `try t.check(k)`, which gives `k` as a key of `t` where it is below
 the count and fails with `ArrayError.indexOutOfBounds` otherwise; `for x in t` lends each element as an array's loop does. Nothing
 removes an element or shrinks a table, so a key it gave stays one of its keys while the table lives; replacing the table whole
@@ -5592,10 +5593,17 @@ that leaves on a failure, in the body of `for k in t.keys()`, which counts the k
 and holds no borrow of the table, so the body may push to it (the key loop becomes `0 upto t.keys()`, `keys()` reading the
 count), and in a function whose receiver, parameters and their fields, to the depth the analysis follows, hold exactly one table
 of a key parameter's type: the parameter is tied to it, a precondition `requires k < t.count()` that the function states with no
-line of its own and every call proves (`E3976`). Where two tables of the key are there, a `requires` line names the table. What
-the analysis knows of a table's count is forgotten where a call may change the table (a `mutates` argument that holds it), as
-for any place, since such a call may replace the table whole; a key stored in a record is not known to be the table's, and is
-converted with `check`.
+line of its own and every call proves (`E3976`). Where two tables of the key are there, a `requires` line names the table. A call
+that takes the table, or a record that holds it, to change (a `mutates` argument or receiver) keeps what is known of the count
+that the table's growth cannot falsify, so a key known before it stays one after it, where the function it calls never replaces
+the table: a table shrinks only by being replaced whole. The declare stage infers that of each parameter and receiver taken
+`mutates` that holds a table to the depth the analysis follows (`check.inferKeptTables`, `ParamFlag.keepsTables`,
+`FuncEntry.selfKeepsTables`, carried to other modules in the entry, as `diverges` is): the body assigns no place of it that
+holds a table, and gives such a place to no call but a table's own methods, a parameter or receiver taken to read, or one so
+marked, rounds unmarking until none changes, so functions that pass it to each other keep it. A call it cannot name before the
+bodies are typed (a function value, an interface's method, a method of a generic type), a function with no body, a `sets`
+parameter and a field of a generic type all count as a replacement, which ends what was known, as for any place. A key stored in
+a record is not known to be the table's, and is converted with `check`.
 
 ### Extensions
 

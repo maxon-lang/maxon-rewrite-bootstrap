@@ -306,6 +306,26 @@ function effectsAt(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, ef
 	end 'place'
 end 'effectsAt'
 
+// effectsChanged notes that the body may change what e names, if it names a place the analysis follows, but for the tables in
+// it where keepsTables says the call only grows them, as the walk's rangeChangedAt decides it.
+function effectsChanged(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, keepsTables bool, mutates scans LoopScans)
+	match consumes rangePlaceOf(r, p: p, ms: ms, e: e) 'place'
+		some(place) then scanChanged(p, ms: ms, place: place, t: typeOf(r, e: e), keepsTables: keepsTables, scans: scans)
+		none then break
+	end 'place'
+end 'effectsChanged'
+
+function scanChanged(p ast.Project, ms ast.ModuleState, place Place, t ast.TypeID, keepsTables bool, mutates scans LoopScans)
+	if keepsTables 'keeps'
+		let tables = tablesWithin(p, ms: ms, place: place, t: t)
+		if tables.count() > 0 'tables'
+			scans.changeKeeping(place, tables: tables)
+			return
+		end 'tables'
+	end 'keeps'
+	scans.change(place, effect: ast.CountEffect.countChange)
+end 'scanChanged'
+
 function effectsOfMember(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, mutates scans LoopScans)
 	if r.typing.names.has(e as Count) or ast.memberOfType(memberInfoOf(r, e: e).kind) then return
 	effectsOfExpr(r, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e), scans: scans)
@@ -333,12 +353,15 @@ function effectsOfCall(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	for i in 0 upto call.ordered.count() 'args'
 		let a = call.ordered.get(i)
 		if a != 0 then effectsOfExpr(r, p: p, ms: ms, e: a, scans: scans)
-		if argumentChanges(call, i: i) 'changes'
-			effectsAt(r, p: p, ms: ms, e: a, effect: ast.CountEffect.countChange, scans: scans)
-		end 'changes'
+		if argumentChanges(call, i: i) then effectsChanged(r, p: p, ms: ms, e: a, keepsTables: argumentKeepsTables(call, i: i), scans: scans)
 	end 'args'
 	if receiverChanges(call, receiver: receiver) 'receiverChanges'
-		effectsAt(r, p: p, ms: ms, e: receiver, effect: receiverEffect(p, ms: ms, info: call, receiverType: typeOf(r, e: receiver)), scans: scans)
+		let effect = receiverEffect(p, ms: ms, info: call, receiverType: typeOf(r, e: receiver))
+		if effect == ast.CountEffect.countChange 'unknown'
+			effectsChanged(r, p: p, ms: ms, e: receiver, keepsTables: receiverKeepsTables(p, ms: ms, info: call), scans: scans)
+		end 'unknown' else 'known'
+			effectsAt(r, p: p, ms: ms, e: receiver, effect: effect, scans: scans)
+		end 'known'
 	end 'receiverChanges'
 end 'effectsOfCall'
 

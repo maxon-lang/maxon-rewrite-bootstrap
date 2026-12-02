@@ -26,7 +26,7 @@ function tied(t Nodes, k NodeKey) returns Count
 end 'tied'
 
 function main() returns ExitCode
-	var t = Nodes.create(0)
+	var t = Nodes.create()
 	let k = t.push(3)
 	let first = tied(t, k: k)
 	print("{first} {pushed(t, v: 5)} {walked(t)}\n")

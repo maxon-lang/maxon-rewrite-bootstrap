@@ -568,12 +568,12 @@ function rangeCallExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 	end 'receiver'
 	let access = chosen != ast.Intrinsic.intrNone
 	for i in 0 upto call.ordered.count() 'changes'
-		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered.get(i))
+		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered.get(i), keepsTables: argumentKeepsTables(call, i: i))
 	end 'changes'
 	if receiverChanges(call, receiver: receiver) 'receiverChanges'
 		var effect = ast.intrinsicCountEffect(chosen)
 		if not access then effect = receiverEffect(p, ms: ms, info: call, receiverType: typeOf(r, e: receiver))
-		rangeReceiverChanged(r, p: p, ms: ms, e: receiver, effect: effect)
+		rangeReceiverChanged(r, p: p, ms: ms, e: receiver, effect: effect, keepsTables: receiverKeepsTables(p, ms: ms, info: call))
 	end 'receiverChanges'
 	if access then return rangeTyped(r, p: p, ms: ms, e: e)
 	let err = callErrorType(p, ms: ms, info: call)
@@ -626,7 +626,7 @@ function rangeAsyncCall(mutates r Ranges, p ast.Project, ms ast.ModuleState, e a
 	end 'args'
 	rangeProvePreconditions(r, p: p, ms: ms, e: e, info: call, receiver: ast.callReceiver(ms.tree(), e: e, kind: call.kind), since: sinceArgs)
 	for i in 0 upto call.ordered.count() 'changes'
-		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered.get(i))
+		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered.get(i), keepsTables: argumentKeepsTables(call, i: i))
 	end 'changes'
 end 'rangeAsyncCall'
 
@@ -635,6 +635,17 @@ end 'rangeAsyncCall'
 function argumentChanges(info ast.CallInfo, i Count) returns bool
 	return info.ordered[i] != 0 and i < info.paramSpecs.count() and ast.isByAddress(info.paramSpecs.get(i).conv)
 end 'argumentChanges'
+
+// argumentKeepsTables is whether the function a call names never replaces a table of what its argument i names
+// (ast.ParamFlag.keepsTables).
+function argumentKeepsTables(info ast.CallInfo, i Count) returns bool
+	return i < info.paramSpecs.count() and info.paramSpecs.get(i).has(ast.ParamFlag.keepsTables)
+end 'argumentKeepsTables'
+
+// receiverKeepsTables is whether the method a call names never replaces a table of its receiver (FuncEntry.selfKeepsTables).
+function receiverKeepsTables(p ast.Project, ms ast.ModuleState, info ast.CallInfo) returns bool
+	return info.fn != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).selfKeepsTables
+end 'receiverKeepsTables'
 
 // receiverChanges is whether a call may change its receiver, in the way receiverEffect says.
 function receiverChanges(info ast.CallInfo, receiver ast.NodeID) returns bool
@@ -984,10 +995,11 @@ function receiverEffect(p ast.Project, ms ast.ModuleState, info ast.CallInfo, re
 	return ast.intrinsicCountEffect(info.intrinsic)
 end 'receiverEffect'
 
-// rangeReceiverChanged is a receiver that a call changes with the count effect effect, if it names a place.
-function rangeReceiverChanged(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, effect ast.CountEffect)
+// rangeReceiverChanged is a receiver that a call changes with the count effect effect, if it names a place, keeping its
+// tables where keepsTables says the call does.
+function rangeReceiverChanged(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, effect ast.CountEffect, keepsTables bool)
 	if effect == ast.CountEffect.countChange 'unknown'
-		rangeChangedAt(r, p: p, ms: ms, e: e)
+		rangeChangedAt(r, p: p, ms: ms, e: e, keepsTables: keepsTables)
 		return
 	end 'unknown'
 	match consumes rangePlaceOf(r, p: p, ms: ms, e: e) 'place'
@@ -996,13 +1008,51 @@ function rangeReceiverChanged(mutates r Ranges, p ast.Project, ms ast.ModuleStat
 	end 'place'
 end 'rangeReceiverChanged'
 
-// rangeChangedAt is an expression that a call may change, if it names a place.
-function rangeChangedAt(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID)
+// rangeChangedAt is an expression that a call may change, if it names a place: where the call keeps its tables, it may only
+// grow them, which leaves what is known of their counts that growth cannot falsify (inferKeptTables).
+function rangeChangedAt(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, keepsTables bool)
 	match consumes rangePlaceOf(r, p: p, ms: ms, e: e) 'place'
-		some(place) then rangeChanged(r, p: p, ms: ms, place: place, t: typeOf(r, e: e))
+		some(place) then rangeChangedKeeping(r, p: p, ms: ms, place: place, t: typeOf(r, e: e), keepsTables: keepsTables)
 		none then break
 	end 'place'
 end 'rangeChangedAt'
+
+function rangeChangedKeeping(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, t ast.TypeID, keepsTables bool)
+	if keepsTables 'keeps'
+		let tables = tablesWithin(p, ms: ms, place: place, t: t)
+		if tables.count() > 0 'tables'
+			if not rangeTouch(r, place: place) then return
+			let st = r.st
+			r.states.list[st].keepTables(place, tables: tables)
+			return
+		end 'tables'
+	end 'keeps'
+	rangeChanged(r, p: p, ms: ms, place: place, t: t)
+end 'rangeChangedKeeping'
+
+// tablesWithin are the places of the tables that the place of the type t is or holds in its fields, to the depth the analysis
+// follows.
+function tablesWithin(p ast.Project, ms ast.ModuleState, place Place, t ast.TypeID) returns PlaceList
+	var tables = PlaceList.create(0)
+	addTablesWithin(p, ms: ms, place: place, t: t, tables: tables)
+	return tables
+end 'tablesWithin'
+
+function addTablesWithin(p ast.Project, ms ast.ModuleState, place Place, t ast.TypeID, mutates tables PlaceList)
+	if t == ast.noType then return
+	let content = ast.contentType(ms.types, reads: p.types, t: t)
+	if ast.isTableType(ms.types, reads: p.types, t: content) 'table'
+		tables.push(place.clone())
+		return
+	end 'table'
+	if ast.typeKind(ms.types, reads: p.types, t: content) != ast.TypeKind.record or ast.typeEntry(ms.types, reads: p.types, t: content).typeArgs.count() > 0 then return
+	for (f, field) in ast.typeEntry(ms.types, reads: p.types, t: content).fields.enumerated() 'fields'
+		match consumes placeField(place, field: f as Count) 'field'
+			some(inner) then addTablesWithin(p, ms: ms, place: inner, t: field.ty, tables: tables)
+			none then return
+		end 'field'
+	end 'fields'
+end 'addTablesWithin'
 
 function rangeCondExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Span
 	return rangeCondValue(r, p: p, ms: ms, e: e, target: Option.none, t: typeOf(r, e: e))

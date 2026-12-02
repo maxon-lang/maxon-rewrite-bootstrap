@@ -153,15 +153,28 @@ union Gone
 	besides(collection Place)
 	// apart are the places that overlap a place but the place itself, whose facts a move by a known amount keeps.
 	apart(place Place)
+	// sparing are the places that overlap a place but the counts of the tables in it, which a call that keeps its tables
+	// leaves to grow (keepTables).
+	sparing(place Place, tables PlaceList)
 
 	function isGone(p Place) returns bool
 		return match self 'rule'
 			overlapping(q) gives q.overlaps(p)
 			besides(q) gives q.overlaps(p) and not p.isCountOf(q)
 			apart(q) gives q.overlaps(p) and not q.same(p)
+			sparing(q, tables) gives q.overlaps(p) and not isCountOfAny(p, tables: tables)
 		end 'rule'
 	end 'isGone'
 end 'Gone'
+
+// isCountOfAny is whether the place p is the count of one of the tables.
+function isCountOfAny(p Place, tables PlaceList) returns bool
+	if not p.counted then return false
+	for table in tables 'tables'
+		if p.isCountOf(table) then return true
+	end 'tables'
+	return false
+end 'isCountOfAny'
 
 // RangeState is what the analysis knows at a point of a function: the span of each integer local by its slot, the spans
 // of the fields a condition narrowed, how places compare, or that no path reaches the point. A state that something keeps
@@ -536,6 +549,16 @@ type RangeState
 		relations.truncate(keptRelations)
 	end 'keepThrough'
 
+	// keepTables is a place that a call changes but for the tables in it, which it may only grow: a fact that has a table's
+	// count on the side it grows from stays, as its lowest does, and every other fact on the place goes.
+	function keepTables(mutates self, holder Place, tables PlaceList)
+		if dead then return
+		for table in tables 'tables'
+			self.widenCount(table, grows: true)
+		end 'tables'
+		self.drop(Gone.sparing(holder.clone(), tables: tables.clone()))
+	end 'keepTables'
+
 	// shiftCount is a count that moves by exactly delta: every fact on it moves with it.
 	function shiftCount(mutates self, holder Place, by ast.I128)
 		self.drop(Gone.besides(holder.clone()))
@@ -565,10 +588,17 @@ type PlaceEffect
 	export var at as Place
 	export var effect as ast.CountEffect
 	export var opaque as bool
+	// spared are the tables in the place whose counts a change of it leaves alone, which effects of their own grow.
+	export var spared as PlaceList
 
 	static function make(consumes at Place, effect ast.CountEffect, opaque bool) returns PlaceEffect
-		return PlaceEffect{at: at, effect: effect, opaque: opaque}
+		return PlaceEffect{at: at, effect: effect, opaque: opaque, spared: PlaceList.create(0)}
 	end 'make'
+
+	// touches is whether the effect, of code the scan can name, changes the place q.
+	function touches(q Place) returns bool
+		return not opaque and at.overlaps(q) and not isCountOfAny(q, tables: spared)
+	end 'touches'
 end 'PlaceEffect'
 
 typealias PlaceEffectList = Array with PlaceEffect
@@ -628,6 +658,16 @@ type LoopScans
 		effects.push(PlaceEffect.make(place.clone(), effect: effect, opaque: false))
 	end 'change'
 
+	// changeKeeping notes that the body may change the place but for the tables in it, which it may only grow.
+	function changeKeeping(mutates self, place Place, tables PlaceList)
+		var effect = PlaceEffect.make(place.clone(), effect: ast.CountEffect.countChange, opaque: false)
+		effect.spared = tables.clone()
+		effects.push(effect)
+		for table in tables 'tables'
+			effects.push(PlaceEffect.make(table.clone(), effect: ast.CountEffect.countGrow, opaque: false))
+		end 'tables'
+	end 'changeKeeping'
+
 	// opaque notes code that may change whatever may be assigned, in ways the scan cannot name.
 	function opaque(mutates self)
 		effects.push(PlaceEffect.make(Place.local(0 as Count), effect: ast.CountEffect.countChange, opaque: true))
@@ -651,7 +691,7 @@ type LoopScans
 		for (i, e) in effects.enumerated() 'effects'
 			if i < scan.first or i >= scan.past then continue 'effects'
 			if e.opaque and (try mutable.get(q.root) otherwise 1) != 0 then return Option.none
-			if not e.opaque and e.at.overlaps(q) then n = try n + 1 otherwise panic("ranges: more effects than memory")
+			if e.touches(q) then n = try n + 1 otherwise panic("ranges: more effects than memory")
 		end 'effects'
 		return Option.some(n)
 	end 'writesTo'
@@ -662,9 +702,9 @@ type LoopScans
 			var one = ast.CountEffect.countKeep
 			if effects[i].opaque 'opaque'
 				if mutable[q.root] != 0 then one = ast.CountEffect.countChange
-			end 'opaque' else if q.isCountOf(effects[i].at) 'count'
+			end 'opaque' else if q.isCountOf(effects[i].at) and not isCountOfAny(q, tables: effects[i].spared) 'count'
 				one = loopDirection(effects[i].effect)
-			end 'count' else if effects[i].at.overlaps(q) 'overlaps'
+			end 'count' else if effects[i].touches(q) 'overlaps'
 				one = ast.CountEffect.countChange
 			end 'overlaps'
 			out = mergedDirection(out, b: one)

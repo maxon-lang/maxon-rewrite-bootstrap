@@ -9,8 +9,8 @@ function at(t Nodes, k NodeKey) returns Count
 end 'at'
 
 function main() returns ExitCode
-	var a = Nodes.create(0)
-	var b = Nodes.create(0)
+	var a = Nodes.create()
+	var b = Nodes.create()
 	_ = a.push(1)
 	let k = a.push(2)
 	print("{at(b, k: k)}\n")

@@ -251,13 +251,16 @@ export enum ParamFlag
 	refused
 	lazy
 	anyArray
+	// keepsTables is a parameter taken to change whose tables the function never replaces, to the depth the range analysis
+	// follows: a call keeps what is known of their counts that their growth cannot falsify (check.inferKeptTables).
+	keepsTables
 end 'ParamFlag'
 
 export typealias ParamFlags = bits(64)
 
 let noParamFlags = 0 as ParamFlags
 
-let allParamFlags = 511 as ParamFlags
+let allParamFlags = 1023 as ParamFlags
 
 // paramFlag is the bit of the flag in ParamSpec.flags.
 function paramFlag(flag ParamFlag) returns ParamFlags
@@ -690,6 +693,9 @@ export type FuncEntry
 	// clause, no return anywhere, and its last statement is a throw. A call statement of such a function ends its block.
 	export var diverges as bool
 	export var alwaysThrows as bool
+	// selfKeepsTables is, for a method that takes its receiver to change, whether it never replaces a table of the receiver,
+	// as ParamFlag.keepsTables says of a parameter.
+	export var selfKeepsTables as bool
 	// throwsUndeclared is, for a requirement of an interface, whether its throws clause names no declared error, which maxon
 	// refuses at each conformer rather than at the requirement.
 	export var throwsUndeclared as bool
@@ -705,7 +711,7 @@ export type FuncEntry
 	export var takesCount as bool
 
 	export static function make(consumes name String, consumes visibility String, module diag.ModuleID, nodeID NodeID) returns FuncEntry
-		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, endNode: 0 as NodeID, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, throwsUndeclared: false, preconditions: RequireTermList.create(0), level: CpuLevel.baseline, takesCount: false}
+		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, endNode: 0 as NodeID, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, selfKeepsTables: false, throwsUndeclared: false, preconditions: RequireTermList.create(0), level: CpuLevel.baseline, takesCount: false}
 	end 'make'
 end 'FuncEntry'
 
@@ -2551,6 +2557,21 @@ export function markDiverges(mutates ft FuncSlot, f FuncID)
 	let i = funcIndex(ft, f: f)
 	(try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).diverges = true
 end 'markDiverges'
+
+// markKeepsTables records whether the function f, of a list of the slot ft that the task writes, keeps the tables of its
+// parameter at index, or of its receiver where index is selfIndex (check.inferKeptTables), where markDiverges writes.
+export function markKeepsTables(mutates ft FuncSlot, f FuncID, index Count, keeps bool)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	if index == selfIndex 'receiver'
+		(try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).selfKeepsTables = keeps
+		return
+	end 'receiver'
+	(try (try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).params.get(index) otherwise panic("the parameter {index} of a function is not in its entry")).set(ParamFlag.keepsTables, on: keeps)
+end 'markKeepsTables'
+
+// selfIndex is the index that names a method's receiver among its parameters, past any parameter's.
+export let selfIndex = 18446744073709551615 as Count
 
 // heldFuncEntry is the entry of the function f, of the slot ft that the task holds, in whichever segment it is.
 function heldFuncEntry(ft FuncSlot, f FuncID) returns borrowed FuncEntry

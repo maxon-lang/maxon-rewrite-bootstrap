@@ -841,7 +841,7 @@ function rangeForEach(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast
 	// A walk of a drain leaves the array at count 0 however it ends, a failure out of the body included, and the body cannot
 	// name the array, so it shrinks from the start.
 	if walksDrain(r, s: s) 'drained'
-		rangeReceiverChanged(r, p: p, ms: ms, e: ast.forStmtFrom(ms.tree(), id: s), effect: ast.CountEffect.countShrink)
+		rangeReceiverChanged(r, p: p, ms: ms, e: ast.forStmtFrom(ms.tree(), id: s), effect: ast.CountEffect.countShrink, keepsTables: false)
 	end 'drained'
 	rangeLoopTop(r, p: p, ms: ms, s: s)
 	let top = rangeKeep(r)

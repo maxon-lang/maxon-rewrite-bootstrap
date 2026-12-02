@@ -601,6 +601,12 @@ export function lowerArrayPush(mutates l Lowerer, p ast.Project, mutates ms ast.
 	return konst(l, value: 0 as Word)
 end 'lowerArrayPush'
 
+// lowerTableCreate is a new table, which holds no element.
+function lowerTableCreate(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let none = konst(l, value: 0 as Word)
+	return arrayZeroed(l, p: p, ms: ms, c: c, count: none)
+end 'lowerTableCreate'
+
 // lowerTablePush adds an element after a table's last and gives its key, the count before the push.
 function lowerTablePush(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)

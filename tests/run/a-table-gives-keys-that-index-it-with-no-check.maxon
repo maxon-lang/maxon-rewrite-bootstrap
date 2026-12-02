@@ -18,7 +18,7 @@ type Tree
 	var nodes as Nodes
 
 	static function new() returns Tree
-		return Tree{nodes: Nodes.create(0)}
+		return Tree{nodes: Nodes.create()}
 	end 'new'
 
 	function kindOf(k NodeKey) returns Count
@@ -62,7 +62,7 @@ function main() returns ExitCode
 	let far = 9 as NodeKey
 	let missing = try t.nodes.check(far) otherwise 0 as NodeKey
 	print("missing {missing}\n")
-	var u = Nodes.create(0)
+	var u = Nodes.create()
 	_ = u.push(Node.make(5, parent: 0 as NodeKey))
 	let mine = u.push(Node.make(6, parent: 0 as NodeKey))
 	print("{kindIn(t.nodes, b: u, k: mine)}\n")

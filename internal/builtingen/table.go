@@ -1217,7 +1217,8 @@ var tableFunctions = []function{
 	// and check, which gives a key of another table's as one of this one's, or fails. Its get and set have no checked form:
 	// a key that the range analysis does not prove one of the table's is refused (E3057), and check converts it. It only
 	// grows: nothing removes an element or shrinks it, so a key it gave stays one of its keys while the table lives.
-	{Owner: "Table", Name: "create", Static: true, Params: []string{"count ElementIndex"}, Result: "Self", Intrinsic: "ArrayCreate", Checked: true},
+	// create makes an empty table: an element it held from the start would have a key that nobody was given.
+	{Owner: "Table", Name: "create", Static: true, Result: "Self", Intrinsic: "TableCreate"},
 	{Owner: "Table", Name: "count", Result: "Count", Intrinsic: "ArrayCount", Measure: measureCount},
 	{Owner: "Table", Name: "isEmpty", Result: "Bool", Intrinsic: "ArrayIsEmpty", Measure: measureIsEmpty},
 	{Owner: "Table", Name: "get", Params: []string{"key K"}, Result: "Element", Lends: true, Place: true, Intrinsic: "ArrayGetProven", Requires: requiresIndexBelow},

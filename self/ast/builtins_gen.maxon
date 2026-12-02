@@ -408,6 +408,7 @@ export enum Intrinsic
 	intrArrayClearSlot
 	intrArrayFillSlot
 	intrArrayTakeSlot
+	intrTableCreate
 	intrTablePush
 	intrTableCheck
 	intrArrayAwaitAny
@@ -1104,6 +1105,7 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayClearSlot or
 		intrArrayFillSlot or
 		intrArrayTakeSlot or
+		intrTableCreate or
 		intrTablePush or
 		intrTableCheck or
 		intrArrayAwaitAny or
@@ -1694,6 +1696,7 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArrayViewReadWord16Proven or
 		intrArrayEmptySlots or
 		intrArrayIsFilled or
+		intrTableCreate or
 		intrTableCheck or
 		intrArrayAwaitAny or
 		intrArrayLendSlot or
@@ -2280,6 +2283,7 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayClearSlot or
 		intrArrayFillSlot or
 		intrArrayTakeSlot or
+		intrTableCreate or
 		intrTablePush or
 		intrTableCheck or
 		intrArrayAwaitAny or
@@ -2827,6 +2831,7 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayClearSlot or
 		intrArrayFillSlot or
 		intrArrayTakeSlot or
+		intrTableCreate or
 		intrTablePush or
 		intrTableCheck or
 		intrArrayAwaitAny or
@@ -4539,42 +4544,40 @@ end 'declareSlotArrayMethods'
 
 function declareTableMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty1 = selfType(tt, reads: reads, declTy: b.tableOrigin)
-	var ps2 = ParamSpecList.create(0)
-	ps2.push(ParamSpec.make("count", ty: b.elementIndexTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayCreate, name: "create", isStatic: true, selfConv: Convention.convLet, ret: ty1, params: ps2, listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrTableCreate, name: "create", isStatic: true, selfConv: Convention.convLet, ret: ty1, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayCount, name: "count", isStatic: false, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayIsEmpty, name: "isEmpty", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
-	let p3 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 0)
-	let p4 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
-	var ps5 = ParamSpecList.create(0)
-	ps5.push(ParamSpec.make("key", ty: p4, conv: Convention.convLet))
-	let f6 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayGetProven, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p3, params: ps5, listed: true)
-	lendBuiltinResult(ft, f: f6)
-	lendBuiltinPlace(ft, f: f6)
-	let p7 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
-	let p8 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 0)
-	var ps9 = ParamSpecList.create(0)
-	ps9.push(ParamSpec.make("key", ty: p7, conv: Convention.convLet))
-	ps9.push(ParamSpec.make("value", ty: p8, conv: Convention.convConsumes))
-	let f10 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArraySetProven, name: "set", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps9, listed: true)
-	let p11 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 0)
-	boundBuiltin(ft, f: f10, param: p11, iface: b.droppableTy)
-	let p12 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
-	let p13 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 0)
-	var ps14 = ParamSpecList.create(0)
-	ps14.push(ParamSpec.make("value", ty: p13, conv: Convention.convConsumes))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrTablePush, name: "push", isStatic: false, selfConv: Convention.convMutates, ret: p12, params: ps14, listed: true)
+	let p2 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 0)
+	let p3 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
+	var ps4 = ParamSpecList.create(0)
+	ps4.push(ParamSpec.make("key", ty: p3, conv: Convention.convLet))
+	let f5 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayGetProven, name: "get", isStatic: false, selfConv: Convention.convLet, ret: p2, params: ps4, listed: true)
+	lendBuiltinResult(ft, f: f5)
+	lendBuiltinPlace(ft, f: f5)
+	let p6 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
+	let p7 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 0)
+	var ps8 = ParamSpecList.create(0)
+	ps8.push(ParamSpec.make("key", ty: p6, conv: Convention.convLet))
+	ps8.push(ParamSpec.make("value", ty: p7, conv: Convention.convConsumes))
+	let f9 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArraySetProven, name: "set", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps8, listed: true)
+	let p10 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 0)
+	boundBuiltin(ft, f: f9, param: p10, iface: b.droppableTy)
+	let p11 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
+	let p12 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 0)
+	var ps13 = ParamSpecList.create(0)
+	ps13.push(ParamSpec.make("value", ty: p12, conv: Convention.convConsumes))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrTablePush, name: "push", isStatic: false, selfConv: Convention.convMutates, ret: p11, params: ps13, listed: true)
+	let p14 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
 	let p15 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
-	let p16 = typeParamOf(tt, reads: reads, t: b.tableOrigin, index: 1)
-	var ps17 = ParamSpecList.create(0)
-	ps17.push(ParamSpec.make("key", ty: p16, conv: Convention.convLet))
-	let f18 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrTableCheck, name: "check", isStatic: false, selfConv: Convention.convLet, ret: p15, params: ps17, listed: true)
-	builtinThrows(ft, f: f18, errTy: b.arrayErrorTy)
-	let f19 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayCount, name: "keys", isStatic: false, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: false)
-	b.tableKeysFunc = f19
-	var ps20 = ParamSpecList.create(0)
-	ps20.push(ParamSpec.make("minCapacity", ty: b.elementIndexTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayReserve, name: "reserve", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps20, listed: true)
+	var ps16 = ParamSpecList.create(0)
+	ps16.push(ParamSpec.make("key", ty: p15, conv: Convention.convLet))
+	let f17 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrTableCheck, name: "check", isStatic: false, selfConv: Convention.convLet, ret: p14, params: ps16, listed: true)
+	builtinThrows(ft, f: f17, errTy: b.arrayErrorTy)
+	let f18 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayCount, name: "keys", isStatic: false, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: false)
+	b.tableKeysFunc = f18
+	var ps19 = ParamSpecList.create(0)
+	ps19.push(ParamSpec.make("minCapacity", ty: b.elementIndexTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.tableOrigin, op: Intrinsic.intrArrayReserve, name: "reserve", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps19, listed: true)
 end 'declareTableMethods'
 
 function declareFixedArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)

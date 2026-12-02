@@ -205,348 +205,350 @@ function checkIntrinsicArgs(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	if op == ast.Intrinsic.intrArrayIsFilled or op == ast.Intrinsic.intrArrayClearSlot or op == ast.Intrinsic.intrArrayFillSlot or op == ast.Intrinsic.intrArrayTakeSlot 'signature13'
 		return
 	end 'signature13'
-	if op == ast.Intrinsic.intrTablePush or op == ast.Intrinsic.intrTableCheck or op == ast.Intrinsic.intrArrayLendSlot or op == ast.Intrinsic.intrCursorCreate 'signature14'
+	if op == ast.Intrinsic.intrTableCreate or op == ast.Intrinsic.intrTablePush or op == ast.Intrinsic.intrTableCheck or op == ast.Intrinsic.intrArrayLendSlot 'signature14'
 		return
 	end 'signature14'
-	if op == ast.Intrinsic.intrSlotArrayDropEmpty or op == ast.Intrinsic.intrFixedArrayFilled or op == ast.Intrinsic.intrFixedArrayCount or op == ast.Intrinsic.intrFixedArrayRefill 'signature15'
+	if op == ast.Intrinsic.intrCursorCreate or op == ast.Intrinsic.intrSlotArrayDropEmpty or op == ast.Intrinsic.intrFixedArrayFilled or op == ast.Intrinsic.intrFixedArrayCount 'signature15'
 		return
 	end 'signature15'
-	if op == ast.Intrinsic.intrArrayElementSize or op == ast.Intrinsic.intrManagedMemoryCreate or op == ast.Intrinsic.intrArraySwap or op == ast.Intrinsic.intrArraySlice 'signature16'
+	if op == ast.Intrinsic.intrFixedArrayRefill or op == ast.Intrinsic.intrArrayElementSize or op == ast.Intrinsic.intrManagedMemoryCreate or op == ast.Intrinsic.intrArraySwap 'signature16'
 		return
 	end 'signature16'
-	if op == ast.Intrinsic.intrCursorCurrent or op == ast.Intrinsic.intrCursorIndex or op == ast.Intrinsic.intrCursorAdvance or op == ast.Intrinsic.intrCursorRetreat 'signature17'
+	if op == ast.Intrinsic.intrArraySlice or op == ast.Intrinsic.intrCursorCurrent or op == ast.Intrinsic.intrCursorIndex or op == ast.Intrinsic.intrCursorAdvance 'signature17'
 		return
 	end 'signature17'
-	if op == ast.Intrinsic.intrCursorSeek or op == ast.Intrinsic.intrCursorPeek or op == ast.Intrinsic.intrStringCursorCreate or op == ast.Intrinsic.intrStringCursorCurrent 'signature18'
+	if op == ast.Intrinsic.intrCursorRetreat or op == ast.Intrinsic.intrCursorSeek or op == ast.Intrinsic.intrCursorPeek or op == ast.Intrinsic.intrStringCursorCreate 'signature18'
 		return
 	end 'signature18'
-	if op == ast.Intrinsic.intrStringCursorAdvance or op == ast.Intrinsic.intrGroupsCreate or op == ast.Intrinsic.intrGroupsCount or op == ast.Intrinsic.intrGroupsControl 'signature19'
+	if op == ast.Intrinsic.intrStringCursorCurrent or op == ast.Intrinsic.intrStringCursorAdvance or op == ast.Intrinsic.intrGroupsCreate or op == ast.Intrinsic.intrGroupsCount 'signature19'
 		return
 	end 'signature19'
-	if op == ast.Intrinsic.intrGroupsSetControl or op == ast.Intrinsic.intrGroupsFirst or op == ast.Intrinsic.intrGroupsSecond or op == ast.Intrinsic.intrGroupsPut 'signature20'
+	if op == ast.Intrinsic.intrGroupsControl or op == ast.Intrinsic.intrGroupsSetControl or op == ast.Intrinsic.intrGroupsFirst or op == ast.Intrinsic.intrGroupsSecond 'signature20'
 		return
 	end 'signature20'
-	if op == ast.Intrinsic.intrGroupsSetSecond or op == ast.Intrinsic.intrGroupsTakeFirst or op == ast.Intrinsic.intrGroupsTakeSecond or op == ast.Intrinsic.intrGroupsClear 'signature21'
+	if op == ast.Intrinsic.intrGroupsPut or op == ast.Intrinsic.intrGroupsSetSecond or op == ast.Intrinsic.intrGroupsTakeFirst or op == ast.Intrinsic.intrGroupsTakeSecond 'signature21'
 		return
 	end 'signature21'
-	if op == ast.Intrinsic.intrSlotKeyFromWord or op == ast.Intrinsic.intrSlotKeyWord or op == ast.Intrinsic.intrStringByteLength or op == ast.Intrinsic.intrStringByteAt 'signature22'
+	if op == ast.Intrinsic.intrGroupsClear or op == ast.Intrinsic.intrSlotKeyFromWord or op == ast.Intrinsic.intrSlotKeyWord or op == ast.Intrinsic.intrStringByteLength 'signature22'
 		return
 	end 'signature22'
-	if op == ast.Intrinsic.intrStringReadWord64 or op == ast.Intrinsic.intrStringReadWord64Proven or op == ast.Intrinsic.intrStringReadWord32 or op == ast.Intrinsic.intrStringReadWord32Proven 'signature23'
+	if op == ast.Intrinsic.intrStringByteAt or op == ast.Intrinsic.intrStringReadWord64 or op == ast.Intrinsic.intrStringReadWord64Proven or op == ast.Intrinsic.intrStringReadWord32 'signature23'
 		return
 	end 'signature23'
-	if op == ast.Intrinsic.intrStringReadWord16 or op == ast.Intrinsic.intrStringReadWord16Proven or op == ast.Intrinsic.intrWord64ByteSwapped or op == ast.Intrinsic.intrWord32ByteSwapped 'signature24'
+	if op == ast.Intrinsic.intrStringReadWord32Proven or op == ast.Intrinsic.intrStringReadWord16 or op == ast.Intrinsic.intrStringReadWord16Proven or op == ast.Intrinsic.intrWord64ByteSwapped 'signature24'
 		return
 	end 'signature24'
-	if op == ast.Intrinsic.intrWord16ByteSwapped or op == ast.Intrinsic.intrStringSliceBytes or op == ast.Intrinsic.intrStringToByteArray or op == ast.Intrinsic.intrStringFrom 'signature25'
+	if op == ast.Intrinsic.intrWord32ByteSwapped or op == ast.Intrinsic.intrWord16ByteSwapped or op == ast.Intrinsic.intrStringSliceBytes or op == ast.Intrinsic.intrStringToByteArray 'signature25'
 		return
 	end 'signature25'
-	if op == ast.Intrinsic.intrStringCStr or op == ast.Intrinsic.intrStringFromCString or op == ast.Intrinsic.intrStringBytes or op == ast.Intrinsic.intrStringCodepoints 'signature26'
+	if op == ast.Intrinsic.intrStringFrom or op == ast.Intrinsic.intrStringCStr or op == ast.Intrinsic.intrStringFromCString or op == ast.Intrinsic.intrStringBytes 'signature26'
 		return
 	end 'signature26'
-	if op == ast.Intrinsic.intrStringUtf16 or op == ast.Intrinsic.intrByteViewCreateIterator or op == ast.Intrinsic.intrByteViewCount or op == ast.Intrinsic.intrByteIteratorCurrent 'signature27'
+	if op == ast.Intrinsic.intrStringCodepoints or op == ast.Intrinsic.intrStringUtf16 or op == ast.Intrinsic.intrByteViewCreateIterator or op == ast.Intrinsic.intrByteViewCount 'signature27'
 		return
 	end 'signature27'
-	if op == ast.Intrinsic.intrByteIteratorAdvance or op == ast.Intrinsic.intrCodepointViewCreateIterator or op == ast.Intrinsic.intrCodepointViewCount or op == ast.Intrinsic.intrCodepointIteratorCurrent 'signature28'
+	if op == ast.Intrinsic.intrByteIteratorCurrent or op == ast.Intrinsic.intrByteIteratorAdvance or op == ast.Intrinsic.intrCodepointViewCreateIterator or op == ast.Intrinsic.intrCodepointViewCount 'signature28'
 		return
 	end 'signature28'
-	if op == ast.Intrinsic.intrCodepointIteratorAdvance or op == ast.Intrinsic.intrUtf16ViewCreateIterator or op == ast.Intrinsic.intrUtf16ViewCount or op == ast.Intrinsic.intrUtf16IteratorCurrent 'signature29'
+	if op == ast.Intrinsic.intrCodepointIteratorCurrent or op == ast.Intrinsic.intrCodepointIteratorAdvance or op == ast.Intrinsic.intrUtf16ViewCreateIterator or op == ast.Intrinsic.intrUtf16ViewCount 'signature29'
 		return
 	end 'signature29'
-	if op == ast.Intrinsic.intrUtf16IteratorAdvance or op == ast.Intrinsic.intrStringIsEmpty or op == ast.Intrinsic.intrStringIsAscii or op == ast.Intrinsic.intrStringHasSingleByteGraphemes 'signature30'
+	if op == ast.Intrinsic.intrUtf16IteratorCurrent or op == ast.Intrinsic.intrUtf16IteratorAdvance or op == ast.Intrinsic.intrStringIsEmpty or op == ast.Intrinsic.intrStringIsAscii 'signature30'
 		return
 	end 'signature30'
-	if op == ast.Intrinsic.intrStringEquals or op == ast.Intrinsic.intrStringCount or op == ast.Intrinsic.intrStringContains or op == ast.Intrinsic.intrStringStartsWith 'signature31'
+	if op == ast.Intrinsic.intrStringHasSingleByteGraphemes or op == ast.Intrinsic.intrStringEquals or op == ast.Intrinsic.intrStringCount or op == ast.Intrinsic.intrStringContains 'signature31'
 		return
 	end 'signature31'
-	if op == ast.Intrinsic.intrStringEndsWith or op == ast.Intrinsic.intrStringFindFirst or op == ast.Intrinsic.intrStringFindLast or op == ast.Intrinsic.intrStringIndexAfter 'signature32'
+	if op == ast.Intrinsic.intrStringStartsWith or op == ast.Intrinsic.intrStringEndsWith or op == ast.Intrinsic.intrStringFindFirst or op == ast.Intrinsic.intrStringFindLast 'signature32'
 		return
 	end 'signature32'
-	if op == ast.Intrinsic.intrStringStartIndex or op == ast.Intrinsic.intrStringEndIndex or op == ast.Intrinsic.intrStringSlice or op == ast.Intrinsic.intrStringSliceLength 'signature33'
+	if op == ast.Intrinsic.intrStringIndexAfter or op == ast.Intrinsic.intrStringStartIndex or op == ast.Intrinsic.intrStringEndIndex or op == ast.Intrinsic.intrStringSlice 'signature33'
 		return
 	end 'signature33'
-	if op == ast.Intrinsic.intrStringReplace or op == ast.Intrinsic.intrStringReplaceFirst or op == ast.Intrinsic.intrStringToLower or op == ast.Intrinsic.intrStringToUpper 'signature34'
+	if op == ast.Intrinsic.intrStringSliceLength or op == ast.Intrinsic.intrStringReplace or op == ast.Intrinsic.intrStringReplaceFirst or op == ast.Intrinsic.intrStringToLower 'signature34'
 		return
 	end 'signature34'
-	if op == ast.Intrinsic.intrCharacterByteLength or op == ast.Intrinsic.intrCharacterBytes or op == ast.Intrinsic.intrCharacterCodepoints or op == ast.Intrinsic.intrCharacterCodepoint 'signature35'
+	if op == ast.Intrinsic.intrStringToUpper or op == ast.Intrinsic.intrCharacterByteLength or op == ast.Intrinsic.intrCharacterBytes or op == ast.Intrinsic.intrCharacterCodepoints 'signature35'
 		return
 	end 'signature35'
-	if op == ast.Intrinsic.intrCharacterAsciiValue or op == ast.Intrinsic.intrCharacterEquals or op == ast.Intrinsic.intrCharacterAdvanceBy or op == ast.Intrinsic.intrCharacterFromCodepoint 'signature36'
+	if op == ast.Intrinsic.intrCharacterCodepoint or op == ast.Intrinsic.intrCharacterAsciiValue or op == ast.Intrinsic.intrCharacterEquals or op == ast.Intrinsic.intrCharacterAdvanceBy 'signature36'
 		return
 	end 'signature36'
-	if op == ast.Intrinsic.intrStringCharAt or op == ast.Intrinsic.intrStringContainsCharacter or op == ast.Intrinsic.intrStringIndexCharIndex or op == ast.Intrinsic.intrStringIndexBytePos 'signature37'
+	if op == ast.Intrinsic.intrCharacterFromCodepoint or op == ast.Intrinsic.intrStringCharAt or op == ast.Intrinsic.intrStringContainsCharacter or op == ast.Intrinsic.intrStringIndexCharIndex 'signature37'
 		return
 	end 'signature37'
-	if op == ast.Intrinsic.intrFloatTrunc or op == ast.Intrinsic.intrFloatRound or op == ast.Intrinsic.intrFloatFloor or op == ast.Intrinsic.intrFloatCeil 'signature38'
+	if op == ast.Intrinsic.intrStringIndexBytePos or op == ast.Intrinsic.intrFloatTrunc or op == ast.Intrinsic.intrFloatRound or op == ast.Intrinsic.intrFloatFloor 'signature38'
 		return
 	end 'signature38'
-	if op == ast.Intrinsic.intrFloatSqrt or op == ast.Intrinsic.intrFloatAbs or op == ast.Intrinsic.intrFloatMin or op == ast.Intrinsic.intrFloatMax 'signature39'
+	if op == ast.Intrinsic.intrFloatCeil or op == ast.Intrinsic.intrFloatSqrt or op == ast.Intrinsic.intrFloatAbs or op == ast.Intrinsic.intrFloatMin 'signature39'
 		return
 	end 'signature39'
-	if op == ast.Intrinsic.intrExchange or op == ast.Intrinsic.intrCommandLineArgs or op == ast.Intrinsic.intrProcessEnvironmentVariable or op == ast.Intrinsic.intrProcessExecutablePath 'signature40'
+	if op == ast.Intrinsic.intrFloatMax or op == ast.Intrinsic.intrExchange or op == ast.Intrinsic.intrCommandLineArgs or op == ast.Intrinsic.intrProcessEnvironmentVariable 'signature40'
 		return
 	end 'signature40'
-	if op == ast.Intrinsic.intrProcessId or op == ast.Intrinsic.intrProcessSetExitCode or op == ast.Intrinsic.intrProcessExitAtOnce or op == ast.Intrinsic.intrProcessEnterBackgroundPriority 'signature41'
+	if op == ast.Intrinsic.intrProcessExecutablePath or op == ast.Intrinsic.intrProcessId or op == ast.Intrinsic.intrProcessSetExitCode or op == ast.Intrinsic.intrProcessExitAtOnce 'signature41'
 		return
 	end 'signature41'
-	if op == ast.Intrinsic.intrClockNowNanos or op == ast.Intrinsic.intrSchedulerProcessorCount or op == ast.Intrinsic.intrSchedulerYield or op == ast.Intrinsic.intrSchedulerPinToMachine 'signature42'
+	if op == ast.Intrinsic.intrProcessEnterBackgroundPriority or op == ast.Intrinsic.intrClockNowNanos or op == ast.Intrinsic.intrSchedulerProcessorCount or op == ast.Intrinsic.intrSchedulerYield 'signature42'
 		return
 	end 'signature42'
-	if op == ast.Intrinsic.intrSchedulerUnpinFromMachine or op == ast.Intrinsic.intrSchedulerPinDepth or op == ast.Intrinsic.intrSchedulerCurrentMachine or op == ast.Intrinsic.intrSchedulerMachineCpuCount 'signature43'
+	if op == ast.Intrinsic.intrSchedulerPinToMachine or op == ast.Intrinsic.intrSchedulerUnpinFromMachine or op == ast.Intrinsic.intrSchedulerPinDepth or op == ast.Intrinsic.intrSchedulerCurrentMachine 'signature43'
 		return
 	end 'signature43'
-	if op == ast.Intrinsic.intrSchedulerCounters or op == ast.Intrinsic.intrSchedulerQuiesce or op == ast.Intrinsic.intrServiceShutdown or op == ast.Intrinsic.intrServiceStopNow 'signature44'
+	if op == ast.Intrinsic.intrSchedulerMachineCpuCount or op == ast.Intrinsic.intrSchedulerCounters or op == ast.Intrinsic.intrSchedulerQuiesce or op == ast.Intrinsic.intrServiceShutdown 'signature44'
 		return
 	end 'signature44'
-	if op == ast.Intrinsic.intrServiceStopped or op == ast.Intrinsic.intrServicePost or op == ast.Intrinsic.intrServiceNotifyStopped or op == ast.Intrinsic.intrServiceMostQueued 'signature45'
+	if op == ast.Intrinsic.intrServiceStopNow or op == ast.Intrinsic.intrServiceStopped or op == ast.Intrinsic.intrServicePost or op == ast.Intrinsic.intrServiceNotifyStopped 'signature45'
 		return
 	end 'signature45'
-	if op == ast.Intrinsic.intrServiceOwnerWait or op == ast.Intrinsic.intrServiceOwnerShutdown or op == ast.Intrinsic.intrServiceOwnerStopNow or op == ast.Intrinsic.intrPromiseCancel 'signature46'
+	if op == ast.Intrinsic.intrServiceMostQueued or op == ast.Intrinsic.intrServiceOwnerWait or op == ast.Intrinsic.intrServiceOwnerShutdown or op == ast.Intrinsic.intrServiceOwnerStopNow 'signature46'
 		return
 	end 'signature46'
-	if op == ast.Intrinsic.intrReplyAnswer or op == ast.Intrinsic.intrReplyLater or op == ast.Intrinsic.intrPromiseIsComplete or op == ast.Intrinsic.intrFilePathFrom 'signature47'
+	if op == ast.Intrinsic.intrPromiseCancel or op == ast.Intrinsic.intrReplyAnswer or op == ast.Intrinsic.intrReplyLater or op == ast.Intrinsic.intrPromiseIsComplete 'signature47'
 		return
 	end 'signature47'
-	if op == ast.Intrinsic.intrFilePathInit or op == ast.Intrinsic.intrFilePathToString or op == ast.Intrinsic.intrFileReadText or op == ast.Intrinsic.intrFileReadBinary 'signature48'
+	if op == ast.Intrinsic.intrFilePathFrom or op == ast.Intrinsic.intrFilePathInit or op == ast.Intrinsic.intrFilePathToString or op == ast.Intrinsic.intrFileReadText 'signature48'
 		return
 	end 'signature48'
-	if op == ast.Intrinsic.intrFileWriteText or op == ast.Intrinsic.intrFileWriteBinary or op == ast.Intrinsic.intrFileRename or op == ast.Intrinsic.intrFileRenameNew 'signature49'
+	if op == ast.Intrinsic.intrFileReadBinary or op == ast.Intrinsic.intrFileWriteText or op == ast.Intrinsic.intrFileWriteBinary or op == ast.Intrinsic.intrFileRename 'signature49'
 		return
 	end 'signature49'
-	if op == ast.Intrinsic.intrFileDelete or op == ast.Intrinsic.intrFileExists or op == ast.Intrinsic.intrFileInfo or op == ast.Intrinsic.intrFileModeWord 'signature50'
+	if op == ast.Intrinsic.intrFileRenameNew or op == ast.Intrinsic.intrFileDelete or op == ast.Intrinsic.intrFileExists or op == ast.Intrinsic.intrFileInfo 'signature50'
 		return
 	end 'signature50'
-	if op == ast.Intrinsic.intrFileReadLink or op == ast.Intrinsic.intrDirectoryIsDirectory or op == ast.Intrinsic.intrDirectoryCreate or op == ast.Intrinsic.intrDirectoryCurrentPath 'signature51'
+	if op == ast.Intrinsic.intrFileModeWord or op == ast.Intrinsic.intrFileReadLink or op == ast.Intrinsic.intrDirectoryIsDirectory or op == ast.Intrinsic.intrDirectoryCreate 'signature51'
 		return
 	end 'signature51'
-	if op == ast.Intrinsic.intrDirectorySystemTemporaryPath or op == ast.Intrinsic.intrDirectoryDelete or op == ast.Intrinsic.intrDirectoryList or op == ast.Intrinsic.intrSubprocessRun 'signature52'
+	if op == ast.Intrinsic.intrDirectoryCurrentPath or op == ast.Intrinsic.intrDirectorySystemTemporaryPath or op == ast.Intrinsic.intrDirectoryDelete or op == ast.Intrinsic.intrDirectoryList 'signature52'
 		return
 	end 'signature52'
-	if op == ast.Intrinsic.intrSubprocessRunWithDeadline or op == ast.Intrinsic.intrSubprocessRunInDirectory or op == ast.Intrinsic.intrCollectedOutputExitCode or op == ast.Intrinsic.intrDebuggeeLaunch 'signature53'
+	if op == ast.Intrinsic.intrSubprocessRun or op == ast.Intrinsic.intrSubprocessRunWithDeadline or op == ast.Intrinsic.intrSubprocessRunInDirectory or op == ast.Intrinsic.intrCollectedOutputExitCode 'signature53'
 		return
 	end 'signature53'
-	if op == ast.Intrinsic.intrDebuggeeWaitEvent or op == ast.Intrinsic.intrDebuggeeContinueEvent or op == ast.Intrinsic.intrDebuggeeReadMemory or op == ast.Intrinsic.intrDebuggeeWriteCode 'signature54'
+	if op == ast.Intrinsic.intrDebuggeeLaunch or op == ast.Intrinsic.intrDebuggeeWaitEvent or op == ast.Intrinsic.intrDebuggeeContinueEvent or op == ast.Intrinsic.intrDebuggeeReadMemory 'signature54'
 		return
 	end 'signature54'
-	if op == ast.Intrinsic.intrDebuggeeReadContext or op == ast.Intrinsic.intrDebuggeeWriteContext or op == ast.Intrinsic.intrDebuggeeSuspend or op == ast.Intrinsic.intrDebuggeeResume 'signature55'
+	if op == ast.Intrinsic.intrDebuggeeWriteCode or op == ast.Intrinsic.intrDebuggeeReadContext or op == ast.Intrinsic.intrDebuggeeWriteContext or op == ast.Intrinsic.intrDebuggeeSuspend 'signature55'
 		return
 	end 'signature55'
-	if op == ast.Intrinsic.intrDebuggeeBreakIn or op == ast.Intrinsic.intrDebuggeeDetach or op == ast.Intrinsic.intrDebuggeeCloseHandle or op == ast.Intrinsic.intrDebuggeeTerminate 'signature56'
+	if op == ast.Intrinsic.intrDebuggeeResume or op == ast.Intrinsic.intrDebuggeeBreakIn or op == ast.Intrinsic.intrDebuggeeDetach or op == ast.Intrinsic.intrDebuggeeCloseHandle 'signature56'
 		return
 	end 'signature56'
-	if op == ast.Intrinsic.intrCollectedOutputSucceeded or op == ast.Intrinsic.intrSleep or op == ast.Intrinsic.intrServiceUnderLoad or op == ast.Intrinsic.intrServiceStopSelf 'signature57'
+	if op == ast.Intrinsic.intrDebuggeeTerminate or op == ast.Intrinsic.intrCollectedOutputSucceeded or op == ast.Intrinsic.intrSleep or op == ast.Intrinsic.intrServiceUnderLoad 'signature57'
 		return
 	end 'signature57'
-	if op == ast.Intrinsic.intrServiceStopNowSelf or op == ast.Intrinsic.intrServiceViewMark or op == ast.Intrinsic.intrServiceViewMarked or op == ast.Intrinsic.intrGtIsComplete 'signature58'
+	if op == ast.Intrinsic.intrServiceStopSelf or op == ast.Intrinsic.intrServiceStopNowSelf or op == ast.Intrinsic.intrServiceViewMark or op == ast.Intrinsic.intrServiceViewMarked 'signature58'
 		return
 	end 'signature58'
-	if op == ast.Intrinsic.intrSchedulerMaxActiveWorkers or op == ast.Intrinsic.intrClockNowMillis or op == ast.Intrinsic.intrClockTickMillis or op == ast.Intrinsic.intrClockThreadCpuTicks 'signature59'
+	if op == ast.Intrinsic.intrGtIsComplete or op == ast.Intrinsic.intrSchedulerMaxActiveWorkers or op == ast.Intrinsic.intrClockNowMillis or op == ast.Intrinsic.intrClockTickMillis 'signature59'
 		return
 	end 'signature59'
-	if op == ast.Intrinsic.intrClockUnixSeconds or op == ast.Intrinsic.intrClockUnixNanos or op == ast.Intrinsic.intrClockHttpDateInto or op == ast.Intrinsic.intrReadStdin 'signature60'
+	if op == ast.Intrinsic.intrClockThreadCpuTicks or op == ast.Intrinsic.intrClockUnixSeconds or op == ast.Intrinsic.intrClockUnixNanos or op == ast.Intrinsic.intrClockHttpDateInto 'signature60'
 		return
 	end 'signature60'
-	if op == ast.Intrinsic.intrOsEnvironmentEntry or op == ast.Intrinsic.intrOsCommandLineArg or op == ast.Intrinsic.intrManagedIsNull or op == ast.Intrinsic.intrForceSegfault 'signature61'
+	if op == ast.Intrinsic.intrReadStdin or op == ast.Intrinsic.intrOsEnvironmentEntry or op == ast.Intrinsic.intrOsCommandLineArg or op == ast.Intrinsic.intrManagedIsNull 'signature61'
 		return
 	end 'signature61'
-	if op == ast.Intrinsic.intrBuiltinsRunProcess or op == ast.Intrinsic.intrProcessSetPriority or op == ast.Intrinsic.intrProcessPriority or op == ast.Intrinsic.intrProcessIsAlive 'signature62'
+	if op == ast.Intrinsic.intrForceSegfault or op == ast.Intrinsic.intrBuiltinsRunProcess or op == ast.Intrinsic.intrProcessSetPriority or op == ast.Intrinsic.intrProcessPriority 'signature62'
 		return
 	end 'signature62'
-	if op == ast.Intrinsic.intrProcessNamespace or op == ast.Intrinsic.intrProcessEndDescendants or op == ast.Intrinsic.intrProcessExecutablePathBytes or op == ast.Intrinsic.intrSubprocessSpawn 'signature63'
+	if op == ast.Intrinsic.intrProcessIsAlive or op == ast.Intrinsic.intrProcessNamespace or op == ast.Intrinsic.intrProcessEndDescendants or op == ast.Intrinsic.intrProcessExecutablePathBytes 'signature63'
 		return
 	end 'signature63'
-	if op == ast.Intrinsic.intrSubprocessGetPid or op == ast.Intrinsic.intrSubprocessWaitCollect or op == ast.Intrinsic.intrSubprocessResultStatusKind or op == ast.Intrinsic.intrSubprocessResultStatusCode 'signature64'
+	if op == ast.Intrinsic.intrSubprocessSpawn or op == ast.Intrinsic.intrSubprocessGetPid or op == ast.Intrinsic.intrSubprocessWaitCollect or op == ast.Intrinsic.intrSubprocessResultStatusKind 'signature64'
 		return
 	end 'signature64'
-	if op == ast.Intrinsic.intrSubprocessResultStdout or op == ast.Intrinsic.intrSubprocessResultStderr or op == ast.Intrinsic.intrSubprocessResultDurationMs or op == ast.Intrinsic.intrSubprocessResultRelease 'signature65'
+	if op == ast.Intrinsic.intrSubprocessResultStatusCode or op == ast.Intrinsic.intrSubprocessResultStdout or op == ast.Intrinsic.intrSubprocessResultStderr or op == ast.Intrinsic.intrSubprocessResultDurationMs 'signature65'
 		return
 	end 'signature65'
-	if op == ast.Intrinsic.intrSubprocessReleaseHandle or op == ast.Intrinsic.intrSubprocessEndTree or op == ast.Intrinsic.intrSubprocessSpawnStreaming or op == ast.Intrinsic.intrSubprocessReadAvailable 'signature66'
+	if op == ast.Intrinsic.intrSubprocessResultRelease or op == ast.Intrinsic.intrSubprocessReleaseHandle or op == ast.Intrinsic.intrSubprocessEndTree or op == ast.Intrinsic.intrSubprocessSpawnStreaming 'signature66'
 		return
 	end 'signature66'
-	if op == ast.Intrinsic.intrSubprocessStdoutState or op == ast.Intrinsic.intrSubprocessStderrState or op == ast.Intrinsic.intrSubprocessWriteStdinAll or op == ast.Intrinsic.intrSubprocessWriteStdinBytes 'signature67'
+	if op == ast.Intrinsic.intrSubprocessReadAvailable or op == ast.Intrinsic.intrSubprocessStdoutState or op == ast.Intrinsic.intrSubprocessStderrState or op == ast.Intrinsic.intrSubprocessWriteStdinAll 'signature67'
 		return
 	end 'signature67'
-	if op == ast.Intrinsic.intrSubprocessQueueStdin or op == ast.Intrinsic.intrSubprocessPushStdin or op == ast.Intrinsic.intrSubprocessAwaitStdinWritable or op == ast.Intrinsic.intrSubprocessCloseStdin 'signature68'
+	if op == ast.Intrinsic.intrSubprocessWriteStdinBytes or op == ast.Intrinsic.intrSubprocessQueueStdin or op == ast.Intrinsic.intrSubprocessPushStdin or op == ast.Intrinsic.intrSubprocessAwaitStdinWritable 'signature68'
 		return
 	end 'signature68'
-	if op == ast.Intrinsic.intrSubprocessWaitExit or op == ast.Intrinsic.intrSubprocessPollExit or op == ast.Intrinsic.intrSubprocessExitSignal or op == ast.Intrinsic.intrSubprocessLastErrorCode 'signature69'
+	if op == ast.Intrinsic.intrSubprocessCloseStdin or op == ast.Intrinsic.intrSubprocessWaitExit or op == ast.Intrinsic.intrSubprocessPollExit or op == ast.Intrinsic.intrSubprocessExitSignal 'signature69'
 		return
 	end 'signature69'
-	if op == ast.Intrinsic.intrSubprocessLastErrorMessage or op == ast.Intrinsic.intrSubprocessResolveOnPath or op == ast.Intrinsic.intrSubprocessRunWithInput or op == ast.Intrinsic.intrStdoutWantsColor 'signature70'
+	if op == ast.Intrinsic.intrSubprocessLastErrorCode or op == ast.Intrinsic.intrSubprocessLastErrorMessage or op == ast.Intrinsic.intrSubprocessResolveOnPath or op == ast.Intrinsic.intrSubprocessRunWithInput 'signature70'
 		return
 	end 'signature70'
-	if op == ast.Intrinsic.intrEndChildrenWithProcess or op == ast.Intrinsic.intrRandomFill or op == ast.Intrinsic.intrBitsToFloat or op == ast.Intrinsic.intrTrailingZeros 'signature71'
+	if op == ast.Intrinsic.intrStdoutWantsColor or op == ast.Intrinsic.intrEndChildrenWithProcess or op == ast.Intrinsic.intrRandomFill or op == ast.Intrinsic.intrBitsToFloat 'signature71'
 		return
 	end 'signature71'
-	if op == ast.Intrinsic.intrMulHigh or op == ast.Intrinsic.intrAddWithCarry or op == ast.Intrinsic.intrAddCarryOut or op == ast.Intrinsic.intrSubtractWithBorrow 'signature72'
+	if op == ast.Intrinsic.intrTrailingZeros or op == ast.Intrinsic.intrMulHigh or op == ast.Intrinsic.intrAddWithCarry or op == ast.Intrinsic.intrAddCarryOut 'signature72'
 		return
 	end 'signature72'
-	if op == ast.Intrinsic.intrSubtractBorrowOut or op == ast.Intrinsic.intrCpuHasAes or op == ast.Intrinsic.intrAesExpandKey or op == ast.Intrinsic.intrAesEncryptBlock 'signature73'
+	if op == ast.Intrinsic.intrSubtractWithBorrow or op == ast.Intrinsic.intrSubtractBorrowOut or op == ast.Intrinsic.intrCpuHasAes or op == ast.Intrinsic.intrAesExpandKey 'signature73'
 		return
 	end 'signature73'
-	if op == ast.Intrinsic.intrAesDecryptBlock or op == ast.Intrinsic.intrAesCtrXor or op == ast.Intrinsic.intrAesGcmInit or op == ast.Intrinsic.intrAesGcmSeal 'signature74'
+	if op == ast.Intrinsic.intrAesEncryptBlock or op == ast.Intrinsic.intrAesDecryptBlock or op == ast.Intrinsic.intrAesCtrXor or op == ast.Intrinsic.intrAesGcmInit 'signature74'
 		return
 	end 'signature74'
-	if op == ast.Intrinsic.intrAesGcmOpen or op == ast.Intrinsic.intrAesGcmSealRange or op == ast.Intrinsic.intrAesGcmOpenRange or op == ast.Intrinsic.intrCpuHasSha 'signature75'
+	if op == ast.Intrinsic.intrAesGcmSeal or op == ast.Intrinsic.intrAesGcmOpen or op == ast.Intrinsic.intrAesGcmSealRange or op == ast.Intrinsic.intrAesGcmOpenRange 'signature75'
 		return
 	end 'signature75'
-	if op == ast.Intrinsic.intrCpuHasSha256 or op == ast.Intrinsic.intrSha256Blocks or op == ast.Intrinsic.intrCpuHasSha512 or op == ast.Intrinsic.intrSha512Blocks 'signature76'
+	if op == ast.Intrinsic.intrCpuHasSha or op == ast.Intrinsic.intrCpuHasSha256 or op == ast.Intrinsic.intrSha256Blocks or op == ast.Intrinsic.intrCpuHasSha512 'signature76'
 		return
 	end 'signature76'
-	if op == ast.Intrinsic.intrCpuHasSha1 or op == ast.Intrinsic.intrSha1Blocks or op == ast.Intrinsic.intrCpuHasChaCha or op == ast.Intrinsic.intrCpuHasAvx2 'signature77'
+	if op == ast.Intrinsic.intrSha512Blocks or op == ast.Intrinsic.intrCpuHasSha1 or op == ast.Intrinsic.intrSha1Blocks or op == ast.Intrinsic.intrCpuHasChaCha 'signature77'
 		return
 	end 'signature77'
-	if op == ast.Intrinsic.intrChaCha20Xor or op == ast.Intrinsic.intrSystemRootsStatus or op == ast.Intrinsic.intrSystemRootsLoad or op == ast.Intrinsic.intrSystemRootsFind 'signature78'
+	if op == ast.Intrinsic.intrCpuHasAvx2 or op == ast.Intrinsic.intrChaCha20Xor or op == ast.Intrinsic.intrSystemRootsStatus or op == ast.Intrinsic.intrSystemRootsLoad 'signature78'
 		return
 	end 'signature78'
-	if op == ast.Intrinsic.intrPlatformVerifyChain or op == ast.Intrinsic.intrChaCha20XorRange or op == ast.Intrinsic.intrHeapProcessAllocs or op == ast.Intrinsic.intrHeapProcessLive 'signature79'
+	if op == ast.Intrinsic.intrSystemRootsFind or op == ast.Intrinsic.intrPlatformVerifyChain or op == ast.Intrinsic.intrChaCha20XorRange or op == ast.Intrinsic.intrHeapProcessAllocs 'signature79'
 		return
 	end 'signature79'
-	if op == ast.Intrinsic.intrHeapProcessBytes or op == ast.Intrinsic.intrHeapByTag or op == ast.Intrinsic.intrHeapThreadAllocs or op == ast.Intrinsic.intrHeapThreadFrees 'signature80'
+	if op == ast.Intrinsic.intrHeapProcessLive or op == ast.Intrinsic.intrHeapProcessBytes or op == ast.Intrinsic.intrHeapByTag or op == ast.Intrinsic.intrHeapThreadAllocs 'signature80'
 		return
 	end 'signature80'
-	if op == ast.Intrinsic.intrHeapThreadBytes or op == ast.Intrinsic.intrHeapProcessFrees or op == ast.Intrinsic.intrHeapScavenge or op == ast.Intrinsic.intrHashSeed 'signature81'
+	if op == ast.Intrinsic.intrHeapThreadFrees or op == ast.Intrinsic.intrHeapThreadBytes or op == ast.Intrinsic.intrHeapProcessFrees or op == ast.Intrinsic.intrHeapScavenge 'signature81'
 		return
 	end 'signature81'
-	if op == ast.Intrinsic.intrHashSeedDraw or op == ast.Intrinsic.intrHashWord or op == ast.Intrinsic.intrHashBytes or op == ast.Intrinsic.intrHashStringBytes 'signature82'
+	if op == ast.Intrinsic.intrHashSeed or op == ast.Intrinsic.intrHashSeedDraw or op == ast.Intrinsic.intrHashWord or op == ast.Intrinsic.intrHashBytes 'signature82'
 		return
 	end 'signature82'
-	if op == ast.Intrinsic.intrHashCharacter or op == ast.Intrinsic.intrManagedFileOpenRead or op == ast.Intrinsic.intrManagedFileOpenWrite or op == ast.Intrinsic.intrManagedFileOpenWriteExecutable 'signature83'
+	if op == ast.Intrinsic.intrHashStringBytes or op == ast.Intrinsic.intrHashCharacter or op == ast.Intrinsic.intrManagedFileOpenRead or op == ast.Intrinsic.intrManagedFileOpenWrite 'signature83'
 		return
 	end 'signature83'
-	if op == ast.Intrinsic.intrManagedFileOpenCreateNew or op == ast.Intrinsic.intrManagedFileOpenAppend or op == ast.Intrinsic.intrManagedFileReadAppending or op == ast.Intrinsic.intrManagedFileWrite 'signature84'
+	if op == ast.Intrinsic.intrManagedFileOpenWriteExecutable or op == ast.Intrinsic.intrManagedFileOpenCreateNew or op == ast.Intrinsic.intrManagedFileOpenAppend or op == ast.Intrinsic.intrManagedFileReadAppending 'signature84'
 		return
 	end 'signature84'
-	if op == ast.Intrinsic.intrManagedFileSync or op == ast.Intrinsic.intrManagedFileSize or op == ast.Intrinsic.intrManagedFilePosition or op == ast.Intrinsic.intrManagedFileClose 'signature85'
+	if op == ast.Intrinsic.intrManagedFileWrite or op == ast.Intrinsic.intrManagedFileSync or op == ast.Intrinsic.intrManagedFileSize or op == ast.Intrinsic.intrManagedFilePosition 'signature85'
 		return
 	end 'signature85'
-	if op == ast.Intrinsic.intrWriteStandard or op == ast.Intrinsic.intrLogStream or op == ast.Intrinsic.intrLogOpenFile or op == ast.Intrinsic.intrLogOpenRootFile 'signature86'
+	if op == ast.Intrinsic.intrManagedFileClose or op == ast.Intrinsic.intrWriteStandard or op == ast.Intrinsic.intrLogStream or op == ast.Intrinsic.intrLogOpenFile 'signature86'
 		return
 	end 'signature86'
-	if op == ast.Intrinsic.intrLogWrite or op == ast.Intrinsic.intrLogDropped or op == ast.Intrinsic.intrLogEnd or op == ast.Intrinsic.intrScratchBytes 'signature87'
+	if op == ast.Intrinsic.intrLogOpenRootFile or op == ast.Intrinsic.intrLogWrite or op == ast.Intrinsic.intrLogDropped or op == ast.Intrinsic.intrLogEnd 'signature87'
 		return
 	end 'signature87'
-	if op == ast.Intrinsic.intrReturnScratchBytes or op == ast.Intrinsic.intrLogSinkOpen or op == ast.Intrinsic.intrLogSinkTake or op == ast.Intrinsic.intrManagedDirectoryResolve 'signature88'
+	if op == ast.Intrinsic.intrScratchBytes or op == ast.Intrinsic.intrReturnScratchBytes or op == ast.Intrinsic.intrLogSinkOpen or op == ast.Intrinsic.intrLogSinkTake 'signature88'
 		return
 	end 'signature88'
-	if op == ast.Intrinsic.intrManagedSocketListen or op == ast.Intrinsic.intrManagedSocketBoundPort or op == ast.Intrinsic.intrManagedSocketAccept or op == ast.Intrinsic.intrManagedSocketConnect 'signature89'
+	if op == ast.Intrinsic.intrManagedDirectoryResolve or op == ast.Intrinsic.intrManagedSocketListen or op == ast.Intrinsic.intrManagedSocketBoundPort or op == ast.Intrinsic.intrManagedSocketAccept 'signature89'
 		return
 	end 'signature89'
-	if op == ast.Intrinsic.intrManagedSocketReadAppending or op == ast.Intrinsic.intrManagedSocketSendFrom or op == ast.Intrinsic.intrManagedSocketSendPair or op == ast.Intrinsic.intrManagedSocketSendFile 'signature90'
+	if op == ast.Intrinsic.intrManagedSocketConnect or op == ast.Intrinsic.intrManagedSocketReadAppending or op == ast.Intrinsic.intrManagedSocketSendFrom or op == ast.Intrinsic.intrManagedSocketSendPair 'signature90'
 		return
 	end 'signature90'
-	if op == ast.Intrinsic.intrManagedSocketSetReadDeadline or op == ast.Intrinsic.intrManagedSocketSetWriteDeadline or op == ast.Intrinsic.intrManagedSocketSetKeepAlive or op == ast.Intrinsic.intrManagedSocketTimedOut 'signature91'
+	if op == ast.Intrinsic.intrManagedSocketSendFile or op == ast.Intrinsic.intrManagedSocketSetReadDeadline or op == ast.Intrinsic.intrManagedSocketSetWriteDeadline or op == ast.Intrinsic.intrManagedSocketSetKeepAlive 'signature91'
 		return
 	end 'signature91'
-	if op == ast.Intrinsic.intrManagedSocketShutdownWrite or op == ast.Intrinsic.intrManagedSocketClose or op == ast.Intrinsic.intrServicePostedCancel or op == ast.Intrinsic.intrServiceTimerNew 'signature92'
+	if op == ast.Intrinsic.intrManagedSocketTimedOut or op == ast.Intrinsic.intrManagedSocketShutdownWrite or op == ast.Intrinsic.intrManagedSocketClose or op == ast.Intrinsic.intrServicePostedCancel 'signature92'
 		return
 	end 'signature92'
-	if op == ast.Intrinsic.intrServiceTimerRearm or op == ast.Intrinsic.intrServiceTimerNext or op == ast.Intrinsic.intrServiceTimerReset or op == ast.Intrinsic.intrServiceTimerCancel 'signature93'
+	if op == ast.Intrinsic.intrServiceTimerNew or op == ast.Intrinsic.intrServiceTimerRearm or op == ast.Intrinsic.intrServiceTimerNext or op == ast.Intrinsic.intrServiceTimerReset 'signature93'
 		return
 	end 'signature93'
-	if op == ast.Intrinsic.intrManagedSocketNotify or op == ast.Intrinsic.intrManagedSocketTryRead or op == ast.Intrinsic.intrManagedSocketTrySend or op == ast.Intrinsic.intrManagedSocketTryAccept 'signature94'
+	if op == ast.Intrinsic.intrServiceTimerCancel or op == ast.Intrinsic.intrManagedSocketNotify or op == ast.Intrinsic.intrManagedSocketTryRead or op == ast.Intrinsic.intrManagedSocketTrySend 'signature94'
 		return
 	end 'signature94'
-	if op == ast.Intrinsic.intrManagedSocketResolve or op == ast.Intrinsic.intrRawLoad8 or op == ast.Intrinsic.intrRawLoad16 or op == ast.Intrinsic.intrRawLoad32 'signature95'
+	if op == ast.Intrinsic.intrManagedSocketTryAccept or op == ast.Intrinsic.intrManagedSocketResolve or op == ast.Intrinsic.intrRawLoad8 or op == ast.Intrinsic.intrRawLoad16 'signature95'
 		return
 	end 'signature95'
-	if op == ast.Intrinsic.intrRawLoad64 or op == ast.Intrinsic.intrRawStore8 or op == ast.Intrinsic.intrRawStore16 or op == ast.Intrinsic.intrRawStore32 'signature96'
+	if op == ast.Intrinsic.intrRawLoad32 or op == ast.Intrinsic.intrRawLoad64 or op == ast.Intrinsic.intrRawStore8 or op == ast.Intrinsic.intrRawStore16 'signature96'
 		return
 	end 'signature96'
-	if op == ast.Intrinsic.intrRawStore64 or op == ast.Intrinsic.intrRawLoadAcquire or op == ast.Intrinsic.intrRawStoreRelease or op == ast.Intrinsic.intrRawWrappingAdd 'signature97'
+	if op == ast.Intrinsic.intrRawStore32 or op == ast.Intrinsic.intrRawStore64 or op == ast.Intrinsic.intrRawLoadAcquire or op == ast.Intrinsic.intrRawStoreRelease 'signature97'
 		return
 	end 'signature97'
-	if op == ast.Intrinsic.intrRawWrappingSub or op == ast.Intrinsic.intrRawMulHigh or op == ast.Intrinsic.intrRawAddressOf or op == ast.Intrinsic.intrRawStringBytes 'signature98'
+	if op == ast.Intrinsic.intrRawWrappingAdd or op == ast.Intrinsic.intrRawWrappingSub or op == ast.Intrinsic.intrRawMulHigh or op == ast.Intrinsic.intrRawAddressOf 'signature98'
 		return
 	end 'signature98'
-	if op == ast.Intrinsic.intrRawStringLength or op == ast.Intrinsic.intrRawStringAscii or op == ast.Intrinsic.intrRawStringRoom or op == ast.Intrinsic.intrRawFreeStringRoom 'signature99'
+	if op == ast.Intrinsic.intrRawStringBytes or op == ast.Intrinsic.intrRawStringLength or op == ast.Intrinsic.intrRawStringAscii or op == ast.Intrinsic.intrRawStringRoom 'signature99'
 		return
 	end 'signature99'
-	if op == ast.Intrinsic.intrRawStringOf or op == ast.Intrinsic.intrRawStringSize or op == ast.Intrinsic.intrRawStoreString or op == ast.Intrinsic.intrRawStringBytesAt 'signature100'
+	if op == ast.Intrinsic.intrRawFreeStringRoom or op == ast.Intrinsic.intrRawStringOf or op == ast.Intrinsic.intrRawStringSize or op == ast.Intrinsic.intrRawStoreString 'signature100'
 		return
 	end 'signature100'
-	if op == ast.Intrinsic.intrRawStringLengthAt or op == ast.Intrinsic.intrRawStringFirstWord or op == ast.Intrinsic.intrRawStringSecondWord or op == ast.Intrinsic.intrRawStringOfWords 'signature101'
+	if op == ast.Intrinsic.intrRawStringBytesAt or op == ast.Intrinsic.intrRawStringLengthAt or op == ast.Intrinsic.intrRawStringFirstWord or op == ast.Intrinsic.intrRawStringSecondWord 'signature101'
 		return
 	end 'signature101'
-	if op == ast.Intrinsic.intrRawVectorLoad or op == ast.Intrinsic.intrRawVectorStore or op == ast.Intrinsic.intrRawVectorZero or op == ast.Intrinsic.intrRawVectorOfWords 'signature102'
+	if op == ast.Intrinsic.intrRawStringOfWords or op == ast.Intrinsic.intrRawVectorLoad or op == ast.Intrinsic.intrRawVectorStore or op == ast.Intrinsic.intrRawVectorZero 'signature102'
 		return
 	end 'signature102'
-	if op == ast.Intrinsic.intrRawVectorWord or op == ast.Intrinsic.intrRawVectorXor or op == ast.Intrinsic.intrRawVectorAnd or op == ast.Intrinsic.intrRawVectorOr 'signature103'
+	if op == ast.Intrinsic.intrRawVectorOfWords or op == ast.Intrinsic.intrRawVectorWord or op == ast.Intrinsic.intrRawVectorXor or op == ast.Intrinsic.intrRawVectorAnd 'signature103'
 		return
 	end 'signature103'
-	if op == ast.Intrinsic.intrRawVectorAddLanes32 or op == ast.Intrinsic.intrRawVectorAddLanes64 or op == ast.Intrinsic.intrRawVectorCompareBytesEqual or op == ast.Intrinsic.intrRawVectorMatchMask 'signature104'
+	if op == ast.Intrinsic.intrRawVectorOr or op == ast.Intrinsic.intrRawVectorAddLanes32 or op == ast.Intrinsic.intrRawVectorAddLanes64 or op == ast.Intrinsic.intrRawVectorCompareBytesEqual 'signature104'
 		return
 	end 'signature104'
-	if op == ast.Intrinsic.intrRawVectorMatchStride or op == ast.Intrinsic.intrRawVectorShuffleBytes or op == ast.Intrinsic.intrRawVectorShiftBytesUp or op == ast.Intrinsic.intrRawVectorShiftBytesDown 'signature105'
+	if op == ast.Intrinsic.intrRawVectorMatchMask or op == ast.Intrinsic.intrRawVectorMatchStride or op == ast.Intrinsic.intrRawVectorShuffleBytes or op == ast.Intrinsic.intrRawVectorShiftBytesUp 'signature105'
 		return
 	end 'signature105'
-	if op == ast.Intrinsic.intrRawVectorShiftLanesLeft or op == ast.Intrinsic.intrRawVectorShiftLanesRight or op == ast.Intrinsic.intrRawVectorShiftLanes32Left or op == ast.Intrinsic.intrRawVectorShiftLanes32Right 'signature106'
+	if op == ast.Intrinsic.intrRawVectorShiftBytesDown or op == ast.Intrinsic.intrRawVectorShiftLanesLeft or op == ast.Intrinsic.intrRawVectorShiftLanesRight or op == ast.Intrinsic.intrRawVectorShiftLanes32Left 'signature106'
 		return
 	end 'signature106'
-	if op == ast.Intrinsic.intrRawVectorShuffleDwords or op == ast.Intrinsic.intrRawVectorAlignBytes or op == ast.Intrinsic.intrRawVectorBlendWords or op == ast.Intrinsic.intrRawVector256Load 'signature107'
+	if op == ast.Intrinsic.intrRawVectorShiftLanes32Right or op == ast.Intrinsic.intrRawVectorShuffleDwords or op == ast.Intrinsic.intrRawVectorAlignBytes or op == ast.Intrinsic.intrRawVectorBlendWords 'signature107'
 		return
 	end 'signature107'
-	if op == ast.Intrinsic.intrRawVector256Store or op == ast.Intrinsic.intrRawVector256OfWords or op == ast.Intrinsic.intrRawVector256Xor or op == ast.Intrinsic.intrRawVector256And 'signature108'
+	if op == ast.Intrinsic.intrRawVector256Load or op == ast.Intrinsic.intrRawVector256Store or op == ast.Intrinsic.intrRawVector256OfWords or op == ast.Intrinsic.intrRawVector256Xor 'signature108'
 		return
 	end 'signature108'
-	if op == ast.Intrinsic.intrRawVector256Or or op == ast.Intrinsic.intrRawVector256CompareBytesEqual or op == ast.Intrinsic.intrRawVector256MatchMask or op == ast.Intrinsic.intrRawVector256AddLanes32 'signature109'
+	if op == ast.Intrinsic.intrRawVector256And or op == ast.Intrinsic.intrRawVector256Or or op == ast.Intrinsic.intrRawVector256CompareBytesEqual or op == ast.Intrinsic.intrRawVector256MatchMask 'signature109'
 		return
 	end 'signature109'
-	if op == ast.Intrinsic.intrRawVector256AddLanes64 or op == ast.Intrinsic.intrRawVector256ShiftLanes32Left or op == ast.Intrinsic.intrRawVector256ShiftLanes32Right or op == ast.Intrinsic.intrRawVector256ShiftLanesLeft 'signature110'
+	if op == ast.Intrinsic.intrRawVector256AddLanes32 or op == ast.Intrinsic.intrRawVector256AddLanes64 or op == ast.Intrinsic.intrRawVector256ShiftLanes32Left or op == ast.Intrinsic.intrRawVector256ShiftLanes32Right 'signature110'
 		return
 	end 'signature110'
-	if op == ast.Intrinsic.intrRawVector256ShiftLanesRight or op == ast.Intrinsic.intrRawVector256ShuffleBytes or op == ast.Intrinsic.intrRawVector256ShuffleDwords or op == ast.Intrinsic.intrRawVector256AlignBytes 'signature111'
+	if op == ast.Intrinsic.intrRawVector256ShiftLanesLeft or op == ast.Intrinsic.intrRawVector256ShiftLanesRight or op == ast.Intrinsic.intrRawVector256ShuffleBytes or op == ast.Intrinsic.intrRawVector256ShuffleDwords 'signature111'
 		return
 	end 'signature111'
-	if op == ast.Intrinsic.intrRawVector256BlendDwords or op == ast.Intrinsic.intrRawVector256Permute128 or op == ast.Intrinsic.intrRawVector256Broadcast128 or op == ast.Intrinsic.intrRawVectorAesEncrypt 'signature112'
+	if op == ast.Intrinsic.intrRawVector256AlignBytes or op == ast.Intrinsic.intrRawVector256BlendDwords or op == ast.Intrinsic.intrRawVector256Permute128 or op == ast.Intrinsic.intrRawVector256Broadcast128 'signature112'
 		return
 	end 'signature112'
-	if op == ast.Intrinsic.intrRawVectorAesEncryptLast or op == ast.Intrinsic.intrRawVectorAesDecrypt or op == ast.Intrinsic.intrRawVectorAesDecryptLast or op == ast.Intrinsic.intrRawVectorAesInverseMix 'signature113'
+	if op == ast.Intrinsic.intrRawVectorAesEncrypt or op == ast.Intrinsic.intrRawVectorAesEncryptLast or op == ast.Intrinsic.intrRawVectorAesDecrypt or op == ast.Intrinsic.intrRawVectorAesDecryptLast 'signature113'
 		return
 	end 'signature113'
-	if op == ast.Intrinsic.intrRawVectorClmul or op == ast.Intrinsic.intrRawVectorAese or op == ast.Intrinsic.intrRawVectorAesd or op == ast.Intrinsic.intrRawVectorAesmc 'signature114'
+	if op == ast.Intrinsic.intrRawVectorAesInverseMix or op == ast.Intrinsic.intrRawVectorClmul or op == ast.Intrinsic.intrRawVectorAese or op == ast.Intrinsic.intrRawVectorAesd 'signature114'
 		return
 	end 'signature114'
-	if op == ast.Intrinsic.intrRawVectorSha256Rounds2 or op == ast.Intrinsic.intrRawVectorSha256Message1 or op == ast.Intrinsic.intrRawVectorSha256Message2 or op == ast.Intrinsic.intrRawVectorSha256H 'signature115'
+	if op == ast.Intrinsic.intrRawVectorAesmc or op == ast.Intrinsic.intrRawVectorSha256Rounds2 or op == ast.Intrinsic.intrRawVectorSha256Message1 or op == ast.Intrinsic.intrRawVectorSha256Message2 'signature115'
 		return
 	end 'signature115'
-	if op == ast.Intrinsic.intrRawVectorSha256H2 or op == ast.Intrinsic.intrRawVectorSha256Su0 or op == ast.Intrinsic.intrRawVectorSha256Su1 or op == ast.Intrinsic.intrRawVectorSha1Rounds4 'signature116'
+	if op == ast.Intrinsic.intrRawVectorSha256H or op == ast.Intrinsic.intrRawVectorSha256H2 or op == ast.Intrinsic.intrRawVectorSha256Su0 or op == ast.Intrinsic.intrRawVectorSha256Su1 'signature116'
 		return
 	end 'signature116'
-	if op == ast.Intrinsic.intrRawVectorSha1NextE or op == ast.Intrinsic.intrRawVectorSha1Message1 or op == ast.Intrinsic.intrRawVectorSha1Message2 or op == ast.Intrinsic.intrRawVectorSha1C 'signature117'
+	if op == ast.Intrinsic.intrRawVectorSha1Rounds4 or op == ast.Intrinsic.intrRawVectorSha1NextE or op == ast.Intrinsic.intrRawVectorSha1Message1 or op == ast.Intrinsic.intrRawVectorSha1Message2 'signature117'
 		return
 	end 'signature117'
-	if op == ast.Intrinsic.intrRawVectorSha1P or op == ast.Intrinsic.intrRawVectorSha1M or op == ast.Intrinsic.intrRawVectorSha1H or op == ast.Intrinsic.intrRawVectorSha1Su0 'signature118'
+	if op == ast.Intrinsic.intrRawVectorSha1C or op == ast.Intrinsic.intrRawVectorSha1P or op == ast.Intrinsic.intrRawVectorSha1M or op == ast.Intrinsic.intrRawVectorSha1H 'signature118'
 		return
 	end 'signature118'
-	if op == ast.Intrinsic.intrRawVectorSha1Su1 or op == ast.Intrinsic.intrRawVectorSha512H or op == ast.Intrinsic.intrRawVectorSha512H2 or op == ast.Intrinsic.intrRawVectorSha512Su0 'signature119'
+	if op == ast.Intrinsic.intrRawVectorSha1Su0 or op == ast.Intrinsic.intrRawVectorSha1Su1 or op == ast.Intrinsic.intrRawVectorSha512H or op == ast.Intrinsic.intrRawVectorSha512H2 'signature119'
 		return
 	end 'signature119'
-	if op == ast.Intrinsic.intrRawVectorSha512Su1 or op == ast.Intrinsic.intrRawCpuid or op == ast.Intrinsic.intrRawCpuFeaturesAddress or op == ast.Intrinsic.intrRawXgetbv 'signature120'
+	if op == ast.Intrinsic.intrRawVectorSha512Su0 or op == ast.Intrinsic.intrRawVectorSha512Su1 or op == ast.Intrinsic.intrRawCpuid or op == ast.Intrinsic.intrRawCpuFeaturesAddress 'signature120'
 		return
 	end 'signature120'
-	if op == ast.Intrinsic.intrRawAvx2Level or op == ast.Intrinsic.intrRawFrameBuffer or op == ast.Intrinsic.intrRawFrameBufferWiped or op == ast.Intrinsic.intrRawHeapAddress 'signature121'
+	if op == ast.Intrinsic.intrRawXgetbv or op == ast.Intrinsic.intrRawAvx2Level or op == ast.Intrinsic.intrRawFrameBuffer or op == ast.Intrinsic.intrRawFrameBufferWiped 'signature121'
 		return
 	end 'signature121'
-	if op == ast.Intrinsic.intrRawStdoutAddress or op == ast.Intrinsic.intrRawStderrAddress or op == ast.Intrinsic.intrRawAtomicAdd or op == ast.Intrinsic.intrRawAtomicExchange 'signature122'
+	if op == ast.Intrinsic.intrRawHeapAddress or op == ast.Intrinsic.intrRawStdoutAddress or op == ast.Intrinsic.intrRawStderrAddress or op == ast.Intrinsic.intrRawAtomicAdd 'signature122'
 		return
 	end 'signature122'
-	if op == ast.Intrinsic.intrRawCompareExchange or op == ast.Intrinsic.intrRawSpinPause or op == ast.Intrinsic.intrRawCopyBytes or op == ast.Intrinsic.intrRawThreadContext 'signature123'
+	if op == ast.Intrinsic.intrRawAtomicExchange or op == ast.Intrinsic.intrRawCompareExchange or op == ast.Intrinsic.intrRawSpinPause or op == ast.Intrinsic.intrRawCopyBytes 'signature123'
 		return
 	end 'signature123'
-	if op == ast.Intrinsic.intrRawCallCode or op == ast.Intrinsic.intrRawThreadStartAddress or op == ast.Intrinsic.intrRawStackSwitchAddress or op == ast.Intrinsic.intrRawGreenStartAddress 'signature124'
+	if op == ast.Intrinsic.intrRawThreadContext or op == ast.Intrinsic.intrRawCallCode or op == ast.Intrinsic.intrRawThreadStartAddress or op == ast.Intrinsic.intrRawStackSwitchAddress 'signature124'
 		return
 	end 'signature124'
-	if op == ast.Intrinsic.intrRawAsyncPreemptAddress or op == ast.Intrinsic.intrRawPreemptibleCodeAddress or op == ast.Intrinsic.intrRawCalleeStackDepth or op == ast.Intrinsic.intrRawWipeStack 'signature125'
+	if op == ast.Intrinsic.intrRawGreenStartAddress or op == ast.Intrinsic.intrRawAsyncPreemptAddress or op == ast.Intrinsic.intrRawPreemptibleCodeAddress or op == ast.Intrinsic.intrRawCalleeStackDepth 'signature125'
 		return
 	end 'signature125'
-	if op == ast.Intrinsic.intrRawStoreVectorRegisters or op == ast.Intrinsic.intrRawCallHost or op == ast.Intrinsic.intrRawSyscall or op == ast.Intrinsic.intrRawProcessStartAddress 'signature126'
+	if op == ast.Intrinsic.intrRawWipeStack or op == ast.Intrinsic.intrRawStoreVectorRegisters or op == ast.Intrinsic.intrRawCallHost or op == ast.Intrinsic.intrRawSyscall 'signature126'
 		return
 	end 'signature126'
-	if op == ast.Intrinsic.intrRawPreemptHandlerAddress or op == ast.Intrinsic.intrRawSignalReturnAddress or op == ast.Intrinsic.intrEnumHash or op == ast.Intrinsic.intrEnumEquals 'signature127'
+	if op == ast.Intrinsic.intrRawProcessStartAddress or op == ast.Intrinsic.intrRawPreemptHandlerAddress or op == ast.Intrinsic.intrRawSignalReturnAddress or op == ast.Intrinsic.intrEnumHash 'signature127'
 		return
 	end 'signature127'
-	if op == ast.Intrinsic.intrEnumFromRawValue or op == ast.Intrinsic.intrEnumFromName then return
+	if op == ast.Intrinsic.intrEnumEquals or op == ast.Intrinsic.intrEnumFromRawValue or op == ast.Intrinsic.intrEnumFromName 'signature128'
+		return
+	end 'signature128'
 	panic("check: {op.name} is no intrinsic")
 end 'checkIntrinsicArgs'
