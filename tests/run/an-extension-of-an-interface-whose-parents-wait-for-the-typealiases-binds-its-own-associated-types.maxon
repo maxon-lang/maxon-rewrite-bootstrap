@@ -18,7 +18,7 @@ extension IntWalker
 	end 'extras'
 end 'IntWalker'
 
-type Stepper implements IntWalker with (Count, Ints)
+type Stepper implements IntWalker with Count
 	var n as Count
 
 	static function make(n Count) returns Self

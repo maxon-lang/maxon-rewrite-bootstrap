@@ -1621,7 +1621,7 @@ end 'floatSpelling'
 
 // extendsInterface is whether an implementation of the interface have is one of want: have is want, or extends it,
 // directly or through the interfaces it extends, at the associated types that have binds. The interfaces an interface
-// extends are held in its conforms as declarations, whose associated types are bound by name by the extending one's.
+// extends are held in its conforms at the types it binds them to (ast.inheritedBindings).
 export function extendsInterface(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns bool
 	if have == want then return true
 	let wantOrig = typeEntry(tt, reads: reads, t: want).effectiveOrigin()
@@ -1644,8 +1644,9 @@ function ancestorBindingsOf(tt TypeSlot, reads TypeTable, orig TypeID, bindings 
 	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
 		let parent = typeEntry(tt, reads: reads, t: orig).conforms[i]
 		let parentBindings = inheritedBindings(tt, reads: reads, child: orig, bindings: bindings, parent: parent)
-		if parent == want then return table.Option.some(parentBindings)
-		match consumes ancestorBindingsOf(tt, reads: reads, orig: parent, bindings: parentBindings, want: want) 'deeper'
+		let parentOrigin = typeEntry(tt, reads: reads, t: parent).effectiveOrigin()
+		if parentOrigin == want then return table.Option.some(parentBindings)
+		match consumes ancestorBindingsOf(tt, reads: reads, orig: parentOrigin, bindings: parentBindings, want: want) 'deeper'
 			some(found) then return table.Option.some(found)
 			none then break
 		end 'deeper'

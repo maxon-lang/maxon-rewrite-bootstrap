@@ -8,7 +8,7 @@ interface IntWalker extends Walker with Ints
 	function size() returns Count
 end 'IntWalker'
 
-type Stepper implements IntWalker with Ints
+type Stepper implements IntWalker
 	var n as Count
 
 	static function make(n Count) returns Self
@@ -26,7 +26,7 @@ type Stepper implements IntWalker with Ints
 	end 'size'
 end 'Stepper'
 
-function first(w W) uses W returns Count where W implements IntWalker with Ints
+function first(w W) uses W returns Count where W implements IntWalker
 	return try w.next().count() + w.size() otherwise 0
 end 'first'
 

@@ -7,7 +7,7 @@ interface Cursor uses Element
 	function advance(mutates self) throws IterationError
 end 'Cursor'
 
-// BiCursor inherits Cursor's Element, which a conformance to it binds.
+// BiCursor has no associated type of its own: Cursor's Element is Cursor's, which a conformance to Cursor beside it binds.
 interface BiCursor extends Cursor
 	function retreat(mutates self) throws IterationError
 end 'BiCursor'
@@ -17,7 +17,7 @@ interface Pair extends Cursor uses Other, Element
 	function other() returns Other
 end 'Pair'
 
-type Walker implements BiCursor with Pos
+type Walker implements Cursor with Pos, BiCursor
 	var pos as Pos
 
 	static function create(p Pos) returns Self
@@ -82,14 +82,14 @@ type Labels implements Pair with (Pos, String)
 	end 'other'
 end 'Labels'
 
-// A bound of BiCursor reaches Cursor's methods, typed by the Element it binds.
-function backTwice(mutates w T) uses T, E returns E where T implements BiCursor with E
+// A bound of BiCursor reaches Cursor's methods, typed by the Element that a bound of Cursor beside it binds.
+function backTwice(mutates w T) uses T, E returns E where T implements BiCursor, T implements Cursor with E
 	try w.retreat() otherwise return w.current()
 	try w.retreat() otherwise return w.current()
 	return w.current()
 end 'backTwice'
 
-// A conformance to BiCursor with Pos meets a bound of Cursor with Pos.
+// A conformance to Cursor with Pos beside BiCursor meets a bound of Cursor with Pos.
 function next(mutates c T) uses T, E returns E where T implements Cursor with E
 	try c.advance() otherwise return c.current()
 	return c.current()

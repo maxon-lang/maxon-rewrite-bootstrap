@@ -12,7 +12,7 @@ extension IntWalker
 	static let width = 2 as Count
 end 'IntWalker'
 
-type Stepper implements IntWalker with (Count, Ints)
+type Stepper implements IntWalker with Count
 	var n as Count
 
 	static function make(n Count) returns Self

@@ -752,31 +752,29 @@ function collectRequirements(tt TypeSlot, reads TypeTable, iface TypeID, binding
 	end 'own'
 	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
 		let parent = typeEntry(tt, reads: reads, t: orig).conforms[i]
-		collectRequirements(tt, reads: reads, iface: parent, bindings: inheritedBindings(tt, reads: reads, child: orig, bindings: bindings, parent: parent), out: out)
+		collectRequirements(tt, reads: reads, iface: originOf(tt, reads: reads, t: parent), bindings: inheritedBindings(tt, reads: reads, child: orig, bindings: bindings, parent: parent), out: out)
 	end 'parents'
 end 'collectRequirements'
 
-// inheritedBindings are what the associated types of parent, an interface that the interface child extends, stand for
-// where child's stand for bindings: each is the one of child's of the same name, which child inherits where it does not
-// declare it (README, "Generics"). Unbound, child binds none of them either.
+// inheritedBindings are what the associated types of an interface that the interface child extends stand for where child's
+// own stand for bindings. parent is how child holds it (its conforms): at the types its 'extends' clause binds, each of
+// which is one of child's own associated types, which bindings gives, or a type that names none of them; or bare where child
+// binds none of them, as an interface that extends one with associated types does not inherit them (README, "Generics").
+// They are none where parent is bare, or names one of child's own and child is unbound.
 export function inheritedBindings(tt TypeSlot, reads TypeTable, child TypeID, bindings TypeIDList, parent TypeID) returns TypeIDList
 	var out = TypeIDList.create(0)
-	if bindings.count() == 0 then return out
+	let written = typeEntry(tt, reads: reads, t: parent).typeArgs.clone()
 	let childParams = typeEntry(tt, reads: reads, t: child).typeParams.clone()
-	let parentParams = typeEntry(tt, reads: reads, t: parent).typeParams.clone()
-	for i in 0 upto parentParams.count() 'each'
-		let name = typeEntry(tt, reads: reads, t: parentParams[i]).name.clone()
-		var found = false
-		for j in 0 upto childParams.count() 'child'
-			if typeEntry(tt, reads: reads, t: childParams[j]).name == name 'same'
-				out.push(bindings[j])
-				found = true
-				break 'child'
+	for i in 0 upto written.count() 'each'
+		var bound = written[i]
+		for j in 0 upto childParams.count() 'own'
+			if childParams[j] == written[i] 'same'
+				if j >= bindings.count() then return TypeIDList.create(0)
+				bound = bindings[j]
+				break 'own'
 			end 'same'
-		end 'child'
-		if not found 'missing'
-			panic("the interface '{typeEntry(tt, reads: reads, t: child).name}' extends '{typeEntry(tt, reads: reads, t: parent).name}' without its associated type '{name}'")
-		end 'missing'
+		end 'own'
+		out.push(bound)
 	end 'each'
 	return out
 end 'inheritedBindings'

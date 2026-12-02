@@ -230,10 +230,23 @@ function checkInterface(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 	for req in reqs 'sigs'
 		let mark = errs.count()
-		requireImplements(c, p: p, ms: ms, site: site, nt: orig, own: own, req: req, inherited: req.iface != iface, conditional: conditional, lacks: lacks, errs: errs)
+		let bound = boundByConformance(c, p: p, ms: ms, own: own, req: req)
+		requireImplements(c, p: p, ms: ms, site: site, nt: orig, own: own, req: bound, inherited: req.iface != iface, conditional: conditional, lacks: lacks, errs: errs)
 		if failedSince(errs, mark: mark) then return
 	end 'sigs'
 end 'checkInterface'
+
+// boundByConformance is the requirement req, inherited from an interface whose associated types the interface it was found
+// in does not bind, at what the type own's conformance to that interface binds them to, as maxon searches the clause:
+// `implements Cursor with Pos, BiCursor` meets `BiCursor`'s inherited `current() returns Element` with a `Pos`. Where own
+// has no such conformance, or req is bound already, it is req as found, and a name that nothing binds denotes itself.
+function boundByConformance(c Checker, p ast.Project, mutates ms ast.ModuleState, own ast.TypeID, req ast.Requirement) returns ast.Requirement
+	let declaring = ast.originOf(ms.types, reads: p.types, t: req.iface)
+	if req.bindings.count() > 0 or ast.typeEntry(ms.types, reads: p.types, t: declaring).typeParams.count() == 0 then return req.clone()
+	let conformance = conformanceTo(p, ms: ms, from: c.modID, t: own, iface: declaring)
+	if conformance == ast.noType or ast.typeEntry(ms.types, reads: p.types, t: conformance).typeArgs.count() == 0 then return req.clone()
+	return ast.Requirement.make(req.iface, sig: req.sig, bindings: ast.typeEntry(ms.types, reads: p.types, t: conformance).typeArgs.clone())
+end 'boundByConformance'
 
 // conditionsGiveCapabilities is whether the conditions of a conditional conformance of nt to iface bound each type parameter
 // of nt by an interface that extends what iface extends of Copyable and Droppable, so that every instance the conformance
@@ -469,7 +482,7 @@ end 'requirementBindings'
 
 // conformanceTo is the instance of the interface origin that a declaration code in the module from sees says t implements
 // (its own, or an extension's: ast.seenInterfaces), at t's type arguments, or none: one it names, or one that an interface
-// it names extends, bound as that one binds it.
+// it names extends, bound as that one binds it, where it binds each associated type.
 function conformanceTo(p ast.Project, mutates ms ast.ModuleState, from diag.ModuleID, t ast.TypeID, iface ast.TypeID) returns ast.TypeID
 	let orig = ast.originOf(ms.types, reads: p.types, t: t)
 	let conforms = ast.seenInterfaces(p, ms: ms, from: from, t: t)
@@ -482,10 +495,13 @@ function conformanceTo(p ast.Project, mutates ms ast.ModuleState, from diag.Modu
 	end 'each'
 	for i in 0 upto conforms.count() 'inherited'
 		let named = ast.substituteType(ms.types, reads: p.types, t: conforms[i], params: params, args: args)
-		match consumes ast.ancestorBindings(ms.types, reads: p.types, have: named, want: iface) 'ancestor'
-			some(bindings) then return ast.instantiateType(ms.types, reads: p.types, origin: iface, args: bindings)
-			none then break
+		let bindings = match consumes ast.ancestorBindings(ms.types, reads: p.types, have: named, want: iface) 'ancestor'
+			some(found) gives found
+			none gives ast.TypeIDList.create(0)
 		end 'ancestor'
+		// An interface that extends iface without binding its associated types is no conformance to an instance of it.
+		let binds = bindings.count() == ast.typeEntry(ms.types, reads: p.types, t: iface).typeParams.count()
+		if binds and ast.reachesInterface(ms.types, reads: p.types, have: named, want: iface) then return ast.instantiateType(ms.types, reads: p.types, origin: iface, args: bindings)
 	end 'inherited'
 	return ast.noType
 end 'conformanceTo'

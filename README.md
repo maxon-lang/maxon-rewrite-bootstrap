@@ -5157,14 +5157,19 @@ end 'wrap'
   `(from Base)` in `E3016`), and meets a bound of `Base`, as does a type parameter bounded by `Derived`, whose calls
   reach `Base`'s methods. An interface that requires again a method of one it extends has two requirements of the name: a call of it through a
   bound or a value of the interface means the one that takes as many arguments as it passes, as maxon picks it, and is
-  `E3114` where both take that many. A chain that comes back to the interface is `E3091`. A `Base` with associated types gives `Derived` each
-  one whose name `Derived` does not declare, after its own, so `interface BiCursor extends Cursor` has `Cursor`'s
-  `Element` and `implements BiCursor with Pos` binds it; one that `Derived` declares binds `Base`'s of its name, as maxon
-  binds them (`ast.inheritedBindings`). The parents are declared before anything in the module names the interface
-  (`check.declareParentInterfaces`), so its associated types are known wherever it is instantiated. A clause that names
-  `Derived` with no `with` beside one that binds `Base`, `implements Cursor with Pos, BiCursor`, binds `Derived`'s inherited
-  types from it, as maxon searches the clause. A bound or a conformance of `Derived with X` meets one of `Base` at the
-  types it binds there, and a call infers through it.
+  `E3114` where both take that many. A chain that comes back to the interface is `E3091`. An associated type of `Base`
+  is not `Derived`'s, as in maxon: `Derived`'s are its own `uses` alone, which a conformance or an instance of it binds and
+  counts (`E2056`, `E2066` for a parenthesized list, an unparenthesized argument it has no associated type for being no
+  part of the conformance), so `interface BiCursor extends Cursor` has none and `implements BiCursor with Pos` leaves
+  `Cursor`'s `Element` unbound (`E3016`). An inherited requirement reads `Base`'s at what `Derived` binds them to: the
+  `with` of its `extends` clause, `interface IntWalker extends Walker with Ints` or `extends Walker with Extra` over its
+  own `Extra` (one written with its own inside another type is `E2015`), else its own of the same name
+  (`interface Sink extends Source uses Item`), as maxon binds them (`ast.inheritedBindings`); one that it binds to neither
+  is read at what the type's conformance to `Base` binds, `implements Cursor with Pos, BiCursor`, as maxon searches the
+  clause, and else stays `Base`'s own. So `type K implements IntWalker` needs no `with`, and a bound of `T implements
+  BiCursor` beside `T implements Cursor with E` types `Cursor`'s methods by `E`. The parents are declared after the
+  interface's associated types (`check.declareParentInterfaces`). A bound or a conformance of `Derived` meets one of
+  `Base` at the types it binds there, and a call infers through it.
 - **`clone()` as a requirement.** `function clone() returns Self`, maxon's `Cloneable`, is met by the built-in `clone()`:
   the interface extends `Copyable` instead of requiring a method, so a type that implements it must be Copyable
   (`E3918`), and a parameter bounded by it, or by any interface that extends `Copyable`, may be cloned. Any other `clone`
@@ -8026,10 +8031,9 @@ their rule).
   maxon's `clone()` whose body is `return self`, which is that built-in clone. maxon's `Array` is `Cloneable` whatever its
   element; here it is where its element is (`stdlib/core/Array.maxon`), since an array of an element that cannot be
   copied cannot be.
-- `interface Sub extends Base`, where `Base` has associated types, gives `Sub` those it does not declare itself (see
-  "Generics"), so `implements Sub with X` binds `Base`'s `Element` too, where maxon counts only `Sub`'s own and compares an
-  inherited requirement as written unless the clause binds `Base` beside it (which minimaxon also reads). maxon's
-  `E2066` for `implements Sub with (X)` is therefore not raised.
+- An `extends` clause may bind the associated types of the interface it names, `interface IntWalker extends Walker with
+  Ints` (see "Generics"), which maxon's parser does not read: there an interface that extends one with associated types
+  can only redeclare them by name or leave them to a conformance to the parent beside it.
 - `returns borrowed T` (see "Ownership") is minimaxon's: maxon has no function that gives a place instead of a value,
   so a lookup through a function there gives a copy. It is Hylo's `subscript` with only a `let` accessor, written as a
   function and restricted so that it needs no coroutine: the place is returned, never yielded, so no code of the callee

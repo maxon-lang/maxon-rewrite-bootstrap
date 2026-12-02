@@ -118,7 +118,7 @@ end 'DropOldest'
 
 /// Latest keeps only the newest message of its kind that has not run: one sent while the service is behind waits in the
 /// kind's pending word, and the next of the kind replaces it there and drops it, so its sender is never slowed.
-public type Latest uses Message implements CoalescingPolicy with Message
+public type Latest uses Message implements OverloadPolicy with Message, CoalescingPolicy
 	public static function admit(arrival Arrival, message Message) returns Admission
 		return Admission.replacePending
 	end 'admit'

@@ -577,6 +577,8 @@ associated-types.md: error.existential-return-claim-cannot-be-resolved-in-the-de
 associated-types.md: error.extends.a-clause-binding-one-inherited-name-two-ways-is-refused
 associated-types.md: error.extends.no-sibling-conformance-leaves-the-inherited-name-unbound
 associated-types.md: error.extends.wrong-signature-under-an-inherited-binding-names-the-substituted-type
+associated-types.md: error.inherited-uses-name-unparenthesized-is-still-a-signature-error @arm64-macos
+associated-types.md: error.surplus-parenthesized-argument-against-an-inherited-uses-name @arm64-macos
 associated-types.md: error.surplus-parenthesized-argument-against-no-uses
 associated-types.md: error.surplus-parenthesized-argument-on-unresolvable-interface
 associated-types.md: error.surplus-parenthesized-conformance-argument

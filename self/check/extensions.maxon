@@ -37,8 +37,7 @@ function extendedType(mutates c Checker, p ast.Project, ms ast.ModuleState, xd a
 end 'extendedType'
 
 // bindExtensionParams makes the type parameters the extension's code names the parameters of the extended type: the ones its
-// declaration declares (ast.Decl.declaredTypeParams), which the resolve brought into the extension's scope, and not the
-// associated types an interface inherits.
+// declaration declares (ast.Decl.declaredTypeParams), which the resolve brought into the extension's scope.
 function bindExtensionParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, xd ast.ExtensionDecl, nt ast.TypeID)
 	var firstSlot as Count
 	if ast.resolutionOf(p, ms: ms).extParams.find(xd.id as Count, slot: firstSlot) 'foundFirst'

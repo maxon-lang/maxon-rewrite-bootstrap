@@ -15,11 +15,11 @@ interface Resettable extends ItemsWalker
 	function reset()
 end 'Resettable'
 
-type Box uses S where S implements Resettable with Holder.Items
+type Box uses S where S implements Resettable
 	var s as S
 end 'Box'
 
-type Stepper implements Resettable with Holder.Items
+type Stepper implements Resettable
 	var n as Count
 
 	static function make(n Count) returns Self

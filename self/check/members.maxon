@@ -201,10 +201,9 @@ function declareUnionMembers(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	end 'each'
 end 'declareUnionMembers'
 
-// declareParentInterfaces records the interfaces that each interface of the module extends in its conforms, before
-// anything is declared over them: an interface inherits the associated types of the interfaces it extends that it does not
-// declare itself, which an instance of it binds, so they are its type parameters before a type names it. A parent that the
-// module declares is declared first, and one that extends the interface again is a cycle.
+// declareParentInterfaces records the interfaces that each interface of the module extends in its conforms, at the types
+// it binds their associated types to (parentEntry), before anything is declared over them. A parent that the module
+// declares is declared first, and one that extends the interface again is a cycle.
 export function declareParentInterfaces(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, after bool, mutates errs diag.ErrorList)
 	let count = p.modules[c.modIdx].decls.count()
 	var state = ByteArray.create(count)
@@ -217,104 +216,6 @@ export function declareParentInterfaces(mutates c Checker, p ast.Project, mutate
 		declareParentsOf(c, p: p, ms: ms, ord: i, state: state, errs: errs)
 	end 'each'
 end 'declareParentInterfaces'
-
-// inheritBeforeAliases gives each interface whose parents wait for the module's typealiases the associated types it inherits,
-// before the typealiases are declared: a typealias that writes an instance of it binds them (`typealias W = IntWalker with
-// Ints`). An interface's associated types are its parents' whatever the parents are written with, so a parent is known by
-// the interface its name stands for: through a typealias the module declares as the typealias is written, the one written
-// Owner.member as bindMemberRefs bound it, and another module's by its type.
-export function inheritBeforeAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray)
-	let count = p.modules[c.modIdx].decls.count()
-	var state = ByteArray.create(count)
-	for i in 0 upto count 'done'
-		if waiting[i] == 0 then try state.set(i, value: parentsDeclared) otherwise panic("check: no element {i} in state")
-	end 'done'
-	for i in 0 upto count 'each'
-		inheritByNameOf(c, p: p, ms: ms, ord: i, state: state)
-	end 'each'
-end 'inheritBeforeAliases'
-
-function inheritByNameOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord Count, mutates state ByteArray)
-	if state[ord] != parentsUnseen then return
-	try state.set(ord, value: parentsDeclaring) otherwise panic("check: no element {ord} in state")
-	let ref = ast.DeclRef.make(c.modID, ordinal: try ord as ast.DeclOrdinal otherwise panic("too many declarations"))
-	match p.modules[c.modIdx].decls[ord].clone() 'k'
-		interfaceDecl(ifd) then inheritByParentNames(c, p: p, ms: ms, parents: ifd.parents, tid: declTypeOf(p, ms: ms, ref: ref), state: state)
-		funcDecl(_) then break
-		typeDecl(_) then break
-		enumDecl(_) then break
-		unionDecl(_) then break
-		constDecl(_) then break
-		aliasDecl(_) then break
-		extensionDecl(_) then break
-	end 'k'
-	try state.set(ord, value: parentsDeclared) otherwise panic("check: no element {ord} in state")
-end 'inheritByNameOf'
-
-// inheritByParentNames inherits, into the interface tid, the associated types of the parents up to the first whose interface
-// is not known by its name, so that they keep the order that declareParentsOfInterface gives them once that one is declared.
-function inheritByParentNames(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, parents diag.U32, tid ast.TypeID, mutates state ByteArray)
-	for i in 0 upto ms.tree().listLen(parents) 'each'
-		let tr = ms.tree().listAt(parents, index: i) as ast.NodeID
-		let inherited = match consumes interfaceNamedBy(c, p: p, ms: ms, tr: tr, hops: 0) 'named'
-			some(named) gives inheritByParentName(c, p: p, ms: ms, named: named, tid: tid, state: state)
-			none gives false
-		end 'named'
-		if not inherited then return
-	end 'each'
-end 'inheritByParentNames'
-
-// interfaceNamedBy is the interface that the type reference tr names, by its own name or through a typealias, followed as it
-// is written where the module declares it and by its type where another does, or none where it names no interface. hops bounds
-// a chain of typealiases that comes back to itself, which the aliases stage refuses.
-function interfaceNamedBy(c Checker, p ast.Project, ms ast.ModuleState, tr ast.NodeID, hops Count) returns table.Option with ast.DeclRef
-	if hops > p.modules[c.modIdx].decls.count() or ast.typeRefIsTuple(ms.tree(), id: tr) then return table.Option.none
-	match consumes ast.nodeDecl(p, ms: ms, node: tr as Count) 'named'
-		some(named) then return interfaceOfDecl(c, p: p, ms: ms, named: named, hops: hops)
-		none then return table.Option.none
-	end 'named'
-end 'interfaceNamedBy'
-
-function interfaceOfDecl(c Checker, p ast.Project, ms ast.ModuleState, named ast.DeclRef, hops Count) returns table.Option with ast.DeclRef
-	let kind = ast.declKindOf(p, ref: named)
-	if kind == ast.DeclKind.interfaceDecl then return table.Option.some(named.clone())
-	if kind != ast.DeclKind.aliasDecl then return table.Option.none
-	if named.module == c.modID 'own'
-		let instance = match p.modules[c.modIdx].decls[named.ordinal as Count] 'k'
-			aliasDecl(a) gives a.instance
-			funcDecl(_) gives 0 as ast.NodeID
-			constDecl(_) gives 0 as ast.NodeID
-			typeDecl(_) gives 0 as ast.NodeID
-			enumDecl(_) gives 0 as ast.NodeID
-			unionDecl(_) gives 0 as ast.NodeID
-			interfaceDecl(_) gives 0 as ast.NodeID
-			extensionDecl(_) gives 0 as ast.NodeID
-		end 'k'
-		if instance == 0 then return table.Option.none
-		return interfaceNamedBy(c, p: p, ms: ms, tr: instance, hops: try hops + 1 otherwise panic("too many typealiases"))
-	end 'own'
-	match consumes ast.declType(p, ms: ms, ref: named) 'declared'
-		some(t) then return interfaceOfType(p, ms: ms, t: t)
-		none then return table.Option.none
-	end 'declared'
-end 'interfaceOfDecl'
-
-function interfaceOfType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns table.Option with ast.DeclRef
-	let origin = ast.originOf(ms.types, reads: p.types, t: t)
-	if ast.typeKind(ms.types, reads: p.types, t: origin) != ast.TypeKind.interfaceTy or not ast.typeEntry(ms.types, reads: p.types, t: origin).hasDecl then return table.Option.none
-	return table.Option.some(ast.typeEntry(ms.types, reads: p.types, t: origin).decl.clone())
-end 'interfaceOfType'
-
-// inheritByParentName inherits into tid the associated types of the interface named. One of the module is given its own
-// first; one that comes back to tid is a cycle, which declareParentsOfInterface reports.
-function inheritByParentName(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, named ast.DeclRef, tid ast.TypeID, mutates state ByteArray) returns bool
-	if named.module == c.modID 'own'
-		if state[named.ordinal as Count] == parentsDeclaring then return false
-		inheritByNameOf(c, p: p, ms: ms, ord: named.ordinal as Count, state: state)
-	end 'own'
-	inheritAssociatedTypes(p, ms: ms, child: tid, parent: declTypeOf(p, ms: ms, ref: named))
-	return true
-end 'inheritByParentName'
 
 // parentsUnseen is a declaration whose parents declareParentsOf has not come to.
 let parentsUnseen = 0 as Byte
@@ -358,23 +259,51 @@ function declareParentsOfInterface(mutates c Checker, p ast.Project, mutates ms 
 			checkFail(c.modID, off: off, code: diag.errResolutionCycle, msg: "interface '{ifd.name}' forms a type cycle: the interface it extends, '{parentName}', extends '{ifd.name}'", errs: errs)
 			return
 		end 'cycle'
-		inheritAssociatedTypes(p, ms: ms, child: tid, parent: parent)
-		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].conforms.push(parent)
+		if refusesWrittenOverOwn(c, p: p, ms: ms, off: off, child: tid, written: parents[i], errs: errs) then return
+		let entry = parentEntry(p, ms: ms, child: tid, written: parents[i], parent: parent)
+		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].conforms.push(entry)
 	end 'each'
 end 'declareParentsOfInterface'
 
-// inheritAssociatedTypes gives the interface child each associated type of parent whose name child does not declare: the
-// same parameter, which a requirement of parent is written over and an instance of child binds. One that child declares
-// binds parent's of its name, as maxon binds them.
-function inheritAssociatedTypes(p ast.Project, mutates ms ast.ModuleState, child ast.TypeID, parent ast.TypeID)
-	let inherited = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: parent).typeParams)
-	for i in 0 upto inherited.count() 'each'
-		let name = ast.typeEntry(ms.types, reads: p.types, t: inherited[i]).name.clone()
-		if not paramNamed(p, ms: ms, owner: child, name: name).isSome() 'new'
-			ms.types.lists[ast.typeList(ms.types, t: child)][ast.typeIndex(ms.types, t: child)].typeParams.push(inherited[i])
-		end 'new'
+// parentEntry is how the interface child holds parent, an interface it extends that its 'extends' clause writes as written:
+// at the types the clause binds parent's associated types to (`extends Walker with Ints`), else at child's own associated
+// types of the same names, as maxon binds them, and bare where child binds none. An associated type of parent's is not
+// child's: a conformance to child binds child's own alone, and one of parent's that neither binds stays parent's own, which a
+// conformance to parent beside it binds (README, "Generics").
+function parentEntry(p ast.Project, mutates ms ast.ModuleState, child ast.TypeID, written ast.TypeID, parent ast.TypeID) returns ast.TypeID
+	if written != parent then return written
+	let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: parent).typeParams)
+	var args = ast.TypeIDList.create(0)
+	var binds = false
+	for i in 0 upto params.count() 'each'
+		let own = match consumes paramNamed(p, ms: ms, owner: child, name: ast.typeEntry(ms.types, reads: p.types, t: params[i]).name.clone()) 'own'
+			some(t) gives t
+			none gives params[i]
+		end 'own'
+		if own != params[i] then binds = true
+		args.push(own)
 	end 'each'
-end 'inheritAssociatedTypes'
+	if not binds then return parent
+	return ast.instantiateType(ms.types, reads: p.types, origin: parent, args: args)
+end 'parentEntry'
+
+// refusesWrittenOverOwn refuses a type that an 'extends' clause binds a parent's associated type to which is written with
+// one of the interface's own without being one (`extends Walker with (Array with Extra)`): an inherited requirement is read
+// at what a conformance binds the interface's own to, each in place of one written alone.
+function refusesWrittenOverOwn(mutates c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, child ast.TypeID, written ast.TypeID, mutates errs diag.ErrorList) returns bool
+	let own = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: child).typeParams)
+	for arg in ast.typeEntry(ms.types, reads: p.types, t: written).typeArgs 'args'
+		if own.contains(arg) then continue 'args'
+		for param in own 'own'
+			if ast.mentionsType(ms.types, reads: p.types, t: arg, target: param) 'inside'
+				let name = ast.typeEntry(ms.types, reads: p.types, t: child).name.clone()
+				checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: "Unsupported: the 'extends' clause of '{name}' binds an associated type to '{ast.typeName(ms.types, reads: p.types, t: arg)}', which is written with '{name}'s own associated type '{ast.typeEntry(ms.types, reads: p.types, t: param).name}': bind it to the associated type itself, or to a type written without it", errs: errs)
+				return true
+			end 'inside'
+		end 'own'
+	end 'args'
+	return false
+end 'refusesWrittenOverOwn'
 
 // declareInterfaceMembers declares the methods an interface requires, each a signature in which 'Self' is the type that
 // implements the interface.

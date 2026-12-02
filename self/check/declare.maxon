@@ -282,42 +282,8 @@ function declareConforms(mutates c Checker, p ast.Project, mutates ms ast.Module
 	if refusesUnknownInterface(c, p: p, ms: ms, interfaces: interfaces, nt: nt, decl: decl, errs: errs) then return
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: nt)
 	let named = conformedInterfaces(c, p: p, ms: ms, interfaces: interfaces, capabilities: false, selfTy: selfTy, errs: errs)
-	for i in 0 upto named.count() 'each'
-		let bound = boundBySiblings(p, ms: ms, iface: named[i], named: named)
-		ms.types.lists[ast.typeList(ms.types, t: nt)][ast.typeIndex(ms.types, t: nt)].conforms.push(bound)
-	end 'each'
+	ms.types.lists[ast.typeList(ms.types, t: nt)][ast.typeIndex(ms.types, t: nt)].conforms.append(named)
 end 'declareConforms'
-
-// boundBySiblings is the interface iface, named without its associated types in a clause that names others, at the types
-// that another interface of the clause binds them to: an associated type that iface inherits from an interface it extends,
-// which `implements Cursor with Pos, BiCursor` binds through Cursor, as maxon searches the clause for it. iface is left as
-// it is named where it binds its associated types or where the clause does not bind each one.
-function boundBySiblings(p ast.Project, mutates ms ast.ModuleState, iface ast.TypeID, named ast.TypeIDList) returns ast.TypeID
-	let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: iface).typeParams)
-	if params.count() == 0 or ast.typeEntry(ms.types, reads: p.types, t: iface).typeArgs.count() > 0 then return iface
-	var args = ast.TypeIDList.create(0)
-	for i in 0 upto params.count() 'params'
-		let binding = siblingBinding(p, ms: ms, iface: iface, param: params[i], named: named)
-		if binding == ast.noType then return iface
-		args.push(binding)
-	end 'params'
-	return ast.instantiateType(ms.types, reads: p.types, origin: iface, args: args)
-end 'boundBySiblings'
-
-// siblingBinding is what an interface of named other than iface binds the associated type param to, or none.
-function siblingBinding(p ast.Project, ms ast.ModuleState, iface ast.TypeID, param ast.TypeID, named ast.TypeIDList) returns ast.TypeID
-	for j in 0 upto named.count() 'siblings'
-		let sibling = ast.originOf(ms.types, reads: p.types, t: named[j])
-		let args = ast.typeEntry(ms.types, reads: p.types, t: named[j]).typeArgs.clone()
-		let params = ast.typeEntry(ms.types, reads: p.types, t: sibling).typeParams.clone()
-		if sibling != iface and args.count() == params.count() 'binds'
-			for k in 0 upto params.count() 'each'
-				if params[k] == param then return args[k]
-			end 'each'
-		end 'binds'
-	end 'siblings'
-	return ast.noType
-end 'siblingBinding'
 
 // conformedInterfaces are the interfaces a declaration or an extension names after 'implements', or an interface after
 // 'extends', up to the first that is not one. Only an interface names a capability, which every type that implements it
@@ -759,9 +725,9 @@ end 'refuseMembersSince'
 // declareTypeParamBounds declares the bounds of the type parameters of every type and union of the module, and gives for each
 // declaration whether it was declared without an error. It runs before the module's typealiases and members: an instance of
 // a generic type that either names queues the check of its type arguments against the bounds, whichever of the two is
-// written first, and a module that names the type finds them declared.
+// written first, and a module that names the type finds them declared. The parents of each interface come after the type
+// parameters, since an 'extends' clause may bind a parent's associated types to the interface's own (members.parentEntry).
 export function declareTypeParamBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, mutates errs diag.ErrorList) returns ByteArray
-	declareParentInterfaces(c, p: p, ms: ms, waiting: waiting, after: false, errs: errs)
 	let count = p.modules[c.modIdx].decls.count()
 	var paramsOk = ByteArray.create(count)
 	for i in 0 upto count 'params'
@@ -770,13 +736,13 @@ export function declareTypeParamBounds(mutates c Checker, p ast.Project, mutates
 			try paramsOk.set(i, value: 1 as Byte) otherwise panic("check: no element {i} in paramsOk")
 		end 'declared'
 	end 'params'
+	declareParentInterfaces(c, p: p, ms: ms, waiting: waiting, after: false, errs: errs)
 	return paramsOk
 end 'declareTypeParamBounds'
 
-// declareBoundsAfterAliases gives the parents and the bounds that wait for the module's typealiases (waitingForAliases), and
-// clears in paramsOk the declarations whose bounds failed.
+// declareBoundsAfterAliases gives the bounds and then the parents that wait for the module's typealiases (waitingForAliases),
+// and clears in paramsOk the declarations whose bounds failed.
 export function declareBoundsAfterAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, mutates paramsOk ByteArray, mutates errs diag.ErrorList)
-	declareParentInterfaces(c, p: p, ms: ms, waiting: waiting, after: true, errs: errs)
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'params'
 		if waiting[i] == 0 then continue 'params'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
@@ -784,6 +750,7 @@ export function declareBoundsAfterAliases(mutates c Checker, p ast.Project, muta
 			try paramsOk.set(i, value: 0 as Byte) otherwise panic("check: no element {i} in paramsOk")
 		end 'failed'
 	end 'params'
+	declareParentInterfaces(c, p: p, ms: ms, waiting: waiting, after: true, errs: errs)
 end 'declareBoundsAfterAliases'
 
 // declareModule declares the module's members and signatures, and gives the functions whose bodies are to be checked.

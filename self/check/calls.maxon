@@ -1509,7 +1509,14 @@ function uniqueBoundRequirement(mutates c Checker, p ast.Project, ms ast.ModuleS
 			failAt(c, p: p, ms: ms, node: node, code: diag.errAmbiguousBound, msg: "'{name}' taking {ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named[0].sig).params.count()} argument(s) is provided by both {requirementText(p, ms: ms, req: named[0])} and {requirementText(p, ms: ms, req: named[1])} through the constraints on type parameter '{nameOfType(p, ms: ms, t: param)}' — a witness dispatch binds ONE table slot, and these are two, so there is nothing to choose by. Rename one requirement, or drop one of the constraints", errs: errs)
 			return req
 		end 'inheritedTwice'
-		if named.count() == 0 or named[0].sig == req.sig then continue 'candidates'
+		if named.count() == 0 then continue 'candidates'
+		if named[0].sig == req.sig 'again'
+			// One requirement through two bounds, one extending the other's interface: the bound that binds the associated
+			// types of the interface that declares it says what they are (`where T implements BiCursor, T implements Cursor
+			// with E`).
+			if req.bindings.count() == 0 then req = named[0].clone()
+			continue 'candidates'
+		end 'again'
 		if req.sig != ast.noFunc 'ambiguous'
 			failAt(c, p: p, ms: ms, node: node, code: diag.errAmbiguousBound, msg: "the bounds '{nameOfType(p, ms: ms, t: bound)}' and '{nameOfType(p, ms: ms, t: bounds[i])}' of '{nameOfType(p, ms: ms, t: param)}' both declare '{name}'; keep only one bound that declares it", errs: errs)
 			return req

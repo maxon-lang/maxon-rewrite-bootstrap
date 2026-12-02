@@ -4,20 +4,21 @@ interface Walker uses Item
 	function next() returns Item
 end 'Walker'
 
-interface IntWalker extends Walker with Ints
-	function size() returns Count
+// The extends clause binds Walker's associated type, so IntWalker's own are its only ones.
+interface IntWalker uses Extra extends Walker with Ints
+	function size() returns Extra
 end 'IntWalker'
 
-typealias W = IntWalker with Ints
+typealias W = IntWalker with Count
 
 // A parent named through a typealias of the module stands for the interface the typealias writes.
 typealias IntsWalker = Walker with Ints
 
-interface SizedWalker extends IntsWalker
-	function size() returns Count
+interface SizedWalker uses Extra extends IntsWalker
+	function size() returns Extra
 end 'SizedWalker'
 
-typealias SW = SizedWalker with Ints
+typealias SW = SizedWalker with Count
 
 // So does one written Owner.member.
 type Holder
@@ -25,11 +26,11 @@ type Holder
 	var n as Count
 end 'Holder'
 
-interface HeldWalker extends Holder.WI
-	function size() returns Count
+interface HeldWalker uses Extra extends Holder.WI
+	function size() returns Extra
 end 'HeldWalker'
 
-typealias HW = HeldWalker with Ints
+typealias HW = HeldWalker with Count
 
 type Stepper implements W, SW, HW
 	var n as Count

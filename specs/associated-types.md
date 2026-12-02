@@ -1519,7 +1519,6 @@ binding, so `interface Sub extends Base` — where `Base uses Element` — rejec
 as a wrong SIGNATURE.
 
 <!-- test: error.surplus-parenthesized-argument-against-an-inherited-uses-name -->
-<!-- skip: language difference: an interface that extends one with associated types has them too, so 'implements Sub with X' binds Base's, where maxon counts only Sub's own and raises E2066 for a parenthesized binding (README, Where it differs from Maxon: interface Sub extends Base) -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -1564,7 +1563,6 @@ The case above with two characters removed. It is what proves the parenthesized 
 rejection of a program already rejected, rather than a rejection of one otherwise accepted.
 
 <!-- test: error.inherited-uses-name-unparenthesized-is-still-a-signature-error -->
-<!-- skip: language difference: an interface that extends one with associated types has them too, so 'implements Sub with X' binds Base's, where maxon counts only Sub's own and raises E2066 for a parenthesized binding (README, Where it differs from Maxon: interface Sub extends Base) -->
 ```maxon
 
 typealias Integer = int(i64.min to i64.max)
@@ -1595,7 +1593,7 @@ end 'Impl'
 
 function main() returns ExitCode
 	let i = Impl.create(42)
-	return i.get()
+	return try i.get() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
