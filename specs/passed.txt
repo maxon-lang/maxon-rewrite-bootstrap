@@ -331,7 +331,7 @@ arrays.md: append-same-alias-arrays
 arrays.md: appendMemory-gives-the-receiver-its-own-copy-of-each-record
 arrays.md: appendMemory-keeps-an-element-read-before-it
 arrays.md: appendMemory-of-a-string-array-leaves-both-arrays-whole-and-leaks-nothing
-arrays.md: appendMemory-takes-another-arrays-managed-and-preserves-it @arm64-macos
+arrays.md: appendMemory-takes-another-arrays-managed-and-preserves-it
 arrays.md: array-growth-realloc
 arrays.md: array-literal-constant
 arrays.md: array-literal-return-from-function
@@ -715,11 +715,11 @@ async-await.md: async-await.try-await.void
 async-await.md: async-await.void
 async-await.md: two-directories-each-spawn-their-own-file-private-function-of-one-name
 async-await.md: two-directories-each-spawn-their-own-file-private-function-of-one-name-and-different-signatures
-async-filesystem.md: async-filesystem.async-exists @arm64-macos
-async-filesystem.md: async-filesystem.async-parallel-reads @arm64-macos
-async-filesystem.md: async-filesystem.async-read-nonexistent @arm64-macos
-async-filesystem.md: async-filesystem.async-write-read @arm64-macos
-async-filesystem.md: async-filesystem.async-write-read-parallel @arm64-macos
+async-filesystem.md: async-filesystem.async-exists
+async-filesystem.md: async-filesystem.async-parallel-reads
+async-filesystem.md: async-filesystem.async-read-nonexistent
+async-filesystem.md: async-filesystem.async-write-read
+async-filesystem.md: async-filesystem.async-write-read-parallel
 async-filesystem.md: async-filesystem.try-await-parallel-throws
 async-filesystem.md: async-filesystem.try-await-string-error
 async-filesystem.md: async-filesystem.try-await-string-success
@@ -1124,7 +1124,7 @@ break.md: break.with-if
 builtin-member-rosters.md: error.unknown-character-method-gets-the-roster
 builtin-type-checking.md: builtin-type-checking.error-managed-file-open-read-int
 builtin-type-checking.md: builtin-type-checking.error-managed-file-write-int
-builtin-type-checking.md: builtin-type-checking.error-managed-socket-tcp-connect-int @arm64-macos
+builtin-type-checking.md: builtin-type-checking.error-managed-socket-tcp-connect-int
 builtin-type-checking.md: builtin-type-checking.error-subprocess-get-pid-cstring
 builtin-type-checking.md: builtin-type-checking.error-subprocess-resolve-on-path-int
 builtin-type-checking.md: builtin-type-checking.error-subprocess-resolve-on-path-managed
@@ -1381,7 +1381,7 @@ character-set.md: characterset-at-a-generic-instance-field
 character-set.md: characterset-at-a-struct-field
 character-set.md: characterset-at-a-union-payload
 character-set.md: characterset-from-in-a-body
-character-set.md: error.characterset-undeclared-static-at-a-top-level-initializer @arm64-macos
+character-set.md: error.characterset-undeclared-static-at-a-top-level-initializer
 character-set.md: malformed-escape-full-window
 character-set.md: malformed-unicode-escape-in-a-string
 character-set.md: member-set-co-owned-by-from
@@ -2072,7 +2072,7 @@ deferred-reply.md: error.a-reply-message-parameter-given-to-a-function-that-answ
 deferred-reply.md: error.a-reply-parameter-answered-in-a-loop-is-moved-in-an-earlier-lap
 deferred-reply.md: error.a-reply-parameter-answered-then-passed-on-is-refused
 deferred-reply.md: error.a-reply-sent-to-a-service-is-moved-whether-or-not-the-send-lands
-deferred-reply.md: error.a-union-parameter-holding-a-reply-matched-twice-is-refused @arm64-macos
+deferred-reply.md: error.a-union-parameter-holding-a-reply-matched-twice-is-refused
 deferred-reply.md: error.reply-later-inside-a-block-is-refused
 deferred-reply.md: error.reply-later-is-the-whole-initializer-of-a-let
 deferred-reply.md: error.reply-later-needs-the-stopped-clause
@@ -2314,7 +2314,7 @@ duplicate-typealias.md: a-private-function-alias-beside-a-visible-export-is-its-
 duplicate-typealias.md: a-private-generic-alias-beside-a-visible-export-is-its-own-files-bare-name
 duplicate-typealias.md: a-private-ranged-alias-beside-a-visible-export-is-its-own-files-bare-name
 duplicate-typealias.md: error.a-contested-function-alias-is-named-by-its-source-spelling
-duplicate-typealias.md: error.an-element-read-from-another-files-same-instance-alias-is-not-this-files @arm64-macos
+duplicate-typealias.md: error.an-element-read-from-another-files-same-instance-alias-is-not-this-files
 duplicate-typealias.md: error.non-exported-same-name-in-one-directory
 duplicate-typealias.md: error.two-file-private-exit-code-aliases-are-two-types
 duplicate-typealias.md: error.two-file-private-function-aliases-of-one-shape-are-two-types
@@ -2428,7 +2428,7 @@ enum-full.md: enum-return-type
 enum-full.md: error.associated-value-positional-second-arg
 enum-full.md: error.associated-value-type-mismatch
 enum-full.md: error.associated-value-unknown-param
-enum-full.md: error.associated-value-wrong-count @arm64-macos
+enum-full.md: error.associated-value-wrong-count
 enum-full.md: error.duplicate-case
 enum-full.md: error.duplicate-raw-value
 enum-full.md: error.enum-method-non-exported-cross-file
@@ -3045,7 +3045,7 @@ first-class-functions.md: error.a-member-of-a-directory-it-does-not-declare-is-r
 first-class-functions.md: error.a-primitive-keyword-static-call-at-module-scope-is-refused
 first-class-functions.md: error.a-primitive-static-float-is-not-a-function-value
 first-class-functions.md: error.a-primitive-static-int-is-not-a-function-value
-first-class-functions.md: error.a-range-bound-on-a-declared-type-wants-a-sized-type @arm64-macos
+first-class-functions.md: error.a-range-bound-on-a-declared-type-wants-a-sized-type
 first-class-functions.md: error.a-raw-handle-static-read-as-a-value-in-user-code-is-not-reachable
 first-class-functions.md: error.a-raw-handle-static-stored-to-in-user-code-is-not-reachable
 first-class-functions.md: error.a-raw-handle-unknown-static-called-in-user-code-is-not-reachable
@@ -3078,7 +3078,7 @@ first-class-functions.md: error.an-unknown-member-of-a-type-parameter-is-refused
 first-class-functions.md: error.an-unknown-static-of-a-builtin-container-at-module-scope-is-refused-as-a-value
 first-class-functions.md: error.an-unknown-static-of-a-compiler-owned-type-at-module-scope-is-refused-as-a-value
 first-class-functions.md: error.an-unknown-static-of-a-compiler-owned-type-is-refused-as-a-value
-first-class-functions.md: error.an-unknown-static-of-a-primitive-at-module-scope-is-refused-for-what-it-lacks @arm64-macos
+first-class-functions.md: error.an-unknown-static-of-a-primitive-at-module-scope-is-refused-for-what-it-lacks
 first-class-functions.md: error.an-unknown-static-of-bool-is-refused-for-what-it-lacks
 first-class-functions.md: error.an-unknown-static-of-int-is-refused-for-what-it-lacks
 first-class-functions.md: error.assigning-to-a-method-is-refused
@@ -3143,7 +3143,7 @@ first-class-functions.md: first-class-function.closure-as-argument
 first-class-functions.md: first-class-function.closure-in-variable
 first-class-functions.md: first-class-function.closure-inferred-enum-return-agrees
 first-class-functions.md: first-class-function.closure-into-alias-typed-param-accepted
-first-class-functions.md: first-class-function.cross-file-extension-typealias-param @arm64-macos
+first-class-functions.md: first-class-function.cross-file-extension-typealias-param
 first-class-functions.md: first-class-function.error.cast-arity-mismatch
 first-class-functions.md: first-class-function.error.cast-param-type-mismatch
 first-class-functions.md: first-class-function.error.cast-return-type-mismatch
@@ -3336,7 +3336,7 @@ fixed-array.md: error.a-type-sized-create-takes-no-length
 fixed-array.md: error.a-type-sized-managed-element-has-no-zero
 fixed-array.md: error.a-user-extension-cannot-read-a-fixed-arrays-buffer-to-store-it-in-a-field
 fixed-array.md: error.a-value-form-needs-a-length-on-a-runtime-sized-alias
-fixed-array.md: error.a-value-label-inside-a-braced-argument-is-not-a-type-sized-value-fill @arm64-macos
+fixed-array.md: error.a-value-label-inside-a-braced-argument-is-not-a-type-sized-value-fill
 fixed-array.md: error.a-value-label-inside-a-braced-argument-is-not-a-value-fill
 fixed-array.md: error.a-zero-excluding-alias-instantiation-refuses-a-fixed-array-field
 fixed-array.md: error.a-zero-excluding-element-under-create-n
@@ -3355,7 +3355,7 @@ fixed-array.md: error.remove-is-refused-off-the-declaration
 fixed-array.md: error.resize-is-refused-off-the-declaration
 fixed-array.md: error.same-size-aliases-are-two-brands
 fixed-array.md: error.set-at-a-constant-index-past-the-size-is-refused
-fixed-array.md: error.the-name-vector-is-not-a-builtin @arm64-macos
+fixed-array.md: error.the-name-vector-is-not-a-builtin
 fixed-array.md: error.wrong-size-fixed-array-argument
 fixed-array.md: fixed-array.a-record-holding-fixed-arrays-crosses-to-a-service-and-back
 fixed-array.md: fixed-array.an-array-element-may-hold-a-union-carrying-a-fixed-array
@@ -4345,7 +4345,7 @@ immutable-constants.md: a-frozen-fresh-key-is-inserted-into-a-map-and-a-set
 immutable-constants.md: a-frozen-union-holding-a-record-is-accepted-by-an-immutable-parameter
 immutable-constants.md: a-lookup-with-an-immutable-key-and-a-fresh-fallback-is-written
 immutable-constants.md: a-map-get-result-takes-its-capability-from-the-value-slot-only
-immutable-constants.md: a-map-literal-key-is-accepted-once-it-is-frozen @arm64-macos
+immutable-constants.md: a-map-literal-key-is-accepted-once-it-is-frozen
 immutable-constants.md: a-map-of-text-keys-is-built-from-a-dictionary-literal
 immutable-constants.md: a-map-of-values-is-built-from-a-dictionary-literal
 immutable-constants.md: a-match-expression-with-a-panic-arm-returns-a-declared-immutable-result
@@ -4931,10 +4931,10 @@ library-tier-surface.md: error.a-cstring-type-is-refused-outside-the-library-tie
 library-tier-surface.md: error.a-cursor-member-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-directory-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-file-static-is-refused-outside-the-library-tiers
-library-tier-surface.md: error.a-managed-handle-static-is-refused-outside-the-library-tiers @arm64-macos
+library-tier-surface.md: error.a-managed-handle-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-memory-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-memory-type-is-refused-outside-the-library-tiers
-library-tier-surface.md: error.a-managed-pages-static-is-refused-outside-the-library-tiers @arm64-macos
+library-tier-surface.md: error.a-managed-pages-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-read-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-socket-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-promise-inner-read-is-refused-outside-the-library-tiers
@@ -4966,7 +4966,7 @@ linear-types.md: a-generic-type-with-a-finalizer-is-linear
 linear-types.md: a-handler-consumes-the-value-a-try-body-refilled
 linear-types.md: a-let-of-a-linear-value-moves-it
 linear-types.md: a-let-of-a-linear-value-moves-it-and-the-source-is-refused
-linear-types.md: a-linear-error-carries-its-value-to-the-handler @arm64-macos
+linear-types.md: a-linear-error-carries-its-value-to-the-handler
 linear-types.md: a-linear-local-a-cond-moved-is-refused-after-it
 linear-types.md: a-linear-local-a-match-expression-moved-is-refused-after-it
 linear-types.md: a-linear-message-queued-when-the-service-shuts-down-is-consumed-by-the-service
@@ -5214,7 +5214,7 @@ managed-memory-methods.md: error.a-byte-array-payload-keeps-the-array-surface
 managed-memory-methods.md: error.a-generic-arguments-array-spelling-keeps-the-array-surface
 managed-memory-methods.md: error.a-negative-index-into-a-managed-array-is-refused
 managed-memory-methods.md: error.a-nested-tuple-of-byte-arrays-keeps-the-array-surface
-managed-memory-methods.md: error.a-static-through-an-instance-answers-the-same-for-array-and-for-a-user-type @arm64-macos
+managed-memory-methods.md: error.a-static-through-an-instance-answers-the-same-for-array-and-for-a-user-type
 managed-memory-methods.md: error.a-tuple-of-byte-arrays-keeps-the-array-surface
 managed-memory-methods.md: error.a-tuple-slot-of-byte-arrays-keeps-the-array-surface
 managed-memory-methods.md: error.an-array-alias-at-a-declared-return-keeps-the-array-surface
@@ -5224,7 +5224,7 @@ managed-memory-methods.md: error.an-inner-alias-return-over-a-byte-array-keeps-t
 managed-memory-methods.md: error.array-roster-names-managed-and-not-create
 managed-memory-methods.md: error.buffer-makeCharFromBytes-is-library-tier
 managed-memory-methods.md: error.buffer-toCString-is-library-tier
-managed-memory-methods.md: error.byte-at-on-a-managed-element-buffer-is-refused @arm64-macos
+managed-memory-methods.md: error.byte-at-on-a-managed-element-buffer-is-refused
 managed-memory-methods.md: error.managed-field-alone-is-not-a-statement
 managed-memory-methods.md: error.managed-field-as-a-value-does-not-mark-the-array
 managed-memory-methods.md: error.managed-field-chain-does-not-mark-the-array
@@ -5249,7 +5249,7 @@ managed-memory-shift-swap.md: swap-managed-elements-keeps-both-alive
 managed-memory-shift-swap.md: swap-out-of-range-is-index-out-of-bounds
 managed-memory-shift-swap.md: swap-two-byte-slots
 managed-memory-shift-swap.md: swapping-managed-elements-through-a-whole-reversal
-managed-socket.md: managed-socket.connect-bad-host @arm64-macos
+managed-socket.md: managed-socket.connect-bad-host
 managed-socket.md: managed-socket.error-direct-construction
 managed-socket.md: managed-socket.error-direct-construction-in-the-library-tier
 map-promise-values.md: a-map-literal-record-holding-a-promise-is-reclaimed-at-scope-exit
@@ -5690,7 +5690,7 @@ model-linear.md: model-hand-ac-hb-iso-handler-consume-then-sender-consume
 model-linear.md: model-hand-ac-hb-iso-handler-names-shadow
 model-linear.md: model-hand-ac-hb-iso-handler-shadow-then-use
 model-linear.md: model-hand-ac-hb-iso-loop-refill
-model-linear.md: model-hand-ac-hb-iso-loop-refill-final @arm64-macos
+model-linear.md: model-hand-ac-hb-iso-loop-refill-final
 model-linear.md: model-hand-ac-hb-iso-var
 model-linear.md: model-hand-ac-hb-iso-var-twice
 model-linear.md: model-hand-ac-hb-iso-var-use-after
@@ -7355,7 +7355,7 @@ ranged-typealias.md: error.array-set-out-of-range
 ranged-typealias.md: error.bare-float-return
 ranged-typealias.md: error.bare-int-parameter
 ranged-typealias.md: error.bare-int-struct-field
-ranged-typealias.md: error.bare-shorthand @arm64-macos
+ranged-typealias.md: error.bare-shorthand
 ranged-typealias.md: error.cast-to-bare-int
 ranged-typealias.md: error.crossfile-call-argument-uses-callee-range
 ranged-typealias.md: error.field-default-out-of-range
@@ -7693,7 +7693,7 @@ regions-byref-order.md: view-alias-source-rebound-to-an-older-var
 regions-byref-order.md: view-alias-source-rebound-to-fresh-records-in-a-loop
 regions-byref-order.md: view-of-a-cell-occupant-sent-after-a-store-and-a-hand-over
 regions-byref-order.md: while-condition-after
-regions-byref-order.md: witness-candidates-disagree-on-a-cell @arm64-macos
+regions-byref-order.md: witness-candidates-disagree-on-a-cell
 regions-byref-order.md: witness-dispatch-two-cells-one-local
 regions-byref-order.md: write-based-assignment-in-a-loop-body-writes-the-cell
 regions-byref-order.md: write-based-assignment-in-a-match-arm-writes-the-cell
@@ -7754,12 +7754,12 @@ regions-byref-types.md: a-wide-variable-at-a-narrower-mutable-parameter-is-refus
 regions-convert.md: conformer-writing-receiver-needs-mutable-self
 regions-convert.md: mutable-function-alias-declared-in-an-extension-is-called-with-two-arguments
 regions-convert.md: mutable-function-type-accepts-writer
-regions-everywhere.md: a-conformer-returning-its-receiver-field-hands-back-readable-data-through-an-interface @arm64-macos
+regions-everywhere.md: a-conformer-returning-its-receiver-field-hands-back-readable-data-through-an-interface
 regions-everywhere.md: a-function-value-keeping-its-parameter-in-a-container-converts-to-a-function-type-that-declares-it
 regions-everywhere.md: a-function-value-returning-a-clone-of-its-parameter-converts-to-a-plain-function-type
 regions-everywhere.md: a-function-value-throwing-a-clone-of-its-parameter-converts-to-a-plain-function-type
 regions-everywhere.md: a-result-through-a-writable-interface-value-is-writable
-regions-everywhere.md: a-result-through-an-interface-over-frozen-data-can-be-read @arm64-macos
+regions-everywhere.md: a-result-through-an-interface-over-frozen-data-can-be-read
 regions-everywhere.md: a-var-written-through-and-passed-to-a-reading-function-is-accepted
 regions-everywhere.md: a-write-through-a-let-bound-to-ordinary-data-is-legal
 regions-everywhere.md: error.self-referential-tuple-alias-in-a-file-that-spells-async
@@ -7869,7 +7869,7 @@ regions-modify.md: a-swap-out-of-an-isolated-field-is-assigned
 regions-modify.md: a-swap-out-of-an-isolated-field-is-returned
 regions-modify.md: call-with-an-isolated-argument-takes-values-and-answers-a-value-runs
 regions-modify.md: call-with-an-isolated-field-as-an-argument-takes-values-and-answers-a-value-runs
-regions-modify.md: declared-immutable-result-is-frozen-in-a-file-with-no-region-word @arm64-macos
+regions-modify.md: declared-immutable-result-is-frozen-in-a-file-with-no-region-word
 regions-modify.md: freeze-of-a-call-that-returns-its-temporary-argument-runs
 regions-modify.md: one-statement-open-takes-values-and-fresh-data
 regions-modify.md: one-statement-takes-two-one-call-opens-and-one-region-twice
@@ -7975,7 +7975,7 @@ regions-tied.md: a-generic-callee-given-to-async-ties-its-promise
 regions-tied.md: a-local-whose-last-use-is-the-async-argument-is-still-tied
 regions-tied.md: a-mutable-isolated-method-parameter-relayed-to-the-same-method-is-accepted
 regions-tied.md: a-mutable-isolated-parameter-relayed-to-a-mutable-isolated-parameter-is-accepted
-regions-tied.md: a-propagating-try-between-the-async-and-the-await-is-refused @arm64-macos
+regions-tied.md: a-propagating-try-between-the-async-and-the-await-is-refused
 regions-tied.md: a-tied-promise-awaited-before-the-function-returns-is-accepted
 regions-tied.md: a-tied-promise-captured-by-a-closure-is-refused
 regions-tied.md: a-tied-promise-held-in-a-field-is-refused
@@ -7985,7 +7985,7 @@ regions-tied.md: a-tied-promise-pushed-into-an-array-is-refused
 regions-tied.md: a-tied-promise-returned-is-refused
 regions-tied.md: an-async-over-a-construction-that-embeds-the-callers-mutable-local-is-tied
 regions-tied.md: an-await-in-one-match-arm-does-not-drain-a-tied-promise
-regions-tied.md: an-early-return-without-an-await-or-cancel-is-refused @arm64-macos
+regions-tied.md: an-early-return-without-an-await-or-cancel-is-refused
 regions-tied.md: an-isolated-two-field-reader-handed-to-a-coroutine-stays-untied
 regions-unique.md: a-bound-cond-of-unique-locals-releases-the-other-arm
 regions-unique.md: a-bound-try-fallback-of-a-unique-local-releases-it-on-either-edge
@@ -8023,7 +8023,7 @@ regions-unique.md: a-unique-local-kept-by-a-call-in-a-loop-is-refused-on-the-nex
 regions-unique.md: a-unique-local-kept-by-a-call-is-refused-when-read-afterwards
 regions-unique.md: a-unique-local-lent-to-a-reading-parameter-stays-readable
 regions-unique.md: a-unique-local-passed-beside-a-cond-of-it-is-refused
-regions-unique.md: a-unique-operand-a-later-operand-moves-is-refused @arm64-macos
+regions-unique.md: a-unique-operand-a-later-operand-moves-is-refused
 regions-unique.md: a-unique-parameter-assigned-to-the-discard-runs
 regions-unique.md: a-unique-parameter-bound-to-a-second-name-twice-is-refused
 regions-unique.md: a-unique-parameter-discarded-in-a-loop-is-refused
@@ -8489,7 +8489,7 @@ services.md: borrow.error.a-let-string-read-after-its-awaited-send-is-use-after-
 services.md: borrow.one-graph-cloned-into-many-sends-to-one-service
 services.md: borrow.two-services-and-the-sender-each-read-a-copy-of-one-graph
 services.md: companions-come-from-a-spawn-in-another-file
-services.md: companions-resolve-as-types @arm64-macos
+services.md: companions-resolve-as-types
 services.md: completed-reply-dropped-is-reclaimed
 services.md: deep-chain-of-continuations-runs
 services.md: deepmove.a-cloned-array-detaches-its-shared-buffer-at-the-send
@@ -8544,16 +8544,16 @@ services.md: error.message-param-function-value-not-transferable
 services.md: error.message-param-promise-not-transferable
 services.md: error.message-param-type-parameter-not-transferable
 services.md: error.message-param-union-carrying-a-promise-not-transferable
-services.md: error.message-reply-record-holding-a-promise-not-transferable @arm64-macos
+services.md: error.message-reply-record-holding-a-promise-not-transferable
 services.md: error.plain-await-of-a-reply
 services.md: error.return-a-reply-as-its-result-type
 services.md: error.spawn-factory-argument-promise-not-transferable
 services.md: error.spawn-factory-argument-record-holding-a-promise-not-transferable
 services.md: error.spawn-of-a-bare-function-refused
-services.md: error.spawn-of-a-chain-naming-no-type-refused @arm64-macos
+services.md: error.spawn-of-a-chain-naming-no-type-refused
 services.md: error.spawn-of-a-static-that-returns-something-else-refused
 services.md: error.spawn-of-an-instance-method-refused
-services.md: error.spawn-of-an-undeclared-type-refused @arm64-macos
+services.md: error.spawn-of-an-undeclared-type-refused
 services.md: error.two-services-that-await-each-other-are-refused
 services.md: error.use-after-await-of-a-reply
 services.md: handles-in-an-array
@@ -8615,7 +8615,7 @@ services.md: spawn-send-and-the-service-runs
 services.md: the-first-message-to-a-service-that-has-never-run-and-the-queue-behind-it-keep-fifo-order
 services.md: two-instances-are-independent
 services.md: two-instantiations-of-one-generic-service-coexist
-services.md: unioncases-tags-the-request-variants @arm64-macos
+services.md: unioncases-tags-the-request-variants
 set-string.md: construct-drop-loop-no-leak
 set-string.md: contains-false
 set-string.md: contains-true
@@ -9668,7 +9668,7 @@ test-declaration.md: survives-dead-function-elimination
 test-declaration.md: test-stays-an-ordinary-identifier
 test-uncaught-throw.md: bare-try-on-a-boxed-foreign-error-compiles
 test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
-test-uncaught-throw.md: error.closure-in-a-test-is-not-a-test @arm64-macos
+test-uncaught-throw.md: error.closure-in-a-test-is-not-a-test
 test-uncaught-throw.md: error.function-does-not-relax
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
 test-uncaught-throw.md: implied-try-argument-of-explicit-try
@@ -9794,16 +9794,16 @@ tls-record.md: tls-record.seal-tls12
 tls-record.md: tls-record.seal-tls13
 tls-record.md: tls-record.tls12-sequence-numbers
 tls-record.md: tls-record.tls13-sequence-numbers
-tls-stream.md: tls-stream.a-listener-survives-a-failed-handshake @arm64-macos
+tls-stream.md: tls-stream.a-listener-survives-a-failed-handshake
 tls-stream.md: tls-stream.a-refused-stream-answers-closed-to-every-call
 tls-stream.md: tls-stream.alpn-is-negotiated
 tls-stream.md: tls-stream.alpn-is-negotiated-in-tls12
 tls-stream.md: tls-stream.an-identity-from-pem-serves-a-handshake
-tls-stream.md: tls-stream.configuration-is-checked @arm64-macos
+tls-stream.md: tls-stream.configuration-is-checked
 tls-stream.md: tls-stream.echo-tls12-only-client
 tls-stream.md: tls-stream.echo-tls12-only-server
 tls-stream.md: tls-stream.echo-tls13
-tls-stream.md: tls-stream.handshakes-are-bounded-by-deadlines @arm64-macos
+tls-stream.md: tls-stream.handshakes-are-bounded-by-deadlines
 tls-stream.md: tls-stream.hostname-mismatch-is-refused
 tls-stream.md: tls-stream.identities-accept-der-and-pem
 tls-stream.md: tls-stream.identities-refuse-damaged-and-foreign-keys

@@ -31,7 +31,7 @@ end 'ArithInfo'
 function storeArrayOfArrayOfFuncEntry(mutates w table.CacheWriter, v Array with (Array with FuncEntry))
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeArrayOfFuncEntry(w, v: v[i])
+		storeArrayOfFuncEntry(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfArrayOfFuncEntry'
 
@@ -49,7 +49,7 @@ end 'loadArrayOfArrayOfFuncEntry'
 function storeArrayOfArrayOfTypeEntry(mutates w table.CacheWriter, v Array with (Array with TypeEntry))
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeArrayOfTypeEntry(w, v: v[i])
+		storeArrayOfTypeEntry(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfArrayOfTypeEntry'
 
@@ -67,7 +67,7 @@ end 'loadArrayOfArrayOfTypeEntry'
 function storeArrayOfBoundCall(mutates w table.CacheWriter, v Array with BoundCall)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeBoundCall(w, v: v[i])
+		storeBoundCall(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfBoundCall'
 
@@ -85,7 +85,7 @@ end 'loadArrayOfBoundCall'
 function storeArrayOfCapture(mutates w table.CacheWriter, v Array with Capture)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeCapture(w, v: v[i])
+		storeCapture(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfCapture'
 
@@ -103,7 +103,7 @@ end 'loadArrayOfCapture'
 function storeArrayOfCaseFieldInfo(mutates w table.CacheWriter, v Array with CaseFieldInfo)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeCaseFieldInfo(w, v: v[i])
+		storeCaseFieldInfo(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfCaseFieldInfo'
 
@@ -121,7 +121,7 @@ end 'loadArrayOfCaseFieldInfo'
 function storeArrayOfCaseInfo(mutates w table.CacheWriter, v Array with CaseInfo)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeCaseInfo(w, v: v[i])
+		storeCaseInfo(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfCaseInfo'
 
@@ -139,7 +139,7 @@ end 'loadArrayOfCaseInfo'
 function storeArrayOfConvention(mutates w table.CacheWriter, v Array with Convention)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word8(v[i].ordinal as Word64)
+		w.word8(v.get(i).ordinal as Word64)
 	end 'items'
 end 'storeArrayOfConvention'
 
@@ -160,7 +160,7 @@ end 'loadArrayOfConvention'
 function storeArrayOfCount(mutates w table.CacheWriter, v Array with Count)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word64(v[i] as Word64)
+		w.word64(v.get(i) as Word64)
 	end 'items'
 end 'storeArrayOfCount'
 
@@ -181,7 +181,7 @@ end 'loadArrayOfCount'
 function storeArrayOfDeclOrdinal(mutates w table.CacheWriter, v Array with DeclOrdinal)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word32(v[i] as Word64)
+		w.word32(v.get(i) as Word64)
 	end 'items'
 end 'storeArrayOfDeclOrdinal'
 
@@ -202,7 +202,7 @@ end 'loadArrayOfDeclOrdinal'
 function storeArrayOfDiagU32(mutates w table.CacheWriter, v Array with diag.U32)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word32(v[i] as Word64)
+		w.word32(v.get(i) as Word64)
 	end 'items'
 end 'storeArrayOfDiagU32'
 
@@ -223,7 +223,7 @@ end 'loadArrayOfDiagU32'
 function storeArrayOfExtAlias(mutates w table.CacheWriter, v Array with ExtAlias)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeExtAlias(w, v: v[i])
+		storeExtAlias(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfExtAlias'
 
@@ -241,7 +241,7 @@ end 'loadArrayOfExtAlias'
 function storeArrayOfExtConform(mutates w table.CacheWriter, v Array with ExtConform)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeExtConform(w, v: v[i])
+		storeExtConform(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfExtConform'
 
@@ -259,7 +259,7 @@ end 'loadArrayOfExtConform'
 function storeArrayOfExtMethod(mutates w table.CacheWriter, v Array with ExtMethod)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeExtMethod(w, v: v[i])
+		storeExtMethod(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfExtMethod'
 
@@ -277,7 +277,7 @@ end 'loadArrayOfExtMethod'
 function storeArrayOfFieldInfo(mutates w table.CacheWriter, v Array with FieldInfo)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeFieldInfo(w, v: v[i])
+		storeFieldInfo(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfFieldInfo'
 
@@ -295,7 +295,7 @@ end 'loadArrayOfFieldInfo'
 function storeArrayOfFrozenArrayOfFuncEntry(mutates w table.CacheWriter, v Array with (frozen with (Array with FuncEntry)))
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeArrayOfFuncEntry(w, v: v[i])
+		storeArrayOfFuncEntry(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfFrozenArrayOfFuncEntry'
 
@@ -313,7 +313,7 @@ end 'loadArrayOfFrozenArrayOfFuncEntry'
 function storeArrayOfFrozenArrayOfTypeEntry(mutates w table.CacheWriter, v Array with (frozen with (Array with TypeEntry)))
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeArrayOfTypeEntry(w, v: v[i])
+		storeArrayOfTypeEntry(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfFrozenArrayOfTypeEntry'
 
@@ -331,7 +331,7 @@ end 'loadArrayOfFrozenArrayOfTypeEntry'
 function storeArrayOfFrozenTablesPart(mutates w table.CacheWriter, v Array with (frozen with TablesPart))
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeTablesPart(w, v: v[i])
+		storeTablesPart(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfFrozenTablesPart'
 
@@ -349,7 +349,7 @@ end 'loadArrayOfFrozenTablesPart'
 function storeArrayOfFuncEntry(mutates w table.CacheWriter, v Array with FuncEntry)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeFuncEntry(w, v: v[i])
+		storeFuncEntry(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfFuncEntry'
 
@@ -367,7 +367,7 @@ end 'loadArrayOfFuncEntry'
 function storeArrayOfFuncID(mutates w table.CacheWriter, v Array with FuncID)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word64(v[i] as Word64)
+		w.word64(v.get(i) as Word64)
 	end 'items'
 end 'storeArrayOfFuncID'
 
@@ -388,7 +388,7 @@ end 'loadArrayOfFuncID'
 function storeArrayOfFuncLocals(mutates w table.CacheWriter, v Array with FuncLocals)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeFuncLocals(w, v: v[i])
+		storeFuncLocals(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfFuncLocals'
 
@@ -406,7 +406,7 @@ end 'loadArrayOfFuncLocals'
 function storeArrayOfLocalEntry(mutates w table.CacheWriter, v Array with LocalEntry)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeLocalEntry(w, v: v[i])
+		storeLocalEntry(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfLocalEntry'
 
@@ -424,7 +424,7 @@ end 'loadArrayOfLocalEntry'
 function storeArrayOfLocalID(mutates w table.CacheWriter, v Array with LocalID)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word32(v[i] as Word64)
+		w.word32(v.get(i) as Word64)
 	end 'items'
 end 'storeArrayOfLocalID'
 
@@ -445,7 +445,7 @@ end 'loadArrayOfLocalID'
 function storeArrayOfMethodRef(mutates w table.CacheWriter, v Array with MethodRef)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeMethodRef(w, v: v[i])
+		storeMethodRef(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfMethodRef'
 
@@ -463,7 +463,7 @@ end 'loadArrayOfMethodRef'
 function storeArrayOfNodeID(mutates w table.CacheWriter, v Array with NodeID)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word32(v[i] as Word64)
+		w.word32(v.get(i) as Word64)
 	end 'items'
 end 'storeArrayOfNodeID'
 
@@ -484,7 +484,7 @@ end 'loadArrayOfNodeID'
 function storeArrayOfParamBound(mutates w table.CacheWriter, v Array with ParamBound)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeParamBound(w, v: v[i])
+		storeParamBound(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfParamBound'
 
@@ -505,7 +505,7 @@ end 'loadArrayOfParamBound'
 function storeArrayOfParamSpec(mutates w table.CacheWriter, v Array with ParamSpec)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeParamSpec(w, v: v[i])
+		storeParamSpec(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfParamSpec'
 
@@ -523,7 +523,7 @@ end 'loadArrayOfParamSpec'
 function storeArrayOfRecord(mutates w table.CacheWriter, v Array with Record)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeRecord(w, v: v[i])
+		storeRecord(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfRecord'
 
@@ -544,7 +544,7 @@ end 'loadArrayOfRecord'
 function storeArrayOfRequireTerm(mutates w table.CacheWriter, v Array with RequireTerm)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeRequireTerm(w, v: v[i])
+		storeRequireTerm(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfRequireTerm'
 
@@ -562,7 +562,7 @@ end 'loadArrayOfRequireTerm'
 function storeArrayOfShell(mutates w table.CacheWriter, v Array with Shell)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeShell(w, v: v[i])
+		storeShell(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfShell'
 
@@ -580,7 +580,7 @@ end 'loadArrayOfShell'
 function storeArrayOfString(mutates w table.CacheWriter, v Array with String)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.text(v[i])
+		w.text(v.get(i))
 	end 'items'
 end 'storeArrayOfString'
 
@@ -598,7 +598,7 @@ end 'loadArrayOfString'
 function storeArrayOfTablesPart(mutates w table.CacheWriter, v Array with TablesPart)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeTablesPart(w, v: v[i])
+		storeTablesPart(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfTablesPart'
 
@@ -616,7 +616,7 @@ end 'loadArrayOfTablesPart'
 function storeArrayOfTypeEntry(mutates w table.CacheWriter, v Array with TypeEntry)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeTypeEntry(w, v: v[i])
+		storeTypeEntry(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfTypeEntry'
 
@@ -634,7 +634,7 @@ end 'loadArrayOfTypeEntry'
 function storeArrayOfTypeID(mutates w table.CacheWriter, v Array with TypeID)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word64(v[i] as Word64)
+		w.word64(v.get(i) as Word64)
 	end 'items'
 end 'storeArrayOfTypeID'
 
@@ -655,7 +655,7 @@ end 'loadArrayOfTypeID'
 function storeArrayOfWitness(mutates w table.CacheWriter, v Array with Witness)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeWitness(w, v: v[i])
+		storeWitness(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfWitness'
 
@@ -1157,8 +1157,8 @@ function loadIntMapOfArithInfo(mutates r table.CacheReader) returns table.IntMap
 	let first = r.block(27, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 27 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(ArithInfo.cacheLoadAt(r, at: try at + 8 otherwise panic("cache: a place past memory")))
@@ -1201,8 +1201,8 @@ function loadIntMapOfArmKind(mutates r table.CacheReader) returns table.IntMap w
 	let first = r.block(9, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 9 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(try ArmKind.fromRawValue(r.word8At(at, offset: 8) as Count) otherwise panic("cache: a stored ArmKind is out of its range"))
@@ -1242,8 +1242,8 @@ function loadIntMapOfArrayOfBoundCall(mutates r table.CacheReader) returns table
 	var values as Array with (Array with BoundCall)
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(loadArrayOfBoundCall(r))
 		end 'occupied' else 'free'
@@ -1280,8 +1280,8 @@ function loadIntMapOfArrayOfCount(mutates r table.CacheReader) returns table.Int
 	var values as Array with (Array with Count)
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(loadArrayOfCount(r))
 		end 'occupied' else 'free'
@@ -1318,8 +1318,8 @@ function loadIntMapOfArrayOfLocalID(mutates r table.CacheReader) returns table.I
 	var values as Array with (Array with LocalID)
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(loadArrayOfLocalID(r))
 		end 'occupied' else 'free'
@@ -1356,8 +1356,8 @@ function loadIntMapOfArrayOfNodeID(mutates r table.CacheReader) returns table.In
 	var values as Array with (Array with NodeID)
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(loadArrayOfNodeID(r))
 		end 'occupied' else 'free'
@@ -1397,8 +1397,8 @@ function loadIntMapOfBool(mutates r table.CacheReader) returns table.IntMap with
 	let first = r.block(9, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 9 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(r.flagAt(at, offset: 8))
@@ -1441,8 +1441,8 @@ function loadIntMapOfBrand(mutates r table.CacheReader) returns table.IntMap wit
 	let first = r.block(16, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 16 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(r.word64At(at, offset: 8) as Brand)
@@ -1482,8 +1482,8 @@ function loadIntMapOfCallInfo(mutates r table.CacheReader) returns table.IntMap 
 	var values as Array with CallInfo
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(CallInfo.cacheLoad(r))
 		end 'occupied' else 'free'
@@ -1520,8 +1520,8 @@ function loadIntMapOfClosureInfo(mutates r table.CacheReader) returns table.IntM
 	var values as Array with ClosureInfo
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(ClosureInfo.cacheLoad(r))
 		end 'occupied' else 'free'
@@ -1558,8 +1558,8 @@ function loadIntMapOfConstValue(mutates r table.CacheReader) returns table.IntMa
 	var values as Array with ConstValue
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(ConstValue.cacheLoad(r))
 		end 'occupied' else 'free'
@@ -1599,8 +1599,8 @@ function loadIntMapOfCount(mutates r table.CacheReader) returns table.IntMap wit
 	let first = r.block(16, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 16 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(r.word64At(at, offset: 8) as Count)
@@ -1640,8 +1640,8 @@ function loadIntMapOfCountSource(mutates r table.CacheReader) returns table.IntM
 	var values as Array with CountSource
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(loadCountSource(r))
 		end 'occupied' else 'free'
@@ -1681,8 +1681,8 @@ function loadIntMapOfDeclRef(mutates r table.CacheReader) returns table.IntMap w
 	let first = r.block(20, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 20 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(DeclRef.cacheLoadAt(r, at: try at + 8 otherwise panic("cache: a place past memory")))
@@ -1725,8 +1725,8 @@ function loadIntMapOfFuncID(mutates r table.CacheReader) returns table.IntMap wi
 	let first = r.block(16, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 16 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(try (r.word64At(at, offset: 8) as FuncID) otherwise panic("cache: a stored FuncID is out of its range"))
@@ -1766,8 +1766,8 @@ function loadIntMapOfIterationInfo(mutates r table.CacheReader) returns table.In
 	var values as Array with IterationInfo
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(IterationInfo.cacheLoad(r))
 		end 'occupied' else 'free'
@@ -1807,8 +1807,8 @@ function loadIntMapOfLocalID(mutates r table.CacheReader) returns table.IntMap w
 	let first = r.block(12, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 12 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(try (r.word32At(at, offset: 8) as LocalID) otherwise panic("cache: a stored LocalID is out of its range"))
@@ -1848,8 +1848,8 @@ function loadIntMapOfMemberInfo(mutates r table.CacheReader) returns table.IntMa
 	var values as Array with MemberInfo
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(MemberInfo.cacheLoad(r))
 		end 'occupied' else 'free'
@@ -1886,8 +1886,8 @@ function loadIntMapOfNameInfo(mutates r table.CacheReader) returns table.IntMap 
 	var values as Array with NameInfo
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(NameInfo.cacheLoad(r))
 		end 'occupied' else 'free'
@@ -1927,8 +1927,8 @@ function loadIntMapOfNodeID(mutates r table.CacheReader) returns table.IntMap wi
 	let first = r.block(12, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 12 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(try (r.word32At(at, offset: 8) as NodeID) otherwise panic("cache: a stored NodeID is out of its range"))
@@ -1968,8 +1968,8 @@ function loadIntMapOfPatternInfo(mutates r table.CacheReader) returns table.IntM
 	var values as Array with PatternInfo
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(PatternInfo.cacheLoad(r))
 		end 'occupied' else 'free'
@@ -2006,8 +2006,8 @@ function loadIntMapOfStructLitInfo(mutates r table.CacheReader) returns table.In
 	var values as Array with StructLitInfo
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.word64() as Count)
 			values.push(StructLitInfo.cacheLoad(r))
 		end 'occupied' else 'free'
@@ -2047,8 +2047,8 @@ function loadIntMapOfTypeID(mutates r table.CacheReader) returns table.IntMap wi
 	let first = r.block(16, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 16 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(try (r.word64At(at, offset: 8) as TypeID) otherwise panic("cache: a stored TypeID is out of its range"))
@@ -2091,8 +2091,8 @@ function loadIntMapOfWaiting(mutates r table.CacheReader) returns table.IntMap w
 	let first = r.block(9, count: length)
 	if r.broken then return table.IntMap.new()
 	var filled = 0 as Count
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) and filled < length 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) and filled < length 'occupied'
 			let at = try first + filled * 9 otherwise panic("cache: a place past memory")
 			keys.push(r.word64At(at, offset: 0) as Count)
 			values.push(try Waiting.fromRawValue(r.word8At(at, offset: 8) as Count) otherwise panic("cache: a stored Waiting is out of its range"))
@@ -2459,8 +2459,8 @@ function loadStringMapOfFuncID(mutates r table.CacheReader) returns table.String
 	var values as Array with FuncID
 	values = Array.create(0)
 	values.reserve(length)
-	for i in 0 upto slots 'entries'
-		if table.mapSlotOccupied(states[i] as Count) 'occupied'
+	for state in states 'entries'
+		if table.mapSlotOccupied(state as Count) 'occupied'
 			keys.push(r.text())
 			values.push(try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range"))
 		end 'occupied' else 'free'

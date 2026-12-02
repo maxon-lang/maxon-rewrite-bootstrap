@@ -348,7 +348,7 @@ func (g *gen) body(s *spec) string {
 	case arrayKind:
 		fmt.Fprintf(&b, "%sfunction %s(mutates w %s, v %s)\n", exp, store, writer, ty)
 		fmt.Fprintf(&b, "\tw.word64(v.count() as %s)\n", g.word(mod))
-		fmt.Fprintf(&b, "\tfor i in 0 upto v.count() 'items'\n\t\t%s\n\tend 'items'\nend '%s'\n\n", g.storeStmt(t.elem, "v[i]", mod), store)
+		fmt.Fprintf(&b, "\tfor i in 0 upto v.count() 'items'\n\t\t%s\n\tend 'items'\nend '%s'\n\n", g.storeStmt(t.elem, "v.get(i)", mod), store)
 		fmt.Fprintf(&b, "%sfunction %s(mutates r %s) returns %s\n", exp, load, reader, ty)
 		fmt.Fprintf(&b, "\tlet n = r.items()\n\tvar a as %s\n\ta = Array.create(0)\n\ta.reserve(n)\n", ty)
 		if size, fixed := g.fixedSize(t.elem); fixed {
@@ -382,13 +382,13 @@ func (g *gen) body(s *spec) string {
 			// An entry of a map of values of a fixed size is its key's word and its value, so the entries are one block.
 			entry := 8 + size
 			fmt.Fprintf(&b, "\tlet first = r.block(%d, count: length)\n\tif r.broken then return %s.new()\n\tvar filled = 0 as Count\n", entry, mapType)
-			fmt.Fprintf(&b, "\tfor i in 0 upto slots 'entries'\n\t\tif %s(states[i] as Count) and filled < length 'occupied'\n", occupied)
+			fmt.Fprintf(&b, "\tfor state in states 'entries'\n\t\tif %s(state as Count) and filled < length 'occupied'\n", occupied)
 			fmt.Fprintf(&b, "\t\t\tlet at = try first + filled * %d otherwise panic(\"cache: a place past memory\")\n", entry)
 			fmt.Fprintf(&b, "\t\t\tkeys.push(r.word64At(at, offset: 0) as Count)\n\t\t\tvalues.push(%s)\n\t\t\tfilled = filled + 1\n", g.loadAtExpr(t.elem, mod, 8))
 			fmt.Fprintf(&b, "\t\tend 'occupied' else 'free'\n\t\t\tkeys.push(%s)\n\t\tend 'free'\n\tend 'entries'\n", keyNone)
 			fmt.Fprintf(&b, "\tif filled != length then r.broken = true\n")
 		} else {
-			fmt.Fprintf(&b, "\tfor i in 0 upto slots 'entries'\n\t\tif %s(states[i] as Count) 'occupied'\n\t\t\tkeys.push(%s)\n\t\t\tvalues.push(%s)\n", occupied, keyLoad, g.loadExpr(t.elem, mod))
+			fmt.Fprintf(&b, "\tfor state in states 'entries'\n\t\tif %s(state as Count) 'occupied'\n\t\t\tkeys.push(%s)\n\t\t\tvalues.push(%s)\n", occupied, keyLoad, g.loadExpr(t.elem, mod))
 			fmt.Fprintf(&b, "\t\tend 'occupied' else 'free'\n\t\t\tkeys.push(%s)\n\t\tend 'free'\n\tend 'entries'\n", keyNone)
 		}
 		fmt.Fprintf(&b, "\treturn %s.restored(states, keys: keys, values: values, length: length, used: used)\nend '%s'\n", mapType, load)

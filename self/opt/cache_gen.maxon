@@ -3,7 +3,7 @@
 function storeArrayOfArrayOfCount(mutates w table.CacheWriter, v Array with (Array with Count))
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		storeArrayOfCount(w, v: v[i])
+		storeArrayOfCount(w, v: v.get(i))
 	end 'items'
 end 'storeArrayOfArrayOfCount'
 
@@ -21,7 +21,7 @@ end 'loadArrayOfArrayOfCount'
 function storeArrayOfCount(mutates w table.CacheWriter, v Array with Count)
 	w.word64(v.count() as Word64)
 	for i in 0 upto v.count() 'items'
-		w.word64(v[i] as Word64)
+		w.word64(v.get(i) as Word64)
 	end 'items'
 end 'storeArrayOfCount'
 

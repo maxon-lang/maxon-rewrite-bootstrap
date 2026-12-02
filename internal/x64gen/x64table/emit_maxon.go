@@ -237,7 +237,7 @@ export function patch32(mutates code ByteArray, at Count, value Imm32)
 	var rest = word32(value)
 	for i in 0 upto imm32Bytes 'bytes'
 		let index = try at + i otherwise panic("a field is past the end of memory")
-		code[index] = (rest mod byteValues) as Byte
+		try code.set(index, value: (rest mod byteValues) as Byte) otherwise panic("a field is past the end of the code")
 		rest = rest / byteValues
 	end 'bytes'
 end 'patch32'
