@@ -993,6 +993,7 @@ function callOnValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if method != ast.noFunc and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic 'instance'
 		return callMethod(c, p: p, ms: ms, call: call, receiver: receiver, content: content, method: method, name: name, errs: errs)
 	end 'instance'
+	if method != ast.noFunc then return refuseStaticThroughValue(c, p: p, ms: ms, call: call, content: content, method: method, name: name, errs: errs)
 	if method == ast.noFunc and isSelfStop(c, p: p, ms: ms, call: call, content: content, name: name) 'selfStop'
 		return callSelfStop(c, p: p, ms: ms, call: call, content: content, name: name, errs: errs)
 	end 'selfStop'
@@ -1013,6 +1014,20 @@ function callOnValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	end 'refused'
 	return refuseMissingMethod(c, p: p, ms: ms, call: call, receiver: receiver, content: content, name: name, fix: fix, errs: errs)
 end 'callOnValue'
+
+// refuseStaticThroughValue refuses the call of the static method, of the type content, written on a value of it: maxon puts
+// the receiver before the arguments, as for any call of a member, and refuses the count (E3036), the answer an array's static
+// and a declared type's get alike. Where the count happens to fit (a static of the table that takes one argument more than
+// maxon's), the call is refused under the same code, as a static that has no receiver.
+function refuseStaticThroughValue(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, content ast.TypeID, method ast.FuncID, name String, mutates errs diag.ErrorList) returns ast.TypeID
+	let callee = "{declaredNameOfType(p, ms: ms, t: content)}.{name}"
+	let expected = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params.count()
+	let given = try ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: call)) + 1 otherwise panic("an argument count overflows")
+	var msg = diag.argArityMismatch(callee, expected: "{expected}", got: "{given}")
+	if given == expected then msg = "'{callee}' is a static function, which has no receiver: call it on the type, not on a value"
+	failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: msg, errs: errs)
+	return ast.noType
+end 'refuseStaticThroughValue'
 
 // lacksForRefusal is whether the type t, which lacks the function a call of written names, is one an error refused a member of
 // (ast.TypeEntry.refused): the call is then a consequence of that error, which halts the body.

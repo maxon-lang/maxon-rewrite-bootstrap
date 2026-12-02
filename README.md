@@ -7563,8 +7563,11 @@ their rule).
   not the list of what this library gives the type, which is longer. A static that such a type, or a number or a `bool`
   written by its keyword, lacks is `E2073`, as is a member read after an interface or an alias of an instance of one, and an
   instance requirement called through a type parameter; a static that a declared type lacks, and one that a typealias of a
-  number lacks, stays `E3004`. `E2015` and `E4006` end the check of the body they are in, as their codes' `halts` says, so a
-  body has one such refusal.
+  number lacks, stays `E3004`. A static called on a value of its type, an `Array`'s as a declared type's, is maxon's `E3036`,
+  the count of the arguments with the receiver put first (`'P.make' expects 0 argument(s) but 1 were provided`); where the
+  count fits, as only a static of the table that takes one argument more than maxon's can (`Array.create(count)` here,
+  `create()` in maxon), it is `E3036` that says a static has no receiver. `E2015` and `E4006` end the check of the body
+  they are in, as their codes' `halts` says, so a body has one such refusal.
 - **A type may hold itself through a container or an interface value.** `var children as Array with Folder` in
   `Folder`, or an interface value whose conformer holds the type, is accepted, where maxon refuses each as a reference
   cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls
