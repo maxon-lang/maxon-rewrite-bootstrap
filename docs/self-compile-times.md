@@ -418,6 +418,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 28198961 | The macOS start asks sysctl for FEAT_SHA512 by a name that ends in its own NUL, read where the literal lies, so the start allocates nothing | 195640 | 3089 | 3052 | 3042 | 7983157 | 757.9 | 785.1 | eric-pc x64-windows |  | 2110 |
 | 2026-12-02 | f42a4ac2 | keptAlias's try case is a single-line if | 195701 | 1595 | 1593 | 1594 | 7770244 | 747.5 | — | joyces-macbook-pro.local arm64-macos |  | 1048 |
 | 2026-12-02 | c7462622 | __Builtins.elementsHashAsStorage() reads the Hashable bound a conditional extension's where clause gives, also where the method takes the extended type's parameters as its own, as stdlib/core/Array.maxon's hash() will once a seed knows it | 195705 | 1577 | 1608 | 1579 | 7770372 | 758.5 | — | joyces-macbook-pro.local arm64-macos |  | 1048 |
+| 2026-12-02 | c6b3145c | Inside the runtime's module, a call of an entry of the tier Source is a call of its function, so the inliner sees it | 195754 | 3110 | 3033 | 3036 | 7989301 | 732.6 | 760.4 | eric-pc x64-windows |  | 2102 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
