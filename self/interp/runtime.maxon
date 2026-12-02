@@ -101,6 +101,14 @@ function strKnownSimple(text String) returns bool
 	return false
 end 'strKnownSimple'
 
+// strFindByte is the search of a text for one byte that the text operations it shares with the runtime call (textops_gen.maxon),
+// which the runtime makes on vectors: the interpreter has none, so it reads a word at a time.
+function strFindByte(text String, byte Byte, from Count) returns Count
+	requires from + strSearchLeast <= text.byteLength()
+
+	return strFindByteWords(text, byte: byte, from: from)
+end 'strFindByte'
+
 // entryPanicEmptySlot traps with maxon's message of a lent read of an empty slot, as panicUnlessFilled's call says.
 function entryPanicEmptySlot(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let place = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a panic location")

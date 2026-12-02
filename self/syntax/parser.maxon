@@ -1104,6 +1104,14 @@ function strKnownSimple(text String) returns bool
 	return false
 end 'strKnownSimple'
 
+// strFindByte is the search of a text for one byte that the text operations (textops_gen.maxon) call, which the runtime makes on
+// vectors: the parser has none, so it reads a word at a time.
+function strFindByte(text String, byte Byte, from Count) returns Count
+	requires from + strSearchLeast <= text.byteLength()
+
+	return strFindByteWords(text, byte: byte, from: from)
+end 'strFindByte'
+
 // lexemeStart and lexemeEnd are where a token's source text begins and ends: a label's token leaves out its quotes.
 function lexemeStart(t Token) returns Count
 	if t.kind == TokenKind.label or t.kind == TokenKind.testName then return before(t.start as Count)

@@ -6048,12 +6048,21 @@ when nothing matches is not guarded by a scan (`FilePath.normalizeSeparators`).
 
 The search behind `contains`, `findFirst` and the searches of `replace` and `split` is `stringFind` of `runtime/textops.maxon` (the text
 that the interpreter and `self/syntax` share). A needle of several bytes, and a needle of one from a place with fewer than
-`strSearchLeast` (16) bytes left, is searched byte by byte. A needle of one byte from a place with more reads the text a word at a
-time (`readWord64`, one proven load and no bounds test a trip) and finds the byte by `(x - 0x01..) and not x and 0x80..` of the word
+`strSearchLeast` (16) bytes left, is searched byte by byte. A needle of one byte from a place with more is searched by `strFindByte`,
+which each of the three modules that hold the text defines, as each defines `strKnownSimple`. The runtime's (`runtime/bytesearch.maxon`)
+reads the text two vectors of 16 bytes at a time (`__Raw.vectorLoad` at addresses that the loop's condition keeps inside the text, so
+no bounds test a trip), compares each with the byte spread over a vector (`vectorCompareBytesEqual`), takes the union of the two
+(`vectorOr`) into one mask (`vectorMatchMask`) that a trip tests once, and on a hit the first vector's mask, whose lowest set bit
+over `vectorMatchStride()` is the place of the first match (1 on x64, 4 on arm64), and then the second's; then one vector more where
+16 bytes still remain; the last 16 bytes of the text are the last vector read again, and need no mask for the bytes looked at before,
+since the search ended at the first vector that had a match. The interpreter has no vectors, and the parser's copy of the text does not use them
+(`__Raw` is the runtime's alone), so each defines `strFindByte` as `strFindByteWords`, which reads the text a word at a time
+(`readWord64`, one proven load and no bounds test a trip) and finds the byte by `(x - 0x01..) and not x and 0x80..` of the word
 xor that byte spread over eight (`strZeroBytes`), where the lowest flag is always a byte that matches (a flag above a match can be a
 byte one more, which only the lowest flag's being taken avoids). The last bytes past the whole words are the last word of the text
 read again, with the bytes below the ones not yet looked at set to non-matching before the test; the index of a flag is
-`trailingZeros(flags) / 8`.
+`trailingZeros(flags) / 8`. Both take the guarantee of `stringFind`'s dispatch as a `requires` line (`from + 16 <= text.byteLength()`), which
+the call proves from `size - from >= strSearchLeast`, so neither guards a text of fewer bytes.
 
 A `Character` is one grapheme cluster, written `'A'`, `'é'`, `'🎉'`, `'\''` or with a string's escapes but for `\{` and `\}`; a literal
 that is not one cluster, or has an escape it does not know, is `E2016`, and a malformed or surrogate escape is `E1004`. The

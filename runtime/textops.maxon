@@ -5,7 +5,9 @@
 // interpolation and integers; a position is a byte position in a string, and a search gives its position plus 1, so that
 // 0 is no match. A string whose ASCII bit is set (strKnownSimple, which each module defines: the runtime by the bit, the
 // interpreter, which keeps none, as false) has one byte to each grapheme cluster and to each code point, so the operations
-// that walk clusters or code points take the byte at a time, or answer by its length, there.
+// that walk clusters or code points take the byte at a time, or answer by its length, there. The search of a text for one byte
+// is strFindByte, which each module defines as well: the runtime on the target's vectors (runtime/bytesearch.maxon), the
+// interpreter and the parser, which have no vectors, by strFindByteWords.
 
 let strAsciiLimit = 0x80 as Byte
 
@@ -450,8 +452,9 @@ let strWordBytes = 8 as Count
 
 let strByteBits = 8 as Count
 
-// strSearchLeast is the fewest bytes, from where the search starts, that it reads a word at a time: with fewer the byte loop
-// is as fast.
+// strSearchLeast is the fewest bytes, from where the search starts, that a search for one byte hands to strFindByte, which
+// each module defines (the runtime on vectors of 16 bytes, strFindByteWords for the interpreter and the parser, which have
+// none): with fewer the byte loop is as fast.
 let strSearchLeast = 16 as Count
 
 // strLowBits has the low bit of each byte of a word set, and strHighBits the top bit.
@@ -471,9 +474,30 @@ function strFlagPlace(at Count, flags Word64) returns Count
 	return strAdd(at, right: __Builtins.trailingZeros(flags as Count) / strByteBits + 1)
 end 'strFlagPlace'
 
+// strFindByteWords is the position, plus 1, of the first byte at or after from that is byte, or 0: a word of the text at a
+// time, then the last word of the text read again, with the bytes that were looked at before taken as no match. It is for a
+// text that has strSearchLeast bytes or more from from, which stringFind has seen.
+function strFindByteWords(text String, byte Byte, from Count) returns Count
+	requires from + strSearchLeast <= text.byteLength()
+
+	let size = text.byteLength()
+	let pattern = (byte as Word64) * strLowBits
+	var word = from
+	while word + strWordBytes <= size requires word <= text.byteLength() 'each'
+		let flags = strZeroBytes(text.readWord64(word) xor pattern)
+		if flags != 0 then return strFlagPlace(word, flags: flags)
+		word = word + strWordBytes
+	end 'each'
+	let tail = size - strWordBytes
+	let seenBits = ((word as Word64) - (tail as Word64)) * (strByteBits as Word64)
+	let seen = ((1 as Word64) shl seenBits) - 1
+	let flags = strZeroBytes((text.readWord64(tail) xor pattern) or seen)
+	if flags == 0 then return 0
+	return strFlagPlace(tail, flags: flags)
+end 'strFindByteWords'
+
 // stringFind is the position, plus 1, of the first place at or after from where needle occurs in text, or 0. An empty
-// needle occurs at from. A needle of one byte is looked for a word of the text at a time when strSearchLeast bytes or more
-// remain, then in the last word of the text read again, with the bytes that were looked at before taken as no match.
+// needle occurs at from. A needle of one byte is looked for by strFindByte when strSearchLeast bytes or more remain.
 function stringFind(text String, needle String, from Count) returns Count
 	let size = text.byteLength()
 	let length = needle.byteLength()
@@ -483,21 +507,7 @@ function stringFind(text String, needle String, from Count) returns Count
 	let firstByte = needle.byteAt(0)
 	if length > size then return 0
 	let last = size - length
-	if length == 1 and size - from >= strSearchLeast 'words'
-		let pattern = (firstByte as Word64) * strLowBits
-		var word = from
-		while word + strWordBytes <= size requires word <= text.byteLength() 'each'
-			let flags = strZeroBytes(text.readWord64(word) xor pattern)
-			if flags != 0 then return strFlagPlace(word, flags: flags)
-			word = word + strWordBytes
-		end 'each'
-		let tail = size - strWordBytes
-		let seenBits = ((word as Word64) - (tail as Word64)) * (strByteBits as Word64)
-		let seen = ((1 as Word64) shl seenBits) - 1
-		let flags = strZeroBytes((text.readWord64(tail) xor pattern) or seen)
-		if flags == 0 then return 0
-		return strFlagPlace(tail, flags: flags)
-	end 'words'
+	if length == 1 and size - from >= strSearchLeast then return strFindByte(text, byte: firstByte, from: from)
 	var at = from
 	while at <= last 'scan'
 		if text.byteAt(at) == firstByte and strMatchesAt(text, at: at, needle: needle) then return strAdd(at, right: 1)

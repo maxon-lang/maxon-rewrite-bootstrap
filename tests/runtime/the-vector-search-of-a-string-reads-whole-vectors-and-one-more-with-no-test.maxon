@@ -1,0 +1,16 @@
+// expect-ir: strFindByte has 4 vecload
+// expect-ir: strFindByte has 5 vecmatchmask
+// expect-ir: strFindByte has no bounds
+// expect-ir: stringFind calls strFindByte
+// The search of a String for one byte (stringFind of runtime/textops.maxon) is made by strFindByte of runtime/bytesearch.maxon
+// where 16 bytes or more remain: two vectors of the text at a time, compared with the byte spread over a vector and tested
+// together (one mask of their union), then one vector, then the last vector of the text read again. The four loads of 16 bytes,
+// the loop's two, the step's and the last one, are each of a place the condition of the loop, the step's condition and the
+// function's requirement keep inside the text, and no access of the search tests an index. The masks are the loop's three (the
+// union, the first vector's and the second's), the step's and the last vector's.
+//> found
+function main() returns ExitCode
+	let text = "a search that has to go past the first vector of the text, to the last one!"
+	if text.contains("!") then print("found\n")
+	return 0
+end 'main'

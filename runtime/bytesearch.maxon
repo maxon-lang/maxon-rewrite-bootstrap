@@ -1,0 +1,51 @@
+// The search of a String for one byte on the 128-bit vectors of the target: the runtime's strFindByte, which stringFind
+// (textops.maxon) calls where a text has strSearchLeast bytes or more to search. The interpreter has no vectors, so it and the
+// parser define strFindByte as strFindByteWords.
+
+// strVectorBytes is the bytes of a vector, which the search reads at a time.
+let strVectorBytes = 16 as Count
+
+// strTripBytes is the bytes of the two vectors that one trip of the search's loop reads.
+let strTripBytes = 32 as Count
+
+// strVectorPlace is the position, plus 1, of the lowest byte that a mask of vectorMatchMask names in the vector read at at.
+function strVectorPlace(at Count, mask Count) returns Count
+	return strAdd(strAdd(at, right: __Builtins.trailingZeros(mask) / __Raw.vectorMatchStride()), right: 1)
+end 'strVectorPlace'
+
+// strVectorMatch is strVectorPlace of a mask, or 0 for a mask that names no byte.
+function strVectorMatch(at Count, mask Count) returns Count
+	if mask == 0 then return 0
+	return strVectorPlace(at, mask: mask)
+end 'strVectorMatch'
+
+// strFindByte is the position, plus 1, of the first byte at or after from that is byte, or 0: two vectors of the text at a
+// time, tested together, where strTripBytes bytes or more remain, then one vector if strVectorBytes bytes or more still remain,
+// then the last vector of the text read again. The bytes of the last vector that were looked at before cannot match, since the
+// search ended at the first vector that had a match. It is for a text that has strVectorBytes bytes or more from from, which
+// stringFind has seen.
+function strFindByte(text String, byte Byte, from Count) returns Count
+	requires from + strVectorBytes <= text.byteLength()
+
+	let size = text.byteLength()
+	let bytes = __Raw.stringBytes(text)
+	let spread = (byte as Count) * lowBits
+	let wanted = __Raw.vectorOfWords(spread, high: spread)
+	var at = from
+	while at + strTripBytes <= size requires at <= text.byteLength() 'each'
+		let first = __Raw.vectorCompareBytesEqual(__Raw.vectorLoad(bytes, offset: at), right: wanted)
+		let second = __Raw.vectorCompareBytesEqual(__Raw.vectorLoad(bytes, offset: at + strVectorBytes), right: wanted)
+		if __Raw.vectorMatchMask(__Raw.vectorOr(first, right: second)) != 0 'hit'
+			let inFirst = __Raw.vectorMatchMask(first)
+			if inFirst != 0 then return strVectorPlace(at, mask: inFirst)
+			return strVectorPlace(at + strVectorBytes, mask: __Raw.vectorMatchMask(second))
+		end 'hit'
+		at = at + strTripBytes
+	end 'each'
+	if at + strVectorBytes <= size 'step'
+		let found = strVectorMatch(at, mask: __Raw.vectorMatchMask(__Raw.vectorCompareBytesEqual(__Raw.vectorLoad(bytes, offset: at), right: wanted)))
+		if found != 0 then return found
+	end 'step'
+	let tail = size - strVectorBytes
+	return strVectorMatch(tail, mask: __Raw.vectorMatchMask(__Raw.vectorCompareBytesEqual(__Raw.vectorLoad(bytes, offset: tail), right: wanted)))
+end 'strFindByte'
