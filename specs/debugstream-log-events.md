@@ -65,7 +65,6 @@ the one the compiler's own emitters write.
 ## Tests
 
 <!-- test: debugstream-log-events.detached-answers-false-and-emits-nothing -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 An ordinary build — no `--debugstream` — computes exactly what it would have without the calls:
 `enabled()` is `false`, and the four emitting members are statements that do nothing at all. This is
 the compile-time gate seen from inside the program.
@@ -223,7 +222,6 @@ log_event step cat=0 lvl=0 unit=200 a0=2 a1=0
 ```
 
 <!-- test: debugstream-log-events.error.event-arity -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 <!-- positions: moved -->
 An intrinsic has no declaration for the ordinary arity check to read, so the count is checked at the
 call — the same `builtinArity` every other builtin raises, at the callee's own token.
@@ -241,7 +239,6 @@ error E3036: <fragment>:4:16: '__DebugStream.event' takes exactly 6 arguments, b
 ```
 
 <!-- test: debugstream-log-events.error.phase-begin-wants-numbers -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 Every `__DebugStream` argument but `text`'s message is a machine word. A `String` in one of those
 slots is refused where the mistake is, not a pass later.
 
@@ -259,7 +256,6 @@ error E3005: <fragment>:3:16: '__DebugStream.phaseBegin' requires an argument of
 ```
 
 <!-- test: debugstream-log-events.error.text-wants-a-string -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 `text`'s message slot takes a `String`. A `ByteArray` is not it: the entry reads the bytes out of a
 String record, and an array record has a different layout.
 ```maxon
@@ -273,7 +269,6 @@ error E3005: <fragment>:3:16: '__DebugStream.text' requires an argument of type 
 ```
 
 <!-- test: debugstream-log-events.error.an-emitting-member-answers-nothing -->
-<!-- skip: not yet: the __DebugStream intrinsics are not provided, so a call of one is of no intrinsic (E3004), where maxon refuses the use of the value of one that returns none -->
 <!-- positions: moved -->
 The four emitting members return nothing, so reading a result is reading a value that is not there —
 the same refusal a void user call gets in value position.
@@ -291,7 +286,6 @@ error E2004: <fragment>:4:24: Function '__DebugStream.event' does not return a v
 ```
 
 <!-- test: debugstream-log-events.error.a-label-is-refused -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 <!-- positions: moved -->
 ⚠ **A LABEL IS REFUSED.** The compiler refuses `unitId: 7` here, because it
 has no parameter names for this family and an unchecked label on a positional call is a mis-slot

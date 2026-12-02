@@ -55,7 +55,6 @@ build and a plain one differ in the events they emit and in nothing else.
 ## Tests
 
 <!-- test: debugstream-name-id.dense-deduped-and-one-based -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 Two distinct names take 1 and 2 in the order they are written, and the second mention of the first
 answers 1 again. This is the whole observable contract.
 ```maxon
@@ -77,7 +76,6 @@ a=1 b=2 c=1
 ```
 
 <!-- test: debugstream-name-id.dedup-is-whole-program -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 The table is the PROGRAM's, not the call site's: one name written in two different functions is one
 id, and a third name declared between them still takes the next free index rather than a per-function
 one. The numbering follows DECLARATION order, which is the order the one pass that sees the whole
@@ -110,7 +108,6 @@ end 'main'
 ```
 
 <!-- test: debugstream-name-id.the-empty-name-is-no-name -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 ⚠ **THE EMPTY NAME IS INDEX 0, ON PURPOSE.** Index 0 is the monitor's *"no name"*, and the seed that
 reserves it is INDEXED — so `nameId("")` answers the reservation rather than minting a second entry that
 means the same thing. An empty name IS no name.
@@ -128,7 +125,6 @@ end 'main'
 ```
 
 <!-- test: debugstream-name-id.error.non-literal-argument -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 A `String` binding is not a compile-time name. Refused with the wording `panic(…)` uses for the
 identical requirement — the requirement is shared, so the two cannot come to describe it differently.
 ```maxon
@@ -143,7 +139,6 @@ error E3005: <fragment>:4:32: '__DebugStream.nameId' requires a string literal, 
 ```
 
 <!-- test: debugstream-name-id.error.interpolated-argument -->
-<!-- skip: not yet: the intrinsics `__DebugStream.*` (`nameId`, `phaseBegin`, `text` and the rest of the debug stream) do not exist -->
 A hole cannot be known while the call is parsed, so an interpolated literal is refused at the `)` the
 call did not have — the same answer `__Builtins.ucdByteAt`'s label gets for the same shape.
 ```maxon
