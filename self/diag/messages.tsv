@@ -277,3 +277,6 @@ sendHasNoValue	ErrUnsupportedFeature	Unsupported: the value of `{message}` sent 
 shutdownHasNoValue	ErrUnsupportedFeature	Unsupported: the value of `{typeName}.shutdown()` — `shutdown` is the HANDLE's own method and not a message of `{typeName}`, so no declaration says what it hands back and an expression has nothing to bind. Write `<handle>.shutdown()` as a statement: it closes the mailbox once everything already queued has run, and dropping the last handle does the same
 functionNotExported	ErrNotExported	function '{name}' is not exported
 builtinTypeConstruction	ErrBuiltinTypeConstruction	'{typeName}' is a compiler builtin type and cannot be constructed directly
+defineNamesNoConstant	ErrDefineNoSuchConstant	--define named '{name}', which no file declares as a top-level constant. Nothing was overridden.
+defineAmbiguous	ErrDefineAmbiguous	--define '{name}' matches {count} declarations and cannot choose between them: {list}. {remedy}
+defineNotAStringLiteral	ErrDefineNotAStringLiteral	--define '{name}' names a constant at {place} whose initializer is not a plain string literal. Only a written-out default can be replaced.

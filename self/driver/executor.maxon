@@ -300,7 +300,7 @@ service ProjectStation
 		match stage 's'
 			scan then panic("driver: the scan is a stage of a module")
 			parse then panic("driver: the parse is a stage of a module")
-			parsed then writeIndexWhenMissing(ctx.compile, known: known)
+			parsed then parsedTask(ctx.compile, known: known, errs: found)
 			resolve then panic("driver: the resolve is a stage of a module")
 			order then panic("driver: the order is run by orderProject")
 			aliases then panic("driver: the aliases are a stage of a module")

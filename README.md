@@ -229,6 +229,17 @@ copy of the library checked once for its target, and the results are taken in in
 and the lines printed are those of one test after another. `specs.ps1` runs both and then the new tests (see "Tests"); `specs/README.md` has the command, and the directory is
 never edited by hand, except that the runner writes `specs/passed.txt` (see "Tests").
 
+`--define=NAME=VALUE`, maxon's, replaces the written-out default of a top-level string constant of the program's own modules
+(on `build`, `check` and `execute`, before the command's name for `execute`, whose words after its path are the program's): the
+name is the constant's bare name or its module's path and name (`a.b.Name`; a constant of a root-level file has only the bare
+spelling), the value is everything after the first `=`, a pair with no `=` is refused with maxon's `error: invalid option value`,
+and a later define of a constant wins over an earlier one. The parse of each module of the program binds the defines to the
+constants it declares and replaces each default it binds, before any initializer is read, and the project's task `parsed`
+(`self/driver/defines.maxon`) refuses, with maxon's messages and no place, a define that names no constant (`E3149`), more than
+one (`E3150`, naming each with its file, line and column), or one whose initializer is not a lone string literal (`E3151`). The
+values a module's constants were given are mixed into the digests of its source and its public text, so a build with another
+define compiles the module again, and every module that names it, and a module of the library never depends on a define (see
+"Where it differs from Maxon").
 `--debug-info` (on `build`) writes the executable's debug info beside it, as `<out>.mxdbg`, and leaves the executable byte for byte the one a build without it makes; `--no-debug-info`, maxon's spelling, writes none, as a build does by default (see "Debug info").
 `--emit-ir` writes the IR of every function beside the executable, as `<out>.ir`, in SSA form as instruction selection gets it, and `--emit-map` the map of its code,
 as `<out>.map`: a line per function and routine the link kept, in address order, with its RVA and size in hexadecimal
@@ -782,7 +793,8 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   and `FileDescription` the stem of the executable's file and `OriginalFilename` its name, empty where the stem is not ASCII;
   `Comments` `Built with minimaxon`) and an application manifest whose one statement is `requestedExecutionLevel
   level="asInvoker"`, the IDs ascending (`self/backend/peresources.maxon`), and every macOS executable an `LC_SOURCE_VERSION`
-  after its `LC_BUILD_VERSION`, 0.0.0 until a version is stated. `defines` is refused until this compiler applies defines. A build
+  after its `LC_BUILD_VERSION`, 0.0.0 until a version is stated. A described build's `defines` are `--define`s (see "Use"), applied before those of the command
+line, so the command line's win; an entry that is not a `NAME=VALUE` pair is refused with maxon's sentence. A build
   that states `rebuild_with_output: true` is its first stage: once it has written its program, it says `Repeating this build
   with the program it just wrote, <path>` and runs that program with this compiler's own arguments and `MAXON_SECOND_STAGE=1`,
   its streams the compiler's, and exits with its code; a build for a target this host does not run says `Not repeating this
@@ -1143,7 +1155,7 @@ no library), so the first use of the library in `self/` follows the next renewal
 | `interp` | the tracking interpreter: runs the IR of a whole program with the primitives written in Maxon and a simulated scheduler of behaviours, and reports a violation of the memory model | `ast`, `ir`, `table` |
 | `fuzz` | the random program generator the `fuzz` command runs | `table` |
 | `debugger` | the debugger, maxon's (`maxon-bin/Debug/`): the Windows host over the debug port (`host_windows.maxon`), the engine that plants traps, runs, steps and walks lines (`engine.maxon`), where the sidecar places code and the frames of a stopped thread (`symbols.maxon`), values (`values.maxon`), the commands (`commands.maxon`), the answers and their JSON events (`replies.maxon`) and the batch session (`batch.maxon`) | `mxdbg`, `table` |
-| `projectfile` | a project's `.maxproj` file, maxon's `Run/ProjectDescription.maxon`: the project file of a directory, the targets its tokens declare and the one a build names, running a target's program (which the driver compiles) under `MAXON_BUILD_DESCRIPTION` and `MAXON_COMPILER` through the library's `Configuration`, and reading the build it describes with the library's `Json`, delegations and the refusals included, into the source root, output and settings the driver compiles, and the second stage of a build that asks to build again with its output (`repeatedWithOutput`); the tasks of a `.maxtasks` file that `run` runs (`taskStep`) and the sources a `test` of a project tests (`testPlan`). A build of a project file is a series of `Step`s: a run of a target or a task, which the driver compiles and hands back, until one is the described build | `ast`, `diag`, `project`, `syntax` |
+| `projectfile` | a project's `.maxproj` file, maxon's `Run/ProjectDescription.maxon`, and the defines of a build (`defines.maxon`): the project file of a directory, the targets its tokens declare and the one a build names, running a target's program (which the driver compiles) under `MAXON_BUILD_DESCRIPTION` and `MAXON_COMPILER` through the library's `Configuration`, and reading the build it describes with the library's `Json`, delegations and the refusals included, into the source root, output and settings the driver compiles, and the second stage of a build that asks to build again with its output (`repeatedWithOutput`); the tasks of a `.maxtasks` file that `run` runs (`taskStep`) and the sources a `test` of a project tests (`testPlan`). A build of a project file is a series of `Step`s: a run of a target or a task, which the driver compiles and hands back, until one is the described build | `ast`, `diag`, `project`, `syntax` |
 | `driver` | the commands (`driver.maxon` is the command line); `compile.maxon` runs the pipeline as the task graph of `graph.maxon`; `cache.maxon` is the build cache, `unittests.maxon` the compile of a module's tests; the corpus and spec runners, `interp`, `fuzz`, `fmt`, `rewrite`, `qualify`, `rename` and `update_positions` | all of the above |
 
 `main.maxon`, in the root module, runs `driver.run`. Each module's tests are its own, in its `.maxtest` files (see "Tests"). The generators are Go, in `internal/`, `cmd/sample` is a standalone tool and the converter is a Maxon program of its own, `convert/` (see
@@ -7417,6 +7429,11 @@ their rule).
 
 ### Where it differs from Maxon
 
+- **A define names a constant of the program's own modules only.** `--define=NAME=VALUE` (and a described build's `defines`)
+  binds only the top-level constants of the modules under the source root: a define that names a constant of the standard
+  library is `E3149`, as an unknown name is, where maxon matches every top-level constant of the compile, the library's included,
+  whether the program reaches it or not. A library module's unit thus never depends on a define, and a program that needs a
+  value at build time declares the constant itself.
 - **A project file's build names one source root.** A build that a `.maxproj` target describes compiles one directory or file:
   a `sources` of more than one path is refused (`error: app.maxproj named 2 sources, and a build compiles one source root.`),
   where maxon compiles the paths together, rooted at their common directory. The fix is to name the one directory that holds

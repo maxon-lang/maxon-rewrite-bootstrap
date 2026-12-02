@@ -628,6 +628,7 @@ union FieldError
 	notAPath(entry String)
 	isADirectory(entry String)
 	notStampable(problem String)
+	notADefinePair(entry String)
 end 'FieldError'
 
 // reportMalformedField prints what is wrong with the field key of the manifest's description.
@@ -641,6 +642,7 @@ function reportMalformedField(key String, error FieldError, manifest String) ret
 		notAPath(entry) gives "holds `{entry}`, which is not a path"
 		isADirectory(entry) gives "holds `{entry}`, which is a directory, not a file"
 		notStampable(problem) gives problem.clone()
+		notADefinePair(entry) gives "holds `{entry}`, which is not a `<name>{defineSeparator}<value>` pair"
 	end 'problem'
 	printError("error: {project.lastComponent(manifest)}'s `{key}` {problem}\n")
 	return refusedExitCode
@@ -879,11 +881,11 @@ end 'resolveDelegatedTarget'
 
 // Settings is what a described build says of how it is compiled, or the exit code of its refusal, already printed.
 union Settings
-	accepted(debugInfo bool, version project.CountList)
+	accepted(debugInfo bool, version project.CountList, defines Defines)
 	refused(code ExitCode)
 end 'Settings'
 
-// settingsOf reads the settings of a description for target, whose executable's version field holds the version's components; defines are refused until this compiler applies them.
+// settingsOf reads the settings of a description for target, whose executable's version field holds the version's components.
 function settingsOf(description Description, target ast.Target) returns Settings
 	let manifest = description.manifest.clone()
 	var debugInfo = debugInfoWhenUnstated
@@ -900,20 +902,27 @@ function settingsOf(description Description, target ast.Target) returns Settings
 	let checked = productVersionFor(version, target: target)
 	if not checked.isStamped() then return Settings.refused(reportMalformedField(versionKey, error: FieldError.notStampable(versionProblem(checked)), manifest: manifest))
 	let components = checked.components()
-	var defines as ast.StringList
+	var pairs as ast.StringList
 	match consumes description.strings(definesKey, required: false) 'defines'
-		listed(list) then defines = list
+		listed(list) then pairs = list
 		failed(error) then return Settings.refused(reportMalformedField(definesKey, error: error, manifest: manifest))
 	end 'defines'
-	if defines.count() > 0 then return Settings.refused(refuseUnappliedDefines(defines, manifest: manifest))
-	return Settings.accepted(debugInfo, version: components)
+	var defines = Defines.create(0)
+	for pair in pairs 'pairs'
+		match consumes defineFromPair(pair) 'pair'
+			pair(define) then defines.push(define)
+			noSeparator then return Settings.refused(reportMalformedField(definesKey, error: FieldError.notADefinePair(pair.clone()), manifest: manifest))
+		end 'pair'
+	end 'pairs'
+	return Settings.accepted(debugInfo, version: components, defines: defines)
 end 'settingsOf'
 
 // Build is what the driver compiles of a described build: the source root, the executable it writes, and whether the project
-// file lets it write the debug info, whether the program is then to build again (repeatedWithOutput), and the components of the
-// version its executable is stamped with (none for an unversioned build); or the exit code of its refusal, already printed.
+// file lets it write the debug info, whether the program is then to build again (repeatedWithOutput), the components of the
+// version its executable is stamped with (none for an unversioned build) and the defines it states, in order; or the exit code
+// of its refusal, already printed.
 export union Build
-	ready(source String, output String, debugInfo bool, rebuild bool, version project.CountList)
+	ready(source String, output String, debugInfo bool, rebuild bool, version project.CountList, defines Defines)
 	refused(code ExitCode)
 end 'Build'
 
@@ -924,14 +933,14 @@ export function buildOf(described DescribedBuild, requested String, target ast.T
 	var output = requested.clone()
 	if output == "" then output = rebasedOnManifest(statedOrDefaultOutput(described.output, manifest: described.description.manifest), base: described.description.base)
 	return match consumes settingsOf(described.description, target: target) 'settings'
-		accepted(debugInfo, version) gives readyBuild(described.source, output: executableOutput(output, target: target), debugInfo: debugInfo, rebuild: described.rebuild, version: version)
+		accepted(debugInfo, version, defines) gives readyBuild(described.source, output: executableOutput(output, target: target), debugInfo: debugInfo, rebuild: described.rebuild, version: version, defines: defines)
 		refused(code) gives Build.refused(code)
 	end 'settings'
 end 'buildOf'
 
-function readyBuild(source String, consumes output String, debugInfo bool, rebuild bool, version project.CountList) returns Build
+function readyBuild(source String, consumes output String, debugInfo bool, rebuild bool, version project.CountList, defines Defines) returns Build
 	makeDirectoryOf(output)
-	return Build.ready(source.clone(), output: output, debugInfo: debugInfo, rebuild: rebuild, version: version.clone())
+	return Build.ready(source.clone(), output: output, debugInfo: debugInfo, rebuild: rebuild, version: version.clone(), defines: defines.clone())
 end 'readyBuild'
 
 // statedOrDefaultOutput is the output the description states, or else the name of its project file under projectProductsDir.
@@ -958,9 +967,3 @@ function makeDirectoryOf(path String)
 	let dir = try FilePath.from(parent) otherwise return
 	_ = Directory.create(dir)
 end 'makeDirectoryOf'
-
-function refuseUnappliedDefines(defines ast.StringList, manifest String) returns ExitCode
-	let first = try defines.first() otherwise panic("manifest: a list of defines refused for holding some holds none")
-	printError("error: {project.lastComponent(manifest)}'s `{definesKey}` holds `{first}`, and this compiler applies no define yet. Leave `{definesKey}` empty.\n")
-	return refusedExitCode
-end 'refuseUnappliedDefines'

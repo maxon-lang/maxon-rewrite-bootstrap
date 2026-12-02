@@ -603,7 +603,7 @@ function runTask(mutates run Run, mutates p ast.Project, task Count, mutates out
 	match stage 's'
 		scan then panic("driver: the scan is a stage of a module")
 		parse then panic("driver: the parse is a stage of a module")
-		parsed then writeIndexWhenMissing(run.compile, known: outcome.known)
+		parsed then parsedTask(run.compile, known: outcome.known, errs: errs)
 		resolve then panic("driver: the resolve is a stage of a module")
 		order then orderModules(run, known: outcome.known, errs: errs)
 		aliases then panic("driver: the aliases are a stage of a module")

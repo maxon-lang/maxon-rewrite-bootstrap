@@ -1354,3 +1354,18 @@ end 'functionNotExported'
 export function builtinTypeConstruction(typeName String) returns String
 	return "'{typeName}' is a compiler builtin type and cannot be constructed directly"
 end 'builtinTypeConstruction'
+
+// The text of errDefineNoSuchConstant for: --define named '{name}', which no file declares as a top-level constant. Nothing was overridden.
+export function defineNamesNoConstant(name String) returns String
+	return "--define named '{name}', which no file declares as a top-level constant. Nothing was overridden."
+end 'defineNamesNoConstant'
+
+// The text of errDefineAmbiguous for: --define '{name}' matches {count} declarations and cannot choose between them: {list}. {remedy}
+export function defineAmbiguous(name String, count String, list String, remedy String) returns String
+	return "--define '{name}' matches {count} declarations and cannot choose between them: {list}. {remedy}"
+end 'defineAmbiguous'
+
+// The text of errDefineNotAStringLiteral for: --define '{name}' names a constant at {place} whose initializer is not a plain string literal. Only a written-out default can be replaced.
+export function defineNotAStringLiteral(name String, place String) returns String
+	return "--define '{name}' names a constant at {place} whose initializer is not a plain string literal. Only a written-out default can be replaced."
+end 'defineNotAStringLiteral'

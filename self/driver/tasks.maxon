@@ -119,10 +119,13 @@ type ModuleWork
 	// earlySites are where the errors that the module's parse and resolve recovered from stand, which its check takes when it
 	// starts (check.Checker.errorSites).
 	var earlySites as ast.U32List
+	// claims are the top-level constants of a module of the program that the compile's defines name, which its parse bound
+	// (bindDefines) and the task `parsed` judges (reportDefines).
+	var claims as DefineClaims
 
 	static function make(consumes home ast.ModuleHome) returns ModuleWork
 		let module = home.module
-		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), lazy: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0)}
+		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), lazy: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0), claims: DefineClaims.create(0)}
 	end 'make'
 
 	// startCheck starts the module's check as the order decided it (start).
@@ -153,7 +156,7 @@ type ModuleWork
 
 	// product is what the module's stages made, up to the first segments, which a task that waits on the last of them reads.
 	function product(segments Count) returns frozen with Product
-		return freeze(Product.make(freeze(ast.publish(home, segments: segments)), code: share(code), leaves: share(leaves), entry: checked.entry, tests: checked.tests.clone(), digests: digests.clone(), mispredicted: mispredicted, named: named.clone(), namesRead: namesRead, words: words.clone()))
+		return freeze(Product.make(freeze(ast.publish(home, segments: segments)), code: share(code), leaves: share(leaves), entry: checked.entry, tests: checked.tests.clone(), digests: digests.clone(), mispredicted: mispredicted, named: named.clone(), namesRead: namesRead, words: words.clone(), claims: claims.clone()))
 	end 'product'
 end 'ModuleWork'
 
@@ -221,9 +224,10 @@ type Product
 	var named as project.CountList
 	var namesRead as bool
 	var words as ast.StringList
+	var claims as DefineClaims
 
-	static function make(consumes model frozen with ast.ModuleProducts, consumes code frozen with ir.IrFunctionList, consumes leaves frozen with opt.Leaves, entry ast.FuncID, consumes tests ast.FuncIDList, consumes digests ModuleDigests, mispredicted bool, consumes named project.CountList, namesRead bool, consumes words ast.StringList) returns Product
-		return Product{model: model, code: code, leaves: leaves, entry: entry, tests: tests, digests: digests, mispredicted: mispredicted, named: named, namesRead: namesRead, words: words}
+	static function make(consumes model frozen with ast.ModuleProducts, consumes code frozen with ir.IrFunctionList, consumes leaves frozen with opt.Leaves, entry ast.FuncID, consumes tests ast.FuncIDList, consumes digests ModuleDigests, mispredicted bool, consumes named project.CountList, namesRead bool, consumes words ast.StringList, consumes claims DefineClaims) returns Product
+		return Product{model: model, code: code, leaves: leaves, entry: entry, tests: tests, digests: digests, mispredicted: mispredicted, named: named, namesRead: namesRead, words: words, claims: claims}
 	end 'make'
 
 	function segments() returns Count
@@ -448,14 +452,17 @@ function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.I
 		project.parseModule(ms, p: view, memory: memory, digests: c.cache.enabled(), errs: errs)
 	end 'files'
 	noteEarlySites(work, errs: errs)
+	let ofProgram = not view.modules[m].isLibrary and not view.modules[m].isRuntime
+	if ofProgram and not c.options.defines.isEmpty() then work.claims = bindDefines(c.options.defines, parsed: ms.parsed, path: ms.source.path)
 	if not ofLibrary and c.hasLibrary() 'program'
 		work.words = programWords(ms.parsed, library: libraryWords(c, known: known))
 	end 'program'
 	ms.parsed.nameUses = ast.NameUses.create(0)
 	if c.cache.enabled() 'digests'
+		ms.parsed.sourceDigest = definedDigest(ms.parsed.sourceDigest, claims: work.claims, defines: c.options.defines)
 		work.digests.source = ms.parsed.sourceDigest.clone()
 		if not view.modules[m].isRuntime 'shown'
-			work.digests.shown = publicDigest(ms.source.path, text: ms.parsed.tree.text, files: ms.parsed.files)
+			work.digests.shown = definedDigest(publicDigest(ms.source.path, text: ms.parsed.tree.text, files: ms.parsed.files), claims: work.claims, defines: c.options.defines)
 		end 'shown'
 	end 'digests'
 	return giveTask(work, ms: ms, stage: Stage.parse)

@@ -123,6 +123,9 @@ ErrPromiseBorrowed	E3141	semanticPromiseCannotBeBorrowed	halts	A promise is lent
 ErrPromiseConsumed	E3142	semanticPromiseAlreadyConsumed	halts	A promise is used after an await consumed it.
 ErrUnknownPayloadName	E3144	semanticUnknownPayloadName	goes-on	A union case's construction names a payload the case does not carry.
 ErrIllegalBitWidth	E3148	semanticIllegalBitWidth	halts	A bits(n) typealias has a width the language does not have.
+ErrDefineNoSuchConstant	E3149	defineNoSuchConstant	goes-on	A --define names no top-level constant of the program's own modules.
+ErrDefineAmbiguous	E3150	defineAmbiguous	goes-on	A --define names more than one top-level constant of the program.
+ErrDefineNotAStringLiteral	E3151	defineNotAStringLiteral	goes-on	A --define names a top-level constant whose initializer is not a plain string literal.
 ErrRawIntrinsicOutsideRuntime	E3152	rawIntrinsicOutsideRuntimeTier	goes-on	A source file outside the runtime calls a __Raw intrinsic.
 ErrReservedFunctionValue	E3155	reservedNameAsFunctionValue	goes-on	A name with the compiler's reserved '__' prefix that names no intrinsic is used as a value.
 ErrBareGenericSubjectUnbound	E3162	bareGenericSubjectUnbound	halts	A static function is called through the bare name of its generic type, and neither its arguments nor where its result goes fix the type's parameters.
