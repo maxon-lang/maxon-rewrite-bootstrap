@@ -3202,7 +3202,8 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   When no thread can run and no timer is set while main has not returned and a thread waits or a behaviour is queued, the run
   is a **deadlock**: it ends as the runtime's does (`runtime/deadlock.maxon`), with `fatal error: runtime abort 92
   (schedulerDeadlock)` on standard error and exit code 92, a quiesce waiter answered first, so that a program that deadlocks gives
-  the same under `--interpret` as compiled. The fuzz lanes fail a generated program that ends so. The tests are in `strands.maxtest`.
+  the same under `--interpret` as compiled (the executable's check is off for now). The fuzz lanes
+  fail a generated program that ends so. The tests are in `strands.maxtest`.
 - **Who owns what.** A value belongs to the thread whose frame holds it, to the service whose state it is part of, or to a
   frozen value, found by following owners up to a slot, a service's state or the contents of a frozen value; a value that
   nothing owns yet belongs to whoever holds it. Touching a value that belongs to another thread, or to a service while the
@@ -6723,7 +6724,7 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   Go's select shares one sudog among its cases (`rt.async.awaitAny`); it consumes none. It is a wait on another party
   (`E3221` in a message or a factory), as maxon has it; on an array of anything else it is `E3004`.
 - Not yet: `get(i)`, `first()` and `last()` of an array of promises as reads of a slot (maxon's), which want `T`
-  `Copyable` here (`E3017`), an async call of a built-in other than `File`'s operations,
+  `Copyable` here (`E3017`), an async call of a built-in other than `File`'s operations, the deadlock exit 92 (off for now),
   and I/O on the event queue.
 
 ### The parallel loop
@@ -8159,7 +8160,8 @@ their rule).
   The scheduler's deadlock is maxon's: when main has not returned and nothing can run again of itself (an `awaitAny` of an
   empty array, a wait that nothing can end), the thread about to leave the last busy processor idle ends the program under the
   scheduler's lock with the runtime abort 92 (`schedulerDeadlock`, `fatal error: runtime abort 92 (schedulerDeadlock)` on standard
-  error), as Go's `checkdead` does (`abortIfDeadlocked`, `runtime/deadlock.maxon`; the quiesce waiter is claimed before it).
+  error), as Go's `checkdead` does (`abortIfDeadlocked`, `runtime/deadlock.maxon`; the quiesce waiter is claimed before it). The check is off for now, until
+  the quiet state counts everything that can still wake, so the executable waits where the abort would end it.
   It reads `schedulerQuiet`, the one answer the claim of the quiesce waiter is made by too: every other processor idle, the global
   queue empty, no event waited on, no timer live (a heap's dead entries are swept first), and no thread inside a blocking call,
   which can come back and is never counted as asleep; a thread that waits for its pinned green thread holds no processor, so it

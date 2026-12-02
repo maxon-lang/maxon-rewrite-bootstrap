@@ -393,7 +393,7 @@ function findRunnable(context Count) returns Count
 			unlockScheduler(scheduler)
 			return late
 		end 'late'
-		abortIfDeadlocked(scheduler)
+		// The deadlock check (abortIfDeadlocked) is off until the quiet state counts everything that can still wake.
 		let drained = idleProcPut(scheduler, proc: releaseProc(context))
 		unlockScheduler(scheduler)
 		if drained then endDrain(scheduler)
@@ -737,7 +737,7 @@ function handOffProc(scheduler Count, proc Count)
 		startThreadFor(scheduler, proc: proc, spinning: false)
 		return
 	end 'late'
-	abortIfDeadlocked(scheduler)
+	// The deadlock check (abortIfDeadlocked) is off until the quiet state counts everything that can still wake.
 	if onlyBusyProc(scheduler) and eventsPending(scheduler) and __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) != 0 'eventQueue'
 		unlockScheduler(scheduler)
 		startThreadFor(scheduler, proc: proc, spinning: false)

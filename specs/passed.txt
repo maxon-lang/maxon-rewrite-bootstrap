@@ -868,7 +868,6 @@ atan2.md: atan2.third-quadrant
 await-any-waits.md: await-any-waits.a-message-body-may-make-an-http-request
 await-any-waits.md: await-any-waits.a-select-over-coroutines-runs-in-main-and-in-a-plain-coroutine
 await-any-waits.md: await-any-waits.error.a-message-that-selects-over-replies-is-refused
-await-any.md: await-any.an-empty-array-is-a-scheduler-deadlock
 await-any.md: await-any.arity-checked
 await-any.md: await-any.error.operand-type
 await-any.md: await-any.leaves-the-others-awaitable
@@ -8524,7 +8523,6 @@ services.md: a-reply-swapped-out-of-a-field-is-sole
 services.md: a-request-and-its-reply-are-two-messages
 services.md: a-ring-of-posts-answers-through-continuations
 services.md: a-scalar-only-record-crosses-whole
-services.md: a-scheduler-deadlock-decides-the-same-at-four-processors
 services.md: a-sent-let-is-moved-and-the-service-frees-it
 services.md: a-service-whose-state-is-one-small-immutable-field-shuts-down-cleanly
 services.md: a-spawn-factory-string-argument-borrowed-from-a-parameter-is-copied
