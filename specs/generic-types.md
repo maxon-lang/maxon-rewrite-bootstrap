@@ -3201,6 +3201,7 @@ error E2055: <fragment>:3:20: Type 'Nonexistent' has no associated types
 ```
 
 <!-- test: error.field-write-on-builtin-base-a-declaration-also-claims -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 The third way a generic instance's base has no layout OF ITS OWN, and the one that is not
 about a layout being ABSENT: a declaration claims a BUILTIN base name. `type Array uses T`
 registers a field table, but every door that decides what the VALUE is — `create`, the
@@ -3232,6 +3233,7 @@ error E2015: <fragment>:13:2: Unsupported: a field access on 'a': `Array` is a B
 ```
 
 <!-- test: error.field-read-on-the-second-builtin-base-a-declaration-also-claims -->
+<!-- skip: language difference: a program's module is its own namespace, so it may declare a type under a name that the compiler or the library declares (README, Where it differs from Maxon) -->
 The SECOND-NAME twin, and the READ direction — the two builtins are one rule, so a check
 that reached only one of them would leave the other silently handing out its record's own
 words as if they were the declared field.
@@ -3401,6 +3403,7 @@ error E2062: <fragment>:9:31: Cannot use 'Real' as a type argument: a float type
 ```
 
 <!-- test: error.float-type-arg-builtin-generic -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2062: a float type argument, since its type parameter is an opaque 8-byte general-purpose slot), which this compiler does not share (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 <!-- positions: moved -->
 Both float spellings again on a BUILTIN base: the rule is about the ARGUMENT, so a synthesized base
 reaches it through the same `parseGenericArgNode` a declared generic does. Only the FIRST offending

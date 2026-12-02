@@ -711,6 +711,7 @@ end 'main'
 ```
 
 <!-- test: http-tls.mutual-tls -->
+<!-- skip: language difference: HttpHandler's one requirement is handle(consumes exchange HttpExchange) returns HttpAnswered, where maxon's is handle(exchange mutable HttpExchange) throws HttpServerError beside faulted(fault), so a handler written for maxon's does not implement it (README, Where it differs from Maxon: A handler answers through a linear exchange) -->
 <!-- unsupported-targets: wasm32-wasi -->
 <!-- procs: 1 -->
 With `requireClientCertificates` a client that presents no certificate is refused (the typed `tlsFailed` carries the alert), the server goes on, and a client with the case's client certificate is served: the handler reads the client's chain from `exchange.security()` and finds alice's leaf. With `requestClientCertificates` the anonymous client is served too, and the handler sees an empty chain.
@@ -719,18 +720,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return try symbol - 0x30 otherwise panic("out of range")
+	return symbol - 0x30
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
+			bytes.push(high * 16 + digit(symbol))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -740,7 +741,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text = "{text}{byte:02x}"
+		text.append("{byte:02x}")
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -792,13 +793,13 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function serverOptions() returns TlsServerOptions
-	var options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
+	let options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
 	options.setVerificationTime(verificationTime)
 	return options
 end 'serverOptions'
 
 function clientOptions() returns TlsClientOptions
-	var options = TlsClientOptions.create()
+	let options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(httpRootHex)]) otherwise panic("the case's root was refused")
 	options.setVerificationTime(verificationTime)
 	return options
@@ -819,7 +820,7 @@ let clientKeyHex = "3041020100301306072a8648ce3d020106082a8648ce3d03010704273025
 let verificationTime = 1767225600
 
 function fetch(method HttpMethod, url String, body String, options TlsClientOptions) returns String
-	var request = try HttpRequest.create(method, url: url) otherwise return "bad-url"
+	let request = try HttpRequest.create(method, url: url) otherwise return "bad-url"
 	request.setBody(body)
 	let response = try HttpClient.send(request, tls: options) otherwise (error) 'failed'
 		return "error {describeHttp(error)}"
@@ -858,7 +859,7 @@ function serveChains(server HttpServer) returns HttpServeEnd
 end 'serveChains'
 
 function clientWithCertificate() returns TlsClientOptions
-	var options = clientOptions()
+	let options = clientOptions()
 	options.setIdentity(identityOf(clientLeafHex, keyHex: clientKeyHex))
 	return options
 end 'clientWithCertificate'
@@ -874,19 +875,14 @@ function scenario(label String, server HttpServer) returns String
 end 'scenario'
 
 function main() returns ExitCode
-	var required = serverOptions()
+	let required = serverOptions()
 	try required.requireClientCertificates(RootCertificates from [fromHex(clientRootHex)]) otherwise return 1
-	var requested = serverOptions()
+	let requested = serverOptions()
 	try requested.requestClientCertificates(RootCertificates from [fromHex(clientRootHex)]) otherwise return 2
 	let requiredServer = try HttpServer.bindTls("127.0.0.1", port: 0, options: required) otherwise return 3
-	let requestedServer = try HttpServer.bindTls("127.0.0.1", port: 0, options: requested) otherwise 'requiredServerEnded'
-		requiredServer.close()
-		return 4
-	end 'requiredServerEnded'
+	let requestedServer = try HttpServer.bindTls("127.0.0.1", port: 0, options: requested) otherwise return 4
 	print("{scenario("required", server: requiredServer)}\n")
 	print("{scenario("requested", server: requestedServer)}\n")
-	requiredServer.close()
-	requestedServer.close()
 	return 0
 end 'main'
 ```

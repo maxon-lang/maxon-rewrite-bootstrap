@@ -2602,6 +2602,7 @@ untrusted root: error tlsFailed(certificateRejected(unknownAuthority))
 ```
 
 <!-- test: tls-interop.http-server-against-openssl-s_client -->
+<!-- skip: language difference: HttpHandler's one requirement is handle(consumes exchange HttpExchange) returns HttpAnswered, where maxon's is handle(exchange mutable HttpExchange) throws HttpServerError beside faulted(fault), so a handler written for maxon's does not implement it (README, Where it differs from Maxon: A handler answers through a linear exchange) -->
 <!-- unsupported-targets: wasm32-wasi -->
 <!-- procs: 1 -->
 `HttpServer.bindTls` answers a live `openssl s_client` that sends a raw request, in TLS 1.3 and TLS 1.2, with a POST, with and without ALPN `http/1.1`, and with a client that offers only `h2` (the handshake is refused and the server goes on). A server that requires client certificates reads the chain `s_client` presents from `exchange.security()`, refuses the client that has none, and serves the next one. `s_client` verifies the server's chain and the name `localhost`.
@@ -2610,18 +2611,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return try symbol - 0x30 otherwise panic("out of range")
+	return symbol - 0x30
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
+			bytes.push(high * 16 + digit(symbol))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -2631,7 +2632,7 @@ end 'fromHex'
 function toHex(bytes ByteArray) returns String
 	var text = ""
 	for byte in bytes 'eachByte'
-		text = "{text}{byte:02x}"
+		text.append("{byte:02x}")
 	end 'eachByte'
 	return text
 end 'toHex'
@@ -2666,7 +2667,7 @@ end 'describe'
 
 function alpnName(protocol TlsApplicationProtocol) returns String
 	return match protocol 'protocol'
-		negotiated(name) gives name.clone()
+		negotiated(name) gives name
 		unnegotiated gives "none"
 	end 'protocol'
 end 'alpnName'
@@ -2676,7 +2677,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function serverOptions() returns TlsServerOptions
-	var options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
+	let options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
 	options.setVerificationTime(verificationTime)
 	return options
 end 'serverOptions'
@@ -2813,7 +2814,7 @@ end 'serveInterop'
 function lineContaining(lines StringArray, text String) returns String
 	for line in lines 'eachLine'
 		if line.contains(text) 'found'
-			return line.clone()
+			return line
 		end 'found'
 	end 'eachLine'
 	return "-"
@@ -2825,20 +2826,20 @@ union ClientOutcome
 end 'ClientOutcome'
 
 function attemptClient(directory String, port NetworkPort, request String, options StringArray) returns ClientOutcome
-	var arguments = ["s_client", "-connect", "127.0.0.1:{port}", "-servername", "localhost", "-CAfile", "{directory}/root.pem", "-verify_return_error", "-verify_hostname", "localhost", "-attime", "{verificationTime}", "-ign_eof"]
+	let arguments = ["s_client", "-connect", "127.0.0.1:{port}", "-servername", "localhost", "-CAfile", "{directory}/root.pem", "-verify_return_error", "-verify_hostname", "localhost", "-attime", "{verificationTime}", "-ign_eof"]
 	for option in options 'eachOption'
-		arguments.push(option.clone())
+		arguments.push(option)
 	end 'eachOption'
-	var configuration = Configuration.create(opensslExecutable())
+	let configuration = Configuration.create(opensslExecutable())
 	configuration.arguments = arguments
-	configuration.standardInput = InputSource.bytes(request.clone())
+	configuration.standardInput = InputSource.bytes(request)
 	configuration.deadline = MxWaitDeadline.within(probeTimeoutMs)
 	let result = try configuration.run() otherwise (error) 'failed'
 		return ClientOutcome.observed("s_client: {error.displayReason()}")
 	end 'failed'
-	var lines = StringArray.create(0)
+	let lines = StringArray.create(0)
 	for line in result.stdout.split("\n") 'eachLine'
-		lines.push(line.trim().clone())
+		lines.push(line.trim())
 	end 'eachLine'
 	let status = valueAfter(lines, prefix: "HTTP/1.1 ")
 	let answer = lineContaining(lines, text: " body=")
@@ -2854,7 +2855,7 @@ end 'attemptClient'
 function runClient(directory String, port NetworkPort, request String, options StringArray) returns String
 	for _ in 0 upto maxClientAttempts 'attempts'
 		match attemptClient(directory, port: port, request: request, options: options) 'attempt'
-			observed(report) then return report.clone()
+			observed(report) then return report
 			abandoned then continue
 		end 'attempt'
 	end 'attempts'
@@ -2871,7 +2872,7 @@ type ClientRun
 	export let flags as StringArray
 
 	static function create(name String, request String, flags StringArray) returns ClientRun
-		return ClientRun{name: name.clone(), request: request.clone(), flags: flags.clone()}
+		return ClientRun{name: name, request: request, flags: flags}
 	end 'create'
 end 'ClientRun'
 
@@ -2894,24 +2895,22 @@ function scenario(label String, directory String, serverOptions TlsServerOptions
 	let server = try HttpServer.bindTls("127.0.0.1", port: 0, options: serverOptions) otherwise (error) 'refused'
 		return "{label}: bind: {describe(error)}"
 	end 'refused'
-	let serverResult = runAll(server, label: label, directory: directory, runs: runs)
-	server.close()
-	return serverResult
+	return runAll(server, label: label, directory: directory, runs: runs)
 end 'scenario'
 
 function main() returns ExitCode
 	let directory = workspace()
 	let post = "POST /submit HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\nConnection: close\r\n\r\nname=maxon"
 	let clientCertificate = ["-tls1_3", "-cert", "{directory}/client.pem", "-key", "{directory}/client.key"]
-	var mutual = serverOptions()
+	let mutual = serverOptions()
 	try mutual.requireClientCertificates(RootCertificates from [fromHex(clientRootHex)]) otherwise return 1
-	var plainRuns = ClientRunArray.create(0)
+	let plainRuns = ClientRunArray.create(0)
 	plainRuns.push(ClientRun.create("tls1.3 GET", request: getRequest("/hello?x=1"), flags: ["-tls1_3"]))
 	plainRuns.push(ClientRun.create("tls1.2 GET with ALPN", request: getRequest("/old"), flags: ["-tls1_2", "-alpn", "http/1.1"]))
 	plainRuns.push(ClientRun.create("tls1.3 POST", request: post, flags: ["-tls1_3"]))
 	plainRuns.push(ClientRun.create("ALPN h2 only", request: getRequest("/never"), flags: ["-alpn", "h2"]))
 	plainRuns.push(ClientRun.create("a good one after", request: getRequest("/last"), flags: ["-tls1_3"]))
-	var mutualRuns = ClientRunArray.create(0)
+	let mutualRuns = ClientRunArray.create(0)
 	mutualRuns.push(ClientRun.create("with a certificate", request: getRequest("/who"), flags: clientCertificate))
 	mutualRuns.push(ClientRun.create("without one", request: getRequest("/nobody"), flags: ["-tls1_3"]))
 	mutualRuns.push(ClientRun.create("with a certificate again", request: getRequest("/who"), flags: clientCertificate))

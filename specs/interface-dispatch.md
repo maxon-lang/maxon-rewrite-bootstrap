@@ -963,6 +963,7 @@ end 'main'
 
 
 <!-- test: interface-return-of-a-field-read -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 An interface-typed FIELD read handed back through an interface RETURN — the field and return halves meeting.
 The value half comes out of the field's first slot and the witness out of the one beside it, and the
 return then puts them in the two registers a caller reads.
@@ -992,19 +993,19 @@ type Holder
 		return inner
 	end 'get'
 
-	static function create(consumes inner Producer) returns Self
+	static function create(inner Producer) returns Self
 		return Self{inner: inner}
 	end 'create'
 end 'Holder'
 
-function wrap(consumes p Producer) returns Holder
+function wrap(p Producer) returns Holder
 	return Holder.create(p)
 end 'wrap'
 
 function main() returns ExitCode
 	let h = wrap(Widget.create(42))
 	let g = h.get()
-	return try g.produce() as ExitCode otherwise panic("out of range")
+	return g.produce() as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -1894,6 +1895,7 @@ end 'main'
 ```
 
 <!-- test: scalar-conformer-co-owned-into-a-var -->
+<!-- skip: language difference: an interface whose requirement names Self, or is static, is a bound and nothing else, refused where it is the type of a value (E3905, README, Which interfaces), where maxon refuses what is done with the value -->
 ⭐⭐ **AN EXISTENTIAL'S VALUE HALF IS NOT ALWAYS A POINTER, AND CO-OWNING ONE MUST ASK ITS WITNESS FIRST.**
 `int` and `bool` conform intrinsically (`isIntrinsicBuiltinConformance`) and are held at an interface as
 their RAW VALUE in a general-purpose register — that is precisely what makes them representable there
@@ -1915,7 +1917,7 @@ function use(h Comparable, replace bool) returns Integer
 end 'use'
 
 function main() returns ExitCode
-	return try use(7, replace: false) as ExitCode otherwise panic("out of range")
+	return use(7, replace: false) as ExitCode
 end 'main'
 ```
 ```exitcode

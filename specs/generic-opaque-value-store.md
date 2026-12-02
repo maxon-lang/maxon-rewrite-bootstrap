@@ -635,6 +635,7 @@ end 'main'
 ```
 
 <!-- test: a-closure-reading-a-parameter-out-of-a-generic-cell-keeps-it-alive -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 A closure inside a generic method that reads a type-parameter field hands back the shared record, which stays alive and balanced across every call.
 ```maxon
 typealias Count = int(0 to 1000)
@@ -649,8 +650,8 @@ type Box
 		return Self{n: n, names: NameArray.create(0)}
 	end 'create'
 
-	function bump(mutates self)
-		self.n = try self.n + 1 otherwise panic("out of range")
+	function bump()
+		self.n = self.n + 1
 		self.names.push("x{self.n}")
 	end 'bump'
 end 'Box'
@@ -659,12 +660,12 @@ type Cell uses T
 	typealias Source = function() returns T
 	var value as T
 
-	static function create(value T) returns Self where T implements Copyable
-		return Self{value: value.clone()}
+	static function create(value T) returns Self
+		return Self{value: value}
 	end 'create'
 
-	function get() returns T where T implements Copyable
-		return self.value.clone()
+	function get() returns T
+		return self.value
 	end 'get'
 
 	function run(source Source) returns T
@@ -681,7 +682,7 @@ typealias BoxCell = Cell with Box
 function main() returns ExitCode
 	let cell = BoxCell.create(Box.create(5))
 	for _ in 0 upto 3 'eachRound'
-		var b = cell.later()
+		let b = cell.later()
 		b.bump()
 	end 'eachRound'
 	let c = cell.get()
@@ -7671,7 +7672,6 @@ error E2015: <fragment>:29:40: Unsupported: a container's element type declared 
 ```
 
 <!-- test: error.an-interface-extension-publishes-no-member-onto-an-enum-conformer-binding-an-interface -->
-<!-- positions: moved -->
 An interface extension publishes no member onto an enum conformer, so the alias it stores is never instantiated for one and the call is refused as any call to a missing method is.
 ```maxon
 interface Named
@@ -7695,7 +7695,7 @@ end 'Source'
 extension Source
 	typealias ItemArray = Array with Item
 
-	function collected() returns Count where Item implements Droppable
+	function collected() returns Count
 		var xs = ItemArray{}
 		return xs.count()
 	end 'collected'
@@ -7712,7 +7712,7 @@ end 'Mode'
 
 function main() returns ExitCode
 	let mode = Mode.plain
-	return try mode.collected() as ExitCode otherwise panic("out of range")
+	return mode.collected()
 end 'main'
 ```
 ```maxoncstderr

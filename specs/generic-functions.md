@@ -1474,6 +1474,7 @@ error E3193: <fragment>:16:10: 'describe' is an instance method of 'Tally' and n
 ```
 
 <!-- test: a-generic-in-another-file-compares-and-quotes-the-callers-file-private-enum -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Expect.equal` is declared in `stdlib/` and renders both values with `:q`. Rendering an enum value is a
 conversion the language makes, not a name the generic's author wrote, so the caller's unmarked
 `Shade` is no visibility question.

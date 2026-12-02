@@ -5046,6 +5046,7 @@ error E3127: <fragment>:54:10: cannot widen 'A' into 's', which is declared at t
 
 
 <!-- test: error.two-files-binding-one-associated-type-to-their-own-same-named-alias -->
+<!-- skip: language difference: modules do not depend on each other in a cycle, as in Go, so a program whose modules name each other is E2012, where maxon resolves them; the shared part goes to a third module (README, Where it differs from Maxon: Modules do not depend on each other in a cycle) -->
 <!-- positions: moved -->
 E3119 compares two conformers' bindings as the declarations their own files mean, not as the names they
 spell. `alpha/a.maxon` and `beta/b.maxon` each declare an unmarked `Num` — one over `int`, one over

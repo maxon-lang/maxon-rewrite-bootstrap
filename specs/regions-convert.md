@@ -515,6 +515,7 @@ error E3197: <fragment>:24:38: cannot write 'e' through the closure that capture
 ```
 
 <!-- test: conformer-leaving-an-isolated-requirement-parameter-unmarked-is-refused -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 A call through `Sink.take` hands the caller's region over, so a conformer that does not declare its parameter `isolated` would never release it.
 

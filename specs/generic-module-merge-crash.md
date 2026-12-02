@@ -12,6 +12,7 @@ category: type-system
 ### Generic module with merge extension
 
 <!-- test: generic-module-merge -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 ```maxon
 typealias Count = int(0 to u64.max) implements ElementIndex
 
@@ -27,11 +28,11 @@ interface Mergeable uses Func
 end 'Mergeable'
 
 extension Mergeable
-	function merge(mutates self, source Self) where Func implements Droppable
+	function merge(source Self)
 		self.appendOps(source)
 		for i in 0 upto source.itemCount() 'eachItem'
 			let src = source.getItem(i)
-			var copy = self.cloneItem(src)
+			let copy = self.cloneItem(src)
 			self.pushItem(copy)
 		end 'eachItem'
 	end 'merge'
@@ -47,7 +48,7 @@ end 'Wrapper'
 
 typealias WrapperArray = Array with Wrapper
 
-type Container uses Op implements Mergeable with Wrapper where Op implements Copyable
+type Container uses Op implements Mergeable with Wrapper
 	typealias OpArray = Array with Op
 	export var ops as OpArray
 	export var items as WrapperArray
@@ -60,8 +61,8 @@ type Container uses Op implements Mergeable with Wrapper where Op implements Cop
 		return self.ops.count()
 	end 'opsCount'
 
-	function appendOps(mutates self, source Self)
-		self.ops.append(source.ops.clone())
+	function appendOps(source Self)
+		self.ops.append(source.ops)
 	end 'appendOps'
 
 	function itemCount() returns Count
@@ -69,21 +70,21 @@ type Container uses Op implements Mergeable with Wrapper where Op implements Cop
 	end 'itemCount'
 
 	function getItem(index Count) returns Wrapper
-		return try self.items.get(index).clone() otherwise 'unreachable'
+		return try self.items.get(index) otherwise 'unreachable'
 			panic("getItem: index out of bounds")
 		end 'unreachable'
 	end 'getItem'
 
-	function pushItem(mutates self, mutates item Wrapper)
-		self.items.push(item.clone())
+	function pushItem(mutates item Wrapper)
+		self.items.push(item)
 	end 'pushItem'
 
 	function cloneItem(src Wrapper) returns Wrapper
 		return Wrapper.create(src.value)
 	end 'cloneItem'
 
-	function pushOp(mutates self, op Op) where Op implements Copyable
-		self.ops.push(op.clone())
+	function pushOp(op Op)
+		self.ops.push(op)
 	end 'pushOp'
 end 'Container'
 
@@ -92,12 +93,12 @@ typealias IntContainer = Container with Integer
 typealias ExitCode = int(0 to 125)
 
 function main() returns ExitCode
-	var a = IntContainer.create()
+	let a = IntContainer.create()
 	a.pushOp(10)
 	a.pushOp(20)
-	var first = Wrapper.create(99)
+	let first = Wrapper.create(99)
 	a.pushItem(first)
-	var b = IntContainer.create()
+	let b = IntContainer.create()
 	b.merge(a)
 	if b.opsCount() == 2 and b.itemCount() == 1 'check'
 		let item = b.getItem(0)

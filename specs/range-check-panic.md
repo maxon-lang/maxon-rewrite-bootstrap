@@ -375,6 +375,7 @@ error E3005: <fragment>:32:25: Value 9 is outside the range of 'ByteCount' (int(
 ```
 
 <!-- test: range-check-panic.witness-literal-argument-to-an-associated-type-is-not-checked-against-a-same-named-alias -->
+<!-- skip: language difference: an interface whose requirement names Self, or is static, is a bound and nothing else, refused where it is the type of a value (E3905, README, Which interfaces), where maxon refuses what is done with the value -->
 A literal argument at a parameter written as an associated type is checked against the conformer's binding, not against an unrelated alias that happens to share the associated type's name.
 ```maxon
 // --- file: a.maxon
@@ -389,7 +390,7 @@ type IntSum implements Accumulator with Integer
 	let sum as Integer
 
 	function add(item Integer) returns IntSum
-		return IntSum{sum: try sum + item otherwise panic("out of range")}
+		return IntSum{sum: sum + item}
 	end 'add'
 
 	function total() returns Integer
@@ -409,8 +410,8 @@ function addNine(acc IntAccumulator) returns Integer
 end 'addNine'
 
 function main() returns ExitCode
-	if b.isEmpty() 'empty'
-		return try addNine(IntSum.create(0)) as ExitCode otherwise panic("out of range")
+	if isEmpty() 'empty'
+		return addNine(IntSum.create(0))
 	end 'empty'
 	return 1
 end 'main'

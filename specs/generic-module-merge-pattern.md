@@ -16,6 +16,7 @@ Exercises the full IrModule pattern from the self-hosted compiler: a generic typ
 ### Generic module merge with ops and list iteration
 
 <!-- test: generic-module-merge -->
+<!-- skip: language difference: maxon's Cloneable is met by the clone() every Copyable type has, and no type declares a clone() of its own (E3006), so a conformer's or an extension's clone is refused (README, Where it differs from Maxon: maxon's Cloneable) -->
 ```maxon
 typealias ExitCode = int(0 to 125)
 
@@ -61,17 +62,17 @@ interface Mergeable uses Func
 end 'Mergeable'
 
 export extension Mergeable
-	function merge(mutates self, source Self) where Func implements Droppable
+	function merge(source Self)
 		self.appendOps(source)
 		for i in 0 upto source.funcCount() 'eachFunc'
 			let srcFunc = source.getFunc(i)
-			var func = self.cloneFunc(srcFunc)
+			let func = self.cloneFunc(srcFunc)
 			self.pushFunc(func)
 		end 'eachFunc'
 	end 'merge'
 end 'Mergeable'
 
-type GenModule uses Op implements Mergeable with Item where Op implements Copyable
+type GenModule uses Op implements Mergeable with Item
 	typealias OpArray = Array with Op
 	export var functions as ItemArray
 	export var blocks as BlockArray
@@ -85,8 +86,8 @@ type GenModule uses Op implements Mergeable with Item where Op implements Copyab
 		return self.ops.count()
 	end 'opCount'
 
-	function appendOps(mutates self, source Self)
-		self.ops.append(source.ops.clone())
+	function appendOps(source Self)
+		self.ops.append(source.ops)
 	end 'appendOps'
 
 	function blockCount() returns Count
@@ -98,22 +99,22 @@ type GenModule uses Op implements Mergeable with Item where Op implements Copyab
 	end 'funcCount'
 
 	function getFunc(index Count) returns Item
-		return try self.functions.get(index).clone() otherwise 'unreachable'
+		return try self.functions.get(index) otherwise 'unreachable'
 			panic("getFunc: out of bounds")
 		end 'unreachable'
 	end 'getFunc'
 
-	function pushFunc(mutates self, mutates func Item)
-		self.functions.push(func.clone())
+	function pushFunc(mutates func Item)
+		self.functions.push(func)
 	end 'pushFunc'
 
 	function cloneFunc(src Item) returns Item
 		return Item.clone(src)
 	end 'cloneFunc'
 
-	function appendOp(mutates self, mutates block Block, op Op) where Op implements Copyable
+	function appendOp(block Block, op Op)
 		let idx = self.ops.count() as Integer
-		self.ops.push(op.clone())
+		self.ops.push(op)
 		block.opRefs.append(idx)
 	end 'appendOp'
 end 'GenModule'
@@ -122,15 +123,15 @@ typealias StringModule = GenModule with String
 
 function main() returns ExitCode
 	// Build module A with ops and a block
-	var modA = StringModule.create()
-	var blockA = Block.create(0)
+	let modA = StringModule.create()
+	let blockA = Block.create(0)
 	modA.appendOp(blockA, op: "add")
 	modA.appendOp(blockA, op: "mul")
-	modA.blocks.push(blockA.clone())
+	modA.blocks.push(blockA)
 	modA.functions.push(Item.create(1))
 	// Build module B with ops and a block
-	var modB = StringModule.create()
-	var blockB = Block.create(0)
+	let modB = StringModule.create()
+	let blockB = Block.create(0)
 	modB.appendOp(blockB, op: "sub")
 	modB.blocks.push(blockB)
 	modB.functions.push(Item.create(2))
@@ -145,7 +146,7 @@ function main() returns ExitCode
 	// Iterate the block's opRefs list to verify list integrity
 	var opRefSum = 0 as Integer
 	for opRef in blockA.opRefs 'eachRef'
-		opRefSum = try opRefSum + opRef otherwise panic("out of range")
+		opRefSum = opRefSum + opRef
 	end 'eachRef'
 	print("pre: ops={preOps} funcs={preFuncs}\n")
 	print("post: ops={postOps} funcs={postFuncs}\n")

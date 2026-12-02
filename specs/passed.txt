@@ -3841,6 +3841,7 @@ generic-opaque-value-store.md: error.a-private-generic-function-and-the-next-fil
 generic-opaque-value-store.md: error.a-static-of-a-generic-type-is-not-a-function-value
 generic-opaque-value-store.md: error.an-instance-method-named-statically-without-its-receiver-is-refused
 generic-opaque-value-store.md: error.an-instance-method-named-through-an-instance-alias-without-its-receiver-is-refused
+generic-opaque-value-store.md: error.an-interface-extension-publishes-no-member-onto-an-enum-conformer-binding-an-interface @arm64-macos
 generic-opaque-value-store.md: error.two-files-of-one-directory-private-generic-functions-of-one-name-collide
 generic-opaque-value-store.md: mapping-a-map-of-records-releases-the-entry-tuples-it-built
 generic-opaque-value-store.md: mapping-a-map-releases-the-entry-tuples-it-built
@@ -3886,6 +3887,7 @@ generic-type-nested-array-typealias.md: a-default-names-the-alias-of-the-type-de
 generic-type-nested-array-typealias.md: a-factory-with-an-inferred-instance-fills-a-default-inside-another-generic-type
 generic-type-nested-array-typealias.md: a-factory-with-an-inferred-instance-fills-a-default-that-reads-sizeof
 generic-type-nested-array-typealias.md: a-function-typed-parameter-default-names-its-own-types-alias-beside-another-types
+generic-type-nested-array-typealias.md: a-generic-type-implements-an-interface-with-itself-as-the-associated-type @arm64-macos
 generic-type-nested-array-typealias.md: a-map-column-of-self-takes-a-self-value
 generic-type-nested-array-typealias.md: a-member-array-of-array-of-self-nests
 generic-type-nested-array-typealias.md: a-member-array-of-self-declared-by-an-extension-of-the-generic-type
@@ -7026,6 +7028,7 @@ per-instance-typealias.md: an-interface-extension-member-of-the-programs-wins-ov
 per-instance-typealias.md: cross-file-extension-declares-the-generic-instance-member
 per-instance-typealias.md: cross-file-extension-declares-the-ranged-member
 per-instance-typealias.md: error.a-nested-member-does-not-leak-to-another-types-extension
+per-instance-typealias.md: error.a-program-extension-of-a-library-type-declares-a-member-the-library-types-body-declares @arm64-macos
 per-instance-typealias.md: error.a-type-body-declares-a-function-member-twice
 per-instance-typealias.md: error.a-type-body-declares-a-generic-member-twice
 per-instance-typealias.md: error.a-type-body-declares-a-ranged-member-twice
@@ -10772,6 +10775,7 @@ void-call-result.md: void-call-statement-is-legal
 void-call-result.md: void-result-in-arithmetic
 where-clause-associated-binding.md: associated-binding.a-conformance-reading-its-layout-through-a-blind-edge-is-served-per-instance
 where-clause-associated-binding.md: associated-binding.a-constraint-argument-written-as-a-typealias-gets-its-own-table
+where-clause-associated-binding.md: associated-binding.a-constraint-binding-a-generic-alias-is-met-by-a-conformer-binding-that-alias @arm64-macos
 where-clause-associated-binding.md: associated-binding.a-generic-conformer-reaches-its-own-witness
 where-clause-associated-binding.md: associated-binding.a-method-reading-nothing-of-its-parameter-supplies-a-parametric-witness-from-its-own-table
 where-clause-associated-binding.md: associated-binding.a-parametric-constraint-argument-is-a-zero-nothing-reads
