@@ -1101,12 +1101,6 @@ var tableFunctions = []function{
 	// the array; it copies nothing, so it has no Copyable bound, where maxon's slice copies: toArray() is the copy.
 	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Throws: "ArrayError", Intrinsic: "ArrayMakeView", Requires: requiresRange, Proven: "ArrayMakeViewProven"},
 	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Intrinsic: "ArrayMakeViewProven", Field: "ArrayMakeViewProven", Requires: requiresRange},
-	// hashesAsStorage and storageHash are what stdlib/core/Array.maxon's hash() is written on while the seed, which compiles
-	// the library's core with self/, lacks maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self), which
-	// do the same (below): whether the array hashes as the fold of the bytes of its storage (ast.storageHashes), and that fold
-	// under a seed, the library's alone.
-	{Owner: "Array", Name: "hashesAsStorage", Result: "Bool", Intrinsic: "ArrayHashesAsStorage", Raw: &rawSurface{What: "an array is asked whether it hashes as its storage", Instead: "use 'hash()'"}},
-	{Owner: "Array", Name: "storageHash", Params: []string{"seed HashDigest"}, Result: "HashDigest", Intrinsic: "ArrayStorageHash", Raw: &rawSurface{What: "the storage of an array is hashed", Instead: "use 'hash()'"}},
 	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
 	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// contains, containsSequence and equals are maxon's for an element that is Equatable; the checker holds them to the

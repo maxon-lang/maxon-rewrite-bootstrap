@@ -55,12 +55,6 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayMakeViewProven 'intrArrayMakeViewProven'
 		return lowerArrayMakeViewProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayMakeViewProven'
-	if op == ast.Intrinsic.intrArrayHashesAsStorage 'intrArrayHashesAsStorage'
-		return lowerArrayHashesAsStorage(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayHashesAsStorage'
-	if op == ast.Intrinsic.intrArrayStorageHash 'intrArrayStorageHash'
-		return lowerArrayStorageHash(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayStorageHash'
 	if op == ast.Intrinsic.intrArrayGrowFilled 'intrArrayGrowFilled'
 		return lowerArrayGrowFilled(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayGrowFilled'
@@ -1416,8 +1410,6 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayResize then return false
 	if op == ast.Intrinsic.intrArrayMakeView then return false
 	if op == ast.Intrinsic.intrArrayMakeViewProven then return false
-	if op == ast.Intrinsic.intrArrayHashesAsStorage then return false
-	if op == ast.Intrinsic.intrArrayStorageHash then return false
 	if op == ast.Intrinsic.intrArrayGrowFilled then return false
 	if op == ast.Intrinsic.intrArrayRefill then return false
 	if op == ast.Intrinsic.intrArrayContains then return false

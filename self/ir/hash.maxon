@@ -41,21 +41,6 @@ function lowerHashArrayStorage(mutates l Lowerer, p ast.Project, mutates ms ast.
 	return storageFold(l, p: p, ms: ms, c: c, a: a, storage: args[0], seed: seed)
 end 'lowerHashArrayStorage'
 
-// lowerArrayHashesAsStorage is whether the array hashes as the fold of the bytes of its storage (ast.storageHashes), which
-// its instance knows: stdlib/core/Array.maxon's spelling of elementsHashAsStorage while the seed lacks it.
-function lowerArrayHashesAsStorage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	if ast.storageHashes(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, elem: arrayElem(p, ms: ms, box: a)) then return konst(l, value: 1 as Word)
-	return konst(l, value: 0 as Word)
-end 'lowerArrayHashesAsStorage'
-
-// lowerArrayStorageHash is the fold of the bytes of an array that hashes as its storage under a seed: stdlib/core/Array.maxon's
-// spelling of hashArrayStorage while the seed lacks it.
-function lowerArrayStorageHash(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return storageFold(l, p: p, ms: ms, c: c, a: a, storage: recv, seed: args[0])
-end 'lowerArrayStorageHash'
-
 // storageFold is the fold of the bytes of the storage of an array that hashes as its storage under a seed: the bytes of an
 // array held one to a byte (rt.hash.bytes), or the words of one held a word to an element, each least significant first
 // (rt.hash.words). The library asks whether the array hashes so first, so an array of any other element never reaches it,
