@@ -248,20 +248,16 @@ end 'cpuHasAvx2'
 			return featureAes or featureSha or featureSha1 or featureVectors or probeSha512()
 		end 'probeCpu'
 
-		let sha512Sysctl = "hw.optional.arm.FEAT_SHA512"
+		// The name ends in its own NUL, so sysctl reads it where the literal lies: the start allocates nothing, and an idle
+		// program's heap holds only the allocator's own state.
+		let sha512Sysctl = "hw.optional.arm.FEAT_SHA512\u0000"
 
 		// probeSha512 is featureSha512 where the Mac has the SHA-512 instructions, as sysctl's hw.optional.arm.FEAT_SHA512 says (an
-		// int that is 1 where it does), and 0 where it does not. The name is copied into the runtime's own memory, as hash.maxon's
-		// are, since the program's heap is what its HeapStats count and the process has not run any of the program yet. It is the
-		// start's one sysctl call.
+		// int that is 1 where it does), and 0 where it does not. It is the start's one sysctl call.
 		function probeSha512() returns Count
-			let nameBytes = __Raw.wrappingAdd(__Raw.stringLength(sha512Sysctl), right: 1)
-			let name = keep(nameBytes)
-			copyBytes(__Raw.stringBytes(sha512Sysctl), target: name, count: __Raw.stringLength(sha512Sysctl))
 			var present = 0 as Count
 			var size = intBytes
-			let result = checkedInt(__Raw.callImport5("sysctlbyname", arg1: name, arg2: __Raw.addressOf(present), arg3: __Raw.addressOf(size), arg4: 0, arg5: 0))
-			unkeep(name, bytes: nameBytes)
+			let result = checkedInt(__Raw.callImport5("sysctlbyname", arg1: __Raw.stringBytes(sha512Sysctl), arg2: __Raw.addressOf(present), arg3: __Raw.addressOf(size), arg4: 0, arg5: 0))
 			if failed(result) or (present and lowHalfMask) == 0 then return 0
 			return featureSha512
 		end 'probeSha512'
