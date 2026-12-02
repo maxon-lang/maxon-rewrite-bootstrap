@@ -20,6 +20,8 @@ export let traceFlag = "--trace="
 
 export let countAllocationsFlag = "--count-allocations"
 
+export let countBoundsTestsFlag = "--count-bounds-tests"
+
 // hashEnvironmentFlag builds a program that honours MAXON_HASH_SEED and MAXON_HASH_TIER, a testing switch that usage does not
 // list: a program built without it reads neither. The runners imply it for every program they build or interpret.
 export let hashEnvironmentFlag = "--hash-env"

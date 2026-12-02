@@ -81,6 +81,16 @@ function failUnlessBegin(mutates l Lowerer, cond Reg) returns BlockID
 	return ok
 end 'failUnlessBegin'
 
+// countBoundsTest adds one to the count of bounds tests run, in a build given --count-bounds-tests, where the code goes on to
+// test an index against a count that the range analysis did not prove it below; any other build counts nothing.
+function countBoundsTest(mutates l Lowerer, p ast.Project)
+	if not p.countsBoundsTests then return
+	let at = globalAddress(l, symbol: Rt.rtBoundsTests)
+	let one = konst(l, value: 1 as Word)
+	let before = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newAtomicAdd(before, addr: at, src: one))
+end 'countBoundsTest'
+
 // failUnlessEnd fails with the case errorCase of the error the operation throws, and goes on in the block ok.
 function failUnlessEnd(mutates l Lowerer, p ast.Project, ms ast.ModuleState, errorCase Count, ok BlockID)
 	let stub = failure(l, p: p, ms: ms, errorCase: errorCase, err: noReg, errDrop: ast.noType)

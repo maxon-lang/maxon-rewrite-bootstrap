@@ -199,6 +199,7 @@ function libraryOptionsOf(options Options) returns Options
 	var libraryOptions = Options.new()
 	libraryOptions.target = options.target.clone()
 	libraryOptions.countAllocations = options.countAllocations
+	libraryOptions.countsBoundsTests = options.countsBoundsTests
 	libraryOptions.keepsLowered = options.keepsLowered
 	return libraryOptions
 end 'libraryOptionsOf'
@@ -244,6 +245,7 @@ function projectFor(options Options) returns ast.Project
 	p.target = options.target.clone()
 	p.entry = options.entry.clone()
 	p.checksStrings = options.countAllocations
+	p.countsBoundsTests = options.countsBoundsTests
 	p.keepsSpans = options.debugInfo
 	return p
 end 'projectFor'
@@ -383,6 +385,7 @@ function runtimeOptionsOf(options Options) returns Options
 	runtimeOptions.verifiesCache = options.verifiesCache
 	runtimeOptions.target = options.target.clone()
 	runtimeOptions.countAllocations = options.countAllocations
+	runtimeOptions.countsBoundsTests = options.countsBoundsTests
 	runtimeOptions.debugInfo = options.debugInfo
 	return runtimeOptions
 end 'runtimeOptionsOf'

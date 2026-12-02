@@ -28,6 +28,8 @@ let leakExitCode = 99 as Count
 
 let leakMessage = "leaked allocations: "
 
+let boundsTestsMessage = "bounds tests: "
+
 let lineEnd = "\n"
 
 #if os(Windows)
@@ -164,6 +166,17 @@ function checkLeaks(code Count) returns Count
 	exitProcess(leakExitCode)
 	return code
 end 'checkLeaks'
+
+// reportBoundsTests is the end of main's green thread in a build given --count-bounds-tests: it writes count, how many bounds
+// tests the program ran, which the stub read from the word they were counted in, on standard error, and gives back main's
+// exit code.
+function reportBoundsTests(code Count, count Count) returns Count
+	let handle = standardError()
+	writeHandle(handle, text: boundsTestsMessage)
+	writeHandle(handle, text: itoa(count, unsigned: true))
+	writeHandle(handle, text: lineEnd)
+	return code
+end 'reportBoundsTests'
 
 function standardError() returns Count
 	return __Raw.loadWord(__Raw.stderrAddress(), offset: 0)

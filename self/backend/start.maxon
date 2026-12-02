@@ -80,6 +80,7 @@ end 'emitStartData'
 // returned, where any other ends the process there. Besides the convention's argument and result they work in the routines'
 // work register.
 function emitStartRoutines(mutates u CodeUnit, a ast.TargetArch, calls EntryCalls, count bool)
+	if calls.reportsBoundsTests then u.defineData(ir.rtSymbol(ir.Rt.rtBoundsTests), size: wordBytes)
 	u.beginSection()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtMainGreen))
 	emitMainGreen(u, a: a, calls: calls)
@@ -181,6 +182,11 @@ function emitMainGreen(mutates u CodeUnit, a ast.TargetArch, calls EntryCalls)
 		rCallSymbol(u, a: a, symbol: calls.symbols.get(i))
 	end 'calls'
 	if not calls.exitsWithResult then rMovImm(u, a: a, dst: rResult, imm: 0)
+	if calls.reportsBoundsTests 'bounds'
+		rMov(u, a: a, dst: rArg, src: rResult)
+		rLoadSymbol(u, a: a, dst: rArgWord, symbol: ir.rtSymbol(ir.Rt.rtBoundsTests))
+		rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtReportBoundsTests))
+	end 'bounds'
 	rLeaveStub(u, a: a)
 	rRet(u, a: a)
 end 'emitMainGreen'

@@ -40,6 +40,7 @@ end 'loadWholeWord'
 // made of both: the first says the index is below the length, which is below 2^63, so the index of the last byte, the second
 // test, does not wrap.
 function readWholeWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, src Reg, index Reg, bytes Count, of Collection, errorCase Count) returns Reg
+	countBoundsTest(l, p: p)
 	let length = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newLength(length, src: src, of: of))
 	let firstInside = compare(l, op: CmpOp.cmpLt, a: index, b: length, unsigned: true)
@@ -104,6 +105,7 @@ end 'lowerArrayReadWord16Proven'
 // fails with indexOutOfBounds unless all of them are inside arr first, as readWholeWord does.
 function writeWholeWord(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, arr Reg, index Reg, value Reg, bytes Count, checked bool) returns Reg
 	if checked 'checked'
+		countBoundsTest(l, p: p)
 		let length = newReg(l, kind: IrKind.kindScalar)
 		emit(l, i: newLength(length, src: arr, of: Collection.collectionArray))
 		let firstInside = compare(l, op: CmpOp.cmpLt, a: index, b: length, unsigned: true)

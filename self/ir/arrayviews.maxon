@@ -62,6 +62,7 @@ end 'viewElement'
 // viewElementChecked lends the element at index of a view, failing with indexOutOfBounds at or past its count, as an
 // array's get does past the array's.
 function viewElementChecked(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, view Reg, index Reg) returns Reg
+	countBoundsTest(l, p: p)
 	let count = viewWord(l, view: view, word: viewCountWord)
 	let within = compare(l, op: CmpOp.cmpLt, a: index, b: count, unsigned: true)
 	failUnless(l, p: p, ms: ms, cond: within, errorCase: ast.errorIndexOutOfBounds)
@@ -87,6 +88,7 @@ function arrayView(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	let endIndex = args[1]
 	if checked 'checked'
 		let box = arrayOfCall(l, p: p, ms: ms, c: c)
+		countBoundsTest(l, p: p)
 		let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
 		failUnless(l, p: p, ms: ms, cond: ordered, errorCase: ast.errorIndexOutOfBounds)
 		let length = arrayLength(l, p: p, ms: ms, box: box, arr: recv)
@@ -161,6 +163,7 @@ end 'lowerArrayViewToArray'
 // lowerArrayViewSlice is the view of the elements of a view from start up to endIndex, which fails with indexOutOfBounds
 // where start is past endIndex or endIndex past the view's count; it sees the same array from the view's start plus start.
 function lowerArrayViewSlice(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	countBoundsTest(l, p: p)
 	let start = args[0]
 	let endIndex = args[1]
 	let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
@@ -258,6 +261,7 @@ end 'viewWordAt'
 // viewWordChecked is viewWordAt where all bytes bytes from at on are inside the view's count, and fails with
 // indexOutOfBounds otherwise, as a ByteArray's word read does inside its count.
 function viewWordChecked(mutates l Lowerer, p ast.Project, ms ast.ModuleState, view Reg, at Reg, bytes Count) returns Reg
+	countBoundsTest(l, p: p)
 	let count = viewWord(l, view: view, word: viewCountWord)
 	let firstInside = compare(l, op: CmpOp.cmpLt, a: at, b: count, unsigned: true)
 	failUnless(l, p: p, ms: ms, cond: firstInside, errorCase: ast.errorIndexOutOfBounds)

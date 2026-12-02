@@ -270,7 +270,12 @@ each on the lowest lane free when it starts: as many lanes as tasks ran at once,
 lane is a worker idle. The clock is read twice per task and the spans kept only when the flag is on. `go run ./cmd/sample
 -threads` samples every thread that ran since its last sample, rather than the main thread only.
 `--count-allocations` builds an executable that counts its live heap boxes (see "Counting allocations"); it is for
-development, and `minimaxon corpus` always uses it. `--reverse-modules` (development only) runs the modules of each stage
+development, and `minimaxon corpus` always uses it. `--count-bounds-tests` (development only, on `build` and `execute`)
+builds an executable that counts the bounds tests it runs, those of an access by index that the range analysis did not prove
+(an array's, a view's, a slice's, a word read of bytes), and writes `bounds tests: <n>` on standard error once main returns:
+each such access adds one to a word of the stub's (`g.boundsTests`, an atomic add before its test), and main's green thread
+passes the word to the runtime's `reportBoundsTests`. A build without it emits none of this, so its executable is the same,
+and the flag is part of the cache's key. `--reverse-modules` (development only) runs the modules of each stage
 in another order that still puts each after the modules it names: the modules that name nothing of each other in the
 reverse of their usual order. The executable must be byte for byte the one a plain build makes, since nothing a module
 makes depends on when it runs. `--verify-reads` (development only) names the task, in the internal error, that reads a type or

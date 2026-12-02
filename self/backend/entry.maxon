@@ -36,20 +36,25 @@ export type RuntimeOptions
 	// honoursHashEnvironment has the link keep the runtime's reads of MAXON_HASH_SEED and MAXON_HASH_TIER, which a build
 	// given --hash-env asks for (ir.hashEnvironmentSwaps).
 	export var honoursHashEnvironment as bool
+	// countsBoundsTests has the stub define the word the program counts its bounds tests in, and main's green thread write
+	// the count after main.
+	export var countsBoundsTests as bool
 
 	export static function make(countAllocations bool) returns RuntimeOptions
-		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false, honoursHashEnvironment: false}
+		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false, honoursHashEnvironment: false, countsBoundsTests: false}
 	end 'make'
 end 'RuntimeOptions'
 
 // EntryCalls are the functions the entry calls, in order, by symbol: a program's main, whose result is the exit code, or the
-// tests of an executable of tests, after which the entry exits with 0.
+// tests of an executable of tests, after which the entry exits with 0. reportsBoundsTests has main's green thread write the
+// count of the bounds tests run after them (RuntimeOptions.countsBoundsTests).
 type EntryCalls
 	var symbols as ast.StringList
 	var exitsWithResult as bool
+	var reportsBoundsTests as bool
 
-	static function make(consumes symbols ast.StringList, exitsWithResult bool) returns EntryCalls
-		return EntryCalls{symbols: symbols, exitsWithResult: exitsWithResult}
+	static function make(consumes symbols ast.StringList, exitsWithResult bool, reportsBoundsTests bool) returns EntryCalls
+		return EntryCalls{symbols: symbols, exitsWithResult: exitsWithResult, reportsBoundsTests: reportsBoundsTests}
 	end 'make'
 end 'EntryCalls'
 

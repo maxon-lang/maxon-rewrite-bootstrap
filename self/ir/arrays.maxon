@@ -752,6 +752,7 @@ end 'arrayAppendText'
 // goes on, and the one being lowered is where it fails, which failUnlessEnd ends after the code between them has dropped
 // what the operation was given.
 function arrayBoundsBegin(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns BlockID
+	countBoundsTest(l, p: p)
 	let n = arrayLength(l, p: p, ms: ms, box: box, arr: arr)
 	let below = compare(l, op: CmpOp.cmpLt, a: index, b: n, unsigned: true)
 	return failUnlessBegin(l, cond: below)
@@ -889,6 +890,7 @@ function appendSliceOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	let start = lowerConverted(l, p: p, ms: ms, e: slice.ordered[0], target: slice.info.paramSpecs[0].ty)
 	let endIndex = lowerConverted(l, p: p, ms: ms, e: slice.ordered[1], target: slice.info.paramSpecs[1].ty)
 	popPending(l, n: mark)
+	countBoundsTest(l, p: p)
 	let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
 	failUnless(l, p: p, ms: ms, cond: ordered, errorCase: ast.errorIndexOutOfBounds)
 	let length = arrayLength(l, p: p, ms: ms, box: box, arr: source)
@@ -902,6 +904,7 @@ end 'appendSliceOf'
 // arraySlice is a new array of copies of the elements from start to below endIndex, which fails with indexOutOfBounds unless
 // start is not above endIndex and endIndex is not above the length, as maxon's slice does.
 function arraySlice(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, start Reg, endIndex Reg) returns Reg
+	countBoundsTest(l, p: p)
 	let ordered = compare(l, op: CmpOp.cmpLe, a: start, b: endIndex, unsigned: true)
 	failUnless(l, p: p, ms: ms, cond: ordered, errorCase: ast.errorIndexOutOfBounds)
 	let length = arrayLength(l, p: p, ms: ms, box: box, arr: arr)

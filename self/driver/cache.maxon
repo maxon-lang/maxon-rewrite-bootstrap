@@ -206,6 +206,7 @@ function cacheSetupOf(p ast.Project, first Count, options Options) returns Cache
 	h.addText(p.target.os())
 	h.addText(p.target.archText())
 	h.addBool(options.countAllocations)
+	h.addBool(options.countsBoundsTests)
 	if first > 0 and p.modules[0].isRuntime then h.addDigest(p.modules[0].sourceDigest)
 	return CacheSetup.make(options.cacheDir.clone(), base: h.digest(), verifies: options.verifiesCache, speculates: options.speculates and not options.verifiesCache, now: fileSystemNow(options.cacheDir))
 end 'cacheSetupOf'
