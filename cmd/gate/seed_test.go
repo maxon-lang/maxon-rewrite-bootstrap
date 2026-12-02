@@ -35,19 +35,19 @@ func TestParseSeedArgs(t *testing.T) {
 	}
 }
 
-// A staged renewal builds C0 of the working tree's self/ against HEAD's runtime; one from a revision builds it of that
-// revision's self/ and runtime/ alone, never of the working tree's self/, and never stages a stdlib/, which building self/
-// does not read.
+// A staged renewal builds C0 of the working tree's self/ against HEAD's runtime and library; one from a revision builds it
+// of that revision's self/, runtime/ and stdlib/ alone, never of the working tree's self/: building self/ reads the library
+// modules it names.
 func TestC0Source(t *testing.T) {
 	if _, ok := (seedOptions{}).c0Source(); ok {
 		t.Error("a plain renewal builds a C0")
 	}
 	staged, ok := seedOptions{staged: true}.c0Source()
-	if !ok || staged.revision != "HEAD" || !slices.Equal(staged.trees, []string{"runtime"}) || !staged.workingSelf {
-		t.Errorf("staged: %+v, %v; want HEAD's runtime/ and the working tree's self/", staged, ok)
+	if !ok || staged.revision != "HEAD" || !slices.Equal(staged.trees, []string{"runtime", "stdlib"}) || !staged.workingSelf {
+		t.Errorf("staged: %+v, %v; want HEAD's runtime/ and stdlib/ and the working tree's self/", staged, ok)
 	}
 	from, ok := seedOptions{from: "abc123"}.c0Source()
-	if !ok || from.revision != "abc123" || !slices.Equal(from.trees, []string{"self", "runtime"}) || from.workingSelf {
-		t.Errorf("from: %+v, %v; want the self/ and runtime/ of abc123 alone", from, ok)
+	if !ok || from.revision != "abc123" || !slices.Equal(from.trees, []string{"self", "runtime", "stdlib"}) || from.workingSelf {
+		t.Errorf("from: %+v, %v; want the self/, runtime/ and stdlib/ of abc123 alone", from, ok)
 	}
 }

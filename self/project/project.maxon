@@ -132,7 +132,7 @@ let runtimeDirName = "runtime"
 // compiled with.
 let libraryDirName = "stdlib"
 
-// compilerDirName is the directory of the compiler's own source, which is compiled without the standard library.
+// compilerDirName is the directory of the compiler's own source, a library tier (isCompilerDirectory).
 let compilerDirName = "self"
 
 let slashByte = 47 as Byte
@@ -194,9 +194,9 @@ function isLibraryDirectory(path String) returns bool
 	end 'found'
 end 'isLibraryDirectory'
 
-// isCompilerDirectory is whether a project's directory is the compiler's own source, found as the runtime's is. The compiler
-// names nothing of the library, and the compiler that builds it, the seed among them, would otherwise parse every library
-// module with its own grammar, so a library file could use no syntax the seed does not know.
+// isCompilerDirectory is whether a project's directory is the compiler's own source, found as the runtime's is: a library tier
+// that is compiled with the standard library, as any program is, of which a compile parses only the modules it reaches, so a
+// library module that the compiler names, and what that names, must compile with the seed.
 function isCompilerDirectory(path String) returns bool
 	return match consumes nearestDirectory(compilerDirName) 'found'
 		some(dir) gives sameText(absolutePath(path), b: absolutePath(dir))
@@ -204,17 +204,18 @@ function isCompilerDirectory(path String) returns bool
 	end 'found'
 end 'isCompilerDirectory'
 
-// markCompiler marks every module of p as the compiler's own source, a library tier (ast.Module.isCompiler).
+// markCompiler marks every module of p but the standard library's as the compiler's own source, a library tier
+// (ast.Module.isCompiler).
 export function markCompiler(mutates p ast.Project)
 	for m in 0 upto p.modules.count() 'modules'
-		p.modules[m].isCompiler = true
+		if not p.modules[m].isLibrary then p.modules[m].isCompiler = true
 	end 'modules'
 end 'markCompiler'
 
 // addLibrary adds the modules of the standard library's source to p, after the program's, which name its root's public
 // declarations bare (resolve.bareLookup). The library's root has the path of the stdlib qualifier and each module under it a
 // path below that one, so no program module, which may not be called so (E3182), shares a path with it. A program that is the
-// runtime's source, the library's own or the compiler's gets none, and so does a compiler with no library beside it. A
+// runtime's source or the library's own gets none, and so does a compiler with no library beside it. A
 // project that holds the library already, checked once for many programs, keeps that one.
 function addLibrary(mutates p ast.Project, rootPath String, mutates errs diag.ErrorList)
 	if p.library.isSome() or not getsLibrary(rootPath) then return
@@ -240,10 +241,10 @@ export function addLibraryFiles(mutates p ast.Project, dir String, files SourceF
 	_ = addLibraryAt(p, dir: dir, memory: files, errs: errs)
 end 'addLibraryFiles'
 
-// getsLibrary is whether the program at rootPath is compiled with the standard library: any but the runtime's source, the
-// library's own and the compiler's.
+// getsLibrary is whether the program at rootPath is compiled with the standard library: any but the runtime's source and the
+// library's own.
 export function getsLibrary(rootPath String) returns bool
-	return not (isRuntimeDirectory(rootPath) or isLibraryDirectory(rootPath) or isCompilerDirectory(rootPath))
+	return not (isRuntimeDirectory(rootPath) or isLibraryDirectory(rootPath))
 end 'getsLibrary'
 
 // addLibraryAt adds the modules of the library's source at dir to p and gives its root, or none when dir holds no module. Its

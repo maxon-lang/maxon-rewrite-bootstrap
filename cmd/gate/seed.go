@@ -126,6 +126,7 @@ const (
 	stagedRuntimeRevision = "HEAD"
 	compilerTree          = "self"
 	runtimeTree           = "runtime"
+	libraryTree           = "stdlib"
 )
 
 // seedOptions are the options of `gate seed`. At most one of them is set.
@@ -168,25 +169,25 @@ type c0Source struct {
 
 // c0Source is what the renewal builds C0 of, and whether it builds one: a plain renewal has the seed build C1 itself.
 //
-// Building self/ reads self/ and runtime/ alone: a compiler compiles its own source, the self/ nearest its executable,
-// without the standard library, so the stdlib/ of the revision is never staged, and a C0 is the compiler of exactly the
-// trees staged.
+// Building self/ reads self/, runtime/ and the modules of stdlib/ that self/ names: a compiler compiles its own source, the
+// self/ nearest its executable, with the standard library beside it, so the stdlib/ of the revision is staged with its
+// runtime/, and a C0 is the compiler of exactly the trees staged.
 func (o seedOptions) c0Source() (c0Source, bool) {
 	switch {
 	case o.staged:
 		return c0Source{
 			revision:    stagedRuntimeRevision,
-			trees:       []string{runtimeTree},
+			trees:       []string{runtimeTree, libraryTree},
 			workingSelf: true,
-			what:        "the new self/ against the runtime of " + stagedRuntimeRevision,
+			what:        "the new self/ against the runtime and library of " + stagedRuntimeRevision,
 			hint:        "a staged renewal is run before the change of the layout is committed, so that the seed compiles the runtime of " + stagedRuntimeRevision,
 		}, true
 	case o.from != "":
 		return c0Source{
 			revision: o.from,
-			trees:    []string{compilerTree, runtimeTree},
-			what:     "the self/ and runtime/ of " + o.from,
-			hint:     "the revision of --from is the last one whose self/ and runtime/ the seed compiles, before the change that makes the compiler prove more",
+			trees:    []string{compilerTree, runtimeTree, libraryTree},
+			what:     "the self/, runtime/ and stdlib/ of " + o.from,
+			hint:     "the revision of --from is the last one whose self/, runtime/ and stdlib/ the seed compiles, before the change that makes the compiler prove more",
 		}, true
 	}
 	return c0Source{}, false

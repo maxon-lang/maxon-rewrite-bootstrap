@@ -784,7 +784,8 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   name instead, as maxon refuses a declaration it may not name, except for a module-level `let` or `var`, which stays
   unknown (`E2004`) as in maxon.
 - **The standard library** is Maxon source in `stdlib/`, found as `runtime/` is (the `stdlib` directory of the nearest
-  directory, from the compiler's executable's upward, that has one). It is laid out by what a programmer uses, which maxon's
+  directory, from the compiler's executable's upward, that has one). Every program gets it but the runtime's source and the
+  library's own, the compiler's `self/` among them (see "Packages"). It is laid out by what a programmer uses, which maxon's
   `stdlib/` is not, in modules and group directories, and the root holds no file, nor does a group directory (a `.maxon` file in
   either is `E3928`, which for the root names the module to move it to), so they list only modules. The modules are
   `core` and `_helpers` and `math` and `services` (the overload policies, minimaxon's own) and `testing` (`TestFailure`) at the
@@ -1085,7 +1086,11 @@ project's root follows it.
 
 The compiler is `self/`, a project of Maxon modules, one directory each, and each a phase or a layer, so each can be changed
 and tested on its own. Dependencies only point down the list, and the compiler refuses an import cycle (`E2012`), so the
-layering cannot erode:
+layering cannot erode. `self/` is compiled with the standard library as any program is (`project.getsLibrary`), and is a
+library tier besides (`ast.Module.isCompiler`): a module may name a library module, and only the library modules it names,
+and what they name, are parsed and compiled into the compiler, so a `self/` that names none builds the bytes it built
+without the library. Such a module must compile with the seed, and the committed seed predates the rule (it gives `self/`
+no library), so the first use of the library in `self/` follows the next renewal of the seed:
 
 | Module | Holds | Imports |
 |---|---|---|
@@ -1640,7 +1645,7 @@ holds), sends the first arrivals and waits. The last task of the graph, a task o
 (`finishCompile`): every task reported before it, so it keeps the errors in task order and prints them; where nothing is left
 to do it exits the process there, and else it keeps what the caller does next (`CompileEnd`: the exit code and the count of
 tests to run, or, where a module mispredicted its summary, to compile again) and ends a service that runs nothing
-(`CompileSignal`), which is what the caller waits for, since the compiler's own source has no library and so no
+(`CompileSignal`), which is what the caller waits for, since the compiler's own source names no library module and so no
 `ReplyStopped` for a deferred reply to name. The caller then asks the project for that result, shuts every service down and
 waits for each. Which tasks run depends only on their inputs, and every product only on the inputs of the task that made it, so
 `MAXON_MAX_PROCS=1` and every number of workers give the bytes and the diagnostics that `execute` gives.

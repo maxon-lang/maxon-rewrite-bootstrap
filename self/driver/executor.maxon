@@ -388,8 +388,8 @@ end 'Context'
 
 // Signal is a service that runs nothing: whoever holds its handle ends it to tell the one that waits on its owner that what
 // it waits for has come, as the project does once the compile has ended (ProjectStation.answer), and a board of tests when it
-// has work for a lane that rests (Resting). It stands for a deferred reply, since the compiler's own source has no library,
-// whose ReplyStopped that reply would name.
+// has work for a lane that rests (Resting). It stands for a deferred reply, since the compiler's own source names no library
+// module, whose ReplyStopped that reply would name.
 service Signal
 	var unused as bool
 

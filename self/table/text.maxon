@@ -1,6 +1,5 @@
 // blankTrimmed is the view of text without the spaces, tabs and line ends at its start, where fromStart, and at its end,
-// where fromEnd. The compiler is built without the standard library, whose String.trim reads grapheme clusters against
-// a CharacterSet; the text it trims (source it rewrites, a command typed to the debugger) is split at ASCII blanks, which
+// where fromEnd. The library's String.trim reads grapheme clusters against a CharacterSet; the text it trims (source it rewrites, a command typed to the debugger) is split at ASCII blanks, which
 // one byte each is.
 export function blankTrimmed(text String, fromStart bool, fromEnd bool) returns borrowed String
 	var first = 0 as Count

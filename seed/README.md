@@ -55,8 +55,8 @@ committed:
 1. Apply the change to a checkout of `main` and regenerate (`go generate ./internal/...`); commit nothing yet.
 2. `.\seed.ps1 --staged` (`go run ./cmd/gate seed --staged`). The seed builds `bin\c0.exe` of today's `self/` against the
    runtime of `HEAD`, which is the one it was renewed with: it runs from `bin\seed-stage\`, which holds a copy of it, that
-   runtime (from `git archive`) and `self/`, since a compiler finds the runtime and its own source by its executable's
-   directory. C0 makes code of the new layout, so it builds C1 against the new runtime in the seed's place, and the renewal
+   runtime and `HEAD`'s `stdlib/` (from `git archive`) and `self/`, since a compiler finds the runtime, the library and its
+   own source by its executable's directory. C0 makes code of the new layout, so it builds C1 against the new runtime in the seed's place, and the renewal
    goes on as above: C1 builds C2, C2 builds a C3 identical to it and passes the suites, the Linux and macOS compilers are
    proven, the macOS one on the Mac through the share (run the Mac's `run.sh` when the renewal asks, and the renewal again),
    and only then are the three seeds replaced.
@@ -73,9 +73,8 @@ Such a change lands as one commit with the seeds renewed for it, by a renewal fr
    seed builds that commit), then the removal of what the new compiler refuses.
 2. `.\seed.ps1 --from=<the first commit>` (`go run ./cmd/gate seed --from=<rev>`), with the removal committed or in the
    working tree. The revision must be an ancestor of `HEAD`. The seed builds `bin\c0.exe` of the `self/` and `runtime/` of
-   that revision, from `bin\seed-stage\`, which holds a copy of the seed and those two trees (from `git archive`); building
-   `self/` reads nothing else, since a compiler compiles its own source without the standard library, so the revision's
-   `stdlib/` is not staged. C0 proves what the change proves, so it builds C1 of the working tree's `self/` and `runtime/`
+   that revision, from `bin\seed-stage\`, which holds a copy of the seed and those two trees with the revision's `stdlib/`
+   (from `git archive`); building `self/` reads nothing else, the library modules it names among it. C0 proves what the change proves, so it builds C1 of the working tree's `self/` and `runtime/`
    in the seed's place, and the renewal goes on as above: C1 builds C2, C2 builds a C3 identical to it and passes the
    suites, the Linux and macOS compilers are proven (the Mac's `run.sh` when the renewal asks, and the renewal again), and
    only then are the three seeds replaced. The renewal prints the revision's commit and tree.
