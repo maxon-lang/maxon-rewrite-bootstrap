@@ -742,12 +742,6 @@ function arrayAppendText(mutates l Lowerer, p ast.Project, ms ast.ModuleState, b
 	entryVoid(l, p: p, site: box.site, symbol: Rt.rtBytesAppendStr, args: argsOf2(arr, b: text))
 end 'arrayAppendText'
 
-// arrayText is a String of the bytes of an array of bytes.
-function arrayText(mutates l Lowerer, p ast.Project, ms ast.ModuleState, box ArrayBox, arr Reg) returns Reg
-	requirePacked(p, ms: ms, box: box)
-	return entry(l, p: p, site: box.site, symbol: Rt.rtBytesToString, kind: IrKind.kindManaged, args: argsOf1(arr))
-end 'arrayText'
-
 // arrayBoundsBegin fails with indexOutOfBounds unless index is below the length; the block it gives is where the operation
 // goes on, and the one being lowered is where it fails, which failUnlessEnd ends after the code between them has dropped
 // what the operation was given.

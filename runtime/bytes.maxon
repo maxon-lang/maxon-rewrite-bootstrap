@@ -78,7 +78,8 @@ function bytesFill(array Count, count Count, value Byte)
 	fillBytes(at, count: count, value: value)
 end 'bytesFill'
 
-// bytesToString is bytesToStringSpan of the whole array, until the seed lowers spans.
+// bytesToString is bytesToStringSpan of the whole array: the seeds renewed at R3 still hold the runtime to it; it goes
+// at the next renewal.
 function bytesToString(array Count) returns String
 	return bytesToStringSpan(array, at: 0, count: collectionLength(array))
 end 'bytesToString'

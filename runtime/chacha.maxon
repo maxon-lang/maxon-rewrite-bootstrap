@@ -31,7 +31,7 @@ function cpuHasChaCha() returns bool
 end 'cpuHasChaCha'
 
 // chacha20Xor and chacha20XorRange are __Builtins.chacha20Xor and chacha20XorRange of arrays: the span entries of the
-// whole of each, until the seed lowers spans.
+// whole of each, which the seeds renewed at R3 still hold the runtime to; they go at the next renewal.
 function chacha20Xor(output Count, outputAt Count, key Count, nonce Count, counter Count, data Count)
 	chacha20XorSpans(output, outputAt: outputAt, key: key, keyAt: 0, keyCount: collectionLength(key), nonce: nonce, nonceAt: 0, nonceCount: collectionLength(nonce), counter: counter, data: data, dataAt: 0, dataCount: collectionLength(data))
 end 'chacha20Xor'

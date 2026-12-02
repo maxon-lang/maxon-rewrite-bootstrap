@@ -359,24 +359,11 @@ function bytesOf(mutates vm Vm, f ir.IrFunction, x ir.Instr, index Count, what S
 	return vm.h.buffers[vm.h.oData[bytes]].clone()
 end 'bytesOf'
 
-// writeBinaryEntry is the write of a byte array, which gives the file the mode.
-function writeBinaryEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr, mode FilePermission) throws Halt
-	let pathAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
-	let path = programPath(vm, text: vm.h.texts[pathAt].clone())
-	let content = try bytesOf(vm, f: f, x: x, index: 1, what: "a file's content")
-	let word = writeBytes(path, content: content, mode: mode)
-	try errorWord(vm, f: f, x: x, word: word)
-end 'writeBinaryEntry'
-
 function entryOsWriteTextMode(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	try writeTextEntry(vm, f: f, x: x, mode: writeMode(vm, f: f, x: x, i: 2))
 end 'entryOsWriteTextMode'
 
-function entryOsWriteBinaryMode(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	try writeBinaryEntry(vm, f: f, x: x, mode: writeMode(vm, f: f, x: x, i: 2))
-end 'entryOsWriteBinaryMode'
-
-// entryOsWriteBinaryModeSpan is entryOsWriteBinaryMode of a span of the content, its array, start and count.
+// entryOsWriteBinaryModeSpan writes a file of a span of the content, its array, start and count, in the mode its last argument names.
 function entryOsWriteBinaryModeSpan(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let pathAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a path")
 	let path = programPath(vm, text: vm.h.texts[pathAt].clone())

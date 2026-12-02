@@ -6,19 +6,13 @@ function lowerCpuHasChaCha(mutates l Lowerer, p ast.Project, ms ast.ModuleState,
 end 'lowerCpuHasChaCha'
 
 function lowerChaCha20Xor(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	// The key, the nonce and the data may be views, which go to the span entry.
-	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtChaCha20XorSpans)) 'spans'
-		let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtChaCha20XorSpans))
-		return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtChaCha20XorSpans, args: spanned)
-	end 'spans'
-	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtChaCha20Xor, args: args)
+	// The key, the nonce and the data are given to the span entry as spans: a view's array, start and count, or an array's box, 0 and its count.
+	let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtChaCha20XorSpans))
+	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtChaCha20XorSpans, args: spanned)
 end 'lowerChaCha20Xor'
 
 function lowerChaCha20XorRange(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	// The key and the nonce may be views, which go to the span entry.
-	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtChaCha20XorRangeSpans)) 'spans'
-		let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtChaCha20XorRangeSpans))
-		return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtChaCha20XorRangeSpans, args: spanned)
-	end 'spans'
-	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtChaCha20XorRange, args: args)
+	// The key and the nonce are given to the span entry as spans: a view's array, start and count, or an array's box, 0 and its count.
+	let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtChaCha20XorRangeSpans))
+	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtChaCha20XorRangeSpans, args: spanned)
 end 'lowerChaCha20XorRange'

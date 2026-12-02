@@ -943,15 +943,8 @@ function entryBytesAppendStr(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws 
 	appendBytes(vm, b: b, more: from)
 end 'entryBytesAppendStr'
 
-function entryBytesToString(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a toString")
-	let text = String.from(vm.h.buffers[vm.h.oData[b]])
-	let made = newString(vm, text: text)
-	giveRef(vm, x: x, o: made)
-end 'entryBytesToString'
-
-// entryBytesToStringSpan is entryBytesToString of a span, the source array, the index of its first byte and its count, as
-// the interpreter models a view.
+// entryBytesToStringSpan is a new string of the bytes of a span, the source array, the index of its first byte and its count,
+// as the interpreter models a view.
 function entryBytesToStringSpan(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let bytes = try spanBytes(vm, f: f, x: x, index: 0, what: "a toString")
 	let made = newString(vm, text: String.from(bytes))

@@ -405,15 +405,6 @@ function isViewArg(l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, ind
 	return ast.originOf(ms.types, reads: p.types, t: exprType(p, module: l.module, node: c.ordered[index])) == p.builtins.arrayViewOrigin
 end 'isViewArg'
 
-// viewArgIn is whether any argument of a call that reads names (bit i for argument i, the let array parameters of a row with
-// a span entry) is a view, so that the call goes to the span entry; a call of arrays alone goes to the row's own entry.
-function viewArgIn(l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, reads Count) returns bool
-	for i in 0 upto c.ordered.count() 'each'
-		if ((reads shr i) and 1) != 0 and isViewArg(l, p: p, ms: ms, c: c, index: i) then return true
-	end 'each'
-	return false
-end 'viewArgIn'
-
 // spannedArgs is the arguments of a call to a span entry: each that reads names given as its span, a view's array, start and
 // count, or an array's box, 0 and its count; the others as they are.
 function spannedArgs(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, args RegList, reads Count) returns RegList

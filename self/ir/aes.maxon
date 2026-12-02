@@ -26,48 +26,33 @@ function lowerAesCtrXor(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c 
 end 'lowerAesCtrXor'
 
 function lowerAesGcmInit(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	// The schedule (argument 1) may be a view, which goes to the span entry.
-	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtAesGcmInitSpans)) 'spans'
-		let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmInitSpans))
-		return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmInitSpans, args: spanned)
-	end 'spans'
-	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmInit, args: args)
+	// The schedule (argument 1) is given to the span entry as a span: a view's array, start and count, or an array's box, 0 and its count.
+	let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmInitSpans))
+	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmInitSpans, args: spanned)
 end 'lowerAesGcmInit'
 
 function lowerAesGcmSeal(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	// The nonce, the additional data and the plain text (arguments 3 to 5) may be views, which go to the span entry.
-	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtAesGcmSealSpans)) 'spans'
-		let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmSealSpans))
-		return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmSealSpans, args: spanned)
-	end 'spans'
-	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmSeal, args: args)
+	// The nonce, the additional data and the plain text (arguments 3 to 5) are given to the span entry as spans: a view's array, start and count, or an array's box, 0 and its count.
+	let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmSealSpans))
+	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmSealSpans, args: spanned)
 end 'lowerAesGcmSeal'
 
 function lowerAesGcmOpen(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	// The nonce, the additional data and the sealed bytes may be views, which go to the span entry.
-	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtAesGcmOpenSpans)) 'spans'
-		let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmOpenSpans))
-		return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtAesGcmOpenSpans, kind: IrKind.kindScalar, args: spanned)
-	end 'spans'
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtAesGcmOpen, kind: IrKind.kindScalar, args: args.clone())
+	// The nonce, the additional data and the sealed bytes are given to the span entry as spans: a view's array, start and count, or an array's box, 0 and its count.
+	let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmOpenSpans))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtAesGcmOpenSpans, kind: IrKind.kindScalar, args: spanned)
 end 'lowerAesGcmOpen'
 
 function lowerAesGcmSealRange(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	// The nonce and the additional data (arguments 4 and 5) may be views, which go to the span entry.
-	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtAesGcmSealRangeSpans)) 'spans'
-		let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmSealRangeSpans))
-		return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmSealRangeSpans, args: spanned)
-	end 'spans'
-	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmSealRange, args: args)
+	// The nonce and the additional data (arguments 4 and 5) are given to the span entry as spans: a view's array, start and count, or an array's box, 0 and its count.
+	let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmSealRangeSpans))
+	return cryptoEntryVoid(l, p: p, c: c, symbol: Rt.rtAesGcmSealRangeSpans, args: spanned)
 end 'lowerAesGcmSealRange'
 
 function lowerAesGcmOpenRange(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	// The nonce and the additional data may be views, which go to the span entry.
-	if viewArgIn(l, p: p, ms: ms, c: c, reads: spanReads(Rt.rtAesGcmOpenRangeSpans)) 'spans'
-		let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmOpenRangeSpans))
-		return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtAesGcmOpenRangeSpans, kind: IrKind.kindScalar, args: spanned)
-	end 'spans'
-	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtAesGcmOpenRange, kind: IrKind.kindScalar, args: args.clone())
+	// The nonce and the additional data are given to the span entry as spans: a view's array, start and count, or an array's box, 0 and its count.
+	let spanned = spannedArgs(l, p: p, ms: ms, c: c, args: args, reads: spanReads(Rt.rtAesGcmOpenRangeSpans))
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtAesGcmOpenRangeSpans, kind: IrKind.kindScalar, args: spanned)
 end 'lowerAesGcmOpenRange'
 
 function cryptoEntryVoid(mutates l Lowerer, p ast.Project, c CallSite, symbol Rt, args RegList) returns Reg

@@ -919,7 +919,8 @@ function aesGcmTag(table Count, additionalBytes Count, textBytes Count, maskLow 
 	accHigh = __Raw.vectorWord(tag, lane: 1)
 end 'aesGcmTag'
 
-// aesGcmInit is __Builtins.aesGcmInit of an array, aesGcmInitSpans of the whole of it, until the seed lowers spans.
+// aesGcmInit is __Builtins.aesGcmInit of an array, aesGcmInitSpans of the whole of it: the seeds renewed at R3 still
+// hold the runtime to it; it goes at the next renewal.
 function aesGcmInit(keyBlock Count, schedule Count)
 	aesGcmInitSpans(keyBlock, schedule: schedule, scheduleAt: 0, scheduleCount: collectionLength(schedule))
 end 'aesGcmInit'
@@ -978,7 +979,7 @@ function aesGhashPowers(table Count, low Count, high Count)
 end 'aesGhashPowers'
 
 // aesGcmSeal and aesGcmOpen are __Builtins.aesGcmSeal and aesGcmOpen of arrays: the span entries of the whole of each,
-// until the seed lowers spans.
+// which the seeds renewed at R3 still hold the runtime to; they go at the next renewal.
 function aesGcmSeal(output Count, outputAt Count, keyBlock Count, nonce Count, additionalData Count, plaintext Count)
 	aesGcmSealSpans(output, outputAt: outputAt, keyBlock: keyBlock, nonce: nonce, nonceAt: 0, nonceCount: collectionLength(nonce), additionalData: additionalData, additionalAt: 0, additionalCount: collectionLength(additionalData), plaintext: plaintext, plaintextAt: 0, plaintextCount: collectionLength(plaintext))
 end 'aesGcmSeal'
@@ -1006,7 +1007,8 @@ function aesGcmOpenSpans(output Count, outputAt Count, keyBlock Count, nonce Cou
 end 'aesGcmOpenSpans'
 
 // aesGcmSealRange and aesGcmOpenRange are __Builtins.aesGcmSealRange and aesGcmOpenRange of arrays: the span entries of
-// the whole nonce and additional data, until the seed lowers spans.
+// the whole nonce and additional data, which the seeds renewed at R3 still hold the runtime to; they go at the next
+// renewal.
 function aesGcmSealRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count)
 	aesGcmSealRangeSpans(buffer, from: from, until: until, keyBlock: keyBlock, nonce: nonce, nonceAt: 0, nonceCount: collectionLength(nonce), additionalData: additionalData, additionalAt: 0, additionalCount: collectionLength(additionalData))
 end 'aesGcmSealRange'

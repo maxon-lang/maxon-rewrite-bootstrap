@@ -367,42 +367,22 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryAesCtrXor(vm, f: f, x: x)
 		return
 	end 'rtAesCtrXor'
-	if symbol == ir.Rt.rtAesGcmInit 'rtAesGcmInit'
-		try entryAesGcmInit(vm, f: f, x: x)
-		return
-	end 'rtAesGcmInit'
 	if symbol == ir.Rt.rtAesGcmInitSpans 'rtAesGcmInitSpans'
 		try entryAesGcmInitSpans(vm, f: f, x: x)
 		return
 	end 'rtAesGcmInitSpans'
-	if symbol == ir.Rt.rtAesGcmSeal 'rtAesGcmSeal'
-		try entryAesGcmSeal(vm, f: f, x: x)
-		return
-	end 'rtAesGcmSeal'
 	if symbol == ir.Rt.rtAesGcmSealSpans 'rtAesGcmSealSpans'
 		try entryAesGcmSealSpans(vm, f: f, x: x)
 		return
 	end 'rtAesGcmSealSpans'
-	if symbol == ir.Rt.rtAesGcmOpen 'rtAesGcmOpen'
-		try entryAesGcmOpen(vm, f: f, x: x)
-		return
-	end 'rtAesGcmOpen'
 	if symbol == ir.Rt.rtAesGcmOpenSpans 'rtAesGcmOpenSpans'
 		try entryAesGcmOpenSpans(vm, f: f, x: x)
 		return
 	end 'rtAesGcmOpenSpans'
-	if symbol == ir.Rt.rtAesGcmSealRange 'rtAesGcmSealRange'
-		try entryAesGcmSealRange(vm, f: f, x: x)
-		return
-	end 'rtAesGcmSealRange'
 	if symbol == ir.Rt.rtAesGcmSealRangeSpans 'rtAesGcmSealRangeSpans'
 		try entryAesGcmSealRangeSpans(vm, f: f, x: x)
 		return
 	end 'rtAesGcmSealRangeSpans'
-	if symbol == ir.Rt.rtAesGcmOpenRange 'rtAesGcmOpenRange'
-		try entryAesGcmOpenRange(vm, f: f, x: x)
-		return
-	end 'rtAesGcmOpenRange'
 	if symbol == ir.Rt.rtAesGcmOpenRangeSpans 'rtAesGcmOpenRangeSpans'
 		try entryAesGcmOpenRangeSpans(vm, f: f, x: x)
 		return
@@ -435,10 +415,6 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryCpuHasAvx2(vm, f: f, x: x)
 		return
 	end 'rtCpuHasAvx2'
-	if symbol == ir.Rt.rtChaCha20Xor 'rtChaCha20Xor'
-		try entryChaCha20Xor(vm, f: f, x: x)
-		return
-	end 'rtChaCha20Xor'
 	if symbol == ir.Rt.rtChaCha20XorSpans 'rtChaCha20XorSpans'
 		try entryChaCha20XorSpans(vm, f: f, x: x)
 		return
@@ -459,10 +435,6 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryPlatformVerifyChain(vm, f: f, x: x)
 		return
 	end 'rtPlatformVerifyChain'
-	if symbol == ir.Rt.rtChaCha20XorRange 'rtChaCha20XorRange'
-		try entryChaCha20XorRange(vm, f: f, x: x)
-		return
-	end 'rtChaCha20XorRange'
 	if symbol == ir.Rt.rtChaCha20XorRangeSpans 'rtChaCha20XorRangeSpans'
 		try entryChaCha20XorRangeSpans(vm, f: f, x: x)
 		return
@@ -831,10 +803,6 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryBytesAppendStr(vm, f: f, x: x)
 		return
 	end 'rtBytesAppendStr'
-	if symbol == ir.Rt.rtBytesToString 'rtBytesToString'
-		try entryBytesToString(vm, f: f, x: x)
-		return
-	end 'rtBytesToString'
 	if symbol == ir.Rt.rtBytesToStringSpan 'rtBytesToStringSpan'
 		try entryBytesToStringSpan(vm, f: f, x: x)
 		return
@@ -963,10 +931,6 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsWriteTextMode(vm, f: f, x: x)
 		return
 	end 'rtOsWriteTextMode'
-	if symbol == ir.Rt.rtOsWriteBinaryMode 'rtOsWriteBinaryMode'
-		try entryOsWriteBinaryMode(vm, f: f, x: x)
-		return
-	end 'rtOsWriteBinaryMode'
 	if symbol == ir.Rt.rtOsWriteBinaryModeSpan 'rtOsWriteBinaryModeSpan'
 		try entryOsWriteBinaryModeSpan(vm, f: f, x: x)
 		return

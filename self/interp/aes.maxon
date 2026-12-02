@@ -26,26 +26,6 @@ function entryAesCtrXor(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw aesRefused(vm)
 end 'entryAesCtrXor'
 
-function entryAesGcmInit(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	throw aesRefused(vm)
-end 'entryAesGcmInit'
-
-function entryAesGcmSeal(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	throw aesRefused(vm)
-end 'entryAesGcmSeal'
-
-function entryAesGcmOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	throw aesRefused(vm)
-end 'entryAesGcmOpen'
-
-function entryAesGcmSealRange(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	throw aesRefused(vm)
-end 'entryAesGcmSealRange'
-
-function entryAesGcmOpenRange(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	throw aesRefused(vm)
-end 'entryAesGcmOpenRange'
-
 function entryAesGcmInitSpans(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw aesRefused(vm)
 end 'entryAesGcmInitSpans'
