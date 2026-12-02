@@ -271,11 +271,14 @@ end 'declareVisitedAlias'
 // the typealiases it names: all that a module that names it reads of it (ast.stageReads).
 // A typealias of another module that it names is done already: the module graph has no cycle, and the module's aliases
 // stage waits for those of the modules it names. The module's own go in source order, each after the ones it names, and
-// a typealias that names itself through others is refused.
-export function declareAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
-	bindBodyMemberRefs(c, p: p, ms: ms)
-	declareExtensionAliases(c, p: p, ms: ms, errs: errs)
+// a typealias that names itself through others is refused. Before them, the extensions' typealiases are filed, the types
+// written Owner.member bound, and the interfaces whose parents wait for the typealiases given the associated types they
+// inherit, which a typealias may name or bind.
+export function declareAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, mutates errs diag.ErrorList)
+	declareExtensionAliases(c, p: p, ms: ms, memberTargets: false, errs: errs)
 	bindMemberRefs(c, p: p, ms: ms, errs: errs)
+	declareExtensionAliases(c, p: p, ms: ms, memberTargets: true, errs: errs)
+	inheritBeforeAliases(c, p: p, ms: ms, waiting: waiting)
 	var w = AliasWalk.make(p.modules[c.modIdx].decls.count())
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'each'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")

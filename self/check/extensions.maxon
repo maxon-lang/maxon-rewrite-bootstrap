@@ -36,17 +36,23 @@ function extendedType(mutates c Checker, p ast.Project, ms ast.ModuleState, xd a
 	return ast.noType
 end 'extendedType'
 
-// bindExtensionParams makes the type parameters the extension's code names the parameters of the extended type.
+// bindExtensionParams makes the type parameters the extension's code names the parameters of the extended type: the ones its
+// declaration declares (ast.Decl.declaredTypeParams), which the resolve brought into the extension's scope, and not the
+// associated types an interface inherits.
 function bindExtensionParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, xd ast.ExtensionDecl, nt ast.TypeID)
 	var firstSlot as Count
 	if ast.resolutionOf(p, ms: ms).extParams.find(xd.id as Count, slot: firstSlot) 'foundFirst'
 		let first = ast.resolutionOf(p, ms: ms).extParams.valueAt(firstSlot)
-		bindParamsFrom(c, p: p, ms: ms, first: first, nt: nt)
+		let count = match ast.nodeDecl(p, ms: ms, node: xd.target as Count) 'extended'
+			some(ref) gives ast.moduleDecl(p, ref: ref).declaredTypeParams().count()
+			none gives panic("an extension whose target names no declaration took type parameters from it")
+		end 'extended'
+		bindParamsFrom(c, p: p, ms: ms, first: first, count: count, nt: nt)
 	end 'foundFirst'
 end 'bindExtensionParams'
 
-function bindParamsFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, first Count, nt ast.TypeID)
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() 'params'
+function bindParamsFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, first Count, count Count, nt ast.TypeID)
+	for i in 0 upto count 'params'
 		let slot = try first + i otherwise panic("too many type parameters")
 		let node = ast.resolutionOf(p, ms: ms).typeParams[slot].id
 		let name = ast.resolutionOf(p, ms: ms).typeParams[slot].name.clone()
@@ -265,12 +271,14 @@ end 'bodyDeclares'
 
 // declareExtensionAliases files the typealiases that the module's extensions declare under the types they extend, which the
 // aliases stage needs before it gives the typealiases their types: an alias names the type parameters of the type it
-// extends, and `Self` is that type.
-export function declareExtensionAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
+// extends, and `Self` is that type. It files those of the extensions whose target is written Owner.member (memberTargets)
+// or of the others: such a target names a typealias that the body of Owner's declaration or another extension declares, which
+// bindMemberRefs binds once the others are filed, and the extension is refused (E2015) as an extension of any typealias.
+export function declareExtensionAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, memberTargets bool, mutates errs diag.ErrorList)
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'each'
 		if p.modules[c.modIdx].decls[i].isExtension() 'extension'
 			match p.modules[c.modIdx].decls[i].clone() 'k'
-				extensionDecl(xd) then declareAliasesOfExtension(c, p: p, ms: ms, xd: xd, errs: errs)
+				extensionDecl(xd) then declareAliasesOfTarget(c, p: p, ms: ms, xd: xd, memberTargets: memberTargets, errs: errs)
 				funcDecl(_) then panic("the extension at ordinal {i} is a function")
 				constDecl(_) then panic("the extension at ordinal {i} is a constant")
 				typeDecl(_) then panic("the extension at ordinal {i} is a type")
@@ -282,6 +290,10 @@ export function declareExtensionAliases(mutates c Checker, p ast.Project, mutate
 		end 'extension'
 	end 'each'
 end 'declareExtensionAliases'
+
+function declareAliasesOfTarget(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, xd ast.ExtensionDecl, memberTargets bool, mutates errs diag.ErrorList)
+	if (not xd.isInt and namesMemberTypealias(p, ms: ms, tr: xd.target)) == memberTargets then declareAliasesOfExtension(c, p: p, ms: ms, xd: xd, errs: errs)
+end 'declareAliasesOfTarget'
 
 function declareAliasesOfExtension(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, xd ast.ExtensionDecl, mutates errs diag.ErrorList)
 	if xd.aliases.count() == 0 and xd.statics.count() == 0 then return
@@ -350,35 +362,11 @@ function refuseExtensionAlias(mutates c Checker, p ast.Project, ms ast.ModuleSta
 	return false
 end 'refuseExtensionAlias'
 
-// bindBodyMemberRefs binds each type written Owner.member that names a typealias the body of Owner's declaration declares, and
-// that the module may name, before the extensions of the module are filed, since an extension's target may be written so:
-// bindMemberRefs binds the rest, or refuses them, once the typealiases the extensions add are known.
-export function bindBodyMemberRefs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState)
-	for i in 0 upto ast.resolutionOf(p, ms: ms).memberRefs.count() 'each'
-		let ref = ast.resolutionOf(p, ms: ms).memberRefs[i].clone()
-		if isHandleRef(p, ref: ref) or ast.declKindOf(p, ref: ref.owner) == ast.DeclKind.interfaceDecl then continue 'each'
-		let ownerTy = match consumes memberOwnerType(p, ms: ms, owner: ref.owner) 'owner'
-			some(t) gives t
-			none gives ast.noType
-		end 'owner'
-		if ownerTy == ast.noType or ast.typeEntry(ms.types, reads: p.types, t: ownerTy).typeParams.count() > 0 then continue 'each'
-		match consumes ast.bodyAlias(p, ms: ms, t: ownerTy, member: ref.member) 'body'
-			some(found) then bindVisibleMember(c, p: p, ms: ms, node: ref.node, found: found)
-			none then break
-		end 'body'
-	end 'each'
-end 'bindBodyMemberRefs'
-
-function bindVisibleMember(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, found ast.DeclRef)
-	if found.module == c.modID or ast.isVisibleFrom(p, v: ast.declLevel(p, ref: found), owner: found.module, from: c.modID) then ms.tables.bindMemberDecl(node, d: found.clone())
-end 'bindVisibleMember'
-
 // bindMemberRefs finds the typealias that each type written Owner.member in the module names: one that the body of Owner's
 // declaration declares, or one that an extension seen from the module adds, as its methods are found.
 export function bindMemberRefs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto ast.resolutionOf(p, ms: ms).memberRefs.count() 'each'
 		let ref = ast.resolutionOf(p, ms: ms).memberRefs[i].clone()
-		if ms.tables.memberDecl(ref.node as Count).isSome() then continue 'each'
 		let mark = errs.count()
 		bindMemberRef(c, p: p, ms: ms, ref: ref, errs: errs)
 		if failedSince(errs, mark: mark) then ms.tables.refuseMember(ref.node)

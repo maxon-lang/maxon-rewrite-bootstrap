@@ -1774,21 +1774,6 @@ function extendedName(r Resolver, xd ast.ExtensionDecl) returns String
 	return ast.typeRefName(r.tree, id: xd.target).clone()
 end 'extendedName'
 
-// extensionTypeParams are the type parameters of the declaration an extension extends, or the associated types of the
-// interface it extends, which its code names as that declaration's own code does.
-function extensionTypeParams(p ast.Project, ref ast.DeclRef) returns ast.TypeParamList
-	return match ast.moduleDecl(p, ref: ref) 'k'
-		typeDecl(td) gives td.typeParams.clone()
-		unionDecl(ud) gives ud.typeParams.clone()
-		enumDecl(_) gives ast.TypeParamList.create(0)
-		interfaceDecl(ifd) gives ifd.typeParams.clone()
-		aliasDecl(_) gives ast.TypeParamList.create(0)
-		funcDecl(_) gives ast.TypeParamList.create(0)
-		constDecl(_) gives ast.TypeParamList.create(0)
-		extensionDecl(_) gives ast.TypeParamList.create(0)
-	end 'k'
-end 'extensionTypeParams'
-
 // extensionFieldNames are the fields of the type an extension extends, which a method of the extension names bare.
 function extensionFieldNames(p ast.Project, ref ast.DeclRef) returns BoolStrMap
 	var names = BoolStrMap.new()
@@ -1903,7 +1888,7 @@ end 'enterVisibleMember'
 
 // enterExtendedMembers brings the type parameters of the extended declaration into scope, and gives its field names.
 function enterExtendedMembers(mutates r Resolver, p ast.Project, xd ast.ExtensionDecl, ref ast.DeclRef) returns BoolStrMap
-	let params = extensionTypeParams(p, ref: ref)
+	let params = ast.moduleDecl(p, ref: ref).declaredTypeParams()
 	for i in 0 upto params.count() 'params'
 		var tp = ast.newTypeParam(r.tree, start: r.tree.startOf(xd.target))
 		tp.name = params[i].name.clone()

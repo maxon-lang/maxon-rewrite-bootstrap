@@ -152,6 +152,22 @@ export union Decl
 		end 'd'
 	end 'staticLets'
 
+	// declaredTypeParams are the type parameters that a type or a union declares, or the associated types that an interface
+	// declares itself with 'uses': not the ones it inherits from the interfaces it extends, which are known only once they are
+	// declared. An extension's code names these as the declaration's own code does.
+	export function declaredTypeParams() returns TypeParamList
+		return match self 'd'
+			typeDecl(v) gives v.typeParams.clone()
+			unionDecl(v) gives v.typeParams.clone()
+			interfaceDecl(v) gives v.typeParams.clone()
+			enumDecl(_) gives TypeParamList.create(0)
+			aliasDecl(_) gives TypeParamList.create(0)
+			funcDecl(_) gives TypeParamList.create(0)
+			constDecl(_) gives TypeParamList.create(0)
+			extensionDecl(_) gives TypeParamList.create(0)
+		end 'd'
+	end 'declaredTypeParams'
+
 	export function level() returns Visibility
 		return visibilityOf(self.visibility())
 	end 'level'
