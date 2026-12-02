@@ -407,6 +407,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 228b53a8 | A generic type whose methods reach an instance of itself through an ever-growing type argument is maxon's E2015 at the start of the call that asks for the too deep instance; a generic function that does so stays E3906 | 193869 | 1569 | 1546 | 1549 | 7649196 | 734.5 | — | joyces-macbook-pro.local arm64-macos |  | 1028 |
 | 2026-12-01 | 7ef334bd | The inliner copies a thin body, a wrapper, a dispatch or a reader that only passes its calls on, at every call outside a cold block | 193924 | 3030 | 3032 | 2978 | 7861112 | 739.6 | 770.2 | eric-pc x64-windows |  | 2076 |
 | 2026-12-01 | 2d169205 | A built-in's StringArray and FilePathArray parameters and results wear the library's brands as maxon's library declares them (CommandLine.args, Directory.list, the arguments of Subprocess.run, runWithDeadline and runInDirectory), and a mismatch whose two sides print alike names each with its module as maxon does (expected 'stdlib.StringArray', got 'StringArray') | 193946 | 1559 | 1578 | 1560 | 7651564 | 744.7 | — | joyces-macbook-pro.local arm64-macos |  | 1032 |
+| 2026-12-01 | 93bdff7d | build with no path builds a target of the working directory's .maxproj file, as maxon build does | 194852 | 2360 | 2435 | 2405 | 7984757 | 747.4 | 778.0 | desky x64-windows |  | 1589 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
