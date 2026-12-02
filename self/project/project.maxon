@@ -571,12 +571,22 @@ end 'projectFileIn'
 
 // projectFilesIn is the paths of the project files that the directory holds, in order.
 export function projectFilesIn(dir String) returns ast.StringList
-	var files = ast.StringList.create(0)
-	var projectFiles = ast.StringList.create(0)
-	var dirs = ast.StringList.create(0)
-	_ = listDirectory(dir, memory: SourceFiles.create(0), files: files, projectFiles: projectFiles, dirs: dirs)
-	return projectFiles
+	return filesEndingIn(dir, suffix: projectFileExtension)
 end 'projectFilesIn'
+
+// filesEndingIn is the paths of the files, not directories, that the directory holds whose names end in suffix, in order.
+export function filesEndingIn(dir String, suffix String) returns ast.StringList
+	var found = ast.StringList.create(0)
+	let dirPath = try FilePath.from(dir) otherwise return found
+	let listed = try Directory.list(dirPath) otherwise FilePathArray.create(0)
+	for entry in listed 'entries'
+		let name = lastComponent(entry.toString()).clone()
+		let full = joinPath(dir, name: name)
+		if endsWithText(name, suffix: suffix) and not isDirectoryPath(full) then found.push(full)
+	end 'entries'
+	sortStrings(found)
+	return found
+end 'filesEndingIn'
 
 // enclosingDirectory is the directory that holds the absolute path dir, or none for the root of a drive.
 function enclosingDirectory(dir String) returns table.Option with String
@@ -1203,6 +1213,7 @@ end 'manualTestFilesUnder'
 // addTestFiles adds to each module of p from first on whose directory is under (or is under) its files of tests, after its
 // source files, which a compile of tests reads, those that are run by hand only when includesManual; it gives how many it added.
 export function addTestFiles(mutates p ast.Project, first Count, under String, includesManual bool) returns Count
+	if endsWithMaxtest(under) then return addOneTestFile(p, first: first, file: under)
 	var added = 0 as Count
 	for m in first upto p.modules.count() 'modules'
 		let dir = p.modules[m].dir.clone()
@@ -1212,6 +1223,19 @@ export function addTestFiles(mutates p ast.Project, first Count, under String, i
 	end 'modules'
 	return added
 end 'addTestFiles'
+
+// addOneTestFile adds the file of tests to the module of p from first on whose directory holds it, as `test <file.maxtest>`
+// runs one file of tests; a file run by name is run, manual or not.
+function addOneTestFile(mutates p ast.Project, first Count, file String) returns Count
+	let dir = parentDir(file)
+	for m in first upto p.modules.count() 'modules'
+		if sameText(p.modules[m].dir, b: dir) 'holder'
+			p.modules[m].filePaths.push(file.clone())
+			return 1
+		end 'holder'
+	end 'modules'
+	return 0
+end 'addOneTestFile'
 
 // addEveryTestFile adds to each module of p from first on its files of tests, after its source files, which a check of the
 // project with its tests reads.

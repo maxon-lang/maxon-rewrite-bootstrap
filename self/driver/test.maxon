@@ -433,6 +433,7 @@ function readExpectation(program String) returns Expectation
 	if project.isDirectoryPath(program) 'project'
 		files = project.sourceFiles(program)
 		files.append(project.projectFilesIn(program))
+		files.append(project.filesEndingIn(program, suffix: projectfile.taskFileExtension))
 	end 'project' else 'single'
 		files.push(program.clone())
 	end 'single'
@@ -578,6 +579,7 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 	var executables = 0 as Count
 	var path = ""
 	var hasPath = false
+	var positionals = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'arguments'
 		if hasPrefix(rest[i], prefix: executablesFlag) 'executables'
 			executables = match consumes parseCount(afterPrefix(rest[i], prefix: executablesFlag)) 'cap'
@@ -674,12 +676,13 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 				some(value) then options.shard = value
 				none then return refusedShard(afterPrefix(rest[i], prefix: shardFlag))
 			end 'part'
-		end 'shard' else if not hasPath 'path'
-			path = rest[i].clone()
+		end 'shard' else 'positional'
+			if not hasPath then path = rest[i].clone()
 			hasPath = true
-		end 'path'
+			positionals.push(rest[i].clone())
+		end 'positional'
 	end 'arguments'
-	if mode == TestMode.projectTests then return projectTests(path if hasPath else ".", options: given, compilesOnly: corpus.compilesOnly, includesManual: corpus.includesManual)
+	if mode == TestMode.projectTests then return projectTests(positionals, options: given, compilesOnly: corpus.compilesOnly, includesManual: corpus.includesManual)
 	if mode == TestMode.specs and not hasPath 'nearest'
 		let nearest = project.nearestDirectory(specsDirName)
 		if not nearest.isSome() 'none'
@@ -1245,7 +1248,17 @@ function stdoutNote(text String) returns String
 end 'stdoutNote'
 
 function checkNativeOutput(out CollectedOutput, exe String, expect Expectation) returns TestResult
+	let verdict = checkNativeExit(out, expect: expect)
+	if verdict.outcome != TestOutcome.testPassed then return verdict
 	let actual = withoutCarriageReturns(out.stdout, loneToo: false)
+	if actual != expect.stdout 'stdout'
+		return TestResult.failed("stdout differs\n--- expected\n{expect.stdout}--- actual\n{actual}")
+	end 'stdout'
+	return TestResult.passed()
+end 'checkNativeOutput'
+
+// checkNativeExit is whether a program exited with the code the test expects.
+function checkNativeExit(out CollectedOutput, expect Expectation) returns TestResult
 	let code = out.exitCode()
 	if code != expect.exit 'exit'
 		var limit = ""
@@ -1254,11 +1267,8 @@ function checkNativeOutput(out CollectedOutput, exe String, expect Expectation) 
 		end 'limited'
 		return TestResult.failed("exit {exitCodeText(code)}, expected {exitCodeText(expect.exit)}{limit}; stderr: {trimSpace(out.stderr)}{stdoutNote(out.stdout)}")
 	end 'exit'
-	if actual != expect.stdout 'stdout'
-		return TestResult.failed("stdout differs\n--- expected\n{expect.stdout}--- actual\n{actual}")
-	end 'stdout'
 	return TestResult.passed()
-end 'checkNativeOutput'
+end 'checkNativeExit'
 
 // runFixTest is whether the fix command makes of the program at file a program that checks clean and is the text of the file
 // at expected. A file of `// --- file:` sections is a project, which both files hold as a spec test's block does.

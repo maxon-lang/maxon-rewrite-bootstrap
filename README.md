@@ -28,7 +28,7 @@ and the seed as they are (`bin\minimaxon.stamp` records what it was built from),
 already that build through C1. It finds `runtime/` by walking up from its own executable, so it stays in the tree.
 
 ```powershell
-.\bin\minimaxon.exe run tests/run/arithmetic.maxon
+.\bin\minimaxon.exe execute tests/run/arithmetic.maxon
 ```
 
 ```powershell
@@ -43,7 +43,7 @@ runs the same steps.
 The commands that keep every core busy, `test`, `selftest`, `fuzz`, `build` and `check`, put the compiler's own process at
 background priority first (`Process.enterBackgroundPriority()`), so a foreground job preempts them and the compilers and
 executables they start inherit it; a lowered process still gets every idle core, so the runtime goes on using all of them.
-`run` keeps the priority it was started with, and so does the program it starts. The gate does the same for its own process
+`execute` keeps the priority it was started with, and so does the program it starts. The gate does the same for its own process
 (below-normal class on Windows, nice 10 on Linux and macOS), so everything it starts runs at background priority.
 
 The runners, `test`, `selftest` and `fuzz`, also put the processes they start under their own end (`__Builtins.endChildrenWithProcess()`,
@@ -56,7 +56,7 @@ The runners, `corpus`, `spec-test`, `test`, `selftest` and `fuzz`, and `cmd/benc
 `--hash-env` does, so that `MAXON_HASH_SEED` and `MAXON_HASH_TIER` in their environment pin the programs' hash (see "Where it
 differs from Maxon"). A program of the corpus that fails is listed with the two variables when either is set, and the
 command that runs it again under them: `(MAXON_HASH_SEED=… MAXON_HASH_TIER=…; rerun: MAXON_HASH_SEED=… MAXON_HASH_TIER=…
-minimaxon run --hash-env <file>)`.
+minimaxon execute --hash-env <file>)`.
 
 ### Building on Linux
 
@@ -154,11 +154,12 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 |---|---|
 | `minimaxon build <file\|dir> [-o out.exe] [--target=<arch>-<os>]` | compile; the path given is the project's root, and a directory is a project, one module per directory (see "Modules"); `--target` names the target, `x64-windows`, `x64-linux` or `arm64-linux` (see "Targets"), the system the compiler runs on by default |
 | `minimaxon build [<target>] [-o out] [--target=<arch>-<os>]` | with no path, build a target of the `.maxproj` file of the working directory, as maxon's `maxon build` does (see "Project files"): its one target, or the target that a lone word names (a `-` in it reads as `_`; a word that names no target is a path) |
-| `minimaxon run <file\|dir>` | compile to the compiler's directory of the temporary directory (`minimaxon`, under `TEMP` on Windows and `TMPDIR`, or `/tmp` when that is unset or empty, elsewhere, where every executable the compiler and its tests build goes, so that a scanner can be told to leave that one directory alone), as `minimaxon-run-<process id>-<name>.exe`, and run; exits with the program's code |
+| `minimaxon execute <file\|dir>` | compile to the compiler's directory of the temporary directory (`minimaxon`, under `TEMP` on Windows and `TMPDIR`, or `/tmp` when that is unset or empty, elsewhere, where every executable the compiler and its tests build goes, so that a scanner can be told to leave that one directory alone), as `minimaxon-execute-<process id>-<name>.exe`, and run; exits with the program's code |
 | `minimaxon check [--tests] <file\|dir>` | diagnostics only, exit code 1 when there are any; `check runtime` checks the runtime's source and holds it to the functions the compiler calls (see "The runtime"); `--tests` checks every module's files of tests (`.maxtest`) with its source |
 | `minimaxon corpus [--update-positions] [--behaviours] [--manual] [--slowest=N] [--repeat=N] [--worker-counts=N,N,...] [--env-runner=path] [--executables=N] [--target=<arch>-<os>] [dir\|file.maxon]` | run the corpus (default: the nearest `tests` directory from the executable upward; see "Tests"), or the one program at a path, compiled for the target and run through its runner; `--repeat=N` runs each program N times as the jobs `file#1`..`file#N` that share one compile, side by side in the runner's window |
 | `minimaxon spec-test [dir\|file.md] [--filter=PATTERN]... [--shard=K/N] [--network] [--verbose] [--interpret] [--require-passed\|--skip-passed] [--record-passed] [--no-shared-library] [--only-errors] [--executables=N]` | run maxon's spec tests (see "Tests"), by default those of the nearest `specs` directory from the executable upward; `--filter=PATTERN` (repeatable) runs only the tests whose label `<spec>/<test>` (the spec file's name without `.md`) holds a pattern, and a pattern that selects no test refuses the run; `--shard=K/N` runs the K-th of N parts of the spec files, a file being in part (H mod N) + 1 for H the first 64 bits, big-endian, of the SHA-256 of its name without `.md`, so every host cuts the same parts (the filters are judged before the cut), as maxon's `spec-test` does |
-| `minimaxon test [dir] [--compile-only] [--manual] [--target=<arch>-<os>]` | maxon's `test`: run the tests of the modules under the directory (the working directory when none is named; one that holds no test fails, which maxon never reports as success): the `test` declarations of their files of tests (`.maxtest`), compiled with the modules they name and the runtime into one executable whose entry calls each, which is then run (see "Tests"); `--compile-only` builds that executable for the target, through code generation, and runs nothing, and without it a target other than the host's is refused, as the executable runs only on the host |
+| `minimaxon run [<task> [args...]]` | run a task of the `.maxtasks` file of the working directory, or with no task list them, as maxon's `maxon run` does (see "Project files") |
+| `minimaxon test [target] [dir\|file.maxtest] [--compile-only] [--manual] [--target=<arch>-<os>]` | maxon's `test`: run the tests of the modules under the directory (the working directory when none is named; one that holds no test fails, which maxon never reports as success), or under the source root of the target of its `.maxproj` file, or of one file of tests (see "Project files"): the `test` declarations of their files of tests (`.maxtest`), compiled with the modules they name and the runtime into one executable whose entry calls each, which is then run (see "Tests"); `--compile-only` builds that executable for the target, through code generation, and runs nothing, and without it a target other than the host's is refused, as the executable runs only on the host |
 | `minimaxon selftest [--compile-only] [--manual]` | run the compiler's own tests: `test self`, from the root of the repository; the files of tests named `*.manual.maxtest` are left out and named unless `--manual` |
 | `minimaxon debug --symbolize <exe> <offset\|image=0x<offset>\|rip=0x<address>>...` | name the function, `file:line:column` and the inlined calls of code offsets (decimal or `0x` hex) of an executable that `build --debug-info` made, or of the address of a fault line, from the sidecar beside it, refusing one that describes another build (see "Debug info") |
 | `minimaxon debug --dump-info <exe> [header\|files\|functions\|types\|lines\|inline\|layout]...` | print the sidecar's sections, every one when none is named |
@@ -182,7 +183,7 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 `build` and `test <module dir>` keep each module's code in the build cache and link the code of a module whose key did not
 change from it (see "Build cache"); `MINIMAXON_CACHE=off` compiles without it, and `--verify-cache` (development only) compiles every module
 and stops with an internal error at the first whose code or summary differs from the entry the cache holds under its key. The
-compiler has no `cache` command and no `--jobs=` or `--with=`: it says so, prints its usage and exits 2, as it does for a command it does not know, and for an argument that starts with `-` and is no flag of the command (`firstUnknownFlag`, one table of each command's flags; a lone `-` and what follows `--` are not flags). `run` and the test
+compiler has no `cache` command and no `--jobs=` or `--with=`: it says so, prints its usage and exits 2, as it does for a command it does not know, and for an argument that starts with `-` and is no flag of the command (`firstUnknownFlag`, one table of each command's flags; a lone `-` and what follows `--` are not flags). `execute` and the test
 runner (the corpus and the specs) build their executables in the temporary directory under names that hold the process id
 (and, for the runners, the test's number in the run), so two tests and two compilers running at once never write the same
 file. A runner deletes each test's
@@ -232,7 +233,7 @@ and its symbol, which `cmd/sample` reads. A profile of `self/` is two commands:
 `.\bin\minimaxon.exe build self -o bin\prof.exe --emit-map`, then `go run ./cmd/sample bin\prof.exe check self`.
 `--verify-ir` checks the IR of every function with the IR verifier (see "The IR") as lowered and again in SSA form, before code is made, and holds
 the register allocation of every function to its invariants (spilling's to `verifyPressure`, colouring's to `checkColouring`), and stops the compile
-with an internal error naming the rules the first broken function breaks. `--timings` (on `build`, `run` and `check`) prints on standard error, once the stages have run, a table with one line for
+with an internal error naming the rules the first broken function breaks. `--timings` (on `build`, `execute` and `check`) prints on standard error, once the stages have run, a table with one line for
 each stage of the task graph: the wall time its tasks took, in milliseconds, and its share of the total, a `ranges` line for the part of the `verify` stage that the range analysis took, the five modules whose
 tasks took longest, and, for a `build`'s link, the instance copies it dropped and their share of the code; a `build` prints it for the runtime's compile, which every build does first, and for the program's. A
 `build` or `check` runs its tasks on every core, so the stages' times add up to the work the compile did, which is more than
@@ -262,7 +263,7 @@ products of the stages it waited on, as the executor of services gives it); the 
 
 ### Targets
 
-`--target=<arch>-<os>` (on `build`, `run`, `check` and `test`) names what a compile is for, as maxon spells it: `x64-windows`, a PE
+`--target=<arch>-<os>` (on `build`, `execute`, `check` and `test`) names what a compile is for, as maxon spells it: `x64-windows`, a PE
 executable that imports kernel32, or `x64-linux` or `arm64-linux`, a static ELF executable (`ET_EXEC` at maxon's fixed load
 address, 0x400000, with no interpreter, no dynamic section and no relocation, `EM_X86_64` or `EM_AARCH64`) that calls the kernel
 itself; the one it makes for a program that runs a child process needs Linux 5.3 or later, whose `pidfd_open` the run watches the child's exit with (on a kernel without it the run stops with a message that says so, and never polls instead). A name of no target is refused
@@ -302,7 +303,7 @@ address. Each of the two says in its comment how it is run by hand on Windows.
 The compiler cross-compiles itself: `build self --target=x64-linux` makes a Linux compiler, which checks and builds programs
 under WSL, and builds itself there to the same bytes. On Linux a compiler finds `runtime/` as on Windows and joins paths
 with `/` (`nativeSeparator` of `self/project`); its build cache is under `MINIMAXON_CACHE` only, since there is no
-`LOCALAPPDATA`, and `run` and `test` still put their executables under `TEMP`.
+`LOCALAPPDATA`, and `execute` and `test` still put their executables under `TEMP`.
 
 `--target=arm64-macos` builds an arm64 macOS executable. Apple's system calls are not a stable interface, so every call of
 the system is one of a libSystem function: the runtime's macOS source (`macos.maxon`, `macos_green.maxon`,
@@ -561,10 +562,11 @@ test the generators (each regenerates its outputs and fails if the checked-in on
 `internal/arm64gen` prove their instruction tables against the bytes in their `testdata`) and the gate.
 
 Each `tests/**/*.maxon` is one program, except under `tests/modules/`, where each directory is a project and its files,
-at any depth, carry the directives. A case of `tests/modules/` whose `.maxproj` file has a line `// build: [words]` is a build of its project file
-(`self/driver/buildcase.maxon`): the runner copies it to a directory of its own, runs its own compiler's `build [words]` there,
-for the host only, and holds the exit code to `// expect-exit:`, standard output to the `//>` lines, standard error to hold the text of
-each `// expect-stderr:` line, and each `// expect-file: <path>` to name an executable the build wrote (the host's extension added). The runner (`self/driver/test.maxon`) compiles every program to an executable, a program that
+at any depth, carry the directives. A case of `tests/modules/` one of whose files (its `.maxproj` or `.maxtasks` file among them) has a line `// build: [words]`,
+`// run: [words]` or `// test: [words]` is a run of that command (`self/driver/buildcase.maxon`): the runner copies it to a
+directory of its own, runs its own compiler's `build`, `run` or `test` with the words there, for the host only, and holds the
+exit code to `// expect-exit:`, standard output to the `//>` lines or, where it has any, to hold the text of each
+`// expect-stdout:` line, standard error to hold the text of each `// expect-stderr:` line, and each `// expect-file: <path>` to name an executable the build wrote (the host's extension added). The runner (`self/driver/test.maxon`) compiles every program to an executable, a program that
 must fail included, because some errors come after type checking (lowering refuses what has no native code yet), in
 the same process; the runtime is loaded, checked and compiled once per run and frozen, and each test is added to a copy of
 that project and linked with its code, which every compile only reads (`SharedRuntime` in `self/driver/compile.maxon`, which a run of many spec tests extends with the standard library, see `minimaxon spec-test <specs-dir>`; the
@@ -743,7 +745,7 @@ depth, is a module of its own. `main` may be declared in any module: a project h
 second `main` anywhere is `E3006`, reported at the later one in the byte order of the files' paths, as maxon reports two. The program's link name for it
 is that of its module (`app::main`), and a project with no `main` in any module is `E3001`.
 
-- **The path given to `build`, `run` or `check` is the project's root**, as maxon's: only what lies beneath it is compiled, and
+- **The path given to `build`, `execute` or `check` is the project's root**, as maxon's: only what lies beneath it is compiled, and
   no project file above it changes that. A `.maxproj` file marks a project and is a program of its own, which `build` with no
   path runs (see "Project files"). A directory of the walk,
   the root included, that holds a `.maxproj` file is `E2074` when the directory above it, or one higher, holds another
@@ -769,9 +771,24 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   of that directory, run there, its `target` or its one target, and its relative paths read against it. The build compiles the
   one source root (see "Where it differs from Maxon") to `-o`, or the stated `output`, or `.maxon/<project file's name>`, with
   the target's executable extension where it does not end in it; `debug_info: false` writes no debug info whatever the command
-  line says. A stated `version` or `defines` is refused until this compiler stamps a version and applies defines. The corpus
-  holds the cases of maxon's `tests/buildManifest` that apply as `tests/modules` cases whose project file says
-  `// build: [words]` (see "Tests").
+  line says. A stated `version` or `defines` is refused until this compiler stamps a version and applies defines. A build
+  that states `rebuild_with_output: true` is its first stage: once it has written its program, it says `Repeating this build
+  with the program it just wrote, <path>` and runs that program with this compiler's own arguments and `MAXON_SECOND_STAGE=1`,
+  its streams the compiler's, and exits with its code; a build for a target this host does not run says `Not repeating this
+  build with the program it wrote: ...` instead, and a build that `MAXON_SECOND_STAGE` marks already as a second stage repeats
+  nothing, as maxon's `repeatedWithOutput`. `run <task> [args...]` runs a task of the one `.maxtasks` file of the working
+  directory, maxon's `TaskCommand`: its tasks are read off its tokens as a project file's targets are, the task is compiled as a
+  target is and run with the words after its name as its arguments (after a `--` where one starts with `-`), and with no
+  `Compiled the build runner` line; a task that describes no build exits with its own code, and one that does is built as
+  `build` builds a target's. `run` with no word lists the tasks, one a line on standard output; a word that names no task
+  lists them and is refused, and a directory with no `.maxtasks` file is refused with maxon's usage. `test [target]
+  [dir|file.maxtest]` reads the project file of the directory as maxon's `projectInputs` does: with no word, a directory with
+  no project file, or one whose project file declares no target, has the tests of its modules run; one target is run (silently)
+  and the tests under the source root it describes are run; several are listed and refused. A lone word that names a target of
+  the working directory's project file is that target, any other is a path; a target word with a `.maxtest` file, a path that
+  is neither a directory nor a `.maxtest` file, and a third word are refused with exit 2, and a `.maxtest` file runs its own
+  tests alone. The corpus holds the cases of maxon's `tests/buildManifest` and of its `run` and `test` commands that apply as
+  `tests/modules` cases whose files say `// build: [words]`, `// run: [words]` or `// test: [words]` (see "Tests").
 - **Another module's names are always qualified**, by the module's path read from the root: `geometry.area()`,
   `7 as geometry.Length`, `net.http.parse()`, `geometry.Shape.circle(2)`. The root module's own declarations are
   `export.X` (`export` is a name only as the start of a qualified name), and `stdlib.X` is a built-in. A value cannot qualify a type, so a
@@ -1086,7 +1103,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
 
 A module is named by a handle, `diag.ModuleID`, its index in `ast.Project.modules`: the root, then each module's children in
 name order, depth first (`project.loadProjectInto`; a directory with no source and no module below it is no module). A single
-`.maxon` file is a project of one root module. In a `build` or `run` the runtime (see "The runtime") is module 0 and the
+`.maxon` file is a project of one root module. In a `build` or `execute` the runtime (see "The runtime") is module 0 and the
 project's root follows it.
 
 ## Packages
@@ -1115,7 +1132,7 @@ no library), so the first use of the library in `self/` follows the next renewal
 | `interp` | the tracking interpreter: runs the IR of a whole program with the primitives written in Maxon and a simulated scheduler of behaviours, and reports a violation of the memory model | `ast`, `ir`, `table` |
 | `fuzz` | the random program generator the `fuzz` command runs | `table` |
 | `debugger` | the debugger, maxon's (`maxon-bin/Debug/`): the Windows host over the debug port (`host_windows.maxon`), the engine that plants traps, runs, steps and walks lines (`engine.maxon`), where the sidecar places code and the frames of a stopped thread (`symbols.maxon`), values (`values.maxon`), the commands (`commands.maxon`), the answers and their JSON events (`replies.maxon`) and the batch session (`batch.maxon`) | `mxdbg`, `table` |
-| `projectfile` | a project's `.maxproj` file, maxon's `Run/ProjectDescription.maxon`: the project file of a directory, the targets its tokens declare and the one a build names, running a target's program (which the driver compiles) under `MAXON_BUILD_DESCRIPTION` and `MAXON_COMPILER` through the library's `Configuration`, and reading the build it describes with the library's `Json`, delegations and the refusals included, into the source root, output and settings the driver compiles. A build of a project file is a series of `Step`s: a run, which the driver compiles and hands back, until one is the described build | `ast`, `diag`, `project`, `syntax` |
+| `projectfile` | a project's `.maxproj` file, maxon's `Run/ProjectDescription.maxon`: the project file of a directory, the targets its tokens declare and the one a build names, running a target's program (which the driver compiles) under `MAXON_BUILD_DESCRIPTION` and `MAXON_COMPILER` through the library's `Configuration`, and reading the build it describes with the library's `Json`, delegations and the refusals included, into the source root, output and settings the driver compiles, and the second stage of a build that asks to build again with its output (`repeatedWithOutput`); the tasks of a `.maxtasks` file that `run` runs (`taskStep`) and the sources a `test` of a project tests (`testPlan`). A build of a project file is a series of `Step`s: a run of a target or a task, which the driver compiles and hands back, until one is the described build | `ast`, `diag`, `project`, `syntax` |
 | `driver` | the commands (`driver.maxon` is the command line); `compile.maxon` runs the pipeline as the task graph of `graph.maxon`; `cache.maxon` is the build cache, `unittests.maxon` the compile of a module's tests; the corpus and spec runners, `interp`, `fuzz`, `fmt`, `rewrite`, `qualify`, `rename` and `update_positions` | all of the above |
 
 `main.maxon`, in the root module, runs `driver.run`. Each module's tests are its own, in its `.maxtest` files (see "Tests"). The generators are Go, in `internal/`, `cmd/sample` is a standalone tool and the converter is a Maxon program of its own, `convert/` (see
@@ -1419,9 +1436,9 @@ thread's context is `tpidr_el0`.
 
 ## Pipeline
 
-`self/driver/compile.maxon` runs the pipeline for `build`, `run`, `check`, the interpreter and the test runner as the task graph
+`self/driver/compile.maxon` runs the pipeline for `build`, `execute`, `check`, the interpreter and the test runner as the task graph
 of "The modules phase" (`self/driver/graph.maxon`): the `build` and `check` commands as messages of services, on every core
-(`buildPath`, `self/driver/executor.maxon`), and `run`, the interpreter, the test runner and the tools that read the compile's
+(`buildPath`, `self/driver/executor.maxon`), and `execute`, the interpreter, the test runner and the tools that read the compile's
 result on one thread (`execute`; the test runner runs many such compiles at once, one per test, as behaviours: see "Tests");
 both make the same executable and the same diagnostics, whatever the number of workers. The
 errors reported are those of the first stage that has any, from every module. A `check` stops short of code generation but
@@ -1429,7 +1446,7 @@ runs the stages that can report an error.
 
 | Step | Module | Work |
 |---|---|---|
-| runtime | `driver`, `project` | for a `build`, `run` or test, the runtime (`runtime/`, see "The runtime") is loaded as module 0, run through the steps below on one thread and emitted once (`prepareRuntime`); a test run keeps it frozen and adds each program to a copy of the project (`SharedRuntime`) |
+| runtime | `driver`, `project` | for a `build`, `execute` or test, the runtime (`runtime/`, see "The runtime") is loaded as module 0, run through the steps below on one thread and emitted once (`prepareRuntime`); a test run keeps it frozen and adds each program to a copy of the project (`SharedRuntime`) |
 | discover | `project` | `discoverProjectInto` scans the directory tree (names in sorted order; `E3182` for a directory that is no module name) and makes a `Module` for each directory; a single file is one root module. Then the standard library's modules follow (see "Modules"). Its errors count as the parse's |
 | parse | `syntax`, `project` | `parseModule` reads a module's files into one buffer, lexes it and parses it into the module's `Tree` and `decls`; a lexical error ends the module's lexing, and a syntax error abandons only what it is in, as maxon's parser does: an error in a function's body refuses that body (`Tree.refusedBodies`), which the check reads nothing of, and the function keeps its signature; an error anywhere else abandons its declaration, which is kept by its name alone (`Tree.abandoned`) so that a use of it is a consequence of the error, and the parse goes on at the next line that starts a declaration (`syntax.recoverDeclaration`). A parse that recovered (`TaskState.recovered`) lets the check run and stops what follows it: its errors are reported beside those of the check, and the passes of the verify that follow values do not run. A resolve whose only errors are signatures that name a less visible type (`E3167`) is recovered too, since the signature still names its type, so the modules that read it are checked beside it, as maxon reports both. A compile for `fix` stops at the first syntax error, as before. Then `buildModuleTable` gives the module's declarations their names (a duplicate is `E3006`, recovered from, with both declarations abandoned) and a shell type (a `TypeID` with no members yet) for each type declaration |
 | resolve | `resolve` | `resolveModule` binds every name, struct literal and type reference to its declaration, and each `where` constraint to the type parameter it names (`E3916`), into the module's `Resolution`; it records the modules the module depends on, checks visibility (`E3008`, also for a name that a module of the library declares short of public, which the program cannot see, as maxon refuses it) and that no signature of a program names a less visible type (`E3167`; the library's are exempt, `declaredByTheCorpus`), and rewrites a qualified name in place (see "The AST"). It reads only the module's own declarations, the standard library and the declarations of the modules the module names |
@@ -1634,7 +1651,7 @@ copy routines make their shapes in a segment of slot 0 of their own.
 
 Two executors run the graph. `execute` (`self/driver/graph.maxon`) runs the tasks on one thread, one at a time, in the order
 they were added: stage by stage, and within a stage in the module order (the dependency order from the check on, module order
-for parse, resolve and emit), so every task's inputs have run when it starts; the interpreter, `run`, the test runner (whose
+for parse, resolve and emit), so every task's inputs have run when it starts; the interpreter, `execute`, the test runner (whose
 tests run at once, each its own execute) and the tools that read what a compile made (`frontEnd`, `lowerLoaded`) use it, since
 they go on from the compile's result. The `build`
 and `check` commands run the tasks as messages of services (`startCompile`, `self/driver/executor.maxon`), on every core: each
@@ -1823,7 +1840,7 @@ the IR (`--emit-ir`) and in a message is its plain symbol (`ir.funcSymbol`).
 
 `build` and `test <module dir>` keep each module's code unit on disk under a key that holds everything the unit is made from
 (`self/driver/cache.maxon`), so that a module whose key did not change is linked from what an earlier compile made. The cache is
-the directory `MINIMAXON_CACHE` names, or `%LOCALAPPDATA%\minimaxon\cache` when it names none, and none at all when it is `off`; one directory serves every project, since a key names what made its entry. `check`, `run`, the corpus runner and a compile with `--emit-ir` or `--verify-ir`, which need every module's IR, use none. The spec runner keeps a cache of its own in the run's directory (`.spec-run-<pid>/.build-cache`, emptied at the run's start and removed at its end, `MINIMAXON_CACHE=off` turns it off), for the compiles that the run's shared library does not serve (see "Tests").
+the directory `MINIMAXON_CACHE` names, or `%LOCALAPPDATA%\minimaxon\cache` when it names none, and none at all when it is `off`; one directory serves every project, since a key names what made its entry. `check`, `execute`, the corpus runner and a compile with `--emit-ir` or `--verify-ir`, which need every module's IR, use none. The spec runner keeps a cache of its own in the run's directory (`.spec-run-<pid>/.build-cache`, emptied at the run's start and removed at its end, `MINIMAXON_CACHE=off` turns it off), for the compiles that the run's shared library does not serve (see "Tests").
 
 - **Digests.** `table.Hasher` makes a 128-bit `table.Digest`: two lanes of 64 bits read the same words, each with xxHash64's
   round under its own constants and rotation, and each is finished by MurmurHash3's fmix64 with the length. For inputs nobody
@@ -3616,12 +3633,12 @@ in the same registers. `runtime/README.md` lists the files and the rules a runti
 **Where it is found.** As maxon finds its library tiers: walking up from the compiler's executable, the first directory
 that holds a `runtime/` directory (`project.runtimeDirectory`), so a compiler built in a checkout uses the checkout's and an
 installed one the one installed beside it. A project whose root is that directory is the runtime itself
-(`ast.Module.isRuntime`): `minimaxon check runtime` checks it as a library, with no `main`, and `build` and `run` refuse
+(`ast.Module.isRuntime`): `minimaxon check runtime` checks it as a library, with no `main`, and `build` and `execute` refuse
 it as a program with no `main` (`E3001`). The runtime's link path is `runtime` wherever it is compiled, so its functions
 are `runtime::alloc` and the like; `runtime` is a reserved top-level module name (`E3182`), so no module of a program
 takes it. The compiler finds it from `Process.executablePath()` and compares a project's absolute path, made with
 `Directory.currentPath()`, without case (`project.isRuntimeDirectory`), so a compiler must sit in or below the directory that
-holds `runtime/`. A `build` or `run` first loads the runtime as module 0 (`project.addRuntime`, from `prepareRuntime` in
+holds `runtime/`. A `build` or `execute` first loads the runtime as module 0 (`project.addRuntime`, from `prepareRuntime` in
 `self/driver/compile.maxon`) and takes it through resolve, check, lowering and emit alone, and the program's modules are
 added after it; no module is its parent, so no program names it. The compile holds it to the table
 (`checkRuntimeFunctions` in `self/driver/runtime.maxon`, also run by `check runtime`), and the linker keeps of it only what the
@@ -7353,7 +7370,7 @@ parser asks for the end of the line after its name), and compiles to a function 
 character that is no letter, digit or underscore made an underscore: two tests of a module that compile to one name are
 `E3107`. A test is parsed, resolved and checked, and its body is held to Maxon's rule that it handles every error it raises:
 a call that throws needs no `try` in a test body (a closure written in it is an ordinary function), and a bare `try` takes
-an error of any type. A failure that reaches the end of a test body (an operation that can fail, a call that throws) ends the executable of tests with a panic that names the test. No program is made of a test: lowering leaves it out. `build`, `run` and `check` read the `.maxon` files
+an error of any type. A failure that reaches the end of a test body (an operation that can fail, a call that throws) ends the executable of tests with a panic that names the test. No program is made of a test: lowering leaves it out. `build`, `execute` and `check` read the `.maxon` files
 of a directory only, so a `.maxtest` file is no part of a build, and `fmt` lays out `.maxtest` files as it does `.maxon` ones;
 a project held in memory, as a spec test's files, names its files itself and its `.maxtest` files are checked with the rest.
 `minimaxon test <dir>`, where the directory is a module (it holds source) and it or a module under it holds a file of tests, is
@@ -7602,7 +7619,7 @@ their rule).
   (`Process.enterBackgroundPriority()`) once its worker branch is past, so its workers and test binaries inherit it.
   minimaxon does so for `test`, `selftest`, `fuzz`, `build` and `check` as well, and its gate lowers itself the same way.
 - **`MAXON_HASH_SEED` and `MAXON_HASH_TIER` are a testing switch.** maxon's runtime reads both in every program; here a
-  program reads them only when it was built with `--hash-env`, a flag of `build`, `run` and `interp` that usage does not
+  program reads them only when it was built with `--hash-env`, a flag of `build`, `execute` and `interp` that usage does not
   list, and which the runners imply for every program they build or interpret (`corpus`, `spec-test`, `test`, `selftest`,
   `fuzz` and `cmd/bench`). A program built without it reads neither: it draws its secret from the system's entropy (under
   `interp`, from the run's own random numbers) and takes the best tier its processor runs. The runtime's

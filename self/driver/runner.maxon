@@ -360,7 +360,7 @@ function hashPinNote(file String) returns String
 	let tier = try Process.environmentVariable("MAXON_HASH_TIER") otherwise ""
 	if seed == "" and tier == "" then return ""
 	let pins = "MAXON_HASH_SEED={seed} MAXON_HASH_TIER={tier}"
-	return " ({pins}; rerun: {pins} minimaxon run --hash-env {file})"
+	return " ({pins}; rerun: {pins} minimaxon execute --hash-env {file})"
 end 'hashPinNote'
 
 let overTwoSeconds = 2000000000 as Count

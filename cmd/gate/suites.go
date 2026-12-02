@@ -635,7 +635,7 @@ func compilesWithoutTmpdir(h host, compiler string) error {
 		skip("TMPDIR unset", "Windows names its directory of temporary files by TEMP, and has no default for it")
 		return nil
 	}
-	cmd := exec.Command(compiler, "run", filepath.Join("tests", "run", "a-function-with-no-statement-is-allowed.maxon"))
+	cmd := exec.Command(compiler, "execute", filepath.Join("tests", "run", "a-function-with-no-statement-is-allowed.maxon"))
 	cmd.Env = slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "TMPDIR=") })
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%s%s with TMPDIR unset: %w", out, strings.Join(cmd.Args, " "), err)

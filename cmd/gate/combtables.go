@@ -143,7 +143,7 @@ func generateCombTables(compiler string) error {
 	if err := os.WriteFile(program, []byte(main), 0o644); err != nil {
 		return err
 	}
-	printed, err := output(nil, scratch, compiler, "run", program)
+	printed, err := output(nil, scratch, compiler, "execute", program)
 	if err != nil {
 		return fmt.Errorf("%s%w", printed, err)
 	}
