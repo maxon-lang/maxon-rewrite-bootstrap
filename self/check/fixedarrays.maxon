@@ -52,6 +52,9 @@ function callFixedArrayCreate(mutates c Checker, p ast.Project, mutates ms ast.M
 	var target = methodNamed(p, ms: ms, t: nt, name: "create")
 	if stated 'stated'
 		if form.hasLength 'length'
+			// Maxon asks the rule of the plain create first, which a call without a value: is.
+			let named = ast.memberExprObj(ms.tree(), id: ast.callExprCallee(ms.tree(), id: call))
+			if not form.hasValue and refusesZeroedElement(c, p: p, ms: ms, node: named, elem: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs[0], errs: errs) then return ast.noType
 			failAt(c, p: p, ms: ms, node: call, code: diag.errFixedArrayCreateForm, msg: "'{written}' states its length in its type ({nameOfType(p, ms: ms, t: nt)}), so 'create' takes no length: write '{written}.create()' or '{written}.create(value: v)'", errs: errs)
 			return ast.noType
 		end 'length'
@@ -88,15 +91,21 @@ end 'constantLengthType'
 
 // refuseZeroedFixedArray refuses a fixed array whose slots start as zero, of an element that has no zero value.
 function refuseZeroedFixedArray(mutates c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, call ast.NodeID, mutates errs diag.ErrorList)
-	let elem = callElement(c, call: call)
-	if hasZero(p, ms: ms, t: elem) then return
+	_ = refusesZeroedElement(c, p: p, ms: ms, node: node, elem: callElement(c, call: call), errs: errs)
+end 'refuseZeroedFixedArray'
+
+// refusesZeroedElement refuses, at node, the zeroed slots of a fixed array of elem, an element that has no zero value, and is
+// whether it did.
+function refusesZeroedElement(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, elem ast.TypeID, mutates errs diag.ErrorList) returns bool
+	if hasZero(p, ms: ms, t: elem) then return false
 	let name = nameOfType(p, ms: ms, t: elem)
 	if typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) 'parameter'
 		checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: diag.errZeroOutsideElement, msg: "'FixedArray.create' cannot publish slots of a type parameter: '{name}' may be instantiated with a type that has no zero value (a managed type, an enum or union whose raw values include no 0, or a ranged alias that excludes 0), and every slot is zero. Create it with 'create(value: v)', or hold the elements in an 'Array' and append with 'push(value)'", cause: diag.ErrorCause.fillsWithoutZero, errs: errs)
-		return
+		return true
 	end 'parameter'
 	checkFailCaused(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: diag.errZeroOutsideElement, msg: "'FixedArray.create' cannot publish slots of '{name}': every slot is zero and zero is not a value of '{name}'", cause: enumFillCause(p, ms: ms, t: elem), errs: errs)
-end 'refuseZeroedFixedArray'
+	return true
+end 'refusesZeroedElement'
 
 // checkFixedArrayCreateArgs refuses create() of a fixed array of an element that has no zero value, at the type the call
 // names.

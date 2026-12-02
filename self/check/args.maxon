@@ -53,6 +53,23 @@ function failArity(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: diag.argArityMismatch(callee, expected: "{expectedCount}", got: "{givenCount}"), errs: errs)
 end 'failArity'
 
+// refusesUnlabelledSurplus refuses the first argument after the first that has no label and no parameter that takes it by its
+// place, in a call of more arguments than parameters, and is whether it did: maxon's parser refuses an unlabelled later
+// argument before the count is known. A built-in that takes its arguments by their places has its count refused instead.
+function refusesUnlabelledSurplus(c Checker, p ast.Project, ms ast.ModuleState, argsRef diag.U32, specs ast.ParamSpecList, mutates errs diag.ErrorList) returns bool
+	for spec in specs 'positional'
+		if spec.name == positionalName then return false
+	end 'positional'
+	for ai in 1 upto ms.tree().listLen(argsRef) 'args'
+		let arg = ms.tree().listAt(argsRef, index: ai) as ast.NodeID
+		if ast.argLabel(ms.tree(), id: arg) != "" then continue 'args'
+		if ai < specs.count() and specs[ai].has(ast.ParamFlag.mayOmitLabel) then continue 'args'
+		failAt(c, p: p, ms: ms, node: arg, code: diag.errCallArgMissingLabel, msg: diag.argMissingLabel(), errs: errs)
+		return true
+	end 'args'
+	return false
+end 'refusesUnlabelledSurplus'
+
 // orderArgs puts a call's arguments in the order of the parameters, which labels name after the first. receivers is 1 for a method called on a value, which maxon counts as an argument in the arity message.
 function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, receivers Count, mutates errs diag.ErrorList) returns ast.NodeIDList
 	var ordered = ast.NodeIDList.create(0)
@@ -60,6 +77,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	let total = ms.tree().listLen(argsRef)
 	let given = total
 	if given > specs.count() 'arity'
+		if refusesUnlabelledSurplus(c, p: p, ms: ms, argsRef: argsRef, specs: specs, errs: errs) then return ordered
 		failArity(c, p: p, ms: ms, call: call, callee: callee, specs: specs, given: given, receivers: receivers, errs: errs)
 		return ordered
 	end 'arity'

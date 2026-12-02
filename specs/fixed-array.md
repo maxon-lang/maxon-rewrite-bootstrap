@@ -2067,7 +2067,7 @@ type Cell
 end 'Cell'
 
 function main() returns ExitCode
-	return Cell.slots(2) as ExitCode
+	return try Cell.slots(2) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr
