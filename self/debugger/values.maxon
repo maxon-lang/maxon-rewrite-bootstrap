@@ -500,7 +500,7 @@ let dotByte = 46 as Byte
 function splitDots(path String) returns StringArray
 	var parts = StringArray.create(0)
 	var start = 0 as Count
-	let limit = try path.byteLength() + 1 otherwise path.byteLength()
+	let limit = path.byteLength() + 1
 	for i in 0 upto limit 'bytes'
 		if i == path.byteLength() or path.byteAt(i) == dotByte 'end'
 			parts.push(path.sliceBytes(start, endPos: i).clone())

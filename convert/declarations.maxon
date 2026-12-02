@@ -101,7 +101,7 @@ function hasIdentityIs(text String) returns bool
 			j = j + 1
 		end 'space'
 		if j == i + 1 then continue 'starts'
-		if (try j + 2 otherwise panic("out of range")) < n and text.byteAt(j) == 105 and text.byteAt(try j + 1 otherwise panic("out of range")) == 115 and isRegexSpace(text.byteAt(try j + 2 otherwise panic("out of range"))) then return true
+		if (j + 2) < n and text.byteAt(j) == 105 and text.byteAt(j + 1) == 115 and isRegexSpace(text.byteAt(j + 2)) then return true
 	end 'starts'
 	return false
 end 'hasIdentityIs'
@@ -264,7 +264,7 @@ function interpolatesSelf(text String) returns bool
 		if text.byteAt(i) != openBraceByte then continue 'opens'
 		var j = i + 1
 		while j < n and text.byteAt(j) != closeBraceByte 'inner'
-			if (try j + 4 otherwise panic("out of range")) <= n and text.sliceBytes(j, endPos: try j + 4 otherwise panic("out of range")) == "self" and (j == 0 or not isWordByte(text.byteAt(j - 1))) and ((try j + 4 otherwise panic("out of range")) == n or not isWordByte(text.byteAt(try j + 4 otherwise panic("out of range")))) then return true
+			if (j + 4) <= n and text.sliceBytes(j, endPos: j + 4) == "self" and (j == 0 or not isWordByte(text.byteAt(j - 1))) and ((j + 4) == n or not isWordByte(text.byteAt(j + 4))) then return true
 			j = j + 1
 		end 'inner'
 	end 'opens'

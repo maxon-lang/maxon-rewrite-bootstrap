@@ -501,7 +501,7 @@ service Finder
 
 	static function weighed(outcome Outcome) returns Integer
 		return match outcome 'weight'
-			found(name) gives try name.count() as Integer otherwise panic("out of range")
+			found(name) gives name.count() as Integer
 			missing gives 0 as Integer
 		end 'weight'
 	end 'weighed'

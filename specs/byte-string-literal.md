@@ -274,7 +274,7 @@ let Live = b"aa"
 public let Dead = b"bbbb"
 
 public function readDead() returns Integer
-	return try Dead.count() as Integer otherwise panic("out of range")
+	return Dead.count()
 end 'readDead'
 
 function main() returns ExitCode

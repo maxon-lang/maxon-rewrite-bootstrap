@@ -151,7 +151,7 @@ function bigMulPow(mutates a Limbs, base Limb, n Count)
 end 'bigMulPow'
 
 function bigMul(a Limbs, b Limbs) returns Limbs
-	var out = Limbs.create(try a.count() + b.count() otherwise panic("floats: a product is past the word"))
+	var out = Limbs.create(a.count() + b.count())
 	for i in 0 upto a.count() 'rows'
 		var carry = 0 as Limb
 		let ai = a[i] as Count
@@ -707,7 +707,7 @@ function exactDecimal(m Limbs, e FullRangeInt) returns Decimal
 		point = e
 	end 'down'
 	let digits = decimalDigits(big)
-	let scale = try (digits.count() as FullRangeInt) + point otherwise panic("floats: a decimal is past the word")
+	let scale = (digits.count() as FullRangeInt) + point
 	return Decimal.make(withoutTrailingZeros(digits), scale: scale)
 end 'exactDecimal'
 
@@ -823,9 +823,7 @@ export function floatText(bits Count) returns String
 	if floatIsInfinite(bits) then return "{sign}inf"
 	if magnitude == 0 then return "{sign}0.0"
 	let d = shortestDecimal(magnitude)
-	if d.scale >= (try d.digits.count() as FullRangeInt otherwise panic("floats: a decimal is past the word")) 'whole'
-		return "{sign}{fixedDisplay(d)}.0"
-	end 'whole'
+	if d.scale >= (d.digits.count() as FullRangeInt) then return "{sign}{fixedDisplay(d)}.0"
 	return "{sign}{fixedDisplay(d)}"
 end 'floatText'
 
@@ -837,9 +835,7 @@ export function floatExactText(bits Count) returns String
 	if floatIsInfinite(bits) then return "inf"
 	if magnitude == 0 then return "0.0"
 	let d = exactDecimal(bigOf(significandOf(magnitude) as Count), e: exponentOf(magnitude) as FullRangeInt)
-	if d.scale >= (try d.digits.count() as FullRangeInt otherwise panic("floats: a decimal is past the word")) 'whole'
-		return "{fixedDisplay(d)}.0"
-	end 'whole'
+	if d.scale >= (d.digits.count() as FullRangeInt) then return "{fixedDisplay(d)}.0"
 	return fixedDisplay(d)
 end 'floatExactText'
 

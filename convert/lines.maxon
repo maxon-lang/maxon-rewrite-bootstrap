@@ -300,7 +300,7 @@ end 'closedBlockComment'
 function blockCommentLines(raw String) returns StringArray
 	var inner = raw.clone()
 	if inner.startsWith("/*") then inner = bytesFrom(inner, start: 2)
-	if inner.endsWith("*/") then inner = bytesBefore(inner, stop: try inner.byteLength() - 2 otherwise panic("out of range"))
+	if inner.endsWith("*/") then inner = bytesBefore(inner, stop: inner.byteLength() - 2)
 	var lines = StringArray.create(0)
 	for p in splitOnNewlines(inner) 'parts'
 		var trimmed = trimSpace(p)

@@ -217,22 +217,20 @@ public type Tls13RecordProtection implements TlsRecordOpener
 	public function seal(mutates self, contentType TlsContentType, plaintext ArrayView with Byte, paddingLength TlsPaddingLength = 0) returns ByteArray throws TlsRecordError
 		let sequenceNumber = try state.sequence()
 		try tlsRequireProtectedType(contentType)
-		if (try plaintext.count() + 1 + paddingLength otherwise panic("out of range")) > tlsMaxInnerPlaintextBytes 'overflow'
-			throw TlsRecordError.recordOverflow
-		end 'overflow'
+		if (plaintext.count() + 1 + paddingLength) > tlsMaxInnerPlaintextBytes then throw TlsRecordError.recordOverflow
 		try tlsRequireContent(contentType, plaintext: plaintext)
 		// The record is built in its own bytes, in one pass: the header, the plaintext, the content type, the padding and the
 		// tag's room, and the AEAD seals the inner plaintext where it lies. The plaintext is the one copy made; there is no
 		// inner plaintext or sealed array of its own, and the header's length is known before the record is written.
-		let innerBytes = try plaintext.count() + 1 + paddingLength otherwise panic("out of range")
-		let bodyBytes = try innerBytes + tlsTagBytes otherwise panic("out of range")
+		let innerBytes = plaintext.count() + 1 + paddingLength
+		let bodyBytes = innerBytes + tlsTagBytes
 		let header = tlsRecordHeader(TlsContentType.applicationData, version: tlsRecordVersion, bodyBytes: bodyBytes)
-		var record = ByteArray.create(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"), zeroed: false)
+		var record = ByteArray.create(tlsRecordHeaderBytes + bodyBytes, zeroed: false)
 		record.append(header.clone())
 		record.append(plaintext.toArray())
 		record.push(try contentType.rawValue as Byte otherwise panic("out of range"))
-		record.resize(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"))
-		let innerEnd = try tlsRecordHeaderBytes + innerBytes otherwise panic("out of range")
+		record.resize(tlsRecordHeaderBytes + bodyBytes)
+		let innerEnd = tlsRecordHeaderBytes + innerBytes
 		if innerEnd > tlsRecordLimit or innerEnd + tlsTagBytes > record.count() then panic("TlsRecordProtection: the record was sized for its tag")
 		state.sealInPlace(state.xorNonce(sequenceNumber), record: record, from: tlsRecordHeaderBytes, until: innerEnd, additionalData: header)
 		state.advance()
@@ -316,16 +314,16 @@ public type Tls12RecordProtection implements TlsRecordOpener
 		let additionalData = tls12AdditionalData(sequenceNumber, contentType: contentType, plaintextBytes: plaintext.count())
 		let explicit = tls12ExplicitNonce(sequenceNumber, bytes: state.tls12ExplicitBytes())
 		let nonce = state.tls12Nonce(sequenceNumber, explicit: explicit)
-		let bodyBytes = try explicit.count() + plaintext.count() + tlsTagBytes otherwise panic("out of range")
+		let bodyBytes = explicit.count() + plaintext.count() + tlsTagBytes
 		// The record is the header, the explicit nonce and the sealed plaintext, which the AEAD writes into it.
-		var record = ByteArray.create(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"), zeroed: false)
+		var record = ByteArray.create(tlsRecordHeaderBytes + bodyBytes, zeroed: false)
 		record.append(tlsRecordHeader(contentType, version: tlsRecordVersion, bodyBytes: bodyBytes))
 		record.append(explicit)
 		// The plaintext is copied into the record once, the tag's room after it, and the AEAD seals it where it lies.
 		let plaintextStart = record.count()
 		record.append(plaintext.toArray())
-		record.resize(try tlsRecordHeaderBytes + bodyBytes otherwise panic("out of range"))
-		let plaintextEnd = try plaintextStart + plaintext.count() otherwise panic("out of range")
+		record.resize(tlsRecordHeaderBytes + bodyBytes)
+		let plaintextEnd = plaintextStart + plaintext.count()
 		if plaintextStart > plaintextEnd or plaintextEnd > tlsRecordLimit or plaintextEnd + tlsTagBytes > record.count() then panic("TlsRecordProtection: the record was sized for its tag")
 		state.sealInPlace(nonce, record: record, from: plaintextStart, until: plaintextEnd, additionalData: additionalData)
 		state.advance()

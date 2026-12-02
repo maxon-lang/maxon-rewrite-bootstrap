@@ -3198,7 +3198,7 @@ type Box uses T
 	end 'sizeFlag'
 
 	function size(items Items) returns Count
-		return try sizeof(T) + items.count() otherwise panic("out of range")
+		return sizeof(T) + items.count()
 	end 'size'
 
 	function viaClosure() returns Count
@@ -4655,7 +4655,7 @@ type Box uses T
 	end 'peers'
 
 	static function count(bs Peers) returns Integer
-		return try bs.count() as Integer otherwise panic("out of range")
+		return bs.count() as Integer
 	end 'count'
 end 'Box'
 

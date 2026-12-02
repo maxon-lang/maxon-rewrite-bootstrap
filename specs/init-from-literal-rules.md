@@ -343,7 +343,7 @@ type Digits implements InitableFromArrayLiteral with Digit
 		for d in digits 'each'
 			total = try total * 10 + (d as Number) otherwise panic("out of range")
 		end 'each'
-		return Self{value: total, length: try digits.count() as Number otherwise panic("out of range")}
+		return Self{value: total, length: digits.count() as Number}
 	end 'init'
 end 'Digits'
 
@@ -379,7 +379,7 @@ type Digits implements InitableFromArrayLiteral with Digit
 		for d in digits 'each'
 			total = try total * 10 + (d as Number) otherwise panic("out of range")
 		end 'each'
-		return Self{value: total, length: try digits.count() as Number otherwise panic("out of range")}
+		return Self{value: total, length: digits.count() as Number}
 	end 'init'
 end 'Digits'
 
@@ -417,7 +417,7 @@ type Digits implements InitableFromArrayLiteral with Digit
 		for d in digits 'each'
 			total = try total * 10 + (d as Number) otherwise panic("out of range")
 		end 'each'
-		return Self{value: total, length: try digits.count() as Number otherwise panic("out of range")}
+		return Self{value: total, length: digits.count() as Number}
 	end 'init'
 end 'Digits'
 

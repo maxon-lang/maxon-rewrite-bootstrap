@@ -83,7 +83,7 @@ type Sentence implements Bag with (Integer, WordCursor)
 	end 'createIterator'
 
 	function size() returns Integer
-		return try self.text.byteLength() as Integer otherwise 0
+		return self.text.byteLength() as Integer
 	end 'size'
 end 'Sentence'
 

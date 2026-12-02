@@ -130,8 +130,8 @@ extension FilePath
 				at = at + 1
 				continue
 			end 'aLiteralByte'
-			decoded.push(((escapeDigitAt(encoded, at: at + 1) * PercentEscapeRadix) + escapeDigitAt(encoded, at: try at + 2 otherwise panic("out of range"))) as Byte)
-			at = try at + url.UrlPercentTripletBytes otherwise panic("out of range")
+			decoded.push(((escapeDigitAt(encoded, at: at + 1) * PercentEscapeRadix) + escapeDigitAt(encoded, at: at + 2)) as Byte)
+			at = at + url.UrlPercentTripletBytes
 		end 'eachByte'
 		return String.from(decoded)
 	end 'percentDecodedPath'

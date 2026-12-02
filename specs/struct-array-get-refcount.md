@@ -183,7 +183,7 @@ function main() returns ExitCode
 	arr.push(10)
 	arr.push(20)
 	arr.push(30)
-	let v = try arr.get(9) otherwise try [1, 2].count() as Integer otherwise panic("out of range")
+	let v = try arr.get(9) otherwise [1, 2].count() as Integer
 	return try v as ExitCode otherwise panic("out of range")
 end 'main'
 ```

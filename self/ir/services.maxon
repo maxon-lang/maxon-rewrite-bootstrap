@@ -488,7 +488,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	for i in 0 upto params 'params'
 		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes[i])
 		let kind = holderKind(l, p: p, ms: ms, t: ty)
-		let param = try i + first otherwise panic("ir: more parameters than a word")
+		let param = i + first
 		var v = noReg
 		if pending 'field'
 			v = newReg(inner, kind: kind)
@@ -752,7 +752,7 @@ function endState(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	if ast.sheds(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, nt: decl) 'shedding'
 		captures.push(konst(l, value: 0 as Word))
 	end 'shedding'
-	inner.b.f.paramCount = try 1 + captures.count() otherwise panic("ir: more captures than a word")
+	inner.b.f.paramCount = 1 + captures.count()
 	let state = paramReg(inner, index: 0 as Count, kind: IrKind.kindScalar)
 	// It takes the place the close took for it in the gate, as a message's start gives a send's back.
 	entryVoid(inner, p: p, site: site, symbol: Rt.rtServiceStart, args: argsOf1(state))
@@ -1180,7 +1180,7 @@ function lowerPostedBody(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 		if not postedKind(p, ms: ms, decl: decl, kind: kind) then continue 'cases'
 		let handles = inner.b.newBlock()
 		let next = inner.b.newBlock()
-		let caseWord = konst(inner, value: try i as Word otherwise panic("ir: a case past a word"))
+		let caseWord = konst(inner, value: i as Word)
 		let hit = compare(inner, op: CmpOp.cmpEq, a: tag, b: caseWord, unsigned: false)
 		inner.b.terminate(inner.cur, t: newBranch(hit, ifTrue: handles, ifFalse: next))
 		inner.cur = handles

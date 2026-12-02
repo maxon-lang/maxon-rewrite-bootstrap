@@ -1117,7 +1117,7 @@ function park(consumes p IntPromise, keep bool) returns Integer
 	end 'store' else 'kept'
 		p.cancel()
 	end 'kept'
-	return try pending.count() as Integer otherwise panic("out of range")
+	return pending.count() as Integer
 end 'park'
 
 function main() returns ExitCode
@@ -4201,7 +4201,7 @@ typealias Integer = int(i64.min to i64.max)
 function shout(text String) returns Integer
 	Scheduler.yield()
 	print("{text}!\n")
-	return try text.byteLength() as Integer otherwise panic("out of range")
+	return text.byteLength() as Integer
 end 'shout'
 
 function fill(mutates dest String, n Integer)
@@ -4232,7 +4232,7 @@ typealias Integer = int(i64.min to i64.max)
 function shout(text String) returns Integer
 	Scheduler.yield()
 	print("{text}!\n")
-	return try text.byteLength() as Integer otherwise panic("out of range")
+	return text.byteLength() as Integer
 end 'shout'
 
 function fill(mutates dest String, n Integer)
@@ -4293,7 +4293,7 @@ typealias Integer = int(i64.min to i64.max)
 function shout(text String) returns Integer
 	Scheduler.yield()
 	print("{text}!\n")
-	return try text.byteLength() as Integer otherwise panic("out of range")
+	return text.byteLength() as Integer
 end 'shout'
 
 function opening() returns (String, Integer)
@@ -4333,7 +4333,7 @@ end 'run'
 function shout(text String) returns Integer
 	Scheduler.yield()
 	print("{text}!\n")
-	return try text.byteLength() as Integer otherwise panic("out of range")
+	return text.byteLength() as Integer
 end 'shout'
 
 function opening() returns (String, Integer)
@@ -4373,7 +4373,7 @@ end 'run'
 function shout(text String) returns Integer
 	Scheduler.yield()
 	print("{text}!\n")
-	return try text.byteLength() as Integer otherwise panic("out of range")
+	return text.byteLength() as Integer
 end 'shout'
 
 function opening() returns (String, Integer)
@@ -4387,7 +4387,7 @@ end 'fill'
 function main() returns ExitCode
 	var (word, _) = opening()
 	fill(word, n: 2)
-	let peek = function() gives [run(function() gives 0), try word.byteLength() as Integer otherwise panic("out of range")]
+	let peek = function() gives [run(function() gives 0), word.byteLength() as Integer]
 	let p = async shout(word)
 	print("{await p} {peek().count()}\n")
 	return 0
@@ -4774,7 +4774,7 @@ typealias Integers = Array with Integer
 function shout(text String) returns Integer
 	Scheduler.yield()
 	print("{text}!\n")
-	return try text.byteLength() as Integer otherwise panic("out of range")
+	return text.byteLength() as Integer
 end 'shout'
 
 function total(values Integers) returns Integer
@@ -4792,7 +4792,7 @@ end 'fill'
 function main() returns ExitCode
 	var word = "hello padded out long enough to heap allocate {1}"
 	fill(word, n: 2)
-	let peek = function() gives total([1, try word.byteLength() as Integer otherwise panic("out of range")])
+	let peek = function() gives total([1, word.byteLength() as Integer])
 	let p = async shout(word)
 	print("{await p} {peek()}\n")
 	return 0

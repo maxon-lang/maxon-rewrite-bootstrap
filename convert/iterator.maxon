@@ -148,11 +148,11 @@ function rewriteIteratorInString(text String, iterator String) returns Rewritten
 			depth = try depth + 1 otherwise panic("out of range")
 		end 'open' else if c == closeBraceByte and depth > 0 'close'
 			depth = depth - 1
-		end 'close' else if depth > 0 and text.sliceBytes(i, endPos: n).startsWith(iterator) and (i == 0 or (not isIdentPart(text.byteAt(i - 1)) and text.byteAt(i - 1) != dotByte)) and ((try i + width otherwise panic("out of range")) == n or not isIdentPart(text.byteAt(try i + width otherwise panic("out of range")))) 'name'
+		end 'close' else if depth > 0 and text.sliceBytes(i, endPos: n).startsWith(iterator) and (i == 0 or (not isIdentPart(text.byteAt(i - 1)) and text.byteAt(i - 1) != dotByte)) and ((i + width) == n or not isIdentPart(text.byteAt(i + width))) 'name'
 			out.append(iterator.toByteArray())
-			i = try i + width otherwise panic("out of range")
+			i = i + width
 			if text.sliceBytes(i, endPos: n).startsWith(iteratorIndexCall) 'index'
-				i = try i + iteratorIndexCall.byteLength() otherwise panic("out of range")
+				i = i + iteratorIndexCall.byteLength()
 			end 'index' else 'other'
 				other = true
 			end 'other'

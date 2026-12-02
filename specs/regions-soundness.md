@@ -8035,7 +8035,7 @@ type Holder
 end 'Holder'
 
 function sum(holder Holder) returns Count
-	return try holder.blob.inner().count() + holder.blob.inner().count() otherwise panic("out of range")
+	return holder.blob.inner().count() + holder.blob.inner().count()
 end 'sum'
 
 function shown(holder Holder) returns String

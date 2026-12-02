@@ -1519,7 +1519,6 @@ error E3102: <fragment>:35:11: use of moved value 'u': its ownership moved to th
 ```
 
 <!-- test: ternary-expression.error.condition-moves-then-arm-reads -->
-<!-- positions: moved -->
 ### A move made in the CONDITION is seen by the TRUE arm
 The condition hands `t` to a closure, which owns what it captures, and the true arm reads `t` after it.
 ```maxon
@@ -1533,7 +1532,7 @@ end 'run'
 
 function main() returns ExitCode
 	var t = "key{1} padded out long enough to be a real heap allocation"
-	let r = t if run(function() gives try t.byteLength() as Num otherwise panic("out of range")) > 0 else "fallback"
+	let r = t if run(function() gives t.byteLength()) > 0 else "fallback"
 	t = "again"
 	print(r)
 	print(t)
@@ -1545,7 +1544,6 @@ error E3102: <fragment>:12:10: use of moved value 't': its ownership moved to th
 ```
 
 <!-- test: ternary-expression.error.condition-moves-then-arm-reads-hoisted -->
-<!-- positions: moved -->
 ### The hoisted control: the move is made before the conditional
 ```maxon
 typealias Num = int(i64.min to i64.max)
@@ -1558,7 +1556,7 @@ end 'run'
 
 function main() returns ExitCode
 	var t = "key{1} padded out long enough to be a real heap allocation"
-	let n = run(function() gives try t.byteLength() as Num otherwise panic("out of range"))
+	let n = run(function() gives t.byteLength())
 	let r = t if n > 0 else "fallback"
 	t = "again"
 	print(r)

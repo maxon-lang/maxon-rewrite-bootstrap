@@ -98,7 +98,7 @@ public type TcpClient implements stream.ByteSource
 	// once the peer has ended its sending. The buffer grows to hold up to `most` more bytes where it must, and a read takes
 	// what its room holds. It is the library's, for TlsStream, which reads into its connection's own bytes.
 	export function readSomeInto(mutates self, mutates buffer ByteArray, most stream.ReadCapacity) returns BytePos throws stream.StreamError
-		let wanted = try buffer.count() + (most as Count) otherwise panic("TcpClient.readSomeInto: a buffer past memory")
+		let wanted = buffer.count() + (most as Count)
 		let room = try buffer.capacity() as Count otherwise 0
 		if room < wanted then buffer.reserve(wanted as ElementIndex)
 		let received = try socket.recv(buffer.managed) otherwise 'recvErr'
@@ -305,7 +305,7 @@ public extension TcpClient
 			if sent == 0 then throw NetworkError.connectionClosed
 			let leftOfFirst = firstLength - sentOfFirst
 			if sent < leftOfFirst 'partOfTheHead'
-				sentOfFirst = try sentOfFirst + sent otherwise panic("sendPair: more of the head sent than it holds")
+				sentOfFirst = sentOfFirst + sent
 			end 'partOfTheHead' else 'theHead'
 				sentOfFirst = firstLength
 				sentOfSecond = try (sent as BytePos) - leftOfFirst otherwise panic("sendPair: the head sent short")
@@ -318,7 +318,7 @@ public extension TcpClient
 			if sent == 0 then throw NetworkError.connectionClosed
 			sentOfSecond = try sentOfSecond + sent otherwise panic("sendPair: more of the body sent than it holds")
 		end 'rest'
-		return try firstLength + secondLength otherwise panic("sendPair: a response longer than a position")
+		return firstLength + secondLength
 	end 'sendPairFrom'
 
 	/// Send the rest of an open file, what its reader holds unread and then the file from where it is, and close it, whether or

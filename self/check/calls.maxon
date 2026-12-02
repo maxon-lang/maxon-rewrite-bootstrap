@@ -928,7 +928,7 @@ function arrayCopyFix(t ast.Tree, call ast.NodeID) returns diag.Fix
 	let found = ast.exprEnd(t, e: call)
 	if not found.isSome() then return diag.Fix.none()
 	let until = found.unwrap()
-	let wrote = try toArrayMethod.byteLength() + 2 otherwise panic("check: a name past memory")
+	let wrote = toArrayMethod.byteLength() + 2
 	if until < wrote then return diag.Fix.none()
 	var edits = diag.FixEdits.create(0)
 	edits.push(diag.FixEdit.make(t.module, begin: try (until - wrote) as diag.U32 otherwise panic("check: an offset past a module"), until: try until as diag.U32 otherwise panic("check: an offset past a module"), text: "{cloneMethod}()"))

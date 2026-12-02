@@ -93,7 +93,7 @@ function manualLeftOut(dir String, includesManual bool) returns String
 	if files.count() == 0 then return ""
 	var names = ast.StringList.create(0)
 	for file in files 'each'
-		names.push(file.sliceBytes(try dir.byteLength() + 1 otherwise 0, endPos: file.byteLength()).clone())
+		names.push(file.sliceBytes(dir.byteLength() + 1, endPos: file.byteLength()).clone())
 	end 'each'
 	return ", {files.count()} manual files, left out: {joinWith(names, separator: ", ")}"
 end 'manualLeftOut'

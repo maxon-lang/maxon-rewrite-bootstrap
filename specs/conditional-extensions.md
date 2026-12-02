@@ -82,7 +82,7 @@ type IntList implements HasItems with Integer
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (try idx + 1 otherwise panic("out of range")) >= (try data.count() as Integer otherwise panic("out of range")) 'done'
+		if (try idx + 1 otherwise panic("out of range")) >= (data.count() as Integer) 'done'
 			throw IterationError.exhausted
 		end 'done'
 		idx = try idx + 1 otherwise panic("out of range")
@@ -263,7 +263,7 @@ type HashBucket implements Bucket with HashItem
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (try idx + 1 otherwise panic("out of range")) >= (try items.count() as Integer otherwise panic("out of range")) 'done'
+		if (try idx + 1 otherwise panic("out of range")) >= (items.count() as Integer) 'done'
 			throw IterationError.exhausted
 		end 'done'
 		idx = try idx + 1 otherwise panic("out of range")
@@ -341,7 +341,7 @@ type NotEqSeq implements Seq with NotEq
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (try idx + 1 otherwise panic("out of range")) >= (try items.count() as Integer otherwise panic("out of range")) 'done'
+		if (try idx + 1 otherwise panic("out of range")) >= (items.count() as Integer) 'done'
 			throw IterationError.exhausted
 		end 'done'
 		idx = try idx + 1 otherwise panic("out of range")

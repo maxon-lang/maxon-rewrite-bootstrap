@@ -292,7 +292,7 @@ type Heap
 		shareds[oData[o]].cell = first
 		shareds[oData[o]].owned = owned
 		oSize[o] = words
-		cellN[try first + closureFnWord otherwise panic("interp: a closure past memory")] = try fn as ir.Word otherwise panic("interp: a function past a word")
+		cellN[first + closureFnWord] = try fn as ir.Word otherwise panic("interp: a function past a word")
 		return o
 	end 'newClosure'
 

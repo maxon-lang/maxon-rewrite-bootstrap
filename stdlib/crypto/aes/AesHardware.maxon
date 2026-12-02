@@ -17,7 +17,7 @@
 	// `__Builtins.aesExpandKey` ends the program unless the array holds exactly the encryption keys and
 	// the decryption keys of a 16-, 24- or 32-byte `key`.
 	export function aesHardwareSchedule(key ByteArray) returns AesSchedule
-		let rounds = try (key.count() shr aesHardwareKeyWordShift) + aesRoundsOverKeyWords otherwise panic("out of range")
+		let rounds = (key.count() shr aesHardwareKeyWordShift) + aesRoundsOverKeyWords
 		var schedule = AesSchedule.create(try (rounds + 1) * aesHardwareScheduleRoundBytes otherwise panic("out of range"))
 		__Builtins.aesExpandKey(schedule, key)
 		return schedule
@@ -85,11 +85,11 @@
 		output.append(data.clone())
 		output.resize(paddedEnd)
 		aesHardwareCtrWalk(output, at: start, schedule: schedule, counterBlock: counterBlock, firstBlock: firstBlock, blocks: blocks)
-		output.truncate(try start + data.count() otherwise panic("out of range"))
+		output.truncate(start + data.count())
 	end 'aesHardwareXorAppend'
 
 	function aesHardwareXorKeyStreamAppend(mutates output ByteArray, schedule AesSchedule, nonce ByteArray, counter AesCounter, data ByteArray) throws AesKeyStreamError
-		let blocks = try (data.count() + aesBlockBytes - 1) shr aesBlockShift otherwise panic("out of range")
+		let blocks = (data.count() + aesBlockBytes - 1) shr aesBlockShift
 		let counterBlock = try aesHardwareCounterBlock(nonce, firstCounter: counter, streamBlocks: blocks)
 		aesHardwareXorAppend(output, schedule: schedule, counterBlock: counterBlock, firstBlock: 0, data: data, blocks: blocks)
 	end 'aesHardwareXorKeyStreamAppend'
@@ -101,7 +101,7 @@
 	end 'aesHardwareXorKeyStream'
 
 	function aesHardwareXorKeyStreamPastFirstBlock(schedule AesSchedule, nonce ByteArray, counter AesCounter, data ByteArray, mutates output ByteArray) returns AesPair throws AesKeyStreamError
-		let blocks = try (data.count() + aesBlockBytes - 1) shr aesBlockShift otherwise panic("out of range")
+		let blocks = (data.count() + aesBlockBytes - 1) shr aesBlockShift
 		let counterBlock = try aesHardwareCounterBlock(nonce, firstCounter: counter, streamBlocks: blocks + aesHardwareMaskLead)
 		var mask = ByteArray.create(aesBlockBytes)
 		aesHardwareCtrWalk(mask, at: 0, schedule: schedule, counterBlock: counterBlock, firstBlock: 0, blocks: aesHardwareMaskLead)

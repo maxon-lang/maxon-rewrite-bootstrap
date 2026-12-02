@@ -89,7 +89,7 @@ type Wrapper implements InitableFromStringLiteral
 	end 'init'
 
 	function len() returns Integer
-		return try value.byteLength() as Integer otherwise panic("out of range")
+		return value.byteLength()
 	end 'len'
 end 'Wrapper'
 
@@ -116,7 +116,7 @@ type Wrapper implements InitableFromStringLiteral
 	end 'init'
 
 	function len() returns Integer
-		return try value.byteLength() as Integer otherwise panic("out of range")
+		return value.byteLength()
 	end 'len'
 end 'Wrapper'
 

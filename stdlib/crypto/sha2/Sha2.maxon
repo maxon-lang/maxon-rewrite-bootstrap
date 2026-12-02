@@ -526,7 +526,7 @@ public type Digest
 		end 'topUp'
 		let wholeBlocks = try ((data.count() - offset) / blockBytes) as Count otherwise panic("out of range")
 		hashBlocks(hash, hardware: hardware, state: state, padded: data, blockOff: offset, blocks: wholeBlocks)
-		offset = try offset + wholeBlocks * blockBytes otherwise panic("out of range")
+		offset = offset + wholeBlocks * blockBytes
 		buffer(data, firstIndex: offset, limit: data.count())
 	end 'update'
 
@@ -591,7 +591,7 @@ end 'sha2From'
 function hashFrom(hash BlockHash, consumes start ByteArray, consumed Count, data ArrayView with Byte) returns ByteArray
 	let blockBytes = hash.blockBytes()
 	let total = try consumed + data.count() otherwise panic("sha2From: a message past memory")
-	let blocks = try (data.count() + hash.lengthFieldBytes() + blockBytes) / blockBytes otherwise panic("out of range")
+	let blocks = (data.count() + hash.lengthFieldBytes() + blockBytes) / blockBytes
 	let paddedBytes = try blocks * blockBytes otherwise panic("out of range")
 	var padded = ByteArray.create(paddedBytes as ElementIndex, zeroed: false)
 	padded.append(data.toArray())

@@ -256,7 +256,7 @@ function stripTrailingCR(bytes ByteArray) returns ByteArray
 end 'stripTrailingCR'
 
 export function byteCount(b ByteArray) returns Integer
-	return try stripTrailingCR(b).count() as Integer otherwise panic("out of range")
+	return stripTrailingCR(b).count()
 end 'byteCount'
 
 // --- file: app/main.maxon

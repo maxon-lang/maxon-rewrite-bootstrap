@@ -110,7 +110,7 @@ export function urlValidatePercentEncoding(input String) throws URLError
 	while i < len 'scan'
 		if input.byteAtOrPanic(i as Count) == UrlPercentByte 'percent'
 			if not urlPercentTripletAt(input, at: i, until: len as BytePos) then throw URLError.invalidEncoding
-			i = try i + UrlPercentTripletBytes otherwise panic("out of range")
+			i = i + UrlPercentTripletBytes
 		end 'percent' else 'notPercent'
 			i = i + 1
 		end 'notPercent'
@@ -164,8 +164,8 @@ export function urlRemoveDotSegments(path String) returns String
 		if remaining >= 3 'checkDotDotSlash'
 			if path.byteAtOrPanic(pos as Count) == UrlDotByte 'dot1'
 				if path.byteAtOrPanic(pos + 1) == UrlDotByte 'dot2'
-					if path.byteAtOrPanic(try pos + 2 otherwise panic("out of range")) == UrlSlashByte 'slash'
-						pos = try pos + 3 otherwise panic("out of range")
+					if path.byteAtOrPanic(pos + 2) == UrlSlashByte 'slash'
+						pos = pos + 3
 						continue
 					end 'slash'
 				end 'dot2'
@@ -175,7 +175,7 @@ export function urlRemoveDotSegments(path String) returns String
 		if remaining >= 2 'checkDotSlash'
 			if path.byteAtOrPanic(pos as Count) == UrlDotByte 'dot1b'
 				if path.byteAtOrPanic(pos + 1) == UrlSlashByte 'slash1b'
-					pos = try pos + 2 otherwise panic("out of range")
+					pos = pos + 2
 					continue
 				end 'slash1b'
 			end 'dot1b'
@@ -184,8 +184,8 @@ export function urlRemoveDotSegments(path String) returns String
 		if remaining >= 3 'checkSlashDotSlash'
 			if path.byteAtOrPanic(pos as Count) == UrlSlashByte 'sl1'
 				if path.byteAtOrPanic(pos + 1) == UrlDotByte 'dt1'
-					if path.byteAtOrPanic(try pos + 2 otherwise panic("out of range")) == UrlSlashByte 'sl2'
-						pos = try pos + 2 otherwise panic("out of range")
+					if path.byteAtOrPanic(pos + 2) == UrlSlashByte 'sl2'
+						pos = pos + 2
 						continue
 					end 'sl2'
 				end 'dt1'
@@ -205,10 +205,10 @@ export function urlRemoveDotSegments(path String) returns String
 		if remaining >= 4 'checkSlashDotDotSlash'
 			if path.byteAtOrPanic(pos as Count) == UrlSlashByte 'sl1d'
 				if path.byteAtOrPanic(pos + 1) == UrlDotByte 'dt1d'
-					if path.byteAtOrPanic(try pos + 2 otherwise panic("out of range")) == UrlDotByte 'dt2d'
-						if path.byteAtOrPanic(try pos + 3 otherwise panic("out of range")) == UrlSlashByte 'sl2d'
+					if path.byteAtOrPanic(pos + 2) == UrlDotByte 'dt2d'
+						if path.byteAtOrPanic(pos + 3) == UrlSlashByte 'sl2d'
 							output = urlRemoveLastSegment(output)
-							pos = try pos + 3 otherwise panic("out of range")
+							pos = pos + 3
 							continue
 						end 'sl2d'
 					end 'dt2d'
@@ -219,7 +219,7 @@ export function urlRemoveDotSegments(path String) returns String
 		if remaining == 3 'checkSlashDotDot'
 			if path.byteAtOrPanic(pos as Count) == UrlSlashByte 'sl1e'
 				if path.byteAtOrPanic(pos + 1) == UrlDotByte 'dt1e'
-					if path.byteAtOrPanic(try pos + 2 otherwise panic("out of range")) == UrlDotByte 'dt2e'
+					if path.byteAtOrPanic(pos + 2) == UrlDotByte 'dt2e'
 						output = urlRemoveLastSegment(output)
 						output = "{output}/"
 						pos = len as BytePos

@@ -1151,14 +1151,14 @@ function wrongWrites(aead AesGcm, nonce ByteArray, additional ByteArray, plain B
 	if not fresh.equals(expected) 'freshDiffers'
 		wrong = wrong + 1
 	end 'freshDiffers'
-	var longer = bytesFor(9, count: try 7 + plain.count() + 100 otherwise panic("out of range"))
+	var longer = bytesFor(9, count: 7 + plain.count() + 100)
 	try aead.sealInto(longer, at: 7, nonce: nonce, plaintext: plain, additionalData: additional) otherwise panic("sealed")
-	if longer.count() != (try 7 + expected.count() otherwise panic("out of range")) or not part(longer, start: 0, endIndex: 7).equals(prefix) or not part(longer, start: 7, endIndex: longer.count()).equals(expected) 'longerDiffers'
+	if longer.count() != 7 + expected.count() or not part(longer, start: 0, endIndex: 7).equals(prefix) or not part(longer, start: 7, endIndex: longer.count()).equals(expected) 'longerDiffers'
 		wrong = wrong + 1
 	end 'longerDiffers'
 	var shorter = part(prefix, start: 0, endIndex: 3)
 	try aead.sealInto(shorter, at: 7, nonce: nonce, plaintext: plain, additionalData: additional) otherwise panic("sealed")
-	if shorter.count() != (try 7 + expected.count() otherwise panic("out of range")) or not part(shorter, start: 0, endIndex: 3).equals(part(prefix, start: 0, endIndex: 3)) or not part(shorter, start: 3, endIndex: 7).equals(zeros(4)) or not part(shorter, start: 7, endIndex: shorter.count()).equals(expected) 'shorterDiffers'
+	if shorter.count() != 7 + expected.count() or not part(shorter, start: 0, endIndex: 3).equals(part(prefix, start: 0, endIndex: 3)) or not part(shorter, start: 3, endIndex: 7).equals(zeros(4)) or not part(shorter, start: 7, endIndex: shorter.count()).equals(expected) 'shorterDiffers'
 		wrong = wrong + 1
 	end 'shorterDiffers'
 	let opened = try aead.open(nonce, sealed: part(longer, start: 7, endIndex: longer.count()), additionalData: additional) otherwise panic("opened")

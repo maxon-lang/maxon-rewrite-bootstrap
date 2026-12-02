@@ -4637,7 +4637,7 @@ function peekBack(consumes p IntPromise, v Integer) returns IntPromise
 end 'peekBack'
 
 function peekText(_ IntPromise, v String) returns Integer
-	return try v.count() as Integer otherwise panic("out of range")
+	return v.count() as Integer
 end 'peekText'
 
 function decide(x Integer) returns bool
@@ -4692,7 +4692,7 @@ function work(n Integer) returns Integer
 end 'work'
 
 function peekText(_ IntPromise, v String) returns Integer
-	return try v.count() as Integer otherwise panic("out of range")
+	return v.count() as Integer
 end 'peekText'
 
 function decide(x Integer) returns bool

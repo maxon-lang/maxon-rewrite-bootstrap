@@ -413,7 +413,7 @@ func (f fn) checkColumns() {
 		panic("builtingen: a requirement that checkColumns does not handle: " + f.Requires)
 	}
 	switch f.Measure {
-	case measureCount:
+	case measureCount, measureLength:
 		if len(f.params) != 0 || f.result.name != "Count" {
 			fail("%s: Measure %s is a method with no arguments that gives a Count", key, f.Measure)
 		}

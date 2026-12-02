@@ -326,6 +326,6 @@ test 'arm64 branch relaxation'
 	encodeArm64B(tail, rel: 0 - (nops + 3) * word)
 	encodeArm64Ret(tail)
 	a64ExpectWords(u.asm.code, at: backAt, expected: tail, label: "the far b.eq")
-	let size = try backAt + tail.count() otherwise panic("the far function past memory")
+	let size = backAt + tail.count()
 	if u.asm.code.count() != size then panic("the far function is {u.asm.code.count()} bytes, and {size} were expected")
 end 'arm64 branch relaxation'

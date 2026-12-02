@@ -53,7 +53,7 @@ end 'Source'
 
 function size(op Op) returns Integer
 	return match op 'shape'
-		call(callee, _) gives try callee.count() as Integer otherwise panic("out of range")
+		call(callee, _) gives callee.count() as Integer
 		nop gives 0
 	end 'shape'
 end 'size'
@@ -81,7 +81,7 @@ end 'Op'
 
 function size(op Op) returns Integer
 	return match op 'shape'
-		call(callee, _) gives try callee.count() as Integer otherwise panic("out of range")
+		call(callee, _) gives callee.count() as Integer
 		nop gives 0
 	end 'shape'
 end 'size'
@@ -440,7 +440,7 @@ type Shelf
 	end 'shelve'
 
 	function count() returns Integer
-		return try self.holders.count() as Integer otherwise panic("out of range")
+		return self.holders.count() as Integer
 	end 'count'
 end 'Shelf'
 
@@ -491,7 +491,7 @@ type Shelf
 	end 'shelve'
 
 	function count() returns Integer
-		return try self.holders.count() as Integer otherwise panic("out of range")
+		return self.holders.count() as Integer
 	end 'count'
 end 'Shelf'
 

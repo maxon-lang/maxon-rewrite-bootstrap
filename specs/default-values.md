@@ -360,7 +360,7 @@ A
 typealias Integer = int(i64.min to i64.max)
 
 function checkLen(data ByteArray = b"hello") returns Integer
-	return try data.count() as Integer otherwise panic("out of range")
+	return data.count()
 end 'checkLen'
 
 function main() returns ExitCode

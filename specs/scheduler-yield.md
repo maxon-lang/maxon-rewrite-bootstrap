@@ -234,7 +234,7 @@ function held() returns Integer
 		Scheduler.yield()
 		i = i + 1
 	end 'l'
-	return try label.count() as Integer otherwise panic("out of range")
+	return label.count()
 end 'held'
 
 function main() returns ExitCode

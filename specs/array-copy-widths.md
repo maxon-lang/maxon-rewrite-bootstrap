@@ -172,19 +172,19 @@ function main() returns ExitCode
 			var grown = patterned(length)
 			grown.insert(at, value: Marker)
 			if grown.count() != length + 1 'wrongInsertCount'
-				wrong = try wrong + 1 otherwise panic("out of range")
+				wrong = wrong + 1
 			end 'wrongInsertCount' else 'rightInsertCount'
 				if elementAt(grown, index: at) != Marker 'wrongMarker'
-					wrong = try wrong + 1 otherwise panic("out of range")
+					wrong = wrong + 1
 				end 'wrongMarker'
 				for i in 0 upto at 'eachBelow'
 					if elementAt(grown, index: i) != expectedAt(i) 'wrongBelow'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongBelow'
 				end 'eachBelow'
 				for i in at upto length 'eachShiftedUp'
 					if elementAt(grown, index: i + 1) != expectedAt(i) 'wrongUp'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongUp'
 				end 'eachShiftedUp'
 			end 'rightInsertCount'
@@ -193,19 +193,19 @@ function main() returns ExitCode
 			var shrunk = patterned(length)
 			let removed = try shrunk.remove(at) otherwise panic("the position is below the count")
 			if removed != expectedAt(at) 'wrongRemoved'
-				wrong = try wrong + 1 otherwise panic("out of range")
+				wrong = wrong + 1
 			end 'wrongRemoved'
-			if (try shrunk.count() + 1 otherwise panic("out of range")) != length 'wrongRemoveCount'
-				wrong = try wrong + 1 otherwise panic("out of range")
+			if shrunk.count() + 1 != length 'wrongRemoveCount'
+				wrong = wrong + 1
 			end 'wrongRemoveCount' else 'rightRemoveCount'
 				for i in 0 upto at 'eachKept'
 					if elementAt(shrunk, index: i) != expectedAt(i) 'wrongKept'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongKept'
 				end 'eachKept'
 				for i in at upto shrunk.count() 'eachShiftedDown'
 					if elementAt(shrunk, index: i) != expectedAt(i + 1) 'wrongDown'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongDown'
 				end 'eachShiftedDown'
 			end 'rightRemoveCount'
@@ -261,19 +261,19 @@ function main() returns ExitCode
 			var grown = patterned(length)
 			grown.insert(at, value: Marker)
 			if grown.count() != length + 1 'wrongInsertCount'
-				wrong = try wrong + 1 otherwise panic("out of range")
+				wrong = wrong + 1
 			end 'wrongInsertCount' else 'rightInsertCount'
 				if elementAt(grown, index: at) != Marker 'wrongMarker'
-					wrong = try wrong + 1 otherwise panic("out of range")
+					wrong = wrong + 1
 				end 'wrongMarker'
 				for i in 0 upto at 'eachBelow'
 					if elementAt(grown, index: i) != expectedAt(i) 'wrongBelow'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongBelow'
 				end 'eachBelow'
 				for i in at upto length 'eachShiftedUp'
 					if elementAt(grown, index: i + 1) != expectedAt(i) 'wrongUp'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongUp'
 				end 'eachShiftedUp'
 			end 'rightInsertCount'
@@ -282,19 +282,19 @@ function main() returns ExitCode
 			var shrunk = patterned(length)
 			let removed = try shrunk.remove(at) otherwise panic("the position is below the count")
 			if removed != expectedAt(at) 'wrongRemoved'
-				wrong = try wrong + 1 otherwise panic("out of range")
+				wrong = wrong + 1
 			end 'wrongRemoved'
-			if (try shrunk.count() + 1 otherwise panic("out of range")) != length 'wrongRemoveCount'
-				wrong = try wrong + 1 otherwise panic("out of range")
+			if shrunk.count() + 1 != length 'wrongRemoveCount'
+				wrong = wrong + 1
 			end 'wrongRemoveCount' else 'rightRemoveCount'
 				for i in 0 upto at 'eachKept'
 					if elementAt(shrunk, index: i) != expectedAt(i) 'wrongKept'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongKept'
 				end 'eachKept'
 				for i in at upto shrunk.count() 'eachShiftedDown'
 					if elementAt(shrunk, index: i) != expectedAt(i + 1) 'wrongDown'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongDown'
 				end 'eachShiftedDown'
 			end 'rightRemoveCount'
@@ -350,19 +350,19 @@ function main() returns ExitCode
 			var grown = patterned(length)
 			grown.insert(at, value: Marker)
 			if grown.count() != length + 1 'wrongInsertCount'
-				wrong = try wrong + 1 otherwise panic("out of range")
+				wrong = wrong + 1
 			end 'wrongInsertCount' else 'rightInsertCount'
 				if elementAt(grown, index: at) != Marker 'wrongMarker'
-					wrong = try wrong + 1 otherwise panic("out of range")
+					wrong = wrong + 1
 				end 'wrongMarker'
 				for i in 0 upto at 'eachBelow'
 					if elementAt(grown, index: i) != expectedAt(i) 'wrongBelow'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongBelow'
 				end 'eachBelow'
 				for i in at upto length 'eachShiftedUp'
 					if elementAt(grown, index: i + 1) != expectedAt(i) 'wrongUp'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongUp'
 				end 'eachShiftedUp'
 			end 'rightInsertCount'
@@ -371,19 +371,19 @@ function main() returns ExitCode
 			var shrunk = patterned(length)
 			let removed = try shrunk.remove(at) otherwise panic("the position is below the count")
 			if removed != expectedAt(at) 'wrongRemoved'
-				wrong = try wrong + 1 otherwise panic("out of range")
+				wrong = wrong + 1
 			end 'wrongRemoved'
-			if (try shrunk.count() + 1 otherwise panic("out of range")) != length 'wrongRemoveCount'
-				wrong = try wrong + 1 otherwise panic("out of range")
+			if shrunk.count() + 1 != length 'wrongRemoveCount'
+				wrong = wrong + 1
 			end 'wrongRemoveCount' else 'rightRemoveCount'
 				for i in 0 upto at 'eachKept'
 					if elementAt(shrunk, index: i) != expectedAt(i) 'wrongKept'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongKept'
 				end 'eachKept'
 				for i in at upto shrunk.count() 'eachShiftedDown'
 					if elementAt(shrunk, index: i) != expectedAt(i + 1) 'wrongDown'
-						wrong = try wrong + 1 otherwise panic("out of range")
+						wrong = wrong + 1
 					end 'wrongDown'
 				end 'eachShiftedDown'
 			end 'rightRemoveCount'

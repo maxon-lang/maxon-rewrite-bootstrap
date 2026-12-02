@@ -1302,7 +1302,7 @@ type Summer implements Reader
 	end 'create'
 
 	function total(src IntArray) returns Integer
-		return try src.count() as Integer otherwise panic("out of range")
+		return src.count() as Integer
 	end 'total'
 end 'Summer'
 
@@ -3900,7 +3900,7 @@ type Box uses T
 	function copyCount() returns Val where T implements Copyable
 		let local = items.clone()
 		let c = local.slice(0, endIndex: local.count())
-		return try c.count() as Val otherwise panic("out of range")
+		return c.count()
 	end 'copyCount'
 
 	static function countOf(held Self) returns Val where T implements Copyable
@@ -3943,7 +3943,7 @@ type Box uses T
 	function copyCount() returns Val where T implements Copyable
 		let local = items.clone()
 		let c = local.slice(0, endIndex: local.count())
-		return try c.count() as Val otherwise panic("out of range")
+		return c.count()
 	end 'copyCount'
 
 	function viaSibling() returns Val where T implements Copyable

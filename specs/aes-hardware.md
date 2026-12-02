@@ -991,7 +991,7 @@ function keyBlockFor(key ByteArray) returns ByteArray
 	schedule.resize(try (key.count() + 28) * 8 otherwise panic("out of range"))
 	__Builtins.aesExpandKey(schedule, key)
 	var keyBlock = ByteArray.create(0)
-	keyBlock.resize(try 256 + (schedule.count() shr 1) otherwise panic("out of range"))
+	keyBlock.resize(256 + (schedule.count() shr 1))
 	__Builtins.aesGcmInit(keyBlock, schedule)
 	return keyBlock
 end 'keyBlockFor'
@@ -1002,7 +1002,7 @@ function report(id String, keyHex String, nonceHex String, plainHex String, addi
 	let plain = fromHex(plainHex)
 	let additional = fromHex(additionalHex)
 	var sealed = ByteArray.create(0)
-	sealed.resize(try plain.count() + 16 otherwise panic("out of range"))
+	sealed.resize(plain.count() + 16)
 	__Builtins.aesGcmSeal(sealed, 0, keyBlock, nonce, additional, plain)
 	var opened = ByteArray.create(0)
 	opened.resize(plain.count())
@@ -1239,7 +1239,7 @@ function compare(keyBytes Count) returns Count
 	schedule.resize(try (keyBytes + 28) * 8 otherwise panic("out of range"))
 	__Builtins.aesExpandKey(schedule, key)
 	var keyBlock = ByteArray.create(0)
-	keyBlock.resize(try 256 + (schedule.count() shr 1) otherwise panic("out of range"))
+	keyBlock.resize(256 + (schedule.count() shr 1))
 	__Builtins.aesGcmInit(keyBlock, schedule)
 	let software = try AesGcm.build(key, bitsliced: true) otherwise panic("the key is valid")
 	let nonce = bytesFor(try keyBytes + 7 otherwise panic("out of range"), count: 12)

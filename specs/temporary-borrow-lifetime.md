@@ -218,7 +218,7 @@ end 'make'
 
 function count() returns Wide
 	let n = (try make().get(0) otherwise return 0).clone()
-	return try n.count() as Wide otherwise panic("out of range")
+	return n.count()
 end 'count'
 
 function main() returns ExitCode
@@ -438,7 +438,7 @@ function pickLength(p Pick) returns Wide
 		first gives makeA().name.clone()
 		second gives makeB().name.clone()
 	end 'pick'
-	return try s.byteLength() as Wide otherwise panic("out of range")
+	return s.byteLength()
 end 'pickLength'
 
 function main() returns ExitCode
@@ -473,7 +473,7 @@ end 'makeB'
 
 function pickLength(t bool) returns Wide
 	let s = makeA().name.clone() if t else makeB().name.clone()
-	return try s.byteLength() as Wide otherwise panic("out of range")
+	return s.byteLength()
 end 'pickLength'
 
 function main() returns ExitCode

@@ -1156,7 +1156,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1221,7 +1221,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 ```

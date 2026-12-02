@@ -308,9 +308,7 @@ function endsWithName(written String, name String) returns bool
 	if n > w or (n < w and written.byteAt(w - n - 1) != nestedOwnerSeparator) then return false
 	let from = w - n
 	for i in 0 upto n 'each'
-		if written.byteAt(try from + i otherwise panic("a byte of a name is past its end")) != name.byteAt(i) 'differs'
-			return false
-		end 'differs'
+		if written.byteAt(from + i) != name.byteAt(i) then return false
 	end 'each'
 	return true
 end 'endsWithName'

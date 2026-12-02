@@ -152,7 +152,7 @@ function varDeclarationFix(mutates o Ownership, p ast.Project, ms ast.ModuleStat
 		if not isOwnerArrayLocal(o, p: p, ms: ms, l: l) then continue 'each'
 		for ob in o.obliged 'obliged'
 			if ob.local == l and startsWithWord(t.text, at: ob.site as Count, word: letKeyword) 'let'
-				fix.edits.push(diag.FixEdit.make(t.module, begin: ob.site, until: at32(try ob.site as Count + letKeyword.byteLength() otherwise panic("owners: a let past its module")), text: varKeyword.clone()))
+				fix.edits.push(diag.FixEdit.make(t.module, begin: ob.site, until: at32(ob.site as Count + letKeyword.byteLength()), text: varKeyword.clone()))
 			end 'let'
 		end 'obliged'
 	end 'each'
@@ -422,11 +422,11 @@ function ownerEndUnwaited(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 	let start = site as Count
 	let lineStart = lineStartOf(t.text, at: start)
 	let call = "{name}.{member}()"
-	let past = try start + call.byteLength() otherwise panic("owners: an end past its module")
+	let past = start + call.byteLength()
 	if indentEndOf(t.text, lineStart: lineStart) != start or past > t.text.byteLength() or t.text.sliceBytes(start, endPos: past) != call then return
 	if past < t.text.byteLength() and t.text.byteAt(past) != newlineByte then return
 	let indent = t.text.sliceBytes(lineStart, endPos: start).clone()
-	let nameEnd = try start + name.byteLength() otherwise panic("owners: a name past its module")
+	let nameEnd = start + name.byteLength()
 	var edits = diag.FixEdits.create(0)
 	edits.push(diag.FixEdit.insert(t.module, at: at32(nameEnd), text: ".{ast.serviceHandleMember}"))
 	edits.push(diag.FixEdit.insert(t.module, at: at32(past), text: "\n{indent}{name}.{ownerWaitMember}()"))

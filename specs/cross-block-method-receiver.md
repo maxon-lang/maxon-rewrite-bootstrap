@@ -49,7 +49,7 @@ function build(n Integer) returns Integer
 		arr = IntArray.create(0)
 	end 'grow'
 	arr.reserve(4)
-	return try arr.count() as Integer otherwise panic("out of range")
+	return arr.count()
 end 'build'
 
 function main() returns ExitCode
@@ -186,7 +186,7 @@ function build(n Integer) returns Integer
 		end 'grow'
 		arr.reserve(4)
 	end 'loop'
-	return try arr.count() as Integer otherwise panic("out of range")
+	return arr.count()
 end 'build'
 
 function main() returns ExitCode
@@ -216,7 +216,7 @@ function build(n Integer) returns Integer
 	if n > 1 'grow'
 		arr = IntArray.create(0)
 	end 'grow'
-	return try arr.count() as Integer otherwise panic("out of range")
+	return arr.count()
 end 'build'
 
 function main() returns ExitCode

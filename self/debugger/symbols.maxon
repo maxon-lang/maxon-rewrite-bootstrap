@@ -94,7 +94,7 @@ export function sourceWindow(reader mxdbg.MxdbgReader, file mxdbg.MxdbgIndex, li
 	var start = 0 as Count
 	let first = try line - sourceRadius otherwise 1
 	let last = try line + sourceRadius otherwise line
-	let limit = try text.byteLength() + 1 otherwise text.byteLength()
+	let limit = text.byteLength() + 1
 	for i in 0 upto limit 'bytes'
 		if i == text.byteLength() or text.byteAt(i) == newlineByte 'end'
 			if number >= first and number <= last and not (i == text.byteLength() and start == i) 'held'

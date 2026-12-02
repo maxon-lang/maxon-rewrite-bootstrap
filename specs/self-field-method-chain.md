@@ -28,7 +28,7 @@ type Container
 	end 'addItem'
 
 	function getCount() returns Integer
-		return try self.items.count() as Integer otherwise panic("out of range")
+		return self.items.count()
 	end 'getCount'
 
 	static function create(items IntArray) returns Self
@@ -91,7 +91,7 @@ type Inner
 	export var values as IntArray
 
 	function total() returns Integer
-		return try self.values.count() as Integer otherwise panic("out of range")
+		return self.values.count()
 	end 'total'
 
 	static function create(values IntArray) returns Self
@@ -103,7 +103,7 @@ type Outer
 	export var inner as Inner
 
 	function getInnerCount() returns Integer
-		return try self.inner.values.count() as Integer otherwise panic("out of range")
+		return self.inner.values.count()
 	end 'getInnerCount'
 
 	static function create(inner Inner) returns Self

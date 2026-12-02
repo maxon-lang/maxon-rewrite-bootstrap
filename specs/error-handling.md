@@ -2145,7 +2145,7 @@ union E implements Error
 end 'E'
 
 function len(s String) returns Integer
-	return try s.byteLength() as Integer otherwise panic("out of range")
+	return s.byteLength()
 end 'len'
 
 function mk(x Integer) returns Integer throws E

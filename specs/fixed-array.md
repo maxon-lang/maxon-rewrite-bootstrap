@@ -775,7 +775,7 @@ typealias Vec3 = FixedArray with 3 Int
 typealias Vec4 = FixedArray with 4 Int
 
 function wants4(v Vec4) returns Int
-	return try v.count() as Int otherwise panic("out of range")
+	return v.count()
 end 'wants4'
 
 function main() returns ExitCode
@@ -1161,7 +1161,7 @@ end 'runtimeIndex'
 
 function main() returns ExitCode
 	let made = Vec3.create()
-	let lit = (FixedArray from [1, 2, 3]).clone()
+	let lit = FixedArray from [1, 2, 3].clone()
 	var refused = 0 as Int
 	try made.set(runtimeIndex(3) as ElementIndex, value: 99) otherwise 'madePastEnd'
 		refused = refused + 1
@@ -1258,7 +1258,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1293,7 +1293,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1324,7 +1324,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1393,7 +1393,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1486,7 +1486,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1521,7 +1521,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1565,7 +1565,7 @@ type Holder uses Element
 	end 'create'
 
 	function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1602,7 +1602,7 @@ export type Holder uses T
 	end 'create'
 
 	export function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -1653,7 +1653,7 @@ export type Holder uses T
 	end 'create'
 
 	export function size() returns Int
-		return try slot.count() as Int otherwise panic("out of range")
+		return slot.count()
 	end 'size'
 end 'Holder'
 
@@ -2088,7 +2088,7 @@ end 'launder'
 function main() returns ExitCode
 	var buf = Buf.create(launder(5))
 	for i in 0 upto buf.count() 'fill'
-		try buf.set(i, value: i as Int) otherwise panic("set")
+		buf.set(i, value: i as Int)
 	end 'fill'
 	buf.refill(7)
 	var sum = 0 as Int
@@ -5109,7 +5109,7 @@ function main() returns ExitCode
 	let second = Buf.create(launder(5)) if flag else Vec3.create()
 	let a = try first.get(0) otherwise -1
 	let b = try second.get(0) otherwise -1
-	print("{try first.count() + second.count() otherwise panic("out of range")} {try second.count() + first.count() otherwise panic("out of range")} {a} {b}\n")
+	print("{first.count() + second.count()} {second.count() + first.count()} {a} {b}\n")
 	return 0
 end 'main'
 ```

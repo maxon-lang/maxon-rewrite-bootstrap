@@ -825,7 +825,7 @@ export type TypeSlot
 
 	// listCount is how many lists the slot has, sealed and open.
 	function listCount() returns Count
-		return try sealed.count() + lists.count() otherwise panic("more lists than memory")
+		return sealed.count() + lists.count()
 	end 'listCount'
 
 	// listLength is how many entries the list l holds, none for a list past the slot's.
@@ -1131,7 +1131,7 @@ let leadingReads = 2 as Count
 // sharedSlot, whose stages are those of the project, and otherwise its own, sharedSlot and the slots it reads.
 function readCount(tt TypeSlot, reads TypeTable) returns Count
 	if tt.slot == sharedSlot then return reads.slots.count()
-	return try tt.reads.count() + leadingReads otherwise panic("more slots than memory")
+	return tt.reads.count() + leadingReads
 end 'readCount'
 
 // readAt is the slot at k in the order the stages of the slot tt look a shape up in: its own first, then sharedSlot, then
@@ -2434,7 +2434,7 @@ export type FuncSlot
 
 	// listCount is how many lists the slot has, sealed and open.
 	function listCount() returns Count
-		return try sealed.count() + lists.count() otherwise panic("more lists than memory")
+		return sealed.count() + lists.count()
 	end 'listCount'
 
 	// listLength is how many entries the list l holds, none for a list past the slot's.

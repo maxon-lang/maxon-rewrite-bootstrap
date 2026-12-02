@@ -33,7 +33,7 @@ end 'rethrow'
 
 function describe(e Inner) returns Integer
 	return match e 'k'
-		bad(text) gives (try text.byteLength() as Integer otherwise 0)
+		bad(text) gives (text.byteLength() as Integer)
 		worse(code) gives code
 	end 'k'
 end 'describe'

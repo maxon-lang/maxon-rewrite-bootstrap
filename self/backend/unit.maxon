@@ -221,7 +221,7 @@ export type Asm
 	export function writeTable(mutates self, table LabelID, entries Array with LabelID)
 		encodeInt3s(code, bytes: (imm32Bytes - code.count() mod imm32Bytes) mod imm32Bytes)
 		self.bind(table)
-		let negated = try 0 - (code.count() as FullRangeInt) otherwise panic("backend: a table past the word")
+		let negated = 0 - (code.count() as FullRangeInt)
 		for entry in entries 'entries'
 			writeImm32(code, value: try negated as Imm32 otherwise panic("backend: a table past 2 GiB"))
 			self.addLabelUse(entry, kind: FixupKind.tableOffset, at: lastField32(code))

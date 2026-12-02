@@ -2006,7 +2006,7 @@ union Slot
 end 'Slot'
 
 function sumYs(ys Ys) returns Integer
-	return try ys.count() as Integer otherwise panic("out of range")
+	return ys.count() as Integer
 end 'sumYs'
 
 function main() returns ExitCode

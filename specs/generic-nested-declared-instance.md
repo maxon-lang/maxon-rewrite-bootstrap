@@ -63,7 +63,7 @@ type Inner uses T
 	end 'create'
 
 	function count() returns Int
-		return try items.count() as Int otherwise panic("out of range")
+		return items.count()
 	end 'count'
 end 'Inner'
 
@@ -155,7 +155,7 @@ type Inner uses T
 	end 'create'
 
 	function count() returns Int
-		return try items.count() as Int otherwise panic("out of range")
+		return items.count()
 	end 'count'
 end 'Inner'
 
@@ -208,7 +208,7 @@ type Inner uses T
 	end 'add'
 
 	function count() returns Int
-		return try items.count() as Int otherwise panic("out of range")
+		return items.count()
 	end 'count'
 end 'Inner'
 

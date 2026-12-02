@@ -847,20 +847,20 @@ end 'bytesOf'
 function weighWide(w Wide) returns Integer
 	return match w 'wide'
 		empty gives 0
-		text(value) gives try value.byteLength() as Integer otherwise panic("out of range")
+		text(value) gives value.byteLength() as Integer
 		point(at) gives try at.x + at.y otherwise panic("out of range")
-		bytes(data) gives try data.count() as Integer otherwise panic("out of range")
-		label(value) gives try value.byteLength() as Integer + 100 otherwise panic("out of range")
+		bytes(data) gives data.count() as Integer
+		label(value) gives value.byteLength() as Integer + 100
 		spot(at) gives try at.x * at.y otherwise panic("out of range")
-		blob(data) gives try data.count() as Integer + 200 otherwise panic("out of range")
+		blob(data) gives data.count() as Integer + 200
 	end 'wide'
 end 'weighWide'
 
 function weighTrio(t Trio) returns Integer
 	return match t 'trio'
-		first(value) gives try value.byteLength() as Integer otherwise panic("out of range")
+		first(value) gives value.byteLength() as Integer
 		second(at) gives try at.x * 10 + at.y otherwise panic("out of range")
-		third(data) gives try data.count() as Integer otherwise panic("out of range")
+		third(data) gives data.count() as Integer
 	end 'trio'
 end 'weighTrio'
 
@@ -914,7 +914,7 @@ end 'Unmatched'
 
 function weigh(t Trio) returns Integer throws Unmatched
 	return match t 'trio'
-		first(value) gives try value.byteLength() as Integer otherwise panic("out of range")
+		first(value) gives value.byteLength() as Integer
 		second(at) gives try at.x * 10 + at.y otherwise panic("out of range")
 		default throws Unmatched.unhandled
 	end 'trio'

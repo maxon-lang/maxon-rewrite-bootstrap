@@ -72,9 +72,9 @@ function wrongOf(cipher Aead, c Case) returns Count
 	if not part(empty, start: 4, endIndex: 20).equals(emptyTag) or not part(empty, start: 20, endIndex: 22).equals(part(filler(0x11, count: 22), start: 20, endIndex: 22)) then wrong = try wrong + 1 otherwise panic("out of range")
 	try cipher.openInPlace(empty, from: 4, until: 20, nonce: c.nonce, additionalData: c.additional) otherwise panic("opened")
 	var forged = placed(c.sealed, before: 2, after: 3)
-	let last = try 2 + c.sealed.count() - 1 otherwise panic("out of range")
+	let last = 2 + c.sealed.count() - 1
 	try forged.set(last, value: (try forged.get(last) otherwise panic("in range")) xor 1) otherwise panic("in range")
-	wrong = try wrong + forgedZeroed(cipher, buffer: forged, from: 2, until: try 2 + c.sealed.count() otherwise panic("out of range"), nonce: c.nonce, additional: c.additional) otherwise panic("out of range")
+	wrong = try wrong + forgedZeroed(cipher, buffer: forged, from: 2, until: 2 + c.sealed.count(), nonce: c.nonce, additional: c.additional) otherwise panic("out of range")
 	wrong = try wrong + refusedUnchanged(cipher, buffer: filler(3, count: 40), from: 10, until: 25, opening: true, nonce: c.nonce, additional: c.additional, expected: AeadError.authenticationFailed) otherwise panic("out of range")
 	wrong = try wrong + refusedUnchanged(cipher, buffer: placed(c.plain, before: 0, after: 0), from: 0, until: length, opening: false, nonce: part(c.nonce, start: 0, endIndex: 11), additional: c.additional, expected: AeadError.invalidNonceLength) otherwise panic("out of range")
 	return wrong

@@ -115,7 +115,7 @@ function rsaOne(count Count) returns RsaLimbs
 end 'rsaOne'
 
 function rsaLimbCount(bytes ByteArray) returns Count
-	return try (bytes.count() + rsaLimbBytes - 1) / rsaLimbBytes otherwise panic("out of range")
+	return (bytes.count() + rsaLimbBytes - 1) / rsaLimbBytes
 end 'rsaLimbCount'
 
 function rsaLimbsFromBytes(bytes ByteArray, count Count) returns RsaLimbs
@@ -252,7 +252,7 @@ function rsaReduceOnce(mutates value RsaLimbs, modulus RsaLimbs)
 end 'rsaReduceOnce'
 
 function rsaReduce(value RsaLimbs, modulus RsaLimbs) returns RsaLimbs
-	var remainder = rsaZeroLimbs(try modulus.count() + 1 otherwise panic("out of range"))
+	var remainder = rsaZeroLimbs(modulus.count() + 1)
 	let last = try value.count() - 1 otherwise panic("out of range")
 	for offset in 0 upto value.count() 'eachLimb'
 		let limb = try value.get(last - offset) otherwise panic("the index is below the count")
@@ -280,7 +280,7 @@ function rsaMultiplyAccumulate(mutates target RsaLimbs, source RsaLimbs, factor 
 end 'rsaMultiplyAccumulate'
 
 function rsaMultiply(left RsaLimbs, right RsaLimbs) returns RsaLimbs
-	var product = rsaZeroLimbs(try left.count() + right.count() otherwise panic("out of range"))
+	var product = rsaZeroLimbs(left.count() + right.count())
 	for (iter, factor) in right.enumerated() 'eachFactor'
 		rsaMultiplyAccumulate(product, source: left, factor: factor, offset: iter)
 	end 'eachFactor'
@@ -314,13 +314,13 @@ type RsaMontgomery
 		for _ in 0 upto rsaNewtonSteps 'eachStep'
 			inverse = (inverse * ((rsaNewtonTwo - lowest * inverse) and rsaLimbMask)) and rsaLimbMask
 		end 'eachStep'
-		var radix = rsaZeroLimbs(try 2 * modulus.count() + 1 otherwise panic("out of range"))
+		var radix = rsaZeroLimbs(2 * modulus.count() + 1)
 		try radix.set(2 * modulus.count(), value: rsaLowBit) otherwise panic("the radix has its top limb")
 		return RsaMontgomery{modulus: modulus.clone(), negatedInverse: (rsaLimbBase - inverse) and rsaLimbMask, squaredRadix: rsaReduce(radix, modulus: modulus)}
 	end 'create'
 
 	export function multiply(left RsaLimbs, right RsaLimbs) returns RsaLimbs
-		var accumulator = rsaZeroLimbs(try modulus.count() + rsaMontgomeryHeadroomLimbs otherwise panic("out of range"))
+		var accumulator = rsaZeroLimbs(modulus.count() + rsaMontgomeryHeadroomLimbs)
 		for factor in right 'eachFactor'
 			rsaMultiplyAccumulate(accumulator, source: left, factor: factor, offset: 0)
 			let lowest = try accumulator.get(0) otherwise panic("the accumulator has its lowest limb")

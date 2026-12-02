@@ -396,7 +396,7 @@ function entryAsyncAwaitAny(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws H
 	for i in 0 upto n 'scan'
 		let p = elementPromise(vm, data: data, i: i)
 		if p != 0 and vm.promises.finished[vm.h.oData[p]] 'finished'
-			giveNum(vm, x: x, n: try i as ir.Word otherwise panic("interp: an index past a word"))
+			giveNum(vm, x: x, n: i as ir.Word)
 			return
 		end 'finished'
 	end 'scan'

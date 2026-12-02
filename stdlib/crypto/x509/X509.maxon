@@ -1853,7 +1853,7 @@ function x509CheckIpAddress(address ByteArray, constraints X509NameConstraints) 
 end 'x509CheckIpAddress'
 
 function x509InRange(address ByteArray, range ByteArray) returns bool
-	if range.count() != (try x509RangeHalves * address.count() otherwise panic("out of range")) then return false
+	if range.count() != (x509RangeHalves * address.count()) then return false
 	for (iter, octet) in address.enumerated() 'eachOctet'
 		let network = try range.get(iter) otherwise panic("the range is twice the address")
 		let mask = try range.get(iter + address.count()) otherwise panic("the range is twice the address")
@@ -2121,7 +2121,7 @@ function x509PatternMatches(pattern String, labels ByteArrays) returns bool
 		_ = try parts.remove(0) otherwise panic("a split has a part")
 		var rest = labels.clone()
 		_ = try rest.remove(0) otherwise return false
-		return (try parts.count() + 1 otherwise panic("out of range")) >= x509MinWildcardLabels and x509AreHostLabels(parts) and rest == parts
+		return (parts.count() + 1) >= x509MinWildcardLabels and x509AreHostLabels(parts) and rest == parts
 	end 'wildcard'
 	return x509AreHostLabels(parts) and labels == parts
 end 'x509PatternMatches'

@@ -489,7 +489,7 @@ function listMemory(dir String, memory SourceFiles, mutates files ast.StringList
 				ignored = true
 			end 'marker'
 		end 'file' else if belowDirectory(path, dir: dir) 'below'
-			let rest = path.sliceBytes(try dir.byteLength() + 1 otherwise panic("project: a path longer than memory"), endPos: path.byteLength())
+			let rest = path.sliceBytes(dir.byteLength() + 1, endPos: path.byteLength())
 			var cut = 0 as Count
 			while rest.byteAt(cut) != nativeSeparatorByte() 'name'
 				cut = try cut + 1 otherwise panic("project: a path longer than memory")

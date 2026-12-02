@@ -180,7 +180,7 @@ type GhashKey
 		while blockStart < limit 'eachBlock'
 			let (blockHigh, blockLow) = ghashBlockWords(data, blockStart: blockStart)
 			(high, low) = multiply(high xor blockHigh, y0: low xor blockLow)
-			blockStart = try blockStart + aesGcmBlockBytes otherwise panic("out of range")
+			blockStart = blockStart + aesGcmBlockBytes
 		end 'eachBlock'
 		return (high, low)
 	end 'absorb'
@@ -225,7 +225,7 @@ type AesGcmSoftware
 	end 'create'
 
 	export function seal(nonce ArrayView with Byte, plaintext ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray
-		var sealed = ByteArray.create(try plaintext.count() + aesGcmTagBytes otherwise panic("out of range"), zeroed: false)
+		var sealed = ByteArray.create(plaintext.count() + aesGcmTagBytes, zeroed: false)
 		let (firstLane, secondLane) = applyBehindMask(nonce, data: plaintext, output: sealed)
 		let (tagHigh, tagLow) = authenticate(additionalData, ciphertext: sealed, firstLane: firstLane, secondLane: secondLane)
 		ghashAppendTag(sealed, high: tagHigh, low: tagLow)
@@ -353,7 +353,7 @@ public type AesGcm implements aead.Aead
 	end 'usesHardware'
 
 	public function seal(nonce ArrayView with Byte, plaintext ArrayView with Byte, additionalData ArrayView with Byte) returns ByteArray throws aead.AeadError
-		var sealed = ByteArray.create(try plaintext.count() + aesGcmTagBytes otherwise panic("out of range"), zeroed: false)
+		var sealed = ByteArray.create(plaintext.count() + aesGcmTagBytes, zeroed: false)
 		try sealInto(sealed, at: 0, nonce: nonce, plaintext: plaintext, additionalData: additionalData)
 		return sealed
 	end 'seal'

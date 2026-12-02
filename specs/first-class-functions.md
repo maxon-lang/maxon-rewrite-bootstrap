@@ -6250,7 +6250,7 @@ typealias FieldArray = Array with Field
 typealias FieldConsumer = function(FieldArray) returns Integer
 
 function countFields(fields FieldArray) returns Integer
-	return try fields.count() as Integer otherwise panic("out of range")
+	return fields.count()
 end 'countFields'
 
 function apply(f FieldConsumer) returns Integer

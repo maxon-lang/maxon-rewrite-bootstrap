@@ -313,7 +313,7 @@ end 'hasWordBelow'
 export function nicheWord(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns Word
 	return match scalarNiche(tt, reads: reads, t: t) 'niche'
 		nicheBelow gives try wordOf(ast.typeEntry(tt, reads: reads, t: t).minVal) - 1 otherwise panic("ir: a niche below the least word")
-		nicheEnum gives try ast.typeEntry(tt, reads: reads, t: t).cases.count() as Word otherwise panic("ir: an enum past a word")
+		nicheEnum gives ast.typeEntry(tt, reads: reads, t: t).cases.count() as Word
 		nicheBool gives 2 as Word
 		nicheNone gives panic("ir: a niche of a type that has none")
 		nicheNull gives panic("ir: the niche of a scalar is never null")

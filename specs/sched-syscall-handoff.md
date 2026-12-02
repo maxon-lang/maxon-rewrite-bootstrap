@@ -371,7 +371,7 @@ service Reader
 		print("R: read returned\n")
 		let n = line.count()
 		print("done read={n}\n")
-		return try n as Integer otherwise panic("out of range")
+		return n
 	end 'read'
 end 'Reader'
 
@@ -460,7 +460,7 @@ service Reader
 		print("R: read returned\n")
 		let n = line.count()
 		print("done read={n}\n")
-		return try n as Integer otherwise panic("out of range")
+		return n
 	end 'read'
 end 'Reader'
 
@@ -553,7 +553,7 @@ service Reader
 		print("R: read returned\n")
 		let n = line.count()
 		print("done read={n}\n")
-		return try n as Integer otherwise panic("out of range")
+		return n
 	end 'read'
 end 'Reader'
 

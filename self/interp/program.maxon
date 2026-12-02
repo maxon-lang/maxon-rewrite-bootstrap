@@ -124,7 +124,7 @@ function liveAtMainEnd(mutates vm Vm)
 	for t in 1 upto vm.threads.count() 'threads'
 		if not vm.threads[t].done then threads = try threads + 1 otherwise panic("interp: more threads than memory")
 	end 'threads'
-	let queued = try vm.pending.count() + mutedBehaviours(vm).count() otherwise panic("interp: more behaviours than memory")
+	let queued = vm.pending.count() + mutedBehaviours(vm).count()
 	let message = "main returned while {threads} threads and {queued} queued messages had still to run: main ends and waits for what it started before it returns"
 	vm.violations.push(Violation.make(leak, fn: 0, block: 0, instr: 0, message: message))
 end 'liveAtMainEnd'

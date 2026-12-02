@@ -322,7 +322,7 @@ export type LinkUnits
 	end 'make'
 
 	function count() returns Count
-		return try ready.count() + own.count() otherwise panic("link: more units than memory")
+		return ready.count() + own.count()
 	end 'count'
 
 	// at is the unit at place i of the layout.

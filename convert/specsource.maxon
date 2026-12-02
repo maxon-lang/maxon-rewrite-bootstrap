@@ -159,7 +159,7 @@ function commitOf(dir String, tree String) returns String
 	let head = gitAnswer(dir, query: "HEAD")
 	if not head.found then return unknownCommit
 	var place = prefix.text.clone()
-	if place.endsWith("/") then place = place.sliceBytes(0, endPos: try place.byteLength() - 1 otherwise panic("out of range")).clone()
+	if place.endsWith("/") then place = place.sliceBytes(0, endPos: place.byteLength() - 1).clone()
 	let headTree = gitAnswer(dir, query: "HEAD:{place}")
 	if not headTree.found or headTree.text != tree then return unknownCommit
 	return head.text.clone()

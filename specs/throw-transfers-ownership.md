@@ -332,7 +332,7 @@ end 'probe'
 
 function whyLen(e Err) returns Integer
 	return match e 'l'
-		bad(why) gives try why.byteLength() as Integer otherwise panic("out of range")
+		bad(why) gives why.byteLength() as Integer
 	end 'l'
 end 'whyLen'
 

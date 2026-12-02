@@ -163,7 +163,7 @@ function sizeLineAt(bytes ByteArray, at Count) returns SizeLine
 			if after == count then break 'extensions'
 			if bytes[after] != LineFeed then return SizeLine.malformed
 			if (try after - at otherwise panic("out of range")) > MostChunkLineBytes then return SizeLine.malformed
-			return SizeLine.size(size, dataStart: try after + 1 otherwise panic("out of range"))
+			return SizeLine.size(size, dataStart: after + 1)
 		end 'end'
 	end 'extensions'
 	return SizeLine.malformed if (try count - at otherwise panic("out of range")) > MostChunkLineBytes else SizeLine.needsMore
@@ -212,7 +212,7 @@ function quotedEnd(bytes ByteArray, at Count) returns Count
 		end 'pair' else 'plain'
 			if not isQuotedByte(b) then return 0
 		end 'plain'
-		i = try i + 1 otherwise panic("out of range")
+		i = i + 1
 	end 'text'
 	return count
 end 'quotedEnd'

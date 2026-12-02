@@ -167,7 +167,7 @@ func TestColumnRefusals(t *testing.T) {
 		refuses(t, withRows(row("FixedArray", "get", ""), func(f *function) { f.Requires = requiresNonEmpty }), "disagree on Requires")
 	})
 	t.Run("unknown value", func(t *testing.T) {
-		refuses(t, withRows(row("Array", "count", ""), func(f *function) { f.Measure = "length" }), "which is none of")
+		refuses(t, withRows(row("Array", "count", ""), func(f *function) { f.Measure = "size" }), "which is none of")
 	})
 	t.Run("count changed by a row that does not mutate", func(t *testing.T) {
 		refuses(t, withRows(row("Array", "slice", ""), func(f *function) { f.Count = countShrink }), "no row of it mutates or consumes its receiver")

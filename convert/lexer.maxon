@@ -171,10 +171,10 @@ function lex(src String) returns Tokens
 			i = lineEnd(src, from: i)
 			kind = TokKind.lineComment
 		end 'lineComment' else if c == slashByte and byteOf(src, i: i + 1) == starByte 'blockComment'
-			i = try i + 2 otherwise panic("out of range")
+			i = i + 2
 			while i < n 'body'
 				if src.byteAt(i) == starByte and byteOf(src, i: i + 1) == slashByte 'close'
-					i = try i + 2 otherwise panic("out of range")
+					i = i + 2
 					break 'body'
 				end 'close'
 				if src.byteAt(i) == newlineByte then line = try line + 1 otherwise panic("out of range")
@@ -191,7 +191,7 @@ function lex(src String) returns Tokens
 			i = identEnd(src, from: i + 1)
 			kind = TokKind.annot
 		end 'annot' else if c == lowerB and byteOf(src, i: i + 1) == quoteByte 'bytes'
-			i = quotedEnd(src, from: try i + 2 otherwise panic("out of range"), quote: quoteByte)
+			i = quotedEnd(src, from: i + 2, quote: quoteByte)
 			kind = TokKind.byteString
 		end 'bytes' else if c == quoteByte 'string'
 			let scanned = scanLiteral(src, i: i)
@@ -208,7 +208,7 @@ function lex(src String) returns Tokens
 			kind = TokKind.int
 			let next = byteOf(src, i: i + 1)
 			if c == zeroByte and (next == lowerX or next == lowerB or next == lowerO) 'based'
-				i = try i + 2 otherwise panic("out of range")
+				i = i + 2
 				while i < n and (isHexDigit(src.byteAt(i)) or src.byteAt(i) == underscoreByte) 'digits'
 					i = i + 1
 				end 'digits'
@@ -216,17 +216,17 @@ function lex(src String) returns Tokens
 				while i < n and (isDigit(src.byteAt(i)) or src.byteAt(i) == underscoreByte) 'digits'
 					i = i + 1
 				end 'digits'
-				if byteOf(src, i: i) == dotByte and isDigit(byteOf(src, i: try i + 1 otherwise panic("out of range"))) 'fraction'
+				if byteOf(src, i: i) == dotByte and isDigit(byteOf(src, i: i + 1)) 'fraction'
 					kind = TokKind.float
-					i = try i + 1 otherwise panic("out of range")
+					i = i + 1
 					while i < n and isDigit(src.byteAt(i)) 'digits'
 						i = i + 1
 					end 'digits'
 					let e = byteOf(src, i: i)
 					if e == lowerE or e == upperE 'exponent'
-						var j = try i + 1 otherwise panic("out of range")
+						var j = i + 1
 						let sign = byteOf(src, i: j)
-						if sign == plusByte or sign == minusByte then j = try j + 1 otherwise panic("out of range")
+						if sign == plusByte or sign == minusByte then j = j + 1
 						if isDigit(byteOf(src, i: j)) 'digits'
 							i = j
 							while i < n and isDigit(src.byteAt(i)) 'more'
@@ -237,7 +237,7 @@ function lex(src String) returns Tokens
 				end 'fraction'
 			end 'decimal'
 		end 'number' else if isTwoCharPunct(src, i: i) 'two'
-			i = try i + 2 otherwise panic("out of range")
+			i = i + 2
 			kind = TokKind.punct
 		end 'two' else if isSinglePunct(c) 'one'
 			i = i + 1

@@ -270,9 +270,9 @@ export type Cse
 	// startTable makes the table room for f, empty.
 	function startTable(mutates self, f ir.IrFunction)
 		var size = smallestCseTable
-		let wanted = try f.instrs.count() * 2 otherwise panic("opt: a function past memory")
+		let wanted = f.instrs.count() * 2
 		while size < wanted 'grow'
-			size = try size * 2 otherwise panic("opt: a function past memory")
+			size = size * 2
 		end 'grow'
 		if slotInstr.count() < size 'room'
 			ir.resetCounts(slotInstr, n: size)

@@ -133,7 +133,7 @@ type CacheReader
 
 	// text is the next count bytes as text.
 	function text(mutates self, count Count) returns String
-		let stop = try at + count otherwise try data.count() + 1 otherwise panic("out of range")
+		let stop = try at + count otherwise data.count() + 1
 		if failed or stop > data.count() 'short'
 			failed = true
 			return ""
@@ -145,7 +145,7 @@ type CacheReader
 
 	// field is the next length and the text of that many bytes.
 	function field(mutates self) returns String
-		if failed or (try at + 8 otherwise try data.count() + 1 otherwise panic("out of range")) > data.count() 'short'
+		if failed or (try at + 8 otherwise data.count() + 1) > data.count() 'short'
 			failed = true
 			return ""
 		end 'short'

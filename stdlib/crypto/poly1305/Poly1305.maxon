@@ -49,10 +49,10 @@ public type Poly1305
 				m1 = (try __Builtins.readLittleEndian(message, blockStart + poly1305HalfBlockBytes, poly1305HalfBlockBytes) otherwise panic("poly1305: a block inside the message is missing")) as Poly1305Word
 			end 'full' else 'short'
 				m0 = poly1305ReadHalf(message, off: blockStart, limit: limit)
-				m1 = poly1305ReadHalf(message, off: try blockStart + poly1305HalfBlockBytes otherwise panic("out of range"), limit: limit)
+				m1 = poly1305ReadHalf(message, off: blockStart + poly1305HalfBlockBytes, limit: limit)
 			end 'short'
 			(h0, h1, h2) = poly1305Block(r0, r1: r1, h0: h0, h1: h1, h2: h2, m0: m0, m1: m1, highBit: highBit)
-			blockStart = try blockStart + poly1305BlockBytes otherwise panic("out of range")
+			blockStart = blockStart + poly1305BlockBytes
 		end 'eachBlock'
 		// h + 5 carries past 2^130 exactly when h ≥ p = 2^130 − 5, and then its low 128 bits are those of h − p. The
 		// result is selected by mask, never by branch, so the time does not depend on h.

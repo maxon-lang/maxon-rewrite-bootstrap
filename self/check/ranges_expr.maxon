@@ -51,6 +51,7 @@ function rangeNarrow(mutates r Ranges, p ast.Project, ms ast.ModuleState, mutate
 			some(count) then rangeNarrowCount(r, p: p, ms: ms, st: st, from: from, count: count, op: emptyComparison(truth), since: since)
 			none then break
 		end 'emptiness'
+		if truth then rangeNarrowAffix(r, p: p, ms: ms, st: st, from: from, c: c, since: since)
 		return
 	end 'call'
 	if k != ast.NodeKind.binaryExpr then return
@@ -71,6 +72,32 @@ function rangeNarrow(mutates r Ranges, p ast.Project, ms ast.ModuleState, mutate
 		rangeCompare(r, p: p, ms: ms, st: st, from: from, x: right, op: flippedComparison(holds), y: l, since: since)
 	end 'comparison'
 end 'rangeNarrow'
+
+// rangeNarrowAffix narrows the byte length of a String to at least that of a literal it starts or ends with, where the
+// call c is `s.startsWith("…")` or `s.endsWith("…")` and held: `if text.endsWith("\n")` lets `text.byteLength() - 1` go
+// without a try. Nothing is narrowed where the condition changed the String after it read it.
+function rangeNarrowAffix(mutates r Ranges, p ast.Project, ms ast.ModuleState, mutates st Count, from Count, c ast.NodeID, since Count)
+	if isDead(r, s: st) then return
+	let call = r.typing.calls.expect(c as Count, what: "call")
+	if call.intrinsic != ast.Intrinsic.intrStringStartsWith and call.intrinsic != ast.Intrinsic.intrStringEndsWith then return
+	let receiver = ast.callReceiver(ms.tree(), e: c, kind: call.kind)
+	let affix = try call.ordered.get(0) otherwise return
+	if receiver == 0 or ms.tree().kindOf(ast.through(ms.tree(), e: affix)) != ast.NodeKind.strLit then return
+	let parts = ast.strLitPartsRef(ms.tree(), id: ast.through(ms.tree(), e: affix))
+	if not ms.tree().strIsPlain(parts) then return
+	var bytes = 0 as Count
+	for i in 0 upto ms.tree().strPartCount(parts) 'parts'
+		bytes = try bytes + ms.tree().strPartText(parts, index: i).byteLength() otherwise return
+	end 'parts'
+	var count as Place
+	match consumes rangePlaceOf(r, p: p, ms: ms, e: receiver) 'string'
+		some(q) then count = placeCount(q)
+		none then return
+	end 'string'
+	if changedIn(count, written: r.written, since: since) then return
+	let cur = countSpanAt(r, s: st, count: count)
+	rangeRefineAt(r, st: st, from: from, place: count, cur: cur, next: narrowedSpan(cur, op: ">=", other: Span.exactly(ast.I128.fromCount(bytes))))
+end 'rangeNarrowAffix'
 
 // negatedComparison is the comparison that holds where op does not.
 function negatedComparison(op String) returns String
@@ -310,6 +337,7 @@ function rangePeek(r Ranges, p ast.Project, ms ast.ModuleState, s Count, e ast.N
 		let name = nameInfoOf(r.typing, node: e)
 		if name.kind == ast.NameKind.nameConst then return constSpan(p, ms: ms, ref: name.decl)
 	end 'name'
+	if ms.tree().kindOf(e) == ast.NodeKind.callExpr and r.typing.calls.has(e as Count) then return lengthBounded(r, e: e, typed: typeSpan(ms.types, reads: p.types, t: t))
 	return typeSpan(ms.types, reads: p.types, t: t)
 end 'rangePeek'
 
@@ -563,8 +591,18 @@ function rangeCountOrTyped(mutates r Ranges, p ast.Project, ms ast.ModuleState, 
 		some(place) then return rangeKnownCount(r, p: p, ms: ms, e: e, place: place)
 		none then break
 	end 'count'
-	return rangeTyped(r, p: p, ms: ms, e: e)
+	return lengthBounded(r, e: e, typed: rangeTyped(r, p: p, ms: ms, e: e))
 end 'rangeCountOrTyped'
+
+// lengthBounded is the span typed of the call e, bounded below maxElementCount where the call reads a count or a length of
+// its receiver (MeasureKind.measureCount, measureLength): every count is of elements a buffer holds, of a byte at least each,
+// so whatever the receiver is, a place the analysis follows or not, and whatever its type says, it lies there (README,
+// "Where it differs from Maxon").
+function lengthBounded(r Ranges, e ast.NodeID, typed Span) returns Span
+	let measure = ast.intrinsicMeasure(r.typing.calls.expect(e as Count, what: "call").intrinsic)
+	if measure != ast.MeasureKind.measureCount and measure != ast.MeasureKind.measureLength then return typed.clone()
+	return typed.clamp(Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount)))
+end 'lengthBounded'
 
 // rangeKnownCount is the span the state knows of the count at place, or the type's of the call e that reads it where nothing
 // narrowed it.
@@ -575,7 +613,7 @@ function rangeKnownCount(mutates r Ranges, p ast.Project, ms ast.ModuleState, e 
 			none then break
 		end 'known'
 	end 'live'
-	return rangeTyped(r, p: p, ms: ms, e: e)
+	return lengthBounded(r, e: e, typed: rangeTyped(r, p: p, ms: ms, e: e))
 end 'rangeKnownCount'
 
 // rangeAsyncCall analyses the arguments of the call an async call starts, which it evaluates as the call would: it fails

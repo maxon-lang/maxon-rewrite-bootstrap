@@ -134,7 +134,7 @@ end 'decimalText'
 
 function entryDecimalLength(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let text = decimalText(vm, f: f, x: x, at: 0)
-	giveNum(vm, x: x, n: try text.byteLength() as ir.Word otherwise panic("interp: a text past a word"))
+	giveNum(vm, x: x, n: text.byteLength() as ir.Word)
 end 'entryDecimalLength'
 
 // The entries of the String an interpolation builds, and of one it appends to, take the String they are given over and give
@@ -354,18 +354,14 @@ function arrayCount(mutates vm Vm, o Count) returns ir.Word throws Halt
 	let live = try live(vm, o: o, what: "a length")
 	raceStructure(vm, o: live, write: false)
 	let data = vm.h.oData[live]
-	if vm.h.oKind[live] == kindArray 'words'
-		return try vm.h.elements[data].count() as ir.Word otherwise panic("interp: an array past a word")
-	end 'words'
-	if vm.h.oKind[live] == kindBytes 'bytes'
-		return try vm.h.buffers[data].count() as ir.Word otherwise panic("interp: a buffer past a word")
-	end 'bytes'
+	if vm.h.oKind[live] == kindArray then return vm.h.elements[data].count() as ir.Word
+	if vm.h.oKind[live] == kindBytes then return vm.h.buffers[data].count() as ir.Word
 	panic("interp: a length of an array reads {objectText(vm, o: live)}")
 end 'arrayCount'
 
 function stringByteCount(mutates vm Vm, o Count) returns ir.Word throws Halt
 	let at = try textIndex(vm, o: o, what: "a string byteLength")
-	return try vm.h.texts[at].byteLength() as ir.Word otherwise panic("interp: a string past a word")
+	return vm.h.texts[at].byteLength() as ir.Word
 end 'stringByteCount'
 
 function execBounds(mutates vm Vm, x ir.Instr)

@@ -46,7 +46,7 @@ function fromNameOfCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let payloads = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].payload.count()
 	let args = ast.callExprArgsRef(ms.tree(), id: call)
 	let given = ms.tree().listLen(args)
-	if given != (try payloads + 1 otherwise panic("a payload count overflows")) 'arity'
+	if given != (payloads + 1) 'arity'
 		failAt(c, p: p, ms: ms, node: call, code: diag.errCallArgCountMismatch, msg: "wrong argument count: 'case '{ast.typeEntry(ms.types, reads: p.types, t: orig).cases[caseIndex].name}' requires {payloads} associated value(s)'", errs: errs)
 		return ast.noType
 	end 'arity'

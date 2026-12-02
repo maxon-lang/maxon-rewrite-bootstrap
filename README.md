@@ -4230,8 +4230,18 @@ read at the start plus a scaled index inside it (`blockOff + 64 <= bytes.count()
 `wi < 16`: the index lies no further above `blockOff` than the span of the added part reaches), and a `requires at <=
 text.byteLength() - 8` of the function that reads. A String's `byteLength()` is followed as an array's `count()` is (the `Measure` column of its row, `isMeasuredType`
 of a String, and `lowerPlace` reading the column in place of a method's name), so a `requires` line may state it (`E3975` before),
-and `x.byteLength() - 1` after a guard, or a sum with a byte length, needs no `try`. The requirement is one that takes the width
+and `x.byteLength() - 1` after a guard, or a sum with a byte length, needs no `try`. A held `s.startsWith("…")` or
+`s.endsWith("…")` of a plain literal puts the byte length of `s` at least the literal's (`rangeNarrowAffix`), so
+`if text.endsWith("\n") then text.sliceBytes(0, endPos: text.byteLength() - 1)` needs none either. The requirement is one that takes the width
 of its row (`requiresRoom`, `Width`: argument 0 plus the width at most the count), which a later write of a word reuses.
+Every count and length a door gives lies below 2^62, whatever its type says (`Count` is `int(0 to u64.max)`): a count is of
+elements a buffer holds, a byte at least each, and no 64-bit target addresses 2^62 bytes (`check.maxElementCount`). The
+analysis knows it of the count of a collection it follows as a place, and of the result of every call whose row reads a count
+or a length (`Measure` `count`, or `length` for `String.count()`, `Character.byteLength()` and a view's `count()`), whatever
+the receiver is (`lengthBounded`), so a sum of a length and a small offset, or of two lengths, needs no `try`, as
+`name().byteLength() + 2` or `i + 2` after `if i < text.count()`. A collection of the program or the library states its bound in
+the type its count returns, as maxon's `Map.count()` returns `EntryCount`, `int(0 to 9223372036854775808) implements Count`
+(see "Where it differs from Maxon").
 A read inside a String that holds its bytes in its two words (up to 15 bytes) reads them from the frame box that `strbytes`
 spills them to, which a loop does once, before it.
 
@@ -8429,6 +8439,10 @@ their rule).
   a `panic`, a `Process.exit` (which maxon's library has none of) or a call of another such function, of the module or of
   another, a call in any form ends its block, and such a call can be an `otherwise`'s value, where maxon has no spelling
   for a fallback that ends the process (see "Calls that never come back").
+- **A length lies below a buffer's real limit.** A count or a length that a built-in door gives (`count()`, `byteLength()`,
+  a view's `count()`) is proven below 2^62, the count no buffer reaches, though its type stays maxon's `Count`
+  (`int(0 to u64.max)`), so arithmetic on it that cannot pass that limit needs no `try` where maxon's needs one. The types
+  are maxon's; only what the range analysis proves differs (see "Words of bytes").
 - **There is no identity operator.** maxon's `a is b` and `a is not b` are not in the grammar, so after an operand `is`
   is a syntax error (`E2010`). A value has one owner here, so whether two names stand for one object says nothing a
   program can use; compare the values instead (`==`, or the fields of a record).

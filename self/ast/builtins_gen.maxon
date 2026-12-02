@@ -2118,6 +2118,7 @@ export enum MeasureKind
 	measureNone
 	measureCount
 	measureIsEmpty
+	measureLength
 end 'MeasureKind'
 
 // intrinsicMeasure is what a call of an intrinsic reads of its receiver's count.
@@ -2252,22 +2253,18 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrStringCodepoints or
 		intrStringUtf16 or
 		intrByteViewCreateIterator or
-		intrByteViewCount or
 		intrByteIteratorCurrent or
 		intrByteIteratorAdvance or
 		intrCodepointViewCreateIterator or
-		intrCodepointViewCount or
 		intrCodepointIteratorCurrent or
 		intrCodepointIteratorAdvance or
 		intrUtf16ViewCreateIterator or
-		intrUtf16ViewCount or
 		intrUtf16IteratorCurrent or
 		intrUtf16IteratorAdvance or
 		intrStringIsEmpty or
 		intrStringIsAscii or
 		intrStringHasSingleByteGraphemes or
 		intrStringEquals or
-		intrStringCount or
 		intrStringContains or
 		intrStringStartsWith or
 		intrStringEndsWith or
@@ -2282,7 +2279,6 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrStringReplaceFirst or
 		intrStringToLower or
 		intrStringToUpper or
-		intrCharacterByteLength or
 		intrCharacterBytes or
 		intrCharacterCodepoints or
 		intrCharacterCodepoint or
@@ -2655,6 +2651,11 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrStringByteLength gives MeasureKind.measureCount
 		intrArrayIsEmpty or
 		intrArrayViewIsEmpty gives MeasureKind.measureIsEmpty
+		intrByteViewCount or
+		intrCodepointViewCount or
+		intrUtf16ViewCount or
+		intrStringCount or
+		intrCharacterByteLength gives MeasureKind.measureLength
 	end 'op'
 end 'intrinsicMeasure'
 

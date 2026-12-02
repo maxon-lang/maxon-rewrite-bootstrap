@@ -13,7 +13,7 @@
 	export typealias AesGcmKeyBlock = FixedArray with Byte
 
 	export function aesGcmHardwareKeys(schedule AesSchedule) returns AesGcmKeyBlock
-		var keys = AesGcmKeyBlock.create(try aesGcmHardwareTableBytes + (schedule.count() shr aesGcmHardwareScheduleHalfShift) otherwise panic("out of range"))
+		var keys = AesGcmKeyBlock.create(aesGcmHardwareTableBytes + (schedule.count() shr aesGcmHardwareScheduleHalfShift))
 		__Builtins.aesGcmInit(keys, schedule)
 		return keys
 	end 'aesGcmHardwareKeys'

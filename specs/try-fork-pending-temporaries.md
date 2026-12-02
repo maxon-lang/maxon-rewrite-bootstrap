@@ -228,7 +228,7 @@ function consume(argv StrArray, n Integer) returns Integer throws Boom
 	if n > 100 'big'
 		throw Boom.bad
 	end 'big'
-	return try (argv.count() as Integer) + n otherwise panic("out of range")
+	return (argv.count() as Integer) + n
 end 'consume'
 
 function run(n Integer) returns Integer
@@ -264,7 +264,7 @@ function consume(argv StrArray, n Integer) returns Integer throws Boom
 	if n > 100 'big'
 		throw Boom.bad
 	end 'big'
-	return try (argv.count() as Integer) + n otherwise panic("out of range")
+	return (argv.count() as Integer) + n
 end 'consume'
 
 function run(n Integer) returns Integer throws Boom
@@ -305,7 +305,7 @@ function consume(argv StrArray, n Integer) returns Integer throws Boom
 	if n > 100 'big'
 		throw Boom.bad
 	end 'big'
-	return try (argv.count() as Integer) + n otherwise panic("out of range")
+	return (argv.count() as Integer) + n
 end 'consume'
 
 function run(limit Integer) returns Integer

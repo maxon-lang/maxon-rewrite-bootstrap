@@ -5214,7 +5214,7 @@ service Store
 
 	export function keep(mutates self, s String) returns Integer
 		self.n = try self.n + 1 otherwise panic("out of range")
-		return try s.byteLength() as Integer otherwise panic("out of range")
+		return s.byteLength()
 	end 'keep'
 end 'Store'
 
@@ -6054,7 +6054,7 @@ service Svc
 		for x in xs 'each'
 			print("svc {x}\n")
 		end 'each'
-		return try xs.count() as Integer otherwise panic("out of range")
+		return xs.count()
 	end 'take'
 end 'Svc'
 
@@ -6105,7 +6105,7 @@ service Svc
 	export function keep(mutates self, s String) returns Integer
 		self.last = s.clone()
 		print("svc {self.last}\n")
-		return try self.last.byteLength() as Integer otherwise panic("out of range")
+		return self.last.byteLength() as Integer
 	end 'keep'
 end 'Svc'
 
@@ -6145,7 +6145,7 @@ service Svc
 	export function keep(mutates self, s String) returns Integer
 		self.last = s.clone()
 		print("svc {self.last}\n")
-		return try self.last.byteLength() as Integer otherwise panic("out of range")
+		return self.last.byteLength() as Integer
 	end 'keep'
 end 'Svc'
 
@@ -6187,7 +6187,7 @@ service Svc
 	end 'create'
 
 	export function take(s String) returns Integer
-		return try s.byteLength() as Integer otherwise panic("out of range")
+		return s.byteLength() as Integer
 	end 'take'
 end 'Svc'
 
@@ -8078,7 +8078,7 @@ service Meter
 	end 'create'
 
 	export function measure(s String) returns Integer
-		return try s.count() as Integer otherwise panic("out of range")
+		return s.count() as Integer
 	end 'measure'
 end 'Meter'
 
@@ -8109,7 +8109,7 @@ service Meter
 	end 'create'
 
 	export function measure(s String) returns Integer
-		return try s.byteLength() as Integer otherwise panic("out of range")
+		return s.byteLength() as Integer
 	end 'measure'
 end 'Meter'
 
@@ -8234,7 +8234,7 @@ service Meter
 	end 'create'
 
 	export function measure(s String) returns Integer
-		return try s.byteLength() as Integer otherwise panic("out of range")
+		return s.byteLength() as Integer
 	end 'measure'
 end 'Meter'
 
@@ -8295,12 +8295,12 @@ end 'Doc'
 function noteLength(n Note) returns Integer
 	return match n 'length'
 		blank gives 0
-		written(body) gives try body.count() as Integer otherwise panic("out of range")
+		written(body) gives body.count() as Integer
 	end 'length'
 end 'noteLength'
 
 function digest(d Doc) returns Integer
-	var total = try d.title.count() as Integer otherwise panic("out of range")
+	var total = d.title.count() as Integer
 	for t in d.tags 'each'
 		total = try total + (t.text.count() as Integer) otherwise panic("out of range")
 	end 'each'
@@ -8385,7 +8385,7 @@ service Tally
 	end 'create'
 
 	export function take(mutates self, consumes t Tree)
-		var read = try t.name.count() as Integer otherwise panic("out of range")
+		var read = t.name.count() as Integer
 		for leaf in t.leaves 'each'
 			read = try read + (leaf.text.count() as Integer) otherwise panic("out of range")
 		end 'each'
@@ -8597,7 +8597,7 @@ service Svc
 
 	export function look(consumes target Pair) returns Integer
 		print("service reads {target.right.n}\n")
-		return try target.right.cells.count() as Integer otherwise panic("out of range")
+		return target.right.cells.count() as Integer
 	end 'look'
 end 'Svc'
 
@@ -8665,7 +8665,7 @@ service Svc
 
 	export function look(consumes target Pair) returns Integer
 		print("service reads {target.right.n}\n")
-		return try target.right.cells.count() as Integer otherwise panic("out of range")
+		return target.right.cells.count() as Integer
 	end 'look'
 end 'Svc'
 
@@ -12534,7 +12534,7 @@ service Store
 
 	export function keep(mutates self, s String) returns Integer
 		self.n = try self.n + 1 otherwise panic("out of range")
-		return try s.byteLength() as Integer otherwise panic("out of range")
+		return s.byteLength() as Integer
 	end 'keep'
 end 'Store'
 
@@ -13373,7 +13373,7 @@ service Reader
 
 	export function read() returns Integer
 		let line = "hello"
-		return try line.count() as Integer otherwise panic("out of range")
+		return line.count() as Integer
 	end 'read'
 end 'Reader'
 
@@ -13404,7 +13404,7 @@ service Box uses T
 
 	export function label() returns Integer
 		let text = "boxed"
-		return try text.count() as Integer otherwise panic("out of range")
+		return text.count() as Integer
 	end 'label'
 end 'Box'
 
@@ -13437,7 +13437,7 @@ service Inner
 
 	export function read() returns Integer
 		let line = "hello"
-		return try line.count() as Integer otherwise panic("out of range")
+		return line.count() as Integer
 	end 'read'
 end 'Inner'
 
@@ -19736,7 +19736,7 @@ type Pool uses T
 	end 'add'
 
 	function launch() returns Whole
-		let w = spawn Worker.create("a label long enough to be a heap string", extra: try self.jobs.count() as Whole otherwise panic("out of range"))
+		let w = spawn Worker.create("a label long enough to be a heap string", extra: self.jobs.count() as Whole)
 		let n = try await w.total() otherwise panic("the worker is running")
 		w.handle.shutdown()
 		w.wait()

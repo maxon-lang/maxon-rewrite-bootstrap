@@ -2821,14 +2821,14 @@ function measure(n Integer) returns (Integer, Integer)
 	let a = "a{n}"
 	let b = "bb{n}"
 	if n == 1 'one'
-		return (n, try a.byteLength() as Integer otherwise panic("out of range"))
+		return (n, a.byteLength() as Integer)
 	end 'one'
 	let c = "ccc{n}"
 	if n == 2 'two'
-		return (n, try b.byteLength() as Integer otherwise panic("out of range"))
+		return (n, b.byteLength() as Integer)
 	end 'two'
 	if n == 3 'three'
-		return (n, try c.byteLength() as Integer otherwise panic("out of range"))
+		return (n, c.byteLength() as Integer)
 	end 'three'
 	print("{a} {b} {c}\n")
 	return (0, try (a.byteLength() + b.byteLength() + c.byteLength()) as Integer otherwise panic("out of range"))

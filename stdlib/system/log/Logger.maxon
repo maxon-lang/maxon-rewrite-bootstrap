@@ -50,7 +50,7 @@ public type LogLevelTable
 	end 'extends'
 
 	function width() returns Count
-		return try self.ids.count() + 1 otherwise panic("LogLevelTable: a row past a word")
+		return self.ids.count() + 1
 	end 'width'
 
 	function groupCount() returns Count

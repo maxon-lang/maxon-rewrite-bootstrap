@@ -5621,7 +5621,7 @@ type Inner uses P
 	let s as String
 
 	function tag() returns Integer
-		return try s.count() as Integer otherwise panic("out of range")
+		return s.count()
 	end 'tag'
 
 	static function create(p P, s String) returns Self where P implements Copyable
@@ -5656,7 +5656,6 @@ error E3005: <fragment>:22:13: argument type mismatch for 's': expected 'String'
 ```
 
 <!-- test: error.opaque-type-parameter-at-a-concrete-aggregate-argument-of-a-plain-function -->
-<!-- positions: moved -->
 The same rule with no generic in the CALLEE at all — a plain `takeText(s String)` reached from inside a
 generic body. It is the wider shape and the one that shows the rule is not about the callee's own
 instance: the argument door alone decides it.
@@ -5664,7 +5663,7 @@ instance: the argument door alone decides it.
 typealias Integer = int(i64.min to i64.max)
 
 function takeText(s String) returns Integer
-	return try s.count() as Integer otherwise panic("out of range")
+	return s.count()
 end 'takeText'
 
 type Outer uses T
@@ -5706,7 +5705,7 @@ type Inner uses P
 	let s as String
 
 	function tag() returns Integer
-		return try s.count() as Integer otherwise panic("out of range")
+		return s.count()
 	end 'tag'
 
 	static function create(p P, s String) returns Self where P implements Copyable
@@ -5776,7 +5775,6 @@ error E3005: <fragment>:8:3: Cannot return 'type parameter' from function declar
 ```
 
 <!-- test: error.opaque-type-parameter-at-a-boxed-union-argument-explains-itself -->
-<!-- positions: moved -->
 A boxed UNION formal carries a NOMINAL identity, so this pairing is refused by the argument door's identity
 arm and never reaches the tag rule at all. It is pinned because the READER is
 the same reader: one fault gets one explanation, so the identity arm quotes the same tail the tag arm does
@@ -5792,7 +5790,7 @@ end 'Message'
 function takeMsg(m Message) returns Integer
 	return match m 'm'
 		silent gives 1
-		text(b) gives try b.count() as Integer otherwise panic("out of range")
+		text(b) gives b.count()
 	end 'm'
 end 'takeMsg'
 

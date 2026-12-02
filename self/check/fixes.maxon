@@ -407,7 +407,7 @@ function isTriedBinding(text String, tried ast.Extent) returns bool
 	let head = table.blankTrimmed(text.sliceBytes(offsetPast(begin, by: indentWidth(text, begin: begin)), endPos: tried.begin as Count), fromStart: true, fromEnd: true)
 	let prefix = "{letKeyword} {hoistBase}"
 	if not head.startsWith(prefix) or not head.endsWith(" =") then return false
-	let digits = head.sliceBytes(prefix.byteLength(), endPos: try head.byteLength() - 2 otherwise panic("fixes: a binding shorter than its equals sign"))
+	let digits = head.sliceBytes(prefix.byteLength(), endPos: head.byteLength() - 2)
 	if digits.byteLength() == 0 then return false
 	for i in 0 upto digits.byteLength() 'each'
 		let b = digits.byteAt(i)
@@ -980,7 +980,7 @@ export function borrowedResultFix(t ast.Tree, method ast.NodeID) returns diag.Fi
 	let written = "{returnsKeyword} "
 	var at = t.startOf(method) as Count
 	while at < t.text.byteLength() and t.text.byteAt(at) != newlineByte 'scan'
-		let past = try at + written.byteLength() otherwise panic("fixes: an offset past a module")
+		let past = at + written.byteLength()
 		if past <= t.text.byteLength() and t.text.sliceBytes(at, endPos: past) == written 'returns'
 			var edits = diag.FixEdits.create(0)
 			edits.push(diag.FixEdit.insert(t.module, at: at32(past), text: "{borrowedKeyword} "))
@@ -1039,7 +1039,7 @@ export function toStringFix(t ast.Tree, call ast.NodeID) returns diag.Fix
 	if not callText.endsWith(tail) then return diag.Fix.none()
 	var text = table.blankTrimmed(callText.sliceBytes(0, endPos: try callText.byteLength() - tail.byteLength() otherwise panic("fixes: a short call")), fromStart: false, fromEnd: true)
 	if not text.endsWith(".") then return diag.Fix.none()
-	text = table.blankTrimmed(text.sliceBytes(0, endPos: try text.byteLength() - 1 otherwise panic("fixes: an empty receiver")), fromStart: false, fromEnd: true)
+	text = table.blankTrimmed(text.sliceBytes(0, endPos: text.byteLength() - 1), fromStart: false, fromEnd: true)
 	var written = "\"\{{text}\}\""
 	if extent.begin > 0 and t.text.byteAt((extent.begin as Count) - 1) == openBraceByte and (extent.until as Count) < t.text.byteLength() and t.text.byteAt(extent.until as Count) == closeBraceByte 'part'
 		written = text.clone()

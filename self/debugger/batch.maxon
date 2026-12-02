@@ -18,7 +18,7 @@ end 'batchCommands'
 function splitCommands(spelling String) returns StringArray
 	var commands = StringArray.create(0)
 	var start = 0 as Count
-	let limit = try spelling.byteLength() + 1 otherwise spelling.byteLength()
+	let limit = spelling.byteLength() + 1
 	for i in 0 upto limit 'bytes'
 		if i == spelling.byteLength() or spelling.byteAt(i) == 59 'end'
 			let piece = table.blankTrimmed(spelling.sliceBytes(start, endPos: i), fromStart: true, fromEnd: true)

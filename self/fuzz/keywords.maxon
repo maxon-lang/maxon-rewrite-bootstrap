@@ -127,7 +127,7 @@ function textPosition(text String, needle String) returns table.Option with Coun
 	if text.byteLength() < n then return table.Option.none
 	let last = (text.byteLength() - n) as Count
 	for at in 0 to last 'scan'
-		let finish = try at + n otherwise panic("fuzz: a needle past memory")
+		let finish = at + n
 		if text.sliceBytes(at, endPos: finish) == needle then return table.Option.some(at)
 	end 'scan'
 	return table.Option.none
@@ -169,7 +169,7 @@ function mentions(text String, name String) returns bool
 	if text.byteLength() < n then return false
 	let last = (text.byteLength() - n) as Count
 	for at in 0 to last 'scan'
-		let finish = try at + n otherwise panic("fuzz: a name past memory")
+		let finish = at + n
 		if text.sliceBytes(at, endPos: finish) == name 'candidate'
 			var before = false
 			if at > 0 then before = isWordByte(text.byteAt(at - 1))

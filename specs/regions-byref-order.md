@@ -6257,7 +6257,7 @@ A `mutable` position lends its cell only if the callee writes the parameter. `lo
 typealias Tally = int(0 to u64.max)
 
 function look(mutates a String, b String) returns Tally
-	return try (a.byteLength() as Tally) + (b.byteLength() as Tally) otherwise panic("out of range")
+	return (a.byteLength() as Tally) + (b.byteLength() as Tally)
 end 'look'
 
 function main() returns ExitCode
@@ -6395,7 +6395,7 @@ function pong(mutates a String, b String, again bool) returns Tally
 	if again 'forward'
 		return ping(a, b: b, again: false)
 	end 'forward'
-	return try (a.byteLength() as Tally) + (b.byteLength() as Tally) otherwise panic("out of range")
+	return (a.byteLength() as Tally) + (b.byteLength() as Tally)
 end 'pong'
 
 function main() returns ExitCode
@@ -6421,7 +6421,7 @@ function pong(mutates a String, b String, again bool) returns Tally
 	if again 'forward'
 		return ping(a, b: b, again: false)
 	end 'forward'
-	return try (a.byteLength() as Tally) + (b.byteLength() as Tally) otherwise panic("out of range")
+	return (a.byteLength() as Tally) + (b.byteLength() as Tally)
 end 'pong'
 
 function ping(mutates a String, b String, again bool) returns Tally
@@ -6516,7 +6516,7 @@ A call through a function value knows no body, so a `mutable` position counts as
 typealias Tally = int(0 to u64.max)
 
 function look(mutates a String, b String) returns Tally
-	return try (a.byteLength() as Tally) + (b.byteLength() as Tally) otherwise panic("out of range")
+	return (a.byteLength() as Tally) + (b.byteLength() as Tally)
 end 'look'
 
 function main() returns ExitCode
@@ -6549,7 +6549,7 @@ type Plain implements Looker
 	end 'create'
 
 	function look(mutates a String, b String) returns Tally
-		return try (a.byteLength() as Tally) + (b.byteLength() as Tally) otherwise panic("out of range")
+		return (a.byteLength() as Tally) + (b.byteLength() as Tally)
 	end 'look'
 end 'Plain'
 
@@ -6575,7 +6575,7 @@ The written fact crosses files: the callee's file is parsed apart from the calle
 ```maxon
 // --- file: lib/look.maxon
 export function look(mutates a String, b String)
-	print("{try a.byteLength() + b.byteLength() otherwise panic("out of range")}\n")
+	print("{a.byteLength() + b.byteLength()}\n")
 end 'look'
 
 // --- file: app/main.maxon

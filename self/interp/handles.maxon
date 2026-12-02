@@ -127,9 +127,7 @@ function entryFileWrite(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		word = caseWord(ast.errorFileWriteFailed)
 	end 'unread'
 	try errorWord(vm, f: f, x: x, word: word)
-	if word == 0 'written'
-		giveNum(vm, x: x, n: try added.count() as ir.Word otherwise panic("interp: a buffer's length past a word"))
-	end 'written'
+	if word == 0 then giveNum(vm, x: x, n: added.count() as ir.Word)
 end 'entryFileWrite'
 
 function entryFileSync(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt

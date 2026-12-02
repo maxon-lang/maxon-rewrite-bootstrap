@@ -28,7 +28,7 @@ function main() returns ExitCode
 	for step in 0 upto 4000 'steps'
 		seed = next(seed)
 		let op = (seed / 65536) mod 8
-		let at = try (seed / 8) mod (try model.count() + 1 otherwise panic("a count past a word")) otherwise 0
+		let at = (seed / 8) mod (model.count() + 1)
 		if op == 0 or op == 1 'append'
 			l.append(step)
 			model.push(step)

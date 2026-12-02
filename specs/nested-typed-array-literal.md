@@ -352,7 +352,7 @@ typealias B = Array with Integer
 typealias Rows = Array with A
 
 function width(rows Rows) returns Integer
-	return try rows.count() as Integer otherwise panic("out of range")
+	return rows.count() as Integer
 end 'width'
 
 function main() returns ExitCode
@@ -404,7 +404,7 @@ typealias A = Array with Integer
 typealias Rows = Array with A
 
 function width(rows Rows) returns Integer
-	return try rows.count() as Integer otherwise panic("out of range")
+	return rows.count() as Integer
 end 'width'
 
 function main() returns ExitCode
@@ -446,7 +446,7 @@ type Holder
 end 'Holder'
 
 function width(table Table) returns Integer
-	return try table.count() as Integer otherwise panic("out of range")
+	return table.count() as Integer
 end 'width'
 
 function make() returns Table
@@ -484,7 +484,7 @@ type Holder
 end 'Holder'
 
 function width(rows Rows) returns Integer
-	return try rows.count() as Integer otherwise panic("out of range")
+	return rows.count() as Integer
 end 'width'
 
 function make(first Ints) returns Rows

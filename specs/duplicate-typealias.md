@@ -808,7 +808,7 @@ export typealias Integer = int(i64.min to i64.max)
 export typealias Tallies = Array with Integer
 
 export function countA(xs Tallies) returns Integer
-	return try xs.count() as Integer otherwise panic("out of range")
+	return xs.count()
 end 'countA'
 
 // --- file: beta/b.maxon
@@ -845,7 +845,7 @@ export typealias Tally = int(0 to 1000)
 export typealias Tallies = Array with Tally
 
 export function sizeA(t alpha.Tallies) returns Integer
-	return try t.count() as Integer otherwise panic("out of range")
+	return t.count()
 end 'sizeA'
 
 // --- file: beta/b.maxon
@@ -854,7 +854,7 @@ export typealias Tiny = int(0 to 5)
 export typealias Tallies = Array with Tiny
 
 export function sizeB(t beta.Tallies) returns alpha.Integer
-	return try t.count() as alpha.Integer otherwise panic("out of range")
+	return t.count()
 end 'sizeB'
 
 // --- file: main.maxon

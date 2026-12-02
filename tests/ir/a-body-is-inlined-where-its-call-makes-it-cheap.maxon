@@ -34,7 +34,7 @@ end 'wordOf'
 function readFours(bytes ByteArray) returns Word
 	var sum = 0 as Word
 	for at in 0 upto bytes.count() / 4 'words'
-		sum = sum xor wordOf(bytes, at: try at * 4 otherwise 0, width: 4)
+		sum = sum xor wordOf(bytes, at: at * 4, width: 4)
 	end 'words'
 	return sum
 end 'readFours'

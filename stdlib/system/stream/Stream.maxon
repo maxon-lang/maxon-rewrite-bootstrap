@@ -140,7 +140,7 @@ public type StreamReader uses Source where Source implements ByteSource
 			let last = length - 1
 			if self.backlog.byteAt(last) == CarriageReturn 'carriageReturn'
 				textLength = last
-				skipping = try skipping + 1 otherwise panic("StreamReader.lineOf: a line ending past a position")
+				skipping = skipping + 1
 			end 'carriageReturn'
 		end 'mayEndInCarriageReturn'
 		return String.from(self.backlog.take(textLength, skipping: skipping))

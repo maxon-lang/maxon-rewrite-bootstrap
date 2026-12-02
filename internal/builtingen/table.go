@@ -703,7 +703,8 @@ type function struct {
 	// its receiver changes the count in a way nothing is known of, and any other row keeps it; so an omission costs a
 	// proof and never soundness. A row that does not mutate its receiver may not say it changes the count.
 	Count string
-	// Measure is what the call reads of the receiver's count, one of measures: its value, or whether it is 0.
+	// Measure is what the call reads of the receiver's count, one of measures: its value, whether it is 0, or a length of
+	// the receiver that the analysis does not follow as a place but knows lies below the count any buffer reaches.
 	Measure string
 	// Width is how many elements the access covers from its argument 0 on, which requiresRoom needs inside the count: a word
 	// read of 8 bytes needs argument 0 + 8 at most the count. Left out it is 1, the one element that the other requirements
@@ -749,13 +750,14 @@ const (
 	measureNone    = "none"
 	measureCount   = "count"
 	measureIsEmpty = "isEmpty"
+	measureLength  = "length"
 )
 
 // requirements, countEffects and measures are the values of the columns, in the order of their enums.
 var (
 	requirements = []string{requiresNone, requiresIndexBelow, requiresNonEmpty, requiresRoom, requiresRange}
 	countEffects = []string{countKeep, countGrow, countGrowOne, countShrink, countShrinkOne, countChange}
-	measures     = []string{measureNone, measureCount, measureIsEmpty}
+	measures     = []string{measureNone, measureCount, measureIsEmpty, measureLength}
 )
 
 // synthesizedIntrinsics are what the methods that the checker gives a declaration of the program lower to, which no row
@@ -1305,15 +1307,15 @@ var tableFunctions = []function{
 	{Owner: "String", Name: "codepoints", Result: "CodepointView", Intrinsic: "StringCodepoints"},
 	{Owner: "String", Name: "utf16", Result: "Utf16View", Intrinsic: "StringUtf16"},
 	{Owner: "ByteView", Name: "createIterator", Result: "ByteIterator", Throws: "IterationError", Intrinsic: "ByteViewCreateIterator"},
-	{Owner: "ByteView", Name: "count", Result: "Count", Intrinsic: "ByteViewCount"},
+	{Owner: "ByteView", Name: "count", Result: "Count", Intrinsic: "ByteViewCount", Measure: measureLength},
 	{Owner: "ByteIterator", Name: "current", Result: "Byte", Intrinsic: "ByteIteratorCurrent"},
 	{Owner: "ByteIterator", Name: "advance", Self: "mutates", Throws: "IterationError", Intrinsic: "ByteIteratorAdvance"},
 	{Owner: "CodepointView", Name: "createIterator", Result: "CodepointIterator", Throws: "IterationError", Intrinsic: "CodepointViewCreateIterator"},
-	{Owner: "CodepointView", Name: "count", Result: "Count", Intrinsic: "CodepointViewCount"},
+	{Owner: "CodepointView", Name: "count", Result: "Count", Intrinsic: "CodepointViewCount", Measure: measureLength},
 	{Owner: "CodepointIterator", Name: "current", Result: "Codepoint", Intrinsic: "CodepointIteratorCurrent"},
 	{Owner: "CodepointIterator", Name: "advance", Self: "mutates", Throws: "IterationError", Intrinsic: "CodepointIteratorAdvance"},
 	{Owner: "Utf16View", Name: "createIterator", Result: "Utf16Iterator", Throws: "IterationError", Intrinsic: "Utf16ViewCreateIterator"},
-	{Owner: "Utf16View", Name: "count", Result: "Count", Intrinsic: "Utf16ViewCount"},
+	{Owner: "Utf16View", Name: "count", Result: "Count", Intrinsic: "Utf16ViewCount", Measure: measureLength},
 	{Owner: "Utf16Iterator", Name: "current", Result: "CodeUnit16", Intrinsic: "Utf16IteratorCurrent"},
 	{Owner: "Utf16Iterator", Name: "advance", Self: "mutates", Throws: "IterationError", Intrinsic: "Utf16IteratorAdvance"},
 	{Owner: "String", Name: "isEmpty", Result: "Bool", Intrinsic: "StringIsEmpty"},
@@ -1326,7 +1328,7 @@ var tableFunctions = []function{
 	{Owner: "String", Name: "equals", Params: []string{"other String"}, Result: "Bool", Intrinsic: "StringEquals"},
 	// append moves the string to a new one, joined, and stores that in the receiver's place.
 	// count and every position in a string are of grapheme clusters; startIndex, endIndex and the searches give a StringIndex.
-	{Owner: "String", Name: "count", Result: "Count", Intrinsic: "StringCount"},
+	{Owner: "String", Name: "count", Result: "Count", Intrinsic: "StringCount", Measure: measureLength},
 	{Owner: "String", Name: "contains", Params: []string{"needle String"}, Result: "Bool", Intrinsic: "StringContains"},
 	{Owner: "String", Name: "startsWith", Params: []string{"prefix String"}, Result: "Bool", Intrinsic: "StringStartsWith"},
 	{Owner: "String", Name: "endsWith", Params: []string{"suffix String"}, Result: "Bool", Intrinsic: "StringEndsWith"},
@@ -1345,7 +1347,7 @@ var tableFunctions = []function{
 	{Owner: "String", Name: "toUpper", Result: "String", Intrinsic: "StringToUpper"},
 	// A Character's members that read its bytes, which are maxon's: equality and order are of the bytes, and codepoint decodes the
 	// first code point of the cluster.
-	{Owner: "Character", Name: "byteLength", Result: "Count", Intrinsic: "CharacterByteLength"},
+	{Owner: "Character", Name: "byteLength", Result: "Count", Intrinsic: "CharacterByteLength", Measure: measureLength},
 	// bytes and codepoints are views of a String of the character's bytes, as maxon's are of its toString(), which the
 	// interpolation "{c}" is here.
 	{Owner: "Character", Name: "bytes", Result: "ByteView", Intrinsic: "CharacterBytes"},

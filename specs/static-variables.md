@@ -2154,7 +2154,7 @@ typealias Names = Array with Integer
 let sharedEmptyNames = Names.create(0)
 
 function describe(names Names = sharedEmptyNames) returns Integer
-	return try names.count() as Integer otherwise panic("out of range")
+	return names.count()
 end 'describe'
 
 function main() returns ExitCode
@@ -2186,7 +2186,7 @@ function shared() returns frozen with Names
 end 'shared'
 
 function describe(names Names = thaw(shared())) returns Integer
-	return try names.count() as Integer otherwise panic("out of range")
+	return names.count()
 end 'describe'
 
 function main() returns ExitCode

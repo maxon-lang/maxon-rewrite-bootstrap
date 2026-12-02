@@ -122,7 +122,7 @@ export type ModuleTables
 
 	// partCount is how many parts the tables have, which is how many a read looks through.
 	export function partCount() returns Count
-		return try sealed.count() + open.count() otherwise panic("more parts than memory")
+		return sealed.count() + open.count()
 	end 'partCount'
 
 	// part is the part at k, sealed or open.

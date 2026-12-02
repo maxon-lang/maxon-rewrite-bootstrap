@@ -1439,7 +1439,7 @@ typealias Integer = int(i64.min to i64.max)
 
 function main() returns ExitCode
 	let word = "a word padded long enough to heap allocate {1}"
-	let f = function() gives try word.byteLength() as Integer otherwise panic("out of range")
+	let f = function() gives word.byteLength() as Integer
 	print("{word}\n")
 	return try f() as ExitCode otherwise panic("out of range")
 end 'main'
@@ -1462,7 +1462,7 @@ function main() returns ExitCode
 	let word = "a word padded long enough to heap allocate {1}"
 	var thunks = Thunks.create(0)
 	for i in 0 upto 2 'each'
-		thunks.push(function() gives try word.byteLength() as Integer otherwise panic("out of range"))
+		thunks.push(function() gives word.byteLength() as Integer)
 	end 'each'
 	return try thunks.count() as ExitCode otherwise panic("out of range")
 end 'main'
@@ -1491,7 +1491,7 @@ end 'Held'
 
 function main() returns ExitCode
 	let word = "a word padded long enough to heap allocate {1}"
-	let held = Held.create(word, measure: function() gives try word.byteLength() as Integer otherwise panic("out of range"))
+	let held = Held.create(word, measure: function() gives word.byteLength() as Integer)
 	return try held.size as ExitCode otherwise panic("out of range")
 end 'main'
 ```
@@ -2160,7 +2160,7 @@ end 'fill'
 function main() returns ExitCode
 	var word = "hello padded out long enough to heap allocate {1}"
 	fill(word, n: 2)
-	let peek = function() gives try word.byteLength() as Integer otherwise panic("out of range")
+	let peek = function() gives word.byteLength() as Integer
 	print("{peek()}\n")
 	return 0
 end 'main'
@@ -2405,7 +2405,7 @@ typealias Thunks = Array with Thunk
 
 function main() returns ExitCode
 	var thunks = Thunks.create(0)
-	thunks.push(function() gives try thunks.count() as Integer otherwise panic("out of range"))
+	thunks.push(function() gives thunks.count() as Integer)
 	return 0
 end 'main'
 ```

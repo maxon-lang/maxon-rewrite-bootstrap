@@ -281,7 +281,7 @@ function header(typeByte Byte, length Count) returns ByteArray
 end 'header'
 
 function sealed13(sealer Sealer, ivHex String, sequenceNumber Sequence, inner ByteArray) returns ByteArray
-	let additionalData = header(23, length: try inner.count() + 16 otherwise panic("out of range"))
+	let additionalData = header(23, length: inner.count() + 16)
 	var record = additionalData.clone()
 	record.append(sealer.seal(xorNonce(fromHex(ivHex), sequenceNumber: sequenceNumber), plaintext: inner, additionalData: additionalData))
 	return record

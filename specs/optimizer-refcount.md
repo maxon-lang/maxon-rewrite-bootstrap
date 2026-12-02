@@ -87,8 +87,8 @@ end 'make_point'
 
 function describe(s Shape) returns Integer
 	return match s 'innerDescribe'
-		circle(label) gives try label.count() as Integer otherwise panic("out of range")
-		square(label) gives try label.count() as Integer otherwise panic("out of range")
+		circle(label) gives label.count() as Integer
+		square(label) gives label.count() as Integer
 		blank gives 0
 	end 'innerDescribe'
 end 'describe'
@@ -98,7 +98,7 @@ function apply(f FnTypeAlias1, x Integer) returns Integer
 end 'apply'
 
 function names_total(arr StringArray) returns Integer
-	return try arr.count() as Integer otherwise panic("out of range")
+	return arr.count()
 end 'names_total'
 
 function row_total(arr IntArray) returns Integer
@@ -174,7 +174,7 @@ function main() returns ExitCode
 	total = try total + describe(shape3) otherwise panic("out of range")
 	// --- section 9: closure capturing a managed value ---
 	let prefix = "pfx_"
-	let builder = function(n Integer) gives try "{prefix}{n}".count() as Integer otherwise panic("out of range")
+	let builder = function(n Integer) gives "{prefix}{n}".count() as Integer
 	total = try total + apply(builder, x: 7) otherwise panic("out of range")
 	total = try total + apply(builder, x: 8) otherwise panic("out of range")
 	// --- section 10: for-in over managed elements, primitive body ---

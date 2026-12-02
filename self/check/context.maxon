@@ -724,7 +724,7 @@ let ownerInfix = " of '"
 // as it is.
 function memberPlace(place String, bare String) returns String
 	let lead = fieldPrefix.byteLength()
-	let at = try bare.byteLength() + ownerInfix.byteLength() otherwise panic("check: a place past memory")
+	let at = bare.byteLength() + ownerInfix.byteLength()
 	if bare.byteLength() <= lead or place.byteLength() <= at or place.sliceBytes(0, endPos: lead) != fieldPrefix or place.sliceBytes(bare.byteLength(), endPos: at) != ownerInfix 'other'
 		return place.clone()
 	end 'other'
@@ -780,7 +780,7 @@ function viewCopyOf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) 
 			let found = ast.exprEnd(t, e: e)
 			var until = 0 as Count
 			if found.isSome() then until = found.unwrap()
-			let wrote = try cloneMethod.byteLength() + 2 otherwise panic("check: a name past memory")
+			let wrote = cloneMethod.byteLength() + 2
 			let rt = ast.nodeType(c.typing, node: receiver)
 			if until >= wrote and rt != ast.noType and ast.typeKind(ms.types, reads: p.types, t: rt) == ast.TypeKind.builtinView 'view'
 				var edits = diag.FixEdits.create(0)

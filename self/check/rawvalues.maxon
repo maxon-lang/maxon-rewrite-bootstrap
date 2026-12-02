@@ -90,7 +90,7 @@ function refuseBackingField(mutates c Checker, p ast.Project, ms ast.ModuleState
 		return
 	end 'mistyped'
 	let kindWord = "union" if kindOfType(p, ms: ms, t: c.rawOwner) == ast.TypeKind.unionTy else "enum"
-	let caseName = c.constName.sliceBytes(try owner.byteLength() + 1 otherwise panic("a case name past the end of its constant"), endPos: c.constName.byteLength()).clone()
+	let caseName = c.constName.sliceBytes(owner.byteLength() + 1, endPos: c.constName.byteLength()).clone()
 	checkFail(c.modID, off: off, code: diag.errUnsupportedFeature, msg: diag.backingFieldUnwritten(field, structName: structName, caseName: caseName, kindWord: kindWord, typeName: owner), errs: errs)
 end 'refuseBackingField'
 

@@ -105,7 +105,7 @@ let slotWords = 2
 
 // slotsWords is how many words of the frame the IR's slots take, the first of the fixed slots.
 function slotsWords(f ir.IrFunction) returns Count
-	return try f.slots.count() * slotWords otherwise panic("backend: a frame past memory")
+	return f.slots.count() * slotWords
 end 'slotsWords'
 
 // slotDisp is where a slot of the IR's frame sits below the frame pointer: the slots are the first of the fixed slots,

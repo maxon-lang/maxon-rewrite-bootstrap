@@ -1351,7 +1351,7 @@ function lowerCaseList(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	for i in 0 upto names.count() 'each'
 		var v = noReg
 		if member.kind == ast.MemberKind.memberAllCases 'cases'
-			v = konst(l, value: try i as Word otherwise panic("ir: a case index is out of range"))
+			v = konst(l, value: i as Word)
 		end 'cases' else 'caseNames'
 			v = strReg(l, value: names[i])
 		end 'caseNames'

@@ -42,7 +42,7 @@ end 'plainArrayLoop'
 // drainableLoop is the line that binds the array of the loop at line at, where the rule may drain it.
 function drainableLoop(lines SourceLines, at Count, variable String, array String) returns Found
 	let depth = (try lines.get(at) otherwise panic("out of range")).indent.byteLength()
-	let bodyEnd = scopeEnd(lines, from: at, depth: try depth + 1 otherwise panic("out of range"))
+	let bodyEnd = scopeEnd(lines, from: at, depth: depth + 1)
 	let first = try at + 1 otherwise panic("out of range")
 	if not awaitsName(lines, from: first, to: bodyEnd, name: variable) or namedBetween(lines, from: first, to: bodyEnd, name: array) then return Found.nowhere()
 	let fn = enclosingFunction(lines, at: at)

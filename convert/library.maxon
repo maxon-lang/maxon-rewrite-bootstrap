@@ -243,7 +243,7 @@ function interpolatedWords(literal String) returns StringArray
 			end 'part'
 			words.push(literal.sliceBytes(start, endPos: i + 1).clone())
 		end 'word'
-		i = try i + 1 otherwise panic("out of range")
+		i = i + 1
 	end 'bytes'
 	return words
 end 'interpolatedWords'

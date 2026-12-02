@@ -218,7 +218,7 @@ type SpawnOperands
 	static function prepare(executable MxExecutable, arguments StringArray, workingDirectory WorkingDirectory, environment Environment) returns SpawnOperands throws MxSubprocessError
 		try requireNulFreeSpawn(executable, arguments: arguments, workingDirectory: workingDirectory, environment: environment)
 		let exePath = try resolveExecutablePath(executable, workingDirectory: workingDirectory)
-		return SpawnOperands{executablePath: exePath.clone(), argv: buildArgvBlob(exePath, args: arguments), argc: try arguments.count() + 1 otherwise panic("out of range"), environment: try spawnEnvironmentFor(environment), workingDirectory: workingDirectory.clone()}
+		return SpawnOperands{executablePath: exePath.clone(), argv: buildArgvBlob(exePath, args: arguments), argc: arguments.count() + 1, environment: try spawnEnvironmentFor(environment), workingDirectory: workingDirectory.clone()}
 	end 'prepare'
 
 	function workingDirectoryOperand() returns cstring

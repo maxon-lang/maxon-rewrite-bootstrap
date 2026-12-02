@@ -190,14 +190,14 @@ function ipv6Literal(host __ManagedMemory with Byte) returns ByteArray throws __
 		groups.push(((value shr 8) and 0xFF) as Byte)
 		groups.push((value and 0xFF) as Byte)
 		if at == length then break 'groups'
-		if (try host.byteAt(at) otherwise nulByte) != colonByte or (try at + 1 otherwise panic("out of range")) == length 'notColon'
+		if (try host.byteAt(at) otherwise nulByte) != colonByte or (at + 1) == length 'notColon'
 			throw __ManagedSocketError.resolveFailed
 		end 'notColon'
-		at = try at + 1 otherwise length
+		at = at + 1
 		if (try host.byteAt(at) otherwise nulByte) == colonByte 'ellipsis'
 			if ellipsis != ipv6Bytes then throw __ManagedSocketError.resolveFailed
 			ellipsis = groups.count()
-			at = try at + 1 otherwise length
+			at = at + 1
 		end 'ellipsis'
 	end 'groups'
 	if at != length then throw __ManagedSocketError.resolveFailed

@@ -982,7 +982,7 @@ function echo(v FullRangeFloat) returns FullRangeFloat
 end 'echo'
 
 function main() returns ExitCode
-	let n = try CommandLine.args().count() + 8 otherwise panic("out of range")
+	let n = CommandLine.args().count() + 8
 	print("{echo(sqrt(n as FullRangeFloat))} {echo(floor(n as FullRangeFloat))} {echo(ceil(n as FullRangeFloat))} {echo(round(n as FullRangeFloat))} {echo(abs(n as FullRangeFloat))} {echo(min(n as FullRangeFloat, 4.5))} {echo(max(n as FullRangeFloat, 4.5))} {echo(n + 1.5)}\n")
 	return 0
 end 'main'

@@ -606,7 +606,7 @@ end 'instanceOfConstant'
 // nothing names the instance: through the generic type's own name, outside its methods.
 export function failBareInstanceStatic(mutates c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, qualified String, origin ast.TypeID, mutates errs diag.ErrorList)
 	let typeName = nameOfType(p, ms: ms, t: origin)
-	let start = try typeName.byteLength() + 1 otherwise qualified.byteLength()
+	let start = typeName.byteLength() + 1
 	let member = qualified.sliceBytes(start, endPos: qualified.byteLength()).clone() if qualified.startsWith("{typeName}.") else qualified.clone()
 	checkFail(c.modID, off: off, code: diag.errTypeArgumentCount, msg: "'{qualified}' is one for each instance of '{typeName}', since its value names the type's parameters, and nothing here says which: read it through an instance, as 'Items.{member}' after `typealias Items = {typeName} with ...`", errs: errs)
 end 'failBareInstanceStatic'

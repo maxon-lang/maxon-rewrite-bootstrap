@@ -535,7 +535,7 @@ function derWideString(content ByteArray, unitBytes DerUnitBytes) returns String
 	if content.count() mod unitBytes != 0 then throw DerError.invalidString
 	var text = ByteArray.create(0)
 	for unit in 0 upto content.count() / unitBytes 'eachUnit'
-		json.utf8AppendCodepoint(try derUnitAt(content, start: try unit * unitBytes otherwise panic("out of range"), unitBytes: unitBytes), out: text)
+		json.utf8AppendCodepoint(try derUnitAt(content, start: unit * unitBytes, unitBytes: unitBytes), out: text)
 	end 'eachUnit'
 	return String.from(text)
 end 'derWideString'

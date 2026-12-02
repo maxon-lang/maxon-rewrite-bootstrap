@@ -366,7 +366,7 @@ function endAtExits(consumes source SourceLines) returns SourceLines
 			while from < lines.count() and not (lines.get(from).isCode() and indentDepth(lines.get(from)) == depth and lines.get(from).first() == "end") 'skip'
 				from = from + 1
 			end 'skip'
-			from = try from + 1 otherwise panic("out of range")
+			from = from + 1
 		end 'ownBlock'
 		var k = from
 		while k < lines.count() and (not lines.get(k).isCode() or indentDepth(lines.get(k)) >= depth) 'scope'

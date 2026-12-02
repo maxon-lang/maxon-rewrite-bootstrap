@@ -512,7 +512,7 @@ export type MirFunction
 		if dsts.count() != srcs.count() then panic("backend: a parallel copy with more targets than sources")
 		var x = MInstr.make(MKind.parallelCopy, form: noForm, a: noMReg, b: noMReg, c: noMReg)
 		x.aux = try copies.count() as Imm32 otherwise panic("backend: more copies than an instruction names")
-		x.imm = try dsts.count() as FullRangeInt otherwise panic("backend: more copies than memory")
+		x.imm = dsts.count() as FullRangeInt
 		for i in 0 upto dsts.count() 'pairs'
 			copies.push(MCopy.make(dsts[i], src: srcs[i]))
 		end 'pairs'

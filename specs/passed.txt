@@ -9303,7 +9303,7 @@ string-views.md: from-takes-a-bare-literal
 string-views.md: ranged-codepoint-alias-stays-legal
 string-views.md: replacefirst-no-match-and-empty-needle-clone
 string-views.md: replacefirst-replaces-only-the-first
-string-views.md: truncated-sequences-stop-at-the-buffer-end @arm64-macos
+string-views.md: truncated-sequences-stop-at-the-buffer-end
 string-views.md: utf16-encodes-a-surrogate-pair-in-order
 struct-array-get-refcount.md: otherwise-live-binding-not-double-freed
 struct-array-get-refcount.md: otherwise-value-expression-allocates
@@ -9394,7 +9394,7 @@ subprocess.md: subprocess-a-redirect-file-path-past-the-legacy-windows-limit-is-
 subprocess.md: subprocess-a-run-keeps-the-output-of-a-child-that-exits-without-reading-its-fed-payload
 subprocess.md: subprocess-a-short-payload-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-spawn-of-an-executable-open-for-writing-follows-the-operating-systems-answer
-subprocess.md: subprocess-a-spawn-whose-pipes-cannot-be-made-fails-instead-of-panicking @arm64-macos
+subprocess.md: subprocess-a-spawn-whose-pipes-cannot-be-made-fails-instead-of-panicking
 subprocess.md: subprocess-a-working-directory-holding-a-nul-is-refused-before-the-spawn
 subprocess.md: subprocess-a-write-after-the-stdin-pipe-is-closed-is-refused
 subprocess.md: subprocess-an-argument-holding-a-nul-is-refused-before-the-spawn
@@ -9579,7 +9579,7 @@ test-uncaught-throw.md: implied-try-value-position
 test-uncaught-throw.md: implied-try-witness-dispatch
 testing-assertions.md: a-failing-equal-on-an-alias-prints-both-values
 testing-assertions.md: caller-line-is-the-call-site
-testing-assertions.md: equal-accepts-each-argument-type @arm64-macos
+testing-assertions.md: equal-accepts-each-argument-type
 testing-assertions.md: equal-infers-its-type-with-no-cast
 testing-assertions.md: error.forgotten-try
 testing-assertions.md: error.forgotten-try-names-the-callee-by-its-source-name
@@ -9587,7 +9587,7 @@ testing-assertions.md: every-matcher-passes
 testing-assertions.md: every-matcher-reports-its-failure
 testing-assertions.md: fail-is-the-escape-hatch
 testing-assertions.md: first-failure-stops-the-body
-testing-assertions.md: isTrue-carries-any-equatable-stringable @arm64-macos
+testing-assertions.md: isTrue-carries-any-equatable-stringable
 testing-assertions.md: message-is-appended
 testing-assertions.md: the-thrown-error-is-testfailure-assertion
 thread-constant-branches.md: a-binding-handler-reads-the-flag-and-is-left-alone

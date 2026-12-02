@@ -162,7 +162,7 @@ end 'qualifierOf'
 // stdlib.crypto.chacha, which names the module wherever a qualified name may. The root's is `export`, as it is named.
 export function libraryPathOf(m Module) returns String
 	if m.isQualifierRoot() then return rootQualifier
-	let skip = try stdlibQualifier.byteLength() + 1 otherwise panic("positions: a library path past memory")
+	let skip = stdlibQualifier.byteLength() + 1
 	return m.path.sliceBytes(skip, endPos: m.path.byteLength()).clone()
 end 'libraryPathOf'
 

@@ -393,7 +393,7 @@ type IntCursor
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (try self.pos + 1 otherwise panic("out of range")) >= (try self.items.count() as Integer otherwise panic("out of range")) 'atTheLast'
+		if (try self.pos + 1 otherwise panic("out of range")) >= (self.items.count() as Integer) 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
 		self.pos = try self.pos + 1 otherwise panic("out of range")

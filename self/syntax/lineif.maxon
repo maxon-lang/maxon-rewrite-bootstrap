@@ -105,7 +105,7 @@ function lineIfEdit(t ast.Tree, id ast.NodeID, comments Offsets) returns table.O
 	let closing = t.text.sliceBytes(endLine, endPos: endStop)
 	if closing != "{indent}{endWord}" and closing != "{indent}{endWord} '{label}'" then return table.Option.none
 	if holdsOffset(comments, begin: lineBegin, until: endStop) then return table.Option.none
-	let condAt = try ifAt + ifWord.byteLength() otherwise panic("a source offset overflows")
+	let condAt = ifAt + ifWord.byteLength()
 	let cond = t.text.sliceBytes(condAt, endPos: trimSpaceUntil(t.text, begin: condAt, until: labelAt))
 	let statement = t.text.sliceBytes(stmtAt, endPos: trimSpaceUntil(t.text, begin: stmtAt, until: stmtEnd))
 	let line = "{ifWord}{cond}{thenWord}{statement}"

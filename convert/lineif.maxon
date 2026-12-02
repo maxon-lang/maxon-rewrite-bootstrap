@@ -47,7 +47,7 @@ function writeLineIfs(text String) returns String
 end 'writeLineIfs'
 
 function withoutNewline(text String) returns String
-	if text.endsWith("\n") then return text.sliceBytes(0, endPos: try text.byteLength() - 1 otherwise panic("out of range")).clone()
+	if text.endsWith("\n") then return text.sliceBytes(0, endPos: text.byteLength() - 1).clone()
 	return text.clone()
 end 'withoutNewline'
 
@@ -60,12 +60,12 @@ function lineIf(headerLine String, body String, closing String) returns String
 	let code = trimLeftTabs(header)
 	let indent = bytesBefore(header, stop: try header.byteLength() - code.byteLength() otherwise panic("out of range"))
 	if not code.startsWith("if ") or not code.endsWith("'") or code.startsWith("if try ") or code.startsWith("if let ") or code.startsWith("if var ") then return ""
-	let open = lastIndexOf(bytesBefore(code, stop: try code.byteLength() - 1 otherwise panic("out of range")), needle: " '")
+	let open = lastIndexOf(bytesBefore(code, stop: code.byteLength() - 1), needle: " '")
 	if not open.found then return ""
-	let label = code.sliceBytes(try open.at + 2 otherwise panic("out of range"), endPos: try code.byteLength() - 1 otherwise panic("out of range")).clone()
+	let label = code.sliceBytes(try open.at + 2 otherwise panic("out of range"), endPos: code.byteLength() - 1).clone()
 	let cond = code.sliceBytes(3, endPos: open.at).clone()
 	if not stmtLine.startsWith("{indent}\t") or stmtLine.startsWith("{indent}\t\t") then return ""
-	let stmt = bytesFrom(stmtLine, start: try indent.byteLength() + 1 otherwise panic("out of range"))
+	let stmt = bytesFrom(stmtLine, start: indent.byteLength() + 1)
 	if endLine != "{indent}end" and endLine != "{indent}end '{label}'" then return ""
 	if hasComment(code) or hasComment(stmt) or hasComment(endLine) or not takesLine(stmt, label: label) then return ""
 	let line = "if {cond} then {stmt}"
@@ -110,7 +110,7 @@ function hasComment(code String) returns bool
 				end 'interp' else if c == last 'close'
 					_ = closers.pop()
 				end 'close'
-				i = try i + 1 otherwise panic("out of range")
+				i = i + 1
 				continue 'scan'
 			end 'quoted'
 		end 'open'

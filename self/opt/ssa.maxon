@@ -578,7 +578,7 @@ export type Ssa
 	// compact lays the instructions that stay out block after block, the registers that hold 0 first, gives each block its
 	// parameters, and keeps only the slots that stay in the frame. order lists them, and the others are dropped.
 	function compact(mutates self, mutates f ir.IrFunction)
-		let count = try f.instrs.count() + entryZeroConsts otherwise panic("ssa: a function past memory")
+		let count = f.instrs.count() + entryZeroConsts
 		f.instrs.reserve(count)
 		order.clear()
 		order.reserve(count)

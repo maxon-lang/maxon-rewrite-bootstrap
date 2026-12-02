@@ -1354,7 +1354,7 @@ public type Holder
 end 'Holder'
 
 export function useB() returns Integer
-	return try Holder.make().first().count() as Integer otherwise panic("out of range")
+	return Holder.make().first().count()
 end 'useB'
 
 export typealias Integer = int(i64.min to i64.max)
@@ -2119,7 +2119,7 @@ typealias WVec = FixedArray with 8 W
 
 export function wideCount() returns Wide
 	let v = WVec.create()
-	return try v.count() as Wide otherwise panic("out of range")
+	return v.count()
 end 'wideCount'
 
 export function wideSlot() returns Wide

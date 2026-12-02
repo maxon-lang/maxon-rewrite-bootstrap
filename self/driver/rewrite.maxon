@@ -35,12 +35,12 @@ end 'Rename'
 // empty.
 function splitRename(text String) returns table.Option with Rename
 	var at = 0 as Count
-	while at < text.byteLength() and text.sliceBytes(at, endPos: (try at + keywordSeparator.byteLength() otherwise text.byteLength())) != keywordSeparator 'scan'
+	while at < text.byteLength() and text.sliceBytes(at, endPos: (at + keywordSeparator.byteLength())) != keywordSeparator 'scan'
 		at = at + 1
 	end 'scan'
 	if at >= text.byteLength() then return table.Option.none
 	let old = text.sliceBytes(0, endPos: at)
-	let replacement = text.sliceBytes(try at + keywordSeparator.byteLength() otherwise panic("rewrite: a flag longer than memory"), endPos: text.byteLength())
+	let replacement = text.sliceBytes(at + keywordSeparator.byteLength(), endPos: text.byteLength())
 	if old == "" or replacement == "" then return table.Option.none
 	return table.Option.some(Rename.make(old.clone(), replacement: replacement.clone()))
 end 'splitRename'

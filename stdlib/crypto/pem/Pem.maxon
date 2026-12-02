@@ -89,9 +89,7 @@ type PemScanner
 	end 'finish'
 
 	function isBegin(line ByteArray, boundaryLength Count) returns bool
-		if boundaryLength < (try beginPrefix.count() + boundarySuffix.count() otherwise panic("out of range")) 'tooShort'
-			return false
-		end 'tooShort'
+		if boundaryLength < (beginPrefix.count() + boundarySuffix.count()) then return false
 		if not pemMatchesAt(line, offset: 0, pattern: beginPrefix) or not hasBoundarySuffix(line, boundaryLength: boundaryLength) 'notBoundary'
 			return false
 		end 'notBoundary'
@@ -111,9 +109,7 @@ type PemScanner
 	end 'hasBoundarySuffix'
 
 	function isEndOfBlock(line ByteArray, boundaryLength Count) returns bool
-		if boundaryLength != (try endPrefix.count() + label.count() + boundarySuffix.count() otherwise panic("out of range")) 'wrongLength'
-			return false
-		end 'wrongLength'
+		if boundaryLength != (endPrefix.count() + label.count() + boundarySuffix.count()) then return false
 		return pemMatchesAt(line, offset: endPrefix.count(), pattern: label) and hasBoundarySuffix(line, boundaryLength: boundaryLength)
 	end 'isEndOfBlock'
 

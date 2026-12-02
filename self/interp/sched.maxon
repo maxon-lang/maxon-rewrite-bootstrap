@@ -443,7 +443,7 @@ function runScheduler(mutates job Interp, p ast.Project, modules backend.Functio
 			let b = job.m.vm.pending[i]
 			if (not ended or endedServiceMessage(job.m.vm, b: b)) and runnable(job.m.vm, b: b) then startable.push(b)
 		end 'pending'
-		let total = try threadIds.count() + startable.count() otherwise panic("interp: more threads than memory")
+		let total = threadIds.count() + startable.count()
 		if total == 0 'none'
 			if ended then break 'turns'
 			if timersSet(job.m.vm) 'sleeping'

@@ -358,7 +358,7 @@ function fill() returns Integer
 	end 'alloc'
 	let n = bufs.count()
 	bufs = Bufs.create(0)
-	return try n as Integer otherwise panic("out of range")
+	return n as Integer
 end 'fill'
 
 function main() returns ExitCode

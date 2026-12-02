@@ -631,7 +631,7 @@ type Catalog
 	end 'register'
 
 	function total() returns Integer
-		return try self.names.count() as Integer otherwise panic("out of range")
+		return self.names.count() as Integer
 	end 'total'
 end 'Catalog'
 

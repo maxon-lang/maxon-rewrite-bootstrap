@@ -806,7 +806,7 @@ type Pairs uses Key, Value
 	end 'add'
 
 	function size() returns Count
-		return try keys.count() + values.count() otherwise panic("out of range")
+		return keys.count() + values.count()
 	end 'size'
 end 'Pairs'
 

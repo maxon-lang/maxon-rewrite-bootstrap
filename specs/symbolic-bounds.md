@@ -246,7 +246,6 @@ end 'main'
 ```
 
 <!-- test: an-index-below-zero-keeps-its-check -->
-<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
 Control for non-negativity. `last` is `a.count()` read as a signed word, less one: it is bounded by
 `length − 1` exactly, and on an empty array it is `−1`; the numeric interval does not prove it
 non-negative, so the `ElementIndex` range check stays — and a negative index is refused at the door, uncatchably, before any bound.
@@ -265,7 +264,7 @@ function main() returns ExitCode
 	if lastOr(empty, fallback: 7) != 7 'emptyFallsBack'
 		return 1
 	end 'emptyFallsBack'
-	let a = WordArray.create(0)
+	var a = WordArray.create(0)
 	a.push(3)
 	a.push(8)
 	if lastOr(a, fallback: 7) != 8 'lastElement'
@@ -297,7 +296,7 @@ typealias WordArray = Array with Word
 function growAndSum(mutates a WordArray) returns Word
 	var t = 0 as Word
 	for i in 0 upto a.count() 'each'
-		a.push(try i as Word otherwise panic("out of range"))
+		a.push(i as Word)
 		t = try t + (a.get(i)) otherwise panic("out of range")
 	end 'each'
 	return t

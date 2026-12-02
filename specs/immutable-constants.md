@@ -1726,7 +1726,7 @@ end 'Shape'
 function weigh(shape Shape) returns Count
 	return match shape 'which'
 		named(name) gives name.count()
-		pair(left, right) gives try left.count() + right.count() otherwise panic("out of range")
+		pair(left, right) gives left.count() + right.count()
 	end 'which'
 end 'weigh'
 
@@ -2294,7 +2294,7 @@ end 'Bag'
 function pick() returns frozen with ByteArray
 	let first = Bag.create()
 	let second = Bag.create()
-	print("{try first.items.count() + second.items.count() otherwise panic("out of range")}\n")
+	print("{first.items.count() + second.items.count()}\n")
 	return freeze(b"picked")
 end 'pick'
 

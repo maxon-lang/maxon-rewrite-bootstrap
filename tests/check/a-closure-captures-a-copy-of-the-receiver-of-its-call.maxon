@@ -10,7 +10,7 @@ function main() returns ExitCode
 	var thunks = Thunks.create(0)
 	let names = ["a", "b"]
 	let copy = names.clone()
-	thunks.push(function() gives try copy.count() as Integer otherwise 0)
+	thunks.push(function() gives copy.count() as Integer)
 	var sum = 0 as Integer
 	for n in Set from [10, 20] 'each'
 		sum = try sum + n otherwise 0

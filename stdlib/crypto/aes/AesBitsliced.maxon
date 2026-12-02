@@ -662,7 +662,7 @@ function aesXorLane(mutates output ByteArray, data ArrayView with Byte, at Eleme
 	if at >= total then return
 	// A whole lane is one 8-byte word access; only the final partial lane goes byte by byte. Both
 	// branches depend on the public data length alone.
-	if (try at + aesLaneBytes otherwise panic("out of range")) <= total 'whole'
+	if (at + aesLaneBytes) <= total 'whole'
 		let plain = (try __Builtins.readLittleEndian(data, at, aesLaneBytes) otherwise panic("aes: a word inside the data is missing")) as AesWord
 		__Builtins.appendLittleEndian(output, (plain xor lane) as OrderedWord, aesLaneBytes)
 		return
@@ -717,7 +717,7 @@ type AesKeyExpansion
 		var words = AesKeyWords.create()
 		let keyWords = key.count() shr aesWordShift
 		for i in 0 upto keyWords 'keyWords'
-			words.set(try i as AesKeyWordIndex otherwise panic("out of range"), value: aesReadWord(key, at: try i * aesWordBytes otherwise panic("out of range")))
+			words.set(try i as AesKeyWordIndex otherwise panic("out of range"), value: aesReadWord(key, at: i * aesWordBytes))
 		end 'keyWords'
 		let previous = words.get(try (keyWords - 1) as AesKeyWordIndex otherwise panic("out of range"))
 		return Self{words: words, sbox: AesState.create(), previous: previous, slot: 0, constant: 0}

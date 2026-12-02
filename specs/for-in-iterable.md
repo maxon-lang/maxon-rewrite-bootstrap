@@ -65,7 +65,7 @@ type IntCursor
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (try self.pos + 1 otherwise panic("out of range")) >= (try self.items.count() as Integer otherwise panic("out of range")) 'atEnd'
+		if (try self.pos + 1 otherwise panic("out of range")) >= (self.items.count() as Integer) 'atEnd'
 			throw IterationError.exhausted
 		end 'atEnd'
 		self.pos = try self.pos + 1 otherwise panic("out of range")
@@ -126,7 +126,7 @@ type IntCursor
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (try self.pos + 1 otherwise panic("out of range")) >= (try self.items.count() as Integer otherwise panic("out of range")) 'atEnd'
+		if (try self.pos + 1 otherwise panic("out of range")) >= (self.items.count() as Integer) 'atEnd'
 			throw IterationError.exhausted
 		end 'atEnd'
 		self.pos = try self.pos + 1 otherwise panic("out of range")
@@ -195,7 +195,7 @@ type IntCursor
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (try self.pos + 1 otherwise panic("out of range")) >= (try self.items.count() as Integer otherwise panic("out of range")) 'atEnd'
+		if (try self.pos + 1 otherwise panic("out of range")) >= (self.items.count() as Integer) 'atEnd'
 			throw IterationError.exhausted
 		end 'atEnd'
 		self.pos = try self.pos + 1 otherwise panic("out of range")
@@ -324,7 +324,7 @@ type Resumable
 	end 'current'
 
 	function advance(mutates self) throws IterationError
-		if (try self.pos + 1 otherwise panic("out of range")) >= (try self.items.count() as Integer otherwise panic("out of range")) 'atEnd'
+		if (try self.pos + 1 otherwise panic("out of range")) >= (self.items.count() as Integer) 'atEnd'
 			throw IterationError.exhausted
 		end 'atEnd'
 		self.pos = try self.pos + 1 otherwise panic("out of range")

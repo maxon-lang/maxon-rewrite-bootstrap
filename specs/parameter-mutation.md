@@ -106,7 +106,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias IntArray = Array with Integer
 
 function total(d IntArray) returns Integer
-	return try d.count() as Integer otherwise panic("out of range")
+	return d.count()
 end 'total'
 
 function main() returns ExitCode
@@ -356,7 +356,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias IntArray = Array with Integer
 
 function copyInto(src IntArray, mutates dest IntArray)
-	dest.push(try src.count() as Integer otherwise panic("out of range"))
+	dest.push(src.count() as Integer)
 end 'copyInto'
 
 function main() returns ExitCode
@@ -379,7 +379,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias IntArray = Array with Integer
 
 function copyInto(mutates dest IntArray, src IntArray)
-	dest.push(try src.count() as Integer otherwise panic("out of range"))
+	dest.push(src.count() as Integer)
 end 'copyInto'
 
 function main() returns ExitCode
@@ -425,7 +425,7 @@ typealias Integer = int(i64.min to i64.max)
 
 function grow(mutates s String) returns Integer
 	s = "{s}XY"
-	return try s.byteLength() as Integer otherwise panic("out of range")
+	return s.byteLength()
 end 'grow'
 
 function main() returns ExitCode
@@ -445,7 +445,7 @@ typealias Integer = int(i64.min to i64.max)
 
 function grow(mutates s String) returns Integer
 	s = "{s}XY"
-	return try s.byteLength() as Integer otherwise panic("out of range")
+	return s.byteLength()
 end 'grow'
 
 function main() returns ExitCode
@@ -737,7 +737,7 @@ let GREETING = "hi"
 
 function grow(mutates s String) returns Integer
 	s = "{s}XY"
-	return try s.byteLength() as Integer otherwise panic("out of range")
+	return s.byteLength()
 end 'grow'
 
 function main() returns ExitCode
@@ -756,7 +756,7 @@ position, so a global argument is not refused for being a global.
 typealias Integer = int(i64.min to i64.max)
 
 function size(s String) returns Integer
-	return try s.byteLength() as Integer otherwise panic("out of range")
+	return s.byteLength()
 end 'size'
 
 let GREETING = "hi"
@@ -784,7 +784,7 @@ end 'grow'
 function caller(p IntArray) returns Integer
 	var a = p.clone()
 	grow(a)
-	return try a.count() as Integer otherwise panic("out of range")
+	return a.count()
 end 'caller'
 
 function main() returns ExitCode
@@ -811,7 +811,7 @@ end 'grow'
 function caller(p IntArray) returns Integer
 	var a = p.clone()
 	grow(a)
-	return try a.count() as Integer otherwise panic("out of range")
+	return a.count()
 end 'caller'
 
 function main() returns ExitCode
@@ -838,7 +838,7 @@ end 'inner'
 
 function outer(mutates d IntArray) returns Integer
 	inner(d)
-	return try d.count() as Integer otherwise panic("out of range")
+	return d.count()
 end 'outer'
 
 function main() returns ExitCode
@@ -1019,7 +1019,7 @@ type Bag
 	end 'add'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 end 'Bag'
 
@@ -1051,7 +1051,7 @@ type Bag
 	end 'add'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 end 'Bag'
 
@@ -1157,7 +1157,7 @@ function grow(mutates d IntArray)
 end 'grow'
 
 function size(d IntArray) returns Integer
-	return try d.count() as Integer otherwise panic("out of range")
+	return d.count() as Integer
 end 'size'
 
 function apply(s Sizer, d IntArray) returns Integer
@@ -1520,7 +1520,7 @@ type Bag
 	end 'add'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 end 'Bag'
 
@@ -1560,7 +1560,7 @@ type Bag
 	end 'add'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 end 'Bag'
 

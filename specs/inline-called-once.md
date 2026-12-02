@@ -473,7 +473,7 @@ function fillChecked(mutates a IntArray, n Integer) returns Integer throws FillE
 	if n < 0 'negative'
 		throw FillError.negativeCount
 	end 'negative'
-	if (try a.count() as Integer otherwise panic("out of range")) < n 'short'
+	if (a.count() as Integer) < n 'short'
 		throw FillError.tooShort
 	end 'short'
 	var total = 0 as Integer

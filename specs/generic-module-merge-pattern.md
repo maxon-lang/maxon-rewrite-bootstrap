@@ -111,8 +111,8 @@ type GenModule uses Op implements Mergeable with Item where Op implements Copyab
 		return Item.clone(src)
 	end 'cloneFunc'
 
-	function appendOp(mutates self, mutates block Block, op Op)
-		let idx = try self.ops.count() as Integer otherwise panic("out of range")
+	function appendOp(mutates self, mutates block Block, op Op) where Op implements Copyable
+		let idx = self.ops.count() as Integer
 		self.ops.push(op.clone())
 		block.opRefs.append(idx)
 	end 'appendOp'

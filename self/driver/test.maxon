@@ -825,7 +825,7 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 	var jobs = Jobs.create(0)
 	for i in 0 upto files.count() 'tests'
 		let file = files[i].clone()
-		let nameStart = try root.byteLength() + 1 otherwise panic("test: {root} is too long")
+		let nameStart = root.byteLength() + 1
 		let name = file.sliceBytes(nameStart, endPos: file.byteLength()).clone()
 		var expect = readExpectation(file)
 		expect.checkOnly = options.compilesOnly or hasPrefix(file, prefix: checkOnlyPrefix)

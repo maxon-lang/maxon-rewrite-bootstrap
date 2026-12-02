@@ -57,7 +57,7 @@ type Registry
 	end 'add'
 
 	function total() returns Integer
-		return try self.entries.count() as Integer otherwise panic("out of range")
+		return self.entries.count() as Integer
 	end 'total'
 end 'Registry'
 

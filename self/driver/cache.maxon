@@ -98,7 +98,7 @@ function builtId() returns table.Option with table.Digest
 	var lo = 0 as table.Word64
 	var any = false
 	for i in 0 upto backend.buildIdDigits 'digits'
-		let c = field.byteAt(try start + i otherwise return table.Option.none)
+		let c = field.byteAt(start + i)
 		var v = 0 as table.Word64
 		if c >= 48 and c <= 57 'decimal'
 			v = (c - 48) as table.Word64

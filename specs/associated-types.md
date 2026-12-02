@@ -3341,7 +3341,7 @@ end 'Runner'
 
 type Reader implements Taker with String
 	function take(e String) returns Integer
-		return try e.count() as Integer otherwise panic("out of range")
+		return e.count() as Integer
 	end 'take'
 
 	static function create() returns Self

@@ -556,7 +556,7 @@ function run(seed Index) returns Index
 		if seed == 102 'second'
 			return 2
 		end 'second'
-		if (try low.byteLength() + s0.byteLength() otherwise panic("out of range")) > 1000 'never'
+		if low.byteLength() + s0.byteLength() > 1000 'never'
 			return 9
 		end 'never'
 	end 'big'
@@ -571,7 +571,7 @@ function run(seed Index) returns Index
 	if seed == 2 'fourth'
 		return 4
 	end 'fourth'
-	if (try words.count() + t0.byteLength() otherwise panic("out of range")) > 1000 'unreachable'
+	if words.count() + t0.byteLength() > 1000 'unreachable'
 		return 9
 	end 'unreachable'
 	return 5

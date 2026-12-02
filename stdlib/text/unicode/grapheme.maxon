@@ -77,7 +77,7 @@ public function findGraphemeEnd(s String, startPos BytePos) returns BytePos
 	var pos = startPos
 	var prevCp = json.utf8DecodeAt(s, pos: pos)
 	let prevBytes = json.utf8ByteLengthAt(s, pos: pos)
-	pos = try pos + (prevBytes as BytePos) otherwise panic("out of range")
+	pos = pos + (prevBytes as BytePos)
 	// Get grapheme break property for first codepoint
 	var prevGbp = graphemeBreakProperty(prevCp)
 	var state = graphemeStateInit()
@@ -93,7 +93,7 @@ public function findGraphemeEnd(s String, startPos BytePos) returns BytePos
 		prevGbp = currGbp
 		prevCp = currCp
 		let currBytes = json.utf8ByteLengthAt(s, pos: pos)
-		pos = try pos + (currBytes as BytePos) otherwise panic("out of range")
+		pos = pos + (currBytes as BytePos)
 	end 'scan'
 	return pos
 end 'findGraphemeEnd'

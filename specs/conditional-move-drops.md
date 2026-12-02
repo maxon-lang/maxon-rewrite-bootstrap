@@ -599,7 +599,7 @@ function movedOnceThenLeaves(stop Integer) returns Integer
 	while i < 3 'trips'
 		if i == stop 'found'
 			let t = s
-			seen = try t.count() as Integer otherwise panic("out of range")
+			seen = t.count() as Integer
 			break
 		end 'found'
 		i = i + 1
@@ -730,7 +730,7 @@ function forMoveThenBreak(stop Integer) returns Integer
 	for i in 0 upto 3 'trips'
 		if i == stop 'found'
 			let t = s
-			seen = try t.count() as Integer otherwise panic("out of range")
+			seen = t.count() as Integer
 			break
 		end 'found'
 	end 'trips'

@@ -603,7 +603,7 @@ export type Switches
 	// low of a datum that holds them, the gaps' being the fallback's.
 	function emitValueTable(mutates self, mutates f ir.IrFunction, block Count, tested ir.Reg, fb SwitchEdge, low ir.Word, values ir.WordList, yield SwitchYield)
 		let index = self.offsetBy(f, block: block, tested: tested, low: low)
-		let length = self.constReg(f, block: block, v: try values.count() as ir.Word otherwise panic("opt: a table past the word"))
+		let length = self.constReg(f, block: block, v: values.count() as ir.Word)
 		let inside = self.compare(f, block: block, op: ir.CmpOp.cmpLt, left: index, right: length, unsigned: true)
 		let body = self.newBlock(f)
 		var datum = ir.Datum.make(tableSymbol(values))

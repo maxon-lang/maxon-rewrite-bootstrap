@@ -90,7 +90,7 @@ end 'fillsPrefix'
 
 // isLoopUpTo is whether code is `while counter < size 'label'`.
 function isLoopUpTo(code Tokens, counter String, size Tokens) returns bool
-	if code.count() != (try 4 + size.count() otherwise panic("out of range")) or textAt(code, at: 0) != "while" or textAt(code, at: 1) != counter or textAt(code, at: 2) != "<" or kindAt(code, at: code.count() - 1) != TokKind.label then return false
+	if code.count() != (4 + size.count()) or textAt(code, at: 0) != "while" or textAt(code, at: 1) != counter or textAt(code, at: 2) != "<" or kindAt(code, at: code.count() - 1) != TokKind.label then return false
 	for (k, t) in size.enumerated() 'size'
 		if textAt(code, at: try 3 + k otherwise panic("out of range")) != t.text then return false
 	end 'size'

@@ -343,7 +343,7 @@ type ShapeIndex
 
 	function grow(mutates self)
 		let old = exchange(cells, value: ShapeWords.create(0))
-		let size = try old.count() * 2 otherwise panic("a shape index past memory")
+		let size = old.count() * 2
 		cells = ShapeWords.filled(size, value: emptyWord)
 		mask = try size - shapeCell otherwise panic("a shape index of no places")
 		var i = 0 as Count

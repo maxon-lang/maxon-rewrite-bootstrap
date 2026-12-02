@@ -263,7 +263,7 @@ typealias Integer = int(i64.min to i64.max)
 typealias StringArray = Array with String
 
 function peek(src StringArray) returns Integer
-	return try src.count() as Integer otherwise panic("out of range")
+	return src.count()
 end 'peek'
 
 function main() returns ExitCode
@@ -377,7 +377,7 @@ function main() returns ExitCode
 	var n = 0 as Integer
 	if n == 0 'inner'
 		let s = try arr.get(0) otherwise ""
-		n = try s.byteLength() as Integer otherwise panic("out of range")
+		n = s.byteLength() as Integer
 	end 'inner'
 	arr.clear()
 	print("{n}\n")
@@ -657,7 +657,7 @@ end 'main'
 typealias Integer = int(i64.min to i64.max)
 
 function sizeOf(s String) returns Integer
-	return try s.byteLength() as Integer otherwise panic("out of range")
+	return s.byteLength()
 end 'sizeOf'
 
 function main() returns ExitCode
@@ -683,7 +683,7 @@ reads.
 typealias Integer = int(i64.min to i64.max)
 
 function sizeOf(s String) returns Integer
-	return try s.byteLength() as Integer otherwise panic("out of range")
+	return s.byteLength()
 end 'sizeOf'
 
 function main() returns ExitCode
@@ -1180,7 +1180,7 @@ type Bag
 	end 'create'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 end 'Bag'
 
@@ -1305,7 +1305,7 @@ type Bag
 		let s = (try items.get(0) otherwise "").clone()
 		reset()
 		print("[{s}]\n")
-		return try s.byteLength() as Integer otherwise panic("out of range")
+		return s.byteLength()
 	end 'measure'
 end 'Bag'
 
@@ -1346,7 +1346,7 @@ type Bag
 		let s = (try items.get(0) otherwise "").clone()
 		self.reset()
 		print("[{s}]\n")
-		return try s.byteLength() as Integer otherwise panic("out of range")
+		return s.byteLength()
 	end 'measure'
 end 'Bag'
 
@@ -1380,7 +1380,7 @@ type Bag
 	end 'create'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 
 	function ok() returns Integer
@@ -2792,7 +2792,7 @@ typealias Reader = function() returns Integer
 function reader() returns Reader
 	let b = Outer.create(1)
 	let inner = b.inner
-	return function() gives try inner.label.byteLength() as Integer otherwise panic("out of range")
+	return function() gives inner.label.byteLength() as Integer
 end 'reader'
 
 function main() returns ExitCode
@@ -2840,7 +2840,7 @@ end 'Slot'
 function fill(mutates slot Slot)
 	let b = Outer.create(1)
 	let inner = b.inner
-	slot.read = function() gives try inner.label.byteLength() as Integer otherwise panic("out of range")
+	slot.read = function() gives inner.label.byteLength() as Integer
 end 'fill'
 
 function zero() returns Integer
@@ -2893,7 +2893,7 @@ end 'Slot'
 function build() returns Slot
 	let b = Outer.create(1)
 	let inner = b.inner
-	return Slot.create(function() gives try inner.label.byteLength() as Integer otherwise panic("out of range"))
+	return Slot.create(function() gives inner.label.byteLength() as Integer)
 end 'build'
 
 function main() returns ExitCode
@@ -3029,7 +3029,7 @@ function main() returns ExitCode
 	var b = Outer.create(1)
 	let inner = b.inner
 	if inner.label.byteLength() > 0 'nested'
-		print("{apply(function() gives try inner.label.byteLength() as Integer otherwise panic("out of range"))}\n")
+		print("{apply(function() gives inner.label.byteLength() as Integer)}\n")
 	end 'nested'
 	b = Outer.create(22)
 	print("{b.inner.label.byteLength()}\n")

@@ -233,7 +233,7 @@ public type ChaCha20Poly1305 implements aead.Aead
 	export function authenticate(nonce ArrayView with Byte, additionalData ArrayView with Byte, ciphertext ArrayView with Byte) returns ByteArray
 		let zeros = ByteArray.create(chaCha20Poly1305KeyBytes)
 		let oneTimeKey = apply(nonce, counter: chaCha20Poly1305OneTimeKeyBlock, data: zeros)
-		var input = ByteArray.create(try additionalData.count() + ciphertext.count() + chaCha20Poly1305PaddingBlockBytes * 2 + chaCha20Poly1305LengthFieldBytes * 2 otherwise panic("out of range"), zeroed: false)
+		var input = ByteArray.create(additionalData.count() + ciphertext.count() + chaCha20Poly1305PaddingBlockBytes * 2 + chaCha20Poly1305LengthFieldBytes * 2, zeroed: false)
 		input.append(additionalData.toArray())
 		chaCha20Poly1305PadToBlock(input)
 		input.append(ciphertext.toArray())

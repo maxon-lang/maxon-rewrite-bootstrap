@@ -428,7 +428,7 @@ function show(m M) returns Integer
 	var seen = 0 as Integer
 	while i < 10 'spin'
 		match m 'k'
-			text(s) then seen = (try s.byteLength() as Integer otherwise panic("out of range")) and fallthrough
+			text(s) then seen = (s.byteLength() as Integer) and fallthrough
 			silent then break 'spin'
 		end 'k'
 		i = i + 1
@@ -1777,7 +1777,7 @@ end 'M'
 function grab(m M) returns Integer
 	return match m 'g'
 		silent gives 0 as Integer
-		text(s) gives try s.byteLength() as Integer otherwise panic("out of range")
+		text(s) gives s.byteLength() as Integer
 	end 'g'
 end 'grab'
 
@@ -1785,7 +1785,7 @@ function main() returns ExitCode
 	let m = M.text("an owned payload string, long enough to be a real heap allocation")
 	var n = 0 as Integer
 	match m 'k'
-		text(s) then n = (try s.byteLength() as Integer otherwise panic("out of range")) and fallthrough
+		text(s) then n = (s.byteLength() as Integer) and fallthrough
 		silent then n = try n + grab(m) otherwise panic("out of range")
 	end 'k'
 	print("n={n}")
@@ -2030,7 +2030,7 @@ end 'M'
 function grab(m M) returns Integer
 	return match m 'g'
 		silent gives 0 as Integer
-		text(s) gives try s.byteLength() as Integer otherwise panic("out of range")
+		text(s) gives s.byteLength() as Integer
 	end 'g'
 end 'grab'
 
@@ -2067,7 +2067,7 @@ function main() returns ExitCode
 		silent gives 0 as Integer
 		text gives match m 'again'
 			silent gives 1 as Integer
-			text(t) gives try t.byteLength() as Integer otherwise panic("out of range")
+			text(t) gives t.byteLength() as Integer
 		end 'again'
 	end 'k'
 	print("r={r}")
@@ -2099,14 +2099,14 @@ end 'M'
 function grab(m M) returns Integer
 	return match m 'g'
 		silent gives 0 as Integer
-		text(s) gives try s.byteLength() as Integer otherwise panic("out of range")
+		text(s) gives s.byteLength() as Integer
 	end 'g'
 end 'grab'
 
 function main() returns ExitCode
 	let m = M.text("an owned payload string, long enough to be a real heap allocation")
 	let r = match m 'k'
-		text(s) gives try s.byteLength() as Integer otherwise panic("out of range")
+		text(s) gives s.byteLength() as Integer
 		silent gives grab(m)
 	end 'k'
 	print("r={r}")
@@ -2133,7 +2133,7 @@ end 'M'
 function grab(m M) returns Integer
 	return match m 'g'
 		silent gives 0 as Integer
-		text(s) gives try s.byteLength() as Integer otherwise panic("out of range")
+		text(s) gives s.byteLength() as Integer
 	end 'g'
 end 'grab'
 
@@ -2142,7 +2142,7 @@ function main() returns ExitCode
 	let r = match m 'outer'
 		text gives match m 'inner'
 			silent gives 0 as Integer
-			text(t) gives try t.byteLength() as Integer otherwise panic("out of range")
+			text(t) gives t.byteLength() as Integer
 		end 'inner'
 		silent gives 0 as Integer
 	end 'outer'
@@ -2178,7 +2178,7 @@ function show(m M) returns Integer
 	while i < 200 'spin'
 		i = i + 1
 		match m 'k'
-			text(s) then seen = (try s.byteLength() as Integer otherwise panic("out of range")) and fallthrough
+			text(s) then seen = (s.byteLength() as Integer) and fallthrough
 			silent then continue
 		end 'k'
 		n = n + 2
@@ -2220,7 +2220,7 @@ end 'M'
 function show(m M) returns Integer throws Boom
 	var seen = 0 as Integer
 	match m 'k'
-		text(s) then seen = (try s.byteLength() as Integer otherwise panic("out of range")) and fallthrough
+		text(s) then seen = (s.byteLength() as Integer) and fallthrough
 		silent then throw Boom.bad
 	end 'k'
 	return 3 if seen > 0 else 0
@@ -2261,7 +2261,7 @@ function show(m M) returns Integer
 	var seen = 0 as Integer
 	while i < 200 'spin'
 		match m 'k'
-			text(s) then seen = (try s.byteLength() as Integer otherwise panic("out of range")) and fallthrough
+			text(s) then seen = (s.byteLength() as Integer) and fallthrough
 			silent then break
 		end 'k'
 		n = try n + 7 otherwise panic("out of range")
@@ -2667,7 +2667,7 @@ end 'Expr'
 function steal(e Expr) returns Integer
 	return match e 'i'
 		direct(ty) gives match ty 't'
-			concrete(name) gives try name.byteLength() as Integer otherwise panic("out of range")
+			concrete(name) gives name.byteLength() as Integer
 			stringy gives 0
 		end 't'
 		unresolved gives 99
@@ -2717,7 +2717,7 @@ end 'Expr'
 
 function tyLen(ty Ty) returns Integer
 	return match ty 'l'
-		concrete(name) gives try name.byteLength() as Integer otherwise panic("out of range")
+		concrete(name) gives name.byteLength() as Integer
 		stringy gives 0
 	end 'l'
 end 'tyLen'
@@ -2767,7 +2767,7 @@ end 'Ty'
 
 function tyLen(ty Ty) returns Integer
 	return match ty 'l'
-		concrete(name) gives try name.byteLength() as Integer otherwise panic("out of range")
+		concrete(name) gives name.byteLength() as Integer
 		stringy gives 0
 	end 'l'
 end 'tyLen'
@@ -2830,7 +2830,7 @@ end 'boom'
 
 function whyLen(e Err) returns Integer
 	return match e 'l'
-		bad(why) gives try why.byteLength() as Integer otherwise panic("out of range")
+		bad(why) gives why.byteLength() as Integer
 	end 'l'
 end 'whyLen'
 
@@ -2878,7 +2878,7 @@ end 'getTy'
 
 function tyLen(ty Ty) returns Integer
 	return match ty 'l'
-		concrete(name) gives try name.byteLength() as Integer otherwise panic("out of range")
+		concrete(name) gives name.byteLength() as Integer
 		stringy gives 0
 	end 'l'
 end 'tyLen'
@@ -2929,7 +2929,7 @@ end 'boom'
 
 function whyLen(e Err) returns Integer
 	return match e 'l'
-		bad(why) gives try why.byteLength() as Integer otherwise panic("out of range")
+		bad(why) gives why.byteLength() as Integer
 	end 'l'
 end 'whyLen'
 
@@ -2938,7 +2938,7 @@ function main() returns ExitCode
 	var first = 0 as Integer
 	try boom(h) otherwise (e) 'caught'
 		first = match e 'm'
-			bad(why) gives try why.byteLength() as Integer otherwise panic("out of range")
+			bad(why) gives why.byteLength() as Integer
 		end 'm'
 	end 'caught'
 	let second = whyLen(h.e)
@@ -2977,7 +2977,7 @@ function probe(inner Inner) returns Integer
 	let w = Wrap.held(inner.clone())
 	return match w 'o'
 		held(i) gives match i 'n'
-			text(body) gives try body.byteLength() as Integer otherwise panic("out of range")
+			text(body) gives body.byteLength() as Integer
 		end 'n'
 	end 'o'
 end 'probe'
@@ -3017,7 +3017,7 @@ end 'Wrap'
 
 function innerLen(i Inner) returns Integer
 	return match i 'n'
-		text(body) gives try body.byteLength() as Integer otherwise panic("out of range")
+		text(body) gives body.byteLength() as Integer
 	end 'n'
 end 'innerLen'
 
@@ -3075,7 +3075,7 @@ function probe() returns Integer
 	let w = Wrap.held(Inner.text("a freshly built payload inside a sole box, heap-long"))
 	return match w 'o'
 		held(i) gives match i 'n'
-			text(body) gives try body.byteLength() as Integer otherwise panic("out of range")
+			text(body) gives body.byteLength() as Integer
 		end 'n'
 	end 'o'
 end 'probe'
@@ -3112,7 +3112,7 @@ function steal(ty Ty) returns Integer
 	list.append(ty.clone())
 	let got = try list.removeFirst() otherwise panic("removeFirst failed")
 	return match got 'm'
-		concrete(name) gives try name.byteLength() as Integer otherwise panic("out of range")
+		concrete(name) gives name.byteLength() as Integer
 	end 'm'
 end 'steal'
 
@@ -3153,7 +3153,7 @@ function steal(ty Ty) returns Integer
 	arr.push(ty.clone())
 	let got = arr.remove(0)
 	return match got 'm'
-		concrete(name) gives try name.byteLength() as Integer otherwise panic("out of range")
+		concrete(name) gives name.byteLength() as Integer
 	end 'm'
 end 'steal'
 

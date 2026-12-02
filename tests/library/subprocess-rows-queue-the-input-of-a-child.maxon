@@ -53,7 +53,7 @@ function child(mode String) returns ExitCode
 		var written = 0 as Count
 		while written < megabyte 'writes'
 			print(line)
-			written = try written + line.byteLength() otherwise panic("a count of bytes past a word")
+			written = written + line.byteLength()
 		end 'writes'
 		printError("done:{readAllInput()}")
 		return 0

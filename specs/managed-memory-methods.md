@@ -3164,7 +3164,7 @@ typealias BufList = Array with ByteArray
 
 function slotted(t (BufList, Int)) returns Int
 	let m = try t.0.get(0) otherwise return 0
-	return try m.count() as Int otherwise panic("out of range")
+	return m.count()
 end 'slotted'
 
 function main() returns ExitCode
@@ -3639,7 +3639,7 @@ end 'Held'
 
 function size(h Held) returns Int
 	return match h 'k'
-		mem(x) gives try x.count() as Int otherwise panic("out of range")
+		mem(x) gives x.count()
 		nothing gives 0
 	end 'k'
 end 'size'

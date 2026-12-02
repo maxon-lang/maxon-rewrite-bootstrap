@@ -60,7 +60,7 @@ typealias Integer = int(i64.min to i64.max)
 
 function grow(mutates s String) returns Integer
 	s = "{s}XY"
-	return try s.byteLength() as Integer otherwise panic("out of range")
+	return s.byteLength()
 end 'grow'
 
 function main() returns ExitCode
@@ -275,7 +275,7 @@ type Bag
 	end 'create'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 end 'Bag'
 
@@ -311,7 +311,7 @@ type Bag
 	end 'add'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 end 'Bag'
 
@@ -343,7 +343,7 @@ type Buf
 	end 'grow'
 
 	function size() returns Integer
-		return try s.byteLength() as Integer otherwise panic("out of range")
+		return s.byteLength()
 	end 'size'
 end 'Buf'
 
@@ -377,7 +377,7 @@ type Bag
 	end 'add'
 
 	function size() returns Integer
-		return try items.count() as Integer otherwise panic("out of range")
+		return items.count()
 	end 'size'
 end 'Bag'
 
