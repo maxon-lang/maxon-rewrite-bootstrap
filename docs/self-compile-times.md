@@ -459,6 +459,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | f29870cb | Cold text, number and sort helpers of self/ give way to the built-ins and the library's sorts | 198086 | 2310 | 2361 | 2301 | 8152885 | 763.2 | 792.6 | desky x64-windows |  | 1610 |
 | 2026-12-02 | 9c29e33b | Loops over a whole array whose body reads only the element walk it with for x in xs, which reads each element proven | 198053 | 2403 | 2358 | 2390 | 8147061 | 772.2 | 801.0 | desky x64-windows |  | 1650 |
 | 2026-12-02 | 16674761 | Every subscript of self/ that the range analysis proves is a get or a set, the spelling the subscript gives way to: the same proven access with no check | 198053 | 2401 | 2412 | 2373 | 8147189 | 774.7 | 802.2 | desky x64-windows |  | 1630 |
+| 2026-12-02 | 11c36fed | A get, a set or another access that the range analysis may prove adds its error to a try block's handler only where no other error is certain | 198073 | 2327 | 2430 | 2346 | 8147893 | 771.6 | 800.0 | desky x64-windows |  | 1649 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
