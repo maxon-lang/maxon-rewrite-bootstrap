@@ -23,11 +23,14 @@ function readRoot(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 	if fact.kind == OwnFactKind.factMoved 'moved'
 		// Either way the fix copies the value where it moved, which then stays where it was for the use.
 		let fix = movedCloneFix(ms.tree(), fact: fact)
-		if site <= fact.site and fact.aroundLoop 'loop'
-			failFixed(o, p: p, site: site, code: diag.errUseAfterMove, msg: diag.movedInEarlierIteration(name), fix: fix)
-		end 'loop' else 'later'
-			failFixed(o, p: p, site: site, code: diag.errUseAfterMove, msg: diag.useOfMovedValue(name), fix: fix)
-		end 'later'
+		if o.c.reportsAll or not o.movesSaid.has(fact.site as Count) 'unsaid'
+			o.movesSaid.insert(fact.site as Count, value: true)
+			if site <= fact.site and fact.aroundLoop 'loop'
+				failFixed(o, p: p, site: site, code: diag.errUseAfterMove, msg: diag.movedInEarlierIteration(name), fix: fix)
+			end 'loop' else 'later'
+				failFixed(o, p: p, site: site, code: diag.errUseAfterMove, msg: diag.useOfMovedValue(name), fix: fix)
+			end 'later'
+		end 'unsaid'
 		// A value that must be ended stays moved: given back, its scope's end would refuse to drop what the program moved.
 		if isObliged(o, l: l) then return saidOf(s, l: l)
 	end 'moved' else if fact.kind == OwnFactKind.factUninitialised 'uninitialised'

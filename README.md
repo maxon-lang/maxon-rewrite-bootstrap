@@ -4726,7 +4726,9 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
 
 - **Moves.** Binding a place (`let b = a`), assigning it, passing it to a `consumes` parameter, returning it, and
   storing it in a field or a union payload move it, and so does a conditional or a `match` arm that gives it. Using
-  it afterwards is `E3102`; assigning the variable again gives it a value again. A scalar is copied and never
+  it afterwards is `E3102`, said once of each move, at the first use the check meets, as maxon reports one read of each
+  (`Ownership.movesSaid`): a use on another path, such as the way out of a loop that moved it in an earlier iteration,
+  says nothing more; assigning the variable again gives it a value again. A scalar is copied and never
   moves, and a fresh value (a call, a literal) needs no move. A conditional's or a match's value is always a fresh
   one, so a place in a branch is moved even where the whole expression is only borrowed.
 - **Moving fields out.** A field of an owned value (a local, a `consumes` parameter, `consumes self`, or `self` in a
