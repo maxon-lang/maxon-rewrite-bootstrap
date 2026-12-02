@@ -2558,6 +2558,7 @@ enum-ordinal.md: enum-ordinal.accessor-through-a-two-hop-field-chain
 enum-ordinal.md: enum-ordinal.accessors-on-a-struct-field
 enum-ordinal.md: enum-ordinal.all-cases
 enum-ordinal.md: enum-ordinal.arithmetic
+enum-ordinal.md: enum-ordinal.bare-case-arithmetic-index @arm64-macos
 enum-ordinal.md: enum-ordinal.char-backed
 enum-ordinal.md: enum-ordinal.error-enum-ordinal
 enum-ordinal.md: enum-ordinal.error.a-rawvalue-is-not-a-narrower-alias
@@ -3413,6 +3414,7 @@ float-literal-magnitude.md: correctly-rounded-past-eighteen-digits
 float-literal-magnitude.md: error.clamped-exponent-cannot-be-cancelled-out-of-range
 float-literal-magnitude.md: error.exponent-far-above-range
 float-literal-magnitude.md: error.just-above-f64-max
+float-literal-magnitude.md: error.two-decimal-points @arm64-macos
 float-literal-magnitude.md: f64-max-is-representable
 float-literal-magnitude.md: f64-max-prints-its-shortest-round-trip-digits
 float-literal-magnitude.md: large-magnitudes-relate-correctly
@@ -4894,6 +4896,7 @@ lexer-parser-robustness.md: random-backslash-in-source-vtab
 lexer-parser-robustness.md: random-operator-soup-2
 lexer-parser-robustness.md: random-operator-soup-3
 lexer-parser-robustness.md: random-printable-garbage-1
+lexer-parser-robustness.md: random-printable-garbage-2 @arm64-macos
 lexer-parser-robustness.md: random-printable-garbage-3
 lexer-parser-robustness.md: repeated-keyword
 lexer-parser-robustness.md: short-unicode-escape
@@ -6463,6 +6466,7 @@ netpoll-socket.md: netpoll-socket.a-connection-reset-before-it-is-accepted-leave
 netpoll-socket.md: netpoll-socket.a-listener-lent-to-a-parked-accept-cannot-be-closed-under-it
 netpoll-socket.md: netpoll-socket.a-listener-serves-two-connections-in-turn
 netpoll-socket.md: netpoll-socket.a-loopback-echo-service-accepts-and-answers
+netpoll-socket.md: netpoll-socket.a-parked-reader-is-on-the-poller @arm64-macos
 netpoll-socket.md: netpoll-socket.a-read-the-kernel-finished-keeps-its-bytes-past-its-deadline
 netpoll-socket.md: netpoll-socket.a-second-accept-cannot-be-started-on-a-listener-lent-to-the-first
 netpoll-socket.md: netpoll-socket.a-second-bind-of-a-live-port-is-refused
@@ -6472,6 +6476,7 @@ netpoll-socket.md: netpoll-socket.a-socket-lent-to-a-parked-reader-cannot-be-clo
 netpoll-socket.md: netpoll-socket.a-write-deadline-fires-on-a-send-the-peer-never-reads
 netpoll-socket.md: netpoll-socket.an-accept-deadline-fires
 netpoll-socket.md: netpoll-socket.an-accept-out-of-descriptors-is-retriable
+netpoll-socket.md: netpoll-socket.n-concurrent-reads-do-not-serialise @arm64-macos
 nominal-function-alias.md: a-branded-comparator-decays-into-the-per-instance-sort-alias
 nominal-function-alias.md: a-closure-literal-decays-into-any-function-alias
 nominal-function-alias.md: a-declared-function-decays-into-any-function-alias
@@ -8380,6 +8385,10 @@ self-type-member-expression.md: a-local-named-after-the-enclosing-type-does-not-
 self-type-member-expression.md: enum-case-name-through-Self
 self-type-member-expression.md: enum-case-named-Self-through-Self
 self-type-member-expression.md: error.Self-member-at-file-scope
+self-type-member-expression.md: error.bare-Self-in-an-expression @arm64-macos
+self-type-member-expression.md: error.bare-Self-read-under-a-Self-named-parameter @arm64-macos
+self-type-member-expression.md: error.store-through-Self-is-not-captured-by-a-Self-named-parameter @arm64-macos
+self-type-member-expression.md: error.store-through-the-enclosing-type-name @arm64-macos
 self-type-member-expression.md: error.struct-literal-naming-the-enclosing-enum-by-name
 self-type-member-expression.md: error.struct-literal-naming-the-enclosing-enum-through-Self
 self-type-member-expression.md: error.struct-literal-naming-the-enclosing-union
@@ -9130,6 +9139,7 @@ string-conformance.md: string-conformance.hash-differs-between-processes
 string-conformance.md: string-conformance.hash-in-loop-no-leak
 string-conformance.md: string-conformance.hash-values
 string-conformance.md: string-conformance.hashable-and-equatable
+string-conformance.md: string-conformance.the-conformance-method-may-be-named-statically @arm64-macos
 string-cstr.md: terminates-a-packed-receiver-without-leaking
 string-cstr.md: terminates-an-exactly-full-receiver-without-leaking
 string-from-cstring.md: an-empty-source-round-trips-to-an-empty-string
@@ -9872,6 +9882,7 @@ top-level-factory-globals.md: factory-returning-a-generic-alias-in-a-function-bo
 top-level-factory-globals.md: user-generic-instance-create-returning-a-scalar-in-a-function-body
 top-level-factory-globals.md: user-generic-instance-factory-in-a-function
 top-level-let.md: a-closure-bound-by-a-top-level-let-is-called-and-passed-as-a-function-value
+top-level-let.md: a-closure-bound-by-a-top-level-let-may-call-in-its-body @arm64-macos
 top-level-let.md: a-closure-bound-by-an-exported-top-level-let-is-used-from-another-file
 top-level-let.md: a-match-expression-in-a-parenthesised-group-ends-a-top-level-let-at-its-own-line
 top-level-let.md: a-parenthesised-tuple-element-of-a-typed-array-literal
