@@ -627,6 +627,7 @@ end 'tryExprOwn'
 function returnStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, consumes s OwnState) returns OwnState
 	var out = s
 	let value = ast.returnStmtValue(ms.tree(), id: st)
+	if refusesMergedPromise(o, p: p, ms: ms, e: value, door: "return", site: offsetOfOwn(o, p: p, ms: ms, node: st)) then return OwnState.unreachable()
 	if value != 0 and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).result == ast.ResultConv.resultBorrowed and ms.tree().kindOf(value) == ast.NodeKind.tupleExpr 'lentTuple'
 		out = lentTupleOwn(o, p: p, ms: ms, e: value, s: out)
 	end 'lentTuple' else if value != 0 and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: o.fn).result == ast.ResultConv.resultBorrowed 'lent'
