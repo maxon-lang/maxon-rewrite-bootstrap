@@ -479,6 +479,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | f4f900a5 | for mutates x in xs: a loop that lends each element of an array to change | 202796 | 1684 | 1640 | 1654 | 8114180 | 791.2 | — | joyces-macbook-pro.local arm64-macos |  | 1094 |
 | 2026-12-02 | e282a428 | fix qualifies a raw type of another library module at the head of a static call | 202798 | 1708 | 1668 | 1628 | 8114180 | 802.1 | — | joyces-macbook-pro.local arm64-macos |  | 1097 |
 | 2026-12-02 | fb7f5076 | A table's kept flag survives side.extend(to:), and a let holding keys stores as the value it was bound to | 202858 | 2563 | 2576 | 2506 | 8327413 | 796.5 | 826.9 | desky x64-windows | Cached +3.8% | 1763 |
+| 2026-12-02 | 1e8995b3 | A mutates-self call may change self while self or a field of it is held | 202883 | 1641 | 1646 | 1658 | 8117380 | 799.2 | — | joyces-macbook-pro.local arm64-macos | Cached +3.4% | 1103 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
