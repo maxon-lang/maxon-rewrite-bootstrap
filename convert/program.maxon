@@ -32,6 +32,7 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 	drainPromiseLoops(lines)
 	dropDiscardsOfExistingValues(lines, names: names, w: w)
 	markParseErrorLines(lines, names: names)
+	if kind == InputKind.specProgram and names.keepsLines then keepBlankLines(lines)
 	transformLines(lines, otherFiles: names.interfaceArities, w: w)
 	if kind == InputKind.specProgram 'endings'
 		lines = rewriteSocketEndings(lines, expectsError: names.expectsError)
@@ -59,3 +60,30 @@ function markParseErrorLines(mutates lines SourceLines, names ProgramNames)
 		end 'parse'
 	end 'lines'
 end 'markParseErrorLines'
+
+// keepBlankLines writes each blank line inside a body as an empty comment at the indent of the code after it, so that the
+// lines of a spec program whose output names its own lines stay where maxon's are: minimaxon's layout drops a blank line
+// inside a body.
+function keepBlankLines(mutates lines SourceLines)
+	for i in 0 upto lines.count() 'lines'
+		let line = lines.get(i).clone()
+		if not line.blank or line.removed then continue 'lines'
+		var next = i + 1
+		while next < lines.count() and not lines.get(next).isCode() 'code'
+			next = next + 1
+		end 'code'
+		if next >= lines.count() then continue 'lines'
+		let indent = lines.get(next).indent.clone()
+		if indent == "" or startsDeclaration(lines.get(next).first()) then continue 'lines'
+		var kept = SourceLine.commentOnly(indent, comment: "//")
+		kept.origLine = line.origLine
+		lines.set(i, value: kept)
+	end 'lines'
+end 'keepBlankLines'
+
+// startsDeclaration is whether a line whose first word is first declares a function or a type, before which minimaxon's
+// layout keeps a blank line.
+function startsDeclaration(first String) returns bool
+	if first == "function" or first == "static" or first == "export" or first == "public" then return true
+	return first == "type" or first == "union" or first == "enum" or first == "interface" or first == "typealias" or first == "service"
+end 'startsDeclaration'

@@ -5287,6 +5287,7 @@ end 'Box'
 function main() returns ExitCode
 	let other = b.Box.make()
 	let box = a.Box.make()
+	//
 	return box.explode() + other.w
 end 'main'
 ```

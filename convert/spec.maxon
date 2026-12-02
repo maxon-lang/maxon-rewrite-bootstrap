@@ -130,6 +130,7 @@ function convertSpec(mutates run Run, file String, src String) returns SpecResul
 			names.expectsError = caseExpectsError(lines, from: from)
 			names.errorLines = caseErrorLines(lines, from: from)
 			names.parseErrorLines = caseParseErrorLines(lines, from: from)
+			names.keepsLines = caseOutputNamesLines(lines, from: from)
 			c.names = names
 		end 'test' else if line.startsWith(specHeadingPrefix) 'heading'
 			c.closeTest()
@@ -391,6 +392,45 @@ function caseErrorLines(lines StringArray, from Count) returns Counts
 end 'caseErrorLines'
 
 // fragmentLines adds the line of each `<fragment>:L:` of text to into.
+// caseOutputNamesLines is whether a stdout or stderr block of the case names a line of a program, `name.maxon:` and a digit,
+// as an assertion's failure prints where it stands.
+function caseOutputNamesLines(lines StringArray, from Count) returns bool
+	var i = from
+	while i < lines.count() 'lines'
+		let line = lines.get(i)
+		if endsCase(line) then return false
+		let fence = openingFence(line)
+		if fence == "" 'plain'
+			i = i + 1
+			continue 'lines'
+		end 'plain'
+		let close = closingFence(lines, open: i, fence: fence)
+		let kind = bytesFrom(line, start: fence.byteLength()).toLower()
+		if kind.startsWith("stdout") or kind.startsWith("stderr") 'output'
+			for l in slicedTexts(lines, start: i + 1, stop: close) 'text'
+				if namesSourceLine(l) then return true
+			end 'text'
+		end 'output'
+		i = try close + 1 otherwise panic("out of range")
+	end 'lines'
+	return false
+end 'caseOutputNamesLines'
+
+// namesSourceLine is whether text holds `.maxon:` followed by a digit.
+function namesSourceLine(text String) returns bool
+	let marker = ".maxon:"
+	var from = 0 as Count
+	while true 'scan'
+		let found = indexOf(text, needle: marker, from: from)
+		if not found.found then return false
+		let after = try found.at + marker.byteLength() otherwise panic("out of range")
+		let next = byteOf(text, i: after)
+		if next >= 0x30 and next <= 0x39 then return true
+		from = after
+	end 'scan'
+	return false
+end 'namesSourceLine'
+
 // caseParseErrorLines is caseErrorLines of the expected errors that are maxon's parser's, E2010.
 function caseParseErrorLines(lines StringArray, from Count) returns Counts
 	var out = Counts.create(0)

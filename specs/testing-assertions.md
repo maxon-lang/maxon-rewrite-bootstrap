@@ -177,6 +177,7 @@ function main() returns ExitCode
 	try Expect.endsWith("hello", needle: "xyz") otherwise ignore
 	try Expect.isEmpty("hello") otherwise ignore
 	try Expect.fail("explicit failure") otherwise ignore
+	//
 	return 0
 end 'main'
 ```
@@ -265,6 +266,7 @@ function main() returns ExitCode
 	try Expect.equal(10, expected: 20) otherwise ignore
 	try Expect.equal(30, expected: 40) otherwise ignore
 	try assertFromHelper() otherwise ignore
+	//
 	return 0
 end 'main'
 ```
@@ -292,12 +294,15 @@ and bools are bare, `String`s are quoted.
 function main() returns ExitCode
 	let parts = "a,b,c".split(",")
 	let word = try parts.get(1) otherwise ""
+	//
 	try Expect.equal(parts.count(), expected: 3) otherwise ignore
 	try Expect.equal(word, expected: "b") otherwise ignore
 	try Expect.equal(parts.count() == 3, expected: true) otherwise ignore
+	//
 	try Expect.equal(parts.count(), expected: 99) otherwise ignore
 	try Expect.equal(word, expected: "zzz") otherwise ignore
 	try Expect.equal(parts.count() == 3, expected: false) otherwise ignore
+	//
 	print("done\n")
 	return 0
 end 'main'
@@ -328,6 +333,7 @@ function main() returns ExitCode
 	try Expect.equal(5, expected: 4, message: "two plus two") otherwise ignore
 	try Expect.equal(5, expected: 4) otherwise ignore
 	try Expect.isTrue(false, message: "the gate should have opened") otherwise ignore
+	//
 	return 0
 end 'main'
 ```
@@ -360,6 +366,7 @@ function main() returns ExitCode
 		end 'kind'
 		print("rendered as {e}\n")
 	end 'caught'
+	//
 	return 0
 end 'main'
 ```
@@ -389,6 +396,7 @@ end 'runChecks'
 
 function main() returns ExitCode
 	try runChecks() otherwise ignore
+	//
 	print("resumed\n")
 	return 0
 end 'main'
@@ -432,7 +440,9 @@ typealias MoneyAmount = int(0 to i64.max)
 function main() returns ExitCode
 	let a = Money.create(150)
 	let b = Money.create(99)
+	//
 	try Expect.isTrue(a == b, message: "expected {b}, got {a}") otherwise ignore
+	//
 	return 0
 end 'main'
 ```
@@ -463,7 +473,9 @@ end 'requireNonNegative'
 function main() returns ExitCode
 	try requireNonNegative(5) otherwise ignore
 	print("5 accepted\n")
+	//
 	try requireNonNegative(-3) otherwise ignore
+	//
 	return 0
 end 'main'
 ```
@@ -516,6 +528,7 @@ typealias Integer = int(i64.min to i64.max)
 function main() returns ExitCode
 	let i = 5 as Integer
 	try Expect.equal(i, expected: 6) otherwise ignore
+	//
 	return 0
 end 'main'
 ```

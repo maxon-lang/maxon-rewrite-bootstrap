@@ -247,6 +247,7 @@ function main() returns ExitCode
 	let trace = ProcessTrace.create()
 	trace.close()
 	let report = trace.wait(0, process: 1)
+	//
 	return 0 if not report.arrived() else 1
 end 'main'
 ```
@@ -448,6 +449,7 @@ function main() returns ExitCode
 	let timer = SampleTimer.create(1000000)
 	timer.close()
 	timer.wait()
+	//
 	return 0
 end 'main'
 ```

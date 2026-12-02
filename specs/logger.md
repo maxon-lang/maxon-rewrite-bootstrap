@@ -264,6 +264,7 @@ function main() returns ExitCode
 	Log.setDefault(LogSink.create(textLogHandler.handle, levels: levels))
 	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.info("first")
+	//
 	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.warn("second")
 	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
@@ -271,6 +272,7 @@ function main() returns ExitCode
 	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	Log.error("fourth")
 	_ = Scheduler.quiesce()
+	//
 	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	let jsonOptions = LogHandlerOptions.create(LogStream.standardOutput, addTime: false, addSource: true)
 	let jsonLogHandler = spawn JsonLogHandler.create(jsonOptions)

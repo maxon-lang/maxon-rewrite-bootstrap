@@ -9578,6 +9578,7 @@ test-uncaught-throw.md: implied-try-value-position
 test-uncaught-throw.md: implied-try-witness-dispatch
 testing-assertions.md: a-failing-equal-on-an-alias-prints-both-values
 testing-assertions.md: caller-line-is-the-call-site
+testing-assertions.md: equal-accepts-each-argument-type @arm64-macos
 testing-assertions.md: equal-infers-its-type-with-no-cast
 testing-assertions.md: error.forgotten-try
 testing-assertions.md: error.forgotten-try-names-the-callee-by-its-source-name
@@ -9585,6 +9586,7 @@ testing-assertions.md: every-matcher-passes
 testing-assertions.md: every-matcher-reports-its-failure
 testing-assertions.md: fail-is-the-escape-hatch
 testing-assertions.md: first-failure-stops-the-body
+testing-assertions.md: isTrue-carries-any-equatable-stringable @arm64-macos
 testing-assertions.md: message-is-appended
 testing-assertions.md: the-thrown-error-is-testfailure-assertion
 thread-constant-branches.md: a-binding-handler-reads-the-flag-and-is-left-alone
