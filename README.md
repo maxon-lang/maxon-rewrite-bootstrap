@@ -822,7 +822,8 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   `7 as geometry.Length`, `net.http.parse()`, `geometry.Shape.circle(2)`. The root module's own declarations are
   `export.X` (`export` is a name only as the start of a qualified name), and `stdlib.X` is a built-in. A value cannot qualify a type, so a
   module's name before a type of the module names the module where a local, a parameter or a field of that name is in scope,
-  in a type and in a static member of the type (`url.URL.parse(url)` with a parameter `url String`); where that name's own
+  in a type, in a static member of the type (`url.URL.parse(url)` with a parameter `url String`) and in the head of a spawn
+  (`spawn sub.Calc.create()` beside a local `sub`); where that name's own
   type has a member of the type's name too, the name is refused as ambiguous (`E3964`). A chain is read longest first, as
   maxon's: where the module `sub` declares a type `Calc` and has a module `sub.Calc` too, `sub.Calc.Inner` names the
   declaration `Inner` of the module `sub.Calc` unless `Calc` has a member `Inner` (`resolve.passesDeclToModule`).
@@ -4117,6 +4118,8 @@ edit to `runtime/` rebuilds everything.
   and a method of either can be a destructor (`function commit(destructs self)`), which takes both (see "Capabilities and
   destructors"). A `service` is a `type` written with `service` in place of `type`
   (see "Services").
+  A name is declared once per type, interface or module, whatever its parameters (`E3006`), as in maxon; only requirements
+  of one name in an interface and one it extends are told apart by a call's argument count.
 - Function values (see "Function values"): a function type, named by a typealias
   (`typealias Step = function(Count, mutates Box) returns Count`, also in the body of a type, an interface or an extension, and `... mutates captures` for
   one whose closures change what they capture), a function named without a call, a closure `function(n Count) gives n +
@@ -7517,6 +7520,18 @@ their rule).
 - **A message's reply may be a float.** A service's reply cell holds a value of any type the message returns, a float
   among them (see "Services"), where maxon's reply cell carries one integer word and refuses a float reply (`E3140`), at
   the message or at the instantiation of a generic service that would reply with one.
+- **A message may throw a union that carries payloads across its reply.** A reply cell holds whatever error the message
+  throws, a union whose cases carry payloads among them, where maxon's reply cell carries one error word, an ordinal, and
+  refuses a message that throws such a union (`E3140`).
+- **An await in a message is judged by the call graph.** A message may await a promise it did not start itself where the
+  coroutine the promise runs, which the call graph finds through the calls that made it, waits on no other party (`E3221`
+  otherwise, see "Services"), where maxon refuses any await of a promise whose coroutine the message cannot see (`E3221`).
+- **A wait never drops a frame, so a linear value may be live across one.** An `await`, a send that waits for its reply
+  or a call that waits returns to the frame that waits, or the process ends, so the owner of a linear value still ends it on
+  every path after the wait, where maxon refuses a linear value live across a wait, which may never end (`E3223`).
+- **A function typealias that names itself is a cycle.** A typealias is another name for the type it is written as, so a
+  function typealias that names itself, directly (`typealias Loop = function(Loop) returns Tally`) or through other
+  typealiases, has no finite spelling and is `E2012`, as any typealias cycle is, where maxon reads it as a finite type.
 - **The log library is minimaxon's own** (see "The log library"), where maxon's `Log` sits on a program-wide default: there
   is no static `Log.`, no `default LogSink`, no `setDefault` and no `Log.default()`, and a program makes a `LogRoot`, a
   `Logger.console()` or a `Logger.file(path)` and passes `Logger`s. Only `LogLevel`, `LogLevels`, the level names, the quoting
@@ -7602,6 +7617,8 @@ their rule).
   cycle (`E4014`) for the order in which it destroys a value's parts: here a value has one owner and its drop routine calls
   itself down the tree (see "Ownership"). Only a type that contains itself directly, or through a generic instance that
   grows without end, is `E4014`. maxon's spec tests of a cycle through a container are skipped with that reason.
+  A generic type that holds an instance of itself directly (`next as Node with T` in `type Node uses T`) contains itself,
+  `E4014`, where maxon's cycle check does not walk the fields of a generic instance and accepts it.
 - **A service has one owner, which its scope ends, and its handles own nothing.** maxon counts a service's handles, ends it
   when the last is dropped, lets `main` return while services run on, and refuses a state that could reach its own handle (`E4014`, by a search of the whole program
   through closures and generic instances). Here `spawn` gives a `T.owner` (see "Services"), a linear value as an open file
@@ -8563,6 +8580,9 @@ their rule).
   declaration of the library may name `Count` or `ByteArray` (E3167 holds only for a type less visible than public).
   A type's nested declaration is in scope through the whole body, before the line that declares it too, where maxon
   walks a body in order, so a field written before its type's nested `Idx` names that `Idx` and not a file-scope one.
+  A module's name before a type of that module names the module where a local of that name is in scope (see "Modules"),
+  in the head of a spawn too, so `spawn sub.Calc.create()` beside a local `sub` starts the module's service, where maxon
+  reads the local there and refuses the spawn of a value (`E3134`).
 - It checks only the rules that the generated code depends on. The style rules are left out: an unused
   name (`E3012`) or typealias (`E3062`), a `var` that is never reassigned (`E3077`), a label naming the innermost block (`E2048`),
   an unneeded cast (`E3010`, so a cast to the type a value has is accepted), self-assignment (`E3067`, whose other half, a discard of a value that already exists, is checked, see "A discard takes a value something made"), a one-value range pattern
@@ -8574,12 +8594,20 @@ their rule).
   match, which has no `throws` form; `create(n)` of an element with no zero, which has no `zeroed:`; an overlapping
   argument as one name reached through two, `E3186`). A syntax error is the parser's generic message, not maxon's
   expectation of the token, with the parser's generic code where the parser stops: parentheses that a line leaves open end
-  there ("Layout"), where maxon reads on across the line break and refuses what it finds on the next line. That code is
+  there ("Layout"), where maxon reads on across the line break and refuses what it finds on the next line, and the layout
+  ends a block at its dedent, so a block whose `end` is missing is refused at the line that dedents, where maxon reads the
+  lines after it into the block and refuses what it finds there (`E3071` for a statement after a `return`). That code is
   `E2010`, not the one that maxon names for the mistake (`E2004` for an expression that is missing, `E2007` for the input that
   ends inside a construct, `E2008` for an end label that does not match its block), and the spec tests that expect such a code
   are skipped with this reason. A type is named structurally, so a generic instance written through a typealias is named
   `Array with Byte` where maxon names it `Bytes` (but for two brands of one instance, which a message names by their
   typealiases), and an index is a `Count` where maxon's is an `ElementIndex`.
+- **The use of an interface that a syntax error abandoned is a consequence of that error.** An interface whose declaration
+  its parse abandoned is a declaration an error refused, so a use of it, a `where` clause's among them, is not reported
+  again (see "Pipeline"), where maxon adds an `E2015` at the use for a constraint interface that does not resolve.
+- **A duplicate is recovered from, so the errors that follow it are reported too.** A failed declaration is marked, not
+  fatal (see "Pipeline"): a declaration whose name another took first is refused with it (`E3006`, at maxon's place) and
+  the check goes on past it, so the program's other errors are reported beside it, where maxon stops at the duplicate.
 - Where maxon's place for a diagnostic is not the offending token (past the end of the line, the start of the line, or another
   operand, for one form only), minimaxon reports it at the token: an input that ends after `function` (`E2010`), a tuple
   assignment whose element count differs (`E3005`), a function value put into an element of a tuple (`E3005`), and a name that

@@ -3656,7 +3656,7 @@ error E3217: <fragment>:19:10: the message `Maker.make` returns a function value
 ```
 
 <!-- test: error.a-spawn-refusal-beside-another-methods-abandoned-body-is-still-reported -->
-<!-- skip: not yet: the program spawns its service over maxon's MachinePin, which minimaxon does not have yet, so the spawn's argument is an undefined name (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
+<!-- skip: not yet: a program that names maxon's MachinePin, which minimaxon does not have yet, names an undefined type or value (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -3693,7 +3693,7 @@ error E3217: <fragment>:25:10: the message `Maker.make` returns a `Maker.Items` 
 ```
 
 <!-- test: error.a-spawn-refusal-beside-an-unrelated-error-builds-no-loop-for-the-refused-instance -->
-<!-- skip: not yet: the program spawns its service over maxon's MachinePin, which minimaxon does not have yet, so the spawn's argument is an undefined name (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
+<!-- skip: not yet: a program that names maxon's MachinePin, which minimaxon does not have yet, names an undefined type or value (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 

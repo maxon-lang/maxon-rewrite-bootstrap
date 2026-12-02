@@ -244,6 +244,7 @@ end 'main'
 ```
 
 <!-- test: user-iterable-whose-iterator-holds-a-box-iterates -->
+<!-- skip: language difference: an iterator lends its element, so a current() that returns a value a call makes does not meet Iterator's requirement that lends (README, Where it differs from Maxon: An iterator lends its element) -->
 `LstIter.create` returns a record holding the `Box` its collection reads, so the collection conforms to `Iterable`.
 
 ```maxon

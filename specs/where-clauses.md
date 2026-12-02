@@ -1709,7 +1709,7 @@ declaration — because the rejected body is abandoned on its own and the rest o
 shape with the broken `interface` in a LATER FILE reports the same two.
 
 <!-- test: where-clauses.error.constraint-interface-unreadable -->
-<!-- skip: differing error code: syntax error -->
+<!-- skip: language difference: the use of an interface that a syntax error abandoned is a consequence of that error, which is not reported again, where maxon adds an E2015 at the use (README, Where it differs from Maxon: The use of an interface that a syntax error abandoned is a consequence of that error) -->
 <!-- positions: moved -->
 ```maxon
 typealias Code = int(0 to u32.max)

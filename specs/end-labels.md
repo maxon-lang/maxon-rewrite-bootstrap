@@ -443,6 +443,7 @@ error E2008: <fragment>:6:1: Mismatched end label: expected 'helper', got 'noEnc
 ```
 
 <!-- test: error.another-files-syntax-error-is-reported-beside-a-misclosure -->
+<!-- skip: language difference: the layout ends a block at its dedent, so a block whose end is missing is a syntax error (E2010) at the line that dedents, where maxon reads the lines after it into the block and refuses what it finds there (E3071) (README, Where it differs from Maxon: a syntax error is the parser's generic message and code; Layout) -->
 <!-- positions: moved -->
 A misclosed block can swallow the declarations that follow it in its own file, so another file's error that
 names one of them may be a consequence and is held back. An error that names none of them is that file's own,

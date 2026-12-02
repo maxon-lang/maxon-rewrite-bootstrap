@@ -472,6 +472,7 @@ error E3134: <fragment>:3:10: `spawn Calc.create(…)` does not start a service:
 ```
 
 <!-- test: error.a-spawn-whose-head-is-a-binding-is-refused-as-a-value -->
+<!-- skip: language difference: a module's name before a type of that module names the module where a local of that name is in scope, in the head of a spawn too, where maxon reads the local there and refuses the spawn of a value (E3134) (README, Where it differs from Maxon: Modules are Go's) -->
 <!-- positions: moved -->
 A chain whose head is a binding in scope is a value expression, so `spawn sub.Calc.create()` names no
 type even though a directory `sub` declares one: the refusal names the value, and no service is
@@ -3900,6 +3901,7 @@ error E3221: <fragment>:21:18: the message 'push' may wait (it sends with a time
 ```
 
 <!-- test: error.a-message-that-awaits-a-promise-it-cannot-see-is-refused -->
+<!-- skip: language difference: an await of a promise that a message did not start is judged by the call graph, which finds the coroutine the promise runs, where maxon refuses any await of a promise whose coroutine the message cannot see (E3221) (README, Where it differs from Maxon: An await in a message is judged by the call graph) -->
 <!-- positions: moved -->
 A promise a message did not start itself comes from a coroutine the compiler cannot see, so awaiting it may wait on
 anything and is refused like an await of a reply. An await of a coroutine the message started itself, and that
@@ -11000,6 +11002,7 @@ error E3057: <fragment>:16:16: throwing function requires try: 'Calc.total'
 ```
 
 <!-- test: error.a-message-that-throws-a-payload-carrying-union-is-refused -->
+<!-- skip: language difference: a message may throw a union whose cases carry payloads, which the reply cell holds, where maxon's cell carries one error word and refuses it (E3140) (README, Where it differs from Maxon: A message may throw a union that carries payloads across its reply) -->
 <!-- positions: moved -->
 ⚠ **THE ONE ERROR SHAPE A REPLY CANNOT CARRY, REFUSED RATHER THAN MISCOMPILED.** The reply's error word is a
 single word holding the handler error's `ordinal + bias`; a payload-carrying union's flag is a heap POINTER
@@ -15471,6 +15474,7 @@ end 'main'
 ```
 
 <!-- test: services.a-conformer-no-walk-reaches-is-refused-when-sent-at-its-interface-type -->
+<!-- skip: not yet: a program that names maxon's MachinePin, which minimaxon does not have yet, names an undefined type or value (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
 <!-- positions: moved -->
 An `isolated` value is one no other name reaches, so a graph the sender still owns a part of is refused at the argument.
 
@@ -15521,6 +15525,7 @@ error E3217: <fragment>:37:10: parameter `s` of the message `Calc.measure` is a 
 ```
 
 <!-- test: error.a-conformer-no-walk-reaches-sent-at-its-own-type-is-refused -->
+<!-- skip: not yet: a program that names maxon's MachinePin, which minimaxon does not have yet, names an undefined type or value (README, Where it differs from Maxon: Scheduler, not yet: maxon's quiesce and MachinePin) -->
 <!-- positions: moved -->
 Where the conformer is known at the send, the refusal is made at compile time: the argument widens to the
 interface at the request payload, and it is walked as the record it is.

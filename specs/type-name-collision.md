@@ -510,6 +510,7 @@ error E3006: <fragment>:8:6: duplicate definition of 'Box' — already declared 
 
 
 <!-- test: error.duplicate-type-crossfile -->
+<!-- skip: language difference: a duplicate is recovered from, so the errors that follow it are reported too, beside its E3006 at maxon's place, where maxon stops at the duplicate (README, Where it differs from Maxon: A duplicate is recovered from, so the errors that follow it are reported too) -->
 The same duplicate across two files. A `type` has no directory-local form to fall back on — the registry
 is bare and whole-program — so this is a collision wherever the two declarations sit.
 ```maxon

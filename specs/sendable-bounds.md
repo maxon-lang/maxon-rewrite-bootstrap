@@ -2676,6 +2676,7 @@ error E3215: <fragment>:12:12: 'Wrapper.Step' is a function type, so it cannot b
 ```
 
 <!-- test: a-recursive-function-alias-held-in-nested-containers-compiles -->
+<!-- skip: language difference: a function typealias that names itself, directly or through other typealiases, is a typealias cycle (E2012), where maxon reads it as a finite type (README, Where it differs from Maxon: A function typealias that names itself is a cycle) -->
 A function alias that names itself in its own parameter list is a finite type. Finding which type parameters an
 argument mentions looks inside function types, and meets `Loop` again inside `Loop`: it answers once per alias
 and stops there, so the program compiles and runs.

@@ -2111,6 +2111,7 @@ note: <fragment>:66:31: `W` is converted to `Shape` here
 ```
 
 <!-- test: clone-in-a-generic-body-of-a-self-referential-record-compiles-and-runs -->
+<!-- skip: language difference: a generic type that holds an instance of itself directly contains itself (E4014), where maxon's cycle check does not walk the fields of a generic instance (README, Where it differs from Maxon: A type may hold itself through a container or an interface value) -->
 `Node` holds a `Node with T` in a field, so its instance reaches itself through its own fields; cloning one inside `Run`'s generic body walks each record the clone copies once and compiles.
 
 ```maxon

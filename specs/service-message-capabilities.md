@@ -934,6 +934,7 @@ error E3217: <fragment>:30:13: parameter `p` of the message `Calc.hold` is a Pro
 ```
 
 <!-- test: error.a-reply-the-cell-cannot-carry-keeps-e3140-after-an-unmarked-record -->
+<!-- skip: language difference: a message may throw a union whose cases carry payloads, which the reply cell holds, where maxon's cell carries one error word and refuses it (E3140) (README, Where it differs from Maxon: A message may throw a union that carries payloads across its reply) -->
 <!-- positions: moved -->
 `wipe` throws a payload-carrying union, refused first by the rule that has always refused it, though `plot` declares an unmarked `Point` before it.
 

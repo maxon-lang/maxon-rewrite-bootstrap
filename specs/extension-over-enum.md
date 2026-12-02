@@ -344,6 +344,7 @@ end 'main'
 ```
 
 <!-- test: error.a-private-enum-extension-method-is-not-callable-from-another-file -->
+<!-- skip: language difference: extensions and the conformances they declare are scoped as Hylo scopes them, so what an extension adds is judged where it is seen (E4006 for a method of an extension the call does not see, E3941 for a second conformance seen at one place), where maxon sees every extension of the program and refuses by the member (E3008, E3006) (README, Where it differs from Maxon: extension) -->
 An unmarked extension method is visible only in its declaring directory and its subdirectories, as a type's is.
 ```maxon
 // --- file: suite.maxon

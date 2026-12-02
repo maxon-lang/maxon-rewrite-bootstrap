@@ -1668,6 +1668,7 @@ error E3224: <fragment>:38:4: a linear value is never passed to an interface met
 ```
 
 <!-- test: a-linear-value-live-across-an-await-is-refused -->
+<!-- skip: language difference: a wait never drops a frame, so a linear value may be live across one, where maxon refuses it (E3223) (README, Where it differs from Maxon: A wait never drops a frame, so a linear value may be live across one) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 

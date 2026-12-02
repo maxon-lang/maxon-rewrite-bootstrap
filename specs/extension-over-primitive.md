@@ -191,6 +191,7 @@ direct=9 witness=9
 ```
 
 <!-- test: error.an-extension-may-not-redeclare-a-member-the-primitive-already-has -->
+<!-- skip: language difference: extensions and the conformances they declare are scoped as Hylo scopes them, so what an extension adds is judged where it is seen (E4006 for a method of an extension the call does not see, E3941 for a second conformance seen at one place), where maxon sees every extension of the program and refuses by the member (E3008, E3006) (README, Where it differs from Maxon: extension) -->
 `int` already has the synthesized `hash`, so the extension's declaration is a duplicate and is refused at the
 redeclared name.
 ```maxon
