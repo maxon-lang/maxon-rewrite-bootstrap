@@ -182,15 +182,10 @@ function visitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 end 'visitExpr'
 
 // visitTypeQueryExpr is sizeof of a type that a generic's parameters build, which the instance being lowered fixes, or
-// countof the receiver; of a concrete type each is a constant, which lowerExpr gives.
+// countof the own Self of an extension of FixedArray; of a concrete type each is a constant, which lowerExpr gives.
 function visitTypeQueryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let written = exprType(p, module: l.module, node: ast.typeQueryExprType(p.modules[l.mi].tree, id: e))
-	if ast.typeQueryExprOp(p.modules[l.mi].tree, id: e) == "countof" 'receiverCount'
-		// The count of the receiver of a method of an extension of FixedArray, whose Self states none.
-		let box = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), t: written)
-		let receiver = selfReg(l, p: p, ms: ms)
-		return arrayLength(l, p: p, ms: ms, box: box, arr: receiver)
-	end 'receiverCount'
+	if ast.typeQueryExprOp(p.modules[l.mi].tree, id: e) == "countof" then return countAt(l, p: p, ms: ms, node: e)
 	let applied = applyType(l, p: p, ms: ms, t: written)
 	let size = try ast.byteSize(ms.types, reads: p.types, t: applied) as Word otherwise panic("lower: a size is a word")
 	return konst(l, value: size)
@@ -312,6 +307,7 @@ function visitStructLitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	let ty = exprType(p, module: l.module, node: e)
 	if ast.typeKind(ms.types, reads: p.types, t: lit.ty) == ast.TypeKind.builtinArray 'emptyArray'
 		let box = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), t: ty)
+		if ast.originOf(ms.types, reads: p.types, t: lit.ty) == p.builtins.fixedArrayOrigin then return fixedArrayLiteral(l, p: p, ms: ms, e: e, box: box)
 		return arrayNew(l, p: p, ms: ms, box: box)
 	end 'emptyArray'
 	let origin = ast.typeEntry(ms.types, reads: p.types, t: lit.ty).effectiveOrigin()
@@ -325,6 +321,24 @@ function visitStructLitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	end 'each'
 	return record(l, p: p, ms: ms, t: ty, tag: noTag, values: values)
 end 'visitStructLitExpr'
+
+// fixedArrayLiteral is a literal of a fixed array, which only a body of an extension of it writes, over its type parameter:
+// its count of zero elements, the count its type states or the one the check found for its own Self (countAt). An instance
+// whose element has no zero value is refused (E3106), in maxon's words for a create of slots of a type parameter.
+function fixedArrayLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, box ArrayBox) returns Reg
+	if not hasZero(p, ms: ms, t: arrayElem(p, ms: ms, box: box)) 'noZero'
+		let name = ast.typeName(ms.types, reads: p.types, t: box.ty)
+		refuse(l, site: siteOf(l, p: p, node: e), code: diag.errZeroOutsideElement, message: "'FixedArray.create' cannot publish slots of a type parameter: '{name}' is instantiated with a type that has no zero value (a managed type, an enum or union whose raw values include no 0, or a ranged alias that excludes 0), and every slot is zero. Instantiate it only with types that admit zero, or hold the elements in an 'Array' and append with 'push(value)'")
+		return arrayNew(l, p: p, ms: ms, box: box)
+	end 'noZero'
+	var count = noReg
+	if ast.statesCount(ms.types, reads: p.types, t: box.ty) 'stated'
+		count = konst(l, value: try ast.statedCount(ms.types, reads: p.types, t: box.ty) as Word otherwise panic("lower: a fixed array's count is a word"))
+	end 'stated' else 'own'
+		count = countAt(l, p: p, ms: ms, node: e)
+	end 'own'
+	return arrayZeroedOf(l, p: p, ms: ms, box: box, count: count)
+end 'fixedArrayLiteral'
 
 function visitCastExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let inner = ast.castExprE(p.modules[l.mi].tree, id: e)
@@ -423,21 +437,7 @@ end 'visitPanicExpr'
 function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let name = nameInfoAt(p, module: l.module, node: e)
 	if name.refit != 0 then return refitLiteral(l, p: p, ms: ms, e: e, literal: name.refit)
-	if name.kind == ast.NameKind.nameLocal 'local'
-		let loc = localEntry(p, module: l.fnModule, id: name.local)
-		if not loc.isParam then return ownedRead(l, p: p, ms: ms, slot: slotOf(loc), e: e)
-		if loc.isLazy then return lazyRead(l, p: p, ms: ms, loc: loc)
-		if loc.isCapture and not isByRef(loc) then return captureRead(l, p: p, ms: ms, loc: loc)
-		if not isByRef(loc) 'byValue'
-			let owner = ownerOf(l, id: name.local, isSelf: loc.isSelf)
-			if owner != noSlot then return ownedRead(l, p: p, ms: ms, slot: slotIndex(owner), e: e)
-			return paramReg(l, index: loc.paramIndex, kind: kindOf(l, p: p, ms: ms, t: loc.ty))
-		end 'byValue'
-		let d = newReg(l, kind: kindOf(l, p: p, ms: ms, t: loc.ty))
-		let addr = refAddress(l, p: p, ms: ms, loc: loc)
-		emit(l, i: newLoadAt(d, addr: addr, filled: false))
-		return d
-	end 'local'
+	if name.kind == ast.NameKind.nameLocal then return localRead(l, p: p, ms: ms, id: name.local, e: e)
 	if name.kind == ast.NameKind.nameSelfField 'field'
 		let d = newReg(l, kind: kindOf(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e)))
 		let obj = holderReg(l, p: p, ms: ms, name: name)
@@ -462,6 +462,40 @@ function visitNameExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	if name.kind == ast.NameKind.nameFunc then return functionValue(l, fn: name.func)
 	panic("lower: unresolved name '{ast.nameExprName(p.modules[l.mi].tree, id: e)}'")
 end 'visitNameExpr'
+
+// localRead is the value of the local id that the expression e reads.
+function localRead(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, id ast.LocalID, e ast.NodeID) returns Reg
+	let loc = localEntry(p, module: l.fnModule, id: id)
+	if not loc.isParam then return ownedRead(l, p: p, ms: ms, slot: slotOf(loc), e: e)
+	if loc.isLazy then return lazyRead(l, p: p, ms: ms, loc: loc)
+	if loc.isCapture and not isByRef(loc) then return captureRead(l, p: p, ms: ms, loc: loc)
+	if not isByRef(loc) 'byValue'
+		let owner = ownerOf(l, id: id, isSelf: loc.isSelf)
+		if owner != noSlot then return ownedRead(l, p: p, ms: ms, slot: slotIndex(owner), e: e)
+		return paramReg(l, index: loc.paramIndex, kind: kindOf(l, p: p, ms: ms, t: loc.ty))
+	end 'byValue'
+	let d = newReg(l, kind: kindOf(l, p: p, ms: ms, t: loc.ty))
+	let addr = refAddress(l, p: p, ms: ms, loc: loc)
+	emit(l, i: newLoadAt(d, addr: addr, filled: false))
+	return d
+end 'localRead'
+
+// countAt is the count that the use at node reads of the own Self of an extension of FixedArray, which states none, from
+// where the check found it (ast.CountSource).
+function countAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID) returns Reg
+	match p.typings[l.mi].counts.expect(node as Count, what: "count of a fixed array's own Self") 'source'
+		stated(n) then return konst(l, value: try n as Word otherwise panic("lower: a fixed array's count is a word"))
+		parameter(local) then return localRead(l, p: p, ms: ms, id: local, e: node)
+		receiver(local) then return receiverCount(l, p: p, ms: ms, node: node, local: local)
+	end 'source'
+end 'countAt'
+
+// receiverCount is the length of the receiver local, a fixed array, that the use at node reads.
+function receiverCount(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, local ast.LocalID) returns Reg
+	let box = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: node), t: localEntry(p, module: l.fnModule, id: local).ty)
+	let arr = localRead(l, p: p, ms: ms, id: local, e: node)
+	return arrayLength(l, p: p, ms: ms, box: box, arr: arr)
+end 'receiverCount'
 
 // refitLiteral is the use e of a let bound to a literal of bare numbers, a constant, that needs a collection or a tuple of
 // other integer types, or that a closure captures: the literal built again as the type of e, a new value
@@ -704,6 +738,10 @@ function callOn(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c 
 	end 'consumedReceiver' else if recv != noReg 'receiver'
 		pushArg(l, v: recv)
 	end 'receiver'
+	if target != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).takesCount 'count'
+		let count = countAt(l, p: p, ms: ms, node: node)
+		pushArg(l, v: count)
+	end 'count'
 	pushOrderedArgs(l, p: p, ms: ms, c: c)
 	if target != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic != ast.Intrinsic.intrNone 'builtin'
 		return lowerBuiltinWitness(l, p: p, ms: ms, c: c, target: target, recv: recv, base: base, mark: mark)

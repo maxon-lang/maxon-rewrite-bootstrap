@@ -1846,29 +1846,37 @@ cos.md: cos.zero
 countof.md: a-body-countof-is-the-librarys-count-beside-a-user-count
 countof.md: a-count-reading-call-from-inside-a-closure-is-served
 countof.md: a-file-scope-countof-is-the-librarys-count-beside-a-user-count
+countof.md: a-local-bound-to-a-Self-returning-call-reaches-the-count @arm64-macos
 countof.md: a-stated-count-folds-to-a-literal
+countof.md: a-static-reads-the-count @arm64-macos
+countof.md: a-static-that-returns-another-type-reads-the-count-of-the-instance-its-call-names @arm64-macos
 countof.md: a-top-level-count-bounds-a-counted-loop-over-the-type
 countof.md: a-top-level-initialiser-folds-countof-in-an-expression
 countof.md: a-top-level-let-reads-the-count-of-a-type
+countof.md: countof-inside-a-closure-reads-the-methods-count @arm64-macos
 countof.md: countof-is-a-count-that-indexes
 countof.md: error.a-countof-of-a-type-another-file-hides-is-refused-in-a-body
 countof.md: error.a-countof-static-through-a-runtime-sized-alias
 countof.md: error.a-default-argument-reading-countof-Self-is-refused
 countof.md: error.a-growable-array-has-no-count-in-its-type
 countof.md: error.a-static-reading-the-count-through-a-bare-container-name-is-refused
+countof.md: error.a-static-returning-Self-through-a-runtime-sized-alias @arm64-macos
 countof.md: error.a-top-level-countof-of-a-growable-array
 countof.md: error.a-top-level-countof-of-a-runtime-sized-fixed-array
 countof.md: error.a-top-level-countof-of-a-type-another-file-hides-is-refused
 countof.md: error.a-top-level-countof-of-a-type-that-states-no-element-count
 countof.md: error.a-type-that-states-no-element-count
+countof.md: error.an-extension-alias-stating-no-count-is-a-runtime-sized-fixed-array @arm64-macos
 countof.md: error.an-ordinary-generics-own-Self-states-no-count
 countof.md: error.an-ordinary-generics-static-is-refused-for-the-right-reason
 countof.md: error.countof-of-a-runtime-sized-fixed-array
 countof.md: instance-methods-that-read-the-count-each-take-the-receivers-count
 countof.md: one-shared-body-answers-each-instances-own-count
 countof.md: sizeof-of-a-type-parameter-in-a-static-reads-the-call-sites-descriptor
+countof.md: statics-that-read-the-count-each-take-the-call-sites-count @arm64-macos
 countof.md: the-containers-own-name-means-the-same-as-Self
 countof.md: the-count-reaches-a-Self-typed-parameter
+countof.md: the-count-reaches-a-chained-call @arm64-macos
 cross-block-method-receiver.md: error-receiver-declared-only-in-branch
 cross-block-method-receiver.md: interface-method-statement-after-if-merge
 cross-block-method-receiver.md: method-expression-after-if-merge-boundary
@@ -3302,6 +3310,7 @@ fixed-array.md: error.a-runtime-sized-create-needs-a-length
 fixed-array.md: error.a-runtime-sized-create-takes-no-zeroed-argument
 fixed-array.md: error.a-runtime-sized-value-where-a-sized-one-is-declared
 fixed-array.md: error.a-service-handle-element-is-refused
+fixed-array.md: error.a-static-witness-reading-countof-Self-through-a-runtime-sized-alias @arm64-macos
 fixed-array.md: error.a-type-sized-create-takes-no-length
 fixed-array.md: error.a-type-sized-managed-element-has-no-zero
 fixed-array.md: error.a-user-extension-cannot-read-a-fixed-arrays-buffer-to-store-it-in-a-field
@@ -3355,6 +3364,7 @@ fixed-array.md: runtime-sized-float
 fixed-array.md: runtime-sized-get-past-the-length-throws
 fixed-array.md: runtime-sized-in-a-closure
 fixed-array.md: runtime-sized-reached-through-a-witness-reads-its-record-length
+fixed-array.md: runtime-sized-reached-through-a-witness-table-that-also-holds-a-static-requirement @arm64-macos
 fixed-array.md: runtime-sized-runtime-zero-length
 fixed-array.md: runtime-sized-set-and-get-round-trip
 fixed-array.md: runtime-sized-set-past-the-length-throws

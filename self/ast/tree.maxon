@@ -392,6 +392,18 @@ export type Tree
 		records[useNode as Count].b = first
 	end 'appendCaptureRefs'
 
+	// newCaptureRefs makes the names, one for each closure level of depth, that a capture of a variable no name writes reads it
+	// by at the offset start (check.useHiddenLocal), and gives the first; a name reads as the word at start.
+	export function newCaptureRefs(mutates self, start diag.U32, depth Count) returns NodeID
+		let first = try records.count() as NodeID otherwise panic("AST node count overflow")
+		var name = Record.make(NodeKind.nameExpr, start: start)
+		name.a = try start + 1 otherwise panic("AST name offset overflow")
+		for _ in 0 upto depth 'cap'
+			records.push(name.clone())
+		end 'cap'
+		return first
+	end 'newCaptureRefs'
+
 	export function captureRef(useNode NodeID, depth Count) returns NodeID
 		let first = records[useNode as Count].b
 		if first == 0 then panic("missing capture ref")

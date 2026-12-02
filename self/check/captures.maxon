@@ -13,17 +13,30 @@ function useLocal(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	if not c.inClosure then return ast.noLocal
 	let level = try c.outers.count() - 1 otherwise panic("a closure is checked with no function around it")
 	let frame = c.activeClosure
-	return captureFrom(c, p: p, ms: ms, frame: frame, level: level, use: use, name: name, errs: errs)
+	return captureFrom(c, p: p, ms: ms, frame: frame, level: level, use: use, refs: 0 as ast.NodeID, name: name, errs: errs)
 end 'useLocal'
 
+// useHiddenLocal is the variable that no name writes, the receiver or a count parameter, that the use at node reads: the
+// function's own, or one a closure captures by names made for it (ast.Tree.newCaptureRefs). It gives none where neither
+// the function nor one around the closure has it.
+function useHiddenLocal(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, use ast.NodeID, name String, mutates errs diag.ErrorList) returns ast.LocalID
+	let own = lookupScopes(c.scopes, name: name)
+	if own != ast.noLocal or not c.inClosure then return own
+	let level = try c.outers.count() - 1 otherwise panic("a closure is checked with no function around it")
+	let refs = ms.ownTree.newCaptureRefs(ms.tree().startOf(use), depth: c.outers.count())
+	let frame = c.activeClosure
+	return captureFrom(c, p: p, ms: ms, frame: frame, level: level, use: use, refs: refs, name: name, errs: errs)
+end 'useHiddenLocal'
+
 // captureFrom finds the name in the function that encloses the closure of frame, which may itself be the body of a closure
-// that captures it from the one around it, and captures it into that closure.
-function captureFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, frame Count, level Count, use ast.NodeID, name String, mutates errs diag.ErrorList) returns ast.LocalID
+// that captures it from the one around it, and captures it into that closure. refs is the first of the names the capture
+// reads it by, one for each level, or 0 for the use's own (ast.Tree.appendCaptureRefs).
+function captureFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, frame Count, level Count, use ast.NodeID, refs ast.NodeID, name String, mutates errs diag.ErrorList) returns ast.LocalID
 	var outer = lookupScopes(c.outers[level].scopes, name: name)
 	if outer == ast.noLocal and c.outers[level].closure 'enclosing'
 		let enclosingLevel = try level - 1 otherwise panic("the outermost function is the body of a closure")
 		let enclosingFrame = c.outers[level].closureIdx
-		outer = captureFrom(c, p: p, ms: ms, frame: enclosingFrame, level: enclosingLevel, use: use, name: name, errs: errs)
+		outer = captureFrom(c, p: p, ms: ms, frame: enclosingFrame, level: enclosingLevel, use: use, refs: refs, name: name, errs: errs)
 	end 'enclosing'
 	if outer == ast.noLocal then return ast.noLocal
 	for i in 0 upto c.closureFrames[frame].capturedOuter.count() 'taken'
@@ -33,7 +46,8 @@ function captureFrom(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		refuseReplyCapture(c, p: p, ms: ms, node: use, name: name, errs: errs)
 		return ast.noLocal
 	end 'reply'
-	let ref = ms.tree().captureRef(use, depth: level)
+	var ref = try ((refs as diag.U32) + (level as diag.U32)) as ast.NodeID otherwise panic("capture ref overflow")
+	if refs == 0 then ref = ms.tree().captureRef(use, depth: level)
 	c.typing.names.insert(ref as Count, value: ast.NameInfo.localName(outer))
 	return captureLocal(c, p: p, ms: ms, frame: frame, outer: outer, ref: ref, use: use)
 end 'captureFrom'

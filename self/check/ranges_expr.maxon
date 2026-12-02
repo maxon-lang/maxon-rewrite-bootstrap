@@ -422,6 +422,10 @@ function rangeEval(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.No
 		// than the address space.
 		return Span.make(ast.I128.one(), hi: ast.I128.i64Max())
 	end 'sizeof'
+	if k == ast.NodeKind.typeQueryExpr and r.typing.counts.has(e as Count) 'ownCount'
+		// The count of an extension of FixedArray's own Self, which each instance states: from 1 to the most a type states.
+		return Span.make(ast.I128.one(), hi: ast.I128.fromCount(fixedArrayCountLimit))
+	end 'ownCount'
 	if k == ast.NodeKind.typeQueryExpr then return rangeTyped(r, p: p, ms: ms, e: e)
 	panic("ranges: the node {e} of kind {k.name} is no expression")
 end 'rangeEval'

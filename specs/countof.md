@@ -86,7 +86,7 @@ typealias Vec5 = FixedArray with 5 Int
 
 extension FixedArray
 	function capacity() returns Int
-		return try countof(Self) as Int otherwise panic("out of range")
+		return countof(Self)
 	end 'capacity'
 end 'FixedArray'
 
@@ -112,7 +112,7 @@ typealias Vec3 = FixedArray with 3 Int
 
 extension FixedArray
 	function byName() returns Int
-		return try countof(FixedArray) as Int otherwise panic("out of range")
+		return countof(FixedArray)
 	end 'byName'
 end 'FixedArray'
 
@@ -155,7 +155,7 @@ extension FixedArray
 	static function counted(mutates trips Int) returns Self
 		var i = 0 as Count
 		while i < countof(Self) 'each'
-			trips = trips + 1
+			trips = try trips + 1 otherwise panic("out of range")
 			i = i + 1
 		end 'each'
 		return Self{}
@@ -202,7 +202,7 @@ extension FixedArray
 	end 'slotsOf'
 
 	static function scaled(factor Int) returns Int
-		return (countof(Self) as Int) * factor
+		return try (countof(Self) as Int) * factor otherwise panic("out of range")
 	end 'scaled'
 
 	function viaSelf() returns Int
@@ -233,7 +233,7 @@ typealias Vec3 = FixedArray with 3 Int
 
 extension FixedArray
 	static function slotsOf(extra Int) returns Int
-		return (countof(Self) as Int) + extra
+		return try (countof(Self) as Int) + extra otherwise panic("out of range")
 	end 'slotsOf'
 
 	static function slotCount() returns Int
@@ -241,7 +241,7 @@ extension FixedArray
 	end 'slotCount'
 
 	static function makeOf(extra Int) returns Self
-		if (countof(Self) as Int) + extra == 0 'never'
+		if (try (countof(Self) as Int) + extra otherwise panic("out of range")) == 0 'never'
 			panic("never")
 		end 'never'
 		return Self{}
@@ -276,7 +276,7 @@ typealias Vec5 = FixedArray with 5 Int
 
 extension FixedArray
 	function slotsBase() returns Int
-		return try countof(Self) as Int otherwise panic("out of range")
+		return countof(Self)
 	end 'slotsBase'
 
 	function slotsPlus(extra Int) returns Int
@@ -480,7 +480,7 @@ extension FixedArray
 	typealias Me = FixedArray with Element
 
 	function viaAlias() returns Int
-		return try countof(Me) as Int otherwise panic("out of range")
+		return countof(Me)
 	end 'viaAlias'
 end 'FixedArray'
 
@@ -570,7 +570,7 @@ typealias Vec3 = FixedArray with 3 Int
 
 extension FixedArray
 	function capacity() returns Int
-		return try countof(Self) as Int otherwise panic("out of range")
+		return countof(Self)
 	end 'capacity'
 
 	function pairWith(other Self) returns Int
@@ -598,12 +598,12 @@ typealias Vec3 = FixedArray with 3 Int
 
 extension FixedArray
 	function capacity() returns Int
-		return try countof(Self) as Int otherwise panic("out of range")
+		return countof(Self)
 	end 'capacity'
 
 	function viaClosure() returns Int
 		let f = function() gives countof(Self)
-		return f()
+		return try f() as Int otherwise panic("out of range")
 	end 'viaClosure'
 end 'FixedArray'
 
@@ -640,7 +640,7 @@ extension FixedArray
 	end 'dup'
 
 	function capacity() returns Int
-		return try countof(Self) as Int otherwise panic("out of range")
+		return countof(Self)
 	end 'capacity'
 
 	function chained() returns Int where Element implements Droppable
@@ -677,7 +677,7 @@ typealias Vec3 = FixedArray with 3 Int
 
 extension FixedArray
 	function capacity() returns Int
-		return try countof(Self) as Int otherwise panic("out of range")
+		return countof(Self)
 	end 'capacity'
 
 	function dup() returns Self
@@ -742,7 +742,7 @@ typealias Vec3 = FixedArray with 3 Int
 
 extension FixedArray
 	function capacity() returns Int
-		return try countof(Self) as Int otherwise panic("out of range")
+		return countof(Self)
 	end 'capacity'
 
 	function viaClosure(other Self) returns Int
@@ -1094,7 +1094,6 @@ error E2015: <fragment>:5:9: Unsupported: countof of a runtime-sized fixed array
 ```
 
 <!-- test: error.a-static-returning-Self-through-a-runtime-sized-alias -->
-<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E2015), which this compiler's layout does not share: its argument slots, type arguments, byte strings, struct backings, try blocks and generic dispatch have no such bound (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 A static that builds its own `Self` publishes the count of the instance its call names, and a runtime-sized alias names none: there is no length to build the record at, so the call is refused at its position.
 ```maxon

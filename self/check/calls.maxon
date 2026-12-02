@@ -849,6 +849,7 @@ function callOnType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic == ast.Intrinsic.intrArrayCreate and ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: call)) == 2 'zeroed'
 			target = p.builtins.arrayCreateZeroedFunc
 		end 'zeroed'
+		if not checkCountedStaticCall(c, p: p, ms: ms, call: call, nt: nt, target: target, errs: errs) then return ast.noType
 		return callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callStatic, target: target, hasGiven: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs.count() > 0, given: ast.typeEntry(ms.types, reads: p.types, t: nt).typeArgs.clone(), errs: errs)
 	end 'static'
 	if sm != ast.noFunc 'instance'

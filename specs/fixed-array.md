@@ -5065,8 +5065,8 @@ end 'FixedArray'
 type Probe uses Item where Item implements Counting
 	var item as Item
 
-	static function create(item Item) returns Self
-		return Self{item: item}
+	static function create(item Item) returns Self where Item implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function slots() returns Count

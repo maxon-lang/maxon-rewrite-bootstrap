@@ -22,6 +22,7 @@ function checkStructLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 			checkFail(c.modID, off: off, code: diag.errFixedArrayCreateForm, msg: "'{typeName}' states no length in its type, so 'create' needs one: write '{typeName}.create(n)'", errs: errs)
 			return ast.noType
 		end 'runtimeSized'
+		if typeName == selfWord and not checkOwnSelfLiteral(c, p: p, ms: ms, e: e, t: target, errs: errs) then return ast.noType
 		return checkEmptyArrayLit(c, p: p, ms: ms, e: e, t: target, errs: errs)
 	end 'array'
 	if target != ast.noType and target == c.owner and (typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.enumTy) or typeHasKind(p, ms: ms, t: target, kind: ast.TypeKind.unionTy)) 'caseType'

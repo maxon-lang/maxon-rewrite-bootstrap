@@ -699,9 +699,13 @@ export type FuncEntry
 	// level is the CPU level of the function: avx2 where its body starts with the marker __Raw.avx2Level() (after its
 	// 'requires' lines), which the checker reads at the declaration so that a call of it, in any function, is judged against it.
 	export var level as CpuLevel
+	// takesCount is, for a static of an extension of FixedArray that reads the count of its own Self, which states none, whether
+	// it takes that count first, before its parameters: each call passes the count of the instance it names, or forwards the
+	// one of the function it is written in (check.declareCountParams). A static that reads none takes none.
+	export var takesCount as bool
 
 	export static function make(consumes name String, consumes visibility String, module diag.ModuleID, nodeID NodeID) returns FuncEntry
-		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, endNode: 0 as NodeID, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, throwsUndeclared: false, preconditions: RequireTermList.create(0), level: CpuLevel.baseline}
+		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, endNode: 0 as NodeID, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, throwsUndeclared: false, preconditions: RequireTermList.create(0), level: CpuLevel.baseline, takesCount: false}
 	end 'make'
 end 'FuncEntry'
 
@@ -2687,6 +2691,7 @@ export function instantiateFunc(mutates ft FuncSlot, funcReads FuncTable, mutate
 	inst.errTy = funcEntry(ft, funcReads: funcReads, f: origin).errTy
 	inst.result = funcEntry(ft, funcReads: funcReads, f: origin).result
 	inst.genericOrigin = origin
+	inst.takesCount = funcEntry(ft, funcReads: funcReads, f: origin).takesCount
 	inst.extendedIface = funcEntry(ft, funcReads: funcReads, f: origin).extendedIface
 	inst.typeArgs = cloneTypeArgs(args)
 	inst.witnesses = witnesses.clone()
@@ -2886,10 +2891,10 @@ end 'namesHashable'
 // byteEnumCases is the most cases an enum whose values a byte holds has: ordinals 0 to 255.
 let byteEnumCases = 256 as Count
 
-// leadingParams is how many words a call of the function passes before its parameters: the receiver of a method, or the
-// closure that a closure's body reads its captures from.
+// leadingParams is how many words a call of the function passes before its parameters: the receiver of a method, the
+// closure that a closure's body reads its captures from, or the count a static of an extension of FixedArray takes.
 export function leadingParams(f FuncEntry) returns Count
-	if f.hasReceiver or f.isClosure then return 1
+	if f.hasReceiver or f.isClosure or f.takesCount then return 1
 	return 0
 end 'leadingParams'
 
