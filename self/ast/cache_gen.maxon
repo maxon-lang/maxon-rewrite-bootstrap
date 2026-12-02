@@ -30,8 +30,8 @@ end 'ArithInfo'
 
 function storeArrayOfArrayOfFuncEntry(mutates w table.CacheWriter, v Array with (Array with FuncEntry))
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeArrayOfFuncEntry(w, v: v.get(i))
+	for item in v 'items'
+		storeArrayOfFuncEntry(w, v: item)
 	end 'items'
 end 'storeArrayOfArrayOfFuncEntry'
 
@@ -48,8 +48,8 @@ end 'loadArrayOfArrayOfFuncEntry'
 
 function storeArrayOfArrayOfTypeEntry(mutates w table.CacheWriter, v Array with (Array with TypeEntry))
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeArrayOfTypeEntry(w, v: v.get(i))
+	for item in v 'items'
+		storeArrayOfTypeEntry(w, v: item)
 	end 'items'
 end 'storeArrayOfArrayOfTypeEntry'
 
@@ -66,8 +66,8 @@ end 'loadArrayOfArrayOfTypeEntry'
 
 function storeArrayOfBoundCall(mutates w table.CacheWriter, v Array with BoundCall)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeBoundCall(w, v: v.get(i))
+	for item in v 'items'
+		storeBoundCall(w, v: item)
 	end 'items'
 end 'storeArrayOfBoundCall'
 
@@ -84,8 +84,8 @@ end 'loadArrayOfBoundCall'
 
 function storeArrayOfCapture(mutates w table.CacheWriter, v Array with Capture)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeCapture(w, v: v.get(i))
+	for item in v 'items'
+		storeCapture(w, v: item)
 	end 'items'
 end 'storeArrayOfCapture'
 
@@ -102,8 +102,8 @@ end 'loadArrayOfCapture'
 
 function storeArrayOfCaseFieldInfo(mutates w table.CacheWriter, v Array with CaseFieldInfo)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeCaseFieldInfo(w, v: v.get(i))
+	for item in v 'items'
+		storeCaseFieldInfo(w, v: item)
 	end 'items'
 end 'storeArrayOfCaseFieldInfo'
 
@@ -120,8 +120,8 @@ end 'loadArrayOfCaseFieldInfo'
 
 function storeArrayOfCaseInfo(mutates w table.CacheWriter, v Array with CaseInfo)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeCaseInfo(w, v: v.get(i))
+	for item in v 'items'
+		storeCaseInfo(w, v: item)
 	end 'items'
 end 'storeArrayOfCaseInfo'
 
@@ -138,8 +138,8 @@ end 'loadArrayOfCaseInfo'
 
 function storeArrayOfConvention(mutates w table.CacheWriter, v Array with Convention)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.word8(v.get(i).ordinal as Word64)
+	for item in v 'items'
+		w.word8(item.ordinal as Word64)
 	end 'items'
 end 'storeArrayOfConvention'
 
@@ -159,8 +159,8 @@ end 'loadArrayOfConvention'
 
 function storeArrayOfCount(mutates w table.CacheWriter, v Array with Count)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.word64(v.get(i) as Word64)
+	for item in v 'items'
+		w.word64(item as Word64)
 	end 'items'
 end 'storeArrayOfCount'
 
@@ -180,8 +180,8 @@ end 'loadArrayOfCount'
 
 function storeArrayOfDeclOrdinal(mutates w table.CacheWriter, v Array with DeclOrdinal)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.word32(v.get(i) as Word64)
+	for item in v 'items'
+		w.word32(item as Word64)
 	end 'items'
 end 'storeArrayOfDeclOrdinal'
 
@@ -201,8 +201,8 @@ end 'loadArrayOfDeclOrdinal'
 
 function storeArrayOfDiagU32(mutates w table.CacheWriter, v Array with diag.U32)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.word32(v.get(i) as Word64)
+	for item in v 'items'
+		w.word32(item as Word64)
 	end 'items'
 end 'storeArrayOfDiagU32'
 
@@ -222,8 +222,8 @@ end 'loadArrayOfDiagU32'
 
 function storeArrayOfExtAlias(mutates w table.CacheWriter, v Array with ExtAlias)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeExtAlias(w, v: v.get(i))
+	for item in v 'items'
+		storeExtAlias(w, v: item)
 	end 'items'
 end 'storeArrayOfExtAlias'
 
@@ -240,8 +240,8 @@ end 'loadArrayOfExtAlias'
 
 function storeArrayOfExtConform(mutates w table.CacheWriter, v Array with ExtConform)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeExtConform(w, v: v.get(i))
+	for item in v 'items'
+		storeExtConform(w, v: item)
 	end 'items'
 end 'storeArrayOfExtConform'
 
@@ -258,8 +258,8 @@ end 'loadArrayOfExtConform'
 
 function storeArrayOfExtMethod(mutates w table.CacheWriter, v Array with ExtMethod)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeExtMethod(w, v: v.get(i))
+	for item in v 'items'
+		storeExtMethod(w, v: item)
 	end 'items'
 end 'storeArrayOfExtMethod'
 
@@ -276,8 +276,8 @@ end 'loadArrayOfExtMethod'
 
 function storeArrayOfFieldInfo(mutates w table.CacheWriter, v Array with FieldInfo)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeFieldInfo(w, v: v.get(i))
+	for item in v 'items'
+		storeFieldInfo(w, v: item)
 	end 'items'
 end 'storeArrayOfFieldInfo'
 
@@ -294,8 +294,8 @@ end 'loadArrayOfFieldInfo'
 
 function storeArrayOfFrozenArrayOfFuncEntry(mutates w table.CacheWriter, v Array with (frozen with (Array with FuncEntry)))
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeArrayOfFuncEntry(w, v: v.get(i))
+	for item in v 'items'
+		storeArrayOfFuncEntry(w, v: item)
 	end 'items'
 end 'storeArrayOfFrozenArrayOfFuncEntry'
 
@@ -312,8 +312,8 @@ end 'loadArrayOfFrozenArrayOfFuncEntry'
 
 function storeArrayOfFrozenArrayOfTypeEntry(mutates w table.CacheWriter, v Array with (frozen with (Array with TypeEntry)))
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeArrayOfTypeEntry(w, v: v.get(i))
+	for item in v 'items'
+		storeArrayOfTypeEntry(w, v: item)
 	end 'items'
 end 'storeArrayOfFrozenArrayOfTypeEntry'
 
@@ -330,8 +330,8 @@ end 'loadArrayOfFrozenArrayOfTypeEntry'
 
 function storeArrayOfFrozenTablesPart(mutates w table.CacheWriter, v Array with (frozen with TablesPart))
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeTablesPart(w, v: v.get(i))
+	for item in v 'items'
+		storeTablesPart(w, v: item)
 	end 'items'
 end 'storeArrayOfFrozenTablesPart'
 
@@ -348,8 +348,8 @@ end 'loadArrayOfFrozenTablesPart'
 
 function storeArrayOfFuncEntry(mutates w table.CacheWriter, v Array with FuncEntry)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeFuncEntry(w, v: v.get(i))
+	for item in v 'items'
+		storeFuncEntry(w, v: item)
 	end 'items'
 end 'storeArrayOfFuncEntry'
 
@@ -366,8 +366,8 @@ end 'loadArrayOfFuncEntry'
 
 function storeArrayOfFuncID(mutates w table.CacheWriter, v Array with FuncID)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.word64(v.get(i) as Word64)
+	for item in v 'items'
+		w.word64(item as Word64)
 	end 'items'
 end 'storeArrayOfFuncID'
 
@@ -387,8 +387,8 @@ end 'loadArrayOfFuncID'
 
 function storeArrayOfFuncLocals(mutates w table.CacheWriter, v Array with FuncLocals)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeFuncLocals(w, v: v.get(i))
+	for item in v 'items'
+		storeFuncLocals(w, v: item)
 	end 'items'
 end 'storeArrayOfFuncLocals'
 
@@ -405,8 +405,8 @@ end 'loadArrayOfFuncLocals'
 
 function storeArrayOfLocalEntry(mutates w table.CacheWriter, v Array with LocalEntry)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeLocalEntry(w, v: v.get(i))
+	for item in v 'items'
+		storeLocalEntry(w, v: item)
 	end 'items'
 end 'storeArrayOfLocalEntry'
 
@@ -423,8 +423,8 @@ end 'loadArrayOfLocalEntry'
 
 function storeArrayOfLocalID(mutates w table.CacheWriter, v Array with LocalID)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.word32(v.get(i) as Word64)
+	for item in v 'items'
+		w.word32(item as Word64)
 	end 'items'
 end 'storeArrayOfLocalID'
 
@@ -444,8 +444,8 @@ end 'loadArrayOfLocalID'
 
 function storeArrayOfMethodRef(mutates w table.CacheWriter, v Array with MethodRef)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeMethodRef(w, v: v.get(i))
+	for item in v 'items'
+		storeMethodRef(w, v: item)
 	end 'items'
 end 'storeArrayOfMethodRef'
 
@@ -462,8 +462,8 @@ end 'loadArrayOfMethodRef'
 
 function storeArrayOfNodeID(mutates w table.CacheWriter, v Array with NodeID)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.word32(v.get(i) as Word64)
+	for item in v 'items'
+		w.word32(item as Word64)
 	end 'items'
 end 'storeArrayOfNodeID'
 
@@ -483,8 +483,8 @@ end 'loadArrayOfNodeID'
 
 function storeArrayOfParamBound(mutates w table.CacheWriter, v Array with ParamBound)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeParamBound(w, v: v.get(i))
+	for item in v 'items'
+		storeParamBound(w, v: item)
 	end 'items'
 end 'storeArrayOfParamBound'
 
@@ -504,8 +504,8 @@ end 'loadArrayOfParamBound'
 
 function storeArrayOfParamSpec(mutates w table.CacheWriter, v Array with ParamSpec)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeParamSpec(w, v: v.get(i))
+	for item in v 'items'
+		storeParamSpec(w, v: item)
 	end 'items'
 end 'storeArrayOfParamSpec'
 
@@ -522,8 +522,8 @@ end 'loadArrayOfParamSpec'
 
 function storeArrayOfRecord(mutates w table.CacheWriter, v Array with Record)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeRecord(w, v: v.get(i))
+	for item in v 'items'
+		storeRecord(w, v: item)
 	end 'items'
 end 'storeArrayOfRecord'
 
@@ -543,8 +543,8 @@ end 'loadArrayOfRecord'
 
 function storeArrayOfRequireTerm(mutates w table.CacheWriter, v Array with RequireTerm)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeRequireTerm(w, v: v.get(i))
+	for item in v 'items'
+		storeRequireTerm(w, v: item)
 	end 'items'
 end 'storeArrayOfRequireTerm'
 
@@ -561,8 +561,8 @@ end 'loadArrayOfRequireTerm'
 
 function storeArrayOfShell(mutates w table.CacheWriter, v Array with Shell)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeShell(w, v: v.get(i))
+	for item in v 'items'
+		storeShell(w, v: item)
 	end 'items'
 end 'storeArrayOfShell'
 
@@ -579,8 +579,8 @@ end 'loadArrayOfShell'
 
 function storeArrayOfString(mutates w table.CacheWriter, v Array with String)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.text(v.get(i))
+	for item in v 'items'
+		w.text(item)
 	end 'items'
 end 'storeArrayOfString'
 
@@ -597,8 +597,8 @@ end 'loadArrayOfString'
 
 function storeArrayOfTablesPart(mutates w table.CacheWriter, v Array with TablesPart)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeTablesPart(w, v: v.get(i))
+	for item in v 'items'
+		storeTablesPart(w, v: item)
 	end 'items'
 end 'storeArrayOfTablesPart'
 
@@ -615,8 +615,8 @@ end 'loadArrayOfTablesPart'
 
 function storeArrayOfTypeEntry(mutates w table.CacheWriter, v Array with TypeEntry)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeTypeEntry(w, v: v.get(i))
+	for item in v 'items'
+		storeTypeEntry(w, v: item)
 	end 'items'
 end 'storeArrayOfTypeEntry'
 
@@ -633,8 +633,8 @@ end 'loadArrayOfTypeEntry'
 
 function storeArrayOfTypeID(mutates w table.CacheWriter, v Array with TypeID)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		w.word64(v.get(i) as Word64)
+	for item in v 'items'
+		w.word64(item as Word64)
 	end 'items'
 end 'storeArrayOfTypeID'
 
@@ -654,8 +654,8 @@ end 'loadArrayOfTypeID'
 
 function storeArrayOfWitness(mutates w table.CacheWriter, v Array with Witness)
 	w.word64(v.count() as Word64)
-	for i in 0 upto v.count() 'items'
-		storeWitness(w, v: v.get(i))
+	for item in v 'items'
+		storeWitness(w, v: item)
 	end 'items'
 end 'storeArrayOfWitness'
 

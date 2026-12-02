@@ -348,7 +348,7 @@ func (g *gen) body(s *spec) string {
 	case arrayKind:
 		fmt.Fprintf(&b, "%sfunction %s(mutates w %s, v %s)\n", exp, store, writer, ty)
 		fmt.Fprintf(&b, "\tw.word64(v.count() as %s)\n", g.word(mod))
-		fmt.Fprintf(&b, "\tfor i in 0 upto v.count() 'items'\n\t\t%s\n\tend 'items'\nend '%s'\n\n", g.storeStmt(t.elem, "v.get(i)", mod), store)
+		fmt.Fprintf(&b, "\tfor item in v 'items'\n\t\t%s\n\tend 'items'\nend '%s'\n\n", g.storeStmt(t.elem, "item", mod), store)
 		fmt.Fprintf(&b, "%sfunction %s(mutates r %s) returns %s\n", exp, load, reader, ty)
 		fmt.Fprintf(&b, "\tlet n = r.items()\n\tvar a as %s\n\ta = Array.create(0)\n\ta.reserve(n)\n", ty)
 		if size, fixed := g.fixedSize(t.elem); fixed {

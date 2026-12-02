@@ -4505,6 +4505,10 @@ end 'forms'
   its element is read or its address taken (for an assignment `a[i] = v`, after `v` is computed); where it is proven, the
   element is read or written with no check, and elsewhere it traps outside the array as before, so nothing a program may
   write changes. The typing records each verdict by the subscript's node (`Typing.subscripts`), which lowering reads.
+  A `for x in xs` (and a `parallel` one) over an array, a fixed array or a view reads each element by its proven form, as
+  `for i in 0 upto xs.count()` with `xs.get(i)` does: its index is below the count it tests at each trip, of a collection
+  the ownership pass keeps the body from changing (`arrayLoadProven`); so do the loops a built-in runs over an array's
+  indexes (`contains`, `==`, a copy of a run), so the natural spelling is the one with no check.
 - What leaves the function, through a `try` without `otherwise` or a `throw`, must be the error the function throws:
   `E3059` otherwise, also where the function throws nothing; convert another error with `otherwise throw`. Where what
   fails so is an operation's range (an arithmetic, a cast, an index, a conversion at a return), `fix` gives the

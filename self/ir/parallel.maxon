@@ -239,7 +239,7 @@ function startElement(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let sym = localEntry(p, module: l.fnModule, id: local)
 	let arr = load(l, slot: held)
 	let i = load(l, slot: index)
-	let elem = arrayLoad(l, p: p, ms: ms, box: box, arr: arr, index: i)
+	let elem = arrayLoadProven(l, p: p, ms: ms, box: box, arr: arr, index: i)
 	emit(l, i: newStoreSlot(slotOf(sym), src: elem, borrow: owning(regKind(l, v: elem))))
 	let indexLocal = indexLocalOf(p, module: l.module, node: s)
 	if indexLocal != ast.noLocal 'enumerated'

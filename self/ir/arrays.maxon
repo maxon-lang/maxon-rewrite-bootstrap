@@ -224,6 +224,12 @@ function arrayLoad(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	return arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: true, read: SlotRead.slotLent)
 end 'arrayLoad'
 
+// arrayLoadProven is arrayLoad at an index that the lowering itself keeps below the length, as a loop over the array's
+// indexes does, so it is read with no check.
+function arrayLoadProven(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg) returns Reg
+	return arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false, read: SlotRead.slotLent)
+end 'arrayLoadProven'
+
 // SlotRead is what a read of an element does at a slot that holds none: an empty slot, which only the library tiers make
 // (resize of an array of a type parameter, clearSlot), and which is 0 for a managed element, as maxon's is. A read that
 // cannot fail (a subscript, a proven get, a cursor's current) panics there, with maxon's message, rather than lend a box
@@ -647,7 +653,7 @@ function writeBack(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	for i in mark upto l.writeBacks.count() 'each'
 		let w = l.writeBacks[i].clone()
 		if w.reloads 'reload'
-			let elem = arrayLoad(l, p: p, ms: ms, box: w.box, arr: w.arr, index: w.index)
+			let elem = arrayLoadProven(l, p: p, ms: ms, box: w.box, arr: w.arr, index: w.index)
 			emit(l, i: newStoreSlot(w.slot, src: elem, borrow: owning(regKind(l, v: elem))))
 			continue 'each'
 		end 'reload'
@@ -704,7 +710,7 @@ function appendSpan(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	let offset = countedLoopIndex(l, loop: loop)
 	let index = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newBin(index, op: BinOp.binAdd, left: start, right: offset, unsigned: true, fail: noBlock))
-	let element = arrayLoad(l, p: p, ms: ms, box: box, arr: other, index: index)
+	let element = arrayLoadProven(l, p: p, ms: ms, box: box, arr: other, index: index)
 	let copy = elementCopy(l, p: p, ms: ms, site: box.site, v: element, t: arrayElem(p, ms: ms, box: box))
 	arrayPush(l, p: p, ms: ms, box: box, arr: arr, v: copy)
 	countedLoopEnd(l, loop: loop)
@@ -996,7 +1002,7 @@ function arrayContains(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	let length = arrayLength(l, p: p, ms: ms, box: box, arr: arr)
 	let loop = countedLoopBegin(l, limit: length)
 	let i = countedLoopIndex(l, loop: loop)
-	let element = arrayLoad(l, p: p, ms: ms, box: box, arr: arr, index: i)
+	let element = arrayLoadProven(l, p: p, ms: ms, box: box, arr: arr, index: i)
 	let same = elementsEqual(l, p: p, ms: ms, box: box, a: element, b: value)
 	leaveLoopWhen(l, loop: loop, slot: result, cond: same, value: 1 as Word)
 	countedLoopEnd(l, loop: loop)
@@ -1013,8 +1019,8 @@ function arrayRunMatches(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	let j = countedLoopIndex(l, loop: loop)
 	let at = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newBin(at, op: BinOp.binAdd, left: index, right: j, unsigned: true, fail: noBlock))
-	let ours = arrayLoad(l, p: p, ms: ms, box: box, arr: arr, index: at)
-	let theirs = arrayLoad(l, p: p, ms: ms, box: box, arr: sequence, index: j)
+	let ours = arrayLoadProven(l, p: p, ms: ms, box: box, arr: arr, index: at)
+	let theirs = arrayLoadProven(l, p: p, ms: ms, box: box, arr: sequence, index: j)
 	let same = elementsEqual(l, p: p, ms: ms, box: box, a: ours, b: theirs)
 	let differ = isZero(l, v: same)
 	leaveLoopWhen(l, loop: loop, slot: matched, cond: differ, value: 0 as Word)

@@ -840,7 +840,7 @@ function visitForEach(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	if drains 'move'
 		elem = arrayMoveOut(l, p: p, ms: ms, box: box, arr: arr, index: i, fillsEvery: true)
 	end 'move' else 'lend'
-		elem = arrayLoad(l, p: p, ms: ms, box: box, arr: arr, index: i)
+		elem = arrayLoadProven(l, p: p, ms: ms, box: box, arr: arr, index: i)
 	end 'lend'
 	let lent = owning(regKind(l, v: elem)) and not drains
 	emit(l, i: newStoreSlot(slotOf(sym), src: elem, borrow: lent))
@@ -882,10 +882,10 @@ function assignParallelElement(mutates l Lowerer, p ast.Project, mutates ms ast.
 			let stored = arrayHeld(l, p: p, ms: ms, v: v, t: loc.ty, holder: box.ty)
 			let arr = load(l, slot: held)
 			let at = load(l, slot: index)
-			arrayStore(l, p: p, ms: ms, box: box, arr: arr, index: at, v: stored)
+			arrayWrite(l, p: p, ms: ms, box: box, arr: arr, index: at, v: stored, checked: false)
 			let again = load(l, slot: held)
 			let atAgain = load(l, slot: index)
-			let elem = arrayLoad(l, p: p, ms: ms, box: box, arr: again, index: atAgain)
+			let elem = arrayLoadProven(l, p: p, ms: ms, box: box, arr: again, index: atAgain)
 			emit(l, i: newStoreSlot(slotOf(loc), src: elem, borrow: owning(regKind(l, v: elem))))
 			return true
 		end 'loop'
