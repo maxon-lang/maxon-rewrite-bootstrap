@@ -261,14 +261,36 @@ function callStaticSpelling(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	ast.setCallExprCallee(ms.ownTree, id: call, value: member)
 	let mark = errs.count()
 	let result = callMember(c, p: p, ms: ms, call: call, callee: member, errs: errs)
-	if failedSince(errs, mark: mark) then return result
 	let given = ast.nodeType(c.typing, node: receiver)
-	if ast.originOf(ms.types, reads: p.types, t: given) != ast.originOf(ms.types, reads: p.types, t: nt) 'otherType'
-		failAt(c, p: p, ms: ms, node: receiver, code: diag.errTypeMismatch, msg: diag.argTypeMismatch("'self'", expected: nameOfType(p, ms: ms, t: nt), got: nameOfType(p, ms: ms, t: given)), errs: errs)
+	if given == ast.noType then return result
+	if ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: given)) != ast.originOf(ms.types, reads: p.types, t: nt) 'otherType'
+		// A value of another type has none of the method's members, so what the call met through it is this one fault, which
+		// maxon reports at the method's name.
+		errs.truncate(mark)
+		checkFail(c.modID, off: staticMethodNameAt(c, p: p, ms: ms, call: call, callee: callee), code: diag.errTypeMismatch, msg: diag.argTypeMismatch("'self'", expected: nameOfType(p, ms: ms, t: nt), got: givenTypeName(p, ms: ms, t: given)), errs: errs)
 		return ast.noType
 	end 'otherType'
 	return result
 end 'callStaticSpelling'
+
+// givenTypeName is the name of the type of a value given where another is expected: an integer literal's is maxon's 'int'.
+function givenTypeName(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns String
+	if ast.typeEntry(ms.types, reads: p.types, t: t).kind == ast.TypeKind.constInt then return "int"
+	return nameOfType(p, ms: ms, t: t)
+end 'givenTypeName'
+
+// staticMethodNameAt is where the method's name of a call written `Type.method(...)` starts, past the type's and its dot,
+// where maxon reports a receiver of another type; callee is the call's callee as written.
+function staticMethodNameAt(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, callee ast.NodeID) returns diag.U32
+	var at = offsetOf(c, p: p, ms: ms, node: call)
+	if ms.tree().kindOf(callee) == ast.NodeKind.memberExpr 'member'
+		match ast.exprEnd(ms.tree(), e: ast.memberExprObj(ms.tree(), id: callee)) 'end'
+			some(stop) then at = try (stop + 1) as diag.U32 otherwise at
+			none then break
+		end 'end'
+	end 'member'
+	return at
+end 'staticMethodNameAt'
 
 // refuseInstanceMethodWithoutReceiver is E3193: an instance method named where there is no value to call it on.
 function refuseInstanceMethodWithoutReceiver(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, owner ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
@@ -867,16 +889,7 @@ function refusesStaticReceiver(mutates c Checker, p ast.Project, mutates ms ast.
 	let t = checkExpr(c, p: p, ms: ms, e: receiver, errs: errs)
 	if failedSince(errs, mark: mark) then return true
 	if t == ast.noType or ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: t)) == ast.originOf(ms.types, reads: p.types, t: nt) then return false
-	// maxon reports it at the method's name, past the type's and its dot.
-	let callee = ast.callExprCallee(ms.tree(), id: call)
-	var at = offsetOf(c, p: p, ms: ms, node: call)
-	if ms.tree().kindOf(callee) == ast.NodeKind.memberExpr 'member'
-		match ast.exprEnd(ms.tree(), e: ast.memberExprObj(ms.tree(), id: callee)) 'end'
-			some(stop) then at = try (stop + 1) as diag.U32 otherwise at
-			none then break
-		end 'end'
-	end 'member'
-	checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: "argument type mismatch for 'self': expected '{nameOfType(p, ms: ms, t: nt)}', got '{nameOfType(p, ms: ms, t: t)}'", errs: errs)
+	checkFail(c.modID, off: staticMethodNameAt(c, p: p, ms: ms, call: call, callee: ast.callExprCallee(ms.tree(), id: call)), code: diag.errTypeMismatch, msg: "argument type mismatch for 'self': expected '{nameOfType(p, ms: ms, t: nt)}', got '{nameOfType(p, ms: ms, t: t)}'", errs: errs)
 	return true
 end 'refusesStaticReceiver'
 
