@@ -8239,6 +8239,8 @@ their rule).
   gone for it. Only an array of an integer type that fits in a byte or of an enum of at most 256 cases packs its
   elements; maxon sizes a narrower integer's elements by their range too. `String.from(bytes)` copies the bytes where maxon's shares the
   array's buffer, and a `String` here is its bytes, so neither direction scans them.
+  A character's `bytes()` is a `ByteView` of the built-in bytes, as a byte string is the built-in `ByteArray`, where maxon
+  types it as an array of the reading file's own `Byte` and refuses it (`E3117`) where that `Byte` cannot hold every byte.
 - The OS functions (see "The OS") have maxon's names, signatures and errors, but are a subset, built in rather than
   stdlib code: `FilePath`'s built-in `from` does not resolve a `file://` URL (one is taken as a path); `File` has no `openRead`,
   `Directory.exists`, `removeTree` and `removeContents` are maxon's (`stdlib/system/directory` extends the built-in with the last two), and

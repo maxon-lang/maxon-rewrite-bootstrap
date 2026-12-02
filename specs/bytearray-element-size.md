@@ -1364,6 +1364,7 @@ back is honest whatever `Byte` was declared to be. Only the WRITE puts a value i
 surface reads through the element's declared range. `raw-byte-reads-survive-a-narrow-byte` pins it.
 
 <!-- test: a-byte-view-is-refused-when-byte-cannot-hold-every-byte -->
+<!-- skip: language difference: a character's bytes() is a ByteView of the built-in bytes, where maxon types it as an array of the reading file's own Byte alias and refuses it (E3117) where that Byte cannot hold every byte (README, Where it differs from Maxon: ByteArray is a built-in typealias) -->
 <!-- positions: moved -->
 ### `bytes()` is refused when this program's `Byte` cannot hold every byte
 The receiver is a `Character` because that is the one receiver served by `Parser.parseByteView`,
@@ -1566,6 +1567,7 @@ error E3005: <fragment>:8:2: cannot assign a value of type 'ByteArray' to variab
 ```
 
 <!-- test: a-wide-byte-still-materializes-a-byte-view -->
+<!-- skip: language difference: a character's bytes() is a ByteView of the built-in bytes, where maxon types it as an array of the reading file's own Byte alias and refuses it (E3117) where that Byte cannot hold every byte (README, Where it differs from Maxon: ByteArray is a built-in typealias) -->
 ### A WIDE `Byte` strides two and the view fills it correctly — this is what rules out `__ManagedByte`
 `int(0 to 1000)` HOLDS every byte, so the rule says nothing about it; the record strides two and
 `__str_to_bytes` writes at that stride. The reads below pin it, and they are the reason the byte view
