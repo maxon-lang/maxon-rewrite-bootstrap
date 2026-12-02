@@ -911,6 +911,102 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entryOsExecutablePathBytes(vm, f: f, x: x)
 		return
 	end 'rtOsExecutablePathBytes'
+	if symbol == ir.Rt.rtPagesReserve 'rtPagesReserve'
+		entryPagesReserve(vm, f: f, x: x)
+		return
+	end 'rtPagesReserve'
+	if symbol == ir.Rt.rtPagesRelease 'rtPagesRelease'
+		entryPagesRelease(vm, f: f, x: x)
+		return
+	end 'rtPagesRelease'
+	if symbol == ir.Rt.rtHandleClose 'rtHandleClose'
+		try entryHandleClose(vm, f: f, x: x)
+		return
+	end 'rtHandleClose'
+	if symbol == ir.Rt.rtProfileTimerCreate 'rtProfileTimerCreate'
+		try entryProfileTimerCreate(vm, f: f, x: x)
+		return
+	end 'rtProfileTimerCreate'
+	if symbol == ir.Rt.rtProfileReadWord 'rtProfileReadWord'
+		try entryProfileReadWord(vm, f: f, x: x)
+		return
+	end 'rtProfileReadWord'
+	if symbol == ir.Rt.rtProfileWriteWord 'rtProfileWriteWord'
+		try entryProfileWriteWord(vm, f: f, x: x)
+		return
+	end 'rtProfileWriteWord'
+	if symbol == ir.Rt.rtOsProcessSignal 'rtOsProcessSignal'
+		try entryOsProcessSignal(vm, f: f, x: x)
+		return
+	end 'rtOsProcessSignal'
+	if symbol == ir.Rt.rtPortReadMemory 'rtPortReadMemory'
+		try entryPortReadMemory(vm, f: f, x: x)
+		return
+	end 'rtPortReadMemory'
+	if symbol == ir.Rt.rtPortWriteMemory 'rtPortWriteMemory'
+		try entryPortWriteMemory(vm, f: f, x: x)
+		return
+	end 'rtPortWriteMemory'
+	if symbol == ir.Rt.rtPortReadContext 'rtPortReadContext'
+		try entryPortReadContext(vm, f: f, x: x)
+		return
+	end 'rtPortReadContext'
+	if symbol == ir.Rt.rtPortWriteContext 'rtPortWriteContext'
+		try entryPortWriteContext(vm, f: f, x: x)
+		return
+	end 'rtPortWriteContext'
+	if symbol == ir.Rt.rtPortWaitEvent 'rtPortWaitEvent'
+		try entryPortWaitEvent(vm, f: f, x: x)
+		return
+	end 'rtPortWaitEvent'
+	if symbol == ir.Rt.rtPortContinueEvent 'rtPortContinueEvent'
+		try entryPortContinueEvent(vm, f: f, x: x)
+		return
+	end 'rtPortContinueEvent'
+	if symbol == ir.Rt.rtPortBreakProcess 'rtPortBreakProcess'
+		try entryPortBreakProcess(vm, f: f, x: x)
+		return
+	end 'rtPortBreakProcess'
+	if symbol == ir.Rt.rtPortDetachProcess 'rtPortDetachProcess'
+		try entryPortDetachProcess(vm, f: f, x: x)
+		return
+	end 'rtPortDetachProcess'
+	if symbol == ir.Rt.rtPortProtectRegion 'rtPortProtectRegion'
+		try entryPortProtectRegion(vm, f: f, x: x)
+		return
+	end 'rtPortProtectRegion'
+	if symbol == ir.Rt.rtPortFlushCode 'rtPortFlushCode'
+		try entryPortFlushCode(vm, f: f, x: x)
+		return
+	end 'rtPortFlushCode'
+	if symbol == ir.Rt.rtPortCloseHandle 'rtPortCloseHandle'
+		try entryPortCloseHandle(vm, f: f, x: x)
+		return
+	end 'rtPortCloseHandle'
+	if symbol == ir.Rt.rtPortSuspendThread 'rtPortSuspendThread'
+		try entryPortSuspendThread(vm, f: f, x: x)
+		return
+	end 'rtPortSuspendThread'
+	if symbol == ir.Rt.rtPortResumeThread 'rtPortResumeThread'
+		try entryPortResumeThread(vm, f: f, x: x)
+		return
+	end 'rtPortResumeThread'
+	if symbol == ir.Rt.rtTraceRequest 'rtTraceRequest'
+		try entryTraceRequest(vm, f: f, x: x)
+		return
+	end 'rtTraceRequest'
+	if symbol == ir.Rt.rtTraceeRead 'rtTraceeRead'
+		try entryTraceeRead(vm, f: f, x: x)
+		return
+	end 'rtTraceeRead'
+	if symbol == ir.Rt.rtTraceAwait 'rtTraceAwait'
+		try entryTraceAwait(vm, f: f, x: x)
+		return
+	end 'rtTraceAwait'
+	if symbol == ir.Rt.rtTraceThreadSignal 'rtTraceThreadSignal'
+		try entryTraceThreadSignal(vm, f: f, x: x)
+		return
+	end 'rtTraceThreadSignal'
 	if symbol == ir.Rt.rtOsClockNanos 'rtOsClockNanos'
 		entryOsClockNanos(vm, f: f, x: x)
 		return
@@ -1409,14 +1505,17 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if symbol == ir.Rt.rtPinUnheld or symbol == ir.Rt.rtMainRun or symbol == ir.Rt.rtMainRunCounted or symbol == ir.Rt.rtMainGreen 'internal9'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal9'
-	if symbol == ir.Rt.rtAsyncNew or symbol == ir.Rt.rtAsyncStart or symbol == ir.Rt.rtDescendantsTrackedAlways or symbol == ir.Rt.rtDescendantsTrackedOnToken 'internal10'
+	if symbol == ir.Rt.rtAsyncNew or symbol == ir.Rt.rtAsyncStart or symbol == ir.Rt.rtPagesDrop or symbol == ir.Rt.rtHandleDrop 'internal10'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal10'
-	if symbol == ir.Rt.rtDescendantsAtStart or symbol == ir.Rt.rtDescendantTracking or symbol == ir.Rt.rtHashEnvironmentHonoured or symbol == ir.Rt.rtHashEnvironmentIgnored 'internal11'
+	if symbol == ir.Rt.rtDescendantsTrackedAlways or symbol == ir.Rt.rtDescendantsTrackedOnToken or symbol == ir.Rt.rtDescendantsAtStart or symbol == ir.Rt.rtDescendantTracking 'internal11'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal11'
-	if symbol == ir.Rt.rtHashAtStart or symbol == ir.Rt.rtCpuAtStart or symbol == ir.Rt.rtProcessHashState or symbol == ir.Rt.rtLogStandardWrite 'internal12'
+	if symbol == ir.Rt.rtHashEnvironmentHonoured or symbol == ir.Rt.rtHashEnvironmentIgnored or symbol == ir.Rt.rtHashAtStart or symbol == ir.Rt.rtCpuAtStart 'internal12'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal12'
+	if symbol == ir.Rt.rtProcessHashState or symbol == ir.Rt.rtLogStandardWrite 'internal13'
+		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
+	end 'internal13'
 	panic("interp: a call of no runtime entry")
 end 'runtimeEntry'

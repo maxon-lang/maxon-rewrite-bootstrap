@@ -208,6 +208,11 @@ function leaks(mutates vm Vm)
 		let message = "and {count - maxLeaksReported} more values leaked"
 		vm.violations.push(Violation.make(leak, fn: 0, block: 0, instr: 0, message: message))
 	end 'more'
+	let regions = vm.pages.leaked()
+	if regions > 0 'pages'
+		let message = "{regions} page reservation(s) still held at the end of the program, which no release or drop gave back"
+		vm.violations.push(Violation.make(leak, fn: 0, block: 0, instr: 0, message: message))
+	end 'pages'
 end 'leaks'
 
 // CodeText is the text of the instruction, or of the terminator, at a place in a function.

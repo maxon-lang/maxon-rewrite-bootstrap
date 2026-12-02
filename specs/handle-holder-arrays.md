@@ -14,7 +14,6 @@ Every lane contains that destructor under one name, whether or not the lane can 
 ## Tests
 
 <!-- test: an-array-of-process-handle-holders-is-dropped-on-every-lane -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 A lane with no process-sampling substrate cannot open a `__ManagedHandle`, so an array of structs holding one is empty there and its drop closes nothing.
 
@@ -22,7 +21,7 @@ A lane with no process-sampling substrate cannot open a `__ManagedHandle`, so an
 type Holder
 	export var h as __ManagedHandle
 
-	static function create(h __ManagedHandle) returns Self
+	static function create(consumes h __ManagedHandle) returns Self
 		return Self{h: h}
 	end 'create'
 end 'Holder'

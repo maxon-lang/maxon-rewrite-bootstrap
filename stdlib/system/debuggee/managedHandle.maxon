@@ -1,0 +1,36 @@
+// maxon's __ManagedHandle, the owned OS handle of its library's sampler (a process, a thread, a timer), which maxon's compiler
+// declares and minimaxon's library does, over the handle rows of __Builtins (runtime/profile.maxon). As in maxon, the last
+// owner's drop closes the handle: the compiler emits the drop, which calls the runtime's close with the record's box
+// (internal/builtingen's libraryNativeDrops), and a release before it closes the handle early and leaves the word 0, which
+// the drop then finds empty. The close can neither fail nor report anything and belongs to no thread, so the drop is the end
+// of a value of it, where a file and a pin have a destructor and no drop. A value of it is never copied. The type is the
+// library tiers' (E3185), as maxon's is.
+
+/// An OS handle of the sampler, which the last owner closes.
+public type __ManagedHandle is noncopyable
+	// word is the handle, 0 once it is closed or where none was given: the drop reads it at the record's first word.
+	var word as FullRangeInt
+
+	/// Take over a handle the caller holds, which the value closes from then on; 0 holds nothing.
+	public static function adopting(handle FullRangeInt) returns __ManagedHandle
+		return __ManagedHandle{word: handle}
+	end 'adopting'
+
+	/// A high-resolution waitable timer of its own, on Windows; 0 where the system refused one.
+	public static function timer() returns __ManagedHandle
+		return __ManagedHandle{word: __Builtins.profileTimerCreate()}
+	end 'timer'
+
+	/// The handle, 0 once it is released.
+	public function handle() returns FullRangeInt
+		return word
+	end 'handle'
+
+	/// Close the handle now; a second release, and the drop after it, find nothing to close.
+	public function release(mutates self)
+		if word == 0 then return
+		let held = word
+		word = 0
+		__Builtins.handleClose(held)
+	end 'release'
+end '__ManagedHandle'

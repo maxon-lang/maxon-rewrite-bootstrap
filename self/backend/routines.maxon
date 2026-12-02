@@ -161,10 +161,11 @@ function fieldHoldsManaged(p ast.Project, mutates ms ast.ModuleState, ty ast.Typ
 	end 'holding'
 end 'fieldHoldsManaged'
 
-// onlyFrees is whether dropping a value of the type is freeing its box and nothing else: a record with no managed field,
-// or a union that has no managed payload in any case.
+// onlyFrees is whether dropping a value of the type is freeing its box and nothing else: a record with no managed field and no
+// native drop, or a union that has no managed payload in any case.
 function onlyFrees(p ast.Project, mutates ms ast.ModuleState, ty ast.TypeID) returns bool
 	let kind = ast.typeKind(ms.types, reads: p.types, t: ty)
+	if kind == ast.TypeKind.record and ir.hasNativeDrop(ms.types, reads: p.types, t: ty) then return false
 	if kind == ast.TypeKind.record 'record'
 		for i in 0 upto ir.fieldsOf(ms.types, reads: p.types, owner: ty) 'fields'
 			if fieldHoldsManaged(p, ms: ms, ty: ty, index: i) then return false
@@ -324,6 +325,10 @@ function emitDrop(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates m
 		dropNothing(u, a: a)
 		return
 	end 'cstring'
+	if kind == ast.TypeKind.record and ir.hasNativeDrop(ms.types, reads: p.types, t: ty) 'native'
+		dropNativeRecord(u, a: a, entry: ir.nativeDropEntry(ir.recordNativeDrop(ms.types, reads: p.types, t: ty)))
+		return
+	end 'native'
 	if kind == ast.TypeKind.record 'record'
 		dropRecord(u, a: a, p: p, ms: ms, ty: ty)
 		return
@@ -589,6 +594,20 @@ function dropRecord(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates
 	u.asm.bind(done)
 	routineEpilogue(u, a: a)
 end 'dropRecord'
+
+// dropNativeRecord is the drop of a record of a type the library declares with a native drop (ir.hasNativeDrop), maxon's
+// last-owner drop of a __ManagedPages or a __ManagedHandle: the runtime's entry releases what the box still holds (it reads
+// the record's words, and finds nothing where a release left the first 0), and then the box is given back. Its fields are
+// words, which hold nothing else to drop.
+function dropNativeRecord(mutates u CodeUnit, a ast.TargetArch, entry ir.Rt)
+	let done = u.asm.newLabel()
+	routinePrologue(u, a: a, locals: 0)
+	returnIfEmpty(u, a: a, done: done)
+	callRuntimeWithWork(u, a: a, entry: entry)
+	freeArgument(u, a: a)
+	u.asm.bind(done)
+	routineEpilogue(u, a: a)
+end 'dropNativeRecord'
 
 // dropCursor frees the box of a cursor (ir.cursorWords), which borrows what it walks and owns nothing else.
 function dropCursor(mutates u CodeUnit, a ast.TargetArch)

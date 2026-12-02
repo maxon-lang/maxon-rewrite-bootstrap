@@ -1,0 +1,320 @@
+// The floors of maxon's debugger and sampler surface, which the library's stdlib/system/debuggee is written over (maxon's
+// stdlib/Debuggee.maxon and Sampler.maxon, over its Compiler/Runtime/ProfileRuntime.maxon and DebugHostRuntime.maxon and
+// each target's runtime chunks): words in and a word out, as maxon's machine-word intrinsics are.
+//
+// - Pages of their own (rt.pages.reserve, release and drop), reserved and committed from the system for a scratch region and
+//   given back to it, so that a read of them after the release faults: they never come from the page heap. The drop of a
+//   __ManagedPages, which the compiler emits (internal/builtingen's libraryNativeDrops), gives back what its box still holds.
+// - The close of a handle of the sampler (rt.handle.close and drop): CloseHandle on Windows and the release of a Mach port's
+//   right on macOS. Linux's sampler holds no handle of the system's.
+// - A word read or written at an address and a byte offset (rt.profile.readWord, writeWord), which the caller has bounded.
+// - A POSIX signal sent to a process (rt.os.processSignal), on Linux and macOS.
+// - The debug port's Win32 calls (rt.port.*), on Windows, and the process trace's ptrace, process_vm_readv, wait4 and tgkill
+//   (rt.trace.*), on Linux, each answering as maxon's does: a Win32 BOOL, the DWORD a suspend or a resume gives, or 1 where a
+//   Linux call succeeded and 0 where it failed. On another system each panics, as maxon's library calls none of them there.
+
+// pagesReserve reserves and commits pages for a number of bytes, which read zero, and gives their base, or 0 where the system
+// refuses them.
+function pagesReserve(bytes Count) returns Count
+	if bytes == 0 then return 0
+	#if os(Windows)
+		return __Raw.callImport4("VirtualAlloc", arg1: 0, arg2: bytes, arg3: memReserve or memCommit, arg4: pageReadWrite)
+	#endif
+	#if os(macOS)
+		let block = checked(__Raw.callImport6("mmap", arg1: nullPointer, arg2: bytes, arg3: macosProtReadWrite, arg4: macosMapAnonPrivate, arg5: noFd, arg6: noMappingOffset))
+		if failed(block) then return 0
+		return block
+	#endif
+	#if os(Linux)
+		let block = __Raw.syscall6(linuxSysMmap, arg1: 0, arg2: bytes, arg3: linuxProtReadWrite, arg4: linuxMapAnonPrivate, arg5: noFd, arg6: noMappingOffset)
+		if failed(block) then return 0
+		return block
+	#endif
+end 'pagesReserve'
+
+// pagesRelease gives back the pages at a base, reserved for a number of bytes.
+function pagesRelease(base Count, bytes Count)
+	if base == 0 then return
+	#if os(Windows)
+		if __Raw.callImport3("VirtualFree", arg1: base, arg2: 0, arg3: memRelease) == 0 then panic("the pages of a scratch region cannot be given back to the system")
+	#endif
+	#if os(macOS)
+		if failed(checkedInt(__Raw.callImport2("munmap", arg1: base, arg2: bytes))) then panic("the pages of a scratch region cannot be given back to the system")
+	#endif
+	#if os(Linux)
+		if failed(__Raw.syscall2(linuxSysMunmap, arg1: base, arg2: bytes)) then panic("the pages of a scratch region cannot be given back to the system")
+	#endif
+end 'pagesRelease'
+
+// The words of the box of a __ManagedPages (stdlib/system/debuggee/managedPages.maxon), as its fields are declared: the base,
+// 0 once the pages are given back, and the bytes they were reserved for.
+let pagesBaseOffset = 0 as Count
+
+let pagesBytesOffset = 8 as Count
+
+// pagesDrop is the drop of a __ManagedPages: the pages its box still holds go back to the system. A release before it left
+// the base 0, so nothing is given back twice; the drop routine frees the box after.
+function pagesDrop(box Count)
+	pagesRelease(__Raw.loadWord(box, offset: pagesBaseOffset), bytes: __Raw.loadWord(box, offset: pagesBytesOffset))
+end 'pagesDrop'
+
+// handleClose closes a handle of the sampler: a Win32 handle on Windows, a send right of a Mach port on macOS; 0 is none.
+function handleClose(handle Count)
+	if handle == 0 then return
+	#if os(Windows)
+		_ = __Raw.callImport1("CloseHandle", arg1: handle)
+	#endif
+	#if os(macOS)
+		let task = __Raw.callHost0(machFunction("mach_task_self"))
+		_ = __Raw.callHost2(machFunction("mach_port_deallocate"), arg1: task, arg2: handle)
+	#endif
+	#if os(Linux)
+		panic("a handle of the sampler was closed on Linux, whose sampler holds none of the system's")
+	#endif
+end 'handleClose'
+
+#if os(macOS)
+	// RTLD_DEFAULT, dlsym's handle of every image the process has loaded.
+	let machDefaultImages = 0xFFFFFFFFFFFFFFFE as Count
+
+	// machFunction is the address of a function of libSystem's Mach interface, found by dlsym, which the seed's link knows,
+	// as the platform's trust finds its frameworks' functions (macos_trust.maxon): the committed seed binds a fixed list of
+	// libSystem's functions, which lacks the Mach calls.
+	function machFunction(name String) returns Count
+		let text = cStringOf(name)
+		let address = __Raw.callImport2("dlsym", arg1: machDefaultImages, arg2: text)
+		free(text)
+		if address == 0 then panic("a function of libSystem's Mach interface is missing")
+		return address
+	end 'machFunction'
+#endif
+
+// The word of the box of a __ManagedHandle (stdlib/system/debuggee/managedHandle.maxon): the handle, 0 once it is closed.
+let handleWordOffset = 0 as Count
+
+// handleDrop is the drop of a __ManagedHandle: the handle its box still holds is closed. A release before it left the word 0,
+// so nothing is closed twice; the drop routine frees the box after.
+function handleDrop(box Count)
+	handleClose(__Raw.loadWord(box, offset: handleWordOffset))
+end 'handleDrop'
+
+// profileReadWord is the word at an address and a byte offset, unscaled: a record of the system's that the caller lays out.
+function profileReadWord(base Count, offset Count) returns Count
+	return __Raw.loadWord(__Raw.wrappingAdd(base, right: offset), offset: 0)
+end 'profileReadWord'
+
+function profileWriteWord(base Count, offset Count, value Count)
+	__Raw.storeWord(__Raw.wrappingAdd(base, right: offset), offset: 0, value: value)
+end 'profileWriteWord'
+
+// profileTimerCreate is a high-resolution waitable timer of its own, on Windows, or 0 where the system refuses one: maxon's
+// profiler creates it as the scheduler's monitor does its own (runtime/monitor.maxon).
+function profileTimerCreate() returns Count
+	#if os(Windows)
+		return __Raw.callImport4("CreateWaitableTimerExW", arg1: 0, arg2: 0, arg3: createWaitableTimerHighResolution, arg4: timerAllAccess)
+	#else
+		panic("a waitable timer was asked of a system that has none: the sampler's timer is a clock and a sleep there")
+	#endif
+end 'profileTimerCreate'
+
+// osProcessSignal sends a POSIX signal to a process and gives 1 where the system took it, else 0, as maxon's
+// debugProcessSignal does.
+function osProcessSignal(pid Count, signal Count) returns Count
+	#if os(Windows)
+		panic("a POSIX signal was asked of Windows, which has none")
+	#else
+		if failed(signalProcess(pid, signal: signal)) then return 0
+		return 1
+	#endif
+end 'osProcessSignal'
+
+// The debug port's calls over words, on Windows: each gives what its Win32 call returns, which maxon's DebugPort reads.
+function portReadMemory(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport5("ReadProcessMemory", arg1: a0, arg2: a1, arg3: a2, arg4: a3, arg5: a4))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portReadMemory'
+
+function portWriteMemory(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport5("WriteProcessMemory", arg1: a0, arg2: a1, arg3: a2, arg4: a3, arg5: a4))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portWriteMemory'
+
+function portReadContext(a0 Count, a1 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport2("GetThreadContext", arg1: a0, arg2: a1))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portReadContext'
+
+function portWriteContext(a0 Count, a1 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport2("SetThreadContext", arg1: a0, arg2: a1))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portWriteContext'
+
+// portWaitEvent waits at most a1 milliseconds for a debug event into the DEBUG_EVENT at a0, in the blocking bracket, since
+// it parks the thread; only the thread that started the debuggee may wait for its events.
+function portWaitEvent(a0 Count, a1 Count) returns Count
+	#if os(Windows)
+		enterBlocking()
+		let came = dword(__Raw.callImport2("WaitForDebugEvent", arg1: a0, arg2: a1))
+		exitBlocking()
+		return came
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portWaitEvent'
+
+function portContinueEvent(a0 Count, a1 Count, a2 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport3("ContinueDebugEvent", arg1: a0, arg2: a1, arg3: a2))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portContinueEvent'
+
+function portBreakProcess(a0 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport1("DebugBreakProcess", arg1: a0))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portBreakProcess'
+
+function portDetachProcess(a0 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport1("DebugActiveProcessStop", arg1: a0))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portDetachProcess'
+
+function portProtectRegion(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport5("VirtualProtectEx", arg1: a0, arg2: a1, arg3: a2, arg4: a3, arg5: a4))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portProtectRegion'
+
+function portFlushCode(a0 Count, a1 Count, a2 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport3("FlushInstructionCache", arg1: a0, arg2: a1, arg3: a2))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portFlushCode'
+
+function portCloseHandle(a0 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport1("CloseHandle", arg1: a0))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portCloseHandle'
+
+// portSuspendThread and portResumeThread give the DWORD the call returns, the thread's previous suspend count or 0xFFFFFFFF.
+function portSuspendThread(a0 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport1("SuspendThread", arg1: a0))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portSuspendThread'
+
+function portResumeThread(a0 Count) returns Count
+	#if os(Windows)
+		return dword(__Raw.callImport1("ResumeThread", arg1: a0))
+	#else
+		panic("the Win32 debug port was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'portResumeThread'
+
+#if os(Linux)
+	// wait4's __WALL and WNOHANG, which a wait for a traced thread takes: any thread of the tracee may report, and none blocks.
+	let traceWaitOptions = 0x40000001 as Count
+
+	// The pause between two polls of a wait for a traced thread, as maxon's (PosixChildPollMs).
+	let tracePollNanos = 1000000 as Count
+
+	let traceNanosPerMilli = 1000000 as Count
+#endif
+
+// traceRequest is ptrace(a0 request, a1 pid, a2 address, a3 data), 1 where it succeeded and 0 where it failed.
+function traceRequest(a0 Count, a1 Count, a2 Count, a3 Count) returns Count
+	#if os(Linux)
+		if failed(__Raw.syscall4(linuxSysPtrace, arg1: a0, arg2: a1, arg3: a2, arg4: a3)) then return 0
+		return 1
+	#else
+		panic("ptrace was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'traceRequest'
+
+// traceeRead copies a3 bytes of the memory of the process a0 at a1 to a2 (process_vm_readv), and writes how many it copied
+// to the word at a4: 1 where it copied them all, else 0 with 0 written.
+function traceeRead(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) returns Count
+	#if os(Linux)
+		let iovecs = alloc(32)
+		__Raw.storeWord(iovecs, offset: 0, value: a2)
+		__Raw.storeWord(iovecs, offset: 8, value: a3)
+		__Raw.storeWord(iovecs, offset: 16, value: a1)
+		__Raw.storeWord(iovecs, offset: 24, value: a3)
+		let moved = __Raw.syscall6(linuxSysProcessVmReadv, arg1: a0, arg2: iovecs, arg3: 1, arg4: __Raw.wrappingAdd(iovecs, right: 16), arg5: 1, arg6: 0)
+		free(iovecs)
+		if moved != a3 'short'
+			__Raw.storeWord(a4, offset: 0, value: 0)
+			return 0
+		end 'short'
+		__Raw.storeWord(a4, offset: 0, value: moved)
+		return 1
+	#else
+		panic("ptrace was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'traceeRead'
+
+// traceAwait waits at most a1 milliseconds for a traced thread to report, polling wait4 on the id a2 (0 for any child, and a
+// negative one for a process's group), and gives the thread that reported, its status in the word at a0, or 0 where none did.
+function traceAwait(a0 Count, a1 Count, a2 Count) returns Count
+	#if os(Linux)
+		let who = __Raw.wrappingSub(0, right: 1) if a2 == 0 else a2
+		let deadline = __Raw.wrappingAdd(monotonicNanos(), right: try a1 * traceNanosPerMilli otherwise panic("a wait for a traced thread past the clock"))
+		let pause = alloc(16)
+		__Raw.storeWord(pause, offset: 0, value: 0)
+		__Raw.storeWord(pause, offset: 8, value: tracePollNanos)
+		while true 'poll'
+			let reporter = __Raw.syscall4(linuxSysWait4, arg1: who, arg2: a0, arg3: traceWaitOptions, arg4: 0)
+			if failed(reporter) then break 'poll'
+			if reporter != 0 'reported'
+				free(pause)
+				return reporter
+			end 'reported'
+			if monotonicNanos() >= deadline then break 'poll'
+			enterBlocking()
+			_ = sysNanosleep(pause, remaining: 0)
+			exitBlocking()
+		end 'poll'
+		free(pause)
+		return 0
+	#else
+		panic("ptrace was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'traceAwait'
+
+// traceThreadSignal sends the signal a2 to the thread a1 of the process a0 (tgkill), 1 where it succeeded and 0 where it failed.
+function traceThreadSignal(a0 Count, a1 Count, a2 Count) returns Count
+	#if os(Linux)
+		if failed(__Raw.syscall3(linuxSysTgkill, arg1: a0, arg2: a1, arg3: a2)) then return 0
+		return 1
+	#else
+		panic("ptrace was asked of a system that has none: maxon's library drives a debuggee there by its own interface")
+	#endif
+end 'traceThreadSignal'

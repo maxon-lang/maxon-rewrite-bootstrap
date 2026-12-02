@@ -163,7 +163,7 @@ function boxMain(decl ast.FuncID, pair ast.TypeID) returns ir.IrFunction
 	var b = ir.FnBuilder.new(decl, name: "main", paramCount: 0)
 	let kept = b.slot(ir.IrKind.kindManaged)
 	let box = b.reg()
-	b.emit(ir.newAlloc(box, bytes: ir.boxBytes(pairWords, tagged: false)))
+	b.emit(ir.newAlloc(box, bytes: ir.boxBytes(pairWords, tagged: false), drop: 0))
 	b.emit(ir.newStoreSlot(kept, src: box, borrow: false))
 	let five = b.constant(5)
 	b.emit(ir.newStoreField(box, offset: ir.fieldOffset(0, tagged: false), src: five, borrow: false))
@@ -198,7 +198,7 @@ end 'boxMain'
 function leakMain(decl ast.FuncID) returns ir.IrFunction
 	var b = ir.FnBuilder.new(decl, name: "main", paramCount: 0)
 	let box = b.reg()
-	b.emit(ir.newAlloc(box, bytes: 8))
+	b.emit(ir.newAlloc(box, bytes: 8, drop: 0))
 	let code = b.constant(3)
 	b.finish(ir.newRet(code))
 	return b.f

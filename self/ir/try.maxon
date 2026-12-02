@@ -160,7 +160,7 @@ end 'errorBoxType'
 function wrappedError(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, value Reg, t ast.TypeID) returns Reg
 	if not errorWrapped(ms.types, reads: p.types, t: t) then return value
 	let box = newReg(l, kind: IrKind.kindManaged)
-	emit(l, i: newAlloc(box, bytes: boxBytes(1, tagged: false)))
+	emit(l, i: newAlloc(box, bytes: boxBytes(1, tagged: false), drop: 0))
 	emit(l, i: newStoreField(box, offset: fieldOffset(0, tagged: false), src: value, borrow: false))
 	return box
 end 'wrappedError'

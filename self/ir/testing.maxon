@@ -193,7 +193,7 @@ export type FnBuilder
 
 	export function alloc(mutates self, bytes Count) returns Reg
 		let dst = self.reg()
-		self.emit(newAlloc(dst, bytes: bytes))
+		self.emit(newAlloc(dst, bytes: bytes, drop: 0))
 		return dst
 	end 'alloc'
 

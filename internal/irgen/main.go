@@ -189,7 +189,7 @@ func check() {
 
 // optional is whether an operand may be absent from an instruction.
 func optional(x operand) bool {
-	return x.Kind == kRoutine || x.Kind == kErrorReg || (x.Kind == kFail && x.Flag != "")
+	return x.Kind == kRoutine || x.Kind == kErrorReg || (x.Kind == kFail && x.Flag != "") || (x.Kind == kInt && x.Text != "")
 }
 
 // usesPool is whether an operand indexes a pool of the function, which only the builder appends to.

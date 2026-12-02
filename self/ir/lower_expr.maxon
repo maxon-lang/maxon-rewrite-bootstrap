@@ -1157,7 +1157,9 @@ function record(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t 
 		end 'holding'
 	end 'fields'
 	let box = newReg(l, kind: IrKind.kindManaged)
-	emit(l, i: newAlloc(box, bytes: bytes))
+	var drop = 0 as Count
+	if not tagged and hasNativeDrop(ms.types, reads: p.types, t: applied) then drop = nativeDropCode(recordNativeDrop(ms.types, reads: p.types, t: applied))
+	emit(l, i: newAlloc(box, bytes: bytes, drop: drop))
 	if tagged 'tagStore'
 		let tagReg = konst(l, value: tag as Word)
 		emit(l, i: newStoreField(box, offset: tagOffset, src: tagReg, borrow: false))

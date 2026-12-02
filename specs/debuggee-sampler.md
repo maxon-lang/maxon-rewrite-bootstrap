@@ -971,7 +971,7 @@ nothing, and the drop that follows frees only the box.
 
 ```maxon
 function main() returns ExitCode
-	let pages = __ManagedPages.reserve(0x1000)
+	var pages = __ManagedPages.reserve(0x1000)
 	print("{pages.base() != 0} {pages.bytes()}\n")
 	pages.release()
 	pages.release()
@@ -988,7 +988,6 @@ true 4096
 ```
 
 <!-- test: a-function-reading-a-page-reservations-base-accepts-a-let-holder -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 Reading the base of a reservation writes nothing, so a function that does it may be handed a `let` holder.
 wasm32-wasi has no page reservations.
@@ -1020,7 +1019,6 @@ true
 ```
 
 <!-- test: a-function-lending-a-page-reservations-address-accepts-a-let-holder -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 Lending the address of a reservation hands foreign code a way to write the pages, so the function that lends it writes
 its holder; a `let` only forbids reassignment, so a `let` holder is accepted at the call exactly as it is for a function that writes a word.
@@ -1308,7 +1306,7 @@ frees only the box.
 
 ```maxon
 function main() returns ExitCode
-	let timer = __ManagedHandle.timer()
+	var timer = __ManagedHandle.timer()
 	print("{timer.handle() != 0}\n")
 	timer.release()
 	timer.release()

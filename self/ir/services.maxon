@@ -158,7 +158,7 @@ function stoppedError(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 		return wrappedError(l, p: p, ms: ms, value: captures[0], t: applied)
 	end 'null'
 	let box = newReg(l, kind: IrKind.kindManaged)
-	emit(l, i: newAlloc(box, bytes: caseBoxBytes(ms.types, reads: p.types, owner: applied, caseIndex: 0 as Count)))
+	emit(l, i: newAlloc(box, bytes: caseBoxBytes(ms.types, reads: p.types, owner: applied, caseIndex: 0 as Count), drop: 0))
 	let tag = konst(l, value: 0 as Word)
 	emit(l, i: newStoreField(box, offset: tagOffset, src: tag, borrow: false))
 	for (i, argument) in captures.enumerated() 'arguments'

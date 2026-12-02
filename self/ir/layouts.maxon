@@ -81,7 +81,7 @@ function inPlaceWithin(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID, depth
 	if kind != ast.TypeKind.record then return false
 	if ast.isTupleType(tt, reads: reads, t: t) then return tupleOfWords(tt, reads: reads, t: t)
 	let origin = ast.originOf(tt, reads: reads, t: t)
-	if ast.typeEntry(tt, reads: reads, t: origin).dropFunc != ast.noFunc then return false
+	if ast.typeEntry(tt, reads: reads, t: origin).dropFunc != ast.noFunc or hasNativeDrop(tt, reads: reads, t: t) then return false
 	for fieldItem in ast.typeEntry(tt, reads: reads, t: origin).fields 'fields'
 		let field = boundType(tt, reads: reads, owner: t, declared: fieldItem.ty)
 		if valueForm(tt, reads: reads, t: field) == ValueForm.formScalar then continue 'fields'
@@ -483,6 +483,7 @@ end 'payloadWordsBefore'
 export function recordDrops(tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins, t ast.TypeID, mutates offsets Array with Count, mutates types ast.TypeIDList) returns bool
 	if ast.typeKind(tt, reads: reads, t: t) != ast.TypeKind.record then return false
 	if ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: t)).dropFunc != ast.noFunc then return false
+	if hasNativeDrop(tt, reads: reads, t: t) then return false
 	let origin = ast.originOf(tt, reads: reads, t: t)
 	let generic = ast.typeEntry(tt, reads: reads, t: origin).typeParams.count() > 0
 	for i in 0 upto fieldsOf(tt, reads: reads, owner: t) 'fields'
@@ -509,6 +510,20 @@ export function recordDrops(tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins
 	end 'fields'
 	return true
 end 'recordDrops'
+
+// hasNativeDrop is whether t is a record of a type that the library declares with a native drop (ast.libraryNativeDrop): its
+// drop routine releases what it holds by a runtime entry (nativeDropEntry) before it frees the box, so it is a box wherever it
+// is held, never words in place, and its drop is more than its fields'.
+export function hasNativeDrop(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool
+	if ast.typeKind(tt, reads: reads, t: t) != ast.TypeKind.record then return false
+	let origin = ast.originOf(tt, reads: reads, t: t)
+	return ast.typeEntry(tt, reads: reads, t: origin).hasDecl and ast.libraryNativeDrop(ast.typeEntry(tt, reads: reads, t: origin).name.clone())
+end 'hasNativeDrop'
+
+// recordNativeDrop is the name of the native drop of a record that has one, which nativeDropEntry and nativeDropCode read.
+export function recordNativeDrop(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns String
+	return ast.typeEntry(tt, reads: reads, t: ast.originOf(tt, reads: reads, t: t)).name.clone()
+end 'recordNativeDrop'
 
 // recordBoxBytes is the size of the box of the record owner, an instance's with its arguments applied.
 export function recordBoxBytes(mutates tt ast.TypeSlot, reads ast.TypeTable, owner ast.TypeID) returns Count

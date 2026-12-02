@@ -437,6 +437,12 @@ func emitMaxonRawSurface(sb *strings.Builder, t table) {
 		fmt.Fprintf(sb, "\tif name == %q '%s'\n\t\treturn %s\n\tend '%s'\n", r.Name, label, some(r.Named), label)
 	}
 	sb.WriteString("\treturn Option.none\nend 'rawLibraryTypeSurface'\n\n")
+	sb.WriteString("// libraryNativeDrop is whether the type the library declares by the name is dropped by the runtime's release of what it holds,\n// which its drop routine calls before it frees the box (libraryNativeDrops): such a record is never held in place.\n")
+	sb.WriteString("export function libraryNativeDrop(name String) returns bool\n")
+	for _, r := range libraryNativeDrops {
+		fmt.Fprintf(sb, "\tif name == %q then return true\n", r.Name)
+	}
+	sb.WriteString("\treturn false\nend 'libraryNativeDrop'\n\n")
 	sb.WriteString("// rawAbsentTypeSurface is the door of the raw surface that naming a handle type of maxon's that nothing here declares is, or\n// none for a name that is no such type.\n")
 	sb.WriteString("export function rawAbsentTypeSurface(name String) returns Option with RawSurface\n")
 	for _, r := range rawAbsentTypes {
@@ -659,6 +665,21 @@ func emitMaxonRt(t table) string {
 	}
 	sb.WriteString("\tpanic(\"ir: rtNone is defined by no unit\")\nend 'rtUnit'\n")
 	emitMaxonSpanReads(&sb, t)
+	sb.WriteString("\n// nativeDropEntry is the entry that releases what a record of the type the library declares by the name holds, which its drop\n// routine calls with its box (ast.libraryNativeDrop says which types have one).\nexport function nativeDropEntry(name String) returns Rt\n")
+	for _, r := range libraryNativeDrops {
+		fmt.Fprintf(&sb, "\tif name == %q then return Rt.rt%s\n", r.Name, r.Entry)
+	}
+	sb.WriteString("\tpanic(\"ir: {name} has no native drop\")\nend 'nativeDropEntry'\n")
+	sb.WriteString("\n// nativeDropCode is the number an Alloc holds the native drop of the type the library declares by the name as, from 1.\nexport function nativeDropCode(name String) returns Count\n")
+	for i, r := range libraryNativeDrops {
+		fmt.Fprintf(&sb, "\tif name == %q then return %d\n", r.Name, i+1)
+	}
+	sb.WriteString("\tpanic(\"ir: {name} has no native drop\")\nend 'nativeDropCode'\n")
+	sb.WriteString("\n// nativeDropEntryOf is the entry of the native drop that an Alloc holds as a number (nativeDropCode).\nexport function nativeDropEntryOf(code Count) returns Rt\n")
+	for i, r := range libraryNativeDrops {
+		fmt.Fprintf(&sb, "\tif code == %d then return Rt.rt%s\n", i+1, r.Entry)
+	}
+	sb.WriteString("\tpanic(\"ir: {code} is no native drop\")\nend 'nativeDropEntryOf'\n")
 	emitMaxonRtFunctions(&sb, t)
 	return sb.String()
 }

@@ -1968,6 +1968,7 @@ debug-info-locals.md: registers-and-spills-both-name-their-locals
 debug-info-spans.md: bounds-check-continuation-does-not-desync-spans
 debug-info-spans.md: divide-guard-continuation-does-not-desync-spans
 debug-info-spans.md: monomorphized-generic-continuation-does-not-desync-spans
+debuggee-sampler.md: a-released-page-reservation-reads-as-empty-and-releases-once @arm64-macos
 debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee
 debugstream-name-id.md: debugstream-name-id.error.unknown-member
 declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-top-level-binding
@@ -4225,6 +4226,7 @@ green-thread-globals.md: a-handler-reads-a-static-let-during-the-exit-drain
 green-thread-globals.md: a-static-let-in-a-program-that-spawns-a-service
 green-thread-globals.md: every-handler-may-co-own-a-module-let
 green-thread-globals.md: lets-reaching-one-array-are-read-through-one-table
+handle-holder-arrays.md: an-array-of-process-handle-holders-is-dropped-on-every-lane @arm64-macos
 hasher.md: a-caller-added-length-tag-separates-them
 hasher.md: a-fold-with-no-steps-is-not-its-seed
 hasher.md: a-folded-word-never-forgets-the-state
@@ -4939,6 +4941,7 @@ library-tier-surface.md: a-builtins-call-compiles-in-the-library-tier
 library-tier-surface.md: a-cstr-call-compiles-in-the-library-tier
 library-tier-surface.md: a-cstring-type-compiles-in-the-library-tier
 library-tier-surface.md: a-cursor-member-compiles-in-the-library-tier
+library-tier-surface.md: a-managed-pages-static-compiles-in-the-library-tier @arm64-macos
 library-tier-surface.md: a-managed-socket-static-compiles-in-the-library-tier
 library-tier-surface.md: a-promise-inner-read-compiles-in-the-library-tier
 library-tier-surface.md: a-scalar-builtins-member-compiles-in-the-library-tier
@@ -4966,8 +4969,12 @@ library-tier-surface.md: error.the-cursor-type-is-refused-outside-the-library-ti
 library-tier-surface.md: error.the-first-raw-door-in-source-order-is-the-one-reported
 library-tier-surface.md: error.the-managed-directory-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-managed-file-type-is-refused-outside-the-library-tiers
+library-tier-surface.md: error.the-managed-handle-type-is-refused-outside-the-library-tiers @arm64-macos
+library-tier-surface.md: error.the-managed-pages-type-is-refused-outside-the-library-tiers @arm64-macos
 library-tier-surface.md: error.the-managed-socket-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: the-cursor-type-compiles-in-the-library-tier
+library-tier-surface.md: the-managed-handle-type-compiles-in-the-library-tier @arm64-macos
+library-tier-surface.md: the-managed-pages-type-compiles-in-the-library-tier @arm64-macos
 library-tier-surface.md: the-managed-socket-type-compiles-in-the-library-tier
 linear-types.md: a-behaviour-matches-its-own-linear-union-parameter-in-both-branches
 linear-types.md: a-closure-that-builds-a-linear-value-cannot-fill-a-mapped-array

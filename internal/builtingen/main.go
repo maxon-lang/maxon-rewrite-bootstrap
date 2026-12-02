@@ -287,6 +287,7 @@ func load() table {
 	}
 	t.rtFuncs = loadRuntimeFunctions()
 	checkRawLibraryTypes()
+	checkNativeDrops()
 	return t
 }
 
@@ -907,6 +908,23 @@ func (t table) symbolOf(e entry) string {
 
 // libraryFunction is the name of a function that a line of a library file declares.
 var libraryFunction = regexp.MustCompile(`^\s+(?:public\s+|export\s+)?(?:static\s+)?function\s+(\w+)\(`)
+
+// checkNativeDrops holds each of libraryNativeDrops to a type of rawLibraryTypes and an internal entry of the runtime, which only
+// the drop routine calls.
+func checkNativeDrops() {
+	for _, d := range libraryNativeDrops {
+		declared := false
+		for _, r := range rawLibraryTypes {
+			declared = declared || r.Name == d.Name
+		}
+		if !declared {
+			fail("the native drop of %s names no type of rawLibraryTypes", d.Name)
+		}
+		if !slices.ContainsFunc(entries, func(e entry) bool { return e.Name == d.Entry && e.Role == roleInternal }) {
+			fail("the native drop of %s names %s, which is no internal entry", d.Name, d.Entry)
+		}
+	}
+}
 
 // checkRawLibraryTypes holds the Members of each of rawLibraryTypes to the functions that its library file declares, so that what
 // the converter (convert/) takes the type to have is what the library has.

@@ -1883,11 +1883,14 @@ export function newStrMake(dst Reg, bytes Reg, word Reg) returns Instr
 	return r
 end 'newStrMake'
 
-// Alloc gives a new box of Bytes bytes.
-export function newAlloc(dst Reg, bytes Count) returns Instr
+// Alloc gives a new box of Bytes bytes. Drop, where it is there, is which of the library's native drops, from 1
+// (ir.nativeDropEntryOf), releases what the box holds: the box is a record's whose type has one (ast.libraryNativeDrop).
+// Native code ignores it, since the type's drop routine calls the entry; the interpreter runs the release when it frees the box.
+export function newAlloc(dst Reg, bytes Count, drop Count) returns Instr
 	var r = Instr.make(Opcode.opAlloc)
 	r.dst = dst
 	r.imm = try bytes as Word otherwise panic("ir: alloc bytes is out of range")
+	r.sub = try drop as Byte otherwise panic("ir: alloc drop is out of range")
 	return r
 end 'newAlloc'
 
@@ -3257,6 +3260,16 @@ export function allocBytes(x Instr) returns Count
 	if x.op != Opcode.opAlloc then wrongInstr("allocBytes", found: x.op)
 	return try x.imm as Count otherwise panic("ir: alloc bytes is out of range")
 end 'allocBytes'
+
+export function allocHasDrop(x Instr) returns bool
+	if x.op != Opcode.opAlloc then wrongInstr("allocHasDrop", found: x.op)
+	return x.sub != 0
+end 'allocHasDrop'
+
+export function allocDrop(x Instr) returns Option with Count
+	if not allocHasDrop(x) then return Option.none
+	return Option.some(x.sub as Count)
+end 'allocDrop'
 
 export function callCallee(f IrFunction, x Instr) returns ast.FuncID
 	if x.op != Opcode.opCall then wrongInstr("callCallee", found: x.op)
@@ -7015,7 +7028,11 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 	end 'opStrBytes'
 	if x.op == Opcode.opStrWord then return "{resultText(x.dst)}strword %{strWordSrc(x)}"
 	if x.op == Opcode.opStrMake then return "{resultText(x.dst)}strmake %{strMakeBytes(x)}, %{strMakeWord(x)}"
-	if x.op == Opcode.opAlloc then return "{resultText(x.dst)}alloc {allocBytes(x)}"
+	if x.op == Opcode.opAlloc 'opAlloc'
+		var text = "{resultText(x.dst)}alloc {allocBytes(x)}"
+		if allocHasDrop(x) then text = "{text} drop {allocDrop(x).unwrap()}"
+		return text
+	end 'opAlloc'
 	if x.op == Opcode.opCall 'opCall'
 		var text = "{resultText(x.dst)}call {funcSymbol(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: callCallee(f, x: x))}({f.regsText(callArgsStart(x), count: callArgsCount(x))})"
 		if callHasErrReg(x) then text = "{text} error %{callErrReg(x).unwrap()}"

@@ -149,6 +149,9 @@ func maxonPresent(o op, x operand) string {
 	if x.Kind == kRoutine {
 		return fmt.Sprintf("%s.%s != noRoutine", v, x.Field)
 	}
+	if x.Kind == kInt {
+		return fmt.Sprintf("%s.%s != 0", v, x.Field)
+	}
 	return fmt.Sprintf("(%s.flags and %s) != 0", v, maxonFlag(x.Flag))
 }
 

@@ -372,6 +372,11 @@ function free(mutates vm Vm, o Count) throws Halt
 	let data = vm.h.oData[o]
 	if kind == kindString or kind == kindBytes then return
 	if kind == kindBox 'box'
+		var marked as Count
+		if vm.nativeBoxes.find(o, slot: marked) 'native'
+			let code = vm.nativeBoxes.valueAt(marked)
+			try releaseNative(vm, o: o, code: code)
+		end 'native'
 		for i in 0 upto vm.h.oSize[o] 'fields'
 			try freeCell(vm, c: vm.h.field(o, i: i))
 		end 'fields'

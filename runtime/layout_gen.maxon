@@ -1896,6 +1896,12 @@ let entryLinkOffset = 48 as Count
 	// linuxSysKill is kill(pid, signal): a negative pid names the process group of its absolute value.
 	let linuxSysKill = 129 as Count
 
+	// linuxSysPtrace is ptrace(request, pid, address, data): a debugger's request of a traced thread (the library's ProcessTrace).
+	let linuxSysPtrace = 117 as Count
+
+	// linuxSysProcessVmReadv is process_vm_readv(pid, local iovecs, count, remote iovecs, count, flags): bytes of another process's memory.
+	let linuxSysProcessVmReadv = 270 as Count
+
 	// linuxSysSetpgid is setpgid(pid, group): 0 and 0 make the calling process the leader of a process group of its own.
 	let linuxSysSetpgid = 154 as Count
 
@@ -2117,6 +2123,12 @@ let entryLinkOffset = 48 as Count
 
 	// linuxSysKill is kill(pid, signal): a negative pid names the process group of its absolute value.
 	let linuxSysKill = 62 as Count
+
+	// linuxSysPtrace is ptrace(request, pid, address, data): a debugger's request of a traced thread (the library's ProcessTrace).
+	let linuxSysPtrace = 101 as Count
+
+	// linuxSysProcessVmReadv is process_vm_readv(pid, local iovecs, count, remote iovecs, count, flags): bytes of another process's memory.
+	let linuxSysProcessVmReadv = 310 as Count
 
 	// linuxSysSetpgid is setpgid(pid, group): 0 and 0 make the calling process the leader of a process group of its own.
 	let linuxSysSetpgid = 109 as Count

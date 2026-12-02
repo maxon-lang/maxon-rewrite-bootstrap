@@ -119,7 +119,7 @@ end 'boxed'
 // boxOfWords is a new box of the words words at v.
 function boxOfWords(mutates l Lowerer, v Reg, words Count) returns Reg
 	let d = newReg(l, kind: IrKind.kindManaged)
-	emit(l, i: newAlloc(d, bytes: wordOffset(words)))
+	emit(l, i: newAlloc(d, bytes: wordOffset(words), drop: 0))
 	copyWords(l, dst: d, src: v, words: words)
 	return d
 end 'boxOfWords'

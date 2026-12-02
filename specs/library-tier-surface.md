@@ -1067,7 +1067,6 @@ true
 ```
 
 <!-- test: error.the-managed-pages-type-is-refused-outside-the-library-tiers -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 ```maxon
 function isHeld(pages __ManagedPages) returns bool
 	return pages.base() != 0
@@ -1083,7 +1082,6 @@ error E3185: <fragment>:2:23: '__ManagedPages' named outside the library tiers: 
 ```
 
 <!-- test: the-managed-pages-type-compiles-in-the-library-tier -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 The same program in the library tier.
 ```maxon
@@ -1116,7 +1114,6 @@ error E3185: <fragment>:3:14: '__ManagedHandle' named outside the library tiers:
 ```
 
 <!-- test: error.the-managed-handle-type-is-refused-outside-the-library-tiers -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 ```maxon
 function isHeld(timer __ManagedHandle) returns bool
 	return timer.handle() != 0
@@ -1132,7 +1129,6 @@ error E3185: <fragment>:2:23: '__ManagedHandle' named outside the library tiers:
 ```
 
 <!-- test: the-managed-handle-type-compiles-in-the-library-tier -->
-<!-- skip: language difference: maxon's raw memory surface is mapped onto Array where an operation has a counterpart and is otherwise not provided, because its safety rests on run-time reference counts and shared buffers that minimaxon's ownership model replaced -->
 <!-- tier: stdlib -->
 The same program in the library tier.
 ```maxon

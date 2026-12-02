@@ -297,6 +297,7 @@ function execAlloc(mutates vm Vm, x ir.Instr)
 	var words = (ir.allocBytes(x) / wordBytes) as Count
 	if words == 0 then words = 1
 	let o = newBox(vm, words: words)
+	if ir.allocHasDrop(x) then vm.nativeBoxes.insert(o, value: ir.allocDrop(x).unwrap())
 	vm.setRef(x.dst, o: o)
 end 'execAlloc'
 

@@ -86,6 +86,24 @@ var rawLibraryTypes = []struct {
 	{"__ManagedSocket", "stdlib/net/net/managedSocket.maxon", []string{"tcpConnect", "bindListener", "boundPort", "accept", "sendFrom", "recv", "timedOut", "setReadDeadline", "setWriteDeadline", "shutdownWrite", "ofAccepted", "close"}, rawSurface{What: "the raw OS socket type is nameable", Instead: "use 'TcpClient' or 'TcpListener'"}},
 	// __ManagedDirectory is maxon's directory surface, of which the library declares the one call FilePath.resolvedPhysically makes.
 	{"__ManagedDirectory", "stdlib/system/filepath/managedDirectory.maxon", []string{"resolve"}, rawSurface{What: "the raw OS directory type is nameable", Instead: "use 'Directory' or 'FilePath'"}},
+	// __ManagedPages is maxon's reservation of pages of their own, which the debugger's and the sampler's scratch regions hold.
+	{"__ManagedPages", "stdlib/system/debuggee/managedPages.maxon", []string{"reserve", "base", "bytes", "lend", "release"}, rawSurface{What: "the raw page-reservation handle type is nameable", Instead: "it has no public replacement"}},
+	// __ManagedHandle is maxon's owned OS handle of the sampler: a process, a thread or a timer.
+	{"__ManagedHandle", "stdlib/system/debuggee/managedHandle.maxon", []string{"adopting", "timer", "handle", "release"}, rawSurface{What: "the raw OS handle type is nameable", Instead: "it has no public replacement"}},
+}
+
+// libraryNativeDrops are the types of rawLibraryTypes whose drop the compiler emits as maxon's does: their last owner's drop
+// releases what they hold, as an array's drop frees its buffer, where every other type of the library that holds an OS
+// resource has a destructor and no drop. Each is a record whose first word is 0 once it holds nothing (its release writes the
+// 0, so a drop after a release does nothing more), whose release can neither fail nor report anything and belongs to no
+// thread. Entry is the runtime's entry (an entry's Name) that the drop routine calls with the record's box before it frees
+// the box, which reads the record's words; the interpreter runs the same release over its model of the resource.
+var libraryNativeDrops = []struct {
+	Name  string
+	Entry string
+}{
+	{"__ManagedPages", "PagesDrop"},
+	{"__ManagedHandle", "HandleDrop"},
 }
 
 // rawAbsentTypes are the handle types of maxon's raw surface that nothing here declares: a module outside the library tiers that
@@ -94,8 +112,6 @@ var rawAbsentTypes = []struct {
 	Name  string
 	Named rawSurface
 }{
-	{"__ManagedPages", rawSurface{What: "the raw page-reservation handle type is nameable", Instead: "it has no public replacement"}},
-	{"__ManagedHandle", rawSurface{What: "the raw OS handle type is nameable", Instead: "it has no public replacement"}},
 	{"__ManagedPin", rawSurface{What: "the raw machine-pin handle type is nameable", Instead: "use 'MachinePin'"}},
 }
 
@@ -1687,6 +1703,41 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "processNamespace", Static: true, Result: "ManagedMemory with Byte", Intrinsic: "ProcessNamespace", Instead: "Process.namespace()"},
 	{Owner: "Builtins", Name: "processEndDescendants", Static: true, Params: []string{"mutates _ ManagedMemory with Byte", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "ProcessEndDescendants", Instead: "Process.endDescendants()"},
 	{Owner: "Builtins", Name: "executablePath", Static: true, Result: "ManagedMemory with Byte", Intrinsic: "ProcessExecutablePathBytes", Instead: "Process.executablePath()"},
+	// The floors of maxon's debugger and sampler surface, stdlib/system/debuggee (maxon's stdlib/Debuggee.maxon and
+	// Sampler.maxon over its Compiler/Runtime/ProfileRuntime.maxon and DebugHostRuntime.maxon): words in and a word out, as
+	// maxon's machine-word intrinsics are, an address or a count a natural number and a register, a handle or a verdict a signed
+	// word. pagesReserve reserves and commits pages of their own for a number of bytes and gives their base, 0 where the
+	// system refuses; pagesRelease gives them back, so a read of them afterwards faults. handleClose closes a handle of the
+	// sampler (CloseHandle on Windows, a Mach port's right on macOS). profileReadWord and profileWriteWord read and write the
+	// word at an address and a byte offset, which the caller has bounded. debugProcessSignal sends a POSIX signal to a process
+	// and gives 1 where the system took it, else 0. The debug* rows of the debug port are the Win32 debug API's calls over
+	// words, the addresses of the caller's scratch region among them, each giving what its call returns, and the trace rows
+	// ptrace's, wait4's, process_vm_readv's and tgkill's on Linux; each panics on the systems that have no such call, where
+	// maxon's library calls none.
+	{Owner: "Builtins", Name: "pagesReserve", Static: true, Params: []string{"_ Natural"}, Result: "Natural", Intrinsic: "PagesReserve", Instead: "DebugPort.create()"},
+	{Owner: "Builtins", Name: "pagesRelease", Static: true, Params: []string{"_ Natural", "_ Natural"}, Intrinsic: "PagesRelease", Instead: "DebugPort.close()"},
+	{Owner: "Builtins", Name: "handleClose", Static: true, Params: []string{"_ FullRangeInt"}, Intrinsic: "HandleClose", Instead: "SampledProcess.close()"},
+	{Owner: "Builtins", Name: "profileTimerCreate", Static: true, Result: "FullRangeInt", Intrinsic: "ProfileTimerCreate", Instead: "SampleTimer.create(interval)"},
+	{Owner: "Builtins", Name: "profileReadWord", Static: true, Params: []string{"_ Natural", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "ProfileReadWord", Instead: noPublicReplacement},
+	{Owner: "Builtins", Name: "profileWriteWord", Static: true, Params: []string{"_ Natural", "_ Natural", "_ FullRangeInt"}, Intrinsic: "ProfileWriteWord", Instead: noPublicReplacement},
+	{Owner: "Builtins", Name: "debugProcessSignal", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "DebugProcessSignal", Instead: "signalProcess(process, signal: s)"},
+	{Owner: "Builtins", Name: "debugReadMemory", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortReadMemory", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugWriteMemory", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortWriteMemory", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugReadContext", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortReadContext", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugWriteContext", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortWriteContext", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugWaitEvent", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortWaitEvent", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugContinueEvent", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortContinueEvent", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugBreakProcess", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortBreakProcess", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugDetachProcess", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortDetachProcess", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugProtectRegion", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortProtectRegion", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugFlushCode", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortFlushCode", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugCloseHandle", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortCloseHandle", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugSuspendThread", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortSuspendThread", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugResumeThread", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortResumeThread", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugTraceRequest", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "TraceRequest", Instead: "ProcessTrace"},
+	{Owner: "Builtins", Name: "debugTraceeRead", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "TraceeRead", Instead: "ProcessTrace"},
+	{Owner: "Builtins", Name: "debugAwaitTracee", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "TraceAwait", Instead: "ProcessTrace"},
+	{Owner: "Builtins", Name: "debugThreadSignal", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "TraceThreadSignal", Instead: "ProcessTrace"},
 	// The subprocess rows are maxon's `__Builtins.subprocess*` (specs/subprocess-builtins.md), the floor of its Subprocess.maxon, but
 	// for the kill and the signal that no corpus file calls: a spawn that gives a handle (or -1), or the id of a detached child, a wait
 	// that collects the output of the child it names into a result, the readers of that result, the streaming child (a spawn whose
@@ -2302,6 +2353,32 @@ var entries = []entry{
 	{"OsProcessNamespace", "rt.os.processNamespace", "Os", roleCall, "() -> ByteArray: the name of the pid space the process belongs to (Linux's /proc/self/ns/pid link, macOS's kern.bootsessionuuid, Windows' MachineGuid), empty where the host cannot say", arraysChange},
 	{"OsEndDescendants", "rt.os.endDescendants", "Os", roleCall, "(buffer ByteArray, capacity) -> Count: ends every live descendant of the process and writes `<pid> <name>` lines of them into the buffer, giving the bytes the whole report needs, or the word of -1 where the host could not list every descendant or one did not end", arraysChange},
 	{"OsExecutablePathBytes", "rt.os.executablePathBytes", "Os", roleCall, "() -> ByteArray: the full path of the running executable, empty where the host cannot give it", arraysChange},
+	{"PagesReserve", "rt.pages.reserve", "Os", roleCall, "(bytes) -> base: pages of their own, committed, or 0 where the system refuses", arraysChange},
+	{"PagesRelease", "rt.pages.release", "Os", roleCall, "(base, bytes): gives the pages back to the system", arraysChange},
+	{"PagesDrop", "rt.pages.drop", "Os", roleInternal, "(box): the drop of a __ManagedPages, which gives back the pages its box still holds (its first word, of the size its second holds); the drop routine frees the box after", arraysChange},
+	{"HandleClose", "rt.handle.close", "Os", roleCall, "(handle): closes a handle of the sampler, nothing for 0", arraysChange},
+	{"HandleDrop", "rt.handle.drop", "Os", roleInternal, "(box): the drop of a __ManagedHandle, which closes the handle its box still holds (its first word); the drop routine frees the box after", arraysChange},
+	{"ProfileTimerCreate", "rt.profile.timerCreate", "Os", roleCall, "() -> handle: a high-resolution waitable timer of its own on Windows (CreateWaitableTimerExW), 0 where the system refuses one", arraysChange},
+	{"ProfileReadWord", "rt.profile.readWord", "Os", roleCall, "(base, offset) -> word: the word at the address", arraysChange},
+	{"ProfileWriteWord", "rt.profile.writeWord", "Os", roleCall, "(base, offset, value): writes the word at the address", arraysChange},
+	{"OsProcessSignal", "rt.os.processSignal", "Os", roleCall, "(pid, signal) -> 1 where the system took the signal, else 0", arraysChange},
+	{"PortReadMemory", "rt.port.readMemory", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugReadMemory, over words", arraysChange},
+	{"PortWriteMemory", "rt.port.writeMemory", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugWriteMemory, over words", arraysChange},
+	{"PortReadContext", "rt.port.readContext", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugReadContext, over words", arraysChange},
+	{"PortWriteContext", "rt.port.writeContext", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugWriteContext, over words", arraysChange},
+	{"PortWaitEvent", "rt.port.waitEvent", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugWaitEvent, over words", arraysChange},
+	{"PortContinueEvent", "rt.port.continueEvent", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugContinueEvent, over words", arraysChange},
+	{"PortBreakProcess", "rt.port.breakProcess", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugBreakProcess, over words", arraysChange},
+	{"PortDetachProcess", "rt.port.detachProcess", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugDetachProcess, over words", arraysChange},
+	{"PortProtectRegion", "rt.port.protectRegion", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugProtectRegion, over words", arraysChange},
+	{"PortFlushCode", "rt.port.flushCode", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugFlushCode, over words", arraysChange},
+	{"PortCloseHandle", "rt.port.closeHandle", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugCloseHandle, over words", arraysChange},
+	{"PortSuspendThread", "rt.port.suspendThread", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugSuspendThread, over words", arraysChange},
+	{"PortResumeThread", "rt.port.resumeThread", "Os", roleCall, "the Win32 debug API's call of maxon's __Builtins.debugResumeThread, over words", arraysChange},
+	{"TraceRequest", "rt.trace.request", "Os", roleCall, "Linux's call of maxon's __Builtins.debugTraceRequest, over words", arraysChange},
+	{"TraceeRead", "rt.trace.read", "Os", roleCall, "Linux's call of maxon's __Builtins.debugTraceeRead, over words", arraysChange},
+	{"TraceAwait", "rt.trace.await", "Os", roleCall, "Linux's call of maxon's __Builtins.debugAwaitTracee, over words", arraysChange},
+	{"TraceThreadSignal", "rt.trace.threadSignal", "Os", roleCall, "Linux's call of maxon's __Builtins.debugThreadSignal, over words", arraysChange},
 	{"DescendantsTrackedAlways", "rt.descendantsTrackedAlways", "Source", roleInternal, "() -> bool: true, whether the program tracks its descendants whatever its environment says, which the link puts rt.descendantsTrackedOnToken in place of where nothing reaches rt.os.endDescendants (self/backend/start.maxon)", arraysChange},
 	{"DescendantsTrackedOnToken", "rt.descendantsTrackedOnToken", "Source", roleInternal, "() -> bool: false, the form of rt.descendantsTrackedAlways of a program that does not end its descendants, which tracks them only where a token of its environment asks", arraysChange},
 	{"DescendantsAtStart", "rt.descendantsAtStart", "Source", roleInternal, "(): decides the tracking of the process's descendants before main runs, which the link puts rt.unbracketed in place of where nothing reaches rt.descendantTracking (self/backend/start.maxon)", arraysChange},
@@ -2695,6 +2772,32 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsProcessNamespace", "osProcessNamespace() Count"},
 	{"OsEndDescendants", "osEndDescendants(buffer Count, capacity Count) Count"},
 	{"OsExecutablePathBytes", "osExecutablePathBytes() Count"},
+	{"PagesReserve", "pagesReserve(bytes Count) Count"},
+	{"PagesRelease", "pagesRelease(base Count, bytes Count)"},
+	{"PagesDrop", "pagesDrop(box Count)"},
+	{"HandleClose", "handleClose(handle Count)"},
+	{"HandleDrop", "handleDrop(box Count)"},
+	{"ProfileTimerCreate", "profileTimerCreate() Count"},
+	{"ProfileReadWord", "profileReadWord(base Count, offset Count) Count"},
+	{"ProfileWriteWord", "profileWriteWord(base Count, offset Count, value Count)"},
+	{"OsProcessSignal", "osProcessSignal(pid Count, signal Count) Count"},
+	{"PortReadMemory", "portReadMemory(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) Count"},
+	{"PortWriteMemory", "portWriteMemory(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) Count"},
+	{"PortReadContext", "portReadContext(a0 Count, a1 Count) Count"},
+	{"PortWriteContext", "portWriteContext(a0 Count, a1 Count) Count"},
+	{"PortWaitEvent", "portWaitEvent(a0 Count, a1 Count) Count"},
+	{"PortContinueEvent", "portContinueEvent(a0 Count, a1 Count, a2 Count) Count"},
+	{"PortBreakProcess", "portBreakProcess(a0 Count) Count"},
+	{"PortDetachProcess", "portDetachProcess(a0 Count) Count"},
+	{"PortProtectRegion", "portProtectRegion(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) Count"},
+	{"PortFlushCode", "portFlushCode(a0 Count, a1 Count, a2 Count) Count"},
+	{"PortCloseHandle", "portCloseHandle(a0 Count) Count"},
+	{"PortSuspendThread", "portSuspendThread(a0 Count) Count"},
+	{"PortResumeThread", "portResumeThread(a0 Count) Count"},
+	{"TraceRequest", "traceRequest(a0 Count, a1 Count, a2 Count, a3 Count) Count"},
+	{"TraceeRead", "traceeRead(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) Count"},
+	{"TraceAwait", "traceAwait(a0 Count, a1 Count, a2 Count) Count"},
+	{"TraceThreadSignal", "traceThreadSignal(a0 Count, a1 Count, a2 Count) Count"},
 	{"DescendantsTrackedAlways", "descendantsTrackedAlways() Bool"},
 	{"DescendantsTrackedOnToken", "descendantsTrackedOnToken() Bool"},
 	{"DescendantsAtStart", "descendantsAtStart()"},

@@ -726,6 +726,66 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrProcessExecutablePathBytes 'intrProcessExecutablePathBytes'
 		return lowerProcessExecutablePathBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrProcessExecutablePathBytes'
+	if op == ast.Intrinsic.intrPagesReserve then return lowerPagesReserve(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrPagesRelease then return lowerPagesRelease(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrHandleClose then return lowerHandleClose(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrProfileTimerCreate 'intrProfileTimerCreate'
+		return lowerProfileTimerCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileTimerCreate'
+	if op == ast.Intrinsic.intrProfileReadWord 'intrProfileReadWord'
+		return lowerProfileReadWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileReadWord'
+	if op == ast.Intrinsic.intrProfileWriteWord 'intrProfileWriteWord'
+		return lowerProfileWriteWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileWriteWord'
+	if op == ast.Intrinsic.intrDebugProcessSignal 'intrDebugProcessSignal'
+		return lowerDebugProcessSignal(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugProcessSignal'
+	if op == ast.Intrinsic.intrPortReadMemory 'intrPortReadMemory'
+		return lowerPortReadMemory(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortReadMemory'
+	if op == ast.Intrinsic.intrPortWriteMemory 'intrPortWriteMemory'
+		return lowerPortWriteMemory(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortWriteMemory'
+	if op == ast.Intrinsic.intrPortReadContext 'intrPortReadContext'
+		return lowerPortReadContext(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortReadContext'
+	if op == ast.Intrinsic.intrPortWriteContext 'intrPortWriteContext'
+		return lowerPortWriteContext(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortWriteContext'
+	if op == ast.Intrinsic.intrPortWaitEvent 'intrPortWaitEvent'
+		return lowerPortWaitEvent(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortWaitEvent'
+	if op == ast.Intrinsic.intrPortContinueEvent 'intrPortContinueEvent'
+		return lowerPortContinueEvent(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortContinueEvent'
+	if op == ast.Intrinsic.intrPortBreakProcess 'intrPortBreakProcess'
+		return lowerPortBreakProcess(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortBreakProcess'
+	if op == ast.Intrinsic.intrPortDetachProcess 'intrPortDetachProcess'
+		return lowerPortDetachProcess(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortDetachProcess'
+	if op == ast.Intrinsic.intrPortProtectRegion 'intrPortProtectRegion'
+		return lowerPortProtectRegion(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortProtectRegion'
+	if op == ast.Intrinsic.intrPortFlushCode 'intrPortFlushCode'
+		return lowerPortFlushCode(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortFlushCode'
+	if op == ast.Intrinsic.intrPortCloseHandle 'intrPortCloseHandle'
+		return lowerPortCloseHandle(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortCloseHandle'
+	if op == ast.Intrinsic.intrPortSuspendThread 'intrPortSuspendThread'
+		return lowerPortSuspendThread(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortSuspendThread'
+	if op == ast.Intrinsic.intrPortResumeThread 'intrPortResumeThread'
+		return lowerPortResumeThread(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrPortResumeThread'
+	if op == ast.Intrinsic.intrTraceRequest then return lowerTraceRequest(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrTraceeRead then return lowerTraceeRead(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrTraceAwait then return lowerTraceAwait(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrTraceThreadSignal 'intrTraceThreadSignal'
+		return lowerTraceThreadSignal(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrTraceThreadSignal'
 	if op == ast.Intrinsic.intrSubprocessSpawn 'intrSubprocessSpawn'
 		return lowerSubprocessSpawn(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSubprocessSpawn'
@@ -1704,6 +1764,30 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrProcessNamespace then return false
 	if op == ast.Intrinsic.intrProcessEndDescendants then return false
 	if op == ast.Intrinsic.intrProcessExecutablePathBytes then return false
+	if op == ast.Intrinsic.intrPagesReserve then return false
+	if op == ast.Intrinsic.intrPagesRelease then return false
+	if op == ast.Intrinsic.intrHandleClose then return false
+	if op == ast.Intrinsic.intrProfileTimerCreate then return false
+	if op == ast.Intrinsic.intrProfileReadWord then return false
+	if op == ast.Intrinsic.intrProfileWriteWord then return false
+	if op == ast.Intrinsic.intrDebugProcessSignal then return false
+	if op == ast.Intrinsic.intrPortReadMemory then return false
+	if op == ast.Intrinsic.intrPortWriteMemory then return false
+	if op == ast.Intrinsic.intrPortReadContext then return false
+	if op == ast.Intrinsic.intrPortWriteContext then return false
+	if op == ast.Intrinsic.intrPortWaitEvent then return false
+	if op == ast.Intrinsic.intrPortContinueEvent then return false
+	if op == ast.Intrinsic.intrPortBreakProcess then return false
+	if op == ast.Intrinsic.intrPortDetachProcess then return false
+	if op == ast.Intrinsic.intrPortProtectRegion then return false
+	if op == ast.Intrinsic.intrPortFlushCode then return false
+	if op == ast.Intrinsic.intrPortCloseHandle then return false
+	if op == ast.Intrinsic.intrPortSuspendThread then return false
+	if op == ast.Intrinsic.intrPortResumeThread then return false
+	if op == ast.Intrinsic.intrTraceRequest then return false
+	if op == ast.Intrinsic.intrTraceeRead then return false
+	if op == ast.Intrinsic.intrTraceAwait then return false
+	if op == ast.Intrinsic.intrTraceThreadSignal then return false
 	if op == ast.Intrinsic.intrSubprocessSpawn then return false
 	if op == ast.Intrinsic.intrSubprocessGetPid then return false
 	if op == ast.Intrinsic.intrSubprocessWaitCollect then return false
