@@ -5785,7 +5785,8 @@ that the condition took where the `let` ran (`let xs = [7] if k > 2 else [8, 9]`
 closure's capture of it reads the `let` as it is. A use that needs an array, a map or a tuple of
 other integer types, an argument, a return, an assignment or a field, builds the literal again as that type, a new value,
 each column checked at compile time there: `let xs = [1, 2]` passes to a parameter of `Array with Count` and to one of
-`Array with Small`, and a number its type does not hold is maxon's `E3005`, "Value 200 is outside the range of 'Small'
+`Array with Small`, and its `.managed` (an array literal's too) where a `__ManagedMemory with Count` is needed, the buffer of
+the array it is built again as, and a number its type does not hold is maxon's `E3005`, "Value 200 is outside the range of 'Small'
 (int(0 to 100))", naming the bound of the column that does not fit. A fix of a refusal of an integer never casts to a
 range that no alias names (`as int(1 to 3)` has no spelling): it names the alias the use needs, or there is none. Where nothing constrains a use it reads the `let`,
 of the range its numbers span, so the range analysis knows its elements as before. Two such `let`s that meet where

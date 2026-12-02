@@ -1064,16 +1064,16 @@ The receiver gains the source's elements, and the source is only read and copied
 `append`'s is: the exit code is the receiver's sum (10) times ten plus the source's two elements (7).
 ```maxon
 function main() returns ExitCode
-	let a = FullRangeIntArray from [1, 2]
+	var a = FullRangeIntArray from [1, 2]
 	let b = [3, 4]
 	a.appendMemory(b.managed)
 	var sum = 0 as FullRangeInt
 	for x in a 'each'
-		sum = sum + x
+		sum = try sum + x otherwise panic("out of range")
 	end 'each'
 	let b0 = try b.get(0) otherwise 0
 	let b1 = try b.get(1) otherwise 0
-	return sum * 10 + b0 + b1
+	return try sum * 10 + b0 + b1 otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

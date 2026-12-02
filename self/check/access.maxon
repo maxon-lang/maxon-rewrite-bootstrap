@@ -337,10 +337,33 @@ function checkMember(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		return checkFactoryHandle(c, p: p, ms: ms, e: e, errs: errs)
 	end 'staticHandle'
 	if refuseStaticOfInterface(c, p: p, ms: ms, e: e, obj: obj, errs: errs) then return ast.noType
-	let typed = checkExpr(c, p: p, ms: ms, e: obj, errs: errs)
+	let viewed = viewedWant(c, p: p, ms: ms, e: e, errs: errs)
+	var typed = checkExpecting(c, p: p, ms: ms, e: obj, want: viewed, errs: errs)
+	if typed != ast.noType and viewed != ast.noType and not assignable(p, ms: ms, src: typed, dst: viewed) 'refit'
+		match consumes refitConstant(c, p: p, ms: ms, node: obj, at: offsetOf(c, p: p, ms: ms, node: e), src: typed, target: viewed, errs: errs) 'constant'
+			some(fits) then typed = viewed if fits else ast.noType
+			none then break
+		end 'constant'
+	end 'refit'
 	if typed == ast.noType or refuseInconstructibleFieldBase(c, p: p, ms: ms, obj: obj, t: typed, errs: errs) then return ast.noType
 	return checkValueMember(c, p: p, ms: ms, e: e, t: typed, errs: errs)
 end 'checkMember'
+
+// viewedWant is the array that the value under the view `.managed` at e is expected to be where the view is expected to be a
+// buffer: the array of the buffer's element, as the buffer is that array, so that an array literal or a constant let of bare
+// numbers under the view is built as it (`a.appendMemory([3, 4].managed)`). It is noType where nothing is expected of e.
+function viewedWant(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
+	let want = c.expect
+	if want == ast.noType or ast.originOf(ms.types, reads: p.types, t: want) != p.builtins.managedMemoryOrigin then return ast.noType
+	var viewOrigin = ast.noType
+	match consumes ast.builtinView(p.builtins, owner: p.builtins.arrayOrigin, name: ast.memberExprName(ms.tree(), id: e)) 'view'
+		some(view) then viewOrigin = view.origin
+		none then return ast.noType
+	end 'view'
+	if viewOrigin != p.builtins.managedMemoryOrigin then return ast.noType
+	let args = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: want).typeArgs)
+	return instantiateGeneric(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: e), orig: p.builtins.arrayOrigin, args: args, errs: errs)
+end 'viewedWant'
 
 // refuseInterfaceStatic refuses a member read after the name of an interface or of an alias of an interface's instance, which
 // names no value: a static is read through a concrete type. It is whether obj names such a type.
