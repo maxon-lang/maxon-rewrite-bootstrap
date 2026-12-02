@@ -5912,7 +5912,8 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   `for i in (0 upto n)` walks a range value.
   `E.allCases` is a new `Array` of an enum's cases and `E.allCaseNames` one of the names of the cases of an enum or a
   union, `Array with String`, in declaration order; both are read before a case of the same name. `allCases` of a union
-  is `E4006`. A loop over either walks the array as any other (`for c in E.allCases` is a loop over a fresh array).
+  is `E4006`. A loop over either walks the array as any other (`for c in E.allCases` is a loop over a fresh array). The array
+  is made with room for every case at once (`rt.array.newWith`, `rt.bytes.newWith`), so no push of a case grows it.
 - **Running them.** An array runs natively: heap-allocated, bounds-checked, and freed with what it holds where its owner
   dies (see "The primitives in the IR" and "Native freeing").
 - **Limits.** A primitive implements no interface (`E3017`). A record
@@ -5950,7 +5951,9 @@ covers it otherwise. The member is read before a case or a function of the same 
 raw values are records (`E3034`, `unknown union case: 'fromRawValue'` or `unknown enum case: ...`, at the type's name), and an
 enum whose raw values are functions refuses it as `E2015`. The call is a static call of a function that only it has, of the
 intrinsic `EnumFromRawValue`, which lowers to a compare of the argument with the raw value of each case in turn, the
-case's index where one is equal and the failure where none is (`ir/enumlookup.maxon`).
+case's index where one is equal and the failure where none is (`ir/enumlookup.maxon`); where every case's raw value is its
+index, as in an enum that writes none, the case is the argument itself where one unsigned compare puts it below the count of
+the cases (`checkedIndex`), which is how the build cache loads a stored enum.
 
 **`fromName`.** `Color.fromName(name)` is the case of an enum or a union whose name is `name`, a `String`, as maxon's is: it
 throws `__EnumLookupError.noSuchCaseName` when no case without a payload has that name, so it needs a `try`. It is read before

@@ -216,7 +216,7 @@ function loadArrayOfIrKind(mutates r table.CacheReader) returns Array with IrKin
 	var a as Array with IrKind
 	a = Array.create(0)
 	for _ in 0 upto n 'items'
-		a.push(IrKind.allCases[r.word8() as Count])
+		a.push(try IrKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored IrKind is out of its range"))
 	end 'items'
 	return a
 end 'loadArrayOfIrKind'
@@ -388,7 +388,7 @@ end 'storeDatumBox'
 
 extension DatumBox
 	static function cacheLoad(mutates r table.CacheReader) returns DatumBox
-		let theShape = DatumShape.allCases[r.word8() as Count]
+		let theShape = try DatumShape.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored DatumShape is out of its range")
 		let theFirst = r.word64() as Count
 		let theCount = r.word64() as Count
 		let theCapacity = r.word64() as Count
@@ -404,7 +404,7 @@ end 'storeDatumWord'
 
 extension DatumWord
 	static function cacheLoad(mutates r table.CacheReader) returns DatumWord
-		let thePart = DatumPart.allCases[r.word8() as Count]
+		let thePart = try DatumPart.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored DatumPart is out of its range")
 		let theValue = r.word64() as Word
 		return DatumWord{part: thePart, value: theValue}
 	end 'cacheLoad'
@@ -425,7 +425,7 @@ end 'storeDebugEntry'
 
 extension DebugEntry
 	static function cacheLoad(mutates r table.CacheReader) returns DebugEntry
-		let theKind = DebugKind.allCases[r.word8() as Count]
+		let theKind = try DebugKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored DebugKind is out of its range")
 		let theCallee = try (r.word64() as ast.FuncID) otherwise panic("cache: a stored ast.FuncID is out of its range")
 		let theCall = r.word64() as Word
 		let theName = r.text()
@@ -452,7 +452,7 @@ end 'storeInstr'
 
 extension Instr
 	static function cacheLoad(mutates r table.CacheReader) returns Instr
-		let theOp = Opcode.allCases[r.word8() as Count]
+		let theOp = try Opcode.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Opcode is out of its range")
 		let theDst = try (r.int64() as Reg) otherwise panic("cache: a stored Reg is out of its range")
 		let theA = try (r.int64() as Reg) otherwise panic("cache: a stored Reg is out of its range")
 		let theB = try (r.int64() as Reg) otherwise panic("cache: a stored Reg is out of its range")
@@ -533,7 +533,7 @@ extension IrFunction
 		let theCaptureOwned = loadArrayOfBool(r)
 		let theServiceType = try (r.word64() as ast.TypeID) otherwise panic("cache: a stored ast.TypeID is out of its range")
 		let theLinkReplaced = r.flag()
-		let theLevel = ast.CpuLevel.allCases[r.word8() as Count]
+		let theLevel = try ast.CpuLevel.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored ast.CpuLevel is out of its range")
 		let theLendsResult = r.flag()
 		let theFloatParams = r.word64() as FloatMask
 		let theFloatResult = r.flag()
@@ -617,7 +617,7 @@ end 'storeTerm'
 
 extension Term
 	static function cacheLoad(mutates r table.CacheReader) returns Term
-		let theKind = TermKind.allCases[r.word8() as Count]
+		let theKind = try TermKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored TermKind is out of its range")
 		let theValue = try (r.int64() as Reg) otherwise panic("cache: a stored Reg is out of its range")
 		let theTarget = try (r.int64() as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
 		let theOther = try (r.int64() as BlockID) otherwise panic("cache: a stored BlockID is out of its range")

@@ -1384,12 +1384,14 @@ function rawFieldOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 end 'rawFieldOf'
 
 // lowerCaseList builds the array that 'Type.allCases' or 'Type.allCaseNames' is: a new one each time, since an array has
-// one owner, holding a case of the enum, or the name of a case, for each case in the order they are declared.
+// one owner, holding a case of the enum, or the name of a case, for each case in the order they are declared, made with room
+// for all of them, so that no push grows it.
 function lowerCaseList(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, member ast.MemberInfo) returns Reg
 	let site = siteOf(l, p: p, node: e)
 	let box = arrayOf(l, p: p, ms: ms, site: site, t: exprType(p, module: l.module, node: e))
-	let list = arrayNew(l, p: p, ms: ms, box: box)
 	let names = caseNames(p, ms: ms, t: member.ownerTy)
+	let room = konst(l, value: names.count() as Word)
+	let list = arrayNewWith(l, p: p, ms: ms, box: box, count: room)
 	for i in 0 upto names.count() 'each'
 		var v = noReg
 		if member.kind == ast.MemberKind.memberAllCases 'cases'

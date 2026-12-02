@@ -133,7 +133,7 @@ function loadArrayOfConvention(mutates r table.CacheReader) returns Array with C
 	var a as Array with Convention
 	a = Array.create(0)
 	for _ in 0 upto n 'items'
-		a.push(Convention.allCases[r.word8() as Count])
+		a.push(try Convention.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Convention is out of its range"))
 	end 'items'
 	return a
 end 'loadArrayOfConvention'
@@ -612,18 +612,18 @@ end 'storeCallInfo'
 
 extension CallInfo
 	static function cacheLoad(mutates r table.CacheReader) returns CallInfo
-		let theKind = CallKind.allCases[r.word8() as Count]
+		let theKind = try CallKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored CallKind is out of its range")
 		let theFn = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
 		let theTypeArgs = loadArrayOfTypeID(r)
 		let theParamSpecs = loadArrayOfParamSpec(r)
-		let theSelfConv = Convention.allCases[r.word8() as Count]
+		let theSelfConv = try Convention.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Convention is out of its range")
 		let theReceiverTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theOrdered = loadArrayOfNodeID(r)
 		let theMethod = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
 		let theUnionTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theUnionCase = r.word64() as Count
-		let theIntrinsic = Intrinsic.allCases[r.word16() as Count]
-		let theResult = ResultConv.allCases[r.word8() as Count]
+		let theIntrinsic = try Intrinsic.fromRawValue(r.word16() as Count) otherwise panic("cache: a stored Intrinsic is out of its range")
+		let theResult = try ResultConv.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored ResultConv is out of its range")
 		let theBody = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
 		let theReplyKept = r.flag()
 		return CallInfo{kind: theKind, fn: theFn, typeArgs: theTypeArgs, paramSpecs: theParamSpecs, selfConv: theSelfConv, receiverTy: theReceiverTy, ordered: theOrdered, method: theMethod, unionTy: theUnionTy, unionCase: theUnionCase, intrinsic: theIntrinsic, result: theResult, body: theBody, replyKept: theReplyKept}
@@ -644,7 +644,7 @@ extension Capture
 		let theRefNode = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
 		let theOuterLocal = try (r.word32() as LocalID) otherwise panic("cache: a stored LocalID is out of its range")
 		let theInnerLocal = try (r.word32() as LocalID) otherwise panic("cache: a stored LocalID is out of its range")
-		let theConv = Convention.allCases[r.word8() as Count]
+		let theConv = try Convention.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Convention is out of its range")
 		return Capture{name: theName, refNode: theRefNode, outerLocal: theOuterLocal, innerLocal: theInnerLocal, conv: theConv}
 	end 'cacheLoad'
 end 'Capture'
@@ -855,7 +855,7 @@ extension FieldInfo
 		let theTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theIsVar = r.flag()
 		let theExported = r.flag()
-		let theLevel = Visibility.allCases[r.word8() as Count]
+		let theLevel = try Visibility.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Visibility is out of its range")
 		let theHasDefault = r.flag()
 		let theDefaultExpr = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
 		let theIndex = r.word64() as Count
@@ -933,14 +933,14 @@ extension FuncEntry
 		let theHasReceiver = r.flag()
 		let theIsClosure = r.flag()
 		let theOwnerTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
-		let theSelfConv = Convention.allCases[r.word8() as Count]
+		let theSelfConv = try Convention.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Convention is out of its range")
 		let theGenerics = loadArrayOfTypeID(r)
 		let theBounds = loadArrayOfParamBound(r)
 		let theParams = loadArrayOfParamSpec(r)
 		let theParamTypes = loadArrayOfTypeID(r)
 		let theRetTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theRetBrand = r.word64() as Brand
-		let theResult = ResultConv.allCases[r.word8() as Count]
+		let theResult = try ResultConv.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored ResultConv is out of its range")
 		let theLendsPlace = r.flag()
 		let theErrTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let thePolicy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
@@ -955,7 +955,7 @@ extension FuncEntry
 		let theGenericOrigin = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
 		let theTypeArgs = loadArrayOfTypeID(r)
 		let theWitnesses = loadArrayOfWitness(r)
-		let theIntrinsic = Intrinsic.allCases[r.word16() as Count]
+		let theIntrinsic = try Intrinsic.fromRawValue(r.word16() as Count) otherwise panic("cache: a stored Intrinsic is out of its range")
 		let theLinkName = r.text()
 		let theBodyRef = try (r.word32() as diag.U32) otherwise panic("cache: a stored diag.U32 is out of its range")
 		let theEndNode = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
@@ -971,7 +971,7 @@ extension FuncEntry
 		let theAlwaysThrows = r.flag()
 		let theThrowsUndeclared = r.flag()
 		let thePreconditions = loadArrayOfRequireTerm(r)
-		let theLevel = CpuLevel.allCases[r.word8() as Count]
+		let theLevel = try CpuLevel.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored CpuLevel is out of its range")
 		let theTakesCount = r.flag()
 		return FuncEntry{id: theId, name: theName, visibility: theVisibility, hasDecl: theHasDecl, decl: theDecl, module: theModule, nodeID: theNodeID, isStatic: theIsStatic, isDestructor: theIsDestructor, hasReceiver: theHasReceiver, isClosure: theIsClosure, ownerTy: theOwnerTy, selfConv: theSelfConv, generics: theGenerics, bounds: theBounds, params: theParams, paramTypes: theParamTypes, retTy: theRetTy, retBrand: theRetBrand, result: theResult, lendsPlace: theLendsPlace, errTy: theErrTy, policy: thePolicy, policyWritten: thePolicyWritten, pendingSlot: thePendingSlot, policyField: thePolicyField, shedPolicy: theShedPolicy, awaitErrTy: theAwaitErrTy, sendErrTy: theSendErrTy, deferredTy: theDeferredTy, deferredErrTy: theDeferredErrTy, genericOrigin: theGenericOrigin, typeArgs: theTypeArgs, witnesses: theWitnesses, intrinsic: theIntrinsic, linkName: theLinkName, bodyRef: theBodyRef, endNode: theEndNode, isTest: theIsTest, extendedIface: theExtendedIface, conditionalBounds: theConditionalBounds, sendsTo: theSendsTo, widens: theWidens, widenedFrom: theWidenedFrom, refused: theRefused, paramsKnown: theParamsKnown, diverges: theDiverges, alwaysThrows: theAlwaysThrows, throwsUndeclared: theThrowsUndeclared, preconditions: thePreconditions, level: theLevel, takesCount: theTakesCount}
 	end 'cacheLoad'
@@ -1090,7 +1090,7 @@ function loadIntMapOfArmKind(mutates r table.CacheReader) returns table.IntMap w
 	for i in 0 upto slots 'entries'
 		if table.mapSlotOccupied(states[i] as Count) 'occupied'
 			keys.push(r.word64() as Count)
-			values.push(ArmKind.allCases[r.word8() as Count])
+			values.push(try ArmKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored ArmKind is out of its range"))
 		end 'occupied' else 'free'
 			keys.push(0)
 		end 'free'
@@ -1948,7 +1948,7 @@ function loadIntMapOfWaiting(mutates r table.CacheReader) returns table.IntMap w
 	for i in 0 upto slots 'entries'
 		if table.mapSlotOccupied(states[i] as Count) 'occupied'
 			keys.push(r.word64() as Count)
-			values.push(Waiting.allCases[r.word8() as Count])
+			values.push(try Waiting.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Waiting is out of its range"))
 		end 'occupied' else 'free'
 			keys.push(0)
 		end 'free'
@@ -2008,11 +2008,11 @@ extension LocalEntry
 		let theProjected = r.flag()
 		let theParamIndex = r.word64() as Count
 		let theIsLazy = r.flag()
-		let theConv = Convention.allCases[r.word8() as Count]
+		let theConv = try Convention.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Convention is out of its range")
 		let theDefinedAt = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
 		let theDeferredField = r.flag()
 		let theIsCapture = r.flag()
-		let theCaptureConv = Convention.allCases[r.word8() as Count]
+		let theCaptureConv = try Convention.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Convention is out of its range")
 		let theSlot = try (r.int64() as SlotIndex) otherwise panic("cache: a stored SlotIndex is out of its range")
 		let theBrand = r.word64() as Brand
 		let theFn = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
@@ -2032,7 +2032,7 @@ end 'storeMemberInfo'
 
 extension MemberInfo
 	static function cacheLoad(mutates r table.CacheReader) returns MemberInfo
-		let theKind = MemberKind.allCases[r.word8() as Count]
+		let theKind = try MemberKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored MemberKind is out of its range")
 		let theHasMethod = r.flag()
 		let theMethod = try (r.word64() as FuncID) otherwise panic("cache: a stored FuncID is out of its range")
 		let theOwnerTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
@@ -2086,7 +2086,7 @@ end 'storeNameInfo'
 
 extension NameInfo
 	static function cacheLoad(mutates r table.CacheReader) returns NameInfo
-		let theKind = NameKind.allCases[r.word8() as Count]
+		let theKind = try NameKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored NameKind is out of its range")
 		let theLocal = try (r.word32() as LocalID) otherwise panic("cache: a stored LocalID is out of its range")
 		let theHasDecl = r.flag()
 		let theDecl = DeclRef.cacheLoad(r)
@@ -2137,9 +2137,9 @@ extension ParamSpec
 	static function cacheLoad(mutates r table.CacheReader) returns ParamSpec
 		let theName = r.text()
 		let theTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
-		let theConv = Convention.allCases[r.word8() as Count]
+		let theConv = try Convention.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored Convention is out of its range")
 		let theDefaultExpr = try (r.word32() as NodeID) otherwise panic("cache: a stored NodeID is out of its range")
-		let theCallerLocation = CallerLocation.allCases[r.word8() as Count]
+		let theCallerLocation = try CallerLocation.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored CallerLocation is out of its range")
 		let theDefaultCase = r.word64() as Count
 		let theFlags = r.word64() as ParamFlags
 		let theBrand = r.word64() as Brand
@@ -2157,7 +2157,7 @@ end 'storePatternInfo'
 
 extension PatternInfo
 	static function cacheLoad(mutates r table.CacheReader) returns PatternInfo
-		let theKind = PatternKind.allCases[r.word8() as Count]
+		let theKind = try PatternKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored PatternKind is out of its range")
 		let theCaseIdx = r.word64() as Count
 		let theBindings = loadArrayOfLocalID(r)
 		let theHasConstInt = r.flag()
@@ -2177,7 +2177,7 @@ end 'storeRecord'
 
 extension Record
 	static function cacheLoad(mutates r table.CacheReader) returns Record
-		let theKind = NodeKind.allCases[r.word8() as Count]
+		let theKind = try NodeKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored NodeKind is out of its range")
 		let theFlags = try (r.word8() as Byte) otherwise panic("cache: a stored Byte is out of its range")
 		let theAux = try (r.word16() as U16) otherwise panic("cache: a stored U16 is out of its range")
 		let theStart = try (r.word32() as diag.U32) otherwise panic("cache: a stored diag.U32 is out of its range")
@@ -2203,7 +2203,7 @@ end 'storeRequireSide'
 
 extension RequireSide
 	static function cacheLoad(mutates r table.CacheReader) returns RequireSide
-		let theRoot = RequireRoot.allCases[r.word8() as Count]
+		let theRoot = try RequireRoot.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored RequireRoot is out of its range")
 		let theParam = r.word64() as Count
 		let theConstant = DeclRef.cacheLoad(r)
 		let theDepth = r.word64() as Count
@@ -2212,7 +2212,7 @@ extension RequireSide
 		let theCounted = r.flag()
 		let theTy = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
 		let theBy = I128.cacheLoad(r)
-		let theMoved = RequireMove.allCases[r.word8() as Count]
+		let theMoved = try RequireMove.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored RequireMove is out of its range")
 		let theOffset = DeclRef.cacheLoad(r)
 		return RequireSide{root: theRoot, param: theParam, constant: theConstant, depth: theDepth, first: theFirst, second: theSecond, counted: theCounted, ty: theTy, by: theBy, moved: theMoved, offset: theOffset}
 	end 'cacheLoad'
@@ -2406,7 +2406,7 @@ end 'storeTypeEntry'
 extension TypeEntry
 	static function cacheLoad(mutates r table.CacheReader) returns TypeEntry
 		let theId = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")
-		let theKind = TypeKind.allCases[r.word8() as Count]
+		let theKind = try TypeKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored TypeKind is out of its range")
 		let theName = r.text()
 		let theInferred = r.flag()
 		let theMinVal = I128.cacheLoad(r)
@@ -2427,7 +2427,7 @@ extension TypeEntry
 		let theFields = loadArrayOfFieldInfo(r)
 		let theCases = loadArrayOfCaseInfo(r)
 		let theHasExplicitRaw = r.flag()
-		let theRawKind = RawKind.allCases[r.word8() as Count]
+		let theRawKind = try RawKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored RawKind is out of its range")
 		let theMethods = loadArrayOfMethodRef(r)
 		let theSigs = loadArrayOfFuncID(r)
 		let theBoundIface = try (r.word64() as TypeID) otherwise panic("cache: a stored TypeID is out of its range")

@@ -3,10 +3,12 @@
 // first, each flag in a byte, each run of bytes after its count, and each string as its place in a table of the entry's
 // strings, which the entry holds before the values, each string once.
 
-// cacheByteBits and cacheByteMask take a byte out of a word.
-let cacheByteBits = 8 as Word64
-
+// cacheByteMask, cacheWord16Mask and cacheWord32Mask take the low byte, two bytes and four bytes out of a word.
 let cacheByteMask = 255 as Word64
+
+let cacheWord16Mask = 0xFFFF as Word64
+
+let cacheWord32Mask = 0xFFFFFFFF as Word64
 
 export type CacheWriter
 	var bytes as ByteArray
@@ -34,11 +36,15 @@ export type CacheWriter
 	end 'word64'
 
 	function wordOf(mutates self, n Word64, width Count)
-		var rest = n
-		for _ in 0 upto width 'bytes'
-			bytes.push((rest and cacheByteMask) as Byte)
-			rest = rest shr cacheByteBits
-		end 'bytes'
+		if width == 8 'eight'
+			bytes.appendWord64(n)
+		end 'eight' else if width == 4 'four'
+			bytes.appendWord32((n and cacheWord32Mask) as Word32)
+		end 'four' else if width == 2 'two'
+			bytes.appendWord16((n and cacheWord16Mask) as Word16)
+		end 'two' else 'other'
+			panic("table: a stored word of {width} bytes")
+		end 'other'
 	end 'wordOf'
 
 	export function flag(mutates self, value bool)
@@ -152,15 +158,19 @@ export type CacheReader
 			broken = true
 			return 0
 		end 'short'
-		var value = 0 as Word64
-		var shift = 0 as Word64
-		for i in 0 upto width 'bytes'
-			value = value or ((source.byteAt(try at + i otherwise panic("table: a read past memory")) as Word64) shl shift)
-			shift = shift + cacheByteBits
-		end 'bytes'
+		let value = self.wordAt(width)
 		at = try at + width otherwise panic("table: a read past memory")
 		return value
 	end 'wordOf'
+
+	// wordAt is the word of width bytes at the reader's place, the first the lowest, which wordOf found room for.
+	function wordAt(width Count) returns Word64
+		if width == 8 then return try source.readWord64(at) otherwise panic("table: a read past memory")
+		if width == 4 then return (try source.readWord32(at) otherwise panic("table: a read past memory")) as Word64
+		if width == 2 then return (try source.readWord16(at) otherwise panic("table: a read past memory")) as Word64
+		if width == 1 then return source.byteAt(at) as Word64
+		panic("table: a stored word of {width} bytes")
+	end 'wordAt'
 
 	// items reads the count of a list, each of whose items takes a byte at least, so that a count larger than what is left
 	// is damage: it makes the reader broken and gives none.

@@ -230,7 +230,10 @@ func (g *gen) loadExpr(t *rtype, mod string) string {
 	case bytesKind:
 		return "r.run()"
 	case enumKind:
-		return fmt.Sprintf("%s.allCases[r.word%d() as Count]", g.render(t, mod), 8*t.width)
+		// An enum that writes no raw values (resolve refuses one that does) has its cases' indexes for raw values, so
+		// fromRawValue gives the case of a stored index, with one compare and no allocation.
+		name := g.render(t, mod)
+		return fmt.Sprintf("try %s.fromRawValue(r.word%d() as Count) otherwise panic(\"cache: a stored %s is out of its range\")", name, 8*t.width, name)
 	case frozenKind:
 		return "freeze(" + g.loadExpr(t.elem, mod) + ")"
 	case recordKind:

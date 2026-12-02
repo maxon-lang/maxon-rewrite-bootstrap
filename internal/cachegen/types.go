@@ -173,6 +173,11 @@ func (w *world) named(d *decl, args []*rtype, where string) (*rtype, error) {
 	case unionDecl:
 		return &rtype{kind: unionKind, module: d.module, name: d.name, args: args, d: d}, nil
 	case enumDecl:
+		for _, c := range d.cases {
+			if c.writesRaw {
+				return nil, fmt.Errorf("%s: %s.%s writes a raw value, and the build cache loads an enum by its case's index with fromRawValue, which reads raw values", where, d.name, c.name)
+			}
+		}
 		width := 1
 		if len(d.cases) > 256 {
 			width = 2

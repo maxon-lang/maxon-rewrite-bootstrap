@@ -24,10 +24,12 @@ type field struct {
 	name, typ string
 }
 
-// unionCase is a case of a union, with its payload; an enum's case has none.
+// unionCase is a case of a union, with its payload; an enum's case has none. writesRaw is whether the case writes a raw
+// value after `=`.
 type unionCase struct {
-	name    string
-	payload []field
+	name      string
+	payload   []field
+	writesRaw bool
 }
 
 // decl is a type declaration of a module of self/, as the generator reads it from the source.
@@ -45,7 +47,7 @@ var (
 	typeHeader  = regexp.MustCompile(`^(?:export )?(type|union|enum) (\w+)(?: uses ([\w, ]+?))?(?: implements .*)?$`)
 	aliasHeader = regexp.MustCompile(`^(?:export )?typealias (\w+) = (.+)$`)
 	fieldLine   = regexp.MustCompile(`^\t(?:export )?(?:var|let) (\w+) as (.+)$`)
-	caseLine    = regexp.MustCompile(`^\t(\w+)(?:\((.*)\))?(?: = .*)?$`)
+	caseLine    = regexp.MustCompile(`^\t(\w+)(?:\((.*)\))?( = .*)?$`)
 )
 
 // notCases are the words that begin a line of a union or an enum that is no case.
@@ -110,7 +112,7 @@ func readDecls(selfDir, module string) (map[string]*decl, error) {
 					if cm == nil || notCases[cm[1]] {
 						continue
 					}
-					c := unionCase{name: cm[1]}
+					c := unionCase{name: cm[1], writesRaw: cm[3] != ""}
 					if cm[2] != "" {
 						for _, part := range splitTop(cm[2]) {
 							sp := strings.SplitN(strings.TrimSpace(part), " ", 2)
