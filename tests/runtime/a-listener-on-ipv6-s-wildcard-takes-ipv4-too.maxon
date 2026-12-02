@@ -51,7 +51,7 @@ function testDualStack(g Count) returns Count
 	bytesReserve(received, count: 16)
 	_ = socketReadAppending(accepted, buffer: received, most: 16, errorAddress: __Raw.addressOf(error))
 	testCheck(error, what: "the read")
-	let text = bytesToString(received)
+	let text = bytesToStringSpan(received, at: 0, count: collectionLength(received))
 	testWrite("the IPv4 client's bytes: {text}\n")
 	socketClose(accepted, errorAddress: __Raw.addressOf(error))
 	socketClose(client, errorAddress: __Raw.addressOf(error))

@@ -28,7 +28,7 @@ function main() returns ExitCode
 	let schedule = testBox(testScheduleBytes, seed: 0)
 	aesExpandKey(schedule, key: key)
 	let keyBlock = testBox(aesGcmTableBytes + testScheduleBytes / 2, seed: 0)
-	aesGcmInit(keyBlock, schedule: schedule)
+	aesGcmInitSpans(keyBlock, schedule: schedule, scheduleAt: 0, scheduleCount: testScheduleBytes)
 	let nonce = testBox(aesGcmNonceBytes, seed: 7)
 	let additional = testBox(testAdditionalBytes, seed: 11)
 	let text = testBox(testTextBytes, seed: 3)
@@ -51,7 +51,7 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// testSeal seals the text, by aesGcmSealSpans (the entry aesGcmSeal wraps) or, not wiping, by the pass it makes, then
+// testSeal seals the text, by aesGcmSealSpans (__Builtins.aesGcmSeal's entry) or, not wiping, by the pass it makes, then
 // stores the vector registers and gives how many words of the stack below its own the calls left that are not zero,
 // past the slack at the top. It calls nothing between the seal and the scan but the store of the registers, whose one
 // word lies in the slack.
