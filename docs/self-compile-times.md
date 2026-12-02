@@ -403,6 +403,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 510fdbd7 | A character's bytes() is a ByteView of the built-in bytes, where maxon types it at the reading file's own Byte: the owner keeps it, it is recorded, and its two spec tests are rows | 193070 | 1610 | 1578 | 1545 | 7825196 | 748.5 | — | joyces-macbook-pro.local arm64-macos |  | 1073 |
 | 2026-12-01 | 06368f7c | The build cache loads an array of fixed-size values as one block: one room check, an array made with room for them all, and each value read at its place | 193597 | 2957 | 2990 | 2963 | 7842232 | 740.7 | 768.8 | desky x64-windows | C2 +26.9%, ms per 1000 lines +25.7%, Cached +24.0% | 2028 |
 | 2026-12-01 | 6dc02f79 | A built-in's ByteArray parameters and results wear the library's ByteArray brand as maxon's library declares them (String.from, toByteArray, File.readBinary and writeBinary, the Debuggee memory rows, the byte-order and crypto built-ins), and an array is held to its parameter's brand before the byte-buffer and view shortcuts | 193734 | 1564 | 1549 | 1538 | 7643564 | 746.8 | — | joyces-macbook-pro.local arm64-macos |  | 1029 |
+| 2026-12-01 | f42c413e | A restored module's bodies read its checked state, on its own core: the order, which every module waits on, only finds the file | 193812 | 2480 | 2462 | 2432 | 7846456 | 734.4 | 759.9 | desky x64-windows | C2 +3.9% | 1625 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
