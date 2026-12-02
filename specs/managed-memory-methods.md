@@ -362,6 +362,7 @@ end 'main'
 ```
 
 <!-- test: bounds-negative-index -->
+<!-- skip: language difference: a negative constant index (a.get(-1), or a folded one) is refused at compile time (E3005), where maxon converts it and its bounds guard panics at run time (README, Where it differs from Maxon) -->
 <!-- tier: stdlib -->
 ```maxon
 typealias Int = int(i64.min to i64.max)

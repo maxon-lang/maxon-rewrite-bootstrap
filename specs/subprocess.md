@@ -849,15 +849,15 @@ function main() returns ExitCode
 	var leaked = 0 as Count
 	var lap = 0 as Count
 	while lap < Laps 'laps'
-		let argv = StringArray.create(0)
+		var argv = StringArray.create(0)
 		argv.push("-c")
 		argv.push("echo hello; sleep 60")
-		try MxSubprocess.run(exe, arguments: argv, deadline: MxWaitDeadline.within(((1 + lap mod DeadlineSpanMs) as Count) as WaitDeadlineMs)) otherwise (e) 'expired'
+		try MxSubprocess.run(exe, arguments: argv, deadline: MxWaitDeadline.within((1 + lap mod DeadlineSpanMs) as WaitDeadlineMs)) otherwise (e) 'expired'
 			if e.timedOut() 'counted'
-				timedOut = timedOut + 1
+				timedOut = try timedOut + 1 otherwise panic("out of range")
 			end 'counted'
 		end 'expired'
-		leaked = leaked + Process.endDescendants().count()
+		leaked = try leaked + Process.endDescendants().count() otherwise panic("out of range")
 		lap = lap + 1
 	end 'laps'
 	print("armed={armed.count()} laps={lap} timedOut={timedOut} leaked={leaked}\n")

@@ -432,6 +432,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: slab-allocator.empty-buffers-go-back-to-their-span -->
+<!-- skip: language difference: a byte string is always the built-in ByteArray, where maxon gives it the program's own Byte alias and checks each byte against its range (README, Where it differs from Maxon: ByteArray is a built-in typealias) -->
 **THE SPAN FREE LIST, AT THE SMALLEST BOX THERE IS.** An EMPTY element buffer is a box with a ZERO
 payload — 16 bytes of header and nothing else — so it lands in the smallest class a box reaches, and its
 death pushes that slot back onto its span's free list. Two thousand of them are built and dropped
@@ -462,18 +463,18 @@ typealias Len = int(0 to 256)
 function emptyThenGrow(n Len) returns ByteArray
 	let b = b"".clone()
 	for i in 0 upto n 'fill'
-		b.push((((i + n) mod 251) as Byte) as Byte)
+		b.push(((i + n) mod 251) as Byte)
 	end 'fill'
 	return b
 end 'emptyThenGrow'
 
 function main() returns ExitCode
-	var keep = Bufs.create(0)
+	let keep = Bufs.create(0)
 	for k in 0 upto 40 'survivors'
 		keep.push(emptyThenGrow((k + 1) as Len))
 	end 'survivors'
 	for _ in 0 upto 2000 'churn'
-		var scratch = b"".clone()
+		let scratch = b"".clone()
 		scratch.push(1)
 	end 'churn'
 	var bad = 0 as FullRangeInt

@@ -889,6 +889,7 @@ bitwise-operators.md: bitwise-operators.a-match-merge-of-a-difference-reads-sign
 bitwise-operators.md: bitwise-operators.a-negation-over-a-narrow-alias-is-a-signed-number
 bitwise-operators.md: bitwise-operators.a-ternary-merge-of-a-difference-reads-signed
 bitwise-operators.md: bitwise-operators.a-try-otherwise-merge-of-a-difference-reads-signed
+bitwise-operators.md: bitwise-operators.an-xor-with-minus-one-over-a-narrow-alias-is-a-signed-number @arm64-macos
 bitwise-operators.md: bitwise-or
 bitwise-operators.md: bitwise-with-logical
 bitwise-operators.md: bitwise-xor
@@ -911,6 +912,7 @@ bitwise-operators.md: shl-count-64
 bitwise-operators.md: shl-count-negative
 bitwise-operators.md: shl-count-negative-named
 bitwise-operators.md: shl-count-negative-parenthesized
+bitwise-operators.md: shl-zero-fills-whatever-the-operand-signedness @arm64-macos
 bitwise-operators.md: shr-consecutive-method-calls
 bitwise-operators.md: shr-count-negative
 bitwise-operators.md: shr-count-past-width
@@ -1644,6 +1646,7 @@ comparable.md: comparable.ordering-qualified-values
 comparable.md: comparable.ordering-reversed-operands
 comparable.md: comparable.ranged-alias-over-owned-name-is-legal
 comparable.md: comparable.user-type-direct-compare
+comparison-operators.md: a-negative-literal-is-not-the-unsigned-extreme @arm64-macos
 comparison-operators.md: a-plain-int-operand-keeps-the-signed-reading
 comparison-operators.md: a-wide-domain-orders-unsigned
 comparison-operators.md: an-honest-signed-sentinel-still-decodes
@@ -2070,6 +2073,7 @@ der.md: der.primitives
 der.md: der.reads-a-subject-public-key-info
 der.md: der.times
 der.md: der.x509-reads
+diagnostic-type-names.md: an-integer-enum-keeps-its-numeric-operators @arm64-macos
 diagnostic-type-names.md: error.a-bool-assigned-to-a-ranged-alias-field-names-the-alias
 diagnostic-type-names.md: error.a-bool-assigned-to-a-ranged-alias-variable-names-the-alias
 diagnostic-type-names.md: error.a-bool-assigned-to-a-ranged-float-alias-variable-names-the-alias
@@ -5312,6 +5316,8 @@ match-dispatch.md: dispatch.span-4096-boundary
 match-dispatch.md: dispatch.sparse-hits-misses
 match-dispatch.md: dispatch.string-scrutinee-chain
 match-dispatch.md: dispatch.upto-exclusive-boundary
+match-dispatch.md: dispatch.upto-i64min-empty @arm64-macos
+match-dispatch.md: dispatch.upto-min-upto-min-empty @arm64-macos
 match-enum-or-pattern.md: deferred-chain-keeps-every-alternative
 match-enum-or-pattern.md: error.a-bare-payload-carrying-alternative-cannot-read-a-bound-name
 match-enum-or-pattern.md: error.a-payload-less-alternative-cannot-read-a-bound-name
@@ -7001,6 +7007,7 @@ pem.md: pem.decode-errors
 pem.md: pem.decode-of-encode-gives-back-the-block
 pem.md: pem.encode
 pem.md: pem.encode-refuses-an-invalid-label
+per-instance-typealias.md: a-conformer-without-its-own-member-receives-the-interface-extensions @arm64-macos
 per-instance-typealias.md: a-nested-pattern-alias-compares-and-prints-unsigned
 per-instance-typealias.md: an-extension-member-of-the-programs-wins-over-the-librarys-function-member
 per-instance-typealias.md: an-extension-member-of-the-programs-wins-over-the-librarys-generic-member
@@ -7398,6 +7405,7 @@ ranged-typealias.md: unsigned-full-alias-admits-a-bit-63-hex-literal
 ranged-typealias.md: unsigned-full-alias-admits-the-unsigned-extreme
 ranged-typealias.md: unsigned-max-upper-call-argument
 ranged-typealias.md: unsigned-max-upper-literal-in-range
+ranged-typealias.md: unsigned-max-upper-runtime-pass @arm64-macos
 ranged-typealias.md: unsigned-upper-below-u64-max-admits-its-top
 ranged-typealias.md: upto-exclusive
 ranges.md: a-guarded-use-of-a-literal-counter-is-not-refused
@@ -8200,6 +8208,7 @@ returned-parameters.md: an-image-literal-passed-through-a-returning-function-is-
 rotate.md: a-constant-rotate-moves-the-top-bits-round
 rotate.md: a-count-declared-inside-one-to-sixty-three-rotates
 rotate.md: a-count-that-can-be-zero-keeps-the-saturating-shifts
+rotate.md: a-rotate-fills-from-the-top-bit-with-zeros @arm64-macos
 rotate.md: a-shift-also-used-elsewhere-survives-the-rotate
 rotate.md: a-signed-right-shift-fills-with-the-sign-so-it-is-not-a-rotate
 rotate.md: a-variable-count-rotates-in-either-operand-order
@@ -9130,6 +9139,7 @@ string-interpolation.md: int-enum-interpolation
 string-interpolation.md: int-format-enum-backing
 string-interpolation.md: int-format-extremes-in-every-base
 string-interpolation.md: int-format-hex
+string-interpolation.md: int-format-high-bit-unsigned @arm64-macos
 string-interpolation.md: int-format-in-a-program-whose-byte-is-wider-than-one-byte
 string-interpolation.md: int-format-neg-zero-pad
 string-interpolation.md: int-format-space-fill-precedes-the-sign
@@ -9421,6 +9431,7 @@ subprocess.md: subprocess-a-child-inherits-no-other-spawns-pipe-ends
 subprocess.md: subprocess-a-child-that-writes-before-it-reads-gets-its-whole-stdin
 subprocess.md: subprocess-a-child-the-program-starts-keeps-the-default-sigpipe-action
 subprocess.md: subprocess-a-deadline-ends-the-grandchild-the-child-started
+subprocess.md: subprocess-a-deadline-ends-the-sleep-the-shell-was-forking @arm64-macos
 subprocess.md: subprocess-a-detached-launch-of-a-directory-is-access-denied-not-a-job-refusal
 subprocess.md: subprocess-a-fed-child-run-that-exits-before-reading-ends-with-the-output-it-wrote
 subprocess.md: subprocess-a-megabyte-fed-to-a-child-that-closes-its-stdin-after-a-pause-ends-in-the-childs-own-exit

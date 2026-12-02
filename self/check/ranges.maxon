@@ -1119,7 +1119,9 @@ end 'rangeMatch'
 // name.
 function rangeArmState(mutates r Ranges, p ast.Project, ms ast.ModuleState, start Count, subject Place, t ast.TypeID, arm ast.NodeID) returns Count
 	if isDead(r, s: start) then return start
-	var values = Span.make(ast.I128.zero(), hi: ast.I128.zero())
+	// An empty range pattern (`0 upto i64.min`) holds no value, so an arm of only such patterns is never entered.
+	var values = Span.make(ast.I128.one(), hi: ast.I128.zero())
+	var seen = false
 	let patternsRef = ast.matchArmPatternsRef(ms.tree(), id: arm)
 	for i in 0 upto ms.tree().listLen(patternsRef) 'patterns'
 		let pat = ms.tree().listAt(patternsRef, index: i) as ast.NodeID
@@ -1135,8 +1137,10 @@ function rangeArmState(mutates r Ranges, p ast.Project, ms ast.ModuleState, star
 		end 'range' else 'case'
 			return start
 		end 'case'
-		if i == 0 'first'
+		if s.isEmpty() then continue 'patterns'
+		if not seen 'first'
 			values = s
+			seen = true
 		end 'first' else 'more'
 			values = values.unionWith(s)
 		end 'more'

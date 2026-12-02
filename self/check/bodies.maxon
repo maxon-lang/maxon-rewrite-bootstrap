@@ -258,7 +258,9 @@ function checkFunction(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	end 'badParams'
 	c.functionBody = f.body
 	markPending(c)
+	c.wideLets.truncate(0)
 	checkBlock(c, p: p, ms: ms, body: f.body, errs: errs)
+	refuseUnadmittedLets(c, p: p, ms: ms, errs: errs)
 	resolveBrandLinks(c, p: p, ms: ms, errs: errs)
 	if failedSince(errs, mark: mark) or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).refused or holdsErrorSite(c, tree: ms.tree(), f: f) 'failed'
 		// The verify checks a body that the check found sound, of a declaration no error of an earlier stage stands in: what it

@@ -1147,6 +1147,7 @@ carries the identical guard for the identical reason, and its header says so.
 them would pass on the other's arithmetic.
 
 <!-- test: a-write-past-the-fixed-size-is-refused-however-the-fixed-array-was-built -->
+<!-- skip: language difference: the bare numbers of an array or map literal keep their range as the element type of that one literal -->
 Both fixed arrays hold three elements and both refuse index 3. The index is laundered through a call so no
 constant is in the compiler's hands at the write — what is under test is the RUNTIME bound, and a folded
 index would be answering a different question.

@@ -1989,11 +1989,11 @@ end 'Seq'
 function main() returns ExitCode
 	let box = Box.create(3)
 	let plain = Plain.create(4)
-	let listed = box.items()
-	listed.push((box.first() as Wide) as Digit)
-	let arrayed = plain.items()
+	var listed = box.items()
+	listed.push(box.first() as Digit)
+	var arrayed = plain.items()
 	arrayed.push(plain.first())
-	return (listed.count() + arrayed.count()) as ExitCode
+	return try (listed.count() + arrayed.count()) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

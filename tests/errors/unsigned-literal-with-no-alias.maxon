@@ -1,6 +1,6 @@
 function main() returns ExitCode
 	let x = 9223372036854775808
-	print("{x as Count}\n")
+	print("{x}\n")
 	return 0
 end 'main'
 

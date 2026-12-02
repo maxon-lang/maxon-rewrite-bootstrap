@@ -4090,7 +4090,12 @@ edit to `runtime/` rebuilds everything.
 ### Integers
 
 Every typealias is its own type. An integer literal is an untyped constant: it fits any alias whose range
-holds it, and constant expressions fold at compile time. A value whose range is known but has no alias,
+holds it, and constant expressions fold at compile time. A `let` bound to a constant is a constant that each use fits, one
+above `i64.max` among them: a literal written above `i64.max` needs a use that admits it, as maxon's does (an argument, a
+return, an assignment or an operand beside an alias that holds it, or a cast), and is `E2011` at the literal otherwise,
+and a constant folded past it (`let high = 1 shl 63`) is refused only by a use that does not hold it; interpolated, it is
+written as maxon writes it, its 64 bits as a signed number in decimal (`-1` for `u64.max`) and as they are in hexadecimal,
+octal and binary. A value whose range is known but has no alias,
 such as a `for` variable or an intermediate result (below), fits any alias whose range contains it, and goes into
 one that does not only through `as`, which checks at compile time for a constant and is otherwise an operation that can
 fail. Mixing two different aliases is `E3005`, except at a `return`, which converts an integer to the function's
@@ -4119,7 +4124,9 @@ are computed in a 64-bit word that their operands decide:
   range of 'Small'`), and one over operands whose aliases meet in none keeps the anonymous range, which a constant may not
   have (`E3005`); a `let` in a body keeps the anonymous range, and `sizeof`, `countof` and a character literal, which are
   bare constants (see "Where it differs from Maxon"), give an operand no alias.
-- `and`, `or` and `xor` take the alias of an operand, which must hold the other, and a shift the type of its left
+- `and`, `or` and `xor` take the alias of an operand that holds the other, and where the alias of a quantity does not
+  hold the other operand, which names no alias, `or` and `xor` give the exact interval of the result's bits, as maxon's do
+  (`b xor -1` of an `int(0 to 100)` is negative); a shift the type of its left
   operand where that is an alias or a pattern; a shift of an anonymous range is, as `+` is outside a typed context, the exact
   interval of the shifted values, cut to the word, so `((rounds + 1) shl 2) as Count` of an `int(10 to 14)` needs no check. An `and` with a non-negative operand is between 0 and that operand, whatever the other, so it keeps the
   alias of its one named operand wherever that alias holds the interval, though the alias does not hold the other
@@ -4172,6 +4179,9 @@ no `(` is the unknown type it names, and a literal below 0 is `E3005` (`Value -1
   (the operands are one alias or a literal, as always); `/` and `mod` have their divisor's failure; `not`, `and`, `or`, `xor`
   and `shr` keep the alias, and `shr` fills with zeros. An operation that is given another integer type to produce is
   checked against it as for any alias.
+- A comparison of a `bits(64)` with a negative constant reads the pattern as the signed word that a cast to a signed type
+  reinterprets it as, as maxon's takes the signed reading of a pair with a negative operand: `w > -1` holds for a `w`
+  without bit 63, and `w == i64.min` for the pattern of bit 63 alone.
 - A cast to a `bits(64)` from any integer never fails and keeps the bits (`-1 as Word` of a variable is `u64.max`), and a
   cast from a `bits(64)` to an integer type that holds every signed word reinterprets them (`u64.max as Word as Integer` is
   `-1`); a cast to a narrower pattern or to a smaller range is checked like any other, so `bits(64)` into
@@ -5919,8 +5929,8 @@ found by a switch on it, and a union value's tag is its case's index while its `
 Interpolating an enum value that has raw values writes the raw value, and an enum with none the name of the case.
 
 **The number behind an enum value.** A value of an enum whose cases write integers or floats, or none (its cases' indexes),
-is that number in an arithmetic and in a comparison with a number, as maxon's is: `State.running >= State.idle`,
-`ordering == 0`, `Weight.light + Weight.heavy` (6.5, a float), `-w`, and a float-backed value passed where a float is
+is that number in an arithmetic, a bitwise operator and a comparison with a number, as maxon's is: `State.running >= State.idle`,
+`ordering == 0`, `Weight.light + Weight.heavy` (6.5, a float), `-w`, `c and c`, `not c`, and a float-backed value passed where a float is
 expected. `==` and `!=` of two values of one enum compare the cases, as a match does, and two different enums are not
 compared (`E3005`). A case written out is its raw value as a constant; any other value reads the raw value of its case when
 it runs (`rawReads`, the switch `.rawValue` lowers to).

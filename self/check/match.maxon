@@ -571,9 +571,4 @@ function checkRangePattern(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "a range pattern needs integer bounds and an integer subject", errs: errs)
 		return
 	end 'notInts'
-	var top = ast.typeEntry(ms.types, reads: p.types, t: hi).minVal.clone()
-	if not ast.patternInclusive(ms.tree(), id: pattern) then top = top.sub(ast.I128.one())
-	if ast.typeEntry(ms.types, reads: p.types, t: lo).minVal.gt(top) 'empty'
-		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "the range pattern is empty", errs: errs)
-	end 'empty'
 end 'checkRangePattern'

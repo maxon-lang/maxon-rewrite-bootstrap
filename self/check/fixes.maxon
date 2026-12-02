@@ -584,8 +584,16 @@ export function returnFix(t ast.Tree, e ast.NodeID, target String) returns diag.
 	return coverFix(t, kind: fixKindTry, e: e, before: "try ", after: " as {target}{panicClause()}", castsAfter: true)
 end 'returnFix'
 
-// castFix converts the value of e to the integer type named target, as a cast to it is written.
+// castFix converts the value of e to the integer type named target, as a cast to it is written. A cast already there is
+// written to target in place, since a cast does not take another as its operand (E2079).
 export function castFix(t ast.Tree, e ast.NodeID, target String) returns diag.Fix
+	if t.kindOf(e) == ast.NodeKind.castExpr 'recast'
+		let found = ast.exprEnd(t, e: e)
+		if not found.isSome() then return diag.Fix.none()
+		var edits = diag.FixEdits.create(0)
+		edits.push(diag.FixEdit.make(t.module, begin: t.startOf(ast.castExprTarget(t, id: e)), until: at32(found.unwrap()), text: target.clone()))
+		return fixOf(fixKindCast, edits: edits)
+	end 'recast'
 	if isCompound(t, e: e) then return wrapFix(t, kind: fixKindCast, e: e, before: "(", after: ") as {target}")
 	return wrapFix(t, kind: fixKindCast, e: e, before: "", after: " as {target}")
 end 'castFix'

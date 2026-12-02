@@ -216,7 +216,11 @@ function checkInterpolation(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	if typed == ast.noType then return false
 	let t = ast.contentType(ms.types, reads: p.types, t: typed)
 	let off = offsetOf(c, p: p, ms: ms, node: part)
-	if not requireSigned64(c, off: off, t: t, p: p, ms: ms, errs: errs) then return false
+	// A literal written above i64.max has no alias to admit it here, as in maxon; a constant folded past it, or a let's, is
+	// written as maxon writes it (strPart).
+	if ms.tree().kindOf(ast.through(ms.tree(), e: part)) == ast.NodeKind.intLit and not requireSigned64(c, off: off, t: t, p: p, ms: ms, errs: errs) 'wide'
+		return false
+	end 'wide'
 	if interpolatesItself(p, ms: ms, t: t) then return true
 	let takesText = spec.present and not (spec.quotes and protocolCallTaking(c, p: p, ms: ms, t: t, name: toStringMethod, takesText: false).found)
 	let hook = protocolCallTaking(c, p: p, ms: ms, t: t, name: toStringMethod, takesText: takesText)
@@ -585,6 +589,8 @@ function checkOperator(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	let unaliased = not isComparisonOp(op) and not typeIsNamedInt(ms.types, reads: p.types, t: caseL) and not typeIsNamedInt(ms.types, reads: p.types, t: caseR)
 	let l = codepointTyped(c, p: p, ms: ms, e: lNode, t: caseL, retype: unaliased)
 	let r = codepointTyped(c, p: p, ms: ms, e: rNode, t: caseR, retype: unaliased)
+	admitBeside(c, p: p, ms: ms, e: lNode, t: l, other: r)
+	admitBeside(c, p: p, ms: ms, e: rNode, t: r, other: l)
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if ast.isFloatType(ms.types, reads: p.types, t: l) or ast.isFloatType(ms.types, reads: p.types, t: r) 'floats'
 		if isComparisonOp(op) then return checkFloatComparison(c, p: p, ms: ms, e: e, op: op, l: l, r: r, errs: errs)
@@ -605,6 +611,12 @@ function checkOperator(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	checkFail(c.modID, off: off, code: diag.errUnsupported, msg: "unknown operator '{op}'", errs: errs)
 	return ast.noType
 end 'checkOperator'
+
+// admitBeside admits the operand e, of type t, beside an operand of the integer alias other that holds it, as maxon's literal
+// above i64.max is admitted beside an operand whose alias admits it (admitWide).
+function admitBeside(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, t ast.TypeID, other ast.TypeID)
+	if typeIsNamedInt(ms.types, reads: p.types, t: other) and assignable(p, ms: ms, src: t, dst: other) then admitWide(c, p: p, ms: ms, e: e, t: t)
+end 'admitBeside'
 
 // integerized is the type of the operand e, of type t, beside an operand of type other: a character literal that is the whole of
 // an operand beside an integer is its code point, a constant, as maxon's is (cp - '0'), where its cluster is one code point;
@@ -655,10 +667,10 @@ function textRead(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 end 'textRead'
 
 // readsNumber is whether an operand of the type t of the operator op, beside one of the type other, is the number behind
-// its enum value, as in maxon: in an arithmetic or a comparison with a number, or with a value of the same enum but for
-// == and !=, which ask which case a value is and compare the cases, as a match does.
+// its enum value, as in maxon: in an arithmetic, a bitwise operator or a comparison with a number, or with a value of the
+// same enum but for == and !=, which ask which case a value is and compare the cases, as a match does.
 function readsNumber(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, other ast.TypeID, op String) returns bool
-	if not isArithmeticOp(op) and not isComparisonOp(op) then return false
+	if not isArithmeticOp(op) and not isComparisonOp(op) and not isLogicalOp(op) then return false
 	if numberBehind(p, ms: ms, t: t) == ast.noType then return false
 	if ast.typeKind(ms.types, reads: p.types, t: other) == ast.TypeKind.enumTy 'enums'
 		return sameType(ms.types, reads: p.types, a: t, b: other) and op != "==" and op != "!="
@@ -823,6 +835,14 @@ function checkIntegerOp(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 		setOperand(c, node: e, operand: word)
 		return exactResult(p, ms: ms, op: op, l: l, r: r, word: word)
 	end 'anonymousBitwise'
+	if (op == "or" or op == "xor") and leavesAlias(p, ms: ms, l: l, r: r) 'unnamed'
+		// An operand the alias of the other does not hold takes the result out of the alias, as maxon's does: it is the span
+		// the operands' bits give (`b xor -1` of an `int(0 to 100)` is negative).
+		let word = wordOf(c, p: p, ms: ms, off: off, l: l, r: r, errs: errs)
+		if word == ast.noType then return ast.noType
+		setOperand(c, node: e, operand: word)
+		return exactResult(p, ms: ms, op: op, l: l, r: r, word: word)
+	end 'unnamed'
 	if isLogicalOp(op) 'bitwise'
 		let t = unifyInts(c, p: p, ms: ms, off: off, clash: Clash.operator(op.clone()), l: l, r: r, errs: errs)
 		if t != ast.noType then setOperand(c, node: e, operand: t)
@@ -840,6 +860,16 @@ function checkIntegerOp(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	if typeHasKind(p, ms: ms, t: want, kind: ast.TypeKind.intRange) then return want
 	return exactResult(p, ms: ms, op: op, l: l, r: r, word: word)
 end 'checkIntegerOp'
+
+// leavesAlias is whether one of the operand types l and r is an alias of a quantity, no pattern, that does not hold the
+// other, which names no alias.
+function leavesAlias(p ast.Project, ms ast.ModuleState, l ast.TypeID, r ast.TypeID) returns bool
+	let lNamed = typeIsNamedInt(ms.types, reads: p.types, t: l) and not ast.isBitPattern(ms.types, reads: p.types, t: l)
+	let rNamed = typeIsNamedInt(ms.types, reads: p.types, t: r) and not ast.isBitPattern(ms.types, reads: p.types, t: r)
+	if lNamed and anonymousInt(p, ms: ms, t: r) then return not assignable(p, ms: ms, src: r, dst: l)
+	if rNamed and anonymousInt(p, ms: ms, t: l) then return not assignable(p, ms: ms, src: l, dst: r)
+	return false
+end 'leavesAlias'
 
 // anonymousInt is whether t is an integer type of no alias and no bit pattern, whose operations are typed by the span
 // of their result.
@@ -893,11 +923,27 @@ function foldedType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	end 'value'
 end 'foldedType'
 
+// readsPatternSigned is whether a comparison of the operand types l and r reads a 64-bit pattern as a signed word: beside a
+// negative constant, which the unsigned word does not hold, the pattern's bits are the signed number a cast to a signed type
+// reinterprets them as, as maxon's comparison takes the signed reading of a pair with a negative operand (`w > -1`, and
+// `w == i64.min` of the pattern with only bit 63 set).
+function readsPatternSigned(p ast.Project, ms ast.ModuleState, l ast.TypeID, r ast.TypeID) returns bool
+	return widePatternBesideNegative(p, ms: ms, pattern: l, other: r) or widePatternBesideNegative(p, ms: ms, pattern: r, other: l)
+end 'readsPatternSigned'
+
+function widePatternBesideNegative(p ast.Project, ms ast.ModuleState, pattern ast.TypeID, other ast.TypeID) returns bool
+	if not ast.isBitPattern(ms.types, reads: p.types, t: pattern) or not rangeHi(ms.types, reads: p.types, t: pattern).gt(ast.I128.i64Max()) 'narrow'
+		return false
+	end 'narrow'
+	return isConstInt(p, ms: ms, t: other) and ast.typeEntry(ms.types, reads: p.types, t: other).minVal.isNeg()
+end 'widePatternBesideNegative'
+
 function checkComparison(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, op String, l ast.TypeID, r ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if ast.isIntType(ms.types, reads: p.types, t: l) and ast.isIntType(ms.types, reads: p.types, t: r) 'integers'
-		let word = operandWord(c, p: p, ms: ms, off: off, op: op, l: l, r: r, errs: errs)
+		var word = operandWord(c, p: p, ms: ms, off: off, op: op, l: l, r: r, errs: errs)
 		if word == ast.noType then return ast.noType
+		if readsPatternSigned(p, ms: ms, l: l, r: r) then word = p.builtins.anon64Ty
 		setOperand(c, node: e, operand: word)
 		return p.builtins.boolTy
 	end 'integers'
@@ -946,8 +992,8 @@ function checkUnary(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let operand = ast.unaryExprE(ms.tree(), id: e)
 	let checked = checkExpr(c, p: p, ms: ms, e: operand, errs: errs)
 	if checked == ast.noType then return ast.noType
-	// A negation reads the number behind an enum value, as an arithmetic does.
-	let t = checked if op == "not" else numberRead(c, p: p, ms: ms, e: operand, t: checked, other: p.builtins.anon64Ty, op: "-")
+	// A negation and a complement read the number behind an enum value, as an arithmetic does.
+	let t = numberRead(c, p: p, ms: ms, e: operand, t: checked, other: p.builtins.anon64Ty, op: "-")
 	setOperand(c, node: e, operand: t)
 	let off = offsetOf(c, p: p, ms: ms, node: e)
 	if op == "not" then return checkNot(c, p: p, ms: ms, off: off, t: t, want: want, errs: errs)
@@ -1086,6 +1132,7 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 		src = checkExpecting(c, p: p, ms: ms, e: operand, want: target, errs: errs)
 	end 'other'
 	if src == ast.noType then return ast.noType
+	if toInt then admitWide(c, p: p, ms: ms, e: operand, t: src)
 	setOperand(c, node: e, operand: src)
 	if typeHasKind(p, ms: ms, t: src, kind: ast.TypeKind.interfaceTy) 'recovered'
 		return checkRecoveryCast(c, p: p, ms: ms, e: e, src: src, target: target, errs: errs)

@@ -1012,7 +1012,11 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	end 'badInit'
 	let t = varAlias(c, p: p, ms: ms, isVar: isVar, initNode: initNode, t: checked, errs: errs)
 	let initOff = exprOffset(c, p: p, ms: ms, node: initNode)
-	if not requireSigned64(c, off: initOff, t: t, p: p, ms: ms, errs: errs) 'wide'
+	// A let is a constant that each use fits, so one above i64.max waits for its uses: a literal written so needs one that
+	// admits it (refuseUnadmittedLets), and any other constant, folded from smaller ones, is refused where a use does not
+	// hold it.
+	let wide = not isVar and isConstInt(p, ms: ms, t: t) and ast.typeEntry(ms.types, reads: p.types, t: t).minVal.gt(ast.I128.i64Max())
+	if not wide and not requireSigned64(c, off: initOff, t: t, p: p, ms: ms, errs: errs) 'wide'
 		bindLet(c, p: p, ms: ms, s: s, name: name, t: ast.noType, isVar: isVar, off: off, errs: errs)
 		return
 	end 'wide'
@@ -1034,10 +1038,67 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 		return
 	end 'bareNumber'
 	let local = declareLet(c, p: p, ms: ms, s: s, name: name, t: t, isVar: isVar, off: off, errs: errs)
+	let literal = ast.through(ms.tree(), e: initNode)
+	if wide and local != ast.noLocal and ms.tree().kindOf(literal) == ast.NodeKind.intLit then c.wideLets.push(WideLet.make(local, literal: literal))
 	if local != ast.noLocal and (bindsLent(c, p: p, ms: ms, e: initNode, t: t) or (not isVar and lendsConstant(c, p: p, ms: ms, e: initNode, t: t))) 'lent'
 		(try c.typing.locals.get(local as Count) otherwise panic("check: no element {local} in locals")).projected = true
 	end 'lent'
 end 'checkLet'
+
+// A WideLet is a let bound to an integer literal above i64.max, which needs a use that admits it, as maxon's literal needs a
+// context whose alias admits it: one that fits it into an integer type that holds it, or casts it.
+export type WideLet
+	export var local as ast.LocalID
+	export var literal as ast.NodeID
+	export var admitted as bool
+
+	export static function make(local ast.LocalID, literal ast.NodeID) returns WideLet
+		return WideLet{local: local, literal: literal, admitted: false}
+	end 'make'
+
+	export static function admittedAt(literal ast.NodeID, local ast.LocalID) returns WideLet
+		return WideLet{local: local, literal: literal, admitted: true}
+	end 'admittedAt'
+end 'WideLet'
+
+export typealias WideLetList = Array with WideLet
+
+// admitWide notes that the value of e, a constant above i64.max, goes where an integer type holds it: where e reads a let
+// bound to a literal above i64.max, or a closure's capture of one, the literal is admitted.
+function admitWide(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, t ast.TypeID)
+	if c.wideLets.count() == 0 or not isConstInt(p, ms: ms, t: t) or not ast.typeEntry(ms.types, reads: p.types, t: t).minVal.gt(ast.I128.i64Max()) 'none'
+		return
+	end 'none'
+	let node = ast.through(ms.tree(), e: e)
+	if ms.tree().kindOf(node) != ast.NodeKind.nameExpr then return
+	var infoSlot as Count
+	if not c.typing.names.find(node as Count, slot: infoSlot) then return
+	let info = c.typing.names.valueAt(infoSlot)
+	if info.kind != ast.NameKind.nameLocal then return
+	var local = info.local
+	while local != ast.noLocal 'outward'
+		for i in 0 upto c.wideLets.count() 'lets'
+			if c.wideLets[i].local == local then c.wideLets.set(i, value: WideLet.admittedAt(c.wideLets[i].literal, local: local))
+		end 'lets'
+		local = capturedFrom(c, inner: local) if c.typing.locals[local as Count].isCapture else ast.noLocal
+	end 'outward'
+end 'admitWide'
+
+// refuseUnadmittedLets refuses each literal above i64.max that a let of the function is bound to and that no use admitted,
+// at the literal, as maxon refuses the literal.
+function refuseUnadmittedLets(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
+	for wide in c.wideLets 'lets'
+		if not wide.admitted 'unadmitted'
+			var text = ast.typeEntry(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: wide.literal)).minVal.toString()
+			match ast.exprEnd(ms.tree(), e: wide.literal) 'end'
+				some(finish) then text = ms.tree().text.sliceBytes(ms.tree().startOf(wide.literal) as Count, endPos: finish).clone()
+				none then break
+			end 'end'
+			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: wide.literal), code: diag.errIntegerLiteralRange, msg: diag.unsignedLiteralWithoutAlias(text), errs: errs)
+		end 'unadmitted'
+	end 'lets'
+	c.wideLets.truncate(0)
+end 'refuseUnadmittedLets'
 
 // arithmeticAlias is the type of the value of e, of type t, where arithmetic keeps the alias of its operands, as maxon's
 // does: arithmetic of an unnamed range over an operand of an alias is of that alias (`t + 7` over a Tally t is a Tally,

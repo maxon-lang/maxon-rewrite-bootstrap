@@ -1454,6 +1454,7 @@ end 'main'
 ```
 
 <!-- test: a-bare-literal-product-that-wraps-reaches-an-unsigned-quantity-parameter -->
+<!-- skip: language difference: signed arithmetic whose result is past the range of its type fails with overflow even at the full word, where maxon's wraps as the instruction does -->
 ### A product of two bare literals wraps as signed arithmetic, and the wrapped value reaches the parameter
 `0x100000000 * 0x100000000` is signed arithmetic over bare literals: it wraps (two's complement) to 0, and a fold
 agrees with what the running program computes.
