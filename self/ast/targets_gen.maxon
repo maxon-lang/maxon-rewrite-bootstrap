@@ -100,6 +100,24 @@ export function temporaryDefault(system TargetSystem) returns String
 	end 'system'
 end 'temporaryDefault'
 
+// homeVariable is the environment variable that names the user's home directory on a system, as maxon reads it.
+export function homeVariable(system TargetSystem) returns String
+	return match system 'system'
+		windows gives "USERPROFILE"
+		linux gives "HOME"
+		macos gives "HOME"
+	end 'system'
+end 'homeVariable'
+
+// localDataVariable is the environment variable that names the user's directory of local application data on a system, or empty for a system that has none.
+export function localDataVariable(system TargetSystem) returns String
+	return match system 'system'
+		windows gives "LOCALAPPDATA"
+		linux gives ""
+		macos gives ""
+	end 'system'
+end 'localDataVariable'
+
 // missingFacility is why a compile for a system refuses a type of the library that is a facility the system lacks
 // (internal/targetgen/target's Facilities), or empty where the system has it or the type is none of them.
 export function missingFacility(name String, system TargetSystem) returns String

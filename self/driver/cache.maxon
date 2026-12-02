@@ -10,16 +10,27 @@
 // and extensions' bodies and the IR of its leaves, which a caller inlines, so an edit of any other body changes M's key and
 // no summary, and the modules that name M keep their keys. A module whose stages found an error never gets an entry.
 
-// cacheVariable names the environment variable that names the cache's directory, or turns the cache off.
+// cacheVariable is minimaxon's own switch of the cache, for the compiler's development: off turns the cache off, and a
+// directory is the cache's directory itself. Unset or empty, the cache is in the root maxon keeps its caches in.
 let cacheVariable = "MINIMAXON_CACHE"
 
 let cacheOff = "off"
 
-// defaultCacheFolder is where the cache is under the user's local application data when cacheVariable names none: one
-// cache for every project, as its keys name what made each entry.
-let defaultCacheFolder = "minimaxon\\cache"
+// The root of maxon's caches is the first of these that names a directory the compiler can make, as maxon-bin's
+// Run/CacheRoot.maxon chooses it: <cacheRootVariable>/maxon, <home>/.maxon/cache, <local application data>/maxon on Windows,
+// then <the directory of temporary files>/maxon. Every row is a directory a variable names, never a default such as /tmp,
+// since a cache under a directory anybody can write is shared with every user of the machine.
+let cacheRootVariable = "MAXON_RUN_CACHE_ROOT"
 
-let localDataVariable = "LOCALAPPDATA"
+let vendorFolder = "maxon"
+
+let userFolder = ".maxon"
+
+let userCacheFolder = "cache"
+
+// moduleCacheFolder is the build cache's directory in that root: maxon's own caches there are directories named for its
+// commands and its library cache (build, run, library and the like), none of them this name.
+let moduleCacheFolder = "minimaxon"
 
 // entryMagic and entryFormat begin every entry, so that a file of another kind or of an earlier layout is no entry.
 let entryMagic = "minimaxon build cache entry"
@@ -46,20 +57,59 @@ let trimStampName = "trim.txt"
 
 let clockName = "clock"
 
-// cacheDirectory is the directory of the build cache, made if it is not there, or nothing when the environment turns the
-// cache off.
+// cacheDirectory is the directory of the build cache, made if it is not there, or nothing when cacheVariable turns the cache
+// off or no root of maxon's can be made. A host with no root compiles without the cache, as maxon's library cache does.
 function cacheDirectory() returns String
 	let named = try Process.environmentVariable(cacheVariable) otherwise ""
 	if named == cacheOff then return ""
-	var dir = named.clone()
-	if dir == "" 'default'
-		let local = try Process.environmentVariable(localDataVariable) otherwise ""
-		if local == "" then return ""
-		dir = project.joinPath(local, name: defaultCacheFolder)
-	end 'default'
-	if not makeDirectories(dir) then return ""
-	return dir
+	if named != "" 'named'
+		if not makeDirectories(named) then return ""
+		return named.clone()
+	end 'named'
+	for row in cacheRootRows() 'rows'
+		let base = try Process.environmentVariable(row.variable) otherwise continue 'rows'
+		if base == "" then continue 'rows'
+		let root = project.joinPath(base, name: row.folder)
+		if makeDirectories(root) 'made'
+			let dir = project.joinPath(root, name: moduleCacheFolder)
+			if makeDirectories(dir) then return dir
+		end 'made'
+	end 'rows'
+	return ""
 end 'cacheDirectory'
+
+// CacheRootRow is a place maxon keeps its caches: a variable that names a directory, and the folder in it that is maxon's.
+type CacheRootRow
+	export let variable as String
+	export let folder as String
+
+	static function make(consumes variable String, consumes folder String) returns CacheRootRow
+		return CacheRootRow{variable: variable, folder: folder}
+	end 'make'
+end 'CacheRootRow'
+
+typealias CacheRootRows = Array with CacheRootRow
+
+// cacheRootRows are the roots in the order they are tried on the system the compiler runs on.
+function cacheRootRows() returns CacheRootRows
+	let system = hostTarget().system
+	var rows = CacheRootRows.create(0)
+	rows.push(CacheRootRow.make(cacheRootVariable, folder: vendorFolder))
+	rows.push(CacheRootRow.make(ast.homeVariable(system), folder: project.joinPath(userFolder, name: userCacheFolder)))
+	let local = ast.localDataVariable(system)
+	if local != "" then rows.push(CacheRootRow.make(local, folder: vendorFolder))
+	rows.push(CacheRootRow.make(ast.temporaryVariable(system), folder: vendorFolder))
+	return rows
+end 'cacheRootRows'
+
+// cacheRootVariables names the variables cacheRootRows reads, for a refusal that says which to set.
+function cacheRootVariables() returns String
+	var named = ""
+	for row in cacheRootRows() 'rows'
+		named = row.variable.clone() if named == "" else "{named}, {row.variable}"
+	end 'rows'
+	return named
+end 'cacheRootVariables'
 
 // makeDirectories makes dir and the directories above it that are not there, and is whether dir is there then.
 function makeDirectories(dir String) returns bool
@@ -849,7 +899,11 @@ let cacheClearVerb = "clear"
 function cacheCommand(rest StringArray) returns ExitCode
 	let dir = cacheDirectory()
 	if dir == "" 'none'
-		printError("cache: there is no build cache: {cacheVariable} is {cacheOff}, or {localDataVariable} is not set\n")
+		if (try Process.environmentVariable(cacheVariable) otherwise "") == cacheOff 'off'
+			printError("cache: there is no build cache: {cacheVariable} is {cacheOff}\n")
+		end 'off' else 'unmade'
+			printError("cache: there is no build cache: none of {cacheRootVariables()} names a directory this compiler can make; set {cacheRootVariable} to a writable directory\n")
+		end 'unmade'
 		return diagnosticsExitCode
 	end 'none'
 	let files = cacheFiles(dir)

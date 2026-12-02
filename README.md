@@ -75,7 +75,7 @@ Linux host can: the corpus natively for `x64-linux`, and for `arm64-linux` only 
 so arm64-linux's executables run on CI's native arm64 job alone); and it says of each step it skips that it skips it and why: the `x64-windows` corpus, the debugger's batch
 session and the fault line of an x64 Windows program (Windows only), and the fault line of an arm64-linux program. The compiler reads the directory of temporary files
 from `TMPDIR`, and uses `/tmp` when that is unset or empty, as maxon does (the gate's step "TMPDIR unset" holds it to that);
-the build cache is under `MINIMAXON_CACHE` when that names a directory, and off otherwise. A Linux host never renews
+the build cache is in maxon's cache root, as on every host (see "Build cache"). A Linux host never renews
 the seeds: the renewal runs on x64 Windows, which cross-builds the Linux seed, and every Linux gate holds that seed to
 reproducing itself (see `seed/README.md`). The host's kernel is Linux 5.3 or later (WSL 2's is), which the corpus's runs of child processes need.
 
@@ -108,7 +108,7 @@ runs: the Mac's gate and CI's macOS jobs hold that target's executables. The gat
 and the fault lines of those three targets' programs. `selftest` runs the tests that build and run a program on the host
 with the arm64 test runtime (`arm64RuntimeUnit`); the machine IR's tests of hand-written x64 functions are linked into an
 x64 Linux executable and not run. The compiler reads the directory of temporary files from `TMPDIR`, or `/tmp` when that is
-unset or empty; a Mac never renews the seeds, and its gate holds the macOS one to reproducing itself (see `seed/README.md`).
+unset or empty, and keeps its build cache in maxon's cache root as macOS has it (see "Build cache"); a Mac never renews the seeds, and its gate holds the macOS one to reproducing itself (see `seed/README.md`).
 
 ### Continuous integration
 
@@ -320,8 +320,8 @@ of its own: no gate run raises a prompt. Every other listener of the corpus, the
 address. Each of the two says in its comment how it is run by hand on Windows.
 The compiler cross-compiles itself: `build self --target=x64-linux` makes a Linux compiler, which checks and builds programs
 under WSL, and builds itself there to the same bytes. On Linux a compiler finds `runtime/` as on Windows and joins paths
-with `/` (`nativeSeparator` of `self/project`); its build cache is under `MINIMAXON_CACHE` only, since there is no
-`LOCALAPPDATA`, and `execute` and `test` still put their executables under `TEMP`.
+with `/` (`nativeSeparator` of `self/project`); its build cache is in maxon's cache root as Linux has it (`HOME`, then `TMPDIR`; see
+"Build cache"), and `execute` and `test` put their executables under `TMPDIR`.
 
 `--target=arm64-macos` builds an arm64 macOS executable. Apple's system calls are not a stable interface, so every call of
 the system is one of a libSystem function: the runtime's macOS source (`macos.maxon`, `macos_green.maxon`,
@@ -1874,7 +1874,15 @@ the IR (`--emit-ir`) and in a message is its plain symbol (`ir.funcSymbol`).
 
 `build` and `test <module dir>` keep each module's code unit on disk under a key that holds everything the unit is made from
 (`self/driver/cache.maxon`), so that a module whose key did not change is linked from what an earlier compile made. The cache is
-the directory `MINIMAXON_CACHE` names, or `%LOCALAPPDATA%\minimaxon\cache` when it names none, and none at all when it is `off`; one directory serves every project, since a key names what made its entry. `check`, `execute`, the corpus runner and a compile with `--emit-ir` or `--verify-ir`, which need every module's IR, use none. The spec runner keeps a cache of its own in the run's directory (`.spec-run-<pid>/.build-cache`, emptied at the run's start and removed at its end, `MINIMAXON_CACHE=off` turns it off), for the compiles that the run's shared library does not serve (see "Tests").
+the directory `minimaxon` of maxon's cache root, which is the first of these whose variable names a directory the compiler can make,
+as maxon-bin's `Run/CacheRoot.maxon` chooses it: `<MAXON_RUN_CACHE_ROOT>/maxon`, `<USERPROFILE>\.maxon\cache` on Windows and
+`<HOME>/.maxon/cache` elsewhere, `<LOCALAPPDATA>\maxon` on Windows, then `<TEMP>\maxon` on Windows and `<TMPDIR>/maxon` elsewhere
+(`cacheRootRows`, with the variables of each system from `internal/targetgen`). Every row is a directory a variable names, never a
+default such as `/tmp`, which every user of the machine can write. maxon's own caches in that root are directories named for its
+commands and its library cache (`build`, `run`, `library` and the like), so `minimaxon` collides with none of them. A host where no row
+can be made compiles without the cache, as maxon's library cache does, and `minimaxon cache` names the variables to set.
+`MINIMAXON_CACHE` is minimaxon's own switch, for the compiler's development: `off` compiles without the cache, and a directory is the
+cache's directory itself (the gate, `selfab`, `selftouch` and CI's cross-builds set it). One directory serves every project, since a key names what made its entry. `check`, `execute`, the corpus runner and a compile with `--emit-ir` or `--verify-ir`, which need every module's IR, use none. The spec runner keeps a cache of its own in the run's directory (`.spec-run-<pid>/.build-cache`, emptied at the run's start and removed at its end, `MINIMAXON_CACHE=off` turns it off), for the compiles that the run's shared library does not serve (see "Tests").
 
 - **Digests.** `table.Hasher` makes a 128-bit `table.Digest`: two lanes of 64 bits read the same words, each with xxHash64's
   round under its own constants and rotation, and each is finished by MurmurHash3's fmix64 with the length. For inputs nobody
@@ -7491,6 +7499,11 @@ their rule).
   them all, which is the project's root, as a build of paths names it. A `build` of paths takes one path for the same reason:
   a second is refused (`error: unexpected extra argument: <path>`, naming that fix, and exit 1), where maxon compiles every path
   given as one program.
+- **The build cache is minimaxon's own.** A `build` keeps each module's code unit (see "Build cache") in the directory `minimaxon`
+  of maxon's cache root, which it finds as maxon does (`MAXON_RUN_CACHE_ROOT`, the home directory's `.maxon/cache`, `LOCALAPPDATA` on
+  Windows, then the directory of temporary files), where maxon keeps its run, build and library caches; a host with no root compiles
+  without it, as maxon's library cache does, rather than refusing the build. `MINIMAXON_CACHE`, which maxon does not read, is the
+  compiler-development switch: `off` turns the cache off and a directory replaces it.
 - **Lazy parameters.** maxon has none and evaluates every argument before the call; here `lazy message String` makes the
   argument run only where the callee reads it (see "Lazy parameters"), which logging is built on: a disabled call costs a
   compare and a branch.

@@ -126,6 +126,8 @@ func generateModel(targets []target.Target) (string, error) {
 	systemFunction(&b, "pathSeparator", "the separator of a system's paths", "String", func(o target.OS) string { return fmt.Sprintf("%q", o.PathSeparator) })
 	systemFunction(&b, "temporaryVariable", "the environment variable that names a system's directory of temporary files, as maxon reads it", "String", func(o target.OS) string { return fmt.Sprintf("%q", o.TempVariable) })
 	systemFunction(&b, "temporaryDefault", "the directory of temporary files when a system's variable is unset or empty, or empty for none", "String", func(o target.OS) string { return fmt.Sprintf("%q", o.TempDefault) })
+	systemFunction(&b, "homeVariable", "the environment variable that names the user's home directory on a system, as maxon reads it", "String", func(o target.OS) string { return fmt.Sprintf("%q", o.HomeVariable) })
+	systemFunction(&b, "localDataVariable", "the environment variable that names the user's directory of local application data on a system, or empty for a system that has none", "String", func(o target.OS) string { return fmt.Sprintf("%q", o.LocalDataVariable) })
 	b.WriteString("// missingFacility is why a compile for a system refuses a type of the library that is a facility the system lacks\n// (internal/targetgen/target's Facilities), or empty where the system has it or the type is none of them.\n")
 	b.WriteString("export function missingFacility(name String, system TargetSystem) returns String\n")
 	for _, f := range target.Facilities {

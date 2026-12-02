@@ -77,8 +77,9 @@ const (
 
 // OS is an operating system as the whole compiler sees it, whatever processor it runs on: how a target's name and an
 // `#if os(...)` spell it, the format of its executables, how its programs reach it, what an executable's name ends with,
-// the separator of its paths, and the environment variable that names its directory of temporary files and the directory
-// meant when that is unset or empty, as maxon reads them. ast.TargetSystem has a case for each.
+// the separator of its paths, the environment variable that names its directory of temporary files and the directory
+// meant when that is unset or empty, and the variables that name the user's home directory and, where the system has
+// one, its directory of local application data, as maxon reads them. ast.TargetSystem has a case for each.
 type OS struct {
 	// Name is the case of ast.TargetSystem.
 	Name string
@@ -92,12 +93,16 @@ type OS struct {
 	// TempDefault is the directory of temporary files when TempVariable is unset or empty, as maxon falls back to it, or
 	// empty for a system that has none and must name one.
 	TempDefault string
+	// HomeVariable names the user's home directory.
+	HomeVariable string
+	// LocalDataVariable names the user's directory of local application data, or is empty for a system that has none.
+	LocalDataVariable string
 }
 
 var (
-	Windows = OS{Name: "windows", Display: "Windows", Image: PE, Reach: Imports, ExecutableSuffix: ".exe", PathSeparator: `\`, TempVariable: "TEMP"}
-	Linux   = OS{Name: "linux", Display: "Linux", Image: ELF, Reach: Syscalls, PathSeparator: "/", TempVariable: "TMPDIR", TempDefault: "/tmp"}
-	MacOS   = OS{Name: "macos", Display: "macOS", Image: MachO, Reach: Imports, PathSeparator: "/", TempVariable: "TMPDIR", TempDefault: "/tmp"}
+	Windows = OS{Name: "windows", Display: "Windows", Image: PE, Reach: Imports, ExecutableSuffix: ".exe", PathSeparator: `\`, TempVariable: "TEMP", HomeVariable: "USERPROFILE", LocalDataVariable: "LOCALAPPDATA"}
+	Linux   = OS{Name: "linux", Display: "Linux", Image: ELF, Reach: Syscalls, PathSeparator: "/", TempVariable: "TMPDIR", TempDefault: "/tmp", HomeVariable: "HOME"}
+	MacOS   = OS{Name: "macos", Display: "macOS", Image: MachO, Reach: Imports, PathSeparator: "/", TempVariable: "TMPDIR", TempDefault: "/tmp", HomeVariable: "HOME"}
 )
 
 // OSes are the systems, in the order of the cases of ast.TargetSystem.
