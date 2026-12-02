@@ -24,7 +24,7 @@ typealias KeptSubjects = Array with KeptSubject
 // methods (none replaces it), a parameter or a receiver taken to read, or one that a function marked keeps. Every subject
 // starts marked and a round unmarks each that a use no longer proves, until a round unmarks none, so functions that pass a
 // subject to each other keep it unless one replaces it. A function of no body, a call it cannot name before the bodies are
-// typed and a generic type all count as a replacement.
+// typed (calleeBeforeBodies) and a generic type all count as a replacement.
 export function inferKeptTables(c Checker, p ast.Project, mutates ms ast.ModuleState, functions ast.FuncIDList)
 	var subjects = KeptSubjects.create(0)
 	var known = BoolIntMap.new()
@@ -201,7 +201,7 @@ function callKeeps(c Checker, p ast.Project, ms ast.ModuleState, subject KeptSub
 		end 'labelled'
 		if not changesTables(p, ms: ms, place: subjectPlace(p, ms: ms, subject: subject, e: value)) then continue 'args'
 		if not resolved 'resolve'
-			target = namedCallee(c, p: p, ms: ms, callee: callee, owner: owner)
+			target = calleeBeforeBodies(c, p: p, ms: ms, fn: subject.fn, callee: callee, owner: owner)
 			resolved = true
 		end 'resolve'
 		if target == ast.noFunc then return false
@@ -209,6 +209,37 @@ function callKeeps(c Checker, p ast.Project, ms ast.ModuleState, subject KeptSub
 	end 'args'
 	return true
 end 'callKeeps'
+
+// calleeBeforeBodies is the function that a call in the body of fn names, where it can be named before the bodies are typed:
+// one that its name binds (namedCallee), or a method of a table that a place of a parameter or the receiver of fn holds, whose
+// type the declarations say, as side.extend(to: t) is. Any other call is none.
+function calleeBeforeBodies(c Checker, p ast.Project, ms ast.ModuleState, fn ast.FuncID, callee ast.NodeID, owner ast.TypeID) returns ast.FuncID
+	let named = namedCallee(c, p: p, ms: ms, callee: callee, owner: owner)
+	if named != ast.noFunc or ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return named
+	let held = declaredPlaceType(p, ms: ms, fn: fn, e: ast.memberExprObj(ms.tree(), id: callee))
+	if held == ast.noType then return ast.noFunc
+	let content = ast.contentType(ms.types, reads: p.types, t: held)
+	if not isGrowOnlyTable(p, ms: ms, t: content) then return ast.noFunc
+	return match consumes methodLookup(c, p: p, ms: ms, t: content, name: ast.memberExprName(ms.tree(), id: callee)) 'method'
+		found(m) gives m
+		absent gives ast.noFunc
+		ambiguous(_, _) gives ast.noFunc
+	end 'method'
+end 'calleeBeforeBodies'
+
+// declaredPlaceType is the type of the place e names of a parameter or the receiver of fn, as subjectPlace follows it, or none.
+function declaredPlaceType(p ast.Project, ms ast.ModuleState, fn ast.FuncID, e ast.NodeID) returns ast.TypeID
+	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn)
+	if entry.hasReceiver 'receiver'
+		let place = subjectPlace(p, ms: ms, subject: KeptSubject.make(fn, index: ast.selfIndex, ty: entry.ownerTy, name: ""), e: e)
+		if place.found then return place.ty
+	end 'receiver'
+	for (i, param) in entry.params.enumerated() 'params'
+		let place = subjectPlace(p, ms: ms, subject: KeptSubject.make(fn, index: i as Count, ty: param.ty, name: param.name.clone()), e: e)
+		if place.found then return place.ty
+	end 'params'
+	return ast.noType
+end 'declaredPlaceType'
 
 // receiverKept is whether the method name called on a place of the type t keeps the place's tables: any method of a table,
 // none of which replaces it, and a method of the type's that reads its receiver or is marked to keep it.

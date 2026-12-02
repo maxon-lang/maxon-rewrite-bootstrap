@@ -356,35 +356,44 @@ end 'storedRunEnd'
 
 // StoreProof is a store into a part of an owner being judged: the key of the table it must name keys of, the place of that
 // table where the analysis follows it, whether a key may also be the table's count, as one in the element a push adds may, and
-// the count of the places written when the stored value began.
+// the count of the places written when the stored value began. followed is whether the value judged is the value a let was bound
+// to, before the store: what it reads then is judged now only where it is a name of a let, whose value has not changed since.
 type StoreProof
 	export var key as ast.TypeID
 	export var table as Option with Place
 	export var inclusive as bool
 	export var since as Count
+	export var followed as bool
 
 	static function make(key ast.TypeID, consumes table Option with Place, inclusive bool, since Count) returns StoreProof
-		return StoreProof{key: key, table: table, inclusive: inclusive, since: since}
+		return StoreProof{key: key, table: table, inclusive: inclusive, since: since, followed: false}
 	end 'make'
+
+	// throughLet is the proof of the value that a let the stored value names was bound to.
+	function throughLet() returns StoreProof
+		return StoreProof{key: key, table: table.clone(), inclusive: inclusive, since: since, followed: true}
+	end 'throughLet'
 end 'StoreProof'
 
 // unprovenStored is the part of the stored value e that holds a key the analysis does not know is one of the table's, or 0 where
 // it knows every one is (rule 2 of the owners): a value that holds none, a read out of the same owner, a key below the table's
 // count, a run that ends at or below it, and literals, union cases, a copy of a read and a static factory that returns a literal
-// whose parts are so. Anything else that holds a key, a local of a record among them, is unproven.
+// whose parts are so, and a let bound to such a value, whose parts are judged where they are lets themselves (StoreProof.followed).
+// Anything else that holds a key, a var of a record among them, is unproven.
 function unprovenStored(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, proof StoreProof) returns ast.NodeID
 	if e == 0 then return e
 	let t = typeOf(r, e: e)
 	if not holdsKey(p, ms: ms, t: t, key: proof.key) then return 0 as ast.NodeID
-	if readsSameTable(r, p: p, ms: ms, e: e, proof: proof) then return 0 as ast.NodeID
+	let current = not proof.followed or isLetName(r, ms: ms, e: uncast(ms.tree(), e: e))
+	if current and readsSameTable(r, p: p, ms: ms, e: e, proof: proof) then return 0 as ast.NodeID
 	let content = ast.contentType(ms.types, reads: p.types, t: t)
-	if isGrowOnlyTable(p, ms: ms, t: content) and (isNewTable(r, ms: ms, e: e) or isEmptyTable(r, p: p, ms: ms, table: rangePlaceOf(r, p: p, ms: ms, e: e))) then return 0 as ast.NodeID
+	if isGrowOnlyTable(p, ms: ms, t: content) and (isNewTable(r, ms: ms, e: e) or (current and isEmptyTable(r, p: p, ms: ms, table: rangePlaceOf(r, p: p, ms: ms, e: e)))) then return 0 as ast.NodeID
 	if content == proof.key 'key'
-		if storedKeyProven(r, p: p, ms: ms, e: e, proof: proof) then return 0 as ast.NodeID
+		if current and storedKeyProven(r, p: p, ms: ms, e: e, proof: proof) then return 0 as ast.NodeID
 		return e
 	end 'key'
 	if isKeyRun(p, ms: ms, t: t) 'run'
-		if storedRunProven(r, p: p, ms: ms, e: e, proof: proof) then return 0 as ast.NodeID
+		if current and storedRunProven(r, p: p, ms: ms, e: e, proof: proof) then return 0 as ast.NodeID
 		return e
 	end 'run'
 	let tree = ms.tree()
@@ -418,8 +427,38 @@ function unprovenStored(mutates r Ranges, p ast.Project, ms ast.ModuleState, e a
 	end 'collection'
 	if k == ast.NodeKind.memberExpr and rangeMemberKind(r, e: e) == ast.MemberKind.memberUnionCase then return 0 as ast.NodeID
 	if k == ast.NodeKind.callExpr then return unprovenStoredCall(r, p: p, ms: ms, e: e, proof: proof)
+	let bound = letValue(r, ms: ms, e: e)
+	if bound != 0 then return unprovenStored(r, p: p, ms: ms, e: bound, proof: proof.throughLet())
 	return e
 end 'unprovenStored'
+
+// uncast is the expression e with the casts around it taken off.
+function uncast(t ast.Tree, e ast.NodeID) returns ast.NodeID
+	var valued = e
+	while t.kindOf(valued) == ast.NodeKind.castExpr 'casts'
+		valued = ast.castExprE(t, id: valued)
+	end 'casts'
+	return valued
+end 'uncast'
+
+// isLetName is whether e names a local of the function that is never assigned after it is bound: a let, or a parameter taken to
+// read.
+function isLetName(r Ranges, ms ast.ModuleState, e ast.NodeID) returns bool
+	if r.fn == ast.noFunc or ms.tree().kindOf(e) != ast.NodeKind.nameExpr then return false
+	let name = nameInfoOf(r.typing, node: e)
+	if name.kind != ast.NameKind.nameLocal or name.local == ast.noLocal then return false
+	let entry = try r.typing.locals.get(name.local as Count) otherwise panic("ranges: a local past the typing's")
+	return not entry.isCapture and not isMutableLocal(entry)
+end 'isLetName'
+
+// letValue is the value that the let e names was bound to, or 0 where e names no let bound to one.
+function letValue(r Ranges, ms ast.ModuleState, e ast.NodeID) returns ast.NodeID
+	if not isLetName(r, ms: ms, e: e) then return 0 as ast.NodeID
+	let entry = try r.typing.locals.get(nameInfoOf(r.typing, node: e).local as Count) otherwise panic("ranges: a local past the typing's")
+	let at = entry.definedAt
+	if entry.isParam or at == 0 or ms.tree().kindOf(at) != ast.NodeKind.letStmt then return 0 as ast.NodeID
+	return ast.letStmtInit(ms.tree(), id: at)
+end 'letValue'
 
 // readsSameTable is whether e is read out of the owner of the store's table.
 function readsSameTable(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, proof StoreProof) returns bool
@@ -536,11 +575,7 @@ function storedKeyProven(mutates r Ranges, p ast.Project, ms ast.ModuleState, e 
 	if pushed.isSome() and pushed.unwrap().same(table) then return true
 	let checked = tableOfKey(r, p: p, ms: ms, e: ast.through(ms.tree(), e: e), made: ast.Intrinsic.intrTableCheck)
 	if checked.isSome() and checked.unwrap().same(table) then return true
-	var valued = e
-	while ms.tree().kindOf(valued) == ast.NodeKind.castExpr 'casts'
-		valued = ast.castExprE(ms.tree(), id: valued)
-	end 'casts'
-	let index = rangePeek(r, p: p, ms: ms, s: r.st, e: valued)
+	let index = rangePeek(r, p: p, ms: ms, s: r.st, e: uncast(ms.tree(), e: e))
 	let least = rangeCountAbove(r, p: p, ms: ms, count: placeCount(table), stated: Span.make(ast.I128.zero(), hi: ast.I128.fromCount(maxElementCount)), index: index, at: e, since: proof.since)
 	let need = ast.I128.zero() if proof.inclusive else ast.I128.one()
 	return not least.lt(need)

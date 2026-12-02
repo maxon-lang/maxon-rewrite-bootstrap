@@ -5634,7 +5634,9 @@ the table: a table shrinks only by being replaced whole. The declare stage infer
 `mutates` that holds a table to the depth the analysis follows (`check.inferKeptTables`, `ParamFlag.keepsTables`,
 `FuncEntry.selfKeepsTables`, carried to other modules in the entry, as `diverges` is): the body assigns no place of it that
 holds a table, and gives such a place to no call but a table's own methods, a parameter or receiver taken to read, or one so
-marked, rounds unmarking until none changes, so functions that pass it to each other keep it. A call it cannot name before the
+marked, rounds unmarking until none changes, so functions that pass it to each other keep it. A method called on a table that a
+parameter or the receiver holds is named by the type its declaration gives that place (`check.calleeBeforeBodies`), so
+`side.extend(to: t)`, which grows the side table and reads `t`, keeps `t`. A call it cannot name before the
 bodies are typed (a function value, an interface's method, a method of a generic type), a function with no body, a `sets`
 parameter and a field of a generic type all count as a replacement, which ends what was known, as for any place. A key stored in
 a record that does not own its table is not known to be the table's, and is converted with `check`.
@@ -5651,8 +5653,10 @@ proves it at each store into an owner and knows it at each read out of one:
   or below it in the element a push of the table adds, so an element may name itself: a key that its push or a `check` gave or
   that the relations of the analysis bound, a run whose end is at most the count, a read out of the same owner, and literals,
   union cases and arrays of such parts; a static factory whose body is one return of a record literal (`check.isLiteralFactory`)
-  is read as that literal with the arguments written in. A part that holds a key the analysis cannot see into, a local record or
-  `Option` or an array a function made, is refused (`E3057`, naming `try t.check(k)`). An owner's literal takes a new table, or
+  is read as that literal with the arguments written in. A `let` (never assigned after it is bound) is read as the value it was
+  bound to, whose keys, runs and reads count only where each is a `let` or a parameter taken to read, as the analysis knows them at
+  the store: `let up = Option.some(k)` stores as `Option.some(k)` does while `k` is still the table's. A part that holds a key the
+  analysis cannot see into, a `var` record or `Option` or an array a function made, is refused (`E3057`, naming `try t.check(k)`). An owner's literal takes a new table, or
   one the analysis knows is empty, and its other fields hold no key yet (`Option.none`); the keys come with the pushes after it.
 - **A read knows its keys.** A key read out of an owner, through fields, a get's lent element, a method that lends a place in
   its receiver, a let bound to such a lend, `clone()` and an `Option`'s `unwrap` or a `match` that binds its payload, is below
