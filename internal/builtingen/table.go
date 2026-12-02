@@ -928,6 +928,23 @@ func rawFunctions() []function {
 		raw("vectorSha256H2", []string{"efgh Vector128", "abcd Vector128", "words Vector128"}, "Vector128", "RawVectorSha256H2"),
 		raw("vectorSha256Su0", []string{"first Vector128", "second Vector128"}, "Vector128", "RawVectorSha256Su0"),
 		raw("vectorSha256Su1", []string{"first Vector128", "third Vector128", "fourth Vector128"}, "Vector128", "RawVectorSha256Su1"),
+		// The SHA-1 instructions of each target, which only its back end has. x64's sha1rnds4 (four rounds of the state's A to D,
+		// A in the highest 32-bit lane, with the four words of `words`, whose highest lane has E added, by the round function
+		// `logic` names: 0 choose, 1 parity, 2 majority, 3 parity), sha1nexte (the vector right with its highest lane
+		// increased by left's rotated left by 30: the E of the next four rounds), sha1msg1 and sha1msg2. arm64's sha1c, sha1p and
+		// sha1m (four rounds by choose, parity and majority of the state's A to D, A in the lowest lane, with E in the lowest
+		// lane of a vector and four words), sha1h (lane 0 rotated left by 30, the other lanes zero: the E of the next four
+		// rounds), sha1su0 and sha1su1.
+		raw("vectorSha1Rounds4", []string{"state Vector128", "words Vector128", "logic Count"}, "Vector128", "RawVectorSha1Rounds4"),
+		raw("vectorSha1NextE", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorSha1NextE"),
+		raw("vectorSha1Message1", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorSha1Message1"),
+		raw("vectorSha1Message2", []string{"left Vector128", "right Vector128"}, "Vector128", "RawVectorSha1Message2"),
+		raw("vectorSha1C", []string{"abcd Vector128", "e Vector128", "words Vector128"}, "Vector128", "RawVectorSha1C"),
+		raw("vectorSha1P", []string{"abcd Vector128", "e Vector128", "words Vector128"}, "Vector128", "RawVectorSha1P"),
+		raw("vectorSha1M", []string{"abcd Vector128", "e Vector128", "words Vector128"}, "Vector128", "RawVectorSha1M"),
+		raw("vectorSha1H", []string{"value Vector128"}, "Vector128", "RawVectorSha1H"),
+		raw("vectorSha1Su0", []string{"first Vector128", "second Vector128", "third Vector128"}, "Vector128", "RawVectorSha1Su0"),
+		raw("vectorSha1Su1", []string{"first Vector128", "second Vector128"}, "Vector128", "RawVectorSha1Su1"),
 		// arm64's SHA-512 instructions (FEAT_SHA512), which only its back end has, in their operands' order: sha512h (Qd, the
 		// state's g and h with the round's words and constants added, Qn its f and g, Vm its d and e), sha512h2 (Qd that
 		// result, Qn the state's c and d, Vm its a and b), sha512su0 (Vd the schedule's two words it extends, Vn the next two)

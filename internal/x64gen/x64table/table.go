@@ -936,6 +936,15 @@ func sseForms() []form {
 		},
 		sha("Sha256msg1RegReg", "sha256msg1", 0xCC),
 		sha("Sha256msg2RegReg", "sha256msg2", 0xCD),
+		// The SHA extensions' SHA-1 instructions: sha1rnds4's round function is its immediate, and sha1nexte, sha1msg1 and
+		// sha1msg2 take two vectors as sha256msg1 does.
+		{
+			name: "Sha1rnds4RegRegImm8", mnemonic: "sha1rnds4", operands: []operand{xmm("dest", fieldReg, readWrite), xmm("src", fieldRM, read), imm8()},
+			opcode: []byte{opcodeHigh, 0x3A, 0xCC}, modrm: modOperands, effects: noEffects, legacyOnly: true,
+		},
+		sha("Sha1nexteRegReg", "sha1nexte", 0xC8),
+		sha("Sha1msg1RegReg", "sha1msg1", 0xC9),
+		sha("Sha1msg2RegReg", "sha1msg2", 0xCA),
 		// The search of bytes: pcmpeqb makes a byte of 255 where the bytes of its two vectors are equal and 0 where they are
 		// not, and pmovmskb gathers the top bit of each byte of its vector into the low 16 bits of a general register.
 		commutative(packed("PcmpeqbRegReg", "pcmpeqb", 0x74)),

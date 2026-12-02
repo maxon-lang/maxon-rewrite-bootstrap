@@ -304,6 +304,7 @@
 // The SHA extensions' instructions, and cpuid, read registers that no operand names (emitVecSha, emitCpuid); arm64's own
 // AES and SHA-256 instructions have no x64 form, and the runtime's source has them only under #if arch(arm64).
 (vecSha) => (emitVecSha)
+(vecSha1Rounds4 x y [n]) => (Sha1rnds4RegRegImm8 x y [n])
 (cpuid) => (emitCpuid)
 (xgetbv) => (emitXgetbv)
 (vecAesArm) => (emitArm64Operation)

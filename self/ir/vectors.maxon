@@ -314,6 +314,51 @@ function lowerRawVectorSha512Su1(mutates l Lowerer, p ast.Project, ms ast.Module
 	return vectorSha(l, op: VecShaOp.vecShaSu1512, args: args)
 end 'lowerRawVectorSha512Su1'
 
+// The round functions that sha1rnds4's immediate picks: choose, parity, majority and parity again, a constant below four.
+let sha1Logics = 4 as Count
+
+function lowerRawVectorSha1Rounds4(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let d = vectorReg(l)
+	emit(l, i: newVecSha1Rounds4(d, state: argOf(args, index: 0), words: argOf(args, index: 1), logic: vectorConstant(p, ms: ms, l: l, c: c, index: 2, least: 0, limit: sha1Logics)))
+	return d
+end 'lowerRawVectorSha1Rounds4'
+
+function lowerRawVectorSha1NextE(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1NextE, args: args)
+end 'lowerRawVectorSha1NextE'
+
+function lowerRawVectorSha1Message1(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1Msg1, args: args)
+end 'lowerRawVectorSha1Message1'
+
+function lowerRawVectorSha1Message2(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1Msg2, args: args)
+end 'lowerRawVectorSha1Message2'
+
+function lowerRawVectorSha1C(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1C, args: args)
+end 'lowerRawVectorSha1C'
+
+function lowerRawVectorSha1P(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1P, args: args)
+end 'lowerRawVectorSha1P'
+
+function lowerRawVectorSha1M(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1M, args: args)
+end 'lowerRawVectorSha1M'
+
+function lowerRawVectorSha1H(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1H, args: args)
+end 'lowerRawVectorSha1H'
+
+function lowerRawVectorSha1Su0(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1Su0, args: args)
+end 'lowerRawVectorSha1Su0'
+
+function lowerRawVectorSha1Su1(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return vectorSha(l, op: VecShaOp.vecShaSha1Su1, args: args)
+end 'lowerRawVectorSha1Su1'
+
 function lowerRawCpuid(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let d = newReg(l, kind: IrKind.kindScalar)
 	emit(l, i: newCpuid(d, leaf: args[0], subleaf: args[1], register: vectorConstant(p, ms: ms, l: l, c: c, index: 2, least: 0, limit: cpuidRegisters)))

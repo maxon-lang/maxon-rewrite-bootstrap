@@ -996,25 +996,33 @@ function arm64VectorOfWords(mutates sel Selector, low Count, high Count) returns
 	return whole
 end 'arm64VectorOfWords'
 
-// emitVecShaArm64 selects the SHA-256 and SHA-512 instructions, which read and write their first vector: sha256h,
-// sha256h2, sha256su1, sha512h, sha512h2 and sha512su1 read their third in v0, the first vector register. x64's
-// instructions have no arm64 form.
+// emitVecShaArm64 selects the SHA-1, SHA-256 and SHA-512 instructions, which read and write their first vector but sha1h's:
+// sha256h, sha256h2, sha256su1, sha512h, sha512h2, sha512su1, sha1c, sha1p, sha1m and sha1su0 read their third in v0, the
+// first vector register. x64's instructions have no arm64 form.
 function emitVecShaArm64(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let start = ir.vecShaArgsStart(ins)
 	let first = argAt(fn, start: start, index: 0)
-	let second = argAt(fn, start: start, index: 1)
 	match ir.vecShaOp(ins) 'op'
-		vecShaH then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha256hVec, first: first, second: second, third: argAt(fn, start: start, index: 2))
-		vecShaH2 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha256h2Vec, first: first, second: second, third: argAt(fn, start: start, index: 2))
-		vecShaSu1 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha256su1Vec, first: first, second: second, third: argAt(fn, start: start, index: 2))
-		vecShaSu0 then emitArm64ShaTwo(sel, ins: ins, form: Arm64Form.sha256su0Vec, first: first, second: second)
-		vecShaH512 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha512hVec, first: first, second: second, third: argAt(fn, start: start, index: 2))
-		vecShaH2512 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha512h2Vec, first: first, second: second, third: argAt(fn, start: start, index: 2))
-		vecShaSu1512 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha512su1Vec, first: first, second: second, third: argAt(fn, start: start, index: 2))
-		vecShaSu0512 then emitArm64ShaTwo(sel, ins: ins, form: Arm64Form.sha512su0Vec, first: first, second: second)
+		vecShaH then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha256hVec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaH2 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha256h2Vec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaSu1 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha256su1Vec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaSu0 then emitArm64ShaTwo(sel, ins: ins, form: Arm64Form.sha256su0Vec, first: first, second: argAt(fn, start: start, index: 1))
+		vecShaH512 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha512hVec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaH2512 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha512h2Vec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaSu1512 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha512su1Vec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaSu0512 then emitArm64ShaTwo(sel, ins: ins, form: Arm64Form.sha512su0Vec, first: first, second: argAt(fn, start: start, index: 1))
+		vecShaSha1C then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha1cVec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaSha1P then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha1pVec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaSha1M then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha1mVec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaSha1Su0 then emitArm64ShaThree(sel, ins: ins, form: Arm64Form.sha1su0Vec, first: first, second: argAt(fn, start: start, index: 1), third: argAt(fn, start: start, index: 2))
+		vecShaSha1Su1 then emitArm64ShaTwo(sel, ins: ins, form: Arm64Form.sha1su1Vec, first: first, second: argAt(fn, start: start, index: 1))
+		vecShaSha1H then emitArm64ShaOne(sel, ins: ins, form: Arm64Form.sha1hVec, first: first)
 		vecShaRnds2 or
 		vecShaMsg1 or
-		vecShaMsg2 then emitX64Operation(sel, fn: fn, ins: ins)
+		vecShaMsg2 or
+		vecShaSha1NextE or
+		vecShaSha1Msg1 or
+		vecShaSha1Msg2 then emitX64Operation(sel, fn: fn, ins: ins)
 	end 'op'
 end 'emitVecShaArm64'
 
@@ -1023,7 +1031,13 @@ function emitArm64ShaThree(mutates sel Selector, ins ir.Instr, form Arm64Form, f
 	emitArm64ShaTwo(sel, ins: ins, form: form, first: first, second: second)
 end 'emitArm64ShaThree'
 
-// emitArm64ShaTwo is a SHA-256 form that reads and writes first, which the instruction's result is defined in.
+// emitArm64ShaOne is a SHA form that reads first and writes the instruction's result alone.
+function emitArm64ShaOne(mutates sel Selector, ins ir.Instr, form Arm64Form, first MReg)
+	let d = sel.resultOf(ins.dst)
+	sel.arm64Instr(form, a: d, b: first, c: noMReg, aux: 0, imm: 0)
+end 'emitArm64ShaOne'
+
+// emitArm64ShaTwo is a SHA form that reads and writes first, which the instruction's result is defined in.
 function emitArm64ShaTwo(mutates sel Selector, ins ir.Instr, form Arm64Form, first MReg, second MReg)
 	let d = sel.resultOf(ins.dst)
 	sel.arm64Instr(form, a: d, b: first, c: second, aux: 0, imm: 0)

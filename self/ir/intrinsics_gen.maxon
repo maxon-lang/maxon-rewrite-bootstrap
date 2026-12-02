@@ -1240,6 +1240,36 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrRawVectorSha256Su1 'intrRawVectorSha256Su1'
 		return lowerRawVectorSha256Su1(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorSha256Su1'
+	if op == ast.Intrinsic.intrRawVectorSha1Rounds4 'intrRawVectorSha1Rounds4'
+		return lowerRawVectorSha1Rounds4(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1Rounds4'
+	if op == ast.Intrinsic.intrRawVectorSha1NextE 'intrRawVectorSha1NextE'
+		return lowerRawVectorSha1NextE(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1NextE'
+	if op == ast.Intrinsic.intrRawVectorSha1Message1 'intrRawVectorSha1Message1'
+		return lowerRawVectorSha1Message1(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1Message1'
+	if op == ast.Intrinsic.intrRawVectorSha1Message2 'intrRawVectorSha1Message2'
+		return lowerRawVectorSha1Message2(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1Message2'
+	if op == ast.Intrinsic.intrRawVectorSha1C 'intrRawVectorSha1C'
+		return lowerRawVectorSha1C(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1C'
+	if op == ast.Intrinsic.intrRawVectorSha1P 'intrRawVectorSha1P'
+		return lowerRawVectorSha1P(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1P'
+	if op == ast.Intrinsic.intrRawVectorSha1M 'intrRawVectorSha1M'
+		return lowerRawVectorSha1M(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1M'
+	if op == ast.Intrinsic.intrRawVectorSha1H 'intrRawVectorSha1H'
+		return lowerRawVectorSha1H(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1H'
+	if op == ast.Intrinsic.intrRawVectorSha1Su0 'intrRawVectorSha1Su0'
+		return lowerRawVectorSha1Su0(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1Su0'
+	if op == ast.Intrinsic.intrRawVectorSha1Su1 'intrRawVectorSha1Su1'
+		return lowerRawVectorSha1Su1(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrRawVectorSha1Su1'
 	if op == ast.Intrinsic.intrRawVectorSha512H 'intrRawVectorSha512H'
 		return lowerRawVectorSha512H(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrRawVectorSha512H'
@@ -1828,6 +1858,16 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrRawVectorSha256H2 then return false
 	if op == ast.Intrinsic.intrRawVectorSha256Su0 then return false
 	if op == ast.Intrinsic.intrRawVectorSha256Su1 then return false
+	if op == ast.Intrinsic.intrRawVectorSha1Rounds4 then return false
+	if op == ast.Intrinsic.intrRawVectorSha1NextE then return false
+	if op == ast.Intrinsic.intrRawVectorSha1Message1 then return false
+	if op == ast.Intrinsic.intrRawVectorSha1Message2 then return false
+	if op == ast.Intrinsic.intrRawVectorSha1C then return false
+	if op == ast.Intrinsic.intrRawVectorSha1P then return false
+	if op == ast.Intrinsic.intrRawVectorSha1M then return false
+	if op == ast.Intrinsic.intrRawVectorSha1H then return false
+	if op == ast.Intrinsic.intrRawVectorSha1Su0 then return false
+	if op == ast.Intrinsic.intrRawVectorSha1Su1 then return false
 	if op == ast.Intrinsic.intrRawVectorSha512H then return false
 	if op == ast.Intrinsic.intrRawVectorSha512H2 then return false
 	if op == ast.Intrinsic.intrRawVectorSha512Su0 then return false

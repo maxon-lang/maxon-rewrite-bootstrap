@@ -115,6 +115,7 @@ export function motionOf(x ir.Instr) returns Motion
 		opVecAesMix or
 		opVecClmul or
 		opVecSha or
+		opVecSha1Rounds4 or
 		opVecMatchMask or
 		opCpuid or
 		opXgetbv gives Motion.pure

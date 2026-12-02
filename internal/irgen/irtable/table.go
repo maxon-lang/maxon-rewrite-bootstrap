@@ -199,10 +199,13 @@ var enums = []enum{
 	{Name: "CarryOp", Prefix: "Carry", Doc: "CarryOp is what a Carry gives of Left + Right + Carry in, or of Left - Right - Borrow in: the word of the sum or\n// of the difference, or the carry or the borrow out of it, 0 or 1.", Cases: []enumCase{
 		{"Sum", "sum", noCase}, {"CarryOut", "carry", noCase}, {"Difference", "difference", noCase}, {"BorrowOut", "borrow", noCase},
 	}},
-	{Name: "VecShaOp", Prefix: "VecSha", Doc: "VecShaOp is the SHA-256 or SHA-512 instruction of a VecSha: x64's Rnds2, Msg1 and Msg2, arm64's H, H2, Su0 and Su1,\n// and arm64's SHA-512 H512, H2512, Su0512 and Su1512, each of which only its own back end selects, since the two instruction sets split the rounds and the schedule differently.", Cases: []enumCase{
+	{Name: "VecShaOp", Prefix: "VecSha", Doc: "VecShaOp is the SHA-1, SHA-256 or SHA-512 instruction of a VecSha: x64's Rnds2, Msg1 and Msg2, arm64's H, H2, Su0 and Su1,\n// arm64's SHA-512 H512, H2512, Su0512 and Su1512, x64's SHA-1 Sha1NextE, Sha1Msg1 and Sha1Msg2 and arm64's Sha1C, Sha1P, Sha1M, Sha1H, Sha1Su0 and Sha1Su1, each of which only its own back end selects, since the two instruction sets split the rounds and the schedule differently.", Cases: []enumCase{
 		{"Rnds2", "sha256rnds2", noCase}, {"Msg1", "sha256msg1", noCase}, {"Msg2", "sha256msg2", noCase},
 		{"H", "sha256h", noCase}, {"H2", "sha256h2", noCase}, {"Su0", "sha256su0", noCase}, {"Su1", "sha256su1", noCase},
 		{"H512", "sha512h", noCase}, {"H2512", "sha512h2", noCase}, {"Su0512", "sha512su0", noCase}, {"Su1512", "sha512su1", noCase},
+		{"Sha1NextE", "sha1nexte", noCase}, {"Sha1Msg1", "sha1msg1", noCase}, {"Sha1Msg2", "sha1msg2", noCase},
+		{"Sha1C", "sha1c", noCase}, {"Sha1P", "sha1p", noCase}, {"Sha1M", "sha1m", noCase}, {"Sha1H", "sha1h", noCase},
+		{"Sha1Su0", "sha1su0", noCase}, {"Sha1Su1", "sha1su1", noCase},
 	}},
 }
 
@@ -454,8 +457,10 @@ var ops = []op{
 		Operands: []operand{reg("Src", fA)}, Text: "vecaesmix {Src}"},
 	{Name: "VecClmul", Eval: noEval, Doc: "VecClmul is the carry-less product of a 64-bit lane of Left and one of Right, the 128 bits of it: Select is\n// 0x00, 0x01, 0x10 or 0x11, whose low digit picks Left's lane and whose high digit Right's, as pclmulqdq's immediate does.",
 		Result: valueResult, Operands: []operand{reg("Left", fA), reg("Right", fB), num("Select")}, Text: "vecclmul {Left}, {Right}, {Select}"},
-	{Name: "VecSha", Eval: noEval, Doc: "VecSha is the SHA-256 instruction Op of its two or three vectors in Args, the first of which the instruction\n// reads and gives the result in place of: x64's Rnds2 takes the state's C, D, G and H, then A, B, E and F, then the two\n// message words with their constants (which it reads in xmm0), Msg1 and Msg2 two vectors of the schedule; arm64's H and H2\n// take the half of the state they give, the other half and the message words with their constants, Su0 two vectors of the\n// schedule and Su1 three.",
+	{Name: "VecSha", Eval: noEval, Doc: "VecSha is the SHA-1, SHA-256 or SHA-512 instruction Op of its one to three vectors in Args, the first of which the instruction\n// reads and gives the result in place of: x64's Rnds2 takes the state's C, D, G and H, then A, B, E and F, then the two\n// message words with their constants (which it reads in xmm0), Msg1 and Msg2 two vectors of the schedule; arm64's H and H2\n// take the half of the state they give, the other half and the message words with their constants, Su0 two vectors of the\n// schedule and Su1 three; the SHA-1 instructions take the vectors that their rows in builtingen's table name.",
 		Result: valueResult, Operands: []operand{{Name: "Op", Kind: kEnum, Field: fSub, Enum: "VecShaOp"}, argsOp}, Text: "vecsha.{Op}({Args})"},
+	{Name: "VecSha1Rounds4", Eval: noEval, Doc: "VecSha1Rounds4 is x64's sha1rnds4: four rounds of SHA-1 of the state's A to D in State (A in the highest 32-bit\n// lane), with the four words of Words, E added to the highest, by the round function Logic, a constant below 4 (0 choose,\n// 1 parity, 2 majority, 3 parity); only x64's back end selects it.",
+		Result: valueResult, Operands: []operand{reg("State", fA), reg("Words", fB), num("Logic")}, Text: "vecsha1rounds4 {State}, {Words}, {Logic}"},
 	{Name: "Cpuid", Eval: noEval, Doc: "Cpuid gives the word that x64's cpuid of the leaf Leaf and the subleaf Subleaf writes to the register Register,\n// a constant: 0 for eax, 1 for ebx, 2 for ecx and 3 for edx; only x64's back end selects it.", Result: valueResult,
 		Operands: []operand{reg("Leaf", fA), reg("Subleaf", fB), num("Register")}, Text: "cpuid {Leaf}, {Subleaf}, {Register}"},
 	{Name: "Xgetbv", Eval: noEval, Doc: "Xgetbv gives the low 32 bits of the extended control register Index that x64's xgetbv reads (Index 0 is XCR0, the state\n// the operating system saves), which it faults on where cpuid's OSXSAVE bit is clear; only x64's back end selects it.", Result: valueResult,

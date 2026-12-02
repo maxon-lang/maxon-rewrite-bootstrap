@@ -288,9 +288,10 @@ r:(bin.mul.unsigned.checked x y [f]) => (MulRegReg r x y) (UmulhRegReg h x y) (C
 (vecClmul x y [17]) => (Pmull2Vec1Q r x y)
 (vecClmul x y [1]) => (ExtVec16 t y y [8]) (Pmull2Vec1Q r x t)
 (vecClmul x y [n]) => (ExtVec16 t y y [8]) (PmullVec1Q r x t)
-// sha256h, sha256h2 and sha256su1 read their third vector in v0 (emitVecShaArm64); cpuid is x64's, which the runtime's
-// source has only under #if arch(x64).
+// sha256h, sha256h2, sha256su1, sha1c, sha1p, sha1m and sha1su0 read their third vector in v0 (emitVecShaArm64); sha1rnds4
+// and cpuid are x64's, which the runtime's source has only under #if arch(x64).
 (vecSha) => (emitVecShaArm64)
+(vecSha1Rounds4) => (emitX64Operation)
 (cpuid) => (emitX64Operation)
 (xgetbv) => (emitX64Operation)
 // The operations that join and cross the halves of a 256-bit vector are x64's AVX2: arm64 has no such register, and a function

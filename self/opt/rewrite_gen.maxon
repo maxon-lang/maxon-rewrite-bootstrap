@@ -81,6 +81,7 @@ export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, m
 	if op == ir.Opcode.opVecAesMix then return false
 	if op == ir.Opcode.opVecClmul then return false
 	if op == ir.Opcode.opVecSha then return false
+	if op == ir.Opcode.opVecSha1Rounds4 then return false
 	if op == ir.Opcode.opCpuid then return false
 	if op == ir.Opcode.opXgetbv then return false
 	if op == ir.Opcode.opBuffer then return false

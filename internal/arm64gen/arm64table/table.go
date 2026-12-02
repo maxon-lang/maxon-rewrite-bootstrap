@@ -519,6 +519,19 @@ func vectorForms() []form {
 		twoReg("Sha256su0Vec", "sha256su0", 0x5E282800, vec("dest", rdAt, readWrite), vec("src", rnAt, read)),
 		{name: "Sha256su1Vec", mnemonic: "sha256su1", opcode: 0x5E006000, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
 			fixedUses: []string{"d0"}},
+		// The SHA-1 instructions: sha1c, sha1p and sha1m (E in the low lane of the vector they read, S n) and sha1su0 read a
+		// third vector in v0 as the SHA-256 ones do; sha1h makes the E of the next four rounds of one lane, and sha1su1 reads
+		// and writes its first vector.
+		{name: "Sha1cVec", mnemonic: "sha1c", opcode: 0x5E000000, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
+			fixedUses: []string{"d0"}},
+		{name: "Sha1pVec", mnemonic: "sha1p", opcode: 0x5E001000, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
+			fixedUses: []string{"d0"}},
+		{name: "Sha1mVec", mnemonic: "sha1m", opcode: 0x5E002000, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
+			fixedUses: []string{"d0"}},
+		twoReg("Sha1hVec", "sha1h", 0x5E280800, vec("dest", rdAt, write), vec("src", rnAt, read)),
+		{name: "Sha1su0Vec", mnemonic: "sha1su0", opcode: 0x5E003000, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},
+			fixedUses: []string{"d0"}},
+		twoReg("Sha1su1Vec", "sha1su1", 0x5E281800, vec("dest", rdAt, readWrite), vec("src", rnAt, read)),
 		// The SHA-512 instructions (FEAT_SHA512), the same way: sha512h, sha512h2 and sha512su1 read their third vector in
 		// v0, and sha512su0 reads two.
 		{name: "Sha512hVec", mnemonic: "sha512h", opcode: 0xCE608000, operands: []operand{vec("dest", rdAt, readWrite), vec("src", rnAt, read)},

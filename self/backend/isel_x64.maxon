@@ -631,6 +631,9 @@ function emitVecSha(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		vecShaRnds2 then emitSha256Rounds2(sel, ins: ins, first: first, second: second, words: argAt(fn, start: start, index: 2))
 		vecShaMsg1 then emitX64Sha(sel, ins: ins, form: X64Form.sha256msg1RegReg, first: first, second: second)
 		vecShaMsg2 then emitX64Sha(sel, ins: ins, form: X64Form.sha256msg2RegReg, first: first, second: second)
+		vecShaSha1NextE then emitX64Sha(sel, ins: ins, form: X64Form.sha1nexteRegReg, first: first, second: second)
+		vecShaSha1Msg1 then emitX64Sha(sel, ins: ins, form: X64Form.sha1msg1RegReg, first: first, second: second)
+		vecShaSha1Msg2 then emitX64Sha(sel, ins: ins, form: X64Form.sha1msg2RegReg, first: first, second: second)
 		vecShaH or
 		vecShaH2 or
 		vecShaSu0 or
@@ -638,7 +641,13 @@ function emitVecSha(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		vecShaH512 or
 		vecShaH2512 or
 		vecShaSu0512 or
-		vecShaSu1512 then emitArm64Operation(sel, fn: fn, ins: ins)
+		vecShaSu1512 or
+		vecShaSha1C or
+		vecShaSha1P or
+		vecShaSha1M or
+		vecShaSha1H or
+		vecShaSha1Su0 or
+		vecShaSha1Su1 then emitArm64Operation(sel, fn: fn, ins: ins)
 	end 'op'
 end 'emitVecSha'
 

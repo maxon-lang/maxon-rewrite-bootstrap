@@ -184,7 +184,8 @@ export type ClassChoice
 			opVecAesArm or
 			opVecAesMix or
 			opVecClmul or
-			opVecSha then return
+			opVecSha or
+			opVecSha1Rounds4 then return
 			opCpuid or
 			opXgetbv or
 			opStr or

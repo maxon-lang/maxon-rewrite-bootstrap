@@ -1137,6 +1137,36 @@ export function encodeArm64Sha256su1Vec(mutates code ByteArray, dest Arm64Regist
 	arm64Emit(code, word: 0x5E006000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
 end 'encodeArm64Sha256su1Vec'
 
+// sha1c dest, src: 0x5E000000.
+export function encodeArm64Sha1cVec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0x5E000000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha1cVec'
+
+// sha1p dest, src: 0x5E001000.
+export function encodeArm64Sha1pVec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0x5E001000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha1pVec'
+
+// sha1m dest, src: 0x5E002000.
+export function encodeArm64Sha1mVec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0x5E002000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha1mVec'
+
+// sha1h dest, src: 0x5E280800.
+export function encodeArm64Sha1hVec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0x5E280800 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha1hVec'
+
+// sha1su0 dest, src: 0x5E003000.
+export function encodeArm64Sha1su0Vec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0x5E003000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha1su0Vec'
+
+// sha1su1 dest, src: 0x5E281800.
+export function encodeArm64Sha1su1Vec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
+	arm64Emit(code, word: 0x5E281800 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
+end 'encodeArm64Sha1su1Vec'
+
 // sha512h dest, src: 0xCE608000.
 export function encodeArm64Sha512hVec(mutates code ByteArray, dest Arm64Register, src Arm64Register)
 	arm64Emit(code, word: 0xCE608000 or arm64RegisterField(dest, at: 0) or arm64RegisterField(src, at: 5))
@@ -1672,6 +1702,12 @@ export enum Arm64Form
 	sha256h2Vec
 	sha256su0Vec
 	sha256su1Vec
+	sha1cVec
+	sha1pVec
+	sha1mVec
+	sha1hVec
+	sha1su0Vec
+	sha1su1Vec
 	sha512hVec
 	sha512h2Vec
 	sha512su0Vec
@@ -1907,28 +1943,34 @@ export function encodeArm64MachineForm(mutates code ByteArray, form FormID, a Ar
 		669 then encodeArm64Sha256h2Vec(code, dest: a, src: c)
 		670 then encodeArm64Sha256su0Vec(code, dest: a, src: c)
 		671 then encodeArm64Sha256su1Vec(code, dest: a, src: c)
-		672 then encodeArm64Sha512hVec(code, dest: a, src: c)
-		673 then encodeArm64Sha512h2Vec(code, dest: a, src: c)
-		674 then encodeArm64Sha512su0Vec(code, dest: a, src: c)
-		675 then encodeArm64Sha512su1Vec(code, dest: a, src: c)
-		676 then encodeArm64Ldar(code, dest: a, base: b)
-		677 then encodeArm64Stlr(code, src: a, base: b)
-		678 then encodeArm64Ldaxr(code, dest: a, base: b)
-		679 then encodeArm64Stlxr(code, status: a, src: b, base: c)
-		680 then encodeArm64CasalX0(code, src: a, base: b)
-		681 then encodeArm64Ldaddal(code, dest: a, src: b, base: c)
-		682 then encodeArm64Swpal(code, dest: a, src: b, base: c)
-		683 then encodeArm64DmbIsh(code)
-		684 then encodeArm64Isb(code)
-		685 then encodeArm64Yield(code)
-		686 then encodeArm64Nop(code)
-		687 then encodeArm64Brk(code, imm: try imm as Arm64Imm16 otherwise panic("backend: the immediate of Brk does not fit it"))
-		688 then encodeArm64Svc(code)
-		689 then encodeArm64MrsTpidr(code, dest: a)
-		690 then encodeArm64MrsTpidrro(code, dest: a)
-		691 then encodeArm64MsrTpidr(code, src: a)
-		692 then encodeArm64MrsNzcv(code, dest: a)
-		693 then encodeArm64MsrNzcv(code, src: a)
+		672 then encodeArm64Sha1cVec(code, dest: a, src: c)
+		673 then encodeArm64Sha1pVec(code, dest: a, src: c)
+		674 then encodeArm64Sha1mVec(code, dest: a, src: c)
+		675 then encodeArm64Sha1hVec(code, dest: a, src: b)
+		676 then encodeArm64Sha1su0Vec(code, dest: a, src: c)
+		677 then encodeArm64Sha1su1Vec(code, dest: a, src: c)
+		678 then encodeArm64Sha512hVec(code, dest: a, src: c)
+		679 then encodeArm64Sha512h2Vec(code, dest: a, src: c)
+		680 then encodeArm64Sha512su0Vec(code, dest: a, src: c)
+		681 then encodeArm64Sha512su1Vec(code, dest: a, src: c)
+		682 then encodeArm64Ldar(code, dest: a, base: b)
+		683 then encodeArm64Stlr(code, src: a, base: b)
+		684 then encodeArm64Ldaxr(code, dest: a, base: b)
+		685 then encodeArm64Stlxr(code, status: a, src: b, base: c)
+		686 then encodeArm64CasalX0(code, src: a, base: b)
+		687 then encodeArm64Ldaddal(code, dest: a, src: b, base: c)
+		688 then encodeArm64Swpal(code, dest: a, src: b, base: c)
+		689 then encodeArm64DmbIsh(code)
+		690 then encodeArm64Isb(code)
+		691 then encodeArm64Yield(code)
+		692 then encodeArm64Nop(code)
+		693 then encodeArm64Brk(code, imm: try imm as Arm64Imm16 otherwise panic("backend: the immediate of Brk does not fit it"))
+		694 then encodeArm64Svc(code)
+		695 then encodeArm64MrsTpidr(code, dest: a)
+		696 then encodeArm64MrsTpidrro(code, dest: a)
+		697 then encodeArm64MsrTpidr(code, src: a)
+		698 then encodeArm64MrsNzcv(code, dest: a)
+		699 then encodeArm64MsrNzcv(code, src: a)
 		default then panic("backend: a machine instruction of a form of no arm64 form")
 	end 'form'
 end 'encodeArm64MachineForm'
