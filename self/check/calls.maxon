@@ -1038,11 +1038,20 @@ function callInterfaceExtension(mutates c Checker, p ast.Project, mutates ms ast
 	if not requireNotFrozenChange(c, p: p, ms: ms, call: call, recv: receiver, conv: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).selfConv, method: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).name, errs: errs) 'frozen'
 		return ast.noType
 	end 'frozen'
-	let args = ast.interfaceExtensionArgs(p, ms: ms, recv: content, have: have, fid: method)
+	match consumes ast.interfaceExtensionArgs(p, ms: ms, recv: content, have: have, fid: method) 'bound'
+		some(args) then return callExtensionWith(c, p: p, ms: ms, call: call, method: method, args: args, errs: errs)
+		none then break
+	end 'bound'
+	// The conformance binds none of the interface's associated types, which the conformance check refuses (E3016).
+	diag.pushConsequence(errs, code: diag.errConformance, message: "'{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).name}' is added by an extension of an interface whose associated types the conformance of '{nameOfType(p, ms: ms, t: content)}' does not bind", module: c.modID, offset: offsetOf(c, p: p, ms: ms, node: call))
+	return ast.noType
+end 'callInterfaceExtension'
+
+function callExtensionWith(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, method ast.FuncID, args ast.TypeIDList, mutates errs diag.ErrorList) returns ast.TypeID
 	queueBorrowFree(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), params: ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics), args: args)
 	queueBounds(c, p: p, ms: ms, off: offsetOf(c, p: p, ms: ms, node: call), params: ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).generics), args: args)
 	return callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callMethod, target: method, hasGiven: true, given: args, errs: errs)
-end 'callInterfaceExtension'
+end 'callExtensionWith'
 
 // requireNotFrozenChange refuses a call that would change or consume the contents of a frozen value.
 function requireNotFrozenChange(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, recv ast.TypeID, conv ast.Convention, method String, mutates errs diag.ErrorList) returns bool

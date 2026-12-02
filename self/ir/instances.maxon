@@ -221,7 +221,10 @@ end 'ownWitness'
 // instantiateExtension is the instance for the type recv, which implements the interfaces have, of a method that an
 // extension of an interface adds.
 function instantiateExtension(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, method ast.FuncID, recv ast.TypeID, have ast.TypeIDList, mutates errs diag.ErrorList) returns table.Option with ast.FuncID
-	let args = ast.interfaceExtensionArgs(p, ms: ms, recv: recv, have: have, fid: method)
+	let args = match consumes ast.interfaceExtensionArgs(p, ms: ms, recv: recv, have: have, fid: method) 'bound'
+		some(a) gives a
+		none gives panic("ir: a call of an interface extension's method on a conformance that binds none of its associated types was checked")
+	end 'bound'
 	return instantiateWith(p, ms: ms, module: module, site: site, origin: method, written: args, args: args, enclosing: ast.WitnessList.create(0), errs: errs)
 end 'instantiateExtension'
 

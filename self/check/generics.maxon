@@ -375,7 +375,13 @@ function witnessMatches(c Checker, p ast.Project, mutates ms ast.ModuleState, m 
 	var err = ast.replyErrorOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m))
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).extendedIface != ast.noType 'ofInterface'
 		let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m).generics)
-		let args = ast.interfaceExtensionArgs(p, ms: ms, recv: own, have: ast.seenInterfaces(p, ms: ms, from: c.modID, t: own), fid: m)
+		var args as ast.TypeIDList
+		match consumes ast.interfaceExtensionArgs(p, ms: ms, recv: own, have: ast.seenInterfaces(p, ms: ms, from: c.modID, t: own), fid: m) 'bound'
+			some(a) then args = a
+			// A conformance that binds none of the interface's associated types is refused (E3016): the method is taken to
+			// meet the requirement, so that only that refusal is reported.
+			none then return true
+		end 'bound'
 		specs = applySpecs(p, ms: ms, specs: specs, params: generics, args: args)
 		ret = ast.substituteType(ms.types, reads: p.types, t: ret, params: generics, args: args)
 		err = ast.substituteType(ms.types, reads: p.types, t: err, params: generics, args: args)

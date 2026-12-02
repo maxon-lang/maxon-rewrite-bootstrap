@@ -222,32 +222,37 @@ end 'outranked'
 
 // interfaceExtensionArgs are the type arguments of the method fid that an extension of an interface adds, called on a
 // value of the type recv, which implements the interfaces have: recv, then the associated types that the one of them that
-// is the extended interface binds, at recv's type arguments.
-export function interfaceExtensionArgs(p Project, mutates ms ModuleState, recv TypeID, have TypeIDList, fid FuncID) returns TypeIDList
-	let origin = funcEntry(ms.funcs, funcReads: p.funcs, f: fid).extendedIface
+// is the extended interface binds, at recv's type arguments. They are none where no conformance of recv binds each of them:
+// one that binds no associated type, which the conformance check refuses (E3016), so that a use of it is a consequence.
+export function interfaceExtensionArgs(p Project, mutates ms ModuleState, recv TypeID, have TypeIDList, fid FuncID) returns table.Option with TypeIDList
 	var args = TypeIDList.create(0)
 	args.push(recv)
+	let origin = funcEntry(ms.funcs, funcReads: p.funcs, f: fid).extendedIface
+	args.append(extendedBindings(p, ms: ms, recv: recv, have: have, origin: origin))
+	if args.count() != funcEntry(ms.funcs, funcReads: p.funcs, f: fid).generics.count() then return table.Option.none
+	return table.Option.some(args)
+end 'interfaceExtensionArgs'
+
+// extendedBindings are the associated types of the interface origin that the interface of have that is origin, or extends it,
+// binds, at recv's type arguments.
+function extendedBindings(p Project, mutates ms ModuleState, recv TypeID, have TypeIDList, origin TypeID) returns TypeIDList
+	let declared = originOf(ms.types, reads: p.types, t: recv)
+	let params = cloneTypeArgs(typeEntry(ms.types, reads: p.types, t: declared).typeParams)
 	for i in 0 upto have.count() 'each'
 		if originOf(ms.types, reads: p.types, t: have[i]) == origin 'direct'
-			let declared = originOf(ms.types, reads: p.types, t: recv)
-			let params = cloneTypeArgs(typeEntry(ms.types, reads: p.types, t: declared).typeParams)
 			let bound = substituteType(ms.types, reads: p.types, t: have[i], params: params, args: typeArgsOf(ms.types, reads: p.types, t: recv))
-			args.append(typeEntry(ms.types, reads: p.types, t: bound).typeArgs.clone())
-			return args
+			return typeEntry(ms.types, reads: p.types, t: bound).typeArgs.clone()
 		end 'direct'
 	end 'each'
 	for i in 0 upto have.count() 'inherited'
-		let declared = originOf(ms.types, reads: p.types, t: recv)
-		let params = cloneTypeArgs(typeEntry(ms.types, reads: p.types, t: declared).typeParams)
 		let bound = substituteType(ms.types, reads: p.types, t: have[i], params: params, args: typeArgsOf(ms.types, reads: p.types, t: recv))
-		let ancestor = ancestorBindings(ms.types, reads: p.types, have: bound, want: origin)
-		if ancestor.isSome() 'found'
-			args.append(ancestor.unwrap())
-			return args
-		end 'found'
+		match consumes ancestorBindings(ms.types, reads: p.types, have: bound, want: origin) 'ancestor'
+			some(found) then return found
+			none then break
+		end 'ancestor'
 	end 'inherited'
-	return args
-end 'interfaceExtensionArgs'
+	return TypeIDList.create(0)
+end 'extendedBindings'
 
 // interfaceExtensionSymbol is how a message names a method that an extension of an interface adds: by the interface, and
 // for an instance with the type arguments it was made for.
