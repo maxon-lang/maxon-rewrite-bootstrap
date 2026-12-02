@@ -149,6 +149,7 @@ end 'main'
 ```
 
 <!-- test: a-bare-call-inside-an-interface-extension-reaches-a-non-requirement-of-the-conformer -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 The same rule where the enclosing declaration is an INTERFACE extension. An interface's own requirements
 already reach this body — they are added to the sibling map from the requirement list — so the case that
 distinguishes the two readers is a conformer method the interface does **not** require: `Five.bonus`.
@@ -181,7 +182,7 @@ end 'Five'
 
 function main() returns ExitCode
 	let f = Five.make()
-	return try f.score() as ExitCode otherwise panic("out of range")
+	return f.score() as ExitCode
 end 'main'
 ```
 ```exitcode

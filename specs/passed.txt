@@ -2306,6 +2306,7 @@ duplicate-typealias.md: a-private-function-alias-beside-a-visible-export-is-its-
 duplicate-typealias.md: a-private-generic-alias-beside-a-visible-export-is-its-own-files-bare-name
 duplicate-typealias.md: a-private-ranged-alias-beside-a-visible-export-is-its-own-files-bare-name
 duplicate-typealias.md: error.a-contested-function-alias-is-named-by-its-source-spelling
+duplicate-typealias.md: error.an-element-read-from-another-files-same-instance-alias-is-not-this-files @arm64-macos
 duplicate-typealias.md: error.non-exported-same-name-in-one-directory
 duplicate-typealias.md: error.two-file-private-exit-code-aliases-are-two-types
 duplicate-typealias.md: error.two-file-private-function-aliases-of-one-shape-are-two-types
@@ -3131,6 +3132,7 @@ first-class-functions.md: first-class-function.closure-as-argument
 first-class-functions.md: first-class-function.closure-in-variable
 first-class-functions.md: first-class-function.closure-inferred-enum-return-agrees
 first-class-functions.md: first-class-function.closure-into-alias-typed-param-accepted
+first-class-functions.md: first-class-function.cross-file-extension-typealias-param @arm64-macos
 first-class-functions.md: first-class-function.error.cast-arity-mismatch
 first-class-functions.md: first-class-function.error.cast-param-type-mismatch
 first-class-functions.md: first-class-function.error.cast-return-type-mismatch
@@ -7670,6 +7672,7 @@ regions-byref-order.md: view-alias-source-rebound-to-an-older-var
 regions-byref-order.md: view-alias-source-rebound-to-fresh-records-in-a-loop
 regions-byref-order.md: view-of-a-cell-occupant-sent-after-a-store-and-a-hand-over
 regions-byref-order.md: while-condition-after
+regions-byref-order.md: witness-candidates-disagree-on-a-cell @arm64-macos
 regions-byref-order.md: witness-dispatch-two-cells-one-local
 regions-byref-order.md: write-based-assignment-in-a-loop-body-writes-the-cell
 regions-byref-order.md: write-based-assignment-in-a-match-arm-writes-the-cell

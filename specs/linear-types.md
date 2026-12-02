@@ -3565,6 +3565,7 @@ error E3224: <fragment>:26:2: Cannot return a value from 'widen' as the interfac
 ```
 
 <!-- test: a-linear-value-cannot-be-cast-to-an-interface -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- positions: moved -->
 
 ```maxon

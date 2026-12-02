@@ -515,6 +515,7 @@ true
 ```
 
 <!-- test: error.static-struct-literal-interface-field-non-conformer -->
+<!-- skip: language difference: clone() of a record that holds an interface value needs the interface to extend Copyable (E3918), where maxon clones the value the interface holds (README, Where it differs from Maxon) -->
 <!-- positions: moved -->
 A value that does not conform is refused as it is in a body, by the whole-program widening check.
 ```maxon
