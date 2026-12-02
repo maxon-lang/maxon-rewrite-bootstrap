@@ -197,13 +197,8 @@ function runFixes(paths ast.StringList, checkOnly bool) returns ExitCode
 	var files = FixFiles.create(0)
 	var jobs = FixJobs.create(0)
 	var unit = "programs"
-	let known = ast.knownTargets()
-	var needed = Flags.create(0)
-	var checked = Flags.create(0)
-	for _ in 0 upto known.count() 'targets'
-		needed.push(false)
-		checked.push(false)
-	end 'targets'
+	var needed = noTargetFlags()
+	var checked = noTargetFlags()
 	for i in 0 upto paths.count() 'paths'
 		if not isSpecPath(paths[i]) 'program'
 			jobs.push(FixJob.program(paths[i].clone()))
@@ -216,8 +211,7 @@ function runFixes(paths ast.StringList, checkOnly bool) returns ExitCode
 			let tests = parseSpec(text)
 			let file = files.count()
 			for t in 0 upto tests.count() 'tests'
-				needed[fixTargetOf(tests[t])] = true
-				markTargets(checked, targets: runTargets(tests[t]))
+				markFixTargets(needed, checked: checked, test: tests[t])
 				jobs.push(FixJob.spec(FixSpecJob.make(file, test: tests[t].clone(), last: offsetBy(t, by: 1) == tests.count())))
 			end 'tests'
 			files.push(FixFile.make(specs[f].clone(), display: project.lastComponent(specs[f]).clone(), text: text))
@@ -270,6 +264,50 @@ function fixJob(bench frozen with FixBench, index Count) returns FixResult
 		program(path) gives fixProgramAt(path, libraries: bench.libraries, checkOnly: bench.checkOnly)
 	end 'job'
 end 'fixJob'
+
+// noTargetFlags is a flag for each of the compiler's targets, none set.
+function noTargetFlags() returns Flags
+	var flags = Flags.create(0)
+	for _ in 0 upto ast.knownTargets().count() 'targets'
+		flags.push(false)
+	end 'targets'
+	return flags
+end 'noTargetFlags'
+
+// markFixTargets marks in needed the target that fix compiles a spec test for, and in checked those it checks it for.
+function markFixTargets(mutates needed Flags, mutates checked Flags, test SpecTest)
+	needed[fixTargetOf(test)] = true
+	markTargets(checked, targets: runTargets(test))
+end 'markFixTargets'
+
+// fixSpecText is what a run of fix makes of the tests of one spec file, display naming it, whose text is text, fixed one after
+// another (runFixes fixes them on the lanes of a parallel loop): the edits of the text, what it said and its tally. exe is
+// where a compile of a test may make its executable.
+function fixSpecText(display String, text String, exe String) returns FixResult
+	let tests = parseSpec(text)
+	var needed = noTargetFlags()
+	var checked = noTargetFlags()
+	for test in tests 'targets'
+		markFixTargets(needed, checked: checked, test: test)
+	end 'targets'
+	let shared = prepareSharedRuntimes(needed)
+	let libraries = prepareFixLibraries(checked)
+	let skips = codeSkipTable()
+	var all = FixResult.new()
+	for test in tests 'tests'
+		var result = fixSpecTestAt(shared, libraries: libraries, exe: exe, skips: skips, display: display, text: text, test: test, checkOnly: false)
+		all.say(result.out)
+		all.tally.add(result.tally)
+		for edit in result.edits 'edits'
+			all.edits.push(edit.clone())
+		end 'edits'
+		match consumes exchange(result.left, value: LeftExecutable.none) 'left'
+			some(path) then all.left = table.Option.some(path)
+			none then continue 'tests'
+		end 'left'
+	end 'tests'
+	return all
+end 'fixSpecText'
 
 // markTargets marks the targets among the compiler's, by their place, that a check may be for.
 function markTargets(mutates marks Flags, targets ast.TargetList)

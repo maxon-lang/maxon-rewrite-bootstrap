@@ -642,7 +642,9 @@ declarations written with their module first, the fixes halting at the expected 
 instead of clean; when its first line is `// tier: library`, its files
 are the standard library's instead, each at its path below the library's directory, so that the first directories are modules or group directories of the library
 and the fixes only a library module gets apply (the function `<module>Anchor` that names another module, which a module needs to call a member of that module's extension, is added once,
-to the module's first file, whichever of its files call: `library-anchor-once`).
+to the module's first file, whichever of its files call: `library-anchor-once`). A `.md.fix` file is a spec file, whose tests are fixed as `fix specs` fixes
+them, on the host's targets alone: one run must make the `.md.fixed` file beside it, and a second run over that must change nothing,
+since fix fixes each test again as its fixes left it until a pass changes nothing.
 
 A program under `tests/ir/` holds the optimized IR of its functions to claims, so that a regression in generated code fails the
 gate (`self/driver/irexpect.maxon`). It must compile clean and is never run. Its `// expect-ir:` directives each name a function by

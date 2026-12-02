@@ -2064,6 +2064,7 @@ deferred-reply.md: error.a-reply-message-parameter-given-to-a-function-that-answ
 deferred-reply.md: error.a-reply-parameter-answered-in-a-loop-is-moved-in-an-earlier-lap
 deferred-reply.md: error.a-reply-parameter-answered-then-passed-on-is-refused
 deferred-reply.md: error.a-reply-sent-to-a-service-is-moved-whether-or-not-the-send-lands
+deferred-reply.md: error.a-union-parameter-holding-a-reply-matched-twice-is-refused @arm64-macos
 deferred-reply.md: error.reply-later-inside-a-block-is-refused
 deferred-reply.md: error.reply-later-is-the-whole-initializer-of-a-let
 deferred-reply.md: error.reply-later-needs-the-stopped-clause
@@ -7949,6 +7950,7 @@ regions-tied.md: a-generic-callee-given-to-async-ties-its-promise
 regions-tied.md: a-local-whose-last-use-is-the-async-argument-is-still-tied
 regions-tied.md: a-mutable-isolated-method-parameter-relayed-to-the-same-method-is-accepted
 regions-tied.md: a-mutable-isolated-parameter-relayed-to-a-mutable-isolated-parameter-is-accepted
+regions-tied.md: a-propagating-try-between-the-async-and-the-await-is-refused @arm64-macos
 regions-tied.md: a-tied-promise-awaited-before-the-function-returns-is-accepted
 regions-tied.md: a-tied-promise-captured-by-a-closure-is-refused
 regions-tied.md: a-tied-promise-held-in-a-field-is-refused
@@ -7958,6 +7960,7 @@ regions-tied.md: a-tied-promise-pushed-into-an-array-is-refused
 regions-tied.md: a-tied-promise-returned-is-refused
 regions-tied.md: an-async-over-a-construction-that-embeds-the-callers-mutable-local-is-tied
 regions-tied.md: an-await-in-one-match-arm-does-not-drain-a-tied-promise
+regions-tied.md: an-early-return-without-an-await-or-cancel-is-refused @arm64-macos
 regions-tied.md: an-isolated-two-field-reader-handed-to-a-coroutine-stays-untied
 regions-unique.md: a-bound-cond-of-unique-locals-releases-the-other-arm
 regions-unique.md: a-bound-try-fallback-of-a-unique-local-releases-it-on-either-edge
@@ -7995,6 +7998,7 @@ regions-unique.md: a-unique-local-kept-by-a-call-in-a-loop-is-refused-on-the-nex
 regions-unique.md: a-unique-local-kept-by-a-call-is-refused-when-read-afterwards
 regions-unique.md: a-unique-local-lent-to-a-reading-parameter-stays-readable
 regions-unique.md: a-unique-local-passed-beside-a-cond-of-it-is-refused
+regions-unique.md: a-unique-operand-a-later-operand-moves-is-refused @arm64-macos
 regions-unique.md: a-unique-parameter-assigned-to-the-discard-runs
 regions-unique.md: a-unique-parameter-bound-to-a-second-name-twice-is-refused
 regions-unique.md: a-unique-parameter-discarded-in-a-loop-is-refused

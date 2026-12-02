@@ -103,6 +103,9 @@ let fixCaseExtension = ".fix"
 
 let fixedExtension = ".fixed"
 
+// A fix case of this extension is a spec file, whose tests are fixed as `fix specs` fixes them.
+let specFixCaseExtension = ".md.fix"
+
 // libraryCaseLine, the first line of a project fix case, makes its files the standard library's: each is at the path its
 // section names below the library's directory, so that its top directories are modules of the library, which the fix treats
 // as it does the library itself (check.libraryNamingFix).
@@ -869,6 +872,10 @@ function stageProgram(shared SharedRuntime, job CorpusJob, index Count, exe Stri
 	end 'foreign'
 	if endsWithText(job.file, suffix: fixCaseExtension) 'fix'
 		let stem = job.file.sliceBytes(0, endPos: try job.file.byteLength() - fixCaseExtension.byteLength() otherwise 0 as Count)
+		if endsWithText(job.file, suffix: specFixCaseExtension) 'spec'
+			if options.target.name() != hostTarget().name() then return Staged.done(Finished.make(TestResult.unsupported("a spec file's fix case runs the host's fix: {hostTarget().name()}, not {options.target.name()}")))
+			return Staged.done(Finished.make(runSpecFixTest(job.file, expected: "{stem}{fixedExtension}", exe: exe)))
+		end 'spec'
 		return Staged.done(Finished.make(runFixTest(job.file, expected: "{stem}{fixedExtension}")))
 	end 'fix'
 	if job.expect.buildCase 'build'
@@ -1214,6 +1221,23 @@ function checkNativeExit(out CollectedOutput, expect Expectation) returns TestRe
 	end 'exit'
 	return TestResult.passed()
 end 'checkNativeExit'
+
+// runSpecFixTest is whether a run of fix over the spec file at file makes the text of the file at expected, and a second run
+// over that changes nothing: one run reaches the fixpoint. exe is where a compile of a test may make its executable.
+function runSpecFixTest(file String, expected String, exe String) returns TestResult
+	let text = withoutCarriageReturns(readText(file), loneToo: false)
+	let wanted = withoutCarriageReturns(readText(expected), loneToo: false)
+	let display = project.lastComponent(expected.sliceBytes(0, endPos: try expected.byteLength() - fixedExtension.byteLength() otherwise 0 as Count)).clone()
+	let first = fixSpecText(display, text: text, exe: exe)
+	print(first.out)
+	let once = syntax.applyEdits(text, edits: first.edits)
+	if once != wanted then return TestResult.failed("fixed, it is not {expected}: {firstDifference(wanted, actual: once)}")
+	let second = fixSpecText(display, text: once, exe: exe)
+	_ = discarded(exe)
+	let twice = syntax.applyEdits(once, edits: second.edits)
+	if twice != once then return TestResult.failed("fixed again, it changes: {firstDifference(once, actual: twice)}")
+	return TestResult.passed()
+end 'runSpecFixTest'
 
 // runFixTest is whether the fix command makes of the program at file a program that checks clean and is the text of the file
 // at expected. A file of `// --- file:` sections is a project, which both files hold as a spec test's block does.

@@ -4133,7 +4133,7 @@ function parameterTuple(consumes p Tk, consumes p2 Tk) returns Num
 	return total(p, b: (p if chosen(1) else p2, 1))
 end 'parameterTuple'
 
-function parameterKept(p Tk) returns Num
+function parameterKept(consumes p Tk) returns Num
 	return sum(p, b: One.of(p))
 end 'parameterKept'
 
