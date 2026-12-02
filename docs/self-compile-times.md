@@ -476,6 +476,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 11101359 | The sampler's built-in rows and their floors: macOS's Mach calls and sample, Windows' walk, sample and timer | 201607 | 1703 | 1663 | 1633 | 8058372 | 791.8 | — | joyces-macbook-pro.local arm64-macos |  | 1067 |
 | 2026-12-02 | 3a07124e | A library module reaches another's extension statics after the type's name, as a program does | 201733 | 1698 | 1664 | 1650 | 8062724 | 792.6 | — | joyces-macbook-pro.local arm64-macos |  | 1067 |
 | 2026-12-02 | 8f3c7e54 | The record that holds a table owns it: every key it stores is proven at the store and known at the read | 202688 | 2473 | 2482 | 2504 | 8318517 | 802.3 | 833.6 | desky x64-windows | C2 +5.0%, ms per 1000 lines +3.1%, Cached +5.3% | 1745 |
+| 2026-12-02 | f4f900a5 | for mutates x in xs: a loop that lends each element of an array to change | 202796 | 1684 | 1640 | 1654 | 8114180 | 791.2 | — | joyces-macbook-pro.local arm64-macos |  | 1094 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
