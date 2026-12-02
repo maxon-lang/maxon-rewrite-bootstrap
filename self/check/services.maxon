@@ -17,6 +17,7 @@ function checkSpawn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		refuseSpawnTarget(c, p: p, ms: ms, e: e, errs: errs)
 		return ast.noType
 	end 'notFactory'
+	if not requireStaticFactory(c, p: p, ms: ms, e: e, errs: errs) then return ast.noType
 	if not requireFactoryFixes(c, p: p, ms: ms, e: e, errs: errs) then return ast.noType
 	let result = typeCall(c, p: p, ms: ms, call: call, errs: errs)
 	if result == ast.noType then return ast.noType
@@ -576,6 +577,24 @@ function requireFactoryFixes(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	end 'params'
 	return true
 end 'requireFactoryFixes'
+
+// requireStaticFactory is E3134 for a spawn whose target `T.m` is an instance method of the declared type T, as maxon
+// refuses it: a spawn calls its factory directly, and there is no service yet for a message to reach.
+function requireStaticFactory(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns bool
+	let callee = ast.callExprCallee(ms.tree(), id: ast.spawnExprCall(ms.tree(), id: e))
+	let head = ast.memberExprObj(ms.tree(), id: callee)
+	if ms.tree().kindOf(head) != ast.NodeKind.nameExpr then return true
+	var probe = diag.ErrorList.create(0)
+	let named = typeNamed(c, p: p, ms: ms, name: head, errs: probe)
+	if named == ast.noType or probe.count() > 0 then return true
+	let orig = ast.originOf(ms.types, reads: p.types, t: named)
+	if ast.typeKind(ms.types, reads: p.types, t: orig) != ast.TypeKind.record then return true
+	let method = methodNamed(p, ms: ms, t: orig, name: ast.memberExprName(ms.tree(), id: callee))
+	if method == ast.noFunc or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic then return true
+	let target = exprText(ms.tree(), e: callee)
+	failAt(c, p: p, ms: ms, node: e, code: diag.errSpawnTarget, msg: "{spawnSpelling(ms, e: e)} does not start a service: `{target}` is an INSTANCE method, and a `spawn` calls its factory directly — there is no service yet for a message to reach. `spawn` starts a SERVICE from a static factory of a declared type that returns that type, e.g. `spawn Calc.create()`", errs: errs)
+	return false
+end 'requireStaticFactory'
 
 // requireInstanceCrossing judges at the spawn e what the messages of the service state, an instance of a generic service, carry
 // at its type arguments, which the declaration left to the spawn (checkServiceDecl, ast.instanceCrossings). An instance at the
