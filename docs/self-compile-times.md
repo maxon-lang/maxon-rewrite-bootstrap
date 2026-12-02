@@ -465,6 +465,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 6c47270e | Scheduler.quiesce and the built-ins gtQuiesce, gtIsComplete, awaitAny and schedMaxActiveWorkers, as maxon has them | 198576 | 3243 | 3167 | 3146 | 8168437 | 761.1 | 791.8 | eric-pc x64-windows | Cached +4.2% | 2192 |
 | 2026-12-02 | afa6165f | The scheduler's deadlock, maxon's exit 92: the last processor to go idle ends the program when nothing can run again | 198554 | 3202 | 3193 | 3187 | 8166965 | 761.6 | 795.2 | eric-pc x64-windows | C2 +3.5%, ms per 1000 lines +3.3% | 2210 |
 | 2026-12-02 | 70a3fab7 | A call that only grows a table keeps what is known of its keys, and Table.create() makes an empty table | 198912 | 2425 | 2416 | 2361 | 8180341 | 775.7 | 807.9 | desky x64-windows |  | 1620 |
+| 2026-12-02 | b8934c67 | An Option of a table's key is one word whose test is one compare, held by tests, and the test of a failed comparison is its opposite | 199009 | 2327 | 2397 | 2386 | 8178997 | 774.7 | 807.4 | desky x64-windows |  | 1656 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
