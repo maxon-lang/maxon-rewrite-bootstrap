@@ -68,8 +68,7 @@ jobs:
       - name: Build the compiler from the seed
         run: |
           mkdir -p bin
-          # -o is the seed's spelling of --output=, until the seeds are renewed past that change.
-          ./seed/minimaxon-arm64-macos build --hash-env self -o bin/minimaxon
+          ./seed/minimaxon-arm64-macos build --hash-env self --output=bin/minimaxon
       - name: Cross-build the compiler for arm64 Linux
         env:
           MINIMAXON_CACHE: "off"
@@ -90,8 +89,7 @@ jobs:
       - name: Build the compiler from the seed
         run: |
           mkdir -p bin
-          # -o is the seed's spelling of --output=, until the seeds are renewed past that change.
-          ./seed/minimaxon-arm64-macos build --hash-env self -o bin/minimaxon
+          ./seed/minimaxon-arm64-macos build --hash-env self --output=bin/minimaxon
       - name: Fuzz
         env:
           START: ${{ needs.prepare.outputs.start }}

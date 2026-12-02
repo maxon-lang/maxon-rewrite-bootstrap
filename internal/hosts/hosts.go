@@ -46,7 +46,9 @@ func Target() (string, error) {
 }
 
 // outputFlag names the executable a build writes, as maxon spells it, and olderOutputFlag is the spelling of a compiler built
-// before the change to it: a seed not yet renewed past that change, or C1 of an older revision.
+// of a revision before 65cd3b50, the seed or C1 of such a revision: the seeds of R7 and later read outputFlag, but selfab
+// builds a base revision with its own seed and C1, and so does the selftouch copy it makes of it, and the gate's
+// seed --from builds C1 with C0 of the revision it names.
 const (
 	outputFlag      = "--output="
 	olderOutputFlag = "-o"
