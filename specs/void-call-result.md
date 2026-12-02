@@ -337,6 +337,7 @@ error E2004: <fragment>:7:12: Function 'Set.insert' does not return a value
 ```
 
 <!-- test: error.string-void-mutator-in-value-position -->
+<!-- skip: language difference: a String is built by interpolation, so there is no String.append, of a temporary or of a place (README, Where it differs from Maxon: A String is built by interpolation) -->
 ⚠ THE CONTROL for `String`, and one whose refusal DOES NOT COME FROM AN ARM. `append` is
 `stdlib/String.maxon`'s, so this is the ORDINARY refusal every void call gets. ⭐ **That is why it names
 `String.append` where an arm would name a bare member**: an arm blames the member the author wrote, while

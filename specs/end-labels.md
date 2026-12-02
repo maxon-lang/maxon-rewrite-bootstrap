@@ -788,6 +788,7 @@ error E2081: <fragment>:11:11: Block label 'Box' is already the label of an encl
 ```
 
 <!-- test: error.a-reused-label-in-a-function-leaves-its-callers-unreported -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 The reuse is the only error: `remake` keeps its declared `mutable` result, so storing the result of `remake(source)` into the array is not refused beside it.
 ```maxon

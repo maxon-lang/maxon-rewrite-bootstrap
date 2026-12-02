@@ -47,6 +47,7 @@ error E2010: specs/lexer-parser-robustness/truncated-after-function-name.maxon:2
 ```
 
 <!-- test: truncated-mid-param-list -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
 ```maxon
 function main(
 ```
@@ -55,6 +56,7 @@ error E2010: specs/lexer-parser-robustness/truncated-mid-param-list.maxon:3:1: E
 ```
 
 <!-- test: truncated-after-param-name -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
 ```maxon
 function main(x
 ```
@@ -146,6 +148,7 @@ error E2010: specs/lexer-parser-robustness/truncated-after-dot.maxon:3:14: Expec
 ```
 
 <!-- test: truncated-after-open-paren -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
 ```maxon
 function main() returns ExitCode
 	let x = (
@@ -155,6 +158,7 @@ error E2004: specs/lexer-parser-robustness/truncated-after-open-paren.maxon:4:1:
 ```
 
 <!-- test: truncated-after-arg-comma -->
+<!-- skip: language difference: a syntax error has the parser's generic code where the parser stops, and parentheses a line leaves open end there, where maxon reads on across the line break (README, Where it differs from Maxon; Layout) -->
 ```maxon
 function main() returns ExitCode
 	let x = f(1,

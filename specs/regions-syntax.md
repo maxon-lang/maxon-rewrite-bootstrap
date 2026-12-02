@@ -283,6 +283,7 @@ error E2010: <fragment>:3:30: Expected 'a type' but got 'immutable'
 ```
 
 <!-- test: capability-word-on-a-value-type-result-refused -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 A result of a value type has no region either.
 
@@ -530,6 +531,7 @@ error E2010: <fragment>:12:19: Expected 'a type' but got 'mutable'
 ```
 
 <!-- test: isolated-alias-tuple-item-refused -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 An alias of an `isolated` record cannot be a tuple item either.
 
