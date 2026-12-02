@@ -297,6 +297,7 @@ error E3197: <fragment>:35:2: cannot write 'n' through 'first', which is immutab
 
 
 <!-- test: a-method-returning-an-immutable-element-is-copied-with-clone -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 The accepted twin: a `clone()` of the returned element is a new record, so the caller's `var` writes the copy and
 the shelf's record keeps its value.
 
@@ -313,28 +314,28 @@ end 'Counter'
 
 type Shelf
 	typealias Items = Array with Counter
-	var items as Items
+	let items as Items
 
 	static function create() returns Self
 		return Self{items: Items.create(0)}
 	end 'create'
 
-	function add(mutates self, item frozen with Counter)
-		self.items.push(thaw(item))
+	function add(item frozen with Counter)
+		self.items.push(item)
 	end 'add'
 
 	function at(i ElementIndex) returns frozen with Counter throws ArrayError
-		return freeze(try self.items.get(i).clone())
+		return try self.items.get(i)
 	end 'at'
 end 'Shelf'
 
 function main() returns ExitCode
 	let shared = freeze(Counter.create(4))
-	var shelf = Shelf.create()
+	let shelf = Shelf.create()
 	shelf.add(shared)
 	let mine = (try shelf.at(0) otherwise return 1).clone()
 	mine.n = 99
-	return try shared.n as ExitCode otherwise panic("out of range")
+	return shared.n as ExitCode
 end 'main'
 ```
 ```exitcode

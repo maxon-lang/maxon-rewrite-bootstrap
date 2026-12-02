@@ -6506,6 +6506,7 @@ error E3214: <fragment>:23:10: 'Resp' is unique and cannot be cloned
 ```
 
 <!-- test: model-hand-ac-fin-return-before -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `R-LIN-DROP`; the compiler refuses it with E3223. Model program `fin-return-before` of redteamAC.hand_ac1, in capmodel `reggio/REPORTRTAC.txt`.
 

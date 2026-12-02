@@ -4958,6 +4958,7 @@ linear-types.md: a-generic-type-with-a-finalizer-is-linear
 linear-types.md: a-handler-consumes-the-value-a-try-body-refilled
 linear-types.md: a-let-of-a-linear-value-moves-it
 linear-types.md: a-let-of-a-linear-value-moves-it-and-the-source-is-refused
+linear-types.md: a-linear-error-carries-its-value-to-the-handler @arm64-macos
 linear-types.md: a-linear-local-a-cond-moved-is-refused-after-it
 linear-types.md: a-linear-local-a-match-expression-moved-is-refused-after-it
 linear-types.md: a-linear-message-queued-when-the-service-shuts-down-is-consumed-by-the-service
@@ -5681,6 +5682,7 @@ model-linear.md: model-hand-ac-hb-iso-handler-consume-then-sender-consume
 model-linear.md: model-hand-ac-hb-iso-handler-names-shadow
 model-linear.md: model-hand-ac-hb-iso-handler-shadow-then-use
 model-linear.md: model-hand-ac-hb-iso-loop-refill
+model-linear.md: model-hand-ac-hb-iso-loop-refill-final @arm64-macos
 model-linear.md: model-hand-ac-hb-iso-var
 model-linear.md: model-hand-ac-hb-iso-var-twice
 model-linear.md: model-hand-ac-hb-iso-var-use-after
@@ -7858,6 +7860,7 @@ regions-modify.md: a-swap-out-of-an-isolated-field-is-assigned
 regions-modify.md: a-swap-out-of-an-isolated-field-is-returned
 regions-modify.md: call-with-an-isolated-argument-takes-values-and-answers-a-value-runs
 regions-modify.md: call-with-an-isolated-field-as-an-argument-takes-values-and-answers-a-value-runs
+regions-modify.md: declared-immutable-result-is-frozen-in-a-file-with-no-region-word @arm64-macos
 regions-modify.md: freeze-of-a-call-that-returns-its-temporary-argument-runs
 regions-modify.md: one-statement-open-takes-values-and-fresh-data
 regions-modify.md: one-statement-takes-two-one-call-opens-and-one-region-twice

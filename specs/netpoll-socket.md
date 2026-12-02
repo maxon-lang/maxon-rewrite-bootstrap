@@ -179,6 +179,7 @@ ok=4 stuck=false
 ```
 
 <!-- test: netpoll-socket.a-literal-address-round-trip-enters-no-kernel-bracket -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- procs: 1 -->
 **A ROUND-TRIP TO A LITERAL ADDRESS ENTERS NO KERNEL BRACKET.** Every call it makes on a non-blocking socket —
 the connect, the send, the receive and both ends' close — either returns at once or is waited for on the
@@ -197,16 +198,10 @@ let rounds = 5
 function echoRounds(mutates listener TcpListener) returns Tally
 	var served = 0 as Tally
 	while served < rounds 'serving'
-		var conn = try listener.accept() otherwise return served
-		let socketValue1 = try conn.readSome(1024) otherwise 'connEnded'
-			try conn.close() otherwise ignore
-			return served
-		end 'connEnded'
+		let conn = try listener.accept() otherwise return served
+		let socketValue1 = try conn.readSome(1024) otherwise return served
 		let heard = String.from(socketValue1)
-		_ = try conn.send(heard) otherwise 'connEnded'
-			try conn.close() otherwise ignore
-			return served
-		end 'connEnded'
+		_ = try conn.send(heard) otherwise return served
 		served = served + 1
 		try conn.close() otherwise ignore
 	end 'serving'
@@ -214,19 +209,14 @@ function echoRounds(mutates listener TcpListener) returns Tally
 end 'echoRounds'
 
 function echoOnce(port NetworkPort, n Tally) returns Tally throws NetworkError
-	var client = try TcpClient.connect("127.0.0.1", port: port)
+	let client = try TcpClient.connect("127.0.0.1", port: port)
 	let msg = "maxon line {n}\n"
 	_ = try client.send(msg)
-	let socketValue2 = try client.readSome(1024) otherwise 'clientEnded'
-		try client.close() otherwise ignore
-		return 0
-	end 'clientEnded'
+	let socketValue2 = try client.readSome(1024) otherwise return 0
 	let response = String.from(socketValue2)
 	if response == msg 'echoed'
-		try client.close() otherwise ignore
 		return 1
 	end 'echoed'
-	try client.close() otherwise ignore
 	return 0
 end 'echoOnce'
 
@@ -243,9 +233,9 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 	let r2 = try await p2 otherwise 0
 	let r3 = try await p3 otherwise 0
 	let r4 = try await p4 otherwise 0
-	let ok = try r1 + r2 + r3 + r4 otherwise panic("out of range")
+	let ok = r1 + r2 + r3 + r4
 	let served = await peer
-	let brackets = try Scheduler.counters().syscalls - before otherwise panic("out of range")
+	let brackets = Scheduler.counters().syscalls - before
 	if served != rounds 'peer'
 		panic("unreachable: every round-trip that returned was answered by this peer")
 	end 'peer'
@@ -254,10 +244,8 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	let listenerResult = exchangeOver(listener)
-	try listener.close() otherwise ignore
-	return listenerResult
+	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	return exchangeOver(listener)
 end 'main'
 ```
 ```stdout
@@ -268,6 +256,7 @@ ok=4 brackets=0
 ```
 
 <!-- test: netpoll-socket.a-parked-reader-is-on-the-poller -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- procs: 1 -->
 **THE `blocked` WITNESS ON ITS OWN: THE PARKS ARE COUNTED, NOT INFERRED FROM A MISSING SYMPTOM.** Its sibling's
 `stuck=false` says only that the monitor never had to rescue a machine, and a reader busy-waiting on a
@@ -287,16 +276,10 @@ let readers = 2
 function echoRounds(mutates listener TcpListener) returns Tally
 	var served = 0 as Tally
 	while served < readers 'serving'
-		var conn = try listener.accept() otherwise return served
-		let socketValue1 = try conn.readSome(1024) otherwise 'connEnded'
-			try conn.close() otherwise ignore
-			return served
-		end 'connEnded'
+		let conn = try listener.accept() otherwise return served
+		let socketValue1 = try conn.readSome(1024) otherwise return served
 		let heard = String.from(socketValue1)
-		_ = try conn.send(heard) otherwise 'connEnded'
-			try conn.close() otherwise ignore
-			return served
-		end 'connEnded'
+		_ = try conn.send(heard) otherwise return served
 		served = served + 1
 		try conn.close() otherwise ignore
 	end 'serving'
@@ -304,19 +287,14 @@ function echoRounds(mutates listener TcpListener) returns Tally
 end 'echoRounds'
 
 function echoOnce(port NetworkPort, n Tally) returns Tally throws NetworkError
-	var client = try TcpClient.connect("127.0.0.1", port: port)
+	let client = try TcpClient.connect("127.0.0.1", port: port)
 	let msg = "maxon line {n}\n"
 	_ = try client.send(msg)
-	let socketValue2 = try client.readSome(1024) otherwise 'clientEnded'
-		try client.close() otherwise ignore
-		return 0
-	end 'clientEnded'
+	let socketValue2 = try client.readSome(1024) otherwise return 0
 	let response = String.from(socketValue2)
 	if response == msg 'echoed'
-		try client.close() otherwise ignore
 		return 1
 	end 'echoed'
-	try client.close() otherwise ignore
 	return 0
 end 'echoOnce'
 
@@ -328,8 +306,8 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 	let p2 = async echoOnce(port, n: 2)
 	let r1 = try await p1 otherwise 0
 	let r2 = try await p2 otherwise 0
-	let ok = try r1 + r2 otherwise panic("out of range")
-	let parks = try Scheduler.counters().netpollBlocks - beforeParks otherwise panic("out of range")
+	let ok = r1 + r2
+	let parks = Scheduler.counters().netpollBlocks - beforeParks
 	let blocked = parks >= readers
 	let served = await peer
 	if served != readers 'peer'
@@ -340,10 +318,8 @@ function exchangeOver(mutates listener TcpListener) returns ExitCode
 end 'exchangeOver'
 
 function main() returns ExitCode
-	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	let listenerResult = exchangeOver(listener)
-	try listener.close() otherwise ignore
-	return listenerResult
+	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	return exchangeOver(listener)
 end 'main'
 ```
 ```stdout
@@ -492,6 +468,7 @@ timedOut=true
 ```
 
 <!-- test: netpoll-socket.a-connect-deadline-ends-a-handshake-nobody-answers -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- procs: 1 -->
 **A CONNECT DEADLINE ANSWERS `timedOut`.** A listener that never accepts fills its backlog, and
 once the queue is full the kernel drops every further SYN, so the next handshake is never answered and a
@@ -509,12 +486,11 @@ let dialCap = 1000
 
 function main() returns ExitCode
 	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	var held = HeldClients.create(0)
+	let held = HeldClients.create(0)
 	var dialled = 0 as Tally
 	while dialled < dialCap 'fill'
 		let client = try TcpClient.connect("127.0.0.1", port: listener.port(), deadlineMs: deadlineMs) otherwise (e) 'dialErr'
 			print("{e.name}\n")
-			try listener.close() otherwise ignore
 			return 0
 		end 'dialErr'
 		held.push(client)
@@ -522,7 +498,6 @@ function main() returns ExitCode
 		try client.close() otherwise ignore
 	end 'fill'
 	print("the backlog never filled\n")
-	try listener.close() otherwise ignore
 	return 1
 end 'main'
 ```

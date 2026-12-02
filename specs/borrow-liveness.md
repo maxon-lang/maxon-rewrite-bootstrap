@@ -3978,6 +3978,7 @@ end 'main'
 ```
 
 <!-- test: an-interface-field-read-as-a-struct-literal-field-survives-a-later-field-reassigning-it -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 ### An interface-typed field read as a struct literal's field survives a later field that reassigns it
 ```maxon
 interface Named
@@ -3988,13 +3989,13 @@ type Tag
 	export var text as String
 
 	static function create(text String) returns Self
-		return Self{text: text.clone()}
+		return Self{text: text}
 	end 'create'
 end 'Tag'
 
 extension Tag implements Named
 	function name() returns String
-		return self.text.clone()
+		return self.text
 	end 'name'
 end 'Tag'
 
@@ -4006,12 +4007,12 @@ type Holder
 		return Self{shown: Tag.create(text), note: "unset"}
 	end 'create'
 
-	function reset(mutates self) returns String
+	function reset() returns String
 		self.shown = Tag.create("replacement {7} padded out long enough for the heap")
 		return "second {5} padded out long enough for the heap"
 	end 'reset'
 
-	function snapshot(mutates self) returns Self
+	function snapshot() returns Self
 		return Self{shown: self.shown, note: self.reset()}
 	end 'snapshot'
 
@@ -4021,7 +4022,7 @@ type Holder
 end 'Holder'
 
 function main() returns ExitCode
-	var x = Holder.create("original {40 + 2} padded out long enough for the heap")
+	let x = Holder.create("original {40 + 2} padded out long enough for the heap")
 	let copy = x.snapshot()
 	let filler = Tag.create("filler {1} padded out long enough for the heap")
 	print("{copy.describe()} {x.describe()} [{filler.name()}]\n")

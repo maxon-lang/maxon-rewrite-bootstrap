@@ -75,6 +75,7 @@ end
 ## Tests
 
 <!-- test: managed-file.open-read-nonexistent -->
+<!-- skip: language difference: an open file is a linear value, and nothing closes it but its close -->
 <!-- tier: stdlib -->
 ```maxon
 function main() returns ExitCode

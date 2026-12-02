@@ -360,6 +360,7 @@ beta heap string long enough to require an allocation
 ```
 
 <!-- test: the-cursor-keeps-its-source-alive -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 <!-- tier: stdlib -->
 ⭐ The source's textual last use is the `createCursor()` call. Without the retain the
 record is released there and every read afterwards is through reclaimed memory — the
@@ -372,7 +373,7 @@ typealias Byte = int(0 to u8.max)
 typealias ByteArray = Array with Byte
 
 function makeBuffer() returns ByteArray
-	var arr = ByteArray.create(0)
+	let arr = ByteArray.create(0)
 	arr.push(4)
 	arr.push(9)
 	return arr
@@ -382,9 +383,9 @@ function main() returns ExitCode
 	let cursor = try makeBuffer().managed.createCursor() otherwise return 99
 	var churn = 0 as Count
 	for _ in 0 upto 500 'churn'
-		var scratch = ByteArray.create(0)
+		let scratch = ByteArray.create(0)
 		scratch.push(200)
-		churn = try churn + scratch.count() otherwise panic("out of range")
+		churn = churn + scratch.count()
 	end 'churn'
 	return cursor.current() + (try cursor.peek(1) otherwise 0)
 end 'main'

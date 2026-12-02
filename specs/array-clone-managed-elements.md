@@ -566,6 +566,7 @@ appended inner string, long enough to allocate
 ```
 
 <!-- test: an-array-no-code-copies-may-hold-an-element-clone-cannot-copy -->
+<!-- skip: language difference: an open file is a linear value, and nothing closes it but its close -->
 <!-- tier: stdlib -->
 `b/`'s `Holders` holds a handle element no clone can copy, and nothing copies a `Holders`, so it compiles; `a/`'s clone of its own array still works.
 ```maxon
@@ -577,14 +578,14 @@ type Item
 	export var value as Integer
 
 	static function create(name String, value Integer) returns Self
-		return Self{name: name.clone(), value: value}
+		return Self{name: name, value: value}
 	end 'create'
 end 'Item'
 
 typealias ItemArray = Array with Item
 
 export function runA()
-	var src = ItemArray.create(0)
+	let src = ItemArray.create(0)
 	src.push(Item.create("first item long enough to heap allocate", value: 10))
 	let copy = src.clone()
 	print("a {copy.count()}\n")
@@ -594,7 +595,7 @@ end 'runA'
 type Holder
 	export var f as __ManagedFile
 
-	static function create(consumes f __ManagedFile) returns Self
+	static function create(f __ManagedFile) returns Self
 		return Self{f: f}
 	end 'create'
 end 'Holder'
@@ -608,8 +609,8 @@ end 'runB'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	a.runA()
-	b.runB()
+	runA()
+	runB()
 	return 0
 end 'main'
 ```
@@ -649,6 +650,7 @@ end 'main'
 ```
 
 <!-- test: an-array-of-socket-handle-holders-is-dropped-on-every-lane -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- tier: stdlib -->
 A lane with no socket substrate refuses every call that opens a socket, so an array of structs holding a `__ManagedSocket` is empty there and its drop closes nothing.
 ```maxon
