@@ -264,7 +264,8 @@ function instantiateWith(p ast.Project, mutates ms ast.ModuleState, module diag.
 		let argName = ast.typeName(ms.types, reads: p.types, t: args[gi])
 		let ifaceName = ast.typeName(ms.types, reads: p.types, t: iface)
 		let mark = errs.count()
-		match consumes ast.conformanceSource(p, ms: ms, from: module, t: args[gi], iface: iface) 'source'
+		// A frozen value meets a bound by the conformance of the type it holds (check.requireConforms).
+		match consumes ast.conformanceSource(p, ms: ms, from: module, t: ast.contentType(ms.types, reads: p.types, t: args[gi]), iface: iface) 'source'
 			found(c) then witnesses.push(ast.Witness.make(slots[i].paramTy, ifaceTy: declared, module: c.module))
 			ambiguous(first, second) then pushInstanceError(p, module: module, site: site, code: diag.errAmbiguousConformance, message: ast.ambiguousConformanceText(p, from: module, typeName: argName, ifaceName: ifaceName, first: first, second: second), errs: errs)
 			absent then pushInstanceError(p, module: module, site: site, code: diag.errBoundNotMet, message: "'{argName}' must implement {ifaceName} for '{funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: origin)}', but {ast.describeModule(p, modID: module)}, which makes this call, sees no declaration that says so: declare 'extension {argName} implements {ifaceName}' in it or in a module it names", errs: errs)
@@ -378,9 +379,10 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 			end 'static'
 		end 'hook'
 		let boxed = ast.boxedTo(p.typings[ast.modIndex(module)], node: site)
-		let boxedTy = ast.substituteType(ms.types, reads: p.types, t: boxedSource(p, module: module, node: site), params: bindParams, args: bindArgs)
+		let boxedTy = ast.substituteType(ms.types, reads: p.types, t: boxedSource(p, ms: ms, module: module, node: site), params: bindParams, args: bindArgs)
 		if boxed != ast.noType and not standsForInterface(p, ms: ms, t: boxedTy) 'box'
-			requireBoxCrossing(p, ms: ms, module: module, site: site, iface: boxed, written: boxedSource(p, module: module, node: site), t: boxedTy, errs: errs)
+			requireBoxCrossing(p, ms: ms, module: module, site: site, iface: boxed, written: boxedSource(p, ms: ms, module: module, node: site), t: boxedTy, errs: errs)
+			if not requireFrozenLent(p, ms: ms, module: module, site: site, iface: boxed, bindParams: bindParams, bindArgs: bindArgs, errs: errs) then return false
 			if not noteTable(p, ms: ms, module: module, site: site, iface: boxed, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, found: found, errs: errs) 'deepTable'
 				return false
 			end 'deepTable'
@@ -540,9 +542,21 @@ function runsFunction(kind ast.CallKind) returns bool
 	end 'k'
 end 'runsFunction'
 
+// requireFrozenLent refuses a frozen value that an instance of generic code puts in an interface value that owns it, where
+// its type parameter stands for a frozen value: the box would share the frozen value, which only a let parameter that is lent
+// its contents does here (check.boxInto). It is false after it refused one.
+function requireFrozenLent(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, iface ast.TypeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList) returns bool
+	let applied = ast.substituteType(ms.types, reads: p.types, t: exprType(p, module: module, node: site), params: bindParams, args: bindArgs)
+	if ast.typeKind(ms.types, reads: p.types, t: applied) != ast.TypeKind.builtinFrozen or not isConsumed(p, module: module, node: site) then return true
+	let wanted = ast.substituteType(ms.types, reads: p.types, t: iface, params: bindParams, args: bindArgs)
+	let ifaceName = ast.typeName(ms.types, reads: p.types, t: wanted)
+	pushInstanceError(p, module: module, site: site, code: diag.errUnsupportedFeature, message: "Unsupported: a frozen value put in a '{ifaceName}' value that owns it, which would share the frozen value through its table: lend it to a let parameter of '{ifaceName}', which reads its contents, or put an owned copy in it: 'thaw(...)'", errs: errs)
+	return false
+end 'requireFrozenLent'
+
 // noteTable notes the instances that the methods of the table of a value boxed at site run.
 function noteTable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, iface ast.TypeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
-	let src = boxedSource(p, module: module, node: site)
+	let src = boxedSource(p, ms: ms, module: module, node: site)
 	var methods = ast.FuncIDList.create(0)
 	match consumes witnessTable(p, ms: ms, module: module, site: site, src: src, iface: iface, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs) 'table'
 		some(t) then methods = t.methods

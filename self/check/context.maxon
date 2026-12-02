@@ -852,7 +852,7 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return true
 	end 'floatCase'
 	if dk == ast.TypeKind.interfaceTy and sk != ast.TypeKind.interfaceTy 'interface'
-		return boxInto(c, p: p, ms: ms, node: node, at: at, src: src, iface: target, wrong: wrong, errs: errs)
+		return boxInto(c, p: p, ms: ms, node: node, at: at, src: src, iface: target, wrong: wrong, lent: false, errs: errs)
 	end 'interface'
 	if takesOwnerAsHandle(p, ms: ms, src: src, target: target) 'owner'
 		return ownerIntoHandle(c, p: p, ms: ms, node: node, at: at, src: src, target: target, wrong: wrong, errs: errs)

@@ -596,6 +596,17 @@ function requireConforms(mutates c Checker, p ast.Project, mutates ms ast.Module
 		end 'lacks'
 		return
 	end 'structural'
+	if isFrozenType(p, ms: ms, t: arg) 'frozen'
+		// A frozen value meets the bounds that the type it holds meets, as maxon's immutable data keeps its type: a call
+		// through the bound runs that type's method on the contents (ir.resolveTarget), which only reads them.
+		let why = frozenRefusal(p, ms: ms, iface: iface)
+		if why != "" 'mutating'
+			checkFail(c.modID, off: off, code: diag.errBoundNotMet, msg: "'{argName}' must be {ifaceName} for '{paramName}', and a frozen value meets it only where a call through the bound reads its contents, but {why}, and the contents of a frozen value are immutable and shared: pass an owned value, 'thaw(...)', or bound the parameter by an interface whose requirements read their receiver", errs: errs)
+			return
+		end 'mutating'
+		requireConforms(c, p: p, ms: ms, off: off, arg: ast.contentType(ms.types, reads: p.types, t: arg), iface: iface, param: param, inFn: inFn, errs: errs)
+		return
+	end 'frozen'
 	if typeHasKind(p, ms: ms, t: arg, kind: ast.TypeKind.interfaceTy) 'interfaceValue'
 		// A value of an interface meets a bound of that interface: a call through the bound runs the method of the value it
 		// holds, through its table. Of another interface, even one it extends, it has no table.

@@ -6420,7 +6420,17 @@ message (see "Frozen values and the engine under services in the IR"), which a p
   where `frozen with T` is wanted, or the reverse, is `E3005`, whose `fix` writes `freeze(...)`, or `thaw(...)` when the
   contents can be copied. A
   place's path gains a step into the contents (`self/check/paths.maxon`), and every rule about places, borrows and exclusivity applies
-  to it as it does to a field. `clone()` of a frozen value, and of anything that holds one, is a
+  to it as it does to a field.
+  A frozen value keeps the conformances of the type it holds, as maxon's `immutable` data keeps its type: passed to a
+  `let` parameter of an interface that `T` implements, it is lent its contents in a box of the caller's frame with `T`'s
+  table (a `mutates` or `consumes` parameter is `E3197`, and a box that would own it, a binding, a field or a `return`
+  of the interface, is `E2015`, since the table runs `T`'s methods on the contents and has no entry that shares the
+  frozen value); and as a type argument, `frozen with T` meets a bound that `T` meets, by `T`'s conformance, where a call
+  through the bound runs `T`'s method on the contents, so a `Map` takes frozen keys (`[freeze(b"ab".clone()): 1]`). A
+  generic body is checked once, so that bound is met only where every requirement of the interface reads its receiver
+  (`let self`), is not static, gives no `Self` and takes `Self` only as a `let` parameter, whose contents the method is
+  lent: a bound with a `mutates self` requirement is `E3017` for a frozen value, where maxon refuses the write in the
+  body (`E3207`). `clone()` of a frozen value, and of anything that holds one, is a
   `share`: the copy is another owner of the same value, never a new value; `thaw` is how to get a mutable copy of the
   contents. There is **one count per frozen value**, however many objects it holds. A frozen value is built from a value
   that was owned (a tree) and given up by `freeze`, so what it holds is either part of that tree or a counted value that

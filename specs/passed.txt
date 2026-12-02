@@ -4329,6 +4329,7 @@ immutable-constants.md: a-frozen-fresh-key-is-inserted-into-a-map-and-a-set
 immutable-constants.md: a-frozen-union-holding-a-record-is-accepted-by-an-immutable-parameter
 immutable-constants.md: a-lookup-with-an-immutable-key-and-a-fresh-fallback-is-written
 immutable-constants.md: a-map-get-result-takes-its-capability-from-the-value-slot-only
+immutable-constants.md: a-map-literal-key-is-accepted-once-it-is-frozen @arm64-macos
 immutable-constants.md: a-map-of-text-keys-is-built-from-a-dictionary-literal
 immutable-constants.md: a-map-of-values-is-built-from-a-dictionary-literal
 immutable-constants.md: a-match-expression-with-a-panic-arm-returns-a-declared-immutable-result
@@ -7728,10 +7729,12 @@ regions-byref-types.md: a-wide-variable-at-a-narrower-mutable-parameter-is-refus
 regions-convert.md: conformer-writing-receiver-needs-mutable-self
 regions-convert.md: mutable-function-alias-declared-in-an-extension-is-called-with-two-arguments
 regions-convert.md: mutable-function-type-accepts-writer
+regions-everywhere.md: a-conformer-returning-its-receiver-field-hands-back-readable-data-through-an-interface @arm64-macos
 regions-everywhere.md: a-function-value-keeping-its-parameter-in-a-container-converts-to-a-function-type-that-declares-it
 regions-everywhere.md: a-function-value-returning-a-clone-of-its-parameter-converts-to-a-plain-function-type
 regions-everywhere.md: a-function-value-throwing-a-clone-of-its-parameter-converts-to-a-plain-function-type
 regions-everywhere.md: a-result-through-a-writable-interface-value-is-writable
+regions-everywhere.md: a-result-through-an-interface-over-frozen-data-can-be-read @arm64-macos
 regions-everywhere.md: a-var-written-through-and-passed-to-a-reading-function-is-accepted
 regions-everywhere.md: a-write-through-a-let-bound-to-ordinary-data-is-legal
 regions-everywhere.md: error.self-referential-tuple-alias-in-a-file-that-spells-async

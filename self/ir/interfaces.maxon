@@ -29,7 +29,8 @@ end 'standsForInterface'
 // does not see, or sees twice, which the verify stage reports first wherever the type is known there.
 export function witnessTable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, src ast.TypeID, iface ast.TypeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates errs diag.ErrorList) returns table.Option with WitnessTable
 	let applied = ast.substituteType(ms.types, reads: p.types, t: src, params: bindParams, args: bindArgs)
-	let concrete = tableConcrete(p, ms: ms, t: applied)
+	// A frozen value is boxed with the table of the type it holds, whose contents the box is lent (lowerBoxed).
+	let concrete = tableConcrete(p, ms: ms, t: ast.contentType(ms.types, reads: p.types, t: applied))
 	let wanted = ast.substituteType(ms.types, reads: p.types, t: iface, params: bindParams, args: bindArgs)
 	if ast.isInterfaceHandle(ms.types, reads: p.types, t: wanted) 'handle'
 		return handleTable(p, ms: ms, module: module, site: site, concrete: concrete, wanted: wanted, errs: errs)
@@ -145,10 +146,20 @@ end 'checkedTable'
 // or a receiver, so its box goes in the frame and owns nothing: a managed value, a place or a temporary, is lent, its owner
 // keeping it, and a scalar is copied in. A borrow cannot outlive the call it is lent to, and the frame outlives the call.
 function lowerBoxed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, v Reg, ty ast.TypeID, iface ast.TypeID) returns Reg
-	let table = tableOfBox(l, p: p, ms: ms, e: e, src: ty, iface: iface)
+	let table = tableOfBox(l, p: p, ms: ms, e: e, src: ast.contentType(ms.types, reads: p.types, t: ty), iface: iface)
 	let consumed = isConsumed(p, module: l.module, node: e)
 	var value = v
 	if owning(regKind(l, v: v)) then value = settle(l, p: p, ms: ms, e: e, v: v, ty: ty, consumed: consumed)
+	let applied = applyType(l, p: p, ms: ms, t: ty)
+	if ast.typeKind(ms.types, reads: p.types, t: applied) == ast.TypeKind.builtinFrozen 'frozen'
+		// A frozen value is lent to a let parameter (check.boxInto): the box in the frame holds its contents.
+		if consumed then panic("lower: a frozen value was boxed to be owned (check.boxInto, requireFrozenLent)")
+		let lent = contentsLent(l, p: p, ms: ms, e: e, v: value, have: applied, want: ast.noType)
+		let lentBox = newReg(l, kind: IrKind.kindManaged)
+		let instr = l.b.frameBox(lentBox, t: table, src: lent)
+		emit(l, i: instr)
+		return lentBox
+	end 'frozen'
 	if consumed then return boxInFlight(l, p: p, ms: ms, table: table, value: value, ty: ty, iface: iface)
 	let box = newReg(l, kind: IrKind.kindManaged)
 	let instr = l.b.frameBox(box, t: table, src: value)

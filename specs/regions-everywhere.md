@@ -217,7 +217,7 @@ end 'first'
 
 function main() returns ExitCode
 	let bag = freeze(Bag.create())
-	return first(bag).size() as ExitCode
+	return try first(bag).size() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -478,7 +478,7 @@ end 'through'
 function main() returns ExitCode
 	let shelf = freeze(Shelf.create())
 	let p = through(shelf)
-	return p.n as ExitCode
+	return try p.n as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

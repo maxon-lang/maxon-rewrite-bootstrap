@@ -8,11 +8,12 @@ export function exprType(p ast.Project, module diag.ModuleID, node ast.NodeID) r
 end 'exprType'
 
 // boxedSource is the type of the value that an expression puts in an interface value: its own, or the handle that an owner
-// of a service lends where a handle is expected (ast.Typing.ownerHandles).
-export function boxedSource(p ast.Project, module diag.ModuleID, node ast.NodeID) returns ast.TypeID
+// of a service lends where a handle is expected (ast.Typing.ownerHandles), or what a frozen value holds, whose contents it
+// lends to a let parameter (check.boxInto).
+export function boxedSource(p ast.Project, ms ast.ModuleState, module diag.ModuleID, node ast.NodeID) returns ast.TypeID
 	let lent = p.typings[ast.modIndex(module)].ownerHandles.getOr(node as Count, fallback: ast.noType)
 	if lent != ast.noType then return lent
-	return exprType(p, module: module, node: node)
+	return ast.contentType(ms.types, reads: p.types, t: exprType(p, module: module, node: node))
 end 'boxedSource'
 
 // isConsumed is whether the ownership pass found the expression consuming its value.

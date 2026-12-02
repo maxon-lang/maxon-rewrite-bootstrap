@@ -351,7 +351,8 @@ values", "Services"); these are the decisions behind them.
   be moved (assignment, `mutates`, `consumes`, a method receiver, exclusivity, a borrow held across a call) already
   answers for it: a path that crosses a frozen step is immutable, and nothing moves out of it. Reading through a frozen
   value is implicit where it only borrows: a field, a subscript, a method that takes `let self`, a match subject, an
-  interpolation, and an argument for a `let` parameter of the type it holds.
+  interpolation, and an argument for a `let` parameter of the type it holds or of an interface that type implements; as a
+  type argument it meets the bounds of the type it holds whose requirements only read the receiver.
 - **`clone()` is `share`, and `thaw` is the copy of the contents.** `clone()` keeps the type, as it does everywhere, and a
   frozen value is immutable, so its copy is another owner of the same value at the cost of a count. That is also what
   keeps generic code uniform: `x.clone()` of a `T` means one thing whatever `T` is instantiated with. `thaw(f)` is the

@@ -291,6 +291,8 @@ function lowerConverted(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	// A frozen value given to a let parameter of the type it holds lends its contents.
 	let have = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e))
 	let want = applyType(l, p: p, ms: ms, t: target)
+	// One lent to a let parameter of an interface is boxed with its contents already (lowerBoxed).
+	if ast.boxedTo(p.typings[l.mi], node: e) != ast.noType then return lowered
 	let v = contentsLent(l, p: p, ms: ms, e: e, v: lowered, have: have, want: want)
 	// An array given to a let parameter of a view of its elements lends a view of the whole array.
 	if ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: have, want: want) 'view'
@@ -722,7 +724,10 @@ function lowerOperatorCall(mutates l Lowerer, p ast.Project, mutates ms ast.Modu
 	let ordering = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy
 	let ordered = info.ordered.clone()
 	let c = CallSite.make(e, info: info.clone(), receiver: ast.binaryExprL(p.modules[l.mi].tree, id: e), ordered: ordered)
-	let result = operatorCallResult(l, p: p, ms: ms, c: c, left: left)
+	// A frozen left operand lends its contents, as the receiver of a call does (lowerRead).
+	let leftTy = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.receiver))
+	let lentLeft = contentsLent(l, p: p, ms: ms, e: c.receiver, v: left, have: leftTy, want: ast.contentType(ms.types, reads: p.types, t: leftTy))
+	let result = operatorCallResult(l, p: p, ms: ms, c: c, left: lentLeft)
 	if op == "==" then return result
 	if op == "!=" 'notEqual'
 		let zero = konst(l, value: 0 as Word)
@@ -1049,8 +1054,13 @@ end 'pushOrderedArgs'
 // parameter's type, and, where the parameter consumes it, a value held in place in a box of its own, since the callee owns
 // what it consumes past the caller's frame (a coroutine's, a behaviour's).
 function argValue(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, index Count) returns Reg
-	let v = lowerConverted(l, p: p, ms: ms, e: c.ordered[index], target: c.info.paramSpecs[index].ty)
+	var v = lowerConverted(l, p: p, ms: ms, e: c.ordered[index], target: c.info.paramSpecs[index].ty)
 	let t = exprRefType(l, p: p, ms: ms, e: ExprRef.make(l.module, node: c.ordered[index]))
+	if takesSelfThroughBound(p, ms: ms, c: c, index: index) 'contents'
+		// The method of the type a frozen value holds takes its contents where the requirement takes 'Self'.
+		let applied = applyType(l, p: p, ms: ms, t: t)
+		v = contentsLent(l, p: p, ms: ms, e: c.ordered[index], v: v, have: applied, want: ast.contentType(ms.types, reads: p.types, t: applied))
+	end 'contents'
 	if c.info.paramSpecs[index].conv != ast.Convention.convConsumes then return v
 	return match held(l, p: p, ms: ms, t: t) 'holding'
 		heldAddress(words) gives consumedBox(l, p: p, ms: ms, v: v, words: words, t: t)
@@ -1061,6 +1071,15 @@ function argValue(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 		heldPacked gives panic("ir: a variable that holds words of its own or a byte of a buffer")
 	end 'holding'
 end 'argValue'
+
+// takesSelfThroughBound is whether the argument at index of a call through a bound goes to a let parameter that the
+// requirement declares of the type 'Self', which the method of a frozen value's type takes the contents for, as its receiver.
+function takesSelfThroughBound(p ast.Project, ms ast.ModuleState, c CallSite, index Count) returns bool
+	if c.info.kind != ast.CallKind.callBound or c.info.paramSpecs[index].conv != ast.Convention.convLet then return false
+	let sig = c.info.method
+	let selfParam = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).ownerTy)).selfParam
+	return selfParam != ast.noType and index < ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.count() and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params[index].ty == selfParam
+end 'takesSelfThroughBound'
 
 // consumedBox is a box of the words words at v, a value of the type t held in place that a callee consumes.
 function consumedBox(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, v Reg, words Count, t ast.TypeID) returns Reg
