@@ -831,6 +831,12 @@ type Parser
 		if t.kind != TokenKind.name and inTokenSet(keywords, kind: t.kind) then nameWords.push(t.start)
 	end 'nameWord'
 
+	// readsName refuses a `Self` read as an operand that no `.` follows, as maxon does: there `Self` alone is the type, which
+	// only a struct literal's `{` or a member's `.` continues, so a parameter named `Self` is never read either.
+	function readsName(mutates self, t Token) throws SyntaxError
+		if t.kind == TokenKind.kw_Self and not self.at(TokenKind.dot) then throw self.expected("'\{'")
+	end 'readsName'
+
 	// initializes is declares for a module-level or static let, whose initializer is parsed next.
 	function initializes(mutates self, t Token) throws SyntaxError
 		try self.declares(t)

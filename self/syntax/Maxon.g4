@@ -738,11 +738,12 @@ charLit
 // 'export' is a name only as the start of a qualified name, where it is the root module, and 'int' only as the head of
 // one, where it names the type of an integer's static functions. A function or a parameter named by a keyword is read
 // through it, but a keyword that starts an expression or a statement keeps that meaning at the start of an operand, and
-// `end` is never read: a reader of the line could not tell it from the end of a block.
+// `end` is never read: a reader of the line could not tell it from the end of a block. `Self` is the type, read only before
+// the `.` of a member, as maxon reads it (readsName).
 nameExpr
     : name=(Name | 'Self' | 'export' | 'int' | Keyword | ~'true' | ~'false' | ~'self' | ~'panic' | ~'match' | ~'function' | ~'sizeof' | ~'countof'
       | ~'not' | ~'async' | ~'await' | ~'try' | ~'let' | ~'var' | ~'if' | ~'while' | ~'for' | ~'parallel' | ~'throw'
-      | ~'return' | ~'break' | ~'continue' | ~'_' | ~'end')
+      | ~'return' | ~'break' | ~'continue' | ~'_' | ~'end'){readsName}
     ;
 
 @ast::NameExpr {
