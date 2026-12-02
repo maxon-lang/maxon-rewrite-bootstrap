@@ -1470,7 +1470,7 @@ function uniqueBoundRequirement(mutates c Checker, p ast.Project, ms ast.ModuleS
 	var req = ast.Requirement.make(ast.noType, sig: ast.noFunc, bindings: ast.TypeIDList.create(0))
 	var firstStatic = ast.Requirement.make(ast.noType, sig: ast.noFunc, bindings: ast.TypeIDList.create(0))
 	for i in 0 upto bounds.count() 'candidates'
-		let named = instanceRequirementsNamed(p, ms: ms, iface: bounds[i], name: name, firstStatic: firstStatic)
+		let named = requirementsTaking(p, ms: ms, named: instanceRequirementsNamed(p, ms: ms, iface: bounds[i], name: name, firstStatic: firstStatic), node: node)
 		if named.count() > 1 'inheritedTwice'
 			failAt(c, p: p, ms: ms, node: node, code: diag.errAmbiguousBound, msg: "'{name}' taking {ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named[0].sig).params.count()} argument(s) is provided by both {requirementText(p, ms: ms, req: named[0])} and {requirementText(p, ms: ms, req: named[1])} through the constraints on type parameter '{nameOfType(p, ms: ms, t: param)}' — a witness dispatch binds ONE table slot, and these are two, so there is nothing to choose by. Rename one requirement, or drop one of the constraints", errs: errs)
 			return req

@@ -415,6 +415,22 @@ function requirementsNamed(p ast.Project, ms ast.ModuleState, iface ast.TypeID, 
 	return out
 end 'requirementsNamed'
 
+// requirementsTaking are those of named, the requirements of one name that an interface and the interfaces it extends
+// declare, that take as many arguments as the call at node passes, as maxon picks among them: `Base.label()` beside
+// `Derived.label(width)` are two requirements, and the count of arguments tells them apart. Where one name is required once,
+// or none takes that many, they are named, left for the arity check or the refusal of two requirements of one name.
+function requirementsTaking(p ast.Project, ms ast.ModuleState, named ast.RequirementList, node ast.NodeID) returns ast.RequirementList
+	if named.count() <= 1 then return named.clone()
+	var argCount = 1 as Count
+	if ms.tree().kindOf(node) == ast.NodeKind.callExpr then argCount = ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: node))
+	var out = ast.RequirementList.create(0)
+	for i in 0 upto named.count() 'each'
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named[i].sig).params.count() == argCount then out.push(named[i].clone())
+	end 'each'
+	if out.count() == 0 then return named.clone()
+	return out
+end 'requirementsTaking'
+
 // requirementText is a requirement as maxon names it beside another: its interface and its signature.
 function requirementText(p ast.Project, ms ast.ModuleState, req ast.Requirement) returns String
 	let f = req.sig

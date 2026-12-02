@@ -5135,8 +5135,9 @@ end 'wrap'
 - **Inheritance.** `interface Derived extends Base, Other` (before or after its `uses`) has the requirements of the
   interfaces it extends besides its own: a type that implements `Derived` provides them all (a missing one is listed
   `(from Base)` in `E3016`), and meets a bound of `Base`, as does a type parameter bounded by `Derived`, whose calls
-  reach `Base`'s methods. An interface that requires again a method of one it extends makes a call of it through a
-  bound `E3114`. A chain that comes back to the interface is `E3091`. A `Base` with associated types gives `Derived` each
+  reach `Base`'s methods. An interface that requires again a method of one it extends has two requirements of the name: a call of it through a
+  bound or a value of the interface means the one that takes as many arguments as it passes, as maxon picks it, and is
+  `E3114` where both take that many. A chain that comes back to the interface is `E3091`. A `Base` with associated types gives `Derived` each
   one whose name `Derived` does not declare, after its own, so `interface BiCursor extends Cursor` has `Cursor`'s
   `Element` and `implements BiCursor with Pos` binds it; one that `Derived` declares binds `Base`'s of its name, as maxon
   binds them (`ast.inheritedBindings`). The parents are declared before anything in the module names the interface

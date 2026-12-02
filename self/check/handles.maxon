@@ -166,7 +166,7 @@ end 'messageDisagreement'
 function callInterfaceSend(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, handle ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	let iface = ast.serviceState(ms.types, reads: p.types, t: handle)
 	let ifaceName = nameOfType(p, ms: ms, t: iface)
-	let named = requirementsNamed(p, ms: ms, iface: iface, name: name)
+	let named = requirementsTaking(p, ms: ms, named: requirementsNamed(p, ms: ms, iface: iface, name: name), node: call)
 	if named.count() == 0 'notRequired'
 		failAt(c, p: p, ms: ms, node: call, code: diag.errNotAMessage, msg: "'{ifaceName}' requires no '{name}': a send through '{ifaceName}.handle' reaches the requirements of '{ifaceName}', each a message of every service behind it", errs: errs)
 		return ast.noType

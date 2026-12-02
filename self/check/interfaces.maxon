@@ -296,7 +296,7 @@ end 'checkRecoveryCast'
 // instance at the interface value's type reaches the requirements through the table.
 function witnessCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, iface ast.TypeID, receiver ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	let ifaceName = nameOfType(p, ms: ms, t: iface)
-	let named = requirementsNamed(p, ms: ms, iface: iface, name: name)
+	let named = requirementsTaking(p, ms: ms, named: requirementsNamed(p, ms: ms, iface: iface, name: name), node: call)
 	if named.count() == 0 'notRequired'
 		let have = oneType(iface)
 		let mark = errs.count()
