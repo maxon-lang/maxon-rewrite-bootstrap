@@ -10667,6 +10667,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: error.an-ambiguous-bare-arm-over-a-merged-reply-error-is-refused -->
+<!-- skip: language difference: a try block's handler names one error, not the combined error of several -->
 <!-- positions: moved -->
 Merging the send's error with the handler's into one dispatch table can collide on a bare case name: `Halt`
 declares a `serviceStopped` of its own, so `serviceStopped` in the `match` names both

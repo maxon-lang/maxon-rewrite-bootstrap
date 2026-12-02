@@ -8154,8 +8154,9 @@ their rule).
 - Errors (see "Errors of the program"): a `try` block's handler names
   one error, not the combined error of several (refused with `E3059`), with one exception, as maxon's: the handler of a
   `try` expression over one awaited send of a message whose reply throws an enum, `try await h.divide(10, by: 0) otherwise (e)`,
-  binds the merged error, an enum of the reply's cases and then `SendError`'s `serviceStopped` where they lack it, which a
-  `match` takes by the cases' names (a send through an interface handle or of a kind with a policy is not merged yet). It has no terminal `otherwise panic(...)` or
+  binds the merged error, an enum of the reply's cases and then `SendError`'s `serviceStopped`, which a
+  `match` takes by the cases' names; a reply enum that has a `serviceStopped` of its own is not merged, since maxon refuses
+  the bare name of two cases (`E3085`), so its handler names one error (`E3059`) (a send through an interface handle or of a kind with a policy is not merged yet). It has no terminal `otherwise panic(...)` or
   `otherwise throws ...` form; there is no block handler `otherwise (e) 'label'` on a `try` expression
   inside brackets and no `default throws` in a match. Maxon's `E3168` (a `throws` that nothing throws) is not raised, so a sharper range analysis never breaks a program, but a `try` that covers nothing that can fail is `E3944` (see "Checked arithmetic"). A `try` covers every
   operation of its expression, not one call, and a condition that rules a failure out is a proof the compiler checks

@@ -1640,7 +1640,8 @@ end 'handlerError'
 
 // mergedAwaitError is the error that the handler of the try expression s binds where s covers one awaited send of a message
 // whose reply fails with an enum, and errors are the send's SendError and that enum: their merged error, as maxon's, an enum
-// of the reply's cases and then serviceStopped where they lack it, whose cases the handler matches by their names. The send
+// of the reply's cases and then serviceStopped, whose cases the handler matches by their names; a reply enum with a
+// serviceStopped of its own is not merged. The send
 // that stops gives its case (typing.mergedStops); the await's failures keep their indexes. It is noType for any other handler,
 // which names one error.
 function mergedAwaitError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, errors ast.TypeIDList) returns ast.TypeID
@@ -1663,15 +1664,16 @@ function mergedAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		return ast.noType
 	end 'notEnum'
 	let own = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reply)).cases.clone()
+	// A reply's own serviceStopped would be one bare name for two cases, which maxon refuses (E3085): the handler names one error.
+	for i in 0 upto own.count() 'shared'
+		if own[i].name == ast.serviceStoppedCaseName then return ast.noType
+	end 'shared'
 	var e = ast.TypeEntry.make(ast.TypeKind.enumTy, name: "{nameOfType(p, ms: ms, t: p.builtins.sendErrorTy)} or {nameOfType(p, ms: ms, t: reply)}")
 	for i in 0 upto own.count() 'cases'
 		e.cases.push(ast.CaseInfo.make(own[i].name.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
 	end 'cases'
-	var stopped = own.count()
-	match consumes e.findCase(ast.serviceStoppedCaseName) 'found'
-		some(at) then stopped = at
-		none then e.cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
-	end 'found'
+	let stopped = own.count()
+	e.cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
 	e.conforms.push(p.builtins.errorTy)
 	e.hasDecl = true
 	e.decl = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reply)).decl.clone()
