@@ -25,12 +25,17 @@ function rewriteFileBuffers(mutates lines SourceLines)
 	end 'lines'
 end 'rewriteFileBuffers'
 
-// fileCallLabels are the labels of the parameters after the first of the methods of __ManagedFile that maxon's code gives by
-// their place, which only a built-in's parameter may be given by here: `readAppending(managed, most)` is
-// `readAppending(managed, most: most)`.
+// fileCallLabels are the labels of the parameters after the first of the methods of __ManagedFile and __ManagedSocket that
+// maxon's code gives by their place, which only a built-in's parameter may be given by here: `readAppending(managed, most)` is
+// `readAppending(managed, most: most)`, and `tcpConnect(host, 80)` is `tcpConnect(host, port: 80)`.
 function fileCallLabels(method String) returns StringArray
 	var labels = StringArray.create(0)
 	if method == "readAppending" then labels.push("most")
+	if method == "tcpConnect" 'connect'
+		labels.push("port")
+		labels.push("milliseconds")
+	end 'connect'
+	if method == "bindListener" then labels.push("port")
 	return labels
 end 'fileCallLabels'
 

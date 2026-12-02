@@ -64,13 +64,14 @@ discarded — and with a payload-carrying error it would leak the box (`exit 101
 ```maxon
 function main() returns ExitCode
 	let host = "no-such-host-xyz-98765.invalid"
-	try __ManagedSocket.tcpConnect(host.toByteArray().managed, port: 80) otherwise (e) 'connErr'
+	var discardedSocket = try __ManagedSocket.tcpConnect(host.toByteArray().managed, port: 80) otherwise (e) 'connErr'
 		match e 'check'
 			resolveFailed then print("resolve failed")
 			default panic("unreachable: tcpConnect reports only resolveFailed or connectFailed")
 		end 'check'
 		return 42
 	end 'connErr'
+	try discardedSocket.close() otherwise ignore
 	return 0
 end 'main'
 ```
@@ -89,13 +90,14 @@ discarded — and with a payload-carrying error it would leak the box (`exit 101
 ```maxon
 function main() returns ExitCode
 	let host = "192.0.2.1"
-	try __ManagedSocket.tcpConnect(host.toByteArray().managed, port: 1) otherwise (e) 'connErr'
+	var discardedSocket = try __ManagedSocket.tcpConnect(host.toByteArray().managed, port: 1) otherwise (e) 'connErr'
 		match e 'check'
 			connectFailed then print("connect failed")
 			default panic("unreachable: tcpConnect reports only resolveFailed or connectFailed")
 		end 'check'
 		return 42
 	end 'connErr'
+	try discardedSocket.close() otherwise ignore
 	return 0
 end 'main'
 ```

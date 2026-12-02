@@ -3122,25 +3122,24 @@ tls13 server, tls12 client: client[connect: peerAlert(protocolVersion)] server[r
 ```
 
 <!-- test: tls-stream.a-listener-survives-a-failed-handshake -->
-<!-- skip: minimaxon does not parse the converted source: Expected an indented line but got 'try' -->
 A handshake that fails ends that `accept` with the error and nothing else: the listener takes the next client, in TLS 1.3 and in TLS 1.2.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -3189,7 +3188,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedClient(rootHex String) returns TlsClientOptions
-	let options = TlsClientOptions.create()
+	var options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(rootHex)]) otherwise panic("the case's root was refused")
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
@@ -3197,7 +3196,7 @@ function trustedClient(rootHex String) returns TlsClientOptions
 end 'trustedClient'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	let options = TlsServerOptions.create(identity)
+	var options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -3213,56 +3212,62 @@ let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502
 function acceptTwice(mutates listener TlsListener) returns String
 	var report = ""
 	for attempt in 1 to 2 'eachAttempt'
-		let stream = try listener.accept() otherwise (error) 'refused'
-			report.append("[accept {attempt}: {describe(error)}]")
+		var stream = try listener.accept() otherwise (error) 'refused'
+			report = "{report}[accept {attempt}: {describe(error)}]"
 			continue
 		end 'refused'
 		let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
-			report.append("[recv {attempt}: {readFault(error)}]")
+			report = "{report}[recv {attempt}: {readFault(error)}]"
+			stream.close()
 			continue
 		end 'unheard'
 		let heard = String.from(heardBytes)
-		report.append("[served {attempt}: {heard}]")
-		try stream.close() otherwise ignore
+		report = "{report}[served {attempt}: {heard}]"
+		stream.close()
 	end 'eachAttempt'
 	return report
 end 'acceptTwice'
 
 function failure(options TlsClientOptions, port NetworkPort) returns TlsError
 	var discardedSocket = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
-	try discardedSocket.close() otherwise ignore
 		return error
 	end 'refused'
+	discardedSocket.close()
 	panic("failure: the connection was expected to be refused")
 end 'failure'
 
 function main() returns ExitCode
 	for protocol in TlsProtocol.allCases 'eachProtocol'
-		let listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
+		var listener = try TlsListener.bind("127.0.0.1", port: 0, options: trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))) otherwise return 1
 		let port = listener.port()
 		let peer = async acceptTwice(listener)
-		let wrongRoot = trustedClient(otherRootHex)
+		var wrongRoot = trustedClient(otherRootHex)
 		try wrongRoot.setProtocols(TlsProtocolArray from [protocol]) otherwise 'refused2x140'
 			peer.cancel()
+			listener.close()
 			return 2
 		end 'refused2x140'
 		print("{protocol.name} first: {describe(failure(wrongRoot, port: port))}\n")
-		let good = trustedClient(rootHex)
+		var good = trustedClient(rootHex)
 		try good.setProtocols(TlsProtocolArray from [protocol]) otherwise 'refused3x146'
 			peer.cancel()
+			listener.close()
 			return 3
 		end 'refused3x146'
-		let stream = try TlsClient.connect("127.0.0.1", port: port, options: good) otherwise 'refused4x148'
+		var stream = try TlsClient.connect("127.0.0.1", port: port, options: good) otherwise 'refused4x148'
 			peer.cancel()
+			listener.close()
 			return 4
 		end 'refused4x148'
 		_ = try stream.send("second client") otherwise 'refused5x150'
 			peer.cancel()
+			listener.close()
+			stream.close()
 			return 5
 		end 'refused5x150'
-		try stream.close() otherwise ignore
+		stream.close()
 		print("{protocol.name} server: {await peer}\n")
-		try listener.close() otherwise ignore
+		listener.close()
 	end 'eachProtocol'
 	return 0
 end 'main'
@@ -4039,25 +4044,24 @@ RSA PKCS1: client[echo:ping tls13 tls13/chaCha20Poly1305Sha256 alpn=none] server
 ```
 
 <!-- test: tls-stream.configuration-is-checked -->
-<!-- skip: minimaxon does not parse the converted source: Expected an indented line but got 'try' -->
 A setter refuses what no handshake could use with `invalidConfiguration`: no TLS version, an empty or 256-byte protocol name, no roots, an empty server name, and no client roots. Dialling nothing is `connectFailed`, an unresolvable name `resolveFailed`, and binding a port a live listener holds `bindFailed`.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -4097,7 +4101,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	let options = TlsServerOptions.create(identity)
+	var options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -4112,26 +4116,26 @@ end 'refused'
 
 function connectOutcome(host String, port NetworkPort) returns String
 	var discardedSocket = try TlsClient.connect(host, port: port) otherwise (error) 'refused'
-	try discardedSocket.close() otherwise ignore
 		return describe(error)
 	end 'refused'
+	discardedSocket.close()
 	return "connected"
 end 'connectOutcome'
 
 function bindOutcome(port NetworkPort, options TlsServerOptions) returns String
 	var discardedSocket = try TlsListener.bind("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
-	try discardedSocket.close() otherwise ignore
 		return describe(error)
 	end 'refused'
+	discardedSocket.close()
 	return "bound"
 end 'bindOutcome'
 
 function main() returns ExitCode
-	let client = TlsClientOptions.create()
-	let server = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
+	var client = TlsClientOptions.create()
+	var server = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
 	var longName = ""
 	for _ in 0 upto 256 'eachLetter'
-		longName.append("a")
+		longName = "{longName}a"
 	end 'eachLetter'
 	try client.setProtocols(TlsProtocolArray.create(0)) otherwise (error) 'noProtocols'
 		print("{refused("client no protocols", failure: error)}\n")
@@ -4164,7 +4168,7 @@ function main() returns ExitCode
 	print("connect to an unresolvable name: {connectOutcome("this.host.does.not.exist.invalid", port: 443)}\n")
 	let held = try TlsListener.bind("127.0.0.1", port: 0, options: server) otherwise return 2
 	print("bind a port in use: {bindOutcome(held.port(), options: server)}\n")
-	try held.close() otherwise ignore
+	held.close()
 	return 0
 end 'main'
 ```
@@ -4186,25 +4190,24 @@ bind a port in use: bindFailed
 ```
 
 <!-- test: tls-stream.handshakes-are-bounded-by-deadlines -->
-<!-- skip: minimaxon does not parse the converted source: Expected an indented line but got 'try' -->
 A client with a deadline gives up on a server that accepts the connection and never answers its ClientHello (`handshakeTimedOut`), and a listener with a handshake deadline gives up on a client that connects and says nothing; neither stalls the program.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -4244,7 +4247,7 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function trustedClient(rootHex String) returns TlsClientOptions
-	let options = TlsClientOptions.create()
+	var options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(rootHex)]) otherwise panic("the case's root was refused")
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
@@ -4252,7 +4255,7 @@ function trustedClient(rootHex String) returns TlsClientOptions
 end 'trustedClient'
 
 function trustedServer(identity TlsIdentity) returns TlsServerOptions
-	let options = TlsServerOptions.create(identity)
+	var options = TlsServerOptions.create(identity)
 	options.setVerificationTime(1767225600)
 	return options
 end 'trustedServer'
@@ -4264,55 +4267,70 @@ let leafP256Hex = "3082015930820100a00302010202010a300a06082a8648ce3d040302300f3
 let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502010104200f9999d9198528f9f986f8315fe0c7aaf7b2aef840198d77b859dc4f4a8c4a2b"
 
 function holdOpen(mutates silent TcpListener) returns String
-	let connection = try silent.accept() otherwise return "accept failed"
-	let hello = try connection.readSome(4096) otherwise return "no hello"
+	var connection = try silent.accept() otherwise return "accept failed"
+	let hello = try connection.readSome(4096) otherwise 'connectionEnded'
+		try connection.close() otherwise ignore
+		return "no hello"
+	end 'connectionEnded'
 	let greeted = hello.count() > 0
 	let more = try connection.readSome(4096) otherwise (error) 'failed'
+		try connection.close() otherwise ignore
 		return "hello {greeted}, then {error.name}"
 	end 'failed'
 	if more.isEmpty() 'ended'
+		try connection.close() otherwise ignore
 		return "hello {greeted}, then ended"
 	end 'ended'
+	try connection.close() otherwise ignore
 	return "hello {greeted}, then {more.count()} more bytes"
 end 'holdOpen'
 
 function dial(port NetworkPort, options TlsClientOptions) returns String
 	var discardedSocket = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
-	try discardedSocket.close() otherwise ignore
 		return describe(error)
 	end 'refused'
+	discardedSocket.close()
 	return "connected"
 end 'dial'
 
 function acceptOnce(mutates listener TlsListener) returns String
-	let stream = try listener.accept() otherwise (error) 'refused'
+	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	try stream.handshake() otherwise (error) 'stalled'
+		stream.close()
 		return "handshake: {describe(error)}"
 	end 'stalled'
+	stream.close()
 	return "accepted"
 end 'acceptOnce'
 
 function main() returns ExitCode
-	let silent = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	var silent = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
 	let silentPort = silent.port()
 	let holder = async holdOpen(silent)
-	let impatient = trustedClient(rootHex)
+	var impatient = trustedClient(rootHex)
 	impatient.setHandshakeDeadline(300)
 	let dialled = dial(silentPort, options: impatient)
 	print("client: {dialled}; peer: {await holder}\n")
-	let options = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
+	var options = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
 	options.setHandshakeDeadline(300)
-	let listener = try TlsListener.bind("127.0.0.1", port: 0, options: options) otherwise return 2
+	var listener = try TlsListener.bind("127.0.0.1", port: 0, options: options) otherwise 'silentEnded'
+		try silent.close() otherwise ignore
+		return 2
+	end 'silentEnded'
 	let port = listener.port()
 	let waiting = async acceptOnce(listener)
 	let mute = try TcpClient.connect("127.0.0.1", port: port) otherwise 'refused3x236'
 		waiting.cancel()
+		try silent.close() otherwise ignore
+		listener.close()
 		return 3
 	end 'refused3x236'
 	print("server: {await waiting}\n")
 	try mute.close() otherwise ignore
+	try silent.close() otherwise ignore
+	listener.close()
 	return 0
 end 'main'
 ```
@@ -4623,25 +4641,24 @@ server: heard last words
 ```
 
 <!-- test: tls-stream.a-handshake-that-times-out-is-not-an-accept-that-times-out -->
-<!-- skip: minimaxon does not parse the converted source: Expected an indented line but got 'try' -->
 `TlsError.timedOut` is an accept deadline that passed with no connection; `handshakeTimedOut` is a connection that was accepted and did not finish its handshake in time, for the listener and for the client. A listener goes on accepting after a stalled handshake.
 ```maxon
 function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return symbol - 0x30
+	return try symbol - 0x30 otherwise panic("out of range")
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	let bytes = ByteArray.create(0)
+	var bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(high * 16 + digit(symbol))
+			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -4694,7 +4711,7 @@ end 'suiteName'
 
 function alpnName(protocol TlsApplicationProtocol) returns String
 	return match protocol 'protocol'
-		negotiated(name) gives name
+		negotiated(name) gives name.clone()
 		unnegotiated gives "none"
 	end 'protocol'
 end 'alpnName'
@@ -4726,40 +4743,59 @@ let leafP256Hex = "3082015930820100a00302010202010a300a06082a8648ce3d040302300f3
 let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502010104200f9999d9198528f9f986f8315fe0c7aaf7b2aef840198d77b859dc4f4a8c4a2b"
 
 function serveEcho(mutates listener TlsListener) returns String
-	let stream = try listener.accept() otherwise (error) 'refused'
+	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let socketValue1 = try stream.peerCertificates() otherwise return "peerCertificates: unavailable"
+	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
+		stream.close()
+		return "peerCertificates: unavailable"
+	end 'streamEnded'
 	let peers = socketValue1.count()
-	let socketValue2 = try stream.protocol() otherwise return "protocol: unavailable"
+	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
 	let version = socketValue2.name
 	try stream.close() otherwise ignore
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
 function clientTurn(options TlsClientOptions, port NetworkPort) returns String
-	let stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
+	var stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
+		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
+		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let socketValue3 = try stream.protocol() otherwise return "protocol: unavailable"
+	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
+		stream.close()
+		return "protocol: unavailable"
+	end 'streamEnded'
 	let version = socketValue3.name
-	let socketValue4 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
+	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
+		stream.close()
+		return "cipherSuite: unavailable"
+	end 'streamEnded'
 	let suite = suiteName(socketValue4)
-	let socketValue5 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
+	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
+		stream.close()
+		return "applicationProtocol: unavailable"
+	end 'streamEnded'
 	let alpn = alpnName(socketValue5)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -4794,29 +4830,37 @@ function describeStall(error TlsError) returns String
 end 'describeStall'
 
 function holdOpen(mutates silent TcpListener) returns String
-	let connection = try silent.accept() otherwise return "accept failed"
-	_ = try connection.readSome(4096) otherwise return "no hello"
+	var connection = try silent.accept() otherwise return "accept failed"
+	_ = try connection.readSome(4096) otherwise 'connectionEnded'
+		try connection.close() otherwise ignore
+		return "no hello"
+	end 'connectionEnded'
 	let more = try connection.readSome(4096) otherwise (error) 'failed'
+		try connection.close() otherwise ignore
 		return "then {error.name}"
 	end 'failed'
 	if more.isEmpty() 'ended'
+		try connection.close() otherwise ignore
 		return "then ended"
 	end 'ended'
+	try connection.close() otherwise ignore
 	return "then {more.count()} more bytes"
 end 'holdOpen'
 
 function acceptOnce(mutates listener TlsListener) returns String
-	let stream = try listener.accept() otherwise (error) 'refused'
+	var stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describeStall(error)}"
 	end 'refused'
 	try stream.handshake() otherwise (error) 'stalled'
+		stream.close()
 		return "handshake: {describeStall(error)}"
 	end 'stalled'
+	stream.close()
 	return "accepted"
 end 'acceptOnce'
 
 function main() returns ExitCode
-	let options = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
+	var options = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
 	options.setHandshakeDeadline(5000)
 	let listener = try TlsListener.bind("127.0.0.1", port: 0, options: options) otherwise return 1
 	return phasesOver(listener)
@@ -4848,12 +4892,12 @@ function phasesOver(consumes listener TlsListener) returns ExitCode
 end 'phasesOver'
 
 function dialOutcome(port NetworkPort) returns String
-	let impatient = trustedClient(rootHex)
+	var impatient = trustedClient(rootHex)
 	impatient.setHandshakeDeadline(300)
 	var discardedSocket = try TlsClient.connect("127.0.0.1", port: port, options: impatient) otherwise (error) 'refused'
-	try discardedSocket.close() otherwise ignore
 		return describeStall(error)
 	end 'refused'
+	try discardedSocket.close() otherwise ignore
 	return "connected"
 end 'dialOutcome'
 ```

@@ -576,25 +576,85 @@ function changesIn(lines SourceLines, from Count, to Count, name String) returns
 	return false
 end 'changesIn'
 
-// discardSockets makes a discard of a new socket, `_ = try TcpClient.connect(...)`, a binding that the next line closes.
+// discardSockets makes a discard of a new socket, `_ = try TcpClient.connect(...)`, or a try whose value no one takes,
+// `try __ManagedSocket.tcpConnect(...) otherwise (e) 'failed'`, a binding that is closed after the line, or after the block of
+// its handler.
 function discardSockets(consumes lines SourceLines) returns SourceLines
 	var out = SourceLines.create(0)
-	for l in lines 'lines'
-		if not l.isCode() or l.code.count() < 3 or textAt(l.code, at: 0) != "_" or textAt(l.code, at: 1) != "=" or not opensSocket(l.code) 'kept'
-			out.push(l.clone())
+	var i = 0 as Count
+	while i < lines.count() 'lines'
+		let l = lines.get(i).clone()
+		i = i + 1
+		let discard = l.isCode() and l.code.count() >= 3 and textAt(l.code, at: 0) == "_" and textAt(l.code, at: 1) == "="
+		let bare = l.isCode() and l.code.count() >= 2 and textAt(l.code, at: 0) == "try" and triesOneCall(l.code) and handlerExits(lines, at: i - 1)
+		if not (discard or bare) or not opensSocket(l.code) 'kept'
+			out.push(l)
 			continue 'lines'
 		end 'kept'
 		var bound = l.clone()
 		var code = Tokens.create(0)
 		code.push(ident("var"))
 		code.push(ident(discardedSocket))
-		code.append(tokensFrom(l.code, start: 1))
+		if discard 'discard'
+			code.append(tokensFrom(l.code, start: 1))
+		end 'discard' else 'bare'
+			code.push(punct("="))
+			code.append(l.code.clone())
+		end 'bare'
 		bound.code = code
 		out.push(bound)
+		let n = l.code.count()
+		if n >= 2 and kindAt(l.code, at: n - 1) == TokKind.label and textIndex(codeTexts(l.code), text: "otherwise").found 'handler'
+			let depth = indentDepth(l)
+			while i < lines.count() 'block'
+				let b = lines.get(i).clone()
+				i = i + 1
+				let ends = b.isCode() and indentDepth(b) == depth and b.first() == "end"
+				out.push(b)
+				if ends then break 'block'
+			end 'block'
+		end 'handler'
 		out.append(written("{l.indent}{socketClose(discardedSocket)}", origLine: l.origLine))
 	end 'lines'
 	return out
 end 'discardSockets'
+
+// handlerExits is whether the try at the line at, a statement of its own, ends with no value on its error path: where
+// it has a handler block, the block's last line exits, as a try bound to a name needs. A handler that runs off its end
+// leaves the try's value no one takes, which the compiler's fixes end.
+function handlerExits(lines SourceLines, at Count) returns bool
+	let l = try lines.get(at) otherwise panic("out of range")
+	let n = l.code.count()
+	if n < 2 or kindAt(l.code, at: n - 1) != TokKind.label or not textIndex(codeTexts(l.code), text: "otherwise").found then return true
+	let depth = indentDepth(l)
+	var last = SourceLine.make(0)
+	var k = try at + 1 otherwise panic("out of range")
+	while k < lines.count() 'block'
+		let b = lines.get(k)
+		k = k + 1
+		if b.isCode() and indentDepth(b) == depth and b.first() == "end" then return last.isCode() and exits(last)
+		if b.isCode() and indentDepth(b) == (try depth + 1 otherwise panic("out of range")) then last = b.clone()
+	end 'block'
+	return false
+end 'handlerExits'
+
+// triesOneCall is whether code is `try`, one call and what follows `otherwise`, if anything: a try whose value is the
+// call's, which a call on the call's result is not.
+function triesOneCall(code Tokens) returns bool
+	var depth = 0 as Depth
+	var k = 1 as Count
+	while k < code.count() 'tokens'
+		let text = textAt(code, at: k)
+		k = k + 1
+		if text == "(" or text == "[" 'open'
+			depth = try depth + 1 otherwise panic("out of range")
+		end 'open' else if text == ")" or text == "]" 'close'
+			depth = try depth - 1 otherwise panic("out of range")
+			if depth == 0 then return k == code.count() or textAt(code, at: k) == "otherwise"
+		end 'close'
+	end 'tokens'
+	return false
+end 'triesOneCall'
 
 // tryBareCloses makes each close of a socket of the names that is a statement of its own a try that ignores its failure.
 function tryBareCloses(mutates lines SourceLines, names StringArray)

@@ -114,7 +114,7 @@ error E3005: specs/builtin-type-checking/builtin-type-checking.error-managed-mem
 <!-- tier: stdlib -->
 ```maxon
 function main() returns ExitCode
-	let result = __ManagedSocket.tcpConnect(0, 80)
+	let result = __ManagedSocket.tcpConnect(0, port: 80)
 	try result.close() otherwise ignore
 	return 0
 end 'main'

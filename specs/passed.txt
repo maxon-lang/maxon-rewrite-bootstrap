@@ -331,6 +331,7 @@ arrays.md: append-same-alias-arrays
 arrays.md: appendMemory-gives-the-receiver-its-own-copy-of-each-record
 arrays.md: appendMemory-keeps-an-element-read-before-it
 arrays.md: appendMemory-of-a-string-array-leaves-both-arrays-whole-and-leaks-nothing
+arrays.md: appendMemory-takes-another-arrays-managed-and-preserves-it @arm64-macos
 arrays.md: array-growth-realloc
 arrays.md: array-literal-constant
 arrays.md: array-literal-return-from-function
@@ -714,6 +715,11 @@ async-await.md: async-await.try-await.void
 async-await.md: async-await.void
 async-await.md: two-directories-each-spawn-their-own-file-private-function-of-one-name
 async-await.md: two-directories-each-spawn-their-own-file-private-function-of-one-name-and-different-signatures
+async-filesystem.md: async-filesystem.async-exists @arm64-macos
+async-filesystem.md: async-filesystem.async-parallel-reads @arm64-macos
+async-filesystem.md: async-filesystem.async-read-nonexistent @arm64-macos
+async-filesystem.md: async-filesystem.async-write-read @arm64-macos
+async-filesystem.md: async-filesystem.async-write-read-parallel @arm64-macos
 async-filesystem.md: async-filesystem.try-await-parallel-throws
 async-filesystem.md: async-filesystem.try-await-string-error
 async-filesystem.md: async-filesystem.try-await-string-success
@@ -1118,6 +1124,7 @@ break.md: break.with-if
 builtin-member-rosters.md: error.unknown-character-method-gets-the-roster
 builtin-type-checking.md: builtin-type-checking.error-managed-file-open-read-int
 builtin-type-checking.md: builtin-type-checking.error-managed-file-write-int
+builtin-type-checking.md: builtin-type-checking.error-managed-socket-tcp-connect-int @arm64-macos
 builtin-type-checking.md: builtin-type-checking.error-subprocess-get-pid-cstring
 builtin-type-checking.md: builtin-type-checking.error-subprocess-resolve-on-path-int
 builtin-type-checking.md: builtin-type-checking.error-subprocess-resolve-on-path-managed
@@ -5198,6 +5205,7 @@ managed-memory-methods.md: error.a-byte-array-payload-keeps-the-array-surface
 managed-memory-methods.md: error.a-generic-arguments-array-spelling-keeps-the-array-surface
 managed-memory-methods.md: error.a-negative-index-into-a-managed-array-is-refused
 managed-memory-methods.md: error.a-nested-tuple-of-byte-arrays-keeps-the-array-surface
+managed-memory-methods.md: error.a-static-through-an-instance-answers-the-same-for-array-and-for-a-user-type @arm64-macos
 managed-memory-methods.md: error.a-tuple-of-byte-arrays-keeps-the-array-surface
 managed-memory-methods.md: error.a-tuple-slot-of-byte-arrays-keeps-the-array-surface
 managed-memory-methods.md: error.an-array-alias-at-a-declared-return-keeps-the-array-surface
@@ -5207,6 +5215,7 @@ managed-memory-methods.md: error.an-inner-alias-return-over-a-byte-array-keeps-t
 managed-memory-methods.md: error.array-roster-names-managed-and-not-create
 managed-memory-methods.md: error.buffer-makeCharFromBytes-is-library-tier
 managed-memory-methods.md: error.buffer-toCString-is-library-tier
+managed-memory-methods.md: error.byte-at-on-a-managed-element-buffer-is-refused @arm64-macos
 managed-memory-methods.md: error.managed-field-alone-is-not-a-statement
 managed-memory-methods.md: error.managed-field-as-a-value-does-not-mark-the-array
 managed-memory-methods.md: error.managed-field-chain-does-not-mark-the-array
@@ -5231,6 +5240,7 @@ managed-memory-shift-swap.md: swap-managed-elements-keeps-both-alive
 managed-memory-shift-swap.md: swap-out-of-range-is-index-out-of-bounds
 managed-memory-shift-swap.md: swap-two-byte-slots
 managed-memory-shift-swap.md: swapping-managed-elements-through-a-whole-reversal
+managed-socket.md: managed-socket.connect-bad-host @arm64-macos
 managed-socket.md: managed-socket.error-direct-construction
 managed-socket.md: managed-socket.error-direct-construction-in-the-library-tier
 map-promise-values.md: a-map-literal-record-holding-a-promise-is-reclaimed-at-scope-exit
@@ -9766,13 +9776,16 @@ tls-record.md: tls-record.seal-tls12
 tls-record.md: tls-record.seal-tls13
 tls-record.md: tls-record.tls12-sequence-numbers
 tls-record.md: tls-record.tls13-sequence-numbers
+tls-stream.md: tls-stream.a-listener-survives-a-failed-handshake @arm64-macos
 tls-stream.md: tls-stream.a-refused-stream-answers-closed-to-every-call
 tls-stream.md: tls-stream.alpn-is-negotiated
 tls-stream.md: tls-stream.alpn-is-negotiated-in-tls12
 tls-stream.md: tls-stream.an-identity-from-pem-serves-a-handshake
+tls-stream.md: tls-stream.configuration-is-checked @arm64-macos
 tls-stream.md: tls-stream.echo-tls12-only-client
 tls-stream.md: tls-stream.echo-tls12-only-server
 tls-stream.md: tls-stream.echo-tls13
+tls-stream.md: tls-stream.handshakes-are-bounded-by-deadlines @arm64-macos
 tls-stream.md: tls-stream.hostname-mismatch-is-refused
 tls-stream.md: tls-stream.identities-accept-der-and-pem
 tls-stream.md: tls-stream.identities-refuse-damaged-and-foreign-keys

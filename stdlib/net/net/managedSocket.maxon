@@ -17,8 +17,8 @@ typealias ByteMemory = __ManagedMemory with Byte
 public type __ManagedSocket
 	let word as Count
 
-	/// Connect to a host and a port, waiting at most `milliseconds` for the connection (0 for no limit).
-	public static function tcpConnect(host __ManagedMemory with Byte, port NetworkPort, milliseconds SocketDeadlineMs) returns __ManagedSocket throws __ManagedSocketError
+	/// Connect to a host and a port, waiting at most `milliseconds` for the connection (0, the default, for no limit).
+	public static function tcpConnect(host __ManagedMemory with Byte, port NetworkPort, milliseconds SocketDeadlineMs = NoDeadlineMs) returns __ManagedSocket throws __ManagedSocketError
 		let address = try hostAddress(host) otherwise throw __ManagedSocketError.resolveFailed
 		return __ManagedSocket{word: try __Builtins.socketConnect(address.managed, port, milliseconds as Count)}
 	end 'tcpConnect'

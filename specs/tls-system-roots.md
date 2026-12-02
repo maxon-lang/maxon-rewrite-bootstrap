@@ -418,9 +418,9 @@ function dial(port NetworkPort) returns String
 	try options.setServerName("example.com") otherwise panic("the case's server name was refused")
 	options.setVerificationTime(1767225600)
 	var discardedSocket = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
-	try discardedSocket.close() otherwise ignore
 		return "connect: {describe(error)}"
 	end 'refused'
+	try discardedSocket.close() otherwise ignore
 	return "connected"
 end 'dial'
 
