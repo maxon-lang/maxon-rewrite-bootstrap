@@ -212,7 +212,7 @@ function checkFromArrayLiteral(mutates c Checker, p ast.Project, mutates ms ast.
 		if made == ast.noType then return ast.noType
 	end 'bare'
 	let given = applySpecs(p, ms: ms, specs: specs, params: generics, args: args)
-	let conformance = conformanceTo(p, ms: ms, t: made, iface: ast.originOf(ms.types, reads: p.types, t: declared))
+	let conformance = conformanceTo(p, ms: ms, from: c.modID, t: made, iface: ast.originOf(ms.types, reads: p.types, t: declared))
 	var elementArgs = ast.TypeIDList.create(0)
 	elementArgs.push(ast.typeArgAt(ms.types, reads: p.types, t: conformance, index: 0))
 	let want = instantiateGeneric(c, p: p, ms: ms, off: off, orig: p.builtins.arrayOrigin, args: elementArgs, errs: errs)

@@ -441,8 +441,9 @@ function unifyAll(p ast.Project, ms ast.ModuleState, param ast.TypeIDList, arg a
 end 'unifyAll'
 
 // unifyBounds fixes the type parameters that a bound binds an associated type to, from what the fixed argument's
-// declaration binds it to: 'where S implements Cursor with E' takes E from the 'implements Cursor with ...' of S.
-function unifyBounds(p ast.Project, mutates ms ast.ModuleState, params ast.TypeIDList, mutates args ast.TypeIDList)
+// declaration that code in the module from sees binds it to: 'where S implements Cursor with E' takes E from the
+// 'implements Cursor with ...' of S, in its own declaration or an extension's.
+function unifyBounds(p ast.Project, mutates ms ast.ModuleState, from diag.ModuleID, params ast.TypeIDList, mutates args ast.TypeIDList)
 	for i in 0 upto params.count() 'each'
 		let arg = args[i]
 		if arg == ast.noType or not typeIsNominal(ms.types, reads: p.types, t: arg) then continue 'each'
@@ -450,7 +451,7 @@ function unifyBounds(p ast.Project, mutates ms ast.ModuleState, params ast.TypeI
 		for bi in 0 upto bounds.count() 'bounds'
 			let bound = bounds[bi].ifaceTy
 			if ast.typeEntry(ms.types, reads: p.types, t: bound).typeArgs.count() == 0 then continue 'bounds'
-			let declared = conformanceTo(p, ms: ms, t: arg, iface: ast.originOf(ms.types, reads: p.types, t: bound))
+			let declared = conformanceTo(p, ms: ms, from: from, t: arg, iface: ast.originOf(ms.types, reads: p.types, t: bound))
 			if declared != ast.noType 'found'
 				unifyAll(p, ms: ms, param: ast.typeEntry(ms.types, reads: p.types, t: bound).typeArgs.clone(), arg: ast.typeEntry(ms.types, reads: p.types, t: declared).typeArgs.clone(), params: params, args: args)
 			end 'found'
@@ -479,7 +480,7 @@ function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.No
 		if ordered[i] == 0 then continue 'each'
 		unifyType(p, ms: ms, param: specs[i].ty, arg: ast.nodeType(c.typing, node: ordered[i]), params: params, args: args)
 	end 'each'
-	unifyBounds(p, ms: ms, params: params, args: args)
+	unifyBounds(p, ms: ms, from: c.modID, params: params, args: args)
 	let spans = literalSpans(c, p: p, ms: ms, params: params, specs: specs, ordered: ordered)
 	return inferRest(c, p: p, ms: ms, node: node, callee: callee, params: params, args: args, spans: spans, result: result, erasable: erasable, code: code, cause: cause, errs: errs)
 end 'infer'

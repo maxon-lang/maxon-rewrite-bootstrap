@@ -445,11 +445,12 @@ function requirementBindings(own ast.TypeID, req ast.Requirement) returns ast.Ty
 	return args
 end 'requirementBindings'
 
-// conformanceTo is the instance of the interface origin that the declaration of t says it implements, at t's type
-// arguments, or none: one it names, or one that an interface it names extends, bound as that one binds it.
-function conformanceTo(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, iface ast.TypeID) returns ast.TypeID
+// conformanceTo is the instance of the interface origin that a declaration code in the module from sees says t implements
+// (its own, or an extension's: ast.seenInterfaces), at t's type arguments, or none: one it names, or one that an interface
+// it names extends, bound as that one binds it.
+function conformanceTo(p ast.Project, mutates ms ast.ModuleState, from diag.ModuleID, t ast.TypeID, iface ast.TypeID) returns ast.TypeID
 	let orig = ast.originOf(ms.types, reads: p.types, t: t)
-	let conforms = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: orig).conforms)
+	let conforms = ast.seenInterfaces(p, ms: ms, from: from, t: t)
 	let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: orig).typeParams)
 	let args = ast.typeArgsOf(ms.types, reads: p.types, t: t)
 	for i in 0 upto conforms.count() 'each'
@@ -637,8 +638,9 @@ function requireDeclared(c Checker, p ast.Project, mutates ms ast.ModuleState, o
 	let argName = nameOfType(p, ms: ms, t: arg)
 	let paramName = nameOfType(p, ms: ms, t: param)
 	let ifaceName = ast.typeEntry(ms.types, reads: p.types, t: iface).name.clone()
-	let declared = conformanceTo(p, ms: ms, t: arg, iface: ast.originOf(ms.types, reads: p.types, t: iface))
-	if declared != ast.noType 'disagrees'
+	let declared = conformanceTo(p, ms: ms, from: c.modID, t: arg, iface: ast.originOf(ms.types, reads: p.types, t: iface))
+	// One that binds what the bound does is an extension's that holds only where its 'where' is met (conditionUnmet).
+	if declared != ast.noType and not sameType(ms.types, reads: p.types, a: declared, b: iface) 'disagrees'
 		failBindingDisagrees(c, p: p, ms: ms, off: off, arg: arg, declared: declared, iface: iface, param: param, errs: errs)
 		return
 	end 'disagrees'
