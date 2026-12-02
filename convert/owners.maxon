@@ -325,8 +325,10 @@ end 'ownerArrayQualifies'
 
 // pushedOwner is the local whose owner the push at k gives, `xs.push(x)` or `xs.push(x.handle)`, or empty.
 function pushedOwner(code Tokens, k Count) returns String
+	requires code.count() >= 1
+
 	let closing = findMatchingParen(code, openIdx: try k + 3 otherwise panic("out of range"))
-	if not closing.found or closing.at != (try code.count() - 1 otherwise panic("out of range")) then return ""
+	if not closing.found or closing.at != code.count() - 1 then return ""
 	let arg = tokensBetween(code, start: try k + 4 otherwise panic("out of range"), stop: closing.at)
 	if arg.count() == 1 and kindAt(arg, at: 0) == TokKind.ident then return textAt(arg, at: 0)
 	if arg.count() == 3 and kindAt(arg, at: 0) == TokKind.ident and textAt(arg, at: 1) == "." and textAt(arg, at: 2) == handleMember then return textAt(arg, at: 0)
