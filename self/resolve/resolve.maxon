@@ -343,7 +343,7 @@ function walkQualified(p ast.Project, start diag.ModuleID, rest ast.StringList) 
 		if curMod == diag.stdlibID then break 'walk'
 		let segName = rest[i].clone()
 		let cIdx = ast.modIndex(curMod)
-		if p.modules[cIdx].names.has(segName) then break 'walk'
+		if p.modules[cIdx].names.has(segName) and not passesDeclToModule(p, module: curMod, rest: rest, at: i) then break 'walk'
 		match p.modules[cIdx].findChild(segName) 'sub'
 			some(nextMod) then curMod = nextMod
 			none then break 'walk'
@@ -380,6 +380,66 @@ function libraryDeclaring(p ast.Project, name String) returns table.Option with 
 	end 'modules'
 	return hidden
 end 'libraryDeclaring'
+
+// passesDeclToModule is whether the name rest[at], which the module declares, is passed for the module of that name under it,
+// as maxon reads a chain longest first: `sub.Calc.Inner` names the declaration Inner of the directory sub/Calc where sub declares
+// a type Calc too, unless Calc has a member Inner, which a type's own member outranks.
+function passesDeclToModule(p ast.Project, module diag.ModuleID, rest ast.StringList, at Count) returns bool
+	let next = try at + 1 otherwise rest.count()
+	if next >= rest.count() then return false
+	let cIdx = ast.modIndex(module)
+	let below = match consumes p.modules[cIdx].findChild(rest[at]) 'sub'
+		some(child) gives childDeclares(p, child: child, name: rest[next])
+		none gives false
+	end 'sub'
+	if not below then return false
+	if p.modules[cIdx].names.has(ast.nestedAliasName(rest[at], name: rest[next])) then return false
+	let ord = try p.modules[cIdx].names.get(rest[at]) otherwise panic("a name the module declares has no declaration")
+	return not declWritesMember(ast.moduleDecl(p, ref: ast.DeclRef.make(module, ordinal: ord)), member: rest[next])
+end 'passesDeclToModule'
+
+function childDeclares(p ast.Project, child diag.ModuleID, name String) returns bool
+	return p.modules[ast.modIndex(child)].names.has(name) or p.modules[ast.modIndex(child)].findChild(name).isSome()
+end 'childDeclares'
+
+// declWritesMember is whether the declaration writes a member of the name: a method or a field of a type, or a case of an enum
+// or a union.
+function declWritesMember(d ast.Decl, member String) returns bool
+	match d 'k'
+		typeDecl(td) then return typeWritesMember(td, member: member)
+		enumDecl(ed) then return enumWritesCase(ed, member: member)
+		unionDecl(ud) then return unionWritesCase(ud, member: member)
+		interfaceDecl(_) then return true
+		funcDecl(_) then return true
+		constDecl(_) then return true
+		aliasDecl(_) then return true
+		extensionDecl(_) then return true
+	end 'k'
+end 'declWritesMember'
+
+function typeWritesMember(td ast.TypeDecl, member String) returns bool
+	for i in 0 upto td.methods.count() 'methods'
+		if td.methods[i].name == member then return true
+	end 'methods'
+	for i in 0 upto td.fields.count() 'fields'
+		if td.fields[i].name == member then return true
+	end 'fields'
+	return false
+end 'typeWritesMember'
+
+function enumWritesCase(ed ast.EnumDecl, member String) returns bool
+	for i in 0 upto ed.cases.count() 'cases'
+		if ed.cases[i].name == member then return true
+	end 'cases'
+	return false
+end 'enumWritesCase'
+
+function unionWritesCase(ud ast.UnionDecl, member String) returns bool
+	for i in 0 upto ud.cases.count() 'cases'
+		if ud.cases[i].name == member then return true
+	end 'cases'
+	return false
+end 'unionWritesCase'
 
 // declaredIn is the declaration that the module, or the built-ins, declares by name.
 function declaredIn(p ast.Project, module diag.ModuleID, name String) returns table.Option with ast.DeclOrdinal

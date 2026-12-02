@@ -823,7 +823,9 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   `export.X` (`export` is a name only as the start of a qualified name), and `stdlib.X` is a built-in. A value cannot qualify a type, so a
   module's name before a type of the module names the module where a local, a parameter or a field of that name is in scope,
   in a type and in a static member of the type (`url.URL.parse(url)` with a parameter `url String`); where that name's own
-  type has a member of the type's name too, the name is refused as ambiguous (`E3964`).
+  type has a member of the type's name too, the name is refused as ambiguous (`E3964`). A chain is read longest first, as
+  maxon's: where the module `sub` declares a type `Calc` and has a module `sub.Calc` too, `sub.Calc.Inner` names the
+  declaration `Inner` of the module `sub.Calc` unless `Calc` has a member `Inner` (`resolve.passesDeclToModule`).
 - **A bare name** is a local, a field, a type parameter, the module's own declaration, a built-in or, last, a public
   declaration of any module of the standard library (below), and nothing else; a built-in or a library declaration of a
   name that another module of the program declares where the module sees it gives way to that declaration, which is written

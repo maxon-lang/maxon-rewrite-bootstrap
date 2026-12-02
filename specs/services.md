@@ -401,6 +401,7 @@ export typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: a-spawn-reaches-a-service-in-a-directory-named-like-a-type -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 `sub/` declares a type `Calc`, and `sub/Calc/` is a directory of its own holding the service `Inner`.
 `Calc` declares no member `Inner`, so `sub.Calc.Inner` is the directory chain and the spawn starts
 `Inner`, while `sub.Calc.make()` still names the type (8 + 1).
