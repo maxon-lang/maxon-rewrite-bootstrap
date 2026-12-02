@@ -30,7 +30,7 @@ let exitSetSymbol = "g.exitSet"
 // the scheduler's counts, so asking installs the scheduler, as maxon's does, and what main does after it, a print's bracket
 // among it, is counted. A build that does not honour the hash environment (--hash-env) settles the swaps that make the
 // program read neither MAXON_HASH_SEED nor MAXON_HASH_TIER (ir.hashEnvironmentSwaps).
-export function schedulerChoice(honoursHashEnvironment bool) returns SchedulerChoice
+export function schedulerChoice(honoursHashEnvironment bool, countsBoundsTests bool) returns SchedulerChoice
 	var substitutes = SubstituteList.create(0)
 	substitutes.push(Substitute.make(runMainSymbol, alone: mainAloneSymbol))
 	for swap in ir.schedulerSwaps() 'swaps'
@@ -45,6 +45,11 @@ export function schedulerChoice(honoursHashEnvironment bool) returns SchedulerCh
 			settled.push(Substitute.make(ir.rtSymbol(swap.replaced), alone: swap.alone.clone()))
 		end 'swaps'
 	end 'hashEnvironment'
+	if countsBoundsTests 'boundsTests'
+		for swap in ir.boundsTestsSwaps() 'swaps'
+			settled.push(Substitute.make(ir.rtSymbol(swap.replaced), alone: swap.alone.clone()))
+		end 'swaps'
+	end 'boundsTests'
 	return SchedulerChoice.make(witnesses, substitutes: substitutes, options: linkOptions(honoursHashEnvironment), settled: settled)
 end 'schedulerChoice'
 
@@ -80,7 +85,14 @@ end 'emitStartData'
 // returned, where any other ends the process there. Besides the convention's argument and result they work in the routines'
 // work register.
 function emitStartRoutines(mutates u CodeUnit, a ast.TargetArch, calls EntryCalls, count bool)
-	if calls.reportsBoundsTests then u.defineData(ir.rtSymbol(ir.Rt.rtBoundsTests), size: wordBytes)
+	if calls.reportsBoundsTests 'bounds'
+		u.defineData(ir.rtSymbol(ir.Rt.rtBoundsTests), size: wordBytes)
+		u.beginSection()
+		u.defineCode(ir.reportBoundsAtExitSymbol)
+		setLeafStack(u, a: a)
+		rLoadSymbol(u, a: a, dst: rArgWord, symbol: ir.rtSymbol(ir.Rt.rtBoundsTests))
+		rJumpSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtReportBoundsTests))
+	end 'bounds'
 	u.beginSection()
 	u.defineCode(ir.rtSymbol(ir.Rt.rtMainGreen))
 	emitMainGreen(u, a: a, calls: calls)
