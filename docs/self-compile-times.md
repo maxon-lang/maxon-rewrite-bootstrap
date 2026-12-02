@@ -393,6 +393,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | e5540aaf | Writes in self/check and the converter change an element where it lies, through the lend of get, with set where a whole element is replaced: no subscript is assigned in self/check, markDiverges changes its entry in place, and the converter's copy-change-set sites go | 192489 | 1678 | 1731 | 1651 | 7795244 | 746.2 | — | joyces-macbook-pro.local arm64-macos | C2 +6.5%, ms per 1000 lines +6.2% | 1106 |
 | 2026-12-01 | ef4dc7e1 | set.md's churn test runs only as an executable: its interpreted run takes some 105 s, 52 ms for each of its 2000 rounds of 2000 inserts and removes, linear in the rounds, against a fifth of a second compiled, as map.md's twin | 192490 | 1592 | 1591 | 1542 | 7795372 | 747.0 | — | joyces-macbook-pro.local arm64-macos |  | 1064 |
 | 2026-12-01 | 363a005d | SHA-1 compresses on the processor's SHA instructions where it has them: runtime/sha1.maxon is Go's blockSHANI and sha1block_arm64 written out (__Builtins.cpuHasSha1 and sha1Blocks) | 192562 | 2926 | 3026 | 2974 | 8034744 | 727.2 | 753.6 | eric-pc x64-windows | C2 +8.0% | 2207 |
+| 2026-12-01 | d7fb0e6a | The search of a String for one byte reads the text two vectors of 16 bytes at a time, and the dispatch's guarantee is a requires line | 192590 | 3011 | 2939 | 2952 | 8035128 | 734.4 | 759.8 | eric-pc x64-windows |  | 2181 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
