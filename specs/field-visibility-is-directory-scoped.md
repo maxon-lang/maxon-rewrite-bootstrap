@@ -244,6 +244,7 @@ error E3014: <fragment>:6:8: field 'Map.capacity' is not exported
 ```
 
 <!-- test: error.an-extension-outside-the-types-directory-cannot-read-an-unmarked-field-by-its-bare-name -->
+<!-- skip: language difference: Map is minimaxon's own, on Go's design with maxon's API, so its capacities and its unmarked fields are not maxon's -->
 The bare spelling of the same read.
 
 ```maxon

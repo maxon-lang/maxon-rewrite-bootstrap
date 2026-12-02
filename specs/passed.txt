@@ -1381,6 +1381,7 @@ character-set.md: characterset-at-a-generic-instance-field
 character-set.md: characterset-at-a-struct-field
 character-set.md: characterset-at-a-union-payload
 character-set.md: characterset-from-in-a-body
+character-set.md: error.characterset-undeclared-static-at-a-top-level-initializer @arm64-macos
 character-set.md: malformed-escape-full-window
 character-set.md: malformed-unicode-escape-in-a-string
 character-set.md: member-set-co-owned-by-from
@@ -2427,6 +2428,7 @@ enum-full.md: enum-return-type
 enum-full.md: error.associated-value-positional-second-arg
 enum-full.md: error.associated-value-type-mismatch
 enum-full.md: error.associated-value-unknown-param
+enum-full.md: error.associated-value-wrong-count @arm64-macos
 enum-full.md: error.duplicate-case
 enum-full.md: error.duplicate-raw-value
 enum-full.md: error.enum-method-non-exported-cross-file
@@ -3043,6 +3045,7 @@ first-class-functions.md: error.a-member-of-a-directory-it-does-not-declare-is-r
 first-class-functions.md: error.a-primitive-keyword-static-call-at-module-scope-is-refused
 first-class-functions.md: error.a-primitive-static-float-is-not-a-function-value
 first-class-functions.md: error.a-primitive-static-int-is-not-a-function-value
+first-class-functions.md: error.a-range-bound-on-a-declared-type-wants-a-sized-type @arm64-macos
 first-class-functions.md: error.a-raw-handle-static-read-as-a-value-in-user-code-is-not-reachable
 first-class-functions.md: error.a-raw-handle-static-stored-to-in-user-code-is-not-reachable
 first-class-functions.md: error.a-raw-handle-unknown-static-called-in-user-code-is-not-reachable
@@ -3075,6 +3078,7 @@ first-class-functions.md: error.an-unknown-member-of-a-type-parameter-is-refused
 first-class-functions.md: error.an-unknown-static-of-a-builtin-container-at-module-scope-is-refused-as-a-value
 first-class-functions.md: error.an-unknown-static-of-a-compiler-owned-type-at-module-scope-is-refused-as-a-value
 first-class-functions.md: error.an-unknown-static-of-a-compiler-owned-type-is-refused-as-a-value
+first-class-functions.md: error.an-unknown-static-of-a-primitive-at-module-scope-is-refused-for-what-it-lacks @arm64-macos
 first-class-functions.md: error.an-unknown-static-of-bool-is-refused-for-what-it-lacks
 first-class-functions.md: error.an-unknown-static-of-int-is-refused-for-what-it-lacks
 first-class-functions.md: error.assigning-to-a-method-is-refused
@@ -3332,6 +3336,7 @@ fixed-array.md: error.a-type-sized-create-takes-no-length
 fixed-array.md: error.a-type-sized-managed-element-has-no-zero
 fixed-array.md: error.a-user-extension-cannot-read-a-fixed-arrays-buffer-to-store-it-in-a-field
 fixed-array.md: error.a-value-form-needs-a-length-on-a-runtime-sized-alias
+fixed-array.md: error.a-value-label-inside-a-braced-argument-is-not-a-type-sized-value-fill @arm64-macos
 fixed-array.md: error.a-value-label-inside-a-braced-argument-is-not-a-value-fill
 fixed-array.md: error.a-zero-excluding-alias-instantiation-refuses-a-fixed-array-field
 fixed-array.md: error.a-zero-excluding-element-under-create-n
@@ -3350,6 +3355,7 @@ fixed-array.md: error.remove-is-refused-off-the-declaration
 fixed-array.md: error.resize-is-refused-off-the-declaration
 fixed-array.md: error.same-size-aliases-are-two-brands
 fixed-array.md: error.set-at-a-constant-index-past-the-size-is-refused
+fixed-array.md: error.the-name-vector-is-not-a-builtin @arm64-macos
 fixed-array.md: error.wrong-size-fixed-array-argument
 fixed-array.md: fixed-array.a-record-holding-fixed-arrays-crosses-to-a-service-and-back
 fixed-array.md: fixed-array.an-array-element-may-hold-a-union-carrying-a-fixed-array
@@ -4925,8 +4931,10 @@ library-tier-surface.md: error.a-cstring-type-is-refused-outside-the-library-tie
 library-tier-surface.md: error.a-cursor-member-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-directory-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-file-static-is-refused-outside-the-library-tiers
+library-tier-surface.md: error.a-managed-handle-static-is-refused-outside-the-library-tiers @arm64-macos
 library-tier-surface.md: error.a-managed-memory-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-memory-type-is-refused-outside-the-library-tiers
+library-tier-surface.md: error.a-managed-pages-static-is-refused-outside-the-library-tiers @arm64-macos
 library-tier-surface.md: error.a-managed-read-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-socket-static-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-promise-inner-read-is-refused-outside-the-library-tiers
@@ -7347,6 +7355,7 @@ ranged-typealias.md: error.array-set-out-of-range
 ranged-typealias.md: error.bare-float-return
 ranged-typealias.md: error.bare-int-parameter
 ranged-typealias.md: error.bare-int-struct-field
+ranged-typealias.md: error.bare-shorthand @arm64-macos
 ranged-typealias.md: error.cast-to-bare-int
 ranged-typealias.md: error.crossfile-call-argument-uses-callee-range
 ranged-typealias.md: error.field-default-out-of-range
@@ -9659,6 +9668,7 @@ test-declaration.md: survives-dead-function-elimination
 test-declaration.md: test-stays-an-ordinary-identifier
 test-uncaught-throw.md: bare-try-on-a-boxed-foreign-error-compiles
 test-uncaught-throw.md: bare-try-on-a-foreign-error-compiles
+test-uncaught-throw.md: error.closure-in-a-test-is-not-a-test @arm64-macos
 test-uncaught-throw.md: error.function-does-not-relax
 test-uncaught-throw.md: error.implied-try-closure-still-needs-try
 test-uncaught-throw.md: implied-try-argument-of-explicit-try

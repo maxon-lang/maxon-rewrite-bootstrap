@@ -3282,7 +3282,6 @@ error E2073: <fragment>:7:19: type 'lib.Flag' has no static member named 'nope'
 ```
 
 <!-- test: error.an-unknown-static-of-a-primitive-at-module-scope-is-refused-for-what-it-lacks -->
-<!-- skip: language difference: a constant may call a literal factory, and E3220 names what it may call -->
 ```maxon
 let n = int.nope()
 
