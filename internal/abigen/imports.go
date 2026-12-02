@@ -124,6 +124,22 @@ var macosImports = []libSystemFunction{
 	{name: "shm_unlink"},
 	{name: "ftruncate"},
 	{name: "link"},
+	// The Mach calls of the sampler, as maxon binds them (its OsImportSlot, MachOWriter's names): the task of a process and of
+	// this one, the threads of a task and what each reports, a thread suspended, read and resumed, another task's memory read,
+	// a port's right and a region of memory given back. Nothing in runtime/ calls them yet: they are bound from the seed's next
+	// renewal on, when runtime/profile.maxon's calls through dlsym become plain imports.
+	{name: "mach_task_self"},
+	{name: "task_for_pid"},
+	{name: "task_threads"},
+	{name: "thread_info"},
+	{name: "thread_suspend"},
+	{name: "thread_resume"},
+	{name: "thread_get_state"},
+	{name: "mach_thread_self"},
+	{name: "mach_vm_read_overwrite"},
+	{name: "task_info"},
+	{name: "mach_port_deallocate"},
+	{name: "mach_vm_deallocate"},
 	// The loader, which the platform's trust (runtime/macos_trust.maxon, to come) opens Security and CoreFoundation by, and finds
 	// their functions with.
 	{name: "dlopen"},
