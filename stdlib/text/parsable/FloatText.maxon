@@ -140,7 +140,7 @@ extension float
 				end 'significant'
 			end 'digit'
 		end 'byte'
-		while digits.count() > 1 and digits[digits.count() - 1] == 0 'trailing'
+		while digits.count() > 1 and digits.get(digits.count() - 1) == 0 'trailing'
 			_ = digits.pop()
 		end 'trailing'
 		return "{sign}{floatTextNotation(digits, scale: scale)}"
@@ -296,8 +296,8 @@ function floatTextMulAdd(mutates a FloatTextLimbs, m FloatTextLimb, add FloatTex
 	let factor = m as Count
 	var carry = add
 	for i in 0 upto a.count() 'each'
-		let t = (a[i] as Count) * factor + (carry as Count)
-		a[i] = (t and floatTextLimbMask) as FloatTextLimb
+		let t = (a.get(i) as Count) * factor + (carry as Count)
+		a.set(i, value: (t and floatTextLimbMask) as FloatTextLimb)
 		carry = (t / floatTextLimbBase) as FloatTextLimb
 	end 'each'
 	if carry != 0 then a.push(carry)
@@ -316,7 +316,7 @@ function floatTextShl(a FloatTextLimbs, n Count) returns FloatTextLimbs
 	var out = FloatTextLimbs.create(n / floatTextLimbBits)
 	var carry = 0 as FloatTextLimb
 	for i in 0 upto a.count() 'each'
-		let t = ((a[i] as Count) shl part) + (carry as Count)
+		let t = ((a.get(i) as Count) shl part) + (carry as Count)
 		out.push((t and floatTextLimbMask) as FloatTextLimb)
 		carry = (t / floatTextLimbBase) as FloatTextLimb
 	end 'each'
@@ -341,13 +341,13 @@ function floatTextSub(mutates a FloatTextLimbs, b FloatTextLimbs)
 	var borrow = 0 as FloatTextLimb
 	for i in 0 upto a.count() 'each'
 		var sub = borrow as Count
-		if i < b.count() then sub = sub + (b[i] as Count)
-		let ai = a[i] as Count
+		if i < b.count() then sub = sub + (b.get(i) as Count)
+		let ai = a.get(i) as Count
 		if ai >= sub 'fits'
-			a[i] = (ai - sub) as FloatTextLimb
+			a.set(i, value: (ai - sub) as FloatTextLimb)
 			borrow = 0
 		end 'fits' else 'borrows'
-			a[i] = try (ai + floatTextLimbMask + 1 - sub) as FloatTextLimb otherwise panic("FloatText: a borrow is past a limb")
+			a.set(i, value: try (ai + floatTextLimbMask + 1 - sub) as FloatTextLimb otherwise panic("FloatText: a borrow is past a limb"))
 			borrow = 1
 		end 'borrows'
 	end 'each'
@@ -358,7 +358,7 @@ end 'floatTextSub'
 function floatTextBitLength(a FloatTextLimbs) returns FloatTextExponent
 	let n = a.count()
 	if n == 0 then return 0
-	var top = a[n - 1] as Count
+	var top = a.get(n - 1) as Count
 	var bits = try ((n - 1) * floatTextLimbBits) as FloatTextExponent otherwise panic("FloatText: a number is past its bound")
 	while top != 0 'bits'
 		bits = try bits + 1 otherwise panic("FloatText: a number is past its bound")

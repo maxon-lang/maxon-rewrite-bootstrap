@@ -90,7 +90,7 @@ extension Array where Element implements Hashable and Equatable
 	export function equalsByElements(other Self) returns bool
 		if count() != other.count() then return false
 		for i in 0 upto count() 'each'
-			if self[i] != other[i] then return false
+			if self.get(i) != other.get(i) then return false
 		end 'each'
 		return true
 	end 'equalsByElements'
@@ -99,7 +99,7 @@ end 'Array'
 extension Array where Element implements Equatable
 	export function containsByElements(element Element) returns bool
 		for i in 0 upto count() 'each'
-			if self[i] == element then return true
+			if self.get(i) == element then return true
 		end 'each'
 		return false
 	end 'containsByElements'
@@ -115,7 +115,7 @@ extension Array where Element implements Equatable
 
 	function matchesAt(sequence Self, start Count) returns bool
 		for i in 0 upto sequence.count() 'each'
-			if self[try start + i otherwise panic("out of range")] != sequence[i] then return false
+			if self[try start + i otherwise panic("out of range")] != sequence.get(i) then return false
 		end 'each'
 		return true
 	end 'matchesAt'

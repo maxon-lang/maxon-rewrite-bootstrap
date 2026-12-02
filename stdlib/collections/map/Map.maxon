@@ -539,12 +539,12 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		if tables[t].localDepth == globalDepth 'deeper'
 			var doubled = TableDirectory.create(0)
 			for i in 0 upto tableDirectory.count() 'entries'
-				doubled.push(tableDirectory[i])
-				doubled.push(tableDirectory[i])
+				doubled.push(tableDirectory.get(i))
+				doubled.push(tableDirectory.get(i))
 			end 'entries'
 			tableDirectory = doubled
 			for k in 0 upto tables.count() 'reindex'
-				tables[k].firstEntry = try tables[k].firstEntry * 2 otherwise panic("Map: a directory past memory")
+				tables.get(k).firstEntry = try tables.get(k).firstEntry * 2 otherwise panic("Map: a directory past memory")
 			end 'reindex'
 			globalDepth = try (globalDepth + 1) as Depth otherwise panic("Map: a directory past the hash's bits")
 		end 'deeper'
@@ -603,7 +603,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	public function getCapacity() returns _helpers.TableCapacity
 		var total = 0 as _helpers.TableCapacity
 		for t in 0 upto tables.count() 'tables'
-			total = try total + (tables[t].capacity() as _helpers.TableCapacity) otherwise panic("Map: more slots than memory")
+			total = try total + (tables.get(t).capacity() as _helpers.TableCapacity) otherwise panic("Map: more slots than memory")
 		end 'tables'
 		return total
 	end 'getCapacity'
