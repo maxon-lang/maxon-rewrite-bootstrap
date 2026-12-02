@@ -1,5 +1,6 @@
-// The search of a String for one byte on the 128-bit vectors of the target: the runtime's strFindByte, which stringFind
-// (textops.maxon) calls where a text has strSearchLeast bytes or more to search. The interpreter has no vectors, so it and the
+// The search of a String for one byte on the vectors of the target: the runtime's strFindByte, which stringFind
+// (textops.maxon) calls where a text has strSearchLeast bytes or more to search: on the 128-bit vectors, and on x64 with AVX2
+// on the 256-bit vectors where a text has strAvx2Least bytes or more to search. The interpreter has no vectors, so it and the
 // parser define strFindByte as strFindByteWords.
 
 // strVectorBytes is the bytes of a vector, which the search reads at a time.
@@ -19,12 +20,55 @@ function strVectorMatch(at Count, mask Count) returns Count
 	return strVectorPlace(at, mask: mask)
 end 'strVectorMatch'
 
-// strFindByte is the position, plus 1, of the first byte at or after from that is byte, or 0: two vectors of the text at a
+#if arch(x64)
+	// strVector256Bytes is the bytes of a 256-bit vector, and strTrip256Bytes the bytes of the two that one trip of
+	// strFindByte256's loop reads.
+	let strVector256Bytes = 32 as Count
+
+	let strTrip256Bytes = 64 as Count
+
+	// strAvx2Least is the fewest bytes, from where the search starts, that strFindByte hands to strFindByte256: its setup
+	// costs more than the wider trips of a text of fewer bytes win back (measured on an i7-8700; see the sweep in git).
+	let strAvx2Least = 512 as Count
+
+	// strFindByte256 is strFindByte on the 256-bit vectors of AVX2: two vectors of the text at a time, tested together, where
+	// strTrip256Bytes bytes or more remain, then one vector if strVector256Bytes bytes or more still remain, then the last
+	// vector of the text read again. It is for a text that has strVector256Bytes bytes or more from from, which strFindByte's
+	// test of strAvx2Least has seen.
+	function strFindByte256(text String, byte Byte, from Count) returns Count
+		requires from + strVector256Bytes <= text.byteLength()
+		__Raw.avx2Level()
+
+		let size = text.byteLength()
+		let bytes = __Raw.stringBytes(text)
+		let spread = (byte as Count) * lowBits
+		let wanted = __Raw.vector256OfWords(spread, w1: spread, w2: spread, w3: spread)
+		var at = from
+		while at + strTrip256Bytes <= size requires at <= text.byteLength() 'each'
+			let first = __Raw.vector256CompareBytesEqual(__Raw.vector256Load(bytes, offset: at), right: wanted)
+			let second = __Raw.vector256CompareBytesEqual(__Raw.vector256Load(bytes, offset: at + strVector256Bytes), right: wanted)
+			if __Raw.vector256MatchMask(__Raw.vector256Or(first, right: second)) != 0 'hit'
+				let inFirst = __Raw.vector256MatchMask(first)
+				if inFirst != 0 then return strVectorPlace(at, mask: inFirst)
+				return strVectorPlace(at + strVector256Bytes, mask: __Raw.vector256MatchMask(second))
+			end 'hit'
+			at = at + strTrip256Bytes
+		end 'each'
+		if at + strVector256Bytes <= size 'step'
+			let found = strVectorMatch(at, mask: __Raw.vector256MatchMask(__Raw.vector256CompareBytesEqual(__Raw.vector256Load(bytes, offset: at), right: wanted)))
+			if found != 0 then return found
+		end 'step'
+		let tail = size - strVector256Bytes
+		return strVectorMatch(tail, mask: __Raw.vector256MatchMask(__Raw.vector256CompareBytesEqual(__Raw.vector256Load(bytes, offset: tail), right: wanted)))
+	end 'strFindByte256'
+#endif
+
+// strFindByte128 is the position, plus 1, of the first byte at or after from that is byte, or 0: two vectors of the text at a
 // time, tested together, where strTripBytes bytes or more remain, then one vector if strVectorBytes bytes or more still remain,
 // then the last vector of the text read again. The bytes of the last vector that were looked at before cannot match, since the
 // search ended at the first vector that had a match. It is for a text that has strVectorBytes bytes or more from from, which
 // stringFind has seen.
-function strFindByte(text String, byte Byte, from Count) returns Count
+function strFindByte128(text String, byte Byte, from Count) returns Count
 	requires from + strVectorBytes <= text.byteLength()
 
 	let size = text.byteLength()
@@ -48,4 +92,19 @@ function strFindByte(text String, byte Byte, from Count) returns Count
 	end 'step'
 	let tail = size - strVectorBytes
 	return strVectorMatch(tail, mask: __Raw.vectorMatchMask(__Raw.vectorCompareBytesEqual(__Raw.vectorLoad(bytes, offset: tail), right: wanted)))
+end 'strFindByte128'
+
+// strFindByte is the position, plus 1, of the first byte at or after from that is byte, or 0: strFindByte256 on x64 where
+// strAvx2Least bytes or more remain to search and the processor has AVX2, else strFindByte128. It is for a text that has
+// strVectorBytes bytes or more from from, which stringFind has seen. It is two tests and two tail calls, a body thin enough
+// (inline.maxon, thinBodyOps) for stringFind to hold its copy, so that a short text pays no call layer for the wide search.
+function strFindByte(text String, byte Byte, from Count) returns Count
+	requires from + strVectorBytes <= text.byteLength()
+
+	#if arch(x64)
+		if text.byteLength() - from >= strAvx2Least 'wide'
+			if __Builtins.cpuHasAvx2() then return strFindByte256(text, byte: byte, from: from)
+		end 'wide'
+	#endif
+	return strFindByte128(text, byte: byte, from: from)
 end 'strFindByte'
