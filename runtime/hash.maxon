@@ -4,7 +4,8 @@
 // is the one MAXON_HASH_SEED pins, 16 hexadecimal digits, or 8 bytes of the system's entropy, and the tier the one
 // MAXON_HASH_TIER names or the best the processor runs. A pin that is not 16 hexadecimal digits, and a tier that is none or
 // that the processor cannot run, end the process with maxon's message and exit code 1. The two variables are read only by a
-// program built with --hash-env (hashEnvironmentHonoured): any other draws its secret and takes the best tier. A word is
+// program built with --hash-env (hashEnvironmentHonoured): any other draws its secret and takes the best tier. Such a
+// program makes the state before main (hashAtStart), so that a bad value is refused before main runs. A word is
 // folded by the software fold on every tier. The state hangs off the main thread's context, which
 // every thread reaches, so every thread hashes alike, and a program that hashes no span and never asks for the seed never
 // reads the environment or the system's entropy.
@@ -99,6 +100,14 @@ end 'hashEnvironmentHonoured'
 function hashEnvironmentIgnored() returns bool
 	return false
 end 'hashEnvironmentIgnored'
+
+// hashAtStart makes the process's hash state as the process starts, before main runs (runMainGreen), so that a malformed
+// MAXON_HASH_SEED or an unknown MAXON_HASH_TIER ends the process before any of the program's code runs, as maxon refuses
+// them at bring-up. The link makes it nothing (rt.unbracketed) where the build was not given --hash-env, or where nothing
+// else reaches the hash state (ir.hashStartOption), and then the first hash makes the state, as before.
+function hashAtStart()
+	_ = processHashState()
+end 'hashAtStart'
 
 // processHashState is the process's hash state, which the first call makes. A thread reads it from its own context once
 // it has found it (processHashStateFirst), so a hash reads one word for it rather than walking to the main thread's

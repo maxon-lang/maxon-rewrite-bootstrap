@@ -197,7 +197,8 @@ end 'schedYield'
 // (mainBody), whatever else is live, as Go's does. Only an executable that counts its allocations comes back here, once no
 // green thread or behaviour starts any more and every processor is idle: what main left live is then a program that did
 // not wait for what it started, which liveAtMainEnd reports (the counts are exact, as every other processor is idle), and otherwise the entry counts the boxes left. The tracking of
-// the process's descendants is decided first (descendantsAtStart), before main or anything it starts runs.
+// the process's descendants is decided first (descendantsAtStart), and in a build given --hash-env the hash state is made
+// (hashAtStart), before main or anything it starts runs.
 function mainRun(code Count) returns Count
 	return runMainGreen(code, counts: 0)
 end 'mainRun'
@@ -209,6 +210,7 @@ end 'mainRunCounted'
 
 function runMainGreen(code Count, counts Count) returns Count
 	descendantsAtStart()
+	hashAtStart()
 	let context = __Raw.threadContext()
 	let g = greenSpawn(__Raw.codeAddress("mainBody"))
 	greenSetArgument(g, index: mainCodeArgument, value: code)

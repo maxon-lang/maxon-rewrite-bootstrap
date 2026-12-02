@@ -7493,8 +7493,12 @@ their rule).
   `hashEnvironmentHonoured` (`runtime/hash.maxon`) guards both reads; its body is `return true`, and the link puts
   `hashEnvironmentIgnored`, `return false`, in its place where the build was not given the flag (`ir.hashEnvironmentSwaps`,
   `self/ir/linkswaps.maxon`). With the flag, a malformed seed and a tier that is none are refused natively and under the
-  interpreter with maxon's line on stderr and exit code 1, the same text in both. A compiler that the seed builds keeps the
-  source body, so it reads the variables as before.
+  interpreter with maxon's line on stderr and exit code 1, the same text in both, before `main` runs, as maxon's bring-up
+  refuses them: a flagged program whose code reaches the hash state otherwise makes it before `main` (`hashAtStart`, which
+  `runMainGreen` and the single-thread `rt.mainAlone` call, and which the link keeps only where the live code reaches
+  `processHashState`, `ir.hashStartOption`), so a program that never hashes reads neither variable, as maxon's that holds
+  no hash runtime. A compiler that the seed builds keeps the source bodies, so it reads the variables as before, at its
+  first hash.
 - **`Scheduler.processorCount()` is a `WorkerCount`, a count from 1,** where maxon's is a plain count: the owner's ruling, so that
   `@workers Scheduler.processorCount()` needs no conversion and a parallel loop's cap of 0 is a value its type refuses. It
   implements `Count`, so every place of a count takes it as before. The loop setting `@workers` itself is minimaxon's, as the

@@ -86,6 +86,65 @@ function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Pr
 	prog.mainFn = try prog.fnByFunc.get(entry as Count) otherwise panic("interp: main has no IR")
 end 'prepareProgram'
 
+// programHashes is whether the code that main reaches calls an entry that makes the hash state (rt.hash.seed, rt.hash.draw
+// and the folds of a span), the calls that reach rt.processHashState in a compiled program, which takes rt.hashAtStart only
+// then. It follows what the link marks live: the functions a function calls, takes the code of, starts or makes a value of,
+// and the methods of the tables it builds; a body written in a function is walked with it.
+function programHashes(prog Program, paths CountLists, modules backend.FunctionLists) returns bool
+	var seen = project.CountList.create(0)
+	for _ in 0 upto prog.symbols.count() 'clear'
+		seen.push(0)
+	end 'clear'
+	var pending = project.CountList.create(0)
+	pending.push(prog.mainFn)
+	seen[prog.mainFn] = 1
+	while pending.count() > 0 'walk'
+		let fi = pending.pop()
+		let path = paths[fi].clone()
+		if path.count() < 2 then continue 'walk'
+		if reachesHashState(modules[path[0]][path[1]], prog: prog, seen: seen, pending: pending) then return true
+	end 'walk'
+	return false
+end 'programHashes'
+
+// reachesHashState is whether f, or a body written in it, calls an entry that makes the hash state; the functions it reaches
+// that the walk has not seen go on pending.
+function reachesHashState(f ir.IrFunction, prog Program, mutates seen project.CountList, mutates pending project.CountList) returns bool
+	for k in 0 upto f.instrs.count() 'instrs'
+		let x = f.instrAt(k)
+		if x.op == ir.Opcode.opCallRuntime 'runtime'
+			let symbol = ir.callRuntimeSymbol(x)
+			if symbol == ir.Rt.rtHashSeed or symbol == ir.Rt.rtHashSeedDraw or symbol == ir.Rt.rtHashBytes or symbol == ir.Rt.rtHashStringBytes then return true
+			continue 'instrs'
+		end 'runtime'
+		var callee = ast.noFunc
+		if x.op == ir.Opcode.opCall then callee = ir.callCallee(f, x: x)
+		if x.op == ir.Opcode.opCodeAddress then callee = ir.codeAddressCallee(f, x: x)
+		if x.op == ir.Opcode.opAsync then callee = ir.asyncCallee(f, x: x)
+		if x.op == ir.Opcode.opFuncValue then callee = ir.funcValueCallee(f, x: x)
+		if callee != ast.noFunc then reach(prog, decl: callee, seen: seen, pending: pending)
+	end 'instrs'
+	for i in 0 upto f.tables.count() 'tables'
+		for j in 0 upto f.tables[i].methods.count() 'methods'
+			reach(prog, decl: f.tables[i].methods[j], seen: seen, pending: pending)
+		end 'methods'
+	end 'tables'
+	for b in 0 upto f.bodies.count() 'bodies'
+		if reachesHashState(f.bodies[b], prog: prog, seen: seen, pending: pending) then return true
+	end 'bodies'
+	return false
+end 'reachesHashState'
+
+// reach puts the function of a declaration on pending the first time the walk meets it. A declaration with no entry of its
+// own is a body written in a function, which is walked with that function.
+function reach(prog Program, decl ast.FuncID, mutates seen project.CountList, mutates pending project.CountList)
+	if not prog.fnByFunc.has(decl as Count) then return
+	let fi = try prog.fnByFunc.get(decl as Count) otherwise panic("interp: a function the walk met has no index")
+	if seen[fi] != 0 then return
+	seen[fi] = 1
+	pending.push(fi)
+end 'reach'
+
 // Outcome is what a run did. A program that panics or traps has an exit code like the executable's; a violation is separate from
 // that, and a run that has one stops there.
 export type Outcome
@@ -225,8 +284,13 @@ function runChecked(p ast.Project, modules backend.FunctionLists, entry ast.Func
 	var vm = Vm.new(prog, limit: stepLimit, deadlineMs: deadlineMs, workingDirectory: workingDirectory, seed: seed, stdin: stdin.toByteArray())
 	vm.race.enabled = races
 	vm.hash.honoursEnvironment = honoursHashEnvironment
+	// A run that honours the hash environment makes the hash state before main where the program hashes at all, as a
+	// compiled one does (rt.hashAtStart), so that a bad value ends it before main runs.
+	if honoursHashEnvironment and programHashes(vm.prog, paths: paths, modules: modules) 'hashAtStart'
+		try makeHash(vm) otherwise ignore
+	end 'hashAtStart'
 	var job = Interp.new(vm)
-	runScheduler(job, p: p, modules: modules, paths: paths)
+	if job.m.vm.fatal == fatalNone then runScheduler(job, p: p, modules: modules, paths: paths)
 	var out = Outcome.new()
 	out.stdout = String.from(job.m.vm.stdout)
 	out.stderr = String.from(job.m.vm.stderr)

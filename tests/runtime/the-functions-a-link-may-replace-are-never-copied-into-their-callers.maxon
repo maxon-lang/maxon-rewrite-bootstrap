@@ -4,11 +4,15 @@
 // program would track its descendants; and descendantTracking, the witness of the decision at start, would be reached by
 // no call, so the decision would never be linked. hashEnvironmentHonoured, also `return true`, would be folded into
 // makeHashState, so a program built without --hash-env would read MAXON_HASH_SEED and MAXON_HASH_TIER all the same.
+// hashAtStart, the making of the hash state before main, and processHashState, the witness that takes it, stay calls
+// too, or a flagged program would make its state whether or not it hashes, or never before main.
 // expect-ir: decideTracking calls descendantsTrackedAlways
 // expect-ir: makeHashState calls hashEnvironmentHonoured
 // expect-ir: descendantsBeforeStart calls descendantTracking
 // expect-ir: osEndDescendants calls descendantTracking
 // expect-ir: runMainGreen calls descendantsAtStart
+// expect-ir: runMainGreen calls hashAtStart
+// expect-ir: hashSeed calls processHashState
 //> tracked: false
 //> hash environment: false
 
