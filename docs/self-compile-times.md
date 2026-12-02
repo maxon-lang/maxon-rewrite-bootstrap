@@ -404,6 +404,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 06368f7c | The build cache loads an array of fixed-size values as one block: one room check, an array made with room for them all, and each value read at its place | 193597 | 2957 | 2990 | 2963 | 7842232 | 740.7 | 768.8 | desky x64-windows | C2 +26.9%, ms per 1000 lines +25.7%, Cached +24.0% | 2028 |
 | 2026-12-01 | 6dc02f79 | A built-in's ByteArray parameters and results wear the library's ByteArray brand as maxon's library declares them (String.from, toByteArray, File.readBinary and writeBinary, the Debuggee memory rows, the byte-order and crypto built-ins), and an array is held to its parameter's brand before the byte-buffer and view shortcuts | 193734 | 1564 | 1549 | 1538 | 7643564 | 746.8 | — | joyces-macbook-pro.local arm64-macos |  | 1029 |
 | 2026-12-01 | f42c413e | A restored module's bodies read its checked state, on its own core: the order, which every module waits on, only finds the file | 193812 | 2480 | 2462 | 2432 | 7846456 | 734.4 | 759.9 | desky x64-windows | C2 +3.9% | 1625 |
+| 2026-12-01 | 228b53a8 | A generic type whose methods reach an instance of itself through an ever-growing type argument is maxon's E2015 at the start of the call that asks for the too deep instance; a generic function that does so stays E3906 | 193869 | 1569 | 1546 | 1549 | 7649196 | 734.5 | — | joyces-macbook-pro.local arm64-macos |  | 1028 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
