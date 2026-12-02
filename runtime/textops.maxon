@@ -240,8 +240,7 @@ function strGraphemeEnd(text String, start Count) returns Count
 		let following = strAdd(start, right: 1)
 		if following >= size or text.byteAt(following) < strAsciiLimit then return following
 	end 'plain'
-	var length = strSequenceLength(first)
-	if length > size - start then length = size - start
+	let length = strSequenceLengthAt(text, at: start)
 	var before = strGraphemeClass(strCodePoint(text, at: start, length: length))
 	var next = strAdd(start, right: length)
 	var indicators = 0 as Count
@@ -250,8 +249,7 @@ function strGraphemeEnd(text String, start Count) returns Count
 	var pictures = 0 as Count
 	if before == StrGraphemeClass.classPictographic then pictures = 1
 	while next < size 'cluster'
-		var step = strSequenceLength(text.byteAt(next))
-		if step > size - next then step = size - next
+		let step = strSequenceLengthAt(text, at: next)
 		let after = strGraphemeClass(strCodePoint(text, at: next, length: step))
 		if before == StrGraphemeClass.classCarriageReturn and after == StrGraphemeClass.classLineFeed 'crlf'
 			return strAdd(next, right: step)
@@ -354,9 +352,18 @@ end 'stringGraphemeBytePos'
 
 // strSequenceLengthAt is how many bytes the sequence that starts at a position has, which a string that ends inside it cuts.
 function strSequenceLengthAt(text String, at Count) returns Count
-	var length = strSequenceLength(text.byteAt(at))
-	let left = strSub(text.byteLength(), right: at)
-	if length > left then length = left
+	// As maxon's utf8ByteLengthAt: a byte below a three-byte lead, a stray continuation among them, starts two bytes, and
+	// a sequence the text cannot complete is its lead byte alone, which decodes as itself.
+	let first = text.byteAt(at)
+	var length = 1 as Count
+	if first >= strLeadFour 'four'
+		length = 4
+	end 'four' else if first >= strLeadThree 'three'
+		length = 3
+	end 'three' else if (first as Count) >= strContinuationLead 'two'
+		length = 2
+	end 'two'
+	if length > strSub(text.byteLength(), right: at) then return 1
 	return length
 end 'strSequenceLengthAt'
 

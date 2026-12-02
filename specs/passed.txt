@@ -9303,6 +9303,7 @@ string-views.md: from-takes-a-bare-literal
 string-views.md: ranged-codepoint-alias-stays-legal
 string-views.md: replacefirst-no-match-and-empty-needle-clone
 string-views.md: replacefirst-replaces-only-the-first
+string-views.md: truncated-sequences-stop-at-the-buffer-end @arm64-macos
 string-views.md: utf16-encodes-a-surrogate-pair-in-order
 struct-array-get-refcount.md: otherwise-live-binding-not-double-freed
 struct-array-get-refcount.md: otherwise-value-expression-allocates
