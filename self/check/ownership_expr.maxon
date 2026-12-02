@@ -456,18 +456,33 @@ function requireMutable(mutates o Ownership, p ast.Project, mutates ms ast.Modul
 		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: fix, code: diag.errAssignToImmutable, msg: "'{root.name}' is bound to a borrowed result and owns nothing, so it changes only by an assignment of another result lent from what it holds; bind it to a copy with '.clone()' to change it in place")
 		return false
 	end 'view'
-	if isForVariable(ms.tree(), l: root) and lendsElementWritably(ms.tree(), st: root.definedAt) and path.steps.count() == 0 'element'
+	let forVariable = isForVariable(ms.tree(), l: root)
+	let writable = forVariable and lendsElementWritably(ms.tree(), st: root.definedAt)
+	if writable 'element'
 		match consumes lenderOf(o, local: path.root) 'lender'
 			some(collection) then return requireMutable(o, p: p, ms: ms, site: site, path: throughElement(collection, path: path), call: call)
 			none then break
 		end 'lender'
 	end 'element'
-	if (isForVariable(ms.tree(), l: root) or root.projected) and path.steps.count() == 0 'forVariable'
+	if (forVariable or root.projected) and path.steps.count() == 0 'forVariable'
 		var fix = lentLetCloneFix(o, p: p, ms: ms, root: root)
-		if isForVariable(ms.tree(), l: root) and not fix.isSome() then fix = forMutatesFix(o, p: p, ms: ms, st: root.definedAt)
+		if forVariable and not fix.isSome() then fix = forMutatesFix(o, p: p, ms: ms, st: root.definedAt)
 		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: fix, code: diag.errAssignToImmutable, msg: diag.letReassigned(root.name))
 		return false
 	end 'forVariable'
+	// A plain for lends its elements read-only, their fields included: a change of a part of the variable is refused as a change
+	// of the whole is, and `for mutates` lends them to change.
+	if forVariable and not writable 'forField'
+		let fix = forMutatesFix(o, p: p, ms: ms, st: root.definedAt)
+		if not fix.isSome() 'noMarker'
+			// The marker needs an array the function may write: where the array is not one, that is refused first, with its own
+			// fix (a let declared var), after which the marker is offered.
+			let lender = lenderOf(o, local: path.root)
+			if lender.isSome() and not requireMutable(o, p: p, ms: ms, site: site, path: throughElement(lender.unwrap(), path: path), call: call) then return false
+		end 'noMarker'
+		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: fix, code: diag.errAssignToImmutable, msg: "'{text}' is a part of '{root.name}', the variable of a plain for, which lends each element read-only; write 'for mutates' to change the elements")
+		return false
+	end 'forField'
 	if root.projected and path.steps.count() > 0 'part'
 		match consumes lenderOf(o, local: path.root) 'lender'
 			some(collection) then return requireMutable(o, p: p, ms: ms, site: site, path: throughElement(collection, path: path), call: call)

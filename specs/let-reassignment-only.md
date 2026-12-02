@@ -154,7 +154,7 @@ function main() returns ExitCode
 	var boxes = Boxes.create(0)
 	boxes.push(Box.create(1))
 	boxes.push(Box.create(2))
-	for b in boxes 'bump'
+	for mutates b in boxes 'bump'
 		b.n = try b.n + 10 otherwise panic("out of range")
 	end 'bump'
 	var total = 0 as Count

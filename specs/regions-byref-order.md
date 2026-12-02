@@ -3423,7 +3423,7 @@ end 'keep'
 function main() returns ExitCode
 	var items = HolderArray.create(0)
 	items.push(Holder.create())
-	for e in items 'each'
+	for mutates e in items 'each'
 		keep(PA.build(e.f, second: put(e.f)))
 	end 'each'
 	print("ok\n")

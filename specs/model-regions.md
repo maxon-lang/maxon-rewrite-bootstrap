@@ -1815,7 +1815,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-ag-u19-nested-for-unique-array-write -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: a loop holds the collection it walks -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `C-WRITE`; the compiler refuses it with E3197. Model program `u19-nested-for-unique-array-write` of redteamAG.hand_ag14, in capmodel `reggio/REPORTRTAG.txt`.
 
@@ -3506,7 +3506,7 @@ end 'main'
 ```
 
 <!-- test: model-hand-al-nl-for-for-same -->
-<!-- skip: language difference: ownership is refused by another rule -->
+<!-- skip: language difference: a loop holds the collection it walks -->
 <!-- positions: moved -->
 The model (`core-m3w-fa25`) refuses it by `C-WRITE`; the compiler refuses it with E3197. Model program `nl-for-for-same` of redteamAL/hand_al3.txt, in capmodel `reggio/REPORTRTAL.txt`.
 
@@ -3584,7 +3584,7 @@ end 'rdQ'
 function main() returns ExitCode
 	var xs = TqArray.create(0)
 	xs.push(Tq.create(1, b: Bx.create(2)))
-	for a in xs 'f1'
+	for mutates a in xs 'f1'
 		for bV in xs 'f2'
 			a.n = rdQ(bV)
 		end 'f2'

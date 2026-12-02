@@ -6935,7 +6935,7 @@ end 'eatHq'
 function main() returns ExitCode
 	var h = Hq.create(UT.none, e: En.b, xs: TkArray.create(0), n: 0)
 	h.xs.push(Tk.create(1))
-	for eV in h.xs 'f1'
+	for mutates eV in h.xs 'f1'
 		match h.u 'x2'
 			none then eatHq(h)
 			have then break

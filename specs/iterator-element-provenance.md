@@ -45,7 +45,7 @@ function main() returns ExitCode
 	var items = Plain.create(0)
 	items.push(Counter.create(4))
 	var frozen = items
-	for (_, c) in frozen.enumerated() 'each'
+	for mutates (_, c) in frozen.enumerated() 'each'
 		c.n = 99
 	end 'each'
 	let first = try frozen.get(0) otherwise return 1
@@ -80,7 +80,7 @@ end 'build'
 
 function main() returns ExitCode
 	var frozen = build()
-	for (_, c) in frozen.enumerated() 'each'
+	for mutates (_, c) in frozen.enumerated() 'each'
 		c.n = 99
 	end 'each'
 	let first = try frozen.get(0) otherwise return 1
@@ -116,7 +116,7 @@ type Bag
 end 'Bag'
 
 function bumpAll(mutates bag Bag)
-	for (_, c) in bag.items.enumerated() 'each'
+	for mutates (_, c) in bag.items.enumerated() 'each'
 		c.n = 99
 	end 'each'
 end 'bumpAll'

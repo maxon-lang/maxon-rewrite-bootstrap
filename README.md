@@ -8636,7 +8636,8 @@ their rule).
   aborts): the spec tests that expect the panic are skipped with that reason.
 - **A `for` marks the loop that changes its elements: `for mutates x in xs`.** maxon's loop variable is a `let` that follows its
   source for writes, writable over a writable array, so a mutates method on it changes the element in the array; here a plain
-  `for x in xs` lends each element read-only (a change of the variable is `E2013`, whose fix writes `mutates` after `for`
+  `for x in xs` lends each element read-only, its fields included (a change of the variable, a mutates method on it or a
+  store into a field of it at any depth, `x.f = v` or `x.f.g = v`, is `E2013`, whose fix writes `mutates` after `for`
   where the array is a place the function may write), and `for mutates x in xs` lends it to change: a mutates method on it, an
   assignment to it and a change of its fields all reach the element where it stands, with no copy, as a parallel loop's
   iteration does. The array, or the receiver of its `enumerated()`, must be a place the function may write, a `var`, a
