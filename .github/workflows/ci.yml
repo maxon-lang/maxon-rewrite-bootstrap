@@ -124,6 +124,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.mod
+      # macOS gives a process the task of another (task_for_pid, which a spec test that samples its child asks for) only where
+      # developer mode lets the developer tools debug: the runner re-signs such a program with get-task-allow, and the machine
+      # must allow it, as maxon's lane does.
+      - name: Authorize the developer tools
+        run: |
+          sudo /usr/sbin/DevToolsSecurity -enable
+          /usr/sbin/DevToolsSecurity -status
       - name: Gate, the parts main and fuzz
         run: ./check.sh --part=main,fuzz
 
@@ -136,6 +143,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.mod
+      # macOS gives a process the task of another (task_for_pid, which a spec test that samples its child asks for) only where
+      # developer mode lets the developer tools debug: the runner re-signs such a program with get-task-allow, and the machine
+      # must allow it, as maxon's lane does.
+      - name: Authorize the developer tools
+        run: |
+          sudo /usr/sbin/DevToolsSecurity -enable
+          /usr/sbin/DevToolsSecurity -status
       - name: Gate, the part cross
         run: ./check.sh --part=cross
 

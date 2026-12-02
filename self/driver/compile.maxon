@@ -267,14 +267,24 @@ type Generated
 	var scheduled as bool
 	// irText is the text of the optimized IR of every module, when the options asked to keep it, and nothing otherwise.
 	var irText as String
+	// drivesOtherProcesses is whether the executable reaches a Mach task-port call (backend.LinkFacts), which a runner on
+	// macOS signs it for before it starts it.
+	var drivesOtherProcesses as bool
 
 	static function make(entry ast.FuncID, consumes modules backend.FunctionLists, scheduled bool, consumes irText String) returns Generated
-		return Generated{entry: entry, modules: modules, scheduled: scheduled, irText: irText}
+		return Generated{entry: entry, modules: modules, scheduled: scheduled, irText: irText, drivesOtherProcesses: false}
 	end 'make'
 
 	static function nothing() returns Generated
-		return Generated{entry: ast.noFunc, modules: backend.FunctionLists.create(0), scheduled: false, irText: ""}
+		return Generated{entry: ast.noFunc, modules: backend.FunctionLists.create(0), scheduled: false, irText: "", drivesOtherProcesses: false}
 	end 'nothing'
+
+	// linkedOnly is the nothing of a compile that kept nothing but linked an executable, with what the link found of it.
+	static function linkedOnly(drivesOtherProcesses bool) returns Generated
+		var g = Generated.nothing()
+		g.drivesOtherProcesses = drivesOtherProcesses
+		return g
+	end 'linkedOnly'
 end 'Generated'
 
 // CompiledProgram is a program compiled on the shared runtime: its project, which the interpreter needs to name what it runs,
@@ -291,6 +301,11 @@ type CompiledProgram
 	static function nothing() returns CompiledProgram
 		return CompiledProgram{p: ast.Project.new(""), generated: Generated.nothing()}
 	end 'nothing'
+
+	// linkedOnly is nothing for a program that was linked, with what the link found of it.
+	static function linkedOnly(drivesOtherProcesses bool) returns CompiledProgram
+		return CompiledProgram{p: ast.Project.new(""), generated: Generated.linkedOnly(drivesOtherProcesses)}
+	end 'linkedOnly'
 end 'CompiledProgram'
 
 // compileProjectWith is compileProject for a compile that makes an executable of the project at path, on the runtime that

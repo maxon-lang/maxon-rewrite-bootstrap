@@ -49,9 +49,9 @@ function linkCalling(mutates p ast.Project, consumes modules UnitList, ready fro
 end 'linkCalling'
 
 // compileProgram writes the executable that linkProgram makes of the modules' units to out, stamped with version and out's name, the map of its code's symbols to
-// symbolMap when that is not empty, and its debug info beside it when p keeps spans (writeSidecar), and gives whether it runs
-// the scheduler. An executable of tests has no main: its entry calls tests, in order, and exits with 0 when none panicked.
-export function compileProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, tests ast.FuncIDList, options RuntimeOptions, out FilePath, version project.CountList, symbolMap String) returns bool
+// symbolMap when that is not empty, and its debug info beside it when p keeps spans (writeSidecar), and gives what the link
+// found of it: whether it runs the scheduler and whether it drives other processes. An executable of tests has no main: its entry calls tests, in order, and exits with 0 when none panicked.
+export function compileProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, tests ast.FuncIDList, options RuntimeOptions, out FilePath, version project.CountList, symbolMap String) returns LinkFacts
 	var entries = tests.clone()
 	let runsTests = tests.count() > 0
 	if not runsTests then entries.push(entry)
@@ -67,5 +67,20 @@ export function compileProgram(mutates p ast.Project, consumes modules UnitList,
 			ast.unwritableOutput(sidecarPathOf(out.toString()), reason: ast.writeRefusal(e))
 		end 'sidecar'
 	end 'debugInfo'
-	return linked.scheduled
+	return LinkFacts.make(linked.scheduled, drivesOtherProcesses: linked.drivesOtherProcesses)
 end 'compileProgram'
+
+// LinkFacts is what the link of a program found of it (Linked): whether it runs the scheduler, and whether it reaches a Mach
+// task-port call, which macOS answers only for an image that carries the get-task-allow entitlement.
+export type LinkFacts
+	export var scheduled as bool
+	export var drivesOtherProcesses as bool
+
+	export static function make(scheduled bool, drivesOtherProcesses bool) returns LinkFacts
+		return LinkFacts{scheduled: scheduled, drivesOtherProcesses: drivesOtherProcesses}
+	end 'make'
+
+	export static function none() returns LinkFacts
+		return LinkFacts{scheduled: false, drivesOtherProcesses: false}
+	end 'none'
+end 'LinkFacts'

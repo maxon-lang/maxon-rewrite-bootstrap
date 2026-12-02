@@ -158,17 +158,58 @@ test 'mach o rebased'
 	expectValue(file.count() mod machoPageBytes, expected: 0, label: "file size in pages")
 end 'mach o rebased'
 
+// A re-signed image keeps every byte before its signature, whose size LC_CODE_SIGNATURE and __LINKEDIT now name; the
+// signature is plain ad-hoc, its CodeDirectory hashes the same pages and vouches for the plist and the DER entitlement
+// blobs in special slots 5 and 7, and a re-sign of a re-signed image makes it again. A file this writer did not make is
+// refused.
+test 'mach o re-signed with get-task-allow'
+	let file = machoExitImage()
+	var resigned = ByteArray.create(0)
+	match consumes resignedWithGetTaskAllow(file) 'resign'
+		signed(bytes) then resigned = bytes
+		refused(reason) then panic("the image was refused: {reason}")
+	end 'resign'
+	let commands = machoCommandsOf(resigned)
+	let command = machoCommandOfKind(commands, kind: lcCodeSignature)
+	let at = readU32(resigned, at: sum(command.start, b: lcDataOffsetField))
+	let size = readU32(resigned, at: sum(command.start, b: lcDataSizeField))
+	let blobs = getTaskAllowBlobs()
+	expectValue(size, expected: codeSignatureSizeWith("minimaxon_macho_exit", codeLimit: at, blobs: blobs), label: "signature size")
+	expectValue(resigned.count() mod machoPageBytes, expected: 0, label: "file size in pages")
+	let linkedit = machoSegmentNamed(resigned, commands: commands, name: machoLinkeditSegment)
+	expectValue(sum(readU64(resigned, at: sum(linkedit.start, b: segFileoffField)), b: readU64(resigned, at: sum(linkedit.start, b: segFilesizeField))), expected: resigned.count(), label: "__LINKEDIT's end")
+	for i in 0 upto at 'kept'
+		if i < sum(command.start, b: lcDataSizeField) or i >= sum(command.start, b: 16) 'outsideTheCommand'
+			if not (i >= linkedit.start and i < sum(linkedit.start, b: segmentCommandBaseSize)) then expectValue(resigned[i] as Count, expected: file[i] as Count, label: "byte {i}")
+		end 'outsideTheCommand'
+	end 'kept'
+	expectValue(readU32BE(resigned, at: sum(at, b: 8)), expected: 3, label: "blobs")
+	let cd = sum(at, b: readU32BE(resigned, at: sum(at, b: 16)))
+	expectValue(readU32BE(resigned, at: sum(cd, b: 12)), expected: csAdhoc, label: "code directory flags")
+	expectValue(readU32BE(resigned, at: sum(cd, b: 24)), expected: 7, label: "special slots")
+	let hashes = sum(cd, b: readU32BE(resigned, at: sum(cd, b: 16)))
+	for blob in blobs 'blobs'
+		let digest = sha256(blob.bytes)
+		let place = hashes - product(blob.slot, b: csSha256Len)
+		for b in 0 upto csSha256Len 'bytes'
+			expectValue(resigned[sum(place, b: b)] as Count, expected: digest[b] as Count, label: "slot {blob.slot}'s hash")
+		end 'bytes'
+	end 'blobs'
+	var again = ByteArray.create(0)
+	match consumes resignedWithGetTaskAllow(resigned) 'again'
+		signed(bytes) then again = bytes
+		refused(reason) then panic("the re-signed image was refused: {reason}")
+	end 'again'
+	if not again.equals(resigned) then panic("a second re-sign made other bytes")
+	match consumes resignedWithGetTaskAllow(ByteArray.create(0)) 'empty'
+		signed(_) then panic("an empty file was re-signed")
+		refused(_) then break
+	end 'empty'
+end 'mach o re-signed with get-task-allow'
+
 function expectValue(got Count, expected Count, label String)
 	if got != expected then panic("{label}: expected {expected}, got {got}")
 end 'expectValue'
-
-function readU32BE(bytes ByteArray, at Count) returns Count
-	var v = 0 as Count
-	for i in 0 upto machoU32Bytes 'bytes'
-		v = sum(product(v, b: 256), b: bytes[sum(at, b: i)] as Count)
-	end 'bytes'
-	return v
-end 'readU32BE'
 
 function readU64BE(bytes ByteArray, at Count) returns Count
 	return sum(shifted(readU32BE(bytes, at: at), by: machoU32Bits), b: readU32BE(bytes, at: sum(at, b: machoU32Bytes)))

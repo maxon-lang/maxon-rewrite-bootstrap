@@ -1249,13 +1249,13 @@ function holdProgram(c Compile, p ast.Project, known Known, mutates errs diag.Er
 	return irText
 end 'holdProgram'
 
-// linkUnits links the modules' units with the ready ones into the executable at the compile's output, and gives whether it
-// runs the scheduler. It reads the project whole, which holds the modules' homes.
-function linkUnits(c Compile, mutates p ast.Project, consumes units backend.UnitList, ready frozen with backend.UnitList, entry ast.FuncID, tests ast.FuncIDList) returns bool
+// linkUnits links the modules' units with the ready ones into the executable at the compile's output, and gives what the
+// link found of it (backend.LinkFacts). It reads the project whole, which holds the modules' homes.
+function linkUnits(c Compile, mutates p ast.Project, consumes units backend.UnitList, ready frozen with backend.UnitList, entry ast.FuncID, tests ast.FuncIDList) returns backend.LinkFacts
 	if c.goal != Goal.executable then panic("driver: a compile whose goal is {c.goal} links no executable")
 	let out = try FilePath.from(c.output) otherwise 'unnamed'
 		ast.unwritablePath(c.output)
-		return false
+		return backend.LinkFacts.none()
 	end 'unnamed'
 	var symbolMap = ""
 	if c.options.emitMap then symbolMap = "{c.output}{mapExtension}"
