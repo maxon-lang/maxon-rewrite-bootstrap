@@ -153,6 +153,7 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 | Command | What it does |
 |---|---|
 | `minimaxon build <file\|dir> [-o out.exe] [--target=<arch>-<os>]` | compile; the path given is the project's root, and a directory is a project, one module per directory (see "Modules"); `--target` names the target, `x64-windows`, `x64-linux` or `arm64-linux` (see "Targets"), the system the compiler runs on by default |
+| `minimaxon build [<target>] [-o out] [--target=<arch>-<os>]` | with no path, build a target of the `.maxproj` file of the working directory, as maxon's `maxon build` does (see "Project files"): its one target, or the target that a lone word names (a `-` in it reads as `_`; a word that names no target is a path) |
 | `minimaxon run <file\|dir>` | compile to the compiler's directory of the temporary directory (`minimaxon`, under `TEMP` on Windows and `TMPDIR`, or `/tmp` when that is unset or empty, elsewhere, where every executable the compiler and its tests build goes, so that a scanner can be told to leave that one directory alone), as `minimaxon-run-<process id>-<name>.exe`, and run; exits with the program's code |
 | `minimaxon check [--tests] <file\|dir>` | diagnostics only, exit code 1 when there are any; `check runtime` checks the runtime's source and holds it to the functions the compiler calls (see "The runtime"); `--tests` checks every module's files of tests (`.maxtest`) with its source |
 | `minimaxon corpus [--update-positions] [--behaviours] [--manual] [--slowest=N] [--repeat=N] [--worker-counts=N,N,...] [--env-runner=path] [--executables=N] [--target=<arch>-<os>] [dir\|file.maxon]` | run the corpus (default: the nearest `tests` directory from the executable upward; see "Tests"), or the one program at a path, compiled for the target and run through its runner; `--repeat=N` runs each program N times as the jobs `file#1`..`file#N` that share one compile, side by side in the runner's window |
@@ -560,7 +561,10 @@ test the generators (each regenerates its outputs and fails if the checked-in on
 `internal/arm64gen` prove their instruction tables against the bytes in their `testdata`) and the gate.
 
 Each `tests/**/*.maxon` is one program, except under `tests/modules/`, where each directory is a project and its files,
-at any depth, carry the directives. The runner (`self/driver/test.maxon`) compiles every program to an executable, a program that
+at any depth, carry the directives. A case of `tests/modules/` whose `.maxproj` file has a line `// build: [words]` is a build of its project file
+(`self/driver/buildcase.maxon`): the runner copies it to a directory of its own, runs its own compiler's `build [words]` there,
+for the host only, and holds the exit code to `// expect-exit:`, standard output to the `//>` lines, standard error to hold the text of
+each `// expect-stderr:` line, and each `// expect-file: <path>` to name an executable the build wrote (the host's extension added). The runner (`self/driver/test.maxon`) compiles every program to an executable, a program that
 must fail included, because some errors come after type checking (lowering refuses what has no native code yet), in
 the same process; the runtime is loaded, checked and compiled once per run and frozen, and each test is added to a copy of
 that project and linked with its code, which every compile only reads (`SharedRuntime` in `self/driver/compile.maxon`, which a run of many spec tests extends with the standard library, see `minimaxon spec-test <specs-dir>`; the
@@ -740,14 +744,34 @@ second `main` anywhere is `E3006`, reported at the later one in the byte order o
 is that of its module (`app::main`), and a project with no `main` in any module is `E3001`.
 
 - **The path given to `build`, `run` or `check` is the project's root**, as maxon's: only what lies beneath it is compiled, and
-  no project file above it changes that. A `.maxproj` file is only a marker for now: minimaxon does not compile or run it as a
-  program: the library has maxon's `Build` (`stdlib/system/build`), but nothing runs a project file to read what it describes and there are no targets, so `build` with no path is still a usage error. A directory of the walk,
+  no project file above it changes that. A `.maxproj` file marks a project and is a program of its own, which `build` with no
+  path runs (see "Project files"). A directory of the walk,
   the root included, that holds a `.maxproj` file is `E2074` when the directory above it, or one higher, holds another
   `.maxproj` file, whichever of the two projects is built; it is reported at the nested file with maxon's message. A directory
   that holds a `.maxonignore` file is left out of the walk, with everything below it, unless it is the root of the compile. A
   project held in memory (the spec runner) has no `.maxproj`: its files are the project. The compiler finds `runtime/` and
   `stdlib/` from its own executable, so none of this changes where they are looked for.
 
+- <a id="project-files"></a>**Project files.** `build` with no path builds a target of the one `.maxproj` file of the working
+  directory, as maxon's does (`self/projectfile`, after maxon's `Run/ProjectDescription.maxon`); two in one directory
+  are refused, naming both. Its targets are its functions marked `export` or `public` at the left margin, read off its tokens
+  without compiling it, but those whose name starts with `__`. With no word a project file of one target builds it, and one of
+  several lists them, one word a line on standard output, and is refused; a lone word that names a target builds it, a `-` in it
+  read as `_`, and any other word is a path. The project file is compiled for this host whatever `--target` says, with the
+  target as the function it starts in (`ast.ProgramEntry`): every exported function of it is then held to the shape of an
+  entry, no parameters, an `ExitCode` and no `throws` (`E3225`, `E3002`, `E3054`), with maxon's message that names the fix of a
+  helper. It runs in the working directory with `MAXON_BUILD_DESCRIPTION`, the file the library's `Build` describes the build
+  to, and `MAXON_COMPILER`, this compiler, set, after a line `Compiled the build runner (<file>)` on standard output, and the
+  build is read back as JSON with the library's `Json`. The description's refusals are maxon's plain `error:` lines with exit 1:
+  more than one build described, a missing `output` or `sources`, a field of the wrong kind, a stated empty `directory` or
+  `target`, `inputs` that name a directory, a `directory` beside `sources` or `rebuild_with_output`, and a delegation more than 8
+  deep; a target that exits other than 0 says so and exits with its code. A `directory` delegates the build to the project file
+  of that directory, run there, its `target` or its one target, and its relative paths read against it. The build compiles the
+  one source root (see "Where it differs from Maxon") to `-o`, or the stated `output`, or `.maxon/<project file's name>`, with
+  the target's executable extension where it does not end in it; `debug_info: false` writes no debug info whatever the command
+  line says. A stated `version` or `defines` is refused until this compiler stamps a version and applies defines. The corpus
+  holds the cases of maxon's `tests/buildManifest` that apply as `tests/modules` cases whose project file says
+  `// build: [words]` (see "Tests").
 - **Another module's names are always qualified**, by the module's path read from the root: `geometry.area()`,
   `7 as geometry.Length`, `net.http.parse()`, `geometry.Shape.circle(2)`. The root module's own declarations are
   `export.X` (`export` is a name only as the start of a qualified name), and `stdlib.X` is a built-in. A value cannot qualify a type, so a
@@ -1091,6 +1115,7 @@ no library), so the first use of the library in `self/` follows the next renewal
 | `interp` | the tracking interpreter: runs the IR of a whole program with the primitives written in Maxon and a simulated scheduler of behaviours, and reports a violation of the memory model | `ast`, `ir`, `table` |
 | `fuzz` | the random program generator the `fuzz` command runs | `table` |
 | `debugger` | the debugger, maxon's (`maxon-bin/Debug/`): the Windows host over the debug port (`host_windows.maxon`), the engine that plants traps, runs, steps and walks lines (`engine.maxon`), where the sidecar places code and the frames of a stopped thread (`symbols.maxon`), values (`values.maxon`), the commands (`commands.maxon`), the answers and their JSON events (`replies.maxon`) and the batch session (`batch.maxon`) | `mxdbg`, `table` |
+| `projectfile` | a project's `.maxproj` file, maxon's `Run/ProjectDescription.maxon`: the project file of a directory, the targets its tokens declare and the one a build names, running a target's program (which the driver compiles) under `MAXON_BUILD_DESCRIPTION` and `MAXON_COMPILER` through the library's `Configuration`, and reading the build it describes with the library's `Json`, delegations and the refusals included, into the source root, output and settings the driver compiles. A build of a project file is a series of `Step`s: a run, which the driver compiles and hands back, until one is the described build | `ast`, `diag`, `project`, `syntax` |
 | `driver` | the commands (`driver.maxon` is the command line); `compile.maxon` runs the pipeline as the task graph of `graph.maxon`; `cache.maxon` is the build cache, `unittests.maxon` the compile of a module's tests; the corpus and spec runners, `interp`, `fuzz`, `fmt`, `rewrite`, `qualify`, `rename` and `update_positions` | all of the above |
 
 `main.maxon`, in the root module, runs `driver.run`. Each module's tests are its own, in its `.maxtest` files (see "Tests"). The generators are Go, in `internal/`, `cmd/sample` is a standalone tool and the converter is a Maxon program of its own, `convert/` (see
@@ -7345,6 +7370,10 @@ their rule).
 
 ### Where it differs from Maxon
 
+- **A project file's build names one source root.** A build that a `.maxproj` target describes compiles one directory or file:
+  a `sources` of more than one path is refused (`error: app.maxproj named 2 sources, and a build compiles one source root.`),
+  where maxon compiles the paths together, rooted at their common directory. The fix is to name the one directory that holds
+  them all, which is the project's root, as a build of paths names it.
 - **Lazy parameters.** maxon has none and evaluates every argument before the call; here `lazy message String` makes the
   argument run only where the callee reads it (see "Lazy parameters"), which logging is built on: a disabled call costs a
   compare and a branch.

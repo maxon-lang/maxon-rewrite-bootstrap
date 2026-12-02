@@ -142,9 +142,14 @@ type Options
 	// program writes: those that the retry of a failed compile adds, where it found a name the program wrote that they hide
 	// (hiddenModules). A compile with any is the retry, which is not retried.
 	var reachesAlso as ast.StringList
+	// entry is the function the program starts in: main, or the target of a project file that a build runs (self/projectfile).
+	var entry as ast.ProgramEntry
+	// keepsRunning makes a build return to its caller when it ends, where it would exit at once: a build that a build of a
+	// project file runs before or after it.
+	var keepsRunning as bool
 
 	static function new() returns Options
-		return Options{emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, honoursHashEnvironment: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0)}
+		return Options{entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, honoursHashEnvironment: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0)}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.
@@ -228,23 +233,88 @@ export function run(args Array with String) returns ExitCode
 	if command == "ircount" then return irCountCommand(rest)
 	if command == "cache" then return cacheCommand(rest)
 	if command == "debug" then return debugCommand(rest)
+	if command == "build" then return buildCommand(rest, options: options)
 	if rest.count() < 2 'unnamed'
 		printError(usage())
 		return usageExitCode
 	end 'unnamed'
 	let path = rest[1].clone()
 	if command == "check" then return buildPath(path, output: "", options: options)
-	if command == "build" 'build'
-		var output = defaultOutput(path, suffix: executableExtension(options.target))
-		if rest.count() >= 4 and rest[2] == outputFlag then output = rest[3].clone()
-		return buildPath(path, output: output, options: withCache(options))
-	end 'build'
 	if command == "run" then return runProgram(path, options: options)
 	if command == "fmt" then return formatCommand(rest)
 	if command == "interp" then return interpCommand(rest, honoursHashEnvironment: options.honoursHashEnvironment)
 	printError(usage())
 	return usageExitCode
 end 'run'
+
+// buildCommand is `build`: the paths it names, or with none the one target of the project file of the working directory, or
+// the target that a lone word names (self/projectfile). `-o` names the executable of a build of paths.
+function buildCommand(rest StringArray, options Options) returns ExitCode
+	var words = ast.StringList.create(0)
+	var output = ""
+	var i = 1 as Count
+	while i < rest.count() 'arguments'
+		let arg = rest.get(i)
+		if arg == outputFlag 'output'
+			i = i + 1
+			let named = try rest.get(i) otherwise return usageError()
+			output = named.clone()
+		end 'output' else 'word'
+			words.push(arg.clone())
+		end 'word'
+		i = i + 1
+	end 'arguments'
+	let dir = Directory.currentPath().toString()
+	return match consumes projectfile.buildNamingOf(words, dir: dir) 'naming'
+		byProject gives buildThroughSteps(projectfile.projectStep(dir), output: output, options: options)
+		byTarget(projectFile, name) gives buildThroughSteps(projectfile.targetStep(projectFile, target: name), output: output, options: options)
+		byPaths gives buildPaths(words, output: output, options: options)
+		refused gives projectfile.refusedExitCode
+	end 'naming'
+end 'buildCommand'
+
+// buildThroughSteps compiles and runs the program of each run of a project file until one describes the build, and builds it
+// to output, the executable that -o names or "".
+function buildThroughSteps(consumes step projectfile.Step, output String, options Options) returns ExitCode
+	return match consumes step 'step'
+		run(request) gives buildThroughSteps(stepAfterRunner(request), output: output, options: options)
+		resolved(described) gives buildDescribed(described, output: output, options: options)
+		refused(code) gives code
+	end 'step'
+end 'buildThroughSteps'
+
+// stepAfterRunner compiles the program of the run, with its target as the function it starts in, and runs it.
+function stepAfterRunner(request projectfile.RunRequest) returns projectfile.Step
+	let runner = projectfile.runnerPath(request, extension: executableExtension(hostTarget()))
+	var options = Options.new()
+	options.entry = ast.ProgramEntry.ofProjectFile(request.entry.clone())
+	options.keepsRunning = true
+	if buildPath(request.manifest, output: runner, options: withCache(options)) != 0 then return projectfile.unbuiltRunner(request)
+	return projectfile.stepAfterRun(request, runner: runner)
+end 'stepAfterRunner'
+
+// buildDescribed compiles the build a project file described. Either side can turn the debug info off and neither can force it
+// on: a project file that says false never wants it.
+function buildDescribed(described projectfile.DescribedBuild, output String, options Options) returns ExitCode
+	return match consumes projectfile.buildOf(described, requested: output, target: options.target) 'build'
+		ready(source, exe, debugInfo) gives buildWithDebugInfo(source, output: exe, debugInfo: debugInfo, options: options)
+		refused(code) gives code
+	end 'build'
+end 'buildDescribed'
+
+function buildWithDebugInfo(source String, output String, debugInfo bool, options Options) returns ExitCode
+	var built = options.clone()
+	built.debugInfo = built.debugInfo and debugInfo
+	return buildPath(source, output: output, options: withCache(built))
+end 'buildWithDebugInfo'
+
+// buildPaths builds the program at the first of the paths, to output or else the path with the executable's extension.
+function buildPaths(words ast.StringList, output String, options Options) returns ExitCode
+	let path = try words.first() otherwise panic("driver: a build of paths names none")
+	var exe = output.clone()
+	if exe == "" then exe = defaultOutput(path, suffix: executableExtension(options.target))
+	return buildPath(path, output: exe, options: withCache(options))
+end 'buildPaths'
 
 let dashByte = 45 as Byte
 

@@ -39,7 +39,7 @@ type Scratch
 		var remaining = 0 as Count
 		var first = ""
 		for i in 0 upto left.count() 'each'
-			if not deleteFile(left[i]) 'stuck'
+			if not project.deleteFile(left[i]) 'stuck'
 				if remaining == 0 then first = left[i].clone()
 				remaining = offsetBy(remaining, by: 1)
 			end 'stuck'
@@ -52,13 +52,6 @@ end 'Scratch'
 
 // discarded deletes the executable at exe if the system lets it, and is the path when it does not.
 function discarded(exe String) returns table.Option with String
-	if deleteFile(exe) then return table.Option.none
+	if project.deleteFile(exe) then return table.Option.none
 	return table.Option.some(exe.clone())
 end 'discarded'
-
-// deleteFile is whether the file at path is gone after trying to delete it.
-function deleteFile(path String) returns bool
-	let filePath = try FilePath.from(path) otherwise return false
-	try File.delete(filePath) otherwise return false
-	return true
-end 'deleteFile'

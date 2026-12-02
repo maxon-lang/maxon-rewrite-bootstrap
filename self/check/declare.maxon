@@ -1,9 +1,6 @@
 // cloneMethod is the name of the deep copy that every type has.
 let cloneMethod = "clone"
 
-// entryFunction is the function a program starts in.
-let entryFunction = "main"
-
 // enumWord and unionWord are how a message names the kind of a type that has cases.
 let enumWord = "enum"
 

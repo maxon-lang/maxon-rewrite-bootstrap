@@ -39,6 +39,9 @@ noEntryFunction	ErrNoMainFunction	No '{name}' function found
 entryWrongReturnType	ErrMainWrongReturnType	Function '{name}' must return ExitCode
 entryTakesParameters	ErrEntryTakesParameters	Function '{name}' must take no parameters
 entryCannotThrow	ErrMainCannotThrow	{name} cannot throw: '{name}'
+targetWrongReturnType	ErrMainWrongReturnType	Function '{name}' must return ExitCode; every exported function of this file is a target or task, so make it return ExitCode, or remove `{word}` if it is a helper
+targetTakesParameters	ErrEntryTakesParameters	Function '{name}' must take no parameters; every exported function of this file is a target or task, so give it no parameters, or remove `{word}` if it is a helper
+targetCannotThrow	ErrMainCannotThrow	{name} cannot throw: '{name}'; every exported function of this file is a target or task, so remove its `throws` clause, or remove `{word}` if it is a helper
 undefinedFunction	ErrUnknownFunction	call to undefined function '{name}'
 undefinedQualifiedFunction	ErrUnknownFunction	call to undefined function '{name}': nothing declares a binding, directory or type `{qualifier}`
 expectedGot	ErrTypeMismatch	type mismatch: 'expected {expected}, got {got}'

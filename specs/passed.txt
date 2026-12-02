@@ -771,7 +771,7 @@ async-promise-drop.md: async-promise-drop.error.a-promise-handed-to-an-awaiting-
 async-promise-drop.md: async-promise-drop.error.a-record-holding-a-promise-and-an-os-handle-handed-to-a-peeking-coroutine
 async-promise-drop.md: async-promise-drop.error.a-retired-slot-read-awaited
 async-promise-drop.md: async-promise-drop.error.a-retired-slot-read-stored
-async-promise-drop.md: async-promise-drop.error.a-ternary-of-owned-promises-is-returned @arm64-macos
+async-promise-drop.md: async-promise-drop.error.a-ternary-of-owned-promises-is-returned
 async-promise-drop.md: async-promise-drop.error.a-user-extension-cannot-redeclare-a-library-move-out-door
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-given-away-cannot-be-awaited
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-parameter-is-returned
@@ -821,7 +821,7 @@ async-stack-growth.md: async-stack-growth.grow-then-complete-then-respawn
 async-stack-growth.md: async-stack-growth.main-recurses-deeper-than-the-os-stack
 async-stack-growth.md: async-stack-growth.multi-growth
 async-subprocess.md: async-subprocess.a-parked-child-costs-no-poll
-async-subprocess.md: async-subprocess.error.bare-call-requires-try @arm64-macos
+async-subprocess.md: async-subprocess.error.bare-call-requires-try
 async-subprocess.md: async-subprocess.error.non-string-arg-rejected
 async-subprocess.md: async-subprocess.exit-code
 async-subprocess.md: async-subprocess.multi-concurrent
@@ -3833,7 +3833,7 @@ generic-opaque-value-store.md: an-unqualified-sibling-static-fed-a-borrowed-reco
 generic-opaque-value-store.md: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused
 generic-opaque-value-store.md: error.a-bare-generic-static-whose-arguments-fix-no-type-parameter-of-its-result-is-refused-without-an-otherwise
 generic-opaque-value-store.md: error.a-generic-alias-over-itself-is-reported-as-a-cycle-and-its-parameter-defers-nothing
-generic-opaque-value-store.md: error.a-generic-type-reaching-itself-through-a-growing-argument-is-refused @arm64-macos
+generic-opaque-value-store.md: error.a-generic-type-reaching-itself-through-a-growing-argument-is-refused
 generic-opaque-value-store.md: error.a-private-concrete-function-and-the-next-files-private-generic-one-of-one-name-collide
 generic-opaque-value-store.md: error.a-private-generic-function-and-a-later-files-private-concrete-one-of-one-directory-and-name-collide
 generic-opaque-value-store.md: error.a-private-generic-function-and-the-next-files-private-concrete-one-of-one-name-collide
@@ -8506,7 +8506,7 @@ services.md: error.spawn-factory-argument-promise-not-transferable
 services.md: error.spawn-factory-argument-record-holding-a-promise-not-transferable
 services.md: error.spawn-of-a-bare-function-refused
 services.md: error.spawn-of-a-static-that-returns-something-else-refused
-services.md: error.spawn-of-an-instance-method-refused @arm64-macos
+services.md: error.spawn-of-an-instance-method-refused
 services.md: error.two-services-that-await-each-other-are-refused
 services.md: error.use-after-await-of-a-reply
 services.md: handles-in-an-array
@@ -9352,7 +9352,7 @@ string-views.md: a-user-ranged-alias-element-keeps-its-name
 string-views.md: clone-outlives-a-growing-source
 string-views.md: codepoints-and-utf16-are-different-lengths
 string-views.md: empty-string-views-are-empty
-string-views.md: error.from-refuses-a-user-alias-over-byte @arm64-macos
+string-views.md: error.from-refuses-a-user-alias-over-byte
 string-views.md: error.from-refuses-a-user-ranged-byte-alias
 string-views.md: error.from-rejects-a-non-byte-array
 string-views.md: error.from-rejects-a-string
@@ -10782,7 +10782,7 @@ where-clause-associated-binding.md: associated-binding.two-instances-of-one-gene
 where-clause-associated-binding.md: error.a-constraint-over-one-files-limit-is-not-met-by-another-files-limit-of-the-same-range
 where-clause-associated-binding.md: error.a-constraint-over-one-files-limit-is-not-met-by-another-files-wider-or-narrower-limit
 where-clause-associated-binding.md: error.a-where-constraint-cannot-bind-more-than-the-interface-declares
-where-clause-associated-binding.md: error.an-extension-declared-binding-is-checked-against-the-constraint @arm64-macos
+where-clause-associated-binding.md: error.an-extension-declared-binding-is-checked-against-the-constraint
 where-clause-associated-binding.md: error.the-type-argument-binds-the-associated-type-to-something-else
 where-clauses.md: a-where-constraint-names-an-interface-through-its-directory
 where-clauses.md: error.a-where-constraint-is-checked-at-an-INFERRED-instantiation

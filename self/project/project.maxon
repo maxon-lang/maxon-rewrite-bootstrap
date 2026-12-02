@@ -323,7 +323,7 @@ end 'isSeparator'
 
 // isAbsolutePath is whether a path names its drive or starts at a root, so that it does not depend on the working
 // directory.
-function isAbsolutePath(path String) returns bool
+export function isAbsolutePath(path String) returns bool
 	let n = path.byteLength()
 	if n >= 2 and path.byteAt(1) == colonByte then return true
 	return n >= 1 and isSeparator(path.byteAt(0))
@@ -394,6 +394,13 @@ export function readTextFile(text String) returns table.Option with String
 	let content = try File.readText(path) otherwise return table.Option.none
 	return table.Option.some(content)
 end 'readTextFile'
+
+// deleteFile is whether the file at path is gone after trying to delete it.
+export function deleteFile(path String) returns bool
+	let filePath = try FilePath.from(path) otherwise return false
+	try File.delete(filePath) otherwise return false
+	return true
+end 'deleteFile'
 
 // lastComponent is what follows the last separator of a path that Directory.list gave: the entry's name.
 export function lastComponent(path String) returns borrowed String
@@ -501,7 +508,7 @@ function listMemory(dir String, memory SourceFiles, mutates files ast.StringList
 	return ignored
 end 'listMemory'
 
-function containsString(list ast.StringList, text String) returns bool
+export function containsString(list ast.StringList, text String) returns bool
 	for i in 0 upto list.count() 'each'
 		if list[i] == text then return true
 	end 'each'
@@ -557,21 +564,19 @@ end 'checkChildQualifier'
 
 // projectFileIn is the project file that the directory holds, the first by name when it holds several, or none.
 function projectFileIn(dir String) returns table.Option with String
-	let dirPath = try FilePath.from(dir) otherwise return table.Option.none
-	let listed = try Directory.list(dirPath) otherwise return table.Option.none
-	var found = false
-	var first = ""
-	for i in 0 upto listed.count() 'each'
-		let name = lastComponent(listed[i].toString()).clone()
-		let full = joinPath(dir, name: name)
-		if endsWithText(name, suffix: projectFileExtension) and not isDirectoryPath(full) and (not found or diag.stringLess(full, b: first)) 'earlier'
-			first = full
-			found = true
-		end 'earlier'
-	end 'each'
-	if found then return table.Option.some(first)
-	return table.Option.none
+	let found = projectFilesIn(dir)
+	let first = try found.first() otherwise return table.Option.none
+	return table.Option.some(first.clone())
 end 'projectFileIn'
+
+// projectFilesIn is the paths of the project files that the directory holds, in order.
+export function projectFilesIn(dir String) returns ast.StringList
+	var files = ast.StringList.create(0)
+	var projectFiles = ast.StringList.create(0)
+	var dirs = ast.StringList.create(0)
+	_ = listDirectory(dir, memory: SourceFiles.create(0), files: files, projectFiles: projectFiles, dirs: dirs)
+	return projectFiles
+end 'projectFilesIn'
 
 // enclosingDirectory is the directory that holds the absolute path dir, or none for the root of a drive.
 function enclosingDirectory(dir String) returns table.Option with String

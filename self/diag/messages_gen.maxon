@@ -165,6 +165,21 @@ export function entryCannotThrow(name String) returns String
 	return "{name} cannot throw: '{name}'"
 end 'entryCannotThrow'
 
+// The text of errMainWrongReturnType for: Function '{name}' must return ExitCode; every exported function of this file is a target or task, so make it return ExitCode, or remove `{word}` if it is a helper
+export function targetWrongReturnType(name String, word String) returns String
+	return "Function '{name}' must return ExitCode; every exported function of this file is a target or task, so make it return ExitCode, or remove `{word}` if it is a helper"
+end 'targetWrongReturnType'
+
+// The text of errEntryTakesParameters for: Function '{name}' must take no parameters; every exported function of this file is a target or task, so give it no parameters, or remove `{word}` if it is a helper
+export function targetTakesParameters(name String, word String) returns String
+	return "Function '{name}' must take no parameters; every exported function of this file is a target or task, so give it no parameters, or remove `{word}` if it is a helper"
+end 'targetTakesParameters'
+
+// The text of errMainCannotThrow for: {name} cannot throw: '{name}'; every exported function of this file is a target or task, so remove its `throws` clause, or remove `{word}` if it is a helper
+export function targetCannotThrow(name String, word String) returns String
+	return "{name} cannot throw: '{name}'; every exported function of this file is a target or task, so remove its `throws` clause, or remove `{word}` if it is a helper"
+end 'targetCannotThrow'
+
 // The text of errUnknownFunction for: call to undefined function '{name}'
 export function undefinedFunction(name String) returns String
 	return "call to undefined function '{name}'"

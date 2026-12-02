@@ -187,9 +187,12 @@ type Expectation
 	// saysScheduler is whether the program says whether its link gives it the scheduler, and scheduled what it says.
 	var saysScheduler as bool
 	var scheduled as bool
+	// buildCase is whether the case is a build of its project file, and build what its directives say of it (buildcase.maxon).
+	var buildCase as bool
+	var build as BuildCase
 
 	static function new() returns Expectation
-		return Expectation{errors: ast.StringList.create(0), exit: 0, stdout: "", stdin: "", memoryLimitMB: 0, nativeOnly: false, runsAlone: false, manual: false, frees: ast.StringList.create(0), checkOnly: false, runtimeTier: false, libraryTier: false, irClaims: ast.StringList.create(0), irTier: false, schedules: scheduleSeeds, mentionsConcurrency: false, unsupportedTargets: "", saysScheduler: false, scheduled: false}
+		return Expectation{buildCase: false, build: BuildCase.new(), errors: ast.StringList.create(0), exit: 0, stdout: "", stdin: "", memoryLimitMB: 0, nativeOnly: false, runsAlone: false, manual: false, frees: ast.StringList.create(0), checkOnly: false, runtimeTier: false, libraryTier: false, irClaims: ast.StringList.create(0), irTier: false, schedules: scheduleSeeds, mentionsConcurrency: false, unsupportedTargets: "", saysScheduler: false, scheduled: false}
 	end 'new'
 end 'Expectation'
 
@@ -370,6 +373,7 @@ end 'afterMarkerSpace'
 
 // applyDirective adds what one line of a test program says, when it is a directive, to the expectation.
 function applyDirective(mutates expect Expectation, mutates stdout ByteArray, mutates stdin ByteArray, line String, file String)
+	if applyBuildDirective(expect, line: line) then return
 	if hasPrefix(line, prefix: expectErrorPrefix) 'error'
 		expect.errors.push(trimSpace(afterPrefix(line, prefix: expectErrorPrefix)).clone())
 	end 'error' else if hasPrefix(line, prefix: expectIrPrefix) 'ir'
@@ -428,6 +432,7 @@ function readExpectation(program String) returns Expectation
 	var files = ast.StringList.create(0)
 	if project.isDirectoryPath(program) 'project'
 		files = project.sourceFiles(program)
+		files.append(project.projectFilesIn(program))
 	end 'project' else 'single'
 		files.push(program.clone())
 	end 'single'
@@ -918,6 +923,10 @@ function stageProgram(shared SharedRuntime, job CorpusJob, index Count, exe Stri
 		let stem = job.file.sliceBytes(0, endPos: try job.file.byteLength() - fixCaseExtension.byteLength() otherwise 0 as Count)
 		return Staged.done(Finished.make(runFixTest(job.file, expected: "{stem}{fixedExtension}")))
 	end 'fix'
+	if job.expect.buildCase 'build'
+		if options.target.name() != hostTarget().name() then return Staged.done(Finished.make(TestResult.unsupported("a build case runs the host's build: {hostTarget().name()}, not {options.target.name()}")))
+		return Staged.done(Finished.make(runBuildCase(job.file, expect: job.expect, index: index)))
+	end 'build'
 	var errs = diag.ErrorList.create(0)
 	var compiled as CompiledProgram
 	if job.expect.runtimeTier 'runtimeTier'

@@ -38,9 +38,11 @@ export type EntryPlan
 	export var missing as bool
 	// makesProgram is whether the compile makes an executable, which needs a main even in the runtime's own project.
 	export var makesProgram as bool
+	// name is the entry function's (ast.ProgramEntry).
+	export var name as String
 
 	export static function none(makesProgram bool) returns EntryPlan
-		return EntryPlan{module: table.Option.none, missing: false, makesProgram: makesProgram}
+		return EntryPlan{module: table.Option.none, missing: false, makesProgram: makesProgram, name: ""}
 	end 'none'
 end 'EntryPlan'
 
@@ -94,6 +96,7 @@ export typealias FuncIDLists = Array with ast.FuncIDList
 // whose entry comes first in the order of the program's files.
 export function planEntry(p ast.Project, order ModuleOrder, makesProgram bool) returns EntryPlan
 	var plan = EntryPlan.none(makesProgram)
+	plan.name = p.entry.name.clone()
 	plan.module = firstEntryModule(plan, p: p, order: order)
 	plan.missing = not plan.module.isSome() and holdsAnEntryModule(plan, p: p, order: order)
 	return plan
@@ -180,15 +183,22 @@ export function moduleDeclare(mutates state ModuleState, p ast.Project, mutates 
 	inferDiverging(state.checker, p: p, ms: state.unit)
 	match state.entryRole 'role'
 		none then return
-		entry then state.entry = checkMain(state.checker, p: p, ms: state.unit, errs: errs)
+		entry then state.entry = checkEntries(state.checker, p: p, ms: state.unit, errs: errs)
 		second then reportSecondEntry(state.checker, p: p, ms: state.unit, errs: errs)
 	end 'role'
 end 'moduleDeclare'
 
+// checkEntries checks the program's entry function, and in a project file every function a build may run instead, and gives
+// the entry's function, or none where it is not one.
+function checkEntries(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList) returns ast.FuncID
+	if p.entry.drivesBuild then checkProjectFileExports(c, p: p, ms: ms, errs: errs)
+	return checkMain(c, p: p, ms: ms, errs: errs)
+end 'checkEntries'
+
 // projectEntry is the part of the declare that is of no one module: the error of a program in which no module declares the
 // entry function.
 export function projectEntry(plan EntryPlan, mutates errs diag.ErrorList)
-	if plan.missing then reportNoEntry(errs)
+	if plan.missing then reportNoEntry(plan.name, errs: errs)
 end 'projectEntry'
 
 // firstEntryModule is the module whose entry function comes first in the order of the program's files, or none where no module

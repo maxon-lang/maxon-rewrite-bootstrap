@@ -355,7 +355,7 @@ service ProjectStation
 		ast.locateAllErrors(p.modules, errs: errs)
 		let code = report(errs)
 		if ctx.compile.cache.enabled() then trimWhenDue(ctx.compile.cache)
-		if not ctx.compile.options.countAllocations and not ctx.compile.options.runsTests 'atOnce'
+		if not ctx.compile.options.countAllocations and not ctx.compile.options.runsTests and not ctx.compile.options.keepsRunning 'atOnce'
 			// Every output is written and every diagnostic printed: dropping the compile's data would only cost time.
 			Process.exit(code)
 		end 'atOnce'

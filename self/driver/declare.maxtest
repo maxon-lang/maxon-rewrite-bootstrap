@@ -9,6 +9,7 @@ function loadParsed(path String, mutates errs diag.ErrorList) returns ast.Projec
 		some(pv) gives pv
 		none panic("{path}: cannot be loaded")
 	end 'pr'
+	project.addLibraryFrom(p, dir: libraryOfTheCheckout, errs: errs)
 	if errs.count() > 0 then panic("{path}: load error {errs[0].format()}")
 	return p
 end 'loadParsed'

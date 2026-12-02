@@ -1,0 +1,107 @@
+// A case of tests/modules whose project file has a buildCasePrefix line is a build of that project file, not a program: the
+// runner copies the case to a directory of its own, runs this compiler's `build` there with the words of the line, and holds
+// what it gives to the case's directives: its exit code (expect-exit), its standard output (//>), what its standard error holds
+// (each expect-stderr line, a part of it) and the executables it writes (each expect-file line, a path in the case that takes
+// the host's extension).
+let buildCasePrefix = "// build:"
+
+let expectStderrPrefix = "// expect-stderr:"
+
+let expectFilePrefix = "// expect-file:"
+
+let buildCommandName = "build"
+
+// A build case compiles a project file and the program it describes, each with the library, which takes longer than a test's
+// run may.
+let buildCaseDeadlineMs = 120000 as Count
+
+// BuildCase is what the directives of a build case say beside an exit code and a standard output: the words after `build`, the
+// parts its standard error holds and the executables it writes.
+type BuildCase
+	var words as ast.StringList
+	var stderrHolds as ast.StringList
+	var filesMade as ast.StringList
+
+	static function new() returns BuildCase
+		return BuildCase{words: ast.StringList.create(0), stderrHolds: ast.StringList.create(0), filesMade: ast.StringList.create(0)}
+	end 'new'
+end 'BuildCase'
+
+// applyBuildDirective adds what a line of a case's project file says of its build, and is whether the line is a directive of
+// one.
+function applyBuildDirective(mutates expect Expectation, line String) returns bool
+	if hasPrefix(line, prefix: buildCasePrefix) 'build'
+		expect.buildCase = true
+		for word in splitAtByte(trimSpace(afterPrefix(line, prefix: buildCasePrefix)), separator: spaceByte) 'words'
+			if word != "" then expect.build.words.push(word.clone())
+		end 'words'
+		return true
+	end 'build'
+	if hasPrefix(line, prefix: expectStderrPrefix) 'stderr'
+		expect.build.stderrHolds.push(trimSpace(afterPrefix(line, prefix: expectStderrPrefix)).clone())
+		return true
+	end 'stderr'
+	if hasPrefix(line, prefix: expectFilePrefix) 'file'
+		expect.build.filesMade.push(trimSpace(afterPrefix(line, prefix: expectFilePrefix)).clone())
+		return true
+	end 'file'
+	return false
+end 'applyBuildDirective'
+
+// runBuildCase runs the build of the case at dir, test index of the run, and holds what it gives to what the case expects.
+function runBuildCase(dir String, expect Expectation, index Count) returns TestResult
+	let staged = ast.temporaryPath("minimaxon-build-case-{Process.id()}-{index}")
+	removeTree(staged)
+	copyTree(dir, into: staged)
+	let compiler = try Process.executablePath() otherwise panic("test: the compiler's own path is unavailable")
+	var arguments = StringArray.create(0)
+	arguments.push(buildCommandName)
+	for word in expect.build.words 'words'
+		arguments.push(word.clone())
+	end 'words'
+	let result = match consumes runExecutable(compiler.toString(), runner: TargetRunner.native, directory: staged, environment: StringArray.create(0), envRunner: "", arguments: arguments, input: StandardInput.text(""), deadlineMs: buildCaseDeadlineMs) 'run'
+		ran(out) gives checkBuildOutput(out, staged: staged, expect: expect)
+		cannotStart(reason) gives TestResult.failed("cannot run {compiler.toString()}: {reason}")
+		timedOut gives TestResult.failed("the build timed out")
+	end 'run'
+	removeTree(staged)
+	return result
+end 'runBuildCase'
+
+function checkBuildOutput(out CollectedOutput, staged String, expect Expectation) returns TestResult
+	let verdict = checkNativeOutput(out, exe: buildCommandName, expect: expect)
+	if verdict.outcome != TestOutcome.testPassed then return verdict
+	let stderr = withoutCarriageReturns(out.stderr, loneToo: false)
+	for wanted in expect.build.stderrHolds 'stderr'
+		if not findText(stderr, needle: wanted).isSome() then return TestResult.failed("stderr holds no `{wanted}`; stderr:\n{stderr}")
+	end 'stderr'
+	for file in expect.build.filesMade 'files'
+		let path = project.joinPath(staged, name: nativePath("{file}{executableExtension(hostTarget())}"))
+		if not fileIsThere(path) then return TestResult.failed("the build wrote no {file}; stdout:\n{out.stdout}")
+	end 'files'
+	return TestResult.passed()
+end 'checkBuildOutput'
+
+function fileIsThere(path String) returns bool
+	let at = try FilePath.from(path) otherwise return false
+	return File.exists(at)
+end 'fileIsThere'
+
+// copyTree copies the directory from, with every file and directory below it, to the new directory into.
+function copyTree(from String, into String)
+	let made = try FilePath.from(into) otherwise panic("test: {into} is not a path")
+	if not Directory.create(made) then panic("test: cannot make {into}")
+	let source = try FilePath.from(from) otherwise panic("test: {from} is not a path")
+	let listed = try Directory.list(source) otherwise panic("test: cannot read {from}")
+	for entry in listed 'entries'
+		let name = project.lastComponent(entry.toString()).clone()
+		let held = project.joinPath(from, name: name)
+		let copied = project.joinPath(into, name: name)
+		if project.isDirectoryPath(held) 'directory'
+			copyTree(held, into: copied)
+		end 'directory' else 'file'
+			let target = try FilePath.from(copied) otherwise panic("test: {copied} is not a path")
+			try File.writeText(target, content: readText(held)) otherwise panic("test: cannot write {copied}")
+		end 'file'
+	end 'entries'
+end 'copyTree'

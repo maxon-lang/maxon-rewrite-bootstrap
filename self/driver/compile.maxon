@@ -242,6 +242,7 @@ end 'compileLibrary'
 function projectFor(options Options) returns ast.Project
 	var p = ast.Project.new("")
 	p.target = options.target.clone()
+	p.entry = options.entry.clone()
 	p.checksStrings = options.countAllocations
 	p.keepsSpans = options.debugInfo
 	return p

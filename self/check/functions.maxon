@@ -293,7 +293,7 @@ end 'mainDecl'
 
 // entryOrdinal is where the module declares its entry function, or none where it declares no function of that name.
 function entryOrdinal(p ast.Project, modIdx Count) returns table.Option with ast.DeclOrdinal
-	let ord = try p.modules[modIdx].names.get(entryFunction) otherwise return table.Option.none
+	let ord = try p.modules[modIdx].names.get(p.entry.name) otherwise return table.Option.none
 	return onlyIfFunction(p, modIdx: modIdx, ord: ord)
 end 'entryOrdinal'
 
@@ -356,27 +356,63 @@ export function checkMain(mutates c Checker, p ast.Project, ms ast.ModuleState, 
 	var f as ast.FuncDecl
 	match consumes mainDecl(p, modIdx: c.modIdx) 'found'
 		some(fd) then f = fd
-		none then panic("checkMain: module {c.modID} declares no {entryFunction}")
+		none then panic("checkMain: module {c.modID} declares no {p.entry.name}")
 	end 'found'
 	if ms.tree().isAbandoned(f.id) 'abandoned'
 		// A syntax error refused the declaration, which its own error reported.
 		return ast.noFunc
 	end 'abandoned'
-	let off = offsetOf(c, p: p, ms: ms, node: f.id)
 	let mark = errs.count()
-	if not returnsExitCode(c, p: p, ms: ms, f: f) then checkFail(c.modID, off: off, code: diag.errMainWrongReturnType, msg: diag.entryWrongReturnType(entryFunction), errs: errs)
-	if f.params.count() > 0 then checkFail(c.modID, off: off, code: diag.errEntryTakesParameters, msg: diag.entryTakesParameters(entryFunction), errs: errs)
-	if f.throwsRef != 0 then checkFail(c.modID, off: off, code: diag.errMainCannotThrow, msg: diag.entryCannotThrow(entryFunction), errs: errs)
+	checkEntryShape(c, p: p, ms: ms, f: f, errs: errs)
 	if errs.count() != mark then return ast.noFunc
 	return mainFuncOf(c, p: p, ms: ms, f: f)
 end 'checkMain'
+
+// checkEntryShape reports each way the function f is not one a program may start in. In a project file, which a build runs
+// one exported function of, every exported function is held to it, and the message names the fix of a helper too.
+function checkEntryShape(mutates c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDecl, mutates errs diag.ErrorList)
+	let off = offsetOf(c, p: p, ms: ms, node: f.id)
+	let drives = p.entry.drivesBuild and f.visibility != ""
+	if not returnsExitCode(c, p: p, ms: ms, f: f) 'result'
+		let msg = diag.targetWrongReturnType(f.name, word: f.visibility) if drives else diag.entryWrongReturnType(f.name)
+		checkFail(c.modID, off: off, code: diag.errMainWrongReturnType, msg: msg, errs: errs)
+	end 'result'
+	if f.params.count() > 0 'params'
+		let msg = diag.targetTakesParameters(f.name, word: f.visibility) if drives else diag.entryTakesParameters(f.name)
+		checkFail(c.modID, off: off, code: diag.errEntryTakesParameters, msg: msg, errs: errs)
+	end 'params'
+	if f.throwsRef != 0 'throws'
+		let msg = diag.targetCannotThrow(f.name, word: f.visibility) if drives else diag.entryCannotThrow(f.name)
+		checkFail(c.modID, off: off, code: diag.errMainCannotThrow, msg: msg, errs: errs)
+	end 'throws'
+end 'checkEntryShape'
+
+// checkProjectFileExports holds each exported function of the module of a project file but its entry to the shape of an entry,
+// since a build may run any of them: a target or task. A name that starts with reservedEntryPrefix is no target, and is not
+// held to it.
+export function checkProjectFileExports(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
+	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
+		match consumes functionOf(p.modules[c.modIdx].decls[i].clone()) 'function'
+			some(f) then checkOfferedShape(c, p: p, ms: ms, f: f, errs: errs)
+			none then continue 'decls'
+		end 'function'
+	end 'decls'
+end 'checkProjectFileExports'
+
+function checkOfferedShape(mutates c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDecl, mutates errs diag.ErrorList)
+	if f.visibility == "" or f.name == p.entry.name or f.name.startsWith(reservedEntryPrefix) or ms.tree().isAbandoned(f.id) then return
+	checkEntryShape(c, p: p, ms: ms, f: f, errs: errs)
+end 'checkOfferedShape'
+
+// A function of a project file whose name starts so is never offered as a target, as maxon's roster leaves it out.
+let reservedEntryPrefix = "__"
 
 // entryOrder is where the module's entry function stands in the order of the program's files, which is the byte order of their
 // paths with a slash for each separator: the later of two entry functions is the duplicate.
 export function entryOrder(p ast.Project, modIdx Count) returns String
 	let ord = match consumes entryOrdinal(p, modIdx: modIdx) 'found'
 		some(o) gives o
-		none panic("entryOrder: module {modIdx} declares no {entryFunction}")
+		none panic("entryOrder: module {modIdx} declares no {p.entry.name}")
 	end 'found'
 	let at = p.modules[modIdx].decls[ord as Count].offset(p.modules[modIdx].tree)
 	let path = p.modules[modIdx].files[ast.findFileIndex(p.modules[modIdx].files, offset: at)].path.clone()
@@ -398,15 +434,15 @@ let slashByte = 47 as Byte
 export function reportSecondEntry(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
 	let ord = match consumes entryOrdinal(p, modIdx: c.modIdx) 'found'
 		some(o) gives o
-		none panic("reportSecondEntry: module {c.modID} declares no {entryFunction}")
+		none panic("reportSecondEntry: module {c.modID} declares no {p.entry.name}")
 	end 'found'
 	let off = p.modules[c.modIdx].decls[ord as Count].offset(ms.tree())
-	checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.duplicateDefinition(entryFunction, keyword: "function"), errs: errs)
+	checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.duplicateDefinition(p.entry.name, keyword: "function"), errs: errs)
 end 'reportSecondEntry'
 
 // reportNoEntry reports a program in which no module declares the entry function.
-export function reportNoEntry(mutates errs diag.ErrorList)
-	diag.pushUnplacedError(errs, code: diag.errNoMainFunction, message: diag.noEntryFunction(entryFunction))
+export function reportNoEntry(name String, mutates errs diag.ErrorList)
+	diag.pushUnplacedError(errs, code: diag.errNoMainFunction, message: diag.noEntryFunction(name))
 end 'reportNoEntry'
 
 function mainFuncOf(c Checker, p ast.Project, ms ast.ModuleState, f ast.FuncDecl) returns ast.FuncID
