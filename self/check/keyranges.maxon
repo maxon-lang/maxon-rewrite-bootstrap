@@ -154,3 +154,54 @@ function unprovenRunText(t ast.Tree, call ast.NodeID, receiver ast.NodeID, start
 	let table = placeText(t, e: receiver)
 	return "'{exprText(t, e: call)}' needs '{exprText(t, e: start)} <= {exprText(t, e: endAt)} <= {table}.count()', and the range analysis does not know it here: a run between two keys names only keys of the table where they are in order and the end is at most its count, as for an end that '{table}.push' or 'try {table}.check' gave; test 'if {exprText(t, e: start)} <= {exprText(t, e: endAt)}' first, or take 'keys(from: {exprText(t, e: start)})' up to the count"
 end 'unprovenRunText'
+
+// A side table, `SideTable with (K, V)`, holds an element for each key of the table it was made from: t.side(value) makes it
+// with the table's count, and extend(to: t) grows it to the count of t, so its count is at least the table's after either,
+// and a key below the table's count is below the side table's, which a get and a set need (README, "Tables").
+
+// isSideTable is whether the type t is a side table.
+function isSideTable(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	return ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: t)) == p.builtins.sideTableOrigin
+end 'isSideTable'
+
+// rangeAssignSide gives a place the side table that value gives, which the walk evaluated already: one that a table's side()
+// made has that table's count.
+function rangeAssignSide(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, value ast.NodeID, v Span, t ast.TypeID)
+	rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
+	if isDead(r, s: r.st) or ms.tree().kindOf(value) != ast.NodeKind.callExpr then return
+	var slot as Count
+	if not r.typing.calls.find(value as Count, slot: slot) or r.typing.calls.valueAt(slot).intrinsic != ast.Intrinsic.intrTableSide then return
+	let callee = ast.callExprCallee(ms.tree(), id: value)
+	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return
+	let table = rangePlaceOf(r, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: callee))
+	if table.isSome() then relateCounts(r, side: place, table: table.unwrap())
+end 'rangeAssignSide'
+
+// rangeExtended records that the side table that a call of extend(to: table) changed has at least the table's count.
+function rangeExtended(mutates r Ranges, p ast.Project, ms ast.ModuleState, side ast.NodeID, table ast.NodeID)
+	if isDead(r, s: r.st) then return
+	let at = rangePlaceOf(r, p: p, ms: ms, e: side)
+	let of = rangePlaceOf(r, p: p, ms: ms, e: table)
+	if at.isSome() and of.isSome() then relateCounts(r, side: at.unwrap(), table: of.unwrap())
+end 'rangeExtended'
+
+// relateCounts records that the side table at side has at least the count of the table at table, where neither holds the other.
+function relateCounts(mutates r Ranges, side Place, table Place)
+	if side.overlaps(table) then return
+	let st = r.st
+	r.states.list[st].relate(placeCount(side), lo: placeCount(table), gap: ast.I128.zero())
+end 'relateCounts'
+
+// unprovenSideText is the error of an access of a side table at a key that the analysis does not know is below its count.
+function unprovenSideText(t ast.Tree, call ast.NodeID, receiver ast.NodeID, key ast.NodeID) returns String
+	let side = placeText(t, e: receiver)
+	return "'{exprText(t, e: call)}' needs '{exprText(t, e: key)}' below the count of '{side}', and the range analysis does not know it here: a side table holds an element for each key of the table it was made from, where its side() made it or 'extend(to:)' grew it after the table last grew, and in a function whose parameters hold it and one table of its key, which every call proves; grow it with '{side}.extend(to: table)' first"
+end 'unprovenSideText'
+
+// isGrowOnlyTable is whether the type t is a Table or a SideTable, which only grow: nothing shrinks either but its
+// replacement.
+function isGrowOnlyTable(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	if ast.typeKind(ms.types, reads: p.types, t: t) != ast.TypeKind.builtinArray then return false
+	let origin = ast.originOf(ms.types, reads: p.types, t: t)
+	return origin == p.builtins.tableOrigin or origin == p.builtins.sideTableOrigin
+end 'isGrowOnlyTable'

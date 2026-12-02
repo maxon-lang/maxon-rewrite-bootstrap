@@ -119,7 +119,10 @@ function inferKeyTies(p ast.Project, ms ast.ModuleState, fid ast.FuncID) returns
 	var ties = ast.RequireTermList.create(0)
 	for (i, param) in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.enumerated() 'params'
 		let run = ast.isKeyRangeType(ms.types, reads: p.types, b: p.builtins, t: param.ty)
-		let key = ast.keyRangeKeyType(ms.types, reads: p.types, t: param.ty) if run else param.ty
+		let side = ast.originOf(ms.types, reads: p.types, t: param.ty) == p.builtins.sideTableOrigin
+		var key = param.ty
+		if run then key = ast.keyRangeKeyType(ms.types, reads: p.types, t: param.ty)
+		if side then key = ast.tableKeyType(ms.types, reads: p.types, t: param.ty)
 		if not isKeyType(p, ms: ms, t: key) then continue 'params'
 		var tables = KeyTables.new()
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).hasReceiver then findKeyTables(p, ms: ms, holder: receiverSide(p, ms: ms, fid: fid), path: "self", key: key, tables: tables)
@@ -132,15 +135,24 @@ function inferKeyTies(p ast.Project, ms ast.ModuleState, fid ast.FuncID) returns
 		count.counted = true
 		count.ty = p.builtins.countTy
 		let table = try tables.paths.get(0) otherwise panic("check: one table found and no path held")
-		let side = ast.RequireSide.placed(ast.RequireRoot.requireParam, param: i as Count, ty: param.ty)
+		let held = ast.RequireSide.placed(ast.RequireRoot.requireParam, param: i as Count, ty: param.ty)
+		if side 'side'
+			// A side table is tied by its count: it holds an element for each key of the table.
+			var own = held.clone()
+			own.counted = true
+			own.ty = p.builtins.countTy
+			let text = "{param.name}.count() >= {table}.count()"
+			ties.push(ast.RequireTerm.make(ties.count(), x: own, op: ">=", y: count, text: text.clone(), lineText: text))
+			continue 'params'
+		end 'side'
 		if run 'run'
 			// A run of keys is tied by its end: every key it gives is below it, and so below the count.
 			let text = "{param.name} is a run of {table}.keys()"
-			ties.push(ast.RequireTerm.make(ties.count(), x: fieldOf(side, index: ast.keyRangeEndExclusiveField, ty: key), op: "<=", y: count, text: text.clone(), lineText: text))
+			ties.push(ast.RequireTerm.make(ties.count(), x: fieldOf(held, index: ast.keyRangeEndExclusiveField, ty: key), op: "<=", y: count, text: text.clone(), lineText: text))
 			continue 'params'
 		end 'run'
 		let text = "{param.name} < {table}.count()"
-		ties.push(ast.RequireTerm.make(ties.count(), x: side, op: "<", y: count, text: text.clone(), lineText: text))
+		ties.push(ast.RequireTerm.make(ties.count(), x: held, op: "<", y: count, text: text.clone(), lineText: text))
 	end 'params'
 	return ties
 end 'inferKeyTies'

@@ -1512,7 +1512,7 @@ export function instantiateGeneric(mutates c Checker, p ast.Project, mutates ms 
 		checkFailCaused(c.modID, off: off, code: diag.errTypeArgumentCount, msg: diag.genericArityMismatch(bName, expected: "{params.count()}", supplied: "{args.count()}"), cause: diag.rawSurfaceCause(bName), errs: errs)
 		return ast.noType
 	end 'badCount'
-	if base == p.builtins.tableOrigin then return instantiateTable(c, p: p, ms: ms, off: off, base: base, written: args, errs: errs)
+	if base == p.builtins.tableOrigin or base == p.builtins.sideTableOrigin then return instantiateTable(c, p: p, ms: ms, off: off, base: base, written: args, errs: errs)
 	if base == p.builtins.keyRangeOrigin and args[0] != p.builtins.erasedTy then c.pendingKeys.push(PendingKey.make(c.aliasAt if c.declaringAlias else off, key: args[0]))
 	let bk = ast.typeKind(ms.types, reads: p.types, t: base)
 	if bk == ast.TypeKind.builtinFrozen 'fr'
@@ -1526,7 +1526,7 @@ export function instantiateGeneric(mutates c Checker, p ast.Project, mutates ms 
 	return ast.instantiateType(ms.types, reads: p.types, origin: base, args: args)
 end 'instantiateGeneric'
 
-// instantiateTable is the instance of Table that `Table with (K, T)` writes: its key K, which the verify stage holds to a
+// instantiateTable is the instance of Table or SideTable that `Table with (K, T)` writes: its key K, which the verify stage holds to a
 // ranged alias that implements TableKey (verifyKeys), and its element T. The instance holds the element first, as every
 // array's does.
 function instantiateTable(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, off diag.U32, base ast.TypeID, written ast.TypeIDList, mutates errs diag.ErrorList) returns ast.TypeID
@@ -1893,7 +1893,7 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	for i in 0 upto argCount 'eachA'
 		let aNode = ms.tree().listAt(argsRef, index: i) as ast.NodeID
 		let origin = ast.originOf(ms.types, reads: p.types, t: target)
-		let at = resolveTypeArg(c, p: p, ms: ms, tr: aNode, selfTy: selfTy, buffer: origin == p.builtins.arrayOrigin or origin == p.builtins.tableOrigin or origin == p.builtins.fixedArrayOrigin, errs: errs)
+		let at = resolveTypeArg(c, p: p, ms: ms, tr: aNode, selfTy: selfTy, buffer: origin == p.builtins.arrayOrigin or origin == p.builtins.tableOrigin or origin == p.builtins.sideTableOrigin or origin == p.builtins.fixedArrayOrigin, errs: errs)
 		if at == ast.noType then return ast.noType
 		resolvedArgs.push(at)
 	end 'eachA'

@@ -2387,9 +2387,15 @@ export function keyRangeKeyType(tt TypeSlot, reads TypeTable, t TypeID) returns 
 	return typeArgAt(tt, reads: reads, t: t, index: 0)
 end 'keyRangeKeyType'
 
-// isTableType is whether t is an instance of the built-in Table, whose arguments are held element first and written key first.
+// sideTableTypeName is the name of the built-in SideTable, a table of values beside a Table of the same key.
+export let sideTableTypeName = "SideTable"
+
+// isTableType is whether t is an instance of the built-in Table or SideTable, the arrays a program writes key first, whose
+// arguments are held element first, and which only grow.
 export function isTableType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
-	return typeKind(tt, reads: reads, t: t) == TypeKind.builtinArray and typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: t)).name == tableTypeName
+	if typeKind(tt, reads: reads, t: t) != TypeKind.builtinArray then return false
+	let origin = originOf(tt, reads: reads, t: t)
+	return typeEntry(tt, reads: reads, t: origin).name == tableTypeName or typeEntry(tt, reads: reads, t: origin).name == sideTableTypeName
 end 'isTableType'
 
 export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String

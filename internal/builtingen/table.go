@@ -274,6 +274,11 @@ var builtinTypes = []builtinType{
 	// table made lends the element with no test (README, "Tables"). Its parameters are held element first, as every array's
 	// are, and a program writes the key first (check.instantiateGeneric).
 	{Key: "Table", Name: "Table", Params: []string{"Element", "K"}, Kind: "Array", Managed: true, Keyed: "K"},
+	// SideTable is a table of values beside a Table of the same key, which a program writes `SideTable with (K, V)`: made from
+	// the table it shadows by t.side(value), an element for each of its keys, and grown after it with extend(to: t), so its count
+	// is at least the table's and a key of the table gets its element with no test (README, "Tables"). An array underneath, whose
+	// first element is the value new elements copy and the element of key k at k + 1, so its count is one less than the array's.
+	{Key: "SideTable", Name: "SideTable", Params: []string{"Element", "K"}, Kind: "Array", Managed: true, Keyed: "K"},
 	// Vector128 is 16 bytes in one register, which the runtime's source computes on with the __Raw vector intrinsics, which
 	// only the runtime module calls (E3152); a program may not name it (E3185), and only a local holds one.
 	{Key: "Vector128", Name: "__Vector128", Raw: &rawType{
@@ -1232,12 +1237,20 @@ var tableFunctions = []function{
 	{Owner: "Table", Name: "set", Self: "mutates", Params: []string{"key K", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
 	{Owner: "Table", Name: "push", Self: "mutates", Params: []string{"consumes value Element"}, Result: "K", Intrinsic: "TablePush", Count: countGrowOne},
 	{Owner: "Table", Name: "check", Params: []string{"key K"}, Result: "K", Throws: "ArrayError", Intrinsic: "TableCheck"},
+	// A SideTable's get and set take a key below its count, as a table's do, which make and extend relate to its table's count.
+	{Owner: "SideTable", Name: "count", Result: "Count", Intrinsic: "SideTableCount", Measure: measureCount},
+	{Owner: "SideTable", Name: "get", Params: []string{"key K"}, Result: "Element", Lends: true, Place: true, Intrinsic: "SideTableGet", Requires: requiresIndexBelow},
+	{Owner: "SideTable", Name: "set", Self: "mutates", Params: []string{"key K", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "SideTableSet", Requires: requiresIndexBelow, Count: countKeep},
+	// extend grows the side table to the count of a table of its key, each new element a copy of the value it was made with.
+	{Owner: "SideTable", Name: "extend", Self: "mutates", Generic: "T", Params: []string{"to: Table with (K, T)"}, Intrinsic: "SideTableExtend", Count: countGrow},
 	// keys gives the run of the table's keys from 0 up to its count, keys(from: a) from a, and keys(from: a, to: b) from a up
 	// to b, which needs a <= b <= count: a value that names only keys the table gave while the table lives, since it only
 	// grows. A `for` over one counts its keys and holds no borrow of the table, so the body may push to it.
 	{Owner: "Table", Name: "keys", Result: "KeyRange with K", Intrinsic: "TableKeys"},
 	{Owner: "Table", Name: "keys", Params: []string{"from: K"}, Result: "KeyRange with K", Intrinsic: "TableKeysFrom", Field: "TableKeysFrom"},
 	{Owner: "Table", Name: "keys", Params: []string{"from: K", "to K"}, Result: "KeyRange with K", Intrinsic: "TableKeysBetween", Field: "TableKeysBetween", Requires: requiresRange},
+	// side makes the side table of the table: an element for each of its keys, each a copy of value, which extend copies too.
+	{Owner: "Table", Name: "side", Generic: "V Copyable", Params: []string{"consumes value V"}, Result: "SideTable with (K, V)", Intrinsic: "TableSide"},
 	{Owner: "Table", Name: "reserve", Self: "mutates", Params: []string{"minCapacity ElementIndex"}, Intrinsic: "ArrayReserve", Count: countKeep},
 	// awaitAny of a slot array of promises is an array's (Array's awaitAny): the same box, a slot that holds none skipped.
 	{Owner: "SlotArray", Name: "awaitAny", Result: "ElementIndex", Intrinsic: "ArrayAwaitAny", Checked: true},

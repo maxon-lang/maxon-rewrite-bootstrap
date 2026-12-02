@@ -86,7 +86,7 @@ end 'followsTable'
 function holdsTable(p ast.Project, ms ast.ModuleState, t ast.TypeID, depth Count, unknown bool) returns bool
 	if t == ast.noType then return false
 	let content = ast.contentType(ms.types, reads: p.types, t: t)
-	if ast.isTableType(ms.types, reads: p.types, t: content) then return true
+	if isGrowOnlyTable(p, ms: ms, t: content) then return true
 	let kind = ast.typeKind(ms.types, reads: p.types, t: content)
 	if kind == ast.TypeKind.typeParam then return unknown
 	if kind != ast.TypeKind.record or depth == 0 then return false
@@ -215,7 +215,7 @@ end 'callKeeps'
 function receiverKept(p ast.Project, ms ast.ModuleState, t ast.TypeID, name String) returns bool
 	if t == ast.noType then return false
 	let content = ast.contentType(ms.types, reads: p.types, t: t)
-	if ast.isTableType(ms.types, reads: p.types, t: content) then return true
+	if isGrowOnlyTable(p, ms: ms, t: content) then return true
 	if ast.typeKind(ms.types, reads: p.types, t: content) != ast.TypeKind.record then return false
 	return match consumes ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: content)).findMethod(name) 'found'
 		some(m) gives readsOrKeepsReceiver(p, ms: ms, m: m)

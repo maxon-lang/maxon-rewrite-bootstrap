@@ -90,8 +90,10 @@ func generateText() (outs []output, err error) {
 // typealias of typeAliases that has a brand is written by its name and read as its type, which is where the row wears its
 // brand: brand is the field of Builtins that holds it, or "".
 type tyExpr struct {
-	name  string
-	arg   *tyExpr
+	name string
+	// args are the type arguments of an instance, as a program writes them: one for 'X with Y', several for
+	// 'X with (A, B)', a table's key first.
+	args  []*tyExpr
 	brand string
 }
 
@@ -106,9 +108,20 @@ func parseType(s string) *tyExpr {
 		return t
 	}
 	t := &tyExpr{name: name}
-	if generic {
-		t.arg = parseType(rest)
+	if !generic {
+		return t
 	}
+	if inner, ok := strings.CutPrefix(rest, "("); ok {
+		inner, ok = strings.CutSuffix(inner, ")")
+		if !ok {
+			fail("type %q opens its arguments and does not close them", s)
+		}
+		for a := range strings.SplitSeq(inner, ",") {
+			t.args = append(t.args, parseType(a))
+		}
+		return t
+	}
+	t.args = []*tyExpr{parseType(rest)}
 	return t
 }
 
@@ -308,8 +321,8 @@ func loadFunctions(rows []function) table {
 		}
 		r.result = parseType(result)
 		if f.Generic != "" {
-			if f.Owner != "" {
-				fail("%s has a type parameter of its own; only a free function does", key)
+			if f.Owner != "" && (f.Static || isPrimOwner(f.Owner) || builtinTypeOf(f.Owner) == nil) {
+				fail("%s has a type parameter of its own; only a free function and a method of a built-in generic type do", key)
 			}
 			r.generic, r.gbound, _ = strings.Cut(f.Generic, " ")
 			if r.gbound != "" && !isCapability(r.gbound) {
@@ -658,7 +671,7 @@ func (f fn) check() {
 // checkDefault holds a default to a case of an enum row that the parameter takes by let.
 func (f fn) checkDefault(p param) {
 	e := enumOf(p.ty.name)
-	if e == nil || p.ty.arg != nil || p.conv != "let" {
+	if e == nil || len(p.ty.args) > 0 || p.conv != "let" {
 		fail("%s: the parameter %s has a default, which only a let parameter of an enum row of the table may", f.Name, p.name)
 	}
 	if defaultIndex(p) < 0 {
@@ -679,22 +692,15 @@ func (f fn) checkType(t *tyExpr) {
 		}
 	case t.name == f.generic || paramIndex(ownerParams(f.Owner), t.name) >= 0 || primOf(t.name) != nil:
 	case isOwner(t.name):
-		if (t.arg != nil) != (len(ownerParams(t.name)) == 1) {
-			fail("%s writes %s with %d argument(s); it takes %d", f.Name, t.name, boolInt(t.arg != nil), len(ownerParams(t.name)))
+		if len(t.args) != len(ownerParams(t.name)) {
+			fail("%s writes %s with %d argument(s); it takes %d", f.Name, t.name, len(t.args), len(ownerParams(t.name)))
 		}
 	default:
 		fail("%s names the type %s, which the table does not have", f.Name, t.name)
 	}
-	if t.arg != nil {
-		f.checkType(t.arg)
+	for _, a := range t.args {
+		f.checkType(a)
 	}
-}
-
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 func primOf(name string) *primType {
@@ -881,7 +887,7 @@ func parseRuntimeFunction(e entry, sig string) rtFunc {
 		}
 	}
 	for _, p := range append(r.params, param{ty: r.result}) {
-		if primOf(p.ty.name) == nil || p.ty.arg != nil {
+		if primOf(p.ty.name) == nil || len(p.ty.args) > 0 {
 			fail("runtime function %q names %s: a runtime function takes and gives only words, of a type of primTypes", sig, p.ty.name)
 		}
 	}

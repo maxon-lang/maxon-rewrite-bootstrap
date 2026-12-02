@@ -102,6 +102,14 @@ function boundBuiltin(mutates ft FuncSlot, f FuncID, param TypeID, iface TypeID)
 	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).bounds.push(ParamBound.make(param, ifaceTy: iface))
 end 'boundBuiltin'
 
+// addMethodGeneric gives the built-in method f a type parameter of its own after its type's, which a call infers from its
+// arguments, as a static of an instance has the rest of its own inferred from the type's given ones.
+function addMethodGeneric(mutates ft FuncSlot, f FuncID, param TypeID)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).generics.push(param)
+end 'addMethodGeneric'
+
 // ownBuiltin makes the built-in f a member of the primitive type owner: a static one, or a method with a receiver.
 function ownBuiltin(mutates ft FuncSlot, f FuncID, owner TypeID, isStatic bool)
 	let l = funcList(ft, f: f)

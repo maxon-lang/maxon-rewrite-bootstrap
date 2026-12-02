@@ -652,6 +652,67 @@ function keyRange(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, 
 	return builtinRecord(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node), values: fields)
 end 'keyRange'
 
+// sideFirstKey is where the element of a side table's key 0 is in its array, after the value that new elements copy.
+let sideFirstKey = 1 as Word
+
+// lowerTableSide makes the side table of a table: the value, then a copy of it for each of the table's keys.
+function lowerTableSide(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let table = arrayOfCall(l, p: p, ms: ms, c: c)
+	let count = arrayLength(l, p: p, ms: ms, box: table, arr: recv)
+	let side = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), t: exprType(p, module: l.module, node: c.node))
+	let elements = sideIndex(l, key: count)
+	let out = arrayNew(l, p: p, ms: ms, box: side)
+	arrayReserve(l, p: p, ms: ms, box: side, arr: out, count: elements)
+	arrayPushMoving(l, p: p, ms: ms, box: side, arr: out, n: elements, value: argAt(args, index: 0))
+	return out
+end 'lowerTableSide'
+
+// lowerSideTableExtend grows a side table to the count of a table of its key, each new element a copy of its first.
+function lowerSideTableExtend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let side = arrayOfCall(l, p: p, ms: ms, c: c)
+	let table = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), t: exprType(p, module: l.module, node: try c.ordered.get(0) otherwise panic("lower: an extend of a side table with no table")))
+	let count = arrayLength(l, p: p, ms: ms, box: table, arr: argAt(args, index: 0))
+	let elements = sideIndex(l, key: count)
+	let zero = konst(l, value: 0 as Word)
+	let fill = arrayRead(l, p: p, ms: ms, box: side, arr: recv, index: zero, checked: false, read: SlotRead.slotLent)
+	let copy = elementCopy(l, p: p, ms: ms, site: siteOf(l, p: p, node: c.node), v: fill, t: arrayElem(p, ms: ms, box: side))
+	arrayGrowFilled(l, p: p, ms: ms, box: side, arr: recv, newLength: elements, value: copy)
+	return konst(l, value: 0 as Word)
+end 'lowerSideTableExtend'
+
+// lowerSideTableCount is the count of a side table, one less than its array's.
+function lowerSideTableCount(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let side = arrayOfCall(l, p: p, ms: ms, c: c)
+	let length = arrayLength(l, p: p, ms: ms, box: side, arr: recv)
+	let first = konst(l, value: sideFirstKey)
+	let count = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newBin(count, op: BinOp.binSub, left: length, right: first, unsigned: true, fail: noBlock))
+	return count
+end 'lowerSideTableCount'
+
+// lowerSideTableGet lends the element of a key that the range analysis proved below the side table's count.
+function lowerSideTableGet(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let side = arrayOfCall(l, p: p, ms: ms, c: c)
+	let at = sideIndex(l, key: argAt(args, index: 0))
+	return provenLendAt(l, p: p, ms: ms, c: c, box: side, arr: recv, index: at)
+end 'lowerSideTableGet'
+
+// lowerSideTableSet replaces the element of a key that the range analysis proved below the side table's count.
+function lowerSideTableSet(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let side = arrayOfCall(l, p: p, ms: ms, c: c)
+	let at = sideIndex(l, key: argAt(args, index: 0))
+	arrayWrite(l, p: p, ms: ms, box: side, arr: recv, index: at, v: argAt(args, index: 1), checked: false)
+	return konst(l, value: 0 as Word)
+end 'lowerSideTableSet'
+
+// sideIndex is the index in a side table's array of the element of key, after the value that new elements copy.
+function sideIndex(mutates l Lowerer, key Reg) returns Reg
+	let first = konst(l, value: sideFirstKey)
+	let at = newReg(l, kind: IrKind.kindScalar)
+	emit(l, i: newBin(at, op: BinOp.binAdd, left: key, right: first, unsigned: true, fail: noBlock))
+	return at
+end 'sideIndex'
+
 // lowerArrayAppend moves the elements of other, which the call consumes, in after the last.
 function lowerArrayAppend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)

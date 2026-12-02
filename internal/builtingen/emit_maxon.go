@@ -79,13 +79,35 @@ func (m *maxonBody) ty(f fn, generic string, t *tyExpr) string {
 		return m.ownerParam(f.Owner, paramIndex(ownerParams(f.Owner), t.name))
 	case primOf(t.name) != nil:
 		return primOf(t.name).Maxon
-	case t.arg != nil:
-		arg := m.ty(f, generic, t.arg)
+	case len(t.args) == 1:
+		arg := m.ty(f, generic, t.args[0])
 		v := m.fresh("ty")
 		m.line("let %s = instantiateType(tt, reads: reads, origin: %s, args: oneArgList(%s))", v, maxonOwner(t.name), arg)
 		return v
+	case len(t.args) > 1:
+		args := make([]string, len(t.args))
+		for i, a := range heldOrder(t.name, t.args) {
+			args[i] = m.ty(f, generic, a)
+		}
+		list := m.fresh("args")
+		m.line("var %s = TypeIDList.create(0)", list)
+		for _, a := range args {
+			m.line("%s.push(%s)", list, a)
+		}
+		v := m.fresh("ty")
+		m.line("let %s = instantiateType(tt, reads: reads, origin: %s, args: %s)", v, maxonOwner(t.name), list)
+		return v
 	}
 	return maxonOwner(t.name)
+}
+
+// heldOrder is the type arguments of an instance of the type name in the order its instance holds them: a keyed table's
+// element before its key, which a program writes first.
+func heldOrder(name string, args []*tyExpr) []*tyExpr {
+	if bt := builtinTypeOf(name); bt != nil && bt.Keyed != "" && len(args) == 2 {
+		return []*tyExpr{args[1], args[0]}
+	}
+	return args
 }
 
 func (m *maxonBody) params(f fn, generic string) string {
@@ -475,16 +497,26 @@ func maxonGroupFunction(owner string) string {
 func emitMaxonFunction(m *maxonBody, f fn) {
 	op := "Intrinsic.intr" + f.Intrinsic
 	if f.Owner != "" && !isPrimOwner(f.Owner) {
-		ret := m.ty(f, "", f.result)
-		ps := m.params(f, "")
+		generic := ""
+		if f.generic != "" {
+			generic = m.typeParam(f)
+		}
+		ret := m.ty(f, generic, f.result)
+		ps := m.params(f, generic)
 		call := fmt.Sprintf("registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: %s, op: %s, name: %q, isStatic: %v, selfConv: %s, ret: %s, params: %s, listed: %v)",
 			maxonOwner(f.Owner), op, f.Name, f.Static, maxonConv(f.Self), ret, ps, f.Field == "")
-		if len(f.bounds) == 0 && f.Throws == "" && f.Field == "" && f.Proven == "" && !f.Lends && f.result.brand == "" {
+		if len(f.bounds) == 0 && f.Throws == "" && f.Field == "" && f.Proven == "" && !f.Lends && f.result.brand == "" && generic == "" {
 			m.line("_ = %s", call)
 			return
 		}
 		id := m.fresh("f")
 		m.line("let %s = %s", id, call)
+		if generic != "" {
+			m.line("addMethodGeneric(ft, f: %s, param: %s)", id, generic)
+			if f.gbound != "" {
+				m.line("boundBuiltin(ft, f: %s, param: %s, iface: b.%s)", id, generic, maxonField(f.gbound, false))
+			}
+		}
 		m.lends(f, id)
 		m.retBrand(f, id)
 		for _, bd := range f.bounds {
@@ -502,13 +534,7 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 	}
 	generics, generic := "TypeIDList.create(0)", ""
 	if f.generic != "" {
-		tp := m.fresh("tp")
-		m.line("var %s = TypeEntry.make(TypeKind.typeParam, name: %q)", tp, f.generic)
-		if f.gbound != "" {
-			m.line("%s.boundIface = b.%s", tp, maxonField(f.gbound, false))
-		}
-		generic = m.fresh("g")
-		m.line("let %s = allocType(tt, module: diag.stdlibID, e: %s)", generic, tp)
+		generic = m.typeParam(f)
 		generics = fmt.Sprintf("oneArgList(%s)", generic)
 	}
 	ret := m.ty(f, generic, f.result)
@@ -544,6 +570,18 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 	if f.Proven != "" {
 		m.line("b.%sFunc = %s", lowerFirst(f.provenCheckedField()), id)
 	}
+}
+
+// typeParam declares the type parameter of a function of its own, with its bound, and gives the expression of it.
+func (m *maxonBody) typeParam(f fn) string {
+	tp := m.fresh("tp")
+	m.line("var %s = TypeEntry.make(TypeKind.typeParam, name: %q)", tp, f.generic)
+	if f.gbound != "" {
+		m.line("%s.boundIface = b.%s", tp, maxonField(f.gbound, false))
+	}
+	generic := m.fresh("g")
+	m.line("let %s = allocType(tt, module: diag.stdlibID, e: %s)", generic, tp)
+	return generic
 }
 
 // lends makes the function id lend a place, or a view, rather than give a value, when its row says so.

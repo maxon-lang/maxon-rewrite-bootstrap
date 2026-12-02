@@ -4215,7 +4215,7 @@ edit to `runtime/` rebuilds everything.
   are indented, so the `end` of the declaration or the match is never read as one. A variable, a field and a type are not
   named by a keyword, as in Maxon, apart from `from` and `to`, which are names wherever a name is.
 - Built in: `print`, `printError`, `panic` (which takes a string literal or an interpolated string), `freeze`, `share`, `thaw`, `exchange`, the OS functions of maxon's stdlib (see "The OS"), the float functions (see "Floats"), the aliases `ExitCode`, `Count`,
-  `ElementIndex` (an index that a `Count` goes where one is taken, and the other way only by `as`), `TableKey` (the parent of a `Table`'s keys, see "Tables"), `FullRangeInt`, `FullRangeFloat`, `Byte`, `ByteArray` (`Array with Byte`), `ByteArrays` (`Array with ByteArray`), `StringArray` (`Array with String`), the limits of the sized integers as constants (`u64.max`, `i32.min`, ...), the `String` methods `byteLength()`, `byteAt(index)`, `sliceBytes(start, endPos: end)` and `toByteArray()` and the static `String.from(bytes)`, and maxon's `isEmpty`, `equals`, `append`, `count`, `contains`, `startsWith`, `endsWith`, `findFirst`, `findLast`, `startIndex`, `endIndex`, `slice`, `sliceLength`, `replace`, `replaceFirst`, `trim`, `trimStart`, `trimEnd`, `toLower` and `toUpper` with the type `StringIndex` (`charIndex()`, `bytePos()`) and the error `StringError`, the enums `ArithmeticError`, `ArrayError`, `MapError` and `IterationError`, the interface `Error`, and the generic types `Array`, `FixedArray`, `Map`, `List`, `SlotMap`, `SlotKey` (see "Primitives"), `Table` and `KeyRange` (see "Tables") with `sizeof(T)` and `countof(T)`,
+  `ElementIndex` (an index that a `Count` goes where one is taken, and the other way only by `as`), `TableKey` (the parent of a `Table`'s keys, see "Tables"), `FullRangeInt`, `FullRangeFloat`, `Byte`, `ByteArray` (`Array with Byte`), `ByteArrays` (`Array with ByteArray`), `StringArray` (`Array with String`), the limits of the sized integers as constants (`u64.max`, `i32.min`, ...), the `String` methods `byteLength()`, `byteAt(index)`, `sliceBytes(start, endPos: end)` and `toByteArray()` and the static `String.from(bytes)`, and maxon's `isEmpty`, `equals`, `append`, `count`, `contains`, `startsWith`, `endsWith`, `findFirst`, `findLast`, `startIndex`, `endIndex`, `slice`, `sliceLength`, `replace`, `replaceFirst`, `trim`, `trimStart`, `trimEnd`, `toLower` and `toUpper` with the type `StringIndex` (`charIndex()`, `bytePos()`) and the error `StringError`, the enums `ArithmeticError`, `ArrayError`, `MapError` and `IterationError`, the interface `Error`, and the generic types `Array`, `FixedArray`, `Map`, `List`, `SlotMap`, `SlotKey` (see "Primitives"), `Table`, `KeyRange` and `SideTable` (see "Tables") with `sizeof(T)` and `countof(T)`,
   `frozen` (see "Immutable values"). Every built-in is public, so a public signature names
   one. The rest of the stdlib is the library source of `stdlib/` (see "Modules"), and there is no `Option`: a
   program that wants one declares a generic union (`union Option uses T`).
@@ -5624,6 +5624,19 @@ marked, rounds unmarking until none changes, so functions that pass it to each o
 bodies are typed (a function value, an interface's method, a method of a generic type), a function with no body, a `sets`
 parameter and a field of a generic type all count as a replacement, which ends what was known, as for any place. A key stored in
 a record is not known to be the table's, and is converted with `check`.
+
+A side table, `SideTable with (K, V)`, holds a value for each key of the table it shadows: `t.side(value)` makes one with an
+element for each of `t`'s keys, each a copy of `value` (`V` is `Copyable`), and `s.extend(to: t)` grows it to `t`'s count after `t`
+grew, each new element a copy of the value it was made with; `count()`, `get(k)`, which lends the element, and `set(k, value: v)`
+are its other operations, and nothing shrinks it. It is an array underneath whose first element is that value and whose element of
+key `k` is at `k + 1` (`ir.lowerTableSide`). `get` and `set` have no checked form: the range analysis knows the side table's count
+is at least its table's after `side()` made it and after `extend(to:)` grew it (`self/check/keyranges.maxon`), a fact that the
+table's growth ends, as a push moves its count past the side table's, so a key of the table is below the side table's count there
+(`E3057`, naming `extend`, otherwise). A side table parameter is tied to the one table of its key among the parameters as a key
+is, by `requires s.count() >= t.count()`, which each call proves. A `for` does not walk a side table (`E3005`): it walks the
+table's keys and reads the side table by each. `side` and `extend` are methods of a built-in generic type with a type parameter of
+their own, `V` and the table's element, which a call infers from its arguments (`internal/builtingen`, `Generic` on a method
+row).
 
 An `Option with K` of a table's key is one word, as an Option of any integer whose least value has a word below it is (see
 "The IR", `ir.UnionForm`): `none` is -1, the word below the key's range, and `some(k)` is `k` itself, so the top half of the
@@ -7591,7 +7604,7 @@ their rule).
 
 ### Where it differs from Maxon
 
-- **`Table with (K, T)`, `TableKey` and `KeyRange with K` are minimaxon's** (see "Tables"), where maxon has no table: a grow-only
+- **`Table with (K, T)`, `TableKey`, `KeyRange with K` and `SideTable with (K, V)` are minimaxon's** (see "Tables"), where maxon has no table: a grow-only
   array indexed by keys of a type of its own, whose accesses at a key the table gave have no test and no `try`, and a run of its
   keys, named after maxon's `OpenRange` (from `start` up to `endExclusive`).
 - **A define names a constant of the program's own modules only.** `--define=NAME=VALUE` (and a described build's `defines`)

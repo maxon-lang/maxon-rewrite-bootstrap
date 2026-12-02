@@ -660,6 +660,10 @@ function forElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	// A run of a table's keys gives each key to the variable, a word; the loop holds no borrow of the table, which the run
 	// does not borrow, so the body may push to it.
 	if ast.isKeyRangeType(ms.types, reads: p.types, b: p.builtins, t: t) and not ast.forStmtIsParallel(ms.tree(), id: s) then return ast.keyRangeKeyType(ms.types, reads: p.types, t: t)
+	if ast.originOf(ms.types, reads: p.types, t: t) == p.builtins.sideTableOrigin 'side'
+		failAt(c, p: p, ms: ms, node: source, code: diag.errTypeMismatch, msg: "a side table is read by the keys of its table, and a `for` does not walk one: walk the table's keys, `for k in t.keys()`, and read '{exprText(ms.tree(), e: source)}.get(k)'", errs: errs)
+		return ast.noType
+	end 'side'
 	if kind != ast.TypeKind.builtinArray and ast.forStmtIsParallel(ms.tree(), id: s) 'parallel'
 		refuseParallelSource(c, p: p, ms: ms, s: s, what: "walks {describeType(p, ms: ms, t: t)}", errs: errs)
 		return ast.noType

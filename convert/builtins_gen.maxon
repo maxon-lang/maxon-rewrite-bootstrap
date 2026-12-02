@@ -44,6 +44,7 @@ function isBuiltinName(name String) returns bool
 	if name == "ArrayView" then return true
 	if name == "SlotKey" then return true
 	if name == "Table" then return true
+	if name == "SideTable" then return true
 	if name == "__Vector128" then return true
 	if name == "__Vector256" then return true
 	if name == "__LogSink" then return true

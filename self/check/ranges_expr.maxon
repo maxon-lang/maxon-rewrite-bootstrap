@@ -574,6 +574,7 @@ function rangeCallExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 		var effect = ast.intrinsicCountEffect(chosen)
 		if not access then effect = receiverEffect(p, ms: ms, info: call, receiverType: typeOf(r, e: receiver))
 		rangeReceiverChanged(r, p: p, ms: ms, e: receiver, effect: effect, keepsTables: receiverKeepsTables(p, ms: ms, info: call))
+		if call.intrinsic == ast.Intrinsic.intrSideTableExtend then rangeExtended(r, p: p, ms: ms, side: receiver, table: argumentAt(call, i: 0))
 	end 'receiverChanges'
 	if access then return rangeTyped(r, p: p, ms: ms, e: e)
 	let err = callErrorType(p, ms: ms, info: call)
@@ -703,6 +704,10 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		if not r.probing then rangeRaise(r, p: p, ms: ms, node: e, code: diag.errUncheckedFailure, msg: unprovenRunText(ms.tree(), call: e, receiver: receiver, start: indexArgument(info), endAt: endAt))
 		return checkedIntrinsic
 	end 'run'
+	if twin == checked and ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: typeOf(r, e: receiver))) == p.builtins.sideTableOrigin 'side'
+		if not r.probing then rangeRaise(r, p: p, ms: ms, node: e, code: diag.errUncheckedFailure, msg: unprovenSideText(ms.tree(), call: e, receiver: receiver, key: indexArgument(info)))
+		return checkedIntrinsic
+	end 'side'
 	if twin == checked 'keyed'
 		if not r.probing then rangeRaise(r, p: p, ms: ms, node: e, code: diag.errUncheckedFailure, msg: unprovenKeyText(ms.tree(), call: e, receiver: receiver, key: indexArgument(info)))
 		return checkedIntrinsic
@@ -978,7 +983,7 @@ end 'rangeAddedPlaceSpan'
 function isMeasuredType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	let content = ast.contentType(ms.types, reads: p.types, t: t)
 	let origin = ast.originOf(ms.types, reads: p.types, t: content)
-	return origin == p.builtins.arrayOrigin or origin == p.builtins.tableOrigin or origin == p.builtins.fixedArrayOrigin or origin == p.builtins.arrayViewOrigin or content == p.builtins.stringTy
+	return origin == p.builtins.arrayOrigin or origin == p.builtins.tableOrigin or origin == p.builtins.sideTableOrigin or origin == p.builtins.fixedArrayOrigin or origin == p.builtins.arrayViewOrigin or content == p.builtins.stringTy
 end 'isMeasuredType'
 
 // measuresCount is whether the method name of a collection of the type t, a measured type, reads its count, as the Measure column
@@ -1052,7 +1057,7 @@ end 'tablesWithin'
 function addTablesWithin(p ast.Project, ms ast.ModuleState, place Place, t ast.TypeID, mutates tables PlaceList)
 	if t == ast.noType then return
 	let content = ast.contentType(ms.types, reads: p.types, t: t)
-	if ast.isTableType(ms.types, reads: p.types, t: content) 'table'
+	if isGrowOnlyTable(p, ms: ms, t: content) 'table'
 		tables.push(place.clone())
 		return
 	end 'table'
