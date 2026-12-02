@@ -90,11 +90,11 @@ function refuseConstantCall(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	checkFail(c.modID, off: exprOffset(c, p: p, ms: ms, node: call), code: diag.errModuleLetCallsFunction, msg: "the initializer of '{c.constName}' calls '{written}': a raw value calls nothing but a static `create`-style function whose body is one `return Self\{...\}` of its parameters and constants, and a module-level or static `let` initializer calls nothing but such a function, `create` of an Array or a FixedArray and a case of a union, so write a literal, or build the value where it is used", errs: errs)
 end 'refuseConstantCall'
 
-// refusesCallee is whether the first error of typing a call is that it names no function that the module sees, which maxon
-// reports before what a constant may call.
+// refusesCallee is whether the first error of typing a call is that it names no function that the module sees, or a static
+// that a type whose statics maxon's compiler owns lacks, which maxon reports before what a constant may call.
 function refusesCallee(found diag.ErrorList) returns bool
 	let first = try found.get(0) otherwise return false
-	return first.code == diag.errUnknownFunction or first.code == diag.errNotExported
+	return first.code == diag.errUnknownFunction or first.code == diag.errNotExported or first.code == diag.errUnknownStaticMember
 end 'refusesCallee'
 
 // isConstantResult is whether a value of type t is a number, an enum or a bool, which a constant may hold.

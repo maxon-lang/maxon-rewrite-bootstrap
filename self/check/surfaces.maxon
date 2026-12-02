@@ -101,8 +101,8 @@ end 'refuseMissingMethod'
 // missingStaticWords are the words that refuse the static `member` written after the type t, which the spelling `spelled`
 // names, when maxon refuses it as E2073: t is one whose statics the compiler owns (an array, a buffer, a cursor, a string, a
 // character, a string index) or a number or a bool named by its keyword (`int`, not a typealias of it, which a type of its
-// own may declare under another scope). A type the library declares has the library's statics alone, and a static it
-// lacks is E3004; there are no words for it.
+// own may declare under another scope), or a type whose name maxon's compiler owns. Any other type the library declares has
+// the library's statics alone, and a static it lacks is E3004; there are no words for it.
 function missingStaticWords(p ast.Project, ms ast.ModuleState, t ast.TypeID, spelled String, member String) returns table.Option with String
 	let surface = surfaceOf(p, ms: ms, t: t)
 	match surface 'surface'
@@ -117,8 +117,29 @@ function missingStaticWords(p ast.Project, ms ast.ModuleState, t ast.TypeID, spe
 	if isPrimitiveReceiver(p, ms: ms, t: t) and spelled == primitiveFamilyName(p, ms: ms, t: t) 'primitive'
 		return table.Option.some(diag.noPrimitiveStatic(spelled, member: member))
 	end 'primitive'
+	let declared = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).name.clone()
+	if isCompilerOwnedTypeName(declared) and not declaredByProgram(p, ms: ms, t: t) 'owned'
+		return table.Option.some(diag.noOwnedStatic(declared, member: member))
+	end 'owned'
 	return table.Option.none
 end 'missingStaticWords'
+
+// isCompilerOwnedTypeName is whether maxon's compiler owns the type name, which no program of maxon's declares, so a static
+// that nothing declares on it is refused at the call (E2073) where any other type's is a call of an undefined function (E3004):
+// maxon's isCompilerOwnedTypeName.
+function isCompilerOwnedTypeName(name String) returns bool
+	if name == "ExitCode" or name == "HashValue" or name == "Codepoint" or name == "Ordering" or name == "CharacterSet" or name == "CharSet" then return true
+	if name == "ArrayError" or name == "RunProcessError" or name == "IterationError" or name == "CharacterError" then return true
+	if name == "String" or name == "Character" or name == "StringIndex" then return true
+	return name == "BuiltinStringLiteral" or name == "BuiltinCharLiteral" or name == "BuiltinArrayLiteral"
+end 'isCompilerOwnedTypeName'
+
+// declaredByProgram is whether a module of the program, not the library, declares the type t, which may take a name that the
+// compiler or the library owns.
+function declaredByProgram(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
+	let entry = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t))
+	return entry.hasDecl and entry.decl.module != diag.stdlibID and not ast.isLibraryModule(p, modID: entry.decl.module)
+end 'declaredByProgram'
 
 // refuseStaticOfInterface refuses the member read e written after the name obj of an interface, or of a typealias of an
 // instance of one: an interface has no values of its own to read a member of, and a static of one is read through a concrete
