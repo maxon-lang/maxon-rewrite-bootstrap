@@ -114,10 +114,13 @@ type ModuleWork
 	// library that its code writes (programWords), for one of the library the words that reach it, which its scan found. The
 	// resolve lets them go.
 	var words as ast.StringList
-	// qualifiers are, for a module of the library, the names other than a module's that its source writes before a dot, each
-	// with the name after it (project.LibraryScan.qualifierNames), which reach the modules that one is a word of
-	// (qualifiedModules).
+	// qualifiers are, for a module of the library that was scanned, the names other than a module's that its source writes
+	// before a dot, each with the name after it (project.LibraryScan.qualifierNames), which reach the modules that one is a
+	// word of (qualifiedModules), and statics are its words of such a member of its own (project.staticWord), which the
+	// qualifiers of the others are looked up in. A module whose names came from the index has neither: the index holds
+	// the modules its qualifiers reach among those it names.
 	var qualifiers as ast.StringList
+	var statics as ast.StringList
 	// texts are the files of a library module that its scan read, which its parse reads in place of reading them again.
 	var texts as project.SourceFiles
 	// earlySites are where the errors that the module's parse and resolve recovered from stand, which its check takes when it
@@ -129,7 +132,7 @@ type ModuleWork
 
 	static function make(consumes home ast.ModuleHome) returns ModuleWork
 		let module = home.module
-		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), lazy: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), qualifiers: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0), claims: DefineClaims.create(0)}
+		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), lazy: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), qualifiers: ast.StringList.create(0), statics: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0), claims: DefineClaims.create(0)}
 	end 'make'
 
 	// startCheck starts the module's check as the order decided it (start).
@@ -160,7 +163,7 @@ type ModuleWork
 
 	// product is what the module's stages made, up to the first segments, which a task that waits on the last of them reads.
 	function product(segments Count) returns frozen with Product
-		return freeze(Product.make(freeze(ast.publish(home, segments: segments)), code: share(code), leaves: share(leaves), entry: checked.entry, tests: checked.tests.clone(), digests: digests.clone(), mispredicted: mispredicted, named: named.clone(), namesRead: namesRead, words: words.clone(), qualifiers: qualifiers.clone(), claims: claims.clone()))
+		return freeze(Product.make(freeze(ast.publish(home, segments: segments)), code: share(code), leaves: share(leaves), entry: checked.entry, tests: checked.tests.clone(), digests: digests.clone(), mispredicted: mispredicted, named: named.clone(), namesRead: namesRead, words: words.clone(), qualifiers: qualifiers.clone(), statics: statics.clone(), claims: claims.clone()))
 	end 'product'
 end 'ModuleWork'
 
@@ -229,10 +232,11 @@ type Product
 	var namesRead as bool
 	var words as ast.StringList
 	var qualifiers as ast.StringList
+	var statics as ast.StringList
 	var claims as DefineClaims
 
-	static function make(consumes model frozen with ast.ModuleProducts, consumes code frozen with ir.IrFunctionList, consumes leaves frozen with opt.Leaves, entry ast.FuncID, consumes tests ast.FuncIDList, consumes digests ModuleDigests, mispredicted bool, consumes named project.CountList, namesRead bool, consumes words ast.StringList, consumes qualifiers ast.StringList, consumes claims DefineClaims) returns Product
-		return Product{model: model, code: code, leaves: leaves, entry: entry, tests: tests, digests: digests, mispredicted: mispredicted, named: named, namesRead: namesRead, words: words, qualifiers: qualifiers, claims: claims}
+	static function make(consumes model frozen with ast.ModuleProducts, consumes code frozen with ir.IrFunctionList, consumes leaves frozen with opt.Leaves, entry ast.FuncID, consumes tests ast.FuncIDList, consumes digests ModuleDigests, mispredicted bool, consumes named project.CountList, namesRead bool, consumes words ast.StringList, consumes qualifiers ast.StringList, consumes statics ast.StringList, consumes claims DefineClaims) returns Product
+		return Product{model: model, code: code, leaves: leaves, entry: entry, tests: tests, digests: digests, mispredicted: mispredicted, named: named, namesRead: namesRead, words: words, qualifiers: qualifiers, statics: statics, claims: claims}
 	end 'make'
 
 	function segments() returns Count
@@ -489,6 +493,7 @@ function scanTask(c Compile, mutates work ModuleWork, m Count, memory project.So
 			work.words = scan.words()
 			work.named = scan.namedModules(c.heads)
 			work.qualifiers = scan.qualifierNames()
+			work.statics = staticWordsOf(work.words)
 			work.namesRead = true
 		end 'readable'
 	end 'files'
@@ -538,6 +543,8 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 		end 'reached'
 		slot = after(slot)
 	end 'written'
+	// The qualifiers' edges are looked up only where a scan found qualifiers: a compile that read the index has them among the
+	// names already.
 	let byWord = libraryWordSlots(c, known: known)
 	var grew = true
 	while grew 'closure'
@@ -546,14 +553,8 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 		for product in known 'modules'
 			let isReached = try reached.get(slot) otherwise panic("driver: a slot past the compile's modules")
 			if isReached and c.laterAt(slot) 'reached'
-				for named in qualifiedModules(c, byWord: byWord, product: product) 'edges'
-					let at = c.slotOf(named)
-					let seen = try reached.get(at) otherwise panic("driver: a slot past the compile's modules")
-					if not seen 'new'
-						try reached.set(at, value: true) otherwise panic("driver: a slot past the compile's modules")
-						grew = true
-					end 'new'
-				end 'edges'
+				if reachNew(c, reached: reached, modules: product.named) then grew = true
+				if not product.qualifiers.isEmpty() and byWord.count() > 0 and reachNew(c, reached: reached, modules: qualifiedModules(c, byWord: byWord, product: product, own: c.moduleOf(slot))) then grew = true
 			end 'reached'
 			slot = after(slot)
 		end 'modules'
@@ -561,17 +562,47 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 	return reached
 end 'reachedLibrary'
 
+// reachNew marks reached each of the modules, and says whether any was not reached before.
+function reachNew(c Compile, mutates reached Placed, modules project.CountList) returns bool
+	var grew = false
+	for named in modules 'edges'
+		let at = c.slotOf(named)
+		let seen = try reached.get(at) otherwise panic("driver: a slot past the compile's modules")
+		if not seen 'new'
+			try reached.set(at, value: true) otherwise panic("driver: a slot past the compile's modules")
+			grew = true
+		end 'new'
+	end 'edges'
+	return grew
+end 'reachNew'
+
+// staticWordsOf are the words of static members among a module's words (project.staticWord), the ones that hold a dot.
+function staticWordsOf(words ast.StringList) returns ast.StringList
+	var out = ast.StringList.create(0)
+	for word in words 'words'
+		if holdsDot(word) then out.push(word.clone())
+	end 'words'
+	return out
+end 'staticWordsOf'
+
+function holdsDot(word String) returns bool
+	for i in 0 upto word.byteLength() 'bytes'
+		if word.byteAt(i) == dotByte then return true
+	end 'bytes'
+	return false
+end 'holdsDot'
+
 // WordSlots are, by a word of the library, the modules of the library that it is a word of.
 typealias WordSlots = table.StringMap with project.CountList
 
-// libraryWordSlots are the modules of the library, as the project's modules, by each of their words, the name a word stands
-// for.
+// libraryWordSlots are the modules of the library that were scanned, as the project's modules, by each of their words of a
+// static member (statics), the name a word stands for: the words that a qualifier can be.
 function libraryWordSlots(c Compile, known Known) returns WordSlots
 	var byWord = WordSlots.new()
 	var slot = 0 as Count
 	for product in known 'modules'
 		if c.laterAt(slot) 'library'
-			for word in product.words 'words'
+			for word in product.statics 'words'
 				let name = project.nameOfWord(word)
 				var modules = project.CountList.create(0)
 				match consumes byWord.remove(name) 'seen'
@@ -587,16 +618,16 @@ function libraryWordSlots(c Compile, known Known) returns WordSlots
 	return byWord
 end 'libraryWordSlots'
 
-// qualifiedModules are the modules of the library that a module of it may name: those its source names (Product.named), and
-// those whose extensions add a static member to a type they do not declare that it writes after the type's name
-// (Product.qualifiers, project.staticWord), as maxon's library, one program, reaches them.
-function qualifiedModules(c Compile, byWord WordSlots, product Product) returns project.CountList
+// qualifiedModules are the modules of the library that a module of it may name, own, the module itself, aside: those its source names
+// (Product.named), and those whose extensions add a static member to a type they do not declare that it writes after the
+// type's name (Product.qualifiers, project.staticWord), as maxon's library, one program, reaches them.
+function qualifiedModules(c Compile, byWord WordSlots, product Product, own Count) returns project.CountList
 	var modules = product.named.clone()
 	for qualifier in product.qualifiers 'qualifiers'
 		var slot as Count
 		if byWord.find(qualifier, slot: slot) 'word'
 			for m in byWord.valueAt(slot) 'modules'
-				if not modules.contains(m) then modules.push(m)
+				if m != own and not modules.contains(m) then modules.push(m)
 			end 'modules'
 		end 'word'
 	end 'qualifiers'
