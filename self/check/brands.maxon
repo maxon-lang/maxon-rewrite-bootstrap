@@ -76,6 +76,10 @@ end 'tupleAliasItemBrand'
 // declareElemBrand records the brand of the elements of the typealias ad, which ref declares, where it is a brand whose
 // instance writes its element through a typealias that is one (ast.ModuleTables.elemBrands).
 function declareElemBrand(p ast.Project, mutates ms ast.ModuleState, ad ast.AliasDecl, ref ast.DeclRef)
+	if ad.fn != 0 'function'
+		declareFuncAliasBrands(p, ms: ms, ad: ad, ref: ref)
+		return
+	end 'function'
 	if ad.instance == 0 then return
 	if ast.typeRefIsTuple(ms.tree(), id: ad.instance) 'tuple'
 		match ast.declType(p, ms: ms, ref: ref) 'target'
@@ -90,6 +94,101 @@ function declareElemBrand(p ast.Project, mutates ms ast.ModuleState, ad ast.Alia
 	let elem = brandOfTypeRef(p, ms: ms, tr: ms.tree().listAt(args, index: 0) as ast.NodeID, t: ast.typeArgAt(ms.types, reads: p.types, t: target, index: 0))
 	if elem != ast.noBrand then ms.tables.setElemBrand(ref.ordinal, b: elem)
 end 'declareElemBrand'
+
+// declareFuncAliasBrands records, for the typealias ad of a function type that is a brand, the brands of the tuples that its
+// parameters and its result are, where their items carry brands, at the declaration as a tuple's items (the result's after
+// the parameters'): maxon's function types compare their tuples, brands and all, so a named function over a tuple of other
+// brands does not fit it (refusesFunctionBrands). Any other position is compared by its type alone, as maxon compares an
+// instance of a generic type whatever its typealias, and a typealias with no such tuple records nothing.
+function declareFuncAliasBrands(p ast.Project, mutates ms ast.ModuleState, ad ast.AliasDecl, ref ast.DeclRef)
+	let t = match ast.declType(p, ms: ms, ref: ref) 'declared'
+		some(declared) gives declared
+		none gives ast.noType
+	end 'declared'
+	if t == ast.noType or not ast.funcIsBrand(ms.types, reads: p.types, t: t) then return
+	let paramsRef = ast.funcTypeParamsRef(ms.tree(), id: ad.fn)
+	let n = ms.tree().listLen(paramsRef)
+	if n != ast.funcParamCount(ms.types, reads: p.types, t: t) then return
+	for i in 0 upto n 'params'
+		let tr = ast.funcTypeParamType(ms.tree(), id: ms.tree().listAt(paramsRef, index: i) as ast.NodeID)
+		declarePositionBrand(p, ms: ms, at: ad.id, index: i, tr: tr, t: ast.funcParamType(ms.types, reads: p.types, t: t, index: i))
+	end 'params'
+	let ret = ast.funcTypeReturns(ms.tree(), id: ad.fn)
+	if ret != 0 then declarePositionBrand(p, ms: ms, at: ad.id, index: n, tr: ret, t: ast.funcResult(ms.types, reads: p.types, t: t))
+end 'declareFuncAliasBrands'
+
+// declarePositionBrand records at the declaration at the brand of the tuple written at tr, of type t, at index among the
+// positions of a function type, where it is a tuple whose items carry brands (declareFuncAliasBrands).
+function declarePositionBrand(p ast.Project, mutates ms ast.ModuleState, at ast.NodeID, index Count, tr ast.NodeID, t ast.TypeID)
+	let b = brandOfTypeRef(p, ms: ms, tr: tr, t: t)
+	if b != ast.noBrand and isTupleKind(p, ms: ms, b: b) then ms.tables.setTupleItemBrand(at, index: index, b: b)
+end 'declarePositionBrand'
+
+// funcPositionBrand is the brand that the typealias of the function type t, a brand, records for the tuple at index among
+// its positions, its parameters and then its result (declareFuncAliasBrands), and noBrand where it records none.
+function funcPositionBrand(p ast.Project, ms ast.ModuleState, t ast.TypeID, index Count) returns ast.Brand
+	var key = 0 as Count
+	let spelled = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).brandKey.toByteArray()
+	for i in 0 upto spelled.count() 'digits'
+		key = try key * 10 + (spelled.get(i) - 48) as Count otherwise panic("check: the key of a brand is no number")
+	end 'digits'
+	let ref = ast.declOfKey(key)
+	return ast.recordedTupleItemBrand(p, ms: ms, module: ref.module, node: ast.declNodeID(p, ref: ref), index: index)
+end 'funcPositionBrand'
+
+// refusesFunctionBrands refuses the named function that e is (functionOfValue) at a place of the function type expected,
+// a brand, where the tuple of a parameter or of the result of the function carries other brands than the typealias records
+// for that position (declareFuncAliasBrands), as maxon's function types compare their tuples, brands and all. The message
+// names both shapes, each tuple by its items' brands. wrong says where the value goes, reported at at.
+function refusesFunctionBrands(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, expected ast.TypeID, wrong Mismatch, at diag.U32, mutates errs diag.ErrorList) returns bool
+	if expected == ast.noType or not typeHasKind(p, ms: ms, t: expected, kind: ast.TypeKind.funcTy) or not ast.funcIsBrand(ms.types, reads: p.types, t: expected) then return false
+	let fn = functionOfValue(c, p: p, ms: ms, e: e)
+	if fn == ast.noFunc then return false
+	let n = ast.funcParamCount(ms.types, reads: p.types, t: expected)
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).params.count() != n then return false
+	var clashes = false
+	var want = BrandColumn.create(0)
+	var have = BrandColumn.create(0)
+	for i in 0 upto n + 1 'positions'
+		let declared = funcPositionBrand(p, ms: ms, t: expected, index: i)
+		let given = valueParamBrand(p, ms: ms, fn: fn, index: i) if i < n else ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).retBrand
+		if declared != ast.noBrand and isTupleKind(p, ms: ms, b: given) and brandsConflict(c, p: p, ms: ms, expected: declared, got: given) then clashes = true
+		want.push(declared)
+		have.push(given if isTupleKind(p, ms: ms, b: given) else ast.noBrand)
+	end 'positions'
+	if not clashes then return false
+	checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(funcBrandsName(c, p: p, ms: ms, t: expected, brands: want), got: funcBrandsName(c, p: p, ms: ms, t: ast.nodeType(c.typing, node: e), brands: have), castable: false), errs: errs)
+	return true
+end 'refusesFunctionBrands'
+
+// funcBrandsName is how a message names the function type t whose positions, its parameters and then its result, carry
+// brands: its shape (ast.funcShapeSpelling), with each tuple of brands named by its items (tupleBrandName).
+function funcBrandsName(c Checker, p ast.Project, ms ast.ModuleState, t ast.TypeID, brands BrandColumn) returns String
+	let n = ast.funcParamCount(ms.types, reads: p.types, t: t)
+	var b = ByteArray.create(0)
+	b.append("fn(".toByteArray())
+	for i in 0 upto n 'params'
+		if i > 0 then b.append(", ".toByteArray())
+		let conv = ast.funcParamConv(ms.types, reads: p.types, t: t, index: i)
+		if conv != ast.Convention.convLet then b.append("{conv.keyword()} ".toByteArray())
+		b.append(positionName(c, p: p, ms: ms, t: ast.funcParamType(ms.types, reads: p.types, t: t, index: i), b: brands[i]).toByteArray())
+	end 'params'
+	b.append(")".toByteArray())
+	let result = ast.funcResult(ms.types, reads: p.types, t: t)
+	if result != p.builtins.voidTy then b.append(" returns {positionName(c, p: p, ms: ms, t: result, b: brands[n])}".toByteArray())
+	if ast.funcMutatesCaptures(ms.types, reads: p.types, t: t) then b.append(" mutates captures".toByteArray())
+	return String.from(b)
+end 'funcBrandsName'
+
+// BrandColumn is a brand for each position of a function type, its parameters and then its result.
+typealias BrandColumn = Array with ast.Brand
+
+// positionName is how a message names a position of type t of a function type, whose tuple carries the brand b or none.
+function positionName(c Checker, p ast.Project, ms ast.ModuleState, t ast.TypeID, b ast.Brand) returns String
+	if b == ast.noBrand then return ast.typeName(ms.types, reads: p.types, t: t)
+	if ast.isTupleBrand(b) then return tupleBrandName(c, p: p, ms: ms, b: b, t: t)
+	return brandName(p, b: b)
+end 'positionName'
 
 // brandOf is the brand that the value of the expression e carries, as maxon's values carry theirs: a local's, a field's or a
 // payload's as declared, a call's result as its function declares it, a `Self` result as its receiver's, and the target of a

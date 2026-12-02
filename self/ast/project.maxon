@@ -43,6 +43,12 @@ export function declKey(ref DeclRef) returns Count
 	return (m shl 32) or (ref.ordinal as Count)
 end 'declKey'
 
+// declOfKey is the declaration whose key is key (declKey).
+export function declOfKey(key Count) returns DeclRef
+	let module = try ((key shr 32) - 1) as diag.ModuleID otherwise panic("ast: the key {key} is of no module")
+	return DeclRef.make(module, ordinal: (key and 4294967295) as DeclOrdinal)
+end 'declOfKey'
+
 // inModule is a name preceded by the path of the module that declares it, as maxon names a declaration of another module in a message.
 export function inModule(p Project, modID diag.ModuleID, name String) returns String
 	if modID == diag.stdlibID then return name.clone()

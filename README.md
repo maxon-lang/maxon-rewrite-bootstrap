@@ -4845,8 +4845,13 @@ alias as any value given where one is declared (`E3057` where it may leave it, w
 **Brands.** A typealias of a function type at the top of a module is a type of its own, a brand, as in Maxon: two of one
 shape (`Handler` and `Callback`, each `function(Count) returns Count`) do not take each other's values (`E3005`, naming
 both), at any depth (a parameter of type `Handler` in a function type is not one of type `Callback`). A closure and a named
-function carry no brand and fit every alias of their shape, and so does a function typealias in the body of a generic type, which
-spells the signature that its instances share. `h as Callback` re-brands a value of the same shape (another shape is `E3005`), and so does
+function carry no brand of their own and fit every alias of their shape, and so does a function typealias in the body of a generic type, which
+spells the signature that its instances share; but where a brand's parameter or result is a tuple whose items carry brands
+(`typealias Visit = function((Xs, Item))`, which its declaration records as a tuple's), a named function, or a `let` bound to
+one, given as an argument there fits only if its tuple at that position carries no other brands (`E3005`, `expected
+'fn((Xs, Item))', got 'fn((Ys, Item))'`), as maxon's function types compare their tuples, brands and all. Any other position
+is compared by its type, as maxon compares an instance of a generic type whatever its typealias, so a `function(Xs)` takes a
+named function over `Ys`, and a closure is not held to the tuples' brands. `h as Callback` re-brands a value of the same shape (another shape is `E3005`), and so does
 a `return` without a cast. A `mutates` or `sets` parameter of a brand takes a variable of its shape that holds no other
 brand, since a value it writes there fits the variable. A conditional of a branded value and an unbranded one of its shape is of the brand; of two
 brands it is `E2028`. A message names a function type by its brand where only the brands differ, and by its shape

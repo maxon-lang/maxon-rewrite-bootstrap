@@ -6476,6 +6476,7 @@ nominal-generic-alias.md: a-type-parameter-slot-of-a-concrete-instance-adopts-a-
 nominal-generic-alias.md: an-eight-byte-ranged-element-is-adopted-too
 nominal-generic-alias.md: an-inline-spelled-element-carries-no-brand
 nominal-generic-alias.md: an-unbranded-argument-fits-a-self-parameter
+nominal-generic-alias.md: an-unbranded-merge-adopts-nothing @arm64-macos
 nominal-generic-alias.md: an-unbranded-var-that-adopted-a-brand-reaches-that-brands-parameter
 nominal-generic-alias.md: an-xs-converts-at-a-ys-return
 nominal-generic-alias.md: error.a-bare-generic-alias-parameter-refuses-another-alias-of-its-instance
@@ -10096,6 +10097,7 @@ tuples.md: basic-tuple
 tuples.md: destructure-match-result-then-compare
 tuples.md: duplicate-owned-element-co-owns
 tuples.md: error.a-bound-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
+tuples.md: error.a-callback-over-a-tuple-of-one-brand-refuses-a-body-over-another @arm64-macos
 tuples.md: error.a-destructured-tuple-element-keeps-its-brand
 tuples.md: error.a-destructuring-declaration-of-a-tuple-literal-holding-a-call-nothing-declares-is-undefined-at-that-call
 tuples.md: error.a-let-tuple-field-outside-a-narrower-alias
