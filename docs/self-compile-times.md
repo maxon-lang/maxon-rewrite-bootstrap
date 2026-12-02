@@ -375,6 +375,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 5c16b694 | runtime: an end of the descendants lists again after its kills, for what a process was forking when it was stopped | 191432 | 2869 | 4630 | 4624 | 7754028 | 745.5 | — | joyces-macbook-pro.local arm64-macos | C2 +203.7%, ms per 1000 lines +203.6% | 2334 |
 | 2026-12-01 | 8d295fa6 | Spec tests: extension dispatch, an overflow into a send's try and shared tuple records skip under recorded reasons | 191436 | 1636 | 1780 | 1568 | 7754284 | 741.0 | — | joyces-macbook-pro.local arm64-macos |  | 1041 |
 | 2026-12-01 | ba3ed809 | Spec tests: from's operand and a full-range integer beside a Count, recorded; the converter writes the parentheses | 191440 | 1534 | 1761 | 1563 | 7754668 | 747.3 | — | joyces-macbook-pro.local arm64-macos |  | 1058 |
+| 2026-12-01 | 7b9d2be0 | Every count and length a door gives is proven below 2^62, and a String that starts or ends with a literal holds at least the literal's bytes; the tries these make needless removed across self/, stdlib/, convert/, specs/ and tests/, and the seeds renewed for it | 191465 | 2283 | 2356 | 2318 | 7987448 | 731.5 | 758.7 | desky x64-windows | C2 +9.2%, ms per 1000 lines +9.1% | 1640 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
