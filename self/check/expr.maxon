@@ -667,12 +667,14 @@ end 'textRead'
 
 // readsNumber is whether an operand of the type t of the operator op, beside one of the type other, is the number behind
 // its enum value, as in maxon: in an arithmetic, a bitwise operator or a comparison with a number, or with a value of the
-// same enum but for == and !=, which ask which case a value is and compare the cases, as a match does.
+// same enum but for == and !=, which ask which case a value is and compare the cases, as a match does, or in an arithmetic
+// with a value of another enum that has a number behind it (`Row.y * Col.COUNT + col`).
 function readsNumber(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, other ast.TypeID, op String) returns bool
 	if not isArithmeticOp(op) and not isComparisonOp(op) and not isLogicalOp(op) then return false
 	if numberBehind(p, ms: ms, t: t) == ast.noType then return false
 	if ast.typeKind(ms.types, reads: p.types, t: other) == ast.TypeKind.enumTy 'enums'
-		return sameType(ms.types, reads: p.types, a: t, b: other) and op != "==" and op != "!="
+		if sameType(ms.types, reads: p.types, a: t, b: other) then return op != "==" and op != "!="
+		return isArithmeticOp(op) and numberBehind(p, ms: ms, t: other) != ast.noType
 	end 'enums'
 	return ast.isIntType(ms.types, reads: p.types, t: other) or ast.isFloatType(ms.types, reads: p.types, t: other)
 end 'readsNumber'

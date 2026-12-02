@@ -219,7 +219,7 @@ function lookup(table IdxArray, index Idx) returns Idx
 end 'lookup'
 
 function main() returns ExitCode
-	let table = IdxArray.create(0)
+	var table = IdxArray.create(0)
 	var i = 0 as Idx
 	while i < 100 'fill'
 		table.push(i)
@@ -227,7 +227,7 @@ function main() returns ExitCode
 	end 'fill'
 	let col = Col.b
 	let idx = Row.y * Col.COUNT + col
-	return lookup(table, index: idx)
+	return try lookup(table, index: idx) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
