@@ -112,11 +112,6 @@ let byteEscapeForm = "\\xNN"
 
 let hexDigitValue = 10 as Count
 
-// A code point is shown with at least this many hex digits.
-let codepointDigits = 4 as Count
-
-let hexDigits = "0123456789abcdef"
-
 let hexRadix = 16 as Count
 
 let newlineText = "\\n"
@@ -276,7 +271,7 @@ end 'codepointAt'
 
 // codepointText is a code point as U+ and its hex digits, at least four.
 function codepointText(cp Count) returns String
-	return "U+{hexText(cp, width: codepointDigits)}"
+	return "U+{cp:04x}"
 end 'codepointText'
 
 // appendRune appends the UTF-8 bytes of a code point an escape writes, which is at most four hex digits and no surrogate.

@@ -148,8 +148,6 @@ let signBit = 2147483648
 
 let exitCodeRange = 4294967296
 
-let decimalBase = 10 as Count
-
 // Expectation is what the directives of a test program say.
 type Expectation
 	var errors as ast.StringList
@@ -283,17 +281,9 @@ function findText(text String, needle String) returns Option with Count
 	return Option.none
 end 'findText'
 
-// parseCount is the number that text writes in decimal digits.
+// parseCount is the number that text writes in decimal digits, or none.
 function parseCount(text String) returns Option with Count
-	if text.byteLength() == 0 then return Option.none
-	var value = 0 as Count
-	for i in 0 upto text.byteLength() 'digits'
-		let c = text.byteAt(i)
-		if c < zeroByte or c > nineByte then return Option.none
-		let digit = (c - zeroByte) as Count
-		value = try value * decimalBase + digit otherwise return Option.none
-	end 'digits'
-	return Option.some(value)
+	return Option.some(try Count.fromString(text) otherwise return Option.none)
 end 'parseCount'
 
 // withoutCarriageReturns is text with each CRLF made LF, and each lone CR too when loneToo is set.
@@ -440,7 +430,7 @@ function collectPrograms(dir String, modulesRoot String, benchRoot String, mutat
 			if full != modulesRoot and full != benchRoot 'program'
 				collectPrograms(full, modulesRoot: modulesRoot, benchRoot: benchRoot, files: files)
 			end 'program'
-		end 'directory' else if project.endsWithMaxon(full) or endsWithText(full, suffix: fixCaseExtension) 'source'
+		end 'directory' else if project.endsWithMaxon(full) or full.endsWith(fixCaseExtension) 'source'
 			files.push(full)
 		end 'source'
 	end 'entries'
@@ -750,7 +740,7 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 	if not single 'directory'
 		collectPrograms(root, modulesRoot: modulesRoot, benchRoot: project.joinPath(root, name: benchDir), files: files)
 		collectProjects(modulesRoot, files: files)
-		project.sortStrings(files)
+		files.sort()
 	end 'directory'
 	let checkOnlyPrefix = project.joinPath(project.joinPath(root, name: checkOnlyDir), name: "")
 	let runtimeTierPrefix = project.joinPath(project.joinPath(root, name: runtimeTierDir), name: "")
@@ -857,7 +847,7 @@ end 'positionText'
 // scheduler: one that is run, and has a word that every program that runs the scheduler has, or is a test of the
 // runtime, which may run it without one.
 function mayScheduleBehaviours(expect Expectation, file String) returns bool
-	if expect.errors.count() > 0 or expect.checkOnly or endsWithText(file, suffix: fixCaseExtension) then return false
+	if expect.errors.count() > 0 or expect.checkOnly or file.endsWith(fixCaseExtension) then return false
 	return expect.runtimeTier or expect.mentionsConcurrency
 end 'mayScheduleBehaviours'
 
@@ -870,9 +860,9 @@ function stageProgram(shared SharedRuntime, job CorpusJob, index Count, exe Stri
 	if job.expect.irTier and options.target.name() != hostTarget().name() 'foreign'
 		return Staged.done(Finished.make(TestResult.unsupported("the IR expectations are held to the host's IR: {hostTarget().name()}, not {options.target.name()}")))
 	end 'foreign'
-	if endsWithText(job.file, suffix: fixCaseExtension) 'fix'
+	if job.file.endsWith(fixCaseExtension) 'fix'
 		let stem = job.file.sliceBytes(0, endPos: try job.file.byteLength() - fixCaseExtension.byteLength() otherwise 0 as Count)
-		if endsWithText(job.file, suffix: specFixCaseExtension) 'spec'
+		if job.file.endsWith(specFixCaseExtension) 'spec'
 			if options.target.name() != hostTarget().name() then return Staged.done(Finished.make(TestResult.unsupported("a spec file's fix case runs the host's fix: {hostTarget().name()}, not {options.target.name()}")))
 			return Staged.done(Finished.make(runSpecFixTest(job.file, expected: "{stem}{fixedExtension}", exe: exe)))
 		end 'spec'

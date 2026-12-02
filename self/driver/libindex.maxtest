@@ -166,7 +166,7 @@ end 'compileWithLibrary'
 function expectErrorsOnlyIn(errs diag.ErrorList, name String, what String)
 	if errs.count() == 0 then panic("{what}: the library module with the error was not parsed")
 	for e in errs 'errors'
-		if not project.endsWithText(e.file, suffix: name) then panic("{what}: unexpected error {e.format()}")
+		if not e.file.endsWith(name) then panic("{what}: unexpected error {e.format()}")
 	end 'errors'
 end 'expectErrorsOnlyIn'
 

@@ -722,7 +722,7 @@ end 'runChunk'
 
 // fuzzSummary prints the counts of a run and gives its exit code: 0 for a run with no failure.
 function fuzzSummary(mutates tally FuzzTally, options FuzzOptions) returns ExitCode
-	project.sortStrings(tally.rejectedCodes)
+	tally.rejectedCodes.sort()
 	var total = 0 as Count
 	var parts = ast.StringList.create(0)
 	for i in 0 upto tally.rejectedCodes.count() 'codes'

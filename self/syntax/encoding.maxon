@@ -3,8 +3,6 @@
 // at one, so a correct program pays only in its comments and literals, and there one range check per byte.
 let byteDelete = 127 as Byte
 
-let byteDigits = 2 as Count
-
 let nextLine = 133 as Count
 
 let lineSeparator = 8232 as Count
@@ -26,20 +24,9 @@ let byteOrderMarkSecond = 187 as Byte
 
 let byteOrderMarkThird = 191 as Byte
 
-// hexText is value in lower-case hex digits, at least width of them.
-function hexText(value Count, width Count) returns String
-	var digits = ByteArray.create(0)
-	var rest = value
-	while rest > 0 or digits.count() < width 'digits'
-		digits.insert(0 as Count, value: hexDigits.byteAt(rest and 15))
-		rest = rest shr 4
-	end 'digits'
-	return String.from(digits)
-end 'hexText'
-
 // escapeText is the escape a literal writes the code point with.
 function escapeText(cp Count) returns String
-	return "'\\u{hexText(cp, width: codepointDigits)}'"
+	return "'\\u{cp:04x}'"
 end 'escapeText'
 
 // refuse records the error at the offset, which the caller then throws.
@@ -61,7 +48,7 @@ function textCharacter(src Source, mutates errs diag.ErrorList, file Count, at C
 	end 'control'
 	let n = runeLength(src.text, at: at, limit: limit)
 	if n == 0 'malformed'
-		throw refuse(src, errs: errs, code: diag.errInvalidEscape, message: "malformed UTF-8 at byte 0x{hexText(c as Count, width: byteDigits)}: a source file is UTF-8, with no overlong form, surrogate or code point above U+10FFFF; save it as UTF-8", file: file, at: at)
+		throw refuse(src, errs: errs, code: diag.errInvalidEscape, message: "malformed UTF-8 at byte 0x{c:02x}: a source file is UTF-8, with no overlong form, surrogate or code point above U+10FFFF; save it as UTF-8", file: file, at: at)
 	end 'malformed'
 	let cp = codepointAt(src.text, at: at, n: n)
 	if cp == nextLine or cp == lineSeparator or cp == paragraphSeparator 'terminator'

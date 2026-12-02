@@ -26,3 +26,11 @@ export function arrange(mutates xs Array with T, mutates source Array with Count
 	end 'cycles'
 	xs.truncate(keep)
 end 'arrange'
+
+// countOrder is the order of two counts, for a sort by a count: the library's compare of an integer takes a signed word,
+// which a count past i64.max is not.
+export function countOrder(a Count, b Count) returns Ordering
+	if a < b then return Ordering.lessThan
+	if a > b then return Ordering.greaterThan
+	return Ordering.equalTo
+end 'countOrder'

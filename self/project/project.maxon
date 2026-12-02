@@ -24,41 +24,16 @@ export function endsWithMaxon(name String) returns bool
 	return name.sliceBytes(start, endPos: n) == ".maxon"
 end 'endsWithMaxon'
 
-// endsWithText is whether text ends with suffix.
-export function endsWithText(text String, suffix String) returns bool
-	let length = text.byteLength()
-	let tail = suffix.byteLength()
-	return length >= tail and text.sliceBytes(length - tail, endPos: length) == suffix
-end 'endsWithText'
-
 // endsWithMaxtest is whether a file name ends in `.maxtest`, the extension of the files that hold tests.
 export function endsWithMaxtest(name String) returns bool
-	return endsWithText(name, suffix: ".maxtest")
+	return name.endsWith(".maxtest")
 end 'endsWithMaxtest'
 
 // isManualTestFile is whether a file name ends in `.manual.maxtest`: a file of tests that is run by hand, which a run of tests
 // leaves out, and names, unless it is given --manual (README, "Tests").
 export function isManualTestFile(name String) returns bool
-	return endsWithText(name, suffix: ".manual.maxtest")
+	return name.endsWith(".manual.maxtest")
 end 'isManualTestFile'
-
-export function sortStrings(mutates xs ast.StringList)
-	let n = xs.count()
-	for i in 1 upto n 'ins'
-		var j = i
-		while j > 0 'shift'
-			let prev = j - 1
-			if diag.stringLess(xs[j], b: xs[prev]) 'swap'
-				let cur = xs[j].clone()
-				xs[j] = xs[prev].clone()
-				xs[prev] = cur
-				j = prev
-			end 'swap' else 'done'
-				break 'shift'
-			end 'done'
-		end 'shift'
-	end 'ins'
-end 'sortStrings'
 
 // trimTrailingSlash is a path without the separators it ends in, except one that is the root, which a path joined to it
 // keeps so that it does not become relative to the working directory.
@@ -452,15 +427,15 @@ function listDirectory(dir String, memory SourceFiles, mutates files ast.StringL
 			if not startsDot and name != "bin" and name != "obj" then dirs.push(name)
 		end 'd' else if endsWithMaxon(name) 'f'
 			files.push(full)
-		end 'f' else if endsWithText(name, suffix: projectFileExtension) 'p'
+		end 'f' else if name.endsWith(projectFileExtension) 'p'
 			projectFiles.push(full)
 		end 'p' else if name == ignoreMarkerName 'i'
 			ignored = true
 		end 'i'
 	end 'split'
-	sortStrings(files)
-	sortStrings(projectFiles)
-	sortStrings(dirs)
+	files.sort()
+	projectFiles.sort()
+	dirs.sort()
 	return ignored
 end 'listDirectory'
 
@@ -518,8 +493,8 @@ function listMemory(dir String, memory SourceFiles, mutates files ast.StringList
 			if not containsString(dirs, text: name) then dirs.push(name.clone())
 		end 'below'
 	end 'each'
-	sortStrings(files)
-	sortStrings(dirs)
+	files.sort()
+	dirs.sort()
 	return ignored
 end 'listMemory'
 
@@ -597,9 +572,9 @@ export function filesEndingIn(dir String, suffix String) returns ast.StringList
 	for entry in listed 'entries'
 		let name = lastComponent(entry.toString()).clone()
 		let full = joinPath(dir, name: name)
-		if endsWithText(name, suffix: suffix) and not isDirectoryPath(full) then found.push(full)
+		if name.endsWith(suffix) and not isDirectoryPath(full) then found.push(full)
 	end 'entries'
-	sortStrings(found)
+	found.sort()
 	return found
 end 'filesEndingIn'
 
@@ -1181,7 +1156,7 @@ function testFilesIn(dir String, includesManual bool) returns ast.StringList
 			found.push(joinPath(dir, name: name))
 		end 'test'
 	end 'each'
-	sortStrings(found)
+	found.sort()
 	return found
 end 'testFilesIn'
 

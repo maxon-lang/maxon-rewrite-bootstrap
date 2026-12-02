@@ -843,7 +843,7 @@ end 'floatExactText'
 // notation past the scales from -3 to 17, and the bits of a double that is not finite.
 export function floatDiagnosticText(bits Count) returns String
 	let magnitude = bits and floatMagnitudeMask
-	if exponentField(bits) == infiniteExponentField then return "0x{hexText(bits)}"
+	if exponentField(bits) == infiniteExponentField then return "0x{bits:x}"
 	let sign = "-" if floatIsNegative(bits) else ""
 	if magnitude == 0 then return "{sign}0"
 	let d = shortestDecimal(magnitude)
@@ -857,20 +857,3 @@ export function floatDiagnosticText(bits Count) returns String
 	end 'scientific'
 	return "{sign}{fixedDisplay(d)}"
 end 'floatDiagnosticText'
-
-function hexText(bits Count) returns String
-	var b = ByteArray.create(0)
-	var rest = bits
-	while rest != 0 'digits'
-		let d = (rest and 15) as Byte
-		b.push(d + 48 if d < 10 else d + 87)
-		rest = rest shr 4
-	end 'digits'
-	var out = ByteArray.create(0)
-	var i = b.count()
-	while i > 0 'reverse'
-		i = i - 1
-		out.push(b[i])
-	end 'reverse'
-	return String.from(out)
-end 'hexText'

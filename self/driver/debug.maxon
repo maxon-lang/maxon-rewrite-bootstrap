@@ -10,8 +10,6 @@ let ripPrefix = "rip="
 // --symbolize takes to the code by the place of the code in the image.
 let imagePrefix = "image="
 
-let hexPrefix = "0x"
-
 let debugFailureExit = 1 as ExitCode
 
 let debugSuccessExit = 0 as ExitCode
@@ -113,8 +111,8 @@ function secondsAsMillis(spelled String) returns Option with Count
 	while fraction.byteLength() < 3 'pad'
 		fraction = "{fraction}0"
 	end 'pad'
-	let seconds = (parseNumber(whole) if whole != "" else Option.some(0 as Count))
-	let millis = parseNumber(fraction)
+	let seconds = (debugger.parseNumber(whole) if whole != "" else Option.some(0 as Count))
+	let millis = debugger.parseNumber(fraction)
 	if not seconds.isSome() or not millis.isSome() then return Option.none
 	let total = try seconds.unwrap() * millisPerSecond + millis.unwrap() otherwise return Option.none
 	if total == 0 then return Option.none
@@ -290,10 +288,10 @@ end 'unparsedOffset'
 // its code take it to.
 function parseCodeOffset(reader mxdbg.MxdbgReader, spelled String) returns Option with Count
 	if hasPrefix(spelled, prefix: imagePrefix) then return parseImageOffset(reader, spelled: spelled.sliceBytes(imagePrefix.byteLength(), endPos: spelled.byteLength()))
-	if not hasPrefix(spelled, prefix: ripPrefix) then return parseNumber(spelled)
+	if not hasPrefix(spelled, prefix: ripPrefix) then return debugger.parseNumber(spelled)
 	var address = 0 as Count
 	var textRva = 0 as Count
-	match consumes parseNumber(spelled.sliceBytes(ripPrefix.byteLength(), endPos: spelled.byteLength())) 'address'
+	match consumes debugger.parseNumber(spelled.sliceBytes(ripPrefix.byteLength(), endPos: spelled.byteLength())) 'address'
 		some(a) then address = a
 		none then return Option.none
 	end 'address'
@@ -311,7 +309,7 @@ end 'parseCodeOffset'
 function parseImageOffset(reader mxdbg.MxdbgReader, spelled String) returns Option with Count
 	var offset = 0 as Count
 	var textRva = 0 as Count
-	match consumes parseNumber(spelled) 'offset'
+	match consumes debugger.parseNumber(spelled) 'offset'
 		some(o) then offset = o
 		none then return Option.none
 	end 'offset'
@@ -322,48 +320,6 @@ function parseImageOffset(reader mxdbg.MxdbgReader, spelled String) returns Opti
 	let code = try offset - textRva otherwise return Option.none
 	return Option.some(code)
 end 'parseImageOffset'
-
-let decimalRadix = 10 as Count
-
-let hexRadix = 16 as Count
-
-let digitZero = 48 as Byte
-
-let digitNine = 57 as Byte
-
-let lowerA = 97 as Byte
-
-let lowerF = 102 as Byte
-
-let upperF = 70 as Byte
-
-let letterDigitBase = 10 as Count
-
-// parseNumber is a decimal or 0x-prefixed hexadecimal number, or none.
-function parseNumber(spelled String) returns Option with Count
-	var radix = decimalRadix
-	var at = 0 as Count
-	if hasPrefix(spelled, prefix: hexPrefix) 'hex'
-		radix = hexRadix
-		at = hexPrefix.byteLength()
-	end 'hex'
-	if at >= spelled.byteLength() then return Option.none
-	var value = 0 as Count
-	for i in at upto spelled.byteLength() 'digits'
-		let c = spelled.byteAt(i)
-		var digit = radix
-		if c >= digitZero and c <= digitNine 'decimal'
-			digit = (c - digitZero) as Count
-		end 'decimal' else if c >= lowerA and c <= lowerF 'lower'
-			digit = sumCounts((c - lowerA) as Count, b: letterDigitBase)
-		end 'lower' else if c >= upperA and c <= upperF 'upper'
-			digit = sumCounts((c - upperA) as Count, b: letterDigitBase)
-		end 'upper'
-		if digit >= radix then return Option.none
-		value = try value * radix + digit otherwise return Option.none
-	end 'digits'
-	return Option.some(value)
-end 'parseNumber'
 
 // symbolized is maxon's line for a code offset, `0x0151  app.maxon:25:15  (in main)`, and a line for each inlined call the
 // code is in, innermost first, `  inlined leaf called at app.maxon:40:3`.
@@ -389,29 +345,9 @@ function symbolized(reader mxdbg.MxdbgReader, offset Count) returns String
 	return String.from(out)
 end 'symbolized'
 
-let offsetDigits = 4 as Count
-
-let hexDigitsText = "0123456789abcdef"
-
-let hexDigitBits = 4 as Count
-
-let hexDigitMaskValue = 15 as Count
-
 // hexOffset is 0x and the offset in at least four hexadecimal digits.
 function hexOffset(offset Count) returns String
-	var digits = ByteArray.create(0)
-	var v = offset
-	while v > 0 or digits.count() < offsetDigits 'digits'
-		digits.push(hexDigitsText.byteAt(v and hexDigitMaskValue))
-		v = v shr hexDigitBits
-	end 'digits'
-	var out = ByteArray.create(0)
-	var i = digits.count()
-	while i > 0 'reverse'
-		i = i - 1
-		out.push(digits[i])
-	end 'reverse'
-	return "{hexPrefix}{String.from(out)}"
+	return "0x{offset:04x}"
 end 'hexOffset'
 
 // The sections of --dump-info, maxon's that the sidecar fills.

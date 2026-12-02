@@ -1399,7 +1399,7 @@ let restoreAccessDeadlineMs = 30000 as Count
 // keeps, each with the scope it has in the list (passedlist.maxon).
 function passedListText(tally SpecRun) returns String
 	var keys = tally.keptKeys.clone()
-	project.sortStrings(keys)
+	keys.sort()
 	var rows = ast.StringList.create(0)
 	for key in keys 'keys'
 		rows.push(passedRowText(key, scope: tally.scopes.getOr(key, fallback: "")))
@@ -1486,7 +1486,7 @@ function specFiles(path String) returns ast.StringList
 		let name = project.lastComponent(listed[i].toString()).clone()
 		if endsWith(name, suffix: specExtension) then files.push(project.joinPath(path, name: name))
 	end 'entries'
-	project.sortStrings(files)
+	files.sort()
 	return files
 end 'specFiles'
 

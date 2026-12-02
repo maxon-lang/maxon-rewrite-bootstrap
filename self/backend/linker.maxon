@@ -480,31 +480,6 @@ end 'MapEntry'
 
 typealias MapEntryList = Array with MapEntry
 
-let mapHexDigits = 8 as Count
-
-let bitsPerHexDigit = 4 as Count
-
-let hexLetterOffset = 87 as Count
-
-let digitOffset = 48 as Count
-
-let decimalBase = 10 as Count
-
-let hexDigitMask = 15 as Count
-
-// appendHex appends value as mapHexDigits lowercase hexadecimal digits.
-function appendHex(mutates text ByteArray, value Count)
-	for i in 0 upto mapHexDigits 'digits'
-		let shift = (mapHexDigits - 1 - i) * bitsPerHexDigit
-		let digit = (value shr shift) and hexDigitMask
-		if digit < decimalBase 'number'
-			text.push((digitOffset + digit) as Byte)
-		end 'number' else 'letter'
-			text.push((hexLetterOffset + digit) as Byte)
-		end 'letter'
-	end 'digits'
-end 'appendHex'
-
 // symbolMapText is, for every function and routine the executable keeps, its RVA, its size and its symbol, one per line in
 // address order, so that a profiler (cmd/sample) can name the code an address is in. A symbol's size runs to the next
 // symbol, so it takes in the padding after it.
@@ -519,40 +494,22 @@ function symbolMapText(links LinkUnitList, units LinkUnits, symbols SymbolIds, d
 			end 'kept'
 		end 'symbols'
 	end 'units'
-	sortMapEntries(entries)
+	// The code is laid out in the order the entries are found in, so they are sorted already unless a unit defines its symbols
+	// out of order; the sort is stable, keeping the order of those at one address.
+	entries.sortBy(function(a MapEntry, b MapEntry) gives table.countOrder(a.rva, b: b.rva))
 	var text = ByteArray.create(0)
 	for i in 0 upto entries.count() 'entries'
 		var finish = (try textRva + codeSize otherwise panic("link: code past memory")) as Count
 		let next = i + 1
 		if next < entries.count() then finish = entries[next].rva
-		appendHex(text, value: entries[i].rva)
-		text.push(32 as Byte)
-		appendHex(text, value: try finish - entries[i].rva otherwise panic("link: symbols out of order"))
-		text.push(32 as Byte)
+		text.append("{entries[i].rva:08x} ".toByteArray())
+		let size = try finish - entries[i].rva otherwise panic("link: symbols out of order")
+		text.append("{size:08x} ".toByteArray())
 		text.append(entries[i].symbol.toByteArray())
 		text.push(10 as Byte)
 	end 'entries'
 	return String.from(text)
 end 'symbolMapText'
-
-// sortMapEntries orders the entries by address, keeping the order of those at the same one. The code is laid out in the
-// order the entries are found in, so they are sorted already unless a unit defines its symbols out of order.
-function sortMapEntries(mutates entries MapEntryList)
-	for i in 1 upto entries.count() 'insert'
-		var j = i
-		while j > 0 'shift'
-			let prev = j - 1
-			if entries[j].rva < entries[prev].rva 'swap'
-				let current = entries[j].clone()
-				entries[j] = entries[prev].clone()
-				entries[prev] = current
-				j = prev
-			end 'swap' else 'done'
-				break 'shift'
-			end 'done'
-		end 'shift'
-	end 'insert'
-end 'sortMapEntries'
 
 typealias SymbolIds = table.StringMap with Count
 
@@ -917,7 +874,7 @@ type LinkImports
 	// dll is a PE's table: each DLL function called, under its own name.
 	static function dll(consumes called NameList) returns LinkImports
 		var sorted = called
-		sortNames(sorted)
+		sorted.sort()
 		return LinkImports{names: sorted.clone(), called: sorted}
 	end 'dll'
 
@@ -972,29 +929,6 @@ function containsName(names NameList, name String) returns bool
 	end 'names'
 	return false
 end 'containsName'
-
-// sortNames puts names in the order of their bytes, an insertion sort: a table holds a few dozen.
-function sortNames(mutates names NameList)
-	for i in 1 upto names.count() 'insert'
-		var j = i
-		while j > 0 and nameBefore(names[j], b: names[j - 1]) 'down'
-			let earlier = j - 1
-			let moved = exchange(names[j], value: "")
-			let before = exchange(names[earlier], value: moved)
-			names[j] = before
-			j = earlier
-		end 'down'
-	end 'insert'
-end 'sortNames'
-
-// nameBefore is whether a comes before b in the order of their bytes.
-function nameBefore(a String, b String) returns bool
-	let n = a.byteLength() if a.byteLength() < b.byteLength() else b.byteLength()
-	for i in 0 upto n 'bytes'
-		if a.byteAt(i) != b.byteAt(i) then return a.byteAt(i) < b.byteAt(i)
-	end 'bytes'
-	return a.byteLength() < b.byteLength()
-end 'nameBefore'
 
 // movedPos is where a fixup of a section is once the section is at an offset of the image's code.
 function movedPos(at Count, fixupPos Count, sectionStart Count) returns Count

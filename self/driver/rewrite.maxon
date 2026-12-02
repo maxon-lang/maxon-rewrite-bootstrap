@@ -120,7 +120,7 @@ function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
 		let filePath = try FilePath.from(file) otherwise panic("rewrite: {file} is not a path")
 		let text = try File.readText(filePath) otherwise panic("rewrite: cannot read {file}")
 		var edits = syntax.Edits.create(0)
-		if endsWithText(file, suffix: markdownExtension) 'markdown'
+		if file.endsWith(markdownExtension) 'markdown'
 			let found = syntax.markdownKeywordEdits(file, text: text, old: rename.old, replacement: rename.replacement)
 			if found.refused > 0 'refused'
 				print("skipped  {found.refused} {markdownSkipText} {found.firstRefusal[0].format()}\n")
@@ -137,7 +137,7 @@ function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
 			end 'refused'
 			if failed 'unlexed'
 				// A file the lexer refuses, such as a test of a lexer error, matters only if it may hold the keyword.
-				if holdsText(text, needle: rename.old) 'holds'
+				if text.contains(rename.old) 'holds'
 					print("skipped  {errs[0].format()}\n")
 					skipped = increment(skipped)
 				end 'holds'
@@ -160,7 +160,7 @@ end 'renameKeyword'
 // parse has none, and is counted in skipped and named. The rewrite writes these edits and its check lists them, so the two
 // never differ.
 function singleLineIfEditsOfFile(file String, text String, mutates skipped Count) returns syntax.Edits
-	if endsWithText(file, suffix: markdownExtension) 'markdown'
+	if file.endsWith(markdownExtension) 'markdown'
 		let found = syntax.markdownSingleLineIfEdits(file, text: text)
 		if found.refused > 0 'refused'
 			print("skipped  {found.refused} Maxon blocks of {file} that do not parse\n")
@@ -515,7 +515,7 @@ function programMentions(path String, needle String) returns bool
 		files.push(path.clone())
 	end 'file'
 	for file in files 'files'
-		if holdsText(readSourceText(file), needle: needle) then return true
+		if readSourceText(file).contains(needle) then return true
 	end 'files'
 	return false
 end 'programMentions'
@@ -614,7 +614,7 @@ function serviceProgramsOf(root String, mutates programs ast.StringList) returns
 	end 'corpus' else 'project'
 		found.push(full.clone())
 	end 'project'
-	project.sortStrings(found)
+	found.sort()
 	programs.append(found)
 	return true
 end 'serviceProgramsOf'
@@ -682,7 +682,7 @@ function rewriteServices(roots ast.StringList) returns ExitCode
 	for target in found.targets 'files'
 		if not listsFile(files, file: target.file) then files.push(target.file.clone())
 	end 'files'
-	project.sortStrings(files)
+	files.sort()
 	var written = ast.StringList.create(0)
 	var writtenTypes = project.CountList.create(0)
 	for file in files 'files'

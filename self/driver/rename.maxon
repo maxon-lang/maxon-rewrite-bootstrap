@@ -142,7 +142,7 @@ function parseRenameRule(text String) returns Option with RenameRule
 	var rule = RenameRule.new()
 	rule.newName = sides.tail.clone()
 	let args = cutText(sides.tail, separator: argumentsOpen)
-	if args.isSome() or holdsText(sides.tail, needle: "\{") 'templated'
+	if args.isSome() or sides.tail.contains("\{") 'templated'
 		if args.isSome() 'named'
 			let name = args.unwrap()
 			rule.newName = name.head.clone()
@@ -152,7 +152,7 @@ function parseRenameRule(text String) returns Option with RenameRule
 	let free = cutText(sides.head, separator: freeCallMark)
 	if free.isSome() 'freeCandidate'
 		let call = free.unwrap()
-		if not holdsText(call.head, needle: memberSeparator) 'freeFunction'
+		if not call.head.contains(memberSeparator) 'freeFunction'
 			rule.free = true
 			rule.old = call.head.clone()
 			if call.tail != "" 'suffixed'
@@ -757,7 +757,7 @@ function callSites(p ast.Project, s Scan, id ast.NodeID) returns RenameSites
 	let found = argTexts(p, s: s, src: s.text.texts[file], id: id, info: info, open: nameEnd, close: close)
 	if not found.isSome() then return missAt(s, file: file, at: at, name: "{memberSeparator}{name}")
 	var spans = found.unwrap()
-	if holdsText(s.rules[chosen].template, needle: callPlaceholder) or holdsText(s.rules[chosen].template, needle: selfPlaceholder) 'whole'
+	if s.rules[chosen].template.contains(callPlaceholder) or s.rules[chosen].template.contains(selfPlaceholder) 'whole'
 		var spanEnd = close
 		if s.rules[chosen].suffix != "" 'suffixed'
 			spanEnd = try close + suffixText(s.rules[chosen]).byteLength() otherwise panic("rename: a call past memory")
@@ -1084,7 +1084,7 @@ function renameProgram(mutates r Renamer, path String, preludes ast.StringList) 
 	end 'missing'
 	var text = ""
 	if not isDirectory then text = readSourceText(path)
-	if isDirectory or (not holdsText(text, needle: caseMarker) and preludes.count() == 0) 'whole'
+	if isDirectory or (not text.contains(caseMarker) and preludes.count() == 0) 'whole'
 		checkProgram(r, path: path, virtualText: "", segments: Segments.create(0), mapped: false)
 		return true
 	end 'whole'
@@ -1110,22 +1110,8 @@ function renameProgram(mutates r Renamer, path String, preludes ast.StringList) 
 end 'renameProgram'
 
 function sortedByBegin(edits RenameEdits) returns RenameEdits
-	var sorted = RenameEdits.create(0)
-	for i in 0 upto edits.count() 'each'
-		sorted.push(edits[i].clone())
-		var j = i
-		while j > 0 'shift'
-			let prev = j - 1
-			if sorted[j].begin < sorted[prev].begin 'swap'
-				let current = sorted[j].clone()
-				sorted[j] = sorted[prev].clone()
-				sorted[prev] = current
-				j = prev
-			end 'swap' else 'done'
-				break 'shift'
-			end 'done'
-		end 'shift'
-	end 'each'
+	var sorted = edits.clone()
+	sorted.sortBy(function(a RenameEdit, b RenameEdit) gives table.countOrder(a.begin, b: b.begin))
 	return sorted
 end 'sortedByBegin'
 
@@ -1208,7 +1194,7 @@ function renameCommand(rest StringArray) returns ExitCode
 			end 'unreadable'
 		end 'rules' else if hasPrefix(rest[i], prefix: commandline.preludeFlagPrefix) 'prelude'
 			splitPreludes(rest[i].sliceBytes(commandline.preludeFlagPrefix.byteLength(), endPos: rest[i].byteLength()), preludes: preludes)
-		end 'prelude' else if holdsText(rest[i], needle: ruleSeparator) 'rule'
+		end 'prelude' else if rest[i].contains(ruleSeparator) 'rule'
 			ruleTexts.push(rest[i].clone())
 		end 'rule' else 'program'
 			programs.push(rest[i].clone())
@@ -1232,7 +1218,7 @@ function renameCommand(rest StringArray) returns ExitCode
 		if not renameProgram(r, path: programs[i], preludes: preludes) then return diagnosticsExitCode
 	end 'programs'
 	var names = r.files.clone()
-	project.sortStrings(names)
+	names.sort()
 	var changed = 0 as Count
 	for i in 0 upto names.count() 'files'
 		let at = (try r.fileIndex.get(names[i]) otherwise panic("table: no value was recorded for the key"))

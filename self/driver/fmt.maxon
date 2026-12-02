@@ -17,34 +17,16 @@ function increment(count Count) returns Count
 	return try count + 1 otherwise panic("a count overflows")
 end 'increment'
 
-function endsWithText(text String, suffix String) returns bool
-	return project.endsWithText(text, suffix: suffix)
-end 'endsWithText'
-
-// holdsText is whether text holds needle.
-function holdsText(text String, needle String) returns bool
-	let length = text.byteLength()
-	let width = needle.byteLength()
-	if width > length then return false
-	let last = length - width
-	for at in 0 upto increment(last) 'starts'
-		if text.byteAt(at) == needle.byteAt(0 as Count) and text.sliceBytes(at, endPos: try at + width otherwise length) == needle 'found'
-			return true
-		end 'found'
-	end 'starts'
-	return false
-end 'holdsText'
-
 function expectsLayoutError(text String) returns bool
 	let codes = layoutErrorCodes()
 	for i in 0 upto codes.count() 'each'
-		if holdsText(text, needle: "{expectErrorPrefix} {codes[i]}") then return true
+		if text.contains("{expectErrorPrefix} {codes[i]}") then return true
 	end 'each'
 	return false
 end 'expectsLayoutError'
 
 function isSourcePath(path String) returns bool
-	return endsWithText(path, suffix: sourceExtension) or endsWithText(path, suffix: testExtension) or endsWithText(path, suffix: markdownExtension)
+	return path.endsWith(sourceExtension) or path.endsWith(testExtension) or path.endsWith(markdownExtension)
 end 'isSourcePath'
 
 // withoutCurrentDirectory is a path that a listing of the current directory gave, without the leading
@@ -94,7 +76,7 @@ function collectSourceFilesOf(paths ast.StringList, mutates files ast.StringList
 		end 'unreadable'
 		collectSourceFiles(paths[i], files: files)
 	end 'roots'
-	project.sortStrings(files)
+	files.sort()
 	return true
 end 'collectSourceFilesOf'
 
@@ -139,7 +121,7 @@ function formatFiles(paths ast.StringList, check bool) returns ExitCode
 		let explicit = containsPath(paths, path: path)
 		let text = try File.readText(try FilePath.from(path) otherwise panic("fmt: {path} is not a path")) otherwise panic("fmt: cannot read {path}")
 		var formatted = text.clone()
-		if endsWithText(path, suffix: markdownExtension) 'markdown'
+		if path.endsWith(markdownExtension) 'markdown'
 			formatted = syntax.formatMarkdown(path, text: text)
 		end 'markdown' else 'maxon'
 			if not explicit and expectsLayoutError(text) 'layoutTest'

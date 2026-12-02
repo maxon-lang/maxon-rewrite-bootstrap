@@ -151,7 +151,7 @@ function qualifyCommand(rest StringArray) returns ExitCode
 		end 'places'
 		unplaced = try unplaced + found.unplaced.count() otherwise panic("qualify: more names than memory")
 		var names = found.files.clone()
-		project.sortStrings(names)
+		names.sort()
 		for f in 0 upto names.count() 'files'
 			let at = try found.index.get(names[f]) otherwise panic("qualify: a file without qualifications")
 			if not applyQualifications(names[f], items: found.found[at]) 'failed'

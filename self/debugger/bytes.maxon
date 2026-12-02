@@ -49,23 +49,7 @@ end 'minus'
 
 let hexDigitsText = "0123456789abcdef"
 
-let nibbleBits = 4 as Count
-
-let nibbleMask = 15 as Count
-
 // hexWord is 0x and the word in hexadecimal digits, as maxon's events spell an offset or a status.
 export function hexWord(value Count) returns String
-	var digits = ByteArray.create(0)
-	var v = value
-	while v > 0 or digits.count() == 0 'digits'
-		digits.push(hexDigitsText.byteAt(v and nibbleMask))
-		v = v shr nibbleBits
-	end 'digits'
-	var out = ByteArray.create(0)
-	var i = digits.count()
-	while i > 0 'reverse'
-		i = i - 1
-		out.push(digits[i])
-	end 'reverse'
-	return "0x{String.from(out)}"
+	return "0x{value:x}"
 end 'hexWord'

@@ -325,7 +325,7 @@ end 'FixOutcome'
 // the first, since the program then checks the same for each.
 function fixTargets(candidates ast.TargetList, files project.SourceFiles) returns ast.TargetList
 	for i in 0 upto files.count() 'files'
-		if holdsText(files[i].text, needle: conditionalMark) then return candidates.clone()
+		if files[i].text.contains(conditionalMark) then return candidates.clone()
 	end 'files'
 	var first = ast.TargetList.create(0)
 	first.push(candidates[0].clone())
@@ -944,9 +944,9 @@ function programAt(path String) returns FixProgram
 	if project.isDirectoryPath(path) 'project'
 		var names = ast.StringList.create(0)
 		collectSourceFiles(path, files: names)
-		project.sortStrings(names)
+		names.sort()
 		for i in 0 upto names.count() 'files'
-			if endsWithText(names[i], suffix: sourceExtension) or endsWithText(names[i], suffix: testExtension) 'source'
+			if names[i].endsWith(sourceExtension) or names[i].endsWith(testExtension) 'source'
 				files.push(project.SourceFile.make(names[i].clone(), text: readText(names[i])))
 			end 'source'
 		end 'files'
@@ -1000,7 +1000,7 @@ end 'isFixableBlock'
 // expectsTrap is whether what the test expects on stderr is a panic, which a trap of maxon's prints.
 function expectsTrap(test SpecTest, text String) returns bool
 	let stderr = fenceText(test, text: text, base: stderrFence, target: hostTarget())
-	return stderr.isSome() and holdsText(stderr.unwrap(), needle: panicWord)
+	return stderr.isSome() and stderr.unwrap().contains(panicWord)
 end 'expectsTrap'
 
 // withoutFinalNewline is a file's text as a block of a spec holds it, which ends before the newline that ends the file.
