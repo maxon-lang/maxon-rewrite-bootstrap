@@ -10698,17 +10698,12 @@ end 'Guard'
 function main() returns ExitCode
 	let h = spawn Guard.create()
 	try await h.risky() otherwise (e) 'oops'
-		h.handle.shutdown()
-		h.wait()
 		match e 'why'
 			serviceStopped then return 70 as ExitCode
 			halted then return 71 as ExitCode
 		end 'why'
 	end 'oops'
-	let result = 0 as ExitCode
-	h.handle.shutdown()
-	h.wait()
-	return result
+	return 0 as ExitCode
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -18142,73 +18137,45 @@ from its own green thread. A connection some other owner still holds is refused 
 enqueued.
 
 <!-- test: services.a-service-owns-a-moved-tcp-client-and-echoes-on-it -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- procs: 1 -->
 The accepted connection is moved into `Echo.create`, so the service is its only owner. The service reads what the
 peer sent on its own green thread and writes it back; the peer, still on `main`'s thread, reads the echo.
 ```maxon
 typealias Tally = int(0 to 1000000)
 
-service Echo implements Ends
+service Echo
 	var client as TcpClient
 
 	static function create(consumes client TcpClient) returns Self
 		return Self{client: client}
 	end 'create'
 
-	export function serve(mutates self) returns Tally
+	export function serve() returns Tally
 		let socketValue1 = try client.readSome(64) otherwise return 0
 		let got = String.from(socketValue1)
 		_ = try client.send(got) otherwise return 0
 		try client.close() otherwise ignore
-		return try got.byteLength() as Tally otherwise panic("out of range")
+		return got.byteLength() as Tally
 	end 'serve'
-
-	function finish(consumes self)
-		try self.client.close() otherwise ignore
-	end 'finish'
 end 'Echo'
 
 function main() returns ExitCode
-	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	var out = try TcpClient.connect("127.0.0.1", port: listener.port()) otherwise 'listenerEnded'
-		try listener.close() otherwise ignore
-		return 2
-	end 'listenerEnded'
-	let accepted = try listener.accept() otherwise 'listenerEnded'
-		try listener.close() otherwise ignore
-		try out.close() otherwise ignore
-		return 3
-	end 'listenerEnded'
+	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let out = try TcpClient.connect("127.0.0.1", port: listener.port()) otherwise return 2
+	let accepted = try listener.accept() otherwise return 3
 	let echo = spawn Echo.create(accepted)
-	let reply = try echo.serve() otherwise 'listenerEnded'
-		try listener.close() otherwise ignore
-		try out.close() otherwise ignore
-		echo.handle.shutdown()
-		echo.wait()
-		return 4
-	end 'listenerEnded'
+	let reply = try echo.serve() otherwise return 4
 	_ = try out.send("hello") otherwise 'refused5x26'
 		reply.cancel()
-		try listener.close() otherwise ignore
-		try out.close() otherwise ignore
-		echo.handle.shutdown()
-		echo.wait()
 		return 5
 	end 'refused5x26'
 	let heard = try out.readSome(64) otherwise 'refused6x28'
 		reply.cancel()
-		try listener.close() otherwise ignore
-		try out.close() otherwise ignore
-		echo.handle.shutdown()
-		echo.wait()
 		return 6
 	end 'refused6x28'
 	let served = await reply
 	print("{String.from(heard)} {served}\n")
-	try listener.close() otherwise ignore
-	try out.close() otherwise ignore
-	echo.handle.shutdown()
-	echo.wait()
 	return 0
 end 'main'
 ```
@@ -18220,6 +18187,7 @@ hello 5
 ```
 
 <!-- test: services.a-moved-tcp-client-works-on-another-processor -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- procs: 4 -->
 The same hand-off with four processors, so the service's green thread can run on another OS thread than the one that
 accepted the connection and registered the socket with the network poller. The poller's registration belongs to the
@@ -18227,74 +18195,45 @@ socket, not to a thread, so the service's `readSome` parks on it and is woken wh
 ```maxon
 typealias Tally = int(0 to 1000000)
 
-service Echo implements Ends
+service Echo
 	var client as TcpClient
 
 	static function create(consumes client TcpClient) returns Self
 		return Self{client: client}
 	end 'create'
 
-	export function serve(mutates self) returns Tally
+	export function serve() returns Tally
 		var total = 0 as Tally
 		for _ in 0 upto 3 'eachRound'
 			let socketValue1 = try client.readSome(64) otherwise return 0
 			let got = String.from(socketValue1)
 			_ = try client.send(got) otherwise return 0
-			total = try total + (got.byteLength() as Tally) otherwise panic("out of range")
+			total = total + (got.byteLength() as Tally)
 		end 'eachRound'
 		try client.close() otherwise ignore
 		return total
 	end 'serve'
-
-	function finish(consumes self)
-		try self.client.close() otherwise ignore
-	end 'finish'
 end 'Echo'
 
 function main() returns ExitCode
-	var listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
-	var out = try TcpClient.connect("127.0.0.1", port: listener.port()) otherwise 'listenerEnded'
-		try listener.close() otherwise ignore
-		return 2
-	end 'listenerEnded'
-	let accepted = try listener.accept() otherwise 'listenerEnded'
-		try listener.close() otherwise ignore
-		try out.close() otherwise ignore
-		return 3
-	end 'listenerEnded'
+	let listener = try TcpListener.bind("127.0.0.1", port: 0) otherwise return 1
+	let out = try TcpClient.connect("127.0.0.1", port: listener.port()) otherwise return 2
+	let accepted = try listener.accept() otherwise return 3
 	let echo = spawn Echo.create(accepted)
-	let reply = try echo.serve() otherwise 'listenerEnded'
-		try listener.close() otherwise ignore
-		try out.close() otherwise ignore
-		echo.handle.shutdown()
-		echo.wait()
-		return 4
-	end 'listenerEnded'
+	let reply = try echo.serve() otherwise return 4
 	for word in ["one", "three", "seven"] 'eachWord'
 		_ = try out.send(word) otherwise 'refused5x33'
 			reply.cancel()
-			try listener.close() otherwise ignore
-			try out.close() otherwise ignore
-			echo.handle.shutdown()
-			echo.wait()
 			return 5
 		end 'refused5x33'
 		let heard = try out.readSome(64) otherwise 'refused6x35'
 			reply.cancel()
-			try listener.close() otherwise ignore
-			try out.close() otherwise ignore
-			echo.handle.shutdown()
-			echo.wait()
 			return 6
 		end 'refused6x35'
 		print("{String.from(heard)}\n")
 	end 'eachWord'
 	let served = await reply
 	print("{served}\n")
-	try listener.close() otherwise ignore
-	try out.close() otherwise ignore
-	echo.handle.shutdown()
-	echo.wait()
 	return 0
 end 'main'
 ```

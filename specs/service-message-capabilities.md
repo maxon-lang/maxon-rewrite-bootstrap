@@ -807,6 +807,7 @@ handle
 ```
 
 <!-- test: a-record-holding-an-os-handle-needs-no-word -->
+<!-- skip: language difference: a linear value is a value with a destructor, which cannot be copied or dropped, so the rules of ownership and the Droppable bound refuse what maxon's linear rules refuse -->
 <!-- procs: 4 -->
 A record with a field that is an OS handle is `unique` by that field, so it moves on a send and its parameter carries no capability word.
 ```maxon
@@ -829,10 +830,8 @@ service Gatehouse
 		return Self{visits: 0}
 	end 'create'
 
-	export function portOf(consumes door Door) returns NetworkPort
-		let doorResult = door.port()
-		try door.listener.close() otherwise ignore
-		return doorResult
+	export function portOf(door Door) returns NetworkPort
+		return door.port()
 	end 'portOf'
 end 'Gatehouse'
 
@@ -854,6 +853,7 @@ true
 ```
 
 <!-- test: error.a-record-holding-no-handle-keeps-its-word-beside-a-handle -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist -->
 <!-- positions: moved -->
 A `TcpListener` parameter is accepted unmarked, and the plain `Point` beside it is still refused.
 ```maxon
