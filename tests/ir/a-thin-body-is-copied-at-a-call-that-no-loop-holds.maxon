@@ -1,8 +1,12 @@
 // A body that only passes its call on is copied at every call outside a loop and outside a cold block, whatever its
 // arguments: a wrapper over one call (wrapped), a dispatch of two calls on a test (dispatch), and a reader that makes its
-// argument of what it loads (readSource). The copy is no larger than the call it replaces, and the callers then call the
+// argument of what it loads (readSource), and a dispatch of the shape thinBodyOps is derived from, a size test and a test of a flag that
+// end in two calls (gated). The copy is no larger than the call it replaces, and the callers then call the
 // function behind it, with no layer between. A body over thinBodyOps (pick, four tests and five calls), and one that tests or
 // passes on the result of a call before it returns (twice) stay calls.
+// expect-ir: callGated does not call gated
+// expect-ir: callGated calls work
+// expect-ir: callGated calls other
 // expect-ir: callWrapped does not call wrapped
 // expect-ir: callWrapped calls work
 // expect-ir: callDispatch does not call dispatch
@@ -63,6 +67,19 @@ function readSource(s Source, xs Array with Word) returns Word
 	return work(xs, seed: s.seed xor s.step)
 end 'readSource'
 
+let gateSize = 3 as Count
+
+let gateMask = 4 as Word
+
+function gated(xs Array with Word, seed Word, floor Count, s Source) returns Word
+	requires floor <= xs.count()
+
+	if xs.count() - floor >= gateSize 'wide'
+		if (s.step and gateMask) != 0 then return work(xs, seed: seed)
+	end 'wide'
+	return other(xs, seed: seed)
+end 'gated'
+
 function pick(xs Array with Word, seed Word, which Count) returns Word
 	if which == 0 then return work(xs, seed: seed)
 	if which == 1 then return other(xs, seed: seed)
@@ -88,6 +105,10 @@ function callSource(s Source, xs Array with Word) returns Word
 	return readSource(s, xs: xs) + 1
 end 'callSource'
 
+function callGated(s Source, xs Array with Word) returns Word
+	return gated(xs, seed: 6, floor: 0, s: s) + 1
+end 'callGated'
+
 function callPick(xs Array with Word, seed Word, which Count) returns Word
 	return pick(xs, seed: seed, which: which) + 1
 end 'callPick'
@@ -102,6 +123,6 @@ function main() returns ExitCode
 		xs.push((i * 1000003) as Word)
 	end 'fill'
 	let s = Source.make(5, step: 7)
-	print("{callWrapped(xs, seed: 3)} {callDispatch(xs, seed: 4, wide: true)} {callSource(s, xs: xs)} {callPick(xs, seed: 1, which: 2)} {callTwice(xs, seed: 2)}\n")
+	print("{callWrapped(xs, seed: 3)} {callDispatch(xs, seed: 4, wide: true)} {callSource(s, xs: xs)} {callGated(s, xs: xs)} {callPick(xs, seed: 1, which: 2)} {callTwice(xs, seed: 2)}\n")
 	return 0
 end 'main'

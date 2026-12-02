@@ -73,9 +73,24 @@ let maxDispatchOps = 160 as Count
 // callOps is what a call in a body costs beyond its own instruction: the moves of its arguments and its result.
 let callOps = 4 as Count
 
-// thinBodyOps is the most a thin body has on its hot path (isThin): a call is callOps + 1, so a dispatch of two calls is 14
-// with its test and a few instructions more, and a body of a third call or a second test is over it. It is four calls' worth.
-let thinBodyOps = 20 as Count
+// A thin body (isThin) is a dispatch of up to thinTests tests that ends in one of thinCalls calls, each the last thing on its
+// path, with the few instructions its tests need: a size test is a subtraction of an offset from a length compared with a
+// constant (the constant, the length, the subtraction and the comparison: thinSizeTestOps), and a test of a flag is a load of a
+// word at an address, a mask and a comparison with zero (the address, the load, the two constants, the mask and the comparison:
+// thinMaskTestOps). The bodies are measured before the expansion of the primitives, so a word at a fixed address is two
+// instructions there, as the processor's features are.
+let thinTests = 2 as Count
+
+let thinCalls = 2 as Count
+
+let thinSizeTestOps = 4 as Count
+
+let thinMaskTestOps = 6 as Count
+
+// thinBodyOps is the most a thin body has on its hot path (isThin), counted as measure does: each of its thinCalls calls is
+// callOps + 1, each of its blocks (the thinTests that test and the thinCalls that call and return) is 1 for its terminator, and
+// its tests add their instructions: 2 * (4 + 1) + (2 + 2) + 4 + 6 = 24. A body of a third call or a third test is over it.
+let thinBodyOps = thinCalls * (callOps + 1) + (thinTests + thinCalls) + thinSizeTestOps + thinMaskTestOps
 
 // maxInlineRounds is how many times a function is planned and copied into, so that a body's copies of calls are
 // copied in turn, and maxCopiedOps the most the copies of bodies add to one function in all.

@@ -2231,13 +2231,18 @@ what a later pass such as reference counting or an optimization changes.
   only reads the fields of what it gives, or moves them out, and drops it, within `siteOps`: the copy's box is then made slots (below). A
   function is planned and copied into again after each fold while its copies bring calls, up to
   `maxInlineRounds` (4) times, and its copies of bodies add at most `maxCopiedOps` (2000). A *thin* body is copied at every call
-  outside a cold block, in a loop or not and whatever the arguments: a body with at most `thinBodyOps` (20, four calls'
-  worth: a call is `callOps` + 1) on its hot path and `maxLeafColdOps` in its cold blocks, with no loop of its own, whose every call
+  outside a cold block, in a loop or not and whatever the arguments: a body with at most `thinBodyOps` (24) on its hot path and
+  `maxLeafColdOps` in its cold blocks, with no loop of its own, whose every call
   (of the program, a runtime entry, a drop) is the last thing on its path before it returns the call's result, so that it is a
   wrapper over one call, a dispatch of two, or a reader that makes an argument of what it loads (`callsEndPaths`). The copy is
   no larger than the call, and holds no value across a call that the caller did not hold across the call it replaces: a body that
   tests or stores a call's result first, such as a probe that runs on its first ask, is no thin body (the processor's features are probed as the process starts, so `cpuFeatures` is a plain load and its readers are thin), since every caller of a copy
-  would save the registers for that call on every path. On `self` thin bodies add 4,044 copies (31,559 calls inlined, 35,603 with them). The bodies are published with
+  would save the registers for that call on every path. The 24 is what a dispatch of two tests and two calls costs as `measure`
+  counts it: two calls of `callOps` + 1 each (10), the four blocks (two that test and two that call and return) of 1 each for the
+  terminator (4), a size test of 4 instructions (a constant, the length, the subtraction, the comparison) and a test of a flag of 6 (the
+  address of the word, its load, the constant of its mask, the `and`, the constant zero and the comparison, since the bodies are measured before the
+  primitives are expanded); a third test or a third call is over it.
+  On `self` 36,437 calls are inlined, 31 more than the 36,406 at a budget of 20. The bodies are published with
   the leaves (`Leaves.bodies`), and a module's summary covers their IR. An address in the frame is never 0
   (`generic.rules`), so a copy of a function that returns a tuple in place, whose caller lends it its frame's area, loses
   the path that boxes the tuple. A call that passes an address of its caller's frame (`framearea`) is copied where the
