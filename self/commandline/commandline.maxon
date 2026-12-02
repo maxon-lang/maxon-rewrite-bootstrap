@@ -56,22 +56,29 @@ export let specTestCommandName = "spec-test"
 
 export let testCommandName = "test"
 
-// CommandEntry is a command of the reference: its word, the arguments its usage line names, its summary, and whether it is for
-// working on the compiler itself, which the short list leaves out.
+// CommandEntry is a command of the reference: its word, the arguments its usage line names, its summary, which the short list
+// prints, the detail that `help` prints after it, its paragraphs parted by paragraphSeparator, and whether it is for working on
+// the compiler itself, which the short list leaves out.
 type CommandEntry
 	var word as String
 	var arguments as String
 	var summary as String
+	var detail as String
 	var forTheCompiler as bool
 
-	static function make(word String, arguments String, summary String, forTheCompiler bool) returns CommandEntry
-		return CommandEntry{word: word.clone(), arguments: arguments.clone(), summary: summary.clone(), forTheCompiler: forTheCompiler}
+	static function make(word String, arguments String, summary String, detail String, forTheCompiler bool) returns CommandEntry
+		return CommandEntry{word: word.clone(), arguments: arguments.clone(), summary: summary.clone(), detail: detail.clone(), forTheCompiler: forTheCompiler}
 	end 'make'
 
 	function label() returns String
 		if arguments == "" then return word.clone()
 		return "{word} {arguments}"
 	end 'label'
+
+	function description() returns String
+		if detail == "" then return summary.clone()
+		return "{summary} {detail}"
+	end 'description'
 end 'CommandEntry'
 
 typealias CommandEntries = Array with CommandEntry
@@ -79,37 +86,51 @@ typealias CommandEntries = Array with CommandEntry
 // commandEntries is the one roster of the commands, in the order of their words: the dispatch tells a command word by it and
 // every listing walks it.
 function commandEntries() returns CommandEntries
+	let p = paragraphSeparator
 	var entries = CommandEntries.create(0)
-	entries.push(CommandEntry.make(buildCommandName, arguments: "<file|directory>", summary: "Compile a Maxon program to an executable.", forTheCompiler: false))
-	entries.push(CommandEntry.make(cacheCommandName, arguments: "[trim|clear]", summary: "Report what the build cache holds, or trim or clear it.", forTheCompiler: false))
-	entries.push(CommandEntry.make(checkCommandName, arguments: "<file|directory>", summary: "Report a program's diagnostics and compile no executable.", forTheCompiler: false))
-	entries.push(CommandEntry.make(corpusCommandName, arguments: "[<directory|file.maxon>]", summary: "Run the compiler's corpus of tests (default: the nearest tests directory).", forTheCompiler: true))
-	entries.push(CommandEntry.make(debugCommandName, arguments: "[<subcommand>] <exe>", summary: "Debug a program interactively, or read back its `.mxdbg` sidecar.", forTheCompiler: false))
-	entries.push(CommandEntry.make(executeCommandName, arguments: "<file|directory> [args...]", summary: "Compile a program and run it.", forTheCompiler: false))
-	entries.push(CommandEntry.make(fixCommandName, arguments: "<path>...", summary: "Apply the fix that each diagnostic names, to a fixpoint.", forTheCompiler: true))
-	entries.push(CommandEntry.make(fmtCommandName, arguments: "<file|directory>...", summary: "Re-print Maxon sources in canonical layout, IN PLACE.", forTheCompiler: false))
-	entries.push(CommandEntry.make(fuzzCommandName, arguments: "", summary: "Write random programs, check them and run them under the interpreter.", forTheCompiler: true))
-	entries.push(CommandEntry.make(interpCommandName, arguments: "<file|directory>", summary: "Run a program under the tracking interpreter.", forTheCompiler: true))
-	entries.push(CommandEntry.make(ircountCommandName, arguments: "<file.ir> (op=NAME|call=SYMBOL)...", summary: "Count the lines of an IR file that are an operation, or call a symbol.", forTheCompiler: true))
-	entries.push(CommandEntry.make(qualifyCommandName, arguments: "<directory>...", summary: "Write the module before each name of another module's declaration.", forTheCompiler: true))
-	entries.push(CommandEntry.make(renameCommandName, arguments: "<rule>... <program>...", summary: "Rename built-in types and method calls by what the checker resolved.", forTheCompiler: true))
-	entries.push(CommandEntry.make(rewriteCommandName, arguments: "<path>...", summary: "Rewrite the programs under the paths: a keyword, services, owners, attributes or single-line ifs.", forTheCompiler: true))
-	entries.push(CommandEntry.make(runCommandName, arguments: "[<task> [args...]]", summary: "Run a task declared in the `.maxtasks` file in the working directory.", forTheCompiler: false))
-	entries.push(CommandEntry.make(selftestCommandName, arguments: "", summary: "Run the compiler's own tests: test self.", forTheCompiler: true))
-	entries.push(CommandEntry.make(specTestCommandName, arguments: "[<directory|file.md>]", summary: "Run maxon's spec tests (default: the nearest specs directory).", forTheCompiler: true))
-	entries.push(CommandEntry.make(testCommandName, arguments: "[<target>] [<directory|file.maxtest>]", summary: "Run a PROJECT's own `test` declarations (default: the working dir), or one `.maxtest` file alone.", forTheCompiler: false))
+	entries.push(CommandEntry.make(buildCommandName, arguments: "<file|directory>", summary: "Compile a Maxon program to an executable.", detail: "The path is the program's one source root: a directory and every module under it, or one file.{p}With no path it builds a target of the `.maxproj` file in the working directory: its only target, or the one a single word names, each `_` in the target's name written `-` (`{programName} build my-app` builds the exported function `my_app`). With several targets and no word, the targets are listed. A word naming no target is a path. A target that states no output builds `.maxon/<name>`, `<name>` being the `.maxproj` file's.", forTheCompiler: false))
+	entries.push(CommandEntry.make(cacheCommandName, arguments: "[trim|clear]", summary: "Report what the build cache holds, or trim or clear it.", detail: "With no verb it says where the build cache is and how many files and bytes it holds. `trim` deletes the files unused for five days, whether a trim is due or not, and `clear` every file the cache wrote.", forTheCompiler: false))
+	entries.push(CommandEntry.make(checkCommandName, arguments: "<file|directory>", summary: "Report a program's diagnostics and compile no executable.", detail: "Exit 0 the program is clean; 1 a diagnostic stands. `check runtime` checks the runtime's source and holds it to the functions the compiler calls.", forTheCompiler: false))
+	entries.push(CommandEntry.make(corpusCommandName, arguments: "[<directory|file.maxon>]", summary: "Run the compiler's corpus of tests (default: the nearest tests directory).", detail: "Each program is compiled for the target and run through its runner, and under the tracking interpreter. A path of one program runs it alone.", forTheCompiler: true))
+	entries.push(CommandEntry.make(debugCommandName, arguments: "[<subcommand>] <exe>", summary: "Debug a program interactively, or read back its `.mxdbg` sidecar.", detail: "`{programName} debug <exe> [-- <args>...]` opens a command prompt, `(maxon debug) `, over the running program, on x64 Windows: `break`, `clear`, `run`, `continue`, `step`, `next`, `finish`, `backtrace`, `print`, `locals`, `help` and `quit`. `{batchFlag} {commandsPrefix}<cmd;cmd;...>` runs a script instead and writes one JSON object per line on stdout.{p}`{dumpInfoFlag} <exe>` prints the sidecar; `{symbolizeFlag} <exe> <offset>...` resolves code offsets to file:line:col. The executable is one that `build {debugInfoFlag}` made.", forTheCompiler: false))
+	entries.push(CommandEntry.make(executeCommandName, arguments: "<file|directory> [args...]", summary: "Compile a program and run it.", detail: "Everything after the path is the PROGRAM's command line and reaches it untouched; its stdin, stdout, stderr and exit code are this command's own, and the build itself says nothing.{p}A first argument ending in `.maxon` selects this command with no word at all, which is what a kernel hands the interpreter for a file whose first line is `#!/usr/bin/env maxon`.", forTheCompiler: false))
+	entries.push(CommandEntry.make(fixCommandName, arguments: "<path>...", summary: "Apply the fix that each diagnostic names, to a fixpoint.", detail: "It fixes a `.maxon` file, a project, or the maxon blocks of the tests of spec files.", forTheCompiler: true))
+	entries.push(CommandEntry.make(fmtCommandName, arguments: "<file|directory>...", summary: "Re-print Maxon sources in canonical layout, IN PLACE.", detail: "A DIRECTORY is walked for `.maxon` files, and the Maxon code of `.md` files is laid out too.", forTheCompiler: false))
+	entries.push(CommandEntry.make(fuzzCommandName, arguments: "", summary: "Write random programs, check them and run them under the interpreter.", detail: "A program is a pure function of its seed, so a failure is reproduced by its seed alone.", forTheCompiler: true))
+	entries.push(CommandEntry.make(helpCommandName, arguments: "[<command>]", summary: "Print this reference: every command's options, or one command's.", detail: "`{programName}` with no arguments prints the short list instead.", forTheCompiler: false))
+	entries.push(CommandEntry.make(interpCommandName, arguments: "<file|directory>", summary: "Run a program under the tracking interpreter.", detail: "It runs frozen values, services and their messages, and reports a violation of the memory model.", forTheCompiler: true))
+	entries.push(CommandEntry.make(ircountCommandName, arguments: "<file.ir> (op=NAME|call=SYMBOL)...", summary: "Count the lines of an IR file that are an operation, or call a symbol.", detail: "The file is one that `build {emitIrFlag}` wrote.", forTheCompiler: true))
+	entries.push(CommandEntry.make(qualifyCommandName, arguments: "<directory>...", summary: "Write the module before each name of another module's declaration.", detail: "", forTheCompiler: true))
+	entries.push(CommandEntry.make(renameCommandName, arguments: "<rule>... <program>...", summary: "Rename built-in types and method calls by what the checker resolved.", detail: "A rule is `Type=New`, `Type.method=new` or the rewrite of a whole call, never a rewrite of text.", forTheCompiler: true))
+	entries.push(CommandEntry.make(rewriteCommandName, arguments: "<path>...", summary: "Rewrite the programs under the paths: a keyword, services, owners, attributes or single-line ifs.", detail: "", forTheCompiler: true))
+	entries.push(CommandEntry.make(runCommandName, arguments: "[<task> [args...]]", summary: "Run a task declared in the `.maxtasks` file in the working directory.", detail: "A task is an exported function of no parameters returning `ExitCode`, asked for by its name with each `_` written `-` (`{programName} run build-ext` runs `build_ext`). With no task named, the tasks are listed. Everything after the task name reaches it as its own command line, after a `--` where a word starts with `-`, and its stdin, stdout, stderr and exit code are this command's own.{p}A task that describes a build has that build performed once it exits 0, and the options listed below apply to it exactly as they do to `build`.", forTheCompiler: false))
+	entries.push(CommandEntry.make(selftestCommandName, arguments: "", summary: "Run the compiler's own tests: test self.", detail: "A file of tests named `*.manual.maxtest` is left out and named.", forTheCompiler: true))
+	entries.push(CommandEntry.make(specTestCommandName, arguments: "[<directory|file.md>]", summary: "Run maxon's spec tests (default: the nearest specs directory).", detail: "", forTheCompiler: true))
+	entries.push(CommandEntry.make(testCommandName, arguments: "[<target>] [<directory|file.maxtest>]", summary: "Run a PROJECT's own `test` declarations (default: the working dir), or one `.maxtest` file alone.", detail: "A project whose `.maxproj` file declares targets is the sources its target lists, chosen as `build` chooses one: its only target, or the one a word names, each `_` written `-`; with several and no word, the targets are listed. A lone word that names a target of the working directory's project is that target, and any other word is a path.{p}Every test found is compiled into ONE binary with a generated entry point and run. A `.maxtest` file named instead of a directory is compiled alone. NOT specs: that is `spec-test`.{p}Exit 0 every test passed; 1 a test failed, or NO TESTS WERE FOUND, which is never reported as success; 2 the run could not happen.", forTheCompiler: false))
+	entries.push(CommandEntry.make(versionCommandName, arguments: "", summary: "Print the version, the commit it was built from and the host target.", detail: "It runs nothing, and goes to stdout, where a pipe can reach it.", forTheCompiler: false))
 	return entries
 end 'commandEntries'
 
-// OptionEntry is an option of the reference: its spelling, a prefix when it ends in = and the whole argument otherwise, and the
-// commands that take it.
+// OptionEntry is an option of the reference: its spelling, a prefix when it ends in = and the whole argument otherwise, what
+// its value is, which its label shows, its description, the commands that take it, and whether `help` lists it.
 type OptionEntry
 	var spelling as String
+	var value as String
+	var description as String
 	var commands as Words
+	var listed as bool
 
-	static function make(spelling String, commands Words) returns OptionEntry
-		return OptionEntry{spelling: spelling.clone(), commands: commands.clone()}
+	static function make(spelling String, value String, description String, commands Words) returns OptionEntry
+		return OptionEntry{spelling: spelling.clone(), value: value.clone(), description: description.clone(), commands: commands.clone(), listed: true}
 	end 'make'
+
+	static function unlisted(spelling String, commands Words) returns OptionEntry
+		return OptionEntry{spelling: spelling.clone(), value: "", description: "", commands: commands.clone(), listed: false}
+	end 'unlisted'
+
+	function label() returns String
+		return "{spelling}{value}"
+	end 'label'
 
 	function takesValue() returns bool
 		return spelling.byteLength() > 0 and spelling.byteAt(spelling.byteLength() - 1) == equalsByte
@@ -123,82 +144,88 @@ end 'OptionEntry'
 
 typealias OptionEntries = Array with OptionEntry
 
-// optionEntries is the one roster of the options, so that an option is refused under every command it does not list.
-function optionEntries() returns OptionEntries
+// optionEntries is the one roster of the options, in the order `help` lists them, so that an option is refused under every
+// command it does not list. targets are the names of the targets, which the description of --target= lists.
+function optionEntries(targets String) returns OptionEntries
 	let builds = [buildCommandName, runCommandName]
 	let compiles = [buildCommandName, checkCommandName, executeCommandName, runCommandName, selftestCommandName, testCommandName]
 	let targeted = [buildCommandName, checkCommandName, corpusCommandName, runCommandName, selftestCommandName, specTestCommandName, testCommandName]
 	let verified = [buildCommandName, corpusCommandName, executeCommandName, runCommandName, selftestCommandName, specTestCommandName, testCommandName]
 	let runners = [corpusCommandName, selftestCommandName, specTestCommandName, testCommandName]
 	let corpusAndSpecs = [corpusCommandName, specTestCommandName]
-	var entries = OptionEntries.create(0)
-	entries.push(OptionEntry.make(outputFlag, commands: builds))
-	entries.push(OptionEntry.make(targetFlag, commands: targeted))
-	entries.push(OptionEntry.make(defineFlag, commands: [buildCommandName, checkCommandName, runCommandName]))
-	entries.push(OptionEntry.make(emitIrFlag, commands: builds))
-	entries.push(OptionEntry.make(emitMapFlag, commands: builds))
-	entries.push(OptionEntry.make(debugInfoFlag, commands: builds))
-	entries.push(OptionEntry.make(noDebugInfoFlag, commands: [buildCommandName, runCommandName, testCommandName]))
-	entries.push(OptionEntry.make(verifyIrFlag, commands: verified))
-	entries.push(OptionEntry.make(timingsFlag, commands: [buildCommandName, checkCommandName, executeCommandName, runCommandName]))
-	entries.push(OptionEntry.make(traceFlag, commands: [buildCommandName, checkCommandName, runCommandName]))
-	entries.push(OptionEntry.make(countAllocationsFlag, commands: [buildCommandName, executeCommandName, runCommandName]))
-	entries.push(OptionEntry.make(hashEnvironmentFlag, commands: [buildCommandName, executeCommandName, interpCommandName, runCommandName]))
-	entries.push(OptionEntry.make(reverseModulesFlag, commands: compiles))
-	entries.push(OptionEntry.make(verifyReadsFlag, commands: compiles))
-	entries.push(OptionEntry.make(verifyCacheFlag, commands: [buildCommandName, runCommandName, selftestCommandName, testCommandName]))
-	entries.push(OptionEntry.make(testsFlag, commands: [checkCommandName]))
-	entries.push(OptionEntry.make(compileOnlyFlag, commands: runners))
-	entries.push(OptionEntry.make(manualFlag, commands: runners))
-	entries.push(OptionEntry.make(executablesFlag, commands: corpusAndSpecs))
-	entries.push(OptionEntry.make(envRunnerFlag, commands: corpusAndSpecs))
-	entries.push(OptionEntry.make(verboseFlag, commands: corpusAndSpecs))
-	entries.push(OptionEntry.make(slowestFlag, commands: corpusAndSpecs))
-	entries.push(OptionEntry.make(workerCountsFlag, commands: [corpusCommandName]))
-	entries.push(OptionEntry.make(updatePositionsFlag, commands: [corpusCommandName]))
-	entries.push(OptionEntry.make(behavioursFlag, commands: [corpusCommandName]))
-	entries.push(OptionEntry.make(repeatFlag, commands: [corpusCommandName]))
+	let corpus = [corpusCommandName]
 	let specs = [specTestCommandName]
-	entries.push(OptionEntry.make(networkFlag, commands: specs))
-	entries.push(OptionEntry.make(filterFlag, commands: specs))
-	entries.push(OptionEntry.make(shardFlag, commands: specs))
-	entries.push(OptionEntry.make(interpretFlag, commands: specs))
-	entries.push(OptionEntry.make(recordPassedFlag, commands: specs))
-	entries.push(OptionEntry.make(recordOnlyFlag, commands: specs))
-	entries.push(OptionEntry.make(onlyScopedElsewhereFlag, commands: specs))
-	entries.push(OptionEntry.make(noSharedLibraryFlag, commands: specs))
-	entries.push(OptionEntry.make(onlyErrorsFlag, commands: specs))
-	entries.push(OptionEntry.make(skipPassedFlag, commands: specs))
-	entries.push(OptionEntry.make(requirePassedFlag, commands: specs))
-	entries.push(OptionEntry.make(saveResultsFlag, commands: specs))
-	entries.push(OptionEntry.make(replayResultsFlag, commands: specs))
-	entries.push(OptionEntry.make(fuzzSeedFlag, commands: [fuzzCommandName, interpCommandName]))
 	let fuzz = [fuzzCommandName]
-	entries.push(OptionEntry.make(fuzzCountFlag, commands: fuzz))
-	entries.push(OptionEntry.make(fuzzSchedulesFlag, commands: fuzz))
-	entries.push(OptionEntry.make(fuzzKeepFlag, commands: fuzz))
-	entries.push(OptionEntry.make(fuzzDumpFlag, commands: fuzz))
-	entries.push(OptionEntry.make(fuzzNativeFlag, commands: fuzz))
-	entries.push(OptionEntry.make(fuzzProofsFlag, commands: fuzz))
-	entries.push(OptionEntry.make(fuzzWorkerFlag, commands: fuzz))
-	entries.push(OptionEntry.make(fuzzConcurrentFlag, commands: fuzz))
-	entries.push(OptionEntry.make(servicesFlag, commands: [fuzzCommandName, rewriteCommandName]))
-	entries.push(OptionEntry.make(freesFlag, commands: [interpCommandName]))
-	entries.push(OptionEntry.make(raceFlag, commands: [interpCommandName]))
+	let interp = [interpCommandName]
 	let rewrite = [rewriteCommandName]
-	entries.push(OptionEntry.make(keywordFlagPrefix, commands: rewrite))
-	entries.push(OptionEntry.make(ownersFlag, commands: rewrite))
-	entries.push(OptionEntry.make(singleLineIfFlag, commands: rewrite))
-	entries.push(OptionEntry.make(attributesFlag, commands: rewrite))
-	entries.push(OptionEntry.make(checkFlag, commands: [fixCommandName, fmtCommandName, rewriteCommandName]))
-	entries.push(OptionEntry.make(rulesFlagPrefix, commands: [renameCommandName]))
-	entries.push(OptionEntry.make(preludeFlagPrefix, commands: [renameCommandName]))
+	let rename = [renameCommandName]
 	let debug = [debugCommandName]
-	entries.push(OptionEntry.make(symbolizeFlag, commands: debug))
-	entries.push(OptionEntry.make(dumpInfoFlag, commands: debug))
-	entries.push(OptionEntry.make(batchFlag, commands: debug))
-	entries.push(OptionEntry.make(commandsPrefix, commands: debug))
-	entries.push(OptionEntry.make(stopTimeoutPrefix, commands: debug))
+	var entries = OptionEntries.create(0)
+	entries.push(OptionEntry.make(outputFlag, value: "<path>", description: "Output executable path (default: derived from input). The target's executable extension is added unless the path already carries it.", commands: builds))
+	entries.push(OptionEntry.make(targetFlag, value: "<arch>-<os>", description: "Use this target instead of the host, one of: {targets} (default: the host target). For test, selftest, corpus and spec-test it builds the executables for that target and runs them where this host has a runner; {compileOnlyFlag} compiles them for one it has none for.", commands: targeted))
+	entries.push(OptionEntry.make(defineFlag, value: "<name>=<value>", description: "Replace a top-level `String` constant's written-out default, of the program's own modules. The VALUE may contain `=` and the name may not, so the split is at the first one.", commands: [buildCommandName, checkCommandName, runCommandName]))
+	entries.push(OptionEntry.make(emitIrFlag, value: "", description: "Also write the IR of every function beside the exe as <output>.ir.", commands: builds))
+	entries.push(OptionEntry.make(emitMapFlag, value: "", description: "Also write the map of the exe's code symbols beside it as <output>.map, which cmd/sample profiles with.", commands: builds))
+	entries.push(OptionEntry.make(debugInfoFlag, value: "", description: "Write the <output>.mxdbg debug-info sidecar beside the exe. The executable is byte-identical either way.", commands: builds))
+	entries.push(OptionEntry.make(noDebugInfoFlag, value: "", description: "Do NOT write the <output>.mxdbg debug-info sidecar, as a build does by default.", commands: [buildCommandName, runCommandName, testCommandName]))
+	entries.push(OptionEntry.make(verifyIrFlag, value: "", description: "Check the IR of every function against the verifier's rules before code is made, and its register allocation against its invariants, and stop at the first function that breaks one (development only).", commands: verified))
+	entries.push(OptionEntry.make(timingsFlag, value: "", description: "Print the time of each stage of the compile and of the slowest modules on stderr.", commands: [buildCommandName, checkCommandName, executeCommandName, runCommandName]))
+	entries.push(OptionEntry.make(traceFlag, value: "<file>", description: "Write the timeline of the compile's tasks to <file> in Chrome's trace format.", commands: [buildCommandName, checkCommandName, runCommandName]))
+	entries.push(OptionEntry.make(countAllocationsFlag, value: "", description: "Build an executable that counts its live heap boxes and fails at exit with code 99 if any is left (development only).", commands: [buildCommandName, executeCommandName, runCommandName]))
+	entries.push(OptionEntry.make(hashEnvironmentFlag, value: "", description: "Build a program that reads MAXON_HASH_SEED and MAXON_HASH_TIER, as the runners build every program (development only).", commands: [buildCommandName, executeCommandName, interpCommandName, runCommandName]))
+	entries.push(OptionEntry.make(reverseModulesFlag, value: "", description: "Run the modules of each stage in another order that keeps each after the modules it names, which must make the same executable (development only).", commands: compiles))
+	entries.push(OptionEntry.make(verifyReadsFlag, value: "", description: "Stop a compile at a task's read of a type or function entry that a stage it did not wait on made (development only).", commands: compiles))
+	entries.push(OptionEntry.make(verifyCacheFlag, value: "", description: "Compile every module and stop at the first whose code or summary differs from the build cache's entry under its key (development only).", commands: [buildCommandName, runCommandName, selftestCommandName, testCommandName]))
+	entries.push(OptionEntry.make(testsFlag, value: "", description: "Also check every module's files of tests (.maxtest) with its source.", commands: [checkCommandName]))
+	entries.push(OptionEntry.make(compileOnlyFlag, value: "", description: "Build the executables, through code generation, and run none.", commands: runners))
+	entries.push(OptionEntry.make(manualFlag, value: "", description: "Include the tests that are run by hand: the programs that say `// runs: manual` and the files of tests named *.manual.maxtest, which a run leaves out and names.", commands: runners))
+	entries.push(OptionEntry.make(executablesFlag, value: "<n>", description: "Run at most <n> executables at once.", commands: corpusAndSpecs))
+	entries.push(OptionEntry.make(envRunnerFlag, value: "<path>", description: "Start every executable through <path>, the program that sets its environment (cmd/envrun).", commands: corpusAndSpecs))
+	entries.push(OptionEntry.make(verboseFlag, value: "", description: "Name each test as the run reaches it and as it ends.", commands: corpusAndSpecs))
+	entries.push(OptionEntry.make(slowestFlag, value: "<n>", description: "End the run with the <n> tests that took longest, the time of a run of each.", commands: corpusAndSpecs))
+	entries.push(OptionEntry.make(workerCountsFlag, value: "<n>,<n>,...", description: "Run the programs that schedule behaviours under each worker count, which {envRunnerFlag} sets.", commands: corpus))
+	entries.push(OptionEntry.make(updatePositionsFlag, value: "", description: "Rewrite the position of an expect-error whose code was reported at another place, and count the test as passed.", commands: corpus))
+	entries.push(OptionEntry.make(behavioursFlag, value: "", description: "Run only the programs that schedule behaviours, and only natively.", commands: corpus))
+	entries.push(OptionEntry.make(repeatFlag, value: "<n>", description: "Run each program <n> times, as the jobs `name#1`..`name#n` that share one compile.", commands: corpus))
+	entries.push(OptionEntry.make(networkFlag, value: "", description: "Also run the cases marked `<!-- network: live -->`, which open a socket to a REAL EXTERNAL HOST.", commands: specs))
+	entries.push(OptionEntry.make(filterFlag, value: "<pattern>", description: "Run only tests whose `<spec>/<test>` label contains <pattern> (case-sensitive). Repeatable: the run takes every test any pattern selects, and a pattern that selects nothing refuses the run.", commands: specs))
+	entries.push(OptionEntry.make(shardFlag, value: "<k>/<n>", description: "Run only the k-th of n shards of the suite. A spec file belongs to the shard (H mod n) + 1, where H is the first 64 bits of the SHA-256 digest of the spec's name, so every host computes the same one.", commands: specs))
+	entries.push(OptionEntry.make(interpretFlag, value: "", description: "Run each spec test that passes under the tracking interpreter too, as the corpus's programs always are.", commands: specs))
+	entries.push(OptionEntry.make(recordPassedFlag, value: "", description: "Write specs/passed.txt again with the tests that pass.", commands: specs))
+	entries.push(OptionEntry.make(recordOnlyFlag, value: "<file.md>", description: "With {recordPassedFlag}, add the passes of the named spec files alone, beside the listed ones.", commands: specs))
+	entries.push(OptionEntry.make(onlyScopedElsewhereFlag, value: "", description: "Run only the tests of the rows that the list scopes to other targets, and add the target to the scope of each that passes.", commands: specs))
+	entries.push(OptionEntry.make(noSharedLibraryFlag, value: "", description: "Compile each spec test on the library its own reach scans, as a program of a user is.", commands: specs))
+	entries.push(OptionEntry.make(onlyErrorsFlag, value: "", description: "Run only the tests that expect a compile error.", commands: specs))
+	entries.push(OptionEntry.make(skipPassedFlag, value: "", description: "Leave out the tests that specs/passed.txt lists.", commands: specs))
+	entries.push(OptionEntry.make(requirePassedFlag, value: "", description: "Fail when a test that specs/passed.txt lists does not pass.", commands: specs))
+	entries.push(OptionEntry.make(saveResultsFlag, value: "<file>", description: "Keep the result of every test in <file>.", commands: specs))
+	entries.push(OptionEntry.make(replayResultsFlag, value: "<file>", description: "Take the passes from the results kept in <file> in place of running those tests.", commands: specs))
+	entries.push(OptionEntry.make(fuzzSeedFlag, value: "<n>", description: "The first seed of the run.", commands: fuzz))
+	entries.push(OptionEntry.make(fuzzCountFlag, value: "<n>", description: "How many programs the run writes.", commands: fuzz))
+	entries.push(OptionEntry.make(fuzzSchedulesFlag, value: "<n>", description: "How many schedules each program of {fuzzConcurrentFlag} runs under.", commands: fuzz))
+	entries.push(OptionEntry.make(fuzzKeepFlag, value: "<dir>", description: "Keep the programs that fail in <dir>.", commands: fuzz))
+	entries.push(OptionEntry.make(fuzzDumpFlag, value: "", description: "Print each program the run writes.", commands: fuzz))
+	entries.push(OptionEntry.make(fuzzNativeFlag, value: "", description: "Also run the executable of each program and compare it with the interpreter.", commands: fuzz))
+	entries.push(OptionEntry.make(fuzzProofsFlag, value: "", description: "Write programs that aim at the range analysis's proofs instead.", commands: fuzz))
+	entries.push(OptionEntry.make(fuzzConcurrentFlag, value: "", description: "Write programs of parallel loops, async lends and services, each run under several schedules whose outputs must agree.", commands: fuzz))
+	entries.push(OptionEntry.make(fuzzServicesFlag, value: "", description: "Run the send graphs of up to four services under the interpreter's oracles of backpressure instead.", commands: fuzz))
+	entries.push(OptionEntry.unlisted(fuzzWorkerFlag, commands: fuzz))
+	entries.push(OptionEntry.make(seedFlagPrefix, value: "<n>", description: "The seed of the run's schedule.", commands: interp))
+	entries.push(OptionEntry.make(freesFlag, value: "", description: "List the values freed, in order.", commands: interp))
+	entries.push(OptionEntry.make(raceFlag, value: "", description: "Run the race oracle, which the test runner and fuzz always run.", commands: interp))
+	entries.push(OptionEntry.make(keywordFlagPrefix, value: "<old>=<new>", description: "Rename a keyword, or a run of keywords one space apart, by token.", commands: rewrite))
+	entries.push(OptionEntry.make(servicesFlag, value: "", description: "Write `service` for the `type` of each type that a spawn starts.", commands: rewrite))
+	entries.push(OptionEntry.make(ownersFlag, value: "", description: "Write the ends of the owners of services that the programs leave unended.", commands: rewrite))
+	entries.push(OptionEntry.make(attributesFlag, value: "", description: "Write each attribute in brackets before a declaration on a line of its own above it.", commands: rewrite))
+	entries.push(OptionEntry.make(singleLineIfFlag, value: "", description: "Write as a single-line if each block if that says the same in that form.", commands: rewrite))
+	entries.push(OptionEntry.make(checkFlag, value: "", description: "Change nothing: name what would change, and exit 1 when there is something.", commands: [fixCommandName, fmtCommandName, rewriteCommandName]))
+	entries.push(OptionEntry.make(rulesFlagPrefix, value: "<file>", description: "Read the rules from <file>, one a line.", commands: rename))
+	entries.push(OptionEntry.make(preludeFlagPrefix, value: "<file>,...", description: "Check the programs with these files beside them.", commands: rename))
+	entries.push(OptionEntry.make(batchFlag, value: "", description: "Drive the session from {commandsPrefix} instead of a prompt, and write one JSON object per line on stdout.", commands: debug))
+	entries.push(OptionEntry.make(commandsPrefix, value: "<cmd;cmd;...|@file>", description: "The commands {batchFlag} runs, separated by `;`, or `@<path>` to read them from a file one per line.", commands: debug))
+	entries.push(OptionEntry.make(stopTimeoutPrefix, value: "<seconds>", description: "How long to wait for the program to stop.", commands: debug))
+	entries.push(OptionEntry.make(dumpInfoFlag, value: "", description: "Print the sections of the sidecar beside <exe>, every one when none is named: header, files, functions, types, lines, inline, layout.", commands: debug))
+	entries.push(OptionEntry.make(symbolizeFlag, value: "", description: "Name the function, file:line:column and inlined calls of code offsets of <exe>, or of the address of a fault line.", commands: debug))
 	return entries
 end 'optionEntries'
 
@@ -220,7 +247,7 @@ end 'isOption'
 // takes.
 export function takersOf(arg String) returns Array with String
 	var takers = Words.create(0)
-	for entry in optionEntries() 'entries'
+	for entry in optionEntries("") 'entries'
 		if entry.admits(arg) 'admitted'
 			for command in entry.commands 'commands'
 				if not takers.contains(command) then takers.push(command.clone())
@@ -233,7 +260,7 @@ end 'takersOf'
 // hasEmptyValue is whether the option takes a value and is given none: an option that takes a value takes one that is not
 // empty, as maxon's.
 function hasEmptyValue(arg String) returns bool
-	for entry in optionEntries() 'entries'
+	for entry in optionEntries("") 'entries'
 		if entry.takesValue() and arg == entry.spelling then return true
 	end 'entries'
 	return false
@@ -336,6 +363,8 @@ export function printCommandList()
 	for entry in commandEntries() 'entries'
 		if not entry.forTheCompiler then printEntry("  {entry.label()}", text: entry.summary)
 	end 'entries'
+	print("\n")
+	printWrapped("Run `{programName} {helpCommandName}` for every command's options (including the ones for working on the compiler itself), or `{programName} {helpCommandName} <command>` for one command's.", first: "", indent: "")
 end 'printCommandList'
 
 // printEntry prints a label and its prose, wrapped in the column after the label's; a label that fills its column takes a line
@@ -354,20 +383,25 @@ end 'printEntry'
 function printWrapped(text String, first String, indent String)
 	let width = try lineWidth - indent.byteLength() otherwise 0
 	var prefix = first.clone()
-	var line = ""
-	for word in text.split(" ") 'words'
-		if word == "" then continue 'words'
-		if line == "" 'start'
-			line = word.clone()
-		end 'start' else if line.byteLength() + word.byteLength() + 1 <= width 'fits'
-			line = "{line} {word}"
-		end 'fits' else 'wraps'
+	for paragraph in text.split(paragraphSeparator) 'paragraphs'
+		var line = ""
+		for word in paragraph.split(" ") 'words'
+			if word == "" then continue 'words'
+			if line == "" 'start'
+				line = word.clone()
+			end 'start' else if line.byteLength() + word.byteLength() + 1 <= width 'fits'
+				line = "{line} {word}"
+			end 'fits' else 'wraps'
+				print("{prefix}{line}\n")
+				prefix = indent.clone()
+				line = word.clone()
+			end 'wraps'
+		end 'words'
+		if line != "" 'last'
 			print("{prefix}{line}\n")
 			prefix = indent.clone()
-			line = word.clone()
-		end 'wraps'
-	end 'words'
-	if line != "" then print("{prefix}{line}\n")
+		end 'last'
+	end 'paragraphs'
 end 'printWrapped'
 
 function spaces(count Count) returns String

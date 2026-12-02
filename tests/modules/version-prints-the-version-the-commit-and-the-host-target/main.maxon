@@ -1,0 +1,5 @@
+// minimaxon: version
+// expect-stdout: minimaxon dev (unknown unknown) (
+function main() returns ExitCode
+	return 0
+end 'main'

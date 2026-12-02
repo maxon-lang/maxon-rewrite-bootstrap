@@ -880,7 +880,7 @@ function cacheCommand(rest StringArray) returns ExitCode
 		print("{deleteAll(paths)} files deleted\n")
 		return 0
 	end 'clear'
-	printError(usage())
+	printError(usage(commandline.cacheCommandName))
 	return usageExitCode
 end 'cacheCommand'
 

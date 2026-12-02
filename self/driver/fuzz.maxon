@@ -197,7 +197,7 @@ end 'readFuzzOptions'
 function fuzzCommand(args StringArray) returns ExitCode
 	let read = readFuzzOptions(args)
 	if not read.isSome() 'invalid'
-		printError(usage())
+		printError(usage(commandline.fuzzCommandName))
 		return usageExitCode
 	end 'invalid'
 	let options = read.unwrap()

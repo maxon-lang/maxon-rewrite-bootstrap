@@ -1,16 +1,23 @@
-// A case of tests/modules with a command line is a run of this compiler's `build`, `run`, `test` or `execute` over the case, not a
-// program: the runner copies the case to a directory of its own, runs the command there with the words of the line, and holds what it
-// gives to the case's directives: its exit code (expect-exit), its standard output (//>, all of it, or each expect-stdout line,
+// A case of tests/modules with a command line is a run of this compiler over the case, by `build`, `run`, `test`, `execute` or
+// words of its own, not a program: the runner copies the case to a directory of its own, runs the command there with the words
+// of the line, and holds what it gives to the case's directives: its exit code (expect-exit), its standard output (//>, all of it, or each expect-stdout line,
 // a part of it), what its standard error holds (each expect-stderr line, a part of it) and the executables it writes (each
 // expect-file line, a path in the case that takes the host's extension). The line is in any of the case's files, its project
 // file or its file of tasks among them.
-let commandCasePrefixes = ["// build:", "// run:", "// test:", "// execute:"]
+let commandCasePrefixes = ["// build:", "// run:", "// test:", "// execute:", wholeLinePrefix]
+
+// wholeLinePrefix starts a command line of its own words alone, which need not start with a command: `help`, `version`, a program
+// to run with no command word, or options before the command.
+let wholeLinePrefix = "// minimaxon:"
 
 let expectStdoutHoldsPrefix = "// expect-stdout:"
 
 let expectStderrPrefix = "// expect-stderr:"
 
 let expectFilePrefix = "// expect-file:"
+
+// The command of wholeLinePrefix, the word between its comment mark and its colon, is the compiler, whose words follow.
+let wholeLineCommand = "minimaxon"
 
 // The command of a prefix is its word between the comment mark and the colon.
 let commandCaseMarkLength = 3 as Count
@@ -67,7 +74,7 @@ function runBuildCase(dir String, expect Expectation, index Count) returns TestR
 	copyTree(dir, into: staged)
 	let compiler = try Process.executablePath() otherwise panic("test: the compiler's own path is unavailable")
 	var arguments = StringArray.create(0)
-	arguments.push(expect.build.command.clone())
+	if expect.build.command != wholeLineCommand then arguments.push(expect.build.command.clone())
 	for word in expect.build.words 'words'
 		arguments.push(word.clone())
 	end 'words'

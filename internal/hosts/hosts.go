@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sync"
@@ -64,7 +65,7 @@ var (
 )
 
 // OutputArgs are the arguments that have the compiler write a build to path: --output=<path>, or -o <path> for a compiler
-// whose executable does not hold the text of --output=, which every compiler that reads it does.
+// that does not read --output=, told by its answer to an empty one.
 func OutputArgs(compiler, path string) ([]string, error) {
 	outputSpellingsMu.Lock()
 	defer outputSpellingsMu.Unlock()
@@ -75,11 +76,9 @@ func OutputArgs(compiler, path string) ([]string, error) {
 	key := outputSpellingKey{compiler, info.Size(), info.ModTime().UnixNano()}
 	takes, known := outputSpellings[key]
 	if !known {
-		image, err := os.ReadFile(compiler)
-		if err != nil {
-			return nil, err
-		}
-		takes = bytes.Contains(image, []byte(outputFlag))
+		// The compiler is asked to build to an empty --output=, which one that reads it refuses as a bad value of it.
+		said, _ := exec.Command(compiler, "build", outputFlag).CombinedOutput()
+		takes = bytes.Contains(said, []byte("invalid option value: "+outputFlag))
 		outputSpellings[key] = takes
 	}
 	if takes {

@@ -117,7 +117,7 @@ function formatCommand(rest StringArray) returns ExitCode
 		end 'path'
 	end 'args'
 	if paths.count() == 0 'none'
-		printError(usage())
+		printError(usage(commandline.fmtCommandName))
 		return usageExitCode
 	end 'none'
 	return formatFiles(paths, check: check)

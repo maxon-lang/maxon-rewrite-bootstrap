@@ -1,0 +1,8 @@
+// minimaxon: main.maxon alpha -b
+//> alpha -b
+// expect-exit: 3
+function main() returns ExitCode
+	let args = CommandLine.args()
+	print("{args[1]} {args[2]}\n")
+	return 3
+end 'main'

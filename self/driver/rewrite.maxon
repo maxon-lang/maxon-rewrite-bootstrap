@@ -73,7 +73,7 @@ function rewriteCommand(rest StringArray) returns ExitCode
 		return rewriteSingleLineIfs(paths, check: check)
 	end 'lineIf'
 	if rest.count() < 3 or not hasPrefix(rest[1], prefix: commandline.keywordFlagPrefix) 'usage'
-		printError(usage())
+		printError(usage(commandline.rewriteCommandName))
 		return usageExitCode
 	end 'usage'
 	let spelled = rest[1].sliceBytes(commandline.keywordFlagPrefix.byteLength(), endPos: rest[1].byteLength())
@@ -97,7 +97,7 @@ function holdsCheckFlag(rest StringArray) returns bool
 end 'holdsCheckFlag'
 
 function usageFailure() returns ExitCode
-	printError(usage())
+	printError(usage(commandline.rewriteCommandName))
 	return usageExitCode
 end 'usageFailure'
 

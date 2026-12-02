@@ -853,7 +853,7 @@ function fixCommand(rest StringArray) returns ExitCode
 		end 'path'
 	end 'args'
 	if paths.count() == 0 'none'
-		printError(usage())
+		printError(usage(commandline.fixCommandName))
 		return usageExitCode
 	end 'none'
 	for i in 0 upto paths.count() 'readable'

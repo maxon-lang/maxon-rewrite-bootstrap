@@ -30,7 +30,7 @@ function debugCommand(args StringArray) returns ExitCode
 		return debugSession(args, from: 1, batch: false)
 	end 'conversation'
 	if args.count() < 3 'usage'
-		printError(usage())
+		printError(usage(commandline.debugCommandName))
 		return usageExitCode
 	end 'usage'
 	let exe = args[2].clone()
@@ -74,7 +74,7 @@ function debugSession(args StringArray, from Count, batch bool) returns ExitCode
 		i = sumCounts(i, b: 1)
 	end 'options'
 	if (batch and not hasCommands) or exe == "" 'usage'
-		printError(usage())
+		printError(usage(commandline.debugCommandName))
 		return usageExitCode
 	end 'usage'
 	if not batch 'conversation'
