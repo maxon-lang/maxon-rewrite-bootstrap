@@ -389,6 +389,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | d81ef96c | A build given --hash-env refuses a bad hash variable before main, where the program hashes | 191994 | 1549 | 1622 | 1545 | 7769644 | 746.4 | — | joyces-macbook-pro.local arm64-macos |  | 1051 |
 | 2026-12-01 | 12d3771e | 256-bit byte search rows: vector256CompareBytesEqual and vector256MatchMask | 192072 | 2920 | 3021 | 2945 | 8006776 | 737.4 | 765.7 | eric-pc x64-windows | C2 +11.0% | 2163 |
 | 2026-12-01 | 45fb69ff | maxon's library-tier floor of an array's hash, a promise's .inner, commandLineArg, managedIsNull and forceSegfault | 192469 | 1552 | 1604 | 1554 | 7787436 | 743.8 | — | joyces-macbook-pro.local arm64-macos |  | 1056 |
+| 2026-12-01 | 2a04c27f | Two runtime tests call the span entries that replace the removed wrappers | 192476 | 1558 | 1543 | 1534 | 7787436 | 752.4 | — | joyces-macbook-pro.local arm64-macos |  | 1056 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
