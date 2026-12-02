@@ -7096,7 +7096,7 @@ maxon's surface, on the records of the service table, behaviours and green threa
   the factory, every reply and every error a message throws, at the message of a `service` and at the spawn of a `type`, and for what a behaviour takes: a scalar, a
   float, a `String`, an enum, a value that owns its parts and holds only what crosses, a `frozen with T` of such a value, a
   handle, an interface value and a function value cross; a borrow, a promise, and anything that holds one do
-  not (`E3217`, `E3140` for a reply). A function value crosses as a frozen value does: its closure owns what it
+  not (`E3217`, for a reply's value too, as maxon's, and `E3140` for an error a message throws that cannot cross back). A function value crosses as a frozen value does: its closure owns what it
   captured and only reads it, or has one owner where it changes it, its count is atomic, and a closure that borrows never
   escapes (`E3925`) nor captures a promise (`E3141`). A service still refuses one, as maxon does (`E3217`,
   `ast.unsendableToService`): a message could call it only by waiting on what the check cannot see (`E3221`). A
@@ -8298,7 +8298,7 @@ their rule).
   `returns immutable T` into `returns T` and `returns frozen with T`; a `let` parameter of a message is given its own
   value, which the behaviour drops once the handler returns. What crosses is one rule (`ast.unsendable`), which
   `freeze` and `parallel` follow too, so `E3200`, `E3207` and `E3214` do not exist and a value that cannot cross is `E3217`
-  at the spawn, or `E3140` for a reply. What `freeze` is given follows the same rule (`E3171`, maxon's code
+  at the spawn and for a reply's value, or `E3140` for an error a message throws. What `freeze` is given follows the same rule (`E3171`, maxon's code
   for a value that cannot be shared), since a frozen value is read by every thread that holds it. A message that calls through a function value or an interface is `E3221` (but for a function value
   passed to a call where it is written, a closure or a named function, which is judged there: "Services"), where
   maxon's inference counts such a call as no wait: the check cannot see what it runs, so it cannot show that the holder

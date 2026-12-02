@@ -181,7 +181,7 @@ function callInterfaceSend(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let reply = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy
 	let replyWhy = unsendable(p, ms: ms, t: reply)
 	if replyWhy != "" 'reply'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errReplyNotCarriable, msg: "the requirement '{ifaceName}.{name}' returns a '{nameOfType(p, ms: ms, t: reply)}', which cannot cross back to the sender: {replyWhy}", errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errNotSendable, msg: "the requirement '{ifaceName}.{name}' returns a '{nameOfType(p, ms: ms, t: reply)}', which cannot cross back to the sender: {replyWhy}", errs: errs)
 	end 'reply'
 	if failedSince(errs, mark: mark) then return ast.noType
 	let result = callFunction(c, p: p, ms: ms, call: call, kind: ast.CallKind.callSend, target: sig, hasGiven: false, given: ast.TypeIDList.create(0), errs: errs)

@@ -1,4 +1,4 @@
-// expect-error: E3140 at 23:20
+// expect-error: E3217 at 23:20
 // expect-error: E3217 at 23:20
 // A spawn in generic code is judged at each instance the code is called at, where finding the instances meets it: here the
 // factory's parameter and the reply of 'peek' are a function value at the instance 'launch' is called at, which crosses

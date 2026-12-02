@@ -8532,6 +8532,7 @@ services.md: error.message-param-function-value-not-transferable
 services.md: error.message-param-promise-not-transferable
 services.md: error.message-param-type-parameter-not-transferable
 services.md: error.message-param-union-carrying-a-promise-not-transferable
+services.md: error.message-reply-record-holding-a-promise-not-transferable @arm64-macos
 services.md: error.plain-await-of-a-reply
 services.md: error.return-a-reply-as-its-result-type
 services.md: error.spawn-factory-argument-promise-not-transferable

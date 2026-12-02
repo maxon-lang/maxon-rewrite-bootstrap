@@ -21,4 +21,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// expect-error: E3140 at 15:18
+// expect-error: E3217 at 15:18

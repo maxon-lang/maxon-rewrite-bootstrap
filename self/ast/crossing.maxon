@@ -347,7 +347,7 @@ export function instanceCrossings(mutates tt TypeSlot, reads TypeTable, ft FuncS
 		if not mentionsTypeParam(tt, reads: reads, t: reply) then continue 'methods'
 		let at = substituteType(tt, reads: reads, t: reply, params: params, args: args)
 		let why = unsendableToService(tt, reads: reads, t: at)
-		if why != "" then out.push(CrossingRefusal.make(diag.errReplyNotCarriable, message: "the message '{entry.name}' replies with a '{typeName(tt, reads: reads, t: at)}', which cannot cross back to the sender: {why}; reply with the value it is derived from"))
+		if why != "" then out.push(CrossingRefusal.make(diag.errNotSendable, message: "the message '{entry.name}' replies with a '{typeName(tt, reads: reads, t: at)}', which cannot cross back to the sender: {why}; reply with the value it is derived from"))
 	end 'methods'
 	return out
 end 'instanceCrossings'
