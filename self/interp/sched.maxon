@@ -449,6 +449,10 @@ function runScheduler(mutates job Interp, p ast.Project, modules backend.Functio
 				advanceClock(job.m.vm)
 				continue 'turns'
 			end 'sleeping'
+			if job.m.vm.quiescer != 0 'quiet'
+				answerQuiescer(job.m.vm)
+				continue 'turns'
+			end 'quiet'
 			if waitsOn(job.m.vm) 'stuck'
 				checkStalled(job.m.vm)
 				reportDeadlock(job.m.vm)

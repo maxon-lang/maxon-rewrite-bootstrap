@@ -3882,8 +3882,9 @@ so the code at `run` must have released and freed what the behaviour holds by th
 - **Run queues.** Each processor has Go's local run queue, a ring of 256 that its owner puts at the tail of and that the
   owner and thieves take from the head of with a compare-exchange, and runnext, the green thread readied last, which runs
   next, so the work a green thread just made runs on the core that has its data; a full ring sends half of itself to the
-  global run queue, under the scheduler's lock, which a processor takes from once in 61 schedules and when its own is
-  empty. A thread with nothing to run spins, stealing half of another processor's ring (at most half the busy processors'
+  global run queue, under the scheduler's lock, which a processor takes from once in 61 schedules (the 61st, 122nd, ... of
+  its slices that start a tick, counted as maxon counts them: the first slice of a processor, a program's main, is not
+  one) and when its own is empty. A thread with nothing to run spins, stealing half of another processor's ring (at most half the busy processors'
   worth of threads spin), and then gives its processor back and stops on its event, or waits in the event queue when a timer
   or an event entry is pending. A green thread readied while a processor is idle and no thread spins starts one.
 - **Stacks.** A green thread takes a stack from a pool when it first runs and gives it back when it finishes: a reserve of
@@ -6355,6 +6356,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `Process.priority()` | `PriorityReading`: `level(priority)` where the host's value is one of the levels, or `other(raw)` with the host's raw value (a priority class, or a nice value), never a nearest level | — |
 | `Clock.nowNanos()` | `InstantNanos`, the monotonic clock in nanoseconds; only differences of two readings mean anything (see "Where it differs from Maxon"). The library's `stdlib/system/clock` extends `Clock` with maxon's `nowMs`, `osTickMs`, `threadCpuTicks`, `elapsedMs`, `elapsedNanos` and `remainingMs`, and declares `WallClock` and `CivilDate` | — |
 | `Scheduler.processorCount()` | `WorkerCount` (a count from 1, which implements `Count` and is what a parallel loop's `@workers` setting takes), the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the machine's processors (`GetActiveProcessorCount`); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
+| `Scheduler.quiesce()` | `Count` (maxon's `GreenThreadCount`): parks the calling green thread until every other processor is idle with no timer, event or blocking call pending, and gives how many green threads and behaviours are left live; a second waiter ends the program with the runtime abort 123 (see the `Scheduler` bullet of "Where it differs from Maxon") | — |
 | `Scheduler.counters()` | `SchedulerCounters`, maxon's: the scheduler's counts of its events (`steals`, `retakes`, `syscalls`, `preempts`, `parkWakes`, `netpollBlocks`, `idleProcessors`, ...), each a `SchedulerEventCount` read on its own; asking runs the scheduler (see "Main with or without the scheduler" and the `Scheduler` bullet of "Where it differs from Maxon") | — |
 | `FilePath.from(path)` | `FilePath`, with `/` made `\` | `FilePathError.invalidCharacter` for a control character or one of `<>"\|?*` |
 | `path.toString()` | `String` | — |
@@ -8016,8 +8018,21 @@ their rule).
   `timerStarts`, `syscalls` (the blocking brackets entered), `slices`, `preempts` (the monitor's asks honoured), `parkWakes` (the
   returns of a thread's wait on its event or in the event queue's, not the monitor's sleeps), `netpollBlocks` (the parks on an
   event entry), `idleProcessors`, `threadRecordsCarved`, `timerScanSteps` and `globalPushes`; the interpreter's scheduler
-  answers one active worker and 0 for the rest. maxon's `parallelBoundary` and `currentStackBytes` are dropped (above). Not
-  yet: maxon's `quiesce` and `MachinePin`.
+  answers one active worker and 0 for the rest. maxon's `parallelBoundary` and `currentStackBytes` are dropped (above).
+  `quiesce()` is maxon's: the calling green thread waits until nothing else can run and answers how many green threads and
+  behaviours are left live (`GreenThreadCount` there, a `Count` here), and one green thread waits at a time: a second ends the
+  program with maxon's runtime abort 123 (`schedulerQuiesceWaiterTaken`, exit 123). The thread that is about to leave the last
+  busy processor idle, in `findRunnable` and `handOffProc`, claims the waiter under the scheduler's lock (`claimQuiescer`,
+  `runtime/quiesce.maxon`) when the global queue is empty, no event is waited on, no timer is live and no thread is inside a
+  blocking call (`exitBlocking` keeps the thread's flag until its green thread is queued again), and puts the waiter on the global
+  queue with the count; a wait is never cut short, so a blocking call in progress holds the answer back until it returns. A
+  cancel or drop of the waiting coroutine readies it with the count as it stands (`cancelQuiesce`), and one cancelled before it
+  waits does not wait. The interpreter answers it when no thread can run and no timer is set, and ends a second waiter the
+  same way. The library tiers have maxon's floors `__Builtins.gtQuiesce` (`quiesce()`), `gtIsComplete` (a promise's
+  `isComplete()` over its `inner` handle), `awaitAny` (an array of promises' `awaitAny()`, refused with `E3005` and maxon's words
+  for an operand that is no promise array) and `schedMaxActiveWorkers` (`counters().maxActiveWorkers`). Not yet: `MachinePin`,
+  `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved`, and the scheduler deadlock's exit 92 (an `awaitAny` of an
+  empty array, a wait that nothing can end).
 
 - Conditional compilation and tests (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch

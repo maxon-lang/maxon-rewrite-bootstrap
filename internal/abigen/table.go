@@ -536,7 +536,11 @@ var layouts = []layoutConst{
 		"where the scheduler's record holds the table of the log sinks (logsinks.maxon), 0 until the first sink, set once by a compare-and-swap."},
 	{"schedLoggedStreamsOffset", 323, false, toRuntime,
 		"where the scheduler's record holds a bit for each standard stream that a log sink has joined to its lock (logsinks.maxon), which print and writeStandard read: set once, and never cleared."},
-	{"schedProcessorsOffset", 324, false, toRuntime,
+	{"schedQuiesceWaiterOffset", 324, false, toRuntime,
+		"where the scheduler's record holds the green thread that waits in Scheduler.quiesce, 0 for none: one waits at a time, claimed by a compare-exchange by the thread that goes idle last, a cancel of the waiter or the waiter itself."},
+	{"schedQuiesceAnswerOffset", 325, false, toRuntime,
+		"where the scheduler's record holds how many green threads and behaviours were live when the thread that goes idle last claimed the quiesce waiter, which the waiter reads once readied."},
+	{"schedProcessorsOffset", 326, false, toRuntime,
 		"where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made."},
 
 	// A processor (Go's P): what a thread must hold to run green threads, its local run queue (a ring that its owner puts

@@ -582,8 +582,14 @@ let schedLogTableOffset = 2576 as Count
 // schedLoggedStreamsOffset is where the scheduler's record holds a bit for each standard stream that a log sink has joined to its lock (logsinks.maxon), which print and writeStandard read: set once, and never cleared.
 let schedLoggedStreamsOffset = 2584 as Count
 
+// schedQuiesceWaiterOffset is where the scheduler's record holds the green thread that waits in Scheduler.quiesce, 0 for none: one waits at a time, claimed by a compare-exchange by the thread that goes idle last, a cancel of the waiter or the waiter itself.
+let schedQuiesceWaiterOffset = 2592 as Count
+
+// schedQuiesceAnswerOffset is where the scheduler's record holds how many green threads and behaviours were live when the thread that goes idle last claimed the quiesce waiter, which the waiter reads once readied.
+let schedQuiesceAnswerOffset = 2600 as Count
+
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2592 as Count
+let schedProcessorsOffset = 2608 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count

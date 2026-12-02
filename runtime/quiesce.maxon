@@ -1,0 +1,85 @@
+// Scheduler.quiesce, maxon's: the calling green thread waits until nothing else can run and gives how many green threads and
+// behaviours are left live. One green thread waits at a time, in the scheduler's quiesce word. Go has no such wait, and its
+// checkdead is where this one is answered: the thread that is about to leave the last busy processor idle finds the scheduler
+// quiet (every other processor idle, nothing on the global queue, no event waited on, no live timer, no green thread inside a
+// blocking call) and, under the scheduler's lock, claims the word by a compare-exchange, stores the live count and puts the
+// waiter on the global run queue, from which the thread runs it (findRunnable) or starts one that will (handOffProc).
+
+// quiesceWaiterTakenCode is maxon's runtime abort of a second green thread that waits while one does.
+let quiesceWaiterTakenCode = 123 as Count
+
+// liveSignShift moves the sign of a live count to the lowest bit: a count read while processors still run can be transiently
+// negative, since one processor raised it and another lowered it between two reads.
+let liveSignShift = 63 as Count
+
+// schedQuiesce parks the running green thread as the scheduler's one waiter until the scheduler is quiet, and gives the count
+// of the others live then. A coroutine whose promise was cancelled does not wait, and one parked here is readied by its cancel
+// (cancelQuiesce): either way it gives the count as it stands, which the cancel drops.
+function schedQuiesce() returns Count
+	let context = __Raw.threadContext()
+	let scheduler = schedulerOf(context)
+	let g = greenCurrent()
+	if isCancelled(g) then return liveOthers(scheduler)
+	if __Raw.compareExchange(scheduler, offset: schedQuiesceWaiterOffset, expected: noGreen, desired: g) != noGreen 'taken'
+		runtimeAbort(quiesceWaiterTakenCode, name: "schedulerQuiesceWaiterTaken")
+	end 'taken'
+	if isCancelled(g) and __Raw.compareExchange(scheduler, offset: schedQuiesceWaiterOffset, expected: g, desired: noGreen) == g then return liveOthers(scheduler)
+	park(context)
+	if __Raw.loadWord(scheduler, offset: schedQuiesceWaiterOffset) == g then panic("a green thread that waits in quiesce was readied before its claim")
+	if isCancelled(g) then return liveOthers(scheduler)
+	return __Raw.loadWord(scheduler, offset: schedQuiesceAnswerOffset)
+end 'schedQuiesce'
+
+// liveOthers is the live count without the waiter itself, read as it stands.
+function liveOthers(scheduler Count) returns Count
+	let live = liveCount(scheduler)
+	if live == 0 or (live shr liveSignShift) != 0 then return 0
+	return __Raw.wrappingSub(live, right: 1)
+end 'liveOthers'
+
+// cancelQuiesce ends the wait of a cancelled coroutine in quiesce, if it is the waiter (asyncCancel): it withdraws the claim
+// that the thread going idle last would make, and readies the coroutine, whose permit ends its park when it has not parked yet.
+// The cancel's mark is stored before this load, which a locked add makes a fence, and schedQuiesce loads the mark after its
+// compare-exchange: one of the two sees the other.
+function cancelQuiesce(context Count, g Count)
+	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
+	if scheduler == noScheduler then return
+	if __Raw.atomicAdd(scheduler, offset: schedQuiesceWaiterOffset, value: 0) != g then return
+	if __Raw.compareExchange(scheduler, offset: schedQuiesceWaiterOffset, expected: g, desired: noGreen) == g then ready(context, g: g)
+end 'cancelQuiesce'
+
+// sweepForQuiesce takes the dead entries off the timers' heaps when the thread about to go idle may be the last busy one and a
+// green thread waits in quiesce, so that a deadline that its wait left dead does not count as a timer pending. It takes the
+// heaps' locks, so the caller holds no scheduler lock.
+function sweepForQuiesce(scheduler Count)
+	if __Raw.loadAcquire(scheduler, offset: schedQuiesceWaiterOffset) == noGreen then return
+	if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) != __Raw.wrappingSub(procCount(scheduler), right: 1) then return
+	sweepTimers(scheduler)
+end 'sweepForQuiesce'
+
+// claimQuiescer is what the thread about to idle the last busy processor does under the scheduler's lock, once it has found no
+// work: when the scheduler is quiet and a green thread waits in quiesce, the waiter is claimed, given the live count and put on
+// the global run queue, which the caller then finds. Every other processor idle means no green thread runs, so the counts are
+// exact; a thread inside a blocking call has no processor while the monitor has taken it, and is found by its flag
+// (exitBlocking keeps the flag until the green thread is queued again).
+function claimQuiescer(scheduler Count)
+	let g = __Raw.loadAcquire(scheduler, offset: schedQuiesceWaiterOffset)
+	if g == noGreen then return
+	if __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) != __Raw.wrappingSub(procCount(scheduler), right: 1) then return
+	if globalQueued(scheduler) or __Raw.loadAcquire(scheduler, offset: schedEventWaitersOffset) > 0 or timersNext(scheduler) != noTimer then return
+	if threadInBlockingCall(scheduler) then return
+	if __Raw.compareExchange(scheduler, offset: schedQuiesceWaiterOffset, expected: g, desired: noGreen) != g then return
+	__Raw.storeWord(scheduler, offset: schedQuiesceAnswerOffset, value: liveOthers(scheduler))
+	if markReady(g) then globalPut(scheduler, g: g)
+end 'claimQuiescer'
+
+// threadInBlockingCall is whether a thread that runs green threads is inside a blocking call, from its entry to the point its
+// green thread is running or queued again.
+function threadInBlockingCall(scheduler Count) returns bool
+	var thread = __Raw.loadWord(scheduler, offset: schedAllThreadsOffset)
+	while thread != noThread 'threads'
+		if __Raw.loadAcquire(thread, offset: contextSyscallOffset) != unset then return true
+		thread = __Raw.loadWord(thread, offset: contextAllNextOffset)
+	end 'threads'
+	return false
+end 'threadInBlockingCall'

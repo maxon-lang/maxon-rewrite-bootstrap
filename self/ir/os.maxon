@@ -848,6 +848,16 @@ function lowerSchedulerCurrentMachine(mutates l Lowerer, p ast.Project, ms ast.M
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedCurrentMachine, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerSchedulerCurrentMachine'
 
+function lowerSchedulerQuiesce(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedQuiesce, kind: IrKind.kindScalar, args: RegList.create(0))
+end 'lowerSchedulerQuiesce'
+
+// lowerSchedulerMaxActiveWorkers is the count of the threads that run green threads, which Scheduler.counters() reads too.
+function lowerSchedulerMaxActiveWorkers(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let which = konst(l, value: schedCounterMaxActiveWorkers as Word)
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedCounter, kind: IrKind.kindScalar, args: argsOf1(which))
+end 'lowerSchedulerMaxActiveWorkers'
+
 function lowerSchedulerMachineCpuCount(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsMachineCpuCount, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerSchedulerMachineCpuCount'

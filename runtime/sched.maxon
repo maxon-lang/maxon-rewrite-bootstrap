@@ -42,7 +42,10 @@ let procRunning = 1 as Count
 let procSyscall = 2 as Count
 
 // fairnessTicks is Go's: once in so many schedules a processor takes from the global run queue first, so a pair of green
-// threads that keep readying each other cannot keep the global queue from running.
+// threads that keep readying each other cannot keep the global queue from running. Its phase is maxon's, not Go's: the search
+// tests the tick of the slice it is about to start where Go tests the ticks already counted, so the first slice of a processor, which a program's main runs on with no tick of its
+// own, is not one that takes the global queue first: a main preempted at once would else be taken back before the green
+// threads it spawned.
 let fairnessTicks = 61 as Count
 
 // stealTries is how many rounds a spinning thread tries every other processor, the last taking runnext too, as Go's
@@ -355,7 +358,7 @@ function findRunnable(context Count) returns Count
 			if idleAfterMain(context, scheduler: scheduler) then continue 'top'
 			return noGreen
 		end 'mainEnded'
-		if __Raw.loadWord(proc, offset: procSchedTickOffset) mod fairnessTicks == 0 and globalQueued(scheduler) 'fair'
+		if __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procSchedTickOffset), right: 1) mod fairnessTicks == 0 and globalQueued(scheduler) 'fair'
 			lockScheduler(scheduler)
 			let fair = globalGet(scheduler, proc: proc, most: 1)
 			unlockScheduler(scheduler)
@@ -382,7 +385,9 @@ function findRunnable(context Count) returns Count
 			let stolen = stealWork(context, proc: proc)
 			if stolen != noGreen then return stolen
 		end 'steal'
+		sweepForQuiesce(scheduler)
 		lockScheduler(scheduler)
+		claimQuiescer(scheduler)
 		if globalQueued(scheduler) 'late'
 			let late = globalGet(scheduler, proc: proc, most: 0)
 			unlockScheduler(scheduler)
@@ -723,7 +728,9 @@ function handOffProc(scheduler Count, proc Count)
 			return
 		end 'spin'
 	end 'nobody'
+	sweepForQuiesce(scheduler)
 	lockScheduler(scheduler)
+	claimQuiescer(scheduler)
 	if globalQueued(scheduler) 'late'
 		unlockScheduler(scheduler)
 		startThreadFor(scheduler, proc: proc, spinning: false)

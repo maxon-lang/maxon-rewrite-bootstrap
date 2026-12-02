@@ -388,7 +388,6 @@ error E3104: <fragment>:8:19: 'Scheduler.currentMachine' lowers to the runtime e
 ```
 
 <!-- test: builtins-cpu-parallel.sched-max-active-workers-is-one -->
-<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 A program that never spawns anything runs on one M — its own — whatever processor count the scheduler
 resolved, so the high-water mark of concurrently-active worker Ms is 1. The
@@ -466,7 +465,6 @@ end 'main'
 ```
 
 <!-- test: builtins-cpu-parallel.sched-max-active-workers-arity-checked -->
-<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 `schedMaxActiveWorkers` takes no arguments, and earns the same `builtinArity` refusal its sibling
 does. Front-end only and target-neutral, so it carries no marker.
@@ -576,7 +574,6 @@ error E3104: <fragment>:18:23: this construct lowers to the runtime entry '__sch
 ```
 
 <!-- test: builtins-cpu-parallel.quiesce-waits-for-the-green-threads-a-program-left-running -->
-<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 `Scheduler.quiesce()` parks `main` until every other green thread has finished and answers how many have
 not. The service prints from its own green thread after `main` asked for its shutdown, so its line precedes the
 one that follows the wait, and the wait answers 0. wasm32-wasi has no green threads.
@@ -590,8 +587,8 @@ service Greeter
 		return Self{greeted: 0}
 	end 'create'
 
-	export function greet(times Greetings)
-		self.greeted = self.greeted + times
+	export function greet(mutates self, times Greetings)
+		self.greeted = try self.greeted + times otherwise panic("out of range")
 		sleep(20)
 		print("greeted {self.greeted}\n")
 	end 'greet'
@@ -600,7 +597,8 @@ end 'Greeter'
 function main() returns ExitCode
 	let greeter = spawn Greeter.create()
 	try greeter.greet(2) otherwise panic("an open mailbox with room takes the send")
-	greeter.shutdown()
+	greeter.handle.shutdown()
+	greeter.wait()
 	let outstanding = Scheduler.quiesce()
 	print("quiesced {outstanding}\n")
 	return 0

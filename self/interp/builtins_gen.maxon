@@ -299,6 +299,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		entrySchedCounter(vm, f: f, x: x)
 		return
 	end 'rtSchedCounter'
+	if symbol == ir.Rt.rtSchedQuiesce 'rtSchedQuiesce'
+		try entrySchedQuiesce(vm, f: f, x: x)
+		return
+	end 'rtSchedQuiesce'
 	if symbol == ir.Rt.rtHashSeed 'rtHashSeed'
 		try entryHashSeed(vm, f: f, x: x)
 		return

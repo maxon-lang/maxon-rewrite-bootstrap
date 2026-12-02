@@ -249,6 +249,7 @@ function cancelPromise(mutates vm Vm, row Count)
 	if vm.promises.watches[row] != 0 and not vm.promises.finished[row] then unwatch(vm, row: row)
 	let t = vm.promises.thread[row]
 	if t != 0 and vm.threads[t].wakeAt > vm.clockNanos then vm.threads[t].wakeAt = vm.clockNanos
+	if t != 0 and t == vm.quiescer then answerQuiescer(vm)
 end 'cancelPromise'
 
 // dropOutcome drops what a finished promise's function or message gave that no await took: its value and its error.
@@ -298,10 +299,23 @@ end 'freePromise'
 
 // promiseArg is the promise an entry is given, which must be live and the thread's to use.
 function promiseArg(mutates vm Vm, f ir.IrFunction, x ir.Instr, what String) returns Count throws Halt
-	let o = try live(vm, o: argRef(vm, f: f, x: x, i: 0), what: what)
-	if vm.h.oKind[o] != kindPromise then panic("interp: {what} of {objectText(vm, o: o)}, which is no promise")
-	return o
+	return try promiseObject(vm, o: argRef(vm, f: f, x: x, i: 0), what: what)
 end 'promiseArg'
+
+// promiseOrHandleArg is the promise of an entry that takes a promise or the handle `p.inner` gave, which is the promise's
+// object here: a promise is held in a reference, a handle in a number.
+function promiseOrHandleArg(mutates vm Vm, f ir.IrFunction, x ir.Instr, what String) returns Count throws Halt
+	var o = argRef(vm, f: f, x: x, i: 0)
+	if o == 0 then o = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 0))
+	return try promiseObject(vm, o: o, what: what)
+end 'promiseOrHandleArg'
+
+function promiseObject(mutates vm Vm, o Count, what String) returns Count throws Halt
+	let held = try live(vm, o: o, what: what)
+	let kind = try vm.h.oKind.get(held) otherwise panic("interp: {what} of an object that is not in the heap")
+	if kind != kindPromise then panic("interp: {what} of {objectText(vm, o: held)}, which is no promise")
+	return held
+end 'promiseObject'
 
 // requireFinished is the invariant of the entries that read a promise after rt.async.wait waited for it.
 function requireFinished(vm Vm, row Count, what String)
@@ -369,7 +383,7 @@ function entryAsyncCancel(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 end 'entryAsyncCancel'
 
 function entryAsyncComplete(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
-	let o = try promiseArg(vm, f: f, x: x, what: "isComplete")
+	let o = try promiseOrHandleArg(vm, f: f, x: x, what: "isComplete")
 	let finished = vm.promises.finished[vm.h.oData[o]]
 	giveFlag(vm, x: x, b: finished)
 end 'entryAsyncComplete'
@@ -417,6 +431,65 @@ function entryAsyncAwaitAny(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws H
 	end 'register'
 	waitHere(vm)
 end 'entryAsyncAwaitAny'
+
+// quiesceWaiterTakenCode and quiesceWaiterTakenText are the runtime's abort of a second thread that waits in quiesce while one
+// does (runtime/quiesce.maxon).
+let quiesceWaiterTakenCode = 123 as ir.Word
+
+let quiesceWaiterTakenText = "fatal error: runtime abort 123 (schedulerQuiesceWaiterTaken)"
+
+// entrySchedQuiesce parks the thread that runs as the one waiter until no thread can run and no timer is set, which the scheduler
+// finds (runScheduler) and answers with how many threads and behaviours are left live; a coroutine whose promise was cancelled
+// does not wait, and one that waits is answered by its cancel (cancelPromise).
+function entrySchedQuiesce(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let t = vm.cur
+	if vm.quiesced == t 'answered'
+		vm.quiesced = 0
+		giveNum(vm, x: x, n: try vm.quiesceAnswer as ir.Word otherwise panic("interp: more live threads than a word"))
+		return
+	end 'answered'
+	let row = promiseRowOf(vm, t: t)
+	if row != 0 and promiseCancelled(vm, row: row) 'cancelled'
+		giveNum(vm, x: x, n: try liveOthers(vm, t: t) as ir.Word otherwise panic("interp: more live threads than a word"))
+		return
+	end 'cancelled'
+	if vm.quiescer != 0 'taken'
+		vm.stderr.append("{quiesceWaiterTakenText}\n".toByteArray())
+		throw exitWith(vm, code: quiesceWaiterTakenCode)
+	end 'taken'
+	vm.quiescer = t
+	waitHere(vm)
+end 'entrySchedQuiesce'
+
+// answerQuiescer readies the thread that waits in quiesce with the count of the others still live.
+function answerQuiescer(mutates vm Vm)
+	let t = vm.quiescer
+	vm.quiescer = 0
+	vm.quiesced = t
+	vm.quiesceAnswer = liveOthers(vm, t: t)
+	readyThread(vm, t: t)
+end 'answerQuiescer'
+
+// liveOthers is how many threads that have not finished, other than t, and behaviours that are queued or muted are left.
+function liveOthers(vm Vm, t Count) returns Count
+	var live = vm.pending.count() + mutedBehaviours(vm).count()
+	for other in 1 upto vm.threads.count() 'threads'
+		let thread = vm.threads.get(other)
+		if other != t and not thread.done then live = live + 1
+	end 'threads'
+	return live
+end 'liveOthers'
+
+// promiseRowOf is the row of the promise that thread t finishes, 0 for a thread that is no coroutine.
+function promiseRowOf(vm Vm, t Count) returns Count
+	let thread = try vm.threads.get(t) otherwise panic("interp: no thread {t}")
+	return thread.promise
+end 'promiseRowOf'
+
+// promiseCancelled is whether the promise at row has been cancelled.
+function promiseCancelled(vm Vm, row Count) returns bool
+	return try vm.promises.cancelled.get(row) otherwise panic("interp: no promise at row {row}")
+end 'promiseCancelled'
 
 // entrySleep parks the thread that runs on a timer of the clock; a cancelled coroutine's sleep ends at once, after a
 // yield that lets its strand's other members run.

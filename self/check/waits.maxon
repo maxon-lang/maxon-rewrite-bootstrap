@@ -405,15 +405,22 @@ function noteCallee(mutates c Checker, p ast.Project, ms ast.ModuleState, callee
 	let intrinsic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee).intrinsic
 	if intrinsic != ast.Intrinsic.intrNone 'intrinsic'
 		if waitingIntrinsic(intrinsic) then c.waitNow = true
-		// awaitAny waits for a coroutine or a reply that the check cannot see, so on another party, as maxon has it.
-		if intrinsic == ast.Intrinsic.intrArrayAwaitAny 'select'
+		// awaitAny waits for a coroutine or a reply that the check cannot see, and quiesce for every other green thread, so on
+		// another party, as maxon has it.
+		if waitsOnParty(intrinsic) 'party'
 			c.waitNow = true
 			c.partyWaitNow = true
-		end 'select'
+		end 'party'
 		return
 	end 'intrinsic'
 	c.waitCalls.push(WaitCall.make(callee, args: args))
 end 'noteCallee'
+
+// waitsOnParty is whether a built-in waits on another party that the check cannot see: awaitAny, on promises the check does
+// not follow, and quiesce, on every other green thread.
+function waitsOnParty(op ast.Intrinsic) returns bool
+	return op == ast.Intrinsic.intrArrayAwaitAny or op == ast.Intrinsic.intrBuiltinsAwaitAny or op == ast.Intrinsic.intrSchedulerQuiesce
+end 'waitsOnParty'
 
 // waitingIntrinsic is whether a built-in parks the green thread that calls it: sleep and yield, a promise's cancel, which
 // waits for its coroutine, an owner's wait, which waits for its service to end, and file, directory and process I/O and the wait for a debuggee's event and the waits of the subprocess and socket rows.

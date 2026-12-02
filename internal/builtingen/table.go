@@ -1484,6 +1484,10 @@ var tableFunctions = []function{
 	// counters is maxon's: the scheduler's counts of its events, each read on its own as maxon's fourteen __Builtins.sched*
 	// reads are (rt.schedCounter). Asking installs the scheduler, as maxon's does.
 	{Owner: "Scheduler", Name: "counters", Static: true, Result: "SchedulerCounters", Intrinsic: "SchedulerCounters"},
+	// quiesce is maxon's: the calling green thread waits until nothing else can run, every other processor idle with no timer,
+	// event or blocking call pending, and answers how many green threads and behaviours are left live. One green thread waits
+	// at a time: a second ends the program with maxon's runtime abort 123.
+	{Owner: "Scheduler", Name: "quiesce", Static: true, Result: "Count", Intrinsic: "SchedulerQuiesce"},
 	// shutdown is maxon's: the service's mailbox closes, so every later send fails with serviceStopped, and the messages
 	// queued already run. It always succeeds.
 	{Owner: "Service", Name: "shutdown", Intrinsic: "ServiceShutdown"},
@@ -1601,6 +1605,13 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "serviceViewMark", Static: true, Params: []string{"view Count", "index Count", "shed Bool"}, Intrinsic: "ServiceViewMark", Instead: "pending.shed(i) or pending.keep(i)"},
 	{Owner: "Builtins", Name: "serviceViewMarked", Static: true, Params: []string{"view Count", "index Count"}, Result: "Bool", Intrinsic: "ServiceViewMarked", Instead: "pending.isShed(i)"},
 	{Owner: "Builtins", Name: "cpuCount", Static: true, Result: "Count", Intrinsic: "SchedulerMachineCpuCount", Instead: "Scheduler.machineCpuCount()"},
+	// The floors of the scheduler's waits and its question about itself. gtQuiesce is the floor of Scheduler.quiesce, gtIsComplete
+	// of a promise's isComplete (its operand is the green-thread handle, a promise's `inner`), awaitAny of an array of promises'
+	// awaitAny, and schedMaxActiveWorkers the high-water mark of the threads that run green threads, never below 1.
+	{Owner: "Builtins", Name: "gtQuiesce", Static: true, Result: "Count", Intrinsic: "SchedulerQuiesce", Instead: "Scheduler.quiesce()"},
+	{Owner: "Builtins", Name: "gtIsComplete", Static: true, Params: []string{"_ Count"}, Result: "Count", Intrinsic: "GtIsComplete", Instead: "promise.isComplete()"},
+	{Owner: "Builtins", Name: "awaitAny", Static: true, Params: []string{"_ AnyArray"}, Result: "ElementIndex", Intrinsic: "BuiltinsAwaitAny", Instead: "promises.awaitAny()", Checked: true},
+	{Owner: "Builtins", Name: "schedMaxActiveWorkers", Static: true, Result: "Count", Intrinsic: "SchedulerMaxActiveWorkers", Instead: "Scheduler.counters()"},
 	{Owner: "Builtins", Name: "currentProcessId", Static: true, Result: "Count", Intrinsic: "ProcessId", Instead: "Process.id()"},
 	{Owner: "Builtins", Name: "currentTimeNanos", Static: true, Result: "Count", Intrinsic: "ClockNowNanos", Instead: "Clock.nowNanos()"},
 	// The other readings of the clocks maxon's Clock and WallClock are written on. A wall-clock reading is signed: it is
@@ -2105,6 +2116,7 @@ var entries = []entry{
 	{"SchedPinDepth", "rt.pinDepth", "Source", roleCall, "() -> Count: how many pins the running green thread holds", arraysChange},
 	{"SchedCurrentMachine", "rt.currentMachine", "Source", roleCall, "() -> Count: the number of the thread running the green thread, from 1", arraysChange},
 	{"SchedCounter", "rt.schedCounter", "Source", roleCall, "(which) -> Count: the scheduler's count that a schedCounter code names (Scheduler.counters()), which a program that asks runs the scheduler for", arraysChange},
+	{"SchedQuiesce", "rt.quiesce", "Source", roleCall, "() -> Count: parks the running green thread until every other processor is idle with nothing pending, and gives how many green threads and behaviours are left live (Scheduler.quiesce())", arraysChange},
 	{"HashSeed", "rt.hash.seed", "Source", roleCall, "() -> the fold of no bytes under the process's secret, which the first hash of the process draws or reads from MAXON_HASH_SEED", arraysChange},
 	{"HashSeedDraw", "rt.hash.draw", "Source", roleCall, "() -> a fresh secret from the system, or the next of the sequence a pinned process draws", arraysChange},
 	{"HeapThreadAllocs", "rt.heap.threadAllocs", "Source", roleCall, "() -> how many boxes the running thread allocated", arraysChange},
@@ -2506,6 +2518,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"SchedPinDepth", "schedPinDepth() Count"},
 	{"SchedCurrentMachine", "schedCurrentMachine() Count"},
 	{"SchedCounter", "schedCounter(which Count) Count"},
+	{"SchedQuiesce", "schedQuiesce() Count"},
 	{"HashSeed", "hashSeed() Count"},
 	{"HashSeedDraw", "drawHashSeed() Count"},
 	{"HeapThreadAllocs", "heapThreadAllocs() Count"},

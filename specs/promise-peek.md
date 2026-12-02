@@ -351,7 +351,6 @@ end 'main'
 ```
 
 <!-- test: promise-peek.arity-checked -->
-<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 The intrinsic under `isComplete`, `__Builtins.gtIsComplete`, takes exactly one argument — the handle. An
 intrinsic has no signature for the ordinary arity check to read, so it is refused by the same
@@ -367,7 +366,6 @@ error E3036: <fragment>:3:24: '__Builtins.gtIsComplete' takes exactly 1 argument
 ```
 
 <!-- test: promise-peek.error.operand-type -->
-<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 The handle is a machine word. A `String` is refused at the call, with the same `builtinOperandType`
 sentence the subprocess handle entries use — this is one intrinsic reading one raw pointer, not a

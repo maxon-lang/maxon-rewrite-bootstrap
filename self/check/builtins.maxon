@@ -174,11 +174,30 @@ end 'checkElementsComparable'
 // library collection's elements, as Slots' awaitAny has).
 function checkArrayAwaitAnyArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	let elem = callElement(c, call: call)
-	let awaitable = typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) and boundsExtend(p, ms: ms, bounds: boundsOfParam(p, ms: ms, boundedFn: c.boundedFn, paramTy: elem), iface: p.builtins.awaitableTy)
-	if not awaitable and not ast.isPromiseType(ms.types, reads: p.types, t: elem) 'notPromises'
+	if not isPromiseElement(c, p: p, ms: ms, elem: elem) 'notPromises'
 		failAt(c, p: p, ms: ms, node: call, code: diag.errUnknownFunction, msg: undefinedFunctionText("Array with {nameOfType(p, ms: ms, t: elem)}.awaitAny"), errs: errs)
 	end 'notPromises'
 end 'checkArrayAwaitAnyArgs'
+
+// isPromiseElement is whether an array of elem holds promises: elem is a promise, or a type parameter bounded by Awaitable.
+function isPromiseElement(c Checker, p ast.Project, ms ast.ModuleState, elem ast.TypeID) returns bool
+	let awaitable = typeHasKind(p, ms: ms, t: elem, kind: ast.TypeKind.typeParam) and boundsExtend(p, ms: ms, bounds: boundsOfParam(p, ms: ms, boundedFn: c.boundedFn, paramTy: elem), iface: p.builtins.awaitableTy)
+	return awaitable or ast.isPromiseType(ms.types, reads: p.types, t: elem)
+end 'isPromiseElement'
+
+// checkBuiltinsAwaitAnyArgs refuses an operand of __Builtins.awaitAny that is no array of promises, in maxon's words: the
+// parameter takes an array of any element (ast.ParamFlag.anyArray), whose slots the scan reads as green-thread handles.
+function checkBuiltinsAwaitAnyArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	let operand = try ordered.get(0) otherwise panic("check: awaitAny is given no operand")
+	let given = ast.nodeType(c.typing, node: operand)
+	let t = ast.contentType(ms.types, reads: p.types, t: given)
+	if t == ast.noType then return
+	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.builtinArray) 'array'
+		let elem = try ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs.get(0) otherwise panic("check: an array has no element type")
+		if isPromiseElement(c, p: p, ms: ms, elem: elem) then return
+	end 'array'
+	failAt(c, p: p, ms: ms, node: call, code: diag.errTypeMismatch, msg: "'__Builtins.awaitAny' requires a promise array — an `Array` whose element type is a `Promise with …`, but its argument is {nameOfType(p, ms: ms, t: given)}", errs: errs)
+end 'checkBuiltinsAwaitAnyArgs'
 
 function checkArrayContainsArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
 	checkElementsComparable(c, p: p, ms: ms, call: call, method: "contains", errs: errs)

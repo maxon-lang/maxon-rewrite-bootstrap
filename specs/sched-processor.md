@@ -288,7 +288,7 @@ everyButMain=true
 ```
 
 <!-- test: sched-processor.a-builtin-scalar-result-binds-to-a-var -->
-<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 <!-- procs: 4 -->
 A builtin's result is a call's value, not a bare number, so a `var` binds it with no cast. The case is about the
@@ -434,7 +434,7 @@ first=true second=true
 ```
 
 <!-- test: sched-processor.error.idle-processor-count-arity-checked -->
-<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 The query takes no argument, like every member of its family.
 ```maxon
@@ -461,7 +461,7 @@ error E3104: <fragment>:3:20: this construct lowers to the runtime entry '__sche
 ```
 
 <!-- test: sched-processor.error.gt-records-carved-arity-checked -->
-<!-- skip: not yet: the scheduler intrinsics `__Builtins.awaitAny`, `gtIsComplete`, `gtQuiesce` (and `Scheduler.quiesce` over it), `schedMaxActiveWorkers`, `schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
+<!-- skip: not yet: the scheduler intrinsics `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved` do not exist -->
 <!-- tier: stdlib -->
 The record-carve count takes no argument, like every member of its family.
 ```maxon

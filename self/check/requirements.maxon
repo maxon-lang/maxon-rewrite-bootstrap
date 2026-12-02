@@ -54,7 +54,7 @@ function verifyRequirement(mutates c Checker, p ast.Project, ms ast.ModuleState,
 	let site = ms.tree().startOf(entry.nodeID) if own else offsetOf(c, p: p, ms: ms, node: requirement.site)
 	let held = "'{methodTitle(p, ms: ms, f: method)}' meets '{methodTitle(p, ms: ms, f: requirement.sig)}', a requirement of an interface that requires service, so a message may call it"
 	if entry.intrinsic != ast.Intrinsic.intrNone 'intrinsic'
-		if entry.intrinsic == ast.Intrinsic.intrArrayAwaitAny 'select'
+		if waitsOnParty(entry.intrinsic) 'select'
 			checkFail(c.modID, off: site, code: diag.errCapabilityConversion, msg: "{held} and it may not wait on another party, which it does (it awaits a reply or a coroutine that the check cannot see)", errs: errs)
 		end 'select'
 		return

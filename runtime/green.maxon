@@ -452,9 +452,12 @@ function execute(context Count, entry Count, inherit bool)
 	let intent = __Raw.loadWord(context, offset: contextIntentOffset)
 	if intent == intentPark 'park'
 		parked(context, g: g)
-	end 'park' else if intent == intentYield or intent == intentPreempted or intent == intentNoProc 'requeue'
+	end 'park' else if intent == intentYield or intent == intentPreempted 'requeue'
 		requeue(context, g: g)
-	end 'requeue' else if intent == intentFinish 'finish'
+	end 'requeue' else if intent == intentNoProc 'noProc'
+		requeue(context, g: g)
+		__Raw.storeWord(context, offset: contextSyscallOffset, value: unset)
+	end 'noProc' else if intent == intentFinish 'finish'
 		finished(context, g: g)
 	end 'finish' else 'unknown'
 		panic("a green thread asks its scheduler for what it does not do")
@@ -800,8 +803,8 @@ function exitBlocking()
 	lockScheduler(scheduler)
 	let idle = idleProcGet(scheduler)
 	unlockScheduler(scheduler)
-	__Raw.storeWord(context, offset: contextSyscallOffset, value: unset)
 	if idle != noProc 'idle'
+		__Raw.storeWord(context, offset: contextSyscallOffset, value: unset)
 		acquireProc(context, proc: idle)
 		takeGreenClockBack(context)
 		return

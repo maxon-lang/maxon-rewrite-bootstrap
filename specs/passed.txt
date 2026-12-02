@@ -867,6 +867,8 @@ atan2.md: atan2.third-quadrant
 await-any-waits.md: await-any-waits.a-message-body-may-make-an-http-request
 await-any-waits.md: await-any-waits.a-select-over-coroutines-runs-in-main-and-in-a-plain-coroutine
 await-any-waits.md: await-any-waits.error.a-message-that-selects-over-replies-is-refused
+await-any.md: await-any.arity-checked @x64-windows,x64-linux
+await-any.md: await-any.error.operand-type @x64-windows,x64-linux
 await-any.md: await-any.leaves-the-others-awaitable
 await-any.md: await-any.over-a-mixed-array-of-sleeps
 await-any.md: await-any.over-service-replies
@@ -1186,6 +1188,17 @@ builtins-cpu-parallel.md: builtins-cpu-parallel.cpu-count-arity-checked
 builtins-cpu-parallel.md: builtins-cpu-parallel.cpu-count-is-at-least-one
 builtins-cpu-parallel.md: builtins-cpu-parallel.cpu-count-is-in-range
 builtins-cpu-parallel.md: builtins-cpu-parallel.cpu-count-is-stable-across-calls
+builtins-cpu-parallel.md: builtins-cpu-parallel.quiesce-waits-for-the-green-threads-a-program-left-running @x64-windows,x64-linux
+builtins-cpu-parallel.md: builtins-cpu-parallel.sched-max-active-workers-arity-checked @x64-windows,x64-linux
+builtins-cpu-parallel.md: builtins-cpu-parallel.sched-max-active-workers-is-one @x64-windows,x64-linux
+builtins-gt-quiesce.md: builtins-gt-quiesce.a-dropped-coroutine-parked-in-the-wait-is-not-the-waiter-afterwards @x64-windows,x64-linux
+builtins-gt-quiesce.md: builtins-gt-quiesce.a-second-waiter-aborts @x64-windows,x64-linux
+builtins-gt-quiesce.md: builtins-gt-quiesce.a-service-with-nothing-queued-strands-no-thread @x64-windows,x64-linux
+builtins-gt-quiesce.md: builtins-gt-quiesce.answers-while-a-pinned-thread-waits-for-its-machine @x64-windows,x64-linux
+builtins-gt-quiesce.md: builtins-gt-quiesce.races-coroutine-completion-across-many-rounds @x64-windows,x64-linux
+builtins-gt-quiesce.md: builtins-gt-quiesce.races-coroutine-completion-at-one-processor @x64-windows,x64-linux
+builtins-gt-quiesce.md: builtins-gt-quiesce.waits-for-a-service-that-was-shut-down @x64-windows,x64-linux
+builtins-gt-quiesce.md: builtins-gt-quiesce.with-nothing-outstanding-answers-zero-at-once @x64-windows,x64-linux
 builtins-mm-counters.md: builtins-mm-counters.alloc-bytes-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.alloc-live-arity-checked
 builtins-mm-counters.md: builtins-mm-counters.alloc-total-arity-checked
@@ -7244,6 +7257,8 @@ promise-must-use.md: a-service-reply-discarded-with-an-underscore-is-accepted
 promise-must-use.md: a-service-reply-held-in-a-local-and-never-consumed-is-refused
 promise-must-use.md: an-early-return-before-the-await-of-a-promise-is-refused
 promise-peek.md: promise-peek.a-peek-through-a-function-leaves-the-promise-alone
+promise-peek.md: promise-peek.arity-checked @x64-windows,x64-linux
+promise-peek.md: promise-peek.error.operand-type @x64-windows,x64-linux
 promise-peek.md: promise-peek.the-chain-names-the-thread-the-promise-named
 promise-peek.md: promise-peek.two-promises-name-two-threads
 promise-typing.md: promise-typing.a-promise-array-element-may-be-spelled-inline
@@ -8290,7 +8305,10 @@ rsa.md: rsa.verify-pkcs1v15
 rsa.md: rsa.verify-pss
 rsa.md: rsa.verify-refusals
 runtime-park-waits.md: runtime-park-waits.a-messages-with-aliased-signatures-register-and-answer
+runtime-park-waits.md: runtime-park-waits.error.a-message-reaches-the-park-through-a-callee @x64-windows,x64-linux
 runtime-park-waits.md: runtime-park-waits.error.a-message-returning-an-inline-function-type-is-refused
+runtime-park-waits.md: runtime-park-waits.error.a-message-that-quiesces-is-refused @x64-windows,x64-linux
+runtime-park-waits.md: runtime-park-waits.error.a-spawn-factory-that-quiesces-is-refused @x64-windows,x64-linux
 runtime-source-tier.md: raw-intrinsic-refused-outside-the-runtime-tier
 safety.md: divide-by-zero
 safety.md: divide-by-zero-expression-form
@@ -8322,6 +8340,7 @@ sched-default-procs.md: the-procs-marker-pins-one-processor
 sched-default-procs.md: the-procs-marker-raises-the-processor-count
 sched-park.md: sched-park.a-renounced-sleeper-due-at-shutdown-does-not-abort-the-exit
 sched-park.md: sched-park.a-service-coroutine-runs-while-its-handler-sleeps
+sched-preempt.md: sched-preempt.a-main-preempted-between-two-spawns-runs-the-earlier-one-first @x64-windows,x64-linux
 sched-preempt.md: sched-preempt.a-switch-value-that-is-neither-off-nor-on-is-refused-at-start
 sched-preempt.md: sched-preempt.every-argument-register-survives-a-preemption
 sched-preempt.md: sched-preempt.every-register-survives-a-stop-anywhere
