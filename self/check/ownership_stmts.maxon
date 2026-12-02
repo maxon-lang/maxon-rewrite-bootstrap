@@ -743,9 +743,11 @@ function requireLentByParameters(mutates o Ownership, p ast.Project, mutates ms 
 end 'requireLentByParameters'
 
 // throwStmtOwn is a failure that always happens: it goes to the innermost try's handler, or with none out of the
-// function.
+// function. The error it throws is what the failure carries, so it has landed and is not dropped by it.
 function throwStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, consumes s OwnState) returns OwnState
+	let mark = o.inFlight.count()
 	let out = consume(o, p: p, ms: ms, e: ast.throwStmtValue(ms.tree(), id: st), dest: OwnDest.of(OwnDestKind.destReturn), s: s)
+	land(o, mark: mark)
 	let added = enterTry(o, handles: false)
 	failure(o, p: p, ms: ms, site: offsetOfOwn(o, p: p, ms: ms, node: st), s: out)
 	if added then _ = leaveTry(o)
