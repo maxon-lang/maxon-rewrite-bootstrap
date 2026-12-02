@@ -407,7 +407,7 @@ end 'main'
 ```
 
 <!-- test: withIterator.the-wrapper-takes-an-extension-method-over-the-iterator-element -->
-<!-- skip: not yet: the iterator object (advance/current) outside a for head -->
+<!-- skip: a use of withIterator()'s iterator other than its index() is not supported in minimaxon: enumerated() binds the index alone -->
 The wrapper conforms to `Iterator` with the tuple `(Source, Element)` as its one associated type, so an `extension Iterator` method that names `Element` reaches it and answers that tuple.
 ```maxon
 extension Iterator
@@ -418,7 +418,7 @@ end 'Iterator'
 
 function main() returns ExitCode
 	let arr = [10, 20, 30, 40]
-	// TODO: not yet: the iterator object (advance/current) outside a for head
+	// TODO: a use of withIterator()'s iterator other than its index() is not supported in minimaxon: enumerated() binds the index alone
 	let wrapped = try arr.withIterator() otherwise return 90
 	try wrapped.advance() otherwise return 91
 	let (iter, value) = wrapped.currentAgain()

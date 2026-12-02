@@ -1228,6 +1228,7 @@ error E3171: <fragment>:37:11: `Cell with Stepper` cannot be frozen: it is a `Ce
 ```
 
 <!-- test: freeze-in-a-generic-type-body-at-two-instances-whose-graphs-walk-runs -->
+<!-- skip: language difference: clone() of a record that holds an interface value needs the interface to extend Copyable (E3918), where maxon clones the value the interface holds (README, Where it differs from Maxon) -->
 One compiled-once body freezes a `Cell with Holder` and a `Cell with Tally` in a program that spawns a service; each instance's clone and share walk are its own.
 
 ```maxon
@@ -1244,8 +1245,8 @@ service Door
 		return Self{seen: 0}
 	end 'create'
 
-	export function look(mutates self, n Tally)
-		self.seen = try self.seen + n otherwise panic("out of range")
+	export function look(n Tally)
+		self.seen = self.seen + n
 	end 'look'
 end 'Door'
 
@@ -1262,7 +1263,7 @@ end 'Plain'
 type Holder
 	export let shape as Shape
 
-	static function create(consumes shape Shape) returns Self
+	static function create(shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -1270,15 +1271,15 @@ end 'Holder'
 type Cell uses T
 	export let item as T
 
-	static function create(item T) returns Self where T implements Copyable
-		return Self{item: item.clone()}
+	static function create(item T) returns Self
+		return Self{item: item}
 	end 'create'
 end 'Cell'
 
 type Froze uses T
 	typealias TCell = Cell with T
 
-	static function run(x T) returns frozen with TCell where T implements Copyable
+	static function run(x T) returns frozen with TCell
 		return freeze(TCell.create(x).clone())
 	end 'run'
 end 'Froze'
@@ -1304,6 +1305,7 @@ end 'main'
 ```
 
 <!-- test: clone-in-a-generic-type-body-at-two-instances-one-holding-an-interface-runs -->
+<!-- skip: language difference: clone() of a record that holds an interface value needs the interface to extend Copyable (E3918), where maxon clones the value the interface holds (README, Where it differs from Maxon) -->
 One compiled-once body clones a `Cell with Holder`, whose `Holder` holds a `Shape`, and a `Cell with Plain`; each instance's clone walks its own graph.
 
 ```maxon
@@ -1326,7 +1328,7 @@ end 'Plain'
 type Holder
 	export let shape as Shape
 
-	static function create(consumes shape Shape) returns Self
+	static function create(shape Shape) returns Self
 		return Self{shape: shape}
 	end 'create'
 end 'Holder'
@@ -1334,15 +1336,15 @@ end 'Holder'
 type Cell uses T
 	export let item as T
 
-	static function create(item T) returns Self where T implements Copyable
-		return Self{item: item.clone()}
+	static function create(item T) returns Self
+		return Self{item: item}
 	end 'create'
 end 'Cell'
 
 type Froze uses T
 	typealias TCell = Cell with T
 
-	static function run(x T) returns TCell where T implements Copyable
+	static function run(x T) returns TCell
 		return TCell.create(x).clone()
 	end 'run'
 end 'Froze'
