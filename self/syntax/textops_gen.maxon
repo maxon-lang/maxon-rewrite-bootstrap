@@ -456,7 +456,7 @@ let strByteBits = 8 as Count
 
 // strSearchLeast is the fewest bytes, from where the search starts, that a search for one byte hands to strFindByte, which
 // each module defines (the runtime on vectors of 16 bytes, strFindByteWords for the interpreter and the parser, which have
-// none): with fewer the byte loop is as fast.
+// none): with fewer it is strFindByteShort's, on no vector.
 let strSearchLeast = 16 as Count
 
 // strLowBits has the low bit of each byte of a word set, and strHighBits the top bit.
@@ -498,9 +498,25 @@ function strFindByteWords(text String, byte Byte, from Count) returns Count
 	return strFlagPlace(tail, flags: flags)
 end 'strFindByteWords'
 
-// stringFind is the position, plus 1, of the first place at or after from where needle occurs in text, or 0. An empty
-// needle occurs at from. A needle of one byte is looked for by strFindByte when strSearchLeast bytes or more remain.
-function stringFind(text String, needle String, from Count) returns Count
+// strFindByteShort is the position, plus 1, of the first byte at or after from that is byte, or 0, where strWordBytes bytes or
+// more and fewer than strSearchLeast remain: the word at from, then the last word of the text, which starts at or after from
+// and whose bytes that the first word held cannot match, since the search ends at the first word that has a match.
+function strFindByteShort(text String, byte Byte, from Count) returns Count
+	requires from + strWordBytes <= text.byteLength()
+	requires text.byteLength() < from + strSearchLeast
+
+	let pattern = (byte as Word64) * strLowBits
+	let first = strZeroBytes(text.readWord64(from) xor pattern)
+	if first != 0 then return strFlagPlace(from, flags: first)
+	let tail = text.byteLength() - strWordBytes
+	let flags = strZeroBytes(text.readWord64(tail) xor pattern)
+	if flags == 0 then return 0
+	return strFlagPlace(tail, flags: flags)
+end 'strFindByteShort'
+
+// strFindText is stringFind of a needle that is not one byte: the first byte of the needle is looked for a byte at a time, and
+// the rest of the needle is compared where it is found.
+function strFindText(text String, needle String, from Count) returns Count
 	let size = text.byteLength()
 	let length = needle.byteLength()
 	if from > size then return 0
@@ -509,12 +525,32 @@ function stringFind(text String, needle String, from Count) returns Count
 	let firstByte = needle.byteAt(0)
 	if length > size then return 0
 	let last = size - length
-	if length == 1 and size - from >= strSearchLeast then return strFindByte(text, byte: firstByte, from: from)
 	var at = from
 	while at <= last 'scan'
 		if text.byteAt(at) == firstByte and strMatchesAt(text, at: at, needle: needle) then return strAdd(at, right: 1)
 		at = strAdd(at, right: 1)
 	end 'scan'
+	return 0
+end 'strFindText'
+
+// stringFind is the position, plus 1, of the first place at or after from where needle occurs in text, or 0. An empty
+// needle occurs at from. A needle of one byte is looked for by strFindByte, the search of the target's vectors, where
+// strSearchLeast bytes or more remain (so the first thing the search does for a long text is one vector's read at from), by
+// strFindByteShort, on two words, where strWordBytes bytes or more remain, and else by a byte loop of at most strWordBytes - 1
+// bytes; each of the three is the first call or loop after the tests of the needle's length, from and the text's length, and
+// a needle of another length is strFindText's.
+function stringFind(text String, needle String, from Count) returns Count
+	if needle.byteLength() != 1 then return strFindText(text, needle: needle, from: from)
+	let byte = needle.byteAt(0)
+	let size = text.byteLength()
+	if from >= size then return 0
+	if size - from >= strSearchLeast then return strFindByte(text, byte: byte, from: from)
+	if size - from >= strWordBytes then return strFindByteShort(text, byte: byte, from: from)
+	var at = from
+	while at < size requires at <= text.byteLength() 'each'
+		if text.byteAt(at) == byte then return at + 1
+		at = at + 1
+	end 'each'
 	return 0
 end 'stringFind'
 

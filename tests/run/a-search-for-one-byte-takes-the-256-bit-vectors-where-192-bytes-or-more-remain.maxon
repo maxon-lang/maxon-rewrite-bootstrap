@@ -1,21 +1,23 @@
 // The search of a String for one byte (contains, findFirst and the searches of replace; stringFind of runtime/textops.maxon) is made
-// on vectors of 256 bits by a program that runs natively on a processor with AVX2, where 512 bytes or more remain to search from
-// where the search starts (strFindByte of runtime/bytesearch.maxon asks the processor and hands such a text to strFindByte256),
-// and on vectors of 128 bits where it has none and where fewer remain. The program says the same on both, which is the point: texts
-// of 505 to 576 bytes, which cross the threshold and every phase of the 64-byte trips, the 32-byte step and the overlapping last
-// read (the remainder after the trips is 0 to 63, with and without a step), with the byte searched for at each place of the first
-// 67 bytes and of the last 66 (the first and the second vector of a trip, the first trip, the step, the last read), at places of
-// the middle, with a second hit after the first one, and with none; some of those texts again with the bytes of two other fills,
-// which differ from the one searched for in the top bit and in every other bit; texts that a search is made on from after a first
-// hit, which is a start place other than 0 (replace finds each occurrence from the end of the one before); and a text of 64 KiB.
+// on vectors of 256 bits by a program that runs natively on a processor with AVX2, where 192 bytes or more remain to search from
+// where the search starts and the vector of 16 bytes at that place (which strFindByte of runtime/bytesearch.maxon reads first)
+// has no match: it asks the processor and hands such a text to strFindByte256, and searches on vectors of 128 bits where the
+// processor has none and where fewer remain. The program says the same on both, which is the point: texts of 177 to 270 bytes,
+// which cross the threshold and every phase of the 64-byte trips, the 32-byte step and the overlapping last read (the remainder
+// after the trips is 0 to 63, with and without a step), with the byte searched for at each place of the first 67 bytes (the
+// first vector, which no setup of the wide search precedes, and the first trips) and of the last 66 (the step, the last read), at
+// places of the middle, with a second hit after the first one, and with none; some of those texts again with the bytes of two
+// other fills, which differ from the one searched for in the top bit and in every other bit; texts that a search is made on from
+// after a first hit, which is a start place other than 0 (replace finds each occurrence from the end of the one before); and a
+// text of 64 KiB.
 
-let shortest = 505 as Count
+let shortest = 177 as Count
 
-let longest = 576 as Count
+let longest = 270 as Count
 
 // oddSizes are the sizes of text that the sweep runs again with the two other fills: on both sides of the threshold, of a trip and
 // of the step.
-let oddSizes = [511 as Count, 512, 544, 575, 576]
+let oddSizes = [191 as Count, 192, 193, 208, 224, 256, 269, 270]
 
 // leading and trailing are how many places of the first and of the last bytes of a text get the hit.
 let leading = 67 as Count
@@ -23,7 +25,7 @@ let leading = 67 as Count
 let trailing = 66 as Count
 
 // middles are places of the middle of a text, each far enough from both ends to be in a trip of the loop.
-let middles = [127 as Count, 128, 129, 191, 192, 255, 256, 300, 447]
+let middles = [100 as Count, 127, 128, 129, 150, 160, 170]
 
 // gaps are how many places after the first hit the second goes: the next byte, a vector and a byte, two vectors and a byte.
 let gaps = [1 as Count, 33, 65]
@@ -37,10 +39,15 @@ let letterY = 0x79 as Byte
 let longText = 65536 as Count
 
 // firstRestart and lastRestart are the smallest and the largest size of a text of the replace cases: after the first hit the search
-// has 512 bytes and more to go, in every phase of the trips.
-let firstRestart = 1100 as Count
+// has 192 bytes and more to go from some places of it and fewer from others (the threshold), and farRestart and lastFar those
+// of the cases where it has 1000 bytes and more to go, in every phase of the trips.
+let firstRestart = 200 as Count
 
-let lastRestart = 1163 as Count
+let lastRestart = 280 as Count
+
+let farRestart = 1100 as Count
+
+let lastFar = 1163 as Count
 
 // firstHits are the places of the first hit of a replace case, and afterHits how many places past the end of the first hit the
 // second goes (the cases that put it near the end of the text are made of the size).
@@ -155,18 +162,23 @@ function restart(mutates t Tally, size Count, first Count, after Count)
 	t.check(ends.replace(hit, with: other) == expected)
 end 'restart'
 
-// restarts replaces the hits of texts that a search starts in again from after the first.
-function restarts(mutates t Tally)
-	for size in firstRestart to lastRestart 'sizes'
-		for first in firstHits 'firsts'
+// restartsOf replaces the hits of texts of each size from first to last that a search starts in again from after the first.
+function restartsOf(mutates t Tally, first Count, last Count)
+	for size in first to last 'sizes'
+		for start in firstHits 'firsts'
 			for after in afterHits 'afters'
-				restart(t, size: size, first: first, after: after)
+				restart(t, size: size, first: start, after: after)
 			end 'afters'
-			restart(t, size: size, first: first, after: minus(minus(size, right: first), right: 2))
-			restart(t, size: size, first: first, after: minus(minus(size, right: first), right: 34))
-			restart(t, size: size, first: first, after: minus(minus(size, right: first), right: 66))
+			restart(t, size: size, first: start, after: minus(minus(size, right: start), right: 2))
+			restart(t, size: size, first: start, after: minus(minus(size, right: start), right: 34))
+			restart(t, size: size, first: start, after: minus(minus(size, right: start), right: 66))
 		end 'firsts'
 	end 'sizes'
+end 'restartsOf'
+
+function restarts(mutates t Tally)
+	restartsOf(t, first: firstRestart, last: lastRestart)
+	restartsOf(t, first: farRestart, last: lastFar)
 end 'restarts'
 
 // large searches a text of 64 KiB for a byte it does not have, one it ends with and one it starts with.
@@ -188,4 +200,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-//> 95052 0
+//> 127343 0

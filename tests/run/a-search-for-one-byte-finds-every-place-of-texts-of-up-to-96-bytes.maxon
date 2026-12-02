@@ -1,8 +1,10 @@
 // The search of a String for one byte (contains and findFirst; stringFind of runtime/textops.maxon) is made on vectors of 16
-// bytes by a program that runs natively, two vectors at a time where 32 bytes or more remain and then one, where a text has 16
-// bytes or more to search, a word at a time by the interpreter, and a byte at a time where fewer remain. Every case here is held
-// to the place a text was made to have the byte at: texts of 0 to 96 bytes, which cross the two vectors of a trip (the hit in
-// the first and in the second), the step of one vector, the overlapping last read and the fewer than 16 bytes that remain,
+// bytes by a program that runs natively where a text has 16 bytes or more to search (the vector at the start first, then two
+// vectors at a time where 32 bytes or more remain and then one), a word at a time by the interpreter there, on two words where 8
+// to 15 bytes remain and a byte at a time where fewer remain. Every case here is held
+// to the place a text was made to have the byte at: texts of 0 to 96 bytes, which cross the first vector, the two vectors of a
+// trip (the hit in the first and in the second), the step of one vector, the overlapping last read, the two words and the
+// fewer than 8 bytes that remain,
 // whose other bytes are all 0x00, 0x01, 0x7F, 0x80 or 0xFF and differ from the byte searched for, which is 0x00 or 0x80, with
 // the byte at each place and a second hit 1 and 17 places on, and with none; needles of two to four bytes of UTF-8 (searched byte by byte), over texts of
 // their own first byte, at each place; and texts of thousands of bytes.
@@ -22,6 +24,10 @@ let letterA = 0x61 as Byte
 let letterB = 0x62 as Byte
 
 let longText = 65536 as Count
+
+// earlyPlaces is how many places from the start of the text of 64 KiB get the hit alone, each in the vector that the search
+// reads first or in the first trip that follows it.
+let earlyPlaces = 70 as Count
 
 // startPlaces and endPlaces are the places of the hit in a text of thousands of bytes: that far from the start, and that
 // many bytes before its end.
@@ -152,6 +158,9 @@ function large(mutates t Tally)
 	let long = filled(longText, fill: letterA)
 	agree(t, text: long, needle: hit, place: 0)
 	agree(t, text: withHit(long, hit: hit, at: minus(longText, right: 1)), needle: hit, place: longText)
+	for at in 0 to earlyPlaces 'early'
+		agree(t, text: withHit(long, hit: hit, at: at), needle: hit, place: plus(at, right: 1))
+	end 'early'
 end 'large'
 
 function main() returns ExitCode
@@ -163,4 +172,4 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-//> 289220 0
+//> 289362 0
