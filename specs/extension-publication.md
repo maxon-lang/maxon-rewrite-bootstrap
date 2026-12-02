@@ -262,6 +262,7 @@ end 'main'
 ```
 
 <!-- test: a-bare-call-reaches-the-conformers-own-body-where-it-shadows-an-extensions -->
+<!-- skip: language difference: an extension of an interface is checked once, generic over the conformer, and its methods are dispatched statically, so a bare call inside it runs the extension's method where maxon's copy for a conformer calls the conformer's own method of that name (README, Where it differs from Maxon: extension) -->
 The shadow rule, seen from the bare-call door. `Bag` declares its own `has`, so `extension Holder`'s
 `has` is never published onto it and its body is never emitted — a bare `has()` inside a sibling
 extension body must therefore reach `Bag.has`, the only declaration there is. `40 + 3`.
@@ -278,7 +279,7 @@ extension Holder
 	end 'has'
 
 	function report() returns Integer
-		return try has() + only() otherwise panic("out of range")
+		return has() + only()
 	end 'report'
 end 'Holder'
 
@@ -298,7 +299,7 @@ end 'Bag'
 
 function main() returns ExitCode
 	let b = Bag.make()
-	return try b.report() as ExitCode otherwise panic("out of range")
+	return b.report() as ExitCode
 end 'main'
 ```
 ```exitcode

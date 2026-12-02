@@ -247,6 +247,7 @@ error E2010: <fragment>:2:15: Expected 'a type' but got 'immutable'
 ```
 
 <!-- test: capability-qualifiers.a-tuple-element-qualifier-in-a-parameter-a-field-and-a-result-runs -->
+<!-- skip: language difference: a value has one owner, so where maxon's two names share one record by a reference count and each sees the other's writes, the converted program's .clone(), which fix writes where the names would overlap, is a copy that changes alone (README, Where it differs from Maxon: A value has one owner) -->
 `(immutable Box, Box)` qualifies its first element wherever a tuple type is written: a parameter, a field and a result all read the frozen element and write the live one.
 
 ```maxon
@@ -264,27 +265,27 @@ type Holder
 	var pair as (Box, Box)
 
 	static function create(first frozen with Box, second Box) returns Self
-		return Self{pair: (thaw(first), second.clone())}
+		return Self{pair: (first, second)}
 	end 'create'
 
-	function weigh(mutates self) returns Tally
-		self.pair.1.n = try self.pair.1.n + 1 otherwise panic("out of range")
-		return try self.pair.0.n + self.pair.1.n otherwise panic("out of range")
+	function weigh() returns Tally
+		self.pair.1.n = self.pair.1.n + 1
+		return self.pair.0.n + self.pair.1.n
 	end 'weigh'
 end 'Holder'
 
 function pairOf(first frozen with Box, second Box) returns (Box, Box)
-	return (thaw(first), second.clone())
+	return (first, second)
 end 'pairOf'
 
 function total(pair (Box, Box)) returns Tally
-	return try pair.0.n + pair.1.n otherwise panic("out of range")
+	return pair.0.n + pair.1.n
 end 'total'
 
 function main() returns ExitCode
 	let frozen = freeze(Box.create(1))
 	let live = Box.create(2)
-	var holder = Holder.create(frozen, second: live)
+	let holder = Holder.create(frozen, second: live)
 	print("{total(pairOf(frozen, second: live))} {holder.weigh()} {live.n}\n")
 	return 0
 end 'main'
