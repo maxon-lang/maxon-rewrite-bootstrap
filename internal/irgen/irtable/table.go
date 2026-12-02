@@ -35,6 +35,10 @@ const (
 	// the record: the function's float pool holds it by where the call's Args start, the field of the list it follows,
 	// and holds nothing for a call that passes no float.
 	kFloats
+	// kFailure is the panic a checked element entry makes where its index is outside: the strings of the function's
+	// Strings at which its site and then its message are. Like kFloats it is no field of the record: the function's
+	// failure pool holds it by where the call's Args start, and holds nothing for an entry that fails with its own trap.
+	kFailure
 	// kEdgeArgs are the registers in Args, from the field to the count in Count, that an edge passes to the parameters of
 	// the block it goes to; kMoreEdgeArgs are those of a later edge, right after the kEdgeArgs before it, as many as the
 	// field says. An edge that a terminator's plain constructor makes passes none.
@@ -256,6 +260,9 @@ var (
 	// as the static signature of what it calls says (README, "The machine IR").
 	floatsOp      = operand{Name: "Floats", Kind: kFloats, Field: fA, Text: " floats "}
 	floatResultOp = operand{Name: "FloatResult", Kind: kFlag, Field: fFlags, Flag: "FloatResult", Text: " returns float"}
+	// failureOp is the panic of a checked element entry that a try with a constant panic covers (README, "The primitives
+	// in the IR").
+	failureOp = operand{Name: "Failure", Kind: kFailure, Field: fA, Text: " fails "}
 )
 
 var ops = []op{
@@ -496,8 +503,8 @@ var ops = []op{
 		Result: optionalResult,
 		Operands: []operand{symbolOp, argsOp,
 			{Name: "Routine", Kind: kRoutine, Field: fC, Text: " routine "},
-			{Name: "Proven", Kind: kFlag, Field: fFlags, Flag: "Proven", Text: " proven"}},
-		Effects: []effect{effReads, effWrites, effCalls, effAllocates, effFrees}, Text: "runtime {Symbol}({Args}){Routine}{Proven}"},
+			{Name: "Proven", Kind: kFlag, Field: fFlags, Flag: "Proven", Text: " proven"}, failureOp},
+		Effects: []effect{effReads, effWrites, effCalls, effAllocates, effFrees}, Text: "runtime {Symbol}({Args}){Routine}{Proven}{Failure}"},
 	{Name: "When", Eval: noEval, Doc: "When schedules the behaviour Body, a message, on the record of its service, the one register of\n// Service, capturing Captures. One that gives a register only makes its record, which it gives, for the runtime to queue\n// later: a message the runtime posts (README, \"Stops\").",
 		Result: optionalResult, Operands: []operand{{Name: "Body", Kind: kBody, Field: fImm}, {Name: "Service", Kind: kRegs, Field: fA, Count: fB},
 			{Name: "Captures", Kind: kMoreRegs, Field: fC}},

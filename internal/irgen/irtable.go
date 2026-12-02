@@ -38,6 +38,7 @@ const (
 	kCases        = irtable.KCases
 	kTable        = irtable.KTable
 	kFloats       = irtable.KFloats
+	kFailure      = irtable.KFailure
 	kEdgeArgs     = irtable.KEdgeArgs
 	kMoreEdgeArgs = irtable.KMoreEdgeArgs
 

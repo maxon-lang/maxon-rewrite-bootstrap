@@ -430,9 +430,9 @@ export type Selector
 		return Referent.make(MRef.symbol, aux: mir.addSymbol(name))
 	end 'symbolRef'
 
-	// textRef is the data of the string an instruction gives.
-	function textRef(mutates self, f ir.IrFunction, ins ir.Instr) returns Referent
-		return Referent.make(MRef.data, aux: imm32Of(u.data.textOffset(ir.strText(f, x: ins))))
+	// textRef is the data of the bytes of a literal.
+	function textRef(mutates self, text String) returns Referent
+		return Referent.make(MRef.data, aux: imm32Of(u.data.textOffset(text)))
 	end 'textRef'
 
 	// datumRef is the constant an instruction gives, which prepare defined in the unit.
@@ -1250,6 +1250,12 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let words = symbol == ir.Rt.rtBytesWriteWord or symbol == ir.Rt.rtBytesAppendWord
 	let wordWidth = sel.wordWidthArg(fn, symbol: symbol, start: start) if words else 0 as Count
 	if not ir.writtenInPlace(symbol) or (reads and ins.dst == ir.noReg) or (records and not sized) or (words and wordWidth == 0) 'call'
+		if ir.callFailure(fn, x: ins) != ir.noFailure 'failure'
+			// The panic never returns, but the code after it is selected as though the call gave its value.
+			emitFailure(sel, fn: fn, at: ir.callFailure(fn, x: ins))
+			sel.takeResult(ins.dst, float: false)
+			return
+		end 'failure'
 		sel.callWords(fn, symbol: ir.rtSymbol(symbol), start: start, count: ir.callRuntimeArgsCount(ins), dst: ins.dst)
 		return
 	end 'call'
@@ -1359,8 +1365,12 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		panic("backend: {ir.rtSymbol(symbol)} is not written in place")
 	end 'unknown'
 	sel.mir.writeBlock(slow)
-	sel.addWords(fn, start: start, count: ir.callRuntimeArgsCount(ins))
-	sel.callSymbol(ir.rtSymbol(symbol))
+	if ir.callFailure(fn, x: ins) != ir.noFailure 'failure'
+		emitFailure(sel, fn: fn, at: ir.callFailure(fn, x: ins))
+	end 'failure' else 'entry'
+		sel.addWords(fn, start: start, count: ir.callRuntimeArgsCount(ins))
+		sel.callSymbol(ir.rtSymbol(symbol))
+	end 'entry'
 	if keeps 'gives'
 		let result = sel.newTemp()
 		sel.copy(result, src: physOfNumber(internalResultOf(sel.arch)))
@@ -1372,6 +1382,22 @@ function emitCallRuntime(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 		sel.mir.writeBlock(done)
 	end 'none'
 end 'emitCallRuntime'
+
+// emitFailure is the panic of a checked element entry whose index is outside, where its failure, at in fn's strings, names
+// one (ir.callFailure): rt.panicAt with the site and the message, which never returns.
+function emitFailure(mutates sel Selector, fn ir.IrFunction, at ir.Index)
+	let site = sel.newTemp()
+	let siteWord = sel.newTemp()
+	stringInto(sel, text: fn.stringAt(at), bytes: site, word: siteWord)
+	let message = sel.newTemp()
+	let messageWord = sel.newTemp()
+	stringInto(sel, text: fn.stringAt(ir.failureMessage(at)), bytes: message, word: messageWord)
+	sel.addArg(site, float: false)
+	sel.addArg(siteWord, float: false)
+	sel.addArg(message, float: false)
+	sel.addArg(messageWord, float: false)
+	sel.callSymbol(ir.rtSymbol(ir.Rt.rtPanicAt))
+end 'emitFailure'
 
 // emitElemAddr is the address of an element of an array, after the bounds check, whose size the instruction says.
 function emitElemAddr(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)

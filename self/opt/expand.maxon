@@ -3,7 +3,8 @@
 // primitives in the IR"), so the optimizer, instruction selection and the register allocator see loads and no call. A
 // read of an element is the length, a bounds check of the index against it, and the read. The check fails to a block of
 // its own after the function's, which makes the call that was there and traps: called there, the entry traps with its own
-// message, as it always did. A proven call, whose index the checker or a check before it proved in range, is the read
+// message, as it always did. An entry that carries a try's panic (ir.callFailure) makes that panic there instead, from
+// strings of its own, so its block reads nothing of the function's and a check of a loop's constant index can leave it. A proven call, whose index the checker or a check before it proved in range, is the read
 // alone. The address of an element that only a loadat right after it reads is the element read itself.
 // Every other entry, and the call a trap block makes, stays a call.
 //
@@ -14,12 +15,14 @@
 
 // Expander is the state of the expansion, kept from one function to the next so that its arrays keep their capacity: how
 // many times each register is read, the operands of one operation, an empty list with the room of the last function's
-// instructions, which the next function's are written into, and the call each trap block makes.
+// instructions, which the next function's are written into, and the instructions of the trap blocks, each block's ending
+// where trapEnds says.
 export type Expander
 	var reads as Array with Count
 	var operands as ir.RegList
 	var held as ir.InstrList
 	var traps as ir.InstrList
+	var trapEnds as Array with Count
 	// The spans of f's instructions and of traps, of a function that keeps them: what an instruction expands to has its span.
 	var spans as ir.SpanList
 	var trapSpans as ir.SpanList
@@ -33,7 +36,7 @@ export type Expander
 	var pendingDst as ir.Reg
 
 	export static function new() returns Expander
-		return Expander{reads: Array.create(0), operands: ir.RegList.create(0), held: ir.InstrList.create(0), traps: ir.InstrList.create(0), spans: ir.SpanList.create(0), trapSpans: ir.SpanList.create(0), pending: false, pendingAt: 0, pendingSymbol: ir.Rt.rtArrayElem, pendingArgs: 0, pendingDst: ir.noReg}
+		return Expander{reads: Array.create(0), operands: ir.RegList.create(0), held: ir.InstrList.create(0), traps: ir.InstrList.create(0), trapEnds: Array.create(0), spans: ir.SpanList.create(0), trapSpans: ir.SpanList.create(0), pending: false, pendingAt: 0, pendingSymbol: ir.Rt.rtArrayElem, pendingArgs: 0, pendingDst: ir.noReg}
 	end 'new'
 
 	// expandFunction expands the calls of f and of the bodies of its closures and behaviours, and says whether there was one.
@@ -49,6 +52,7 @@ export type Expander
 		var old = exchange(f.instrs, value: exchange(held, value: ir.InstrList.create(0)))
 		f.instrs.reserve(old.count())
 		traps.clear()
+		trapEnds.clear()
 		spans.clear()
 		trapSpans.clear()
 		let own = f.blocks.count()
@@ -66,11 +70,16 @@ export type Expander
 		self.flush(f)
 		walk.finish(f, k: k, written: f.instrs.count())
 		held = old
-		for t in 0 upto traps.count() 'traps'
+		var from = 0 as Count
+		for t in 0 upto trapEnds.count() 'traps'
 			let first = f.instrs.count()
-			f.instrs.push(traps.get(t).clone())
-			if f.keepsSpans then spans.push(trapSpans[t])
+			let past = trapEnds.get(t)
+			for i in from upto past 'instrs'
+				f.instrs.push((try traps.get(i) otherwise panic("opt: a trap's instruction past the list")).clone())
+				if f.keepsSpans then spans.push(try trapSpans.get(i) otherwise panic("opt: a trap's span past the list"))
+			end 'instrs'
 			f.blocks.push(ir.Block.make(first, endAt: f.instrs.count(), params: f.blockParams.count(), paramCount: 0, term: ir.newTrap()))
+			from = past
 		end 'traps'
 		ir.takeSpans(f, laid: spans)
 		return true
@@ -113,8 +122,8 @@ export type Expander
 		if not ir.callRuntimeProven(x) 'check'
 			let length = f.newReg(ir.IrKind.kindScalar)
 			f.instrs.push(ir.newLength(length, src: src, of: of))
-			let fail = ir.blockOf(try own + traps.count() otherwise panic("opt: a function with more blocks than memory"))
-			traps.push(ir.newCallRuntime(ir.noReg, symbol: symbol, argsStart: x.a, argsCount: x.b, routine: ir.noRoutine, proven: false))
+			let fail = ir.blockOf(try own + trapEnds.count() otherwise panic("opt: a function with more blocks than memory"))
+			self.trapOf(f, x: x, symbol: symbol)
 			f.instrs.push(ir.newBounds(index, length: length, fail: fail))
 		end 'check'
 		if symbol != ir.Rt.rtArrayElem and symbol != ir.Rt.rtStrsElem and symbol != ir.Rt.rtBytesElem 'byte'
@@ -135,6 +144,25 @@ export type Expander
 		self.spanned(f, k: k)
 		return false
 	end 'expandOne'
+
+	// trapOf adds the trap block of the check of x, a call of the entry symbol: the call itself, whose entry traps, or the
+	// panic of the try it carries.
+	function trapOf(mutates self, mutates f ir.IrFunction, x ir.Instr, symbol ir.Rt)
+		let failure = ir.callFailure(f, x: x)
+		if failure == ir.noFailure 'entry'
+			traps.push(ir.newCallRuntime(ir.noReg, symbol: symbol, argsStart: x.a, argsCount: x.b, routine: ir.noRoutine, proven: false))
+		end 'entry' else 'panic'
+			let site = f.newReg(ir.IrKind.kindString)
+			traps.push(ir.newStr(site, text: failure, character: false))
+			let message = f.newReg(ir.IrKind.kindString)
+			traps.push(ir.newStr(message, text: ir.failureMessage(failure), character: false))
+			let start = ir.regOf(f.args.count())
+			f.args.push(site)
+			f.args.push(message)
+			traps.push(ir.newCallRuntime(ir.noReg, symbol: ir.Rt.rtPanicAt, argsStart: start, argsCount: ir.regOf(2), routine: ir.noRoutine, proven: false))
+		end 'panic'
+		trapEnds.push(traps.count())
+	end 'trapOf'
 
 	// fuse writes the address of an element that waits, read by next where next is the load of it, and says whether it was.
 	function fuse(mutates self, mutates f ir.IrFunction, next ir.Instr) returns bool

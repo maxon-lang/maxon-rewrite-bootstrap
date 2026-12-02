@@ -643,6 +643,7 @@ export type Unroller
 			f.args.push(ir.renamedReg(at.names, r: f.args[sum(start, b: i)]))
 		end 'args'
 		f.keepFloats(placed, mask: f.floatsAt(start))
+		if count > 0 then f.keepFailure(placed, text: f.failureAt(start))
 		ir.movePool(x, by: try placed - start otherwise panic("opt: a range of args past the pool"))
 	end 'copyPool'
 

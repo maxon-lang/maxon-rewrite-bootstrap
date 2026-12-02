@@ -46,6 +46,7 @@ const (
 	KCases        = kCases
 	KTable        = kTable
 	KFloats       = kFloats
+	KFailure      = kFailure
 	KEdgeArgs     = kEdgeArgs
 	KMoreEdgeArgs = kMoreEdgeArgs
 

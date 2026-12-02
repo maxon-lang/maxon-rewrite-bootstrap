@@ -156,9 +156,12 @@ export type TryHandler
 	export var pending as Count
 	// binding is the slot of the error that the handler names, or noSlot.
 	export var binding as Index
+	// panics is the panic of a try whose 'otherwise' is a panic with a constant message, which a checked element entry it
+	// covers makes itself where its index is outside (failingAccess), or 0.
+	export var panics as ast.NodeID
 
 	export static function make(propagates bool, target BlockID, depth Count, mark Count, pending Count, binding Index) returns TryHandler
-		return TryHandler{propagates: propagates, target: target, depth: depth, mark: mark, pending: pending, binding: binding}
+		return TryHandler{propagates: propagates, target: target, depth: depth, mark: mark, pending: pending, binding: binding, panics: 0 as ast.NodeID}
 	end 'make'
 end 'TryHandler'
 
@@ -301,9 +304,11 @@ export type Lowerer
 	// mergeConds are, for each conditional of collections lowered so far, whose let a use may build again as another type
 	// (check/refits.maxon), its node followed by the slot that holds the condition it took (refitMerge).
 	export var mergeConds as Array with Count
+	// failing is the failure that the next checked element entry carries (failingAccess), noFailure for none.
+	export var failing as Index
 
 	export static function new(consumes instances InstanceSet) returns Lowerer
-		return Lowerer{module: 0 as diag.ModuleID, mi: 0 as Count, fnModule: 0 as diag.ModuleID, fn: ast.noFunc, origin: ast.noFunc, b: Builder.new(), instances: instances, bindParams: ast.TypeIDList.create(0), bindArgs: ast.TypeIDList.create(0), bindWitnesses: ast.WitnessList.create(0), jumps: JumpFrameList.create(0), cur: 0 as BlockID, scopes: ScopeList.create(0), ownerSlots: OwnerSlotList.create(0), selfOwner: noSlot, lentElements: 0, args: RegList.create(0), handlers: HandlerList.create(0), pending: PendingList.create(0), operators: OperatorFrameList.create(0), writeBacks: WriteBackList.create(0), parallelSlots: SlotLoopList.create(0), slotWords: Array.create(0), slotAreas: Array.create(0), resultWords: 0, chunk: ChunkState.none(), wipes: WipeList.create(0), mergeConds: Array.create(0)}
+		return Lowerer{module: 0 as diag.ModuleID, mi: 0 as Count, fnModule: 0 as diag.ModuleID, fn: ast.noFunc, origin: ast.noFunc, b: Builder.new(), instances: instances, bindParams: ast.TypeIDList.create(0), bindArgs: ast.TypeIDList.create(0), bindWitnesses: ast.WitnessList.create(0), jumps: JumpFrameList.create(0), cur: 0 as BlockID, scopes: ScopeList.create(0), ownerSlots: OwnerSlotList.create(0), selfOwner: noSlot, lentElements: 0, args: RegList.create(0), handlers: HandlerList.create(0), pending: PendingList.create(0), operators: OperatorFrameList.create(0), writeBacks: WriteBackList.create(0), parallelSlots: SlotLoopList.create(0), slotWords: Array.create(0), slotAreas: Array.create(0), resultWords: 0, chunk: ChunkState.none(), wipes: WipeList.create(0), mergeConds: Array.create(0), failing: noFailure}
 	end 'new'
 end 'Lowerer'
 

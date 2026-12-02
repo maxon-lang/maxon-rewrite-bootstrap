@@ -188,18 +188,22 @@ end 'emitStringConst'
 // literal of few enough bytes, a String's or a Character's, is the two words that hold them (runtime/inline.maxon), loaded
 // from a constant of their own: an address and two loads where the moves of the words would take up to eight instructions.
 function emitStr(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
-	if holdsInline(ir.strText(fn, x: ins)) 'inline'
-		let text = ir.strText(fn, x: ins)
+	stringInto(sel, text: ir.strText(fn, x: ins), bytes: vregOf(ins.dst), word: sel.secondOf(ins.dst))
+end 'emitStr'
+
+// stringInto puts the literal text in the two registers of a String, bytes and word, as emitStr gives a literal.
+function stringInto(mutates sel Selector, text String, bytes MReg, word MReg)
+	if holdsInline(text) 'inline'
 		let first = ir.bitsOfWord(inlineTextWord(text, from: 0 as Count, count: wordBytes) as ir.Word)
 		let second = ir.bitsOfWord(inlineStringWord(text) as ir.Word)
 		let offset = sel.u.data.inlineOffset(text, first: first, second: second)
-		sel.loadDataWords(vregOf(ins.dst), high: sel.secondOf(ins.dst), offset: offset)
+		sel.loadDataWords(bytes, high: word, offset: offset)
 		return
 	end 'inline'
-	let refers = sel.textRef(fn, ins: ins)
-	sel.referAddressInto(vregOf(ins.dst), refers: refers)
-	sel.constantInto(sel.secondOf(ins.dst), value: literalWord(ir.strText(fn, x: ins)))
-end 'emitStr'
+	let refers = sel.textRef(text)
+	sel.referAddressInto(bytes, refers: refers)
+	sel.constantInto(word, value: literalWord(text))
+end 'stringInto'
 
 // emitStringView is a view of a String's bytes, rt.str.view's (text, from, length) with its bounds checked before: the
 // address of the byte at from, and a word of the length, the text's ASCII bit and the view bit, which owns no bytes. It

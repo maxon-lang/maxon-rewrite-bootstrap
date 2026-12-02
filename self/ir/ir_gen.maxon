@@ -7046,6 +7046,7 @@ export function instrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, f
 			text = "{text} routine {funcSymbol(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: callRuntimeRoutine(f, x: x).unwrap())}"
 		end 'routine'
 		if callRuntimeProven(x) then text = "{text} proven"
+		if callFailure(f, x: x) != noFailure then text = "{text} fails {failureText(f, at: callFailure(f, x: x))}"
 		return text
 	end 'opCallRuntime'
 	if x.op == Opcode.opWhen 'opWhen'

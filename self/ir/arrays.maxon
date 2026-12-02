@@ -574,7 +574,7 @@ end 'swapForms'
 // inside the array (not checked). A byte is written by its entry either way.
 function arrayWrite(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg, v Reg, checked bool)
 	match elementWay(p, ms: ms, box: box) 'way'
-		heldPacked then entryVoid(l, p: p, site: box.site, symbol: Rt.rtBytesSet, args: argsOf3(arr, b: index, c: v))
+		heldPacked then byteWrite(l, p: p, box: box, arr: arr, index: index, v: v)
 		heldInline(words) then writeWords(l, p: p, ms: ms, box: box, arr: arr, index: index, v: v, words: words, checked: checked)
 		heldString or
 		heldWord or
@@ -582,6 +582,15 @@ function arrayWrite(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		heldAddress(_) panic("ir: an element held as the address of words elsewhere")
 	end 'way'
 end 'arrayWrite'
+
+// byteWrite writes the byte v to the element at index of an array of bytes, by its entry, which checks the index and
+// carries a try's panic where one waits (takeFailure).
+function byteWrite(mutates l Lowerer, p ast.Project, box ArrayBox, arr Reg, index Reg, v Reg)
+	noteEntry(l, site: box.site, symbol: Rt.rtBytesSet)
+	let instr = l.b.callRuntime(noReg, symbol: Rt.rtBytesSet, args: argsOf3(arr, b: index, c: v), routine: ast.noFunc, proven: false)
+	takeFailure(l, call: instr)
+	emit(l, i: instr)
+end 'byteWrite'
 
 // writeForm writes the word or String v to the element at index, dropping the one it replaces.
 function writeForm(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, box ArrayBox, arr Reg, index Reg, v Reg, checked bool)

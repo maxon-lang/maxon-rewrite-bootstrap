@@ -384,10 +384,13 @@ function provenOutside(mutates vm Vm, what String, index Count, count Count) ret
 	return violation(vm, kind: provenAccess, message: "{what} at index {index}, count {count}: the access has no check, and the checker's proof that the index is in range is wrong")
 end 'provenOutside'
 
-// outsideAccess is what an entry that reads or moves out an element does at an index past the end: the violation of a
-// proof that is wrong, for a call the checker proved (ir.callRuntimeProven), and the entry's trap otherwise.
-function outsideAccess(mutates vm Vm, x ir.Instr, what String, index Count, count Count) returns Halt
+// outsideAccess is what an entry that reads, writes or moves out an element does at an index past the end: the violation
+// of a proof that is wrong, for a call the checker proved (ir.callRuntimeProven), the panic of the try that the call
+// carries (ir.callFailure), and the entry's trap otherwise.
+function outsideAccess(mutates vm Vm, f ir.IrFunction, x ir.Instr, what String, index Count, count Count) returns Halt
 	if ir.callRuntimeProven(x) then return provenOutside(vm, what: what, index: index, count: count)
+	let failure = ir.callFailure(f, x: x)
+	if failure != ir.noFailure then return trapAt(vm, location: f.stringAt(failure), message: f.stringAt(ir.failureMessage(failure)))
 	return trap(vm, message: indexOutOfRangeMessage)
 end 'outsideAccess'
 
@@ -517,7 +520,8 @@ function entryArrayElem(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "an element address")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
-	if i >= vm.h.elements[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
+	let n = vm.h.elements[data].count()
+	if i >= n then throw outsideAccess(vm, f: f, x: x, what: "an element address", index: i, count: n)
 	raceStructure(vm, o: a, write: false)
 	let element = vm.h.elements[data][i]
 	giveAddress(vm, x: x, c: element)
@@ -538,7 +542,7 @@ function entryArrayRemove(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
 	if i >= vm.h.elements[data].count() 'outside'
-		throw outsideAccess(vm, x: x, what: "a remove", index: i, count: vm.h.elements[data].count())
+		throw outsideAccess(vm, f: f, x: x, what: "a remove", index: i, count: vm.h.elements[data].count())
 	end 'outside'
 	try restructure(vm, o: a)
 	let e = try vm.h.elements[data].remove(i) otherwise panic("interp: an element that was there is gone")
@@ -550,7 +554,7 @@ end 'entryArrayRemove'
 function entryArrayPop(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let a = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindArray, what: "a pop")
 	let data = vm.h.oData[a]
-	if vm.h.elements[data].count() == 0 then throw outsideAccess(vm, x: x, what: "a pop", index: 0, count: 0)
+	if vm.h.elements[data].count() == 0 then throw outsideAccess(vm, f: f, x: x, what: "a pop", index: 0, count: 0)
 	try restructure(vm, o: a)
 	let e = try vm.h.elements[data].pop() otherwise panic("interp: an element that was there is gone")
 	try moveOutOfCollection(vm, x: x, c: e, what: "the pop")
@@ -612,7 +616,7 @@ function entryRecsElem(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[a]
 	if i >= vm.h.elements[data].count() 'outside'
-		throw outsideAccess(vm, x: x, what: "an element address", index: i, count: vm.h.elements[data].count())
+		throw outsideAccess(vm, f: f, x: x, what: "an element address", index: i, count: vm.h.elements[data].count())
 	end 'outside'
 	raceStructure(vm, o: a, write: false)
 	let element = vm.h.elements[data][i]
@@ -781,14 +785,16 @@ function entryBytesGet(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a byte read")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[b]
-	if i >= vm.h.buffers[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
+	let n = vm.h.buffers[data].count()
+	if i >= n then throw outsideAccess(vm, f: f, x: x, what: "a byte read", index: i, count: n)
 	giveNum(vm, x: x, n: vm.h.buffers[data][i] as ir.Word)
 end 'entryBytesGet'
 
 function entryBytesElem(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a byte address")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
-	if i >= vm.h.buffers[vm.h.oData[b]].count() then throw trap(vm, message: indexOutOfRangeMessage)
+	let n = vm.h.buffers[vm.h.oData[b]].count()
+	if i >= n then throw outsideAccess(vm, f: f, x: x, what: "a byte address", index: i, count: n)
 	let c = byteCell(vm, b: b, i: i)
 	giveAddress(vm, x: x, c: c)
 end 'entryBytesElem'
@@ -802,7 +808,8 @@ function entryBytesSet(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let b = try collection(vm, o: argRef(vm, f: f, x: x, i: 0), kind: kindBytes, what: "a byte write")
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[b]
-	if i >= vm.h.buffers[data].count() then throw trap(vm, message: indexOutOfRangeMessage)
+	let n = vm.h.buffers[data].count()
+	if i >= n then throw outsideAccess(vm, f: f, x: x, what: "a byte write", index: i, count: n)
 	try restructure(vm, o: b)
 	storeBufferByte(vm, data: data, at: i, value: lowByte(argNum(vm, f: f, x: x, i: 2)))
 end 'entryBytesSet'
@@ -843,7 +850,7 @@ function entryBytesRemove(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Hal
 	let i = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let data = vm.h.oData[b]
 	if i >= vm.h.buffers[data].count() 'outside'
-		throw outsideAccess(vm, x: x, what: "a byte remove", index: i, count: vm.h.buffers[data].count())
+		throw outsideAccess(vm, f: f, x: x, what: "a byte remove", index: i, count: vm.h.buffers[data].count())
 	end 'outside'
 	try restructure(vm, o: b)
 	let removed = try vm.h.buffers[data].remove(i) otherwise panic("interp: a byte that was there is gone")

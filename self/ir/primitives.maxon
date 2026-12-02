@@ -27,6 +27,7 @@ function accessEntry(mutates l Lowerer, p ast.Project, site diag.Site, symbol Rt
 	let d = newReg(l, kind: resultKind(symbol, kind: kind))
 	noteEntry(l, site: site, symbol: symbol)
 	let instr = l.b.callRuntime(d, symbol: symbol, args: args, routine: ast.noFunc, proven: not checked)
+	if checked then takeFailure(l, call: instr)
 	emit(l, i: instr)
 	return d
 end 'accessEntry'
@@ -509,8 +510,15 @@ function lendsElementPlace(l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 end 'lendsElementPlace'
 
 // elementLendAt lends the element at an index: its place or its value, as provenLendAt does. Past the end it fails with
-// indexOutOfBounds, and at an empty slot of a slot array with emptySlot, as maxon's get does, before any place is lent.
+// indexOutOfBounds, and at an empty slot of a slot array with emptySlot, as maxon's get does, before any place is lent. Where
+// the failure is a try's constant panic, the access is the checked entry that a subscript makes, carrying the panic.
 function elementLendAt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, box ArrayBox, arr Reg, index Reg) returns Reg
+	if not slotsMayBeEmpty(p, ms: ms, box: box) and failingAccess(l, p: p) 'failing'
+		let places = lendsElementPlace(l, p: p, ms: ms, c: c)
+		let lent = arrayLend(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: true) if places else arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: true, read: SlotRead.slotLent)
+		tookFailure(l)
+		return lent
+	end 'failing'
 	if not lendsElementPlace(l, p: p, ms: ms, c: c) then return arrayLendAt(l, p: p, ms: ms, box: box, arr: arr, index: index)
 	arrayInBounds(l, p: p, ms: ms, box: box, arr: arr, index: index)
 	if slotsMayBeEmpty(p, ms: ms, box: box) then _ = arrayRead(l, p: p, ms: ms, box: box, arr: arr, index: index, checked: false, read: SlotRead.slotFailing)
@@ -589,6 +597,11 @@ end 'lowerManagedByteAt'
 // given, as maxon's set does.
 function lowerArraySet(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
+	if not slotsMayBeEmpty(p, ms: ms, box: a) and failingAccess(l, p: p) 'failing'
+		arrayWrite(l, p: p, ms: ms, box: a, arr: recv, index: args[0], v: args[1], checked: true)
+		tookFailure(l)
+		return konst(l, value: 0 as Word)
+	end 'failing'
 	let ok = arrayBoundsBegin(l, p: p, ms: ms, box: a, arr: recv, index: args[0])
 	dropValue(l, p: p, ms: ms, v: args[1], t: arrayElem(p, ms: ms, box: a))
 	failUnlessEnd(l, p: p, ms: ms, errorCase: ast.errorIndexOutOfBounds, ok: ok)

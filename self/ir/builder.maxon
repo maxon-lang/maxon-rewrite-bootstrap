@@ -170,6 +170,15 @@ export type Builder
 		return newStr(dst, text: indexOf(n), character: false)
 	end 'str'
 
+	// failure puts the site and then the message of a checked element entry's panic in the strings, and gives the index
+	// of the site, the failure the entry carries.
+	export function failure(mutates self, consumes site String, consumes message String) returns Index
+		let n = f.strings.count()
+		f.strings.push(site)
+		f.strings.push(message)
+		return indexOf(n)
+	end 'failure'
+
 	// character is a Str of a character literal's text (runtime/characters.maxon).
 	export function character(mutates self, dst Reg, consumes text String) returns Instr
 		let n = f.strings.count()

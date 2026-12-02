@@ -55,6 +55,10 @@ export function relocationInto(mutates dest IrFunction, from IrFunction, consume
 	for i in 0 upto from.strings.count() 'strings'
 		dest.strings.push(from.strings.get(i).clone())
 	end 'strings'
+	// The failures go where their entries' arguments went, naming the strings where those went.
+	for i in 0 upto from.failStarts.count() 'failures'
+		dest.keepFailure(try args + from.failStarts.get(i) otherwise panic("ir: a call's arguments moved past memory"), text: shiftedIndex(try from.failTexts.get(i) otherwise panic("ir: a failure past the pool"), by: strings))
+	end 'failures'
 	let types = dest.types.count()
 	dest.types.append(from.types.clone())
 	let callees = dest.callees.count()
@@ -107,6 +111,7 @@ export function renamedCopy(mutates f IrFunction, consumes x Instr, names RegLis
 			f.args.push(r)
 		end 'args'
 		f.keepFloats(at, mask: f.floatsAt(start))
+		if count > 0 then f.keepFailure(at, text: f.failureAt(start))
 		movePool(y, by: try at - start otherwise panic("ir: a range of args past the pool"))
 	end 'pooled'
 	renameInstrReads(y, args: f.args, names: names)

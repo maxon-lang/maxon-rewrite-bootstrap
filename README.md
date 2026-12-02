@@ -2799,7 +2799,18 @@ runtime each implement the entries. The element is always visible in the call:
   other entry stays a call: growth, insertion, removal, the byte write, lists. Where an index is proved
   (inside a `FixedArray` by the checker, or by the test of a `try` around `get` and `set`), lowering writes the entry's call
   `proven` (`runtime rt.array.elem(%a, %i) proven`), which the expansion makes the access alone, with no `length` or
-  `bounds`: lowering writes calls only, so the source form holds every call the expansion takes out. The interpreter runs the expanded form (the driver expands the IR it keeps for it, as
+  `bounds`: lowering writes calls only, so the source form holds every call the expansion takes out. A `get`, `set`, `first`
+  or `last` of an array (of words, Strings, records held in place or bytes, not of a slot array) whose `try` has a panic with a
+  constant message as its `otherwise`, the accessor of a table's `return try foos.get(at) otherwise panic("Owner.foos: ...")`,
+  is the checked entry that a subscript makes, carrying the panic: `runtime rt.recs.elem(%a, %i, %n) fails "Owner.foos: ..."
+  at file.maxon:12`. The failure is no field of the instruction but the function's failure pool (`IrFunction.failStarts`,
+  `failTexts`), which holds the strings of the site and the message by where the call's arguments start, as the float pool
+  holds a call's float signature, and moves with the arguments when inlining copies the call. The access is then the
+  subscript's operations, which the expansion and the range analysis treat as a subscript's, and no length, compare, branch
+  and cold block of its own; where the index is outside, the expansion's trap block (`str`, `str`, `rt.panicAt`, reading
+  nothing of the function's, so the check of a loop's constant index still leaves the loop), the backend's slow path and
+  the interpreter's entry make `rt.panicAt` with the site and the message, as the `try` would have, instead of the entry's
+  trap. The site is the panic's own line, also in a copy of the accessor. The interpreter runs the expanded form (the driver expands the IR it keeps for it, as
   lowered), each operation on its model of the collection: a `bounds` by the IR's own meaning (`ir.evalBounds`), as the fold
   decides one whose operands are constants, and an element by the cell its entry's address would name, so its checks of a
   stale or freed box and of a borrow a call is still waiting to use (`elemaddr` and `elem` open a window as `loadat` does)

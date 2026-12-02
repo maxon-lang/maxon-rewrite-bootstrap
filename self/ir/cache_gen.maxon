@@ -204,6 +204,27 @@ function loadArrayOfFloatMask(mutates r table.CacheReader) returns Array with Fl
 	return a
 end 'loadArrayOfFloatMask'
 
+function storeArrayOfIndex(mutates w table.CacheWriter, v Array with Index)
+	w.word64(v.count() as Word64)
+	for item in v 'items'
+		w.word64(item as Word64)
+	end 'items'
+end 'storeArrayOfIndex'
+
+function loadArrayOfIndex(mutates r table.CacheReader) returns Array with Index
+	let n = r.items()
+	var a as Array with Index
+	a = Array.create(0)
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(try (r.int64At(at, offset: 0) as Index) otherwise panic("cache: a stored Index is out of its range"))
+	end 'items'
+	return a
+end 'loadArrayOfIndex'
+
 function storeArrayOfInstr(mutates w table.CacheWriter, v Array with Instr)
 	w.word64(v.count() as Word64)
 	for item in v 'items'
@@ -597,6 +618,8 @@ export function storeIrFunction(mutates w table.CacheWriter, v IrFunction)
 	w.flag(v.stringResult)
 	storeArrayOfCount(w, v: v.floatStarts)
 	storeArrayOfFloatMask(w, v: v.floatMasks)
+	storeArrayOfCount(w, v: v.failStarts)
+	storeArrayOfIndex(w, v: v.failTexts)
 	w.flag(v.keepsSpans)
 	storeArrayOfWord(w, v: v.spans)
 	storeArrayOfDebugEntry(w, v: v.debug)
@@ -639,11 +662,13 @@ extension IrFunction
 		let theStringResult = r.flag()
 		let theFloatStarts = loadArrayOfCount(r)
 		let theFloatMasks = loadArrayOfFloatMask(r)
+		let theFailStarts = loadArrayOfCount(r)
+		let theFailTexts = loadArrayOfIndex(r)
 		let theKeepsSpans = r.flag()
 		let theSpans = loadArrayOfWord(r)
 		let theDebug = loadArrayOfDebugEntry(r)
 		let theLengthened = loadArrayOfBool(r)
-		return IrFunction{decl: theDecl, name: theName, paramCount: theParamCount, slots: theSlots, regs: theRegs, frameBoxes: theFrameBoxes, instrs: theInstrs, blocks: theBlocks, args: theArgs, blockParams: theBlockParams, types: theTypes, callees: theCallees, strings: theStrings, cases: theCases, tables: theTables, datums: theDatums, refusals: theRefusals, lazyRegions: theLazyRegions, usesArrays: theUsesArrays, usesBytes: theUsesBytes, usesOs: theUsesOs, bodies: theBodies, captureTypes: theCaptureTypes, captureOwned: theCaptureOwned, serviceType: theServiceType, linkReplaced: theLinkReplaced, level: theLevel, lendsResult: theLendsResult, floatParams: theFloatParams, floatResult: theFloatResult, stringParams: theStringParams, stringResult: theStringResult, floatStarts: theFloatStarts, floatMasks: theFloatMasks, keepsSpans: theKeepsSpans, spans: theSpans, debug: theDebug, lengthened: theLengthened}
+		return IrFunction{decl: theDecl, name: theName, paramCount: theParamCount, slots: theSlots, regs: theRegs, frameBoxes: theFrameBoxes, instrs: theInstrs, blocks: theBlocks, args: theArgs, blockParams: theBlockParams, types: theTypes, callees: theCallees, strings: theStrings, cases: theCases, tables: theTables, datums: theDatums, refusals: theRefusals, lazyRegions: theLazyRegions, usesArrays: theUsesArrays, usesBytes: theUsesBytes, usesOs: theUsesOs, bodies: theBodies, captureTypes: theCaptureTypes, captureOwned: theCaptureOwned, serviceType: theServiceType, linkReplaced: theLinkReplaced, level: theLevel, lendsResult: theLendsResult, floatParams: theFloatParams, floatResult: theFloatResult, stringParams: theStringParams, stringResult: theStringResult, floatStarts: theFloatStarts, floatMasks: theFloatMasks, failStarts: theFailStarts, failTexts: theFailTexts, keepsSpans: theKeepsSpans, spans: theSpans, debug: theDebug, lengthened: theLengthened}
 	end 'cacheLoad'
 end 'IrFunction'
 

@@ -1,11 +1,18 @@
 // enterTry starts a try whose failures go to target, naming the error in the slot binding (noSlot for none).
 export function enterTry(mutates l Lowerer, target BlockID, binding Index) returns TryHandler
+	return enterPanickingTry(l, target: target, binding: binding, panics: 0 as ast.NodeID)
+end 'enterTry'
+
+// enterPanickingTry is enterTry of a try whose 'otherwise' is the panic panics, with a constant message, or 0
+// (TryHandler.panics).
+function enterPanickingTry(mutates l Lowerer, target BlockID, binding Index, panics ast.NodeID) returns TryHandler
 	let depth = l.scopes.count()
 	let mark = l.scopes[pred(depth)].drops.count()
-	let h = TryHandler.make(false, target: target, depth: depth, mark: mark, pending: l.pending.count(), binding: binding)
+	var h = TryHandler.make(false, target: target, depth: depth, mark: mark, pending: l.pending.count(), binding: binding)
+	h.panics = panics
 	l.handlers.push(h.clone())
 	return h
-end 'enterTry'
+end 'enterPanickingTry'
 
 // enterPropagating starts a try that passes its failures to the caller, and gives whether it added a handler: inside
 // another try, its failures go to that one's.
@@ -344,12 +351,57 @@ function lowerThroughAs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 		return v
 	end 'propagates'
 	let exit = l.b.newBlock()
-	let h = enterTry(l, target: exit, binding: tryBindingSlot(l, p: p, node: t))
+	let h = enterPanickingTry(l, target: exit, binding: tryBindingSlot(l, p: p, node: t), panics: constantPanic(l, p: p, t: t))
 	let v = coveredBy(l, p: p, ms: ms, t: t, place: place)
 	leaveTry(l)
 	lowerTryExit(l, p: p, ms: ms, t: t, h: h, exit: exit)
 	return v
 end 'lowerThroughAs'
+
+// constantPanic is the panic of the try t where its 'otherwise' is a panic whose message is a literal with no
+// interpolation, which a checked element entry can carry (failingAccess), or 0.
+function constantPanic(l Lowerer, p ast.Project, t ast.NodeID) returns ast.NodeID
+	let m = loweredModule(l, p: p)
+	if not ast.panicsOnFailure(m.tree, e: t) then return 0 as ast.NodeID
+	let panics = ast.tryFallback(m.tree, e: t)
+	let message = ast.panicExprMessage(m.tree, id: panics)
+	if m.tree.kindOf(message) != ast.NodeKind.strLit or not m.tree.strIsPlain(ast.strLitPartsRef(m.tree, id: message)) then return 0 as ast.NodeID
+	return panics
+end 'constantPanic'
+
+// failingAccess is whether the access being lowered goes to the innermost try where its index is outside, and that try's
+// 'otherwise' is a panic with a constant message: then the access is the checked element entry, as a subscript's is, which
+// carries the panic (IrFunction.failStarts) and makes it itself where the index is outside, so its check is the entry's
+// own, expanded late, and the try's handler is not reached from it. The next checked entry lowered takes the failure
+// (takeFailure).
+function failingAccess(mutates l Lowerer, p ast.Project) returns bool
+	let n = l.handlers.count()
+	if n == 0 then return false
+	let panics = (try l.handlers.get(pred(n)) otherwise panic("lower: a try past the handlers")).panics
+	if panics == 0 then return false
+	let m = loweredModule(l, p: p)
+	let message = ast.panicExprMessage(m.tree, id: panics)
+	let site = ast.panicLocation(m, offset: m.tree.startOf(panics))
+	l.failing = l.b.failure(site, message: plainText(l, p: p, e: message))
+	return true
+end 'failingAccess'
+
+// loweredModule is the module whose source is being lowered.
+function loweredModule(l Lowerer, p ast.Project) returns borrowed ast.Module
+	return try p.modules.get(l.mi) otherwise panic("lower: the module being lowered is not the project's")
+end 'loweredModule'
+
+// takeFailure gives the entry whose call was just emitted the failure that failingAccess set, if one waits.
+function takeFailure(mutates l Lowerer, call Instr)
+	if l.failing == noFailure then return
+	l.b.f.keepFailure(callRuntimeArgsStart(call), text: l.failing)
+	l.failing = noFailure
+end 'takeFailure'
+
+// tookFailure holds that the access failingAccess was for carried its failure.
+function tookFailure(l Lowerer)
+	if l.failing != noFailure then panic("lower: an access that carries a try's panic made no checked entry")
+end 'tookFailure'
 
 // appendSliceThrough lowers an append whose argument is the try t of a slice made for it alone (fusableSlice): the slice's
 // bounds checked as its own are, with a failure going where the try sends it, and then the span appended to arr straight

@@ -51,6 +51,14 @@ func maxonHas(o op, x operand) string { return lowerFirst(o.Name) + "Has" + x.Na
 // floatsReader is the function of self/ir that reads a call's float signature out of its function's float pool.
 const floatsReader = "callFloats"
 
+// failureReader is the function of self/ir that reads the failure of a checked element entry out of its function's
+// failure pool.
+const failureReader = "callFailure"
+
+// pooled is whether an operand is no field of the record but held by its function's pool by where its list of registers
+// starts.
+func pooled(x operand) bool { return x.Kind == kFloats || x.Kind == kFailure }
+
 // maxonFieldType is the Maxon type of a field of a record.
 var maxonFieldType = map[field]string{
 	fDst: "Reg", fA: "Reg", fB: "Reg", fC: "Index", fImm: "Word", fSub: "Byte", fFlags: "Byte",
@@ -308,8 +316,8 @@ func maxonParams(x operand) []string {
 		return []string{n + "First Index", n + "Count Index"}
 	case kText, kType, kCallee, kRoutine, kTable:
 		return []string{n + " Index"}
-	case kFloats:
-		// The builder puts it in the function's float pool, which no record holds.
+	case kFloats, kFailure:
+		// The builder puts it in the function's pool, which no record holds.
 		return nil
 	}
 	return []string{n + " " + maxonType(x)}
@@ -345,7 +353,7 @@ func maxonSets(w *writer, o op, x operand) {
 		}
 	case kErrorReg:
 		w.p("\tif %s != noReg '%s'\n\t\tr.flags = r.flags or %s\n\t\tr.%s = %s as Word\n\tend '%s'\n", n, n, maxonFlag(x.Flag), x.Field, n, n)
-	case kFloats:
+	case kFloats, kFailure:
 	default:
 		fail("operand %s has no Maxon constructor", x.Name)
 	}
@@ -416,8 +424,8 @@ func emitMaxonGetters(w *writer) {
 					g, lowerFirst(x.Name), article(o.Name), o.Name, g, v, rec, maxonKindCheck(o, g+"Count"), toCount(count, what), g)
 				continue
 			}
-			if x.Kind == kFloats {
-				// One reader for every call reads the float pool (floatsReader).
+			if pooled(x) {
+				// One reader reads each pool (floatsReader, failureReader).
 				continue
 			}
 			g := maxonGetter(o, x)
@@ -632,6 +640,9 @@ func maxonPrintOp(w *writer, o op) {
 		case x.Kind == kFloats:
 			flush()
 			w.p("\t\tif %s(f, %s: %s) != 0 '%s'\n\t\t\ttext = \"{text}%s{floatsText(%s(f, %s: %s))}\"\n\t\tend '%s'\n", floatsReader, v, v, lowerFirst(x.Name), x.Text, floatsReader, v, v, lowerFirst(x.Name))
+		case x.Kind == kFailure:
+			flush()
+			w.p("\t\tif %s(f, %s: %s) != noFailure '%s'\n\t\t\ttext = \"{text}%s{failureText(f, at: %s(f, %s: %s))}\"\n\t\tend '%s'\n", failureReader, v, v, lowerFirst(x.Name), x.Text, failureReader, v, v, lowerFirst(x.Name))
 		case x.Kind == kFlag:
 			flush()
 			w.p("\t\tif %s(%s) '%s'\n\t\t\ttext = \"{text}%s\"\n\t\tend '%s'\n", maxonGetter(o, x), v, lowerFirst(x.Name), x.Text, lowerFirst(x.Name))
@@ -819,8 +830,8 @@ func emitMaxonRelocations(w *writer) {
 					present(fmt.Sprintf("\t\t%s = relocatedBlock(at.blocks, b: %s as BlockID) as Index\n", fld, fld))
 				case kErrorReg:
 					present(fmt.Sprintf("\t\t%s = renamedReg(at.names, r: %s) as Word\n", fld, maxonRead(o, x)))
-				// The float pool moves with the arguments' pool (relocationInto).
-				case kMoreRegs, kMoreEdgeArgs, kInt, kWord, kSymbol, kEnum, kFlag, kFloats:
+				// The float and failure pools move with the arguments' pool (relocationInto).
+				case kMoreRegs, kMoreEdgeArgs, kInt, kWord, kSymbol, kEnum, kFlag, kFloats, kFailure:
 				default:
 					fail("operand %s of %s has no relocation", x.Name, o.Name)
 				}
