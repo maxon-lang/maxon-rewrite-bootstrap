@@ -381,7 +381,7 @@ function visitSites(p ast.Project, mutates ms ast.ModuleState, module diag.Modul
 		let boxedTy = ast.substituteType(ms.types, reads: p.types, t: boxedSource(p, ms: ms, module: module, node: site), params: bindParams, args: bindArgs)
 		if boxed != ast.noType and not standsForInterface(p, ms: ms, t: boxedTy) 'box'
 			requireBoxCrossing(p, ms: ms, module: module, site: site, iface: boxed, written: boxedSource(p, ms: ms, module: module, node: site), t: boxedTy, errs: errs)
-			if not requireFrozenLent(p, ms: ms, module: module, site: site, iface: boxed, bindParams: bindParams, bindArgs: bindArgs, errs: errs) then return false
+			if not requireFrozenHeld(p, ms: ms, module: module, site: site, iface: boxed, bindParams: bindParams, bindArgs: bindArgs, errs: errs) then return false
 			if not noteTable(p, ms: ms, module: module, site: site, iface: boxed, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, found: found, errs: errs) 'deepTable'
 				return false
 			end 'deepTable'
@@ -541,23 +541,32 @@ function runsFunction(kind ast.CallKind) returns bool
 	end 'k'
 end 'runsFunction'
 
-// requireFrozenLent refuses a frozen value that an instance of generic code puts in an interface value that owns it, where
-// its type parameter stands for a frozen value: the box would share the frozen value, which only a let parameter that is lent
-// its contents does here (check.boxInto). It is false after it refused one.
-function requireFrozenLent(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, iface ast.TypeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList) returns bool
+// requireFrozenHeld refuses a frozen value that an instance of generic code puts in an interface value that owns it, where
+// its type parameter stands for a frozen value, as check.frozenHoldable does where the type is known: the box holds the
+// frozen value and its table runs each requirement on the contents, so every requirement must read its receiver, and a
+// frozen String is not held. It is false after it refused one.
+function requireFrozenHeld(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, iface ast.TypeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, mutates errs diag.ErrorList) returns bool
 	let applied = ast.substituteType(ms.types, reads: p.types, t: exprType(p, module: module, node: site), params: bindParams, args: bindArgs)
 	if ast.typeKind(ms.types, reads: p.types, t: applied) != ast.TypeKind.builtinFrozen or not isConsumed(p, module: module, node: site) then return true
 	let wanted = ast.substituteType(ms.types, reads: p.types, t: iface, params: bindParams, args: bindArgs)
 	let ifaceName = ast.typeName(ms.types, reads: p.types, t: wanted)
-	pushInstanceError(p, module: module, site: site, code: diag.errUnsupportedFeature, message: "Unsupported: a frozen value put in a '{ifaceName}' value that owns it, which would share the frozen value through its table: lend it to a let parameter of '{ifaceName}', which reads its contents, or put an owned copy in it: 'thaw(...)'", errs: errs)
+	if ast.typeKind(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: applied)) == ast.TypeKind.primString 'string'
+		pushInstanceError(p, module: module, site: site, code: diag.errUnsupportedFeature, message: ast.frozenStringBoxText(ifaceName), errs: errs)
+		return false
+	end 'string'
+	let writer = ast.writingRequirement(ms.funcs, funcReads: p.funcs, tt: ms.types, reads: p.types, iface: wanted)
+	if writer == ast.noFunc then return true
+	let method = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: writer).name.clone()
+	let conv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: writer).selfConv.keyword()
+	pushInstanceError(p, module: module, site: site, code: diag.errFrozenChange, message: ast.frozenBoxWritesText(ast.typeName(ms.types, reads: p.types, t: applied), iface: ifaceName, method: method, conv: conv), errs: errs)
 	return false
-end 'requireFrozenLent'
+end 'requireFrozenHeld'
 
 // noteTable notes the instances that the methods of the table of a value boxed at site run.
 function noteTable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, iface ast.TypeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates found InstanceSet, mutates errs diag.ErrorList) returns bool
 	let src = boxedSource(p, ms: ms, module: module, node: site)
 	var methods = ast.FuncIDList.create(0)
-	match consumes witnessTable(p, ms: ms, module: module, site: site, src: src, iface: iface, bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs) 'table'
+	match consumes witnessTable(p, ms: ms, module: module, site: site, src: src, iface: iface, lent: not isConsumed(p, module: module, node: site), bindParams: bindParams, bindArgs: bindArgs, bindWitnesses: bindWitnesses, errs: errs) 'table'
 		some(t) then methods = t.methods
 		none then return false
 	end 'table'
@@ -578,7 +587,7 @@ function noteWidening(p ast.Project, mutates ms ast.ModuleState, module diag.Mod
 	end 'deep'
 	let unbound = ast.TypeIDList.create(0)
 	var methods = ast.FuncIDList.create(0)
-	match consumes witnessTable(p, ms: ms, module: entry.module, site: site, src: entry.widenedFrom, iface: entry.retTy, bindParams: unbound.clone(), bindArgs: unbound.clone(), bindWitnesses: ast.WitnessList.create(0), errs: errs) 'table'
+	match consumes witnessTable(p, ms: ms, module: entry.module, site: site, src: entry.widenedFrom, iface: entry.retTy, lent: false, bindParams: unbound.clone(), bindArgs: unbound.clone(), bindWitnesses: ast.WitnessList.create(0), errs: errs) 'table'
 		some(t) then methods = t.methods
 		none then return false
 	end 'table'

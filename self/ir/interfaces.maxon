@@ -26,11 +26,15 @@ end 'standsForInterface'
 // witnessTable is the table that a value of the type src, written at site in the code of module, is boxed with to be a
 // value of iface, with the code's type parameters bound: the conformance is the one the code was given for a type
 // parameter, and for any other type the one that module sees. It is none after it refused a conformance that the module
-// does not see, or sees twice, which the verify stage reports first wherever the type is known there.
-export function witnessTable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, src ast.TypeID, iface ast.TypeID, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates errs diag.ErrorList) returns Option with WitnessTable
+// does not see, or sees twice, which the verify stage reports first wherever the type is known there. A frozen value that is
+// lent, to a let parameter, is boxed with the table of the type it holds, whose contents the box is lent; one that the box
+// owns is boxed with a table of its own, of the frozen type (holdsFrozen), whose drop and copy entries are the frozen
+// value's and whose methods are those of the type it holds, each called with the contents read out of it.
+export function witnessTable(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, src ast.TypeID, iface ast.TypeID, lent bool, bindParams ast.TypeIDList, bindArgs ast.TypeIDList, bindWitnesses ast.WitnessList, mutates errs diag.ErrorList) returns Option with WitnessTable
 	let applied = ast.substituteType(ms.types, reads: p.types, t: src, params: bindParams, args: bindArgs)
-	// A frozen value is boxed with the table of the type it holds, whose contents the box is lent (lowerBoxed).
 	let concrete = tableConcrete(p, ms: ms, t: ast.contentType(ms.types, reads: p.types, t: applied))
+	var boxedTy = concrete
+	if not lent and ast.typeKind(ms.types, reads: p.types, t: applied) == ast.TypeKind.builtinFrozen then boxedTy = applied
 	let wanted = ast.substituteType(ms.types, reads: p.types, t: iface, params: bindParams, args: bindArgs)
 	if ast.isInterfaceHandle(ms.types, reads: p.types, t: wanted) 'handle'
 		return handleTable(p, ms: ms, module: module, site: site, concrete: concrete, wanted: wanted, errs: errs)
@@ -72,12 +76,12 @@ export function witnessTable(p ast.Project, mutates ms ast.ModuleState, module d
 			return Option.none
 		end 'deferring'
 	end 'methods'
-	var symbol = "{tableWord} {ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: concrete)} as {ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: wanted)} by {ast.moduleLinkPath(p, modID: conformance)}"
+	var symbol = "{tableWord} {ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: boxedTy)} as {ast.typeLinkNameIn(p, tt: ms.types, reads: p.types, t: wanted)} by {ast.moduleLinkPath(p, modID: conformance)}"
 	if widened.isSome() 'widened'
 		// The table of a value widened to an instance has stubs where the conformance's own has the methods.
 		symbol = "{symbol} {widenedWord} {boundLinkName(p, ms: ms, t: wanted)}"
 	end 'widened'
-	return Option.some(WitnessTable.make(symbol, concrete: concrete, iface: wanted, methods: methods))
+	return Option.some(WitnessTable.make(symbol, concrete: boxedTy, iface: wanted, methods: methods))
 end 'witnessTable'
 
 // boundLinkName names the type t in a link name with what each interface instance in it binds, which the link name of an
@@ -119,16 +123,16 @@ end 'tableMethod'
 // type from that the table puts in a value of heldAt (ast.widenStub), or none after it refused the table of that box.
 function widenedMethod(p ast.Project, mutates ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, method ast.FuncID, concrete ast.TypeID, from ast.TypeID, heldAt ast.TypeID, mutates errs diag.ErrorList) returns Option with ast.FuncID
 	let unbound = ast.TypeIDList.create(0)
-	return match consumes witnessTable(p, ms: ms, module: module, site: site, src: from, iface: heldAt, bindParams: unbound.clone(), bindArgs: unbound.clone(), bindWitnesses: ast.WitnessList.create(0), errs: errs) 'held'
+	return match consumes witnessTable(p, ms: ms, module: module, site: site, src: from, iface: heldAt, lent: false, bindParams: unbound.clone(), bindArgs: unbound.clone(), bindWitnesses: ast.WitnessList.create(0), errs: errs) 'held'
 		some(t) gives Option.some(ast.widenStub(ms.funcs, funcReads: p.funcs, tt: ms.types, reads: p.types, module: module, method: method, owner: concrete, from: from, heldAt: heldAt, heldTable: t.symbol))
 		none gives Option.none
 	end 'held'
 end 'widenedMethod'
 
 // tableOfBox is the table that lowering boxes the value of e with, which the module's instances were found for.
-function tableOfBox(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, src ast.TypeID, iface ast.TypeID) returns WitnessTable
+function tableOfBox(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, src ast.TypeID, iface ast.TypeID, lent bool) returns WitnessTable
 	var refused = diag.ErrorList.create(0)
-	match consumes witnessTable(p, ms: ms, module: l.module, site: e, src: src, iface: iface, bindParams: l.bindParams, bindArgs: l.bindArgs, bindWitnesses: l.bindWitnesses, errs: refused) 'table'
+	match consumes witnessTable(p, ms: ms, module: l.module, site: e, src: src, iface: iface, lent: lent, bindParams: l.bindParams, bindArgs: l.bindArgs, bindWitnesses: l.bindWitnesses, errs: refused) 'table'
 		some(t) then return checkedTable(l, p: p, ms: ms, t: t)
 		none then panic("lower: a value was boxed with a conformance that its module's instances refused")
 	end 'table'
@@ -146,14 +150,14 @@ end 'checkedTable'
 // or a receiver, so its box goes in the frame and owns nothing: a managed value, a place or a temporary, is lent, its owner
 // keeping it, and a scalar is copied in. A borrow cannot outlive the call it is lent to, and the frame outlives the call.
 function lowerBoxed(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, v Reg, ty ast.TypeID, iface ast.TypeID) returns Reg
-	let table = tableOfBox(l, p: p, ms: ms, e: e, src: ast.contentType(ms.types, reads: p.types, t: ty), iface: iface)
 	let consumed = isConsumed(p, module: l.module, node: e)
+	let table = tableOfBox(l, p: p, ms: ms, e: e, src: ty, iface: iface, lent: not consumed)
 	var value = v
 	if owning(regKind(l, v: v)) then value = settle(l, p: p, ms: ms, e: e, v: v, ty: ty, consumed: consumed)
 	let applied = applyType(l, p: p, ms: ms, t: ty)
-	if ast.typeKind(ms.types, reads: p.types, t: applied) == ast.TypeKind.builtinFrozen 'frozen'
-		// A frozen value is lent to a let parameter (check.boxInto): the box in the frame holds its contents.
-		if consumed then panic("lower: a frozen value was boxed to be owned (check.boxInto, requireFrozenLent)")
+	if not consumed and ast.typeKind(ms.types, reads: p.types, t: applied) == ast.TypeKind.builtinFrozen 'frozen'
+		// A frozen value lent to a let parameter is boxed in the frame with its contents. One that is consumed moves into the
+		// box as any value does, an owner of it, with the table of the frozen type (witnessTable).
 		let lent = contentsLent(l, p: p, ms: ms, e: e, v: value, have: applied, want: ast.noType)
 		let lentBox = newReg(l, kind: IrKind.kindManaged)
 		let instr = l.b.frameBox(lentBox, t: table, src: lent)
@@ -186,7 +190,7 @@ function lentHandle(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	if not isConsumed(p, module: l.module, node: e) 'lent'
 		if iface == ast.noType then return owner
 		let box = newReg(l, kind: IrKind.kindManaged)
-		let lentTable = tableOfBox(l, p: p, ms: ms, e: e, src: handle, iface: iface)
+		let lentTable = tableOfBox(l, p: p, ms: ms, e: e, src: handle, iface: iface, lent: true)
 		let instr = l.b.frameBox(box, t: lentTable, src: owner)
 		emit(l, i: instr)
 		return box
@@ -197,7 +201,7 @@ function lentHandle(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		l.pending.push(PendingDrop.ofReg(v, ty: dropTy))
 		return v
 	end 'own'
-	let table = tableOfBox(l, p: p, ms: ms, e: e, src: handle, iface: iface)
+	let table = tableOfBox(l, p: p, ms: ms, e: e, src: handle, iface: iface, lent: false)
 	return boxInFlight(l, p: p, ms: ms, table: table, value: v, ty: handle, iface: iface)
 end 'lentHandle'
 
@@ -326,7 +330,7 @@ function lowerWidenStub(p ast.Project, mutates ms ast.ModuleState, fn ast.FuncID
 		l.b.terminate(l.cur, t: newBranch(failed, ifTrue: thrown, ifFalse: ok))
 		l.cur = ok
 	end 'throwing'
-	let table = tableOfBox(l, p: p, ms: ms, e: 0 as ast.NodeID, src: from, iface: stub.retTy)
+	let table = tableOfBox(l, p: p, ms: ms, e: 0 as ast.NodeID, src: from, iface: stub.retTy, lent: false)
 	let box = newReg(l, kind: IrKind.kindManaged)
 	let held = boxed(l, p: p, ms: ms, v: v, t: from)
 	let instr = l.b.box(box, t: table, src: held)

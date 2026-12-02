@@ -586,9 +586,16 @@ function execCallWitness(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let o = try live(vm, o: vm.ref(f.args[start]), what: "a call through an interface value")
 	let index = try vm.h.cellN[vm.h.field(o, i: boxTableWord)] as Count otherwise panic("interp: an interface value with no table")
 	let callee = vm.prog.tableMethods[index][ir.callWitnessSlot(x)]
-	let c = vm.h.field(o, i: boxValueWord)
-	clearArguments(vm)
+	var c = vm.h.field(o, i: boxValueWord)
 	let conv = ir.callWitnessRecv(x)
+	// A box that owns a frozen value (ir.witnessTable) lends the method its contents, read as rt.frozen.get reads them, and
+	// every requirement of its interface reads its receiver (check.frozenHoldable).
+	while vm.h.refOf(c) != 0 and vm.h.oKind[vm.h.refOf(c)] == kindFrozen 'frozen'
+		if conv == ir.ReceiverConv.receiverMoved then panic("interp: a call through an interface value moves the contents of the frozen value it holds")
+		let held = try shared(vm, o: vm.h.refOf(c), kind: kindFrozen, what: "a call through an interface value that holds a frozen value")
+		c = vm.h.field(held, i: 0)
+	end 'frozen'
+	clearArguments(vm)
 	vm.argN.push(vm.h.cellN[c])
 	vm.argR.push(vm.h.cellR[c])
 	if conv == ir.ReceiverConv.receiverMoved 'moved'

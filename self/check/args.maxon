@@ -366,14 +366,14 @@ function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if isFrozenType(p, ms: ms, t: t) and typeHasKind(p, ms: ms, t: spec.ty, kind: ast.TypeKind.interfaceTy) and not ast.isInterfaceHandle(ms.types, reads: p.types, t: spec.ty) 'frozenBox'
 		// A let parameter of an interface that the type a frozen value holds implements is lent its contents, in a box of the
 		// frame (ir.lowerBoxed): what borrows them only reads them, as maxon's immutable data meets the conformances of its
-		// type.
-		if spec.conv != ast.Convention.convLet 'keepsBoxed'
+		// type. A consumes parameter takes a box that owns the frozen value (check.frozenHoldable).
+		if spec.conv != ast.Convention.convLet and spec.conv != ast.Convention.convConsumes 'keepsBoxed'
 			var fix = diag.Fix.none()
 			if not lacksCap(c, p: p, ms: ms, wantCopy: true, t: ast.contentType(ms.types, reads: p.types, t: t)).missing then fix = thawFix(ms.tree(), e: value)
 			checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: value), code: diag.errFrozenChange, msg: "the {spec.conv.keyword()} parameter '{spec.name}' of '{callee}' would change or keep the contents of a frozen value, which are immutable and shared; pass an owned copy: 'thaw(...)'", fix: fix, errs: errs)
 			return false
 		end 'keepsBoxed'
-		return boxInto(c, p: p, ms: ms, node: value, at: argumentOffset(c, p: p, ms: ms, call: call, spec: spec), src: t, iface: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name), element: false), lent: true, errs: errs)
+		return boxInto(c, p: p, ms: ms, node: value, at: argumentOffset(c, p: p, ms: ms, call: call, spec: spec), src: t, iface: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name), element: false), lent: spec.conv == ast.Convention.convLet, errs: errs)
 	end 'frozenBox'
 	if ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: t, want: spec.ty) and spec.conv == ast.Convention.convLet 'view'
 		// An array given to a let parameter of a view of its elements lends a view of the whole array (ir.wholeView).

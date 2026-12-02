@@ -1030,9 +1030,14 @@ export function emitTable(mutates u CodeUnit, p ast.Project, mutates ms ast.Modu
 	rRet(u, a: a)
 	padEntry(u, a: a, start: start)
 	var receivers = project.CountList.create(0)
+	let depth = frozenDepth(p, ms: ms, t: t.concrete)
 	for i in 0 upto t.methods.count() 'methods'
 		start = u.asm.pos()
-		if takesStringReceiver(p, ms: ms, fid: t.methods.get(i)) 'string'
+		if depth > 0 'frozen'
+			if takesStringReceiver(p, ms: ms, fid: t.methods.get(i)) then panic("routines: a frozen String was boxed to be owned (check.frozenHoldable)")
+			receivers.push(i)
+			rJumpSymbol(u, a: a, symbol: frozenReceiverSymbol(t.symbol, index: i))
+		end 'frozen' else if takesStringReceiver(p, ms: ms, fid: t.methods.get(i)) 'string'
 			receivers.push(i)
 			rJumpSymbol(u, a: a, symbol: stringReceiverSymbol(t.symbol, index: i))
 		end 'string' else 'direct'
@@ -1041,9 +1046,46 @@ export function emitTable(mutates u CodeUnit, p ast.Project, mutates ms ast.Modu
 		padEntry(u, a: a, start: start)
 	end 'methods'
 	for j in 0 upto receivers.count() 'receivers'
-		emitStringReceiver(u, p: p, ms: ms, t: t, index: receivers.get(j))
+		if depth > 0 'frozen'
+			emitFrozenReceiver(u, p: p, ms: ms, t: t, index: receivers.get(j), depth: depth)
+		end 'frozen' else 'string'
+			emitStringReceiver(u, p: p, ms: ms, t: t, index: receivers.get(j))
+		end 'string'
 	end 'receivers'
 end 'emitTable'
+
+// frozenDepth is how many frozen values the type t nests, outside what they hold: 0 for a type that is not frozen.
+function frozenDepth(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns Count
+	var depth = 0 as Count
+	var cur = t
+	while ast.typeKind(ms.types, reads: p.types, t: cur) == ast.TypeKind.builtinFrozen 'nest'
+		depth = nextCount(depth)
+		cur = ast.typeArgAt(ms.types, reads: p.types, t: cur, index: 0)
+	end 'nest'
+	return depth
+end 'frozenDepth'
+
+// frozenReceiverSymbol is the symbol of the routine through which the entry index of the table of an interface value that
+// owns a frozen value calls its method.
+function frozenReceiverSymbol(table String, index Count) returns String
+	return "frozen receiver {index} {table}"
+end 'frozenReceiverSymbol'
+
+// emitFrozenReceiver writes the routine through which the entry index of the table t, of an interface value that owns a
+// frozen value (ir.witnessTable), calls its method: the call passes the frozen value its box holds as the receiver, and the
+// method, which reads its receiver, is lent the contents, which the routine loads in its place, once for each frozen value
+// nested, as rt.frozen.get does, and jumps to the method with every other argument where the call put it.
+function emitFrozenReceiver(mutates u CodeUnit, p ast.Project, mutates ms ast.ModuleState, t ir.WitnessTable, index Count, depth Count)
+	let a = p.target.arch
+	let method = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: t.methods[index])
+	u.beginSection()
+	u.defineFunction(frozenReceiverSymbol(t.symbol, index: index), instance: true)
+	for _ in 0 upto depth 'nest'
+		rRoleOfArg(u, a: a, dst: rThunkBase, index: 0)
+		rLoadArgWord(u, a: a, index: 0, base: rThunkBase, disp: imm32Of(frozenValueOffset))
+	end 'nest'
+	rJumpSymbol(u, a: a, symbol: method)
+end 'emitFrozenReceiver'
 
 // takesStringReceiver is whether the method fid takes its receiver as a String's two words, which a call through an
 // interface value does not pass as they are.

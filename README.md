@@ -2938,7 +2938,13 @@ routine or the method, so calling the entry is calling it with the arguments as 
 table is made at run time: every module that boxes a value with a conformance writes the table in its unit, and the link
 keeps one, as it does an instance. The table of a value widened to an interface instance (see "Interface values", "Associated types held at an
 interface") ends its link name with `widened to` and the instance with what each interface in it binds, since it calls a
-stub, named for the table it boxes the result with, where the conformance's own table calls the method.
+stub, named for the table it boxes the result with, where the conformance's own table calls the method. A box that owns a
+frozen value has the table of the frozen type (`table stdlib::frozen with export::Square as shapes::Shape by export`): its
+drop entry is the frozen value's drop routine, which lowers the count, its copy entry shares it, the entry that names its
+type names `frozen with T`, and each method entry jumps to a routine of its own (`frozen receiver <n> <table>`) that loads
+the contents out of the frozen value in place of the receiver, as `rt.frozen.get` does, once for each frozen value nested,
+and jumps to `T`'s method; the interpreter reads the contents the same way where a call through the box finds a frozen
+value in it. A frozen value only lent to a `let` parameter is boxed in the frame with its contents and `T`'s own table.
 
 | Instruction | Does |
 |---|---|
@@ -5406,7 +5412,9 @@ end 'main'
   one that holds a borrow is `E3927`; what the box holds is judged there and never again, and a function value in it
   crosses, which a message can call only through the interface's methods (`E3221`, unless the interface requires service, see
   "Services"). A frozen interface value is read as
-  any frozen value is: a call of a method whose receiver is `let` reads the frozen box and writes nothing. In generic
+  any frozen value is: a call of a method whose receiver is `let` reads the frozen box and writes nothing. An interface
+  value that holds a frozen value (see "Immutable values") crosses as the frozen value does, every thread that holds an
+  owner reading the same contents. In generic
   code the check cannot see what a type parameter holds, so each instance is judged at its own type arguments where it
   boxes a value of a type that mentions one (`ir.requireBoxCrossing`), as `freeze` is, and refused there as
   `E3919`.
@@ -6523,9 +6531,15 @@ message (see "Frozen values and the engine under services in the IR"), which a p
   to it as it does to a field.
   A frozen value keeps the conformances of the type it holds, as maxon's `immutable` data keeps its type: passed to a
   `let` parameter of an interface that `T` implements, it is lent its contents in a box of the caller's frame with `T`'s
-  table (a `mutates` or `consumes` parameter is `E3197`, and a box that would own it, a binding, a field or a `return`
-  of the interface, is `E2015`, since the table runs `T`'s methods on the contents and has no entry that shares the
-  frozen value); and as a type argument, `frozen with T` meets a bound that `T` meets, by `T`'s conformance, where a call
+  table (a `mutates` parameter is `E3197`); put in an interface value that owns it (a binding, a field, an element, a
+  `consumes` parameter or a `return` of the interface), the box holds the frozen value itself, one owner of it, with a
+  table of `frozen with T` whose drop and copy entries are the frozen value's and whose methods are `T`'s, each called
+  with the contents (see "Interface values in the IR"), so this is allowed only where every requirement of the
+  interface, its inherited ones too, reads its receiver: one that takes `mutates self` or `consumes self` would run on
+  contents that are immutable and shared, and is `E3197` at the box, naming the requirement (maxon refuses the write
+  at the call instead, `E3207`, since its interface value keeps the capability of what it holds; see "Where it differs
+  from Maxon"). A frozen `String` is not held so (`E2015`: its table would read two words out of the frozen value). A
+  cast takes the frozen value back out (`try s as frozen with T`). As a type argument, `frozen with T` meets a bound that `T` meets, by `T`'s conformance, where a call
   through the bound runs `T`'s method on the contents, so a `Map` takes frozen keys (`[freeze(b"ab".clone()): 1]`). A
   generic body is checked once, so that bound is met only where every requirement of the interface reads its receiver
   (`let self`), is not static, gives no `Self` and takes `Self` only as a `let` parameter, whose contents the method is
@@ -8454,6 +8468,11 @@ their rule).
   and result are not nested, and the next item maps their words. Written by hand, `mutable`, `immutable` or `isolated`
   before a type is `E2010` at the word (they are names where no type follows), and `let` is no name of a union case's payload: it
   is refused where it stands, while a function's parameter may be named by it, as by any keyword.
+- An interface value that owns a frozen value has no capability of its own (see "Immutable values"): its type is the
+  interface's, whatever it holds, so a frozen value goes in one only where every requirement of the interface reads its
+  receiver, and one that writes it is `E3197` at the box, naming the requirement, where maxon's interface value keeps the
+  read-only capability of what it holds and refuses the write at the call that makes it (`E3207`). A frozen `String` is
+  not held by one (`E2015`).
 - Services (see "Services") cross by ownership, not by capability word: a message's, a reply's and a factory's values
   move in, or are a `frozen with T` that both sides share, and nothing borrowed crosses. The converter turns maxon's
   parameter `x isolated T` into `consumes x T` and `x immutable T` into `x frozen with T`, and `returns isolated T` and

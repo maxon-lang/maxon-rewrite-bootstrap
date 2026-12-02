@@ -148,14 +148,13 @@ end 'boxable'
 // Droppable, and Copyable for an interface that says every value of it is. An interface value crosses between threads, so
 // the value must cross (ast.unsendable), as what a freeze or a service is given must: a value of a type that mentions a type
 // parameter is judged at each instance of the generic code (ir.requireBoxCrossing), which the box is recorded for. A frozen
-// value is boxed only where it is lent, to a let parameter: the box holds its contents, as a let parameter of the type it
-// holds is lent them.
+// value lent to a let parameter is boxed with its contents, as a let parameter of the type it holds is lent them; one that
+// the interface value owns is held whole, an owner of it, where every requirement reads its receiver (frozenHoldable).
 function boxInto(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, at diag.U32, src ast.TypeID, iface ast.TypeID, wrong Mismatch, lent bool, mutates errs diag.ErrorList) returns bool
 	let ifaceName = nameOfType(p, ms: ms, t: iface)
 	let srcName = gotName(p, ms: ms, t: src)
 	if isFrozenType(p, ms: ms, t: src) and not lent 'frozen'
-		checkFail(c.modID, off: at, code: diag.errUnsupportedFeature, msg: "Unsupported: a frozen value put in a '{ifaceName}' value that owns it, which would share the frozen value through its table: lend it to a let parameter of '{ifaceName}', which reads its contents, or put an owned copy in it: 'thaw(...)'", errs: errs)
-		return false
+		if not frozenHoldable(c, p: p, ms: ms, at: at, src: src, iface: iface, errs: errs) then return false
 	end 'frozen'
 	if not boxable(p, ms: ms, t: src) 'unboxable'
 		checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.conformWords(srcName, iface: ifaceName), errs: errs)
@@ -176,6 +175,23 @@ function boxInto(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, n
 	end 'first'
 	return true
 end 'boxInto'
+
+// frozenHoldable is whether a frozen value of the type src may be in a value of iface that owns it: the box holds the
+// frozen value, one owner of it, and its table reads the contents for each requirement (ir.witnessTable), so every
+// requirement must read its receiver (E3197). A frozen String is not held, since its table would read two words.
+function frozenHoldable(c Checker, p ast.Project, ms ast.ModuleState, at diag.U32, src ast.TypeID, iface ast.TypeID, mutates errs diag.ErrorList) returns bool
+	let ifaceName = nameOfType(p, ms: ms, t: iface)
+	if typeHasKind(p, ms: ms, t: ast.contentType(ms.types, reads: p.types, t: src), kind: ast.TypeKind.primString) 'string'
+		checkFail(c.modID, off: at, code: diag.errUnsupportedFeature, msg: ast.frozenStringBoxText(ifaceName), errs: errs)
+		return false
+	end 'string'
+	let writer = ast.writingRequirement(ms.funcs, funcReads: p.funcs, tt: ms.types, reads: p.types, iface: iface)
+	if writer == ast.noFunc then return true
+	let method = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: writer).name.clone()
+	let conv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: writer).selfConv.keyword()
+	checkFail(c.modID, off: at, code: diag.errFrozenChange, msg: ast.frozenBoxWritesText(gotName(p, ms: ms, t: src), iface: ifaceName, method: method, conv: conv), errs: errs)
+	return false
+end 'frozenHoldable'
 
 // holdable is whether a value of the type src may be in a value of iface, which owns it, drops it, crosses between threads
 // and, where iface extends Copyable, is copied; it refuses the value where it may not, with the bound that fn, the function

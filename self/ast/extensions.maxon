@@ -735,6 +735,19 @@ export function requirementsOf(tt TypeSlot, reads TypeTable, iface TypeID) retur
 	return out
 end 'requirementsOf'
 
+// writingRequirement is the first requirement of the interface iface that takes its receiver otherwise than as let, or
+// noFunc where every one that has a receiver reads it: a value of iface that owns a frozen value runs each requirement on
+// the frozen value's contents, which are immutable and shared, so it holds one only where it is noFunc.
+export function writingRequirement(ft FuncSlot, funcReads FuncTable, tt TypeSlot, reads TypeTable, iface TypeID) returns FuncID
+	let reqs = requirementsOf(tt, reads: reads, iface: iface)
+	for i in 0 upto reqs.count() 'each'
+		let sig = reqs.get(i).sig
+		if funcEntry(ft, funcReads: funcReads, f: sig).isStatic then continue 'each'
+		if funcEntry(ft, funcReads: funcReads, f: sig).selfConv != Convention.convLet then return sig
+	end 'each'
+	return noFunc
+end 'writingRequirement'
+
 function collectRequirements(tt TypeSlot, reads TypeTable, iface TypeID, bindings TypeIDList, mutates out RequirementList)
 	let orig = originOf(tt, reads: reads, t: iface)
 	for sig in typeEntry(tt, reads: reads, t: orig).sigs 'own'
