@@ -161,14 +161,52 @@ end 'allocFunctionTypeParams'
 // declareNominalTypeParams registers the parameters of the shell of a type or a union as what their nodes declare, then
 // gives them their bounds. A parameter that repeats one is refused where the shell is made.
 function declareNominalTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, owner ast.TypeID, params ast.TypeParamList, constraints ast.ConstraintList, mutates errs diag.ErrorList)
+	registerNominalTypeParams(c, p: p, ms: ms, owner: owner, params: params)
+	declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
+end 'declareNominalTypeParams'
+
+function registerNominalTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, owner ast.TypeID, params ast.TypeParamList)
 	for i in 0 upto params.count() 'each'
 		match paramNamed(p, ms: ms, owner: owner, name: params[i].name) 'shell'
 			some(tid) then ast.setParamType(ms, module: c.modID, node: params[i].id, t: tid)
 			none then panic("the shell of '{ast.typeEntry(ms.types, reads: p.types, t: owner).name}' has no type parameter '{params[i].name}'")
 		end 'shell'
 	end 'each'
-	declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
-end 'declareNominalTypeParams'
+end 'registerNominalTypeParams'
+
+// boundsWaitForAliases is whether a bound of constraints names, among the types it binds, a typealias of an instance that the
+// module declares, which the aliases stage gives its type only after the bounds of the module's types: such bounds are
+// declared after the module's typealiases.
+function boundsWaitForAliases(c Checker, p ast.Project, ms ast.ModuleState, constraints ast.ConstraintList) returns bool
+	for cs in constraints 'each'
+		for bi in 0 upto ms.tree().listLen(cs.bounds) 'bounds'
+			if namesInstanceAlias(c, p: p, ms: ms, tr: ms.tree().listAt(cs.bounds, index: bi) as ast.NodeID) then return true
+		end 'bounds'
+	end 'each'
+	return false
+end 'boundsWaitForAliases'
+
+// namesInstanceAlias is whether the type reference tr, or one of the types it is written with, names a typealias of an
+// instance that the module declares.
+function namesInstanceAlias(c Checker, p ast.Project, ms ast.ModuleState, tr ast.NodeID) returns bool
+	if ast.typeRefIsTuple(ms.tree(), id: tr) 'tuple'
+		let elemsRef = ast.typeRefElemsRef(ms.tree(), id: tr)
+		for i in 0 upto ms.tree().listLen(elemsRef) 'elems'
+			if namesInstanceAlias(c, p: p, ms: ms, tr: ms.tree().listAt(elemsRef, index: i) as ast.NodeID) then return true
+		end 'elems'
+		return false
+	end 'tuple'
+	let named = match ast.nodeDecl(p, ms: ms, node: tr as Count) 'named'
+		some(ref) gives ref.module == c.modID and ast.isInstanceAlias(p, ref: ref)
+		none gives false
+	end 'named'
+	if named then return true
+	let argsRef = ast.typeRefTypeArgsRef(ms.tree(), id: tr)
+	for i in 0 upto ms.tree().listLen(argsRef) 'args'
+		if namesInstanceAlias(c, p: p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID) then return true
+	end 'args'
+	return false
+end 'namesInstanceAlias'
 
 // declareInterfaceTypeParams declares the associated types of an interface and the bounds its 'where' states. One that the
 // 'where' bounds may be bound to a type that holds a borrow (README, "Borrowing values"): an iterator that a collection
@@ -590,8 +628,8 @@ function declareDeclTypeParams(mutates c Checker, p ast.Project, mutates ms ast.
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	let mark = errs.count()
 	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
-		typeDecl(td) then declareNominalTypeParams(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: td.typeParams, constraints: td.whereList, errs: errs)
-		unionDecl(ud) then declareNominalTypeParams(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: ud.typeParams, constraints: ud.whereList, errs: errs)
+		typeDecl(td) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: td.typeParams, constraints: td.whereList, errs: errs)
+		unionDecl(ud) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: ud.typeParams, constraints: ud.whereList, errs: errs)
 		funcDecl(_) then break
 		constDecl(_) then break
 		enumDecl(_) then break
@@ -601,6 +639,31 @@ function declareDeclTypeParams(mutates c Checker, p ast.Project, mutates ms ast.
 	end 'k'
 	return not failedSince(errs, mark: mark)
 end 'declareDeclTypeParams'
+
+// declareNominalParamsBefore registers the parameters of a type or a union and gives them their bounds, unless the bounds wait
+// for the module's typealiases (boundsWaitForAliases), which declareDeclBoundsAfter gives them.
+function declareNominalParamsBefore(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, owner ast.TypeID, params ast.TypeParamList, constraints ast.ConstraintList, mutates errs diag.ErrorList)
+	registerNominalTypeParams(c, p: p, ms: ms, owner: owner, params: params)
+	if not boundsWaitForAliases(c, p: p, ms: ms, constraints: constraints) then declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
+end 'declareNominalParamsBefore'
+
+// declareDeclBoundsAfter gives the parameters of a type or a union whose bounds wait for the module's typealiases their
+// bounds, once the typealiases are declared, and is false where that failed.
+function declareDeclBoundsAfter(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList) returns bool
+	let mark = errs.count()
+	let constraints = match p.modules[c.modIdx].decls[ord as Count] 'k'
+		typeDecl(td) gives td.whereList.clone()
+		unionDecl(ud) gives ud.whereList.clone()
+		funcDecl(_) gives ast.ConstraintList.create(0)
+		constDecl(_) gives ast.ConstraintList.create(0)
+		enumDecl(_) gives ast.ConstraintList.create(0)
+		aliasDecl(_) gives ast.ConstraintList.create(0)
+		interfaceDecl(_) gives ast.ConstraintList.create(0)
+		extensionDecl(_) gives ast.ConstraintList.create(0)
+	end 'k'
+	if boundsWaitForAliases(c, p: p, ms: ms, constraints: constraints) then declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
+	return not failedSince(errs, mark: mark)
+end 'declareDeclBoundsAfter'
 
 // declareDecl declares a declaration's members and signatures. The type parameters of a type and of a union were
 // declared already, and paramsOk is whether they were declared without an error.
@@ -674,6 +737,17 @@ export function declareTypeParamBounds(mutates c Checker, p ast.Project, mutates
 	end 'params'
 	return paramsOk
 end 'declareTypeParamBounds'
+
+// declareBoundsAfterAliases gives the bounds that wait for the module's typealiases (boundsWaitForAliases), and clears in
+// paramsOk the declarations whose bounds failed.
+export function declareBoundsAfterAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates paramsOk ByteArray, mutates errs diag.ErrorList)
+	for i in 0 upto p.modules[c.modIdx].decls.count() 'params'
+		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
+		if not declareDeclBoundsAfter(c, p: p, ms: ms, ord: ord, errs: errs) 'failed'
+			try paramsOk.set(i, value: 0 as Byte) otherwise panic("check: no element {i} in paramsOk")
+		end 'failed'
+	end 'params'
+end 'declareBoundsAfterAliases'
 
 // declareModule declares the module's members and signatures, and gives the functions whose bodies are to be checked.
 // paramsOk is what declareTypeParamBounds gave.

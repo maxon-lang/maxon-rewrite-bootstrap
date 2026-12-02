@@ -1189,8 +1189,8 @@ end 'Tick'
 type Wrap uses S where S implements Cursor with Ints
 	var s as S
 
-	static function create(s S) returns Self
-		return Self{s: s}
+	static function create(s S) returns Self where S implements Copyable
+		return Self{s: s.clone()}
 	end 'create'
 
 	function size() returns Integer
