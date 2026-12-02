@@ -1500,7 +1500,9 @@ state to go on from, as maxon abandons a body at a refusal it throws, and ends t
 (or, in a signature, of the declaration); a code that goes on refuses nothing the rest of the body reads, as maxon goes on
 past what it records. The use of what an earlier error refused (a call of a function whose signature was refused, a
 member of a type whose members were, a type whose declaration was) is a consequence of that error (`diag.pushConsequence`):
-never shown, and it halts the body. The verify checks only bodies the check found no error in, so what a body with an error
+never shown, and it halts the body. A compile whose every error is a consequence reported no refusal they follow from, which is a bug
+of the compiler: `ast.locateAllErrors` keeps them then, the first begun with `fatal: a refusal was hidden`, so the compile fails with
+something to read, as it never makes code past an error of any kind. The verify checks only bodies the check found no error in, so what a body with an error
 left for it is dropped. The ownership pass of the verify ends what it reports of a function at the first halting
 error in it, as the check ends a body; a halting error in an arm of a `match` leaves what the arms cover unknown, so the
 match is not judged exhaustive or not, and a destructuring whose value an error that goes on refused declares its names

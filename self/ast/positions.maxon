@@ -373,6 +373,10 @@ function locateFix(mods ModuleList, mutates fix diag.Fix) returns bool
 	return true
 end 'locateFix'
 
+// locateAllErrors places each error of errs in its file and drops the consequences (diag.CompileError.consequence), which
+// follow from an error that is shown. Where every error is a consequence, no refusal they follow from was reported, which is
+// a bug of the compiler: they are kept, as real errors, and the first says that a refusal was hidden (hiddenRefusalNote), so
+// that the compile fails with something to read rather than with nothing said.
 export function locateAllErrors(mods ModuleList, mutates errs diag.ErrorList)
 	var shown = diag.ErrorList.create(0)
 	for i in 0 upto errs.count() 'each'
@@ -382,6 +386,24 @@ export function locateAllErrors(mods ModuleList, mutates errs diag.ErrorList)
 			shown.push(e)
 		end 'shown'
 	end 'each'
+	if shown.count() == 0 and errs.count() > 0 'hidden'
+		for i in 0 upto errs.count() 'consequences'
+			var e = errs[i].clone()
+			locateError(mods, e: e)
+			shown.push(e)
+		end 'consequences'
+		diag.sortErrors(shown)
+		errs = diag.ErrorList.create(0)
+		for (i, e) in shown.enumerated() 'noted'
+			var kept = e.clone()
+			if i == 0 then kept.message = "{hiddenRefusalNote}{kept.message}"
+			errs.push(kept)
+		end 'noted'
+		return
+	end 'hidden'
 	errs = shown
 	diag.sortErrors(errs)
 end 'locateAllErrors'
+
+// hiddenRefusalNote begins the first error of a compile whose every error was a consequence of a refusal that was not reported.
+export let hiddenRefusalNote = "fatal: a refusal was hidden (a compiler bug: no error it follows from was reported): "
