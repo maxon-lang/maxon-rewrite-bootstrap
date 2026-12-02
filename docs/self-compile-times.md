@@ -401,6 +401,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | b050f38b | The build cache's checked state loads with no allocation per enum and with word loads: fromRawValue of an enum whose raw values are its cases' indexes is one compare | 193078 | 2983 | 3015 | 3008 | 7819640 | 751.6 | 778.9 | desky x64-windows | C2 +28.8%, ms per 1000 lines +27.9%, Cached +22.6% | 2006 |
 | 2026-12-01 | 609d7607 | A function typealias records the brands of the tuples its parameters and result are, and a named function given as an argument there whose tuple carries other brands is refused, as maxon's function types compare their tuples, brands and all | 193256 | 1585 | 1558 | 1540 | 7627756 | 742.9 | — | joyces-macbook-pro.local arm64-macos |  | 1030 |
 | 2026-12-01 | 510fdbd7 | A character's bytes() is a ByteView of the built-in bytes, where maxon types it at the reading file's own Byte: the owner keeps it, it is recorded, and its two spec tests are rows | 193070 | 1610 | 1578 | 1545 | 7825196 | 748.5 | — | joyces-macbook-pro.local arm64-macos |  | 1073 |
+| 2026-12-01 | 06368f7c | The build cache loads an array of fixed-size values as one block: one room check, an array made with room for them all, and each value read at its place | 193597 | 2957 | 2990 | 2963 | 7842232 | 740.7 | 768.8 | desky x64-windows | C2 +26.9%, ms per 1000 lines +25.7%, Cached +24.0% | 2028 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
