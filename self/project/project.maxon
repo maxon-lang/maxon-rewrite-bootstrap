@@ -643,8 +643,8 @@ end 'reportNestedProject'
 function collectModuleTree(nodes DiscDirList, nodeIdx Count, mutates p ast.Project) returns diag.ModuleID
 	var m = ast.Module.new(0 as diag.ModuleID, path: nodes[nodeIdx].modPath.clone(), text: "", files: ast.FileSpanList.create(0))
 	m.dir = nodes[nodeIdx].dir.clone()
-	for i in 0 upto nodes[nodeIdx].filePaths.count() 'fp'
-		m.filePaths.push(nodes[nodeIdx].filePaths[i].clone())
+	for filePath in nodes[nodeIdx].filePaths 'fp'
+		m.filePaths.push(filePath.clone())
 	end 'fp'
 	let mid = ast.addModule(p, m: m)
 	for i in 0 upto nodes[nodeIdx].children.count() 'ch'
@@ -984,8 +984,8 @@ export function sourceFiles(dir String) returns ast.StringList
 	_ = scanDirectory(nodes, dir: dir.clone(), modPath: "", isRoot: true, memory: SourceFiles.create(0), errs: errs)
 	var files = ast.StringList.create(0)
 	for i in 0 upto nodes.count() 'directories'
-		for f in 0 upto nodes[i].filePaths.count() 'files'
-			files.push(nodes[i].filePaths[f].clone())
+		for filePath in nodes[i].filePaths 'files'
+			files.push(filePath.clone())
 		end 'files'
 	end 'directories'
 	return files

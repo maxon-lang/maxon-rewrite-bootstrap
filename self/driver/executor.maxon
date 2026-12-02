@@ -120,8 +120,7 @@ service Station
 			state = outcome.ended(found, stage: stage)
 		end 'run'
 		reportTask(ctx, task: task, state: state, found: found, started: started, nanos: nanos, timing: timing)
-		for i in 0 upto ctx.dependents[task].count() 'dependents'
-			let d = ctx.dependents[task][i]
+		for d in ctx.dependents[task] 'dependents'
 			let payload = moduleGives(ctx, work: work, dependent: d)
 			sendArrival(ctx, task: d, arrival: Arrival.make(outcome.copy(), payload: payload))
 		end 'dependents'
@@ -260,8 +259,7 @@ service ProjectStation
 			finishCompile(next, known: outcome.known)
 			return
 		end 'last'
-		for i in 0 upto next.dependents[task].count() 'dependents'
-			let d = next.dependents[task][i]
+		for d in next.dependents[task] 'dependents'
 			var payload = Payload.none
 			if stage == Stage.order 'start'
 				let slot = next.compile.slotOf(next.graph.tasks[d].module)

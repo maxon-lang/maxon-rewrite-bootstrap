@@ -9,8 +9,8 @@ function convsOf(p ast.Project, decl ast.FuncID) returns project.CountList
 	end 'receiver' else if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: decl).isClosure 'closure'
 		convs.push(ast.Convention.convLet.ordinal)
 	end 'closure'
-	for i in 0 upto ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: decl).params.count() 'params'
-		convs.push(ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: decl).params[i].conv.ordinal)
+	for param in ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: decl).params 'params'
+		convs.push(param.conv.ordinal)
 	end 'params'
 	// The area of the result, which the caller lends to be written.
 	for _ in 0 upto ir.resultAreas(ast.TypeSlot.none(), reads: p.types, b: p.builtins, f: ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: decl)) 'area'
@@ -48,8 +48,8 @@ function addTables(mutates prog Program, f ir.IrFunction)
 	for i in 0 upto f.tables.count() 'tables'
 		if not prog.tables.has(f.tables[i].symbol) 'new'
 			var methods = project.CountList.create(0)
-			for j in 0 upto f.tables[i].methods.count() 'methods'
-				let fi = try prog.fnByFunc.get(f.tables[i].methods[j] as Count) otherwise panic("interp: a method of a table has no IR")
+			for methodItem in f.tables[i].methods 'methods'
+				let fi = try prog.fnByFunc.get(methodItem as Count) otherwise panic("interp: a method of a table has no IR")
 				methods.push(fi)
 			end 'methods'
 			prog.tables.insert(f.tables[i].symbol.clone(), value: prog.tableMethods.count())
@@ -79,8 +79,8 @@ function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Pr
 		end 'functions'
 	end 'modules'
 	for m in 0 upto modules.count() 'tableModules'
-		for k in 0 upto modules[m].count() 'tableFunctions'
-			addTables(prog, f: modules[m][k])
+		for tableFunction in modules[m] 'tableFunctions'
+			addTables(prog, f: tableFunction)
 		end 'tableFunctions'
 	end 'tableModules'
 	prog.mainFn = try prog.fnByFunc.get(entry as Count) otherwise panic("interp: main has no IR")
@@ -125,8 +125,8 @@ function reachesHashState(f ir.IrFunction, prog Program, mutates seen project.Co
 		if callee != ast.noFunc then reach(prog, decl: callee, seen: seen, pending: pending)
 	end 'instrs'
 	for i in 0 upto f.tables.count() 'tables'
-		for j in 0 upto f.tables[i].methods.count() 'methods'
-			reach(prog, decl: f.tables[i].methods[j], seen: seen, pending: pending)
+		for method in f.tables[i].methods 'methods'
+			reach(prog, decl: method, seen: seen, pending: pending)
 		end 'methods'
 	end 'tables'
 	for b in 0 upto f.bodies.count() 'bodies'
@@ -312,16 +312,14 @@ function runChecked(p ast.Project, modules backend.FunctionLists, entry ast.Func
 	end 'timedOut' else if job.m.vm.fatal == fatalUnmodelled 'unmodelled'
 		out.unmodelled = true
 	end 'unmodelled'
-	for i in 0 upto job.m.vm.violations.count() 'violations'
-		out.violations.push(violationText(p, modules: modules, paths: paths, vm: job.m.vm, v: job.m.vm.violations[i]))
-		if job.m.vm.violations[i].kind == provenAccess or job.m.vm.violations[i].kind == emptySlotRead 'unchecked'
-			out.uncheckedAccess = true
-		end 'unchecked'
+	for violation in job.m.vm.violations 'violations'
+		out.violations.push(violationText(p, modules: modules, paths: paths, vm: job.m.vm, v: violation))
+		if violation.kind == provenAccess or violation.kind == emptySlotRead then out.uncheckedAccess = true
 	end 'violations'
 	out.oracleFailures = job.m.vm.oracleFailures.clone()
 	if wantFrees 'frees'
-		for i in 0 upto job.m.vm.frees.count() 'each'
-			out.frees.push(freeLabel(job.m.vm, o: job.m.vm.frees[i]))
+		for free in job.m.vm.frees 'each'
+			out.frees.push(freeLabel(job.m.vm, o: free))
 		end 'each'
 	end 'frees'
 	return out

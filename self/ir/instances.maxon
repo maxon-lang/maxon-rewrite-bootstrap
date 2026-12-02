@@ -305,10 +305,8 @@ end 'requireOneConformance'
 function sharesInterface(tt ast.TypeSlot, reads ast.TypeTable, a ast.TypeID, b ast.TypeID) returns bool
 	let origin = ast.typeEntry(tt, reads: reads, t: a).effectiveOrigin()
 	if ast.reachesInterface(tt, reads: reads, have: b, want: origin) then return true
-	for i in 0 upto ast.typeEntry(tt, reads: reads, t: origin).conforms.count() 'parents'
-		if sharesInterface(tt, reads: reads, a: ast.typeEntry(tt, reads: reads, t: origin).conforms[i], b: b) 'shared'
-			return true
-		end 'shared'
+	for conform in ast.typeEntry(tt, reads: reads, t: origin).conforms 'parents'
+		if sharesInterface(tt, reads: reads, a: conform, b: b) then return true
 	end 'parents'
 	return false
 end 'sharesInterface'

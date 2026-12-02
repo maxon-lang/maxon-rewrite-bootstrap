@@ -589,8 +589,8 @@ function requireParallelRead(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	while i > 0 'blocks'
 		i = i - 1
 		if not c.blocks[i].isParallel or (local as Count) >= (c.blocks[i].firstInner as Count) then continue 'blocks'
-		for k in 0 upto c.blocks[i].refused.count() 'refused'
-			if c.blocks[i].refused[k] == local then return
+		for refusedItem in c.blocks[i].refused 'refused'
+			if refusedItem == local then return
 		end 'refused'
 		let name = c.typing.locals[local as Count].name.clone()
 		if local == c.blocks[i].walked 'walked'
@@ -1587,8 +1587,8 @@ end 'endCatching'
 function recordFailure(mutates c Checker, e ast.TypeID)
 	if c.tries.count() == 0 then return
 	let last = c.tries.count() - 1
-	for i in 0 upto c.tries[last].errors.count() 'seen'
-		if c.tries[last].errors[i] == e then return
+	for error in c.tries[last].errors 'seen'
+		if error == e then return
 	end 'seen'
 	c.tries[last].errors.push(e)
 end 'recordFailure'

@@ -172,8 +172,8 @@ let legalBitWidths = [1 as Count, 2 as Count, 4 as Count, 8 as Count, 16 as Coun
 
 // isLegalBitWidth is whether a bits(n) typealias can have the width n.
 export function isLegalBitWidth(width I128) returns bool
-	for i in 0 upto legalBitWidths.count() 'each'
-		if width.eq(I128.fromCount(legalBitWidths[i])) then return true
+	for legalBitWidth in legalBitWidths 'each'
+		if width.eq(I128.fromCount(legalBitWidth)) then return true
 	end 'each'
 	return false
 end 'isLegalBitWidth'

@@ -409,8 +409,8 @@ type Heap
 
 	function holds(o Count, c Count) returns bool
 		let at = oData[o]
-		for i in 0 upto shareds[at].holders.count() 'each'
-			if shareds[at].holders[i] == c then return true
+		for holder in shareds[at].holders 'each'
+			if holder == c then return true
 		end 'each'
 		return false
 	end 'holds'

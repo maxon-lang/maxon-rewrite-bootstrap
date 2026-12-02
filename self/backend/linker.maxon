@@ -439,8 +439,8 @@ end 'link'
 function livePointers(links LinkUnitList, units LinkUnits) returns DataPointerList
 	var out = DataPointerList.create(0)
 	for u in 0 upto links.count() 'units'
-		for j in 0 upto units.at(u).data.pointers.count() 'pointers'
-			let pointer = units.at(u).data.pointers[j].clone()
+		for pointerItem in units.at(u).data.pointers 'pointers'
+			let pointer = pointerItem.clone()
 			let piece = containing(links[u].pieces, offset: pointer.pos)
 			if not links[u].liveData[piece] then continue 'pointers'
 			if links[u].readOnly[piece] then panic("link: a word that holds an address in a piece of read-only data")

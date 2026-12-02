@@ -1326,8 +1326,8 @@ end 'unionPayload'
 function caseNames(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns ast.StringList
 	let origin = ast.typeEntry(ms.types, reads: p.types, t: t).effectiveOrigin()
 	var names = ast.StringList.create(0)
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: origin).cases.count() 'each'
-		names.push(ast.typeEntry(ms.types, reads: p.types, t: origin).cases[i].name.clone())
+	for case in ast.typeEntry(ms.types, reads: p.types, t: origin).cases 'each'
+		names.push(case.name.clone())
 	end 'each'
 	return names
 end 'caseNames'
@@ -1491,8 +1491,8 @@ function rawValueOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 	end 'value'
 	if kind == ast.RawKind.string 'string'
 		var texts = ast.StringList.create(0)
-		for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: origin).cases.count() 'texts'
-			texts.push(ast.typeEntry(ms.types, reads: p.types, t: origin).cases[i].rawText.clone())
+		for case in ast.typeEntry(ms.types, reads: p.types, t: origin).cases 'texts'
+			texts.push(case.rawText.clone())
 		end 'texts'
 		return names(l, index: index, names: texts)
 	end 'string'

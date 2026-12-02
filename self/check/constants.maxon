@@ -258,8 +258,8 @@ function constReadsOf(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) return
 		return out
 	end 'constant'
 	let tid = declTypeOf(p, ms: ms, ref: ref)
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: tid).cases.count() 'cases'
-		constRefs(p, ms: ms, tree: ms.tree(), res: ast.resolutionOf(p, ms: ms), e: ast.typeEntry(ms.types, reads: p.types, t: tid).cases[i].rawExpr, out: out)
+	for case in ast.typeEntry(ms.types, reads: p.types, t: tid).cases 'cases'
+		constRefs(p, ms: ms, tree: ms.tree(), res: ast.resolutionOf(p, ms: ms), e: case.rawExpr, out: out)
 	end 'cases'
 	return out
 end 'constReadsOf'

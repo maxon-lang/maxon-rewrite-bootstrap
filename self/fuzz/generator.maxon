@@ -1256,8 +1256,8 @@ type Generator
 		let caseName = unions[ui].cases[c].name.clone()
 		if unions[ui].cases[c].payload.count() == 0 then return "{name}.{caseName}"
 		var params = ParamList.create(0)
-		for i in 0 upto unions[ui].cases[c].payload.count() 'each'
-			params.push(Param.make(unions[ui].cases[c].payload[i].name.clone(), t: unions[ui].cases[c].payload[i].t, conv: kwConsumes.clone()))
+		for eachItem in unions[ui].cases[c].payload 'each'
+			params.push(Param.make(eachItem.name.clone(), t: eachItem.t, conv: kwConsumes.clone()))
 		end 'each'
 		return self.callArgsText("{name}.{caseName}", params: params, depth: depth)
 	end 'unionExpr'
@@ -1426,8 +1426,8 @@ type Generator
 			return found
 		end 'option'
 		let ui = self.unionIndex(t).unwrap()
-		for i in 0 upto unions[ui].cases.count() 'cases'
-			found.push(Arm.make(unions[ui].cases[i].name.clone(), payload: unions[ui].cases[i].payload.clone()))
+		for case in unions[ui].cases 'cases'
+			found.push(Arm.make(case.name.clone(), payload: case.payload.clone()))
 		end 'cases'
 		return found
 	end 'armsOf'
@@ -1733,8 +1733,8 @@ type Generator
 		let found = self.elementPlace(v, mutable: mutable)
 		if found.isSome() 'some'
 			let p = found.unwrap()
-			for i in 0 upto store[p].guards.count() 'guards'
-				guards.push(store[p].guards[i].clone())
+			for guard in store[p].guards 'guards'
+				guards.push(guard.clone())
 			end 'guards'
 			return Option.some(p)
 		end 'some'
@@ -3240,8 +3240,8 @@ type Generator
 		for i in 0 upto fns.count() 'fns'
 			if not fns[i].hasRet or fns[i].ret != t then continue 'fns'
 			var plain = true
-			for k in 0 upto fns[i].params.count() 'params'
-				if fns[i].params[k].conv != "" then plain = false
+			for param in fns[i].params 'params'
+				if param.conv != "" then plain = false
 			end 'params'
 			if plain then candidates.push(i)
 		end 'fns'
@@ -3470,8 +3470,8 @@ type Generator
 		let ri = self.recordIndex(t)
 		if not ri.isSome() then return Option.none
 		let r = ri.unwrap()
-		for i in 0 upto records[r].methods.count() 'each'
-			let m = records[r].methods[i].clone()
+		for method in records[r].methods 'each'
+			let m = method.clone()
 			if m.hasRet and m.ret == tString and m.recv == recv and m.params.count() == 0 'found'
 				return Option.some(m.name.clone())
 			end 'found'
@@ -3489,8 +3489,8 @@ type Generator
 		let left = candidates[self.pick(candidates.count())]
 		let later = self.laterOperand(left, broken: broken)
 		if not later.isSome() then return Option.none
-		for i in 0 upto store[left].guards.count() 'guards'
-			guards.push(store[left].guards[i].clone())
+		for guard in store[left].guards 'guards'
+			guards.push(guard.clone())
 		end 'guards'
 		var op = "=="
 		if self.pick(2) == 1 then op = "!="
@@ -3572,8 +3572,8 @@ type Generator
 			haveCall = call.isSome()
 		end 'sibling'
 		if not haveCall then return Option.none
-		for i in 0 upto store[left].guards.count() 'guards'
-			guards.push(store[left].guards[i].clone())
+		for guard in store[left].guards 'guards'
+			guards.push(guard.clone())
 		end 'guards'
 		let callText = call.unwrap()
 		let leftSrc = store[left].src.clone()
@@ -3674,8 +3674,8 @@ type Generator
 	end 'actHeldIndex'
 
 	function heldSubscript(mutates self, use Count, base Count, broken bool) returns bool
-		for i in 0 upto store[base].guards.count() 'guards'
-			guards.push(store[base].guards[i].clone())
+		for guard in store[base].guards 'guards'
+			guards.push(guard.clone())
 		end 'guards'
 		let ensured = self.ensureElement(base)
 		if not ensured.isSome() then return false

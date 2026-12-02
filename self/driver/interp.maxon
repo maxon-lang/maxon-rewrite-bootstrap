@@ -119,9 +119,9 @@ end 'lowerSource'
 // are.
 function reportRefusals(lowered backend.FunctionLists, mutates errs diag.ErrorList)
 	for m in 0 upto lowered.count() 'modules'
-		for f in 0 upto lowered[m].count() 'functions'
-			if lowered[m][f].refusals.count() > 0 'refused'
-				let refusal = lowered[m][f].refusals[0].clone()
+		for fn in lowered[m] 'functions'
+			if fn.refusals.count() > 0 'refused'
+				let refusal = fn.refusals[0].clone()
 				diag.pushSiteError(errs, code: refusal.code.clone(), message: refusal.message.clone(), module: refusal.module, offset: refusal.offset)
 			end 'refused'
 		end 'functions'

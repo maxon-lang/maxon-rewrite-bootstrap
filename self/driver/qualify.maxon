@@ -73,9 +73,9 @@ function loadedQualifications(mutates p ast.Project, first Count) returns Projec
 	let ofLibrary = p.modules[ast.modIndex(p.rootModule)].isLibrary
 	for m in first upto p.modules.count() 'modules'
 		if p.modules[m].isLibrary and not ofLibrary then continue 'modules'
-		for i in 0 upto p.resolutions[m].unbound.count() 'names'
-			let name = p.resolutions[m].unbound[i].name.clone()
-			let offset = p.resolutions[m].unbound[i].offset
+		for nameItem in p.resolutions[m].unbound 'names'
+			let name = nameItem.name.clone()
+			let offset = nameItem.offset
 			let owner = ast.owningModule(p.modules, m: p.modules[m].id, name: name)
 			if not owner.declared then continue 'names'
 			if owner.qualifier == "" 'ambiguous'

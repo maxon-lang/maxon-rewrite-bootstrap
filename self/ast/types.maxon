@@ -1641,8 +1641,7 @@ export function ancestorBindings(tt TypeSlot, reads TypeTable, have TypeID, want
 end 'ancestorBindings'
 
 function ancestorBindingsOf(tt TypeSlot, reads TypeTable, orig TypeID, bindings TypeIDList, want TypeID) returns Option with TypeIDList
-	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
-		let parent = typeEntry(tt, reads: reads, t: orig).conforms[i]
+	for parent in typeEntry(tt, reads: reads, t: orig).conforms 'parents'
 		let parentBindings = inheritedBindings(tt, reads: reads, child: orig, bindings: bindings, parent: parent)
 		let parentOrigin = typeEntry(tt, reads: reads, t: parent).effectiveOrigin()
 		if parentOrigin == want then return Option.some(parentBindings)
@@ -2114,10 +2113,8 @@ end 'funcShapeSpelling'
 // mentionsType is whether the type t is target or an instance with target anywhere in its arguments.
 export function mentionsType(tt TypeSlot, reads TypeTable, t TypeID, target TypeID) returns bool
 	if t == target then return true
-	for i in 0 upto typeEntry(tt, reads: reads, t: t).typeArgs.count() 'each'
-		if mentionsType(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i], target: target) 'inside'
-			return true
-		end 'inside'
+	for typeArg in typeEntry(tt, reads: reads, t: t).typeArgs 'each'
+		if mentionsType(tt, reads: reads, t: typeArg, target: target) then return true
 	end 'each'
 	return false
 end 'mentionsType'
@@ -2125,8 +2122,8 @@ end 'mentionsType'
 // mentionsTypeParam is whether the type is a type parameter or an instance with one anywhere in its arguments.
 export function mentionsTypeParam(tt TypeSlot, reads TypeTable, t TypeID) returns bool
 	if typeKind(tt, reads: reads, t: t) == TypeKind.typeParam then return true
-	for i in 0 upto typeEntry(tt, reads: reads, t: t).typeArgs.count() 'each'
-		if mentionsTypeParam(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i]) then return true
+	for typeArg in typeEntry(tt, reads: reads, t: t).typeArgs 'each'
+		if mentionsTypeParam(tt, reads: reads, t: typeArg) then return true
 	end 'each'
 	return false
 end 'mentionsTypeParam'
@@ -2140,8 +2137,7 @@ export function holdsGrowingInstance(tt TypeSlot, reads TypeTable, t TypeID, ori
 	// A function value holds its parameters' types by reference, so its layout is the same whatever they are.
 	if typeKind(tt, reads: reads, t: t) == TypeKind.funcTy then return false
 	let isInstanceOfOrigin = typeEntry(tt, reads: reads, t: t).typeArgs.count() > 0 and typeEntry(tt, reads: reads, t: t).effectiveOrigin() == origin
-	for i in 0 upto typeEntry(tt, reads: reads, t: t).typeArgs.count() 'each'
-		let arg = typeEntry(tt, reads: reads, t: t).typeArgs[i]
+	for arg in typeEntry(tt, reads: reads, t: t).typeArgs 'each'
 		if isInstanceOfOrigin and typeKind(tt, reads: reads, t: arg) != TypeKind.typeParam and mentionsTypeParam(tt, reads: reads, t: arg) 'grows'
 			return true
 		end 'grows'
@@ -2701,9 +2697,9 @@ export function instantiateFunc(mutates ft FuncSlot, funcReads FuncTable, mutate
 		inst.ownerTy = substituteType(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: origin).ownerTy, params: origParams, args: args)
 	end 'own'
 	inst.retTy = substituteType(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: origin).retTy, params: origParams, args: args)
-	for i in 0 upto funcEntry(ft, funcReads: funcReads, f: origin).params.count() 'eachP'
-		let pTy = substituteType(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: origin).params[i].ty, params: origParams, args: args)
-		var spec = funcEntry(ft, funcReads: funcReads, f: origin).params[i].clone()
+	for param in funcEntry(ft, funcReads: funcReads, f: origin).params 'eachP'
+		let pTy = substituteType(tt, reads: reads, t: param.ty, params: origParams, args: args)
+		var spec = param.clone()
 		spec.ty = pTy
 		inst.params.push(spec)
 		inst.paramTypes.push(pTy)
@@ -3220,8 +3216,8 @@ export function sendStub(mutates ft FuncSlot, funcReads FuncTable, module diag.M
 	stub.sendsTo = handler
 	stub.retTy = reply
 	stub.errTy = sendError
-	for i in 0 upto funcEntry(ft, funcReads: funcReads, f: handler).params.count() 'params'
-		var spec = funcEntry(ft, funcReads: funcReads, f: handler).params[i].clone()
+	for param in funcEntry(ft, funcReads: funcReads, f: handler).params 'params'
+		var spec = param.clone()
 		spec.conv = Convention.convConsumes
 		stub.paramTypes.push(spec.ty)
 		stub.params.push(spec)

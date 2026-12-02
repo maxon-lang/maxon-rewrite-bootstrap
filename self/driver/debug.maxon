@@ -489,10 +489,10 @@ end 'typeNameHeld'
 
 // archOfTriple is the architecture of a target as the sidecar's header names it.
 function archOfTriple(triple String) returns ast.TargetArch
-	for i in 0 upto ast.TargetArch.allCases.count() 'arches'
-		let prefix = "{ast.archName(ast.TargetArch.allCases[i]).toLower()}-"
+	for kind in ast.TargetArch.allCases 'arches'
+		let prefix = "{ast.archName(kind).toLower()}-"
 		if triple.byteLength() > prefix.byteLength() and triple.sliceBytes(0, endPos: prefix.byteLength()) == prefix 'named'
-			return ast.TargetArch.allCases[i]
+			return kind
 		end 'named'
 	end 'arches'
 	panic("debug: the sidecar names the target {triple}, which this compiler does not know")
@@ -512,9 +512,9 @@ end 'lineFlagTags'
 function verifySpans(p ast.Project, lowered opt.LoweredLists)
 	let ms = ast.ModuleState.ofProject()
 	for m in 0 upto lowered.count() 'modules'
-		for i in 0 upto lowered[m].count() 'functions'
-			let own = functionSource(p, ms: ms, fid: lowered[m][i].decl)
-			verifyFunctionSpans(p, ms: ms, f: lowered[m][i], own: own)
+		for fn in lowered[m] 'functions'
+			let own = functionSource(p, ms: ms, fid: fn.decl)
+			verifyFunctionSpans(p, ms: ms, f: fn, own: own)
 		end 'functions'
 	end 'modules'
 end 'verifySpans'

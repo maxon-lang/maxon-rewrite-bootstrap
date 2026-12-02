@@ -58,8 +58,7 @@ end 'declareSigPreconditions'
 
 // sigNamed is the requirement called name that the interface it declares, or noFunc where its declaration was refused.
 function sigNamed(p ast.Project, ms ast.ModuleState, it ast.TypeID, name String) returns ast.FuncID
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: it).sigs.count() 'sigs'
-		let sig = ast.typeEntry(ms.types, reads: p.types, t: it).sigs[i]
+	for sig in ast.typeEntry(ms.types, reads: p.types, t: it).sigs 'sigs'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name == name then return sig
 	end 'sigs'
 	return ast.noFunc

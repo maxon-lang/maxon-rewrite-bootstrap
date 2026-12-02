@@ -669,8 +669,8 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 	for slot in 0 upto c.modules 'program'
 		let k = c.moduleOf(slot)
 		if p.modules[k].isLibrary then continue 'program'
-		for j in 0 upto p.resolutions[k].deps.count() 'deps'
-			let d = ast.modIndex(p.resolutions[k].deps[j].module)
+		for dep in p.resolutions[k].deps 'deps'
+			let d = ast.modIndex(dep.module)
 			if d >= c.first and c.libraryLater[c.slotOf(d)] and not reached[c.slotOf(d)] 'library'
 				reached[c.slotOf(d)] = true
 				pending.push(d)
@@ -681,8 +681,7 @@ function resolvesModule(c Compile, p ast.Project, known Known, m Count) returns 
 		let d = pending.pop()
 		let slot = c.slotOf(d)
 		if not known[slot].namesRead then return true
-		for j in 0 upto known[slot].named.count() 'named'
-			let e = known[slot].named[j]
+		for e in known[slot].named 'named'
 			if e >= c.first and c.libraryLater[c.slotOf(e)] and not reached[c.slotOf(e)] 'new'
 				reached[c.slotOf(e)] = true
 				pending.push(e)
@@ -992,8 +991,8 @@ function reachedModules(c Compile, p ast.Project) returns Placed
 	end 'tested'
 	while pending.count() > 0 'closure'
 		let m = pending.pop()
-		for j in 0 upto p.resolutions[m].deps.count() 'deps'
-			let d = ast.modIndex(p.resolutions[m].deps[j].module)
+		for dep in p.resolutions[m].deps 'deps'
+			let d = ast.modIndex(dep.module)
 			if not reached[d] 'new'
 				reached[d] = true
 				pending.push(d)
@@ -1016,8 +1015,8 @@ function moduleDeps(p ast.Project) returns ModuleDeps
 	var deps = ModuleDeps.create(0)
 	for m in 0 upto p.modules.count() 'modules'
 		var named = TaskIDs.create(0)
-		for j in 0 upto p.resolutions[m].deps.count() 'deps'
-			named.push(ast.modIndex(p.resolutions[m].deps[j].module))
+		for dep in p.resolutions[m].deps 'deps'
+			named.push(ast.modIndex(dep.module))
 		end 'deps'
 		deps.push(named)
 	end 'modules'
@@ -1112,8 +1111,8 @@ end 'scheduled'
 
 // namedPlaced is whether every module that module m names and the compile compiles is placed.
 function namedPlaced(p ast.Project, m Count, first Count, placed Placed) returns bool
-	for j in 0 upto p.resolutions[m].deps.count() 'deps'
-		let d = ast.modIndex(p.resolutions[m].deps[j].module)
+	for dep in p.resolutions[m].deps 'deps'
+		let d = ast.modIndex(dep.module)
 		if d >= first and not placed[d] then return false
 	end 'deps'
 	return true
@@ -1216,8 +1215,8 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 			continue 'tasks'
 		end 'other'
 		if reportsFirstModule(graph.tasks[t].stage) and t != reported then continue 'tasks'
-		for i in 0 upto errors[t].count() 'errors'
-			if not refusedAlready(kept, e: errors[t][i]) then kept.push(errors[t][i].clone())
+		for error in errors[t] 'errors'
+			if not refusedAlready(kept, e: error) then kept.push(error.clone())
 		end 'errors'
 	end 'tasks'
 	errs = kept

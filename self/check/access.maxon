@@ -885,10 +885,8 @@ function rawValueType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns a
 	if ast.typeEntry(ms.types, reads: p.types, t: orig).rawKind == ast.RawKind.float 'float'
 		return p.builtins.fullRangeFloatTy
 	end 'float'
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases.count() 'each'
-		if ast.typeEntry(ms.types, reads: p.types, t: orig).cases[i].rawValue.isNeg() 'negative'
-			return p.builtins.fullRangeIntTy
-		end 'negative'
+	for case in ast.typeEntry(ms.types, reads: p.types, t: orig).cases 'each'
+		if case.rawValue.isNeg() then return p.builtins.fullRangeIntTy
 	end 'each'
 	return p.builtins.countTy
 end 'rawValueType'

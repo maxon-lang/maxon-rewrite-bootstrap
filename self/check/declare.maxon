@@ -71,8 +71,7 @@ end 'boundedParamOf'
 // paramNamed is the shell parameter of a generic declaration that a declared parameter has, found by its name because
 // the shells leave out a parameter that repeats one.
 function paramNamed(p ast.Project, ms ast.ModuleState, owner ast.TypeID, name String) returns Option with ast.TypeID
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: owner).typeParams.count() 'each'
-		let tid = ast.typeEntry(ms.types, reads: p.types, t: owner).typeParams[i]
+	for tid in ast.typeEntry(ms.types, reads: p.types, t: owner).typeParams 'each'
 		if ast.typeEntry(ms.types, reads: p.types, t: tid).name == name then return Option.some(tid)
 	end 'each'
 	return Option.none
@@ -447,8 +446,7 @@ function declareSignature(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		end 'copyable'
 		return
 	end 'clone'
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: it).sigs.count() 'each'
-		let sig = ast.typeEntry(ms.types, reads: p.types, t: it).sigs[i]
+	for sig in ast.typeEntry(ms.types, reads: p.types, t: it).sigs 'each'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name == m.name 'exists'
 			checkFail(c.modID, off: off, code: diag.errDuplicateDefinition, msg: diag.duplicateRequirement(m.name, interfaceName: ast.typeEntry(ms.types, reads: p.types, t: it).name), errs: errs)
 			return
@@ -533,8 +531,8 @@ end 'nominalOrNone'
 function requireInstance(c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, nt ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
 	if ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() > 0 'generic'
 		var names = ast.StringList.create(0)
-		for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() 'params'
-			names.push(ast.typeEntry(ms.types, reads: p.types, t: ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams[i]).name.clone())
+		for typeParam in ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams 'params'
+			names.push(ast.typeEntry(ms.types, reads: p.types, t: typeParam).name.clone())
 		end 'params'
 		let tName = ast.typeEntry(ms.types, reads: p.types, t: nt).name.clone()
 		checkFailCaused(c.modID, off: off, code: diag.errTypeArgumentCount, msg: "'{tName}' is generic: name an instance with a typealias, as 'typealias Name = {ast.instanceSpelling(tName, args: names)}'", cause: diag.rawSurfaceCause(tName), errs: errs)

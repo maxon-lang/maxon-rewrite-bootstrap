@@ -749,8 +749,8 @@ export function moduleReads(p Project, m Count, first Count) returns SlotList
 	pending.push(m)
 	while pending.count() > 0 'reach'
 		let at = pending.pop()
-		for j in 0 upto p.resolutions[at].deps.count() 'deps'
-			let d = modIndex(p.resolutions[at].deps[j].module)
+		for dep in p.resolutions[at].deps 'deps'
+			let d = modIndex(dep.module)
 			if not reached[d] 'new'
 				reached[d] = true
 				pending.push(d)

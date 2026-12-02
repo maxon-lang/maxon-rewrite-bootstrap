@@ -12,8 +12,8 @@ function funcSymbol(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.
 	if owner == ast.noType 'free'
 		if ast.funcEntry(ft, funcReads: funcReads, f: f).genericOrigin != ast.noFunc 'instance'
 			var names = ast.StringList.create(0)
-			for i in 0 upto ast.funcEntry(ft, funcReads: funcReads, f: f).typeArgs.count() 'args'
-				names.push(ast.typeName(tt, reads: reads, t: ast.funcEntry(ft, funcReads: funcReads, f: f).typeArgs[i]))
+			for typeArg in ast.funcEntry(ft, funcReads: funcReads, f: f).typeArgs 'args'
+				names.push(ast.typeName(tt, reads: reads, t: typeArg))
 			end 'args'
 			return "{name}[{ast.joinNames(names, sep: ", ")}]"
 		end 'instance'

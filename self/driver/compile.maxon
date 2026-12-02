@@ -604,9 +604,9 @@ end 'writeIr'
 function refusals(p ast.Project, lowered opt.LoweredLists, mutates errs diag.ErrorList)
 	var seen = ir.RefusalList.create(0)
 	for m in 0 upto lowered.count() 'modules'
-		for f in 0 upto lowered[m].count() 'functions'
-			if lowered[m][f].refusals.count() > 0 'refused'
-				let r = lowered[m][f].refusals[0].clone()
+		for fn in lowered[m] 'functions'
+			if fn.refusals.count() > 0 'refused'
+				let r = fn.refusals[0].clone()
 				if not containsRefusal(seen, r: r) 'new'
 					diag.pushSiteError(errs, code: r.code.clone(), message: r.message.clone(), module: r.module, offset: r.offset)
 					seen.push(r)

@@ -391,8 +391,8 @@ end 'checkEntryShape'
 // since a build may run any of them: a target or task. A name that starts with reservedEntryPrefix is no target, and is not
 // held to it.
 export function checkProjectFileExports(mutates c Checker, p ast.Project, ms ast.ModuleState, mutates errs diag.ErrorList)
-	for i in 0 upto p.modules[c.modIdx].decls.count() 'decls'
-		match consumes functionOf(p.modules[c.modIdx].decls[i].clone()) 'function'
+	for decl in p.modules[c.modIdx].decls 'decls'
+		match consumes functionOf(decl.clone()) 'function'
 			some(f) then checkOfferedShape(c, p: p, ms: ms, f: f, errs: errs)
 			none then continue 'decls'
 		end 'function'

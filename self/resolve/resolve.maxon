@@ -2193,8 +2193,8 @@ function libraryMembersOf(p ast.Project) returns LibraryMembers
 	for m in 0 upto p.modules.count() 'modules'
 		if not p.modules[m].isLibrary then continue 'modules'
 		let conforms = givesConformance(p.modules[m])
-		for i in 0 upto p.modules[m].decls.count() 'decls'
-			match p.modules[m].decls[i] 'd'
+		for decl in p.modules[m].decls 'decls'
+			match decl 'd'
 				extensionDecl(xd) then addExtensionMembers(members, p: p, m: m, xd: xd)
 				typeDecl(td) then addTypeMethods(members.afterValue, m: m, td: td, conforms: conforms)
 				funcDecl(_) then continue 'decls'

@@ -193,8 +193,8 @@ end 'replyErrorOf'
 
 // hasMessageCase is whether the message union u has a case for the message kind named so.
 export function hasMessageCase(tt TypeSlot, reads TypeTable, u TypeID, kind String) returns bool
-	for i in 0 upto typeEntry(tt, reads: reads, t: u).cases.count() 'cases'
-		if typeEntry(tt, reads: reads, t: u).cases[i].name == kind then return true
+	for case in typeEntry(tt, reads: reads, t: u).cases 'cases'
+		if case.name == kind then return true
 	end 'cases'
 	return false
 end 'hasMessageCase'

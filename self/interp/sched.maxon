@@ -439,8 +439,7 @@ function runScheduler(mutates job Interp, p ast.Project, modules backend.Functio
 			if not ended or job.m.vm.threads[t].begun then threadIds.push(t)
 		end 'threads'
 		var startable = project.CountList.create(0)
-		for i in 0 upto job.m.vm.pending.count() 'pending'
-			let b = job.m.vm.pending[i]
+		for b in job.m.vm.pending 'pending'
 			if (not ended or endedServiceMessage(job.m.vm, b: b)) and runnable(job.m.vm, b: b) then startable.push(b)
 		end 'pending'
 		let total = threadIds.count() + startable.count()

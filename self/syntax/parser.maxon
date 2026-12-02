@@ -1299,8 +1299,8 @@ function messageUnionDecl(td ast.TypeDecl, mutates out ast.DeclList, unionNames 
 		if not ast.isMessageKind(td.methods[i]) then continue 'methods'
 		var kind = ast.UnionCaseDecl.make(td.methods[i].id)
 		kind.name = td.methods[i].name.clone()
-		for j in 0 upto td.methods[i].params.count() 'params'
-			var field = td.methods[i].params[j].clone()
+		for param in td.methods[i].params 'params'
+			var field = param.clone()
 			field.convention = ""
 			field.defaultRef = 0 as ast.NodeID
 			kind.fields.push(field)

@@ -559,8 +559,8 @@ export type Licm
 				if not self.listed(pb) 'new'
 					stack.push(pb)
 					editor.loadEdges(f, b: pb)
-					for i in 0 upto editor.edges.out.count() 'count'
-						if editor.edges.out[i] == header then edges = plusOne(edges)
+					for edge in editor.edges.out 'count'
+						if edge == header then edges = plusOne(edges)
 					end 'count'
 				end 'new'
 			end 'entering'

@@ -15,8 +15,8 @@ export function writeSidecar(mutates p ast.Project, lines CodeLines, out FilePat
 	var firstFile = project.CountList.create(0)
 	for m in 0 upto p.modules.count() 'modules'
 		firstFile.push(w.fileCount())
-		for j in 0 upto p.modules[m].files.count() 'files'
-			w.addFile(recordedPath(p, m: m, path: p.modules[m].files[j].path))
+		for file in p.modules[m].files 'files'
+			w.addFile(recordedPath(p, m: m, path: file.path))
 		end 'files'
 	end 'modules'
 	var types = DebugTypes.new()

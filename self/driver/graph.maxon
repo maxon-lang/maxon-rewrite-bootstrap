@@ -145,8 +145,7 @@ type TaskGraph
 				inputs.append(group.clone())
 			end 'project'
 			if readsNamedModules(stage) 'named'
-				for j in 0 upto deps[m].count() 'deps'
-					let d = deps[m][j]
+				for d in deps[m] 'deps'
 					if d >= first then inputs.push(namedTask(stage, module: d, by: m))
 				end 'deps'
 			end 'named'

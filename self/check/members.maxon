@@ -124,8 +124,8 @@ function readRaw(mutates c Checker, p ast.Project, ms ast.ModuleState, tid ast.T
 		st.text = ""
 	end 'valueKind'
 	if valued then return true
-	for j in 0 upto ast.typeEntry(ms.types, reads: p.types, t: tid).cases.count() 'rawDup'
-		let other = ast.typeEntry(ms.types, reads: p.types, t: tid).cases[j].clone()
+	for case in ast.typeEntry(ms.types, reads: p.types, t: tid).cases 'rawDup'
+		let other = case.clone()
 		if other.rawValue.eq(st.value) and other.rawText == st.text 'same'
 			checkFail(c.modID, off: off, code: diag.errEnumDuplicateRawValue, msg: diag.duplicateRawValue(shown), errs: errs)
 			return false

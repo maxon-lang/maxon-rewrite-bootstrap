@@ -321,8 +321,7 @@ function holdsBareNumbers(p ast.Project, ms ast.ModuleState, t ast.TypeID) retur
 	if kind != ast.TypeKind.builtinArray and not ast.isTupleType(ms.types, reads: p.types, t: t) and not isLibraryMap(p, ms: ms, t: t) 'other'
 		return false
 	end 'other'
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs.count() 'args'
-		let arg = ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs[i]
+	for arg in ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs 'args'
 		if typeIsAnonInt(ms.types, reads: p.types, t: arg) or holdsBareNumbers(p, ms: ms, t: arg) then return true
 	end 'args'
 	return false

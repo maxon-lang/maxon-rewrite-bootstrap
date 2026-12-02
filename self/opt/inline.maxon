@@ -403,8 +403,8 @@ function namesStableCallees(f ir.IrFunction) returns bool
 		if not stableCallee(f.callees[i]) then return false
 	end 'callees'
 	for t in 0 upto f.tables.count() 'tables'
-		for i in 0 upto f.tables[t].methods.count() 'methods'
-			if not stableCallee(f.tables[t].methods[i]) then return false
+		for method in f.tables[t].methods 'methods'
+			if not stableCallee(method) then return false
 		end 'methods'
 	end 'tables'
 	return true

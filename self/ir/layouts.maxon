@@ -82,8 +82,8 @@ function inPlaceWithin(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID, depth
 	if ast.isTupleType(tt, reads: reads, t: t) then return tupleOfWords(tt, reads: reads, t: t)
 	let origin = ast.originOf(tt, reads: reads, t: t)
 	if ast.typeEntry(tt, reads: reads, t: origin).dropFunc != ast.noFunc then return false
-	for i in 0 upto ast.typeEntry(tt, reads: reads, t: origin).fields.count() 'fields'
-		let field = boundType(tt, reads: reads, owner: t, declared: ast.typeEntry(tt, reads: reads, t: origin).fields[i].ty)
+	for fieldItem in ast.typeEntry(tt, reads: reads, t: origin).fields 'fields'
+		let field = boundType(tt, reads: reads, owner: t, declared: fieldItem.ty)
 		if valueForm(tt, reads: reads, t: field) == ValueForm.formScalar then continue 'fields'
 		if depth == 0 or not inPlaceWithin(tt, reads: reads, t: field, depth: pred(depth)) then return false
 	end 'fields'
@@ -95,8 +95,8 @@ end 'inPlaceWithin'
 // in its form (fieldHolding), so one with a String, a box or a record among them is a box.
 function tupleOfWords(tt ast.TypeSlot, reads ast.TypeTable, t ast.TypeID) returns bool
 	let origin = ast.originOf(tt, reads: reads, t: t)
-	for i in 0 upto ast.typeEntry(tt, reads: reads, t: origin).fields.count() 'elements'
-		let element = boundType(tt, reads: reads, owner: t, declared: ast.typeEntry(tt, reads: reads, t: origin).fields[i].ty)
+	for field in ast.typeEntry(tt, reads: reads, t: origin).fields 'elements'
+		let element = boundType(tt, reads: reads, owner: t, declared: field.ty)
 		if valueForm(tt, reads: reads, t: element) != ValueForm.formScalar then return false
 	end 'elements'
 	return true

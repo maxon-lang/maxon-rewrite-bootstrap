@@ -98,8 +98,8 @@ export function checkAcyclic(g Graph, p ast.Project) returns Option with diag.Co
 		let last = ast.modIndex(path[path.count() - 1])
 		var found = false
 		var nextMod = 0 as diag.ModuleID
-		for i in 0 upto g.deps[last].count() 'out'
-			let cand = g.deps[last][i].module
+		for edge in g.deps[last] 'out'
+			let cand = edge.module
 			if not done[ast.modIndex(cand)] 'firstNotDone'
 				nextMod = cand
 				found = true

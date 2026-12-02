@@ -570,8 +570,7 @@ end 'execFrameArea'
 // endFrameBoxes ends the frame boxes of the frame serial as it returns: each is marked freed without being a free of the
 // program's, so a use of one after its frame is a use after free.
 function endFrameBoxes(mutates vm Vm, serial Count)
-	for i in 0 upto vm.fr.boxes[serial].count() 'boxes'
-		let o = vm.fr.boxes[serial][i]
+	for o in vm.fr.boxes[serial] 'boxes'
 		if o != 0 'made'
 			vm.h.oFreed[o] = true
 			vm.h.oFreedAt[o] = vm.site()

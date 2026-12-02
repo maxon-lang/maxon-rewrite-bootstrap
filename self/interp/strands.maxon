@@ -1038,8 +1038,8 @@ end 'entryServiceFreed'
 function unwatch(mutates vm Vm, row Count)
 	let at = vm.h.oData[vm.promises.watches[row]]
 	var kept = project.CountList.create(0)
-	for i in 0 upto vm.h.shareds[at].watchers.count() 'rows'
-		if vm.h.shareds[at].watchers[i] != row then kept.push(vm.h.shareds[at].watchers[i])
+	for watcher in vm.h.shareds[at].watchers 'rows'
+		if watcher != row then kept.push(watcher)
 	end 'rows'
 	vm.h.shareds[at].watchers = kept
 	finishPromise(vm, row: row)

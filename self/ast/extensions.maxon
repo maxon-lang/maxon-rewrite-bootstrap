@@ -260,8 +260,8 @@ export function interfaceExtensionSymbol(p Project, tt TypeSlot, reads TypeTable
 	let name = "{typeName(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: fid).extendedIface)}.{funcEntry(ft, funcReads: funcReads, f: fid).name}"
 	if funcEntry(ft, funcReads: funcReads, f: fid).typeArgs.count() == 0 then return name
 	var names = StringList.create(0)
-	for i in 0 upto funcEntry(ft, funcReads: funcReads, f: fid).typeArgs.count() 'args'
-		names.push(typeName(tt, reads: reads, t: funcEntry(ft, funcReads: funcReads, f: fid).typeArgs[i]))
+	for typeArg in funcEntry(ft, funcReads: funcReads, f: fid).typeArgs 'args'
+		names.push(typeName(tt, reads: reads, t: typeArg))
 	end 'args'
 	return "{name}[{joinNames(names, sep: ", ")}]"
 end 'interfaceExtensionSymbol'
@@ -665,18 +665,13 @@ end 'ambiguousConformanceText'
 // made of, so it needs none.
 export function boundSlots(p Project, ms ModuleState, fn FuncID) returns ParamBoundList
 	var out = ParamBoundList.create(0)
-	for i in 0 upto funcEntry(ms.funcs, funcReads: p.funcs, f: fn).generics.count() 'params'
-		let param = funcEntry(ms.funcs, funcReads: p.funcs, f: fn).generics[i]
-		for j in 0 upto typeEntry(ms.types, reads: p.types, t: param).bounds.count() 'bounds'
-			if not p.builtins.isCapability(typeEntry(ms.types, reads: p.types, t: param).bounds[j].ifaceTy) 'interface'
-				out.push(typeEntry(ms.types, reads: p.types, t: param).bounds[j].clone())
-			end 'interface'
+	for param in funcEntry(ms.funcs, funcReads: p.funcs, f: fn).generics 'params'
+		for bound in typeEntry(ms.types, reads: p.types, t: param).bounds 'bounds'
+			if not p.builtins.isCapability(bound.ifaceTy) then out.push(bound.clone())
 		end 'bounds'
 	end 'params'
-	for i in 0 upto funcEntry(ms.funcs, funcReads: p.funcs, f: fn).bounds.count() 'own'
-		if not p.builtins.isCapability(funcEntry(ms.funcs, funcReads: p.funcs, f: fn).bounds[i].ifaceTy) 'interface'
-			out.push(funcEntry(ms.funcs, funcReads: p.funcs, f: fn).bounds[i].clone())
-		end 'interface'
+	for bound in funcEntry(ms.funcs, funcReads: p.funcs, f: fn).bounds 'own'
+		if not p.builtins.isCapability(bound.ifaceTy) then out.push(bound.clone())
 	end 'own'
 	return out
 end 'boundSlots'
@@ -685,10 +680,8 @@ end 'boundSlots'
 export function reachesInterface(tt TypeSlot, reads TypeTable, have TypeID, want TypeID) returns bool
 	let orig = typeEntry(tt, reads: reads, t: have).effectiveOrigin()
 	if orig == want then return true
-	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
-		if reachesInterface(tt, reads: reads, have: typeEntry(tt, reads: reads, t: orig).conforms[i], want: want) 'hit'
-			return true
-		end 'hit'
+	for conform in typeEntry(tt, reads: reads, t: orig).conforms 'parents'
+		if reachesInterface(tt, reads: reads, have: conform, want: want) then return true
 	end 'parents'
 	return false
 end 'reachesInterface'
@@ -744,14 +737,12 @@ end 'requirementsOf'
 
 function collectRequirements(tt TypeSlot, reads TypeTable, iface TypeID, bindings TypeIDList, mutates out RequirementList)
 	let orig = originOf(tt, reads: reads, t: iface)
-	for i in 0 upto typeEntry(tt, reads: reads, t: orig).sigs.count() 'own'
-		let sig = typeEntry(tt, reads: reads, t: orig).sigs[i]
+	for sig in typeEntry(tt, reads: reads, t: orig).sigs 'own'
 		if not requirementIndex(out, sig: sig).isSome() 'new'
 			out.push(Requirement.make(iface, sig: sig, bindings: cloneTypeArgs(bindings)))
 		end 'new'
 	end 'own'
-	for i in 0 upto typeEntry(tt, reads: reads, t: orig).conforms.count() 'parents'
-		let parent = typeEntry(tt, reads: reads, t: orig).conforms[i]
+	for parent in typeEntry(tt, reads: reads, t: orig).conforms 'parents'
 		collectRequirements(tt, reads: reads, iface: originOf(tt, reads: reads, t: parent), bindings: inheritedBindings(tt, reads: reads, child: orig, bindings: bindings, parent: parent), out: out)
 	end 'parents'
 end 'collectRequirements'

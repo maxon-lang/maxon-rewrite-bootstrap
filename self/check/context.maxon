@@ -1135,14 +1135,12 @@ export function boundsOfParam(p ast.Project, ms ast.ModuleState, boundedFn ast.F
 	var out = ast.TypeIDList.create(0)
 	let bi = ast.typeEntry(ms.types, reads: p.types, t: paramTy).boundIface
 	if bi != ast.noType then out.push(bi)
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: paramTy).bounds.count() 'pb'
-		out.push(ast.typeEntry(ms.types, reads: p.types, t: paramTy).bounds[i].ifaceTy)
+	for bound in ast.typeEntry(ms.types, reads: p.types, t: paramTy).bounds 'pb'
+		out.push(bound.ifaceTy)
 	end 'pb'
 	if boundedFn != ast.noFunc 'fnBnd'
-		for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: boundedFn).bounds.count() 'fb'
-			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: boundedFn).bounds[i].paramTy == paramTy 'hit'
-				out.push(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: boundedFn).bounds[i].ifaceTy)
-			end 'hit'
+		for bound in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: boundedFn).bounds 'fb'
+			if bound.paramTy == paramTy then out.push(bound.ifaceTy)
 		end 'fb'
 	end 'fnBnd'
 	return out

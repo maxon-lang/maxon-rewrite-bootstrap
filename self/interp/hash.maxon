@@ -167,8 +167,8 @@ function entryHashWords(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	try makeHash(vm)
 	var bytes = ByteArray.create(0)
 	let data = vm.h.oData[a]
-	for i in 0 upto vm.h.elements[data].count() 'words'
-		bytes.appendWord64(ir.bitsOfWord(vm.h.cellN[vm.h.elements[data][i]]) as Word64)
+	for wordItem in vm.h.elements[data] 'words'
+		bytes.appendWord64(ir.bitsOfWord(vm.h.cellN[wordItem]) as Word64)
 	end 'words'
 	let count = bytes.count()
 	giveNum(vm, x: x, n: ir.wordOfBits(hashSpan(HashInput.make(bytes), count: count, seed: seed) as Count))
@@ -182,8 +182,8 @@ function entryHashWidenedBytes(mutates vm Vm, f ir.IrFunction, x ir.Instr) throw
 	try makeHash(vm)
 	var bytes = ByteArray.create(0)
 	let data = vm.h.oData[b]
-	for i in 0 upto vm.h.buffers[data].count() 'bytes'
-		bytes.appendWord64(vm.h.buffers[data][i] as Word64)
+	for byte in vm.h.buffers[data] 'bytes'
+		bytes.appendWord64(byte as Word64)
 	end 'bytes'
 	let count = bytes.count()
 	giveNum(vm, x: x, n: ir.wordOfBits(hashSpan(HashInput.make(bytes), count: count, seed: seed) as Count))

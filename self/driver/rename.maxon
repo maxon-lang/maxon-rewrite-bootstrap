@@ -1136,12 +1136,12 @@ function renderSpan(text String, begin Count, until Count, edits RenameEdits) re
 			out.append(edits[i].text.toByteArray())
 		end 'plain' else 'template'
 			let inner = withinSpan(edits, from: increment(i), begin: 0, until: text.byteLength())
-			for q in 0 upto edits[i].parts.count() 'parts'
-				if edits[i].parts[q].isArg 'argument'
-					let nested = withinSpan(inner, from: 0, begin: edits[i].parts[q].begin, until: edits[i].parts[q].until)
-					out.append(renderSpan(text, begin: edits[i].parts[q].begin, until: edits[i].parts[q].until, edits: nested).toByteArray())
+			for part in edits[i].parts 'parts'
+				if part.isArg 'argument'
+					let nested = withinSpan(inner, from: 0, begin: part.begin, until: part.until)
+					out.append(renderSpan(text, begin: part.begin, until: part.until, edits: nested).toByteArray())
 				end 'argument' else 'literal'
-					out.append(edits[i].parts[q].literal.toByteArray())
+					out.append(part.literal.toByteArray())
 				end 'literal'
 			end 'parts'
 		end 'template'

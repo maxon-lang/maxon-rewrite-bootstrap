@@ -383,8 +383,8 @@ end 'mxdbgOriginWord'
 
 // mxdbgOriginName is how a dump spells the origin whose word is word, or the word for one it does not know.
 export function mxdbgOriginName(word MxdbgIndex) returns String
-	for i in 0 upto MxdbgOrigin.allCases.count() 'origins'
-		if mxdbgOriginWord(MxdbgOrigin.allCases[i]) == word then return MxdbgOrigin.allCases[i].name
+	for kind in MxdbgOrigin.allCases 'origins'
+		if mxdbgOriginWord(kind) == word then return kind.name
 	end 'origins'
 	return "{word}"
 end 'mxdbgOriginName'

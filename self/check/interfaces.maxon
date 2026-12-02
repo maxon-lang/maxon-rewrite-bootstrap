@@ -101,10 +101,8 @@ function namesType(p ast.Project, ms ast.ModuleState, sig ast.FuncID, t ast.Type
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy != ast.noType and ast.mentionsType(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy, target: t) 'result'
 		return true
 	end 'result'
-	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.count() 'params'
-		if ast.mentionsType(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params[i].ty, target: t) 'param'
-			return true
-		end 'param'
+	for paramItem in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params 'params'
+		if ast.mentionsType(ms.types, reads: p.types, t: paramItem.ty, target: t) then return true
 	end 'params'
 	return false
 end 'namesType'

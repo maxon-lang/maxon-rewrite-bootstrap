@@ -150,9 +150,9 @@ end 'rangeHandOver'
 
 // rangeParamValues analyses the default of each parameter of a function, which a call that leaves the argument out evaluates.
 function rangeParamValues(mutates r Ranges, p ast.Project, ms ast.ModuleState, fid ast.FuncID)
-	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.count() 'params'
-		let e = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].defaultExpr
-		if e != 0 and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].callerLocation == ast.CallerLocation.none 'default'
+	for param in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params 'params'
+		let e = param.defaultExpr
+		if e != 0 and param.callerLocation == ast.CallerLocation.none 'default'
 			r.failed = false
 			_ = rangeValue(r, p: p, ms: ms, e: e)
 		end 'default'
@@ -168,17 +168,17 @@ function rangeCheckValues(mutates r Ranges, p ast.Project, ms ast.ModuleState, o
 	end 'raws'
 	if not isRecordDecl(p.modules[r.modIdx].decls[ord as Count]) then return
 	let tid = declTypeOf(p, ms: ms, ref: ast.DeclRef.make(r.modID, ordinal: ord))
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: tid).fields.count() 'fields'
-		if ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].hasDefault 'default'
+	for field in ast.typeEntry(ms.types, reads: p.types, t: tid).fields 'fields'
+		if field.hasDefault 'default'
 			r.failed = false
-			_ = rangeValue(r, p: p, ms: ms, e: ast.typeEntry(ms.types, reads: p.types, t: tid).fields[i].defaultExpr)
+			_ = rangeValue(r, p: p, ms: ms, e: field.defaultExpr)
 		end 'default'
 	end 'fields'
 end 'rangeCheckValues'
 
 function rangeRawValues(mutates r Ranges, p ast.Project, ms ast.ModuleState, tid ast.TypeID)
-	for i in 0 upto ast.typeEntry(ms.types, reads: p.types, t: tid).cases.count() 'cases'
-		let e = ast.typeEntry(ms.types, reads: p.types, t: tid).cases[i].rawExpr
+	for case in ast.typeEntry(ms.types, reads: p.types, t: tid).cases 'cases'
+		let e = case.rawExpr
 		if e != 0 'written'
 			r.failed = false
 			_ = rangeValue(r, p: p, ms: ms, e: e)

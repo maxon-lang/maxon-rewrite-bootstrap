@@ -658,8 +658,8 @@ end 'planModules'
 function markNamedClosure(c Compile, p ast.Project, mutates marked Placed, mutates pending TaskIDs)
 	while pending.count() > 0 'closure'
 		let m = pending.pop()
-		for j in 0 upto p.resolutions[m].deps.count() 'deps'
-			let d = ast.modIndex(p.resolutions[m].deps[j].module)
+		for dep in p.resolutions[m].deps 'deps'
+			let d = ast.modIndex(dep.module)
 			if d >= c.first and not marked[c.slotOf(d)] 'new'
 				marked[c.slotOf(d)] = true
 				pending.push(d)
@@ -982,8 +982,8 @@ function reachedFrom(p ast.Project, m Count) returns Placed
 	pending.push(m)
 	while pending.count() > 0 'closure'
 		let at = pending.pop()
-		for j in 0 upto p.resolutions[at].deps.count() 'deps'
-			let d = ast.modIndex(p.resolutions[at].deps[j].module)
+		for dep in p.resolutions[at].deps 'deps'
+			let d = ast.modIndex(dep.module)
 			if not reached[d] 'new'
 				reached[d] = true
 				pending.push(d)

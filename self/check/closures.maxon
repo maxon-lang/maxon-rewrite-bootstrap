@@ -38,8 +38,8 @@ end 'functionValue'
 // signatureType is the function type of a function's parameters and result.
 function signatureType(p ast.Project, mutates ms ast.ModuleState, fid ast.FuncID) returns ast.TypeID
 	var convs = ast.ConventionList.create(0)
-	for i in 0 upto ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.count() 'params'
-		convs.push(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params[i].conv)
+	for param in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params 'params'
+		convs.push(param.conv)
 	end 'params'
 	let params = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).paramTypes.clone()
 	let result = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).retTy
