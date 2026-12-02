@@ -5605,6 +5605,12 @@ bodies are typed (a function value, an interface's method, a method of a generic
 parameter and a field of a generic type all count as a replacement, which ends what was known, as for any place. A key stored in
 a record is not known to be the table's, and is converted with `check`.
 
+An `Option with K` of a table's key is one word, as an Option of any integer whose least value has a word below it is (see
+"The IR", `ir.UnionForm`): `none` is -1, the word below the key's range, and `some(k)` is `k` itself, so the top half of the
+word's values is never a key. It allocates nothing, a record of such fields and words is held in place, and `isSome`, `unwrap`
+and a `match` read the case with one compare of the word with -1 (the fold makes the test of a test's result a test of its
+own: `(cmp.eq (cmp.eq x y) 0)` is `cmp.ne x y`). Taking it out of a field that is lent copies it with `.clone()`, a word.
+
 ### Extensions
 
 ```

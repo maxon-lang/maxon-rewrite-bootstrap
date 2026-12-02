@@ -215,6 +215,12 @@ function rewriteCmp(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates ou
 	if rule119v2(fn, at: at, defs: defs, out: out) then return true
 	if rule120(fn, at: at, defs: defs, out: out) then return true
 	if rule120v2(fn, at: at, defs: defs, out: out) then return true
+	if raises 'raises'
+		if raisingRule54(fn, at: at, defs: defs, out: out) then return true
+		if raisingRule54v2(fn, at: at, defs: defs, out: out) then return true
+		if raisingRule55(fn, at: at, defs: defs, out: out) then return true
+		if raisingRule55v2(fn, at: at, defs: defs, out: out) then return true
+	end 'raises'
 	return false
 end 'rewriteCmp'
 
@@ -260,6 +266,7 @@ end 'rewriteByteAt'
 export function mayRaise(x ir.Instr) returns bool
 	if x.op == ir.Opcode.opBin and ir.binOp(x) == ir.BinOp.binDiv then return true
 	if x.op == ir.Opcode.opBin and ir.binOp(x) == ir.BinOp.binMod then return true
+	if x.op == ir.Opcode.opCmp and ir.cmpOp(x) == ir.CmpOp.cmpEq then return true
 	return false
 end 'mayRaise'
 
@@ -2784,3 +2791,97 @@ function raisingRule49(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates
 	out.kind = RewriteKind.rewriteToInstr
 	return true
 end 'raisingRule49'
+
+// pressure.rules:54: (cmp.eq (cmp.eq x y) (const [0])) => (cmp.ne x y)
+function raisingRule54(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
+	let reg1 = ir.cmpLeft(root)
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opCmp) then return false
+	let def2 = defOf(defs, r: reg1)
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.cmpOp(ins3) != ir.CmpOp.cmpEq then return false
+	let vX = ir.cmpLeft(ins3)
+	let vY = ir.cmpRight(ins3)
+	let reg4 = ir.cmpRight(root)
+	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = defOf(defs, r: reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins6) != 0 then return false
+	out.pre.clear()
+	let dst = root.dst
+	out.instr = ir.newCmp(dst, op: ir.CmpOp.cmpNe, left: vX, right: vY, unsigned: false)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'raisingRule54'
+
+// pressure.rules:54: (cmp.eq (cmp.eq x y) (const [0])) => (cmp.ne x y)
+// with the operands swapped: (cmp.eq (const [0]) (cmp.eq x y))
+function raisingRule54v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
+	let reg1 = ir.cmpLeft(root)
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
+	let def2 = defOf(defs, r: reg1)
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins3) != 0 then return false
+	let reg4 = ir.cmpRight(root)
+	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opCmp) then return false
+	let def5 = defOf(defs, r: reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.cmpOp(ins6) != ir.CmpOp.cmpEq then return false
+	let vX = ir.cmpLeft(ins6)
+	let vY = ir.cmpRight(ins6)
+	out.pre.clear()
+	let dst = root.dst
+	out.instr = ir.newCmp(dst, op: ir.CmpOp.cmpNe, left: vX, right: vY, unsigned: false)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'raisingRule54v2'
+
+// pressure.rules:55: (cmp.eq (cmp.ne x y) (const [0])) => (cmp.eq x y)
+function raisingRule55(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
+	let reg1 = ir.cmpLeft(root)
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opCmp) then return false
+	let def2 = defOf(defs, r: reg1)
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.cmpOp(ins3) != ir.CmpOp.cmpNe then return false
+	let vX = ir.cmpLeft(ins3)
+	let vY = ir.cmpRight(ins3)
+	let reg4 = ir.cmpRight(root)
+	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
+	let def5 = defOf(defs, r: reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins6) != 0 then return false
+	out.pre.clear()
+	let dst = root.dst
+	out.instr = ir.newCmp(dst, op: ir.CmpOp.cmpEq, left: vX, right: vY, unsigned: false)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'raisingRule55'
+
+// pressure.rules:55: (cmp.eq (cmp.ne x y) (const [0])) => (cmp.eq x y)
+// with the operands swapped: (cmp.eq (const [0]) (cmp.ne x y))
+function raisingRule55v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
+	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
+	let reg1 = ir.cmpLeft(root)
+	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
+	let def2 = defOf(defs, r: reg1)
+	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	if ir.constValue(ins3) != 0 then return false
+	let reg4 = ir.cmpRight(root)
+	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opCmp) then return false
+	let def5 = defOf(defs, r: reg4)
+	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	if ir.cmpOp(ins6) != ir.CmpOp.cmpNe then return false
+	let vX = ir.cmpLeft(ins6)
+	let vY = ir.cmpRight(ins6)
+	out.pre.clear()
+	let dst = root.dst
+	out.instr = ir.newCmp(dst, op: ir.CmpOp.cmpEq, left: vX, right: vY, unsigned: false)
+	out.kind = RewriteKind.rewriteToInstr
+	return true
+end 'raisingRule55v2'
