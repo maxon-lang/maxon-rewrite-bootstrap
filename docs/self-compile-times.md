@@ -473,6 +473,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 0fa44709 | The libSystem imports of the sampler's Mach calls, for the next seed to bind | 200740 | 1675 | 1620 | 1619 | 8032004 | 793.6 | — | joyces-macbook-pro.local arm64-macos |  | 1067 |
 | 2026-12-02 | c2315c44 | Bring maxon's Debuggee.maxon into the library: ScratchPages, RegisterBlock, DebugPort, ProcessTrace, continueProcess | 200742 | 1678 | 1647 | 1598 | 8032132 | 788.3 | — | joyces-macbook-pro.local arm64-macos |  | 1063 |
 | 2026-12-02 | 8246f5b1 | File.readText reads to the end of the file, and a borrowed value holding a promise moved out is E3141 | 200743 | 2556 | 2655 | 2476 | 8242037 | 793.2 | 823.6 | desky x64-windows | C2 +4.6%, ms per 1000 lines +3.9%, Cached +5.1% | 1740 |
+| 2026-12-02 | 11101359 | The sampler's built-in rows and their floors: macOS's Mach calls and sample, Windows' walk, sample and timer | 201607 | 1703 | 1663 | 1633 | 8058372 | 791.8 | — | joyces-macbook-pro.local arm64-macos |  | 1067 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
