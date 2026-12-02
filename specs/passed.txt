@@ -9981,6 +9981,7 @@ top-level-let.md: error.an-unknown-type-name-no-declaration-reported-stays-repor
 top-level-let.md: error.an-unknown-type-no-refused-declaration-names-is-still-reported-beside-a-refusal
 top-level-let.md: error.an-unneeded-cast-beside-an-independent-error-in-another-function-reports-only-the-error
 top-level-let.md: error.circular-dependency-cross-file
+top-level-let.md: error.constants-initialized-by-a-match-are-each-refused @arm64-macos
 top-level-let.md: error.file-private-constant-cross-file
 top-level-let.md: error.file-private-constant-read-in-a-body-cross-file
 top-level-let.md: error.the-uses-of-a-refused-local-binding-report-only-the-refusal

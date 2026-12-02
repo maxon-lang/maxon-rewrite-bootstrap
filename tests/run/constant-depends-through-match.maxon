@@ -7,13 +7,13 @@ end 'm'
 
 let B = 1 as Small
 
-let C = 2 as Small
+let C = "two"
 
-let D = 3 as Small
+let D = "three"
 
 function main() returns ExitCode
 	print("{A}\n")
 	return 0
 end 'main'
 
-//> 2
+//> two

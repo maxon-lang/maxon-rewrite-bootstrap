@@ -257,8 +257,8 @@ type Box
 		return Self{data: StrArray.create(0)}
 	end 'create'
 
-	function add(mutates self, text String)
-		self.data.push(text.clone())
+	function add(text String)
+		self.data.push(text)
 	end 'add'
 
 	function size() returns Count
@@ -266,7 +266,7 @@ type Box
 	end 'size'
 
 	function at(index ElementIndex) returns String
-		return try self.data.get(index).clone() otherwise panic("bad")
+		return try self.data.get(index) otherwise panic("bad")
 	end 'at'
 end 'Box'
 
@@ -277,7 +277,7 @@ type Lst implements Iterable with (String, LstIter)
 		return Self{box: Box.create()}
 	end 'create'
 
-	function add(mutates self, text String)
+	function add(text String)
 		self.box.add(text)
 	end 'add'
 
@@ -294,31 +294,31 @@ type LstIter implements Iterator with String
 		if box.size() == 0 'empty'
 			throw IterationError.exhausted
 		end 'empty'
-		return Self{owner: box.clone(), pos: 0}
+		return Self{owner: box, pos: 0}
 	end 'create'
 
-	function current() returns borrowed String
+	function current() returns String
 		return owner.at(pos)
 	end 'current'
 
-	function advance(mutates self) throws IterationError
-		if (try pos + 1 otherwise panic("out of range")) >= owner.size() 'last'
+	function advance() throws IterationError
+		if pos + 1 >= owner.size() 'last'
 			throw IterationError.exhausted
 		end 'last'
-		pos = try pos + 1 otherwise panic("out of range")
+		pos = pos + 1
 	end 'advance'
 end 'LstIter'
 
 function total(l Lst) returns Count
 	var n = 0 as Count
 	for s in l 'each'
-		n = try n + s.byteLength() otherwise panic("out of range")
+		n = n + s.byteLength()
 	end 'each'
 	return n
 end 'total'
 
 function main() returns ExitCode
-	var l = Lst.create()
+	let l = Lst.create()
 	l.add("ab")
 	l.add("cde")
 	print("{total(l)}\n")

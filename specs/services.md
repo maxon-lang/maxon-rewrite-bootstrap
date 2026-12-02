@@ -496,8 +496,6 @@ export typealias Integer = int(i64.min to i64.max)
 function main() returns ExitCode
 	let sub = "a value"
 	let h = spawn sub.Calc.create()
-	h.handle.shutdown()
-	h.wait()
 	return 0
 end 'main'
 ```
@@ -3935,8 +3933,6 @@ end 'Sink'
 
 function main() returns ExitCode
 	let sink = spawn Sink.create()
-	sink.handle.shutdown()
-	sink.wait()
 	return 0
 end 'main'
 ```
@@ -11031,8 +11027,6 @@ end 'Store'
 
 function main() returns ExitCode
 	let h = spawn Store.create()
-	h.handle.shutdown()
-	h.wait()
 	return 0
 end 'main'
 

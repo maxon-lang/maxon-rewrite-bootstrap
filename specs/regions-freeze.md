@@ -2130,7 +2130,7 @@ end 'Node'
 type Run uses T
 	typealias TNode = Node with T
 
-	static function copy(n TNode) returns TNode where T implements Copyable
+	static function copy(n TNode) returns TNode
 		return n.clone()
 	end 'copy'
 

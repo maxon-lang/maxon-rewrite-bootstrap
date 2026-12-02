@@ -960,8 +960,8 @@ service Store
 		return Self{n: 0}
 	end 'create'
 
-	export function plot(mutates self, point Point)
-		self.n = try self.n + point.x otherwise panic("out of range")
+	export function plot(point Point)
+		self.n = self.n + point.x
 	end 'plot'
 
 	export function wipe() returns Integer throws Trouble
@@ -971,8 +971,7 @@ end 'Store'
 
 function main() returns ExitCode
 	let store = spawn Store.create()
-	store.handle.shutdown()
-	store.wait()
+	store.shutdown()
 	return 0
 end 'main'
 ```

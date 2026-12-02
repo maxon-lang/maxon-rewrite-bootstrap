@@ -125,7 +125,13 @@ function visitExpr(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if k == ast.NodeKind.collectionLitExpr then return checkCollectionLit(c, p: p, ms: ms, e: e, errs: errs)
 	if k == ast.NodeKind.matchExpr 'matchExpr'
 		let core = ast.matchExprMatch(ms.tree(), id: e)
-		return checkMatch(c, p: p, ms: ms, core: core, isExpr: true, errs: errs)
+		let matched = checkMatch(c, p: p, ms: ms, core: core, isExpr: true, errs: errs)
+		if matched != ast.noType and inConstantValue(c) and isConstantResult(p, ms: ms, t: matched) 'unfolded'
+			// A constant of a number, an enum or a bool is folded before the program runs, and a match is not folded, as in maxon.
+			failAtStart(c, p: p, ms: ms, node: e, code: diag.errNonConstantInitializer, msg: diag.constantNotFolded(c.constName.clone(), leftover: lineFrom(ms.tree().text, at: ast.exprStart(ms.tree(), e: e) as Count)), errs: errs)
+			return ast.noType
+		end 'unfolded'
+		return matched
 	end 'matchExpr'
 	if k == ast.NodeKind.closureExpr 'closureExpr'
 		// A closure's body runs when it is called: making the closure does nothing it does.
@@ -1573,3 +1579,17 @@ function fallbackIsPlainLiteral(p ast.Project, ms ast.ModuleState, c Checker, fa
 	end 'negated'
 	return ms.tree().kindOf(literal) == ast.NodeKind.intLit
 end 'fallbackIsPlainLiteral'
+
+// inConstantValue is whether the expression being checked is the value of a constant or a static let, outside a closure in it.
+function inConstantValue(c Checker) returns bool
+	return c.constName != "" and not c.inRawValue and not c.inClosure
+end 'inConstantValue'
+
+// lineFrom is the text from at to the end of its line, for a message that quotes an expression written over several lines.
+function lineFrom(text String, at Count) returns String
+	var until = at
+	while until < text.byteLength() and text.byteAt(until) != newlineByte 'scan'
+		until = until + 1
+	end 'scan'
+	return text.sliceBytes(at, endPos: until).clone()
+end 'lineFrom'
