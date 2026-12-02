@@ -114,6 +114,10 @@ type ModuleWork
 	// library that its code writes (programWords), for one of the library the words that reach it, which its scan found. The
 	// resolve lets them go.
 	var words as ast.StringList
+	// qualifiers are, for a module of the library, the names other than a module's that its source writes before a dot, each
+	// with the name after it (project.LibraryScan.qualifierNames), which reach the modules that one is a word of
+	// (qualifiedModules).
+	var qualifiers as ast.StringList
 	// texts are the files of a library module that its scan read, which its parse reads in place of reading them again.
 	var texts as project.SourceFiles
 	// earlySites are where the errors that the module's parse and resolve recovered from stand, which its check takes when it
@@ -125,7 +129,7 @@ type ModuleWork
 
 	static function make(consumes home ast.ModuleHome) returns ModuleWork
 		let module = home.module
-		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), lazy: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0), claims: DefineClaims.create(0)}
+		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), lazy: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), qualifiers: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0), claims: DefineClaims.create(0)}
 	end 'make'
 
 	// startCheck starts the module's check as the order decided it (start).
@@ -156,7 +160,7 @@ type ModuleWork
 
 	// product is what the module's stages made, up to the first segments, which a task that waits on the last of them reads.
 	function product(segments Count) returns frozen with Product
-		return freeze(Product.make(freeze(ast.publish(home, segments: segments)), code: share(code), leaves: share(leaves), entry: checked.entry, tests: checked.tests.clone(), digests: digests.clone(), mispredicted: mispredicted, named: named.clone(), namesRead: namesRead, words: words.clone(), claims: claims.clone()))
+		return freeze(Product.make(freeze(ast.publish(home, segments: segments)), code: share(code), leaves: share(leaves), entry: checked.entry, tests: checked.tests.clone(), digests: digests.clone(), mispredicted: mispredicted, named: named.clone(), namesRead: namesRead, words: words.clone(), qualifiers: qualifiers.clone(), claims: claims.clone()))
 	end 'product'
 end 'ModuleWork'
 
@@ -224,10 +228,11 @@ type Product
 	var named as project.CountList
 	var namesRead as bool
 	var words as ast.StringList
+	var qualifiers as ast.StringList
 	var claims as DefineClaims
 
-	static function make(consumes model frozen with ast.ModuleProducts, consumes code frozen with ir.IrFunctionList, consumes leaves frozen with opt.Leaves, entry ast.FuncID, consumes tests ast.FuncIDList, consumes digests ModuleDigests, mispredicted bool, consumes named project.CountList, namesRead bool, consumes words ast.StringList, consumes claims DefineClaims) returns Product
-		return Product{model: model, code: code, leaves: leaves, entry: entry, tests: tests, digests: digests, mispredicted: mispredicted, named: named, namesRead: namesRead, words: words, claims: claims}
+	static function make(consumes model frozen with ast.ModuleProducts, consumes code frozen with ir.IrFunctionList, consumes leaves frozen with opt.Leaves, entry ast.FuncID, consumes tests ast.FuncIDList, consumes digests ModuleDigests, mispredicted bool, consumes named project.CountList, namesRead bool, consumes words ast.StringList, consumes qualifiers ast.StringList, consumes claims DefineClaims) returns Product
+		return Product{model: model, code: code, leaves: leaves, entry: entry, tests: tests, digests: digests, mispredicted: mispredicted, named: named, namesRead: namesRead, words: words, qualifiers: qualifiers, claims: claims}
 	end 'make'
 
 	function segments() returns Count
@@ -445,6 +450,7 @@ function parseTask(c Compile, mutates work ModuleWork, known Known, inputs ast.I
 		work.texts = project.SourceFiles.create(0)
 		return giveTask(work, ms: ms, stage: Stage.parse)
 	end 'unreached'
+	if ofLibrary then addQualifiedModules(c, known: known, work: work)
 	if ofLibrary and work.texts.count() > 0 'scanned'
 		let read = exchange(work.texts, value: project.SourceFiles.create(0))
 		project.parseModule(ms, p: view, memory: read, digests: c.cache.enabled(), errs: errs)
@@ -482,6 +488,7 @@ function scanTask(c Compile, mutates work ModuleWork, m Count, memory project.So
 		if scan.readable 'readable'
 			work.words = scan.words()
 			work.named = scan.namedModules(c.heads)
+			work.qualifiers = scan.qualifierNames()
 			work.namesRead = true
 		end 'readable'
 	end 'files'
@@ -531,6 +538,7 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 		end 'reached'
 		slot = after(slot)
 	end 'written'
+	let byWord = libraryWordSlots(c, known: known)
 	var grew = true
 	while grew 'closure'
 		grew = false
@@ -538,7 +546,7 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 		for product in known 'modules'
 			let isReached = try reached.get(slot) otherwise panic("driver: a slot past the compile's modules")
 			if isReached and c.laterAt(slot) 'reached'
-				for named in product.named 'edges'
+				for named in qualifiedModules(c, byWord: byWord, product: product) 'edges'
 					let at = c.slotOf(named)
 					let seen = try reached.get(at) otherwise panic("driver: a slot past the compile's modules")
 					if not seen 'new'
@@ -552,6 +560,64 @@ function reachedLibrary(c Compile, known Known, written WordSet) returns Placed
 	end 'closure'
 	return reached
 end 'reachedLibrary'
+
+// WordSlots are, by a word of the library, the modules of the library that it is a word of.
+typealias WordSlots = table.StringMap with project.CountList
+
+// libraryWordSlots are the modules of the library, as the project's modules, by each of their words, the name a word stands
+// for.
+function libraryWordSlots(c Compile, known Known) returns WordSlots
+	var byWord = WordSlots.new()
+	var slot = 0 as Count
+	for product in known 'modules'
+		if c.laterAt(slot) 'library'
+			for word in product.words 'words'
+				let name = project.nameOfWord(word)
+				var modules = project.CountList.create(0)
+				match consumes byWord.remove(name) 'seen'
+					some(earlier) then modules = earlier
+					none then break
+				end 'seen'
+				modules.push(c.moduleOf(slot))
+				byWord.insert(name, value: modules)
+			end 'words'
+		end 'library'
+		slot = after(slot)
+	end 'modules'
+	return byWord
+end 'libraryWordSlots'
+
+// qualifiedModules are the modules of the library that a module of it may name: those its source names (Product.named), and
+// those whose extensions add a static member to a type they do not declare that it writes after the type's name
+// (Product.qualifiers, project.staticWord), as maxon's library, one program, reaches them.
+function qualifiedModules(c Compile, byWord WordSlots, product Product) returns project.CountList
+	var modules = product.named.clone()
+	for qualifier in product.qualifiers 'qualifiers'
+		var slot as Count
+		if byWord.find(qualifier, slot: slot) 'word'
+			for m in byWord.valueAt(slot) 'modules'
+				if not modules.contains(m) then modules.push(m)
+			end 'modules'
+		end 'word'
+	end 'qualifiers'
+	return modules
+end 'qualifiedModules'
+
+// addQualifiedModules adds to the modules that a module of the library names those that it reaches by a static member of
+// theirs that it writes after a type's name (qualifiedModules), once the scans of every module of the library are known, so that the resolve of the
+// library (resolvesModule) and the names index follow them as the reach does.
+function addQualifiedModules(c Compile, known Known, mutates work ModuleWork)
+	if work.qualifiers.isEmpty() then return
+	let byWord = libraryWordSlots(c, known: known)
+	for qualifier in work.qualifiers 'qualifiers'
+		var slot as Count
+		if byWord.find(qualifier, slot: slot) 'word'
+			for m in byWord.valueAt(slot) 'modules'
+				if m != ast.modIndex(work.home.module) and not work.named.contains(m) then work.named.push(m)
+			end 'modules'
+		end 'word'
+	end 'qualifiers'
+end 'addQualifiedModules'
 
 // writesAny is whether one of the words is among the written ones: a word of an export to the library alone only where the
 // program is compiled in the library tier (libscan.maxon).
@@ -634,6 +700,7 @@ function resolveTask(c Compile, mutates work ModuleWork, known Known, inputs ast
 	end 'named'
 	noteEarlySites(work, errs: errs)
 	work.words = ast.StringList.create(0)
+	work.qualifiers = ast.StringList.create(0)
 	return giveTask(work, ms: ms, stage: Stage.resolve)
 end 'resolveTask'
 

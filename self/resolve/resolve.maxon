@@ -2075,14 +2075,27 @@ end 'refuseCollision'
 // of that type (ast.memberReach). A receiver that the resolve cannot tell is a value or a type of its own name (a
 // typealias, `Self`, a type parameter, a qualified name) takes every static member of the name, so the dependencies stay a
 // superset of what the check resolves.
+//
+// A module of the library reaches another one's static members of a type that neither declares (`Clock.elapsedNanos`,
+// `Process.isAlive`) the same way, after the type's name, as maxon's library, one program, does: the name of the type is no
+// name of the module that declares the member, which nothing else names. Its methods are seen only through the modules it
+// names (check.libraryNamingFix), so that a method name any type has does not make the library's modules a cycle.
 function noteLibraryMember(mutates r Resolver, p ast.Project, name String, receiver ast.NodeID)
+	let own = ast.modIndex(r.modID)
+	let ofLibrary = p.modules[own].isLibrary
 	if not r.libraryRead 'unread'
 		r.libraryRead = true
-		let own = ast.modIndex(r.modID)
-		if p.library.isSome() and not p.modules[own].isRuntime and not p.modules[own].isLibrary 'program'
-			r.libraryMembers = libraryMembersOf(p)
-		end 'program'
+		if p.library.isSome() and not p.modules[own].isRuntime then r.libraryMembers = libraryMembersOf(p, besides: own)
 	end 'unread'
+	if ofLibrary 'library'
+		match consumes receiverOf(r, p: p, receiver: receiver) 'receiver'
+			typeNamed(owner) then noteForeignStatic(r, p: p, name: name, owner: owner)
+			value then return
+			qualifier then return
+			unknown then return
+		end 'receiver'
+		return
+	end 'library'
 	match consumes receiverOf(r, p: p, receiver: receiver) 'receiver'
 		value then noteMethod(r, p: p, name: name)
 		qualifier then return
@@ -2101,6 +2114,12 @@ function noteTypeMember(mutates r Resolver, p ast.Project, name String, owner St
 	let found = r.libraryMembers.afterType.remove(ast.nestedAliasName(owner, name: name))
 	addLibraryDeps(r, p: p, found: found)
 end 'noteTypeMember'
+
+// noteForeignStatic is noteTypeMember of a module of the library: the static member of a type another module extends.
+function noteForeignStatic(mutates r Resolver, p ast.Project, name String, owner String)
+	let found = r.libraryMembers.afterType.remove(ast.nestedAliasName(owner, name: name))
+	addLibraryDeps(r, p: p, found: found)
+end 'noteForeignStatic'
 
 function noteAnyStatic(mutates r Resolver, p ast.Project, name String)
 	noteMethod(r, p: p, name: name)
@@ -2183,15 +2202,15 @@ type LibraryMembers
 	end 'new'
 end 'LibraryMembers'
 
-// libraryMembersOf are the members that the modules of the library declare, each with the modules that declare it, in the
-// order of the project's modules: every member of its extensions, and the methods of its types only where its extensions give
+// libraryMembersOf are the members that the modules of the library but besides declare, each with the modules that declare
+// it, in the order of the project's modules: every member of its extensions, and the methods of its types only where its extensions give
 // a conformance. A module that gives none gives a module that names it nothing it would not see through what gave it a value
 // of one of its types, which names the module itself, so a program pays nothing for writing a name that one of its types also
 // declares; and a static member of a type that the module declares is written after the type's name, which names the module.
-function libraryMembersOf(p ast.Project) returns LibraryMembers
+function libraryMembersOf(p ast.Project, besides Count) returns LibraryMembers
 	var members = LibraryMembers.new()
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules.get(m).isLibrary then continue 'modules'
+		if not p.modules.get(m).isLibrary or m == besides then continue 'modules'
 		let conforms = givesConformance(p.modules.get(m))
 		for decl in p.modules.get(m).decls 'decls'
 			match decl 'd'

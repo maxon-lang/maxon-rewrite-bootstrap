@@ -134,6 +134,12 @@ export type LibraryScan
 	// owner is the type that the extension whose lines are being read extends.
 	var owner as String
 	var named as BoolList
+	// qualifiers are the names other than a module's that the text writes before a dot, each with the name after the dot,
+	// once (`Clock.elapsedNanos`): one that is a static member that another module's extension adds to a type that module does
+	// not declare reaches that module (its staticWord, among its words: driver, reachedLibrary), as maxon's library, one
+	// program, reaches it.
+	var qualifiers as ast.StringList
+	var qualifierSet as NameSet
 	// readable is whether every file of the module was read; a scan of a module that was not says nothing of it.
 	export var readable as bool
 	// texts are the files that were read, which a parse of the module can use in place of reading them again.
@@ -145,7 +151,7 @@ export type LibraryScan
 		for _ in heads.heads 'modules'
 			named.push(false)
 		end 'modules'
-		var scan = LibraryScan{names: ast.StringList.create(0), reachingNames: ast.StringList.create(0), extensionMembers: ast.StringList.create(0), owners: ast.StringList.create(0), staticMembers: BoolList.create(0), exportedMembers: BoolList.create(0), owner: "", named: named, readable: true, texts: SourceFiles.create(0)}
+		var scan = LibraryScan{names: ast.StringList.create(0), reachingNames: ast.StringList.create(0), extensionMembers: ast.StringList.create(0), owners: ast.StringList.create(0), staticMembers: BoolList.create(0), exportedMembers: BoolList.create(0), owner: "", named: named, qualifiers: ast.StringList.create(0), qualifierSet: NameSet.new(), readable: true, texts: SourceFiles.create(0)}
 		match heads.core.clone() 'core'
 			some(k) then scan.markNamed(k)
 			none then break
@@ -173,15 +179,13 @@ export type LibraryScan
 			let extended = try owners.get(place) otherwise panic("project: an extension member without its type")
 			let isStatic = try staticMembers.get(place) otherwise panic("project: an extension member without its kind")
 			let exported = try exportedMembers.get(place) otherwise panic("project: an extension member without its mark")
-			let word = match consumes ast.memberReach(declared.has(extended), owner: extended, member: member, isStatic: isStatic) 'reach'
-				throughType gives ""
-				afterType(typeName) gives wordOf(typeName, exported: exported)
-				afterValue(name) gives wordOf(name, exported: exported)
+			var reached = ast.StringList.create(0)
+			match consumes ast.memberReach(declared.has(extended), owner: extended, member: member, isStatic: isStatic) 'reach'
+				throughType then break
+				afterType(typeName) then addStaticWords(reached, typeName: typeName, member: member, exported: exported)
+				afterValue(name) then reached.push(wordOf(name, exported: exported))
 			end 'reach'
-			if word != "" and not seen.has(word) 'foreign'
-				seen.insert(word.clone(), value: 1)
-				words.push(word)
-			end 'foreign'
+			addNew(words, from: reached, seen: seen)
 			place = after(place)
 		end 'members'
 		return words
@@ -225,6 +229,11 @@ export type LibraryScan
 		end 'named'
 		return modules
 	end 'namedModules'
+
+	// qualifierNames are the names other than a module's that the files write before a dot, with the name after it.
+	export function qualifierNames() returns ast.StringList
+		return qualifiers.clone()
+	end 'qualifierNames'
 
 	function markNamed(mutates self, ordinal Count)
 		try named.set(ordinal, value: true) otherwise panic("project: a library module past the library's modules")
@@ -339,11 +348,25 @@ export type LibraryScan
 		end 'name'
 		if start == dot or (start > 0 and text.byteAt(before(start)) == dotByte) then return
 		let first = text.sliceBytes(start, endPos: dot)
+		var nameEnd = next
+		while nameEnd < text.byteLength() and ast.isIdentByte(text.byteAt(nameEnd)) 'member'
+			nameEnd = after(nameEnd)
+		end 'member'
 		var ordinal = 0 as Count
+		var namesModule = false
 		for head in heads.heads 'heads'
-			if head.isNamedBy(text, start: start, first: first) then self.markNamed(ordinal)
+			if head.isNamedBy(text, start: start, first: first) 'named'
+				self.markNamed(ordinal)
+				namesModule = true
+			end 'named'
 			ordinal = after(ordinal)
 		end 'heads'
+		if namesModule or first == "self" then return
+		let pair = staticWord(first.clone(), member: text.sliceBytes(next, endPos: nameEnd).clone())
+		if not qualifierSet.has(pair) 'qualifier'
+			qualifierSet.insert(pair.clone(), value: 1)
+			qualifiers.push(pair)
+		end 'qualifier'
 	end 'noteQualifier'
 end 'LibraryScan'
 
@@ -385,6 +408,20 @@ function addNew(mutates words ast.StringList, from ast.StringList, mutates seen 
 		end 'new'
 	end 'from'
 end 'addNew'
+
+// addStaticWords adds the words of a static member that an extension adds to a type the module does not declare: the type's
+// name, which a program writes, and the member after it (staticWord), which a module of the library writes.
+function addStaticWords(mutates words ast.StringList, typeName String, member String, exported bool)
+	words.push(wordOf(staticWord(typeName.clone(), member: member), exported: exported))
+	words.push(wordOf(typeName.clone(), exported: exported))
+end 'addStaticWords'
+
+// staticWord is the word of a static member of a type that a module's extension adds to a type it does not declare, which a
+// module of the library writes as `Type.member` to reach it, beside the type's name, which a program writes to: a word of no
+// name, since it holds a dot, so that no program's word is it.
+export function staticWord(consumes typeName String, member String) returns String
+	return "{typeName}.{member}"
+end 'staticWord'
 
 // wordOf is the word of a name that a module marks export, exported, or public.
 function wordOf(consumes name String, exported bool) returns String

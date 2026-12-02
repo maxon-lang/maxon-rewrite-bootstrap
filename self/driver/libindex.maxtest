@@ -33,7 +33,8 @@ end 'addPlainName'
 
 // addForeignMembers adds the words of the exported members of an extension of the module to words, unless it extends a type
 // that the module declares: a method's name, and the extended type's name for a static function, a static let or a
-// typealias, unless the type is a primitive, whose statics are their own names (libscan.maxon).
+// typealias, with the type's name and the member's (project.staticWord), unless the type is a primitive, whose statics are
+// their own names (libscan.maxon).
 function addForeignMembers(mutates words ast.StringList, module ast.Module, extension ast.ExtensionDecl)
 	let owner = ast.extensionOwnerName(module.tree, xd: extension)
 	if module.names.has(owner) then return
@@ -41,15 +42,20 @@ function addForeignMembers(mutates words ast.StringList, module ast.Module, exte
 	for method in extension.methods 'methods'
 		let level = ast.visibilityOf(method.visibility)
 		if level == ast.Visibility.unexported then continue 'methods'
+		if method.isStatic and not primitive then words.push(markedWord(project.staticWord(owner.clone(), member: method.name), level: level))
 		words.push(markedWord(owner.clone() if method.isStatic and not primitive else method.name.clone(), level: level))
 	end 'methods'
 	for member in extension.statics 'statics'
 		let level = ast.visibilityOf(member.visibility)
-		if level != ast.Visibility.unexported then words.push(markedWord(member.name.clone() if primitive else owner.clone(), level: level))
+		if level == ast.Visibility.unexported then continue 'statics'
+		if not primitive then words.push(markedWord(project.staticWord(owner.clone(), member: member.name), level: level))
+		words.push(markedWord(member.name.clone() if primitive else owner.clone(), level: level))
 	end 'statics'
 	for alias in extension.aliases 'aliases'
 		let level = ast.visibilityOf(alias.visibility)
-		if level != ast.Visibility.unexported then words.push(markedWord(alias.name.clone() if primitive else owner.clone(), level: level))
+		if level == ast.Visibility.unexported then continue 'aliases'
+		if not primitive then words.push(markedWord(project.staticWord(owner.clone(), member: alias.name), level: level))
+		words.push(markedWord(alias.name.clone() if primitive else owner.clone(), level: level))
 	end 'aliases'
 end 'addForeignMembers'
 
@@ -206,6 +212,17 @@ test 'the text of a string is no word that reaches the library and an interpolat
 	end 'failed'
 	expectErrorsOnlyIn(compileWithFixtureLibrary("\tlet s = \"x\"\n\tlet text = \"<\{s.shout()\}>\"\n"), name: "Loud.maxon", what: "a program that calls a library method only in an interpolation")
 end 'the text of a string is no word that reaches the library and an interpolation is'
+
+test 'a library module reaches the module whose extension adds the static member it calls after a type neither declares'
+	var files = project.SourceFiles.create(0)
+	files.push(fixtureFile(project.joinPath(fixtureProgram, name: "main.maxon"), text: "function main() returns ExitCode\n\treturn marked()\nend 'main'\n"))
+	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "core"), name: "Core.maxon"), text: "export let One = 1\n"))
+	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "caller"), name: "Caller.maxon"), text: "public function marked() returns ExitCode\n\treturn String.markCode()\nend 'marked'\n"))
+	files.push(fixtureFile(project.joinPath(project.joinPath(fixtureLibrary, name: "marks"), name: "Marks.maxon"), text: "extension String\n\tpublic static function markCode() returns ExitCode\n\t\treturn 0\n\tend 'markCode'\nend 'String'\n"))
+	for e in compileWithLibrary(files) 'failed'
+		panic("a library module that calls String.markCode(), which another one adds: {e.format()}")
+	end 'failed'
+end 'a library module reaches the module whose extension adds the static member it calls after a type neither declares'
 
 // reachedLibraryOf are the paths of the modules of the library of the checkout that a check of the program of the files, held
 // in memory, parses, in the project's order.

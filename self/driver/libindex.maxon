@@ -27,7 +27,7 @@
 
 let indexMagic = "minimaxon library names index"
 
-let indexFormat = 4 as Count
+let indexFormat = 5 as Count
 
 // indexMarginSeconds is the longest that a file system's time of last write may lag a write, which it rounds down by.
 let indexMarginSeconds = 2 as Count
@@ -39,9 +39,10 @@ let indexExtension = ".names"
 type IndexedModule
 	var words as ast.StringList
 	var named as project.CountList
+	var qualifiers as ast.StringList
 
-	static function make(consumes words ast.StringList, consumes named project.CountList) returns IndexedModule
-		return IndexedModule{words: words, named: named}
+	static function make(consumes words ast.StringList, consumes named project.CountList, consumes qualifiers ast.StringList) returns IndexedModule
+		return IndexedModule{words: words, named: named, qualifiers: qualifiers}
 	end 'make'
 end 'IndexedModule'
 
@@ -167,7 +168,12 @@ function readIndex(setup IndexSetup) returns LibraryIndex
 			if ordinal >= count then return LibraryIndex.absent()
 			named.push(ordinal)
 		end 'named'
-		modules.push(IndexedModule.make(words, named: named))
+		var qualifiers = ast.StringList.create(0)
+		let qualifierCount = r.items()
+		for _ in 0 upto qualifierCount 'qualifiers'
+			qualifiers.push(r.text())
+		end 'qualifiers'
+		modules.push(IndexedModule.make(words, named: named, qualifiers: qualifiers))
 	end 'modules'
 	if r.broken or not r.atEnd() then return LibraryIndex.absent()
 	return LibraryIndex.of(modules)
@@ -191,6 +197,10 @@ function writeIndex(setup IndexSetup, modules IndexedModules)
 		for ordinal in module.named 'named'
 			w.count(ordinal)
 		end 'named'
+		w.count(module.qualifiers.count())
+		for qualifier in module.qualifiers 'qualifiers'
+			w.text(qualifier)
+		end 'qualifiers'
 	end 'modules'
 	writeWhole(indexPath(setup), bytes: w.bytes)
 end 'writeIndex'
@@ -209,7 +219,7 @@ function writeIndexWhenMissing(c Compile, known Known)
 			for m in product.named 'named'
 				named.push(libraryOrdinal(c, m: m))
 			end 'named'
-			modules.push(IndexedModule.make(product.words.clone(), named: named))
+			modules.push(IndexedModule.make(product.words.clone(), named: named, qualifiers: product.qualifiers.clone()))
 		end 'library'
 		slot = after(slot)
 	end 'slots'
@@ -229,6 +239,7 @@ function loadIndexed(c Compile, mutates work ModuleWork, m Count)
 				named.push(libraryModuleAt(c, ordinal: n))
 			end 'named'
 			work.named = named
+			work.qualifiers = module.qualifiers.clone()
 			work.namesRead = true
 		end 'found'
 		place = after(place)

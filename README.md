@@ -862,7 +862,10 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   name that two modules have is `E3970` where it is written, which lists the whole paths, and only the whole path names one
   of them. The library's modules are named the way they were when the directory was flat, so moving a module into a group
   rewrote no reference: `fix` writes the last name, or the whole path where the last name is ambiguous, and the function that
-  names a module for a call of a member of its extension is `<last name>Anchor`, never dotted. A module's identity is its
+  names a module for a call of a method of its extension is `<last name>Anchor`, never dotted. A static member that a module's
+  extension adds to a type it does not declare (`Clock.elapsedNanos`, `Process.isAlive`) needs no anchor: another module of
+  the library that writes it after the type's name depends on that module as a program does (`resolve.noteLibraryMember`),
+  as maxon's library, one program, reaches it, and the scan reaches the module by that `Type.member` (`project.staticWord`). A module's identity is its
   whole path: it is what the link names, the build cache's keys and the sidecars of debug info hold
   (`stdlib.crypto.chacha::...`), so two modules with one last name stay two. And `export` in a library module reaches the
   whole library, as it did when the directory was flat: a group is no parent for visibility, since the modules of one
