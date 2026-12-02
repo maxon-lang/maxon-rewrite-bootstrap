@@ -448,6 +448,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | c0b7839d | A match whose value is a number, an enum or a bool in the initializer of a constant is E2045, as in maxon, which folds such a constant before the program runs and folds no match | 197574 | 1609 | 1627 | 1596 | 7921924 | 771.7 | — | joyces-macbook-pro.local arm64-macos |  | 1084 |
 | 2026-12-02 | 70311375 | The generated rewrite rules and instruction selectors read an instruction through get lending: each rule binds the instruction it matches, and each it reaches through a definition, once, so rewrite_gen and the two lower_*_gen files have no subscript | 198159 | 2429 | 2463 | 2423 | 8107253 | 764.9 | 794.1 | desky x64-windows |  | 1628 |
 | 2026-12-02 | f869587d | The CSE pass learns that a length is at least a constant from a branch, so a constant index below it needs no bounds test | 198230 | 3135 | 3157 | 3075 | 8106229 | 760.5 | 790.9 | eric-pc x64-windows | Cached +3.7% | 2180 |
+| 2026-12-02 | dd34756f | A for over an array reads each element by its proven form, so `for item in v` costs no bounds check, and cachegen's array stores walk `for item in v` | 198235 | 2450 | 2534 | 2435 | 8094005 | 773.1 | 802.5 | desky x64-windows |  | 1640 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
