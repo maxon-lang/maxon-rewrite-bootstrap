@@ -5637,7 +5637,37 @@ holds a table, and gives such a place to no call but a table's own methods, a pa
 marked, rounds unmarking until none changes, so functions that pass it to each other keep it. A call it cannot name before the
 bodies are typed (a function value, an interface's method, a method of a generic type), a function with no body, a `sets`
 parameter and a field of a generic type all count as a replacement, which ends what was known, as for any place. A key stored in
-a record is not known to be the table's, and is converted with `check`.
+a record that does not own its table is not known to be the table's, and is converted with `check`.
+
+The record that holds a Table field **owns** that table (`self/check/keyowners.maxon`), at most one table of each key type (a
+second is `E3005`), and every key, `Option` of a key and run of keys of that type that the record holds anywhere, in its other
+fields, in the elements of its tables and in what those hold to any depth, is below the count of its table: a key that an owner of
+its key inside it holds is that owner's. A record of type parameters, or an instance of one, owns nothing. The range analysis
+proves it at each store into an owner and knows it at each read out of one:
+
+- **A store proves its keys.** An assignment to a part of an owner at any depth (a field, an element lent by a get, a field of
+  that), a built-in that changes a part (a table's `push` and `set`, an array's `push` or `set`, `exchange`) and a literal of
+  the owner prove each key, `some` of an `Option` and run of keys the stored value holds below the count of the owner's table, at
+  or below it in the element a push of the table adds, so an element may name itself: a key that its push or a `check` gave or
+  that the relations of the analysis bound, a run whose end is at most the count, a read out of the same owner, and literals,
+  union cases and arrays of such parts; a static factory whose body is one return of a record literal (`check.isLiteralFactory`)
+  is read as that literal with the arguments written in. A part that holds a key the analysis cannot see into, a local record or
+  `Option` or an array a function made, is refused (`E3057`, naming `try t.check(k)`). An owner's literal takes a new table, or
+  one the analysis knows is empty, and its other fields hold no key yet (`Option.none`); the keys come with the pushes after it.
+- **A read knows its keys.** A key read out of an owner, through fields, a get's lent element, a method that lends a place in
+  its receiver, a let bound to such a lend, `clone()` and an `Option`'s `unwrap` or a `match` that binds its payload, is below
+  the count of the nearest owner's table of its key where the analysis follows the owner as a place, so a get by it has no test;
+  a run of keys read out of one ends at most at the count, so a `for` over it gives keys of the table.
+- **A call is given a part to change only where it stores no key there.** The declare stage infers of each parameter taken
+  `mutates` or `sets` and each receiver taken `mutates` whose type names a key whether the body may store a key in it, by any
+  path, as it infers whether it keeps its tables (`check.inferKeyStores`, `ParamFlag.storesNoKeys`, `FuncEntry.selfStoresNoKeys`,
+  carried to other modules in the entry): a call that gives such a parameter or receiver a part of an owner that holds keys of
+  its table is refused (`E3057`, naming the owner, whose own stores are proven), so a function that changes only what holds no
+  key is given the part and one that may store a key is given the owner. A function of no body but a built-in, a call it cannot
+  name, a parameter of a generic type and a function value count as storing.
+- **The owner is replaced whole.** Assigning its table alone, or giving the table to a call that may replace it, is refused
+  where the owner holds keys of it elsewhere (`E3057`): the keys would name elements of a table it no longer holds. A key of
+  another owner value converts with `try t.check(k)`.
 
 A side table, `SideTable with (K, V)`, holds a value for each key of the table it shadows: `t.side(value)` makes one with an
 element for each of `t`'s keys, each a copy of `value` (`V` is `Copyable`), and `s.extend(to: t)` grows it to `t`'s count after `t`
@@ -7624,7 +7654,8 @@ their rule).
 
 - **`Table with (K, T)`, `TableKey`, `KeyRange with K` and `SideTable with (K, V)` are minimaxon's** (see "Tables"), where maxon has no table: a grow-only
   array indexed by keys of a type of its own, whose accesses at a key the table gave have no test and no `try`, and a run of its
-  keys, named after maxon's `OpenRange` (from `start` up to `endExclusive`).
+  keys, named after maxon's `OpenRange` (from `start` up to `endExclusive`). The record that holds a table owns it, and the keys it
+  stores are proven at each store and known at each read, so a call that may store a key in a part of an owner is refused.
 - **A define names a constant of the program's own modules only.** `--define=NAME=VALUE` (and a described build's `defines`)
   binds only the top-level constants of the modules under the source root: a define that names a constant of the standard
   library is `E3149`, as an unknown name is, where maxon matches every top-level constant of the compile, the library's included,

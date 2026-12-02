@@ -144,12 +144,27 @@ function rangeProvePreconditions(mutates r Ranges, p ast.Project, ms ast.ModuleS
 	for i in 0 upto n 'terms'
 		let x = callSide(r, p: p, ms: ms, side: terms[i].x, info: info, receiver: receiver, since: since)
 		let y = callSide(r, p: p, ms: ms, side: terms[i].y, info: info, receiver: receiver, since: since)
-		if not x.isSome() or not y.isSome() or not r.states.list[r.st].provesCompared(x.unwrap(), op: terms[i].op, y: y.unwrap()) 'unproven'
+		let compared = x.isSome() and y.isSome() and r.states.list[r.st].provesCompared(x.unwrap(), op: terms[i].op, y: y.clone().unwrap())
+		if not compared and not provesStoredTie(r, p: p, ms: ms, term: terms[i], info: info, y: y) 'unproven'
 			rangeRaise(r, p: p, ms: ms, node: e, code: diag.errRequiresUnproven, msg: unprovenText(p, ms: ms, owner: owner, term: terms[i], info: info, receiver: receiver))
 			return
 		end 'unproven'
 	end 'terms'
 end 'rangeProvePreconditions'
+
+// provesStoredTie is whether the comparison term is a key argument's tie to a table, 'k < t.count()', whose argument is a key read
+// out of the owner of the table that the side y is the count of, which every such key is below (rule 3 of the owners).
+function provesStoredTie(mutates r Ranges, p ast.Project, ms ast.ModuleState, term ast.RequireTerm, info ast.CallInfo, y Option with CompareSide) returns bool
+	if term.op != "<" or not y.isSome() or not term.x.isPlace() or term.x.root != ast.RequireRoot.requireParam or term.x.depth != 0 or term.x.counted then return false
+	let side = y.clone().unwrap()
+	if not side.at.isSome() or not side.by.eq(ast.I128.zero()) or not sideMove(p, ms: ms, side: term.x).isSome() or not sideMove(p, ms: ms, side: term.x).unwrap().eq(ast.I128.zero()) then return false
+	let count = side.place()
+	if not count.counted then return false
+	let arg = argumentAt(info, i: term.x.param)
+	if arg == 0 then return false
+	let table = storedKeyTable(r, p: p, ms: ms, e: arg)
+	return table.isSome() and placeCount(table.unwrap()).same(count)
+end 'provesStoredTie'
 
 // callSide is a side of the precondition of a call's function as the caller knows it: a constant's, or the place its argument
 // names, extended by the side's path and count, if the analysis follows it and nothing wrote it since the arguments began.

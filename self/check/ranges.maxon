@@ -102,9 +102,12 @@ type Ranges
 	// unfitArms are the values of the arms of a match that a return converts which may not fit the function's type, while
 	// the conversion is checked: the fix of its failure converts each of them.
 	export var unfitArms as ast.U32List
+	// keyMentions says by type whether a value of it names a table's key type anywhere (mentionsKey): what the rules of the
+	// owners of tables ask first.
+	export var keyMentions as BoolIntMap
 
 	static function make(modID diag.ModuleID, modIdx Count, consumes typing ast.Typing) returns Ranges
-		return Ranges{modID: modID, modIdx: modIdx, typing: typing, errs: diag.ErrorList.create(0), needless: diag.ErrorList.create(0), failed: false, fn: ast.noFunc, base: 0 as Count, slots: 0 as Count, locals: ast.LocalIDList.create(0), mutable: ByteArray.create(0), st: deadState, handlers: RangeHandlerList.create(0), frames: RangeFrameList.create(0), behaviour: false, written: PlaceList.create(0), states: States.new(), bounds: AccBoundList.create(0), probing: false, probe: LoopProbe.new(), scans: LoopScans.new(), wide: SpanList.create(0), unfitArms: ast.U32List.create(0)}
+		return Ranges{modID: modID, modIdx: modIdx, typing: typing, errs: diag.ErrorList.create(0), needless: diag.ErrorList.create(0), failed: false, fn: ast.noFunc, base: 0 as Count, slots: 0 as Count, locals: ast.LocalIDList.create(0), mutable: ByteArray.create(0), st: deadState, handlers: RangeHandlerList.create(0), frames: RangeFrameList.create(0), behaviour: false, written: PlaceList.create(0), states: States.new(), bounds: AccBoundList.create(0), probing: false, probe: LoopProbe.new(), scans: LoopScans.new(), wide: SpanList.create(0), unfitArms: ast.U32List.create(0), keyMentions: BoolIntMap.new()}
 	end 'make'
 end 'Ranges'
 
@@ -586,10 +589,12 @@ function rangeLetStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast
 end 'rangeLetStmt'
 
 function rangeAssignStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID)
+	let since = r.written.count()
 	match consumes rangeAccumulation(r, p: p, ms: ms, s: s) 'accumulation'
 		some(a) then rangeAccumulate(r, p: p, ms: ms, s: s, a: a)
 		none then rangeAssign(r, p: p, ms: ms, s: s)
 	end 'accumulation'
+	rangeCheckStore(r, p: p, ms: ms, s: s, target: ast.assignStmtTarget(ms.tree(), id: s), value: ast.assignStmtValue(ms.tree(), id: s), since: since)
 end 'rangeAssignStmt'
 
 function rangeAssign(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID)
@@ -632,9 +637,14 @@ function rangeAssignTo(mutates r Ranges, p ast.Project, ms ast.ModuleState, plac
 	end 'run'
 	if not ast.isIntType(ms.types, reads: p.types, t: t) or ast.isBitPattern(ms.types, reads: p.types, t: t) 'other'
 		rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
+		if isNewTable(r, ms: ms, e: value) and not isDead(r, s: r.st) 'empty'
+			let st = r.st
+			(try r.states.list.get(st) otherwise panic("ranges: a state past the arena's")).refine(placeCount(place), v: Span.exactly(ast.I128.zero()))
+		end 'empty'
 		return
 	end 'other'
 	if rangeAssignKey(r, p: p, ms: ms, place: place, value: value, v: v, t: t) then return
+	if rangeAssignStoredKey(r, p: p, ms: ms, place: place, value: value, v: v, t: t) then return
 	match consumes rangeOffsetOf(r, p: p, ms: ms, e: value) 'offset'
 		some(o) then rangeAssignOffset(r, p: p, ms: ms, place: place, o: o, v: v, t: t)
 		none then rangeAssignComputed(r, p: p, ms: ms, place: place, value: value, v: v, t: t)
@@ -1106,6 +1116,7 @@ function rangeMatch(mutates r Ranges, p ast.Project, ms ast.ModuleState, core as
 	end 'int' else 'other'
 		subjectPlace = Option.none
 	end 'other'
+	let keyed = not subjectPlace.isSome() and mentionsKey(p, ms: ms, t: subjectTy, known: r.keyMentions)
 	r.frames.push(RangeFrame.make(core))
 	var ended = deadState
 	var given = Span.make(ast.I128.zero(), hi: ast.I128.zero())
@@ -1120,6 +1131,7 @@ function rangeMatch(mutates r Ranges, p ast.Project, ms ast.ModuleState, core as
 				some(place) then from = rangeArmState(r, p: p, ms: ms, start: start, subject: place, t: subjectTy, arm: arm)
 				none then break
 			end 'place'
+			if keyed then from = rangeArmKeys(r, p: p, ms: ms, from: from, subject: subject, arm: arm)
 		end 'patterns'
 		from = r.states.joined(from, b: fell)
 		r.st = from

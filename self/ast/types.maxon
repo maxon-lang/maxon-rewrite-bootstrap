@@ -254,13 +254,16 @@ export enum ParamFlag
 	// keepsTables is a parameter taken to change whose tables the function never replaces, to the depth the range analysis
 	// follows: a call keeps what is known of their counts that their growth cannot falsify (check.inferKeptTables).
 	keepsTables
+	// storesNoKeys is a parameter taken to change in which the function stores no table's key, no Option of one and no run of
+	// them, by any path: a caller may give it a part of a table's owner that holds keys (check.inferKeyStores).
+	storesNoKeys
 end 'ParamFlag'
 
 export typealias ParamFlags = bits(64)
 
 let noParamFlags = 0 as ParamFlags
 
-let allParamFlags = 1023 as ParamFlags
+let allParamFlags = 2047 as ParamFlags
 
 // paramFlag is the bit of the flag in ParamSpec.flags.
 function paramFlag(flag ParamFlag) returns ParamFlags
@@ -696,6 +699,9 @@ export type FuncEntry
 	// selfKeepsTables is, for a method that takes its receiver to change, whether it never replaces a table of the receiver,
 	// as ParamFlag.keepsTables says of a parameter.
 	export var selfKeepsTables as bool
+	// selfStoresNoKeys is, for a method that takes its receiver to change, whether it stores no table's key in the receiver, as
+	// ParamFlag.storesNoKeys says of a parameter.
+	export var selfStoresNoKeys as bool
 	// throwsUndeclared is, for a requirement of an interface, whether its throws clause names no declared error, which maxon
 	// refuses at each conformer rather than at the requirement.
 	export var throwsUndeclared as bool
@@ -710,8 +716,16 @@ export type FuncEntry
 	// one of the function it is written in (check.declareCountParams). A static that reads none takes none.
 	export var takesCount as bool
 
+	// selfMarked is whether the function's receiver has the flag of a parameter taken to change that it keeps in a field of its
+	// own (markSubject).
+	export function selfMarked(flag ParamFlag) returns bool
+		if flag == ParamFlag.keepsTables then return selfKeepsTables
+		if flag == ParamFlag.storesNoKeys then return selfStoresNoKeys
+		panic("a receiver has no field of the flag {flag.name}")
+	end 'selfMarked'
+
 	export static function make(consumes name String, consumes visibility String, module diag.ModuleID, nodeID NodeID) returns FuncEntry
-		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, endNode: 0 as NodeID, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, selfKeepsTables: false, throwsUndeclared: false, preconditions: RequireTermList.create(0), level: CpuLevel.baseline, takesCount: false}
+		return FuncEntry{id: noFunc, name: name, visibility: visibility, hasDecl: false, decl: DeclRef.make(module, ordinal: 0 as DeclOrdinal), module: module, nodeID: nodeID, isStatic: false, isDestructor: false, hasReceiver: false, isClosure: false, ownerTy: noType, selfConv: Convention.convLet, generics: TypeIDList.create(0), bounds: ParamBoundList.create(0), params: ParamSpecList.create(0), paramTypes: TypeIDList.create(0), retTy: noType, retBrand: noBrand, result: ResultConv.resultOwned, lendsPlace: false, errTy: noType, policy: noType, policyWritten: false, pendingSlot: noPendingSlot, policyField: noPolicyField, shedPolicy: noShedPolicy, awaitErrTy: noType, sendErrTy: noType, deferredTy: noType, deferredErrTy: noType, genericOrigin: noFunc, typeArgs: TypeIDList.create(0), witnesses: WitnessList.create(0), intrinsic: Intrinsic.intrNone, linkName: "", bodyRef: 0 as diag.U32, endNode: 0 as NodeID, isTest: false, extendedIface: noType, conditionalBounds: 0 as Count, sendsTo: noFunc, widens: noFunc, widenedFrom: noType, refused: false, paramsKnown: false, diverges: false, alwaysThrows: false, selfKeepsTables: false, selfStoresNoKeys: false, throwsUndeclared: false, preconditions: RequireTermList.create(0), level: CpuLevel.baseline, takesCount: false}
 	end 'make'
 end 'FuncEntry'
 
@@ -2574,17 +2588,25 @@ export function markDiverges(mutates ft FuncSlot, f FuncID)
 	(try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).diverges = true
 end 'markDiverges'
 
-// markKeepsTables records whether the function f, of a list of the slot ft that the task writes, keeps the tables of its
-// parameter at index, or of its receiver where index is selfIndex (check.inferKeptTables), where markDiverges writes.
-export function markKeepsTables(mutates ft FuncSlot, f FuncID, index Count, keeps bool)
+// markSubject records whether the function f, of a list of the slot ft that the task writes, has the flag of a parameter
+// taken to change at index, or of its receiver where index is selfIndex (check.inferKeptTables, check.inferKeyStores), where
+// markDiverges writes. A receiver keeps the flags it has in fields of its own.
+export function markSubject(mutates ft FuncSlot, f FuncID, index Count, flag ParamFlag, on bool)
 	let l = funcList(ft, f: f)
 	let i = funcIndex(ft, f: f)
 	if index == selfIndex 'receiver'
-		(try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).selfKeepsTables = keeps
-		return
+		if flag == ParamFlag.keepsTables 'keeps'
+			(try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).selfKeepsTables = on
+			return
+		end 'keeps'
+		if flag == ParamFlag.storesNoKeys 'stores'
+			(try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).selfStoresNoKeys = on
+			return
+		end 'stores'
+		panic("a receiver has no field of the flag {flag.name}")
 	end 'receiver'
-	(try (try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).params.get(index) otherwise panic("the parameter {index} of a function is not in its entry")).set(ParamFlag.keepsTables, on: keeps)
-end 'markKeepsTables'
+	(try (try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).params.get(index) otherwise panic("the parameter {index} of a function is not in its entry")).set(flag, on: on)
+end 'markSubject'
 
 // selfIndex is the index that names a method's receiver among its parameters, past any parameter's.
 export let selfIndex = 18446744073709551615 as Count

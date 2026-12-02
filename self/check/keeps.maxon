@@ -33,15 +33,15 @@ export function inferKeptTables(c Checker, p ast.Project, mutates ms ast.ModuleS
 	end 'functions'
 	if subjects.count() == 0 then return
 	for subject in subjects 'marks'
-		ast.markKeepsTables(ms.funcs, f: subject.fn, index: subject.index, keeps: true)
+		ast.markSubject(ms.funcs, f: subject.fn, index: subject.index, flag: ast.ParamFlag.keepsTables, on: true)
 	end 'marks'
 	var unmarked = true
 	while unmarked 'rounds'
 		unmarked = false
 		for subject in subjects 'each'
-			if not keepsTablesOf(p, ms: ms, f: subject.fn, index: subject.index) then continue 'each'
+			if not subjectMarked(p, ms: ms, f: subject.fn, index: subject.index, flag: ast.ParamFlag.keepsTables) then continue 'each'
 			if subjectKept(c, p: p, ms: ms, subject: subject) then continue 'each'
-			ast.markKeepsTables(ms.funcs, f: subject.fn, index: subject.index, keeps: false)
+			ast.markSubject(ms.funcs, f: subject.fn, index: subject.index, flag: ast.ParamFlag.keepsTables, on: false)
 			unmarked = true
 		end 'each'
 	end 'rounds'
@@ -60,14 +60,14 @@ function noteKeptSubjects(p ast.Project, ms ast.ModuleState, fid ast.FuncID, mut
 	end 'params'
 end 'noteKeptSubjects'
 
-// keepsTablesOf is whether the function f is marked to keep the tables of its parameter at index, or of its receiver.
-function keepsTablesOf(p ast.Project, ms ast.ModuleState, f ast.FuncID, index Count) returns bool
-	if index == ast.selfIndex then return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).selfKeepsTables
+// subjectMarked is whether the function f has the flag of its parameter at index, or of its receiver, taken to change.
+function subjectMarked(p ast.Project, ms ast.ModuleState, f ast.FuncID, index Count, flag ast.ParamFlag) returns bool
+	if index == ast.selfIndex then return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).selfMarked(flag)
 	for (i, param) in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).params.enumerated() 'params'
-		if i as Count == index then return param.has(ast.ParamFlag.keepsTables)
+		if i as Count == index then return param.has(flag)
 	end 'params'
 	return false
-end 'keepsTablesOf'
+end 'subjectMarked'
 
 // followsTable is whether a caller's range analysis follows a table in a value of the type t: whether it is a table, or a
 // record of known fields that holds one to the depth the analysis follows (addTablesWithin), which known keeps by type.
@@ -186,7 +186,7 @@ function callKeeps(c Checker, p ast.Project, ms ast.ModuleState, subject KeptSub
 		if changesTables(p, ms: ms, place: receiver) and not receiverKept(p, ms: ms, t: receiver.ty, name: ast.memberExprName(ms.tree(), id: callee)) then return false
 	end 'method' else if calleeKind == ast.NodeKind.nameExpr and subject.index == ast.selfIndex 'sibling'
 		let sibling = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).findMethod(ast.nameExprName(ms.tree(), id: callee))
-		if sibling.isSome() and not readsOrKeepsReceiver(p, ms: ms, m: sibling.unwrap()) then return false
+		if sibling.isSome() and not readsOrMarked(p, ms: ms, m: sibling.unwrap(), flag: ast.ParamFlag.keepsTables) then return false
 	end 'sibling'
 	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
 	var target = ast.noFunc
@@ -205,7 +205,7 @@ function callKeeps(c Checker, p ast.Project, ms ast.ModuleState, subject KeptSub
 			resolved = true
 		end 'resolve'
 		if target == ast.noFunc then return false
-		if not argumentKept(p, ms: ms, f: target, position: i, label: label) then return false
+		if not argumentMarked(p, ms: ms, f: target, position: i, label: label, flag: ast.ParamFlag.keepsTables) then return false
 	end 'args'
 	return true
 end 'callKeeps'
@@ -218,24 +218,24 @@ function receiverKept(p ast.Project, ms ast.ModuleState, t ast.TypeID, name Stri
 	if isGrowOnlyTable(p, ms: ms, t: content) then return true
 	if ast.typeKind(ms.types, reads: p.types, t: content) != ast.TypeKind.record then return false
 	return match consumes ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: content)).findMethod(name) 'found'
-		some(m) gives readsOrKeepsReceiver(p, ms: ms, m: m)
+		some(m) gives readsOrMarked(p, ms: ms, m: m, flag: ast.ParamFlag.keepsTables)
 		none gives false
 	end 'found'
 end 'receiverKept'
 
-// readsOrKeepsReceiver is whether the method m reads its receiver, is static, or is marked to keep its receiver's tables.
-function readsOrKeepsReceiver(p ast.Project, ms ast.ModuleState, m ast.FuncID) returns bool
+// readsOrMarked is whether the method m reads its receiver, is static, or has the flag of a receiver taken to change.
+function readsOrMarked(p ast.Project, ms ast.ModuleState, m ast.FuncID, flag ast.ParamFlag) returns bool
 	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: m)
-	return entry.isStatic or entry.selfConv == ast.Convention.convLet or entry.selfKeepsTables
-end 'readsOrKeepsReceiver'
+	return entry.isStatic or entry.selfConv == ast.Convention.convLet or entry.selfMarked(flag)
+end 'readsOrMarked'
 
-// argumentKept is whether the function f keeps the tables of the argument at position, written with label: the first is
-// the first parameter, a labelled one the parameter of its name; the parameter reads it, or is marked to keep it.
-function argumentKept(p ast.Project, ms ast.ModuleState, f ast.FuncID, position Count, label String) returns bool
+// argumentMarked is whether the function f reads the argument at position, written with label, or has the flag of the
+// parameter: the first is the first parameter, a labelled one the parameter of its name.
+function argumentMarked(p ast.Project, ms ast.ModuleState, f ast.FuncID, position Count, label String, flag ast.ParamFlag) returns bool
 	for (i, param) in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).params.enumerated() 'params'
 		let named = (label == "" and i == position and position == 0) or (label != "" and param.name == label)
 		if not named then continue 'params'
-		return param.conv == ast.Convention.convLet or param.has(ast.ParamFlag.keepsTables)
+		return param.conv == ast.Convention.convLet or param.has(flag)
 	end 'params'
 	return false
-end 'argumentKept'
+end 'argumentMarked'

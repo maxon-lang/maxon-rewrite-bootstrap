@@ -462,9 +462,11 @@ end 'rangeStrLit'
 function rangeStructLit(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Span
 	let info = try r.typing.structLits.get(e as Count) otherwise panic("ranges: the record literal at node {e} was typed without a record of its fields")
 	let ordered = info.ordered.clone()
+	let since = r.written.count()
 	for i in 0 upto ordered.count() 'fields'
 		if ordered.get(i) != 0 then _ = rangeEval(r, p: p, ms: ms, e: ordered.get(i))
 	end 'fields'
+	rangeCheckLiteral(r, p: p, ms: ms, e: e, since: since)
 	return noSpan()
 end 'rangeStructLit'
 
@@ -561,6 +563,7 @@ function rangeCallExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 		end 'given'
 	end 'args'
 	rangeProvePreconditions(r, p: p, ms: ms, e: e, info: call, receiver: receiver, since: sinceArgs)
+	rangeCheckCallStores(r, p: p, ms: ms, e: e, info: call, receiver: receiver, since: sinceArgs)
 	var chosen = ast.Intrinsic.intrNone
 	if receiver != 0 'receiver'
 		let args = AccessArguments.make(first, sinceFirst: afterFirst, second: second, sinceSecond: afterSecond)
@@ -626,6 +629,7 @@ function rangeAsyncCall(mutates r Ranges, p ast.Project, ms ast.ModuleState, e a
 		if call.ordered.get(i) != 0 then _ = rangeEval(r, p: p, ms: ms, e: call.ordered.get(i))
 	end 'args'
 	rangeProvePreconditions(r, p: p, ms: ms, e: e, info: call, receiver: ast.callReceiver(ms.tree(), e: e, kind: call.kind), since: sinceArgs)
+	rangeCheckCallStores(r, p: p, ms: ms, e: e, info: call, receiver: ast.callReceiver(ms.tree(), e: e, kind: call.kind), since: sinceArgs)
 	for i in 0 upto call.ordered.count() 'changes'
 		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered.get(i), keepsTables: argumentKeepsTables(call, i: i))
 	end 'changes'
@@ -687,7 +691,8 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 	let index = args.first.clone()
 	let endAt = argumentAt(info, i: 1)
 	let proof = rangeProof(r, p: p, ms: ms, at: indexArgument(info), receiver: receiver, requirement: requirement, index: index, since: args.sinceFirst, endAt: endAt, endSpan: args.second, endSince: args.sinceSecond)
-	let proven = not isDead(r, s: r.st) and provesPrecondition(requirement, least: proof.least, lowest: proof.lowest, width: width, between: proof.between)
+	let keyed = ast.originOf(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: typeOf(r, e: receiver))) == p.builtins.tableOrigin
+	let proven = not isDead(r, s: r.st) and (provesPrecondition(requirement, least: proof.least, lowest: proof.lowest, width: width, between: proof.between) or keyed and provesStoredKey(r, p: p, ms: ms, at: indexArgument(info), receiver: receiver))
 	if not r.probing 'record'
 		var chosen = info.clone()
 		chosen.fn = checked
@@ -788,11 +793,16 @@ end 'indexArgument'
 
 // argumentAt is the argument i of a call, or 0 for a call with no such argument.
 function argumentAt(info ast.CallInfo, i Count) returns ast.NodeID
-	for (k, arg) in info.ordered.enumerated() 'args'
-		if k == i then return arg
-	end 'args'
-	return 0 as ast.NodeID
+	return orderedAt(info.ordered, i: i)
 end 'argumentAt'
+
+// orderedAt is the node i of a list in the order of a call's parameters or a record's fields, or 0 past its end.
+function orderedAt(ordered ast.NodeIDList, i Count) returns ast.NodeID
+	for (k, node) in ordered.enumerated() 'nodes'
+		if k == i then return node
+	end 'nodes'
+	return 0 as ast.NodeID
+end 'orderedAt'
 
 // statesItsCount is whether the collection type t is a fixed array whose type states its count.
 function statesItsCount(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool

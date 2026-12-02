@@ -48,11 +48,14 @@ function keyRunOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) ret
 		end 'table'
 		return run
 	end 'call'
+	let stored = storedRunEnd(r, p: p, ms: ms, e: e)
 	let place = rangePlaceOf(r, p: p, ms: ms, e: e)
-	if not place.isSome() then return run
-	let at = place.unwrap()
-	run.start = runField(at, field: ast.keyRangeStartField, node: e)
-	run.endExclusive = runField(at, field: ast.keyRangeEndExclusiveField, node: e)
+	if place.isSome() 'place'
+		let at = place.unwrap()
+		run.start = runField(at, field: ast.keyRangeStartField, node: e)
+		run.endExclusive = runField(at, field: ast.keyRangeEndExclusiveField, node: e)
+	end 'place'
+	if stored.isSome() then run.endExclusive = stored
 	return run
 end 'keyRunOf'
 
