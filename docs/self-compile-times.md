@@ -468,6 +468,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | b8934c67 | An Option of a table's key is one word whose test is one compare, held by tests, and the test of a failed comparison is its opposite | 199009 | 2327 | 2397 | 2386 | 8178997 | 774.7 | 807.4 | desky x64-windows |  | 1656 |
 | 2026-12-02 | d4f67422 | KeyRange with K: a table's keys() is a run of its keys that a program stores, passes and walks with no bounds test | 199286 | 2377 | 2451 | 2442 | 8193269 | 765.7 | 794.2 | desky x64-windows | C2 +3.4%, ms per 1000 lines +3.2%, Cached +3.1% | 1699 |
 | 2026-12-02 | 75957370 | An interface value may own a frozen value whose interface only reads its receiver | 199383 | 1691 | 1592 | 1612 | 7989636 | 784.0 | — | joyces-macbook-pro.local arm64-macos |  | 1062 |
+| 2026-12-02 | f76325b3 | SideTable with (K, V): values beside a table, made by t.side(value) and grown by extend(to: t), read by its keys with no bounds test | 199610 | 2332 | 2432 | 2368 | 8207093 | 788.1 | 816.0 | desky x64-windows |  | 1658 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
