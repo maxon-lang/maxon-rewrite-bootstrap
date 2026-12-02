@@ -323,6 +323,7 @@ export function initBuiltins(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	b.erasedTy = allocType(tt, module: diag.stdlibID, e: TypeEntry.make(TypeKind.primVoid, name: "erased"))
 	b.anon64Ty = internIntRange(tt, reads: reads, aliasName: "", minVal: I128.i64Min(), maxVal: I128.i64Max(), inferred: false)
 	b.anonU64Ty = internIntRange(tt, reads: reads, aliasName: "", minVal: I128.zero(), maxVal: I128.u64Max(), inferred: false)
+	b.machineWordTy = internIntRange(tt, reads: reads, aliasName: "", minVal: I128.i64Min(), maxVal: I128.u64Max(), inferred: false)
 	declareStdAliases(tt, reads: reads, std: std, b: b, typeMap: typeMap)
 	b.anonFloatTy = internFloatRange(tt, reads: reads, aliasName: "", lo: floatNegate(floatMaxBits), hi: floatMaxBits)
 	let countTy = b.countTy

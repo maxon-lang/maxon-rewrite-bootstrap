@@ -56,6 +56,10 @@ var primTypes = []primType{
 	// Natural is the type of an integer whose alias is not known and that is not negative, the unsigned word, which any integer
 	// alias whose range it holds goes into, Count among them.
 	{"Natural", "b.anonU64Ty"},
+	// MachineWord is the type of a word that maxon's machine-word intrinsics take whatever its integer type: every value from
+	// i64.min to u64.max, so that any integer alias goes into it, signed or not, as its 64 bits (the debugger's and sampler's
+	// rows, whose callers pass addresses, offsets and registers of their own aliases).
+	{"MachineWord", "b.machineWordTy"},
 	{"Word64", "b.word64Ty"},
 	{"Word32", "b.word32Ty"},
 	{"Word16", "b.word16Ty"},
@@ -1705,8 +1709,8 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "executablePath", Static: true, Result: "ManagedMemory with Byte", Intrinsic: "ProcessExecutablePathBytes", Instead: "Process.executablePath()"},
 	// The floors of maxon's debugger and sampler surface, stdlib/system/debuggee (maxon's stdlib/Debuggee.maxon and
 	// Sampler.maxon over its Compiler/Runtime/ProfileRuntime.maxon and DebugHostRuntime.maxon): words in and a word out, as
-	// maxon's machine-word intrinsics are, an address or a count a natural number and a register, a handle or a verdict a signed
-	// word. pagesReserve reserves and commits pages of their own for a number of bytes and gives their base, 0 where the
+	// maxon's machine-word intrinsics are, each argument a MachineWord, which any integer goes into as its bits, and each result a
+	// signed word. pagesReserve reserves and commits pages of their own for a number of bytes and gives their base, 0 where the
 	// system refuses; pagesRelease gives them back, so a read of them afterwards faults. handleClose closes a handle of the
 	// sampler (CloseHandle on Windows, a Mach port's right on macOS). profileReadWord and profileWriteWord read and write the
 	// word at an address and a byte offset, which the caller has bounded. debugProcessSignal sends a POSIX signal to a process
@@ -1716,28 +1720,28 @@ var tableFunctions = []function{
 	// maxon's library calls none.
 	{Owner: "Builtins", Name: "pagesReserve", Static: true, Params: []string{"_ Natural"}, Result: "Natural", Intrinsic: "PagesReserve", Instead: "DebugPort.create()"},
 	{Owner: "Builtins", Name: "pagesRelease", Static: true, Params: []string{"_ Natural", "_ Natural"}, Intrinsic: "PagesRelease", Instead: "DebugPort.close()"},
-	{Owner: "Builtins", Name: "handleClose", Static: true, Params: []string{"_ FullRangeInt"}, Intrinsic: "HandleClose", Instead: "SampledProcess.close()"},
+	{Owner: "Builtins", Name: "handleClose", Static: true, Params: []string{"_ MachineWord"}, Intrinsic: "HandleClose", Instead: "SampledProcess.close()"},
 	{Owner: "Builtins", Name: "profileTimerCreate", Static: true, Result: "FullRangeInt", Intrinsic: "ProfileTimerCreate", Instead: "SampleTimer.create(interval)"},
-	{Owner: "Builtins", Name: "profileReadWord", Static: true, Params: []string{"_ Natural", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "ProfileReadWord", Instead: noPublicReplacement},
-	{Owner: "Builtins", Name: "profileWriteWord", Static: true, Params: []string{"_ Natural", "_ Natural", "_ FullRangeInt"}, Intrinsic: "ProfileWriteWord", Instead: noPublicReplacement},
-	{Owner: "Builtins", Name: "debugProcessSignal", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "DebugProcessSignal", Instead: "signalProcess(process, signal: s)"},
-	{Owner: "Builtins", Name: "debugReadMemory", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortReadMemory", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugWriteMemory", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortWriteMemory", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugReadContext", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortReadContext", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugWriteContext", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortWriteContext", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugWaitEvent", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortWaitEvent", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugContinueEvent", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortContinueEvent", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugBreakProcess", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortBreakProcess", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugDetachProcess", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortDetachProcess", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugProtectRegion", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortProtectRegion", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugFlushCode", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortFlushCode", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugCloseHandle", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortCloseHandle", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugSuspendThread", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortSuspendThread", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugResumeThread", Static: true, Params: []string{"_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "PortResumeThread", Instead: "DebugPort"},
-	{Owner: "Builtins", Name: "debugTraceRequest", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "TraceRequest", Instead: "ProcessTrace"},
-	{Owner: "Builtins", Name: "debugTraceeRead", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "TraceeRead", Instead: "ProcessTrace"},
-	{Owner: "Builtins", Name: "debugAwaitTracee", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "TraceAwait", Instead: "ProcessTrace"},
-	{Owner: "Builtins", Name: "debugThreadSignal", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Result: "FullRangeInt", Intrinsic: "TraceThreadSignal", Instead: "ProcessTrace"},
+	{Owner: "Builtins", Name: "profileReadWord", Static: true, Params: []string{"_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "ProfileReadWord", Instead: noPublicReplacement},
+	{Owner: "Builtins", Name: "profileWriteWord", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Intrinsic: "ProfileWriteWord", Instead: noPublicReplacement},
+	{Owner: "Builtins", Name: "debugProcessSignal", Static: true, Params: []string{"_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "DebugProcessSignal", Instead: "signalProcess(process, signal: s)"},
+	{Owner: "Builtins", Name: "debugReadMemory", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortReadMemory", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugWriteMemory", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortWriteMemory", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugReadContext", Static: true, Params: []string{"_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortReadContext", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugWriteContext", Static: true, Params: []string{"_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortWriteContext", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugWaitEvent", Static: true, Params: []string{"_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortWaitEvent", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugContinueEvent", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortContinueEvent", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugBreakProcess", Static: true, Params: []string{"_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortBreakProcess", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugDetachProcess", Static: true, Params: []string{"_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortDetachProcess", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugProtectRegion", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortProtectRegion", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugFlushCode", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortFlushCode", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugCloseHandle", Static: true, Params: []string{"_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortCloseHandle", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugSuspendThread", Static: true, Params: []string{"_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortSuspendThread", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugResumeThread", Static: true, Params: []string{"_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "PortResumeThread", Instead: "DebugPort"},
+	{Owner: "Builtins", Name: "debugTraceRequest", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceRequest", Instead: "ProcessTrace"},
+	{Owner: "Builtins", Name: "debugTraceeRead", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceeRead", Instead: "ProcessTrace"},
+	{Owner: "Builtins", Name: "debugAwaitTracee", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceAwait", Instead: "ProcessTrace"},
+	{Owner: "Builtins", Name: "debugThreadSignal", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceThreadSignal", Instead: "ProcessTrace"},
 	// The subprocess rows are maxon's `__Builtins.subprocess*` (specs/subprocess-builtins.md), the floor of its Subprocess.maxon, but
 	// for the kill and the signal that no corpus file calls: a spawn that gives a handle (or -1), or the id of a detached child, a wait
 	// that collects the output of the child it names into a result, the readers of that result, the streaming child (a spawn whose
