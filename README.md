@@ -8263,7 +8263,12 @@ their rule).
 - `ByteArray` is a built-in typealias rather than maxon's in `stdlib/File.maxon`, and the minimaxon `Bytes` buffer is
   gone for it. It is a brand of the library as maxon's is, and a built-in's `ByteArray` parameters and results wear it as
   maxon's library declares them (`String.from`, `toByteArray`, `File.readBinary`, the crypto and byte-order built-ins),
-  so a value of a program's `typealias Bytes = Array with Byte` reaches them as `bytes as ByteArray`. Only an array of an integer type that fits in a byte or of an enum of at most 256 cases packs its
+  so a value of a program's `typealias Bytes = Array with Byte` reaches them as `bytes as ByteArray`. So are the library's
+  `StringArray` and `FilePathArray`, which `CommandLine.args()` and `Directory.list` give and the `arguments` of
+  `Subprocess.run`, `runWithDeadline` and `runInDirectory` take (`ByteArrays` and `FullRangeIntArray` are built in too, but
+  no built-in names them), so a program's own `typealias StringArray = Array with String` is another type there; where the
+  two sides of a mismatch print alike each is named with its module, as maxon names them (`expected 'stdlib.StringArray',
+  got 'StringArray'`, the root's bare), and no cast is offered. Only an array of an integer type that fits in a byte or of an enum of at most 256 cases packs its
   elements; maxon sizes a narrower integer's elements by their range too. `String.from(bytes)` copies the bytes where maxon's shares the
   array's buffer, and a `String` here is its bytes, so neither direction scans them.
   A character's `bytes()` is a `ByteView` of the built-in bytes, as a byte string is the built-in `ByteArray`, where maxon

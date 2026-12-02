@@ -408,6 +408,19 @@ end 'brandName'
 
 let viewTypeName = "__ManagedMemory"
 
+// brandNameBeside is how a message names the typealias of brand b beside that of other: by its name, unless the two
+// would print alike, as two declarations of one name in two modules do (a program's own StringArray and the library's),
+// where each is named as maxon names it, with its module before it (`stdlib.StringArray`, `convert.StringArray`) and the
+// root's bare.
+function brandNameBeside(p ast.Project, b ast.Brand, other ast.Brand) returns String
+	let name = brandName(p, b: b)
+	if ast.isViewBrand(b) or name != brandName(p, b: other) then return name
+	let ref = ast.brandDecl(b)
+	if ref.module == diag.stdlibID then return "{ast.stdlibQualifier}.{name}"
+	if p.modules[ast.modIndex(ref.module)].isQualifierRoot() then return name
+	return "{ast.qualifierOf(p.modules, m: p.modules[ast.modIndex(ref.module)])}.{name}"
+end 'brandNameBeside'
+
 // brandSpelling is how the code of the module being checked writes the typealias of brand b: bare where the module or the
 // library declares it, and with its module otherwise.
 function brandSpelling(c Checker, p ast.Project, b ast.Brand) returns String
@@ -433,9 +446,11 @@ function refusesBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID
 		checkFail(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(brandNameAt(c, p: p, ms: ms, b: expected, e: e), got: brandNameAt(c, p: p, ms: ms, b: got, e: e), castable: false), errs: errs)
 		return true
 	end 'tuple'
+	let want = brandNameBeside(p, b: expected, other: got)
 	var fix = diag.Fix.none()
-	if not ast.isViewBrand(expected) then fix = castFix(ms.tree(), e: e, target: brandSpelling(c, p: p, b: expected))
-	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(brandName(p, b: expected), got: brandName(p, b: got), castable: false), fix: fix, errs: errs)
+	// Where the two print alike the bare name in this module may be the other declaration, so no cast is offered.
+	if not ast.isViewBrand(expected) and want == brandName(p, b: expected) then fix = castFix(ms.tree(), e: e, target: brandSpelling(c, p: p, b: expected))
+	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(want, got: brandNameBeside(p, b: got, other: expected), castable: false), fix: fix, errs: errs)
 	return true
 end 'refusesBrand'
 

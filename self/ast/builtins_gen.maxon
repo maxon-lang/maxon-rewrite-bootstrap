@@ -4102,11 +4102,11 @@ function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std P
 	let ty52 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(ty51))
 	_ = registerStdInstanceAlias(std, typeMap: typeMap, name: "ByteArrays", ty: ty52)
 	let ty53 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
-	_ = registerStdInstanceAlias(std, typeMap: typeMap, name: "StringArray", ty: ty53)
+	b.stringArrayBrand = registerStdInstanceAlias(std, typeMap: typeMap, name: "StringArray", ty: ty53)
 	let ty54 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.fullRangeIntTy))
 	_ = registerStdInstanceAlias(std, typeMap: typeMap, name: "FullRangeIntArray", ty: ty54)
 	let ty55 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.filePathTy))
-	_ = registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty55)
+	b.filePathArrayBrand = registerStdInstanceAlias(std, typeMap: typeMap, name: "FilePathArray", ty: ty55)
 	_ = registerStdInstanceAlias(std, typeMap: typeMap, name: "OrderedWord", ty: b.word64Ty)
 end 'declareBuiltinTypes'
 
@@ -5230,7 +5230,8 @@ end 'declareBuiltinFunctions'
 
 function declareCommandLineMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty1 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.commandLineTy, op: Intrinsic.intrCommandLineArgs, name: "args", isStatic: true, selfConv: Convention.convLet, ret: ty1, params: ParamSpecList.create(0), listed: true)
+	let f2 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.commandLineTy, op: Intrinsic.intrCommandLineArgs, name: "args", isStatic: true, selfConv: Convention.convLet, ret: ty1, params: ParamSpecList.create(0), listed: true)
+	brandResult(ft, f: f2, brand: b.stringArrayBrand)
 end 'declareCommandLineMethods'
 
 function declareProcessMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
@@ -5384,6 +5385,7 @@ function declareDirectoryMethods(mutates tt TypeSlot, reads TypeTable, mutates f
 	var ps8 = ParamSpecList.create(0)
 	ps8.push(ParamSpec.make("path", ty: b.filePathTy, conv: Convention.convLet))
 	let f9 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.directoryTy, op: Intrinsic.intrDirectoryList, name: "list", isStatic: true, selfConv: Convention.convLet, ret: ty7, params: ps8, listed: true)
+	brandResult(ft, f: f9, brand: b.filePathArrayBrand)
 	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].errTy = b.directoryListErrorTy
 end 'declareDirectoryMethods'
 
@@ -5391,24 +5393,30 @@ function declareSubprocessMethods(mutates tt TypeSlot, reads TypeTable, mutates 
 	let ty1 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
 	var ps2 = ParamSpecList.create(0)
 	ps2.push(ParamSpec.make("executable", ty: b.executableTy, conv: Convention.convLet))
-	ps2.push(ParamSpec.make("arguments", ty: ty1, conv: Convention.convLet))
-	let f3 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.subprocessTy, op: Intrinsic.intrSubprocessRun, name: "run", isStatic: true, selfConv: Convention.convLet, ret: b.collectedOutputTy, params: ps2, listed: true)
-	ft.lists[funcList(ft, f: f3)][funcIndex(ft, f: f3)].errTy = b.subprocessErrorTy
-	let ty4 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
-	var ps5 = ParamSpecList.create(0)
-	ps5.push(ParamSpec.make("executable", ty: b.executableTy, conv: Convention.convLet))
-	ps5.push(ParamSpec.make("arguments", ty: ty4, conv: Convention.convLet))
-	ps5.push(ParamSpec.make("deadline", ty: b.waitDeadlineTy, conv: Convention.convLet))
-	let f6 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.subprocessTy, op: Intrinsic.intrSubprocessRunWithDeadline, name: "runWithDeadline", isStatic: true, selfConv: Convention.convLet, ret: b.collectedOutputTy, params: ps5, listed: true)
-	ft.lists[funcList(ft, f: f6)][funcIndex(ft, f: f6)].errTy = b.subprocessErrorTy
-	let ty7 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
-	var ps8 = ParamSpecList.create(0)
-	ps8.push(ParamSpec.make("executable", ty: b.executableTy, conv: Convention.convLet))
-	ps8.push(ParamSpec.make("arguments", ty: ty7, conv: Convention.convLet))
-	ps8.push(ParamSpec.make("directory", ty: b.filePathTy, conv: Convention.convLet))
-	ps8.push(ParamSpec.make("deadline", ty: b.waitDeadlineTy, conv: Convention.convLet))
-	let f9 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.subprocessTy, op: Intrinsic.intrSubprocessRunInDirectory, name: "runInDirectory", isStatic: true, selfConv: Convention.convLet, ret: b.collectedOutputTy, params: ps8, listed: true)
-	ft.lists[funcList(ft, f: f9)][funcIndex(ft, f: f9)].errTy = b.subprocessErrorTy
+	var spec3 = ParamSpec.make("arguments", ty: ty1, conv: Convention.convLet)
+	spec3.brand = b.stringArrayBrand
+	ps2.push(spec3)
+	let f4 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.subprocessTy, op: Intrinsic.intrSubprocessRun, name: "run", isStatic: true, selfConv: Convention.convLet, ret: b.collectedOutputTy, params: ps2, listed: true)
+	ft.lists[funcList(ft, f: f4)][funcIndex(ft, f: f4)].errTy = b.subprocessErrorTy
+	let ty5 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
+	var ps6 = ParamSpecList.create(0)
+	ps6.push(ParamSpec.make("executable", ty: b.executableTy, conv: Convention.convLet))
+	var spec7 = ParamSpec.make("arguments", ty: ty5, conv: Convention.convLet)
+	spec7.brand = b.stringArrayBrand
+	ps6.push(spec7)
+	ps6.push(ParamSpec.make("deadline", ty: b.waitDeadlineTy, conv: Convention.convLet))
+	let f8 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.subprocessTy, op: Intrinsic.intrSubprocessRunWithDeadline, name: "runWithDeadline", isStatic: true, selfConv: Convention.convLet, ret: b.collectedOutputTy, params: ps6, listed: true)
+	ft.lists[funcList(ft, f: f8)][funcIndex(ft, f: f8)].errTy = b.subprocessErrorTy
+	let ty9 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.stringTy))
+	var ps10 = ParamSpecList.create(0)
+	ps10.push(ParamSpec.make("executable", ty: b.executableTy, conv: Convention.convLet))
+	var spec11 = ParamSpec.make("arguments", ty: ty9, conv: Convention.convLet)
+	spec11.brand = b.stringArrayBrand
+	ps10.push(spec11)
+	ps10.push(ParamSpec.make("directory", ty: b.filePathTy, conv: Convention.convLet))
+	ps10.push(ParamSpec.make("deadline", ty: b.waitDeadlineTy, conv: Convention.convLet))
+	let f12 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.subprocessTy, op: Intrinsic.intrSubprocessRunInDirectory, name: "runInDirectory", isStatic: true, selfConv: Convention.convLet, ret: b.collectedOutputTy, params: ps10, listed: true)
+	ft.lists[funcList(ft, f: f12)][funcIndex(ft, f: f12)].errTy = b.subprocessErrorTy
 end 'declareSubprocessMethods'
 
 function declareCollectedOutputMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)

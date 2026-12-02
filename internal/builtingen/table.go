@@ -303,10 +303,10 @@ var typeAliases = []typeAlias{
 	// ByteArrays is maxon's name for an array of byte arrays (stdlib/X509.maxon declares it; the hash functions take a list of messages).
 	{Name: "ByteArrays", Type: "Array with Array with Byte"},
 	// StringArray is maxon's name for an array of strings (stdlib/Json.maxon declares it, but programs use it everywhere).
-	{Name: "StringArray", Type: "Array with String"},
+	{Name: "StringArray", Type: "Array with String", Brand: "stringArrayBrand"},
 	// FullRangeIntArray and FilePathArray are the stdlib's names for arrays of those elements.
 	{Name: "FullRangeIntArray", Type: "Array with FullRangeInt"},
-	{Name: "FilePathArray", Type: "Array with FilePath"},
+	{Name: "FilePathArray", Type: "Array with FilePath", Brand: "filePathArrayBrand"},
 	// OrderedWord is maxon's name (stdlib/Builtins.maxon) of the word its library splits into bytes and assembles from them,
 	// which is Word64 here: the seed knows only this name, so it stays until the uses of it move.
 	{Name: "OrderedWord", Type: "Word64"},
@@ -1413,7 +1413,7 @@ var tableFunctions = []function{
 	{Name: "exchange", Generic: "T", Params: []string{"mutates place T", "consumes value T"}, Result: "T", Intrinsic: "Exchange", OwnsOperands: true},
 
 	// The OS functions are maxon's stdlib, names, labels, results and errors.
-	{Owner: "CommandLine", Name: "args", Static: true, Result: "Array with String", Intrinsic: "CommandLineArgs"},
+	{Owner: "CommandLine", Name: "args", Static: true, Result: "StringArray", Intrinsic: "CommandLineArgs"},
 	{Owner: "Process", Name: "environmentVariable", Static: true, Params: []string{"name String"}, Result: "String", Throws: "ProcessIntrospectionError", Intrinsic: "ProcessEnvironmentVariable"},
 	{Owner: "Process", Name: "executablePath", Static: true, Result: "FilePath", Throws: "ProcessIntrospectionError", Intrinsic: "ProcessExecutablePath"},
 	// id is maxon's Process.id, a Pid.
@@ -1523,14 +1523,14 @@ var tableFunctions = []function{
 	{Owner: "Directory", Name: "systemTemporaryPath", Static: true, Result: "FilePath", Throws: "ProcessIntrospectionError", Intrinsic: "DirectorySystemTemporaryPath", Raw: &rawSurface{What: "the system's directory of temporary files is asked of the runtime", Instead: "use 'Directory.temporary()'"}},
 	// delete removes an empty directory: one that still holds an entry is refused (notEmpty), and a file or a link there is deleteFailed.
 	{Owner: "Directory", Name: "delete", Static: true, Params: []string{"path FilePath"}, Throws: "DirectoryDeleteError", Intrinsic: "DirectoryDelete"},
-	{Owner: "Directory", Name: "list", Static: true, Params: []string{"path FilePath"}, Result: "Array with FilePath", Throws: "DirectoryListError", Intrinsic: "DirectoryList"},
-	{Owner: "Subprocess", Name: "run", Static: true, Params: []string{"executable Executable", "arguments Array with String"}, Result: "CollectedOutput", Throws: "SubprocessError", Intrinsic: "SubprocessRun"},
+	{Owner: "Directory", Name: "list", Static: true, Params: []string{"path FilePath"}, Result: "FilePathArray", Throws: "DirectoryListError", Intrinsic: "DirectoryList"},
+	{Owner: "Subprocess", Name: "run", Static: true, Params: []string{"executable Executable", "arguments StringArray"}, Result: "CollectedOutput", Throws: "SubprocessError", Intrinsic: "SubprocessRun"},
 	// A built-in's only default argument is the case of an enum ("= case"), so maxon's run with a deadline is a function of its own. A child
 	// still running when the deadline passes is terminated, and the run throws timeout.
-	{Owner: "Subprocess", Name: "runWithDeadline", Static: true, Params: []string{"executable Executable", "arguments Array with String", "deadline WaitDeadline"}, Result: "CollectedOutput", Throws: "SubprocessError", Intrinsic: "SubprocessRunWithDeadline"},
+	{Owner: "Subprocess", Name: "runWithDeadline", Static: true, Params: []string{"executable Executable", "arguments StringArray", "deadline WaitDeadline"}, Result: "CollectedOutput", Throws: "SubprocessError", Intrinsic: "SubprocessRunWithDeadline"},
 	// maxon's run with workingDirectory: WorkingDirectory.at(directory), a function of its own for the same reason: the child
 	// starts in directory, relative to the caller's working directory, and the run has the deadline's.
-	{Owner: "Subprocess", Name: "runInDirectory", Static: true, Params: []string{"executable Executable", "arguments Array with String", "directory FilePath", "deadline WaitDeadline"}, Result: "CollectedOutput", Throws: "SubprocessError", Intrinsic: "SubprocessRunInDirectory"},
+	{Owner: "Subprocess", Name: "runInDirectory", Static: true, Params: []string{"executable Executable", "arguments StringArray", "directory FilePath", "deadline WaitDeadline"}, Result: "CollectedOutput", Throws: "SubprocessError", Intrinsic: "SubprocessRunInDirectory"},
 	{Owner: "CollectedOutput", Name: "exitCode", Result: "ExitCode", Intrinsic: "CollectedOutputExitCode"},
 	// The debug port, maxon's DebugPort over the Win32 debug API, as Debuggee's static functions; Windows only, so a call of
 	// one on another system panics, as maxon's windowsDebugCall does. launch starts the program as the caller's debuggee
