@@ -24,14 +24,7 @@ let sha512LaneReverseHigh = 0x08090A0B0C0D0E0F as Count
 
 // cpuHasSha512 is __Builtins.cpuHasSha512: whether the processor has the SHA-512 instructions, which only arm64 has.
 function cpuHasSha512() returns bool
-	var found = cpuFeatures()
-	#if os(macOS)
-		if (found and featureSha512Probed) == 0 'probe'
-			found = __Raw.loadWord(__Raw.cpuFeaturesAddress(), offset: 0) or probeSha512()
-			__Raw.storeWord(__Raw.cpuFeaturesAddress(), offset: 0, value: found)
-		end 'probe'
-	#endif
-	return (found and featureSha512) != 0
+	return (cpuFeatures() and featureSha512) != 0
 end 'cpuHasSha512'
 
 // sha512Blocks is __Builtins.sha512Blocks: the 128-byte blocks from dataAt of the data compressed into the 64-byte state,

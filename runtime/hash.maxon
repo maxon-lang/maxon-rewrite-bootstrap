@@ -218,9 +218,9 @@ function refuseHashTier(value Count, length Count, tail String)
 	exitProcess(hashSeedRefusalExitCode)
 end 'refuseHashTier'
 
-// hashTierIsAes is whether the process folds spans by the AES tier: the word of the processor's features keeps the tier
-// once a hash has looked, so a hash reads one word for it. A probe of the features that raced the note may have written
-// the word without it, which only sends the next hash to note it again.
+// hashTierIsAes is whether the process folds spans by the AES tier: the word of the processor's features, which cpuAtStart
+// stored before any hash could run, keeps the tier once a hash has looked, so a hash reads one word for it. Two threads that
+// note it at once note the same tier, since the state is one (processHashState).
 function hashTierIsAes() returns bool
 	let features = __Raw.loadWord(__Raw.cpuFeaturesAddress(), offset: 0)
 	if (features and featureHashChosen) != 0 then return (features and featureHashAes) != 0

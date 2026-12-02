@@ -69,17 +69,16 @@ function main() returns ExitCode
 	return 0
 end 'main'
 
-// testProbeWord asks the runtime for the processor's features, which its first ask probes and keeps in the runtime's
-// word, and reads the word back.
+// testProbeWord reads the word the entry stored the processor's features in before main ran (cpuAtStart), and holds it to
+// what the probe finds now: nothing has changed it, and every reader sees it.
 function testProbeWord() returns Count
-	let at = __Raw.cpuFeaturesAddress()
-	let before = __Raw.loadWord(at, offset: 0)
+	let kept = __Raw.loadWord(__Raw.cpuFeaturesAddress(), offset: 0)
 	let found = cpuFeatures()
-	let kept = __Raw.loadWord(at, offset: 0)
-	if before == 0 and kept == found and (found and featureProbed) != 0 'kept'
+	let probed = probeCpu()
+	if kept == found and kept == probed 'kept'
 		testWrite("probe ok\n")
 	end 'kept' else 'lost'
-		testWrite("probe gave {itoa(before, unsigned: true)} {itoa(kept, unsigned: true)}\n")
+		testWrite("probe gave {itoa(kept, unsigned: true)} {itoa(found, unsigned: true)} {itoa(probed, unsigned: true)}\n")
 	end 'lost'
 	return found
 end 'testProbeWord'

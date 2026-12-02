@@ -66,7 +66,7 @@ function linkOptions(honoursHashEnvironment bool) returns LinkOptionList
 end 'linkOptions'
 
 // emitStartData reserves the words of Process.setExitCode, of the pins in a program without the scheduler, and of the
-// processor's features that the runtime finds when it first asks.
+// processor's features that rt.cpuAtStart stores.
 function emitStartData(mutates u CodeUnit)
 	u.defineData(ir.rtSymbol(ir.Rt.rtCpuFeatures), size: wordBytes)
 	u.defineData(exitCodeSymbol, size: wordBytes)
@@ -86,6 +86,7 @@ function emitStartRoutines(mutates u CodeUnit, a ast.TargetArch, calls EntryCall
 	u.beginSection()
 	u.defineCode(runMainSymbol)
 	rEnterStub(u, a: a)
+	rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtCpuAtStart))
 	rAddress(u, a: a, dst: rArg, symbol: ir.rtSymbol(ir.Rt.rtMainGreen))
 	rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtMainRunCounted if count else ir.Rt.rtMainRun))
 	rLeaveStub(u, a: a)
@@ -94,6 +95,8 @@ function emitStartRoutines(mutates u CodeUnit, a ast.TargetArch, calls EntryCall
 	u.defineCode(mainAloneSymbol)
 	let mains = u.asm.newLabel()
 	rEnterStub(u, a: a)
+	// The processor's features are stored first, before the hash state or main can read them, as rt.runMain does.
+	rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtCpuAtStart))
 	// A build given --hash-env makes the hash state before main, as runMainGreen does (rt.hashAtStart, which the link
 	// makes nothing, rt.unbracketed, in any other build and where nothing else reaches the hash state).
 	rCallSymbol(u, a: a, symbol: ir.rtSymbol(ir.Rt.rtHashAtStart))
