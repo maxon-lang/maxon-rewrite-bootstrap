@@ -1,6 +1,7 @@
 // maxon's floor of an array's hash(): elementsHashAsStorage() answers for the one Hashable type parameter of the type, and
 // hashArrayStorage folds an array's storage under the process's seed, the bytes of an array of bytes, the words of an array
-// of words, and the values of a bare literal's array as words, as the Hasher folds the bytes they are.
+// of words, and the values of a bare literal's array as words, as the Hasher folds the bytes they are, whether the literal is
+// bound first or written as the argument, which takes no type from the parameter's placeholder.
 typealias Wide = int(i64.min to i64.max)
 
 typealias WideArray = Array with Wide
@@ -37,10 +38,12 @@ function main() returns ExitCode
 	print("{__Builtins.hashArrayStorage(ByteArray from [1, 2, 3]) == folded(ByteArray from [1, 2, 3])}\n")
 	let literal = [10, 20]
 	print("{__Builtins.hashArrayStorage(literal) == folded(literalBytes)}\n")
+	print("{__Builtins.hashArrayStorage([10, 20]) == folded(literalBytes)}\n")
 	print("{Keyed.of(WideArray from [1]).storageHashed()} {Keyed.of([Suit.hearts]).storageHashed()} {Keyed.of(["a"]).storageHashed()}\n")
 	return 0
 end 'main'
 
+//> true
 //> true
 //> true
 //> true

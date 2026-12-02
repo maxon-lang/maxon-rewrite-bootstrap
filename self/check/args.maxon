@@ -167,7 +167,7 @@ function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			continue 'each'
 		end 'refused'
 		if not argsChecked 'type'
-			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
+			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: argumentWant(specs[i]), errs: errs) == ast.noType 'failed'
 				return false
 			end 'failed'
 		end 'type'
@@ -277,6 +277,14 @@ function refusesUnwritable(c Checker, p ast.Project, ms ast.ModuleState, call as
 	checkFailFixed(c.modID, off: offsetOf(c, p: p, ms: ms, node: call), code: diag.errAssignToImmutable, msg: diag.letToMutatesParam(c.typing.locals[local as Count].name.clone(), param: param), fix: varFix(ms.tree(), stmt: c.typing.locals[local as Count].definedAt), errs: errs)
 	return true
 end 'refusesUnwritable'
+
+// argumentWant is the type an argument is checked expecting: its parameter's, but none for a parameter that takes an array of
+// any element (ast.ParamFlag.anyArray), whose type is a placeholder, so that a bare array literal there takes the type it has
+// alone, as maxon's: [10, 20] is an array of int, hashed as its words, not as the placeholder's bytes.
+function argumentWant(spec ast.ParamSpec) returns ast.TypeID
+	if spec.has(ast.ParamFlag.anyArray) then return ast.noType
+	return spec.ty
+end 'argumentWant'
 
 // coerceArg checks an argument against its parameter, which a 'mutates' or 'sets' parameter takes exactly, and a let
 // parameter takes the contents of a frozen value for. Any other parameter is given a copy of them, which fix writes,
