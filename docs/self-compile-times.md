@@ -451,6 +451,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | dd34756f | A for over an array reads each element by its proven form, so `for item in v` costs no bounds check, and cachegen's array stores walk `for item in v` | 198235 | 2450 | 2534 | 2435 | 8094005 | 773.1 | 802.5 | desky x64-windows |  | 1640 |
 | 2026-12-02 | 7a7f2d14 | Eleven spec tests that now pass are recorded in specs/passed.txt | 198314 | 1605 | 1618 | 1624 | 7889668 | 768.2 | — | joyces-macbook-pro.local arm64-macos |  | 1083 |
 | 2026-12-02 | 6fb2a8ee | The search of a String for one byte reads the vector at the start first, on two words from 8 bytes and a byte loop under 8, with the wide search after the first vector from 192 bytes | 198380 | 3141 | 3113 | 3080 | 8099445 | 745.5 | 771.2 | eric-pc x64-windows | Cached +6.9% | 2248 |
+| 2026-12-02 | f02aa887 | A record that maxon packs into a word, every field a let of a bool, a bits(n) typealias or an integer range from 0 within 64 bits, has a zero value, every field zero, so Array.create(n), resize and a fixed array's create and Self{} hold it, as in maxon | 198427 | 1659 | 1633 | 1632 | 7892612 | 769.5 | — | joyces-macbook-pro.local arm64-macos |  | 1081 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
