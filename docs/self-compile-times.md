@@ -391,6 +391,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 45fb69ff | maxon's library-tier floor of an array's hash, a promise's .inner, commandLineArg, managedIsNull and forceSegfault | 192469 | 1552 | 1604 | 1554 | 7787436 | 743.8 | — | joyces-macbook-pro.local arm64-macos |  | 1056 |
 | 2026-12-01 | 2a04c27f | Two runtime tests call the span entries that replace the removed wrappers | 192476 | 1558 | 1543 | 1534 | 7787436 | 752.4 | — | joyces-macbook-pro.local arm64-macos |  | 1056 |
 | 2026-12-01 | e5540aaf | Writes in self/check and the converter change an element where it lies, through the lend of get, with set where a whole element is replaced: no subscript is assigned in self/check, markDiverges changes its entry in place, and the converter's copy-change-set sites go | 192489 | 1678 | 1731 | 1651 | 7795244 | 746.2 | — | joyces-macbook-pro.local arm64-macos | C2 +6.5%, ms per 1000 lines +6.2% | 1106 |
+| 2026-12-01 | ef4dc7e1 | set.md's churn test runs only as an executable: its interpreted run takes some 105 s, 52 ms for each of its 2000 rounds of 2000 inserts and removes, linear in the rounds, against a fifth of a second compiled, as map.md's twin | 192490 | 1592 | 1591 | 1542 | 7795372 | 747.0 | — | joyces-macbook-pro.local arm64-macos |  | 1064 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
