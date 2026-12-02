@@ -388,6 +388,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 7a673a0f | The Windows gate's arm64-macos corpus lane is gone: CI's macOS jobs and the Mac's gate run that target's executables. cmd/batchrun, the share staging, mac-loopback and the corpus's --runner and --runner-records go with it | 191888 | 2316 | 2344 | 2335 | 8000888 | 754.3 | 780.7 | desky x64-windows |  | 1636 |
 | 2026-12-01 | d81ef96c | A build given --hash-env refuses a bad hash variable before main, where the program hashes | 191994 | 1549 | 1622 | 1545 | 7769644 | 746.4 | — | joyces-macbook-pro.local arm64-macos |  | 1051 |
 | 2026-12-01 | 12d3771e | 256-bit byte search rows: vector256CompareBytesEqual and vector256MatchMask | 192072 | 2920 | 3021 | 2945 | 8006776 | 737.4 | 765.7 | eric-pc x64-windows | C2 +11.0% | 2163 |
+| 2026-12-01 | 45fb69ff | maxon's library-tier floor of an array's hash, a promise's .inner, commandLineArg, managedIsNull and forceSegfault | 192469 | 1552 | 1604 | 1554 | 7787436 | 743.8 | — | joyces-macbook-pro.local arm64-macos |  | 1056 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
