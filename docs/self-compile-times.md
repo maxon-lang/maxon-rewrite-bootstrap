@@ -482,6 +482,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 1e8995b3 | A mutates-self call may change self while self or a field of it is held | 202883 | 1641 | 1646 | 1658 | 8117380 | 799.2 | — | joyces-macbook-pro.local arm64-macos | Cached +3.4% | 1103 |
 | 2026-12-02 | 8f06bd45 | A build given --count-bounds-tests writes the count at Process.exit too, and counts the runtime's checked element entries | 202920 | 2715 | 2617 | 2590 | 8329141 | 795.6 | 825.3 | desky x64-windows | C2 +4.6%, ms per 1000 lines +3.5%, Cached +4.3% | 1814 |
 | 2026-12-02 | c307a844 | A plain for's variable is read-only, its fields included | 202935 | 1668 | 1643 | 1642 | 8119172 | 801.6 | — | joyces-macbook-pro.local arm64-macos |  | 1091 |
+| 2026-12-02 | 11877907 | SharedSegment, maxon's named shared section, over eight built-in rows and each system's floor | 203233 | 2647 | 2767 | 2582 | 8338037 | 801.7 | 833.6 | desky x64-windows | C2 +3.2%, Cached +8.1% | 1886 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
