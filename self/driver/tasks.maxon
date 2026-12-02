@@ -886,7 +886,7 @@ function emitModule(c Compile, mutates work ModuleWork, known Known, inputs ast.
 			return giveTask(work, ms: ms, stage: Stage.emit)
 		end 'hit'
 	end 'probe'
-	var forms = Relowering.new(work.lazy.clone())
+	var forms = Relowering.new(work.lazy.clone(), inRuntime: ast.isRuntimeModule(view, modID: ms.module))
 	work.unit = backend.emitModule(view, ms: ms, fns: work.code, forms: forms, verifies: c.options.verifyIr, clock: timing.emit, errs: errs)
 	backend.carryRoutines(view, ms: ms, u: work.unit)
 	if c.cache.enabled() and errs.count() == 0 'keep'
@@ -904,13 +904,15 @@ end 'emitModule'
 // lowered again where its emit asks for it (opt.sourceOf).
 type Relowering implements backend.SourceForms
 	var lazy as ir.IrFunctionList
+	// inRuntime is whether the module is the runtime's, which each function is lowered again knowing (ir.lowerFunction).
+	var inRuntime as bool
 
-	static function new(consumes lazy ir.IrFunctionList) returns Relowering
-		return Relowering{lazy: lazy}
+	static function new(consumes lazy ir.IrFunctionList, inRuntime bool) returns Relowering
+		return Relowering{lazy: lazy, inRuntime: inRuntime}
 	end 'new'
 
 	function sourceOf(mutates self, p ast.Project, mutates ms ast.ModuleState, fns ir.IrFunctionList, at Count) returns backend.SourceForm
-		match consumes opt.sourceOf(p, ms: ms, fns: fns, at: at, lazy: lazy) 'source'
+		match consumes opt.sourceOf(p, ms: ms, fns: fns, at: at, lazy: lazy, inRuntime: inRuntime) 'source'
 			some(f) then return backend.SourceForm.lowered(f)
 			none then return backend.SourceForm.straight
 		end 'source'

@@ -28,6 +28,11 @@ export type FloatSignature
 		return FloatSignature{args: args, result: result, strings: stringArgs, stringResult: givesString}
 	end 'withStrings'
 
+	// passesWordsOnly is whether a call by this signature passes and returns only words, as a call of a runtime entry does.
+	export function passesWordsOnly() returns bool
+		return args == (0 as FloatMask) and not result and strings == (0 as FloatMask) and not stringResult
+	end 'passesWordsOnly'
+
 	// words is the signature of a call that passes and returns only words.
 	export static function words() returns FloatSignature
 		return FloatSignature{args: 0 as FloatMask, result: false, strings: 0 as FloatMask, stringResult: false}

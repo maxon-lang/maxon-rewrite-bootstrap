@@ -1098,8 +1098,9 @@ function protocolCallWith(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 end 'protocolCallWith'
 
 // lowerFunction is the IR of a function, or of an instance of a generic one. instances are the ones the function's module
-// needs, which every generic call in the body must be one of.
-export function lowerFunction(p ast.Project, mutates ms ast.ModuleState, fn ast.FuncID, mutates instances InstanceSet) returns IrFunction
+// needs, which every generic call in the body must be one of. inRuntime is whether that module is the runtime's, whose functions call
+// the entries of the tier Source as calls of the functions that define them (callOwnEntries).
+export function lowerFunction(p ast.Project, mutates ms ast.ModuleState, fn ast.FuncID, mutates instances InstanceSet, inRuntime bool) returns IrFunction
 	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).sendsTo != ast.noFunc 'stub'
 		return lowerSendStub(p, ms: ms, fn: fn, instances: instances)
 	end 'stub'
@@ -1119,9 +1120,52 @@ export function lowerFunction(p ast.Project, mutates ms ast.ModuleState, fn ast.
 	f.takeSignature(funcSignature(p, ms: ms, fid: fn))
 	f.linkReplaced = linkReplacedRuntime(p, ms: ms, fn: fn, module: l.fnModule)
 	f.level = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).level
+	if inRuntime then callOwnEntries(p, ms: ms, module: ms.module, f: f)
 	instances = exchange(l.instances, value: InstanceSet.new())
 	return f
 end 'lowerFunction'
+
+// callOwnEntries makes each call that f, a function of the runtime's module, and the bodies it holds make of an entry whose
+// tier is the runtime's own source (RtUnit.rtUnitSource) a call of the function that defines the entry, the call that the
+// runtime's source makes of any function of its own, so that the inliner, which copies only calls, sees it. A call of an entry of
+// any other tier, one that stores a routine, and one whose function does not pass and give only words stays a runtime call,
+// and so does every call outside the runtime's module.
+function callOwnEntries(p ast.Project, ms ast.ModuleState, module diag.ModuleID, mutates f IrFunction)
+	for k in 0 upto f.instrs.count() 'instrs'
+		if f.instrAt(k).op != Opcode.opCallRuntime then continue 'instrs'
+		let callee = ownEntryFunction(p, ms: ms, module: module, x: f.instrAt(k))
+		if callee == ast.noFunc then continue 'instrs'
+		var x = f.instrAt(k).clone()
+		x.op = Opcode.opCall
+		x.c = indexOf(f.callees.count())
+		x.imm = 0 as Word
+		x.flags = 0 as Byte
+		f.callees.push(callee)
+		f.instrs.set(k, value: x)
+	end 'instrs'
+	for i in 0 upto f.bodies.count() 'bodies'
+		var body = f.bodies.get(i).clone()
+		callOwnEntries(p, ms: ms, module: module, f: body)
+		f.bodies.set(i, value: body)
+	end 'bodies'
+end 'callOwnEntries'
+
+// ownEntryFunction is the function of the runtime's module that defines the entry that the runtime call x calls, when a call of it
+// may replace x, and noFunc otherwise.
+function ownEntryFunction(p ast.Project, ms ast.ModuleState, module diag.ModuleID, x Instr) returns ast.FuncID
+	if callRuntimeHasRoutine(x) then return ast.noFunc
+	let symbol = callRuntimeSymbol(x)
+	if rtUnit(symbol) != RtUnit.rtUnitSource then return ast.noFunc
+	let link = rtSymbol(symbol)
+	let prefix = "{ast.runtimeQualifier}{ast.linkSeparator}"
+	if not link.startsWith(prefix) then return ast.noFunc
+	let fid = ast.functionNamed(p, ms: ms, module: module, name: link.sliceBytes(prefix.byteLength(), endPos: link.byteLength()))
+	if fid == ast.noFunc then return ast.noFunc
+	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid)
+	if not funcSignature(p, ms: ms, fid: fid).passesWordsOnly() then return ast.noFunc
+	if ast.lentTupleElements(ms.types, reads: p.types, f: entry) > 0 or resultWords(ms.types, reads: p.types, b: p.builtins, f: entry) > 0 then return ast.noFunc
+	return fid
+end 'ownEntryFunction'
 
 // linkReplacedRuntime is whether fn, of the module module, is a function of the runtime that a link may replace
 // (linkswaps.maxon): a free function of the runtime's module whose link symbol is listed there.
@@ -1141,18 +1185,19 @@ export function lowerModule(p ast.Project, mutates ms ast.ModuleState, functions
 	var lowered = IrFunctionList.create(0)
 	var instances = findInstances(p, ms: ms, callers: callers, errs: errs)
 	if errs.count() > 0 then return lowered
+	let inRuntime = ast.isRuntimeModule(p, modID: ms.module)
 	for i in 0 upto functions.count() 'functions'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).generics.count() == 0 and not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i])) 'plain'
-			lowered.push(lowerFunction(p, ms: ms, fn: functions[i], instances: instances))
+			lowered.push(lowerFunction(p, ms: ms, fn: functions[i], instances: instances, inRuntime: inRuntime))
 		end 'plain'
 	end 'functions'
 	let found = instances.list.clone()
 	for i in 0 upto found.count() 'instances'
-		if not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: found[i])) then lowered.push(lowerFunction(p, ms: ms, fn: found[i], instances: instances))
+		if not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: found[i])) then lowered.push(lowerFunction(p, ms: ms, fn: found[i], instances: instances, inRuntime: inRuntime))
 	end 'instances'
 	let copied = instances.lazy.clone()
 	for i in 0 upto copied.count() 'lazy'
-		lazy.push(lowerFunction(p, ms: ms, fn: copied[i], instances: instances))
+		lazy.push(lowerFunction(p, ms: ms, fn: copied[i], instances: instances, inRuntime: inRuntime))
 	end 'lazy'
 	return lowered
 end 'lowerModule'

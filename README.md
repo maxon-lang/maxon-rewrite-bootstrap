@@ -3737,7 +3737,14 @@ takes only words (an integer, a `bool`, a `String` as
 its box address), takes none `mutates`, is not generic and throws nothing, since a function that throws returns its
 error in `r10` too. `minimaxon check runtime` holds the runtime to the table: each
 mapped function exists with exactly that signature (`E3004` when it is missing, `E3005` when it differs) and links as
-`rtSymbol` says. A new entry is a row of each table and a function in `runtime/`.
+`rtSymbol` says. A new entry is a row of each table and a function in `runtime/`. **Inside the runtime's module, a call of an entry of the
+tier Source is a call of its function**: `callOwnEntries` (`self/ir/lower.maxon`, at the end of `lowerFunction`, so the re-lowering of a
+function for its source form has it too) rewrites each such `callruntime` of a function of the runtime's module, and of its bodies, into a `call`
+of the function `ast.functionNamed` finds by the name of the entry's link symbol, the call the runtime's source makes of any function of its
+own, so that the inliner, which copies only calls, sees it (`__Builtins.cpuHasAvx2()` in a runtime function is then a load and a test).
+The rule is by tier and module, never by entry: an entry of any other tier, one that stores a routine, one whose function passes or gives
+more than words, and every call outside the runtime's module (a program's, the library's, the interpreter's) stay a `callruntime`; the
+checker has judged the call before (the guard of `E3980` is the built-in call itself).
 
 **Globals.** The entry stub keeps the process heap and the two standard handles (`g.heap`, `g.stdout`, `g.stderr`; the runtime's heap uses no process heap, but the backend's test runtime does),
 which it sets before `main`, on Linux the standard handles, fds 1 and 2, and the stack pointer the process started with
