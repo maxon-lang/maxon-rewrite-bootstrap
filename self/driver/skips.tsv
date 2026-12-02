@@ -1100,6 +1100,7 @@ native	rsa.md	*	every test does bignum modular arithmetic, which the interpreter
 native	ecdh.md	*	every test does elliptic-curve arithmetic over bignums, which the interpreter runs past the run deadline of 10 seconds under a full run's load
 native	tls-stream.md	tls-stream.identities-accept-der-and-pem	it parses RSA and EC keys and certificates from DER and PEM and signs with them, bignum arithmetic that the interpreter runs past the run deadline of 10 seconds on a CI runner where the executable takes well under one
 native	tls-stream.md	tls-stream.identities-refuse-damaged-and-foreign-keys	it parses and checks RSA and EC keys, bignum arithmetic that the interpreter runs past the run deadline of 10 seconds on a CI runner where the executable takes well under one
+manual	subprocess.md	subprocess-a-deadline-spares-the-process-the-child-started-detached	runs 10.0 s: it waits for the detached grandchild to end by itself ten seconds after it started, past a deadline of three, which is waiting
 manual	sha2.md	sha2.a-million-letters	runs 4.3 s: a million letters hashed twice, which is computing and not waiting
 manual	sched-syscall-handoff.md	an-async-child-wait-leaves-the-sleeping-coroutine-running	runs 2.3 s: the sleeping coroutine outlives a child that ends after seconds, which is waiting
 manual	subprocess.md	subprocess-timeout-carries-the-partial-output	runs 2.2 s: a deadline of seconds on a child that writes and then sleeps, which is waiting

@@ -1108,6 +1108,7 @@ armed=0 ready=ready endedCleanly=true leaked=0
 ```
 
 <!-- test: subprocess-a-deadline-spares-the-process-the-child-started-detached -->
+<!-- manual: runs 10.0 s: it waits for the detached grandchild to end by itself ten seconds after it started, past a deadline of three, which is waiting -->
 <!-- unsupported-targets: wasm32-wasi -->
 **A DEADLINE'S TREE KILL NEVER ENDS A PROCESS THE CHILD STARTED DETACHED.** Detaching is stated at the spawn,
 with `runDetached()`, so the process it starts is no part of the tree a deadline ends, though its parent is

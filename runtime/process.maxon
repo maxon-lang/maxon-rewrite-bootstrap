@@ -360,6 +360,9 @@ end 'foundReport'
 #if os(Linux) or os(macOS)
 	let probeSignal = 0 as Count
 
+	// descendantAfterKillRounds is how many rounds an end lists after its kills, for what the processes it ended were making.
+	let descendantAfterKillRounds = 16 as Count
+
 	// processRunning is whether a process of the id has not ended: kill delivers nothing for signal 0 and answers whether the
 	// id names a process (a refusal names one that is not this process's to signal), and a process the kernel still lists
 	// after it has ended, one its parent has not waited for, has ended too.
@@ -499,21 +502,36 @@ end 'foundReport'
 			if unlisted != 0 then complete = false
 			listing = unlisted == 0 and foundCount(found) != before
 		end 'rounds'
-		var i = foundCount(found)
-		while i > 1 'kill'
-			i = i - 1
-			_ = signalProcess(foundPid(found, index: i), signal: killSignal)
-		end 'kill'
 		let deadline = __Raw.wrappingAdd(monotonicNanos(), right: descendantEndBoundMs * nanosPerMilli)
-		for k in 1 upto foundCount(found) 'await'
-			while processRunning(foundPid(found, index: k)) 'running'
-				if monotonicNanos() > deadline 'late'
-					complete = false
-					break 'running'
-				end 'late'
-				descendantPause(greenThread)
-			end 'running'
-		end 'await'
+		var ended = 1 as Count
+		var afterKills = 0 as Count
+		while ended < foundCount(found) 'ends'
+			var i = foundCount(found)
+			while i > ended 'kill'
+				i = i - 1
+				_ = signalProcess(foundPid(found, index: i), signal: killSignal)
+			end 'kill'
+			for k in ended upto foundCount(found) 'await'
+				while processRunning(foundPid(found, index: k)) 'running'
+					if monotonicNanos() > deadline 'late'
+						complete = false
+						break 'running'
+					end 'late'
+					descendantPause(greenThread)
+				end 'running'
+			end 'await'
+			ended = foundCount(found)
+			// A process that a found one was forking when it was stopped appears once that fork is done, which macOS lets
+			// finish after it reports the parent stopped: by the time the parent has ended it is listed, an orphan of a child
+			// this process started, and it is found, stopped and ended in turn. A round after the kills that finds none ends it.
+			// It is the POSIX end's answer to a fork that races a stop; Windows' end kills the members of a job, which a child
+			// joins as it is made, and needs none.
+			if not complete or afterKills == descendantAfterKillRounds then break 'ends'
+			afterKills = __Raw.wrappingAdd(afterKills, right: 1)
+			var unlisted = 0 as Count
+			found = adoptRound(tracking, found: found, greenThread: greenThread, unlistedAddress: __Raw.addressOf(unlisted))
+			if unlisted != 0 then complete = false
+		end 'ends'
 		reapAdoptedOrphans()
 		let needed = foundReport(found, report: report, capacity: capacity)
 		free(found)
