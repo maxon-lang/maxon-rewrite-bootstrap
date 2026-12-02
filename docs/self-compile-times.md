@@ -415,6 +415,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 927e92d4 | execute passes the program every argument after its path and its streams, as maxon's; no compiler flag is taken after execute or -- | 195234 | 2501 | 2463 | 2460 | 7971957 | 750.3 | 776.0 | desky x64-windows |  | 1633 |
 | 2026-12-01 | d0b1d6e9 | The runtime probes the processor's features once, as the process starts, on every target | 195252 | 3094 | 3071 | 3032 | 7972213 | 742.6 | 769.9 | eric-pc x64-windows |  | 2092 |
 | 2026-12-02 | bc86f9ec | Every Windows executable carries maxon's .rsrc (a version resource and the asInvoker manifest), a macOS one LC_SOURCE_VERSION, and a described build's version is stamped into them | 195640 | 2445 | 2481 | 2446 | 7983157 | 746.7 | 774.4 | desky x64-windows |  | 1618 |
+| 2026-12-02 | 28198961 | The macOS start asks sysctl for FEAT_SHA512 by a name that ends in its own NUL, read where the literal lies, so the start allocates nothing | 195640 | 3089 | 3052 | 3042 | 7983157 | 757.9 | 785.1 | eric-pc x64-windows |  | 2110 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
