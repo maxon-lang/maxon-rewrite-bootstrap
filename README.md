@@ -4917,7 +4917,11 @@ brand yet, it takes the brand that `var` settles on, settled at the end of the f
 converts. The elements of a typealias written through another, `typealias Rows = Array with Row`, are `Row`s: a `for`'s
 variable over a `Rows` and what `push` and `set` store into one carry that brand, which the typealias records in declare
 (`ast.ModuleTables.elemBrands`), since brands share the instance. A view of a value (`xs.managed`) carries the view of its
-brand, which only a view through the same typealias meets. A call of a `let` bound to a named function takes that
+brand, which only a view through the same typealias meets. A slice of an array (`bytes.slice(a, endIndex: b)`, and a slice of
+that view) carries the array's own brand, as maxon's slice, which copies, returns `Self`, so a slice of a program's `Bytes`
+is refused at a built-in's `ByteArray` view (`String.from`, `File.writeBinary`, the crypto built-ins) until its array is
+re-branded, `(bytes as ByteArray).slice(a, endIndex: b)`, which `fix` writes on the receiver; a slice of an array of no
+brand carries none. A call of a `let` bound to a named function takes that
 function's parameters' brands, and a method meets an interface's requirement only where the brands both declare agree
 (`E3016`). Only the check knows brands (`ast.Brand`, the handle of the typealias's declaration): the type table, the IR, the
 instance table and the code see the instance. A typealias nested in the body of a type brands only a field declared with it, as in maxon: reading the field gives its brand and storing a value of another brand into it is refused, while a local, a parameter or a result written through it carries no brand.

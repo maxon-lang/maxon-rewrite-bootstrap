@@ -191,8 +191,9 @@ function positionName(c Checker, p ast.Project, ms ast.ModuleState, t ast.TypeID
 end 'positionName'
 
 // brandOf is the brand that the value of the expression e carries, as maxon's values carry theirs: a local's, a field's or a
-// payload's as declared, a call's result as its function declares it, a `Self` result as its receiver's, and the target of a
-// cast to a typealias. A literal, an instance written out and a merge of values that carry none carry noBrand.
+// payload's as declared, a call's result as its function declares it, a `Self` result and a view of an array as its
+// receiver's, and the target of a cast to a typealias. A literal, an instance written out and a merge of values that carry
+// none carry noBrand.
 function brandOf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.Brand
 	if e == 0 or not ast.mayCarryBrand(p.types, t: ast.nodeType(c.typing, node: e)) then return ast.noBrand
 	let k = ms.tree().kindOf(e)
@@ -257,12 +258,21 @@ function callBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	end 'notCall'
 	let fn = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.typing.calls.valueAt(slot).fn)
 	if fn.retBrand != ast.noBrand or kind == ast.CallKind.callFunction then return fn.retBrand
+	// A view an array's method gives (slice) carries the array's brand, as maxon's slice, which copies, returns Self.
+	if kind == ast.CallKind.callMethod and viewOfArray(p, ms: ms, owner: fn.ownerTy, result: fn.retTy) then return receiverBrand(c, p: p, ms: ms, call: call)
 	if fn.ownerTy == ast.noType or fn.retTy == ast.noType or ast.originOf(ms.types, reads: p.types, t: fn.retTy) != ast.originOf(ms.types, reads: p.types, t: fn.ownerTy) 'notSelf'
 		return ast.noBrand
 	end 'notSelf'
 	if kind == ast.CallKind.callStatic then return staticBaseBrand(p, ms: ms, call: call)
 	return receiverBrand(c, p: p, ms: ms, call: call)
 end 'callBrand'
+
+// viewOfArray is whether a method of owner whose result is of type result gives a view of its array: owner is an array and
+// result a view.
+function viewOfArray(p ast.Project, ms ast.ModuleState, owner ast.TypeID, result ast.TypeID) returns bool
+	if owner == ast.noType or result == ast.noType then return false
+	return ast.originOf(ms.types, reads: p.types, t: owner) == p.builtins.arrayOrigin and ast.originOf(ms.types, reads: p.types, t: result) == p.builtins.arrayViewOrigin
+end 'viewOfArray'
 
 // receiverBrand is the brand of the value a method is called on, which its `Self` result carries.
 function receiverBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns ast.Brand
@@ -449,10 +459,42 @@ function refusesBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	let want = brandNameBeside(p, b: expected, other: got)
 	var fix = diag.Fix.none()
 	// Where the two print alike the bare name in this module may be the other declaration, so no cast is offered.
-	if not ast.isViewBrand(expected) and want == brandName(p, b: expected) then fix = castFix(ms.tree(), e: e, target: brandSpelling(c, p: p, b: expected))
+	if not ast.isViewBrand(expected) and want == brandName(p, b: expected) 'cast'
+		// A view is re-branded through its array, `(bytes as ByteArray).slice(...)`, a view held in a local not at all.
+		let site = viewArray(c, p: p, ms: ms, e: e) if isViewValue(c, p: p, ms: ms, e: e) else e
+		if site != 0 then fix = castFix(ms.tree(), e: site, target: brandSpelling(c, p: p, b: expected))
+	end 'cast'
 	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(want, got: brandNameBeside(p, b: got, other: expected), castable: false), fix: fix, errs: errs)
 	return true
 end 'refusesBrand'
+
+// isViewValue is whether the value of e is a view of an array.
+function isViewValue(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
+	let t = ast.nodeType(c.typing, node: e)
+	return t != ast.noType and ast.originOf(ms.types, reads: p.types, t: t) == p.builtins.arrayViewOrigin
+end 'isViewValue'
+
+// viewArray is the array whose brand the view that e gives carries: the receiver of the slices e is made of, through a try
+// around them, or 0 where e is no slice of an array.
+function viewArray(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.NodeID
+	var at = e
+	while at != 0 'views'
+		if ms.tree().kindOf(at) == ast.NodeKind.tryExpr 'try'
+			at = ast.tryExprE(ms.tree(), id: at)
+		end 'try' else 'slice'
+			if ms.tree().kindOf(at) != ast.NodeKind.callExpr then return 0
+			var slot as Count
+			if not c.typing.calls.find(at as Count, slot: slot) or c.typing.calls.valueAt(slot).kind != ast.CallKind.callMethod then return 0
+			let callee = ast.callExprCallee(ms.tree(), id: at)
+			if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return 0
+			let fn = c.typing.calls.valueAt(slot).fn
+			if ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).retTy) != p.builtins.arrayViewOrigin then return 0
+			at = ast.memberExprObj(ms.tree(), id: callee)
+			if not isViewValue(c, p: p, ms: ms, e: at) then return at
+		end 'slice'
+	end 'views'
+	return 0
+end 'viewArray'
 
 // refusesTupleLiteralBrands refuses the tuple literal at a place of the tuple brand expected where an item carries another
 // brand than the place's item, naming both tuples: a literal carries no brand of its own, but its items keep theirs.

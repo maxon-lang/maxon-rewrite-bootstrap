@@ -291,9 +291,11 @@ end 'argumentWant'
 // where they can be copied.
 function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, value ast.NodeID, callee String, spec ast.ParamSpec, payload bool, mutates errs diag.ErrorList) returns bool
 	let t = ast.nodeType(c.typing, node: value)
-	// An array is held to the brand of its parameter before the shortcuts below, which a built-in's ByteArray parameter
-	// takes (ByteBuffer, takesView): a fixed array or a view there carries no brand and stays exempt.
-	let array = t != ast.noType and ast.originOf(ms.types, reads: p.types, t: t) == p.builtins.arrayOrigin
+	// An array, and a view of one, which carries its array's brand (callBrand), is held to the brand of its parameter
+	// before the shortcuts below, which a built-in's ByteArray parameter takes (ByteBuffer, takesView): a fixed array there
+	// carries no brand and stays exempt.
+	let origin = ast.originOf(ms.types, reads: p.types, t: t) if t != ast.noType else ast.noType
+	let array = t != ast.noType and (origin == p.builtins.arrayOrigin or origin == p.builtins.arrayViewOrigin)
 	if array and refusesBrand(c, p: p, ms: ms, e: value, expected: paramBrand(c, p: p, ms: ms, call: call, spec: spec), wrong: Mismatch.argument(argumentLabel(spec.name), element: false), at: offsetOf(c, p: p, ms: ms, node: call), errs: errs) 'arrayBrand'
 		return false
 	end 'arrayBrand'
