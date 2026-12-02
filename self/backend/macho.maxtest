@@ -1,26 +1,3 @@
-// The digests are those Go's crypto/sha256 gives, the first three FIPS 180-4's examples, and the rest the bytes i mod 251,
-// around the lengths where the padding takes a second block.
-test 'sha 256'
-	expectEncoded(sha256(ByteArray.create(0)), expected: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", label: "sha256 of nothing")
-	expectEncoded(sha256("abc".toByteArray()), expected: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", label: "sha256 of abc")
-	expectEncoded(sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".toByteArray()), expected: "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1", label: "sha256 of 56 bytes")
-	expectEncoded(sha256(countingBytes(55)), expected: "463eb28e72f82e0a96c0a4cc53690c571281131f672aa229e0d45ae59b598b59", label: "sha256 of 55 bytes")
-	expectEncoded(sha256(countingBytes(64)), expected: "fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108", label: "sha256 of 64 bytes")
-	expectEncoded(sha256(countingBytes(1000)), expected: "4e4c294b331f7a2099a379bec34b9f9fc03dc46ab465d998f4d683da53487e6d", label: "sha256 of 1000 bytes")
-	var framed = ByteArray.create(3)
-	framed.append(countingBytes(1000))
-	framed.append(ByteArray.create(5))
-	expectEncoded(sha256Range(framed, start: 3, stop: 1003), expected: "4e4c294b331f7a2099a379bec34b9f9fc03dc46ab465d998f4d683da53487e6d", label: "sha256 of a range")
-end 'sha 256'
-
-function countingBytes(n Count) returns ByteArray
-	var out = ByteArray.create(0)
-	for i in 0 upto n 'bytes'
-		out.push((i mod 251) as Byte)
-	end 'bytes'
-	return out
-end 'countingBytes'
-
 // The arm64 instructions the test programs are made of, by their encodings in the Arm architecture reference manual.
 let arm64MovzW0Zero = 0x52800000 as Count
 
@@ -367,7 +344,7 @@ function checkSignature(file ByteArray, commands MachOCommands, identifier Strin
 	for slot in 0 upto slots 'pages'
 		let pageStart = product(slot, b: csPageBytes)
 		let pageEnd = sum(pageStart, b: csPageBytes)
-		let digest = sha256Range(file, start: pageStart, stop: pageEnd if pageEnd < at else at)
+		let digest = rangeDigest(file, start: pageStart, stop: pageEnd if pageEnd < at else at)
 		for b in 0 upto csSha256Len 'bytes'
 			expectValue(file[sum(hashes, b: sum(product(slot, b: csSha256Len), b: b))] as Count, expected: digest[b] as Count, label: "page {slot}'s hash")
 		end 'bytes'

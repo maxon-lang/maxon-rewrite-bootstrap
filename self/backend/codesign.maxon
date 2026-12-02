@@ -111,7 +111,7 @@ export function buildCodeSignature(file ByteArray, identifier String, codeLimit 
 		let pageStart = product(slot, b: csPageBytes)
 		let pageEnd = sum(pageStart, b: csPageBytes)
 		let stop = pageEnd if pageEnd < codeLimit else codeLimit
-		sig.append(sha256Range(file, start: pageStart, stop: stop))
+		sig.append(rangeDigest(file, start: pageStart, stop: stop))
 	end 'hashPages'
 	if sig.count() != size 'sizeDrifted'
 		panic("codesign: the signature came out {sig.count()} bytes against the {size} its layout reserved")
@@ -130,3 +130,8 @@ function pushU64BE(mutates w ByteArray, v Count)
 	pushU32BE(w, v: v shr 32)
 	pushU32BE(w, v: v)
 end 'pushU64BE'
+
+// rangeDigest is the SHA-256 of the bytes of file from start up to stop, hashed where they lie.
+function rangeDigest(file ByteArray, start Count, stop Count) returns ByteArray
+	return sha256(try file.slice(start, endIndex: stop) otherwise panic("codesign: a range of {start} to {stop} past the {file.count()}-byte file"))
+end 'rangeDigest'

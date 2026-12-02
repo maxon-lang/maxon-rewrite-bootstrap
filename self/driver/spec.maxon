@@ -1651,7 +1651,7 @@ type SpecShard
 	// holds is whether the spec file of the name stem is in the part.
 	function holds(stem String) returns bool
 		if self.count == 1 then return true
-		let digest = backend.sha256(stem.toByteArray())
+		let digest = sha256(stem.toByteArray())
 		var part = 0 as Count
 		for at in 0 upto shardDigestBytes 'bytes'
 			let b = try digest.get(at) otherwise panic("test: a SHA-256 digest has 32 bytes")

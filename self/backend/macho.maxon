@@ -610,7 +610,7 @@ function signedMachO(image Image, identifier String) returns ByteArray
 	let textSection = sum(text.start, b: segmentCommandBaseSize)
 	let codeOffset = readU32(file, at: sum(textSection, b: sectOffsetField))
 	let codeEnd = sum(codeOffset, b: readU64(file, at: sum(textSection, b: sectSizeField)))
-	let digest = sha256Range(file, start: codeOffset, stop: codeEnd)
+	let digest = rangeDigest(file, start: codeOffset, stop: codeEnd)
 	for i in 0 upto machoUuidBytes 'uuid'
 		file[sum(uuid.start, b: sum(uuidField, b: i))] = digest[i]
 	end 'uuid'
