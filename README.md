@@ -2435,7 +2435,10 @@ what a later pass such as reference counting or an optimization changes.
     counted loop's index is at its header (below the length at the guard and at each iteration's test); a bounds check
     of a proven index against its length goes with its failure block. A branch on `index <= length - n` (`n` a constant,
     no wrap) where the path also holds `length >= n` proves the index below the length by `n`, so `index + c` is below it for
-    each `c` under `n`; an unsigned `<` of such an index and the length is decided, and a fold after the pass removes the
+    each `c` under `n`; a branch that compares a value with a constant `n` of 0 or more and says it is at least `n` (`>=`, `>`
+    and `==`, `!=` with 0 where unsigned, each in either order and on either side of the branch) puts the value at least `n` on
+    the path, whatever the test's form, so a constant index below `n` is proven below that value
+    (`if needle.byteLength() == 0 then return 0` proves `needle.byteAt(0)`); an unsigned `<` of such an index and the length is decided, and a fold after the pass removes the
     branches it decided and the joins of constants they leave. A read of an ordered word that the library's fit test
     (`readOrderedWord`) has passed is then one load and a byte swap with no second test: SHA-2's block read goes from 31 to 21
     instructions a word.
