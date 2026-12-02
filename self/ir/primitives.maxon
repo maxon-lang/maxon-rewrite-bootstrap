@@ -719,9 +719,11 @@ function lowerArrayResize(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	return konst(l, value: 0 as Word)
 end 'lowerArrayResize'
 
-// lowerArrayElementSize is the bytes an element of the instance takes, what sizeof gives for it.
+// lowerArrayElementSize is the bytes an element of the buffer takes in it: 1 in a buffer that packs its elements (ast.packsByte),
+// whose stride the raw intrinsics read it by, and otherwise what sizeof gives for the element.
 function lowerArrayElementSize(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
+	if ast.packsByte(ms.types, reads: p.types, b: p.builtins, elem: arrayElem(p, ms: ms, box: a)) then return konst(l, value: 1 as Word)
 	let size = try ast.byteSize(ms.types, reads: p.types, t: arrayElem(p, ms: ms, box: a)) as Word otherwise panic("lower: a size is a word")
 	return konst(l, value: size)
 end 'lowerArrayElementSize'
