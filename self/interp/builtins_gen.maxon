@@ -939,6 +939,98 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsProcessSignal(vm, f: f, x: x)
 		return
 	end 'rtOsProcessSignal'
+	if symbol == ir.Rt.rtProfileMachSelfTask 'rtProfileMachSelfTask'
+		try entryProfileMachSelfTask(vm, f: f, x: x)
+		return
+	end 'rtProfileMachSelfTask'
+	if symbol == ir.Rt.rtProfileMachTaskForPid 'rtProfileMachTaskForPid'
+		try entryProfileMachTaskForPid(vm, f: f, x: x)
+		return
+	end 'rtProfileMachTaskForPid'
+	if symbol == ir.Rt.rtProfileMachTaskThreads 'rtProfileMachTaskThreads'
+		try entryProfileMachTaskThreads(vm, f: f, x: x)
+		return
+	end 'rtProfileMachTaskThreads'
+	if symbol == ir.Rt.rtProfileMachThreadInfo 'rtProfileMachThreadInfo'
+		try entryProfileMachThreadInfo(vm, f: f, x: x)
+		return
+	end 'rtProfileMachThreadInfo'
+	if symbol == ir.Rt.rtProfileMachReadMemory 'rtProfileMachReadMemory'
+		try entryProfileMachReadMemory(vm, f: f, x: x)
+		return
+	end 'rtProfileMachReadMemory'
+	if symbol == ir.Rt.rtProfileMachTaskInfo 'rtProfileMachTaskInfo'
+		try entryProfileMachTaskInfo(vm, f: f, x: x)
+		return
+	end 'rtProfileMachTaskInfo'
+	if symbol == ir.Rt.rtProfileMachReleasePort 'rtProfileMachReleasePort'
+		try entryProfileMachReleasePort(vm, f: f, x: x)
+		return
+	end 'rtProfileMachReleasePort'
+	if symbol == ir.Rt.rtProfileMachReleaseMemory 'rtProfileMachReleaseMemory'
+		try entryProfileMachReleaseMemory(vm, f: f, x: x)
+		return
+	end 'rtProfileMachReleaseMemory'
+	if symbol == ir.Rt.rtProfileMachSample 'rtProfileMachSample'
+		try entryProfileMachSample(vm, f: f, x: x)
+		return
+	end 'rtProfileMachSample'
+	if symbol == ir.Rt.rtProfileSleepMicros 'rtProfileSleepMicros'
+		try entryProfileSleepMicros(vm, f: f, x: x)
+		return
+	end 'rtProfileSleepMicros'
+	if symbol == ir.Rt.rtProfileOpenTarget 'rtProfileOpenTarget'
+		try entryProfileOpenTarget(vm, f: f, x: x)
+		return
+	end 'rtProfileOpenTarget'
+	if symbol == ir.Rt.rtProfileNextThread 'rtProfileNextThread'
+		try entryProfileNextThread(vm, f: f, x: x)
+		return
+	end 'rtProfileNextThread'
+	if symbol == ir.Rt.rtProfileThreadId 'rtProfileThreadId'
+		try entryProfileThreadId(vm, f: f, x: x)
+		return
+	end 'rtProfileThreadId'
+	if symbol == ir.Rt.rtProfileThreadCycles 'rtProfileThreadCycles'
+		try entryProfileThreadCycles(vm, f: f, x: x)
+		return
+	end 'rtProfileThreadCycles'
+	if symbol == ir.Rt.rtProfileSample 'rtProfileSample'
+		try entryProfileSample(vm, f: f, x: x)
+		return
+	end 'rtProfileSample'
+	if symbol == ir.Rt.rtProfileTimerWait 'rtProfileTimerWait'
+		try entryProfileTimerWait(vm, f: f, x: x)
+		return
+	end 'rtProfileTimerWait'
+	if symbol == ir.Rt.rtProfileNowFileTime 'rtProfileNowFileTime'
+		try entryProfileNowFileTime(vm, f: f, x: x)
+		return
+	end 'rtProfileNowFileTime'
+	if symbol == ir.Rt.rtProfileModuleSnapshot 'rtProfileModuleSnapshot'
+		try entryProfileModuleSnapshot(vm, f: f, x: x)
+		return
+	end 'rtProfileModuleSnapshot'
+	if symbol == ir.Rt.rtProfileModuleFirst 'rtProfileModuleFirst'
+		try entryProfileModuleFirst(vm, f: f, x: x)
+		return
+	end 'rtProfileModuleFirst'
+	if symbol == ir.Rt.rtProfileModuleNext 'rtProfileModuleNext'
+		try entryProfileModuleNext(vm, f: f, x: x)
+		return
+	end 'rtProfileModuleNext'
+	if symbol == ir.Rt.rtProfileQueryProcess 'rtProfileQueryProcess'
+		try entryProfileQueryProcess(vm, f: f, x: x)
+		return
+	end 'rtProfileQueryProcess'
+	if symbol == ir.Rt.rtProfileReadRemote 'rtProfileReadRemote'
+		try entryProfileReadRemote(vm, f: f, x: x)
+		return
+	end 'rtProfileReadRemote'
+	if symbol == ir.Rt.rtProfileClose 'rtProfileClose'
+		try entryProfileClose(vm, f: f, x: x)
+		return
+	end 'rtProfileClose'
 	if symbol == ir.Rt.rtPortReadMemory 'rtPortReadMemory'
 		try entryPortReadMemory(vm, f: f, x: x)
 		return

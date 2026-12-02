@@ -102,3 +102,95 @@ end 'lowerTraceAwait'
 function lowerTraceThreadSignal(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return wordEntry(l, p: p, c: c, symbol: Rt.rtTraceThreadSignal, args: args, result: true)
 end 'lowerTraceThreadSignal'
+
+function lowerProfileMachSelfTask(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachSelfTask, args: args, result: true)
+end 'lowerProfileMachSelfTask'
+
+function lowerProfileMachTaskForPid(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachTaskForPid, args: args, result: true)
+end 'lowerProfileMachTaskForPid'
+
+function lowerProfileMachTaskThreads(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachTaskThreads, args: args, result: true)
+end 'lowerProfileMachTaskThreads'
+
+function lowerProfileMachThreadInfo(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachThreadInfo, args: args, result: true)
+end 'lowerProfileMachThreadInfo'
+
+function lowerProfileMachReadMemory(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachReadMemory, args: args, result: true)
+end 'lowerProfileMachReadMemory'
+
+function lowerProfileMachTaskInfo(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachTaskInfo, args: args, result: true)
+end 'lowerProfileMachTaskInfo'
+
+function lowerProfileMachReleasePort(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachReleasePort, args: args, result: true)
+end 'lowerProfileMachReleasePort'
+
+function lowerProfileMachReleaseMemory(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachReleaseMemory, args: args, result: true)
+end 'lowerProfileMachReleaseMemory'
+
+function lowerProfileMachSample(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileMachSample, args: args, result: true)
+end 'lowerProfileMachSample'
+
+function lowerProfileSleepMicros(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileSleepMicros, args: args, result: false)
+end 'lowerProfileSleepMicros'
+
+function lowerProfileOpenTarget(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileOpenTarget, args: args, result: true)
+end 'lowerProfileOpenTarget'
+
+function lowerProfileNextThread(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileNextThread, args: args, result: true)
+end 'lowerProfileNextThread'
+
+function lowerProfileThreadId(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileThreadId, args: args, result: true)
+end 'lowerProfileThreadId'
+
+function lowerProfileThreadCycles(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileThreadCycles, args: args, result: true)
+end 'lowerProfileThreadCycles'
+
+function lowerProfileSample(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileSample, args: args, result: true)
+end 'lowerProfileSample'
+
+function lowerProfileTimerWait(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileTimerWait, args: args, result: false)
+end 'lowerProfileTimerWait'
+
+function lowerProfileNowFileTime(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileNowFileTime, args: args, result: true)
+end 'lowerProfileNowFileTime'
+
+function lowerProfileModuleSnapshot(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileModuleSnapshot, args: args, result: true)
+end 'lowerProfileModuleSnapshot'
+
+function lowerProfileModuleFirst(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileModuleFirst, args: args, result: true)
+end 'lowerProfileModuleFirst'
+
+function lowerProfileModuleNext(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileModuleNext, args: args, result: true)
+end 'lowerProfileModuleNext'
+
+function lowerProfileQueryProcess(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileQueryProcess, args: args, result: true)
+end 'lowerProfileQueryProcess'
+
+function lowerProfileReadRemote(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileReadRemote, args: args, result: true)
+end 'lowerProfileReadRemote'
+
+function lowerProfileClose(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtProfileClose, args: args, result: false)
+end 'lowerProfileClose'

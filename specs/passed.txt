@@ -780,7 +780,7 @@ async-promise-drop.md: async-promise-drop.error.a-promise-handed-to-an-awaiting-
 async-promise-drop.md: async-promise-drop.error.a-record-holding-a-promise-and-an-os-handle-handed-to-a-peeking-coroutine
 async-promise-drop.md: async-promise-drop.error.a-retired-slot-read-awaited
 async-promise-drop.md: async-promise-drop.error.a-retired-slot-read-stored
-async-promise-drop.md: async-promise-drop.error.a-static-returning-a-parameter-written-as-an-alias-hands-back-a-borrowed-promise @x64-windows,x64-linux
+async-promise-drop.md: async-promise-drop.error.a-static-returning-a-parameter-written-as-an-alias-hands-back-a-borrowed-promise
 async-promise-drop.md: async-promise-drop.error.a-ternary-of-owned-promises-is-returned
 async-promise-drop.md: async-promise-drop.error.a-user-extension-cannot-redeclare-a-library-move-out-door
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-given-away-cannot-be-awaited

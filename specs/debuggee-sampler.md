@@ -1247,7 +1247,7 @@ is idempotent, and the drop that follows frees only the box.
 
 ```maxon
 function main() returns ExitCode
-	let held = __ManagedHandle.adopting(__Builtins.profileOpenTarget(Process.id()))
+	var held = __ManagedHandle.adopting(__Builtins.profileOpenTarget(Process.id()))
 	print("{held.handle() != 0}\n")
 	held.release()
 	held.release()

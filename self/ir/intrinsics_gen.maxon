@@ -780,6 +780,73 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrPortResumeThread 'intrPortResumeThread'
 		return lowerPortResumeThread(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrPortResumeThread'
+	if op == ast.Intrinsic.intrProfileMachSelfTask 'intrProfileMachSelfTask'
+		return lowerProfileMachSelfTask(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachSelfTask'
+	if op == ast.Intrinsic.intrProfileMachTaskForPid 'intrProfileMachTaskForPid'
+		return lowerProfileMachTaskForPid(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachTaskForPid'
+	if op == ast.Intrinsic.intrProfileMachTaskThreads 'intrProfileMachTaskThreads'
+		return lowerProfileMachTaskThreads(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachTaskThreads'
+	if op == ast.Intrinsic.intrProfileMachThreadInfo 'intrProfileMachThreadInfo'
+		return lowerProfileMachThreadInfo(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachThreadInfo'
+	if op == ast.Intrinsic.intrProfileMachReadMemory 'intrProfileMachReadMemory'
+		return lowerProfileMachReadMemory(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachReadMemory'
+	if op == ast.Intrinsic.intrProfileMachTaskInfo 'intrProfileMachTaskInfo'
+		return lowerProfileMachTaskInfo(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachTaskInfo'
+	if op == ast.Intrinsic.intrProfileMachReleasePort 'intrProfileMachReleasePort'
+		return lowerProfileMachReleasePort(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachReleasePort'
+	if op == ast.Intrinsic.intrProfileMachReleaseMemory 'intrProfileMachReleaseMemory'
+		return lowerProfileMachReleaseMemory(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachReleaseMemory'
+	if op == ast.Intrinsic.intrProfileMachSample 'intrProfileMachSample'
+		return lowerProfileMachSample(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileMachSample'
+	if op == ast.Intrinsic.intrProfileSleepMicros 'intrProfileSleepMicros'
+		return lowerProfileSleepMicros(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileSleepMicros'
+	if op == ast.Intrinsic.intrProfileOpenTarget 'intrProfileOpenTarget'
+		return lowerProfileOpenTarget(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileOpenTarget'
+	if op == ast.Intrinsic.intrProfileNextThread 'intrProfileNextThread'
+		return lowerProfileNextThread(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileNextThread'
+	if op == ast.Intrinsic.intrProfileThreadId 'intrProfileThreadId'
+		return lowerProfileThreadId(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileThreadId'
+	if op == ast.Intrinsic.intrProfileThreadCycles 'intrProfileThreadCycles'
+		return lowerProfileThreadCycles(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileThreadCycles'
+	if op == ast.Intrinsic.intrProfileSample 'intrProfileSample'
+		return lowerProfileSample(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileSample'
+	if op == ast.Intrinsic.intrProfileTimerWait 'intrProfileTimerWait'
+		return lowerProfileTimerWait(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileTimerWait'
+	if op == ast.Intrinsic.intrProfileNowFileTime 'intrProfileNowFileTime'
+		return lowerProfileNowFileTime(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileNowFileTime'
+	if op == ast.Intrinsic.intrProfileModuleSnapshot 'intrProfileModuleSnapshot'
+		return lowerProfileModuleSnapshot(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileModuleSnapshot'
+	if op == ast.Intrinsic.intrProfileModuleFirst 'intrProfileModuleFirst'
+		return lowerProfileModuleFirst(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileModuleFirst'
+	if op == ast.Intrinsic.intrProfileModuleNext 'intrProfileModuleNext'
+		return lowerProfileModuleNext(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileModuleNext'
+	if op == ast.Intrinsic.intrProfileQueryProcess 'intrProfileQueryProcess'
+		return lowerProfileQueryProcess(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileQueryProcess'
+	if op == ast.Intrinsic.intrProfileReadRemote 'intrProfileReadRemote'
+		return lowerProfileReadRemote(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrProfileReadRemote'
+	if op == ast.Intrinsic.intrProfileClose then return lowerProfileClose(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTraceRequest then return lowerTraceRequest(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTraceeRead then return lowerTraceeRead(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTraceAwait then return lowerTraceAwait(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -1784,6 +1851,29 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrPortCloseHandle then return false
 	if op == ast.Intrinsic.intrPortSuspendThread then return false
 	if op == ast.Intrinsic.intrPortResumeThread then return false
+	if op == ast.Intrinsic.intrProfileMachSelfTask then return false
+	if op == ast.Intrinsic.intrProfileMachTaskForPid then return false
+	if op == ast.Intrinsic.intrProfileMachTaskThreads then return false
+	if op == ast.Intrinsic.intrProfileMachThreadInfo then return false
+	if op == ast.Intrinsic.intrProfileMachReadMemory then return false
+	if op == ast.Intrinsic.intrProfileMachTaskInfo then return false
+	if op == ast.Intrinsic.intrProfileMachReleasePort then return false
+	if op == ast.Intrinsic.intrProfileMachReleaseMemory then return false
+	if op == ast.Intrinsic.intrProfileMachSample then return false
+	if op == ast.Intrinsic.intrProfileSleepMicros then return false
+	if op == ast.Intrinsic.intrProfileOpenTarget then return false
+	if op == ast.Intrinsic.intrProfileNextThread then return false
+	if op == ast.Intrinsic.intrProfileThreadId then return false
+	if op == ast.Intrinsic.intrProfileThreadCycles then return false
+	if op == ast.Intrinsic.intrProfileSample then return false
+	if op == ast.Intrinsic.intrProfileTimerWait then return false
+	if op == ast.Intrinsic.intrProfileNowFileTime then return false
+	if op == ast.Intrinsic.intrProfileModuleSnapshot then return false
+	if op == ast.Intrinsic.intrProfileModuleFirst then return false
+	if op == ast.Intrinsic.intrProfileModuleNext then return false
+	if op == ast.Intrinsic.intrProfileQueryProcess then return false
+	if op == ast.Intrinsic.intrProfileReadRemote then return false
+	if op == ast.Intrinsic.intrProfileClose then return false
 	if op == ast.Intrinsic.intrTraceRequest then return false
 	if op == ast.Intrinsic.intrTraceeRead then return false
 	if op == ast.Intrinsic.intrTraceAwait then return false
