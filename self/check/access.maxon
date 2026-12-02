@@ -744,6 +744,12 @@ function checkValueMember(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		failAt(c, p: p, ms: ms, node: e, code: diag.errUnsupported, msg: "a method value is not supported by minimaxon; call the method", errs: errs)
 		return ast.noType
 	end 'method'
+	if member.byteLength() > 0 and member.byteAt(0) >= 48 and member.byteAt(0) <= 57 'numbered'
+		// A numbered member is a tuple's element alone, which maxon's parser reads only after a tuple: after anything else the
+		// number is where it expects a member's name (`1.5.3`).
+		failAt(c, p: p, ms: ms, node: e, code: diag.errExpectedToken, msg: diag.expectedToken("identifier", got: member), errs: errs)
+		return ast.noType
+	end 'numbered'
 	if refuseMemberOfNonRecord(c, p: p, ms: ms, e: e, t: t, member: member, errs: errs) then return ast.noType
 	failUnknownMember(c, p: p, ms: ms, node: e, t: t, msg: diag.unknownField(nameOfType(p, ms: ms, t: t), fieldName: member), errs: errs)
 	return ast.noType
