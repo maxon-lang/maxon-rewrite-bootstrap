@@ -1376,8 +1376,8 @@ function castText(p ast.Project, ms ast.ModuleState, ty ast.TypeID) returns Stri
 end 'castText'
 
 // uncheckedStart is where the error for why is reported: a call at the name it calls, as maxon places it, or at the start of
-// the call when it calls a member of a reserved surface (`__ManagedFile.openRead`); any other operation at the start of its
-// node, and a return at the start of the value it converts.
+// the call when it calls a static of one of maxon's compiler-owned handle surfaces (`__ManagedFile.openRead`); any other
+// operation at the start of its node, and a return at the start of the value it converts.
 function uncheckedStart(t ast.Tree, why Unchecked, site ast.NodeID) returns diag.U32
 	return match why 'why'
 		returned(_, value) gives t.startOf(value)
@@ -1395,16 +1395,20 @@ end 'uncheckedStart'
 // callFailureStart is where a call that throws is reported when no try covers it.
 function callFailureStart(t ast.Tree, call ast.NodeID) returns diag.U32
 	let callee = ast.callExprCallee(t, id: call)
-	if t.kindOf(callee) == ast.NodeKind.memberExpr and namesReservedSurface(t, e: ast.memberExprObj(t, id: callee)) 'surface'
+	if t.kindOf(callee) == ast.NodeKind.memberExpr and namesHandleSurface(t, e: ast.memberExprObj(t, id: callee)) 'surface'
 		return t.startOf(ast.memberExprObj(t, id: callee))
 	end 'surface'
 	return t.reportStartOf(call)
 end 'callFailureStart'
 
-// namesReservedSurface is whether e is a name that the compiler keeps for its intrinsics.
-function namesReservedSurface(t ast.Tree, e ast.NodeID) returns bool
-	return t.kindOf(e) == ast.NodeKind.nameExpr and ast.nameExprName(t, id: e).startsWith(reservedPrefix)
-end 'namesReservedSurface'
+// namesHandleSurface is whether e names one of maxon's compiler-owned handle surfaces (its `HandleSurface`), whose statics
+// maxon lowers to a runtime entry from the surface's name and places there; `__Builtins` and the other reserved names are
+// not among them, and a call of theirs is placed at the name it calls, as any other.
+function namesHandleSurface(t ast.Tree, e ast.NodeID) returns bool
+	if t.kindOf(e) != ast.NodeKind.nameExpr then return false
+	let name = ast.nameExprName(t, id: e)
+	return name == "__ManagedFile" or name == "__ManagedDirectory" or name == "__ManagedSocket" or name == "__ManagedPages" or name == "__ManagedHandle" or name == "__ManagedPin" or name == "__ManagedMemory"
+end 'namesHandleSurface'
 
 // uncheckedFix is the change the error for why names: a try around the operation, or around the conversion that a return
 // makes, which no fix writes to a range that no alias names.
