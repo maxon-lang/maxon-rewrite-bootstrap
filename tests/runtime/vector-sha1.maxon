@@ -1,16 +1,24 @@
 // Each target's SHA-1 instructions (x64's sha1rnds4, sha1nexte, sha1msg1 and sha1msg2; arm64's sha1c, sha1p, sha1m, sha1h,
 // sha1su0 and sha1su1) against FIPS 180-4 and Go's crypto/sha1: messages of 3, 55, 56 and 1000 bytes (so one, one, two and
 // sixteen blocks, byte i of the last three i * 7 + 3 modulo 256) compressed into SHA-1's initial state, the schedule of a
-// block made first and held in memory and its twenty groups of four rounds taken from there (the library's routine of the
-// runtime writes the groups out). Where the processor has the instructions (the SHA extensions on x64, the SHA2 bit of
-// the probe on arm64, which a processor with SHA-1 instructions has too) they run; elsewhere the checks are passed over,
-// and the probe says so on standard error. A vector is no parameter, so the schedule is read from memory.
+// block made first and held in memory and its twenty groups of four rounds taken from there. The runtime's routine, which
+// writes the groups out (sha1Compress, runtime/sha1.maxon), is held to the same digests, and to this loop's state for each
+// count of blocks from one to sixteen. Where the processor has the instructions (cpuHasSha1: the SHA extensions on x64, the
+// SHA1 bit of the probe on arm64) they run; elsewhere the checks are passed over, and the probe says so on standard
+// error. A vector is no parameter, so the schedule is read from memory.
 // expect-ir: testCompress has some vecsha
 // expect-ir: testCompress has no call
+// expect-ir: sha1Compress has some vecsha
+// expect-ir: sha1Compress has no call
 //> sha-1 abc ok
 //> sha-1 55 bytes ok
 //> sha-1 56 bytes ok
 //> sha-1 1000 bytes ok
+//> sha-1 routine abc ok
+//> sha-1 routine 55 bytes ok
+//> sha-1 routine 56 bytes ok
+//> sha-1 routine 1000 bytes ok
+//> sha-1 routine agrees with the loop ok
 
 let testBlockBytes = 64 as Count
 
@@ -71,9 +79,9 @@ let testLaneSwapLow = 0x0405060700010203 as Count
 
 let testLaneSwapHigh = 0x0C0D0E0F08090A0B as Count
 
-// SHA-1's round constants, one for each fifth of the groups.
 typealias TestWord = bits(64)
 
+// SHA-1's round constants, one for each fifth of the groups.
 let testK0 = 0x5A827999 as TestWord
 
 let testK1 = 0x6ED9EBA1 as TestWord
@@ -83,38 +91,72 @@ let testK2 = 0x8F1BBCDC as TestWord
 let testK3 = 0xCA62C1D6 as TestWord
 
 function main() returns ExitCode
-	if (cpuFeatures() and featureSha) != 0 'instructions'
-		testMessages()
+	if cpuHasSha1() 'instructions'
+		testMessages(false)
+		testMessages(true)
+		testAgreement()
 	end 'instructions' else 'none'
-		testPassOver("the processor has no SHA instructions", names: "sha-1 abc ok\nsha-1 55 bytes ok\nsha-1 56 bytes ok\nsha-1 1000 bytes ok\n")
+		testPassOver("the processor has no SHA instructions", names: "sha-1 abc ok\nsha-1 55 bytes ok\nsha-1 56 bytes ok\nsha-1 1000 bytes ok\nsha-1 routine abc ok\nsha-1 routine 55 bytes ok\nsha-1 routine 56 bytes ok\nsha-1 routine 1000 bytes ok\nsha-1 routine agrees with the loop ok\n")
 	end 'none'
 	return 0
 end 'main'
 
-function testMessages()
+// testRun compresses the blocks into the state by the loop below or by the runtime's routine, which writes the groups out.
+function testRun(state Count, data Count, blocks Count, schedule Count, routine bool)
+	if routine 'written'
+		sha1Compress(state, source: data, blocks: blocks)
+	end 'written' else 'loop'
+		testCompress(state, data: data, blocks: blocks, schedule: schedule)
+	end 'loop'
+end 'testRun'
+
+function testMessages(routine bool)
+	let prefix = "sha-1 routine" if routine else "sha-1"
 	let data = alloc(testMostBlocks * testBlockBytes)
 	let state = alloc(testStateBytes)
 	let schedule = alloc(testScheduleBytes)
 	testSetAbc(data)
 	testFillState(state)
-	testCompress(state, data: data, blocks: 1, schedule: schedule)
-	testCheck("sha-1 abc", ok: testStateIs(state, w0: 0x4706816AA9993E36, w1: 0x7850C26CBA3E2571, e: 0x9CD0D89D))
+	testRun(state, data: data, blocks: 1, schedule: schedule, routine: routine)
+	testCheck("{prefix} abc", ok: testStateIs(state, w0: 0x4706816AA9993E36, w1: 0x7850C26CBA3E2571, e: 0x9CD0D89D))
 	var blocks = testPadMessage(data, length: 55)
 	testFillState(state)
-	testCompress(state, data: data, blocks: blocks, schedule: schedule)
-	testCheck("sha-1 55 bytes", ok: testStateIs(state, w0: 0xEF34BFEEDDF57317, w1: 0x359098933B6DF83D, e: 0x0EB278BC))
+	testRun(state, data: data, blocks: blocks, schedule: schedule, routine: routine)
+	testCheck("{prefix} 55 bytes", ok: testStateIs(state, w0: 0xEF34BFEEDDF57317, w1: 0x359098933B6DF83D, e: 0x0EB278BC))
 	blocks = testPadMessage(data, length: 56)
 	testFillState(state)
-	testCompress(state, data: data, blocks: blocks, schedule: schedule)
-	testCheck("sha-1 56 bytes", ok: testStateIs(state, w0: 0x0FC889D0A0D492BB, w1: 0x7066AB6FECA3BC13, e: 0x4F74F369))
+	testRun(state, data: data, blocks: blocks, schedule: schedule, routine: routine)
+	testCheck("{prefix} 56 bytes", ok: testStateIs(state, w0: 0x0FC889D0A0D492BB, w1: 0x7066AB6FECA3BC13, e: 0x4F74F369))
 	blocks = testPadMessage(data, length: 1000)
 	testFillState(state)
-	testCompress(state, data: data, blocks: blocks, schedule: schedule)
-	testCheck("sha-1 1000 bytes", ok: testStateIs(state, w0: 0x0A10FA974231A8A5, w1: 0x1FDEF85558DB8EC7, e: 0xB751048A))
+	testRun(state, data: data, blocks: blocks, schedule: schedule, routine: routine)
+	testCheck("{prefix} 1000 bytes", ok: testStateIs(state, w0: 0x0A10FA974231A8A5, w1: 0x1FDEF85558DB8EC7, e: 0xB751048A))
 	free(data)
 	free(state)
 	free(schedule)
 end 'testMessages'
+
+// testAgreement holds the routine to the loop for each count of blocks from one to sixteen of the same bytes.
+function testAgreement()
+	let data = alloc(testMostBlocks * testBlockBytes)
+	let state = alloc(testStateBytes)
+	let other = alloc(testStateBytes)
+	let schedule = alloc(testScheduleBytes)
+	_ = testPadMessage(data, length: 1000)
+	var agree = true
+	for count in 1 upto testMostBlocks + 1 'counts'
+		testFillState(state)
+		testFillState(other)
+		testCompress(state, data: data, blocks: count, schedule: schedule)
+		sha1Compress(other, source: data, blocks: count)
+		if not testSameState(state, other: other) then agree = false
+	end 'counts'
+	testCheck("sha-1 routine agrees with the loop", ok: agree)
+	free(data)
+	free(state)
+	free(other)
+	free(schedule)
+end 'testAgreement'
 
 #if arch(x64)
 	// testCompress is Intel's use of the instructions: the state's A to D in a vector with A in its highest lane and E alone
@@ -249,6 +291,10 @@ function testFillState(at Count)
 	__Raw.storeWord(at, offset: 8, value: 0x1032547698BADCFE)
 	__Raw.storeWord32(at, offset: testEOffset, value: 0xC3D2E1F0)
 end 'testFillState'
+
+function testSameState(at Count, other Count) returns bool
+	return testStateIs(at, w0: __Raw.loadWord(other, offset: 0), w1: __Raw.loadWord(other, offset: 8), e: __Raw.loadWord32(other, offset: testEOffset))
+end 'testSameState'
 
 // testStateIs is whether the five words at the address are those of the state of the digest.
 function testStateIs(at Count, w0 Count, w1 Count, e Count) returns bool

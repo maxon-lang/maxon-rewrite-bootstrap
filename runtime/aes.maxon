@@ -63,9 +63,15 @@ let featureAvx2 = 256 as Count
 
 	let hwcapAes = 0x18 as Count
 
+	let hwcapSha1 = 0x20 as Count
+
 	let hwcapSha2 = 0x40 as Count
 
 	let hwcapSha512 = 0x200000 as Count
+
+	// That arm64's SHA1 instructions can run (sha1.maxon), which the processor's features keep apart from SHA2's (HWCAP_SHA1,
+	// bit 5, beside HWCAP_SHA2). x64's SHA extensions have both, as featureSha.
+	let featureSha1 = 512 as Count
 #endif
 
 let aesBlockBytes = 16 as Count
@@ -234,6 +240,7 @@ end 'cpuHasAvx2'
 				if __Raw.loadWord(at, offset: 0) == auxHwcap 'hwcap'
 					let hwcap = __Raw.loadWord(at, offset: wordBytes)
 					if (hwcap and hwcapAes) == hwcapAes then found = found or featureAes
+					if (hwcap and hwcapSha1) != 0 then found = found or featureSha1
 					if (hwcap and hwcapSha2) != 0 then found = found or featureSha
 					if (hwcap and hwcapSha512) != 0 then found = found or featureSha512
 				end 'hwcap'
@@ -244,7 +251,7 @@ end 'cpuHasAvx2'
 	#else
 		// Every arm64 Mac has the cryptographic extension.
 		function probeCpu() returns Count
-			return featureProbed or featureAes or featureSha or featureVectors
+			return featureProbed or featureAes or featureSha or featureSha1 or featureVectors
 		end 'probeCpu'
 
 		// probeSha512 is whether the Mac has the SHA-512 instructions, as sysctl's hw.optional.arm.FEAT_SHA512 says (an int that

@@ -180,7 +180,7 @@ array-hashable.md: a-set-keyed-by-arrays-of-a-signed-narrow-alias-finds-equal-ke
 array-hashable.md: a-user-byte-declared-as-a-float-compares-element-wise
 array-hashable.md: an-enum-array-chains-the-enum-s-own-hash
 array-hashable.md: an-int-array-hashed-only-through-a-witness-table-links
-array-hashable.md: an-int-array-hashes-as-the-bytes-of-its-storage @arm64-macos
+array-hashable.md: an-int-array-hashes-as-the-bytes-of-its-storage
 array-hashable.md: array-eq-operator-different-content
 array-hashable.md: array-eq-operator-same-content
 array-hashable.md: array-equals-different
@@ -192,14 +192,14 @@ array-hashable.md: array-ne-operator-equal-content
 array-hashable.md: byte-array-eq-operator-fresh-literal
 array-hashable.md: byte-array-equals
 array-hashable.md: byte-array-hash
-array-hashable.md: elements-hash-as-storage-reads-a-constraint-that-extends-hashable @arm64-macos
-array-hashable.md: elements-hash-as-storage-reads-an-enum-through-a-constraint-that-extends-hashable @arm64-macos
-array-hashable.md: elements-hash-as-storage-reads-one-parameter-under-two-hashable-constraints @arm64-macos
-array-hashable.md: error.elements-hash-as-storage-names-no-parameter @arm64-macos
-array-hashable.md: error.elements-hash-as-storage-needs-a-hashable-constraint @arm64-macos
-array-hashable.md: error.elements-hash-as-storage-refused-outside-the-library-tiers @arm64-macos
-array-hashable.md: error.hash-array-storage-refused-outside-the-library-tiers @arm64-macos
-array-hashable.md: error.hash-array-storage-takes-an-array @arm64-macos
+array-hashable.md: elements-hash-as-storage-reads-a-constraint-that-extends-hashable
+array-hashable.md: elements-hash-as-storage-reads-an-enum-through-a-constraint-that-extends-hashable
+array-hashable.md: elements-hash-as-storage-reads-one-parameter-under-two-hashable-constraints
+array-hashable.md: error.elements-hash-as-storage-names-no-parameter
+array-hashable.md: error.elements-hash-as-storage-needs-a-hashable-constraint
+array-hashable.md: error.elements-hash-as-storage-refused-outside-the-library-tiers
+array-hashable.md: error.hash-array-storage-refused-outside-the-library-tiers
+array-hashable.md: error.hash-array-storage-takes-an-array
 array-hashable.md: every-integer-element-width-hashes-alike-through-every-route
 array-hashable.md: hash-avalanches
 array-hashable.md: int-array-map-key
@@ -1117,7 +1117,7 @@ builtin-type-checking.md: builtin-type-checking.error-managed-file-write-int
 builtin-type-checking.md: builtin-type-checking.error-subprocess-get-pid-cstring
 builtin-type-checking.md: builtin-type-checking.error-subprocess-resolve-on-path-int
 builtin-type-checking.md: builtin-type-checking.error-subprocess-resolve-on-path-managed
-builtin-type-checking.md: builtin-type-checking.subprocess-resolve-on-path-cstring @arm64-macos
+builtin-type-checking.md: builtin-type-checking.subprocess-resolve-on-path-cstring
 builtins-byte-order.md: builtins-byte-order.a-let-handed-to-a-function-that-appends-is-written-as-for-a-push
 builtins-byte-order.md: builtins-byte-order.a-let-receiver-whose-method-appends-to-its-own-field-is-written-as-for-a-push
 builtins-byte-order.md: builtins-byte-order.a-socket-recv-into-a-let-binding-is-accepted
@@ -1189,7 +1189,7 @@ builtins-sleep.md: builtins-sleep.statement-position
 builtins-sleep.md: builtins-sleep.unknown-member-in-statement-position
 builtins-type.md: builtins-type.bits-to-float
 builtins-type.md: builtins-type.bits-to-float-round-trip
-builtins-type.md: builtins-type.command-line-arg-out-of-bounds @arm64-macos
+builtins-type.md: builtins-type.command-line-arg-out-of-bounds
 builtins-type.md: builtins-type.command-line-count
 builtins-type.md: builtins-type.direct-write-stdout
 builtins-type.md: builtins-type.directory-exists
@@ -4205,7 +4205,7 @@ hasher.md: the-process-seed-differs-between-processes
 hasher.md: the-process-seed-has-no-public-accessor
 hasher.md: the-sha-tier-is-refused-like-any-unknown-tier
 hasher.md: the-software-tier-has-no-seed-independent-collision
-hasher.md: the-software-tier-is-one-function-on-every-target @arm64-macos
+hasher.md: the-software-tier-is-one-function-on-every-target
 hasher.md: the-two-faces-are-one-fold
 hasher.md: two-pins-draw-different-random-seeds
 hasher.md: two-seeds-give-two-digests
@@ -4880,7 +4880,7 @@ library-tier-surface.md: a-cstr-call-compiles-in-the-library-tier
 library-tier-surface.md: a-cstring-type-compiles-in-the-library-tier
 library-tier-surface.md: a-cursor-member-compiles-in-the-library-tier
 library-tier-surface.md: a-managed-socket-static-compiles-in-the-library-tier
-library-tier-surface.md: a-promise-inner-read-compiles-in-the-library-tier @arm64-macos
+library-tier-surface.md: a-promise-inner-read-compiles-in-the-library-tier
 library-tier-surface.md: a-scalar-builtins-member-compiles-in-the-library-tier
 library-tier-surface.md: an-array-extension-that-uses-only-the-public-methods-compiles
 library-tier-surface.md: an-async-builtins-call-in-the-library-tier-is-not-a-spawnable-function
@@ -4895,7 +4895,7 @@ library-tier-surface.md: error.a-managed-memory-static-is-refused-outside-the-li
 library-tier-surface.md: error.a-managed-memory-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-read-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-managed-socket-static-is-refused-outside-the-library-tiers
-library-tier-surface.md: error.a-promise-inner-read-is-refused-outside-the-library-tiers @arm64-macos
+library-tier-surface.md: error.a-promise-inner-read-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.a-scalar-builtins-member-is-refused-too
 library-tier-surface.md: error.a-self-managed-call-in-an-array-extension-is-refused-at-the-field
 library-tier-surface.md: error.a-user-call-to-string-from-cstring-is-refused
@@ -7183,8 +7183,8 @@ promise-must-use.md: a-service-reply-discarded-with-an-underscore-is-accepted
 promise-must-use.md: a-service-reply-held-in-a-local-and-never-consumed-is-refused
 promise-must-use.md: an-early-return-before-the-await-of-a-promise-is-refused
 promise-peek.md: promise-peek.a-peek-through-a-function-leaves-the-promise-alone
-promise-peek.md: promise-peek.the-chain-names-the-thread-the-promise-named @arm64-macos
-promise-peek.md: promise-peek.two-promises-name-two-threads @arm64-macos
+promise-peek.md: promise-peek.the-chain-names-the-thread-the-promise-named
+promise-peek.md: promise-peek.two-promises-name-two-threads
 promise-typing.md: promise-typing.a-promise-array-element-may-be-spelled-inline
 promise-typing.md: promise-typing.error.a-promise-in-an-integer-parameter
 promise-typing.md: promise-typing.error.arithmetic-on-a-promise
@@ -7193,7 +7193,7 @@ promise-typing.md: promise-typing.error.clone-a-map-of-promises
 promise-typing.md: promise-typing.error.clone-a-promise
 promise-typing.md: promise-typing.error.clone-a-record-holding-an-array-of-promises
 promise-typing.md: promise-typing.error.clone-an-array-of-records-holding-a-promise
-promise-typing.md: promise-typing.error.inner-is-library-tier @arm64-macos
+promise-typing.md: promise-typing.error.inner-is-library-tier
 promise-typing.md: promise-typing.error.return-a-promise-as-its-result-type
 public-keyword.md: public-constants-are-visible-across-files
 public-keyword.md: public-enum-is-visible-across-files
@@ -8225,6 +8225,7 @@ safety.md: error.divide-without-try
 safety.md: error.mod-by-constant-zero
 safety.md: error.mod-without-try
 safety.md: error.resize-cannot-expose-a-zero-to-a-non-zero-alias
+safety.md: force-segfault
 safety.md: force-segfault-macos
 safety.md: force-segfault-name-is-free-outside-the-function-space
 safety.md: mod-at-int-min-by-minus-one-is-zero
@@ -8383,7 +8384,7 @@ services.md: a-private-method-is-not-a-message
 services.md: a-queue-refilled-after-it-drained-keeps-fifo-order
 services.md: a-reply-a-method-of-the-state-builds-fresh-crosses
 services.md: a-reply-completed-by-a-service-readies-a-waiting-coroutine
-services.md: a-reply-inner-compiles-in-the-library-tier @arm64-macos
+services.md: a-reply-inner-compiles-in-the-library-tier
 services.md: a-reply-may-be-a-message-parameter
 services.md: a-reply-over-a-declared-type-stores-in-a-promise-naming-it
 services.md: a-reply-swapped-out-of-a-field-is-sole
@@ -8558,7 +8559,7 @@ set.md: a-bare-head-literal-of-struct-members-infers-the-key
 set.md: a-churn-of-inserts-and-removes-makes-the-same-allocations-wherever-the-keys-hash
 set.md: basic.contains-true
 set.md: basic.creation
-set.md: churn.insert-and-remove-stays-flat @arm64-macos
+set.md: churn.insert-and-remove-stays-flat
 set.md: empty-set
 set.md: empty.single-element
 set.md: error.a-set-from-head-another-file-keeps-private-is-refused
@@ -9400,6 +9401,7 @@ structs.md: struct-return
 structs.md: var-field-assign
 structs.md: var-struct-field-assign
 subprocess-builtins.md: subprocess-builtins.handle-guards
+subprocess-builtins.md: subprocess-builtins.resolve-on-path
 subprocess-builtins.md: subprocess-builtins.result-pointer-guards
 subprocess-builtins.md: subprocess-builtins.streaming-read-after-release-throws
 subprocess-builtins.md: subprocess-builtins.the-stdlib-api-compiles-on-arm64

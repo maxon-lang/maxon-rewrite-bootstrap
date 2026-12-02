@@ -1720,6 +1720,11 @@ var tableFunctions = []function{
 	// eight little-endian words. A state of another size, or blocks past the end, ends the program.
 	{Owner: "Builtins", Name: "cpuHasSha512", Static: true, Result: "Bool", Intrinsic: "CpuHasSha512", Instead: "Digest.create(algorithm)"},
 	{Owner: "Builtins", Name: "sha512Blocks", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ElementIndex", "_ Count"}, Intrinsic: "Sha512Blocks", Instead: "a Digest's update(bytes)"},
+	// SHA-1 on the processor's SHA instructions (SHA-NI on x64, the SHA1 extension on arm64), runtime/sha1.maxon, minimaxon's
+	// own: whether the processor has them, and a count of 64-byte blocks of a buffer from an index compressed into a 20-byte
+	// state of five little-endian words. A state of another size, or blocks past the end, ends the program.
+	{Owner: "Builtins", Name: "cpuHasSha1", Static: true, Result: "Bool", Intrinsic: "CpuHasSha1", Instead: "Digest.createSha1()"},
+	{Owner: "Builtins", Name: "sha1Blocks", Static: true, Params: []string{"mutates _ ByteBuffer", "_ ByteBuffer", "_ ElementIndex", "_ Count"}, Intrinsic: "Sha1Blocks", Instead: "a Digest's update(bytes)"},
 	// ChaCha20 on the processor's vectors (runtime/chacha.maxon), minimaxon's own: whether the processor has the vector
 	// instructions it takes, and the data XORed with the key stream of a 32-byte key and a 12-byte nonce from a block counter,
 	// written into an output from an index, which may be the data itself, or XORed into a range of a buffer in place. A key,
@@ -2094,6 +2099,8 @@ var entries = []entry{
 	{"Sha256Blocks", "rt.sha.blocks256", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the blocks of the data from at compressed into the state", arraysWrite},
 	{"CpuHasSha512", "rt.sha.cpuHas512", "Source", roleCall, "() -> bool: whether the processor has the SHA-512 instructions, which the first ask probes", arraysChange},
 	{"Sha512Blocks", "rt.sha.blocks512", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the 128-byte blocks of the data from at compressed into the 64-byte state", arraysWrite},
+	{"CpuHasSha1", "rt.sha.cpuHas1", "Source", roleCall, "() -> bool: whether the processor has the SHA-1 instructions, which the first ask probes", arraysChange},
+	{"Sha1Blocks", "rt.sha.blocks1", "Source", roleCall, "(state ByteArray, data ByteArray, at, blocks): the 64-byte blocks of the data from at compressed into the 20-byte state", arraysWrite},
 	{"CpuHasChaCha", "rt.chacha.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the vector instructions of the ChaCha20 routine, which the first ask probes", arraysChange},
 	{"CpuHasAvx2", "rt.aes.cpuHasAvx2", "Source", roleCall, "() -> bool: whether the processor and the operating system run AVX2, BMI1 and BMI2, which the first ask probes; false on arm64", arraysChange},
 	{"ChaCha20XorSpans", "rt.chacha.xorSpans", "Source", roleCall, "(output ByteArray, at, key span, nonce span, counter, data span): the data XORed with the key stream, written from at", arraysWrite},
@@ -2491,6 +2498,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"Sha256Blocks", "sha256Blocks(state Count, data Count, dataAt Count, blocks Count)"},
 	{"CpuHasSha512", "cpuHasSha512() Bool"},
 	{"Sha512Blocks", "sha512Blocks(state Count, data Count, dataAt Count, blocks Count)"},
+	{"CpuHasSha1", "cpuHasSha1() Bool"},
+	{"Sha1Blocks", "sha1Blocks(state Count, data Count, dataAt Count, blocks Count)"},
 	{"CpuHasChaCha", "cpuHasChaCha() Bool"},
 	{"CpuHasAvx2", "cpuHasAvx2() Bool"},
 	{"ChaCha20XorSpans", "chacha20XorSpans(output Count, outputAt Count, key Count, keyAt Count, keyCount Count, nonce Count, nonceAt Count, nonceCount Count, counter Count, data Count, dataAt Count, dataCount Count)"},

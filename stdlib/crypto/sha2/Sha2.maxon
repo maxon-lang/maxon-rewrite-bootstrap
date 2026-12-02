@@ -270,6 +270,15 @@ export function sha512HardwareAvailable() returns bool
 	#endif
 end 'sha512HardwareAvailable'
 
+// sha1HardwareAvailable is whether SHA-1 can compress on the processor's instructions: SHA-NI on x64, the SHA1 extension on arm64.
+export function sha1HardwareAvailable() returns bool
+	#if arch(x64) or arch(arm64)
+		return __Builtins.cpuHasSha1()
+	#else
+		return false
+	#endif
+end 'sha1HardwareAvailable'
+
 // sha2HardwareAvailable is whether the algorithm can compress on the processor's instructions.
 export function sha2HardwareAvailable(algorithm HashAlgorithm) returns bool
 	return algorithm.blockHash().hardwareAvailable()
@@ -361,10 +370,10 @@ export enum BlockHash
 		end 'width'
 	end 'initialBytes'
 
-	// hardwareAvailable is whether the function can compress on the processor's instructions, which SHA-1's never does here.
+	// hardwareAvailable is whether the function can compress on the processor's instructions.
 	function hardwareAvailable() returns bool
 		return match self 'width'
-			sha1 gives false
+			sha1 gives sha1HardwareAvailable()
 			sha256 gives sha256HardwareAvailable()
 			sha384 or
 			sha512 gives sha512HardwareAvailable()
@@ -386,7 +395,7 @@ function hashBlocks(hash BlockHash, hardware bool, mutates state ByteArray, padd
 	#if arch(x64) or arch(arm64)
 		if hardware 'hardware'
 			match hash 'instructions'
-				sha1 then panic("Sha2: SHA-1 has no processor rounds here, which hardwareAvailable says")
+				sha1 then __Builtins.sha1Blocks(state, padded.source(), try padded.start() + blockOff otherwise panic("Sha2: a block past memory"), blocks)
 				sha256 then __Builtins.sha256Blocks(state, padded.source(), try padded.start() + blockOff otherwise panic("Sha2: a block past memory"), blocks)
 				sha384 or
 				sha512 then __Builtins.sha512Blocks(state, padded.source(), try padded.start() + blockOff otherwise panic("Sha2: a block past memory"), blocks)

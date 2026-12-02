@@ -1,5 +1,6 @@
 // SHA-1 (FIPS 180-4, RFC 3174), compressed by the SHA-2 module's block machinery: its Digest, its padding and its one-shot
-// path are written once over BlockHash, and SHA-1 is the case of it whose rounds are below.
+// path are written once over BlockHash, and SHA-1 is the case of it whose rounds are below, which the runtime's routine on
+// the processor's SHA instructions (__Builtins.sha1Blocks) stands in for where the processor has them.
 
 let sha1RoundCount = 80
 

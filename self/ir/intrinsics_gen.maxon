@@ -833,6 +833,8 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrSha256Blocks then return lowerSha256Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCpuHasSha512 then return lowerCpuHasSha512(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrSha512Blocks then return lowerSha512Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrCpuHasSha1 then return lowerCpuHasSha1(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrSha1Blocks then return lowerSha1Blocks(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCpuHasChaCha then return lowerCpuHasChaCha(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrCpuHasAvx2 then return lowerCpuHasAvx2(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrChaCha20Xor then return lowerChaCha20Xor(l, p: p, ms: ms, c: c, recv: recv, args: args)
@@ -1722,6 +1724,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrSha256Blocks then return false
 	if op == ast.Intrinsic.intrCpuHasSha512 then return false
 	if op == ast.Intrinsic.intrSha512Blocks then return false
+	if op == ast.Intrinsic.intrCpuHasSha1 then return false
+	if op == ast.Intrinsic.intrSha1Blocks then return false
 	if op == ast.Intrinsic.intrCpuHasChaCha then return false
 	if op == ast.Intrinsic.intrCpuHasAvx2 then return false
 	if op == ast.Intrinsic.intrChaCha20Xor then return false

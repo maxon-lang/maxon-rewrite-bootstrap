@@ -423,6 +423,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entrySha512Blocks(vm, f: f, x: x)
 		return
 	end 'rtSha512Blocks'
+	if symbol == ir.Rt.rtCpuHasSha1 'rtCpuHasSha1'
+		entryCpuHasSha1(vm, f: f, x: x)
+		return
+	end 'rtCpuHasSha1'
+	if symbol == ir.Rt.rtSha1Blocks 'rtSha1Blocks'
+		try entrySha1Blocks(vm, f: f, x: x)
+		return
+	end 'rtSha1Blocks'
 	if symbol == ir.Rt.rtCpuHasChaCha 'rtCpuHasChaCha'
 		entryCpuHasChaCha(vm, f: f, x: x)
 		return
