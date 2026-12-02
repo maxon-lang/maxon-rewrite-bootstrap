@@ -244,7 +244,7 @@ end 'pair'
 
 function main() returns ExitCode
 	let p = pair(10, b: 20)
-	print("{p._0} {p._1}")
+	print("{p.0} {p.1}")
 	return 0
 end 'main'
 ```
@@ -485,7 +485,7 @@ end 'classify'
 
 function main() returns ExitCode
 	let p = classify(750)
-	print("{p._0} {p._1}")
+	print("{p.0} {p.1}")
 	return 0
 end 'main'
 ```
@@ -529,7 +529,7 @@ end 'split'
 function main() returns ExitCode
 	let a = split(10)
 	let b = split(700)
-	print("{a._0} {a._1} {b._0} {b._1}")
+	print("{a.0} {a.1} {b.0} {b.1}")
 	return 0
 end 'main'
 ```
@@ -1234,6 +1234,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: tuple-of-a-type-parameter-returned-by-a-function-field-text-first -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `Sink` never types a value at `T`: the only place `T` appears is the tuple its `make` field returns, and the tuple's release is a read of `T`'s descriptor. `Top with String` and `Top with Integer` each hand `Sink` their own, so the two instances of `Sink` must not share one descriptor. The `String` instance is built first, and an `Integer` tuple released through it would free an integer as text.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -1244,7 +1245,7 @@ type Sink uses K, T
 	let make as Maker
 	var count as Integer
 
-	static function create(consumes make Maker) returns Self
+	static function create(make Maker) returns Self
 		return Self{make: make, count: 0}
 	end 'create'
 
@@ -1263,7 +1264,7 @@ type Top uses U
 	typealias S = Sink with (Integer, U)
 	var sink as S
 
-	static function create(consumes make Maker) returns Self
+	static function create(make Maker) returns Self
 		return Self{sink: S.create(make)}
 	end 'create'
 
@@ -1297,6 +1298,7 @@ end 'main'
 ```
 
 <!-- test: tuple-of-a-type-parameter-returned-by-a-function-field-integer-first -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 The same program with the `Integer` instance built first: a `String` tuple released through the `Integer` descriptor would never free its text, which is exit 101.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -1307,7 +1309,7 @@ type Sink uses K, T
 	let make as Maker
 	var count as Integer
 
-	static function create(consumes make Maker) returns Self
+	static function create(make Maker) returns Self
 		return Self{make: make, count: 0}
 	end 'create'
 
@@ -1326,7 +1328,7 @@ type Top uses U
 	typealias S = Sink with (Integer, U)
 	var sink as S
 
-	static function create(consumes make Maker) returns Self
+	static function create(make Maker) returns Self
 		return Self{sink: S.create(make)}
 	end 'create'
 
@@ -3728,6 +3730,7 @@ end 'main'
 ```
 
 <!-- test: a-generic-function-declared-before-the-body-that-mints-its-tuple-argument-compiles -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `launch`'s instance takes a tuple only `main`'s body spells, and `launch` is declared first; the instance
 still knows the tuple's layout. Returns 43.
 ```maxon
@@ -3746,6 +3749,7 @@ end 'main'
 ```
 
 <!-- test: a-generic-function-declared-before-the-body-that-mints-its-tuple-of-an-array-compiles -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 The same, with a tuple whose first element is an array. Returns 43.
 ```maxon
 typealias Num = int(0 to 1000)
@@ -3764,6 +3768,7 @@ end 'main'
 ```
 
 <!-- test: a-tuple-literal-argument-is-typed-by-the-declaration-its-reader-can-see -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 Two sibling directories each declare a `launch`. The second's is generic, so the tuple literal it is called
 with is typed by that one, not by the first directory's `launch(p Pair)`, which it cannot see. Returns 46.
 ```maxon
@@ -3793,7 +3798,7 @@ end 'second'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	return try first.first() + second.second() otherwise panic("out of range")
+	return first() + second()
 end 'main'
 ```
 ```exitcode
@@ -3801,6 +3806,7 @@ end 'main'
 ```
 
 <!-- test: a-generic-function-declared-before-the-body-that-mints-a-tuple-of-an-array-of-a-tuple-compiles -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 A tuple inside an array inside the tuple argument: every layout the instance needs travels with it.
 Returns 43.
 ```maxon
@@ -3819,13 +3825,14 @@ end 'main'
 ```
 
 <!-- test: a-generic-function-handed-a-tuple-only-another-instance-spells-compiles -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 `launch`'s instance takes the tuple `wrap`'s instance returns; no body outside an instance writes that tuple.
 Returns 43.
 ```maxon
 typealias Num = int(0 to 1000)
 
-function wrap(x T) uses T returns (T, Num) where T implements Copyable
-	return (x.clone(), 40)
+function wrap(x T) uses T returns (T, Num)
+	return (x, 40)
 end 'wrap'
 
 function launch(x T) uses T returns Num
@@ -5094,6 +5101,7 @@ end 'main'
 ```
 
 <!-- test: a-tuple-cast-whose-elements-differ-only-by-brand-shares-its-record -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 A cast whose elements all denote the same type, here differing only by the brand of a container, is a retag: the two names share the record.
 ```maxon
 typealias Item = int(0 to 1000)
@@ -5107,14 +5115,14 @@ typealias XPair = (Xs, Item)
 typealias YPair = (Ys, Item)
 
 function pairOf(n Item) returns XPair
-	var xs = Xs.create(0)
+	let xs = Xs.create(0)
 	xs.push(n)
 	return (xs, n)
 end 'pairOf'
 
 function main() returns ExitCode
-	var source = pairOf(7)
-	var result = source.clone() as YPair
+	let source = pairOf(7)
+	let result = source as YPair
 	source.1 = 8
 	result.1 = 9
 	print("{source.1} {result.1}\n")

@@ -893,10 +893,10 @@ function apply(op PairOp, a Num, b Num) returns Num
 end 'apply'
 
 function main() returns ExitCode
-	let widen = function(a Num, b Num) gives (a + 1, (b + 2) if a > 5 else b)
+	let widen = function(a Num, b Num) gives (try a + 1 otherwise panic("out of range"), (try b + 2 otherwise panic("out of range")) if a > 5 else b)
 	let direct = widen(10, 20)
 	let miss = widen(1, 2)
-	print("{direct._0} {direct._1} {miss._0} {miss._1} {apply(widen, a: 10, b: 20)}\n")
+	print("{direct.0} {direct.1} {miss.0} {miss.1} {apply(widen, a: 10, b: 20)}\n")
 	return 0
 end 'main'
 ```

@@ -4905,7 +4905,9 @@ function type is expected (an argument, a `return`, the value of a typed place, 
 types and its result, which it takes from that type; anywhere else a parameter without a type is `E2015`, and a closure
 with no result takes the type its body gives, where arithmetic keeps the alias of its operands, as maxon's does:
 `function(n Tally) gives n + 7` returns a `Tally` and fits `function(Tally) returns Tally`, its arithmetic held to the
-alias as any value given where one is declared (`E3057` where it may leave it, without a `try`).
+alias as any value given where one is declared (`E3057` where it may leave it, without a `try`). The alias reaches through
+a conditional whose two branches keep one alias and through each element of a tuple literal (`check.keptAlias`), so
+`function(a Num, b Num) gives (a + 1, b + 2 if a > 5 else b)`, with a `try` on each sum, returns a `(Num, Num)`.
 
 **Brands.** A typealias of a function type at the top of a module is a type of its own, a brand, as in Maxon: two of one
 shape (`Handler` and `Callback`, each `function(Count) returns Count`) do not take each other's values (`E3005`, naming
@@ -8027,7 +8029,7 @@ their rule).
   `.clone()`, and so does naming it in a `for (a, b) in xs` over a collection of them. A tuple of bare numbers has the ranges of
   its numbers (`(int(1 to 1), int(2 to 2))`, for the messages that name it), not `(int, int)`, and two tuple literals of
   different numbers are two types. The spelling `t._0` of an element that some of Maxon's specs use is written `t.0` by
-  the converter. A cast between tuple types converts element by element, as maxon's does, into a new tuple (a copy, so the
+  the converter, in code and in the interpolated parts of a string (`"{t._0}"`). A cast between tuple types converts element by element, as maxon's does, into a new tuple (a copy, so the
   operand stays its owner's), and one that may narrow an element fails with `overflow` as the element's cast would, so it
   takes a `try` where maxon's traps at run time. Not supported: a cast that changes an element's capability (`E3226`), a
   tuple of a type parameter read by field in a generic body, a one-element target list `(x) = e`,

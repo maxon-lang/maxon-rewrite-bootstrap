@@ -152,10 +152,50 @@ function isTupleElementName(word String) returns bool
 	return true
 end 'isTupleElementName'
 
-// rewriteTupleElements writes maxon's `t._0` as `t.0`, the one spelling of a tuple's element minimaxon has.
+// rewriteInterpolatedTupleElements writes maxon's `t._0` as `t.0` inside the interpolated parts of a string literal's text,
+// `"{t._0}"`: a dot after a name, `)` or `]`, an underscore, digits, and no letter, digit or underscore after them.
+function rewriteInterpolatedTupleElements(text String) returns String
+	var out = ""
+	var depth = 0 as Count
+	var i = 0 as Count
+	let n = text.byteLength()
+	while i < n 'scan'
+		let c = text.byteAt(i)
+		if c == backslashByte and i + 1 < n 'escape'
+			out = "{out}{text.sliceBytes(i, endPos: i + 2)}"
+			i = i + 2
+			continue 'scan'
+		end 'escape'
+		if c == openBraceByte 'open'
+			depth = try depth + 1 otherwise panic("out of range")
+		end 'open' else if c == closeBraceByte and depth > 0 'close'
+			depth = depth - 1
+		end 'close' else if c == dotByte and depth > 0 and i > 0 and byteOf(text, i: i + 1) == underscoreByte 'dot'
+			let before = text.byteAt(i - 1)
+			var j = i + 2
+			while j < n and isDigit(text.byteAt(j)) 'digits'
+				j = j + 1
+			end 'digits'
+			if j > i + 2 and not isIdentPart(byteOf(text, i: j)) and (isIdentPart(before) or before == closeParenByte or before == closeBracketByte) 'element'
+				out = "{out}.{text.sliceBytes(i + 2, endPos: j)}"
+				i = j
+				continue 'scan'
+			end 'element'
+		end 'dot'
+		out = "{out}{text.sliceBytes(i, endPos: i + 1)}"
+		i = i + 1
+	end 'scan'
+	return out
+end 'rewriteInterpolatedTupleElements'
+
+// rewriteTupleElements writes maxon's `t._0` as `t.0`, the one spelling of a tuple's element minimaxon has, in code and in
+// the interpolated parts of a string literal.
 function rewriteTupleElements(toks Tokens) returns Tokens
 	var out = toks.clone()
 	for (i, t) in toks.enumerated() 'each'
+		if t.kind == TokKind.string and t.text.contains("._") 'text'
+			(try out.get(i) otherwise panic("convert: a token past the last")).text = rewriteInterpolatedTupleElements(t.text)
+		end 'text'
 		if t.kind == TokKind.ident and i > 0 and textAt(toks, at: i - 1) == "." and isTupleElementName(t.text) 'element'
 			(try out.get(i) otherwise panic("convert: a token past the last")).kind = TokKind.int
 			(try out.get(i) otherwise panic("convert: a token past the last")).text = bytesFrom(t.text, start: 1)

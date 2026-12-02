@@ -131,3 +131,8 @@ test 'a type of the library beside the built-ins is renamed in the braces of a s
 	let got = besideBuiltinsInText("\"Executable \{f(Executable.name(x))\} \{a.Executable\}\"", own: own)
 	expectText(got, want: "\"Executable \{f(MxExecutable.name(x))\} \{a.Executable\}\"", what: "the renamed string")
 end 'a type of the library beside the built-ins is renamed in the braces of a string as in code'
+
+test 'a tuple element spelled with an underscore is written by its number in the braces of a string as in code'
+	let got = rewriteInterpolatedTupleElements("\"\{p._0\} \{f(q)._12\} \{r[i]._1.x\} p._0 \\\{p._0\} \{p._0x\} \{a._b\}\"")
+	expectText(got, want: "\"\{p.0\} \{f(q).12\} \{r[i].1.x\} p._0 \\\{p._0\} \{p._0x\} \{a._b\}\"", what: "the rewritten string")
+end 'a tuple element spelled with an underscore is written by its number in the braces of a string as in code'
