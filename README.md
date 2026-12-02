@@ -3139,7 +3139,7 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   (a slot that was moved out of or never assigned, read again), a value with two owners or one that is freed or returned while
   another owner holds it, a stale borrow (an element's address used after its structure changed), exclusivity (two arguments
   that reach one place where one of them can be changed, or a change to a place that a borrow a call is still waiting to use
-  reaches), a proven access out of range, a read of an empty slot, three that only threads can break (below), and a deadlock. A violation in a program the checker
+  reaches), a proven access out of range, a read of an empty slot, and three that only threads can break (below). A violation in a program the checker
   accepted is a hole in the checker or in lowering. It stops the run; a leak is found at the end.
 - **Proven accesses.** The expanded IR (`self/opt/expand.maxon`) reads an element or a byte with no `bounds` before it where the
   checker proved the index in range; the interpreter keeps the length test on that read (`ElemAddr`, `ElemLoad`, `LoadByte`),
@@ -3178,8 +3178,10 @@ output and exit code are its own, a violation exits with 4 and a program that ou
   takes no place in the gate, a mark counts it while it is queued, and a cancel, a reset or a rearm drops a fire that is queued
   and has not started. Timers due at once fire in the order they are due, then in the order they were armed. Members of one
   strand reach each other's data, and a coroutine reaches the state its root's message holds.
-  When no thread can run and no timer is set while a thread waits or a behaviour is queued, the run is a **deadlock**, reported
-  as a violation that names each waiting thread and where it waits. The tests are in `strands.maxtest`.
+  When no thread can run and no timer is set while main has not returned and a thread waits or a behaviour is queued, the run
+  is a **deadlock**: it ends as the runtime's does (`runtime/deadlock.maxon`), with `fatal error: runtime abort 92
+  (schedulerDeadlock)` on standard error and exit code 92, a quiesce waiter answered first, so that a program that deadlocks gives
+  the same under `--interpret` as compiled. The fuzz lanes fail a generated program that ends so. The tests are in `strands.maxtest`.
 - **Who owns what.** A value belongs to the thread whose frame holds it, to the service whose state it is part of, or to a
   frozen value, found by following owners up to a slot, a service's state or the contents of a frozen value; a value that
   nothing owns yet belongs to whoever holds it. Touching a value that belongs to another thread, or to a service while the
@@ -6600,7 +6602,7 @@ maxon's surface, on the green threads of the runtime (see "Green threads"):
   Go's select shares one sudog among its cases (`rt.async.awaitAny`); it consumes none. It is a wait on another party
   (`E3221` in a message or a factory), as maxon has it; on an array of anything else it is `E3004`.
 - Not yet: `get(i)`, `first()` and `last()` of an array of promises as reads of a slot (maxon's), which want `T`
-  `Copyable` here (`E3017`), an async call of a built-in other than `File`'s operations, the deadlock exit 92,
+  `Copyable` here (`E3017`), an async call of a built-in other than `File`'s operations,
   and I/O on the event queue.
 
 ### The parallel loop
@@ -6857,8 +6859,8 @@ maxon's surface, on the records of the service table, behaviours and green threa
   the service found queued, exact once past 64, which tests hold the bound to. An executable run with
   `MAXON_COUNT_SLOWED_SENDS=on` counts its slowed sends and writes `slowed sends: N` on standard error once everything has
   finished (a measurement aid; off, which is any other value, a slowed send reads one word more and no other send anything). The interpreter models the same rules, with
-  a turn of 1 to 4 messages drawn from the seed, and its deadlock report names each service muted with nothing left to
-  unmute it. Its oracles of backpressure (`self/interp/oracles.maxon`) check every run that sends: every message whose send
+  a turn of 1 to 4 messages drawn from the seed, and a service muted with nothing left to unmute it is a deadlock while main
+  waits. Its oracles of backpressure (`self/interp/oracles.maxon`) check every run that sends: every message whose send
   succeeded is handled exactly once; each sender's messages to a service (a service's from all its handlers, a task's) are
   handled in the order sent; a run never stops with backpressure alone holding it, every waiting thread a task parked at a
   send, with services muted or tasks so parked (progress); and the most a service held stays within the bound above for
@@ -8030,9 +8032,16 @@ their rule).
   waits does not wait. The interpreter answers it when no thread can run and no timer is set, and ends a second waiter the
   same way. The library tiers have maxon's floors `__Builtins.gtQuiesce` (`quiesce()`), `gtIsComplete` (a promise's
   `isComplete()` over its `inner` handle), `awaitAny` (an array of promises' `awaitAny()`, refused with `E3005` and maxon's words
-  for an operand that is no promise array) and `schedMaxActiveWorkers` (`counters().maxActiveWorkers`). Not yet: `MachinePin`,
-  `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved`, and the scheduler deadlock's exit 92 (an `awaitAny` of an
-  empty array, a wait that nothing can end).
+  for an operand that is no promise array) and `schedMaxActiveWorkers` (`counters().maxActiveWorkers`).
+  The scheduler's deadlock is maxon's: when main has not returned and nothing can run again of itself (an `awaitAny` of an
+  empty array, a wait that nothing can end), the thread about to leave the last busy processor idle ends the program under the
+  scheduler's lock with the runtime abort 92 (`schedulerDeadlock`, `fatal error: runtime abort 92 (schedulerDeadlock)` on standard
+  error), as Go's `checkdead` does (`abortIfDeadlocked`, `runtime/deadlock.maxon`; the quiesce waiter is claimed before it).
+  It reads `schedulerQuiet`, the one answer the claim of the quiesce waiter is made by too: every other processor idle, the global
+  queue empty, no event waited on, no timer live (a heap's dead entries are swept first), and no thread inside a blocking call,
+  which can come back and is never counted as asleep; a thread that waits for its pinned green thread holds no processor, so it
+  counts as idle, as Go's idle locked threads do. The interpreter ends the same way, with the same line and code, where no thread
+  can run and no timer is set. Not yet: `MachinePin`, `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved`.
 
 - Conditional compilation and tests (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch

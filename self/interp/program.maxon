@@ -155,6 +155,9 @@ export type Outcome
 	// unmodelled is whether the run ended at a use of what the native runtime does and the interpreter does not model, which
 	// stderr names.
 	export var unmodelled as bool
+	// deadlocked is whether the run ended in the runtime's deadlock abort (exit deadlockCode), which a program of the fuzz lanes
+	// is written never to meet.
+	export var deadlocked as bool
 	// uncheckedAccess is whether a violation is an access that was lowered with no check, because the checker proved its
 	// index in range or because no slot of its array is empty, and that the check would have failed.
 	export var uncheckedAccess as bool
@@ -170,7 +173,7 @@ export type Outcome
 	export var oracleFailures as ast.StringList
 
 	static function new() returns Outcome
-		return Outcome{stdout: "", stderr: "", exitCode: 0, timedOut: false, unmodelled: false, uncheckedAccess: false, violations: ast.StringList.create(0), frees: ast.StringList.create(0), behaviours: 0, steps: 0, oracleFailures: ast.StringList.create(0)}
+		return Outcome{stdout: "", stderr: "", exitCode: 0, timedOut: false, unmodelled: false, deadlocked: false, uncheckedAccess: false, violations: ast.StringList.create(0), frees: ast.StringList.create(0), behaviours: 0, steps: 0, oracleFailures: ast.StringList.create(0)}
 	end 'new'
 end 'Outcome'
 
@@ -311,7 +314,10 @@ function runChecked(p ast.Project, modules backend.FunctionLists, entry ast.Func
 		out.timedOut = true
 	end 'timedOut' else if job.m.vm.fatal == fatalUnmodelled 'unmodelled'
 		out.unmodelled = true
-	end 'unmodelled'
+	end 'unmodelled' else if job.m.vm.fatal == fatalDeadlock 'deadlocked'
+		out.exitCode = job.m.vm.exitCode
+		out.deadlocked = true
+	end 'deadlocked'
 	for violation in job.m.vm.violations 'violations'
 		out.violations.push(violationText(p, modules: modules, paths: paths, vm: job.m.vm, v: violation))
 		if violation.kind == provenAccess or violation.kind == emptySlotRead then out.uncheckedAccess = true

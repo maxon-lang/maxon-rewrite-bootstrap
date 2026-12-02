@@ -57,6 +57,10 @@ let fatalTimeout = 3 as Count
 // fatalUnmodelled is a program that uses what the native runtime does and the interpreter has no model of.
 let fatalUnmodelled = 4 as Count
 
+// fatalDeadlock is a run in which no thread can run and no timer is set while main has not returned: the runtime's abort, which
+// leaves its code in exitCode.
+let fatalDeadlock = 5 as Count
+
 // noFailure is what failTo holds when the last instruction did not fail.
 let noFailure = -1 as ir.Word
 

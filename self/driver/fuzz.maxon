@@ -231,6 +231,8 @@ type GeneratedRun
 	var rejectedCode as String
 	var rejectedText as String
 	var violations as ast.StringList
+	// deadlocked says that the run ended in the runtime's deadlock abort, which the generator writes no program to meet.
+	var deadlocked as bool
 	var timedOut as bool
 	var exitCode as ExitCode
 	var stdout as String
@@ -243,7 +245,7 @@ type GeneratedRun
 	var scheduleMismatch as String
 
 	static function new() returns GeneratedRun
-		return GeneratedRun{rejected: false, syntaxFail: false, rejectedCode: "", rejectedText: "", violations: ast.StringList.create(0), timedOut: false, exitCode: 0, stdout: "", behaviours: 0, scheduleSeed: 0, everySchedule: false, scheduleMismatch: ""}
+		return GeneratedRun{rejected: false, syntaxFail: false, rejectedCode: "", rejectedText: "", violations: ast.StringList.create(0), deadlocked: false, timedOut: false, exitCode: 0, stdout: "", behaviours: 0, scheduleSeed: 0, everySchedule: false, scheduleMismatch: ""}
 	end 'new'
 end 'GeneratedRun'
 
@@ -284,9 +286,9 @@ function runLoaded(mutates p ast.Project, schedules Count, mutates outcome Gener
 		// The schedule of behaviours is random, so a program that has some runs under several, and a rule that only some of them
 		// break is still broken.
 		var schedule = 1 as Count
-		while schedule < schedules and out.violations.count() == 0 'schedules'
+		while schedule < schedules and out.violations.count() == 0 and not out.deadlocked 'schedules'
 			let again = interp.run(p, modules: generated.modules, entry: generated.entry, stepLimit: generatedStepLimit, deadlineMs: interp.noDeadlineMs, workingDirectory: inheritedDirectory, seed: interp.seedOf(schedule), wantFrees: false, races: true, stdin: "", honoursHashEnvironment: true)
-			if again.violations.count() > 0 'broken'
+			if again.violations.count() > 0 or again.deadlocked 'broken'
 				out = again
 				outcome.scheduleSeed = schedule
 			end 'broken' else if outcome.everySchedule and outcome.scheduleMismatch == "" and (again.stdout != out.stdout or again.exitCode != out.exitCode or again.timedOut != out.timedOut) 'differs'
@@ -296,6 +298,7 @@ function runLoaded(mutates p ast.Project, schedules Count, mutates outcome Gener
 		end 'schedules'
 	end 'scheduled'
 	outcome.violations = out.violations.clone()
+	outcome.deadlocked = out.deadlocked
 	outcome.timedOut = out.timedOut
 	outcome.exitCode = interp.exitStatus(out.exitCode)
 	outcome.stdout = out.stdout.clone()
@@ -601,7 +604,9 @@ function fuzzWorker(options FuzzOptions, library String) returns ExitCode
 				report = "{report}{outcome.violations.get(i)}\n"
 			end 'each'
 			fail(tally, options: options, seed: seed, source: source, message: "a program the checker accepted breaks the memory model (schedule of seed {outcome.scheduleSeed}):\n{report}")
-		end 'violated' else if outcome.scheduleMismatch != "" 'mismatch'
+		end 'violated' else if outcome.deadlocked 'deadlocked'
+			fail(tally, options: options, seed: seed, source: source, message: "a program the checker accepted ends in the scheduler's deadlock (schedule of seed {outcome.scheduleSeed})")
+		end 'deadlocked' else if outcome.scheduleMismatch != "" 'mismatch'
 			fail(tally, options: options, seed: seed, source: source, message: "a program written to give one output under every schedule gives another: {outcome.scheduleMismatch}")
 		end 'mismatch' else if outcome.timedOut 'timedOut'
 			tally.timedOut = try tally.timedOut + 1 otherwise panic("fuzz: more programs than memory")

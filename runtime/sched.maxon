@@ -385,7 +385,7 @@ function findRunnable(context Count) returns Count
 			let stolen = stealWork(context, proc: proc)
 			if stolen != noGreen then return stolen
 		end 'steal'
-		sweepForQuiesce(scheduler)
+		sweepForQuiet(scheduler)
 		lockScheduler(scheduler)
 		claimQuiescer(scheduler)
 		if globalQueued(scheduler) 'late'
@@ -393,6 +393,7 @@ function findRunnable(context Count) returns Count
 			unlockScheduler(scheduler)
 			return late
 		end 'late'
+		abortIfDeadlocked(scheduler)
 		let drained = idleProcPut(scheduler, proc: releaseProc(context))
 		unlockScheduler(scheduler)
 		if drained then endDrain(scheduler)
@@ -728,7 +729,7 @@ function handOffProc(scheduler Count, proc Count)
 			return
 		end 'spin'
 	end 'nobody'
-	sweepForQuiesce(scheduler)
+	sweepForQuiet(scheduler)
 	lockScheduler(scheduler)
 	claimQuiescer(scheduler)
 	if globalQueued(scheduler) 'late'
@@ -736,8 +737,8 @@ function handOffProc(scheduler Count, proc Count)
 		startThreadFor(scheduler, proc: proc, spinning: false)
 		return
 	end 'late'
-	let lastBusy = __Raw.loadAcquire(scheduler, offset: schedIdleProcCountOffset) == __Raw.wrappingSub(procCount(scheduler), right: 1)
-	if lastBusy and eventsPending(scheduler) and __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) != 0 'eventQueue'
+	abortIfDeadlocked(scheduler)
+	if onlyBusyProc(scheduler) and eventsPending(scheduler) and __Raw.loadAcquire(scheduler, offset: schedLastTakeOffset) != 0 'eventQueue'
 		unlockScheduler(scheduler)
 		startThreadFor(scheduler, proc: proc, spinning: false)
 		return

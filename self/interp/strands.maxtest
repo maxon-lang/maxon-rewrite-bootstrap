@@ -114,8 +114,16 @@ test 'a seed decides the interleaving of threads that sleep'
 	end 'few'
 end 'a seed decides the interleaving of threads that sleep'
 
-// A wait that nothing can end is a deadlock, which the interpreter reports where the thread waits, never a hang: main
-// awaits a reply that no message gives.
+// expectDeadlock is the end of a run in which nothing can go on while main waits: the runtime's abort, whose line and exit code
+// a compiled program gives, and no violation.
+function expectDeadlock(label String, out Outcome)
+	if out.violations.count() != 0 or not out.deadlocked or out.exitCode != deadlockCode or out.stderr != "fatal error: runtime abort 92 (schedulerDeadlock)\n" 'wrong'
+		panic("{label}: exit {out.exitCode}, {out.violations.count()} violations, deadlocked {out.deadlocked}, stderr {out.stderr}")
+	end 'wrong'
+end 'expectDeadlock'
+
+// A wait that nothing can end is a deadlock, which ends the run with the runtime's abort, never a hang: main awaits a reply
+// that no message gives.
 test 'a wait that nothing ends is a deadlock'
 	var p = ir.irProject()
 	var b = Fn.new(p, name: "main", convs: ir.convs0())
@@ -123,7 +131,7 @@ test 'a wait that nothing ends is a deadlock'
 	awaitPromise(b, promise: reply)
 	let zero = b.konst(0)
 	let out = runMain(p, main: b.ret(zero))
-	expectViolation("deadlock", out: out, kind: "deadlock", fragments: says("no thread can run and no timer is set", b: "main waits at main b0", c: "rt.async.await", d: ""))
+	expectDeadlock("deadlock", out: out)
 end 'a wait that nothing ends is a deadlock'
 
 // A cancel ends the sleep a coroutine is in at once, so a sleep that only a cancel ends costs the run nothing.
@@ -163,11 +171,11 @@ function serviceMessage(mutates p ast.Project, name String, captures Count, send
 	return b
 end 'serviceMessage'
 
-// A service muted on a receiver that never catches up has nothing left to unmute it, which the deadlock report names (the
-// progress check). Under seed 0 a turn is one message. r's second message starts a message of x and waits for a reply that
+// A service muted on a receiver that never catches up has nothing left to unmute it, which is a deadlock while main waits for
+// it (the progress check does not find it: main is parked at no send). Under seed 0 a turn is one message. r's second message starts a message of x and waits for a reply that
 // no one gives, so main's third send to r stays queued; x's message sends to r, which holds a turn's worth, and x is muted
 // as it ends.
-test 'a service muted for good is named in the deadlock report'
+test 'a service muted for good is a deadlock'
 	var p = ir.irProject()
 	var xm = serviceMessage(p, name: "xMessage", captures: 1, sends: 1)
 	let xZero = xm.konst(0)
@@ -205,5 +213,5 @@ test 'a service muted for good is named in the deadlock report'
 	awaitPromise(b, promise: watch)
 	let zero = b.konst(0)
 	let out = runSeed(p, main: b.ret(zero), seed: 0)
-	expectViolation("muted for good", out: out, kind: "deadlock", fragments: says("no thread can run and no timer is set", b: "is muted until", c: "catches up, which nothing left can make it do", d: ""))
-end 'a service muted for good is named in the deadlock report'
+	expectDeadlock("muted for good", out: out)
+end 'a service muted for good is a deadlock'

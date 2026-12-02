@@ -455,7 +455,7 @@ function runScheduler(mutates job Interp, p ast.Project, modules backend.Functio
 			end 'quiet'
 			if waitsOn(job.m.vm) 'stuck'
 				checkStalled(job.m.vm)
-				reportDeadlock(job.m.vm)
+				endDeadlocked(job.m.vm)
 			end 'stuck'
 			break 'turns'
 		end 'none'

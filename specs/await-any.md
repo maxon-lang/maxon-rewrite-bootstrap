@@ -481,7 +481,6 @@ end 'main'
 ```
 
 <!-- test: await-any.an-empty-array-is-a-scheduler-deadlock -->
-<!-- skip: not yet: the deadlock exit 92, maxon's scheduler's report that no green thread can run and nothing can ready the one that waits (README, Coroutines: async and await, Not yet) -->
 ⭐ **A SELECT OVER NOTHING PARKS ON NOTHING.** The registration has no slot to store `main` on, so `main`
 parks with nothing that can ready it and the machine running it goes idle. As the last machine joins the
 idle list, `__sched_checkdead` finds no machine running, no timer, child or read pending, and `main`
@@ -496,7 +495,7 @@ typealias IntPromiseArray = Array with IntPromise
 function main() returns ExitCode
 	let arr = IntPromiseArray.create(0)
 	let ready = arr.awaitAny()
-	return ready as ExitCode
+	return try ready as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

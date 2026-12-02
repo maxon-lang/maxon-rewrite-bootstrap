@@ -1,0 +1,20 @@
+// The scheduler's deadlock, maxon's: Go's checkdead ("all goroutines are asleep - deadlock!") at the moment the last processor
+// goes idle. Main has not returned and nothing can ready a green thread of itself: every other processor is idle, nothing is on
+// the global run queue, no green thread waits on an event, no timer is live, and no thread is inside a blocking call, which can
+// come back and is never counted as asleep (schedulerQuiet). The program ends with maxon's runtime abort 92 (schedulerDeadlock),
+// where it would wait for good. A green thread waiting in quiesce is answered first (claimQuiescer), so it is no deadlock; a
+// thread that waits for its pinned green thread holds no processor and counts as idle, as Go's idle locked threads do.
+
+// deadlockCode is maxon's runtime abort of a program whose green threads can never run again before main returns, and
+// deadlockName its name.
+let deadlockCode = 92 as Count
+
+let deadlockName = "schedulerDeadlock"
+
+// abortIfDeadlocked ends the program when the scheduler is quiet while main still runs, under the scheduler's lock held by the
+// thread about to idle the last busy processor, which never returns from it then. Once main has returned in an executable that
+// counts its allocations, the quiet is the drain's end (drainEnded) and none of this.
+function abortIfDeadlocked(scheduler Count)
+	if __Raw.loadAcquire(scheduler, offset: schedMainEndedOffset) == set then return
+	if schedulerQuiet(scheduler) then runtimeAbort(deadlockCode, name: deadlockName)
+end 'abortIfDeadlocked'
