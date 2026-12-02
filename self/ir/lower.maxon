@@ -37,6 +37,7 @@ export function begin(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	l.writeBacks = WriteBackList.create(0)
 	l.slotWords = Array.create(0)
 	l.slotAreas = Array.create(0)
+	l.mergeConds = Array.create(0)
 	l.selfOwner = noSlot
 	declareSlots(l, p: p, ms: ms)
 	l.cur = l.b.newBlock()

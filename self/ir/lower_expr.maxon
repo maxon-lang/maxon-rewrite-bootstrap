@@ -248,6 +248,13 @@ end 'isImmortal'
 function visitCondExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	let cond = lowerExpr(l, p: p, ms: ms, e: ast.condExprCond(p.modules[l.mi].tree, id: e))
 	let typ = exprType(p, module: l.module, node: e)
+	if ast.typeEntry(ms.types, reads: p.types, t: typ).typeArgs.count() > 0 'collection'
+		// A use of a let of a merge of literals may build the arm the condition takes here again, as another type.
+		let taken = l.b.f.newSlot(IrKind.kindScalar)
+		emit(l, i: newStoreSlot(taken, src: cond, borrow: false))
+		l.mergeConds.push(e as Count)
+		l.mergeConds.push(taken)
+	end 'collection'
 	let result = l.b.f.newSlot(kindOf(l, p: p, ms: ms, t: typ))
 	let a = l.b.newBlock()
 	let b = l.b.newBlock()
@@ -501,6 +508,7 @@ end 'receiverCount'
 // other integer types, or that a closure captures: the literal built again as the type of e, a new value
 // (check/refits.maxon). A map of another type is built by the call of the init that the check recorded at e.
 function refitLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, literal ast.NodeID) returns Reg
+	if p.modules[l.mi].tree.kindOf(literal) == ast.NodeKind.condExpr then return refitMerge(l, p: p, ms: ms, e: e, merge: literal)
 	let ty = exprType(p, module: l.module, node: e)
 	if ast.isTupleType(ms.types, reads: p.types, t: ty) 'tuple'
 		let lit = structLitInfoAt(p, module: l.module, node: literal)
@@ -515,6 +523,46 @@ function refitLiteral(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	end 'map'
 	return lowerCollectionLit(l, p: p, ms: ms, e: literal, ty: ty)
 end 'refitLiteral'
+
+// refitMerge builds again, as the type of the use e, the arm of the conditional of literals merge that its condition took
+// where the let of it ran, which the slot visitCondExpr kept holds.
+function refitMerge(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, merge ast.NodeID) returns Reg
+	let cond = load(l, slot: mergeCondSlot(l, merge: merge))
+	let result = l.b.f.newSlot(kindOf(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e)))
+	let a = l.b.newBlock()
+	let b = l.b.newBlock()
+	let join = l.b.newBlock()
+	l.b.terminate(l.cur, t: newBranch(cond, ifTrue: a, ifFalse: b))
+	l.cur = a
+	pushScope(l, block: false)
+	storeRefit(l, p: p, ms: ms, slot: result, e: e, arm: ast.condExprThen(p.modules[l.mi].tree, id: merge))
+	popScope(l, p: p, ms: ms)
+	goTo(l, target: join)
+	l.cur = b
+	pushScope(l, block: false)
+	storeRefit(l, p: p, ms: ms, slot: result, e: e, arm: ast.condExprElse(p.modules[l.mi].tree, id: merge))
+	popScope(l, p: p, ms: ms)
+	goTo(l, target: join)
+	return fetch(l, slot: result)
+end 'refitMerge'
+
+// mergeCondSlot is the slot that holds the condition the merge took where its let ran (visitCondExpr).
+function mergeCondSlot(l Lowerer, merge ast.NodeID) returns Count
+	var i = 0 as Count
+	while i < l.mergeConds.count() 'pairs'
+		if l.mergeConds[i] == merge as Count then return l.mergeConds[succ(i)]
+		i = succ(succ(i))
+	end 'pairs'
+	panic("ir: a use builds again a merge whose let did not run first")
+end 'mergeCondSlot'
+
+// storeRefit puts the arm of a merge, built again as the type of the use e, into the slot that holds it until the arms join.
+function storeRefit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, slot Count, e ast.NodeID, arm ast.NodeID)
+	let mark = l.pending.count()
+	let v = refitLiteral(l, p: p, ms: ms, e: e, literal: ast.through(p.modules[l.mi].tree, e: arm))
+	emit(l, i: newStoreSlot(slot, src: v, borrow: false))
+	popPending(l, n: mark)
+end 'storeRefit'
 
 // loadField is the value of a field of a record: a move out of it when the ownership pass found the expression consuming
 // it, which leaves 0 in the field for the drop of the record to skip, and a borrow otherwise. A field whose words are the

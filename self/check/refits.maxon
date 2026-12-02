@@ -1,5 +1,6 @@
 // A let bound to a literal of bare numbers is a constant (README, "Array and map literals"): it acts like the literal it
-// holds. A use that needs an array, a map or a tuple of other integer types builds the literal again as that type, each column of
+// holds, and so is a let bound to a conditional of such literals, whose use builds again the arm its condition took. A use
+// that needs an array, a map or a tuple of other integer types builds the literal again as that type, each column of
 // numbers checked against the type there, and a use that nothing constrains reads the let, of the range its numbers span.
 // Two such lets that meet where nothing else names the type, the two sides of a comparison, a method of one given the
 // other, or the elements of an array literal, fit their joined range. A let is a place that is never written, so every use sees the literal it holds.
@@ -36,13 +37,33 @@ function letLiteral(c Checker, p ast.Project, ms ast.ModuleState, local ast.Loca
 	let entry = try c.typing.locals.get(local as Count) otherwise panic("check: a name reads a local that is not declared")
 	if entry.isCapture 'captured'
 		let outer = capturedFrom(c, inner: local)
-		return letLiteral(c, p: p, ms: ms, local: outer) if outer != ast.noLocal else 0 as ast.NodeID
+		if outer == ast.noLocal then return 0 as ast.NodeID
+		// A merge is built again from the condition its let took, which the closure does not hold.
+		let held = letLiteral(c, p: p, ms: ms, local: outer)
+		return 0 as ast.NodeID if held != 0 and ms.tree().kindOf(held) == ast.NodeKind.condExpr else held
 	end 'captured'
 	if entry.isVar or entry.isParam or entry.definedAt == 0 or ms.tree().kindOf(entry.definedAt) != ast.NodeKind.letStmt 'notLet'
 		return 0 as ast.NodeID
 	end 'notLet'
-	return bareLiteral(p, ms: ms, value: ast.letStmtInit(ms.tree(), id: entry.definedAt), t: entry.ty)
+	let init = ast.letStmtInit(ms.tree(), id: entry.definedAt)
+	if init == 0 or not bareColumns(p, ms: ms, t: entry.ty) then return 0 as ast.NodeID
+	let literal = ast.through(ms.tree(), e: init)
+	return literal if mergesLiterals(ms, e: literal) else bareLiteral(p, ms: ms, value: init, t: entry.ty)
 end 'letLiteral'
+
+// mergesLiterals is whether e is a conditional whose every arm is a literal array, map or tuple, or such a conditional in
+// turn: a let of it whose numbers are bare is a constant too, a use building again the arm that the condition took where the
+// let ran (ir.refitLiteral).
+function mergesLiterals(ms ast.ModuleState, e ast.NodeID) returns bool
+	if ms.tree().kindOf(e) != ast.NodeKind.condExpr then return false
+	return mergeArm(ms, e: ast.through(ms.tree(), e: ast.condExprThen(ms.tree(), id: e))) and mergeArm(ms, e: ast.through(ms.tree(), e: ast.condExprElse(ms.tree(), id: e)))
+end 'mergesLiterals'
+
+// mergeArm is whether the arm e of a conditional is a literal array, map or tuple, or a conditional that mergesLiterals.
+function mergeArm(ms ast.ModuleState, e ast.NodeID) returns bool
+	let k = ms.tree().kindOf(e)
+	return k == ast.NodeKind.collectionLitExpr or k == ast.NodeKind.tupleExpr or mergesLiterals(ms, e: e)
+end 'mergeArm'
 
 // carryConstant makes the capture ref of the variable outer by a closure carry the constant where outer is a let bound
 // to a literal of bare numbers: the closure gets the literal built again, a value of its own, and the let stays where it
@@ -139,6 +160,11 @@ function fitsShape(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID
 	end 'number'
 	let e = ast.through(ms.tree(), e: node)
 	let k = ms.tree().kindOf(e)
+	if k == ast.NodeKind.condExpr 'merge'
+		// Each arm is built as the whole literal is; a literal nested in another holds no merge.
+		if nested then return false
+		return fitsShape(c, p: p, ms: ms, node: ast.condExprThen(ms.tree(), id: e), want: want, nested: false) and fitsShape(c, p: p, ms: ms, node: ast.condExprElse(ms.tree(), id: e), want: want, nested: false)
+	end 'merge'
 	if k == ast.NodeKind.tupleExpr 'tuple'
 		let ref = ast.tupleExprElemsRef(ms.tree(), id: e)
 		if not ast.isTupleType(ms.types, reads: p.types, t: want) or ast.typeEntry(ms.types, reads: p.types, t: want).typeArgs.count() != ms.tree().listLen(ref) 'shape'
@@ -186,6 +212,10 @@ function refusedNumber(c Checker, p ast.Project, ms ast.ModuleState, node ast.No
 		return true
 	end 'number'
 	let e = ast.through(ms.tree(), e: node)
+	if ms.tree().kindOf(e) == ast.NodeKind.condExpr 'merge'
+		if refusedNumber(c, p: p, ms: ms, node: ast.condExprThen(ms.tree(), id: e), want: want, at: at, errs: errs) then return true
+		return refusedNumber(c, p: p, ms: ms, node: ast.condExprElse(ms.tree(), id: e), want: want, at: at, errs: errs)
+	end 'merge'
 	if ms.tree().kindOf(e) == ast.NodeKind.tupleExpr 'tuple'
 		let ref = ast.tupleExprElemsRef(ms.tree(), id: e)
 		for i in 0 upto ms.tree().listLen(ref) 'each'

@@ -5664,7 +5664,10 @@ start from a collection of bare numbers, which could not take another later (`E2
 module-level `let` of a literal is a constant that each use builds again.
 
 **A `let` of bare numbers is a constant**, as in maxon: a `let`, of a function or of the module, bound to an array, map or tuple
-literal of bare numbers acts like the literal it holds (`check/refits.maxon`). A use that needs an array, a map or a tuple of
+literal of bare numbers acts like the literal it holds (`check/refits.maxon`). A `let` of a function bound to a conditional whose arms are
+such literals, or such conditionals, is one too, as maxon's merge of literals keeps their columns: a use builds again the arm
+that the condition took where the `let` ran (`let xs = [7] if k > 2 else [8, 9]` passes as an `Array with Integer`), and a
+closure's capture of it reads the `let` as it is. A use that needs an array, a map or a tuple of
 other integer types, an argument, a return, an assignment or a field, builds the literal again as that type, a new value,
 each column checked at compile time there: `let xs = [1, 2]` passes to a parameter of `Array with Count` and to one of
 `Array with Small`, and a number its type does not hold is maxon's `E3005`, "Value 200 is outside the range of 'Small'
