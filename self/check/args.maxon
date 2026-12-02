@@ -284,6 +284,8 @@ end 'refusesUnwritable'
 function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, value ast.NodeID, callee String, spec ast.ParamSpec, payload bool, mutates errs diag.ErrorList) returns bool
 	let t = ast.nodeType(c.typing, node: value)
 	if spec.has(ast.ParamFlag.byteBuffer) and fixedBytes(p, ms: ms, t: t) then return true
+	// An array of any element is held to being one by the built-in's check, in maxon's words.
+	if spec.has(ast.ParamFlag.anyArray) then return true
 	// A built-in's let parameter of an array that has a span entry takes a view of its element, which the lowering gives the
 	// span entry as a span (ast.lendsAsView, the other way round).
 	if spec.has(ast.ParamFlag.takesView) and spec.conv == ast.Convention.convLet and ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: spec.ty, want: t) then return true

@@ -98,10 +98,21 @@ end 'refuseRawMember'
 
 function refuseRawCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, ownerName String, name String, instead String, mutates errs diag.ErrorList) returns bool
 	if not refusesArgumentFirst(c, p: p, ms: ms, call: call, errs: errs) 'sound'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errRawSurfaceOutsideLibrary, msg: diag.rawCallOutsideLibrary("{ownerName}.{name}", owner: ownerName, instead: instead), errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errRawSurfaceOutsideLibrary, msg: diag.rawCallOutsideLibrary("{ownerName}.{name}", owner: ownerName, replacement: rawCallReplacement(instead)), errs: errs)
 	end 'sound'
 	return true
 end 'refuseRawCall'
+
+// noPublicReplacement is what a row of internal/builtingen that no program calls anything in place of names instead, which
+// is also maxon's end of its refusal.
+let noPublicReplacement = "it has no public replacement"
+
+// rawCallReplacement is how the refusal of a raw call ends, in maxon's words: what a program uses instead, or that nothing
+// replaces it.
+function rawCallReplacement(instead String) returns String
+	if instead == noPublicReplacement then return instead.clone()
+	return "use '{instead}'"
+end 'rawCallReplacement'
 
 // refusesArgumentFirst is whether an argument of a call that a module outside the library tiers makes of a raw door is refused
 // itself. Maxon types the arguments before it refuses the door, so a raw door in an argument, which stands earlier in the

@@ -119,7 +119,13 @@ type param struct {
 	// byteBuffer is a buffer of bytes that takes a `FixedArray with Byte` of any count as well as a `ByteArray`, which has
 	// the same box, written as the type "ByteBuffer": maxon's hardware crypto routines take either.
 	byteBuffer bool
+	// anyArray is an array of any element, written as the type "AnyArray", which the row's check refuses anything else for:
+	// maxon's __Builtins.hashArrayStorage, whose operand is any array.
+	anyArray bool
 }
+
+// anyArrayType is how a parameter of a row is written that takes an array of any element.
+const anyArrayType = "AnyArray"
 
 // byteBufferType is how a parameter of a row is written that takes a ByteArray or a FixedArray with Byte.
 const byteBufferType = "ByteBuffer"
@@ -159,7 +165,14 @@ func parseSignature(s string) param {
 	if byteBuffer && (labelled || mayOmitLabel) {
 		fail("parameter %q is a byte buffer and labelled", s)
 	}
-	return param{conv: conv, name: name, ty: parseType(ty), labelled: labelled, mayOmitLabel: mayOmitLabel, byteBuffer: byteBuffer}
+	anyArray := ty == anyArrayType
+	if anyArray {
+		ty = "Array with Byte"
+	}
+	if anyArray && (labelled || mayOmitLabel || conv != "let") {
+		fail("parameter %q takes any array, and is labelled or not let", s)
+	}
+	return param{conv: conv, name: name, ty: parseType(ty), labelled: labelled, mayOmitLabel: mayOmitLabel, byteBuffer: byteBuffer, anyArray: anyArray}
 }
 
 func isConvention(s string) bool {

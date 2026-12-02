@@ -321,6 +321,31 @@ function hashBytes(array Count, at Count, count Count, seed Count) returns Count
 	return hashTieredSpan(collectionPlace(array, index: at, elementBytes: byteBytes), count: count, seed: seed)
 end 'hashBytes'
 
+// hashWords is __Builtins.hashArrayStorage of an array that holds a word to an element: the fold of the bytes of all its
+// words under a seed, each word's least significant byte first, as the array holds them.
+function hashWords(array Count, seed Count) returns Count
+	let length = collectionLength(array)
+	if length == 0 then return hashTieredSpan(0, count: 0, seed: seed)
+	return hashTieredSpan(collectionPlace(array, index: 0, elementBytes: wordBytes), count: collectionBytes(length, elementBytes: wordBytes), seed: seed)
+end 'hashWords'
+
+// hashWidenedBytes is __Builtins.hashArrayStorage of an array of integers that no alias names and that holds one to a byte:
+// the fold of its bytes each widened to a word, as hashWords folds the array of words that holds the same values, since such
+// an element is maxon's int, which its array holds in eight bytes.
+function hashWidenedBytes(array Count, seed Count) returns Count
+	let length = collectionLength(array)
+	if length == 0 then return hashTieredSpan(0, count: 0, seed: seed)
+	let bytes = collectionBytes(length, elementBytes: wordBytes)
+	let words = alloc(bytes)
+	let source = collectionPlace(array, index: 0, elementBytes: byteBytes)
+	for i in 0 upto length 'each'
+		__Raw.storeWord(words, offset: collectionBytes(i, elementBytes: wordBytes), value: __Raw.loadByte(source, offset: i) as Count)
+	end 'each'
+	let folded = hashTieredSpan(words, count: bytes, seed: seed)
+	free(words)
+	return folded
+end 'hashWidenedBytes'
+
 // hashStringBytes is __Builtins.hashBytes of a string: the fold of the count bytes of the string from an index under a
 // seed. A string's bytes are where __Raw.stringBytes says, where an array's box points at its buffer, so it has its own
 // entry to the same fold. All the bytes of a String that holds them in its words are hashed as its words (hashShortFold).

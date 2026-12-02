@@ -374,6 +374,13 @@ function entryAsyncComplete(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws H
 	giveFlag(vm, x: x, b: finished)
 end 'entryAsyncComplete'
 
+// entryAsyncHandle gives `p.inner`, a promise's green thread, as the promise's object: never 0, one for each promise, and the
+// same wherever the promise moves, as the native promise's word is.
+function entryAsyncHandle(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	let o = try promiseArg(vm, f: f, x: x, what: "inner")
+	giveNum(vm, x: x, n: ir.wordOfBits(o))
+end 'entryAsyncHandle'
+
 // elementPromise is the promise an element of an array of them holds, or 0 where a take left the element empty.
 function elementPromise(vm Vm, data Count, i Count) returns Count
 	let p = vm.h.refOf(vm.h.elements[data][i])

@@ -12929,7 +12929,10 @@ function main() returns ExitCode
 	let p = try h.total() otherwise panic("a running service with room takes the send")
 	let named = p.inner > 0
 	print("names a thread {named}")
-	return (await p) as ExitCode
+	let result = try (await p) as ExitCode otherwise panic("out of range")
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)

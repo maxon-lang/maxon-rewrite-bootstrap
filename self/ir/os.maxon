@@ -300,6 +300,24 @@ function lowerReadStdin(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c 
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsReadStdin, kind: IrKind.kindManaged, args: argsOf1(args[0]))
 end 'lowerReadStdin'
 
+// lowerOsCommandLineArg is a fresh byte array of the program's argument at an index, empty past the last: maxon's
+// __Builtins.commandLineArg.
+function lowerOsCommandLineArg(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsCommandLineArg, kind: IrKind.kindManaged, args: argsOf1(args[0]))
+end 'lowerOsCommandLineArg'
+
+// lowerManagedIsNull is maxon's __Builtins.managedIsNull of a buffer: 0, since a buffer here is always one, where maxon's
+// producer may answer none.
+function lowerManagedIsNull(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return konst(l, value: 0 as Word)
+end 'lowerManagedIsNull'
+
+// lowerForceSegfault is maxon's __Builtins.forceSegfault(): the runtime's store through address 0, which does not return.
+function lowerForceSegfault(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	entryVoid(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtForceSegfault, args: RegList.create(0))
+	return konst(l, value: 0 as Word)
+end 'lowerForceSegfault'
+
 // lowerOsEnvironmentEntry is a fresh byte array of the environment's entry at an index: the box of an array of bytes, which a
 // __ManagedMemory of bytes is.
 function lowerOsEnvironmentEntry(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg

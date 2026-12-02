@@ -255,6 +255,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryAsyncComplete(vm, f: f, x: x)
 		return
 	end 'rtAsyncComplete'
+	if symbol == ir.Rt.rtAsyncHandle 'rtAsyncHandle'
+		try entryAsyncHandle(vm, f: f, x: x)
+		return
+	end 'rtAsyncHandle'
+	if symbol == ir.Rt.rtForceSegfault 'rtForceSegfault'
+		try entryForceSegfault(vm, f: f, x: x)
+		return
+	end 'rtForceSegfault'
 	if symbol == ir.Rt.rtSleep 'rtSleep'
 		entrySleep(vm, f: f, x: x)
 		return
@@ -343,6 +351,14 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryHashBytes(vm, f: f, x: x)
 		return
 	end 'rtHashBytes'
+	if symbol == ir.Rt.rtHashWords 'rtHashWords'
+		try entryHashWords(vm, f: f, x: x)
+		return
+	end 'rtHashWords'
+	if symbol == ir.Rt.rtHashWidenedBytes 'rtHashWidenedBytes'
+		try entryHashWidenedBytes(vm, f: f, x: x)
+		return
+	end 'rtHashWidenedBytes'
 	if symbol == ir.Rt.rtHashStringBytes 'rtHashStringBytes'
 		try entryHashStringBytes(vm, f: f, x: x)
 		return
@@ -843,6 +859,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryOsExitAtOnce(vm, f: f, x: x)
 		return
 	end 'rtOsExitAtOnce'
+	if symbol == ir.Rt.rtOsCommandLineArg 'rtOsCommandLineArg'
+		entryOsCommandLineArg(vm, f: f, x: x)
+		return
+	end 'rtOsCommandLineArg'
 	if symbol == ir.Rt.rtOsEnvironmentEntry 'rtOsEnvironmentEntry'
 		try entryOsEnvironmentEntry(vm, f: f, x: x)
 		return

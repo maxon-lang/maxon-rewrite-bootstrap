@@ -113,6 +113,9 @@ func (m *maxonBody) params(f fn, generic string) string {
 		if p.byteBuffer {
 			maker = "ofByteBuffer"
 		}
+		if p.anyArray {
+			maker = "ofAnyArray"
+		}
 		if takesView(f, i, p) {
 			maker = "viewable"
 			if p.byteBuffer {

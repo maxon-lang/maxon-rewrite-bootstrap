@@ -55,16 +55,16 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayMakeViewProven 'intrArrayMakeViewProven'
 		return lowerArrayMakeViewProven(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayMakeViewProven'
-	if op == ast.Intrinsic.intrArrayGrowFilled 'intrArrayGrowFilled'
-		return lowerArrayGrowFilled(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayGrowFilled'
-	if op == ast.Intrinsic.intrArrayRefill then return lowerArrayRefill(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayHashesAsStorage 'intrArrayHashesAsStorage'
 		return lowerArrayHashesAsStorage(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayHashesAsStorage'
 	if op == ast.Intrinsic.intrArrayStorageHash 'intrArrayStorageHash'
 		return lowerArrayStorageHash(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayStorageHash'
+	if op == ast.Intrinsic.intrArrayGrowFilled 'intrArrayGrowFilled'
+		return lowerArrayGrowFilled(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrArrayGrowFilled'
+	if op == ast.Intrinsic.intrArrayRefill then return lowerArrayRefill(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrArrayContains 'intrArrayContains'
 		return lowerArrayContains(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayContains'
@@ -673,6 +673,15 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrOsEnvironmentEntry 'intrOsEnvironmentEntry'
 		return lowerOsEnvironmentEntry(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrOsEnvironmentEntry'
+	if op == ast.Intrinsic.intrOsCommandLineArg 'intrOsCommandLineArg'
+		return lowerOsCommandLineArg(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrOsCommandLineArg'
+	if op == ast.Intrinsic.intrManagedIsNull 'intrManagedIsNull'
+		return lowerManagedIsNull(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrManagedIsNull'
+	if op == ast.Intrinsic.intrForceSegfault 'intrForceSegfault'
+		return lowerForceSegfault(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrForceSegfault'
 	if op == ast.Intrinsic.intrBuiltinsRunProcess 'intrBuiltinsRunProcess'
 		return lowerBuiltinsRunProcess(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrBuiltinsRunProcess'
@@ -872,6 +881,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrHashStringBytes 'intrHashStringBytes'
 		return lowerHashStringBytes(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrHashStringBytes'
+	if op == ast.Intrinsic.intrElementsHashAsStorage 'intrElementsHashAsStorage'
+		return lowerElementsHashAsStorage(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrElementsHashAsStorage'
+	if op == ast.Intrinsic.intrHashArrayStorage 'intrHashArrayStorage'
+		return lowerHashArrayStorage(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrHashArrayStorage'
 	if op == ast.Intrinsic.intrHashCharacter 'intrHashCharacter'
 		return lowerHashCharacter(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrHashCharacter'
@@ -1399,10 +1414,10 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayResize then return false
 	if op == ast.Intrinsic.intrArrayMakeView then return false
 	if op == ast.Intrinsic.intrArrayMakeViewProven then return false
-	if op == ast.Intrinsic.intrArrayGrowFilled then return false
-	if op == ast.Intrinsic.intrArrayRefill then return false
 	if op == ast.Intrinsic.intrArrayHashesAsStorage then return false
 	if op == ast.Intrinsic.intrArrayStorageHash then return false
+	if op == ast.Intrinsic.intrArrayGrowFilled then return false
+	if op == ast.Intrinsic.intrArrayRefill then return false
 	if op == ast.Intrinsic.intrArrayContains then return false
 	if op == ast.Intrinsic.intrArrayContainsSequence then return false
 	if op == ast.Intrinsic.intrArrayEquals then return false
@@ -1641,6 +1656,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrClockHttpDateInto then return false
 	if op == ast.Intrinsic.intrReadStdin then return false
 	if op == ast.Intrinsic.intrOsEnvironmentEntry then return false
+	if op == ast.Intrinsic.intrOsCommandLineArg then return false
+	if op == ast.Intrinsic.intrManagedIsNull then return false
+	if op == ast.Intrinsic.intrForceSegfault then return false
 	if op == ast.Intrinsic.intrBuiltinsRunProcess then return false
 	if op == ast.Intrinsic.intrProcessSetPriority then return false
 	if op == ast.Intrinsic.intrProcessPriority then return false
@@ -1726,6 +1744,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrHashWord then return false
 	if op == ast.Intrinsic.intrHashBytes then return false
 	if op == ast.Intrinsic.intrHashStringBytes then return false
+	if op == ast.Intrinsic.intrElementsHashAsStorage then return false
+	if op == ast.Intrinsic.intrHashArrayStorage then return false
 	if op == ast.Intrinsic.intrHashCharacter then return false
 	if op == ast.Intrinsic.intrReadBigEndian then return false
 	if op == ast.Intrinsic.intrReadLittleEndian then return false

@@ -1238,6 +1238,10 @@ function visitMemberExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	if kind == ast.MemberKind.memberSelfHandle 'selfHandle'
 		return entry(l, p: p, site: siteOf(l, p: p, node: e), symbol: Rt.rtServiceSelfHandle, kind: IrKind.kindScalar, args: RegList.create(0))
 	end 'selfHandle'
+	if kind == ast.MemberKind.memberPromiseInner 'promiseInner'
+		let promise = lowerRead(l, p: p, ms: ms, e: obj)
+		return entry(l, p: p, site: siteOf(l, p: p, node: e), symbol: Rt.rtAsyncHandle, kind: IrKind.kindScalar, args: argsOf1(promise))
+	end 'promiseInner'
 	if kind == ast.MemberKind.memberOwnerHandle 'ownerHandle'
 		let owner = lowerRead(l, p: p, ms: ms, e: obj)
 		return copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: owner, t: exprType(p, module: l.module, node: e))

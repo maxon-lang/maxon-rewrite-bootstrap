@@ -21,31 +21,74 @@ function lowerHashBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c 
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtHashBytes, kind: IrKind.kindScalar, args: argsOf4(args[0], b: args[1], c: args[2], d: args[3]))
 end 'lowerHashBytes'
 
+// lowerElementsHashAsStorage is whether the one type parameter of the type or extension of the function that a bound holds
+// to Hashable (ast.hashableParams, which the checker held to one) hashes as its storage in an array (ast.storageHashes),
+// which the instance being lowered knows: maxon's __Builtins.elementsHashAsStorage().
+function lowerElementsHashAsStorage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let params = ast.hashableParams(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: l.origin)
+	if params.count() != 1 then panic("lower: elementsHashAsStorage is called where no one type parameter is Hashable")
+	let elem = applyType(l, p: p, ms: ms, t: params[0])
+	if ast.storageHashes(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, elem: elem) then return konst(l, value: 1 as Word)
+	return konst(l, value: 0 as Word)
+end 'lowerElementsHashAsStorage'
+
+// lowerHashArrayStorage is the fold of the bytes of an array's storage under the process's seed, maxon's
+// __Builtins.hashArrayStorage(array).
+function lowerHashArrayStorage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let site = siteOf(l, p: p, node: c.node)
+	let a = arrayOf(l, p: p, ms: ms, site: site.clone(), t: exprType(p, module: l.module, node: c.ordered[0]))
+	let seed = entry(l, p: p, site: site, symbol: Rt.rtHashSeed, kind: IrKind.kindScalar, args: RegList.create(0))
+	return storageFold(l, p: p, ms: ms, c: c, a: a, storage: args[0], seed: seed)
+end 'lowerHashArrayStorage'
+
 // lowerArrayHashesAsStorage is whether the array hashes as the fold of the bytes of its storage (ast.storageHashes), which
-// its instance knows.
+// its instance knows: stdlib/core/Array.maxon's spelling of elementsHashAsStorage while the seed lacks it.
 function lowerArrayHashesAsStorage(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	if ast.storageHashes(ms.types, reads: p.types, b: p.builtins, elem: arrayElem(p, ms: ms, box: a)) 'storage'
-		return konst(l, value: 1 as Word)
-	end 'storage'
+	if ast.storageHashes(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, elem: arrayElem(p, ms: ms, box: a)) then return konst(l, value: 1 as Word)
 	return konst(l, value: 0 as Word)
 end 'lowerArrayHashesAsStorage'
 
-// lowerArrayStorageHash is the fold of the bytes of an array that hashes as its storage under a seed, the hashBytes of all
-// of them. Of any other array it is never reached, since the library asks hashesAsStorage first, and traps.
+// lowerArrayStorageHash is the fold of the bytes of an array that hashes as its storage under a seed: stdlib/core/Array.maxon's
+// spelling of hashArrayStorage while the seed lacks it.
 function lowerArrayStorageHash(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	if not ast.storageHashes(ms.types, reads: p.types, b: p.builtins, elem: arrayElem(p, ms: ms, box: a)) 'elements'
+	return storageFold(l, p: p, ms: ms, c: c, a: a, storage: recv, seed: args[0])
+end 'lowerArrayStorageHash'
+
+// storageFold is the fold of the bytes of the storage of an array that hashes as its storage under a seed: the bytes of an
+// array held one to a byte (rt.hash.bytes), or the words of one held a word to an element, each least significant first
+// (rt.hash.words). The library asks whether the array hashes so first, so an array of any other element never reaches it,
+// and traps.
+function storageFold(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, a ArrayBox, storage Reg, seed Reg) returns Reg
+	if not ast.storageHashes(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, elem: arrayElem(p, ms: ms, box: a)) 'elements'
 		seal(l, t: newTrap())
 		return konst(l, value: 0 as Word)
 	end 'elements'
-	let length = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
+	let site = siteOf(l, p: p, node: c.node)
+	match elementWay(p, ms: ms, box: a) 'way'
+		heldPacked then return bytesFold(l, p: p, ms: ms, site: site, a: a, storage: storage, seed: seed)
+		heldWord then return entry(l, p: p, site: site, symbol: Rt.rtHashWords, kind: IrKind.kindScalar, args: argsOf2(storage, b: seed))
+		heldInline(_) then break
+		heldString then break
+		heldBox then break
+		heldAddress(_) then break
+	end 'way'
+	panic("lower: an array that hashes as its storage holds its elements in neither bytes nor words")
+end 'storageFold'
+
+// bytesFold is the fold of all the bytes of an array held one to a byte under a seed. An element of an integer type that no
+// alias names, as a bare literal's, is maxon's int, which its array holds in eight bytes: its bytes are folded each widened to
+// a word (rt.hash.widenedBytes), so that `[10, 20, 30]` hashes as the array of int(i64.min to i64.max) of the same values.
+function bytesFold(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, site diag.Site, a ArrayBox, storage Reg, seed Reg) returns Reg
+	let elem = arrayElem(p, ms: ms, box: a)
+	if ast.typeKind(ms.types, reads: p.types, t: elem) == ast.TypeKind.intRange and ast.typeEntry(ms.types, reads: p.types, t: elem).name.isEmpty() 'anonymous'
+		return entry(l, p: p, site: site, symbol: Rt.rtHashWidenedBytes, kind: IrKind.kindScalar, args: argsOf2(storage, b: seed))
+	end 'anonymous'
 	let from = konst(l, value: 0 as Word)
-	for seed in args 'seed'
-		return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtHashBytes, kind: IrKind.kindScalar, args: argsOf4(recv, b: from, c: length, d: seed))
-	end 'seed'
-	panic("lower: an array's storageHash is given no seed")
-end 'lowerArrayStorageHash'
+	let length = arrayLength(l, p: p, ms: ms, box: a, arr: storage)
+	return entry(l, p: p, site: site, symbol: Rt.rtHashBytes, kind: IrKind.kindScalar, args: argsOf4(storage, b: from, c: length, d: seed))
+end 'bytesFold'
 
 function lowerHashStringBytes(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtHashStringBytes, kind: IrKind.kindScalar, args: argsOf4(args[0], b: args[1], c: args[2], d: args[3]))

@@ -2038,8 +2038,37 @@ function checkStderr(test SpecTest, text String, target ast.Target, actual Strin
 	if block.isSome() 'pinned'
 		wanted = trimSpace(withoutBacktrace(replaceText(block.unwrap(), needle: "{test.name}{fragmentExtension}:", replacement: "{fragmentToken}:"))).clone()
 	end 'pinned'
-	return compareStream(stderrFence, wanted: wanted, actual: actual)
+	return compareStream(stderrFence, wanted: wanted, actual: withoutFaultAddress(actual))
 end 'checkStderr'
+
+// faultAddressMarker starts the tail of the panic line of a fault, ` at rip=0x...`, which names the faulting instruction and
+// so differs from run to run.
+let faultAddressMarker = " at rip=0x"
+
+// withoutFaultAddress is text with the tail of each fault's panic line left out, from faultAddressMarker to the end of its
+// line, as maxon's runner leaves it out (SpecTestRunner.stripFaultRipSuffix): a block states what stands before it.
+function withoutFaultAddress(text String) returns String
+	var out = ByteArray.create(0)
+	var at = 0 as Count
+	let n = text.byteLength()
+	while at < n 'lines'
+		var lineEnd = at
+		while lineEnd < n and text.byteAt(lineEnd) != newlineByte 'scan'
+			lineEnd = offsetBy(lineEnd, by: 1)
+		end 'scan'
+		var cut = lineEnd
+		for i in at upto lineEnd 'marker'
+			if matchesAt(text, at: i, needle: faultAddressMarker) 'found'
+				cut = i
+				break 'marker'
+			end 'found'
+		end 'marker'
+		out.append(text.sliceBytes(at, endPos: cut).toByteArray())
+		if lineEnd < n then out.push(newlineByte)
+		at = minCount(offsetBy(lineEnd, by: 1), b: n)
+	end 'lines'
+	return String.from(out)
+end 'withoutFaultAddress'
 
 // withoutBacktrace is text without the lines of a backtrace: a `Stack trace:` line and the `  in` lines after it.
 function withoutBacktrace(text String) returns String

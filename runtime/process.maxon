@@ -1362,3 +1362,9 @@ end 'foundReport'
 		return bytes
 	end 'osProcessNamespace'
 #endif
+
+// forceSegfault is maxon's __Builtins.forceSegfault(): a store through address 0, which the fault handler turns into maxon's
+// panic line, `nil pointer or invalid memory access`, a backtrace and exit 1.
+function forceSegfault()
+	__Raw.storeWord(0, offset: 0, value: 0)
+end 'forceSegfault'

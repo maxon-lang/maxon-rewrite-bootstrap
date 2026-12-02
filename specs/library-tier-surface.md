@@ -204,7 +204,7 @@ function main() returns ExitCode
 	let p = async work()
 	let handle = p.inner
 	print("{handle > 0}\n")
-	return (await p) as ExitCode
+	return try (await p) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```stdout

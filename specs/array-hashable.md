@@ -1424,6 +1424,7 @@ signed zeros: true true
 ```
 
 <!-- test: error.elements-hash-as-storage-needs-a-hashable-constraint -->
+<!-- positions: moved -->
 <!-- tier: stdlib -->
 `__Builtins.elementsHashAsStorage()` reads the witness table of the enclosing type's `where … is Hashable`
 constraint, so a type that carries none is refused at the call.
@@ -1431,8 +1432,8 @@ constraint, so a type that carries none is refused at the call.
 type Box uses Element
 	var item as Element
 
-	static function create(item Element) returns Self
-		return Self{item: item}
+	static function create(item Element) returns Self where Element implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
 	function storageHashed() returns bool
@@ -1459,8 +1460,8 @@ type Pair uses First, Second where First implements Hashable, Second implements 
 	var first as First
 	var second as Second
 
-	static function create(first First, second Second) returns Self
-		return Self{first: first, second: second}
+	static function create(first First, second Second) returns Self where First implements Copyable, Second implements Copyable
+		return Self{first: first.clone(), second: second.clone()}
 	end 'create'
 
 	function storageHashed() returns bool

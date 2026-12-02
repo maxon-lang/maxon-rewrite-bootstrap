@@ -222,8 +222,8 @@ function main() returns ExitCode
 	var arr = IntPromiseArray.create(0)
 	arr.push(async makeValue())
 	arr.push(async makeValue())
-	let first = try arr.get(0) otherwise panic("both promises were just pushed")
-	let second = try arr.get(1) otherwise panic("both promises were just pushed")
+	let first = arr.get(0)
+	let second = arr.get(1)
 	var score = 0 as Count
 	if first.inner != 0 and second.inner != 0 'bothAreRealHandles'
 		score = score + 1
@@ -233,12 +233,12 @@ function main() returns ExitCode
 	end 'twoDistinctThreads'
 	var sum = 0 as Integer
 	for p in arr.drain() 'each'
-		sum = sum + await p
+		sum = try sum + await p otherwise panic("out of range")
 	end 'each'
 	if sum == 84 'bothRan'
-		score = score + 4
+		score = try score + 4 otherwise panic("out of range")
 	end 'bothRan'
-	return score as ExitCode
+	return try score as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

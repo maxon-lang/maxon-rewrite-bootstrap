@@ -238,7 +238,9 @@ export typealias CaseInfoList = Array with CaseInfo
 // - refused: an error refused the parameter's type, which ty then lacks, so an argument for it is checked against nothing
 //   and a call keeps only the errors that do not depend on it;
 // - lazy: a call passes the argument as an expression of its own that runs where the callee reads the parameter, so the
-//   function is expanded at every call (README, "Lazy parameters").
+//   function is expanded at every call (README, "Lazy parameters");
+// - anyArray: a built-in's let parameter takes an array of any element, and its check (Checked) refuses anything else, as
+//   maxon's __Builtins.hashArrayStorage takes any array.
 export enum ParamFlag
 	labelled
 	mayOmitLabel
@@ -248,13 +250,14 @@ export enum ParamFlag
 	takesSelf
 	refused
 	lazy
+	anyArray
 end 'ParamFlag'
 
 export typealias ParamFlags = bits(64)
 
 let noParamFlags = 0 as ParamFlags
 
-let allParamFlags = 255 as ParamFlags
+let allParamFlags = 511 as ParamFlags
 
 // paramFlag is the bit of the flag in ParamSpec.flags.
 function paramFlag(flag ParamFlag) returns ParamFlags
@@ -301,6 +304,10 @@ export type ParamSpec
 	export static function ofByteBufferView(consumes name String, ty TypeID, conv Convention) returns ParamSpec
 		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: paramFlag(ParamFlag.byteBuffer) or paramFlag(ParamFlag.takesView), brand: noBrand}
 	end 'ofByteBufferView'
+
+	export static function ofAnyArray(consumes name String, ty TypeID, conv Convention) returns ParamSpec
+		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: paramFlag(ParamFlag.anyArray), brand: noBrand}
+	end 'ofAnyArray'
 
 	export static function viewable(consumes name String, ty TypeID, conv Convention) returns ParamSpec
 		return ParamSpec{name: name, ty: ty, conv: conv, defaultExpr: 0 as NodeID, callerLocation: CallerLocation.none, defaultCase: 0, flags: paramFlag(ParamFlag.takesView), brand: noBrand}
@@ -2813,11 +2820,73 @@ export function runsBuiltin(p Project, ms ModuleState, t TypeID, fid FuncID) ret
 end 'runsBuiltin'
 
 // storageHashes is whether an array of elements of type elem hashes as the fold of the bytes of its storage, maxon's
-// elementsHashAsStorage: an array of integers that holds each in one byte (packsByte), whose elements are equal exactly
-// where their bytes are, Array with Byte among them. Any other array folds the hash of each element in turn.
-export function storageHashes(tt TypeSlot, reads TypeTable, b Builtins, elem TypeID) returns bool
-	return typeKind(tt, reads: reads, t: elem) == TypeKind.intRange and packsByte(tt, reads: reads, b: b, elem: elem)
+// elementsHashAsStorage (conformerHashesAsStorage): an array of integers of any width, Array with Byte among them, or of a
+// payload-free enum whose hash() and equals(other) are the ones the checker gives it (check/enums.maxon), whose elements are
+// equal exactly where the bytes or the word the array holds each in are. Any other array folds the hash of each element in
+// turn.
+export function storageHashes(tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, elem TypeID) returns bool
+	let kind = typeKind(tt, reads: reads, t: elem)
+	if kind == TypeKind.intRange then return true
+	if kind != TypeKind.enumTy then return false
+	let origin = originOf(tt, reads: reads, t: elem)
+	return keyMethodGiven(tt, reads: reads, ft: ft, funcReads: funcReads, enumTy: origin, name: "hash", given: Intrinsic.intrEnumHash) and keyMethodGiven(tt, reads: reads, ft: ft, funcReads: funcReads, enumTy: origin, name: "equals", given: Intrinsic.intrEnumEquals)
 end 'storageHashes'
+
+// keyMethodGiven is whether the enum's method of that name is none or the one the checker gives every payload-free enum,
+// which lowers to given, rather than one the enum declares.
+function keyMethodGiven(tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, enumTy TypeID, name String, given Intrinsic) returns bool
+	match consumes typeEntry(tt, reads: reads, t: enumTy).findMethod(name) 'method'
+		some(f) then return funcEntry(ft, funcReads: funcReads, f: f).intrinsic == given
+		none then return true
+	end 'method'
+	return true
+end 'keyMethodGiven'
+
+// hashableParams are the type parameters of the type or extension that the function f belongs to which a bound holds to
+// Hashable or to an interface that extends it, each once: maxon's __Builtins.elementsHashAsStorage() reads the one of them,
+// and is refused where there is none or more than one (check.checkElementsHashAsStorageArgs).
+export function hashableParams(tt TypeSlot, reads TypeTable, ft FuncSlot, funcReads FuncTable, f FuncID) returns TypeIDList
+	var out = TypeIDList.create(0)
+	if f == noFunc then return out
+	let owner = funcEntry(ft, funcReads: funcReads, f: f).ownerTy
+	if owner != noType 'owner'
+		let params = cloneTypeArgs(typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: owner)).typeParams)
+		for param in params 'each'
+			if paramBoundHashable(tt, reads: reads, param: param) and not out.contains(param) then out.push(param)
+		end 'each'
+	end 'owner'
+	let bounds = funcEntry(ft, funcReads: funcReads, f: f).bounds.clone()
+	for bound in bounds 'bounds'
+		if funcEntry(ft, funcReads: funcReads, f: f).generics.contains(bound.paramTy) then continue 'bounds'
+		if namesHashable(tt, reads: reads, iface: bound.ifaceTy) and not out.contains(bound.paramTy) then out.push(bound.paramTy)
+	end 'bounds'
+	return out
+end 'hashableParams'
+
+// paramBoundHashable is whether the declaration of the type parameter bounds it by Hashable or an interface that extends it.
+function paramBoundHashable(tt TypeSlot, reads TypeTable, param TypeID) returns bool
+	if namesHashable(tt, reads: reads, iface: typeEntry(tt, reads: reads, t: param).boundIface) then return true
+	let bounds = typeEntry(tt, reads: reads, t: param).bounds.clone()
+	for bound in bounds 'each'
+		if namesHashable(tt, reads: reads, iface: bound.ifaceTy) then return true
+	end 'each'
+	return false
+end 'paramBoundHashable'
+
+// hashableName is the name of the library's interface of a key's hash.
+let hashableName = "Hashable"
+
+// namesHashable is whether the interface is Hashable or extends it, directly or through the interfaces it extends.
+function namesHashable(tt TypeSlot, reads TypeTable, iface TypeID) returns bool
+	if iface == noType then return false
+	let origin = typeEntry(tt, reads: reads, t: iface).effectiveOrigin()
+	if typeEntry(tt, reads: reads, t: origin).name == hashableName then return true
+	let extended = cloneTypeArgs(typeEntry(tt, reads: reads, t: origin).conforms)
+	for parent in extended 'each'
+		if parent != iface and namesHashable(tt, reads: reads, iface: parent) then return true
+	end 'each'
+	return false
+end 'namesHashable'
 
 // byteEnumCases is the most cases an enum whose values a byte holds has: ordinals 0 to 255.
 let byteEnumCases = 256 as Count

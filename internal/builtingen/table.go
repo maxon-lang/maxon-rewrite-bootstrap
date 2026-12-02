@@ -722,6 +722,10 @@ type function struct {
 	Whole []int
 }
 
+// noPublicReplacement is the Instead of a static function of a record whose calls are raw that no program calls anything in
+// place of, which E3185 says in maxon's words (check.rawCallReplacement).
+const noPublicReplacement = "it has no public replacement"
+
 // spansInline is the Spans of a row whose lowering reads a view argument in line, with no entry of its own.
 const spansInline = "inline"
 
@@ -1094,13 +1098,14 @@ var tableFunctions = []function{
 	// the array; it copies nothing, so it has no Copyable bound, where maxon's slice copies: toArray() is the copy.
 	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Throws: "ArrayError", Intrinsic: "ArrayMakeView", Requires: requiresRange, Proven: "ArrayMakeViewProven"},
 	{Owner: "Array", Name: "slice", Params: []string{"start ElementIndex", "endIndex ElementIndex"}, Result: "ArrayView with Element", Intrinsic: "ArrayMakeViewProven", Field: "ArrayMakeViewProven", Requires: requiresRange},
-	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
-	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
-	// hashesAsStorage and storageHash are maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self),
-	// which the converter (convert/) wrote as them while Array.maxon was converted, and which stdlib/core/Array.maxon calls now: whether the
-	// array hashes as the fold of the bytes of its storage (ast.storageHashes), and that fold under a seed, the library's alone.
+	// hashesAsStorage and storageHash are what stdlib/core/Array.maxon's hash() is written on while the seed, which compiles
+	// the library's core with self/, lacks maxon's __Builtins.elementsHashAsStorage() and __Builtins.hashArrayStorage(self), which
+	// do the same (below): whether the array hashes as the fold of the bytes of its storage (ast.storageHashes), and that fold
+	// under a seed, the library's alone.
 	{Owner: "Array", Name: "hashesAsStorage", Result: "Bool", Intrinsic: "ArrayHashesAsStorage", Raw: &rawSurface{What: "an array is asked whether it hashes as its storage", Instead: "use 'hash()'"}},
 	{Owner: "Array", Name: "storageHash", Params: []string{"seed HashDigest"}, Result: "HashDigest", Intrinsic: "ArrayStorageHash", Raw: &rawSurface{What: "the storage of an array is hashed", Instead: "use 'hash()'"}},
+	{Owner: "Array", Name: "growFilled", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayGrowFilled"},
+	{Owner: "Array", Name: "refill", Self: "mutates", Params: []string{"newLength ElementIndex", "consumes value Element"}, Bounds: []string{"Element Copyable"}, Intrinsic: "ArrayRefill"},
 	// contains, containsSequence and equals are maxon's for an element that is Equatable; the checker holds them to the
 	// elements this compiler compares itself (checkElementsComparable), and the library's equalsByElements is an array's
 	// equals of any other element (ast.runsBuiltin).
@@ -1583,6 +1588,15 @@ var tableFunctions = []function{
 	// reports them, in a fresh buffer of bytes: empty past the last entry, and one NUL byte where the system handed over no
 	// environment, neither of which an entry can be.
 	{Owner: "Builtins", Name: "osEnvironmentEntry", Static: true, Params: []string{"_ ElementIndex"}, Result: "ManagedMemory with Byte", Intrinsic: "OsEnvironmentEntry", Instead: "Process.currentEnvironmentEntries()"},
+	// commandLineArg is maxon's: the program's argument at an index, the program's own name first, in a fresh buffer of bytes,
+	// empty past the last, which the library's String.init reads.
+	{Owner: "Builtins", Name: "commandLineArg", Static: true, Params: []string{"_ ElementIndex"}, Result: "ManagedMemory with Byte", Intrinsic: "OsCommandLineArg", Instead: "CommandLine.args()"},
+	// managedIsNull is maxon's test of a buffer that a producer may answer with no record: 1 for none, 0 for a buffer. Every
+	// producer here answers a buffer, empty where maxon's answers none, so it is 0.
+	{Owner: "Builtins", Name: "managedIsNull", Static: true, Params: []string{"_ ManagedMemory with Byte"}, Result: "FullRangeInt", Intrinsic: "ManagedIsNull", Instead: "Subprocess"},
+	// forceSegfault is maxon's deliberate fault, a store through address 0 in the runtime (rt.forceSegfault), which the fault
+	// handler turns into maxon's panic line and exit 1; the interpreter stops the program with the same line.
+	{Owner: "Builtins", Name: "forceSegfault", Static: true, Intrinsic: "ForceSegfault", Instead: noPublicReplacement},
 	// The floors of maxon's Process.isAlive, namespace and endDescendants, and of its executablePath, which the library's
 	// stdlib/system/process writes over them. processIsAlive takes the id as a word of no sign, where maxon's takes a signed one: a Pid
 	// goes into it whole, and an id past what a host hands out answers false either way. processNamespace and executablePath give a
@@ -1748,6 +1762,14 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "hashBytes", Static: true, Params: []string{"_ ByteBuffer", "_ ElementIndex", "_ ElementIndex", "_ HashDigest"}, Result: "HashDigest", Intrinsic: "HashBytes", Instead: "a Hasher's combineBytes(bytes)"},
 	// hashBytes of a String, whose box holds its bytes inline: the call of hashBytes whose first argument is a String.
 	{Owner: "Builtins", Name: "hashBytes", Static: true, Params: []string{"_ String", "_ ElementIndex", "_ ElementIndex", "_ HashDigest"}, Result: "HashDigest", Intrinsic: "HashStringBytes", Field: "HashStringBytes", Instead: "a Hasher's combineBytes(bytes)"},
+	// elementsHashAsStorage and hashArrayStorage are maxon's, what stdlib/core/Array.maxon's hash() is written on: whether the
+	// one type parameter of the enclosing type or extension that a bound holds to Hashable hashes as the bytes of its storage in
+	// an array (ast.storageHashes), which the checker finds (checkElementsHashAsStorageArgs, E2015 where there is none or more
+	// than one) and the instance being lowered answers; and the fold of the bytes of an array's storage under the process's seed,
+	// which takes an array of any element (AnyArray, E3005 for anything else), a HashDigest whose HashValue the library takes,
+	// since HashValue is the library's own typealias.
+	{Owner: "Builtins", Name: "elementsHashAsStorage", Static: true, Result: "Bool", Intrinsic: "ElementsHashAsStorage", Instead: noPublicReplacement, Checked: true},
+	{Owner: "Builtins", Name: "hashArrayStorage", Static: true, Params: []string{"_ AnyArray"}, Result: "HashDigest", Intrinsic: "HashArrayStorage", Instead: noPublicReplacement, Checked: true},
 	// hashCharacter is the fold of a Character's bytes under a seed, which the library's Character.hash is: minimaxon's, as a
 	// Character here holds its bytes in its words where maxon's hashBytes reads its buffer.
 	{Owner: "Builtins", Name: "hashCharacter", Static: true, Params: []string{"_ Character", "_ HashDigest"}, Result: "HashDigest", Intrinsic: "HashCharacter", Instead: "the character's hash()"},
@@ -2030,6 +2052,8 @@ var entries = []entry{
 	{"AsyncCancel", "rt.async.cancel", "Source", roleCall, "(promise): marks the coroutine of a promise cancelled, which ends the sleep it is in at once, before the cancel awaits it", arraysChange},
 	{"AsyncAwaitAny", "rt.async.awaitAny", "Source", roleCall, "(array) -> index: waits until a promise of an array of them has finished, a slot that holds none skipped, and gives the index of the first that has", arraysChange},
 	{"AsyncComplete", "rt.async.complete", "Source", roleCall, "(promise) -> bool: whether the coroutine or the reply of a promise has finished", arraysChange},
+	{"AsyncHandle", "rt.async.handle", "Source", roleCall, "(promise) -> Count: the promise's green thread, its own word, never 0, which a library-tier read of `.inner` gives", arraysRead},
+	{"ForceSegfault", "rt.forceSegfault", "Source", roleCall, "(): a store through address 0, maxon's deliberate fault, which the fault handler reports and ends the process with", arraysRead},
 	{"Sleep", "rt.sleep", "Source", roleCall, "(milliseconds): parks the running green thread for at least that long", arraysChange},
 	{"Yield", "rt.yield", "Source", roleCall, "(): lets the members of the strand that wait, else the runnable green threads, run first", arraysChange},
 	{"ParallelRun", "rt.parallelRun", "Source", roleCall, "(chunk code, environment, count, drop code, part area) -> 0 or the error's word of the lowest index that failed: a parallel loop's fork-join, which runs the chunk code over the indices below the count, in the caller's part area alone where one chunk is all there is", arraysChange},
@@ -2052,6 +2076,8 @@ var entries = []entry{
 	{"RandomFill", "rt.random.fill", "Source", roleCall, "(ByteArray) -> 0: overwrites every byte of the array with the system's entropy", arraysChange},
 	{"HashWord", "rt.hash.word", "Source", roleCall, "(word, seed) -> the fold of the word's 8 bytes under the seed", arraysRead},
 	{"HashBytes", "rt.hash.bytes", "Source", roleCall, "(ByteArray, at, count, seed) -> the fold of the count bytes from at under the seed; a span past the end panics", arraysRead},
+	{"HashWords", "rt.hash.words", "Source", roleCall, "(Array of words, seed) -> the fold of the bytes of all the array's words, each least significant first, under the seed", arraysRead},
+	{"HashWidenedBytes", "rt.hash.widenedBytes", "Source", roleCall, "(ByteArray, seed) -> the fold of the array's bytes each widened to a word, least significant byte first, under the seed: the hash of the array of words that holds the same values", arraysRead},
 	{"HashStringBytes", "rt.hash.string", "Source", roleCall, "(String, at, count, seed) -> the fold of the count bytes of the string from at under the seed; a span past the end panics", arraysRead},
 	{"CpuHasAes", "rt.aes.cpuHas", "Source", roleCall, "() -> bool: whether the processor has the AES instructions and the carry-less product, which the first ask probes", arraysChange},
 	{"AesExpandKey", "rt.aes.expandKey", "Source", roleCall, "(schedule ByteArray, key ByteArray): the encryption and then the decryption round keys of a 16-, 24- or 32-byte key", arraysChange},
@@ -2186,6 +2212,7 @@ var entries = []entry{
 	{"OsProcessId", "rt.os.processId", "Os", roleCall, "() -> Count: the id of the running process", arraysChange},
 	{"OsSetExitCode", "rt.os.setExitCode", "Os", roleCall, "(code): the code the process ends with when main returns, in place of main's", arraysChange},
 	{"OsExitAtOnce", "rt.os.exitAtOnce", "Os", roleCall, "(code): ends the process with the code at once, freeing nothing", arraysChange},
+	{"OsCommandLineArg", "rt.os.commandLineArg", "Os", roleCall, "(index) -> ByteArray: the program's argument at the index, its own name first; empty past the last", arraysChange},
 	{"OsEnvironmentEntry", "rt.os.environmentEntry", "Os", roleCall, "(index) -> ByteArray: the NAME=VALUE entry of the process's environment at the index, in the order the system reports them; empty past the last entry, and one NUL byte where the system handed over no environment", arraysChange},
 	{"OsEnterBackgroundPriority", "rt.os.enterBackgroundPriority", "Os", roleCall, "() -> Count: puts the process at background priority (Windows' below-normal class, a POSIX nice of 10) and answers the priority the system reports afterwards", arraysChange},
 	{"OsEndChildrenWithProcess", "rt.os.endChildrenWithProcess", "Os", roleCall, "() -> bool: puts the process in a job that ends every process in it when the process ends, on Windows, and says whether it took; false elsewhere", arraysChange},
@@ -2422,6 +2449,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"AsyncCancel", "asyncCancel(promise Count)"},
 	{"AsyncAwaitAny", "asyncAwaitAny(array Count) Count"},
 	{"AsyncComplete", "asyncComplete(promise Count) Bool"},
+	{"AsyncHandle", "asyncHandle(promise Count) Count"},
+	{"ForceSegfault", "forceSegfault()"},
 	{"Sleep", "sleepMs(milliseconds Count)"},
 	{"Yield", "schedYield()"},
 	{"ParallelRun", "parallelRun(chunk Count, env Count, count Count, drop Count, part Count) Count"},
@@ -2444,6 +2473,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"RandomFill", "randomFill(array Count) Count"},
 	{"HashWord", "hashWord(word Count, seed Count) Count"},
 	{"HashBytes", "hashBytes(array Count, at Count, count Count, seed Count) Count"},
+	{"HashWords", "hashWords(array Count, seed Count) Count"},
+	{"HashWidenedBytes", "hashWidenedBytes(array Count, seed Count) Count"},
 	{"HashStringBytes", "hashStringBytes(text String, at Count, count Count, seed Count) Count"},
 	{"CpuHasAes", "cpuHasAes() Bool"},
 	{"AesExpandKey", "aesExpandKey(schedule Count, key Count)"},
@@ -2569,6 +2600,7 @@ var runtimeFunctions = []runtimeFunction{
 	{"OsProcessId", "osProcessId() Count"},
 	{"OsSetExitCode", "osSetExitCode(code Count)"},
 	{"OsExitAtOnce", "osExitAtOnce(code Count)"},
+	{"OsCommandLineArg", "osCommandLineArg(index Count) Count"},
 	{"OsEnvironmentEntry", "osEnvironmentEntry(index Count) Count"},
 	{"OsEnterBackgroundPriority", "osEnterBackgroundPriority() Count"},
 	{"OsEndChildrenWithProcess", "osEndChildrenWithProcess() Bool"},

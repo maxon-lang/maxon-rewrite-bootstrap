@@ -65,6 +65,8 @@ export enum MemberKind
 	// memberOwnerHandle is `o.handle` of an owner of a service: a new handle of the service, a fresh value, which the owner
 	// only lends.
 	memberOwnerHandle
+	// memberPromiseInner is `p.inner` of a promise in the library tiers: its green thread's handle, a Count, read in place.
+	memberPromiseInner
 end 'MemberKind'
 
 // memberOfType is whether a member is read from a type that the expression names, never from a value, so there is no

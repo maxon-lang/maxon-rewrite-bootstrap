@@ -744,6 +744,23 @@ function entryOsReadStdin(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveRef(vm, x: x, o: made)
 end 'entryOsReadStdin'
 
+// entryOsCommandLineArg gives a new byte array of the program's argument at an index, empty past the last, from the
+// arguments the interpreted program was given.
+function entryOsCommandLineArg(mutates vm Vm, f ir.IrFunction, x ir.Instr)
+	let index = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 0))
+	let args = CommandLine.args()
+	var bytes = ByteArray.create(0)
+	if index < args.count() then bytes = args[index].toByteArray()
+	let made = newBytes(vm, buf: bytes)
+	giveRef(vm, x: x, o: made)
+end 'entryOsCommandLineArg'
+
+// entryForceSegfault stops the program with the line the native fault handler writes for a store through address 0, and its
+// exit code.
+function entryForceSegfault(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw trap(vm, message: "nil pointer or invalid memory access")
+end 'entryForceSegfault'
+
 // entryOsEnvironmentEntry halts: the compiler has no way to walk its own environment that its seed compiles, so a program that
 // reads the environment's entries says `// native-only`.
 function entryOsEnvironmentEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt

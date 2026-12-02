@@ -309,3 +309,25 @@ function firstWordOf(ms ast.ModuleState, node ast.NodeID) returns String
 	if past == start and start < ms.tree().text.byteLength() then past = start + 1
 	return ms.tree().text.sliceBytes(start, endPos: past).clone()
 end 'firstWordOf'
+
+// checkElementsHashAsStorageArgs holds __Builtins.elementsHashAsStorage() to the one type parameter of the enclosing type or
+// extension that a bound holds to Hashable or an interface that extends it (ast.hashableParams), which the instance being
+// lowered answers for, refusing a function that has none or several, in maxon's words.
+function checkElementsHashAsStorageArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	var bounded = c.boundedFn
+	if bounded == ast.noFunc then bounded = c.fn
+	let params = ast.hashableParams(ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: bounded)
+	if params.count() == 0 'none'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: "Unsupported: '__Builtins.elementsHashAsStorage' reads the witness table of the enclosing type's `where … is Hashable` constraint, and the function calling it carries none — call it from an instance method of a type or extension constrained to a Hashable element", errs: errs)
+	end 'none' else if params.count() > 1 'several'
+		failAt(c, p: p, ms: ms, node: call, code: diag.errUnsupportedFeature, msg: "Unsupported: '__Builtins.elementsHashAsStorage' takes no type parameter, so it reads the one `where … is Hashable` constraint the enclosing type or extension carries, and the function calling it carries several — call it from a type or extension constrained to exactly one Hashable type parameter", errs: errs)
+	end 'several'
+end 'checkElementsHashAsStorageArgs'
+
+// checkHashArrayStorageArgs refuses an operand of __Builtins.hashArrayStorage that is not an array, in maxon's words: the
+// parameter takes an array of any element (ast.ParamFlag.anyArray).
+function checkHashArrayStorageArgs(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, ordered ast.NodeIDList, mutates errs diag.ErrorList)
+	let t = ast.contentType(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: ordered[0]))
+	if t == ast.noType or typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.builtinArray) then return
+	failAt(c, p: p, ms: ms, node: call, code: diag.errTypeMismatch, msg: "'__Builtins.hashArrayStorage' requires an array, but its argument is {castTargetWord(p, ms: ms, t: t)}", errs: errs)
+end 'checkHashArrayStorageArgs'

@@ -166,6 +166,11 @@ function asyncComplete(promise Count) returns bool
 	return __Raw.atomicAdd(promise, offset: greenWaiterOffset, value: 0) == greenFinished
 end 'asyncComplete'
 
+// asyncHandle is maxon's `p.inner`: the promise's green thread, which the promise's word is.
+function asyncHandle(promise Count) returns Count
+	return promise
+end 'asyncHandle'
+
 // isCancelled is whether the running green thread is a coroutine whose promise was cancelled.
 function isCancelled(g Count) returns bool
 	return __Raw.loadAcquire(g, offset: greenCancelOffset) == cancelled
