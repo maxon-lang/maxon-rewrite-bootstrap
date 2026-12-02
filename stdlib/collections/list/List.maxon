@@ -6,10 +6,11 @@
 // element is taken out in order and pushed after the last slot, so the first half is empty and the elements follow it.
 // Growth, insertion and removal only move elements, so a List holds an element of any type, one with a destructor too;
 // get lends an element in place, which is why a place get lends does not outlive a change of the list.
-public type List uses T implements core.InitableFromArrayLiteral with T, core.Iterable with (T, ListIterator)
-	public typealias ListIter = ListIterator with T
-	export typealias Elements = __SlotArray with T
-	export typealias Literal = Array with T
+public type List uses Element implements core.InitableFromArrayLiteral with Element, core.Iterable with (Element, ListIterator)
+	public typealias ListIter = ListIterator with Element
+	public typealias ElementArray = Array with Element
+	export typealias Elements = __SlotArray with Element
+	export typealias Literal = Array with Element
 	var slots as Elements
 	var head as Count
 	var live as Count
@@ -36,26 +37,26 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	end 'isEmpty'
 
 	/// Lends the first element, to read or to change; fails with ArrayError.indexOutOfBounds on an empty list.
-	public function first() returns borrowed T throws ArrayError
+	public function first() returns borrowed Element throws ArrayError
 		if live == 0 then throw ArrayError.indexOutOfBounds
 		return slots.lendSlot(head)
 	end 'first'
 
 	/// Lends the last element, to read or to change; fails with ArrayError.indexOutOfBounds on an empty list.
-	public function last() returns borrowed T throws ArrayError
+	public function last() returns borrowed Element throws ArrayError
 		if live == 0 then throw ArrayError.indexOutOfBounds
 		return slots.lendSlot(slotOf(pred(live)))
 	end 'last'
 
 	/// Lends the element at an index, counted from the front, to read or to change; fails with ArrayError.indexOutOfBounds
 	/// past the last.
-	public function get(index ElementIndex) returns borrowed T throws ArrayError
+	public function get(index ElementIndex) returns borrowed Element throws ArrayError
 		if index >= live then throw ArrayError.indexOutOfBounds
 		return slots.lendSlot(slotOf(index as Count))
 	end 'get'
 
 	/// Adds an element at the front. O(1), amortised.
-	public function prepend(mutates self, consumes value T)
+	public function prepend(mutates self, consumes value Element)
 		if slots.count() == 0 'first'
 			slots.push(value)
 			live = 1
@@ -68,7 +69,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	end 'prepend'
 
 	/// Adds an element at the back. O(1), amortised.
-	public function append(mutates self, consumes value T)
+	public function append(mutates self, consumes value Element)
 		if slots.count() == 0 'first'
 			slots.push(value)
 			live = 1
@@ -81,7 +82,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 
 	/// Inserts an element at an index, from 0 to count(), which appends; fails with ArrayError.indexOutOfBounds past
 	/// count(), which drops the value. O(n): the elements on the nearer side of the index move by one.
-	public function insert(mutates self, at ElementIndex, consumes value T) throws ArrayError where T implements Droppable
+	public function insert(mutates self, at ElementIndex, consumes value Element) throws ArrayError where Element implements Droppable
 		if at > live then throw ArrayError.indexOutOfBounds
 		if at == live 'back'
 			self.append(value)
@@ -111,7 +112,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	end 'insert'
 
 	/// Takes the first element out; fails with ArrayError.indexOutOfBounds on an empty list. O(1).
-	public function removeFirst(mutates self) returns T throws ArrayError
+	public function removeFirst(mutates self) returns Element throws ArrayError
 		if live == 0 then throw ArrayError.indexOutOfBounds
 		let element = try slots.takeSlot(head) otherwise panic("List: the slot of the first element")
 		head = after(head)
@@ -120,7 +121,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	end 'removeFirst'
 
 	/// Takes the last element out; fails with ArrayError.indexOutOfBounds on an empty list. O(1).
-	public function removeLast(mutates self) returns T throws ArrayError
+	public function removeLast(mutates self) returns Element throws ArrayError
 		if live == 0 then throw ArrayError.indexOutOfBounds
 		let element = try slots.takeSlot(slotOf(pred(live))) otherwise panic("List: the slot of the last element")
 		live = pred(live)
@@ -129,7 +130,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 
 	/// Takes the element at an index out; fails with ArrayError.indexOutOfBounds past the last. O(n): the elements on the
 	/// nearer side of the index move by one.
-	public function remove(mutates self, at ElementIndex) returns T throws ArrayError
+	public function remove(mutates self, at ElementIndex) returns Element throws ArrayError
 		if at >= live then throw ArrayError.indexOutOfBounds
 		let k = at as Count
 		let element = try slots.takeSlot(slotOf(k)) otherwise panic("List: the slot of an element")
@@ -150,7 +151,7 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 	end 'remove'
 
 	/// Drops every element.
-	public function clear(mutates self) where T implements Droppable
+	public function clear(mutates self) where Element implements Droppable
 		slots.clear()
 		head = 0
 		live = 0
@@ -211,9 +212,9 @@ public type List uses T implements core.InitableFromArrayLiteral with T, core.It
 end 'List'
 
 /// Iterator for List: its elements from the first to the last, each lent, through a cursor over the ring of slots.
-public type ListIterator uses T implements core.Iterator with T
-	export typealias Elements = __SlotArray with T
-	typealias ElementCursor = __SlotArrayCursor with T
+public type ListIterator uses Element implements core.Iterator with Element
+	export typealias Elements = __SlotArray with Element
+	typealias ElementCursor = __SlotArrayCursor with Element
 	var cursor as ElementCursor
 	var left as Count
 
@@ -224,7 +225,7 @@ public type ListIterator uses T implements core.Iterator with T
 		return Self{cursor: c, left: pred(live)}
 	end 'create'
 
-	public function current() returns borrowed T
+	public function current() returns borrowed Element
 		return cursor.current()
 	end 'current'
 
