@@ -124,10 +124,13 @@ export type LibraryScan
 	// export.
 	var names as ast.StringList
 	var reachingNames as ast.StringList
-	// extensionMembers are the words of the exported members of the module's extensions (a method's name, or the extended
-	// type's for a static member), and owners the type that the extension of each extends, by the name it writes.
+	// extensionMembers are the names of the exported members of the module's extensions, owners the type that the extension
+	// of each extends, by the name it writes, staticMembers whether each is a static member (a static function or let, or a
+	// typealias), and exportedMembers whether the module exports it to the library alone.
 	var extensionMembers as ast.StringList
 	var owners as ast.StringList
+	var staticMembers as BoolList
+	var exportedMembers as BoolList
 	// owner is the type that the extension whose lines are being read extends.
 	var owner as String
 	var named as BoolList
@@ -142,7 +145,7 @@ export type LibraryScan
 		for _ in heads.heads 'modules'
 			named.push(false)
 		end 'modules'
-		var scan = LibraryScan{names: ast.StringList.create(0), reachingNames: ast.StringList.create(0), extensionMembers: ast.StringList.create(0), owners: ast.StringList.create(0), owner: "", named: named, readable: true, texts: SourceFiles.create(0)}
+		var scan = LibraryScan{names: ast.StringList.create(0), reachingNames: ast.StringList.create(0), extensionMembers: ast.StringList.create(0), owners: ast.StringList.create(0), staticMembers: BoolList.create(0), exportedMembers: BoolList.create(0), owner: "", named: named, readable: true, texts: SourceFiles.create(0)}
 		match heads.core.clone() 'core'
 			some(k) then scan.markNamed(k)
 			none then break
@@ -151,7 +154,7 @@ export type LibraryScan
 	end 'of'
 
 	// words are the words that reach the module, each once: its top-level names that it marks public or export, and the words
-	// of the exported members of its extensions of a type that it does not declare.
+	// of the exported members of its extensions that a program writes after a value or another type (memberReach).
 	export function words() returns ast.StringList
 		var declared = NameSet.new()
 		for name in names 'names'
@@ -168,9 +171,16 @@ export type LibraryScan
 		var place = 0 as Count
 		for member in extensionMembers 'members'
 			let extended = try owners.get(place) otherwise panic("project: an extension member without its type")
-			if not declared.has(extended) and not seen.has(member) 'foreign'
-				seen.insert(member.clone(), value: 1)
-				words.push(member.clone())
+			let isStatic = try staticMembers.get(place) otherwise panic("project: an extension member without its kind")
+			let exported = try exportedMembers.get(place) otherwise panic("project: an extension member without its mark")
+			let word = match consumes ast.memberReach(declared.has(extended), owner: extended, member: member, isStatic: isStatic) 'reach'
+				throughType gives ""
+				afterType(typeName) gives wordOf(typeName, exported: exported)
+				afterValue(name) gives wordOf(name, exported: exported)
+			end 'reach'
+			if word != "" and not seen.has(word) 'foreign'
+				seen.insert(word.clone(), value: 1)
+				words.push(word)
 			end 'foreign'
 			place = after(place)
 		end 'members'
@@ -287,10 +297,9 @@ export type LibraryScan
 		return false
 	end 'declarationAt'
 
-	// memberAt reads the line of a member of an extension, from to stop: a method that it exports is a word that reaches the
-	// module where the type it extends is no type of the module, and a static function, a static let and a typealias that it
-	// exports make the extended type's name that word, since a program names them after it or in an extension of it. A member
-	// that has no visibility is the declaring module's own, which no other module names.
+	// memberAt reads the line of a member of an extension, from to stop: a method, a static function, a static let or a
+	// typealias that it exports, whose word words gives by memberReach. A member that has no visibility is the declaring
+	// module's own, which no other module names.
 	function memberAt(mutates self, text String, from Count, stop Count)
 		var at = from
 		var keywordEnd = wordEnd(text, at: at, stop: stop)
@@ -311,9 +320,10 @@ export type LibraryScan
 		let isFunction = wordIs(text, at: at, endAt: keywordEnd, word: "function")
 		let isStaticLet = isStatic and wordIs(text, at: at, endAt: keywordEnd, word: "let")
 		if not (isFunction or isAlias or isStaticLet) then return
-		let byType = (isAlias or isStaticLet or isStatic) and not isPrimitive(owner)
-		extensionMembers.push(wordOf(owner.clone() if byType else text.sliceBytes(nameAt, endPos: nameEnd).clone(), exported: exported))
+		extensionMembers.push(text.sliceBytes(nameAt, endPos: nameEnd).clone())
 		owners.push(owner.clone())
+		staticMembers.push(isAlias or isStatic)
+		exportedMembers.push(exported)
 	end 'memberAt'
 
 	// noteQualifier marks the library module that the text names right before the dot at dot and a name, where a name stands
@@ -392,11 +402,6 @@ export function nameOfWord(word String) returns String
 	if isExportWord(word) then return word.sliceBytes(1, endPos: word.byteLength()).clone()
 	return word.clone()
 end 'nameOfWord'
-
-// isPrimitive is whether an extension's type, as it writes it, is a primitive, whose aliases name it as a keyword or a range.
-function isPrimitive(owner String) returns bool
-	return owner == "int" or owner == "float" or owner == "bool" or owner == "bits"
-end 'isPrimitive'
 
 // declaresName is whether the keyword from at to endAt opens a declaration that a module of the library declares by a name
 // that a program writes bare: everything but an extension, which no name stands for.

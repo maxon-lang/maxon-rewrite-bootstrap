@@ -941,3 +941,35 @@ function namesWholeType(d Decl) returns bool
 		extensionDecl(_) gives false
 	end 'd'
 end 'namesWholeType'
+
+// A MemberReach is what reaches the library module that declares a member of a type or of an extension of one, from a
+// program that writes the member: the one rule that the scan of a module's text (project.LibraryScan.words) and the resolve's
+// dependencies on the library (resolve.libraryMembersOf) both go by, so that the scan reaches every module a resolve can
+// name.
+export union MemberReach
+	// throughType is a member of a type that the module declares: a program writes a static one after the type's name, which
+	// names the module itself, and a method after a value of the type, which it got from a module that names this one.
+	throughType
+	// afterType is a static member, a static function or let or a typealias, of a type that the module does not declare and
+	// that is no primitive: a program writes it after the name of that type (`FilePath.create`), or bare in an extension of
+	// its own of it, which writes that name too.
+	afterType(owner String)
+	// afterValue is a method of another type, which a program writes after a value of any type, or a static member of a
+	// primitive, which a program writes after an alias of it (`Integer.fromString`), whose declaration writes the primitive as
+	// a keyword or a range, no name.
+	afterValue(name String)
+end 'MemberReach'
+
+// memberReach is what reaches the module that declares the member, a static one where isStatic, of the type that the module
+// writes as owner, which ownType says the module declares.
+export function memberReach(ownType bool, owner String, member String, isStatic bool) returns MemberReach
+	if isStatic and ownType then return MemberReach.throughType
+	if isStatic and not isPrimitive(owner) then return MemberReach.afterType(owner.clone())
+	if ownType then return MemberReach.throughType
+	return MemberReach.afterValue(member.clone())
+end 'memberReach'
+
+// isPrimitive is whether an extension's type, as it writes it, is a primitive, whose aliases name it as a keyword or a range.
+function isPrimitive(owner String) returns bool
+	return owner == "int" or owner == "float" or owner == "bool" or owner == "bits"
+end 'isPrimitive'

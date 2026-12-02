@@ -78,16 +78,16 @@ type Resolver
 	// labels are the labels of the blocks and declarations that enclose the code being resolved, outermost first: an end
 	// label names the innermost one, so a block may not repeat any of them.
 	export var labels as OpenLabels
-	// libraryMembers are, by the name of a method that a module of the library declares, the modules that declare it, read
-	// when the module first writes a member (libraryRead); a name leaves it once the module depends on those modules.
-	export var libraryMembers as LibraryMemberMap
+	// libraryMembers are the modules of the library that declare each member a program may write (libraryMembersOf), read
+	// when the module first writes a member (libraryRead); a key leaves them once the module depends on those modules.
+	export var libraryMembers as LibraryMembers
 	export var libraryRead as bool
 	// aliasWalks are the typealiases of the module that a signature names, whose targets are held to that signature's surface
 	// once the module is resolved, when every typealias's target is.
 	export var aliasWalks as AliasWalkList
 
 	static function make(modID diag.ModuleID, consumes tree ast.Tree, consumes res ast.Resolution) returns Resolver
-		return Resolver{modID: modID, tree: tree, res: res, scopes: ScopeStack.create(0), fields: BoolStrMap.new(), typeParams: TypeParamMap.new(), members: ast.DeclRefIndex.new(), fileAliases: ast.DeclRefIndex.new(), expandsMembers: false, extended: "", closureDepth: 0 as Count, inClosure: false, labels: OpenLabels.create(0), libraryMembers: LibraryMemberMap.new(), libraryRead: false, aliasWalks: AliasWalkList.create(0)}
+		return Resolver{modID: modID, tree: tree, res: res, scopes: ScopeStack.create(0), fields: BoolStrMap.new(), typeParams: TypeParamMap.new(), members: ast.DeclRefIndex.new(), fileAliases: ast.DeclRefIndex.new(), expandsMembers: false, extended: "", closureDepth: 0 as Count, inClosure: false, labels: OpenLabels.create(0), libraryMembers: LibraryMembers.new(), libraryRead: false, aliasWalks: AliasWalkList.create(0)}
 	end 'make'
 end 'Resolver'
 
@@ -1003,7 +1003,7 @@ end 'staticConstOf'
 
 function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, id ast.NodeID, mutates errs diag.ErrorList)
 	let written = ast.memberExprName(r.tree, id: id).clone()
-	noteLibraryMember(r, p: p, name: written)
+	noteLibraryMember(r, p: p, name: written, receiver: ast.memberExprObj(r.tree, id: id))
 	var revSegs = SegmentList.create(0)
 	var cur = id
 	while r.tree.kindOf(cur) == ast.NodeKind.memberExpr 'collect'
@@ -2006,12 +2006,16 @@ function refuseCollision(mutates r Resolver, p ast.Project, ref ast.DeclRef, oth
 	pushErr(errs, modID: r.modID, off: r.tree.startOf(ast.declNodeID(p, ref: ref)), code: diag.errDuplicateDefinition, msg: "'{name}' is public in {ast.describeModule(p, modID: other.module)} too, and a program names every public declaration of the standard library bare; rename one of them or make it 'export'")
 end 'refuseCollision'
 
-// noteLibraryMember makes a module of the program depend on each module of the library that declares a member of the name
-// it writes, by an extension or on a type of its own (`arr.sort()`, `5.hash()`, `m.contains(k)`): the methods of Array,
-// String and the integers belong to types the program writes without naming the library, and a bound that a library type
-// states is met by the conformances that the extensions of that module give, which the calling module must see. A module
-// pays for the library modules whose members it writes and for nothing else of the library.
-function noteLibraryMember(mutates r Resolver, p ast.Project, name String)
+// noteLibraryMember makes a module of the program depend on each module of the library that may declare the member of the
+// name it writes after the receiver, by an extension or on a type of its own (`arr.sort()`, `5.hash()`, `m.contains(k)`,
+// `Array.ofCount(n)`): the methods of Array, String and the integers belong to types the program writes without naming the
+// library, and a bound that a library type states is met by the conformances that the extensions of that module give, which
+// the calling module must see. A module pays for the library modules whose members it writes and for nothing else of the
+// library: a method by its name after any receiver, and a static member of another type than its module's only after a name
+// of that type (ast.memberReach). A receiver that the resolve cannot tell is a value or a type of its own name (a
+// typealias, `Self`, a type parameter, a qualified name) takes every static member of the name, so the dependencies stay a
+// superset of what the check resolves.
+function noteLibraryMember(mutates r Resolver, p ast.Project, name String, receiver ast.NodeID)
 	if not r.libraryRead 'unread'
 		r.libraryRead = true
 		let own = ast.modIndex(r.modID)
@@ -2019,11 +2023,85 @@ function noteLibraryMember(mutates r Resolver, p ast.Project, name String)
 			r.libraryMembers = libraryMembersOf(p)
 		end 'program'
 	end 'unread'
-	match consumes r.libraryMembers.remove(name) 'declared'
+	match consumes receiverOf(r, p: p, receiver: receiver) 'receiver'
+		value then noteMethod(r, p: p, name: name)
+		qualifier then return
+		typeNamed(owner) then noteTypeMember(r, p: p, name: name, owner: owner)
+		unknown then noteAnyStatic(r, p: p, name: name)
+	end 'receiver'
+end 'noteLibraryMember'
+
+function noteMethod(mutates r Resolver, p ast.Project, name String)
+	let found = r.libraryMembers.afterValue.remove(name)
+	addLibraryDeps(r, p: p, found: found)
+end 'noteMethod'
+
+function noteTypeMember(mutates r Resolver, p ast.Project, name String, owner String)
+	noteMethod(r, p: p, name: name)
+	let found = r.libraryMembers.afterType.remove(ast.nestedAliasName(owner, name: name))
+	addLibraryDeps(r, p: p, found: found)
+end 'noteTypeMember'
+
+function noteAnyStatic(mutates r Resolver, p ast.Project, name String)
+	noteMethod(r, p: p, name: name)
+	let found = r.libraryMembers.staticsByName.remove(name)
+	addLibraryDeps(r, p: p, found: found)
+end 'noteAnyStatic'
+
+function addLibraryDeps(mutates r Resolver, p ast.Project, consumes found table.Option with ast.ModuleIndexes)
+	match consumes found 'declared'
 		some(modules) then addModuleDeps(r, p: p, modules: modules)
 		none then return
 	end 'declared'
-end 'noteLibraryMember'
+end 'addLibraryDeps'
+
+// A Receiver is what the resolve tells of what a member is written after: a value, a module that qualifies a name of its
+// own, a type that a declaration or a built-in names (by that name), or what it cannot tell.
+union Receiver
+	value
+	qualifier
+	typeNamed(owner String)
+	unknown
+end 'Receiver'
+
+function receiverOf(r Resolver, p ast.Project, receiver ast.NodeID) returns Receiver
+	let k = r.tree.kindOf(receiver)
+	if k == ast.NodeKind.memberExpr then return chainReceiver(r, receiver: receiver)
+	if k != ast.NodeKind.nameExpr then return Receiver.value
+	let head = ast.nameExprName(r.tree, id: receiver).clone()
+	if isNameBound(r, name: head) then return Receiver.value
+	if head == "Self" or r.typeParams.has(head) then return Receiver.unknown
+	let bare = bareLookup(r, p: p, name: head)
+	if bare.found then return declReceiver(p, ref: bare.decl)
+	if isModuleRoot(p, module: r.modID, name: head) then return Receiver.qualifier
+	return Receiver.typeNamed(head)
+end 'receiverOf'
+
+// chainReceiver is the receiver `a.b...`, a value where its head is one and possibly a qualified type otherwise.
+function chainReceiver(r Resolver, receiver ast.NodeID) returns Receiver
+	var cur = receiver
+	while r.tree.kindOf(cur) == ast.NodeKind.memberExpr 'head'
+		cur = ast.memberExprObj(r.tree, id: cur)
+	end 'head'
+	if r.tree.kindOf(cur) != ast.NodeKind.nameExpr then return Receiver.value
+	if isNameBound(r, name: ast.nameExprName(r.tree, id: cur)) then return Receiver.value
+	return Receiver.unknown
+end 'chainReceiver'
+
+// declReceiver is the receiver that a name finds the declaration at ref for: a type by its name, a typealias, whose target the
+// resolve does not know yet, as unknown, and a value otherwise.
+function declReceiver(p ast.Project, ref ast.DeclRef) returns Receiver
+	return match ast.moduleDecl(p, ref: ref) 'd'
+		typeDecl(v) gives Receiver.typeNamed(v.name.clone())
+		enumDecl(v) gives Receiver.typeNamed(v.name.clone())
+		unionDecl(v) gives Receiver.typeNamed(v.name.clone())
+		interfaceDecl(v) gives Receiver.typeNamed(v.name.clone())
+		aliasDecl(_) gives Receiver.unknown
+		funcDecl(_) gives Receiver.value
+		constDecl(_) gives Receiver.value
+		extensionDecl(_) gives Receiver.unknown
+	end 'd'
+end 'declReceiver'
 
 function addModuleDeps(mutates r Resolver, p ast.Project, modules ast.ModuleIndexes)
 	for i in 0 upto modules.count() 'modules'
@@ -2031,32 +2109,113 @@ function addModuleDeps(mutates r Resolver, p ast.Project, modules ast.ModuleInde
 	end 'modules'
 end 'addModuleDeps'
 
-// libraryMembersOf is, by the name of each method that a module of the library declares, the modules that declare it, in
-// the order of the project's modules: every method of its extensions, and the methods of its types only where its extensions
-// give a conformance. A module that gives none gives a module that names it nothing it would not see through what gave it a
-// value of one of its types, which names the module itself, so a program pays nothing for writing a name that one of its
-// types also declares.
-function libraryMembersOf(p ast.Project) returns LibraryMemberMap
-	var members = LibraryMemberMap.new()
+// LibraryMembers are the modules of the library that declare the members a program may write, by what reaches each
+// (ast.memberReach): afterValue by the name of a method, or of a static member of a primitive, afterType by the name of
+// the type whose static member another module declares with the member's (`Array.ofCount`), and staticsByName those static
+// members again by their own names, for a receiver the resolve cannot tell.
+type LibraryMembers
+	export var afterValue as LibraryMemberMap
+	export var afterType as LibraryMemberMap
+	export var staticsByName as LibraryMemberMap
+
+	static function new() returns LibraryMembers
+		return LibraryMembers{afterValue: LibraryMemberMap.new(), afterType: LibraryMemberMap.new(), staticsByName: LibraryMemberMap.new()}
+	end 'new'
+end 'LibraryMembers'
+
+// libraryMembersOf are the members that the modules of the library declare, each with the modules that declare it, in the
+// order of the project's modules: every member of its extensions, and the methods of its types only where its extensions give
+// a conformance. A module that gives none gives a module that names it nothing it would not see through what gave it a value
+// of one of its types, which names the module itself, so a program pays nothing for writing a name that one of its types also
+// declares; and a static member of a type that the module declares is written after the type's name, which names the module.
+function libraryMembersOf(p ast.Project) returns LibraryMembers
+	var members = LibraryMembers.new()
 	for m in 0 upto p.modules.count() 'modules'
 		if not p.modules[m].isLibrary then continue 'modules'
 		let conforms = givesConformance(p.modules[m])
 		for i in 0 upto p.modules[m].decls.count() 'decls'
-			if not conforms and not p.modules[m].decls[i].isExtension() then continue 'decls'
-			let names = p.modules[m].decls[i].memberNames()
-			for j in 0 upto names.count() 'names'
-				var modules = ast.ModuleIndexes.create(0)
-				match consumes members.remove(names[j]) 'seen'
-					some(earlier) then modules = earlier
-					none then break
-				end 'seen'
-				if not modules.contains(m) then modules.push(m)
-				members.insert(names[j].clone(), value: modules)
-			end 'names'
+			match p.modules[m].decls[i] 'd'
+				extensionDecl(xd) then addExtensionMembers(members, p: p, m: m, xd: xd)
+				typeDecl(td) then addTypeMethods(members.afterValue, m: m, td: td, conforms: conforms)
+				funcDecl(_) then continue 'decls'
+				constDecl(_) then continue 'decls'
+				enumDecl(_) then continue 'decls'
+				unionDecl(_) then continue 'decls'
+				aliasDecl(_) then continue 'decls'
+				interfaceDecl(_) then continue 'decls'
+			end 'd'
 		end 'decls'
 	end 'modules'
 	return members
 end 'libraryMembersOf'
+
+// addTypeMethods adds the methods that the type td of the library module m declares and another module may call on a value,
+// where the module gives a conformance.
+function addTypeMethods(mutates members LibraryMemberMap, m Count, td ast.TypeDecl, conforms bool)
+	if not conforms then return
+	for method in td.methods 'methods'
+		if not method.isStatic and ast.visibilityOf(method.visibility) != ast.Visibility.unexported then addMember(members, name: method.name, m: m)
+	end 'methods'
+end 'addTypeMethods'
+
+// addExtensionMembers adds the members that the extension xd of the library module m declares and another module may write.
+function addExtensionMembers(mutates members LibraryMembers, p ast.Project, m Count, xd ast.ExtensionDecl)
+	let owner = "int" if xd.isInt else ast.typeRefName(p.modules[m].tree, id: xd.target).clone()
+	let ownType = p.modules[m].names.has(owner)
+	for method in xd.methods 'methods'
+		if ast.visibilityOf(method.visibility) != ast.Visibility.unexported then addReachedMember(members, p: p, m: m, ownType: ownType, owner: owner, member: method.name, isStatic: method.isStatic)
+	end 'methods'
+	for member in xd.statics 'statics'
+		if ast.visibilityOf(member.visibility) != ast.Visibility.unexported then addReachedMember(members, p: p, m: m, ownType: ownType, owner: owner, member: member.name, isStatic: true)
+	end 'statics'
+end 'addExtensionMembers'
+
+// addReachedMember files a member of an extension by what reaches it. A method of the module's own type is filed by its name
+// still, as every method of an extension is: the conformances of the extension are seen only by a module that names it.
+function addReachedMember(mutates members LibraryMembers, p ast.Project, m Count, ownType bool, owner String, member String, isStatic bool)
+	match ast.memberReach(ownType, owner: owner, member: member, isStatic: isStatic) 'reach'
+		throughType then addOwnMethod(members.afterValue, m: m, member: member, isStatic: isStatic)
+		afterType(typeName) then addForeignStatic(members, p: p, m: m, typeName: typeName, member: member)
+		afterValue(name) then addMember(members.afterValue, name: name, m: m)
+	end 'reach'
+end 'addReachedMember'
+
+// addOwnMethod files a method of the module's own type by its name, which a static member of it needs not.
+function addOwnMethod(mutates members LibraryMemberMap, m Count, member String, isStatic bool)
+	if not isStatic then addMember(members, name: member, m: m)
+end 'addOwnMethod'
+
+// addForeignStatic files a static member of another module's type by that type's name with its own, and by its own name for a receiver the
+// resolve cannot tell. One of a type that a typealias of the library names is filed as a method too, since a program writes it
+// after a name of the type that the resolve does not see.
+function addForeignStatic(mutates members LibraryMembers, p ast.Project, m Count, typeName String, member String)
+	addMember(members.afterType, name: ast.nestedAliasName(typeName, name: member), m: m)
+	addMember(members.staticsByName, name: member, m: m)
+	if namesLibraryAlias(p, name: typeName) then addMember(members.afterValue, name: member, m: m)
+end 'addForeignStatic'
+
+function addMember(mutates members LibraryMemberMap, name String, m Count)
+	var modules = ast.ModuleIndexes.create(0)
+	match consumes members.remove(name) 'seen'
+		some(earlier) then modules = earlier
+		none then break
+	end 'seen'
+	if not modules.contains(m) then modules.push(m)
+	members.insert(name.clone(), value: modules)
+end 'addMember'
+
+// namesLibraryAlias is whether a module of the library declares a typealias of the name.
+function namesLibraryAlias(p ast.Project, name String) returns bool
+	for m in 0 upto p.modules.count() 'modules'
+		if not p.modules[m].isLibrary then continue 'modules'
+		let isAlias = match p.modules[m].names.copied(name) 'declared'
+			some(ordinal) gives p.modules[m].decls[ordinal as Count].kind() == ast.DeclKind.aliasDecl
+			none gives false
+		end 'declared'
+		if isAlias then return true
+	end 'modules'
+	return false
+end 'namesLibraryAlias'
 
 // givesConformance is whether an extension of the module says that a type implements an interface, which a bound met by it
 // sees only from a module that names this one.
