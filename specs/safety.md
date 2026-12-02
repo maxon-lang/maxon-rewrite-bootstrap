@@ -1584,7 +1584,7 @@ end 'main'
 ```
 
 <!-- test: error.force-segfault-name-is-reserved -->
-<!-- skip: language difference: the runtime has no fault probe, so maxon_force_segfault is an ordinary name, which names nothing here (E2004) where maxon reserves it (E3155) (README, Where it differs from Maxon: maxon_force_segfault) -->
+<!-- skip: language difference: the runtime has no fault probe, so maxon_force_segfault is not reserved: a free function of that name is an ordinary declaration and the program compiles, where maxon refuses it (E2051) (README, Where it differs from Maxon: maxon_force_segfault) -->
 <!-- tier: stdlib -->
 ⛔⛔ **`maxon_force_segfault` IS THE ONE COMPILER-OWNED FUNCTION SYMBOL WEARING NO RESERVED PREFIX, SO A
 RESERVATION IS WHAT PROTECTS IT.** The three cases above assert the name as a FRAME a backtrace prints, which

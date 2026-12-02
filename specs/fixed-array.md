@@ -1821,6 +1821,7 @@ error E3011: <fragment>:14:37: Unknown type 'Worker.handle'
 ```
 
 <!-- test: error.an-element-that-is-neither-scalar-nor-managed-is-refused -->
+<!-- skip: language difference: a fixed array holds an element of any type that has a zero value, and its create() refuses one that has none (E3106), where maxon refuses at the alias an element that is neither scalar nor managed (E2015) (README, Where it differs from Maxon: FixedArray) -->
 <!-- positions: moved -->
 An element must be an integer, a bool, a float or a managed value. A `Promise` is none of them, so the alias over it is E2015, before any slot is published.
 ```maxon

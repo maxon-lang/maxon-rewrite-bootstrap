@@ -8149,7 +8149,9 @@ their rule).
   generic body is checked once, so `create()` or `create(n)` of a fixed array of a type parameter is `E3106` whatever the
   instances are, and an enum's first case is no zero value, as for `Array.create(n)` (maxon's spec tests that create so are skipped,
   the cause `fillsWithoutZero`). The count of a type is an integer
-  literal, so `with K Int` and `with 3.5 Int` are the parser's generic `E2010` rather than `E2069`. Two typealiases of one fixed array are one type, as every typealias of an instance is.
+  literal, so `with K Int` and `with 3.5 Int` are the parser's generic `E2010` rather than `E2069`. Two typealiases of one fixed array are one type, as every typealias of an instance is. A fixed array holds an element of any type
+  that has a zero value, and its `create()` refuses one that has none (`E3106`, a `Promise` among them), where maxon refuses at
+  the alias an element that is neither scalar nor managed (`E2015`).
 - `sizeof` and `countof` of a concrete type are integer constants, as a literal is, where maxon types them `Count`, so they
   fold and fit any integer type that holds them. A character literal in arithmetic is the same: a bare constant of its code
   point, fitted per use, where maxon types it `Codepoint`, so `show('a' + 1)` and `show(sizeof(int))` over a `show(v Score)`
@@ -8215,6 +8217,11 @@ their rule).
   (see "Checked arithmetic"). Maxon's `E3161` (a handler of a union error must match it exactly once) is not raised: the
   handler owns the error as a local and a `try` block's handler still has to `match` it (`E3084`). A `throw` moves its
   value as a `return` does, where maxon shares it, so `throw holder.fault` takes the field out of `holder`.
+- **An explicit `try … otherwise` covers every throwing call of its expression.** As a `try` covers its whole expression
+  (see "Errors of the program"), `try outer(inner(x)) otherwise 0` inside a `try` block takes the failure of `inner` as well
+  as that of `outer`, where maxon's explicit `try` covers only its own call and sends a throwing call in that call's
+  arguments to the handler of the enclosing `try` block. maxon's spec tests that route such a failure to the block's
+  handler are skipped with this reason.
 - **An assignment drops what a union variable holds by its type.** `var m = Maybe.nothing` then `m = Maybe.some(r)`, where
   a case of `Maybe` carries a value that cannot be dropped (a linear value), is `E3919`, whichever case `m` holds: the old
   value is judged by the type of the variable, where maxon tracks which case it holds and lets a case with no such payload

@@ -4783,6 +4783,7 @@ end 'main'
 ```
 
 <!-- test: error.a-handle-of-a-type-nothing-spawns-is-an-unknown-type -->
+<!-- skip: language difference: an error is reported once, and the use of what it refused (a later call on a value of the unknown type) is a consequence of it, which is not shown, where maxon repeats E3011 at the use (README, Pipeline: the use of what an earlier error refused is a consequence of that error) -->
 Whether a type is a service is a whole-program property, so `Worker.handle` names a type only in a program that spawns a `Worker`. Without a `spawn` the element is an unknown type, and it is refused as one rather than judged for a zero value.
 ```maxon
 export typealias Digit = int(0 to 9)

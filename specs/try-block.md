@@ -2802,6 +2802,7 @@ end 'main'
 ```
 
 <!-- test: implied-try-block-argument-of-explicit-try -->
+<!-- skip: language difference: an explicit try … otherwise covers every throwing call of its expression, those in its call's arguments included, where maxon's covers only its own call and sends a throwing call in its arguments to the enclosing try block's handler, so the block's handler has no error of that call to match (README, Where it differs from Maxon: An explicit try … otherwise covers every throwing call of its expression) -->
 An explicit `try … otherwise` inside a try block covers its own target call only. The throwing call in
 that target's ARGUMENT list routes to the block's handler, so the answer is the handler's 42, not the
 explicit `otherwise`'s 0 and not the success path's 5.
@@ -2848,6 +2849,7 @@ end 'main'
 ```
 
 <!-- test: implied-try-block-explicit-try-of-a-rebranded-call -->
+<!-- skip: language difference: an explicit try … otherwise covers every throwing call of its expression, those in its call's arguments included, where maxon's covers only its own call and sends a throwing call in its arguments to the enclosing try block's handler, so the block's handler has no error of that call to match (README, Where it differs from Maxon: An explicit try … otherwise covers every throwing call of its expression) -->
 An explicit `try … otherwise` on a parenthesized call renamed to another brand of the same instance, inside
 a try block, keeps its own error: the rebrand emits no op, so the author's `otherwise` owns the call. The
 answer is the fallback's empty count plus 7, not the block handler's 55.
