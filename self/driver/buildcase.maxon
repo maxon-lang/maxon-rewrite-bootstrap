@@ -1,10 +1,10 @@
-// A case of tests/modules with a command line is a run of this compiler's `build`, `run` or `test` over the case, not a program:
-// the runner copies the case to a directory of its own, runs the command there with the words of the line, and holds what it
+// A case of tests/modules with a command line is a run of this compiler's `build`, `run`, `test` or `execute` over the case, not a
+// program: the runner copies the case to a directory of its own, runs the command there with the words of the line, and holds what it
 // gives to the case's directives: its exit code (expect-exit), its standard output (//>, all of it, or each expect-stdout line,
 // a part of it), what its standard error holds (each expect-stderr line, a part of it) and the executables it writes (each
 // expect-file line, a path in the case that takes the host's extension). The line is in any of the case's files, its project
 // file or its file of tasks among them.
-let commandCasePrefixes = ["// build:", "// run:", "// test:"]
+let commandCasePrefixes = ["// build:", "// run:", "// test:", "// execute:"]
 
 let expectStdoutHoldsPrefix = "// expect-stdout:"
 

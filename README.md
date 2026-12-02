@@ -56,7 +56,7 @@ The runners, `corpus`, `spec-test`, `test`, `selftest` and `fuzz`, and `cmd/benc
 `--hash-env` does, so that `MAXON_HASH_SEED` and `MAXON_HASH_TIER` in their environment pin the programs' hash (see "Where it
 differs from Maxon"). A program of the corpus that fails is listed with the two variables when either is set, and the
 command that runs it again under them: `(MAXON_HASH_SEED=… MAXON_HASH_TIER=…; rerun: MAXON_HASH_SEED=… MAXON_HASH_TIER=…
-minimaxon execute --hash-env <file>)`.
+minimaxon --hash-env execute <file>)`.
 
 ### Building on Linux
 
@@ -183,7 +183,10 @@ programs as an artifact. The workflow reads the repository and writes nothing to
 `build` and `test <module dir>` keep each module's code in the build cache and link the code of a module whose key did not
 change from it (see "Build cache"); `MINIMAXON_CACHE=off` compiles without it, and `--verify-cache` (development only) compiles every module
 and stops with an internal error at the first whose code or summary differs from the entry the cache holds under its key. The
-compiler has no `cache` command and no `--jobs=` or `--with=`: it says so, prints its usage and exits 2, as it does for a command it does not know, and for an argument that starts with `-` and is no flag of the command (`firstUnknownFlag`, one table of each command's flags; a lone `-` and what follows `--` are not flags). `execute` and the test
+compiler has no `cache` command and no `--jobs=` or `--with=`: it says so, prints its usage and exits 2, as it does for a command it does not know, and for an argument that starts with `-` and is no flag of the command (`firstUnknownFlag`, one table of each command's flags; a lone `-` and what follows `--` are not flags, and the compiler takes none of its own flags there). As maxon's, every argument after the word
+`execute` is the program's path and then its arguments, so a flag of the compiler stands before the word (`minimaxon --target=x64-linux
+execute f.maxon a -b`), and the program runs as though started by name: the compiler's standard streams, environment and working
+directory are its own and its exit code is the compiler's. `execute` and the test
 runner (the corpus and the specs) build their executables in the temporary directory under names that hold the process id
 (and, for the runners, the test's number in the run), so two tests and two compilers running at once never write the same
 file. A runner deletes each test's
@@ -563,8 +566,8 @@ test the generators (each regenerates its outputs and fails if the checked-in on
 
 Each `tests/**/*.maxon` is one program, except under `tests/modules/`, where each directory is a project and its files,
 at any depth, carry the directives. A case of `tests/modules/` one of whose files (its `.maxproj` or `.maxtasks` file among them) has a line `// build: [words]`,
-`// run: [words]` or `// test: [words]` is a run of that command (`self/driver/buildcase.maxon`): the runner copies it to a
-directory of its own, runs its own compiler's `build`, `run` or `test` with the words there, for the host only, and holds the
+`// run: [words]`, `// test: [words]` or `// execute: [words]` is a run of that command (`self/driver/buildcase.maxon`): the runner copies it to a
+directory of its own, runs its own compiler's `build`, `run`, `test` or `execute` with the words there, for the host only, and holds the
 exit code to `// expect-exit:`, standard output to the `//>` lines or, where it has any, to hold the text of each
 `// expect-stdout:` line, standard error to hold the text of each `// expect-stderr:` line, and each `// expect-file: <path>` to name an executable the build wrote (the host's extension added). The runner (`self/driver/test.maxon`) compiles every program to an executable, a program that
 must fail included, because some errors come after type checking (lowering refuses what has no native code yet), in

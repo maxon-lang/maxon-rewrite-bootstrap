@@ -524,12 +524,12 @@ function runRunner(runner String, description String, request RunRequest) return
 	var overrides = EnvMap.create()
 	overrides.upsert(buildDescriptionVariable.clone(), value: description.clone())
 	overrides.upsert(compilerVariable.clone(), value: compiler.toString())
-	return forwarded(runner, arguments: request.arguments, overrides: overrides, directory: workingDirectoryOf(request.base))
+	return forwardedWith(runner, arguments: request.arguments, overrides: overrides, directory: workingDirectoryOf(request.base))
 end 'runRunner'
 
-// forwarded runs the program at path with the arguments, under the compiler's environment and the overrides, in the directory,
+// forwardedWith runs the program at path with the arguments, under the compiler's environment and the overrides, in the directory,
 // with its standard streams the compiler's own, as maxon's spawnForwarding does, and gives its exit code.
-function forwarded(path String, arguments StringArray, overrides EnvMap, consumes directory WorkingDirectory) returns ExitCode
+function forwardedWith(path String, arguments StringArray, overrides EnvMap, consumes directory WorkingDirectory) returns ExitCode
 	let program = try FilePath.from(path) otherwise panic("manifest: the program {path} is no path")
 	var config = Configuration.create(MxExecutable.path(program))
 	config.arguments = arguments.clone()
@@ -546,6 +546,12 @@ function forwarded(path String, arguments StringArray, overrides EnvMap, consume
 		exited(code) gives code as ExitCode
 		signalled(signal) gives killedBy(path, signal: signal)
 	end 'status'
+end 'forwardedWith'
+
+// forwarded runs the program at path with the arguments as though it had been started by name, as maxon's `execute` runs one:
+// the compiler's environment, working directory and standard streams are its own, and its exit code is the compiler's.
+export function forwarded(path String, arguments StringArray) returns ExitCode
+	return forwardedWith(path, arguments: arguments, overrides: EnvMap.create(), directory: WorkingDirectory.inherit)
 end 'forwarded'
 
 // The variable that marks a build as the second stage of one that asked to build again with the program it wrote, which ends
@@ -572,7 +578,7 @@ export function repeatedWithOutput(written String, target ast.Target) returns Ex
 	print("Repeating this build with the program it just wrote, {program}\n")
 	var overrides = EnvMap.create()
 	overrides.upsert(secondStageVariable.clone(), value: secondStageValue.clone())
-	return forwarded(program, arguments: invocationArguments(), overrides: overrides, directory: WorkingDirectory.inherit)
+	return forwardedWith(program, arguments: invocationArguments(), overrides: overrides, directory: WorkingDirectory.inherit)
 end 'repeatedWithOutput'
 
 // BuildStage is whether this build is the first of one that asks to build again, its second, or cannot tell.
