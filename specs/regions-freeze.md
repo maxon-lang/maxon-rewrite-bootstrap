@@ -2707,7 +2707,7 @@ type Swap uses X, Y
 	typealias Flipped = Swap with (Y, X)
 	typealias WX = Wrap with X
 
-	static function go(x X, y Y, depth Tally) returns Holder
+	static function go(x X, y Y, depth Tally) returns Holder where X implements Copyable, Y implements Copyable
 		if depth == 0 'done'
 			return Holder.create(WX.create(x))
 		end 'done'
@@ -2814,7 +2814,7 @@ type Dup uses X, Y
 	typealias Same = Dup with (Y, Y)
 	typealias WX = Wrap with X
 
-	static function go(x X, y Y, depth Tally) returns Holder
+	static function go(x X, y Y, depth Tally) returns Holder where X implements Copyable, Y implements Copyable
 		if depth == 0 'done'
 			return Holder.create(WX.create(x))
 		end 'done'
@@ -2922,7 +2922,7 @@ type Fix uses X, Y
 	typealias CX = Cell with X
 	typealias WY = Wrap with Y
 
-	static function go(x X, y Y, depth Tally) returns Holder
+	static function go(x X, y Y, depth Tally) returns Holder where Y implements Copyable, X implements Copyable
 		if depth == 0 'done'
 			return Holder.create(WY.create(y))
 		end 'done'

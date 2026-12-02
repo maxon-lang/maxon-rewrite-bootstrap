@@ -692,7 +692,7 @@ type Wrap uses T
 		return Self{seed: seed.clone()}
 	end 'create'
 
-	function asSink() returns Sink
+	function asSink() returns Sink where T implements Copyable
 		return Gen.create(self.seed)
 	end 'asSink'
 end 'Wrap'
