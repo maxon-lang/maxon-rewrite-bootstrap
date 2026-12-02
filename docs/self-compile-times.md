@@ -380,6 +380,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 6931bd73 | macOS reads a link with lstat and readlink, which the renewed seeds import; a dangling link is an entry | 191501 | 1562 | 1567 | 1518 | 7756460 | 747.3 | — | joyces-macbook-pro.local arm64-macos |  | 1036 |
 | 2026-12-01 | 2abfdd42 | self/ copies a run of an array with toArray(), which the renewed seed has | 191481 | 1673 | 1624 | 1547 | 7756332 | 749.7 | — | joyces-macbook-pro.local arm64-macos |  | 1068 |
 | 2026-12-01 | a1b94d28 | convert: pushedOwner and opensBlockInBrackets require a token, so their count() - 1 needs no try | 191232 | 1529 | 1531 | 1522 | 7747756 | 741.2 | — | joyces-macbook-pro.local arm64-macos |  | 1051 |
+| 2026-12-01 | 58b09aae | The SHA-1 instructions as __Raw intrinsics of the runtime's vectors, held by a test and unused by the runtime until the seed is renewed | 191659 | 2933 | 2961 | 2917 | 7993912 | 737.4 | 765.5 | eric-pc x64-windows | C2 +10.6% | 2147 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
