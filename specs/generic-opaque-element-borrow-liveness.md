@@ -1298,7 +1298,6 @@ true
 ```
 
 <!-- test: a-field-read-call-operand-survives-a-later-argument-releasing-its-owner -->
-<!-- skip: language difference: a place passed mutates, consumes or sets overlaps nothing else the call or the statement holds, where maxon shares the place by a reference count -->
 ### A field read passed as an argument survives the call in the next argument
 `glue`'s first argument is read from `current`; evaluating its second argument runs `replace()`, which frees that record.
 ```maxon
@@ -1307,30 +1306,30 @@ type Slot uses T
 	var spare as T
 	var scrub as String
 
-	static function create(first T, second T) returns Self
-		return Self{current: first, spare: second, scrub: ""}
+	static function create(first T, second T) returns Self where T implements Copyable
+		return Self{current: first.clone(), spare: second.clone(), scrub: ""}
 	end 'create'
 
-	function glue(kept T, other T) returns T
-		self.spare = other
-		return kept
+	function glue(mutates self, kept T, other T) returns T where T implements Copyable
+		self.spare = other.clone()
+		return kept.clone()
 	end 'glue'
 
-	function replace() returns T
-		self.current = self.spare
+	function replace(mutates self) returns T where T implements Copyable
+		self.current = self.spare.clone()
 		self.scrub = "zzzzz {40 + 2} value long enough for a heap record"
-		return self.spare
+		return self.spare.clone()
 	end 'replace'
 
-	function run() returns T
-		return glue(self.current, other: replace())
+	function run(mutates self) returns T where T implements Copyable
+		return glue(self.current.clone(), other: replace())
 	end 'run'
 end 'Slot'
 
 typealias StrSlot = Slot with String
 
 function main() returns ExitCode
-	let s = StrSlot.create("alpha {40 + 2} value long enough for a heap record", second: "beta {40 + 2} value long enough for a heap record")
+	var s = StrSlot.create("alpha {40 + 2} value long enough for a heap record", second: "beta {40 + 2} value long enough for a heap record")
 	print("{s.run()}\n")
 	return 0
 end 'main'

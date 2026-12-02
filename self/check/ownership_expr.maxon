@@ -369,7 +369,7 @@ end 'requireWritableFor'
 // caller's value.
 function requireRebindable(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, path AccessPath, call ast.TypeID)
 	if requireMutable(o, p: p, ms: ms, site: site, path: path, call: call) 'mutable'
-		requireNotProjected(o, p: p, ms: ms, path: path, site: site)
+		requireNotProjectedBy(o, p: p, ms: ms, path: path, site: site, byChange: true)
 	end 'mutable'
 end 'requireRebindable'
 
@@ -624,6 +624,12 @@ end 'isForVariable'
 // enclosing expression holds, still borrows part of it. A let bound to a borrowed result holds what it is lent from only
 // until its last use: the change makes it stale (lentChanged), unless something still holds the let itself.
 function requireNotProjected(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, path AccessPath, site diag.U32)
+	requireNotProjectedBy(o, p: p, ms: ms, path: path, site: site, byChange: false)
+end 'requireNotProjected'
+
+// requireNotProjectedBy is requireNotProjected for a change of the place where byChange, which what keepsItsPlace holds may
+// see, and for a move otherwise.
+function requireNotProjectedBy(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, path AccessPath, site diag.U32, byChange bool)
 	for i in 0 upto o.projections.count() 'each'
 		if not projectionOverlaps(o, p: p, ms: ms, index: i, path: path) then continue 'each'
 		if o.projections[i].kind == OwnProjectionKind.projectCapture and path.steps.count() > 0 then continue 'each'
@@ -632,10 +638,24 @@ function requireNotProjected(mutates o Ownership, p ast.Project, mutates ms ast.
 			if lentChanged(o, p: p, ms: ms, pr: pr, site: site) then return
 			continue 'each'
 		end 'lent'
+		if byChange and keepsItsPlace(o, pr: pr) then continue 'each'
 		projectionConflict(o, p: p, ms: ms, pr: pr, path: path, site: site)
 		return
 	end 'each'
-end 'requireNotProjected'
+end 'requireNotProjectedBy'
+
+// keepsItsPlace is whether what the projection pr holds stays where it is through a change of what it overlaps, which a call
+// nested in the rest makes before the holder uses it: the receiver 'self', whole, held as an argument, or a field of it held
+// as the target of an assignment. No call replaces self (it is assigned nowhere and passed to no 'mutates' parameter:
+// requireNotReceiver), so its box, and the slot of its field in the box, stay put, and a change only writes what they hold,
+// which the call that holds self reads, and the store that holds the field overwrites, after it: maxon's order, where a read
+// that runs after the write sees the new value. A move is no change: what a move takes out is gone, so it is refused still.
+function keepsItsPlace(o Ownership, pr OwnProjection) returns bool
+	if not pr.subject.isPlace() or not o.c.typing.locals[pr.subject.root as Count].isSelf then return false
+	if pr.kind == OwnProjectionKind.projectArgument then return pr.subject.steps.count() == 0
+	if pr.kind != OwnProjectionKind.projectTarget or pr.subject.steps.count() != 1 then return false
+	return pr.subject.steps.get(0).kind == StepKind.stepField
+end 'keepsItsPlace'
 
 // lentChanged is a change at site of the place that the let pr.lender, bound to a borrowed result, holds. Where something
 // holds the let itself, the change is refused at once, and lentChanged says so; otherwise the let, and each let that it

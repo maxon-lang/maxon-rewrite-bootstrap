@@ -133,6 +133,8 @@ type Program
 	// first, and fnCaptureOwned whether such a body's closure owns each value it captured.
 	var fnTakesClosure as BoolList
 	var fnCaptureOwned as Array with BoolList
+	// fnHasReceiver is whether a function is a method, whose first parameter is its receiver.
+	var fnHasReceiver as BoolList
 	var fnByFunc as table.IntMap with Count
 	// tables are the tables of the interface values that the program makes, by their symbols, and tableMethods the
 	// functions of each table's methods.
@@ -144,7 +146,7 @@ type Program
 	var mainFn as Count
 
 	static function new() returns Program
-		var p = Program{symbols: ast.StringList.create(0), fnSlots: project.CountList.create(0), fnRegs: project.CountList.create(0), fnFrameBoxes: project.CountList.create(0), fnConvs: CountLists.create(0), fnChildren: CountLists.create(0), fnTakesClosure: BoolList.create(0), fnCaptureOwned: Array.create(0), fnByFunc: table.IntMap.new(), tables: table.StringMap.new(), tableMethods: CountLists.create(0), tableTypes: ast.TypeIDList.create(0), infos: Infos.create(0), infoBuilt: BoolList.create(0), mainFn: 0}
+		var p = Program{symbols: ast.StringList.create(0), fnSlots: project.CountList.create(0), fnRegs: project.CountList.create(0), fnFrameBoxes: project.CountList.create(0), fnConvs: CountLists.create(0), fnChildren: CountLists.create(0), fnTakesClosure: BoolList.create(0), fnCaptureOwned: Array.create(0), fnHasReceiver: BoolList.create(0), fnByFunc: table.IntMap.new(), tables: table.StringMap.new(), tableMethods: CountLists.create(0), tableTypes: ast.TypeIDList.create(0), infos: Infos.create(0), infoBuilt: BoolList.create(0), mainFn: 0}
 		p.add("", slots: 0, regs: 0, frameBoxes: 0, convs: project.CountList.create(0))
 		return p
 	end 'new'
@@ -159,6 +161,7 @@ type Program
 		fnChildren.push(project.CountList.create(0))
 		fnTakesClosure.push(false)
 		fnCaptureOwned.push(BoolList.create(0))
+		fnHasReceiver.push(false)
 		infos.push(Info.new(0))
 		infoBuilt.push(false)
 	end 'add'

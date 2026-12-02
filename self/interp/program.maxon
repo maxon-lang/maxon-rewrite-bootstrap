@@ -28,6 +28,7 @@ function addFunction(mutates prog Program, mutates paths CountLists, p ast.Proje
 	let fi = prog.symbols.count()
 	prog.add(ir.irSymbol(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: f), slots: f.slots.count(), regs: f.regs.count(), frameBoxes: f.frameBoxes, convs: convs)
 	prog.fnTakesClosure[fi] = ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.decl).isClosure
+	prog.fnHasReceiver[fi] = ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.decl).hasReceiver
 	prog.fnCaptureOwned[fi] = f.captureOwned.clone()
 	paths.push(path.clone())
 	for b in 0 upto f.bodies.count() 'bodies'

@@ -4928,7 +4928,12 @@ type-parameter type has one owner; every other access is a borrow that cannot ou
   same element that `get` lends is, so `a.push(a[0])` and `a.push(try a.get(0) otherwise 0)` are fine for an array of
   integers. An argument that is a borrowed place stays borrowed while the later
   arguments are evaluated, and so does the target of an assignment while its value is, so a call nested there that
-  changes an overlapping place is refused too (`E3186`). An operand is evaluated to a value before a later operand's
+  changes an overlapping place is refused too (`E3186`), except for two holds that a change leaves where they are:
+  `self` whole held as an argument (`self.captureOf(try self.stop())`) and a field `self.f` held as the target of an
+  assignment (`self.f = try self.stop()`), where `stop` mutates `self`. No call replaces `self` (it is never assigned, and is
+  passed `mutates` only as a receiver), so its box and its field's slot stay put, and the read or the store after the call sees
+  what the call left, as maxon's order has it; a move out of either is still refused (`check.keepsItsPlace`, and the
+  interpreter's windows leave out the receiver of the frame that runs). An operand is evaluated to a value before a later operand's
   `mutates` access begins, left to right, so an operand that only reads the place first, `sum(s.byteLength(), b: put(s))`
   or `f(s.clone(), n: put(s))`, sees it as it was and is not refused (see "Where it differs from Maxon").
 - **Initialisation.** `var x as T` declares a variable with no value. Reading it before every path has assigned
