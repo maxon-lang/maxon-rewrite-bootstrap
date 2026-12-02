@@ -991,6 +991,12 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `tls.go` keeps the spec conversion's
   `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `Build.maxon` (`system/build`) came in graduated, converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
   for the spec conversion.
+  `Debuggee.maxon` (`system/debuggee`) is converted again at each regeneration, the one file of the listing that has not
+  graduated: maxon's debugger surface, `ScratchPages`, `RegisterBlock`, `DebugPort` (the Win32 debug API), `ProcessTrace`
+  (ptrace) and `signalProcess`, `continueProcess` and `stopProcess` (POSIX signals), over the rows of `runtime/profile.maxon`
+  and the library's own `managedPages.maxon` and `managedHandle.maxon` beside it, which minimaxon declares where maxon's
+  compiler does; its `DebuggeeError` and `DebugDisposition` are the built-in ones the compiler's debugger uses. maxon's
+  `Sampler.maxon` (`SampledProcess`, `SampleTimer`) waits for `MachinePin`, which its Linux branch names.
   What the spec conversion still uses of what the graduated files needed: the five
   types written with `Mx` where a program runs a child through the library (`libraryBesideBuiltins`, `besideBuiltinPrefix`,
   `libraryOnlySubprocessTypes`), `WaitDeadlineMs` as a `Count` (`typeNamesHere`), maxon's `withIterator()` loop as

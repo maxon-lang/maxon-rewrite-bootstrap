@@ -1968,6 +1968,18 @@ debug-info-locals.md: registers-and-spills-both-name-their-locals
 debug-info-spans.md: bounds-check-continuation-does-not-desync-spans
 debug-info-spans.md: divide-guard-continuation-does-not-desync-spans
 debug-info-spans.md: monomorphized-generic-continuation-does-not-desync-spans
+debuggee-continue-process.md: a-continue-answers-true-for-a-live-process-and-false-for-a-reaped-one @arm64-macos
+debuggee-continue-process.md: a-stop-answers-true-for-a-live-child-and-false-for-a-reaped-one @arm64-macos
+debuggee-sampler.md: a-debug-port-dropped-without-close-leaks-nothing @arm64-macos
+debuggee-sampler.md: a-debug-port-owns-a-region-until-it-is-closed @arm64-macos
+debuggee-sampler.md: a-dropped-page-reservation-releases-its-pages @arm64-macos
+debuggee-sampler.md: a-function-lending-a-page-reservations-address-accepts-a-let-holder @arm64-macos
+debuggee-sampler.md: a-function-reading-a-page-reservations-base-accepts-a-let-holder @arm64-macos
+debuggee-sampler.md: a-process-trace-dropped-without-close-leaks-nothing @arm64-macos
+debuggee-sampler.md: a-process-trace-moves-at-most-the-transfer-window @arm64-macos
+debuggee-sampler.md: a-register-block-offset-outside-the-block-throws-out-of-bounds @arm64-macos
+debuggee-sampler.md: a-register-block-reads-the-registers-of-a-context @arm64-macos
+debuggee-sampler.md: a-register-block-with-answers-a-new-block-and-keeps-the-receiver @arm64-macos
 debuggee-sampler.md: a-released-page-reservation-reads-as-empty-and-releases-once @arm64-macos
 debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee
 debugstream-name-id.md: debugstream-name-id.error.unknown-member
@@ -7544,6 +7556,8 @@ raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-field
 raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-parameter
 raw-bit-patterns.md: unsigned-division-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
 raw-bit-patterns.md: xor-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
+raw-resource-release-is-a-write.md: a-var-debug-port-is-closed-by-its-owner @arm64-macos
+raw-resource-release-is-a-write.md: a-var-process-trace-is-closed-by-its-owner @arm64-macos
 readonly-element-returns.md: a-generic-method-returning-its-item-type-over-an-immutable-instance-runs
 readonly-element-returns.md: a-method-returning-an-immutable-element-is-read-through-a-let
 readonly-element-returns.md: error.a-method-returning-an-immutable-element-or-a-fresh-record-hands-back-a-read-only-value

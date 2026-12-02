@@ -94,7 +94,7 @@ A `DebugPort` frees its scratch pages in `close()`: a port is closed by its owne
 
 ```maxon
 function main() returns ExitCode
-	let port = DebugPort.create()
+	var port = DebugPort.create()
 	port.close()
 	print("{port.isReady()}\n")
 	return 0
@@ -130,7 +130,7 @@ A `ProcessTrace` frees its scratch pages in `close()`: a trace is closed by its 
 
 ```maxon
 function main() returns ExitCode
-	let trace = ProcessTrace.create()
+	var trace = ProcessTrace.create()
 	trace.close()
 	print("{trace.isReady()}\n")
 	return 0

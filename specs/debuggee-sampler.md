@@ -40,7 +40,7 @@ built from a scratch region the case fills, since only a debuggee hands one out 
 
 ```maxon
 function context() returns RegisterBlock
-	let pages = ScratchPages.reserve(0x1000)
+	var pages = ScratchPages.reserve(0x1000)
 	pages.setWord(0xF8, value: 0x1000)
 	pages.setWord(0x98, value: 0x2000)
 	pages.setWord(0x40, value: 0x2B + (0x246 shl 32))
@@ -76,7 +76,7 @@ segment bits of the word it rewrites.
 
 ```maxon
 function context() returns RegisterBlock
-	let pages = ScratchPages.reserve(0x1000)
+	var pages = ScratchPages.reserve(0x1000)
 	pages.setWord(0xF8, value: 0x1000)
 	pages.setWord(0x98, value: 0x2000)
 	pages.setWord(0x40, value: 0x2B + (0x246 shl 32))
@@ -118,7 +118,7 @@ that is not a CONTEXT throws it from the named accessors too.
 
 ```maxon
 function block(length ScratchBytes) returns RegisterBlock
-	let pages = ScratchPages.reserve(0x1000)
+	var pages = ScratchPages.reserve(0x1000)
 	pages.setWord(0, value: 5)
 	let made = RegisterBlock.readFrom(pages, at: 0, length: length)
 	pages.release()
@@ -168,6 +168,7 @@ end 'main'
 ```
 
 <!-- test: a-gpr-index-past-the-last-register-panics-at-the-cast -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here -->
 <!-- tier: stdlib -->
 `Win64GprIndex` is `int(0 to 15)`, so an index one past the last register never reaches `gpr`: the cast that makes it
 panics.
@@ -212,10 +213,10 @@ function writeOutcome(trace ProcessTrace, content ByteArray) returns String
 end 'writeOutcome'
 
 function main() returns ExitCode
-	let trace = ProcessTrace.create()
+	var trace = ProcessTrace.create()
 	print("ready {trace.isReady()}\n")
 	print("{readOutcome(trace, count: 0)} {readOutcome(trace, count: 513)} {readOutcome(trace, count: 1000000)}\n")
-	let big = ByteArray.create(0)
+	var big = ByteArray.create(0)
 	for _ in 0 upto 513 'fill'
 		big.push(0)
 	end 'fill'
@@ -244,7 +245,7 @@ no longer holds. The status word sits after the register block and the vector bl
 
 ```maxon
 function main() returns ExitCode
-	let trace = ProcessTrace.create()
+	var trace = ProcessTrace.create()
 	trace.close()
 	let report = trace.wait(0, process: 1)
 	//
@@ -291,7 +292,7 @@ region on `close`.
 
 ```maxon
 function main() returns ExitCode
-	let port = DebugPort.create()
+	var port = DebugPort.create()
 	print("ready {port.isReady()} thread {port.eventThread()}\n")
 	port.close()
 	port.close()
@@ -316,7 +317,7 @@ On Windows a port with nothing attached has no event to wait for.
 
 ```maxon
 function main() returns ExitCode
-	let port = DebugPort.create()
+	var port = DebugPort.create()
 	let event = port.waitEvent(0)
 	match event 'which'
 		timedOut then print("timed out\n")
