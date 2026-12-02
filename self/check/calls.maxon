@@ -753,13 +753,14 @@ function callPrimitiveStatic(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	return unknownFunction(c, p: p, ms: ms, call: call, name: "{nameOfType(p, ms: ms, t: t)}.{name}", qualifiers: 1 as Count, fix: libraryNamingFix(c, p: p, name: name), errs: errs)
 end 'callPrimitiveStatic'
 
-// nestedTypeNamed is the type that the parser declares for a type and that the expression e names: the message union of a
-// type, `Api.Message`, which a program writes before one of its cases to make a message, as a test of a policy's admit does,
-// a service's request union, `Calc.request`, or the companion of a union, `Shape.unionCases` or `Calc.request.unionCases`,
-// before one of its cases or its lookups; noType for any other expression.
-function nestedTypeNamed(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.TypeID
+// nestedTypeNamed is the type named after a type that the expression e names: the message union of a type, `Api.Message`,
+// which the parser declares and a program writes before one of its cases to make a message, as a test of a policy's admit
+// does, a service's request union, `Calc.request`, which the checker makes here (requestUnionOf), or the companion of a
+// union, `Shape.unionCases` or `Calc.request.unionCases`, before one of its cases or its lookups; noType for any other
+// expression.
+function nestedTypeNamed(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns ast.TypeID
 	if ms.tree().kindOf(e) != ast.NodeKind.memberExpr then return ast.noType
-	let member = ast.memberExprName(ms.tree(), id: e)
+	let member = ast.memberExprName(ms.tree(), id: e).clone()
 	var kind = ast.TypeKind.record
 	if member == ast.unionCasesMember 'companion'
 		kind = ast.TypeKind.unionTy
@@ -774,7 +775,14 @@ function nestedTypeNamed(c Checker, p ast.Project, ms ast.ModuleState, e ast.Nod
 		owner = typeNamed(c, p: p, ms: ms, name: head, errs: probe)
 	end 'named'
 	if owner == ast.noType or ast.typeKind(ms.types, reads: p.types, t: owner) != kind then return ast.noType
-	return ast.nestedTypeOf(p, ms: ms, nt: owner, member: member)
+	let declared = ast.nestedTypeOf(p, ms: ms, nt: owner, member: member)
+	if declared != ast.noType then return declared
+	if member == ast.requestUnionMember and ast.typeEntry(ms.types, reads: p.types, t: owner).hasDecl 'request'
+		let decl = ast.typeEntry(ms.types, reads: p.types, t: owner).decl.clone()
+		if hasRequestUnion(p, ref: decl) then return requestUnionOf(c, p: p, ms: ms, service: owner)
+	end 'request'
+	if member == ast.unionCasesMember and requestServiceOf(p, ms: ms, t: owner) != ast.noType then return requestCasesOf(ms, p: p, u: owner)
+	return ast.noType
 end 'nestedTypeNamed'
 
 // typeParamNamed is the type parameter that the expression e names, or none: a type parameter's name outranks a

@@ -1565,10 +1565,10 @@ function failUnknownType(c Checker, p ast.Project, ms ast.ModuleState, tr ast.No
 end 'failUnknownType'
 
 // namesMemberTypealias is whether tr is a type written Owner.member that names a typealias, which the aliases stage binds or
-// refuses (bindMemberRefs), as against a service's handle or owner.
+// refuses (bindMemberRefs), as against a service's handle, owner or request union.
 function namesMemberTypealias(p ast.Project, ms ast.ModuleState, tr ast.NodeID) returns bool
 	for ref in ast.resolutionOf(p, ms: ms).memberRefs 'each'
-		if ref.node == tr then return not isHandleRef(p, ref: ref)
+		if ref.node == tr then return not isHandleRef(p, ref: ref) and not isRequestRef(p, ref: ref)
 	end 'each'
 	return false
 end 'namesMemberTypealias'
@@ -1779,6 +1779,12 @@ function resolveNamedTypeRef(mutates c Checker, p ast.Project, mutates ms ast.Mo
 			none then break
 		end 'service'
 	end 'handle'
+	if qualCount > 0 and tName == ast.requestUnionMember 'request'
+		match consumes requestTypeOf(c, p: p, ms: ms, tr: tr, errs: errs) 'service'
+			some(t) then return t
+			none then break
+		end 'service'
+	end 'request'
 	if qualCount > 0 and tName == ast.sendErrorSuffix 'sendError'
 		match consumes sendErrorTypeOf(c, p: p, ms: ms, tr: tr, errs: errs) 'named'
 			some(t) then return t

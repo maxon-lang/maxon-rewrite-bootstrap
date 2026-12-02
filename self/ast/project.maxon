@@ -1079,6 +1079,13 @@ export function declKindOf(p Project, ref DeclRef) returns DeclKind
 	return p.modules[ref.module as Count].decls[ref.ordinal as Count].kind()
 end 'declKindOf'
 
+// declaresItself is whether the declaration of the type t is its own, whose body holds its members: not a type the compiler
+// makes and names in the module of another's declaration, as a service's request union (check.requestUnionOf) or the error of
+// a message's send is named in the service's.
+export function declaresItself(p Project, tt TypeSlot, reads TypeTable, t TypeID) returns bool
+	return typeEntry(tt, reads: reads, t: t).hasDecl and declName(p, ref: typeEntry(tt, reads: reads, t: t).decl) == typeEntry(tt, reads: reads, t: t).name
+end 'declaresItself'
+
 export function declName(p Project, ref DeclRef) returns String
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].name()
 	return p.modules[ref.module as Count].decls[ref.ordinal as Count].name()

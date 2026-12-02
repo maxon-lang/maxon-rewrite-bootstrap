@@ -6885,9 +6885,12 @@ maxon's surface, on the records of the service table, behaviours and green threa
   arguments, so the value a view lends is the behaviour's own words, with no copy or allocation, and the one admit is lent is
   a frame area of the sender's that borrows the arguments, made only once the send found the service behind: a plain send
   and a send of a kind with a policy to a service that is not behind compile as they did, and a type with no message that
-  names a policy has no union. maxon's companion `T.request`, a union of the same cases with the first message at 0, is
-  declared so for a service whose module writes `T.request` (in code or in an interpolation, `requestUnionDecl`), with its
-  `T.request.unionCases`; its payloads are the parameters alone, where maxon's add a `__reply` slot to a kind with a reply. The library's `PerClientFair` (`PerClientFair.create(clientOf)`, a field of the service) is
+  names a policy has no union. maxon's companion `T.request`, a union of the same cases with the first message at 0, and its
+  `T.request.unionCases` are declared by nothing: the checker makes each where code of any module first names it, in a type, a
+  case it makes or a member it reads (`check.requestUnionOf`, `requestTypeOf`), as a structure keyed by the service
+  (`ast.nestedShape`), so every module that names it has the one type, the text of a string makes none, and a service whose body
+  declares a member `request` or that has type parameters has none; its payloads are the parameters alone, where maxon's add a
+  `__reply` slot to a kind with a reply. The library's `PerClientFair` (`PerClientFair.create(clientOf)`, a field of the service) is
   fair to the clients of a service that is behind: it sheds the oldest messages of each client that holds more than its
   share of a turn, the client named by the key function it is given, which reads the message's arguments.
 - **Shedding** (`SheddingPolicy`, `PendingView` and `DropOldest` in `stdlib/services/Overload.maxon`, `startShedding` in

@@ -549,6 +549,7 @@ function bodyStaticOf(p ast.Project, ms ast.ModuleState, nt ast.TypeID, member S
 	let origin = ast.originOf(ms.types, reads: p.types, t: nt)
 	let k = ast.typeKind(ms.types, reads: p.types, t: origin)
 	if k != ast.TypeKind.record and k != ast.TypeKind.enumTy and k != ast.TypeKind.unionTy then return Option.none
+	if not ast.declaresItself(p, tt: ms.types, reads: p.types, t: origin) then return Option.none
 	let ref = ast.typeEntry(ms.types, reads: p.types, t: origin).decl.clone()
 	let statics = ast.moduleDecl(p, ref: ref).staticLets()
 	for i in 0 upto statics.count() 'each'
