@@ -346,7 +346,7 @@ end 'LinkUnits'
 // link is the executable of the units for the system, with the code reachable from the entry symbol, and the scheduler
 // only when the program needs it (choice). With mapsSymbols it also gives the map of the code's symbols (see
 // symbolMapText), and with describesLines the lines of its code (describeLines).
-export function link(units LinkUnits, entry String, choice SchedulerChoice, target ast.Target, mapsSymbols bool, describesLines bool, countsCopies bool) returns Linked
+export function link(units LinkUnits, entry String, choice SchedulerChoice, target ast.Target, stamp ImageStamp, mapsSymbols bool, describesLines bool, countsCopies bool) returns Linked
 	var copies = InstanceCopies.make(countsCopies)
 	var links = LinkUnitList.create(0)
 	for i in 0 upto units.count() 'units'
@@ -407,7 +407,7 @@ export function link(units LinkUnits, entry String, choice SchedulerChoice, targ
 	let dataSize = try tableAt + table.bytes() otherwise panic("link: data past memory")
 	let pointers = livePointers(links, units: units)
 	let imports = LinkImports.of(target.system, links: links, units: units)
-	var image = buildImage(target, layout: ImageLayout.make(sizes.code, constSize: sizes.constant, dataSize: dataSize, entryOffset: codeOffset(links, t: start), pointers: pointers.clone()), imports: imports.names)
+	var image = buildImage(target, layout: ImageLayout.make(sizes.code, constSize: sizes.constant, dataSize: dataSize, entryOffset: codeOffset(links, t: start), pointers: pointers.clone()), imports: imports.names, stamp: stamp)
 	var code = ByteArray.create(0)
 	var parts = ImageParts.make(ByteArray.create(sizes.constant), data: ByteArray.create(dataSize))
 	var depths = StackDepths.of(links)

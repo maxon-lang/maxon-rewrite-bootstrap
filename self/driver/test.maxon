@@ -332,23 +332,8 @@ end 'readLines'
 
 // splitLines is the lines of a text, which end at each newline; a text that ends in one has an empty last line.
 function splitLines(text String) returns ast.StringList
-	return splitAtByte(text, separator: newlineByte)
+	return project.splitAtByte(text, separator: newlineByte)
 end 'splitLines'
-
-// splitAtByte is the pieces of text between its bytes equal to separator, which are one more than those bytes.
-function splitAtByte(text String, separator Byte) returns ast.StringList
-	var lines = ast.StringList.create(0)
-	var start = 0 as Count
-	let n = text.byteLength()
-	for i in 0 upto n 'scan'
-		if text.byteAt(i) == separator 'cut'
-			lines.push(text.sliceBytes(start, endPos: i).clone())
-			start = i + 1
-		end 'cut'
-	end 'scan'
-	lines.push(text.sliceBytes(start, endPos: n).clone())
-	return lines
-end 'splitAtByte'
 
 // directiveNumber is the number a directive's text holds, for the directive that file has on one of its lines.
 function directiveNumber(text String, file String, directive String) returns Count

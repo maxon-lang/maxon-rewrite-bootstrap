@@ -627,6 +627,7 @@ union FieldError
 	notAListOfStrings
 	notAPath(entry String)
 	isADirectory(entry String)
+	notStampable(problem String)
 end 'FieldError'
 
 // reportMalformedField prints what is wrong with the field key of the manifest's description.
@@ -639,6 +640,7 @@ function reportMalformedField(key String, error FieldError, manifest String) ret
 		notAListOfStrings gives "is not a list of strings"
 		notAPath(entry) gives "holds `{entry}`, which is not a path"
 		isADirectory(entry) gives "holds `{entry}`, which is a directory, not a file"
+		notStampable(problem) gives problem.clone()
 	end 'problem'
 	printError("error: {project.lastComponent(manifest)}'s `{key}` {problem}\n")
 	return refusedExitCode
@@ -877,12 +879,12 @@ end 'resolveDelegatedTarget'
 
 // Settings is what a described build says of how it is compiled, or the exit code of its refusal, already printed.
 union Settings
-	accepted(debugInfo bool)
+	accepted(debugInfo bool, version project.CountList)
 	refused(code ExitCode)
 end 'Settings'
 
-// settingsOf reads the settings of a description; a version and defines are refused until this compiler stamps and applies them.
-function settingsOf(description Description) returns Settings
+// settingsOf reads the settings of a description for target, whose executable's version field holds the version's components; defines are refused until this compiler applies them.
+function settingsOf(description Description, target ast.Target) returns Settings
 	let manifest = description.manifest.clone()
 	var debugInfo = debugInfoWhenUnstated
 	match consumes description.flag(debugInfoKey, unstated: debugInfoWhenUnstated) 'debugInfo'
@@ -895,21 +897,23 @@ function settingsOf(description Description) returns Settings
 		stated(text) then version = text
 		failed(error) then return Settings.refused(reportMalformedField(versionKey, error: error, manifest: manifest))
 	end 'version'
-	if version != "" then return Settings.refused(refuseUnstampedVersion(version, manifest: manifest))
+	let checked = productVersionFor(version, target: target)
+	if not checked.isStamped() then return Settings.refused(reportMalformedField(versionKey, error: FieldError.notStampable(versionProblem(checked)), manifest: manifest))
+	let components = checked.components()
 	var defines as ast.StringList
 	match consumes description.strings(definesKey, required: false) 'defines'
 		listed(list) then defines = list
 		failed(error) then return Settings.refused(reportMalformedField(definesKey, error: error, manifest: manifest))
 	end 'defines'
 	if defines.count() > 0 then return Settings.refused(refuseUnappliedDefines(defines, manifest: manifest))
-	return Settings.accepted(debugInfo)
+	return Settings.accepted(debugInfo, version: components)
 end 'settingsOf'
 
 // Build is what the driver compiles of a described build: the source root, the executable it writes, and whether the project
-// file lets it write the debug info, and whether the program is then to build again (repeatedWithOutput); or the exit code of
-// its refusal, already printed.
+// file lets it write the debug info, whether the program is then to build again (repeatedWithOutput), and the components of the
+// version its executable is stamped with (none for an unversioned build); or the exit code of its refusal, already printed.
 export union Build
-	ready(source String, output String, debugInfo bool, rebuild bool)
+	ready(source String, output String, debugInfo bool, rebuild bool, version project.CountList)
 	refused(code ExitCode)
 end 'Build'
 
@@ -919,15 +923,15 @@ end 'Build'
 export function buildOf(described DescribedBuild, requested String, target ast.Target) returns Build
 	var output = requested.clone()
 	if output == "" then output = rebasedOnManifest(statedOrDefaultOutput(described.output, manifest: described.description.manifest), base: described.description.base)
-	return match consumes settingsOf(described.description) 'settings'
-		accepted(debugInfo) gives readyBuild(described.source, output: executableOutput(output, target: target), debugInfo: debugInfo, rebuild: described.rebuild)
+	return match consumes settingsOf(described.description, target: target) 'settings'
+		accepted(debugInfo, version) gives readyBuild(described.source, output: executableOutput(output, target: target), debugInfo: debugInfo, rebuild: described.rebuild, version: version)
 		refused(code) gives Build.refused(code)
 	end 'settings'
 end 'buildOf'
 
-function readyBuild(source String, consumes output String, debugInfo bool, rebuild bool) returns Build
+function readyBuild(source String, consumes output String, debugInfo bool, rebuild bool, version project.CountList) returns Build
 	makeDirectoryOf(output)
-	return Build.ready(source.clone(), output: output, debugInfo: debugInfo, rebuild: rebuild)
+	return Build.ready(source.clone(), output: output, debugInfo: debugInfo, rebuild: rebuild, version: version.clone())
 end 'readyBuild'
 
 // statedOrDefaultOutput is the output the description states, or else the name of its project file under projectProductsDir.
@@ -954,11 +958,6 @@ function makeDirectoryOf(path String)
 	let dir = try FilePath.from(parent) otherwise return
 	_ = Directory.create(dir)
 end 'makeDirectoryOf'
-
-function refuseUnstampedVersion(version String, manifest String) returns ExitCode
-	printError("error: {project.lastComponent(manifest)}'s `{versionKey}` is `{version}`, and this compiler stamps no version yet. Leave `{versionKey}` empty.\n")
-	return refusedExitCode
-end 'refuseUnstampedVersion'
 
 function refuseUnappliedDefines(defines ast.StringList, manifest String) returns ExitCode
 	let first = try defines.first() otherwise panic("manifest: a list of defines refused for holding some holds none")

@@ -59,6 +59,8 @@ let peIatDirectory = 12 as Count
 
 let peRelocDirectory = 5 as Count
 
+let peResourceDirectory = 2 as Count
+
 // peRelocFlags are a section of initialized data that is read and then discarded.
 let peRelocFlags = 1107296320 as Count
 
@@ -261,11 +263,11 @@ function buildRelocations(dataRva Count, relocated project.CountList) returns By
 	return w
 end 'buildRelocations'
 
-// buildPeImage lays out the file for the sections of the layout, .text, .rdata, .data, .idata and .reloc, with its headers
-// and imports written and the entry point at its offset in the code. The import slot of the i-th name is at
+// buildPeImage lays out the file for the sections of the layout, .text, .rdata, .data, .idata, .reloc and .rsrc (peresources.maxon,
+// what stamp says of the executable), with its headers and imports written and the entry point at its offset in the code. The import slot of the i-th name is at
 // importSlotRva(image, index: i). The layout's pointers are the words of the data that hold addresses of the image, which a
 // base relocation table lets the loader move with it.
-export function buildPeImage(layout ImageLayout, dll String, imports NameList) returns Image
+export function buildPeImage(layout ImageLayout, dll String, imports NameList, stamp ImageStamp) returns Image
 	let codeSize = layout.codeSize
 	let dataSize = layout.dataSize
 	let entryOffset = layout.entryOffset
@@ -290,10 +292,15 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList) r
 	sections.push(Section.make(".data", size: dataLength, rva: dataRva, flags: peDataFlags))
 	sections.push(Section.make(".idata", size: idataSize, rva: idataRva, flags: peDataFlags))
 	if relocSize > 0 then sections.push(Section.make(".reloc", size: relocSize, rva: relocRva, flags: peRelocFlags))
+	var rsrcRva = relocRva
+	if relocSize > 0 then rsrcRva = sum(relocRva, b: alignUp(relocSize, alignment: peSectionAlignment))
+	let resources = buildRsrcSection(rsrcRva, stamp: stamp)
+	let rsrcSize = resources.count()
+	let rsrcSection = sections.count()
+	sections.push(Section.make(".rsrc", size: rsrcSize, rva: rsrcRva, flags: peConstFlags))
 	let headerBytes = sum(sum(peDosHeaderSize, b: peSignatureSize), b: sum(peCoffHeaderSize, b: peOptionalSize))
 	let headersSize = alignUp(sum(headerBytes, b: product(peSectionHeaderSize, b: sections.count())), alignment: peFileAlignment)
-	var imageSize = relocRva
-	if relocSize > 0 then imageSize = sum(relocRva, b: alignUp(relocSize, alignment: peSectionAlignment))
+	let imageSize = sum(rsrcRva, b: alignUp(rsrcSize, alignment: peSectionAlignment))
 	var fileSize = headersSize
 	var fileOffsets = project.CountList.create(0)
 	for i in 0 upto sections.count() 'offsets'
@@ -317,7 +324,7 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList) r
 	pushU8(w, v: 0)
 	pushU32(w, v: alignUp(codeSize, alignment: peFileAlignment))
 	let constFileSize = alignUp(constLength, alignment: peFileAlignment)
-	pushU32(w, v: sum(constFileSize, b: sum(sum(alignUp(dataSize, alignment: peFileAlignment), b: alignUp(idataSize, alignment: peFileAlignment)), b: alignUp(relocSize, alignment: peFileAlignment))))
+	pushU32(w, v: sum(constFileSize, b: sum(sum(alignUp(dataSize, alignment: peFileAlignment), b: alignUp(idataSize, alignment: peFileAlignment)), b: sum(alignUp(relocSize, alignment: peFileAlignment), b: alignUp(rsrcSize, alignment: peFileAlignment)))))
 	pushU32(w, v: 0)
 	pushU32(w, v: sum(peTextRva, b: entryOffset))
 	pushU32(w, v: peTextRva)
@@ -352,7 +359,10 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList) r
 		end 'iat' else if i == peRelocDirectory and relocSize > 0 'reloc'
 			pushU32(w, v: relocRva)
 			pushU32(w, v: relocSize)
-		end 'reloc' else 'none'
+		end 'reloc' else if i == peResourceDirectory 'resources'
+			pushU32(w, v: rsrcRva)
+			pushU32(w, v: rsrcSize)
+		end 'resources' else 'none'
 			pushU32(w, v: 0)
 			pushU32(w, v: 0)
 		end 'none'
@@ -364,6 +374,7 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList) r
 	copyInto(file, at: 0, src: w)
 	copyInto(file, at: fileOffsets[peIdataSection], src: table.bytes)
 	if relocSize > 0 then copyInto(file, at: fileOffsets[peRelocSection], src: relocations)
+	copyInto(file, at: try fileOffsets.get(rsrcSection) otherwise panic("pe: the resources have no section"), src: resources)
 	return Image.make(file, format: ast.ImageFormat.pe, base: peImageBase, textRva: peTextRva, constRva: constRva, dataRva: dataRva, iatRva: sum(idataRva, b: table.iatOffset), importSlots: imports.count(), codeOffset: fileOffsets[peTextSection], constOffset: fileOffsets[peConstSection], dataOffset: fileOffsets[peDataSection])
 end 'buildPeImage'
 

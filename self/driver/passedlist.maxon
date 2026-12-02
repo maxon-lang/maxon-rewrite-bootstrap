@@ -69,7 +69,7 @@ function scopeFault(scope String) returns table.Option with String
 	let order = joinWith(recordingHosts(), separator: scopeSeparator)
 	if scope == "" then return table.Option.some("the scope names no target (a scope is some of {order})")
 	var next = 0 as Count
-	let named = splitAtByte(scope, separator: commaByte)
+	let named = project.splitAtByte(scope, separator: commaByte)
 	for name in named 'names'
 		let rank = hostRank(name)
 		if not rank.isSome() 'unknown'

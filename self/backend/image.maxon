@@ -53,14 +53,65 @@ function positionsOf(pointers DataPointerList) returns project.CountList
 	return out
 end 'positionsOf'
 
+// ImageStamp is what an executable says of itself where its format has a place for it, maxon's PeVersionInfo: the components
+// of the version a described build states (none, which read 0, for one that states none), and the name of the program, the
+// stem of the executable's file, which is left empty where it is not ASCII rather than written wrong. Every field but
+// comments describes the program; comments names the compiler.
+export type ImageStamp
+	var product as String
+	var originalFilename as String
+	var comments as String
+	var version as project.CountList
+
+	static function make(consumes product String, consumes originalFilename String, consumes version project.CountList) returns ImageStamp
+		return ImageStamp{product: product, originalFilename: originalFilename, comments: "Built with {compilerStamp}", version: version}
+	end 'make'
+
+	// unnamed is the stamp of an image that is written under no name the compile chose, as a test of the backend writes one.
+	static function unnamed() returns ImageStamp
+		return Self.make("", originalFilename: "", version: project.CountList.create(0))
+	end 'unnamed'
+
+	// of is the stamp of the executable at path, stamped with version.
+	static function of(path String, version project.CountList) returns ImageStamp
+		let name = project.lastComponent(path)
+		var dot = name.byteLength()
+		var at = name.byteLength()
+		while at > 0 'extension'
+			at = at - 1
+			if name.byteAt(at) == extensionDot 'dot'
+				dot = at
+				break 'extension'
+			end 'dot'
+		end 'extension'
+		let stem = asciiOrEmpty(name.sliceBytes(0, endPos: dot))
+		return Self.make(stem.clone(), originalFilename: "{stem}{name.sliceBytes(dot, endPos: name.byteLength())}", version: version.clone())
+	end 'of'
+
+	// component is the version's component at index, 0 where the version has fewer.
+	function component(index Count) returns Count
+		if index >= version.count() then return 0
+		return version.get(index)
+	end 'component'
+end 'ImageStamp'
+
+let extensionDot = 46 as Byte
+
+function asciiOrEmpty(text String) returns String
+	for b in text.toByteArray() 'bytes'
+		if b >= asciiLimit then return ""
+	end 'bytes'
+	return text.clone()
+end 'asciiOrEmpty'
+
 // buildImage lays out the executable of the system's format, as the target table names it, with a slot for each of
 // imports (LinkImports): a PE of the DLL functions the code calls for Windows, a static ELF of the target's machine, which imports
-// nothing, for Linux, and a Mach-O that binds the libSystem functions the code calls for macOS.
-export function buildImage(target ast.Target, layout ImageLayout, imports NameList) returns Image
+// nothing, for Linux, and a Mach-O that binds the libSystem functions the code calls for macOS, each stamped where its format has\n// a place for it.
+export function buildImage(target ast.Target, layout ImageLayout, imports NameList, stamp ImageStamp) returns Image
 	return match ast.imageFormatOf(target.system) 'format'
-		pe gives buildPeImage(layout, dll: rtDll, imports: imports)
+		pe gives buildPeImage(layout, dll: rtDll, imports: imports, stamp: stamp)
 		elf gives buildElfImage(target.arch, layout: layout)
-		machO gives buildMachOImage(layout, imports: imports)
+		machO gives buildMachOImage(layout, imports: imports, stamp: stamp)
 	end 'format'
 end 'buildImage'
 

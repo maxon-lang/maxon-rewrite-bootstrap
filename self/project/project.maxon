@@ -402,6 +402,21 @@ export function deleteFile(path String) returns bool
 	return true
 end 'deleteFile'
 
+// splitAtByte is the pieces of text between its bytes equal to separator, which are one more than those bytes.
+export function splitAtByte(text String, separator Byte) returns ast.StringList
+	var lines = ast.StringList.create(0)
+	var start = 0 as Count
+	let n = text.byteLength()
+	for i in 0 upto n 'scan'
+		if text.byteAt(i) == separator 'cut'
+			lines.push(text.sliceBytes(start, endPos: i).clone())
+			start = i + 1
+		end 'cut'
+	end 'scan'
+	lines.push(text.sliceBytes(start, endPos: n).clone())
+	return lines
+end 'splitAtByte'
+
 // lastComponent is what follows the last separator of a path that Directory.list gave: the entry's name.
 export function lastComponent(path String) returns borrowed String
 	var at = path.byteLength()

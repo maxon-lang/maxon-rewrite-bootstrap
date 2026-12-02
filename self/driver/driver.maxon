@@ -167,9 +167,12 @@ type Options
 	// keepsRunning makes a build return to its caller when it ends, where it would exit at once: a build that a build of a
 	// project file runs before or after it.
 	var keepsRunning as bool
+	// productVersion is the version's components that a described build stamps its executable with (backend.ImageStamp), none for an
+	// unversioned build; it changes only the link, so no key of the cache holds it.
+	var productVersion as project.CountList
 
 	static function new() returns Options
-		return Options{entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, honoursHashEnvironment: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0)}
+		return Options{entry: ast.ProgramEntry.main(), keepsRunning: false, emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, honoursHashEnvironment: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0), productVersion: project.CountList.create(0)}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.
@@ -333,14 +336,16 @@ end 'stepAfterRunner'
 // on: a project file that says false never wants it.
 function buildDescribed(described projectfile.DescribedBuild, output String, options Options) returns ExitCode
 	return match consumes projectfile.buildOf(described, requested: output, target: options.target) 'build'
-		ready(source, exe, debugInfo, rebuild) gives builtAndRepeated(source, output: exe, debugInfo: debugInfo, rebuild: rebuild, options: options)
+		ready(source, exe, debugInfo, rebuild, version) gives builtAndRepeated(source, output: exe, debugInfo: debugInfo, rebuild: rebuild, version: version, options: options)
 		refused(code) gives code
 	end 'build'
 end 'buildDescribed'
 
-// builtAndRepeated compiles the source root to output, and where the description asks, builds again with the program it wrote.
-function builtAndRepeated(source String, output String, debugInfo bool, rebuild bool, options Options) returns ExitCode
+// builtAndRepeated compiles the source root to output, stamped with version, and where the description asks, builds again with the
+// program it wrote.
+function builtAndRepeated(source String, output String, debugInfo bool, rebuild bool, version project.CountList, options Options) returns ExitCode
 	var built = options.clone()
+	built.productVersion = version.clone()
 	built.debugInfo = built.debugInfo and debugInfo
 	built.keepsRunning = rebuild
 	let code = buildPath(source, output: output, options: withCache(built))

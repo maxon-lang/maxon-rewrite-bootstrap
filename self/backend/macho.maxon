@@ -51,6 +51,10 @@ let lcUuid = 0x1B as Count
 
 let lcBuildVersion = 0x32 as Count
 
+// lcSourceVersion carries the version of the program, which otool -l reads: 0.0.0 until a described build states one, as clang
+// writes it unless told otherwise.
+let lcSourceVersion = 0x2A as Count
+
 let lcDyldChainedFixups = 0x80000034 as Count
 
 let lcDyldExportsTrie = 0x80000033 as Count
@@ -153,6 +157,14 @@ let machoUuidBytes = 16 as Count
 
 let buildVersionCommandSize = 24 as Count
 
+// LC_SOURCE_VERSION is its command and size and one packed version of 64 bits.
+let sourceVersionCommandSize = 16 as Count
+
+// LC_SOURCE_VERSION packs five components as a24.b10.c10.d10.e10.
+let sourceVersionComponents = 5 as Count
+
+let sourceVersionRestBits = 10 as Count
+
 let codeSignatureCommandSize = 16 as Count
 
 let chainedFixupsCommandSize = 16 as Count
@@ -170,8 +182,9 @@ let dylibCommandHeaderSize = 24 as Count
 let dylibCommandAlignment = 8 as Count
 
 // machoCommandCount is the load commands: the four segments, LC_SYMTAB, LC_DYSYMTAB, LC_LOAD_DYLINKER, LC_MAIN, LC_UUID,
-// the LC_LOAD_DYLIB of libSystem, LC_BUILD_VERSION, LC_DYLD_CHAINED_FIXUPS, LC_DYLD_EXPORTS_TRIE and LC_CODE_SIGNATURE.
-let machoCommandCount = 14 as Count
+// the LC_LOAD_DYLIB of libSystem, LC_BUILD_VERSION, LC_SOURCE_VERSION, LC_DYLD_CHAINED_FIXUPS, LC_DYLD_EXPORTS_TRIE and
+// LC_CODE_SIGNATURE.
+let machoCommandCount = 15 as Count
 
 // LC_BUILD_VERSION names macOS 13.0.0 (X << 16 | Y << 8) as the lowest version the executable runs on.
 let platformMacos = 1 as Count
@@ -233,7 +246,7 @@ let machoExtensionDot = 46 as Byte
 // code, and a slot of __got for each of imports, in order, each a Mach-O symbol of libSystem (`_exit`, with the platform's
 // leading underscore). The binds of __got and the page starts of the chained fixups are written here, since the layout
 // names every fixup; the rebases' words are the data's, which writePointers fills in.
-export function buildMachOImage(layout ImageLayout, imports NameList) returns Image
+export function buildMachOImage(layout ImageLayout, imports NameList, stamp ImageStamp) returns Image
 	let hasGot = imports.count() > 0
 	let dataSectionCount = 2 if hasGot else 1
 	let dylibCommandSize = alignUp(sum(dylibCommandHeaderSize, b: sum(libSystemPath.byteLength(), b: 1)), alignment: dylibCommandAlignment)
@@ -243,7 +256,7 @@ export function buildMachOImage(layout ImageLayout, imports NameList) returns Im
 	commandsSize = sum(commandsSize, b: sum(dataCommandSize, b: segmentCommandBaseSize))
 	commandsSize = sum(commandsSize, b: sum(symtabCommandSize, b: dysymtabCommandSize))
 	commandsSize = sum(commandsSize, b: sum(dylinkerCommandSize, b: sum(mainCommandSize, b: uuidCommandSize)))
-	commandsSize = sum(commandsSize, b: sum(dylibCommandSize, b: buildVersionCommandSize))
+	commandsSize = sum(commandsSize, b: sum(dylibCommandSize, b: sum(buildVersionCommandSize, b: sourceVersionCommandSize)))
 	commandsSize = sum(commandsSize, b: sum(chainedFixupsCommandSize, b: sum(exportsTrieCommandSize, b: codeSignatureCommandSize)))
 	let codeOffset = alignUp(sum(machHeaderSize, b: commandsSize), alignment: codeBoundary(arm64Arch))
 	// The constants start on a vector's boundary, which a vector constant's aligned load needs.
@@ -334,6 +347,9 @@ export function buildMachOImage(layout ImageLayout, imports NameList) returns Im
 	// No SDK and no tool are named.
 	pushU32(w, v: 0)
 	pushU32(w, v: 0)
+	pushU32(w, v: lcSourceVersion)
+	pushU32(w, v: sourceVersionCommandSize)
+	pushU64(w, v: sourceVersion(stamp))
 	pushLinkeditDataCommand(w, kind: lcDyldChainedFixups, size: chainedFixupsCommandSize, offset: linkeditOffset, length: chainedFixups.count())
 	pushLinkeditDataCommand(w, kind: lcDyldExportsTrie, size: exportsTrieCommandSize, offset: exportsTrieOffset, length: machoEmptyExportsTrieBytes)
 	// The signature's size depends on the file's name, which signedMachO knows.
@@ -351,6 +367,16 @@ export function buildMachOImage(layout ImageLayout, imports NameList) returns Im
 	copyInto(file, at: linkeditOffset, src: chainedFixups)
 	return Image.make(file, format: ast.ImageFormat.machO, base: base, textRva: codeOffset, constRva: constOffset, dataRva: dataSegmentOffset, iatRva: sum(dataSegmentOffset, b: gotOffsetInData), importSlots: imports.count(), codeOffset: codeOffset, constOffset: constOffset, dataOffset: dataSegmentOffset)
 end 'buildMachOImage'
+
+// sourceVersion is the version of stamp packed for LC_SOURCE_VERSION: each component below the ones before it, so the first is in
+// the top 24 bits.
+function sourceVersion(stamp ImageStamp) returns Count
+	var packed = 0 as Count
+	for i in 0 upto sourceVersionComponents 'components'
+		packed = (try packed shl sourceVersionRestBits otherwise panic("macho: a source version past 64 bits")) or stamp.component(i)
+	end 'components'
+	return packed
+end 'sourceVersion'
 
 // chainNext is the next field of the fixup at index of the fixups, which are offsets of __DATA in increasing order: the
 // distance to the following one, when it is on the same page, else 0, which ends the page's chain.

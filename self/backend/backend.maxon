@@ -27,12 +27,12 @@ end 'buildProgram'
 export function linkProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, options RuntimeOptions, mapsSymbols bool) returns Linked
 	var entries = ast.FuncIDList.create(0)
 	entries.push(entry)
-	return linkCalling(p, modules: modules, ready: ready, entries: entries, exitsWithResult: true, options: options, mapsSymbols: mapsSymbols)
+	return linkCalling(p, modules: modules, ready: ready, entries: entries, exitsWithResult: true, options: options, stamp: ImageStamp.unnamed(), mapsSymbols: mapsSymbols)
 end 'linkProgram'
 
 // linkCalling is linkProgram for an entry that calls entries in order: main, whose result is the exit code, or the tests of
 // an executable of tests, after which it exits with 0.
-function linkCalling(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entries ast.FuncIDList, exitsWithResult bool, options RuntimeOptions, mapsSymbols bool) returns Linked
+function linkCalling(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entries ast.FuncIDList, exitsWithResult bool, options RuntimeOptions, stamp ImageStamp, mapsSymbols bool) returns Linked
 	var ms = ast.lendProject(p)
 	var symbols = ast.StringList.create(0)
 	for i in 0 upto entries.count() 'entries'
@@ -45,17 +45,17 @@ function linkCalling(mutates p ast.Project, consumes modules UnitList, ready fro
 	let routines = emitTypeRoutines(p, ms: ms, units: units)
 	ast.giveBack(p, ms: ms)
 	units.add(routines)
-	return link(units, entry: ir.rtSymbol(ir.Rt.rtEntry), choice: schedulerChoice(options.honoursHashEnvironment), target: p.target, mapsSymbols: mapsSymbols, describesLines: p.keepsSpans, countsCopies: options.countsInstanceCopies)
+	return link(units, entry: ir.rtSymbol(ir.Rt.rtEntry), choice: schedulerChoice(options.honoursHashEnvironment), target: p.target, stamp: stamp, mapsSymbols: mapsSymbols, describesLines: p.keepsSpans, countsCopies: options.countsInstanceCopies)
 end 'linkCalling'
 
-// compileProgram writes the executable that linkProgram makes of the modules' units to out, the map of its code's symbols to
+// compileProgram writes the executable that linkProgram makes of the modules' units to out, stamped with version and out's name, the map of its code's symbols to
 // symbolMap when that is not empty, and its debug info beside it when p keeps spans (writeSidecar), and gives whether it runs
 // the scheduler. An executable of tests has no main: its entry calls tests, in order, and exits with 0 when none panicked.
-export function compileProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, tests ast.FuncIDList, options RuntimeOptions, out FilePath, symbolMap String) returns bool
+export function compileProgram(mutates p ast.Project, consumes modules UnitList, ready frozen with UnitList, entry ast.FuncID, tests ast.FuncIDList, options RuntimeOptions, out FilePath, version project.CountList, symbolMap String) returns bool
 	var entries = tests.clone()
 	let runsTests = tests.count() > 0
 	if not runsTests then entries.push(entry)
-	var linked = linkCalling(p, modules: modules, ready: ready, entries: entries, exitsWithResult: not runsTests, options: options, mapsSymbols: symbolMap != "")
+	var linked = linkCalling(p, modules: modules, ready: ready, entries: entries, exitsWithResult: not runsTests, options: options, stamp: ImageStamp.of(out.toString(), version: version), mapsSymbols: symbolMap != "")
 	stampBuildId(linked.image.file)
 	try writeImage(linked.image, path: out) otherwise (e) 'image'
 		ast.unwritableOutput(out.toString(), reason: ast.writeRefusal(e))

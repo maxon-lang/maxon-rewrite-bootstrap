@@ -334,7 +334,7 @@ The executable is written by `macho.maxon`, after maxon's `MachOWriter.maxon`: a
 pages, `__PAGEZERO` over the low 4 GB, `__TEXT` from the start of the file at 0x100000000 (the headers, `__text` and `__const`, the read-only data),
 `__DATA` (`__data`, then `__got` on a page of its own) and `__LINKEDIT`, and 14 load commands: the four segments,
 `LC_SYMTAB` and `LC_DYSYMTAB` (with no symbol), `LC_LOAD_DYLINKER`, `LC_MAIN`, `LC_UUID` (the first 16 bytes of the code's
-SHA-256), `LC_LOAD_DYLIB` of libSystem, `LC_BUILD_VERSION` (macOS 13.0), `LC_DYLD_CHAINED_FIXUPS`, an empty
+SHA-256), `LC_LOAD_DYLIB` of libSystem, `LC_BUILD_VERSION` (macOS 13.0), `LC_SOURCE_VERSION`, `LC_DYLD_CHAINED_FIXUPS`, an empty
 `LC_DYLD_EXPORTS_TRIE` and `LC_CODE_SIGNATURE`; maxon's `LC_SOURCE_VERSION` is left out, since a program here has no
 version. `buildMachOImage` is given the Mach-O symbols to bind (`_exit`, the C name with the platform's underscore), one 8-byte slot of `__got` each, bound by name
 through chained fixups (`DYLD_CHAINED_PTR_64_OFFSET`, `DYLD_CHAINED_IMPORT`), and `writePointers` makes each word of the
@@ -774,7 +774,15 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   of that directory, run there, its `target` or its one target, and its relative paths read against it. The build compiles the
   one source root (see "Where it differs from Maxon") to `-o`, or the stated `output`, or `.maxon/<project file's name>`, with
   the target's executable extension where it does not end in it; `debug_info: false` writes no debug info whatever the command
-  line says. A stated `version` or `defines` is refused until this compiler stamps a version and applies defines. A build
+  line says. A stated `version` is maxon's `ProductVersion`: dotted decimal components, refused on every target where one is no
+  number, and where the target's executable has a version field, refused where it has more components or a larger one than the
+  field holds (a Windows version resource four of 16 bits, a macOS `LC_SOURCE_VERSION` a24.b10.c10.d10.e10; a Linux ELF has
+  none), each refusal maxon's sentence. As maxon's `PeWriter`, every Windows executable carries a `.rsrc` section, last, of a
+  `VS_VERSIONINFO` (its version fields the stated version's components, 0 where none is stated; `ProductName`, `InternalName`
+  and `FileDescription` the stem of the executable's file and `OriginalFilename` its name, empty where the stem is not ASCII;
+  `Comments` `Built with minimaxon`) and an application manifest whose one statement is `requestedExecutionLevel
+  level="asInvoker"`, the IDs ascending (`self/backend/peresources.maxon`), and every macOS executable an `LC_SOURCE_VERSION`
+  after its `LC_BUILD_VERSION`, 0.0.0 until a version is stated. `defines` is refused until this compiler applies defines. A build
   that states `rebuild_with_output: true` is its first stage: once it has written its program, it says `Repeating this build
   with the program it just wrote, <path>` and runs that program with this compiler's own arguments and `MAXON_SECOND_STAGE=1`,
   its streams the compiler's, and exits with its code; a build for a target this host does not run says `Not repeating this

@@ -1156,7 +1156,7 @@ function linkUnits(c Compile, mutates p ast.Project, consumes units backend.Unit
 	var options = backend.RuntimeOptions.make(c.options.countAllocations)
 	options.countsInstanceCopies = c.options.timings
 	options.honoursHashEnvironment = c.options.honoursHashEnvironment
-	return backend.compileProgram(p, modules: units, ready: ready, entry: entry, tests: tests, options: options, out: out, symbolMap: symbolMap)
+	return backend.compileProgram(p, modules: units, ready: ready, entry: entry, tests: tests, options: options, out: out, version: c.options.productVersion, symbolMap: symbolMap)
 end 'linkUnits'
 
 typealias ErrorLists = Array with diag.ErrorList
