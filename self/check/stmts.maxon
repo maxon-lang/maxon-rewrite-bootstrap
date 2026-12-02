@@ -242,7 +242,11 @@ function checkExprStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 		return
 	end 'notCall'
 	let inferred = c.divergingCalls.has(s as Count)
-	if checkExpr(c, p: p, ms: ms, e: whole, errs: errs) != ast.noType 'typed'
+	let outerCall = c.statementCall
+	c.statementCall = e
+	let checked = checkExpr(c, p: p, ms: ms, e: whole, errs: errs)
+	c.statementCall = outerCall
+	if checked != ast.noType 'typed'
 		requireReplyHandled(c, p: p, ms: ms, call: e, errs: errs)
 		let never = neverComesBack(c, p: p, ms: ms, whole: whole)
 		// inferDiverging marked the statement by the function the callee's name is bound to, which the typed call must be.

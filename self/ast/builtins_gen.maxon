@@ -716,6 +716,12 @@ export enum Intrinsic
 	intrFloatToBits
 	intrRandomFill
 	intrBitsToFloat
+	intrDebugStreamNameId
+	intrDebugStreamEnabled
+	intrDebugStreamPhaseBegin
+	intrDebugStreamPhaseEnd
+	intrDebugStreamEvent
+	intrDebugStreamText
 	intrUcdByteAt
 	intrUcdI64At
 	intrTrailingZeros
@@ -1467,6 +1473,12 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrFloatToBits or
 		intrRandomFill or
 		intrBitsToFloat or
+		intrDebugStreamNameId or
+		intrDebugStreamEnabled or
+		intrDebugStreamPhaseBegin or
+		intrDebugStreamPhaseEnd or
+		intrDebugStreamEvent or
+		intrDebugStreamText or
 		intrUcdByteAt or
 		intrUcdI64At or
 		intrTrailingZeros or
@@ -2108,6 +2120,12 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrFloatToBits or
 		intrRandomFill or
 		intrBitsToFloat or
+		intrDebugStreamNameId or
+		intrDebugStreamEnabled or
+		intrDebugStreamPhaseBegin or
+		intrDebugStreamPhaseEnd or
+		intrDebugStreamEvent or
+		intrDebugStreamText or
 		intrUcdByteAt or
 		intrUcdI64At or
 		intrTrailingZeros or
@@ -2772,6 +2790,12 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrFloatToBits or
 		intrRandomFill or
 		intrBitsToFloat or
+		intrDebugStreamNameId or
+		intrDebugStreamEnabled or
+		intrDebugStreamPhaseBegin or
+		intrDebugStreamPhaseEnd or
+		intrDebugStreamEvent or
+		intrDebugStreamText or
 		intrUcdByteAt or
 		intrUcdI64At or
 		intrTrailingZeros or
@@ -3385,6 +3409,12 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrFloatToBits or
 		intrRandomFill or
 		intrBitsToFloat or
+		intrDebugStreamNameId or
+		intrDebugStreamEnabled or
+		intrDebugStreamPhaseBegin or
+		intrDebugStreamPhaseEnd or
+		intrDebugStreamEvent or
+		intrDebugStreamText or
 		intrUcdByteAt or
 		intrUcdI64At or
 		intrTrailingZeros or
@@ -4189,6 +4219,7 @@ function declareBuiltinTable(mutates tt TypeSlot, reads TypeTable, mutates ft Fu
 	declareCollectedOutputMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareDebuggeeMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareBuiltinsMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
+	declareDebugStreamMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareLogSinkMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareRawMethods(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 end 'declareBuiltinTable'
@@ -4276,6 +4307,7 @@ function declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std P
 	b.debuggeeTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "Debuggee", paramNames: StringList.create(0))
 	b.rawTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "__Raw", paramNames: StringList.create(0))
 	b.builtinsTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "__Builtins", paramNames: StringList.create(0))
+	b.debugStreamTy = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: "__DebugStream", paramNames: StringList.create(0))
 	b.executableTy = registerUnionType(tt, reads: reads, std: std, typeMap: typeMap, name: "Executable", paramNames: StringList.create(0))
 	b.waitDeadlineTy = registerUnionType(tt, reads: reads, std: std, typeMap: typeMap, name: "WaitDeadline", paramNames: StringList.create(0))
 	b.fileCreatedTimeTy = registerUnionType(tt, reads: reads, std: std, typeMap: typeMap, name: "FileCreatedTime", paramNames: StringList.create(0))
@@ -6993,6 +7025,35 @@ function declareBuiltinsMethods(mutates tt TypeSlot, reads TypeTable, mutates ft
 	let f370 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketResolve, name: "socketResolve", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps369, listed: true)
 	builtinThrows(ft, f: f370, errTy: b.managedSocketErrorTy)
 end 'declareBuiltinsMethods'
+
+function declareDebugStreamMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
+	var ps1 = ParamSpecList.create(0)
+	ps1.push(ParamSpec.make("_", ty: b.stringTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.debugStreamTy, op: Intrinsic.intrDebugStreamNameId, name: "nameId", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps1, listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.debugStreamTy, op: Intrinsic.intrDebugStreamEnabled, name: "enabled", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
+	var ps2 = ParamSpecList.create(0)
+	ps2.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps2.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.debugStreamTy, op: Intrinsic.intrDebugStreamPhaseBegin, name: "phaseBegin", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps2, listed: true)
+	var ps3 = ParamSpecList.create(0)
+	ps3.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps3.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.debugStreamTy, op: Intrinsic.intrDebugStreamPhaseEnd, name: "phaseEnd", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps3, listed: true)
+	var ps4 = ParamSpecList.create(0)
+	ps4.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps4.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps4.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps4.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps4.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps4.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.debugStreamTy, op: Intrinsic.intrDebugStreamEvent, name: "event", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps4, listed: true)
+	var ps5 = ParamSpecList.create(0)
+	ps5.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps5.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps5.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
+	ps5.push(ParamSpec.make("_", ty: b.stringTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.debugStreamTy, op: Intrinsic.intrDebugStreamText, name: "text", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps5, listed: true)
+end 'declareDebugStreamMethods'
 
 function declareLogSinkMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let p1 = typeParamOf(tt, reads: reads, t: b.logSinkOrigin, index: 0)

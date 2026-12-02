@@ -7630,6 +7630,23 @@ end 'load'
   so it keeps its state with no lock of its own. It must be droppable to be an interface value (`E3919`), so an open file is
   no writer: `addFile` is the file sink.
 
+### The debug stream
+
+`__DebugStream` is maxon's (`specs/debugstream-name-id.md`, `debugstream-log-events.md`): a built-in type of static
+functions alone, which any program may call, every argument by its place (a label is `E2067`). `nameId("name")` is the id of a
+name, which only a string literal with no hole writes (a value is `E3005` at it, a hole `E2010` at its `{`): the names of the
+whole program are numbered from 1, in the order of its modules and, in each, of the calls (`ast.Resolution.debugStreamNames`,
+recorded by the resolve), so a name written twice, in any module, has one id, and the empty name is 0, maxon's id of no name.
+The order numbers them (`nameIdsOf`, `self/driver/tasks.maxon`), since it is the one task that sees every module's resolve, and
+gives each module the ids of its own names, which its cache key holds, as another module's names decide them; the checker types
+the call as its id, a constant. `enabled()` answers whether a monitor reads the stream, and `phaseBegin(nameId, unitId)`,
+`phaseEnd(nameId, unitId)`, `event(nameId, cat, lvl, unitId, a0, a1)` and `text(cat, lvl, unitId, message)` write an event to
+it: each argument a word of any integer type but `text`'s message, a borrowed `String` (another kind is `E3005` at the
+member), and each a statement of its own, since it gives no value (`E2004`). There is no `--debugstream` (see "Conditional
+compilation, tests and annotations"), so every build is maxon's build without it: `enabled()` is `false` and the four that
+write are no code. Not yet: `--debugstream`, the ring a build with it writes into the monitor's shared segment, and `maxon
+monitor`, which reads it, so the spec tests that read a trace stay skipped.
+
 ### Conditional compilation, tests and annotations
 
 `#if condition`, `#else` and `#endif` include or leave out code by the target, as Maxon's do (`docs/LANGUAGE_REFERENCE.md`,

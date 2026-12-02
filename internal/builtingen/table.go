@@ -417,6 +417,9 @@ var recordTypes = []recordType{
 	// Builtins is maxon's __Builtins: the runtime's operations that maxon's library is written on, each the built-in that
 	// does the same.
 	{Key: "Builtins", Name: "__Builtins", RawCalls: true},
+	// DebugStream is maxon's __DebugStream: a type of static functions alone, which any program may call, that interns the
+	// name of a trace event and writes events to the debug stream a monitor reads.
+	{Key: "DebugStream", Name: "__DebugStream"},
 }
 
 // view is a member of a built-in generic type, read without parentheses, that is the same value seen as an instance of
@@ -1840,6 +1843,17 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "fillRandom", Static: true, Params: []string{"mutates _ ManagedMemory with Byte"}, Result: "Count", Intrinsic: "RandomFill", Instead: "Random.bytes(count)"},
 	// bitsToFloat is its inverse: the double whose 64 bits are the integer, the only way to make an infinity or a NaN.
 	{Owner: "Builtins", Name: "bitsToFloat", Static: true, Params: []string{"_ FullRangeInt"}, Result: "Float", Intrinsic: "BitsToFloat", Instead: "the float's own operations"},
+	// The members of __DebugStream, maxon's (specs/debugstream-name-id.md, debugstream-log-events.md). nameId is the id of
+	// the name a string literal writes: the program's names are numbered from 1 in the order of the modules and of the calls
+	// in each, a name written twice has one id, and the empty name is 0. A build without --debugstream, the only build here,
+	// writes no event: enabled is false and the four that emit are no code. Every argument is positional, a word but the
+	// message of text, which is borrowed.
+	{Owner: "DebugStream", Name: "nameId", Static: true, Params: []string{"_ String"}, Result: "Count", Intrinsic: "DebugStreamNameId"},
+	{Owner: "DebugStream", Name: "enabled", Static: true, Result: "Bool", Intrinsic: "DebugStreamEnabled"},
+	{Owner: "DebugStream", Name: "phaseBegin", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Intrinsic: "DebugStreamPhaseBegin"},
+	{Owner: "DebugStream", Name: "phaseEnd", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt"}, Intrinsic: "DebugStreamPhaseEnd"},
+	{Owner: "DebugStream", Name: "event", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt"}, Intrinsic: "DebugStreamEvent"},
+	{Owner: "DebugStream", Name: "text", Static: true, Params: []string{"_ FullRangeInt", "_ FullRangeInt", "_ FullRangeInt", "_ String"}, Intrinsic: "DebugStreamText"},
 	// The seeded hash of maxon's runtime, its software fold: hashSeed is the fold of no bytes under the process's secret,
 	// which a Hasher starts from; hashWord and hashBytes fold a word or the bytes of a span of an array under a seed;
 	// drawHashSeed draws a fresh secret from the system, or the next of the pinned process's sequence.

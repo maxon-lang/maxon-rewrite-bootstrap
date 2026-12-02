@@ -1330,11 +1330,24 @@ function resolveCallExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, 
 	resolveExpr(r, p: p, ms: ms, id: callee, errs: errs)
 	let argsRef = ast.callExprArgsRef(r.tree, id: id)
 	let n = r.tree.listLen(argsRef)
+	if n == 1 then recordDebugStreamName(r, callee: callee, arg: ast.argValue(r.tree, id: r.tree.listAt(argsRef, index: 0) as ast.NodeID))
 	for i in 0 upto n 'each'
 		let aNode = r.tree.listAt(argsRef, index: i) as ast.NodeID
 		resolveExpr(r, p: p, ms: ms, id: ast.argValue(r.tree, id: aNode), errs: errs)
 	end 'each'
 end 'resolveCallExpr'
+
+// recordDebugStreamName records the name that a call of __DebugStream.nameId writes, which the order numbers with the other
+// modules' (ast.NameIds): a string literal with no interpolation, as the check requires of it.
+function recordDebugStreamName(mutates r Resolver, callee ast.NodeID, arg ast.NodeID)
+	if r.tree.kindOf(callee) != ast.NodeKind.memberExpr or ast.memberExprName(r.tree, id: callee) != ast.debugStreamNameIdMember then return
+	let obj = ast.memberExprObj(r.tree, id: callee)
+	if r.tree.kindOf(obj) != ast.NodeKind.nameExpr or ast.nameExprName(r.tree, id: obj) != ast.debugStreamTypeName then return
+	if r.tree.kindOf(arg) != ast.NodeKind.strLit or not r.tree.strIsPlain(ast.strLitPartsRef(r.tree, id: arg)) then return
+	let name = ast.strPartsText(r.tree, partsRef: ast.strLitPartsRef(r.tree, id: arg))
+	if name.isEmpty() or r.res.debugStreamNames.contains(name) then return
+	r.res.debugStreamNames.push(name)
+end 'recordDebugStreamName'
 
 function resolveStructLitExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState, id ast.NodeID, mutates errs diag.ErrorList)
 	let tName = ast.structLitExprTypeName(r.tree, id: id).clone()

@@ -425,10 +425,15 @@ function summaryOf(c Compile, p ast.Project, m Count, own ModuleDigests, leaves 
 	return h.digest()
 end 'summaryOf'
 
-// keyOf is the key of module m of p, whose digests are own, from the summaries of the modules it names.
-function keyOf(c Compile, p ast.Project, m Count, own ModuleDigests, summaries Summaries, shown Summaries) returns table.Digest
+// keyOf is the key of module m of p, whose digests are own, from the summaries of the modules it names and the ids the order gave
+// the names of its calls of __DebugStream.nameId, which other modules' names decide.
+function keyOf(c Compile, p ast.Project, m Count, own ModuleDigests, summaries Summaries, shown Summaries, nameIds ast.NameIds) returns table.Digest
 	var h = unitKeyHasher(c.cache.base, path: p.modules[m].path, source: own.source)
 	addNamedSummaries(h, c: c, p: p, m: m, summaries: summaries, shown: shown)
+	for i in 0 upto nameIds.names.count() 'names'
+		h.addText(nameIds.names[i])
+		h.addCount(nameIds.ids[i])
+	end 'names'
 	return h.digest()
 end 'keyOf'
 
@@ -597,7 +602,7 @@ end 'CachePlan'
 // it (Reach.restored), and the others are checked and lowered. A settled module that none of them reaches runs nothing after
 // its constants, and its emit links the entry's unit (Reach.loaded). A compile that verifies the cache checks and lowers
 // every module.
-function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Known, reached Placed) returns Array with CachePlan
+function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Known, reached Placed, nameIds Array with ast.NameIds) returns Array with CachePlan
 	var plans as Array with CachePlan
 	plans = Array.create(0)
 	for slot in 0 upto c.modules 'modules'
@@ -617,7 +622,7 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 		let m = ast.modIndex(order.get(i))
 		let slot = c.slotOf(m)
 		if reached[m] and namedSettled(c, p: p, m: m, settled: settled, plans: plans) 'named'
-			let key = keyOf(c, p: p, m: m, own: known[slot].digests, summaries: summaries, shown: shown)
+			let key = keyOf(c, p: p, m: m, own: known[slot].digests, summaries: summaries, shown: shown, nameIds: nameIds[slot])
 			plans[slot].key = key.clone()
 			plans[slot].checkedKey = checkedKey(c, p: p, m: m, key: key)
 			plans[slot].found = readEntry(c.cache, key: key)

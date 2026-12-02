@@ -970,6 +970,24 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrFloatToBits then return lowerFloatToBits(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrRandomFill then return lowerRandomFill(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrBitsToFloat then return lowerBitsToFloat(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrDebugStreamNameId 'intrDebugStreamNameId'
+		return lowerDebugStreamNameId(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugStreamNameId'
+	if op == ast.Intrinsic.intrDebugStreamEnabled 'intrDebugStreamEnabled'
+		return lowerDebugStreamEnabled(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugStreamEnabled'
+	if op == ast.Intrinsic.intrDebugStreamPhaseBegin 'intrDebugStreamPhaseBegin'
+		return lowerDebugStreamPhaseBegin(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugStreamPhaseBegin'
+	if op == ast.Intrinsic.intrDebugStreamPhaseEnd 'intrDebugStreamPhaseEnd'
+		return lowerDebugStreamPhaseEnd(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugStreamPhaseEnd'
+	if op == ast.Intrinsic.intrDebugStreamEvent 'intrDebugStreamEvent'
+		return lowerDebugStreamEvent(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugStreamEvent'
+	if op == ast.Intrinsic.intrDebugStreamText 'intrDebugStreamText'
+		return lowerDebugStreamText(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrDebugStreamText'
 	if op == ast.Intrinsic.intrUcdByteAt then return lowerUcdByteAt(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrUcdI64At then return lowerUcdI64At(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTrailingZeros 'intrTrailingZeros'
@@ -1943,6 +1961,12 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrFloatToBits then return false
 	if op == ast.Intrinsic.intrRandomFill then return false
 	if op == ast.Intrinsic.intrBitsToFloat then return false
+	if op == ast.Intrinsic.intrDebugStreamNameId then return false
+	if op == ast.Intrinsic.intrDebugStreamEnabled then return false
+	if op == ast.Intrinsic.intrDebugStreamPhaseBegin then return false
+	if op == ast.Intrinsic.intrDebugStreamPhaseEnd then return false
+	if op == ast.Intrinsic.intrDebugStreamEvent then return false
+	if op == ast.Intrinsic.intrDebugStreamText then return false
 	if op == ast.Intrinsic.intrUcdByteAt then return true
 	if op == ast.Intrinsic.intrUcdI64At then return true
 	if op == ast.Intrinsic.intrTrailingZeros then return false

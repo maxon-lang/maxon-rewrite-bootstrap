@@ -129,10 +129,12 @@ type ModuleWork
 	// claims are the top-level constants of a module of the program that the compile's defines name, which its parse bound
 	// (bindDefines) and the task `parsed` judges (reportDefines).
 	var claims as DefineClaims
+	// nameIds are the ids the order gave the names of the module's calls of __DebugStream.nameId, which its key holds.
+	var nameIds as ast.NameIds
 
 	static function make(consumes home ast.ModuleHome) returns ModuleWork
 		let module = home.module
-		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), lazy: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), qualifiers: ast.StringList.create(0), statics: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0), claims: DefineClaims.create(0)}
+		return ModuleWork{home: home, checkState: check.ModuleState.make(check.Checker.make(module, typing: ast.Typing.new(module)), entryRole: check.EntryRole.none), checked: check.ModuleChecked.none(), checkEnded: false, lowered: ir.IrFunctionList.create(0), kept: ir.IrFunctionList.create(0), lazy: ir.IrFunctionList.create(0), code: freeze(ir.IrFunctionList.create(0)), leaves: freeze(opt.Leaves.empty()), unit: backend.CodeUnit.new(), reach: Reach.whole, digests: ModuleDigests.none(), key: table.Digest.none(), found: FoundEntry.none, speculated: false, mispredicted: false, checkedState: ByteArray.create(0), checkedKey: table.Digest.none(), checkedFound: FoundChecked.none, restored: Restored.none(), named: project.CountList.create(0), namesRead: false, words: ast.StringList.create(0), qualifiers: ast.StringList.create(0), statics: ast.StringList.create(0), texts: project.SourceFiles.create(0), earlySites: ast.U32List.create(0), claims: DefineClaims.create(0), nameIds: ast.NameIds.none()}
 	end 'make'
 
 	// startCheck starts the module's check as the order decided it (start).
@@ -150,6 +152,8 @@ type ModuleWork
 		if speculated then digests.summary = held.summary.clone()
 		checkedKey = held.checkedKey
 		checkedFound = exchange(held.checked, value: FoundChecked.none)
+		nameIds = exchange(held.nameIds, value: ast.NameIds.none())
+		checkState.checker.nameIds = nameIds.clone()
 	end 'startCheck'
 
 	// endCheck ends the module's check, whose last stage ran with p, and gives its typing; a compile of tests keeps the
@@ -202,9 +206,10 @@ type CheckStart
 	var summary as table.Digest
 	var checkedKey as table.Digest
 	var checked as FoundChecked
+	var nameIds as ast.NameIds
 
 	static function make(consumes reads ast.SlotList, role check.EntryRole, reach Reach) returns CheckStart
-		return CheckStart{reads: reads, role: role, reach: reach, key: table.Digest.none(), found: FoundEntry.none, speculated: false, summary: table.Digest.none(), checkedKey: table.Digest.none(), checked: FoundChecked.none}
+		return CheckStart{reads: reads, role: role, reach: reach, key: table.Digest.none(), found: FoundEntry.none, speculated: false, summary: table.Digest.none(), checkedKey: table.Digest.none(), checked: FoundChecked.none, nameIds: ast.NameIds.none()}
 	end 'make'
 end 'CheckStart'
 
@@ -983,7 +988,7 @@ function emitModule(c Compile, mutates work ModuleWork, known Known, inputs ast.
 	var view as ast.Project
 	var ms = lendTask(c, work: work, stage: Stage.emit, lent: ast.Lent.tables, known: known, inputs: inputs, view: view)
 	if c.cache.enabled() and not work.found.isSome() 'probe'
-		work.key = keyOf(c, p: view, m: m, own: work.digests, summaries: summariesOf(known), shown: shownOf(known))
+		work.key = keyOf(c, p: view, m: m, own: work.digests, summaries: summariesOf(known), shown: shownOf(known), nameIds: work.nameIds)
 		work.found = readEntry(c.cache, key: work.key)
 		if work.found.isSome() and not c.cache.verifies 'hit'
 			work.unit = unitOf(work.found, dir: c.cache.dir, key: work.key)
@@ -1058,7 +1063,8 @@ function orderedOf(c Compile, view ast.Project, graph project.Graph, known Known
 	let plan = check.planEntry(view, order: order, makesProgram: c.makesProgram)
 	var starts as Array with CheckStart
 	starts = Array.create(0)
-	var plans = planModules(c, p: view, order: order, known: known, reached: reachedModules(c, p: view))
+	var nameIds = nameIdsOf(c, p: view)
+	var plans = planModules(c, p: view, order: order, known: known, reached: reachedModules(c, p: view), nameIds: nameIds)
 	for slot in 0 upto c.modules 'modules'
 		let m = c.moduleOf(slot)
 		var start = CheckStart.make(ast.moduleReads(view, m: m, first: c.first), role: check.entryRoleOf(plan, p: view, modIdx: m), reach: plans[slot].reach)
@@ -1068,10 +1074,33 @@ function orderedOf(c Compile, view ast.Project, graph project.Graph, known Known
 		start.summary = plans[slot].summary.clone()
 		start.checkedKey = plans[slot].checkedKey.clone()
 		start.checked = exchange(plans[slot].checked, value: FoundChecked.none)
+		start.nameIds = exchange(nameIds[slot], value: ast.NameIds.none())
 		starts.push(start)
 	end 'modules'
 	return Ordered.make(order, deps: moduleDeps(view), reads: moduleStageReads(view), plan: plan, starts: starts)
 end 'orderedOf'
+
+// GivenIds are the ids the order gave the names of calls of __DebugStream.nameId, by name.
+typealias GivenIds = table.StringMap with Count
+
+// nameIdsOf is, by place among the modules the compile compiles, the ids of the names each module's calls of __DebugStream.nameId
+// write: the names of every module of p are numbered from 1 in the order of the modules, which no schedule changes, and of each
+// module's names, a name that an earlier one wrote keeping its id.
+function nameIdsOf(c Compile, p ast.Project) returns Array with ast.NameIds
+	var given = GivenIds.new()
+	var nameIds as Array with ast.NameIds
+	nameIds = Array.create(0)
+	for slot in 0 upto c.modules 'modules'
+		nameIds.push(ast.NameIds.none())
+	end 'modules'
+	for m in 0 upto p.modules.count() 'numbered'
+		for name in p.resolutions[m].debugStreamNames 'names'
+			if not given.has(name) then given.insert(name.clone(), value: try given.count() + 1 otherwise panic("driver: more debug stream names than a word counts"))
+			if m >= c.first then nameIds[c.slotOf(m)].add(name, id: given.getOr(name, fallback: 0))
+		end 'names'
+	end 'numbered'
+	return nameIds
+end 'nameIdsOf'
 
 // reachedModules is, by module of p, whether the compile compiles it past its resolve: every module of the program, or, in a
 // compile of tests, the modules that hold tests (a file of tests), and the modules those name, directly or through others,
