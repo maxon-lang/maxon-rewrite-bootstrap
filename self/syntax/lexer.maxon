@@ -6,6 +6,8 @@ let byteCR = 13 as Byte
 
 let byteSpace = 32 as Byte
 
+let byteBang = 33 as Byte
+
 let byteQuote = 34 as Byte
 
 let byteApostrophe = 39 as Byte
@@ -329,9 +331,12 @@ type Lexer
 	var indent as Count
 	var tokens as Tokens
 	var errors as diag.ErrorList
+	// bang holds the error for the first '!' with no '=' after it, or none: maxon lexes it as a token that its parser refuses,
+	// after its lexer has read the whole file, so a character that starts no token anywhere in the file is refused first (E1010).
+	var bang as diag.ErrorList
 
 	static function make(file Count, pos Count, limit Count, inline bool, lenient bool) returns Lexer
-		return Lexer{file: file, pos: pos, limit: limit, inline: inline, lenient: lenient, codeFree: false, begin: pos, depth: 0 as Count, indent: 0 as Count, tokens: Tokens.create(0), errors: diag.ErrorList.create(0)}
+		return Lexer{file: file, pos: pos, limit: limit, inline: inline, lenient: lenient, codeFree: false, begin: pos, depth: 0 as Count, indent: 0 as Count, tokens: Tokens.create(0), errors: diag.ErrorList.create(0), bang: diag.ErrorList.create(0)}
 	end 'make'
 
 	// fail records the error at the offset, which is what the lexer then throws.
@@ -542,6 +547,11 @@ type Lexer
 					i = after(i)
 				end 'digits'
 			end 'integer'
+			if kind == TokenKind.noToken and src.text.byteAt(start) == byteBang and dfaIncomplete(state) == "" 'bang'
+				if bang.count() == 0 then bang.push(src.errorAt(diag.errUnexpectedToken, message: "unexpected character '!'", file: file, offset: start))
+				pos = after(start)
+				continue 'tokens'
+			end 'bang'
 			if kind == TokenKind.noToken then throw self.unfinished(src, state: state, start: start)
 			if kind == TokenKind.whitespace or kind == TokenKind.lineComment 'skipped'
 				let resume = try self.skipped(src, kind: kind, start: start, stop: i)
@@ -750,6 +760,11 @@ end 'lexInterpolation'
 
 // lexed is the tokens of a lexer that is done, or the error it failed with, moved to errs.
 function lexed(mutates lx Lexer, failed bool, mutates errs diag.ErrorList) returns Tokens throws SyntaxError
+	if lx.bang.count() > 0 and not (failed and lx.errors[before(lx.errors.count())].code == diag.errUnexpectedCharacter) 'bang'
+		// The token maxon's parser refuses, where no character that its lexer refuses comes after it.
+		errs.push(lx.bang.pop())
+		throw SyntaxError.refused
+	end 'bang'
 	if failed 'refused'
 		errs.push(try lx.errors.pop() otherwise panic("the lexer failed with no error"))
 		throw SyntaxError.refused
