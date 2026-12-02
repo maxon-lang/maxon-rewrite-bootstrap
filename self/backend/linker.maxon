@@ -215,14 +215,16 @@ export typealias SubstituteList = Array with Substitute
 // of a single thread, every substitute in place of its symbol, and when the live code then reaches a witness it uses the
 // scheduler, and is linked again with every symbol its own. The witnesses are code that whatever needs the scheduler
 // reaches, and nothing else does. The options are the other parts of the runtime a link leaves out the same way: each has its
-// substitutes in place until the live code reaches its witness.
+// substitutes in place until the live code reaches its witness. The settled substitutes are the ones the build decided, which
+// stand whatever the live code reaches.
 export type SchedulerChoice
 	var witnesses as ast.StringList
 	var substitutes as SubstituteList
 	var options as LinkOptionList
+	var settled as SubstituteList
 
-	export static function make(consumes witnesses ast.StringList, consumes substitutes SubstituteList, consumes options LinkOptionList) returns SchedulerChoice
-		return SchedulerChoice{witnesses: witnesses, substitutes: substitutes, options: options}
+	export static function make(consumes witnesses ast.StringList, consumes substitutes SubstituteList, consumes options LinkOptionList, consumes settled SubstituteList) returns SchedulerChoice
+		return SchedulerChoice{witnesses: witnesses, substitutes: substitutes, options: options, settled: settled}
 	end 'make'
 end 'SchedulerChoice'
 
@@ -367,6 +369,7 @@ export function link(units LinkUnits, entry String, choice SchedulerChoice, targ
 	let startId = lookupSymbol(symbols, symbol: entry)
 	let start = defined[startId].clone()
 	if start.kind != LinkTargetKind.linkCode then panic("no entry symbol {entry}")
+	let settled = substitute(defined, symbols: symbols, substitutes: choice.settled)
 	let saved = substitute(defined, symbols: symbols, substitutes: choice.substitutes)
 	var pending = PendingOptionList.create(0)
 	for option in choice.options 'options'
@@ -422,6 +425,7 @@ export function link(units LinkUnits, entry String, choice SchedulerChoice, targ
 	if mapsSymbols 'map'
 		// The map names each symbol at its own definition, so a substitute's code is listed by its own name.
 		restore(defined, saved: saved)
+		restore(defined, saved: settled)
 		for option in pending 'options'
 			restore(defined, saved: option.saved)
 		end 'options'

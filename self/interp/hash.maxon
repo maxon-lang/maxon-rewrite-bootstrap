@@ -1,10 +1,11 @@
 // The interpreter's hash entries and ordered words, which run the runtime's fold (hashfold_gen.maxon). Its secret is the
 // one MAXON_HASH_SEED pins, as a compiled program's is, or else a word of the run's own random numbers, so that a run is
-// deterministic, as its clock is.
+// deterministic, as its clock is. A run reads MAXON_HASH_SEED and MAXON_HASH_TIER only when it was given --hash-env, or a
+// runner started it, as a compiled program reads them only when it was built so (runtime/hash.maxon).
 
 // HashState is the run's hash state, made by its first hash that needs the seed: the secret, the fold of no bytes under
-// it, whether it is pinned, how many seeds a pinned run has drawn, and the numbers an unpinned run draws its secrets from,
-// apart from the scheduler's so that a hash never changes an interleaving.
+// it, whether it is pinned, how many seeds a pinned run has drawn, the numbers an unpinned run draws its secrets from,
+// apart from the scheduler's so that a hash never changes an interleaving, and whether the run reads the two variables.
 type HashState
 	var made as bool
 	var secret as HashWord
@@ -12,9 +13,10 @@ type HashState
 	var pinned as bool
 	var draws as HashWord
 	var rng as Rng
+	var honoursEnvironment as bool
 
 	static function new(seed ir.Word) returns HashState
-		return HashState{made: false, secret: 0, seed: 0, pinned: false, draws: 0, rng: Rng.new(seed)}
+		return HashState{made: false, secret: 0, seed: 0, pinned: false, draws: 0, rng: Rng.new(seed), honoursEnvironment: false}
 	end 'new'
 end 'HashState'
 
@@ -28,35 +30,50 @@ let hashSeedRefusalExitCode = 1 as ir.Word
 let hashTierVariable = "MAXON_HASH_TIER"
 
 // makeHash makes the run's hash state at its first hash: a pin that is not a secret ends the run as it ends a compiled
-// program, and so does a MAXON_HASH_TIER that names no tier or the AES tier, which the interpreter cannot run: its one tier
-// is the software fold.
+// program, and so does a MAXON_HASH_TIER that names no tier or the AES tier (hashRefusal). A run that does not honour the
+// environment reads neither variable.
 function makeHash(mutates vm Vm) throws Halt
 	if vm.hash.made then return
-	let pin = try Process.environmentVariable(hashSeedVariable) otherwise ""
+	var pin = ""
+	var tier = ""
+	if vm.hash.honoursEnvironment 'honoured'
+		pin = try Process.environmentVariable(hashSeedVariable) otherwise ""
+		tier = try Process.environmentVariable(hashTierVariable) otherwise ""
+	end 'honoured'
+	let refusal = hashRefusal(pin, tier: tier)
+	if refusal != "" 'refused'
+		vm.stderr.append(refusal.toByteArray())
+		throw exitWith(vm, code: hashSeedRefusalExitCode)
+	end 'refused'
 	if pin.byteLength() > 0 'pinned'
-		if not hashIsSecretText(pin) 'malformed'
-			var shown = pin.byteLength()
-			if shown > hashSeedShownBytes then shown = hashSeedShownBytes
-			vm.stderr.append("MAXON_HASH_SEED={pin.sliceBytes(0, endPos: shown)} is not a hash seed: expected 16 hexadecimal digits\n".toByteArray())
-			throw exitWith(vm, code: hashSeedRefusalExitCode)
-		end 'malformed'
 		vm.hash.secret = hashSecretOfText(pin)
 		vm.hash.pinned = true
 	end 'pinned' else 'drawn'
 		vm.hash.secret = vm.hash.rng.uint64() as HashWord
 	end 'drawn'
-	let tier = try Process.environmentVariable(hashTierVariable) otherwise ""
-	if tier.byteLength() > 0 and tier != "software" 'refused'
-		var shown = tier.byteLength()
-		if shown > hashSeedShownBytes then shown = hashSeedShownBytes
-		var why = " is not a hash tier: expected aes or software\n"
-		if tier == "aes" then why = " is not available on this host: its best hash tier is software\n"
-		vm.stderr.append("MAXON_HASH_TIER={tier.sliceBytes(0, endPos: shown)}{why}".toByteArray())
-		throw exitWith(vm, code: hashSeedRefusalExitCode)
-	end 'refused'
 	vm.hash.seed = hashEmptyFold(vm.hash.secret)
 	vm.hash.made = true
 end 'makeHash'
+
+// hashRefusal is the line a run ends with, with hashSeedRefusalExitCode, over a MAXON_HASH_SEED and a MAXON_HASH_TIER, the
+// runtime's (runtime/hash.maxon) word for word, or nothing where it takes both: a pin that is not 16 hexadecimal digits is
+// refused first, then a tier that is none, or the AES tier, which the interpreter cannot run: its one tier is the software
+// fold. An empty value is none, and each shows at most hashSeedShownBytes of its value.
+function hashRefusal(pin String, tier String) returns String
+	if pin.byteLength() > 0 and not hashIsSecretText(pin) 'malformed'
+		return "MAXON_HASH_SEED={shownOfValue(pin)} is not a hash seed: expected 16 hexadecimal digits\n"
+	end 'malformed'
+	if tier.byteLength() == 0 or tier == "software" then return ""
+	if tier == "aes" then return "MAXON_HASH_TIER={shownOfValue(tier)} is not available on this host: its best hash tier is software\n"
+	return "MAXON_HASH_TIER={shownOfValue(tier)} is not a hash tier: expected aes or software\n"
+end 'hashRefusal'
+
+// shownOfValue is what a refusal shows of a variable's value: its first hashSeedShownBytes bytes.
+function shownOfValue(value String) returns String
+	var shown = value.byteLength()
+	if shown > hashSeedShownBytes then shown = hashSeedShownBytes
+	return value.sliceBytes(0, endPos: shown).clone()
+end 'shownOfValue'
 
 function entryHashSeed(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	try makeHash(vm)

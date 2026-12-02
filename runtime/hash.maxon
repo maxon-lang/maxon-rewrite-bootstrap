@@ -3,8 +3,9 @@
 // of no bytes under the secret, is made by the first hash of a span or of the seed, as maxon's __hash_init is: the secret
 // is the one MAXON_HASH_SEED pins, 16 hexadecimal digits, or 8 bytes of the system's entropy, and the tier the one
 // MAXON_HASH_TIER names or the best the processor runs. A pin that is not 16 hexadecimal digits, and a tier that is none or
-// that the processor cannot run, end the process with maxon's message and exit code 1. A word is folded by the software fold
-// on every tier. The state hangs off the main thread's context, which
+// that the processor cannot run, end the process with maxon's message and exit code 1. The two variables are read only by a
+// program built with --hash-env (hashEnvironmentHonoured): any other draws its secret and takes the best tier. A word is
+// folded by the software fold on every tier. The state hangs off the main thread's context, which
 // every thread reaches, so every thread hashes alike, and a program that hashes no span and never asks for the seed never
 // reads the environment or the system's entropy.
 
@@ -88,6 +89,17 @@ function drawHashSeed() returns Count
 	return drawEntropy()
 end 'drawHashSeed'
 
+// hashEnvironmentHonoured is whether the process reads MAXON_HASH_SEED and MAXON_HASH_TIER, a testing switch: true, and the
+// link puts hashEnvironmentIgnored in its place where the build was not given --hash-env (self/ir/linkswaps.maxon), so that
+// such a program reads neither variable, draws its secret and takes the best tier its processor runs.
+function hashEnvironmentHonoured() returns bool
+	return true
+end 'hashEnvironmentHonoured'
+
+function hashEnvironmentIgnored() returns bool
+	return false
+end 'hashEnvironmentIgnored'
+
 // processHashState is the process's hash state, which the first call makes. A thread reads it from its own context once
 // it has found it (processHashStateFirst), so a hash reads one word for it rather than walking to the main thread's
 // context through the scheduler; the read is an acquire, so a thread that finds the address finds the state's words.
@@ -127,13 +139,16 @@ function mainContext(context Count) returns Count
 	return __Raw.loadWord(scheduler, offset: schedMainThreadOffset)
 end 'mainContext'
 
-// makeHashState is a new hash state, of the pinned secret or a drawn one. An empty pin is no pin, as in maxon. Nothing of it
-// comes from the program's heap, whose counts a program reads (HeapStats), which the first hash of the program would move:
-// the pin is read into a block of the runtime's own memory, and parsed from there as two words.
+// makeHashState is a new hash state, of the pinned secret or a drawn one. An empty pin is no pin, as in maxon, and so is any
+// pin where the environment is not honoured (hashEnvironmentHonoured). Nothing of it comes from the program's heap, whose
+// counts a program reads (HeapStats), which the first hash of the program would move: the pin is read into a block of the
+// runtime's own memory, and parsed from there as two words.
 function makeHashState() returns Count
 	let state = keep(hashStateBytes)
 	let room = keep(hashPinBytes)
-	let length = osEnvironmentBytes(hashSeedVariable, room: room, capacity: hashPinBytes)
+	let honoured = hashEnvironmentHonoured()
+	var length = 0 as Count
+	if honoured then length = osEnvironmentBytes(hashSeedVariable, room: room, capacity: hashPinBytes)
 	var secret = 0 as Count
 	if length != 0 'pinned'
 		let low = __Raw.loadWord(room, offset: 0) as HashWord
@@ -146,7 +161,7 @@ function makeHashState() returns Count
 	end 'pinned' else 'drawn'
 		secret = drawEntropy()
 	end 'drawn'
-	let tier = chooseHashTier(room)
+	let tier = chooseHashTier(room, honoured: honoured)
 	unkeep(room, bytes: hashPinBytes)
 	__Raw.storeWord(state, offset: hashSecretOffset, value: secret)
 	__Raw.storeWord(state, offset: hashTierOffset, value: tier)
@@ -156,11 +171,13 @@ function makeHashState() returns Count
 	return state
 end 'makeHashState'
 
-// chooseHashTier is the tier of the process: the best its processor runs, or the one MAXON_HASH_TIER names, read into
-// room; a name that is no tier, or a tier the processor cannot run, ends the process with maxon's message and exit code 1.
-function chooseHashTier(room Count) returns Count
+// chooseHashTier is the tier of the process: the best its processor runs, or, where the environment is honoured, the one
+// MAXON_HASH_TIER names, read into room; a name that is no tier, or a tier the processor cannot run, ends the process with
+// maxon's message and exit code 1.
+function chooseHashTier(room Count, honoured bool) returns Count
 	var best = hashTierSoftware
 	if cpuHasAes() then best = hashTierAes
+	if not honoured then return best
 	let length = osEnvironmentBytes(hashTierVariable, room: room, capacity: hashPinBytes)
 	if length == 0 then return best
 	if hashTierNamed(room, length: length, name: hashTierSoftwareName) then return hashTierSoftware

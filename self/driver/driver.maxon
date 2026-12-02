@@ -14,6 +14,10 @@ let traceFlag = "--trace="
 
 let countAllocationsFlag = "--count-allocations"
 
+// hashEnvironmentFlag builds a program that honours MAXON_HASH_SEED and MAXON_HASH_TIER, a testing switch that usage does not
+// list: a program built without it reads neither. The runners imply it for every program they build or interpret.
+let hashEnvironmentFlag = "--hash-env"
+
 // debugInfoFlag writes the debug info sidecar beside the executable; noDebugInfoFlag, maxon's, writes none, as a build does
 // by default.
 let debugInfoFlag = "--debug-info"
@@ -81,6 +85,9 @@ type Options
 	var emitMap as bool
 	// countAllocations makes the executable count its live heap boxes and fail at exit if any is left.
 	var countAllocations as bool
+	// honoursHashEnvironment makes the executable, or the interpreter's run, read MAXON_HASH_SEED and MAXON_HASH_TIER
+	// (--hash-env, which the runners imply); without it the program draws its hash seed and takes the processor's tier.
+	var honoursHashEnvironment as bool
 	// debugInfo writes the executable's debug info beside it, as <output>.mxdbg (README, "Debug info").
 	var debugInfo as bool
 	// timings prints the time of each stage and of the slowest modules on standard error when the compile ends.
@@ -139,7 +146,7 @@ type Options
 	var reachesAlso as ast.StringList
 
 	static function new() returns Options
-		return Options{emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0)}
+		return Options{emitIr: false, keepsIrText: false, verifyIr: false, emitMap: false, countAllocations: false, honoursHashEnvironment: false, debugInfo: false, keepsLowered: false, timings: false, trace: "", reversesModules: false, verifiesReads: false, runsTests: false, testsUnder: "", includesManual: false, compilesTestsOnly: false, checksTests: false, cacheDir: "", compiler: table.Digest.none(), verifiesCache: false, speculates: false, target: hostTarget(), stagesInLibrary: false, stagedModule: "", sharesLibrary: false, reportsAll: false, reportsOwners: false, reachesAlso: ast.StringList.create(0)}
 	end 'new'
 
 	// timesTasks is whether a compile reads the clock around each task, for --timings or --trace.
@@ -163,7 +170,9 @@ export function run(args Array with String) returns ExitCode
 			options.emitMap = true
 		end 'emitMap' else if args[i] == countAllocationsFlag 'count'
 			options.countAllocations = true
-		end 'count' else if args[i] == debugInfoFlag 'debugInfo'
+		end 'count' else if args[i] == hashEnvironmentFlag 'hashEnvironment'
+			options.honoursHashEnvironment = true
+		end 'hashEnvironment' else if args[i] == debugInfoFlag 'debugInfo'
 			options.debugInfo = true
 		end 'debugInfo' else if args[i] == noDebugInfoFlag 'noDebugInfo'
 			options.debugInfo = false
@@ -205,6 +214,8 @@ export function run(args Array with String) returns ExitCode
 		printError("the argument '{unknown.unwrap()}' is not a flag of the command '{command}'\n{usage()}")
 		return usageExitCode
 	end 'unknownFlag'
+	// A runner implies --hash-env for every program it builds or interprets, so that a pin of its environment holds for them.
+	if isRunner(command) then options.honoursHashEnvironment = true
 	if runsAtBackgroundPriority(command) then _ = Process.enterBackgroundPriority()
 	if endsChildrenWithItself(command) then _ = __Builtins.endChildrenWithProcess()
 	if command == corpusCommandName then return testCommand(rest, given: options, mode: TestMode.corpus)
@@ -232,7 +243,7 @@ export function run(args Array with String) returns ExitCode
 	end 'build'
 	if command == "run" then return runProgram(path, options: options)
 	if command == "fmt" then return formatCommand(rest)
-	if command == "interp" then return interpCommand(rest)
+	if command == "interp" then return interpCommand(rest, honoursHashEnvironment: options.honoursHashEnvironment)
 	printError(usage())
 	return usageExitCode
 end 'run'

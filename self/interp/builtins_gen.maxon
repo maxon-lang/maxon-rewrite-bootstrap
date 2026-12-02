@@ -1380,6 +1380,8 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if symbol == ir.Rt.rtDescendantsTrackedAlways or symbol == ir.Rt.rtDescendantsTrackedOnToken or symbol == ir.Rt.rtDescendantsAtStart or symbol == ir.Rt.rtDescendantTracking 'internal10'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal10'
-	if symbol == ir.Rt.rtLogStandardWrite then panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
+	if symbol == ir.Rt.rtHashEnvironmentHonoured or symbol == ir.Rt.rtHashEnvironmentIgnored or symbol == ir.Rt.rtLogStandardWrite 'internal11'
+		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
+	end 'internal11'
 	panic("interp: a call of no runtime entry")
 end 'runtimeEntry'

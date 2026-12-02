@@ -314,8 +314,8 @@ type CorpusTally
 		return CorpusTally{tests: tests, failures: ast.StringList.create(0), unsupported: 0, leftOut: 0, byHand: ast.StringList.create(0), slowest: Slowest.make(slowest), copies: copies}
 	end 'make'
 
-	// take counts the result of the test called name and prints its line, unless the run left it out.
-	function take(mutates self, name String, result TestResult)
+	// take counts the result of the test called name, of file, and prints its line, unless the run left it out.
+	function take(mutates self, name String, file String, result TestResult)
 		if result.outcome == TestOutcome.testLeftOut 'leftOut'
 			leftOut = offsetBy(leftOut, by: 1)
 			return
@@ -327,7 +327,7 @@ type CorpusTally
 		var status = "PASS"
 		if result.outcome == TestOutcome.testFailed 'failed'
 			status = "FAIL"
-			failures.push("{name}: {result.detail}")
+			failures.push("{name}{hashPinNote(file)}: {result.detail}")
 		end 'failed' else if result.outcome == TestOutcome.testUnsupported 'unsupported'
 			status = "SKIP"
 			unsupported = offsetBy(unsupported, by: 1)
@@ -352,6 +352,16 @@ type CorpusTally
 		return diagnosticsExitCode
 	end 'finish'
 end 'CorpusTally'
+
+// hashPinNote is what the line of a failed program says of the hash pins in the runner's environment, which it hands every
+// program it starts, with the command that runs the program again under them: nothing where neither is set.
+function hashPinNote(file String) returns String
+	let seed = try Process.environmentVariable("MAXON_HASH_SEED") otherwise ""
+	let tier = try Process.environmentVariable("MAXON_HASH_TIER") otherwise ""
+	if seed == "" and tier == "" then return ""
+	let pins = "MAXON_HASH_SEED={seed} MAXON_HASH_TIER={tier}"
+	return " ({pins}; rerun: {pins} minimaxon run --hash-env {file})"
+end 'hashPinNote'
 
 let overTwoSeconds = 2000000000 as Count
 
@@ -748,7 +758,7 @@ end 'earliestWaiting'
 function takenByCorpus(consumes tally CorpusTally, job Job, result TestResult) returns CorpusTally
 	var held = tally
 	match job 'job'
-		corpus(value) then held.take(value.name, result: result)
+		corpus(value) then held.take(value.name, file: value.file, result: result)
 		spec(_) then panic("test: a spec test in a run of the corpus")
 	end 'job'
 	return held

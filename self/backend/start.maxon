@@ -28,8 +28,9 @@ let exitSetSymbol = "g.exitSet"
 // each reach it, through the runtime's code that starts or parks a green thread, and nothing else does once the scheduler's
 // routines that other code names are in their single-thread form. The other is rt.schedCounter: Scheduler.counters() reads
 // the scheduler's counts, so asking installs the scheduler, as maxon's does, and what main does after it, a print's bracket
-// among it, is counted.
-export function schedulerChoice() returns SchedulerChoice
+// among it, is counted. A build that does not honour the hash environment (--hash-env) settles the swaps that make the
+// program read neither MAXON_HASH_SEED nor MAXON_HASH_TIER (ir.hashEnvironmentSwaps).
+export function schedulerChoice(honoursHashEnvironment bool) returns SchedulerChoice
 	var substitutes = SubstituteList.create(0)
 	substitutes.push(Substitute.make(runMainSymbol, alone: mainAloneSymbol))
 	for swap in ir.schedulerSwaps() 'swaps'
@@ -38,7 +39,13 @@ export function schedulerChoice() returns SchedulerChoice
 	var witnesses = ast.StringList.create(0)
 	witnesses.push(ir.rtSymbol(ir.Rt.rtStackSwitch))
 	witnesses.push(ir.rtSymbol(ir.Rt.rtSchedCounter))
-	return SchedulerChoice.make(witnesses, substitutes: substitutes, options: linkOptions())
+	var settled = SubstituteList.create(0)
+	if not honoursHashEnvironment 'hashEnvironment'
+		for swap in ir.hashEnvironmentSwaps() 'swaps'
+			settled.push(Substitute.make(ir.rtSymbol(swap.replaced), alone: swap.alone.clone()))
+		end 'swaps'
+	end 'hashEnvironment'
+	return SchedulerChoice.make(witnesses, substitutes: substitutes, options: linkOptions(), settled: settled)
 end 'schedulerChoice'
 
 // linkOptions are the runtime's parts that a link takes only where the live code reaches each one's witness, from the one list

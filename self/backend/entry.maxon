@@ -33,9 +33,12 @@ export type RuntimeOptions
 	export var countAllocations as bool
 	// countsInstanceCopies has the link count the copies of instances it drops, which --timings reports (InstanceCopies).
 	export var countsInstanceCopies as bool
+	// honoursHashEnvironment has the link keep the runtime's reads of MAXON_HASH_SEED and MAXON_HASH_TIER, which a build
+	// given --hash-env asks for (ir.hashEnvironmentSwaps).
+	export var honoursHashEnvironment as bool
 
 	export static function make(countAllocations bool) returns RuntimeOptions
-		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false}
+		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false, honoursHashEnvironment: false}
 	end 'make'
 end 'RuntimeOptions'
 

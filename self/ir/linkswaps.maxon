@@ -1,9 +1,9 @@
-// The runtime's functions that a link may replace (self/backend/start.maxon, SchedulerChoice and its options), each with the
-// symbol of the form the link puts in its place, and the witnesses of the options. This list is the one source of both the
-// link's substitutes and the inliner's refusal (Leaves.classify, self/opt/inline.maxon): such a function is never copied into
-// its callers, since a copy, folded at its call, would keep the replaced form whatever the link chooses, as
-// descendantsTrackedAlways's `return true` once was in the tracking's decision, and a witness copied into every caller would
-// never be reached.
+// The runtime's functions that a link may replace (self/backend/start.maxon, SchedulerChoice, its options and the swaps a build
+// settles), each with the symbol of the form the link puts in its place, and the witnesses of the options. This list is the
+// one source of both the link's substitutes and the inliner's refusal (Leaves.classify, self/opt/inline.maxon): such a
+// function is never copied into its callers, since a copy, folded at its call, would keep the replaced form whatever the link
+// chooses, as descendantsTrackedAlways's `return true` once was in the tracking's decision, and a witness copied into every
+// caller would never be reached.
 
 // LinkSwap is a runtime function that a link may replace, and the symbol of what replaces it.
 export type LinkSwap
@@ -48,6 +48,15 @@ export function schedulerSwaps() returns LinkSwapList
 	return swaps
 end 'schedulerSwaps'
 
+// hashEnvironmentSwaps are the runtime's functions that a build not given --hash-env replaces, whatever the live code reaches:
+// the answer that the process reads MAXON_HASH_SEED and MAXON_HASH_TIER, which is then the answer that it reads neither
+// (runtime/hash.maxon).
+export function hashEnvironmentSwaps() returns LinkSwapList
+	var swaps = LinkSwapList.create(0)
+	swaps.push(LinkSwap.make(Rt.rtHashEnvironmentHonoured, alone: rtSymbol(Rt.rtHashEnvironmentIgnored)))
+	return swaps
+end 'hashEnvironmentSwaps'
+
 // LinkSwapOption is a part of the runtime that a link takes only where its live code reaches witness: until then each of
 // swaps stands in place of its runtime function (self/backend/linker.maxon, LinkOption).
 export type LinkSwapOption
@@ -83,6 +92,9 @@ export function isLinkReplaced(symbol String) returns bool
 	for swap in schedulerSwaps() 'scheduler'
 		if rtSymbol(swap.replaced) == symbol then return true
 	end 'scheduler'
+	for swap in hashEnvironmentSwaps() 'hashEnvironment'
+		if rtSymbol(swap.replaced) == symbol then return true
+	end 'hashEnvironment'
 	for option in linkOptions() 'options'
 		if rtSymbol(option.witness) == symbol then return true
 		for swap in option.swaps 'swaps'

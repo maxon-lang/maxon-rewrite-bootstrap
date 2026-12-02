@@ -60,7 +60,9 @@ func buildBatch(o buildOptions) error {
 	for _, p := range programs {
 		fmt.Fprintf(os.Stderr, "building %s for %s\n", p.name, o.target.name)
 		exe := p.name + o.target.exeSuffix
-		if err := runCommand(o.root, nil, compiler, "build", p.source, "--target="+o.target.name, "-o", filepath.Join(out, implMinimaxon, exe)); err != nil {
+		// A runner implies --hash-env, so a benchmark honours MAXON_HASH_SEED and MAXON_HASH_TIER as every program a runner
+		// builds does.
+		if err := runCommand(o.root, nil, compiler, "build", p.source, "--hash-env", "--target="+o.target.name, "-o", filepath.Join(out, implMinimaxon, exe)); err != nil {
 			return err
 		}
 		env := []string{"GOOS=" + o.target.goos, "GOARCH=" + o.target.goarch, "CGO_ENABLED=0"}
