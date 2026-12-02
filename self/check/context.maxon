@@ -1575,6 +1575,12 @@ function failNotGeneric(c Checker, off diag.U32, name String, mutates errs diag.
 end 'failNotGeneric'
 
 function checkInterfaceRef(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, tr ast.NodeID, off diag.U32, tName String, ref ast.DeclRef, isBound bool, selfTy ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	if ast.declAbandoned(p, ms: ms, ref: ref) 'abandoned'
+		// A syntax error abandoned the declaration that the name finds, which stands by its name alone: whether it declares an
+		// interface is not known, so the use is a consequence of that error.
+		diag.pushConsequence(errs, code: diag.errGenericDeclaration, message: "'{tName}' is not an interface, and only an interface can be a bound or be implemented", module: c.modID, offset: off)
+		return ast.noType
+	end 'abandoned'
 	match ast.declType(p, ms: ms, ref: ref) 'dt'
 		some(tid) then return verifyInterfaceTarget(c, p: p, ms: ms, tr: tr, off: off, tName: tName, tid: tid, isBound: isBound, selfTy: selfTy, errs: errs)
 		none then break

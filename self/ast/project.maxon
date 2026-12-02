@@ -1108,6 +1108,15 @@ export function declNodeID(p Project, ref DeclRef) returns NodeID
 	return p.modules[ref.module as Count].decls[ref.ordinal as Count].nodeID()
 end 'declNodeID'
 
+// declAbandoned is whether a syntax error abandoned the declaration ref, which stands by its name alone
+// (Tree.abandoned): a use of it is a consequence of that error.
+export function declAbandoned(p Project, ms ModuleState, ref DeclRef) returns bool
+	let node = declNodeID(p, ref: ref)
+	if ref.module == ms.module then return ms.tree().isAbandoned(node)
+	if ref.module == diag.stdlibID then return p.stdlib.tree.isAbandoned(node)
+	return p.modules[modIndex(ref.module)].tree.isAbandoned(node)
+end 'declAbandoned'
+
 export function declIsType(p Project, ref DeclRef) returns bool
 	if ref.module == diag.stdlibID then return p.stdlib.decls[ref.ordinal as Count].isType()
 	return p.modules[ref.module as Count].decls[ref.ordinal as Count].isType()
