@@ -670,10 +670,7 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		return ast.Intrinsic.intrNone
 	end 'other'
 	let checked = checkedAccessFunc(p, ms: ms, info: info, receiverType: typeOf(r, e: receiver))
-	let twin = match consumes ast.provenTwin(p.builtins, f: checked) 'twin'
-		some(f) gives f
-		none panic("ranges: the built-in '{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).name}' has a precondition but no twin that cannot fail")
-	end 'twin'
+	let twin = accessTwin(p, ms: ms, checked: checked)
 	let width = ast.intrinsicWidth(info.intrinsic)
 	let index = args.first.clone()
 	let endAt = argumentAt(info, i: 1)
@@ -691,6 +688,10 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: twin).intrinsic
 	end 'inside'
 	let checkedIntrinsic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).intrinsic
+	if twin == checked 'keyed'
+		if not r.probing then rangeRaise(r, p: p, ms: ms, node: e, code: diag.errUncheckedFailure, msg: unprovenKeyText(ms.tree(), call: e, receiver: receiver, key: indexArgument(info)))
+		return checkedIntrinsic
+	end 'keyed'
 	let t = ast.contentType(ms.types, reads: p.types, t: typeOf(r, e: receiver))
 	if requirement == ast.Precondition.requiresIndexBelow and statesItsCount(p, ms: ms, t: t) 'stated'
 		let count = ast.statedCount(ms.types, reads: p.types, t: t)
@@ -712,6 +713,25 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 	rangeFallible(r, p: p, ms: ms, site: e, err: err, why: Unchecked.access(receiver, index: indexArgument(info), requirement: requirement, width: width, count: countText(p, ms: ms, t: t)))
 	return checkedIntrinsic
 end 'rangeAccess'
+
+// accessTwin is the row that does what the checked access does where the analysis proves its precondition: its twin, or the
+// row itself where it has no checked form, as a Table's get and set have none.
+function accessTwin(p ast.Project, ms ast.ModuleState, checked ast.FuncID) returns ast.FuncID
+	match consumes ast.provenTwin(p.builtins, f: checked) 'twin'
+		some(f) then return f
+		none then break
+	end 'twin'
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).errTy != ast.noType 'checkedOnly'
+		panic("ranges: the built-in '{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).name}' has a precondition but no twin that cannot fail")
+	end 'checkedOnly'
+	return checked
+end 'accessTwin'
+
+// unprovenKeyText is the error of an access of a table at a key that the analysis does not know is one of the table's.
+function unprovenKeyText(t ast.Tree, call ast.NodeID, receiver ast.NodeID, key ast.NodeID) returns String
+	let table = placeText(t, e: receiver)
+	return "'{exprText(t, e: call)}' needs '{exprText(t, e: key)}' to be a key of '{table}', and the range analysis does not know it here: a key is known to be a table's where its push gave it, where a 'for' over its keys() walks it, and in a function whose parameters hold one table of the key's type, which every call proves; convert any other with 'try {table}.check({exprText(t, e: key)})'"
+end 'unprovenKeyText'
 
 // AccessArguments is what the walk knows of the first two arguments of a call where they were evaluated: the span of each,
 // and the count of the places written when it had been.
@@ -936,7 +956,7 @@ end 'rangeAddedPlaceSpan'
 function isMeasuredType(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	let content = ast.contentType(ms.types, reads: p.types, t: t)
 	let origin = ast.originOf(ms.types, reads: p.types, t: content)
-	return origin == p.builtins.arrayOrigin or origin == p.builtins.fixedArrayOrigin or origin == p.builtins.arrayViewOrigin or content == p.builtins.stringTy
+	return origin == p.builtins.arrayOrigin or origin == p.builtins.tableOrigin or origin == p.builtins.fixedArrayOrigin or origin == p.builtins.arrayViewOrigin or content == p.builtins.stringTy
 end 'isMeasuredType'
 
 // measuresCount is whether the method name of a collection of the type t, a measured type, reads its count, as the Measure column

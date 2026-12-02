@@ -872,7 +872,7 @@ function callOnType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	end 'hidden'
 	if sm != ast.noFunc and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sm).isStatic 'static'
 		var target = overloadByFirstArgument(c, p: p, ms: ms, call: call, declared: sm, errs: errs)
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic == ast.Intrinsic.intrArrayCreate and ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: call)) == 2 'zeroed'
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic == ast.Intrinsic.intrArrayCreate and ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: call)) == 2 and ast.originOf(ms.types, reads: p.types, t: nt) == p.builtins.arrayOrigin 'zeroed'
 			target = p.builtins.arrayCreateZeroedFunc
 		end 'zeroed'
 		if not checkCountedStaticCall(c, p: p, ms: ms, call: call, nt: nt, target: target, errs: errs) then return ast.noType

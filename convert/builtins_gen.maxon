@@ -6,6 +6,7 @@ function isBuiltinName(name String) returns bool
 	if name == "ExitCode" then return true
 	if name == "Count" then return true
 	if name == "ElementIndex" then return true
+	if name == "TableKey" then return true
 	if name == "BytePos" then return true
 	if name == "FullRangeInt" then return true
 	if name == "ReportedCapacity" then return true
@@ -42,6 +43,7 @@ function isBuiltinName(name String) returns bool
 	if name == "__GroupMemory" then return true
 	if name == "ArrayView" then return true
 	if name == "SlotKey" then return true
+	if name == "Table" then return true
 	if name == "__Vector128" then return true
 	if name == "__Vector256" then return true
 	if name == "__LogSink" then return true

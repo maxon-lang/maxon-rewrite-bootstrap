@@ -425,8 +425,8 @@ func (f fn) checkColumns() {
 	}
 	switch f.Requires {
 	case requiresIndexBelow:
-		if len(f.params) == 0 || f.params[0].ty.name != "ElementIndex" {
-			fail("%s: Requires %s names argument 0, which is no ElementIndex", key, f.Requires)
+		if len(f.params) == 0 || (f.params[0].ty.name != "ElementIndex" && f.params[0].ty.name != keyedParam(f.Owner)) {
+			fail("%s: Requires %s names argument 0, which is no ElementIndex nor its type's key", key, f.Requires)
 		}
 	case requiresRoom:
 		if len(f.params) == 0 || (f.params[0].ty.name != "ElementIndex" && f.params[0].ty.name != "Count") {
@@ -615,6 +615,14 @@ func rawCalls(owner string) bool {
 		}
 	}
 	return false
+}
+
+// keyedParam is the parameter whose values index the type of the table owner, or "" for one that an ElementIndex indexes.
+func keyedParam(owner string) string {
+	if bt := builtinTypeOf(owner); bt != nil {
+		return bt.Keyed
+	}
+	return ""
 }
 
 func builtinTypeOf(key string) *builtinType {

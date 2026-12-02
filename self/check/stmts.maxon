@@ -633,6 +633,11 @@ function checkForEach(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		checkEnumerated(c, p: p, ms: ms, s: s, receiver: receiver, errs: errs)
 		return
 	end 'enumerated'
+	let keyed = formReceiver(ms.tree(), source: source, method: keysMethod)
+	if keyed != 0 'keys'
+		checkKeyLoop(c, p: p, ms: ms, s: s, source: source, receiver: keyed, errs: errs)
+		return
+	end 'keys'
 	let drained = formReceiver(ms.tree(), source: source, method: drainMethod)
 	if drained != 0 and ast.forStmtIsParallel(ms.tree(), id: s) 'parallelDrain'
 		refuseParallelSource(c, p: p, ms: ms, s: s, what: "moves the elements of an array out", errs: errs)
@@ -706,6 +711,34 @@ function formReceiver(tree ast.Tree, source ast.NodeID, method String) returns a
 	end 'notForm'
 	return ast.memberExprObj(tree, id: callee)
 end 'formReceiver'
+
+// keysMethod is the form of the for that counts the keys of a table, `for k in t.keys()`.
+let keysMethod = "keys"
+
+// checkKeyLoop types `for k in t.keys()`: a count from 0 up to the table's count where the loop starts, whose variable is
+// the table's key. The loop becomes that count, `0 upto t.keys()`, keys() reading the count, so it holds no borrow of the table
+// and the body may push to it: the table only grows, so each key the loop gives stays one of its keys.
+function checkKeyLoop(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, source ast.NodeID, receiver ast.NodeID, mutates errs diag.ErrorList)
+	let typed = checkExpr(c, p: p, ms: ms, e: receiver, errs: errs)
+	if typed == ast.noType then return
+	let t = ast.contentType(ms.types, reads: p.types, t: typed)
+	if ast.originOf(ms.types, reads: p.types, t: t) != p.builtins.tableOrigin 'notTable'
+		failAt(c, p: p, ms: ms, node: receiver, code: diag.errTypeMismatch, msg: "a `for` over `{keysMethod}()` counts the keys of a `Table`, and '{nameOfType(p, ms: ms, t: typed)}' is not one; walk it with `for x in` and the value itself", errs: errs)
+		return
+	end 'notTable'
+	if ast.forStmtIsParallel(ms.tree(), id: s) 'parallel'
+		refuseParallelSource(c, p: p, ms: ms, s: s, what: "counts the keys of a Table", errs: errs)
+		return
+	end 'parallel'
+	let bound = callMethod(c, p: p, ms: ms, call: source, receiver: typed, content: t, method: p.builtins.tableKeysFunc, name: keysMethod, errs: errs)
+	if bound == ast.noType then return
+	ast.setNodeType(c.typing, node: source, ty: bound)
+	let zero = ast.newIntLit(ms.ownTree, start: ms.tree().startOf(source))
+	if checkExpr(c, p: p, ms: ms, e: zero, errs: errs) == ast.noType then return
+	ast.setForStmtFrom(ms.ownTree, id: s, value: zero)
+	ast.setForStmtTo(ms.ownTree, id: s, value: source)
+	checkForBody(c, p: p, ms: ms, s: s, varType: ast.tableKeyType(ms.types, reads: p.types, t: t), borrows: false, brand: ast.noBrand, errs: errs)
+end 'checkKeyLoop'
 
 // drainMethod is the form of the for that walks an array by moving its elements out, `for x in xs.drain()`, which leaves
 // the array at count 0 with its buffer (README, "Where it differs from Maxon").

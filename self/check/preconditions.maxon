@@ -85,9 +85,12 @@ end 'markStatingInterfaces'
 // of an interface its type implements the requirement's, which it may not add to.
 function declareBodyPreconditions(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, fid ast.FuncID, mutates errs diag.ErrorList)
 	let states = statesOwn(p, ms: ms, fid: fid)
+	let ties = inferKeyTies(p, ms: ms, fid: fid)
+	if not states and ties.count() > 0 then (try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).preconditions = ties.clone()
 	if states 'own'
 		let body = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bodyRef
-		let terms = lowerPreconditions(c, p: p, ms: ms, fid: fid, lines: body, errs: errs)
+		var terms = lowerPreconditions(c, p: p, ms: ms, fid: fid, lines: body, errs: errs)
+		terms.append(ties.clone())
 		(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).preconditions = terms
 		if isMessage(p, ms: ms, method: fid) 'message'
 			failAt(c, p: p, ms: ms, node: ms.tree().listAt(body, index: 0 as Count) as ast.NodeID, code: diag.errRequiresUse, msg: "the message '{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).name}' states a precondition, which a send cannot prove: it runs later, on the service's state: test the condition in the message and throw, or state it on a method the message calls", errs: errs)
@@ -107,6 +110,60 @@ function declareBodyPreconditions(mutates c Checker, p ast.Project, mutates ms a
 		end 'meets'
 	end 'interfaces'
 end 'declareBodyPreconditions'
+
+// inferKeyTies are the comparisons that tie each key parameter of fid to its table, which the function states with no line of
+// its own: a parameter whose type is a Table's key is below the count of the one table of that key that the receiver, the
+// parameters and their fields hold, to the depth the range analysis follows, where exactly one does; where two do, a line
+// names the table.
+function inferKeyTies(p ast.Project, ms ast.ModuleState, fid ast.FuncID) returns ast.RequireTermList
+	var ties = ast.RequireTermList.create(0)
+	for (i, param) in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.enumerated() 'params'
+		if not isKeyType(p, ms: ms, t: param.ty) then continue 'params'
+		var tables = KeyTables.new()
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).hasReceiver then findKeyTables(p, ms: ms, holder: receiverSide(p, ms: ms, fid: fid), path: "self", key: param.ty, tables: tables)
+		for (j, other) in ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).params.enumerated() 'holders'
+			if j == i then continue 'holders'
+			findKeyTables(p, ms: ms, holder: ast.RequireSide.placed(ast.RequireRoot.requireParam, param: j as Count, ty: other.ty), path: other.name, key: param.ty, tables: tables)
+		end 'holders'
+		if tables.sides.count() != 1 then continue 'params'
+		var count = tables.sides.get(0).clone()
+		count.counted = true
+		count.ty = p.builtins.countTy
+		let text = "{param.name} < {try tables.paths.get(0) otherwise panic("check: one table found and no path held")}.count()"
+		ties.push(ast.RequireTerm.make(ties.count(), x: ast.RequireSide.placed(ast.RequireRoot.requireParam, param: i as Count, ty: param.ty), op: "<", y: count, text: text.clone(), lineText: text))
+	end 'params'
+	return ties
+end 'inferKeyTies'
+
+typealias RequireSides = Array with ast.RequireSide
+
+// KeyTables are the tables of one key found among a function's receiver and parameters, and how the function names each.
+type KeyTables
+	export var sides as RequireSides
+	export var paths as ast.StringList
+
+	static function new() returns KeyTables
+		return KeyTables{sides: RequireSides.create(0), paths: ast.StringList.create(0)}
+	end 'new'
+end 'KeyTables'
+
+// findKeyTables adds to tables holder, named path, where it is a Table of the key, and otherwise each such table among its
+// fields, to the depth the range analysis follows.
+function findKeyTables(p ast.Project, ms ast.ModuleState, holder ast.RequireSide, path String, key ast.TypeID, mutates tables KeyTables)
+	let t = holder.ty
+	if t == ast.noType or ast.typeKind(ms.types, reads: p.types, t: t) == ast.TypeKind.typeParam then return
+	let origin = ast.originOf(ms.types, reads: p.types, t: t)
+	if origin == p.builtins.tableOrigin 'table'
+		if ast.tableKeyType(ms.types, reads: p.types, t: t) != key then return
+		tables.sides.push(holder.clone())
+		tables.paths.push(path.clone())
+		return
+	end 'table'
+	if holder.depth == placeDepth as Count or ast.typeKind(ms.types, reads: p.types, t: origin) != ast.TypeKind.record then return
+	for (f, field) in ast.typeEntry(ms.types, reads: p.types, t: origin).fields.enumerated() 'fields'
+		findKeyTables(p, ms: ms, holder: fieldOf(holder.clone(), index: f as Count, ty: field.ty), path: "{path}.{field.name}", key: key, tables: tables)
+	end 'fields'
+end 'findKeyTables'
 
 // statesOwn is whether the body of fid, a function of the module, starts with 'requires' lines.
 function statesOwn(p ast.Project, ms ast.ModuleState, fid ast.FuncID) returns bool

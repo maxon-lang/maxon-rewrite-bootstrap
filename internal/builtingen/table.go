@@ -27,6 +27,7 @@ var primTypes = []primType{
 	{"Void", "b.voidTy"},
 	{"Count", "b.countTy"},
 	{"ElementIndex", "b.elementIndexTy"},
+	{"TableKey", "b.tableKeyTy"},
 	{"BytePos", "b.bytePosTy"},
 	{"Byte", "b.byteTy"},
 	{"FullRangeInt", "b.fullRangeIntTy"},
@@ -115,6 +116,10 @@ var stdAliases = []stdAlias{
 	{Name: "ExitCode", Field: "exitCodeTy", Lo: "I128.zero()", Hi: "I128.fromCount(4294967295 as Count)"},
 	{Name: "Count", Field: "countTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 	{Name: "ElementIndex", Field: "elementIndexTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
+	// TableKey is the parent of every key type of a Table: a ranged alias of its whole range that implements it is a key, which
+	// only the table that made it indexes (README, "Tables"). A key is a word up to the largest length, so every count a push
+	// gives is one.
+	{Name: "TableKey", Field: "tableKeyTy", Lo: "I128.zero()", Hi: "I128.i64Max()"},
 	// BytePos is maxon's (stdlib/String.maxon): a position in the bytes of a string or a buffer of them.
 	{Name: "BytePos", Field: "bytePosTy", Lo: "I128.zero()", Hi: "I128.u64Max()"},
 	{Name: "FullRangeInt", Field: "fullRangeIntTy", Lo: "I128.i64Min()", Hi: "I128.i64Max()"},
@@ -198,6 +203,8 @@ type builtinType struct {
 	Managed, Subscriptable, Shared bool
 	// Raw makes it a type of maxon's raw surface, which only the library tiers may name.
 	Raw *rawType
+	// Keyed is the parameter whose values index it, in place of an ElementIndex: a Table's key.
+	Keyed string
 }
 
 // rawSurface is how a door of maxon's raw surface is refused outside the library tiers (E3185), in maxon's words: what it
@@ -262,6 +269,11 @@ var builtinTypes = []builtinType{
 	// `Array with T` given to a let parameter of `ArrayView with T` is a view of the whole array.
 	{Key: "ArrayView", Name: "ArrayView", Params: []string{"Element"}, Kind: "View"},
 	{Key: "SlotKey", Name: "SlotKey", Params: []string{"T"}},
+	// Table is a grow-only array whose elements are named by keys of their own type, which a program writes `Table with (K,
+	// T)`: an array underneath, the same box, whose push gives the key of the element it added and whose get of a key that
+	// table made lends the element with no test (README, "Tables"). Its parameters are held element first, as every array's
+	// are, and a program writes the key first (check.instantiateGeneric).
+	{Key: "Table", Name: "Table", Params: []string{"Element", "K"}, Kind: "Array", Managed: true, Keyed: "K"},
 	// Vector128 is 16 bytes in one register, which the runtime's source computes on with the __Raw vector intrinsics, which
 	// only the runtime module calls (E3152); a program may not name it (E3185), and only a local holds one.
 	{Key: "Vector128", Name: "__Vector128", Raw: &rawType{
@@ -1201,6 +1213,21 @@ var tableFunctions = []function{
 	{Owner: "SlotArray", Name: "clearSlot", Self: "mutates", Params: []string{"at ElementIndex"}, Bounds: []string{"T Droppable"}, Throws: "ArrayError", Intrinsic: "ArrayClearSlot"},
 	{Owner: "SlotArray", Name: "fillSlot", Self: "mutates", Params: []string{"at ElementIndex", "consumes value T"}, Intrinsic: "ArrayFillSlot"},
 	{Owner: "SlotArray", Name: "takeSlot", Self: "mutates", Params: []string{"at ElementIndex"}, Result: "T", Throws: "ArrayError", Intrinsic: "ArrayTakeSlot"},
+	// A Table's operations are an array's at the same intrinsics, but for push, which gives the key of the element it added,
+	// and check, which gives a key of another table's as one of this one's, or fails. Its get and set have no checked form:
+	// a key that the range analysis does not prove one of the table's is refused (E3057), and check converts it. It only
+	// grows: nothing removes an element or shrinks it, so a key it gave stays one of its keys while the table lives.
+	{Owner: "Table", Name: "create", Static: true, Params: []string{"count ElementIndex"}, Result: "Self", Intrinsic: "ArrayCreate", Checked: true},
+	{Owner: "Table", Name: "count", Result: "Count", Intrinsic: "ArrayCount", Measure: measureCount},
+	{Owner: "Table", Name: "isEmpty", Result: "Bool", Intrinsic: "ArrayIsEmpty", Measure: measureIsEmpty},
+	{Owner: "Table", Name: "get", Params: []string{"key K"}, Result: "Element", Lends: true, Place: true, Intrinsic: "ArrayGetProven", Requires: requiresIndexBelow},
+	{Owner: "Table", Name: "set", Self: "mutates", Params: []string{"key K", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
+	{Owner: "Table", Name: "push", Self: "mutates", Params: []string{"consumes value Element"}, Result: "K", Intrinsic: "TablePush", Count: countGrowOne},
+	{Owner: "Table", Name: "check", Params: []string{"key K"}, Result: "K", Throws: "ArrayError", Intrinsic: "TableCheck"},
+	// keys is the bound of `for k in t.keys()`, which the checker makes a count from 0 up to it and types its variable the
+	// table's key: the count where the loop starts, which no program calls by its name.
+	{Owner: "Table", Name: "keys", Result: "Count", Intrinsic: "ArrayCount", Field: "TableKeys"},
+	{Owner: "Table", Name: "reserve", Self: "mutates", Params: []string{"minCapacity ElementIndex"}, Intrinsic: "ArrayReserve", Count: countKeep},
 	// awaitAny of a slot array of promises is an array's (Array's awaitAny): the same box, a slot that holds none skipped.
 	{Owner: "SlotArray", Name: "awaitAny", Result: "ElementIndex", Intrinsic: "ArrayAwaitAny", Checked: true},
 	{Owner: "SlotArray", Name: "lendSlot", Params: []string{"at ElementIndex"}, Result: "T", Lends: true, Place: true, Intrinsic: "ArrayLendSlot"},

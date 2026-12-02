@@ -2363,6 +2363,19 @@ function intSpelling(tt TypeSlot, reads TypeTable, t TypeID) returns String
 	return "int({typeEntry(tt, reads: reads, t: t).minVal.toString()} to {typeEntry(tt, reads: reads, t: t).maxVal.toString()})"
 end 'intSpelling'
 
+// tableTypeName is the name of the built-in Table, the one array a program writes with its key before its element.
+export let tableTypeName = "Table"
+
+// tableKeyType is the key of the Table t, which its instance holds after its element.
+export function tableKeyType(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
+	return typeArgAt(tt, reads: reads, t: t, index: 1)
+end 'tableKeyType'
+
+// isTableType is whether t is an instance of the built-in Table, whose arguments are held element first and written key first.
+export function isTableType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
+	return typeKind(tt, reads: reads, t: t) == TypeKind.builtinArray and typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: t)).name == tableTypeName
+end 'isTableType'
+
 export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 	if t == noType then return "<invalid>"
 	let k = typeKind(tt, reads: reads, t: t)
@@ -2397,6 +2410,11 @@ export function typeName(tt TypeSlot, reads TypeTable, t TypeID) returns String
 		var argNames = StringList.create(0)
 		var spelled = typeEntry(tt, reads: reads, t: t).typeArgs.count()
 		if isPromiseType(tt, reads: reads, t: t) and promiseError(tt, reads: reads, t: t) == noType then spelled = 1
+		if isTableType(tt, reads: reads, t: t) 'table'
+			argNames.push(typeName(tt, reads: reads, t: tableKeyType(tt, reads: reads, t: t)))
+			argNames.push(typeName(tt, reads: reads, t: typeArgAt(tt, reads: reads, t: t, index: 0)))
+			return instanceSpelling(typeEntry(tt, reads: reads, t: t).name, args: argNames)
+		end 'table'
 		for i in 0 upto spelled 'each'
 			argNames.push(typeName(tt, reads: reads, t: typeEntry(tt, reads: reads, t: t).typeArgs[i]))
 		end 'each'

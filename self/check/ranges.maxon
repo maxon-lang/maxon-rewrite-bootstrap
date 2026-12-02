@@ -626,11 +626,42 @@ function rangeAssignTo(mutates r Ranges, p ast.Project, ms ast.ModuleState, plac
 		rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
 		return
 	end 'other'
+	if rangeAssignKey(r, p: p, ms: ms, place: place, value: value, v: v, t: t) then return
 	match consumes rangeOffsetOf(r, p: p, ms: ms, e: value) 'offset'
 		some(o) then rangeAssignOffset(r, p: p, ms: ms, place: place, o: o, v: v, t: t)
 		none then rangeAssignComputed(r, p: p, ms: ms, place: place, value: value, v: v, t: t)
 	end 'offset'
 end 'rangeAssignTo'
+
+// rangeAssignKey gives a place the key that value gives, where it is a push of a table the analysis follows, which gives the
+// count the table had before it, one below the count after it, or a check of one, which gives a key below its count, and
+// says whether it did.
+function rangeAssignKey(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, value ast.NodeID, v Span, t ast.TypeID) returns bool
+	let pushed = tableOfKey(r, p: p, ms: ms, e: value, made: ast.Intrinsic.intrTablePush)
+	if pushed.isSome() 'pushed'
+		rangeAssignOffset(r, p: p, ms: ms, place: place, o: Offset.make(placeCount(pushed.unwrap()), node: value, by: ast.I128.one().neg(), exact: true), v: v, t: t)
+		return true
+	end 'pushed'
+	let checked = tableOfKey(r, p: p, ms: ms, e: ast.through(ms.tree(), e: value), made: ast.Intrinsic.intrTableCheck)
+	if not checked.isSome() then return false
+	let table = checked.unwrap()
+	rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
+	if isDead(r, s: r.st) or table.overlaps(place) then return true
+	let st = r.st
+	(try r.states.list.get(st) otherwise panic("ranges: a state past the arena's")).relate(placeCount(table), lo: place, gap: ast.I128.one())
+	return true
+end 'rangeAssignKey'
+
+// tableOfKey is the table that the call e of the intrinsic made gives a key of, where e is a call of it on a table the
+// analysis follows: a push, whose key is one below the count after it, or a check, whose key is below the count.
+function tableOfKey(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID, made ast.Intrinsic) returns Option with Place
+	if e == 0 or ms.tree().kindOf(e) != ast.NodeKind.callExpr then return Option.none
+	var slot as Count
+	if not r.typing.calls.find(e as Count, slot: slot) or r.typing.calls.valueAt(slot).intrinsic != made then return Option.none
+	let callee = ast.callExprCallee(ms.tree(), id: e)
+	if ms.tree().kindOf(callee) != ast.NodeKind.memberExpr then return Option.none
+	return rangePlaceOf(r, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: callee))
+end 'tableOfKey'
 
 // rangeAssignComputed gives a place a value computed some other way, which a proven midpoint relates to its two sides.
 function rangeAssignComputed(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, value ast.NodeID, v Span, t ast.TypeID)

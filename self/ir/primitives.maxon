@@ -591,6 +591,22 @@ export function lowerArrayPush(mutates l Lowerer, p ast.Project, mutates ms ast.
 	return konst(l, value: 0 as Word)
 end 'lowerArrayPush'
 
+// lowerTablePush adds an element after a table's last and gives its key, the count before the push.
+function lowerTablePush(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let a = arrayOfCall(l, p: p, ms: ms, c: c)
+	let key = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
+	arrayPush(l, p: p, ms: ms, box: a, arr: recv, v: argAt(args, index: 0))
+	return key
+end 'lowerTablePush'
+
+// lowerTableCheck gives a key as one of the table's, and fails with indexOutOfBounds where it is not below the table's count.
+function lowerTableCheck(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let a = arrayOfCall(l, p: p, ms: ms, c: c)
+	let key = argAt(args, index: 0)
+	arrayInBounds(l, p: p, ms: ms, box: a, arr: recv, index: key)
+	return key
+end 'lowerTableCheck'
+
 // lowerArrayAppend moves the elements of other, which the call consumes, in after the last.
 function lowerArrayAppend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)

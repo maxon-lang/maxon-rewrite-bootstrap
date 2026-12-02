@@ -4201,7 +4201,7 @@ edit to `runtime/` rebuilds everything.
   are indented, so the `end` of the declaration or the match is never read as one. A variable, a field and a type are not
   named by a keyword, as in Maxon, apart from `from` and `to`, which are names wherever a name is.
 - Built in: `print`, `printError`, `panic` (which takes a string literal or an interpolated string), `freeze`, `share`, `thaw`, `exchange`, the OS functions of maxon's stdlib (see "The OS"), the float functions (see "Floats"), the aliases `ExitCode`, `Count`,
-  `ElementIndex` (an index that a `Count` goes where one is taken, and the other way only by `as`), `FullRangeInt`, `FullRangeFloat`, `Byte`, `ByteArray` (`Array with Byte`), `ByteArrays` (`Array with ByteArray`), `StringArray` (`Array with String`), the limits of the sized integers as constants (`u64.max`, `i32.min`, ...), the `String` methods `byteLength()`, `byteAt(index)`, `sliceBytes(start, endPos: end)` and `toByteArray()` and the static `String.from(bytes)`, and maxon's `isEmpty`, `equals`, `append`, `count`, `contains`, `startsWith`, `endsWith`, `findFirst`, `findLast`, `startIndex`, `endIndex`, `slice`, `sliceLength`, `replace`, `replaceFirst`, `trim`, `trimStart`, `trimEnd`, `toLower` and `toUpper` with the type `StringIndex` (`charIndex()`, `bytePos()`) and the error `StringError`, the enums `ArithmeticError`, `ArrayError`, `MapError` and `IterationError`, the interface `Error`, and the generic types `Array`, `FixedArray`, `Map`, `List`, `SlotMap`, `SlotKey` (see "Primitives") with `sizeof(T)` and `countof(T)`,
+  `ElementIndex` (an index that a `Count` goes where one is taken, and the other way only by `as`), `TableKey` (the parent of a `Table`'s keys, see "Tables"), `FullRangeInt`, `FullRangeFloat`, `Byte`, `ByteArray` (`Array with Byte`), `ByteArrays` (`Array with ByteArray`), `StringArray` (`Array with String`), the limits of the sized integers as constants (`u64.max`, `i32.min`, ...), the `String` methods `byteLength()`, `byteAt(index)`, `sliceBytes(start, endPos: end)` and `toByteArray()` and the static `String.from(bytes)`, and maxon's `isEmpty`, `equals`, `append`, `count`, `contains`, `startsWith`, `endsWith`, `findFirst`, `findLast`, `startIndex`, `endIndex`, `slice`, `sliceLength`, `replace`, `replaceFirst`, `trim`, `trimStart`, `trimEnd`, `toLower` and `toUpper` with the type `StringIndex` (`charIndex()`, `bytePos()`) and the error `StringError`, the enums `ArithmeticError`, `ArrayError`, `MapError` and `IterationError`, the interface `Error`, and the generic types `Array`, `FixedArray`, `Map`, `List`, `SlotMap`, `SlotKey` (see "Primitives"), `Table` (see "Tables") with `sizeof(T)` and `countof(T)`,
   `frozen` (see "Immutable values"). Every built-in is public, so a public signature names
   one. The rest of the stdlib is the library source of `stdlib/` (see "Modules"), and there is no `Option`: a
   program that wants one declares a generic union (`union Option uses T`).
@@ -5565,6 +5565,29 @@ can say where it comes from and how to get it back. Every copy decision goes thr
   borrows it does not drop.
 - A message that would have the reader write `.clone()` suggests it only for a type that has `Copyable`; for another it
   names what removes it and says to move the value instead.
+
+### Tables
+
+`Table with (K, T)` is a grow-only array whose elements are named by keys of a type of their own, which the range analysis
+proves without a test (`self/check/ranges.maxon`). The key `K` is a ranged typealias that implements the built-in `TableKey`
+over its whole range, `int(0 to i64.max)` (`typealias NodeKey = int(0 to i64.max) implements TableKey`): a word, up to the
+largest length, so every count a push gives is a key. Any other key is `E3005`, so no plain integer indexes a table. A table is an array underneath, the same box and layout. Its operations are `Table.create(0)` (through a typealias of the
+instance, as an array's), `count()`, `isEmpty()`, `reserve(n)`, `push(value)`, which gives the key of the element it added,
+`get(k)`, which lends the element, `set(k, value: v)`, and `try t.check(k)`, which gives `k` as a key of `t` where it is below
+the count and fails with `ArrayError.indexOutOfBounds` otherwise; `for x in t` lends each element as an array's loop does. Nothing
+removes an element or shrinks a table, so a key it gave stays one of its keys while the table lives; replacing the table whole
+ends them.
+
+`get` and `set` have no checked form and no `try`: a key that the range analysis does not know is one of the table's is
+`E3057`, which names `check` as the fix. It knows a key is the table's where the table's `push` gave it, after a `try t.check(k)`
+that leaves on a failure, in the body of `for k in t.keys()`, which counts the keys from 0 up to the count where the loop starts
+and holds no borrow of the table, so the body may push to it (the key loop becomes `0 upto t.keys()`, `keys()` reading the
+count), and in a function whose receiver, parameters and their fields, to the depth the analysis follows, hold exactly one table
+of a key parameter's type: the parameter is tied to it, a precondition `requires k < t.count()` that the function states with no
+line of its own and every call proves (`E3976`). Where two tables of the key are there, a `requires` line names the table. What
+the analysis knows of a table's count is forgotten where a call may change the table (a `mutates` argument that holds it), as
+for any place, since such a call may replace the table whole; a key stored in a record is not known to be the table's, and is
+converted with `check`.
 
 ### Extensions
 
@@ -7519,6 +7542,8 @@ their rule).
 
 ### Where it differs from Maxon
 
+- **`Table with (K, T)` and `TableKey` are minimaxon's** (see "Tables"), where maxon has no table: a grow-only array indexed by
+  keys of a type of its own, whose accesses at a key the table gave have no test and no `try`.
 - **A define names a constant of the program's own modules only.** `--define=NAME=VALUE` (and a described build's `defines`)
   binds only the top-level constants of the modules under the source root: a define that names a constant of the standard
   library is `E3149`, as an unknown name is, where maxon matches every top-level constant of the compile, the library's included,

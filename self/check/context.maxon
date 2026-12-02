@@ -224,12 +224,13 @@ export type PendingMarks
 	export var pendingBoxes as Count
 	export var pendingHandles as Count
 	export var pendingValueTypes as Count
+	export var pendingKeys as Count
 	export var pendingPolicies as Count
 	export var pendingSendErrors as Count
 	export var pendingRequirements as Count
 
 	export static function new() returns PendingMarks
-		return PendingMarks{pendingCalls: 0, pendingBounds: 0, pendingBorrowFree: 0, pendingBoxes: 0, pendingHandles: 0, pendingValueTypes: 0, pendingPolicies: 0, pendingSendErrors: 0, pendingRequirements: 0}
+		return PendingMarks{pendingCalls: 0, pendingBounds: 0, pendingBorrowFree: 0, pendingBoxes: 0, pendingHandles: 0, pendingValueTypes: 0, pendingKeys: 0, pendingPolicies: 0, pendingSendErrors: 0, pendingRequirements: 0}
 	end 'new'
 end 'PendingMarks'
 
@@ -242,6 +243,7 @@ function markPending(mutates c Checker)
 	c.bodyMarks.pendingBoxes = c.pendingBoxes.count()
 	c.bodyMarks.pendingHandles = c.pendingHandles.count()
 	c.bodyMarks.pendingValueTypes = c.pendingValueTypes.count()
+	c.bodyMarks.pendingKeys = c.pendingKeys.count()
 	c.bodyMarks.pendingPolicies = c.pendingPolicies.count()
 	c.bodyMarks.pendingSendErrors = c.pendingSendErrors.count()
 	c.bodyMarks.pendingRequirements = c.pendingRequirements.count()
@@ -261,6 +263,7 @@ function dropPendingSince(mutates c Checker)
 	c.pendingBoxes.truncate(c.bodyMarks.pendingBoxes)
 	c.pendingHandles.truncate(c.bodyMarks.pendingHandles)
 	c.pendingValueTypes.truncate(c.bodyMarks.pendingValueTypes)
+	c.pendingKeys.truncate(c.bodyMarks.pendingKeys)
 	c.pendingPolicies.truncate(c.bodyMarks.pendingPolicies)
 	c.pendingSendErrors.truncate(c.bodyMarks.pendingSendErrors)
 	c.pendingRequirements.truncate(c.bodyMarks.pendingRequirements)
@@ -292,6 +295,9 @@ export type Checker
 	export var pendingBoxes as PendingBoxList
 	export var pendingHandles as PendingHandleList
 	export var pendingValueTypes as PendingValueTypeList
+	// pendingKeys are the key types written in a Table's instance, which the verify stage holds to implementing TableKey once
+	// every alias has its parent.
+	export var pendingKeys as PendingKeyList
 	export var callers as ast.FuncIDList
 	export var callersSeen as BoolIntMap
 	// unsoundBodies are the functions whose check met an error, of their own or a consequence of one elsewhere: the passes that
@@ -458,7 +464,7 @@ export type Checker
 	export static function make(modID diag.ModuleID, consumes typing ast.Typing) returns Checker
 		let mIdx = ast.modIndex(modID)
 		let csMap = BoolIntMap.new()
-		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, unsoundBodies: BoolIntMap.new(), errorSites: ast.U32List.create(0), fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, wideLets: WideLetList.create(0), scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, bodiesMade: 0 as Count, outers: Array.create(0), closureFrames: Array.create(0), bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeClosure: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), brandLinks: BrandLinkList.create(0), brandStores: BrandStoreList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, chainCall: 0 as ast.NodeID, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), deferred: DeferredFieldList.create(0), waitNow: false, waitCalls: WaitCallList.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, blindViaNow: ast.noType, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, hasLevels: false, guardFn: ast.noFunc, cycled: BoolIntMap.new(), constructibles: BoolIntMap.new(), divergeCandidates: DivergeCandidates.create(0), divergingCalls: BoolIntMap.new(), crossingsRefused: BoolIntMap.new()}
+		return Checker{modID: modID, modIdx: mIdx, failedBefore: false, halted: false, reportsAll: false, reportsOwners: false, ownersLinear: false, bodyMarks: PendingMarks.new(), typing: typing, pendingCalls: PendingCallList.create(0), pendingBounds: PendingBoundList.create(0), pendingBorrowFree: PendingBorrowFreeList.create(0), pendingBoxes: PendingBoxList.create(0), pendingHandles: PendingHandleList.create(0), pendingValueTypes: PendingValueTypeList.create(0), pendingKeys: PendingKeyList.create(0), callers: ast.FuncIDList.create(0), callersSeen: csMap, unsoundBodies: BoolIntMap.new(), errorSites: ast.U32List.create(0), fn: ast.noFunc, rootFn: ast.noFunc, boundedFn: ast.noFunc, owner: ast.noType, allowCalls: false, constName: "", constNamesParams: false, deferredNames: ast.NodeIDList.create(0), deferredHeads: ast.NodeIDList.create(0), inRawValue: false, rawCase: 0 as ast.NodeID, rawOwner: ast.noType, dead: false, expect: ast.noType, literalWide: false, wideLets: WideLetList.create(0), scopes: ScopeList.create(0), blocks: BlockFrameList.create(0), nextSlot: 0 as Count, bodiesMade: 0 as Count, outers: Array.create(0), closureFrames: Array.create(0), bareNumbers: false, declaringAlias: false, aliasAt: 0 as diag.U32, inClosure: false, activeClosure: 0 as Count, defaultNode: 0 as ast.NodeID, defaultAt: 0 as diag.U32, defaultOwner: ast.noType, defaultField: 0 as Count, pendingDefaults: PendingDefaultList.create(0), brandLinks: BrandLinkList.create(0), brandStores: BrandStoreList.create(0), argNode: 0 as ast.NodeID, argCall: 0 as ast.NodeID, chainCall: 0 as ast.NodeID, capKnown: LackMap.new(), capVisiting: VisitMap.new(), tries: Array.create(0), bindings: Array.create(0), statement: 0 as ast.NodeID, assigned: 0 as ast.NodeID, usesNode: 0 as ast.NodeID, usesField: false, hasUses: false, recorded: ast.NodeIDList.create(0), fnLocals: ast.LocalIDList.create(0), deferred: DeferredFieldList.create(0), waitNow: false, waitCalls: WaitCallList.create(0), waitBounds: ast.BoundCallList.create(0), waitParams: ast.ParamIndexList.create(0), waitPasses: PassedValues.create(0), waitNamed: ast.FuncIDList.create(0), paramsCalled: ast.FuncParamsMap.new(), instanceWaits: InstanceWaits.new(), waits: WaitFacts.new(), waitSends: UnpolicedSends.create(0), sendsUnpoliced: false, posted: PostedKindList.create(0), pendingPolicies: PendingPolicyList.create(0), pendingSendErrors: PendingSendErrorList.create(0), sendErrorsMade: false, partyWaitNow: false, blindNow: false, blindViaNow: ast.noType, partyWhy: PartyWhy.none(), pendingRequirements: PendingRequirementList.create(0), services: ast.TypeIDList.create(0), discardedSend: 0 as ast.NodeID, acts: 0 as Count, functionBody: 0 as diag.U32, soleStatement: false, armAction: 0 as ast.NodeID, hasLevels: false, guardFn: ast.noFunc, cycled: BoolIntMap.new(), constructibles: BoolIntMap.new(), divergeCandidates: DivergeCandidates.create(0), divergingCalls: BoolIntMap.new(), crossingsRefused: BoolIntMap.new()}
 	end 'make'
 end 'Checker'
 
@@ -1506,6 +1512,7 @@ export function instantiateGeneric(mutates c Checker, p ast.Project, mutates ms 
 		checkFailCaused(c.modID, off: off, code: diag.errTypeArgumentCount, msg: diag.genericArityMismatch(bName, expected: "{params.count()}", supplied: "{args.count()}"), cause: diag.rawSurfaceCause(bName), errs: errs)
 		return ast.noType
 	end 'badCount'
+	if base == p.builtins.tableOrigin then return instantiateTable(c, p: p, ms: ms, off: off, base: base, written: args, errs: errs)
 	let bk = ast.typeKind(ms.types, reads: p.types, t: base)
 	if bk == ast.TypeKind.builtinFrozen 'fr'
 		if args[0] != ast.noType and not ast.isManagedType(ms.types, reads: p.types, t: args[0]) 'badF'
@@ -1517,6 +1524,22 @@ export function instantiateGeneric(mutates c Checker, p ast.Project, mutates ms 
 	queueBounds(c, p: p, ms: ms, off: off, params: params, args: args)
 	return ast.instantiateType(ms.types, reads: p.types, origin: base, args: args)
 end 'instantiateGeneric'
+
+// instantiateTable is the instance of Table that `Table with (K, T)` writes: its key K, which the verify stage holds to a
+// ranged alias that implements TableKey (verifyKeys), and its element T. The instance holds the element first, as every
+// array's does.
+function instantiateTable(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, off diag.U32, base ast.TypeID, written ast.TypeIDList, mutates errs diag.ErrorList) returns ast.TypeID
+	let key = try written.get(0) otherwise panic("check: a Table instance with no key, whose count was checked")
+	let element = try written.get(1) otherwise panic("check: a Table instance with no element, whose count was checked")
+	if key != p.builtins.erasedTy then c.pendingKeys.push(PendingKey.make(c.aliasAt if c.declaringAlias else off, key: key))
+	var args = ast.TypeIDList.create(0)
+	args.push(element)
+	args.push(key)
+	let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: base).typeParams)
+	queueBorrowFree(c, p: p, ms: ms, off: off, params: params, args: args)
+	queueBounds(c, p: p, ms: ms, off: off, params: params, args: args)
+	return ast.instantiateType(ms.types, reads: p.types, origin: base, args: args)
+end 'instantiateTable'
 
 // resolveBoundTypeRef is the interface that a bound or an 'implements' names, the instance of a generic one at the types
 // its 'with' binds. A bound binds every associated type, since a call through it is typed by them; a conformance that
@@ -1869,7 +1892,7 @@ function applyTypeArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	for i in 0 upto argCount 'eachA'
 		let aNode = ms.tree().listAt(argsRef, index: i) as ast.NodeID
 		let origin = ast.originOf(ms.types, reads: p.types, t: target)
-		let at = resolveTypeArg(c, p: p, ms: ms, tr: aNode, selfTy: selfTy, buffer: origin == p.builtins.arrayOrigin or origin == p.builtins.fixedArrayOrigin, errs: errs)
+		let at = resolveTypeArg(c, p: p, ms: ms, tr: aNode, selfTy: selfTy, buffer: origin == p.builtins.arrayOrigin or origin == p.builtins.tableOrigin or origin == p.builtins.fixedArrayOrigin, errs: errs)
 		if at == ast.noType then return ast.noType
 		resolvedArgs.push(at)
 	end 'eachA'
