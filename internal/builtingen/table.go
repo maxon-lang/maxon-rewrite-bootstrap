@@ -288,15 +288,18 @@ var builtinTypes = []builtinType{
 	}},
 }
 
-// typeAlias is a built-in typealias of an instance: the name and the type it is, one type and not two.
+// typeAlias is a built-in typealias of an instance: the name and the type it is, one type and not two. Brand is the field of
+// Builtins that holds its brand (ast.Brand), for a typealias that maxon's library declares and the rows write: a parameter or
+// a result a row writes with its name wears that brand, as the library's declaration does; "" for one no row writes.
 type typeAlias struct {
-	Name string
-	Type string
+	Name  string
+	Type  string
+	Brand string
 }
 
 var typeAliases = []typeAlias{
 	// ByteArray is maxon's name for an array of bytes, whose box holds one byte to an element (ast.BuiltinTy.PacksBytes).
-	{Name: "ByteArray", Type: "Array with Byte"},
+	{Name: "ByteArray", Type: "Array with Byte", Brand: "byteArrayBrand"},
 	// ByteArrays is maxon's name for an array of byte arrays (stdlib/X509.maxon declares it; the hash functions take a list of messages).
 	{Name: "ByteArrays", Type: "Array with Array with Byte"},
 	// StringArray is maxon's name for an array of strings (stdlib/Json.maxon declares it, but programs use it everywhere).
@@ -1313,8 +1316,8 @@ var tableFunctions = []function{
 	// sliceBytes is maxon's name for the byte range, which keeps slice for a range of graphemes. It and the other slicing
 	// methods (slice, sliceLength and the trims) lend a view of the receiver's bytes, which the caller copies to keep.
 	{Owner: "String", Name: "sliceBytes", Params: []string{"start Count", "endPos Count"}, Result: "String", Lends: true, Intrinsic: "StringSliceBytes"},
-	{Owner: "String", Name: "toByteArray", Result: "Array with Byte", Intrinsic: "StringToByteArray"},
-	{Owner: "String", Name: "from", Static: true, Params: []string{"bytes Array with Byte"}, Result: "String", Intrinsic: "StringFrom", Spans: "BytesToStringSpan"},
+	{Owner: "String", Name: "toByteArray", Result: "ByteArray", Intrinsic: "StringToByteArray"},
+	{Owner: "String", Name: "from", Static: true, Params: []string{"bytes ByteArray"}, Result: "String", Intrinsic: "StringFrom", Spans: "BytesToStringSpan"},
 	// byteAtOrPanic is byteAt for a caller that checked the index, as maxon's library names it; byteAt here traps past the
 	// end already.
 	{Owner: "String", Name: "byteAtOrPanic", Params: []string{"index Count"}, Result: "Byte", Intrinsic: "StringByteAt"},
@@ -1493,9 +1496,9 @@ var tableFunctions = []function{
 	{Owner: "FilePath", Name: "toString", Result: "String", Intrinsic: "FilePathToString"},
 	{Owner: "File", Name: "readText", Static: true, Params: []string{"path FilePath"}, Result: "String", Throws: "FileReadError", Intrinsic: "FileReadText"},
 	// readBinary is maxon's: the whole content of a file as bytes, read as readText reads it.
-	{Owner: "File", Name: "readBinary", Static: true, Params: []string{"path FilePath"}, Result: "Array with Byte", Throws: "FileReadError", Intrinsic: "FileReadBinary"},
+	{Owner: "File", Name: "readBinary", Static: true, Params: []string{"path FilePath"}, Result: "ByteArray", Throws: "FileReadError", Intrinsic: "FileReadBinary"},
 	{Owner: "File", Name: "writeText", Static: true, Params: []string{"path FilePath", "content String", "mode FilePermission = normal"}, Throws: "FileWriteError", Intrinsic: "FileWriteText"},
-	{Owner: "File", Name: "writeBinary", Static: true, Params: []string{"path FilePath", "content Array with Byte", "mode FilePermission = normal"}, Throws: "FileWriteError", Intrinsic: "FileWriteBinary", Spans: "OsWriteBinaryModeSpan"},
+	{Owner: "File", Name: "writeBinary", Static: true, Params: []string{"path FilePath", "content ByteArray", "mode FilePermission = normal"}, Throws: "FileWriteError", Intrinsic: "FileWriteBinary", Spans: "OsWriteBinaryModeSpan"},
 	{Owner: "File", Name: "rename", Static: true, Params: []string{"from FilePath", "to FilePath"}, Throws: "FileRenameError", Intrinsic: "FileRename"},
 	// renameNew is maxon's: a rename onto a destination that must not be there, the check and the move one step, so that of two
 	// renames onto one path exactly one wins and the other throws alreadyExists.
@@ -1538,9 +1541,9 @@ var tableFunctions = []function{
 	{Owner: "Debuggee", Name: "launch", Static: true, Params: []string{"executable Executable", "arguments Array with String", "outputToError Bool"}, Result: "Count", Throws: "SubprocessError", Intrinsic: "DebuggeeLaunch"},
 	{Owner: "Debuggee", Name: "waitEvent", Static: true, Params: []string{"budgetMs Count"}, Result: "Array with Byte", Intrinsic: "DebuggeeWaitEvent"},
 	{Owner: "Debuggee", Name: "continueEvent", Static: true, Params: []string{"processId Count", "thread Count", "disposition DebugDisposition"}, Result: "Bool", Intrinsic: "DebuggeeContinueEvent"},
-	{Owner: "Debuggee", Name: "readMemory", Static: true, Params: []string{"process Count", "address Count", "count Count"}, Result: "Array with Byte", Throws: "DebuggeeError", Intrinsic: "DebuggeeReadMemory"},
+	{Owner: "Debuggee", Name: "readMemory", Static: true, Params: []string{"process Count", "address Count", "count Count"}, Result: "ByteArray", Throws: "DebuggeeError", Intrinsic: "DebuggeeReadMemory"},
 	// writeCode lifts the protection of the code it writes and puts it back, and flushes the instruction cache over it.
-	{Owner: "Debuggee", Name: "writeCode", Static: true, Params: []string{"process Count", "address Count", "content Array with Byte"}, Throws: "DebuggeeError", Intrinsic: "DebuggeeWriteCode"},
+	{Owner: "Debuggee", Name: "writeCode", Static: true, Params: []string{"process Count", "address Count", "content ByteArray"}, Throws: "DebuggeeError", Intrinsic: "DebuggeeWriteCode"},
 	// readContext gives a thread's CONTEXT, its control, integer and floating-point registers, and writeContext writes one back.
 	{Owner: "Debuggee", Name: "readContext", Static: true, Params: []string{"thread Count"}, Result: "Array with Byte", Throws: "DebuggeeError", Intrinsic: "DebuggeeReadContext"},
 	{Owner: "Debuggee", Name: "writeContext", Static: true, Params: []string{"thread Count", "context Array with Byte"}, Throws: "DebuggeeError", Intrinsic: "DebuggeeWriteContext"},
@@ -1780,10 +1783,10 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "hashCharacter", Static: true, Params: []string{"_ Character", "_ HashDigest"}, Result: "HashDigest", Intrinsic: "HashCharacter", Instead: "the character's hash()"},
 	// The ordered words of maxon's library: a read of the 2, 4 or 8 bytes at an index of an array, the first the most
 	// significant or the least, and an append of a word's low bytes in that order.
-	{Owner: "Builtins", Name: "readBigEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadBigEndian", Instead: "readOrderedWord", Checked: true, Spans: spansInline},
-	{Owner: "Builtins", Name: "readLittleEndian", Static: true, Params: []string{"_ Array with Byte", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadLittleEndian", Instead: "readOrderedWord", Checked: true, Spans: spansInline},
-	{Owner: "Builtins", Name: "appendBigEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ Word64", "_ Count"}, Intrinsic: "AppendBigEndian", Instead: "appendOrderedWord", Checked: true},
-	{Owner: "Builtins", Name: "appendLittleEndian", Static: true, Params: []string{"mutates _ Array with Byte", "_ Word64", "_ Count"}, Intrinsic: "AppendLittleEndian", Instead: "appendOrderedWord", Checked: true},
+	{Owner: "Builtins", Name: "readBigEndian", Static: true, Params: []string{"_ ByteArray", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadBigEndian", Instead: "readOrderedWord", Checked: true, Spans: spansInline},
+	{Owner: "Builtins", Name: "readLittleEndian", Static: true, Params: []string{"_ ByteArray", "_ ElementIndex", "_ Count"}, Result: "Word64", Throws: "ArrayError", Intrinsic: "ReadLittleEndian", Instead: "readOrderedWord", Checked: true, Spans: spansInline},
+	{Owner: "Builtins", Name: "appendBigEndian", Static: true, Params: []string{"mutates _ ByteArray", "_ Word64", "_ Count"}, Intrinsic: "AppendBigEndian", Instead: "appendOrderedWord", Checked: true},
+	{Owner: "Builtins", Name: "appendLittleEndian", Static: true, Params: []string{"mutates _ ByteArray", "_ Word64", "_ Count"}, Intrinsic: "AppendLittleEndian", Instead: "appendOrderedWord", Checked: true},
 	// The rows of an open file under the library's __ManagedFile (stdlib/system/file/managedFile.maxon), whose word they give and take:
 	// the opens of the bytes of a path, to read, to write (made or emptied, with the executable mode for a file it makes, or made
 	// where nothing is), to append (made where nothing is, every write at the end, as Go's O_APPEND|O_CREATE opens), and the close, which ends the handle whether or not it throws and throws writeFailed with what the

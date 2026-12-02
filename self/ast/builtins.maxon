@@ -52,13 +52,24 @@ function registerStdFloatAlias(mutates tt TypeSlot, reads TypeTable, mutates std
 	return tid
 end 'registerStdFloatAlias'
 
-function registerStdInstanceAlias(mutates std ParsedModule, mutates typeMap TypeIDMap, consumes name String, ty TypeID)
+// registerStdInstanceAlias declares the library's typealias of an instance and gives its brand, which a row's parameter or
+// result written with the typealias wears.
+function registerStdInstanceAlias(mutates std ParsedModule, mutates typeMap TypeIDMap, consumes name String, ty TypeID) returns Brand
+	let ord = try std.decls.count() as DeclOrdinal otherwise panic("too many stdlib decls")
 	var ad = AliasDecl.make(0 as NodeID)
 	ad.visibility = builtinVisibility
 	ad.name = name.clone()
 	_ = std.declare(Decl.aliasDecl(ad))
 	typeMap.insert(name, value: ty)
+	return brandOfDecl(DeclRef.make(diag.stdlibID, ordinal: ord))
 end 'registerStdInstanceAlias'
+
+// brandResult gives the built-in f the brand of its result, the typealias its row writes the result with.
+function brandResult(mutates ft FuncSlot, f FuncID, brand Brand)
+	let l = funcList(ft, f: f)
+	let i = funcIndex(ft, f: f)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a built-in's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a built-in is not in its list")).retBrand = brand
+end 'brandResult'
 
 function addStdTypeParam(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, owner TypeID, consumes name String) returns TypeID
 	var tp = TypeEntry.make(TypeKind.typeParam, name: name.clone())
@@ -126,6 +137,7 @@ function registerStdFunc(mutates ft FuncSlot, funcReads FuncTable, mutates std P
 		var spec = ParamSpec.make(pName, ty: pTy, conv: pConv)
 		// A let array parameter of a row with a span entry takes a view (ParamSpec.takesView).
 		spec.set(ParamFlag.takesView, on: params[i].has(ParamFlag.takesView))
+		spec.brand = params[i].brand
 		fn.params.push(spec)
 		fn.paramTypes.push(pTy)
 	end 'eachP'

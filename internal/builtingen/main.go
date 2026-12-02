@@ -86,16 +86,24 @@ func generateText() (outs []output, err error) {
 	return outs, nil
 }
 
-// tyExpr is a type as a signature in the table writes it: a name, given an argument when the name is generic.
+// tyExpr is a type as a signature in the table writes it: a name, given an argument when the name is generic. A
+// typealias of typeAliases that has a brand is written by its name and read as its type, which is where the row wears its
+// brand: brand is the field of Builtins that holds it, or "".
 type tyExpr struct {
-	name string
-	arg  *tyExpr
+	name  string
+	arg   *tyExpr
+	brand string
 }
 
 func parseType(s string) *tyExpr {
 	name, rest, generic := strings.Cut(strings.TrimSpace(s), " with ")
 	if name == "" || strings.Contains(name, " ") {
 		fail("type %q is not a name or 'Name with Type'", s)
+	}
+	if a := brandedAlias(name); a != nil && !generic {
+		t := parseType(a.Type)
+		t.brand = a.Brand
+		return t
 	}
 	t := &tyExpr{name: name}
 	if generic {
@@ -160,7 +168,7 @@ func parseSignature(s string) param {
 	}
 	ty, byteBuffer := fields[1], fields[1] == byteBufferType
 	if byteBuffer {
-		ty = "Array with Byte"
+		ty = "ByteArray"
 	}
 	if byteBuffer && (labelled || mayOmitLabel) {
 		fail("parameter %q is a byte buffer and labelled", s)
@@ -173,6 +181,16 @@ func parseSignature(s string) param {
 		fail("parameter %q takes any array, and is labelled or not let", s)
 	}
 	return param{conv: conv, name: name, ty: parseType(ty), labelled: labelled, mayOmitLabel: mayOmitLabel, byteBuffer: byteBuffer, anyArray: anyArray}
+}
+
+// brandedAlias is the typealias of typeAliases of that name that has a brand, or nil.
+func brandedAlias(name string) *typeAlias {
+	for i := range typeAliases {
+		if typeAliases[i].Name == name && typeAliases[i].Brand != "" {
+			return &typeAliases[i]
+		}
+	}
+	return nil
 }
 
 func isConvention(s string) bool {

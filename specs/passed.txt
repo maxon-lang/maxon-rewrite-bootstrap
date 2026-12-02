@@ -9348,6 +9348,7 @@ string-views.md: a-user-ranged-alias-element-keeps-its-name
 string-views.md: clone-outlives-a-growing-source
 string-views.md: codepoints-and-utf16-are-different-lengths
 string-views.md: empty-string-views-are-empty
+string-views.md: error.from-refuses-a-user-alias-over-byte @arm64-macos
 string-views.md: error.from-refuses-a-user-ranged-byte-alias
 string-views.md: error.from-rejects-a-non-byte-array
 string-views.md: error.from-rejects-a-string

@@ -291,13 +291,19 @@ end 'argumentWant'
 // where they can be copied.
 function coerceArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, value ast.NodeID, callee String, spec ast.ParamSpec, payload bool, mutates errs diag.ErrorList) returns bool
 	let t = ast.nodeType(c.typing, node: value)
+	// An array is held to the brand of its parameter before the shortcuts below, which a built-in's ByteArray parameter
+	// takes (ByteBuffer, takesView): a fixed array or a view there carries no brand and stays exempt.
+	let array = t != ast.noType and ast.originOf(ms.types, reads: p.types, t: t) == p.builtins.arrayOrigin
+	if array and refusesBrand(c, p: p, ms: ms, e: value, expected: paramBrand(c, p: p, ms: ms, call: call, spec: spec), wrong: Mismatch.argument(argumentLabel(spec.name), element: false), at: offsetOf(c, p: p, ms: ms, node: call), errs: errs) 'arrayBrand'
+		return false
+	end 'arrayBrand'
 	if spec.has(ast.ParamFlag.byteBuffer) and fixedBytes(p, ms: ms, t: t) then return true
 	// An array of any element is held to being one by the built-in's check, in maxon's words.
 	if spec.has(ast.ParamFlag.anyArray) then return true
 	// A built-in's let parameter of an array that has a span entry takes a view of its element, which the lowering gives the
 	// span entry as a span (ast.lendsAsView, the other way round).
 	if spec.has(ast.ParamFlag.takesView) and spec.conv == ast.Convention.convLet and ast.lendsAsView(ms.types, reads: p.types, b: p.builtins, have: spec.ty, want: t) then return true
-	if refusesBrand(c, p: p, ms: ms, e: value, expected: paramBrand(c, p: p, ms: ms, call: call, spec: spec), wrong: Mismatch.argument(argumentLabel(spec.name), element: false), at: offsetOf(c, p: p, ms: ms, node: call), errs: errs) 'brand'
+	if not array and refusesBrand(c, p: p, ms: ms, e: value, expected: paramBrand(c, p: p, ms: ms, call: call, spec: spec), wrong: Mismatch.argument(argumentLabel(spec.name), element: false), at: offsetOf(c, p: p, ms: ms, node: call), errs: errs) 'brand'
 		return false
 	end 'brand'
 	if refusesFunctionBrands(c, p: p, ms: ms, e: value, expected: spec.ty, wrong: Mismatch.argument(argumentLabel(spec.name), element: false), at: offsetOf(c, p: p, ms: ms, node: call), errs: errs) 'functionBrands'

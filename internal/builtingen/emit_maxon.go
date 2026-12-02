@@ -122,9 +122,23 @@ func (m *maxonBody) params(f fn, generic string) string {
 				maker = "ofByteBufferView"
 			}
 		}
+		if p.ty.brand != "" {
+			spec := m.fresh("spec")
+			m.line("var %s = ParamSpec.%s(%q, ty: %s, conv: %s)", spec, maker, p.name, types[i], maxonConv(p.conv))
+			m.line("%s.brand = b.%s", spec, p.ty.brand)
+			m.line("%s.push(%s)", v, spec)
+			continue
+		}
 		m.line("%s.push(ParamSpec.%s(%q, ty: %s, conv: %s))", v, maker, p.name, types[i], maxonConv(p.conv))
 	}
 	return v
+}
+
+// retBrand gives the function id the brand of its result, when the row writes the result with a typealias that has one.
+func (m *maxonBody) retBrand(f fn, id string) {
+	if f.result.brand != "" {
+		m.line("brandResult(ft, f: %s, brand: b.%s)", id, f.result.brand)
+	}
 }
 
 func emitMaxon(t table) string {
@@ -272,7 +286,11 @@ func emitMaxon(t table) string {
 	}
 	for _, a := range typeAliases {
 		ty := types.ty(fn{}, "", parseType(a.Type))
-		types.line("registerStdInstanceAlias(std, typeMap: typeMap, name: %q, ty: %s)", a.Name, ty)
+		if a.Brand != "" {
+			types.line("b.%s = registerStdInstanceAlias(std, typeMap: typeMap, name: %q, ty: %s)", a.Brand, a.Name, ty)
+			continue
+		}
+		types.line("_ = registerStdInstanceAlias(std, typeMap: typeMap, name: %q, ty: %s)", a.Name, ty)
 	}
 	sb.WriteString("\nfunction declareBuiltinTypes(mutates tt TypeSlot, reads TypeTable, mutates std ParsedModule, mutates b Builtins, mutates typeMap TypeIDMap)\n")
 	sb.WriteString(types.sb.String())
@@ -453,13 +471,14 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 		ps := m.params(f, "")
 		call := fmt.Sprintf("registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: %s, op: %s, name: %q, isStatic: %v, selfConv: %s, ret: %s, params: %s, listed: %v)",
 			maxonOwner(f.Owner), op, f.Name, f.Static, maxonConv(f.Self), ret, ps, f.Field == "")
-		if len(f.bounds) == 0 && f.Throws == "" && f.Field == "" && f.Proven == "" && !f.Lends {
+		if len(f.bounds) == 0 && f.Throws == "" && f.Field == "" && f.Proven == "" && !f.Lends && f.result.brand == "" {
 			m.line("_ = %s", call)
 			return
 		}
 		id := m.fresh("f")
 		m.line("let %s = %s", id, call)
 		m.lends(f, id)
+		m.retBrand(f, id)
 		for _, bd := range f.bounds {
 			p := m.ownerParam(f.Owner, paramIndex(ownerParams(f.Owner), bd.param))
 			m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].bounds.push(ParamBound.make(%s, ifaceTy: b.%s))", id, p, maxonField(bd.iface, false))
@@ -489,7 +508,7 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 	declared := f.Owner == "" && f.Field == ""
 	call := fmt.Sprintf("registerStdFunc(ft, funcReads: funcReads, std: std, funcMap: funcMap, op: %s, name: %q, generics: %s, ret: %s, params: %s, declareInStd: %v)",
 		op, f.Name, generics, ret, ps, declared)
-	if declared && f.gbound == "" && f.Throws == "" {
+	if declared && f.gbound == "" && f.Throws == "" && f.result.brand == "" {
 		m.line("_ = %s", call)
 		return
 	}
@@ -497,6 +516,7 @@ func emitMaxonFunction(m *maxonBody, f fn) {
 	m.line("let %s = %s", id, call)
 	m.errorType(f, id)
 	m.lends(f, id)
+	m.retBrand(f, id)
 	if f.gbound != "" {
 		m.line("ft.lists[funcList(ft, f: %[1]s)][funcIndex(ft, f: %[1]s)].bounds.push(ParamBound.make(%s, ifaceTy: b.%s))", id, generic, maxonField(f.gbound, false))
 	}
@@ -819,6 +839,11 @@ func builtinsFields(t table) []builtinsField {
 	}
 	for _, c := range slices.Concat(capabilities, markers) {
 		typeField(maxonField(c, false))
+	}
+	for _, a := range typeAliases {
+		if a.Brand != "" {
+			add(a.Brand, "Brand", "noBrand")
+		}
 	}
 	for _, f := range t.fns {
 		if f.Field != "" {
