@@ -103,13 +103,13 @@ export function urlIsSchemeChar(b Byte) returns bool
 	return false
 end 'urlIsSchemeChar'
 
-/// Validate percent-encoding in a string. Throws URLError.invalidEncoding on malformed sequences.
-export function urlValidatePercentEncoding(input String) throws URLError
+/// Validate percent-encoding in a string. Throws UrlSyntaxError.invalidEncoding on malformed sequences.
+export function urlValidatePercentEncoding(input String) throws UrlSyntaxError
 	let len = input.byteLength()
 	var i = 0 as BytePos
 	while i < len 'scan'
 		if input.byteAtOrPanic(i as Count) == UrlPercentByte 'percent'
-			if not urlPercentTripletAt(input, at: i, until: len as BytePos) then throw URLError.invalidEncoding
+			if not urlPercentTripletAt(input, at: i, until: len as BytePos) then throw UrlSyntaxError.invalidEncoding
 			i = i + UrlPercentTripletBytes
 		end 'percent' else 'notPercent'
 			i = i + 1

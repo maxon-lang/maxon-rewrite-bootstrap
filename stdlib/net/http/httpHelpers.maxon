@@ -181,7 +181,7 @@ end 'httpConnectTargetOf'
 public function httpBuildRequest(request HttpRequest, target HttpConnectTarget) returns String
 	let address = request.url()
 	var path = request.url().path.clone()
-	if path.isEmpty() then path = url.UrlOriginFormRoot
+	if path.isEmpty() then path = urlsyntax.UrlOriginFormRoot
 	if let query = try address.query() 'hasQuery'
 		path = "{path}?{query}"
 	end 'hasQuery'
@@ -297,7 +297,7 @@ end 'httpParseRequestHead'
 
 function requestUrlOf(target String, headers HttpHeaders, scheme HttpUrlScheme) returns url.URL throws url.URLError
 	let spelled = httpSchemeText(scheme)
-	if not target.startsWith(url.UrlOriginFormRoot) then return try url.URL.forAbsoluteForm(spelled, target: target)
+	if not target.startsWith(urlsyntax.UrlOriginFormRoot) then return try url.URL.forAbsoluteForm(spelled, target: target)
 	if not headers.has(HostHeaderName) then return try url.URL.forHostlessOriginForm(spelled, target: target)
 	let authority = try headers.get(HostHeaderName) otherwise panic("requestUrlOf: `{HostHeaderName}` was just found present")
 	return try url.URL.forOriginForm(spelled, authority: authority, target: target)
@@ -309,7 +309,7 @@ function hostRequiredBy(version String) returns bool throws HttpServerError
 	end 'notAVersion'
 	let major = version.byteAtOrPanic(HttpVersionMajorAt)
 	let minor = version.byteAtOrPanic(HttpVersionMinorAt)
-	if not url.urlIsDigit(major) or version.byteAtOrPanic(HttpVersionDotAt) != HttpVersionDot or not url.urlIsDigit(minor) 'notAVersionNumber'
+	if not urlsyntax.urlIsDigit(major) or version.byteAtOrPanic(HttpVersionDotAt) != HttpVersionDot or not urlsyntax.urlIsDigit(minor) 'notAVersionNumber'
 		throw HttpServerError.malformedRequest
 	end 'notAVersionNumber'
 	if major != SupportedHttpMajor then throw HttpServerError.unsupportedVersion
@@ -330,9 +330,9 @@ export union DeclaredLength
 	value(length BytePos)
 end 'DeclaredLength'
 
-export function declaredLengthOf(headers HttpHeaders, bound url.UrlDecimalBound) returns DeclaredLength
+export function declaredLengthOf(headers HttpHeaders, bound urlsyntax.UrlDecimalBound) returns DeclaredLength
 	let spelled = try headers.get(ContentLengthHeaderName) otherwise return DeclaredLength.undeclared
-	return match url.urlDecimalWithin(spelled, from: 0, until: spelled.byteLength() as BytePos, bound: bound) 'declared'
+	return match urlsyntax.urlDecimalWithin(spelled, from: 0, until: spelled.byteLength() as BytePos, bound: bound) 'declared'
 		value(length) gives DeclaredLength.value(length as BytePos)
 		notADecimal gives DeclaredLength.notADecimal(spelled)
 		aboveTheBound gives DeclaredLength.aboveTheBound
@@ -340,7 +340,7 @@ export function declaredLengthOf(headers HttpHeaders, bound url.UrlDecimalBound)
 end 'declaredLengthOf'
 
 public function httpDeclaredBodyLength(headers HttpHeaders, cap HttpByteCap) returns BytePos throws HttpServerError
-	match declaredLengthOf(headers, bound: cap as url.UrlDecimalBound) 'declared'
+	match declaredLengthOf(headers, bound: cap as urlsyntax.UrlDecimalBound) 'declared'
 		undeclared then return 0
 		value(length) then return length
 		notADecimal then throw HttpServerError.malformedRequest
@@ -356,7 +356,7 @@ export union HeaderBlockLength
 	value(length BytePos)
 end 'HeaderBlockLength'
 
-export function httpHeaderBlockLength(lines StringArray, bound url.UrlDecimalBound) returns HeaderBlockLength
+export function httpHeaderBlockLength(lines StringArray, bound urlsyntax.UrlDecimalBound) returns HeaderBlockLength
 	var headers = HttpHeaders.create()
 	try parseHeaderLines(lines, from: 0, into: headers, side: HttpMessageSide.request) otherwise return HeaderBlockLength.malformedBlock
 	return match declaredLengthOf(headers, bound: bound) 'declared'
@@ -383,7 +383,7 @@ export function httpResponseFramingOf(response HttpResponse, method HttpMethod) 
 	if response.headers().has(TransferEncodingHeaderName) 'transferCoded'
 		return HttpResponseFraming.chunked if finalCodingIsChunked(response.headers()) else HttpResponseFraming.closeDelimited
 	end 'transferCoded'
-	match declaredLengthOf(response.headers(), bound: HttpLargestBodyBytes as url.UrlDecimalBound) 'declared'
+	match declaredLengthOf(response.headers(), bound: HttpLargestBodyBytes as urlsyntax.UrlDecimalBound) 'declared'
 		undeclared then return HttpResponseFraming.closeDelimited
 		value(length) then return HttpResponseFraming.declared(length)
 		notADecimal or
@@ -414,7 +414,7 @@ public function httpResponseStatusOf(head String) returns HttpResponseStatus thr
 	let codeAndReason = statusLine.slice(codeStart, endIndex: statusLine.endIndex()).clone()
 	let codeEnd = try codeAndReason.findFirst(StartLineSeparator) otherwise codeAndReason.endIndex()
 	let codeText = codeAndReason.slice(codeAndReason.startIndex(), endIndex: codeEnd).clone()
-	let reason = url.urlByteRange(codeAndReason, from: try codeEnd.bytePos() + 1 otherwise panic("out of range"), until: codeAndReason.byteLength() as BytePos)
+	let reason = urlsyntax.urlByteRange(codeAndReason, from: try codeEnd.bytePos() + 1 otherwise panic("out of range"), until: codeAndReason.byteLength() as BytePos)
 	if not isStatusCodeText(codeText) then throw HttpError.invalidResponse
 	let codeInt = (try int.fromString(codeText) otherwise panic("httpResponseStatusOf: three decimal digits parse as an integer")) as StatusNumber
 	var headers = HttpHeaders.create()
@@ -444,7 +444,7 @@ function unfoldedFieldLines(lines StringArray, from ElementIndex, side HttpMessa
 	while lineIdx < lines.count() 'eachLine'
 		let line = lines.get(lineIdx)
 		if line.isEmpty() then break
-		if url.urlByteIsOneOf(line.byteAtOrPanic(0), bytes: FieldWhitespaceBytes) 'foldedOrIndented'
+		if urlsyntax.urlByteIsOneOf(line.byteAtOrPanic(0), bytes: FieldWhitespaceBytes) 'foldedOrIndented'
 			try unfoldInto(logical, continuation: line, side: side)
 		end 'foldedOrIndented' else 'aFieldLine'
 			logical.push(line.clone())
@@ -465,7 +465,7 @@ end 'unfoldInto'
 function isToken(text String) returns bool
 	if text.isEmpty() then return false
 	for b in text.bytes() 'eachByte'
-		if not (url.urlIsAlpha(b) or url.urlIsDigit(b) or url.urlByteIsOneOf(b, bytes: TokenMarkBytes)) 'notATokenByte'
+		if not (urlsyntax.urlIsAlpha(b) or urlsyntax.urlIsDigit(b) or urlsyntax.urlByteIsOneOf(b, bytes: TokenMarkBytes)) 'notATokenByte'
 			return false
 		end 'notATokenByte'
 	end 'eachByte'
@@ -475,7 +475,7 @@ end 'isToken'
 function isStatusCodeText(text String) returns bool
 	if text.byteLength() != StatusCodeDigits then return false
 	for b in text.bytes() 'eachByte'
-		if not url.urlIsDigit(b) then return false
+		if not urlsyntax.urlIsDigit(b) then return false
 	end 'eachByte'
 	return true
 end 'isStatusCodeText'
@@ -501,12 +501,12 @@ function withoutFieldWhitespaceEnds(line String, from BytePos) returns String
 	var first = len
 	var last = from
 	for pos in from upto len 'eachByte'
-		if not url.urlByteIsOneOf(line.byteAtOrPanic(pos as Count), bytes: FieldWhitespaceBytes) 'content'
+		if not urlsyntax.urlByteIsOneOf(line.byteAtOrPanic(pos as Count), bytes: FieldWhitespaceBytes) 'content'
 			first = (pos if first == len else first) as Count
 			last = pos + 1
 		end 'content'
 	end 'eachByte'
-	return url.urlByteRange(line, from: first as BytePos, until: last)
+	return urlsyntax.urlByteRange(line, from: first as BytePos, until: last)
 end 'withoutFieldWhitespaceEnds'
 
 function headerRepeatRuleOf(lowered String, side HttpMessageSide) returns HeaderRepeatRule

@@ -42,8 +42,6 @@ let ParentDirectoryComponent = ".."
 
 let SchemeSeparator = "://"
 
-let PercentEscapeRadix = 16
-
 typealias PathComponentArray = Array with String
 
 export enum ParentComponentRule
@@ -54,9 +52,8 @@ end 'ParentComponentRule'
 extension FilePath
 	/// The EMPTY path, built without the `create` ladder - and NOT as a shorthand.
 	///
-	/// `create` resolves a file URL first, and `URL.parse` asks a `CharacterSet`, which is a `Set`: its
-	/// probe dispatches the element's `hash` through a WITNESS SLOT. That buys nothing here: the empty
-	/// string has no scheme to resolve, no character to refuse and no separator to normalize, so
+	/// `create` resolves a file URL first, trimming and reading its text as a URL does. That buys nothing
+	/// here: the empty string has no scheme to resolve, no character to refuse and no separator to normalize, so
 	/// `create("")` and this answer the same `FilePath{path: ""}`.
 	public static function empty() returns FilePath
 		return FilePath{path: ""}
@@ -100,48 +97,24 @@ extension FilePath
 	/// Detect file:// URLs and extract the percent-decoded filesystem path.
 	/// Returns the path unchanged if not a URL.
 	/// Throws FilePathError.notFileURL for non-file URL schemes, and malformedURL for text holding
-	/// `://` that `URL.parse` refuses.
+	/// `://` that `URL.parse` refuses (urlsyntax.urlPartsOf, its reading).
 	static function resolveFileURL(input String) returns String throws FilePathError
 		if not input.contains(SchemeSeparator) then return input.clone()
 		// Parse as URL
-		let address = try url.URL.parse(input) otherwise throw FilePathError.malformedURL
+		let address = try urlsyntax.urlPartsOf(input) otherwise throw FilePathError.malformedURL
 		// Check scheme is "file"
 		if address.scheme != "file" then throw FilePathError.notFileURL
 		#if os(Windows)
 			// file:///C:/path produces path "/C:/path" — strip leading slash before drive letter
-			let filePath = percentDecodedPath(address.path)
+			let filePath = urlsyntax.urlPercentDecoded(address.path)
 			if filePath.byteLength() == 0 or filePath.byteAtOrPanic(0) != otherSeparatorByte then return filePath
 			let afterSlash = try filePath.addressableBytes().slice(1, filePath.byteLength()) otherwise panic("FilePath: drive-strip slice — the path opens with a slash")
 			let unslashed = String.init(afterSlash)
 			return unslashed if hasDrivePrefix(unslashed) else filePath
 		#else
-			return percentDecodedPath(address.path)
+			return urlsyntax.urlPercentDecoded(address.path)
 		#endif
 	end 'resolveFileURL'
-
-	static function percentDecodedPath(encoded String) returns String
-		var decoded = ByteArray.create(0)
-		let length = encoded.byteLength()
-		var at = 0 as BytePos
-		while at < length 'eachByte'
-			let b = encoded.byteAtOrPanic(at as Count)
-			if b != url.UrlPercentByte 'aLiteralByte'
-				decoded.push(b)
-				at = at + 1
-				continue
-			end 'aLiteralByte'
-			decoded.push(((escapeDigitAt(encoded, at: at + 1) * PercentEscapeRadix) + escapeDigitAt(encoded, at: at + 2)) as Byte)
-			at = at + url.UrlPercentTripletBytes
-		end 'eachByte'
-		return String.from(decoded)
-	end 'percentDecodedPath'
-
-	static function escapeDigitAt(encoded String, at BytePos) returns url.UrlHexDigitValue
-		match url.urlHexDigitOf(encoded.byteAtOrPanic(at as Count)) 'reading'
-			value(digit) then return digit
-			notAHexDigit then panic("FilePath.escapeDigitAt: byte {at} of '{encoded}' is not a hex digit, and URL.parse refuses a malformed escape before any path reaches here")
-		end 'reading'
-	end 'escapeDigitAt'
 
 	/// The platform-native path separator string.
 	public static function separator() returns String
@@ -187,7 +160,7 @@ extension FilePath
 		/// Does `spelled` open with a drive letter and its colon (`C:`)?
 		static function hasDrivePrefix(spelled String) returns bool
 			if spelled.byteLength() < DrivePrefixLength then return false
-			return url.urlIsAlpha(spelled.byteAtOrPanic(0)) and spelled.byteAtOrPanic(1) == DriveColonByte
+			return urlsyntax.urlIsAlpha(spelled.byteAtOrPanic(0)) and spelled.byteAtOrPanic(1) == DriveColonByte
 		end 'hasDrivePrefix'
 	#endif
 

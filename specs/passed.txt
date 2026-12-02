@@ -2173,7 +2173,7 @@ directory.md: remove-tree-of-a-path-nothing-is-at-reports-nothing
 directory.md: remove-tree-removes-a-directory-link-and-not-what-it-points-at
 directory.md: remove-tree-removes-a-file
 directory.md: remove-tree-removes-a-nested-tree
-directory.md: remove-tree-reports-a-dangling-link-it-cannot-remove @arm64-macos
+directory.md: remove-tree-reports-a-dangling-link-it-cannot-remove
 directory.md: remove-tree-reports-what-it-cannot-remove
 directory.md: remove-tree-waiting-for-busy-of-a-path-nothing-is-at-reports-nothing
 directory.md: remove-tree-waiting-for-busy-removes-a-nested-tree

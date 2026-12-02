@@ -802,8 +802,8 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   root, and in five group
   directories:
   - `crypto`: `aead`, `aes`, `chacha`, `poly1305`, `sha2`, `curves`, `rsa`, `der`, `pem`, `x509`, `random`;
-  - `net`: `net`, `http` (`HttpClient` and `HttpServer`), `tls`, `url`;
-  - `text`: `string`, `character`, `characterset`, `unicode`, `ascii`, `parsable`, `base64`, `json`;
+  - `net`: `net`, `http` (`HttpClient` and `HttpServer`), `tls`, `url`, `urlsyntax` (a URL's parse into parts, its hosts and its percent-encoding, which `URL` and `FilePath`'s file URLs share, so a program that resolves a path compiles no `URL`, `CharacterSet` or `Set`);
+  - `text`: `string`, `character`, `characterset`, `generalcategory` (the general category of a code point, and the whitespace and newlines that `CharacterSet` and a URL's parse trim), `unicode`, `ascii`, `parsable`, `base64`, `json`;
   - `collections`: `array` (the methods of `Array` and its sorts), `list`, `map`, `set`, `range`, `slotmap`, `cell`;
   - `system`: `file`, `filepath`, `directory`, `process`, `subprocess`, `console`, `clock`, `sleep`, `heap`, `stream`, `log`, `build` (maxon's `Build` and `BuildConfig`, which describe a build as JSON to the file `MAXON_BUILD_DESCRIPTION` names, or to standard output when it is unset), `commandline` (maxon's option helpers of `CommandLine`: `readOptionalIntArgument`, `optionValue`, `getOptionValue`).
 
@@ -869,7 +869,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   with what is committed as before. The group `text/`
   has graduated too (`ascii`, `base64`, `characterset`, `json`, `string`, `unicode`: the 8 files `Ascii.maxon`,
   `Base64.maxon`, `CharacterSet.maxon`, `Json.maxon` with its `utf8.maxon` and `utf16.maxon`, `String.maxon` and
-  `Unicode.maxon`) and maxon's `helpers/string/unicodeCategory.maxon` (in `text/characterset`) and
+  `Unicode.maxon`) and maxon's `helpers/string/unicodeCategory.maxon` (in `text/generalcategory`) and
   `helpers/string/grapheme.maxon` (in `text/unicode`), each with every name of maxon's file (`unicodeGeneralCategory`, its
   `GeneralCategory` and `GC_MASK_*`; `graphemeBreakProperty`, `isExtendedPictographic`, `findGraphemeEnd`, `findGraphemeStart`,
   `countGraphemes`, `byteIndexToGraphemeIndex`, `graphemeOffsetToBytePos` and the state of the break rules); the generated
@@ -910,7 +910,7 @@ is that of its module (`app::main`), and a project with no `main` in any module 
   arguments.enumerated()`, its `path.toString().cstr()` is `path.path.cstr()`, and the declarations that the conversion
   made `export` (`StreamingHandle`, `BlockedPasses`, `StdinWatch`, `ChildOutput`'s and `ChildInput`'s members, `queueStdin`,
   `stdinWatch`, `pushQueuedStdin`) are as it left them. The group `net/` has graduated but for
-  `http/HttpClient.maxon`: `url/urlHelpers.maxon` (maxon's `helpers/url/urlHelpers.maxon`), `url/URL.maxon`,
+  `http/HttpClient.maxon`: `urlsyntax/urlHelpers.maxon` (maxon's `helpers/url/urlHelpers.maxon`), `url/URL.maxon` (whose parse, hosts and origin forms are in `urlsyntax/urlSyntax.maxon`, which throws its own `UrlSyntaxError` that `URL` throws as the `URLError` of the same name),
   `net/TcpClient.maxon`, `net/TcpListener.maxon` and `http/httpHelpers.maxon` (maxon's `helpers/http/httpHelpers.maxon`),
   5 files, each with every name of maxon's file. `httpHelpers.maxon` is the HTTP codec: its `public` names that nothing
   outside the library names are `export`, as the conversion made them, and the parsers and what they give that a program

@@ -588,7 +588,7 @@ function numberFromBytes(bytes ByteArray, start BytePos, endPos BytePos) returns
 end 'numberFromBytes'
 
 function hexDigit(b Byte) returns JsonInt throws JsonError
-	match url.urlHexDigitOf(b) 'reading'
+	match urlsyntax.urlHexDigitOf(b) 'reading'
 		value(digit) then return digit as JsonInt
 		notAHexDigit then throw JsonError.invalidEscape
 	end 'reading'

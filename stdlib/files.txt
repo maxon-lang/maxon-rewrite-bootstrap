@@ -46,13 +46,13 @@ Process.maxon system/process graduated
 Directory.maxon system/directory graduated
 Ascii.maxon text/ascii graduated
 HeapStats.maxon system/heap graduated
-helpers/url/urlHelpers.maxon net/url graduated
+helpers/url/urlHelpers.maxon net/urlsyntax graduated
 URL.maxon net/url graduated
 FilePath.maxon system/filepath graduated
 CharacterSet.maxon text/characterset graduated
 helpers/string/utf8.maxon text/json graduated
 helpers/string/utf16.maxon text/json graduated
-helpers/string/unicodeCategory.maxon text/characterset graduated
+helpers/string/unicodeCategory.maxon text/generalcategory graduated
 helpers/string/grapheme.maxon text/unicode graduated
 Json.maxon text/json graduated
 helpers/file/osErrorCodes.maxon system/subprocess graduated

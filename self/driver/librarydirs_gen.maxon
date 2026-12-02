@@ -8,6 +8,6 @@ export function libraryModuleOfDirectory(dir String) returns String
 	if dir == "helpers/http" then return "net/http"
 	if dir == "helpers/sort" then return "collections/array"
 	if dir == "helpers/tls" then return "net/tls"
-	if dir == "helpers/url" then return "net/url"
+	if dir == "helpers/url" then return "net/urlsyntax"
 	return ""
 end 'libraryModuleOfDirectory'

@@ -568,7 +568,7 @@ function chunkSizeOf(line String) returns BytePos throws HttpError
 	var size = 0 as BytePos
 	var sizeEnd = 0 as BytePos
 	while sizeEnd < line.byteLength() 'eachDigit'
-		match url.urlHexDigitOf(line.byteAtOrPanic(sizeEnd as Count)) 'reading'
+		match urlsyntax.urlHexDigitOf(line.byteAtOrPanic(sizeEnd as Count)) 'reading'
 			value(digit) then size = try withHexDigit(size, digit: digit as BytePos)
 			notAHexDigit then break 'eachDigit'
 		end 'reading'
@@ -586,10 +586,10 @@ end 'withHexDigit'
 
 function extensionFollows(line String, from BytePos) returns bool
 	var pos = from
-	while pos < line.byteLength() and url.urlByteIsOneOf(line.byteAtOrPanic(pos as Count), bytes: ChunkBlankBytes) 'eachBlank'
+	while pos < line.byteLength() and urlsyntax.urlByteIsOneOf(line.byteAtOrPanic(pos as Count), bytes: ChunkBlankBytes) 'eachBlank'
 		pos = pos + 1
 	end 'eachBlank'
-	return pos < line.byteLength() and url.urlByteIsOneOf(line.byteAtOrPanic(pos as Count), bytes: ChunkExtensionIntroducer)
+	return pos < line.byteLength() and urlsyntax.urlByteIsOneOf(line.byteAtOrPanic(pos as Count), bytes: ChunkExtensionIntroducer)
 end 'extensionFollows'
 
 function stringAnchor(anchored string.GraphemeIndex)
