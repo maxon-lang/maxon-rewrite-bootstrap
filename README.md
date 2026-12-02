@@ -6001,7 +6001,9 @@ taken out; a library slot array's (`__SlotArray`) makes no test, as the slot tab
   `x` until the pass ends, or, where `current()` returns borrowed (a requirement or a method), lent to `x` as an array's
   element is: a borrow of the cursor, which the loop holds, so moving it is `E3900` and `.clone()` the fix. A throw of `createIterator()` or `advance()` ends the loop, and a `createIterator()` that
   throws another error is `E2015`, as is a loop over a value whose type has no protocol (a number), in maxon's
-  words, which for a type parameter or an interface value name the requirement to add. A string's `bytes()`,
+  words, which for a type parameter or an interface value name the requirement to add. The loop calls a requirement as a
+  call written in the source does: where two of the interfaces require a method of the protocol it is `E3114`, and over a
+  value of a bare interface whose requirement names one of its associated types, `E3120` (see "Interface values"). A string's `bytes()`,
   `codepoints()` and `utf16()` views are such collections.
   A `Map` is walked by its `MapIterator`, table by table in the order the map made them and each in the order of its slots: `current()` lends the entry as a tuple of two
   borrows, the key's and the value's slots (see "Tuples"), so `for (key, value) in m` binds the two as borrows of the
@@ -7981,8 +7983,9 @@ their rule).
   body asks for `iter.index()`, is `for (i, x) in xs.enumerated()` here, as in Hylo and Swift: the loop binds the index
   itself and there is no iterator object, so an array is walked with its indexes at the cost of the plain loop, and any
   other collection with the count of its passes, which is what a range's `index()` gives in maxon. The
-  converter rewrites the one form into the other, `iter.index()` into the name; a test whose body uses the iterator for
-  anything else is skipped. `for x in xs.drain()` is minimaxon's own: a walk that moves each element of an array out and
+  converter rewrites the one form into the other, `iter.index()` into the name, also where the sequence is written in
+  parentheses or as `try xs.withIterator() otherwise panic(...)` (whose panic, in maxon, traps on an empty collection); a test
+  whose body uses the iterator for anything else, or that binds the pair whole or keeps the iterator outside a loop, is skipped. `for x in xs.drain()` is minimaxon's own: a walk that moves each element of an array out and
   leaves the array at count 0 with its buffer, which maxon writes as a loop of `pop()` or `remove(0)` and a `clear()`.
 - Match arms name the case of an enum or a union by its bare name; a qualified `Color.red` is `E3075`, once for the match as
   maxon does (maxon's `Type.case` arms of a handler over the combined error of several errors are not supported, see
@@ -8026,7 +8029,7 @@ their rule).
   skipped with that reason). A bare interface may be held at (`Bag with Cursor` where `Cursor` has associated types of
   its own), and maxon's `E2015` for a holding whose conformers its share walk would follow through ever deeper instances
   is not raised, since no share walk is made (the spec test that expects it is skipped with that reason). A call through a
-  value of a bare interface of a requirement whose signature names one of its associated types is `E3120`: the value's
+  value of a bare interface of a requirement whose signature names one of its associated types, a `for`'s among them, is `E3120`: the value's
   type must say the binding (`Bag with (Integer, Cursor)`). maxon types such a dispatch by the binding every conformer of
   the program agrees on, refused only where they disagree (`E3119`) or the binding is not a plain word; an agreed binding
   is a search over the conformers, whose answer would change when a module is added, so here the receiver says it, and

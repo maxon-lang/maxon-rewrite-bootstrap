@@ -136,3 +136,13 @@ test 'a tuple element spelled with an underscore is written by its number in the
 	let got = rewriteInterpolatedTupleElements("\"\{p._0\} \{f(q)._12\} \{r[i]._1.x\} p._0 \\\{p._0\} \{p._0x\} \{a._b\}\"")
 	expectText(got, want: "\"\{p.0\} \{f(q).12\} \{r[i].1.x\} p._0 \\\{p._0\} \{p._0x\} \{a._b\}\"", what: "the rewritten string")
 end 'a tuple element spelled with an underscore is written by its number in the braces of a string as in code'
+
+test 'a pair loop over withIterator in parentheses or under a try that panics walks enumerated'
+	let grouped = programConverted("function main() returns ExitCode\n\tfor (_, x) in (xs.withIterator()) 'each'\n\t\tprint(\"\{x\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
+	expectHolds(grouped.text, part: "for (_, x) in xs.enumerated() 'each'", what: "the loop over a group")
+	let tried = programConverted("function main() returns ExitCode\n\tfor (iter, x) in try xs.withIterator() otherwise panic(\"never empty\") 'each'\n\t\tprint(\"\{iter.index()\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
+	expectHolds(tried.text, part: "for (iter, x) in xs.enumerated() 'each'", what: "the loop under a try")
+	expectHolds(tried.text, part: "print(\"\{iter\}\")", what: "the index of the loop under a try")
+	let falls = programConverted("function main() returns ExitCode\n\tfor (_, x) in try xs.withIterator() otherwise return 1 'each'\n\t\tprint(\"\{x\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
+	if falls.text.contains("xs.enumerated()") then panic("a fallback other than a panic is dropped:\n{falls.text}")
+end 'a pair loop over withIterator in parentheses or under a try that panics walks enumerated'

@@ -330,8 +330,10 @@ function addLentPaths(o Ownership, p ast.Project, ms ast.ModuleState, e ast.Node
 	end 'each'
 end 'addLentPaths'
 
-// projectionName is how a message names the function whose borrowed result a projection is part of.
+// projectionName is how a message names the function whose borrowed result a projection is part of: for a call through a
+// bound or an interface value, which runs no function of its own, the requirement it calls.
 function projectionName(o Ownership, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns String
 	let info = ownCall(o, node: call)
-	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name.clone()
+	let f = info.method if info.fn == ast.noFunc else info.fn
+	return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: f).name.clone()
 end 'projectionName'

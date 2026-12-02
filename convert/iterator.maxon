@@ -6,12 +6,10 @@ let withIteratorMethod = "withIterator"
 let iteratorIndexCall = ".index()"
 
 // iteratorUseMessage is the warning for a use of withIterator()'s iterator that is not its index(), which has no
-// equivalent: the loop binds the index and nothing else.
+// equivalent: the loop binds the index and nothing else. A withIterator() that is not the sequence of a `for (iter, x)` loop
+// hands out the iterator itself, as a value or in the pair a loop binds whole, so it is such a use too (README, "Where it
+// differs from Maxon": there is no iterator object).
 let iteratorUseMessage = "a use of withIterator()'s iterator other than its index() is not supported in minimaxon: enumerated() binds the index alone"
-
-// iteratorValueMessage is the warning for a withIterator() that is not the sequence of a `for (iter, x)` loop, which would
-// hand out the iterator itself.
-let iteratorValueMessage = "not yet: the iterator object (advance/current) outside a for head"
 
 // OpenLoop is a pair loop whose body is still being read: its indentation and its iterator's name.
 type OpenLoop
@@ -45,9 +43,11 @@ function rewriteWithIterator(mutates lines SourceLines, mutates w Warner)
 			let rewritten = rewriteIteratorUses(lines.get(i), iterator: loop.iterator, w: w)
 			lines.get(i).code = rewritten
 		end 'loops'
+		let plain = plainPairHead(lines.get(i).code)
+		lines.get(i).code = plain
 		let call = withIteratorCall(lines.get(i).code)
 		if not call.found 'other'
-			if callsWithIterator(lines.get(i).code) then w.warn(lines.get(i), message: iteratorValueMessage)
+			if callsWithIterator(lines.get(i).code) then w.warn(lines.get(i), message: iteratorUseMessage)
 			continue 'lines'
 		end 'other'
 		setText(lines.get(i).code, at: call.at, text: "enumerated")
@@ -56,6 +56,69 @@ function rewriteWithIterator(mutates lines SourceLines, mutates w Warner)
 		if iterator != "_" then open.push(OpenLoop.make(line.indent.clone(), iterator: iterator))
 	end 'lines'
 end 'rewriteWithIterator'
+
+// plainPairHead is the line of a `for (iter, x) in` loop whose sequence is a withIterator() call written in parentheses or
+// as `try xs.withIterator() otherwise panic(...)`, with the sequence written bare: the for absorbs the IterationError that
+// an empty collection's withIterator() throws as it absorbs it from a bare call, and the panic, which in maxon traps only
+// on an empty collection, claims that the collection is not empty, which enumerated() needs no claim for. Any other line is
+// as it was.
+function plainPairHead(toks Tokens) returns Tokens
+	let n = toks.count()
+	if n < 9 or textAt(toks, at: 0) != "for" or textAt(toks, at: 1) != "(" or kindAt(toks, at: n - 1) != TokKind.label then return toks.clone()
+	let inAt = findToken(toks, from: 0, text: "in")
+	if not inAt.found then return toks.clone()
+	let first = try inAt.at + 1 otherwise panic("out of range")
+	var start = first
+	var stop = n - 1
+	var peeling = true
+	while peeling and start < stop 'peel'
+		peeling = false
+		if textAt(toks, at: start) == "(" and closesAt(toks, open: start, at: stop - 1) 'group'
+			start = start + 1
+			stop = stop - 1
+			peeling = true
+		end 'group' else if isWordAt(toks, at: start, word: "try") 'try'
+			let other = otherwiseAt(toks, start: start + 1, stop: stop)
+			let fallback = try other.at + 1 otherwise panic("out of range")
+			if other.found and isWordAt(toks, at: fallback, word: "panic") and closesAt(toks, open: try fallback + 1 otherwise panic("out of range"), at: stop - 1) 'panics'
+				start = start + 1
+				stop = other.at
+				peeling = true
+			end 'panics'
+		end 'try'
+	end 'peel'
+	if start == first or stop < (try start + 4 otherwise panic("out of range")) then return toks.clone()
+	if textAt(toks, at: stop - 4) != "." or textAt(toks, at: stop - 3) != withIteratorMethod or textAt(toks, at: stop - 2) != "(" or textAt(toks, at: stop - 1) != ")" then return toks.clone()
+	var out = tokensBetween(toks, start: 0, stop: first)
+	out.append(tokensBetween(toks, start: start, stop: stop))
+	out.push(toks.get(n - 1).clone())
+	return out
+end 'plainPairHead'
+
+// closesAt is whether the bracket at open is a `(` that the token at at closes.
+function closesAt(toks Tokens, open Count, at Count) returns bool
+	if textAt(toks, at: open) != "(" then return false
+	let close = findMatchingParen(toks, openIdx: open)
+	return close.found and close.at == at
+end 'closesAt'
+
+// otherwiseAt is the `otherwise` between start and stop that no bracket encloses.
+function otherwiseAt(toks Tokens, start Count, stop Count) returns Found
+	var depth = 0 as Count
+	var k = start
+	while k < stop 'scan'
+		let text = textAt(toks, at: k)
+		if text == "(" or text == "[" 'open'
+			depth = try depth + 1 otherwise panic("out of range")
+		end 'open' else if (text == ")" or text == "]") and depth > 0 'close'
+			depth = depth - 1
+		end 'close' else if depth == 0 and isWordAt(toks, at: k, word: "otherwise") 'other'
+			return Found.of(k)
+		end 'other'
+		k = k + 1
+	end 'scan'
+	return Found.nowhere()
+end 'otherwiseAt'
 
 // withIteratorCall is the index of the `withIterator` of a `for (iter, x) in xs.withIterator() 'label'` line.
 function withIteratorCall(toks Tokens) returns Found

@@ -3920,6 +3920,7 @@ error E3127: specs/associated-types/error.held-position-nested-binding-disagreem
 ```
 
 <!-- test: a-holding-written-in-an-instance-inline-in-an-alias-declares-the-binding -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120), since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 ⭐⭐ **A HOLDING IS DECLARED BY AN INSTANCE WRITTEN INLINE, NOT ONLY BY A TOP-LEVEL ALIAS.** The only site in this
 program that writes `Bag with (Integer, IntegerCursor)` sits inside the arguments of `Bags`, and it is its own
 instantiation site, so it declares that `Iter` is held at `Cursor`. `total` takes the bare `Bag`: its shared body
@@ -3953,7 +3954,7 @@ type UpCursor implements Cursor with Integer
 		return self.pos
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -3972,10 +3973,10 @@ type DownCursor implements Cursor with Integer
 	end 'create'
 
 	function current() returns Integer
-		return try self.pos * 100 otherwise panic("out of range")
+		return self.pos * 100
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos <= 1 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -4037,6 +4038,7 @@ end 'main'
 ```
 
 <!-- test: error.a-binding-written-in-an-instance-inline-disagrees-with-the-conformers -->
+<!-- skip: language difference: a call through a value of a bare interface of a requirement that names one of its associated types is refused (E3120), since an agreed binding would be a search over conformers, whose answer would change when a module is added (README, Where it differs from Maxon: Associated types held at an interface) -->
 <!-- positions: moved -->
 ⭐⭐ **E3125 JUDGES AN INSTANCE WRITTEN INLINE, AT ITS OWN BASE NAME.** The conformer binds `Element` to `Integer` and
 `Seq with Text` is written inside the arguments of `TextSeqs`. That instance is its own instantiation site, so the

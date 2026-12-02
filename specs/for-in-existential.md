@@ -171,6 +171,7 @@ end 'main'
 ```
 
 <!-- test: existential.generic-conformer -->
+<!-- skip: language difference: a mutates parameter of an interface type takes only an interface value, never a value of a conforming type (README, Where it differs from Maxon) -->
 The conformer is a GENERIC type. The compiler compiles one body per generic type, so one
 `__witness_Tagged.Seq` answers for every instantiation — the existential holds a `Tagged with Integer`
 and the loop dispatches through that one table.
@@ -187,15 +188,15 @@ type Tagged uses T implements Seq
 	let limit as Integer
 	let tag as T
 
-	static function create(limit Integer, tag T) returns Self where T implements Copyable
-		return Self{pos: 1, limit: limit, tag: tag.clone()}
+	static function create(limit Integer, tag T) returns Self
+		return Self{pos: 1, limit: limit, tag: tag}
 	end 'create'
 
 	function current() returns Integer
 		return self.pos
 	end 'current'
 
-	function advance(mutates self) throws IterationError
+	function advance() throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'
@@ -205,16 +206,16 @@ end 'Tagged'
 
 typealias IntTagged = Tagged with Integer
 
-function total(mutates source Seq) returns Integer
+function total(source Seq) returns Integer
 	var sum = 0 as Integer
 	for item in source 'walk'
-		sum = try sum + item otherwise panic("out of range")
+		sum = sum + item
 	end 'walk'
 	return sum
 end 'total'
 
 function main() returns ExitCode
-	var t = IntTagged.create(5, tag: 7)
+	let t = IntTagged.create(5, tag: 7)
 	print("{total(t)}\n")
 	return 0
 end 'main'
@@ -524,7 +525,7 @@ type Upto implements Derived
 		return self.pos
 	end 'current'
 
-	function advance() throws IterationError
+	function advance(mutates self) throws IterationError
 		if self.pos >= self.limit 'atTheLast'
 			throw IterationError.exhausted
 		end 'atTheLast'

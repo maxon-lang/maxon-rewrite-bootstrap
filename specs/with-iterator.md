@@ -370,6 +370,7 @@ end 'main'
 ```
 
 <!-- test: withIterator.nested-loops-over-two-promise-arrays -->
+<!-- skip: language difference: maxon moves a promise out of an array slot at run time and aborts 118 on a second take; minimaxon has no run-time take, so a promise leaves an array only by pop, remove, swapRemove or drain, or a Slots's take, and a loop the conversion cannot write as a drain is refused (README, Where it differs from Maxon: A promise leaves an array only by a door that removes it) -->
 ```maxon
 typealias Tally = int(0 to u64.max)
 
@@ -383,22 +384,22 @@ function slowTally(n Tally) returns Tally
 end 'slowTally'
 
 function main() returns ExitCode
-	var outer = TallyPromiseArray.create(0)
+	let outer = TallyPromiseArray.create(0)
 	outer.push(async slowTally(1))
 	outer.push(async slowTally(2))
-	var inner = TallyPromiseArray.create(0)
+	let inner = TallyPromiseArray.create(0)
 	inner.push(async slowTally(10))
 	inner.push(async slowTally(20))
 	var total = 0 as Tally
 	for (_, o) in outer.enumerated() 'eachOuter'
-		total = try total + (await o) otherwise panic("out of range")
+		total = total + (await o)
 		for (position, i) in inner.enumerated() 'eachInner'
-			if position as Tally == (try total - 1 otherwise panic("out of range")) 'matching'
-				total = try total + (await i) otherwise panic("out of range")
+			if position as Tally == total - 1 'matching'
+				total = total + (await i)
 			end 'matching'
 		end 'eachInner'
 	end 'eachOuter'
-	return try total as ExitCode otherwise panic("out of range")
+	return total as ExitCode
 end 'main'
 ```
 ```exitcode
@@ -406,7 +407,7 @@ end 'main'
 ```
 
 <!-- test: withIterator.the-wrapper-takes-an-extension-method-over-the-iterator-element -->
-<!-- skip: not yet: the iterator object (advance/current) outside a for head -->
+<!-- skip: a use of withIterator()'s iterator other than its index() is not supported in minimaxon: enumerated() binds the index alone -->
 The wrapper conforms to `Iterator` with the tuple `(Source, Element)` as its one associated type, so an `extension Iterator` method that names `Element` reaches it and answers that tuple.
 ```maxon
 extension Iterator
@@ -417,7 +418,7 @@ end 'Iterator'
 
 function main() returns ExitCode
 	let arr = [10, 20, 30, 40]
-	// TODO: not yet: the iterator object (advance/current) outside a for head
+	// TODO: a use of withIterator()'s iterator other than its index() is not supported in minimaxon: enumerated() binds the index alone
 	let wrapped = try arr.withIterator() otherwise return 90
 	try wrapped.advance() otherwise return 91
 	let (iter, value) = wrapped.currentAgain()
