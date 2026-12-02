@@ -138,7 +138,7 @@ function typeCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	let k = ms.tree().kindOf(callee)
 	let bare = k == ast.NodeKind.nameExpr and not isQualifiedName(c, p: p, ms: ms, e: callee)
 	let named = k == ast.NodeKind.nameExpr and (not bare or lookupLocal(c, name: ast.nameExprName(ms.tree(), id: callee)) == ast.noLocal)
-	if (named or k == ast.NodeKind.memberExpr) and not c.allowCalls and not isLiteralFactoryCall(c, p: p, ms: ms, callee: callee) and not isBuildingCall(c, p: p, ms: ms, callee: callee) 'forbidden'
+	if (named or k == ast.NodeKind.memberExpr) and not c.allowCalls and not c.inClosure and not isLiteralFactoryCall(c, p: p, ms: ms, callee: callee) and not isBuildingCall(c, p: p, ms: ms, callee: callee) 'forbidden'
 		refuseConstantCall(c, p: p, ms: ms, call: call, callee: callee, errs: errs)
 		return ast.noType
 	end 'forbidden'

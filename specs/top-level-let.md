@@ -2893,7 +2893,7 @@ function doubled(n Tally) returns Tally
 	return try n * 2 otherwise panic("out of range")
 end 'doubled'
 
-let addDoubled = function(n Tally) gives doubled(n) + 1
+let addDoubled = function(n Tally) gives try doubled(n) + 1 otherwise panic("out of range")
 
 let measure = function(label String) gives label.byteLength()
 
