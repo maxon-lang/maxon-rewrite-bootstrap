@@ -430,6 +430,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 65cd3b50 | The command line follows maxon's: build --output=<path> (no -o), a directory built into itself under its name, one path per build, and maxon's refusals of an option another command takes, an unknown option, an empty value and an empty word | 196502 | 2423 | 2454 | 2414 | 8039797 | 754.4 | 785.7 | desky x64-windows |  | 1609 |
 | 2026-12-02 | fbb88c45 | Two regions-freeze tests that clone a Cell with Holder, whose Holder holds a Shape value, are skipped for the known difference that clone() of a record holding an interface value needs the interface to extend Copyable, where maxon clones the value the interface holds. | 196508 | 1604 | 1605 | 1600 | 7818116 | 763.5 | — | joyces-macbook-pro.local arm64-macos |  | 1057 |
 | 2026-12-02 | 70de6e13 | help [<command>], version and `minimaxon <file>.maxon [args]` as maxon's | 196628 | 2475 | 2484 | 2442 | 8051829 | 761.6 | 791.1 | desky x64-windows |  | 1624 |
+| 2026-12-02 | 7bc5e11c | init [<directory>] as maxon's: <name>.maxproj and main.maxon, checked before either is written | 196697 | 2540 | 2628 | 2544 | 8058165 | 748.7 | 776.5 | desky x64-windows | C2 +4.2%, ms per 1000 lines +4.2%, Cached +5.4% | 1704 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
