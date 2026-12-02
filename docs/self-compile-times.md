@@ -385,6 +385,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 7f77a212 | Honour MAXON_HASH_SEED and MAXON_HASH_TIER only in a build given --hash-env | 191922 | 1685 | 1629 | 1550 | 7768748 | 749.3 | — | joyces-macbook-pro.local arm64-macos |  | 1051 |
 | 2026-12-01 | af152116 | Type.method(x) of a user type with x of another type is maxon's E3005 at the method's name | 191934 | 1533 | 1546 | 1614 | 7769260 | 748.2 | — | joyces-macbook-pro.local arm64-macos | C2 +5.5%, ms per 1000 lines +5.3% | 1060 |
 | 2026-12-01 | be5a2f34 | FilePath's file URLs need no URL: a URL's parse, hosts and percent-encoding in net/urlsyntax, the general category and the trim of whitespace in text/generalcategory | 191934 | 2359 | 2349 | 2342 | 8003576 | 738.3 | 764.7 | desky x64-windows |  | 1619 |
+| 2026-12-01 | 7a673a0f | The Windows gate's arm64-macos corpus lane is gone: CI's macOS jobs and the Mac's gate run that target's executables. cmd/batchrun, the share staging, mac-loopback and the corpus's --runner and --runner-records go with it | 191888 | 2316 | 2344 | 2335 | 8000888 | 754.3 | 780.7 | desky x64-windows |  | 1636 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
