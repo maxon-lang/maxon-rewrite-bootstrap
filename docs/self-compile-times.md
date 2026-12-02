@@ -423,6 +423,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | fa5678ef | A compile whose every error is a hidden consequence fails with its errors shown, the first begun with "fatal: a refusal was hidden", rather than exiting 0 with nothing said and no executable. | 195866 | 1578 | 1587 | 1588 | 7777540 | 763.8 | — | joyces-macbook-pro.local arm64-macos |  | 1057 |
 | 2026-12-02 | 24fa2c8e | --define=NAME=VALUE replaces a top-level string constant's default in the program's own modules, and a described build's defines are applied | 196056 | 2405 | 2437 | 2372 | 8004533 | 753.9 | 785.9 | desky x64-windows |  | 1610 |
 | 2026-12-02 | 48e535d9 | The thin budget of the inliner is what a dispatch of two tests and two tail calls costs as measure counts it: 24 | 196067 | 3118 | 3091 | 3046 | 8006645 | 737.2 | 762.3 | eric-pc x64-windows |  | 2100 |
+| 2026-12-02 | 02cbf083 | The library's Array hashes through maxon's __Builtins.elementsHashAsStorage() and hashArrayStorage(self), which the seeds of R6 compile, and the interim Array.hashesAsStorage and storageHash rows and their lowerings go | 196024 | 1592 | 1613 | 1572 | 7788804 | 760.1 | — | joyces-macbook-pro.local arm64-macos |  | 1039 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
