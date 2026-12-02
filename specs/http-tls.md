@@ -379,6 +379,7 @@ server 1.2, client 1.3: error tlsFailed(peerAlert(protocolVersion))
 ```
 
 <!-- test: http-tls.a-large-body-round-trips -->
+<!-- skip: language difference: HttpHandler's one requirement is handle(consumes exchange HttpExchange) returns HttpAnswered, where maxon's is handle(exchange mutable HttpExchange) throws HttpServerError beside faulted(fault), so a handler written for maxon's does not implement it (README, Where it differs from Maxon: A handler answers through a linear exchange) -->
 <!-- unsupported-targets: wasm32-wasi -->
 <!-- procs: 1 -->
 <!-- runs: alone -->
@@ -388,18 +389,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return try symbol - 0x30 otherwise panic("out of range")
+	return symbol - 0x30
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
+			bytes.push(high * 16 + digit(symbol))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -453,13 +454,13 @@ function identityOf(chainHex String, keyHex String) returns TlsIdentity
 end 'identityOf'
 
 function serverOptions() returns TlsServerOptions
-	var options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
+	let options = TlsServerOptions.create(identityOf(httpLeafHex, keyHex: httpKeyHex))
 	options.setVerificationTime(verificationTime)
 	return options
 end 'serverOptions'
 
 function clientOptions() returns TlsClientOptions
-	var options = TlsClientOptions.create()
+	let options = TlsClientOptions.create()
 	try options.setTrustedRoots(RootCertificates from [fromHex(httpRootHex)]) otherwise panic("the case's root was refused")
 	options.setVerificationTime(verificationTime)
 	return options

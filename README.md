@@ -8251,8 +8251,16 @@ their rule).
 - **A `for` over a `let` Set or List of bare numbers binds the range they span** (see "Primitives", "`Type from
   value`"): over `let s = Set from [1, 2]`, `total + x` adds a `Count` and an `int(1 to 2)`, which takes a `try` for the
   sum's overflow (`E3057`), where maxon's element is the full-range integer and its sum is checked at run time. Over a `var`,
-  or a literal with a negative number, the element still has no 64-bit word in common with a `Count` (`E3005`), where
-  maxon accepts the sum with its run-time check.
+  or a literal with a negative number, the element is the full-range integer, which has no word in common with a `Count`
+  (see "A full-range integer and a `Count` have no common word").
+- **A full-range integer and a `Count` have no common word.** An operator's operands are computed in a 64-bit word that
+  holds both their ranges, and none holds both `int(i64.min to i64.max)`, which may be negative, and a `Count`, which goes
+  past `i64.max`: their sum is `E3005`, and a cast of one to a range that is not negative, or to the other's, writes it, where
+  maxon computes it past 64 bits and checks the result at run time. The spec tests that add the two are skipped with that
+  reason.
+- **`from`'s operand is an expression.** `T from [1, 2].m()` writes `T` from what `[1, 2].m()` gives, as any operand of an
+  operator runs to its end, where maxon's `from` ends at its bracketed literal, its string or its character and calls `m` on
+  what it made; a method on the result is written `(T from [1, 2]).m()`, which the conversion writes.
 - **A range that names no alias is a type.** A `let` of a number whose range only the analysis gives
   (`let m = try 1 shl k otherwise panic(...)`) has that range, as any unnamed range does, where maxon refuses a `let` of a
   number whose range it cannot know (`E2004`) and asks for a cast. The spec test that pins it is skipped with that reason.

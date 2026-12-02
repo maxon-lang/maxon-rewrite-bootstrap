@@ -2034,6 +2034,7 @@ a heap payload
 ```
 
 <!-- test: array-of-bare-primitive-element-tuples-clones-each -->
+<!-- skip: language difference: a full-range integer and a Count have no common 64-bit word, so their sum is E3005, where maxon computes it past 64 bits and checks the result at run time (README, Where it differs from Maxon: A full-range integer and a Count have no common word) -->
 The CONTROL for the case above, and the reason the two are a pair: with the element spelled `int` rather than
 through a ranged alias, the sweep's spelling and the canonical one are the SAME bytes, so this program
 compiled and ran throughout — a clone case written only this way would have passed for a reason that has

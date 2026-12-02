@@ -502,3 +502,96 @@ function rewriteSubprocessDeadline(toks Tokens) returns Tokens
 	end 'calls'
 	return out
 end 'rewriteSubprocessDeadline'
+
+// fromPostfixInText is the text of a string whose interpolated parts write `T from [..].m` with the parentheses, `(T from
+// [..]).m`, as rewriteFromPostfix writes it in code.
+function fromPostfixInText(text String) returns String
+	let marker = " from ["
+	let found = indexOf(text, needle: marker, from: 0)
+	if not found.found then return text.clone()
+	let open = try found.at + marker.byteLength() - 1 otherwise panic("out of range")
+	var depth = 0 as Count
+	var close = text.byteLength()
+	for k in open upto text.byteLength() 'scan'
+		let b = byteOf(text, i: k)
+		if b == 0x5B then depth = try depth + 1 otherwise panic("convert: brackets past memory")
+		if b == 0x5D 'closing'
+			depth = try depth - 1 otherwise 0
+			if depth == 0 'done'
+				close = k
+				break 'scan'
+			end 'done'
+		end 'closing'
+	end 'scan'
+	if close >= text.byteLength() or byteOf(text, i: close + 1) != 0x2E then return text.clone()
+	var start = found.at
+	while start > 0 and isHeadByte(byteOf(text, i: start - 1) as Count) 'head'
+		start = start - 1
+	end 'head'
+	if start == found.at then return text.clone()
+	return "{bytesBefore(text, stop: start)}({text.sliceBytes(start, endPos: close + 1)}){bytesFrom(text, start: close + 1)}"
+end 'fromPostfixInText'
+
+// isHeadByte is whether a byte may be in the name of a type before a from inside an interpolation: a letter, a digit, an
+// underscore or a dot.
+function isHeadByte(b Count) returns bool
+	return (b >= 0x41 and b <= 0x5A) or (b >= 0x61 and b <= 0x7A) or (b >= 0x30 and b <= 0x39) or b == 0x5F or b == 0x2E
+end 'isHeadByte'
+
+// headContinues is whether the token at at is part of the name of a type before a from: a name that is no reserved word,
+// 'with', or a dot.
+function headContinues(toks Tokens, at Count) returns bool
+	let text = textAt(toks, at: at)
+	if text == "." or text == "with" then return true
+	return kindAt(toks, at: at) == TokKind.ident and not isReservedWord(text)
+end 'headContinues'
+
+// rewriteFromPostfix writes maxon's `T from [a, b].m()` as `(T from [a, b]).m()`: maxon's from ends at its bracketed literal,
+// its string or its character, and a member read or a call after it reads what from made, where minimaxon's from takes the
+// whole expression after it (README, Where it differs from Maxon: from's operand is an expression).
+function rewriteFromPostfix(toks Tokens) returns Tokens
+	for i in 1 upto toks.count() 'froms'
+		if kindAt(toks, at: i) == TokKind.string and textAt(toks, at: i).contains(" from ") 'interpolated'
+			let text = fromPostfixInText(textAt(toks, at: i))
+			if text != textAt(toks, at: i) 'changed'
+				var out = toks.clone()
+				var t = try out.get(i).clone() otherwise panic("convert: a token past the last")
+				t.text = text
+				try out.set(i, value: t) otherwise panic("convert: a token past the last")
+				return rewriteFromPostfix(out)
+			end 'changed'
+		end 'interpolated'
+		if textAt(toks, at: i) != "from" or kindAt(toks, at: i - 1) != TokKind.ident then continue 'froms'
+		var close = toks.count()
+		let open = textAt(toks, at: i + 1)
+		if open == "[" 'bracketed'
+			var depth = 0 as Count
+			for k in i + 1 upto toks.count() 'scan'
+				let text = textAt(toks, at: k)
+				if text == "[" or text == "(" then depth = try depth + 1 otherwise panic("convert: brackets past memory")
+				if text == "]" or text == ")" 'closing'
+					depth = try depth - 1 otherwise 0
+					if depth == 0 'done'
+						close = k
+						break 'scan'
+					end 'done'
+				end 'closing'
+			end 'scan'
+		end 'bracketed' else if kindAt(toks, at: i + 1) == TokKind.string or kindAt(toks, at: i + 1) == TokKind.byteString 'literal'
+			close = i + 1
+		end 'literal'
+		if close >= toks.count() or textAt(toks, at: close + 1) != "." then continue 'froms'
+		// The head is the type's name: the names, dots and 'with's that end at the from.
+		var start = i - 1
+		while start > 0 and headContinues(toks, at: start - 1) 'head'
+			start = start - 1
+		end 'head'
+		var out = tokensBetween(toks, start: 0, stop: start)
+		out.push(punct("("))
+		out.append(tokensBetween(toks, start: start, stop: close + 1))
+		out.push(punct(")"))
+		out.append(tokensFrom(toks, start: close + 1))
+		return rewriteFromPostfix(out)
+	end 'froms'
+	return toks.clone()
+end 'rewriteFromPostfix'

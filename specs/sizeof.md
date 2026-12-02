@@ -382,6 +382,7 @@ end 'main'
 ```
 
 <!-- test: sizeof-in-a-static-reads-the-descriptor-of-the-instance-the-call-names -->
+<!-- skip: language difference: sizeof and a buffer's elementSize() give minimaxon's layout, which packs no element narrower than a byte, holds a String of up to 15 bytes in its two words, an interface value in one word and each field of a record in a word of its own, where maxon bit-packs and inlines (README, Where it differs from Maxon: sizeof gives minimaxon's layout; elementSize() is what sizeof gives for the element) -->
 `sizeof(T)` in statics, one through an alias (`ByteCell`, `WideCell`) and one through a bare generic base whose argument fixes the instance (`Cell.widthOf(true)`). `width` is reached directly, through `Self.width` from a sibling static, and each answers the size of the instance its call names.
 ```maxon
 typealias Byte = int(0 to 255)
@@ -391,17 +392,17 @@ typealias Wide = int(i64.min to i64.max)
 type Cell uses T where T implements Equatable
 	export var v as T
 
-	static function make(v T) returns Self where T implements Copyable
-		return Self{v: v.clone()}
+	static function make(v T) returns Self
+		return Self{v: v}
 	end 'make'
 
 	static function width(n Count) returns Count
-		return try sizeof(T) + n otherwise panic("out of range")
+		return sizeof(T) + n
 	end 'width'
 
-	static function widthOf(x T) returns Count where T implements Copyable
-		let c = Self{v: x.clone()}
-		return try Self.width(0) + sizeof(T) + (0 if c.v == c.v else 0) otherwise panic("out of range")
+	static function widthOf(x T) returns Count
+		let c = Self{v: x}
+		return Self.width(0) + sizeof(T) + (0 if c.v == c.v else 0)
 	end 'widthOf'
 end 'Cell'
 
