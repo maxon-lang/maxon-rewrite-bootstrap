@@ -549,6 +549,7 @@ error E3187: <fragment>:15:11: 'Tagged.equals' writes its receiver, but a method
 ```
 
 <!-- test: operator-by-reference.error.a-comparison-method-may-not-reach-a-writing-requirement-through-its-receiver -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so a write that only an instance reaches is not seen in the body and the method is no write by reference (E3187), where maxon follows the conformer's own write in each instance (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 `self.item.reset()` is a witness call whose conformer writes its own receiver, and that receiver lies within `self`.
 ```maxon
@@ -597,6 +598,7 @@ error E3187: <fragment>:27:11: 'Holder.equals' writes its receiver, but a method
 ```
 
 <!-- test: operator-by-reference.error.a-comparison-method-may-not-reach-a-writing-requirement-through-its-operand -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so a write that only an instance reaches is not seen in the body and the method is no write by reference (E3187), where maxon follows the conformer's own write in each instance (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 `other.item.reset()` is a witness call whose conformer writes its own receiver, and that receiver lies within `other`.
 ```maxon

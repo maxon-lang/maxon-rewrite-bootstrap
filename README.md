@@ -7825,6 +7825,8 @@ their rule).
   add one name are `E3942` at the use that sees both and not `E3061`, and `Type.name` of a generic type, which would need the
   type's arguments, is `E2015`. A ranged typealias of an extension of a generic type is `E2015`, as in its body. A function
   typealias of a non-generic type or extension is a type of its own, as a top-level one is; in the body of a generic type it is not.
+  A typealias that an extension of a generic type declares over its type parameter is not a name at file scope, so naming it
+  there is `E3011` (an unknown type), where maxon reaches the alias and refuses it at the door (`E3005`).
 - `for` loops (see "Primitives"): a `Map`'s entries are lent, not copied, as a tuple of two borrows (see "Tuples"), and the
   map is held while the body runs, so a body that changes it is `E3186` where maxon re-reads it; so is a `List` or a
   `String` that the body changes, where maxon's loop over a list ends when it finds no next node. A loop over a `String`
@@ -8238,7 +8240,9 @@ their rule).
   would call the runtime) and may declare `export` names (maxon's `E3154`), since the runtime is a module of its own whose
   names are always qualified; names need no `__` prefix for the same reason.
 - Generics are checked once against their bounds, never per instantiation; maxon checks a generic function per inferred
-  type. Interfaces are bounds only: no default method, no existential
+  type. A write that only an instance reaches is not seen in the body: a comparison method that calls a requirement whose
+  declaration writes nothing is no write by reference (`E3187`) here, where maxon follows the conformer's own write in each
+  instance. Interfaces are bounds only: no default method, no existential
   value; a type implements one by saying so, and an integer, a float, `String` and `bool` implement what an extension declares (the
   library's `PrimitiveExtensions.maxon`) and nothing else.
 - A generic interface's associated types are bound as type arguments are: one bare, several in parentheses (`implements

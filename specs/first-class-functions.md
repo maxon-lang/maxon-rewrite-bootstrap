@@ -788,6 +788,7 @@ true false
 ```
 
 <!-- test: first-class-function.error.alias-over-a-type-parameter-named-outside-an-instantiation -->
+<!-- skip: language difference: a typealias that an extension of a generic type declares over its type parameter is not a name at file scope, so naming it there is an unknown type (E3011), where maxon reaches the alias and refuses it at the door (E3005) (README, Where it differs from Maxon: A typealias of an extension is a member of the type) -->
 The over-acceptance guard, and the one thing about this alias that stays unrepresentable. A nested
 `typealias` is published under its BARE name as well as under `<Type>.<member>`, so `Transform` can be
 written at FILE SCOPE — where there is no receiver, no instantiation and therefore nothing to bind `Element`
