@@ -23,6 +23,21 @@ type Keyed uses Element where Element implements Hashable
 	end 'storageHashed'
 end 'Keyed'
 
+// A conditional extension's where clause is the bound elementsHashAsStorage() reads, as stdlib/core/Array.maxon's hash() has it.
+type Bag uses Element
+	var items as Array with Element
+
+	static function of(consumes items Array with Element) returns Self
+		return Self{items: items}
+	end 'of'
+end 'Bag'
+
+extension Bag where Element implements Hashable
+	function storageHashed() returns bool
+		return __Builtins.elementsHashAsStorage()
+	end 'storageHashed'
+end 'Bag'
+
 function folded(bytes ByteArray) returns HashDigest
 	var hasher = Hasher.create()
 	hasher.combineBytes(bytes)
@@ -40,6 +55,7 @@ function main() returns ExitCode
 	print("{__Builtins.hashArrayStorage(literal) == folded(literalBytes)}\n")
 	print("{__Builtins.hashArrayStorage([10, 20]) == folded(literalBytes)}\n")
 	print("{Keyed.of(WideArray from [1]).storageHashed()} {Keyed.of([Suit.hearts]).storageHashed()} {Keyed.of(["a"]).storageHashed()}\n")
+	print("{Bag.of(WideArray from [1]).storageHashed()} {Bag.of(["a"]).storageHashed()}\n")
 	return 0
 end 'main'
 
@@ -48,3 +64,4 @@ end 'main'
 //> true
 //> true
 //> true true false
+//> true false

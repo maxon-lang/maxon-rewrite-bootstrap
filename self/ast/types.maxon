@@ -2856,8 +2856,12 @@ export function hashableParams(tt TypeSlot, reads TypeTable, ft FuncSlot, funcRe
 		end 'each'
 	end 'owner'
 	let bounds = funcEntry(ft, funcReads: funcReads, f: f).bounds.clone()
+	let conditional = funcEntry(ft, funcReads: funcReads, f: f).conditionalBounds
+	var at = 0 as Count
 	for bound in bounds 'bounds'
-		if funcEntry(ft, funcReads: funcReads, f: f).generics.contains(bound.paramTy) then continue 'bounds'
+		let fromWhere = at < conditional
+		at = try at + 1 otherwise panic("out of range")
+		if not fromWhere and funcEntry(ft, funcReads: funcReads, f: f).generics.contains(bound.paramTy) then continue 'bounds'
 		if namesHashable(tt, reads: reads, iface: bound.ifaceTy) and not out.contains(bound.paramTy) then out.push(bound.paramTy)
 	end 'bounds'
 	return out
