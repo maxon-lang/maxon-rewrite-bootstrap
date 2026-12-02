@@ -370,6 +370,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 684c4fa4 | The runners take maxon's spellings: spec-test, test of a project's modules, and corpus | 191409 | 2102 | 2171 | 2359 | 7987896 | 725.5 | 752.4 | desky x64-windows | C2 +12.3%, ms per 1000 lines +12.0% | 1549 |
 | 2026-12-01 | a31e2483 | The compiler's own source is compiled with the standard library | 191409 | 2294 | 2609 | 2426 | 7988024 | 738.8 | 768.5 | desky x64-windows | C2 +15.4%, ms per 1000 lines +15.2% | 1707 |
 | 2026-12-01 | 13c45320 | runtime: a UTF-8 sequence the text cannot complete is its lead byte alone, as maxon's utf8ByteLengthAt has it | 191423 | 1495 | 1571 | 1536 | 7753132 | 749.1 | — | joyces-macbook-pro.local arm64-macos |  | 1033 |
+| 2026-12-01 | e1d4507e | Spec tests: a test whose output names its own lines keeps them where maxon's are; ParseError and raw-count rows | 191426 | 1489 | 1563 | 1523 | 7753388 | 743.3 | — | joyces-macbook-pro.local arm64-macos |  | 1046 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
