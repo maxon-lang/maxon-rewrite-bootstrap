@@ -106,7 +106,7 @@ end 'Optimizer'
 // optimizeModule runs the optimizer on the functions of a module that the backend compiles.
 export function optimizeModule(mutates o Optimizer, mutates fns ir.IrFunctionList)
 	for i in 0 upto fns.count() 'each'
-		optimizeFunction(o, f: fns[i])
+		optimizeFunction(o, f: fns.get(i))
 	end 'each'
 end 'optimizeModule'
 
@@ -146,7 +146,7 @@ end 'sourceOf'
 function refine(mutates o Optimizer, mutates f ir.IrFunction)
 	if f.refusals.count() > 0 then return
 	for i in 0 upto f.bodies.count() 'bodies'
-		refine(o, f: f.bodies[i])
+		refine(o, f: f.bodies.get(i))
 	end 'bodies'
 	if f.blocks.count() == 0 then return
 	_ = o.converter.convert(f)

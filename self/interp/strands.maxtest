@@ -93,7 +93,7 @@ test 'a seed decides the interleaving of threads that sleep'
 		let mainTwo = sleepyMain(p, left: left, right: right)
 		let first = runSeed(p, main: mainOne, seed: seedOfTest(seed))
 		let second = runSeed(p, main: mainTwo, seed: seedOfTest(seed))
-		if first.violations.count() != 0 then panic("seed {seed}: {first.violations[0]}")
+		if first.violations.count() != 0 then panic("seed {seed}: {first.violations.get(0)}")
 		if first.stdout != second.stdout or first.steps != second.steps 'differs'
 			panic("seed {seed} gave {first.stdout} and {second.stdout}")
 		end 'differs'
@@ -105,7 +105,7 @@ test 'a seed decides the interleaving of threads that sleep'
 		end 'right'
 		var seen = false
 		for i in 0 upto outputs.count() 'known'
-			if outputs[i] == first.stdout then seen = true
+			if outputs.get(i) == first.stdout then seen = true
 		end 'known'
 		if not seen then outputs.push(first.stdout.clone())
 	end 'seeds'

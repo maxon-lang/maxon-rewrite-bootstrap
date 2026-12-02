@@ -44,19 +44,19 @@ function interpCommand(args StringArray, honoursHashEnvironment bool) returns Ex
 	var path = ""
 	var named = false
 	for i in 1 upto args.count() 'args'
-		if args[i].byteLength() >= commandline.seedFlagPrefix.byteLength() and args[i].sliceBytes(0, endPos: commandline.seedFlagPrefix.byteLength()) == commandline.seedFlagPrefix 'seed'
-			let number = parseSeed(args[i].sliceBytes(commandline.seedFlagPrefix.byteLength(), endPos: args[i].byteLength()))
+		if args.get(i).byteLength() >= commandline.seedFlagPrefix.byteLength() and args.get(i).sliceBytes(0, endPos: commandline.seedFlagPrefix.byteLength()) == commandline.seedFlagPrefix 'seed'
+			let number = parseSeed(args.get(i).sliceBytes(commandline.seedFlagPrefix.byteLength(), endPos: args.get(i).byteLength()))
 			if not number.isSome() 'invalid'
 				printError("--seed takes a number\n")
 				return usageExitCode
 			end 'invalid'
 			seedBits = number.unwrap()
-		end 'seed' else if args[i] == commandline.freesFlag 'frees'
+		end 'seed' else if args.get(i) == commandline.freesFlag 'frees'
 			wantFrees = true
-		end 'frees' else if args[i] == commandline.raceFlag 'race'
+		end 'frees' else if args.get(i) == commandline.raceFlag 'race'
 			races = true
 		end 'race' else if not named 'path'
-			path = args[i].clone()
+			path = args.get(i).clone()
 			named = true
 		end 'path'
 	end 'args'
@@ -82,10 +82,10 @@ function interpLoaded(consumes loadedProject ast.Project, seed ir.Word, wantFree
 	print(out.stdout)
 	printError(out.stderr)
 	for i in 0 upto out.violations.count() 'violations'
-		printError("{out.violations[i]}\n")
+		printError("{out.violations.get(i)}\n")
 	end 'violations'
 	for i in 0 upto out.frees.count() 'frees'
-		printError("freed: {out.frees[i]}\n")
+		printError("freed: {out.frees.get(i)}\n")
 	end 'frees'
 	if out.violations.count() > 0 then return violationExitCode
 	if out.timedOut 'timedOut'
@@ -119,9 +119,9 @@ end 'lowerSource'
 // are.
 function reportRefusals(lowered backend.FunctionLists, mutates errs diag.ErrorList)
 	for m in 0 upto lowered.count() 'modules'
-		for fn in lowered[m] 'functions'
+		for fn in lowered.get(m) 'functions'
 			if fn.refusals.count() > 0 'refused'
-				let refusal = fn.refusals[0].clone()
+				let refusal = fn.refusals.get(0).clone()
 				diag.pushSiteError(errs, code: refusal.code.clone(), message: refusal.message.clone(), module: refusal.module, offset: refusal.offset)
 			end 'refused'
 		end 'functions'

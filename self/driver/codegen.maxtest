@@ -11,5 +11,5 @@ test 'long chain'
 	end 'terms'
 	text.append("\n\treturn 0 if n == {longChainTerms} else 1\nend 'main'\n".toByteArray())
 	let errs = lowerSource("long-chain.maxon", text: String.from(text))
-	if errs.count() > 0 then panic("a chain of {longChainTerms} terms was refused: {errs[0].format()}")
+	if errs.count() > 0 then panic("a chain of {longChainTerms} terms was refused: {errs.get(0).format()}")
 end 'long chain'

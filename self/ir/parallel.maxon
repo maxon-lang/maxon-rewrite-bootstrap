@@ -70,18 +70,18 @@ function visitParallelFor(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	var paramKinds = IrKindList.create(0)
 	for k in 0 upto params.count() 'kinds'
 		var kind = IrKind.kindScalar
-		if params[k] != noSlot then kind = slotKind(chunk, slot: slotIndex(params[k]))
+		if params.get(k) != noSlot then kind = slotKind(chunk, slot: slotIndex(params.get(k)))
 		paramKinds.push(kind)
 	end 'kinds'
 	chunk.cur = entry
 	var at = 0 as Count
 	for k in 0 upto captures.count() 'slots'
-		copyIn(chunk, env: env, at: at, slot: captures[k])
+		copyIn(chunk, env: env, at: at, slot: captures.get(k))
 		at = nextCapture(at)
 	end 'slots'
 	for k in 0 upto params.count() 'params'
-		if params[k] != noSlot 'read'
-			copyIn(chunk, env: env, at: at, slot: slotIndex(params[k]))
+		if params.get(k) != noSlot 'read'
+			copyIn(chunk, env: env, at: at, slot: slotIndex(params.get(k)))
 			at = nextCapture(at)
 		end 'read'
 	end 'params'
@@ -95,12 +95,12 @@ function visitParallelFor(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	if at > 0 then envReg = newArea(l, words: at / wordBytes)
 	at = 0
 	for k in 0 upto captures.count() 'store'
-		let v = load(l, slot: captures[k])
+		let v = load(l, slot: captures.get(k))
 		emit(l, i: newStoreField(envReg, offset: at, src: v, borrow: owning(regKind(l, v: v))))
 		at = nextCapture(at)
 	end 'store'
 	for k in 0 upto params.count() 'storeParams'
-		if params[k] != noSlot 'read'
+		if params.get(k) != noSlot 'read'
 			let v = paramReg(l, index: k, kind: paramKinds[k])
 			emit(l, i: newStoreField(envReg, offset: at, src: v, borrow: owning(regKind(l, v: v))))
 			at = nextCapture(at)
@@ -286,7 +286,7 @@ function chunkLowerer(mutates l Lowerer, p ast.Project, ms ast.ModuleState, oute
 		_ = c.b.f.newSlot(l.b.f.slots[k])
 	end 'slots'
 	for k in 0 upto l.slotWords.count() 'placed'
-		if l.slotWords[k] > 0 then placeLocal(c, slot: k, words: l.slotWords[k])
+		if l.slotWords.get(k) > 0 then placeLocal(c, slot: k, words: l.slotWords.get(k))
 	end 'placed'
 	c.ownerSlots = l.ownerSlots.clone()
 	c.mergeConds = l.mergeConds.clone()
@@ -305,7 +305,7 @@ function finishChunk(mutates l Lowerer, mutates chunk Lowerer) returns IrFunctio
 	l.b.f.usesBytes = l.b.f.usesBytes or body.usesBytes
 	l.b.f.usesOs = l.b.f.usesOs or body.usesOs
 	for i in 0 upto body.refusals.count() 'refusals'
-		l.b.f.refusals.push(body.refusals[i].clone())
+		l.b.f.refusals.push(body.refusals.get(i).clone())
 	end 'refusals'
 	return body
 end 'finishChunk'
@@ -316,7 +316,7 @@ function chunkParam(mutates l Lowerer, index Count, kind IrKind) returns Reg
 	while l.chunk.paramSlots.count() <= index 'grow'
 		l.chunk.paramSlots.push(noSlot)
 	end 'grow'
-	if l.chunk.paramSlots[index] == noSlot then l.chunk.paramSlots[index] = indexOf(l.b.f.newSlot(kind))
+	if l.chunk.paramSlots.get(index) == noSlot then l.chunk.paramSlots.set(index, value: indexOf(l.b.f.newSlot(kind)))
 	let d = newReg(l, kind: kind)
 	emit(l, i: newLoadSlot(d, slot: slotIndex(l.chunk.paramSlots[index])))
 	return d
@@ -340,18 +340,18 @@ function capturedSlots(instrs InstrList, outerSlots Count) returns Array with Co
 	var stored as Array with bool
 	stored = Array.create(outerSlots)
 	for k in 0 upto instrs.count() 'instrs'
-		let op = instrs[k].op
+		let op = instrs.get(k).op
 		var slot = outerSlots
 		if op == Opcode.opLoadSlot 'load'
-			slot = loadSlotSlot(instrs[k])
+			slot = loadSlotSlot(instrs.get(k))
 		end 'load' else if op == Opcode.opMoveSlot 'move'
-			slot = moveSlotSlot(instrs[k])
+			slot = moveSlotSlot(instrs.get(k))
 		end 'move' else if op == Opcode.opDropSlot 'drop'
-			slot = dropSlotSlot(instrs[k])
+			slot = dropSlotSlot(instrs.get(k))
 		end 'drop' else if op == Opcode.opSlotAddr 'address'
-			slot = slotAddrSlot(instrs[k])
+			slot = slotAddrSlot(instrs.get(k))
 		end 'address' else if op == Opcode.opStoreSlot 'store'
-			let target = storeSlotSlot(instrs[k])
+			let target = storeSlotSlot(instrs.get(k))
 			if target < outerSlots then stored[target] = true
 		end 'store'
 		if slot < outerSlots then read[slot] = true

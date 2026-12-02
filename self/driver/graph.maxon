@@ -136,7 +136,7 @@ type TaskGraph
 	function addModuleTasks(mutates self, stage Stage, order check.ModuleOrder, deps ModuleDeps, first Count)
 		var added = TaskIDs.create(0)
 		for i in 0 upto order.count() 'modules'
-			let m = ast.modIndex(order[i])
+			let m = ast.modIndex(order.get(i))
 			let id = tasks.count()
 			let firstInput = inputs.count()
 			if groupOfModules 'previous'
@@ -168,21 +168,21 @@ type TaskGraph
 		let before = group.clone()
 		var scans = TaskIDs.create(0)
 		for i in 0 upto library.count() 'scans'
-			scans.push(addTaskAfter(Stage.scan, module: ast.modIndex(library[i]), before: before, also: TaskIDs.create(0)))
+			scans.push(addTaskAfter(Stage.scan, module: ast.modIndex(library.get(i)), before: before, also: TaskIDs.create(0)))
 		end 'scans'
 		var added = TaskIDs.create(0)
 		for i in 0 upto program.count() 'program'
-			added.push(addTaskAfter(Stage.parse, module: ast.modIndex(program[i]), before: before, also: scans))
+			added.push(addTaskAfter(Stage.parse, module: ast.modIndex(program.get(i)), before: before, also: scans))
 		end 'program'
 		var waited = added.clone()
 		waited.append(scans.clone())
 		var place = 0 as Count
 		for i in 0 upto library.count() 'library'
 			var also = waited.clone()
-			if core.isSome() and ast.modIndex(library[i]) == core.clone().unwrap() 'core'
+			if core.isSome() and ast.modIndex(library.get(i)) == core.clone().unwrap() 'core'
 				also = singleTask(try scans.get(place) otherwise panic("driver: a library module without its scan"))
 			end 'core'
-			added.push(addTaskAfter(Stage.parse, module: ast.modIndex(library[i]), before: before, also: also))
+			added.push(addTaskAfter(Stage.parse, module: ast.modIndex(library.get(i)), before: before, also: also))
 			place = place + 1
 		end 'library'
 		group = added
@@ -196,11 +196,11 @@ type TaskGraph
 		let before = group.clone()
 		var added = TaskIDs.create(0)
 		for i in 0 upto program.count() 'program'
-			added.push(addTaskAfter(Stage.resolve, module: ast.modIndex(program[i]), before: before, also: TaskIDs.create(0)))
+			added.push(addTaskAfter(Stage.resolve, module: ast.modIndex(program.get(i)), before: before, also: TaskIDs.create(0)))
 		end 'program'
 		let programTasks = added.clone()
 		for i in 0 upto library.count() 'library'
-			added.push(addTaskAfter(Stage.resolve, module: ast.modIndex(library[i]), before: before, also: programTasks))
+			added.push(addTaskAfter(Stage.resolve, module: ast.modIndex(library.get(i)), before: before, also: programTasks))
 		end 'library'
 		group = added
 		groupOfModules = true
@@ -220,7 +220,7 @@ type TaskGraph
 	// namedTask is the task of stage of module, which module by names and which order put before it.
 	function namedTask(stage Stage, module Count, by Count) returns Count
 		let id = moduleTask[module]
-		if id >= tasks.count() or tasks[id].stage != stage or tasks[id].module != module 'missing'
+		if id >= tasks.count() or tasks.get(id).stage != stage or tasks.get(id).module != module 'missing'
 			panic("driver: module {by} comes before module {module}, which it names")
 		end 'missing'
 		return id
@@ -239,7 +239,7 @@ type TaskGraph
 			waiting.push(TaskIDs.create(0))
 		end 'tasks'
 		for t in 0 upto tasks.count() 'waiters'
-			for k in 0 upto tasks[t].inputCount 'inputs'
+			for k in 0 upto tasks.get(t).inputCount 'inputs'
 				let input = inputAt(t, k: k)
 				waiting[input].push(t)
 			end 'inputs'
@@ -420,9 +420,9 @@ type Run
 		var modules = backend.FunctionLists.create(0)
 		for slot in 0 upto work.count() 'modules'
 			if compile.options.keepsLowered 'kept'
-				modules.push(exchange(work[slot].kept, value: ir.IrFunctionList.create(0)))
+				modules.push(exchange(work.get(slot).kept, value: ir.IrFunctionList.create(0)))
 			end 'kept' else if not makesCode(compile.goal) 'lowered'
-				modules.push(exchange(work[slot].lowered, value: ir.IrFunctionList.create(0)))
+				modules.push(exchange(work.get(slot).lowered, value: ir.IrFunctionList.create(0)))
 			end 'lowered' else 'compiled'
 				return Generated.nothing()
 			end 'compiled'
@@ -484,7 +484,7 @@ end 'startGraph'
 function modulesOf(c Compile, order check.ModuleOrder, library bool) returns check.ModuleOrder
 	var kept = check.ModuleOrder.create(0)
 	for i in 0 upto order.count() 'modules'
-		if c.libraryLater[c.slotOf(ast.modIndex(order[i]))] == library then kept.push(order[i])
+		if c.libraryLater[c.slotOf(ast.modIndex(order.get(i)))] == library then kept.push(order.get(i))
 	end 'modules'
 	return kept
 end 'modulesOf'
@@ -516,7 +516,7 @@ function takeHomes(mutates run Run, mutates p ast.Project)
 	for slot in 0 upto run.compile.modules 'modules'
 		let home = ast.takeHome(p, module: run.compile.idOf(slot))
 		if slot < run.work.count() 'again'
-			run.work[slot].home = home
+			run.work.get(slot).home = home
 		end 'again' else 'first'
 			run.work.push(ModuleWork.make(home))
 		end 'first'
@@ -528,8 +528,8 @@ end 'takeHomes'
 function putHomes(mutates run Run, mutates p ast.Project)
 	if not run.homesOut then return
 	for slot in 0 upto run.work.count() 'modules'
-		let module = run.work[slot].home.module
-		let home = exchange(run.work[slot].home, value: ast.ModuleHome.empty(module))
+		let module = run.work.get(slot).home.module
+		let home = exchange(run.work.get(slot).home, value: ast.ModuleHome.empty(module))
 		ast.putHome(p, home: home)
 	end 'modules'
 	run.homesOut = false
@@ -556,7 +556,7 @@ function execute(mutates run Run, mutates p ast.Project, memory project.SourceFi
 	var t = 0 as Count
 	while t < run.graph.tasks.count() 'tasks'
 		var outcome = outcomeBefore(run, task: t)
-		let stage = run.graph.tasks[t].stage
+		let stage = run.graph.tasks.get(t).stage
 		var taskErrors = diag.ErrorList.create(0)
 		var state = TaskState.skipped
 		if outcome.mustSkip(stage) 'skip'
@@ -585,7 +585,7 @@ function outcomeBefore(run Run, task Count) returns Outcome
 	for k in 0 upto run.graph.tasks[task].inputCount 'inputs'
 		let input = run.graph.inputAt(task, k: k)
 		if input >= run.outcomes.count() then panic("driver: task {task} runs before its input {input}")
-		outcome.merge(run.outcomes[input])
+		outcome.merge(run.outcomes.get(input))
 	end 'inputs'
 	return outcome
 end 'outcomeBefore'
@@ -635,7 +635,7 @@ function startChecks(mutates run Run, consumes ordered Ordered)
 	run.entryPlan = held.plan.clone()
 	for slot in 0 upto run.work.count() 'modules'
 		let start = exchange(held.starts[slot], value: CheckStart.make(ast.SlotList.create(0), role: check.EntryRole.none, reach: Reach.whole))
-		run.work[slot].startCheck(start)
+		run.work.get(slot).startCheck(start)
 	end 'modules'
 	run.checksStarted = true
 	addCheckTasks(run.graph, c: run.compile, ordered: held)
@@ -654,7 +654,7 @@ function linkTask(mutates run Run, mutates p ast.Project, known Known, ready fro
 	putHomes(run, p: p)
 	var units = backend.UnitList.create(0)
 	for slot in 0 upto run.work.count() 'modules'
-		units.push(exchange(run.work[slot].unit, value: backend.CodeUnit.new()))
+		units.push(exchange(run.work.get(slot).unit, value: backend.CodeUnit.new()))
 	end 'modules'
 	if run.compile.goal == Goal.units 'units'
 		run.made = units
@@ -670,7 +670,7 @@ function endCheck(mutates run Run)
 		run.checked.add(check.ModuleChecked.none())
 	end 'earlier'
 	for slot in 0 upto run.work.count() 'modules'
-		run.checked.add(exchange(run.work[slot].checked, value: check.ModuleChecked.none()))
+		run.checked.add(exchange(run.work.get(slot).checked, value: check.ModuleChecked.none()))
 	end 'modules'
 end 'endCheck'
 
@@ -679,8 +679,8 @@ end 'endCheck'
 function endUnchecked(mutates run Run, mutates p ast.Project)
 	if not run.checksStarted then return
 	for slot in 0 upto run.work.count() 'modules'
-		if not run.work[slot].checkEnded 'unended'
-			let typing = run.work[slot].endCheck(p, keepsTests: run.compile.options.runsTests)
+		if not run.work.get(slot).checkEnded 'unended'
+			let typing = run.work.get(slot).endCheck(p, keepsTests: run.compile.options.runsTests)
 			p.typings[run.compile.moduleOf(slot)] = freeze(typing)
 		end 'unended'
 	end 'modules'

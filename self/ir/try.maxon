@@ -444,7 +444,7 @@ function atTryStartEnd(mutates l Lowerer, h TryHandler, saved TrySaved)
 		try l.scopes[below].drops.pop() otherwise ignore
 	end 'cut'
 	for i in 0 upto saved.made.count() 'made'
-		l.scopes[below].drops.push(saved.made[i].clone())
+		l.scopes[below].drops.push(saved.made.get(i).clone())
 	end 'made'
 	l.pending = saved.inFlight.clone()
 end 'atTryStartEnd'

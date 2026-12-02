@@ -434,7 +434,7 @@ export type Builder
 		var at = self.edgeArguments(caseArgs)
 		for i in 0 upto values.count() 'each'
 			let count = indexOf(caseArgCounts[i])
-			f.cases.push(SwitchCase.make(values[i], target: targets[i], args: at, argCount: count))
+			f.cases.push(SwitchCase.make(values.get(i), target: targets[i], args: at, argCount: count))
 			at = try at + count otherwise panic("ir: a switch passes more arguments than an index can name")
 		end 'each'
 		let defStart = self.edgeArguments(defArgs)
@@ -453,7 +453,7 @@ export type Builder
 		end 'starts'
 		for i in 0 upto paramRegs.count() 'each'
 			let blk = blockIndex(paramBlock[i])
-			out[fill[blk]] = paramRegs[i]
+			out[fill[blk]] = paramRegs.get(i)
 			fill[blk] = try fill[blk] + 1 otherwise panic("ir: a function has too many block parameters")
 		end 'each'
 		return out
@@ -466,7 +466,7 @@ export type Builder
 		var start as Array with Count
 		start = Array.create(n + 1)
 		for i in 0 upto paramBlock.count() 'count'
-			let at = try blockIndex(paramBlock[i]) + 1 otherwise panic("ir: too many blocks")
+			let at = try blockIndex(paramBlock.get(i)) + 1 otherwise panic("ir: too many blocks")
 			start[at] = try start[at] + 1 otherwise panic("ir: a block has too many parameters")
 		end 'count'
 		for blk in 0 upto n 'sum'
@@ -486,7 +486,7 @@ export type Builder
 			fill.push(edgeStart[blk])
 		end 'starts'
 		for i in 0 upto instrs.count() 'each'
-			let target = failTarget(instrs[i])
+			let target = failTarget(instrs.get(i))
 			if target != noBlock 'fails'
 				let blk = blockIndex(instrBlock[i])
 				let at = fill[blk]
@@ -504,7 +504,7 @@ export type Builder
 		var edgeStart as Array with Count
 		edgeStart = Array.create(n + 1)
 		for i in 0 upto instrs.count() 'count'
-			if failTarget(instrs[i]) != noBlock 'fails'
+			if failTarget(instrs.get(i)) != noBlock 'fails'
 				let at = try blockIndex(instrBlock[i]) + 1 otherwise panic("ir: too many blocks")
 				edgeStart[at] = try edgeStart[at] + 1 otherwise panic("ir: a block has too many failure edges")
 			end 'fails'
@@ -520,8 +520,8 @@ export type Builder
 		reached[0] = true
 		// The arguments of lazy parameters are entered by nothing until the expansion copies the callee's body in.
 		for r in 0 upto f.lazyRegions.count() 'regions'
-			markRoot(reached, work: work, root: f.lazyRegions[r].entry)
-			markRoot(reached, work: work, root: f.lazyRegions[r].release)
+			markRoot(reached, work: work, root: f.lazyRegions.get(r).entry)
+			markRoot(reached, work: work, root: f.lazyRegions.get(r).release)
 		end 'regions'
 		var next = SuccessorVisitor.new()
 		while work.count() > 0 'walk'
@@ -533,10 +533,10 @@ export type Builder
 				next.out.push(edges[at])
 			end 'fails'
 			for i in 0 upto next.out.count() 'visit'
-				let target = blockIndex(next.out[i])
+				let target = blockIndex(next.out.get(i))
 				if not reached[target] 'new'
 					reached[target] = true
-					work.push(next.out[i])
+					work.push(next.out.get(i))
 				end 'new'
 			end 'visit'
 		end 'walk'
@@ -553,15 +553,15 @@ export type Builder
 		for blk in 0 upto n 'blocks'
 			if reached[blk] 'live'
 				next.clear()
-				visitTerm(next, f: f, t: terms[blk])
+				visitTerm(next, f: f, t: terms.get(blk))
 				for e in 0 upto next.out.count() 'edges'
-					let target = blockIndex(next.out[e])
+					let target = blockIndex(next.out.get(e))
 					into[target] = try into[target] + 1 otherwise panic("ir: a block has too many edges in")
 				end 'edges'
 			end 'live'
 		end 'blocks'
 		for i in 0 upto instrs.count() 'fails'
-			let target = failTarget(instrs[i])
+			let target = failTarget(instrs.get(i))
 			if target != noBlock 'jumps'
 				if reached[blockIndex(instrBlock[i])] 'live'
 					let at = blockIndex(target)
@@ -626,8 +626,8 @@ export type Builder
 		var blocks = BlockList.create(0)
 		for blk in 0 upto n 'blocks'
 			if reached[blk] 'live'
-				var renumber = RenumberVisitor.new(newID.clone(), t: terms[blk].clone())
-				visitTerm(renumber, f: f, t: terms[blk])
+				var renumber = RenumberVisitor.new(newID.clone(), t: terms.get(blk).clone())
+				visitTerm(renumber, f: f, t: terms.get(blk))
 				let stop = try places[blk] + counts[blk] otherwise panic("ir: a function has too many instructions")
 				let params = blockParams.count()
 				for at in paramStart[blk] upto paramStart[blk + 1] 'params'
@@ -667,12 +667,12 @@ export type Builder
 		done.blockParams = blockParams
 		renumberCases(done, newID: newID)
 		for r in 0 upto done.lazyRegions.count() 'regions'
-			var region = done.lazyRegions[r].clone()
+			var region = done.lazyRegions.get(r).clone()
 			region.entry = newID[blockIndex(region.entry)]
 			region.exit = newID[blockIndex(region.exit)] if reached[blockIndex(region.exit)] else noBlock
 			region.release = newID[blockIndex(region.release)]
 			region.releaseExit = newID[blockIndex(region.releaseExit)] if reached[blockIndex(region.releaseExit)] else noBlock
-			done.lazyRegions[r] = region
+			done.lazyRegions.set(r, value: region)
 		end 'regions'
 		return done
 	end 'finish'
@@ -696,7 +696,7 @@ export function dropUnreached(mutates f IrFunction)
 			if target != noBlock then next.out.push(target)
 		end 'fails'
 		for i in 0 upto next.out.count() 'visit'
-			markRoot(reached, work: work, root: next.out[i])
+			markRoot(reached, work: work, root: next.out.get(i))
 		end 'visit'
 	end 'walk'
 	var newID = BlockIDList.create(n)
@@ -715,16 +715,16 @@ export function dropUnreached(mutates f IrFunction)
 	for b in 0 upto n 'blocks'
 		if not reached[b] then continue 'blocks'
 		let first = instrs.count()
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			var x = f.instrs[k].clone()
 			let target = failTarget(x)
 			if target != noBlock then setFail(x, fail: newID[blockIndex(target)])
 			instrs.push(x)
 			if f.keepsSpans then spans.push(f.spans[k])
 		end 'instrs'
-		var renumber = RenumberVisitor.new(newID.clone(), t: f.blocks[b].term.clone())
-		visitTerm(renumber, f: f, t: f.blocks[b].term)
-		blocks.push(Block.make(first, endAt: instrs.count(), params: f.blocks[b].params, paramCount: f.blocks[b].paramCount, term: renumber.out.clone()))
+		var renumber = RenumberVisitor.new(newID.clone(), t: f.blocks.get(b).term.clone())
+		visitTerm(renumber, f: f, t: f.blocks.get(b).term)
+		blocks.push(Block.make(first, endAt: instrs.count(), params: f.blocks.get(b).params, paramCount: f.blocks.get(b).paramCount, term: renumber.out.clone()))
 	end 'blocks'
 	f.instrs = instrs
 	if f.keepsSpans then f.spans = spans
@@ -742,7 +742,7 @@ end 'markRoot'
 // renumberCases numbers the targets of the cases that the kept switches use.
 function renumberCases(mutates f IrFunction, newID BlockIDList)
 	for blk in 0 upto f.blocks.count() 'each'
-		let t = f.blocks[blk].term.clone()
+		let t = f.blocks.get(blk).term.clone()
 		if t.kind == TermKind.termSwitch 'switch'
 			let start = switchCasesStart(t)
 			for i in 0 upto switchCasesCount(t) 'cases'

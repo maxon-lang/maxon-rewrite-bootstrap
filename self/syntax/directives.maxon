@@ -60,7 +60,7 @@ end 'isDirective'
 
 function holdsDirective(toks Tokens) returns bool
 	for i in 0 upto toks.count() 'each'
-		if isDirective(toks[i].kind) then return true
+		if isDirective(toks.get(i).kind) then return true
 	end 'each'
 	return false
 end 'holdsDirective'

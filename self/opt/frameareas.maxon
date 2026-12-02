@@ -55,14 +55,14 @@ export type FrameAreas
 			end 'promoted'
 		end 'slots'
 		for k in 0 upto f.instrs.count() 'rewrite'
-			let x = f.instrs[k].clone()
+			let x = f.instrs.get(k).clone()
 			if x.op == ir.Opcode.opLoadField 'load'
 				let w = self.promotedWord(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x))
-				if w.isSome() then f.instrs[k] = ir.newLoadSlot(x.dst, slot: wordSlot[w.unwrap()])
+				if w.isSome() then f.instrs.set(k, value: ir.newLoadSlot(x.dst, slot: wordSlot[w.unwrap()]))
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
 				let w = self.promotedWord(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x))
 				if w.isSome() 'promoted'
-					f.instrs[k] = ir.newStoreSlot(wordSlot[w.unwrap()], src: ir.storeFieldSrc(x), borrow: ir.storeFieldBorrow(x))
+					f.instrs.set(k, value: ir.newStoreSlot(wordSlot[w.unwrap()], src: ir.storeFieldSrc(x), borrow: ir.storeFieldBorrow(x)))
 				end 'promoted'
 			end 'store'
 		end 'rewrite'
@@ -83,7 +83,7 @@ export type FrameAreas
 		wordSlot.clear()
 		var found = false
 		for k in 0 upto f.instrs.count() 'scan'
-			found = found or f.instrs[k].op == ir.Opcode.opFrameArea
+			found = found or f.instrs.get(k).op == ir.Opcode.opFrameArea
 		end 'scan'
 		if not found then return false
 		for _ in 0 upto f.regs.count() 'regs'
@@ -94,7 +94,7 @@ export type FrameAreas
 			boxForeign.push(false)
 		end 'boxes'
 		for k in 0 upto f.instrs.count() 'instrs'
-			let x = f.instrs[k].clone()
+			let x = f.instrs.get(k).clone()
 			if x.op == ir.Opcode.opStrBytes 'bytes'
 				boxForeign[ir.strBytesBox(x)] = true
 			end 'bytes' else if x.op == ir.Opcode.opFrameBox 'iface'
@@ -105,7 +105,7 @@ export type FrameAreas
 			end 'area'
 		end 'instrs'
 		for a in 0 upto areaBox.count() 'claims'
-			let first = areaBox[a]
+			let first = areaBox.get(a)
 			for b in first upto areaSum(first, b: ir.frameAreaBoxes(areaWords[a])) 'boxes'
 				if boxForeign[b] 'foreign'
 					kept[a] = true
@@ -123,7 +123,7 @@ export type FrameAreas
 	// areaOf is the area of words words from frame box box, recorded when it is the first FrameArea that names it.
 	function areaOf(mutates self, box Count, words Count) returns Count
 		for a in 0 upto areaBox.count() 'known'
-			if areaBox[a] == box and areaWords[a] == words then return a
+			if areaBox.get(a) == box and areaWords[a] == words then return a
 		end 'known'
 		areaBox.push(box)
 		areaWords.push(words)
@@ -140,7 +140,7 @@ export type FrameAreas
 	// it reads or writes, or whose word is read and written as two kinds, and records the kind of each word.
 	function findUses(mutates self, f ir.IrFunction)
 		for k in 0 upto f.instrs.count() 'instrs'
-			let x = f.instrs[k].clone()
+			let x = f.instrs.get(k).clone()
 			if x.op == ir.Opcode.opLoadField 'load'
 				self.useWord(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x), kind: f.regs[regIndex(x.dst)])
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
@@ -157,7 +157,7 @@ export type FrameAreas
 		end 'instrs'
 		for b in 0 upto f.blocks.count() 'terms'
 			reads.clear()
-			ir.termReads(f, t: f.blocks[b].term, out: reads)
+			ir.termReads(f, t: f.blocks.get(b).term, out: reads)
 			for i in 0 upto reads.count() 'reads'
 				let r = reads[i]
 				self.keepRead(r)

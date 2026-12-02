@@ -39,8 +39,8 @@ type Scratch
 		var remaining = 0 as Count
 		var first = ""
 		for i in 0 upto left.count() 'each'
-			if not project.deleteFile(left[i]) 'stuck'
-				if remaining == 0 then first = left[i].clone()
+			if not project.deleteFile(left.get(i)) 'stuck'
+				if remaining == 0 then first = left.get(i).clone()
 				remaining = offsetBy(remaining, by: 1)
 			end 'stuck'
 		end 'each'

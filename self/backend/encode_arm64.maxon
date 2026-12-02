@@ -31,7 +31,7 @@ export function encodeArm64Function(mutates u CodeUnit, fn MirFunction, instance
 	arm64EncodeBlocks(u, fn: fn, lay: lay)
 	while u.asm.farBranches.count() != 0 'relax'
 		for i in 0 upto u.asm.farBranches.count() 'far'
-			lay.relax(u.asm.farBranches[i])
+			lay.relax(u.asm.farBranches.get(i))
 		end 'far'
 		u.asm.farBranches.clear()
 		u.rewindSection()
@@ -54,7 +54,7 @@ function arm64EncodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay Block
 		if fn.keepsSpans and lay.startsExit(b as Count) then u.noteBlockStart()
 		lay.encodingPos = pos
 		var next = noNextBlock
-		if pos + 1 < lay.order.count() then next = lay.order[pos + 1] as ir.Index
+		if pos + 1 < lay.order.count() then next = lay.order.get(pos + 1) as ir.Index
 		var k = fn.blocks[b as Count].first
 		while k < fn.blocks[b as Count].endAt 'instrs'
 			let at = u.asm.pos()
@@ -347,7 +347,7 @@ function arm64NeedsFrame(fn MirFunction) returns bool
 	let fp = arm64PhysReg(arm64FramePointer)
 	let lr = arm64PhysReg(arm64LinkRegister)
 	for k in 0 upto fn.instrs.count() 'instrs'
-		if arm64UsesFrame(fn.instrs[k], fp: fp, lr: lr) then return true
+		if arm64UsesFrame(fn.instrs.get(k), fp: fp, lr: lr) then return true
 	end 'instrs'
 	return false
 end 'arm64NeedsFrame'

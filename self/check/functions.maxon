@@ -80,7 +80,7 @@ function declareGenerics(mutates c Checker, p ast.Project, mutates ms ast.Module
 		var bounds = ast.ParamBoundList.create(0)
 		let mark = errs.count()
 		for i in 0 upto f.whereList.count() 'cons'
-			let cs = f.whereList[i].clone()
+			let cs = f.whereList.get(i).clone()
 			let constrained = boundedParamOf(c, p: p, ms: ms, cs: cs)
 			for bi in 0 upto ms.tree().listLen(cs.bounds) 'bounds'
 				let iface = resolveBoundTypeRef(c, p: p, ms: ms, tr: ms.tree().listAt(cs.bounds, index: bi) as ast.NodeID, isBound: true, selfTy: ast.noType, errs: errs)
@@ -140,8 +140,8 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 			checkFail(c.modID, off: off, code: diag.errComparisonMethodWrites, msg: diag.comparisonWritesReceiver(method), errs: errs)
 			return
 		end 'receiverWritten'
-		if f.params[0].convention != "" 'operandWritten'
-			checkFail(c.modID, off: off, code: diag.errComparisonMethodWrites, msg: diag.comparisonWritesParameter(method, param: f.params[0].name), errs: errs)
+		if f.params.get(0).convention != "" 'operandWritten'
+			checkFail(c.modID, off: off, code: diag.errComparisonMethodWrites, msg: diag.comparisonWritesParameter(method, param: f.params.get(0).name), errs: errs)
 			return
 		end 'operandWritten'
 	end 'comparison'
@@ -164,7 +164,7 @@ function declareFunctionSignature(mutates c Checker, p ast.Project, mutates ms a
 	if not failedSince(errs, mark: mark) and nt == ast.noType and refusesUnnamedTypeParam(c, p: p, ms: ms, f: f, fid: fid, specs: specs, errs: errs) then return
 	var types = ast.TypeIDList.create(0)
 	for i in 0 upto specs.count() 'types'
-		types.push(specs[i].ty)
+		types.push(specs.get(i).ty)
 	end 'types'
 	(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).paramTypes = types
 	(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).paramsKnown = true
@@ -240,10 +240,10 @@ end 'conformanceRequires'
 function requirementNamed(p ast.Project, ms ast.ModuleState, from diag.ModuleID, nt ast.TypeID, name String) returns Option with String
 	let conforms = ast.seenInterfaces(p, ms: ms, from: from, t: nt)
 	for i in 0 upto conforms.count() 'interfaces'
-		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: conforms[i])
+		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: conforms.get(i))
 		for j in 0 upto reqs.count() 'requirements'
-			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[j].sig).name == name 'required'
-				let iface = ast.originOf(ms.types, reads: p.types, t: reqs[j].iface)
+			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs.get(j).sig).name == name 'required'
+				let iface = ast.originOf(ms.types, reads: p.types, t: reqs.get(j).iface)
 				return Option.some("{ast.typeName(ms.types, reads: p.types, t: iface)}.{name}")
 			end 'required'
 		end 'requirements'
@@ -254,7 +254,7 @@ end 'requirementNamed'
 // addMethods declares the methods of a type, a union or an enum.
 function addMethods(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, methods ast.FuncDeclList, nt ast.TypeID, mutates declared ast.FuncIDList, mutates errs diag.ErrorList)
 	for i in 0 upto methods.count() 'each'
-		addMethod(c, p: p, ms: ms, m: methods[i].clone(), nt: nt, declared: declared, errs: errs)
+		addMethod(c, p: p, ms: ms, m: methods.get(i).clone(), nt: nt, declared: declared, errs: errs)
 	end 'each'
 end 'addMethods'
 
@@ -782,7 +782,7 @@ function declareAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		end 'union'
 		let own = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: thrown)).cases.clone()
 		for i in 0 upto own.count() 'cases'
-			e.cases.push(ast.CaseInfo.make(own[i].name.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
+			e.cases.push(ast.CaseInfo.make(own.get(i).name.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
 		end 'cases'
 	end 'throws'
 	if busy and not e.findCase(ast.busyCaseName).isSome() 'busy'

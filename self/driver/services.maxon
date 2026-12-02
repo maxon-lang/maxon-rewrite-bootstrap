@@ -54,7 +54,7 @@ function reachesAll(mask Count, n Count) returns bool
 	reached.push(0)
 	var next = 0 as Count
 	while next < reached.count() 'walk'
-		let from = reached[next]
+		let from = reached.get(next)
 		for to in 0 upto n 'edges'
 			if hasEdge(mask, a: from, b: to) and not reached.contains(to) then reached.push(to)
 		end 'edges'
@@ -72,8 +72,8 @@ function renamings(n Count) returns Orders
 	for s in 1 upto n 'services'
 		var grown = Orders.create(0)
 		for i in 0 upto out.count() 'orders'
-			for at in 1 to out[i].count() 'places'
-				var order = out[i].clone()
+			for at in 1 to out.get(i).count() 'places'
+				var order = out.get(i).clone()
 				order.insert(at, value: s)
 				grown.push(order)
 			end 'places'
@@ -88,7 +88,7 @@ function renamed(mask Count, order project.CountList) returns Count
 	for a in 0 upto order.count() 'from'
 		for b in 0 upto order.count() 'to'
 			if hasEdge(mask, a: a, b: b) 'edge'
-				out = try out + edgeBit(order[a], b: order[b]) otherwise panic("fuzz: a mask past a word")
+				out = try out + edgeBit(order.get(a), b: order.get(b)) otherwise panic("fuzz: a mask past a word")
 			end 'edge'
 		end 'to'
 	end 'from'
@@ -141,7 +141,7 @@ function sendGraphs() returns SendGraphs
 			var mask = 0 as Count
 			for i in 0 upto edges.count() 'edges'
 				if hasBit(subset, bit: bitAt(i)) 'in'
-					mask = try mask + edges[i] otherwise panic("fuzz: a mask past a word")
+					mask = try mask + edges.get(i) otherwise panic("fuzz: a mask past a word")
 				end 'in'
 			end 'edges'
 			if reachesAll(mask, n: n) and isLeast(mask, orders: orders) then out.push(SendGraph.make(n, mask: mask))
@@ -152,7 +152,7 @@ end 'sendGraphs'
 
 function isLeast(mask Count, orders Orders) returns bool
 	for i in 0 upto orders.count() 'orders'
-		if renamed(mask, order: orders[i]) < mask then return false
+		if renamed(mask, order: orders.get(i)) < mask then return false
 	end 'orders'
 	return true
 end 'isLeast'
@@ -194,7 +194,7 @@ function servicesLane(options FuzzOptions, program String) returns ExitCode
 				var report = "exit {out.exitCode}"
 				if out.timedOut then report = "a timeout"
 				for i in 0 upto out.violations.count() 'each'
-					report = "{report}\n{out.violations[i]}"
+					report = "{report}\n{out.violations.get(i)}"
 				end 'each'
 				printError("fuzz --services: the graph {input} under the schedule of seed {seed} ends with {report}\n")
 				return diagnosticsExitCode

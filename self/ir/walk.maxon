@@ -18,7 +18,7 @@ export type BlockWalk
 	// end where the writing stands, and the next opens there.
 	export function reach(mutates self, mutates f IrFunction, k Count, written Count)
 		while block < f.blocks.count() and until == k 'past'
-			f.blocks[block].endAt = written
+			f.blocks.get(block).endAt = written
 			block = block + 1
 			self.open(f, k: k, written: written)
 		end 'past'

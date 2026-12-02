@@ -245,11 +245,11 @@ function a64Allocate(mutates fn MirFunction)
 	let label = fn.symbol.clone()
 	if spillFunction(fn, s: s, rule: HotLoops.refuse).refusals.count() > 0 then panic("{label}: refused with E5001")
 	let problems = verifyPressureUnder(fn, convs: Conventions.make(target))
-	if problems.count() > 0 then panic("{label}: {problems[0]}")
+	if problems.count() > 0 then panic("{label}: {problems.get(0)}")
 	var c = Colourer.new(ast.TargetArch.arm64)
 	_ = colourFunction(fn, s: s, c: c)
 	let wrong = checkColouring(fn, s: s, c: c)
-	if wrong.count() > 0 then panic("{label}: {wrong[0]}")
+	if wrong.count() > 0 then panic("{label}: {wrong.get(0)}")
 end 'a64Allocate'
 
 test 'arm64 machine ir'
@@ -302,8 +302,8 @@ end 'a64Far'
 function a64ExpectWords(code ByteArray, at Count, expected ByteArray, label String)
 	for i in 0 upto expected.count() 'bytes'
 		let here = try at + i otherwise panic("{label}: an offset past memory")
-		if code[here] != expected[i] 'differs'
-			panic("{label}: byte {i} is {code[here]}, and the encoder writes {expected[i]}")
+		if code[here] != expected.get(i) 'differs'
+			panic("{label}: byte {i} is {code[here]}, and the encoder writes {expected.get(i)}")
 		end 'differs'
 	end 'bytes'
 end 'a64ExpectWords'

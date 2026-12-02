@@ -4,10 +4,10 @@
 // A project with no runtime module has nothing to hold, and the modules before index first are held already.
 function checkRuntimeFunctions(p ast.Project, first Count, mutates errs diag.ErrorList)
 	for m in first upto p.modules.count() 'modules'
-		if p.modules[m].isRuntime 'runtime'
+		if p.modules.get(m).isRuntime 'runtime'
 			let wants = ir.rtFunctions(p.builtins)
 			for i in 0 upto wants.count() 'each'
-				checkRuntimeFunction(p, module: m, want: wants[i], errs: errs)
+				checkRuntimeFunction(p, module: m, want: wants.get(i), errs: errs)
 			end 'each'
 		end 'runtime'
 	end 'modules'
@@ -48,7 +48,7 @@ function matchesSignature(p ast.Project, fid ast.FuncID, want ir.RtFunction) ret
 		return false
 	end 'shape'
 	for i in 0 upto want.params.count() 'params'
-		if f.params[i].ty != want.params[i].ty or f.params[i].conv != want.params[i].conv then return false
+		if f.params.get(i).ty != want.params.get(i).ty or f.params.get(i).conv != want.params.get(i).conv then return false
 	end 'params'
 	return true
 end 'matchesSignature'
@@ -59,10 +59,10 @@ function runtimeSignature(p ast.Project, want ir.RtFunction) returns String
 	out.append("function {want.name}(".toByteArray())
 	for i in 0 upto want.params.count() 'params'
 		if i > 0 then out.append(", ".toByteArray())
-		if want.params[i].conv != ast.Convention.convLet 'conv'
-			out.append("{want.params[i].conv.keyword()} ".toByteArray())
+		if want.params.get(i).conv != ast.Convention.convLet 'conv'
+			out.append("{want.params.get(i).conv.keyword()} ".toByteArray())
 		end 'conv'
-		out.append("{want.params[i].name} {ast.typeName(ast.TypeSlot.none(), reads: p.types, t: want.params[i].ty)}".toByteArray())
+		out.append("{want.params.get(i).name} {ast.typeName(ast.TypeSlot.none(), reads: p.types, t: want.params.get(i).ty)}".toByteArray())
 	end 'params'
 	out.append(")".toByteArray())
 	if want.result != p.builtins.voidTy 'returns'

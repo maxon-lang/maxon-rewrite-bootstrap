@@ -387,7 +387,7 @@ function chainNext(fixups project.CountList, index Count) returns Count
 	end 'aligned'
 	let following = sum(index, b: 1)
 	if following >= fixups.count() then return 0
-	let next = fixups[following]
+	let next = fixups.get(following)
 	if next <= at then panic("macho: the chained fixups at {at} and {next} are out of order")
 	if next / machoPageBytes != at / machoPageBytes then return 0
 	let distance = next - at
@@ -400,16 +400,16 @@ function machoPageStarts(fixups project.CountList, pages Count) returns project.
 	var i = 0 as Count
 	for page in 0 upto pages 'pages'
 		let pageBase = product(page, b: machoPageBytes)
-		while i < fixups.count() and fixups[i] < pageBase 'before'
+		while i < fixups.count() and fixups.get(i) < pageBase 'before'
 			i = sum(i, b: 1)
 		end 'before'
-		if i < fixups.count() and fixups[i] < sum(pageBase, b: machoPageBytes) 'inPage'
-			starts.push(try fixups[i] - pageBase otherwise panic("macho: a fixup before its page"))
+		if i < fixups.count() and fixups.get(i) < sum(pageBase, b: machoPageBytes) 'inPage'
+			starts.push(try fixups.get(i) - pageBase otherwise panic("macho: a fixup before its page"))
 		end 'inPage' else 'none'
 			starts.push(dyldChainedPtrStartNone)
 		end 'none'
 	end 'pages'
-	if i < fixups.count() and fixups[i] >= product(pages, b: machoPageBytes) 'past'
+	if i < fixups.count() and fixups.get(i) >= product(pages, b: machoPageBytes) 'past'
 		panic("macho: a chained fixup past __DATA")
 	end 'past'
 	return starts
@@ -443,17 +443,17 @@ function buildChainedFixups(dataSegmentOffset Count, pageStarts project.CountLis
 	pushU32(cf, v: dyldChainedMaxValidPointer)
 	pushU16(cf, v: pageStarts.count())
 	for i in 0 upto pageStarts.count() 'starts'
-		pushU16(cf, v: pageStarts[i])
+		pushU16(cf, v: pageStarts.get(i))
 	end 'starts'
 	pushZeros(cf, n: try importsOffset - cf.count() otherwise panic("macho: the starts past the imports"))
 	var nameOffset = 1 as Count
 	for i in 0 upto imports.count() 'imports'
 		pushU32(cf, v: machoLibSystemOrdinal or shifted(nameOffset, by: dyldChainedImportNameShift))
-		nameOffset = sum(nameOffset, b: sum(imports[i].byteLength(), b: 1))
+		nameOffset = sum(nameOffset, b: sum(imports.get(i).byteLength(), b: 1))
 	end 'imports'
 	cf.push(0)
 	for i in 0 upto imports.count() 'names'
-		cf.append(imports[i].toByteArray())
+		cf.append(imports.get(i).toByteArray())
 		cf.push(0)
 	end 'names'
 	pushZeros(cf, n: try alignUp(cf.count(), alignment: machoLinkeditAlignment) - cf.count() otherwise panic("macho: an alignment below the size"))
@@ -466,11 +466,11 @@ end 'buildChainedFixups'
 function writeChainedRebases(image Image, mutates data ByteArray, pointers DataPointerList)
 	let positions = positionsOf(pointers)
 	for i in 0 upto pointers.count() 'pointers'
-		let target = try image.dataRva + pointers[i].target otherwise panic("link: an address past the image")
+		let target = try image.dataRva + pointers.get(i).target otherwise panic("link: an address past the image")
 		if target >= dyldChainedRebaseTargetLimit 'reach'
 			panic("macho: a rebase target {target} past the 36 bits of DYLD_CHAINED_PTR_64_OFFSET")
 		end 'reach'
-		patch64(data, at: pointers[i].pos, value: shifted(chainNext(positions, index: i), by: dyldChainedNextShift) or target)
+		patch64(data, at: pointers.get(i).pos, value: shifted(chainNext(positions, index: i), by: dyldChainedNextShift) or target)
 	end 'pointers'
 end 'writeChainedRebases'
 
@@ -572,15 +572,15 @@ end 'machoCommandsOf'
 
 function machoCommandOfKind(commands MachOCommands, kind Count) returns MachOCommand
 	for i in 0 upto commands.count() 'commands'
-		if commands[i].kind == kind then return commands[i].clone()
+		if commands.get(i).kind == kind then return commands.get(i).clone()
 	end 'commands'
 	panic("macho: no load command {kind}")
 end 'machoCommandOfKind'
 
 function machoSegmentNamed(file ByteArray, commands MachOCommands, name String) returns MachOCommand
 	for i in 0 upto commands.count() 'commands'
-		if commands[i].kind == lcSegment64 and machoNameAt(file, at: sum(commands[i].start, b: segNameField)) == name 'found'
-			return commands[i].clone()
+		if commands.get(i).kind == lcSegment64 and machoNameAt(file, at: sum(commands.get(i).start, b: segNameField)) == name 'found'
+			return commands.get(i).clone()
 		end 'found'
 	end 'commands'
 	panic("macho: no segment {name}")

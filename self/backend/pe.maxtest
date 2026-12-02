@@ -95,7 +95,7 @@ function hexOf(code ByteArray) returns String
 	let digits = "0123456789abcdef"
 	var out = ByteArray.create(0)
 	for i in 0 upto code.count() 'each'
-		let b = code[i]
+		let b = code.get(i)
 		out.push(digits.byteAt(b / 16))
 		out.push(digits.byteAt(b mod 16))
 	end 'each'

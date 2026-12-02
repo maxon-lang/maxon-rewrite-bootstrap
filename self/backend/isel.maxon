@@ -160,19 +160,19 @@ export type Selector
 		level = f.level
 		calleeSymbols = CalleeSymbols.new()
 		for i in 0 upto f.callees.count() 'callees'
-			calleeSymbols.insert(f.callees[i] as Count, value: ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: f.callees[i]))
+			calleeSymbols.insert(f.callees.get(i) as Count, value: ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: f.callees.get(i)))
 		end 'callees'
 		for i in 0 upto f.tables.count() 'tables'
-			if not tables.has(f.tables[i].symbol) 'new'
-				tables.insert(f.tables[i].symbol.clone(), value: true)
-				due.push(f.tables[i].clone())
-				_ = self.typeName(p, ms: ms, t: f.tables[i].concrete)
+			if not tables.has(f.tables.get(i).symbol) 'new'
+				tables.insert(f.tables.get(i).symbol.clone(), value: true)
+				due.push(f.tables.get(i).clone())
+				_ = self.typeName(p, ms: ms, t: f.tables.get(i).concrete)
 			end 'new'
 		end 'tables'
 		for i in 0 upto f.datums.count() 'datums'
-			if not datums.has(f.datums[i].symbol) 'new'
-				datums.insert(f.datums[i].symbol.clone(), value: true)
-				u.defineDatum(f.datums[i])
+			if not datums.has(f.datums.get(i).symbol) 'new'
+				datums.insert(f.datums.get(i).symbol.clone(), value: true)
+				u.defineDatum(f.datums.get(i))
 			end 'new'
 		end 'datums'
 		defs.clear()
@@ -180,30 +180,30 @@ export type Selector
 			defs.push(noDefAt)
 		end 'regs'
 		for k in 0 upto f.instrs.count() 'instrs'
-			let op = f.instrs[k].op
-			let dst = f.instrs[k].dst
+			let op = f.instrs.get(k).op
+			let dst = f.instrs.get(k).dst
 			if dst != ir.noReg 'defines'
 				defs[regIndex(dst)] = try k as DefAt otherwise panic("backend: more instructions than a register names")
 			end 'defines'
 			if op == ir.Opcode.opDrop 'drop'
-				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.dropRoutine, ty: ir.dropTy(f, x: f.instrs[k]))
+				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.dropRoutine, ty: ir.dropTy(f, x: f.instrs.get(k)))
 			end 'drop' else if op == ir.Opcode.opAsync 'async'
-				let started = ir.asyncCallee(f, x: f.instrs[k])
+				let started = ir.asyncCallee(f, x: f.instrs.get(k))
 				let thunk = asyncThunkSymbol(self.calleeSymbol(started))
 				if not thunks.has(thunk) 'new'
 					thunks.insert(thunk, value: true)
 					dueThunks.push(started)
 				end 'new'
 			end 'async' else if op == ir.Opcode.opIsType 'isType'
-				let ty = ir.isTypeTy(f, x: f.instrs[k])
+				let ty = ir.isTypeTy(f, x: f.instrs.get(k))
 				let named = self.typeName(p, ms: ms, t: ty)
 				typeSymbols.insert(ty as Count, value: named)
 			end 'isType' else if op == ir.Opcode.opDropSlot 'dropSlot'
-				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.dropRoutine, ty: ir.dropSlotTy(f, x: f.instrs[k]))
+				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.dropRoutine, ty: ir.dropSlotTy(f, x: f.instrs.get(k)))
 			end 'dropSlot' else if op == ir.Opcode.opDropAt 'dropAt'
-				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.dropRoutine, ty: ir.dropAtTy(f, x: f.instrs[k]))
+				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.dropRoutine, ty: ir.dropAtTy(f, x: f.instrs.get(k)))
 			end 'dropAt' else if op == ir.Opcode.opCopy 'copy'
-				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.copyRoutine, ty: ir.copyTy(f, x: f.instrs[k]))
+				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.copyRoutine, ty: ir.copyTy(f, x: f.instrs.get(k)))
 			end 'copy'
 		end 'instrs'
 		self.countReads(f)
@@ -212,20 +212,20 @@ export type Selector
 	function countReads(mutates self, f ir.IrFunction)
 		ir.resetCounts(readCount, n: f.regs.count())
 		for b in 0 upto f.blocks.count() 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				reads.clear()
 				ir.instrReads(f, x: f.instrs[k], out: reads)
 				self.countRead()
 			end 'instrs'
 			reads.clear()
-			ir.termReads(f, t: f.blocks[b].term, out: reads)
+			ir.termReads(f, t: f.blocks.get(b).term, out: reads)
 			self.countRead()
 		end 'blocks'
 	end 'countReads'
 
 	function countRead(mutates self)
 		for i in 0 upto reads.count() 'each'
-			let r = regIndex(reads[i])
+			let r = regIndex(reads.get(i))
 			readCount[r] = nextCount(readCount[r])
 		end 'each'
 	end 'countRead'
@@ -527,7 +527,7 @@ export type Selector
 	function pairStrings(mutates self, f ir.IrFunction)
 		second.clear()
 		for r in 0 upto f.regs.count() 'regs'
-			if f.regs[r] == ir.IrKind.kindString 'string'
+			if f.regs.get(r) == ir.IrKind.kindString 'string'
 				second.push(mir.newVReg(RegClass.gpr))
 			end 'string' else 'other'
 				second.push(noMReg)
@@ -1680,22 +1680,22 @@ function selectFunction(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 	sel.jumpTo(0)
 	for i in 0 upto f.blocks.count() 'blocks'
 		sel.mir.writeBlock(try i as MBlockID otherwise panic("backend: more blocks than a branch names"))
-		for k in 0 upto f.blocks[i].paramCount 'params'
+		for k in 0 upto f.blocks.get(i).paramCount 'params'
 			sel.addParamOf(f.blockParam(i, i: k))
 		end 'params'
 		sel.zeroPlacedSlots(f, b: i)
 		sel.irBlock = i
-		for k in f.blocks[i].first upto f.blocks[i].endAt 'instrs'
+		for k in f.blocks.get(i).first upto f.blocks.get(i).endAt 'instrs'
 			sel.irAt = k
 			sel.mir.pos = ir.spanAt(f, k: k)
 			sel.makeDueWords(i, at: k)
 			selectInstruction(sel, fn: f, ins: f.instrs[k])
 		end 'instrs'
-		sel.irAt = f.blocks[i].endAt
+		sel.irAt = f.blocks.get(i).endAt
 		sel.mir.pos = ir.noSpan
-		sel.makeDueWords(i, at: f.blocks[i].endAt)
-		selectTerminator(sel, fn: f, ins: f.blocks[i].term)
-		if f.blocks[i].term.kind == ir.TermKind.termTrap then sel.mir.blocks[i].likelihood = Likelihood.cold
+		sel.makeDueWords(i, at: f.blocks.get(i).endAt)
+		selectTerminator(sel, fn: f, ins: f.blocks.get(i).term)
+		if f.blocks.get(i).term.kind == ir.TermKind.termTrap then sel.mir.blocks[i].likelihood = Likelihood.cold
 	end 'blocks'
 	sel.mir.endBlock()
 	var mir = exchange(sel.mir, value: MirFunction.new("", canThrow: false, arch: sel.arch))
@@ -1729,7 +1729,7 @@ end 'selectFunction'
 function siteCallees(p ast.Project, ms ast.ModuleState, sites ir.InlineSiteList) returns ast.StringList
 	var names = ast.StringList.create(0)
 	for s in 0 upto sites.count() 'sites'
-		names.push(ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: sites[s].callee))
+		names.push(ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: sites.get(s).callee))
 	end 'sites'
 	return names
 end 'siteCallees'
@@ -1872,7 +1872,7 @@ function reportRefusals(p ast.Project, ms ast.ModuleState, f ir.IrFunction, refu
 	let offset = p.modules[ast.modIndex(module)].tree.startOf(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).nodeID)
 	let place = "'{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).name}'"
 	for i in 0 upto refusals.count() 'refusals'
-		let message = pressureRefusalMessage(refusals[i], place: place, target: ast.archName(p.target.arch))
+		let message = pressureRefusalMessage(refusals.get(i), place: place, target: ast.archName(p.target.arch))
 		if not reported(errs, message: message, module: module, offset: offset) 'new'
 			diag.pushSiteError(errs, code: diag.errRegisterPressure, message: message, module: module, offset: offset)
 		end 'new'
@@ -1883,7 +1883,7 @@ end 'reportRefusals'
 // same loop.
 function reported(errs diag.ErrorList, message String, module diag.ModuleID, offset diag.U32) returns bool
 	for i in 0 upto errs.count() 'errors'
-		if errs[i].code == diag.errRegisterPressure and errs[i].site.module == module and errs[i].site.offset == offset and errs[i].message == message 'same'
+		if errs.get(i).code == diag.errRegisterPressure and errs.get(i).site.module == module and errs.get(i).site.offset == offset and errs.get(i).message == message 'same'
 			return true
 		end 'same'
 	end 'errors'
@@ -1930,7 +1930,7 @@ end 'isBehaviourBody'
 // ownsCaptures is whether a closure of the body owns a value it captured, which its drop routine then drops.
 function ownsCaptures(body ir.IrFunction) returns bool
 	for i in 0 upto body.captureOwned.count() 'captures'
-		if body.captureOwned[i] then return true
+		if body.captureOwned.get(i) then return true
 	end 'captures'
 	return false
 end 'ownsCaptures'
@@ -1943,22 +1943,22 @@ function selectFunctionTree(mutates sel Selector, p ast.Project, mutates ms ast.
 	selectOrRefuse(sel, p: p, ms: ms, fns: fns, at: at, f: f, path: path, source: source, forms: forms, symbol: symbol, instance: instance, closure: closure, errs: errs)
 	let due = exchange(sel.due, value: ir.WitnessTableList.create(0))
 	for i in 0 upto due.count() 'tables'
-		emitTable(sel.u, p: p, ms: ms, t: due[i], typeSymbol: typeNameSymbol(p, ms: ms, t: due[i].concrete))
+		emitTable(sel.u, p: p, ms: ms, t: due.get(i), typeSymbol: typeNameSymbol(p, ms: ms, t: due.get(i).concrete))
 	end 'tables'
 	let thunks = exchange(sel.dueThunks, value: ast.FuncIDList.create(0))
 	for i in 0 upto thunks.count() 'thunks'
-		let started = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: thunks[i])
-		emitAsyncThunk(sel.u, p: p, ms: ms, symbol: asyncThunkSymbol(started), callee: thunks[i], calleeSymbol: started)
+		let started = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: thunks.get(i))
+		emitAsyncThunk(sel.u, p: p, ms: ms, symbol: asyncThunkSymbol(started), callee: thunks.get(i), calleeSymbol: started)
 	end 'thunks'
 	for i in 0 upto f.bodies.count() 'bodies'
 		let body = bodySymbol(symbol, index: i)
 		path.push(i)
-		selectFunctionTree(sel, p: p, ms: ms, fns: fns, at: at, f: f.bodies[i], path: path, source: source, forms: forms, symbol: body, instance: instance, closure: not isBehaviourBody(f.bodies[i]), errs: errs)
+		selectFunctionTree(sel, p: p, ms: ms, fns: fns, at: at, f: f.bodies.get(i), path: path, source: source, forms: forms, symbol: body, instance: instance, closure: not isBehaviourBody(f.bodies.get(i)), errs: errs)
 		try path.pop() otherwise panic("backend: the path of a body ran out")
-		if isBehaviourBody(f.bodies[i]) 'behaviour'
-			emitBehaviourThunk(sel.u, p: p, ms: ms, symbol: thunkSymbol(body), body: f.bodies[i], bodySymbol: body, instance: instance, posted: isPostedBody(f, index: i))
-		end 'behaviour' else if ownsCaptures(f.bodies[i]) 'owns'
-			emitCaptureDrop(sel.u, p: p, ms: ms, symbol: captureDropSymbol(body), body: f.bodies[i], instance: instance)
+		if isBehaviourBody(f.bodies.get(i)) 'behaviour'
+			emitBehaviourThunk(sel.u, p: p, ms: ms, symbol: thunkSymbol(body), body: f.bodies.get(i), bodySymbol: body, instance: instance, posted: isPostedBody(f, index: i))
+		end 'behaviour' else if ownsCaptures(f.bodies.get(i)) 'owns'
+			emitCaptureDrop(sel.u, p: p, ms: ms, symbol: captureDropSymbol(body), body: f.bodies.get(i), instance: instance)
 		end 'owns'
 	end 'bodies'
 end 'selectFunctionTree'
@@ -1981,11 +1981,11 @@ export function emitModule(p ast.Project, mutates ms ast.ModuleState, fns ir.IrF
 	var path = project.CountList.create(0)
 	var source = Source.new()
 	for i in 0 upto fns.count() 'each'
-		let symbol = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: fns[i].decl)
-		let instance = ast.isLinkedOnce(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fns[i].decl))
-		sel.u.preemptible = ast.preemptibleFunction(p, ms: ms, fid: fns[i].decl)
+		let symbol = ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: fns.get(i).decl)
+		let instance = ast.isLinkedOnce(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fns.get(i).decl))
+		sel.u.preemptible = ast.preemptibleFunction(p, ms: ms, fid: fns.get(i).decl)
 		source.forget()
-		selectFunctionTree(sel, p: p, ms: ms, fns: fns, at: i, f: fns[i], path: path, source: source, forms: forms, symbol: symbol, instance: instance, closure: false, errs: errs)
+		selectFunctionTree(sel, p: p, ms: ms, fns: fns, at: i, f: fns.get(i), path: path, source: source, forms: forms, symbol: symbol, instance: instance, closure: false, errs: errs)
 	end 'each'
 	sel.u.asm.endLabels()
 	sel.allocator.spiller.clock.lap(EmitPhase.selection)

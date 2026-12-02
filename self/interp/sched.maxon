@@ -274,7 +274,7 @@ function withNested(mutates job J, p ast.Project, f ir.IrFunction, path project.
 		job.run(p, f: f)
 		return
 	end 'found'
-	withNested(job, p: p, f: f.bodies[path[depth]], path: path, depth: depth + 1)
+	withNested(job, p: p, f: f.bodies[path.get(depth)], path: path, depth: depth + 1)
 end 'withNested'
 
 // Interp is a run: the Vm, with the machine that runs its operations.
@@ -328,7 +328,7 @@ function restoreThread(mutates vm Vm, t Count)
 	vm.ticked = vm.threads[t].ticked
 	vm.top = 0
 	if vm.frames.count() > 0 'frames'
-		vm.top = vm.frames[vm.frames.count() - 1]
+		vm.top = vm.frames.get(vm.frames.count() - 1)
 		loadTop(vm)
 	end 'frames'
 end 'restoreThread'
@@ -458,7 +458,7 @@ function runScheduler(mutates job Interp, p ast.Project, modules backend.Functio
 		let choice = job.m.vm.rng.intN(total)
 		var t = 0 as Count
 		if choice < threadIds.count() 'thread'
-			t = threadIds[choice]
+			t = threadIds.get(choice)
 		end 'thread' else 'behaviour'
 			t = beginBehaviour(job.m.vm, b: startable[choice - threadIds.count()])
 		end 'behaviour'
@@ -471,7 +471,7 @@ let mainThread = 1 as Count
 
 // mainEnded is whether main has returned and its thread finished, after which the process ends.
 function mainEnded(vm Vm) returns bool
-	return vm.threads.count() > mainThread and vm.threads[mainThread].done
+	return vm.threads.count() > mainThread and vm.threads.get(mainThread).done
 end 'mainEnded'
 
 // endedServiceMessage is whether behaviour b is a posted message to a service that has ended, which its start only drops, as
@@ -487,7 +487,7 @@ end 'endedServiceMessage'
 function waitsOn(vm Vm) returns bool
 	if vm.pending.count() > 0 or mutedBehaviours(vm).count() > 0 then return true
 	for t in 1 upto vm.threads.count() 'threads'
-		if not vm.threads[t].done then return true
+		if not vm.threads.get(t).done then return true
 	end 'threads'
 	return false
 end 'waitsOn'

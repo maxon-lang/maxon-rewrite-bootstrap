@@ -232,7 +232,7 @@ export type Asm
 	// them.
 	export function endLabels(mutates self)
 		for i in 0 upto labels.count() 'each'
-			if labels[i].last != 0 then panic("backend: a branch goes to a label that was never bound")
+			if labels.get(i).last != 0 then panic("backend: a branch goes to a label that was never bound")
 		end 'each'
 		if farBranches.count() != 0 'far'
 			panic("backend: a conditional branch past the reach of its field that was not written again")
@@ -364,7 +364,7 @@ export type DataSection
 	// symbol, put there once however often it is asked for.
 	export function stackDepthOffset(mutates self, symbol String) returns Count
 		for i in 0 upto depths.count() 'known'
-			if depths[i].symbol == symbol then return depths[i].pos
+			if depths.get(i).symbol == symbol then return depths.get(i).pos
 		end 'known'
 		let at = self.startPiece(true)
 		for _ in 0 upto wordBytes 'room'
@@ -393,7 +393,7 @@ export type DataSection
 	// vectorAlignment boundary, put there once however often it is asked for.
 	export function vectorOffset(mutates self, low Count, high Count) returns Count
 		for i in 0 upto vectorAts.count() 'known'
-			if vectorLows[i] == low and vectorHighs[i] == high then return vectorAts[i]
+			if vectorLows[i] == low and vectorHighs[i] == high then return vectorAts.get(i)
 		end 'known'
 		while bytes.count() mod vectorAlignment != 0 'pad'
 			bytes.push(0)
@@ -544,7 +544,7 @@ export type CodeUnit
 		siteBase = siteCallees.count()
 		for s in 0 upto sites.count() 'sites'
 			siteCallees.push(callees[s].clone())
-			siteCalls.push(self.unitSpan(sites[s].call))
+			siteCalls.push(self.unitSpan(sites.get(s).call))
 		end 'sites'
 	end 'addSites'
 
@@ -637,7 +637,7 @@ export type CodeUnit
 		asm.dataFixups.truncate(s.dataFixups)
 		asm.importFixups.truncate(s.importFixups)
 		asm.endLabels()
-		while lineOffsets.count() > 0 and lineOffsets[lineOffsets.count() - 1] >= s.code 'rows'
+		while lineOffsets.count() > 0 and lineOffsets.get(lineOffsets.count() - 1) >= s.code 'rows'
 			_ = lineOffsets.pop()
 			try lineSpans.pop() otherwise panic("backend: no row")
 		end 'rows'

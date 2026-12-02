@@ -12,8 +12,8 @@ end 'RawCases'
 function enumRawCases(ed ast.EnumDecl) returns RawCases
 	var cases = RawCases.create()
 	for i in 0 upto ed.cases.count() 'each'
-		cases.nodes.push(ed.cases[i].id)
-		cases.raws.push(ed.cases[i].raw)
+		cases.nodes.push(ed.cases.get(i).id)
+		cases.raws.push(ed.cases.get(i).raw)
 	end 'each'
 	return cases
 end 'enumRawCases'
@@ -21,8 +21,8 @@ end 'enumRawCases'
 function unionRawCases(ud ast.UnionDecl) returns RawCases
 	var cases = RawCases.create()
 	for i in 0 upto ud.cases.count() 'each'
-		cases.nodes.push(ud.cases[i].id)
-		cases.raws.push(ud.cases[i].raw)
+		cases.nodes.push(ud.cases.get(i).id)
+		cases.raws.push(ud.cases.get(i).raw)
 	end 'each'
 	return cases
 end 'unionRawCases'
@@ -40,9 +40,9 @@ function checkTypeRawValues(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		var noun = ""
 		var t = ast.noType
 		if ast.typeEntry(ms.types, reads: p.types, t: tid).cases[i].rawExpr == 0 as ast.NodeID 'literal'
-			noun = rawKindOf(p, ms: ms, raw: cases.raws[i]).noun()
+			noun = rawKindOf(p, ms: ms, raw: cases.raws.get(i)).noun()
 		end 'literal' else 'value'
-			t = checkRawValue(c, p: p, ms: ms, tid: tid, index: i, node: cases.nodes[i], raw: cases.raws[i], errs: errs)
+			t = checkRawValue(c, p: p, ms: ms, tid: tid, index: i, node: cases.nodes[i], raw: cases.raws.get(i), errs: errs)
 			if t == ast.noType then continue 'each'
 			noun = nameOfType(p, ms: ms, t: t)
 		end 'value'

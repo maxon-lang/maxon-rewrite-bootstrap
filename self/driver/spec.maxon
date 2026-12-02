@@ -355,7 +355,7 @@ function facilitiesNamed(source String) returns ast.StringList
 	let names = ast.facilityTypes()
 	var named = ast.StringList.create(0)
 	for i in 0 upto names.count() 'names'
-		if holdsWord(source, word: names[i]) then named.push(names[i].clone())
+		if holdsWord(source, word: names.get(i)) then named.push(names.get(i).clone())
 	end 'names'
 	return named
 end 'facilitiesNamed'
@@ -495,7 +495,7 @@ let debugInfoDirective = "DebugInfo"
 // buildsDebugInfo is whether the test carries the debugInfoDirective.
 function buildsDebugInfo(test SpecTest) returns bool
 	for i in 0 upto test.directives.count() 'directives'
-		if directiveKey(test.directives[i]) == debugInfoDirective then return true
+		if directiveKey(test.directives.get(i)) == debugInfoDirective then return true
 	end 'directives'
 	return false
 end 'buildsDebugInfo'
@@ -706,16 +706,16 @@ end 'fenceSkip'
 function targetSkip(test SpecTest, target ast.Target) returns Option with String
 	let name = target.name()
 	for i in 0 upto test.facilities.count() 'facilities'
-		let why = ast.missingFacility(test.facilities[i].clone(), system: target.system)
+		let why = ast.missingFacility(test.facilities.get(i).clone(), system: target.system)
 		if not why.isEmpty() then return Option.some("unsupported on {name}: {why}")
 	end 'facilities'
 	for i in 0 upto test.directives.count() 'directives'
-		if directiveKey(test.directives[i]) == targetsDirective and listsTarget(directiveValue(test.directives[i]), target: name) 'excluded'
+		if directiveKey(test.directives.get(i)) == targetsDirective and listsTarget(directiveValue(test.directives.get(i)), target: name) 'excluded'
 			return Option.some("unsupported on {name}")
 		end 'excluded'
 	end 'directives'
 	for i in 0 upto test.fences.count() 'fences'
-		let fenced = fenceTarget(test.fences[i].name)
+		let fenced = fenceTarget(test.fences.get(i).name)
 		if fenced != "" and fenced != name then return Option.some("a result block for the target {fenced}")
 	end 'fences'
 	return Option.none
@@ -727,7 +727,7 @@ function runTargets(test SpecTest) returns ast.TargetList
 	let known = ast.knownTargets()
 	var runs = ast.TargetList.create(0)
 	for i in 0 upto known.count() 'known'
-		if not targetSkip(test, target: known[i]).isSome() then runs.push(known[i].clone())
+		if not targetSkip(test, target: known.get(i)).isSome() then runs.push(known.get(i).clone())
 	end 'known'
 	if runs.count() == 0 then runs.push(known[0].clone())
 	return runs
@@ -737,15 +737,15 @@ end 'runTargets'
 // skip, a directive or a block that needs more than this compiler has yet (or an environment the runner cannot set, unless
 // setsEnvironment, or a real external host, unless includesNetwork), or a source that stages maxon's own library.
 function skipReasonFor(test SpecTest, text String, target ast.Target, setsEnvironment bool, includesNetwork bool) returns Option with String
-	if test.skips.count() > 0 then return Option.some(test.skips[0].clone())
+	if test.skips.count() > 0 then return Option.some(test.skips.get(0).clone())
 	let onTarget = targetSkip(test, target: target)
 	if onTarget.isSome() then return onTarget
 	for i in 0 upto test.directives.count() 'directives'
-		let reason = directiveSkip(test.directives[i], setsEnvironment: setsEnvironment, includesNetwork: includesNetwork)
+		let reason = directiveSkip(test.directives.get(i), setsEnvironment: setsEnvironment, includesNetwork: includesNetwork)
 		if reason.isSome() then return reason
 	end 'directives'
 	for i in 0 upto test.fences.count() 'fences'
-		let reason = fenceSkip(test.fences[i])
+		let reason = fenceSkip(test.fences.get(i))
 		if reason.isSome() then return reason
 	end 'fences'
 	if test.hasSource and sourceHasOverlay(text.sliceBytes(test.sourceStart, endPos: test.sourceFinish)) 'overlay'
@@ -776,8 +776,8 @@ function resultFence(test SpecTest, base String, target ast.Target) returns Opti
 	var best = 0 as Count
 	var found = false
 	for i in 0 upto test.fences.count() 'fences'
-		if fenceBase(test.fences[i].name) == base 'named'
-			if fenceTarget(test.fences[i].name) == target.name() then return Option.some(test.fences[i].clone())
+		if fenceBase(test.fences.get(i).name) == base 'named'
+			if fenceTarget(test.fences.get(i).name) == target.name() then return Option.some(test.fences.get(i).clone())
 			if not found 'first'
 				best = i
 				found = true
@@ -863,7 +863,7 @@ end 'sectionFiles'
 function sectionFilesIn(root String, sections SourceSections) returns project.SourceFiles
 	var files = project.SourceFiles.create(0)
 	for i in 0 upto sections.count() 'files'
-		files.push(project.SourceFile.make(project.joinPath(root, name: nativePath(sections[i].name)), text: "{sections[i].text}\n"))
+		files.push(project.SourceFile.make(project.joinPath(root, name: nativePath(sections.get(i).name)), text: "{sections.get(i).text}\n"))
 	end 'files'
 	return files
 end 'sectionFilesIn'
@@ -884,9 +884,9 @@ function diagnosticText(e diag.CompileError, sections SourceSections) returns St
 	if not hasPrefix(e.file, prefix: prefix) then return e.format()
 	let relative = portablePath(e.file.sliceBytes(prefix.byteLength(), endPos: e.file.byteLength()))
 	for i in 0 upto sections.count() 'sections'
-		if sections[i].name == relative 'found'
+		if sections.get(i).name == relative 'found'
 			let directory = relative.sliceBytes(0, endPos: directoryEnd(relative))
-			return "error {e.code}: {directory}{fragmentToken}:{offsetBy(e.line, by: sections[i].lineOffset)}:{e.col}: {withoutProject(e.message)}"
+			return "error {e.code}: {directory}{fragmentToken}:{offsetBy(e.line, by: sections.get(i).lineOffset)}:{e.col}: {withoutProject(e.message)}"
 		end 'found'
 	end 'sections'
 	return e.format()
@@ -971,7 +971,7 @@ function diagnosticPlaces(text String) returns String
 	let lines = splitLines(text)
 	var out = ast.StringList.create(0)
 	for i in 0 upto lines.count() 'lines'
-		let line = lines[i].clone()
+		let line = lines.get(i).clone()
 		let codeEnd = offsetBy(errorLinePrefix.byteLength(), by: diagnosticCodeWidth)
 		if not hasPrefix(line, prefix: errorLinePrefix) or line.byteLength() < codeEnd then continue 'lines'
 		let head = line.sliceBytes(0, endPos: codeEnd)
@@ -1044,7 +1044,7 @@ function firstDifference(expected String, actual String) returns String
 		end 'differs'
 	end 'lines'
 	if wanted.count() > got.count() 'missing'
-		return "expected more: `{oneLine(wanted[got.count()], limit: shownLineLimit)}` is missing"
+		return "expected more: `{oneLine(wanted.get(got.count()), limit: shownLineLimit)}` is missing"
 	end 'missing'
 	return "unexpected extra: `{oneLine(got[wanted.count()], limit: shownLineLimit)}`"
 end 'firstDifference'
@@ -1439,9 +1439,9 @@ function printSummary(tally SpecRun)
 	var restReasons = 0 as Count
 	for i in 0 upto order.count() 'reasons'
 		if i < listedSkipReasons or tally.options.verbose 'listed'
-			print("{tally.counts[order[i]]}  {tally.reasons[order[i]]}\n")
+			print("{tally.counts[order.get(i)]}  {tally.reasons[order.get(i)]}\n")
 		end 'listed' else 'rest'
-			rest = offsetBy(rest, by: tally.counts[order[i]])
+			rest = offsetBy(rest, by: tally.counts[order.get(i)])
 			restReasons = restReasons + 1
 		end 'rest'
 	end 'reasons'
@@ -1461,8 +1461,8 @@ function isSpecPath(path String) returns bool
 		let listed = try Directory.list(try FilePath.from(path) otherwise return false) otherwise return false
 		var holdsSpec = false
 		for i in 0 upto listed.count() 'entries'
-			if endsWith(listed[i].toString(), suffix: sourceExtension) then return false
-			if endsWith(listed[i].toString(), suffix: specExtension) then holdsSpec = true
+			if endsWith(listed.get(i).toString(), suffix: sourceExtension) then return false
+			if endsWith(listed.get(i).toString(), suffix: specExtension) then holdsSpec = true
 		end 'entries'
 		return holdsSpec
 	end 'directory'
@@ -1483,7 +1483,7 @@ function specFiles(path String) returns ast.StringList
 	end 'file'
 	let listed = try Directory.list(try FilePath.from(path) otherwise panic("test: {path} is not a path")) otherwise panic("test: cannot read {path}")
 	for i in 0 upto listed.count() 'entries'
-		let name = project.lastComponent(listed[i].toString()).clone()
+		let name = project.lastComponent(listed.get(i).toString()).clone()
 		if endsWith(name, suffix: specExtension) then files.push(project.joinPath(path, name: name))
 	end 'entries'
 	files.sort()
@@ -1622,11 +1622,11 @@ function addSpecJobs(path String, file Count, tally SpecRun, kept ReplayedResult
 	let stem = fileStem(path)
 	let tests = parseSpec(text)
 	for i in 0 upto tests.count() 'tests'
-		if not chosenByFilters(filters, stem: stem, test: tests[i].name) then continue 'tests'
-		let key = "{display}: {tests[i].name}"
-		let listed = tally.leavesOutByList(key) or tally.leavesOutNoError(tests[i])
+		if not chosenByFilters(filters, stem: stem, test: tests.get(i).name) then continue 'tests'
+		let key = "{display}: {tests.get(i).name}"
+		let listed = tally.leavesOutByList(key) or tally.leavesOutNoError(tests.get(i))
 		let replayed = replayedResult(kept, at: jobs.count(), key: key, reruns: tally.rerunsUnlessPassed(key))
-		jobs.push(Job.spec(SpecJob.make(file, key: key, test: tests[i].clone(), listed: listed, byHand: tally.leavesOut(tests[i]), replayed: replayed)))
+		jobs.push(Job.spec(SpecJob.make(file, key: key, test: tests.get(i).clone(), listed: listed, byHand: tally.leavesOut(tests.get(i)), replayed: replayed)))
 	end 'tests'
 	files.push(SpecFile.make(text, stem: fileStem(path)))
 end 'addSpecJobs'
@@ -1850,8 +1850,8 @@ function expectedCodes(test SpecTest, text String) returns ast.StringList
 	let lines = splitLines(trimSpace(expected.unwrap()))
 	let codeEnd = offsetBy(errorLinePrefix.byteLength(), by: diagnosticCodeWidth)
 	for i in 0 upto lines.count() 'lines'
-		if hasPrefix(lines[i], prefix: errorLinePrefix) and lines[i].byteLength() >= codeEnd 'listed'
-			codes.push(lines[i].sliceBytes(errorLinePrefix.byteLength(), endPos: codeEnd).clone())
+		if hasPrefix(lines.get(i), prefix: errorLinePrefix) and lines.get(i).byteLength() >= codeEnd 'listed'
+			codes.push(lines.get(i).sliceBytes(errorLinePrefix.byteLength(), endPos: codeEnd).clone())
 		end 'listed'
 	end 'lines'
 	return codes
@@ -1862,7 +1862,7 @@ end 'expectedCodes'
 function expectedFirstCode(test SpecTest, text String) returns Option with String
 	let codes = expectedCodes(test, text: text)
 	if codes.count() == 0 then return Option.none
-	return Option.some(codes[0].clone())
+	return Option.some(codes.get(0).clone())
 end 'expectedFirstCode'
 
 // checkSpecTest is whether a compile that gave errs is what the result blocks of the test say, or nothing when the compile
@@ -1873,7 +1873,7 @@ function checkSpecTest(test SpecTest, text String, stem String, errs diag.ErrorL
 		return Option.some(checkSpecError(test, expected: expected.unwrap(), stem: stem, errs: errs, sections: sections))
 	end 'expectsError'
 	if errs.count() > 0 'failed'
-		return Option.some(TestResult.failed("unexpected compile error: {oneLine(errs[0].code, limit: detailLimit)} {oneLine(errs[0].message, limit: detailLimit)}"))
+		return Option.some(TestResult.failed("unexpected compile error: {oneLine(errs.get(0).code, limit: detailLimit)} {oneLine(errs.get(0).message, limit: detailLimit)}"))
 	end 'failed'
 	return Option.none
 end 'checkSpecTest'
@@ -1886,7 +1886,7 @@ function checkSpecError(test SpecTest, expected String, stem String, errs diag.E
 	end 'compiled'
 	var lines = ast.StringList.create(0)
 	for i in 0 upto errs.count() 'errors'
-		lines.push(diagnosticText(errs[i], sections: sections))
+		lines.push(diagnosticText(errs.get(i), sections: sections))
 	end 'errors'
 	var actual = trimSpace(joinLines(lines)).clone()
 	var wanted = trimSpace(replaceText(expected, needle: "specs/{stem}/{test.name}.maxon", replacement: fragmentToken)).clone()
@@ -1907,7 +1907,7 @@ function placesAgree(wanted String, actual String) returns bool
 	let got = splitLines(actual)
 	if want.count() != got.count() then return false
 	for i in 0 upto want.count() 'each'
-		if want[i] != got[i] and not hasPrefix(got[i], prefix: "{want[i]}{placeEnd}") then return false
+		if want.get(i) != got.get(i) and not hasPrefix(got.get(i), prefix: "{want.get(i)}{placeEnd}") then return false
 	end 'each'
 	return true
 end 'placesAgree'

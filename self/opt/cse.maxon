@@ -156,9 +156,9 @@ export type Cse
 			constantValue.push(0)
 		end 'regs'
 		for k in 0 upto f.instrs.count() 'instrs'
-			if f.instrs[k].op == ir.Opcode.opConst 'const'
-				constant[regIndex(f.instrs[k].dst)] = true
-				constantValue[regIndex(f.instrs[k].dst)] = ir.constValue(f.instrs[k])
+			if f.instrs.get(k).op == ir.Opcode.opConst 'const'
+				constant[regIndex(f.instrs.get(k).dst)] = true
+				constantValue[regIndex(f.instrs.get(k).dst)] = ir.constValue(f.instrs.get(k))
 			end 'const'
 		end 'instrs'
 	end 'findConstants'
@@ -248,7 +248,7 @@ export type Cse
 		ir.resetCounts(outsideExit, n: segs)
 		versions = noVersion
 		for i in 0 upto analysis.flow.order.count() 'order'
-			let s = analysis.flow.order[i]
+			let s = analysis.flow.order.get(i)
 			let head = facts.headerOf[s]
 			let looped = head != ir.noLoop
 			var v = agreedVersion(s, exits: exit, loopWrites: looped and facts.clobbers[loopIndex(head)], analysis: analysis, facts: facts)
@@ -302,7 +302,7 @@ export type Cse
 		self.enter(f, s: 0, analysis: analysis, facts: facts)
 		while stack.count() > 0 'pending'
 			let top = stack.count() - 1
-			let s = stack[top]
+			let s = stack.get(top)
 			let at = cursor[top]
 			if at < analysis.domStart[plusOne(s)] 'child'
 				cursor[top] = plusOne(at)

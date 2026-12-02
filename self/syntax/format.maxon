@@ -113,7 +113,7 @@ type Formatter
 		if formatted.count() == 0 then return
 		var interpolations = Spans.create(0)
 		for i in 0 upto parts.count() 'each'
-			match parts[i] 'part'
+			match parts.get(i) 'part'
 				text(run, begin, raw) then break
 				expr(begin, until, _, _) then interpolations.push(Span.make(begin, until: until))
 			end 'part'
@@ -121,9 +121,9 @@ type Formatter
 		var literal = ByteArray.create(0)
 		var at = t.start as Count
 		for i in 0 upto interpolations.count() 'splice'
-			appendRange(literal, text: source, begin: at, until: interpolations[i].begin)
+			appendRange(literal, text: source, begin: at, until: interpolations.get(i).begin)
 			literal.append(formatted[i].toByteArray())
-			at = interpolations[i].until
+			at = interpolations.get(i).until
 		end 'splice'
 		appendRange(literal, text: source, begin: at, until: t.endOffset())
 		while out.count() > tokenStart 'cut'
@@ -233,12 +233,12 @@ function verifyFormat(file String, input String, toks Tokens, out String)
 			if p.errors.count() > 0 then errs.push(p.errors.pop())
 		end 'check'
 	end 'parse'
-	if errs.count() > 0 then panic("the formatted {file} does not parse: {errs[0].format()}")
+	if errs.count() > 0 then panic("the formatted {file} does not parse: {errs.get(0).format()}")
 	if again.count() != toks.count() 'count'
 		panic("formatting {file} changed its {toks.count()} tokens into {again.count()}")
 	end 'count'
 	for i in 0 upto toks.count() 'each'
-		let same = toks[i].kind == again[i].kind and (sameTokenText(input, t: toks[i], other: out, u: again[i]) or (toks[i].kind == TokenKind.string and tokenHolds(input, t: toks[i], c: byteLBrace)))
+		let same = toks.get(i).kind == again.get(i).kind and (sameTokenText(input, t: toks.get(i), other: out, u: again.get(i)) or (toks.get(i).kind == TokenKind.string and tokenHolds(input, t: toks.get(i), c: byteLBrace)))
 		if not same then panic("formatting {file} changed token {i}")
 	end 'each'
 end 'verifyFormat'
@@ -404,8 +404,8 @@ export function formatMarkdown(file String, text String) returns String
 	var out = ByteArray.create(0)
 	var at = 0 as Count
 	for i in 0 upto blocks.count() 'blocks'
-		let begin = blocks[i].span.begin
-		let until = blocks[i].span.until
+		let begin = blocks.get(i).span.begin
+		let until = blocks.get(i).span.until
 		appendRange(out, text: text, begin: at, until: begin)
 		out.append(formattedBlock(file, block: text.sliceBytes(begin, endPos: until)).toByteArray())
 		at = until

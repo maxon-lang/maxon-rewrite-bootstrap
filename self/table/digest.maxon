@@ -148,7 +148,7 @@ export type Hasher
 		self.addCount(bytes.count())
 		var i = 0 as Count
 		while i < bytes.count() and shift != 0 'align'
-			self.addByte(bytes[i])
+			self.addByte(bytes.get(i))
 			i = i + 1
 		end 'align'
 		while i < bytes.count() and (bytes.count() - i) >= bytesPerWord 'words'
@@ -158,7 +158,7 @@ export type Hasher
 			i = i + bytesPerWord
 		end 'words'
 		while i < bytes.count() 'rest'
-			self.addByte(bytes[i])
+			self.addByte(bytes.get(i))
 			i = i + 1
 		end 'rest'
 	end 'addBytes'

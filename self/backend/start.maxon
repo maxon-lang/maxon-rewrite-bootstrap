@@ -178,7 +178,7 @@ end 'emitCopyBytes'
 function emitMainGreen(mutates u CodeUnit, a ast.TargetArch, calls EntryCalls)
 	rEnterStub(u, a: a)
 	for i in 0 upto calls.symbols.count() 'calls'
-		rCallSymbol(u, a: a, symbol: calls.symbols[i])
+		rCallSymbol(u, a: a, symbol: calls.symbols.get(i))
 	end 'calls'
 	if not calls.exitsWithResult then rMovImm(u, a: a, dst: rResult, imm: 0)
 	rLeaveStub(u, a: a)

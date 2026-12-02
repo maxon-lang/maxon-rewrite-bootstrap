@@ -156,8 +156,8 @@ function constantObject(mutates vm Vm, d ir.Datum) returns Count
 	end 'foundKnown'
 	var objects = project.CountList.create(0)
 	for i in 0 upto d.boxes.count() 'make'
-		let o = match d.boxes[i].shape 'shape'
-			words gives newBox(vm, words: ir.datumWordsOf(d.words, first: d.boxes[i].first, count: d.boxes[i].count))
+		let o = match d.boxes.get(i).shape 'shape'
+			words gives newBox(vm, words: ir.datumWordsOf(d.words, first: d.boxes.get(i).first, count: d.boxes.get(i).count))
 			array gives newArray(vm)
 			bytes gives newBytes(vm, buf: ByteArray.create(0))
 		end 'shape'
@@ -166,7 +166,7 @@ function constantObject(mutates vm Vm, d ir.Datum) returns Count
 	end 'make'
 	for i in 0 upto d.boxes.count() 'fill'
 		let o = objects[i]
-		let box = d.boxes[i].clone()
+		let box = d.boxes.get(i).clone()
 		var at = 0 as Count
 		for k in 0 upto box.count 'words'
 			let word = d.words[try box.first + k otherwise panic("interp: a constant past memory")].clone()

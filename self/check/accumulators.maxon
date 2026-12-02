@@ -294,7 +294,7 @@ function scanStmt(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, mut
 	if k == ast.NodeKind.destructStmt or k == ast.NodeKind.tupleAssignStmt 'expansion'
 		let steps = ast.expansionOf(r.typing, node: s)
 		for i in 0 upto steps.count() 'steps'
-			scanStmt(r, p: p, ms: ms, s: steps[i], found: found)
+			scanStmt(r, p: p, ms: ms, s: steps.get(i), found: found)
 		end 'steps'
 		return
 	end 'expansion'
@@ -307,7 +307,7 @@ end 'scanStmt'
 // noteCandidate lists an accumulator the first time a statement changes it, with its span in the current state.
 function noteCandidate(r Ranges, local Count, mutates found CandidateList)
 	for i in 0 upto found.count() 'seen'
-		if found[i].local == local then return
+		if found.get(i).local == local then return
 	end 'seen'
 	found.push(Candidate.make(local, entry: r.states.list[r.st].spans[local].clone()))
 end 'noteCandidate'
@@ -330,11 +330,11 @@ function rangeLoopHead(mutates r Ranges, p ast.Project, ms ast.ModuleState, s as
 	rangeProbeLoop(r, p: p, ms: ms, s: s, from: from, upper: upper)
 	if r.probe.opaque then return
 	for i in 0 upto cands.count() 'each'
-		let local = cands[i].local
+		let local = cands.get(i).local
 		let statements = r.probe.accumulated[local].statements
 		if statements == 0 or statements != r.probe.accumulated[local].writes then continue 'each'
-		let lo = cands[i].entry.lo.sub(scaled(trips, b: r.probe.accumulated[local].lower))
-		let hi = cands[i].entry.hi.add(scaled(trips, b: r.probe.accumulated[local].raise))
+		let lo = cands.get(i).entry.lo.sub(scaled(trips, b: r.probe.accumulated[local].lower))
+		let hi = cands.get(i).entry.hi.add(scaled(trips, b: r.probe.accumulated[local].raise))
 		rangeBind(r, p: p, ms: ms, local: local, bound: Span.make(lo, hi: hi))
 	end 'each'
 end 'rangeLoopHead'

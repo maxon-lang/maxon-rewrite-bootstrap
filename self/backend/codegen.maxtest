@@ -505,7 +505,7 @@ function codeSize(mutates p ast.Project, consumes f ir.IrFunction) returns Count
 	var errs = diag.ErrorList.create(0)
 	let unit = emitModule(p, ms: ms, fns: ir.oneFunction(f), forms: forms, verifies: true, clock: clock, errs: errs)
 	ast.giveBack(p, ms: ms)
-	if errs.count() > 0 then panic("backend: a function of a test is refused: {errs[0].message}")
+	if errs.count() > 0 then panic("backend: a function of a test is refused: {errs.get(0).message}")
 	return unit.asm.code.count()
 end 'codeSize'
 

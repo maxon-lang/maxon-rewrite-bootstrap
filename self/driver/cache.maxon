@@ -230,8 +230,8 @@ function publicDigest(path String, text String, files ast.FileSpanList) returns 
 	var h = table.Hasher.new()
 	h.addText(path)
 	for i in 0 upto files.count() 'files'
-		h.addText(project.lastComponent(files[i].path))
-		addPublicText(h, text: text, begin: files[i].start as Count, finish: files[i].endOff as Count)
+		h.addText(project.lastComponent(files.get(i).path))
+		addPublicText(h, text: text, begin: files.get(i).start as Count, finish: files.get(i).endOff as Count)
 	end 'files'
 	return h.digest()
 end 'publicDigest'
@@ -269,7 +269,7 @@ end 'addPublicText'
 
 function inCopiedScope(copied Placed) returns bool
 	for i in 0 upto copied.count() 'scopes'
-		if copied[i] then return true
+		if copied.get(i) then return true
 	end 'scopes'
 	return false
 end 'inCopiedScope'
@@ -390,8 +390,8 @@ end 'usesTypeParameters'
 function leafDigest(p ast.Project, ms ast.ModuleState, fns ir.IrFunctionList, leaves opt.Leaves) returns table.Digest
 	var h = table.Hasher.new()
 	for i in 0 upto fns.count() 'functions'
-		if leaves.holds(fns[i].decl) or leaves.holdsSharedBody(fns[i].decl) 'leaf'
-			h.addText(ir.irText(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: fns[i]))
+		if leaves.holds(fns.get(i).decl) or leaves.holdsSharedBody(fns.get(i).decl) 'leaf'
+			h.addText(ir.irText(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: fns.get(i)))
 		end 'leaf'
 	end 'functions'
 	for f in fns 'framed'
@@ -408,7 +408,7 @@ typealias Summaries = Array with table.Digest
 function summariesOf(known Known) returns Summaries
 	var summaries = Summaries.create(0)
 	for k in 0 upto known.count() 'modules'
-		summaries.push(known[k].digests.summary.clone())
+		summaries.push(known.get(k).digests.summary.clone())
 	end 'modules'
 	return summaries
 end 'summariesOf'
@@ -613,7 +613,7 @@ function planModules(c Compile, p ast.Project, order check.ModuleOrder, known Kn
 		settled.push(false)
 	end 'none'
 	for i in 0 upto order.count() 'probe'
-		let m = ast.modIndex(order[i])
+		let m = ast.modIndex(order.get(i))
 		let slot = c.slotOf(m)
 		if reached[m] and namedSettled(c, p: p, m: m, settled: settled, plans: plans) 'named'
 			let key = keyOf(c, p: p, m: m, own: known[slot].digests, summaries: summaries, shown: shown)
@@ -836,8 +836,8 @@ end 'isCacheFile'
 function staleFiles(files CacheFiles, now Count, limit Count) returns ast.StringList
 	var stale = ast.StringList.create(0)
 	for i in 0 upto files.count() 'files'
-		let written = files[i].written
-		if isCacheFile(files[i].path) and now > written and now - written > limit then stale.push(files[i].path.clone())
+		let written = files.get(i).written
+		if isCacheFile(files.get(i).path) and now > written and now - written > limit then stale.push(files.get(i).path.clone())
 	end 'files'
 	return stale
 end 'staleFiles'
@@ -848,7 +848,7 @@ function cacheFiles(dir String) returns CacheFiles
 	let at = try FilePath.from(dir) otherwise return files
 	let listed = try Directory.list(at) otherwise return files
 	for i in 0 upto listed.count() 'each'
-		let path = listed[i].toString()
+		let path = listed.get(i).toString()
 		if isCacheFile(path) 'cache'
 			match fileTime(path) 'time'
 				some(t) then files.push(CacheFile.make(path, written: t))
@@ -864,7 +864,7 @@ end 'cacheFiles'
 function deleteAll(paths ast.StringList) returns Count
 	var deleted = 0 as Count
 	for i in 0 upto paths.count() 'each'
-		let at = try FilePath.from(paths[i]) otherwise continue 'each'
+		let at = try FilePath.from(paths.get(i)) otherwise continue 'each'
 		try 'delete'
 			File.delete(at)
 			deleted = try deleted + 1 otherwise panic("driver: more files deleted than memory")
@@ -910,14 +910,14 @@ function cacheCommand(rest StringArray) returns ExitCode
 	if rest.count() == 1 'report'
 		var bytes = 0 as Count
 		for i in 0 upto files.count() 'files'
-			let at = try FilePath.from(files[i].path) otherwise continue 'files'
+			let at = try FilePath.from(files.get(i).path) otherwise continue 'files'
 			let info = try File.info(at) otherwise continue 'files'
 			bytes = try bytes + (info.size as Count) otherwise panic("cache: more bytes than memory")
 		end 'files'
 		print("{dir}: {files.count()} files, {bytes} bytes\n")
 		return 0
 	end 'report'
-	if rest.count() == 2 and rest[1] == cacheTrimVerb 'trim'
+	if rest.count() == 2 and rest.get(1) == cacheTrimVerb 'trim'
 		var now = 0 as Count
 		match fileSystemNow(dir) 'n'
 			some(t) then now = t
@@ -926,10 +926,10 @@ function cacheCommand(rest StringArray) returns ExitCode
 		print("{deleteAll(staleFiles(files, now: now, limit: trimLimitSeconds))} files deleted\n")
 		return 0
 	end 'trim'
-	if rest.count() == 2 and rest[1] == cacheClearVerb 'clear'
+	if rest.count() == 2 and rest.get(1) == cacheClearVerb 'clear'
 		var paths = ast.StringList.create(0)
 		for i in 0 upto files.count() 'files'
-			paths.push(files[i].path.clone())
+			paths.push(files.get(i).path.clone())
 		end 'files'
 		print("{deleteAll(paths)} files deleted\n")
 		return 0
@@ -963,7 +963,7 @@ function checkedKey(c Compile, p ast.Project, m Count, key table.Digest) returns
 	end 'earlier'
 	let reached = reachedFrom(p, m: m)
 	for d in 0 upto reached.count() 'reached'
-		if reached[d] 'named'
+		if reached.get(d) 'named'
 			h.addText(p.modules[d].path)
 			h.addCount(d)
 		end 'named'
@@ -1096,12 +1096,12 @@ function checkedState(work ModuleWork) returns ByteArray
 	opt.storeLeaves(w, v: work.leaves)
 	w.word64(work.code.count() as Word64)
 	for i in 0 upto work.code.count() 'functions'
-		if work.leaves.holds(work.code[i].decl) or work.leaves.holdsSharedBody(work.code[i].decl) 'leaf'
+		if work.leaves.holds(work.code.get(i).decl) or work.leaves.holdsSharedBody(work.code.get(i).decl) 'leaf'
 			w.flag(true)
-			ir.storeIrFunction(w, v: work.code[i])
+			ir.storeIrFunction(w, v: work.code.get(i))
 		end 'leaf' else 'other'
 			w.flag(false)
-			w.word64(work.code[i].decl as Word64)
+			w.word64(work.code.get(i).decl as Word64)
 		end 'other'
 	end 'functions'
 	return w.finish()

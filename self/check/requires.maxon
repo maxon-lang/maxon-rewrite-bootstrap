@@ -42,7 +42,7 @@ function ownSide(r Ranges, p ast.Project, ms ast.ModuleState, side ast.RequireSi
 	end 'receiver' else 'param'
 		var found = false
 		for i in 0 upto r.locals.count() 'locals'
-			let l = r.locals[i]
+			let l = r.locals.get(i)
 			if r.typing.locals[l as Count].isParam and not r.typing.locals[l as Count].isSelf and paramOrdinal(p, ms: ms, f: r.fn, local: r.typing.locals[l as Count].paramIndex) == side.param 'match'
 				holder = l
 				found = true
@@ -158,7 +158,7 @@ function callSide(r Ranges, p ast.Project, ms ast.ModuleState, side ast.RequireS
 	var arg = receiver
 	if side.root == ast.RequireRoot.requireParam 'param'
 		if side.param >= info.ordered.count() then return Option.none
-		arg = info.ordered[side.param]
+		arg = info.ordered.get(side.param)
 	end 'param'
 	var at as Place
 	if arg == 0 'implicit'
@@ -201,7 +201,7 @@ function argumentText(p ast.Project, ms ast.ModuleState, owner ast.FuncID, side 
 	if side.root == ast.RequireRoot.requireParam 'param'
 		param = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: owner).params[side.param].name.clone()
 		arg = 0 as ast.NodeID
-		if side.param < info.ordered.count() then arg = info.ordered[side.param]
+		if side.param < info.ordered.count() then arg = info.ordered.get(side.param)
 	end 'param'
 	if arg != 0 and argumentWords(ms.tree(), e: arg) == param then return ""
 	let text = "the caller's 'self'" if arg == 0 else "'{argumentWords(ms.tree(), e: arg)}'"

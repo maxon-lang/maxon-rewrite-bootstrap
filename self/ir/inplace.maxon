@@ -192,7 +192,7 @@ function placeLocal(mutates l Lowerer, slot Count, words Count)
 		l.slotWords.push(0)
 		l.slotAreas.push(noArea)
 	end 'grow'
-	l.slotWords[slot] = words
+	l.slotWords.set(slot, value: words)
 end 'placeLocal'
 
 // localArea is the frame area of the local slot slot, which holds a value held in place of words words: the same words at
@@ -215,8 +215,8 @@ end 'storeLocal'
 // placeSlot gives a local slot held in place the address of its frame area before a callee is given the slot's address,
 // which writes the words there: a sets parameter is given a slot that holds no value yet.
 function placeSlot(mutates l Lowerer, slot Count)
-	if slot >= l.slotWords.count() or l.slotWords[slot] == 0 then return
-	let words = l.slotWords[slot]
+	if slot >= l.slotWords.count() or l.slotWords.get(slot) == 0 then return
+	let words = l.slotWords.get(slot)
 	let area = localArea(l, slot: slot, words: words)
 	emit(l, i: newStoreSlot(slot, src: area, borrow: true))
 end 'placeSlot'

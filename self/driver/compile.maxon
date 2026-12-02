@@ -405,7 +405,7 @@ end 'compileDiscovered'
 // in the library's root where it is "".
 function stageInLibrary(mutates p ast.Project, first Count, module String)
 	for m in first upto p.modules.count() 'modules'
-		p.modules[m].stageInLibrary(module)
+		p.modules.get(m).stageInLibrary(module)
 	end 'modules'
 end 'stageInLibrary'
 
@@ -558,7 +558,7 @@ end 'lowerLoaded'
 
 function appendErrors(mutates errs diag.ErrorList, found diag.ErrorList)
 	for i in 0 upto found.count() 'each'
-		errs.push(found[i].clone())
+		errs.push(found.get(i).clone())
 	end 'each'
 end 'appendErrors'
 
@@ -566,18 +566,18 @@ end 'appendErrors'
 function verifyIr(p ast.Project, lowered opt.LoweredLists)
 	let ms = ast.ModuleState.ofProject()
 	for m in 0 upto lowered.count() 'modules'
-		verifyFunctions(p, ms: ms, fns: lowered[m])
+		verifyFunctions(p, ms: ms, fns: lowered.get(m))
 	end 'modules'
 end 'verifyIr'
 
 // verifyFunctions is verifyIr for the functions of one module, which a task that holds ms reads in p.
 function verifyFunctions(p ast.Project, ms ast.ModuleState, fns ir.IrFunctionList)
 	for i in 0 upto fns.count() 'functions'
-		let problems = ir.verifyIr(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: fns[i])
+		let problems = ir.verifyIr(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, f: fns.get(i))
 		if problems.count() > 0 'broken'
 			var text = ByteArray.create(0)
 			for k in 0 upto problems.count() 'each'
-				text.append("\n  {problems[k]}".toByteArray())
+				text.append("\n  {problems.get(k)}".toByteArray())
 			end 'each'
 			panic("driver: the IR breaks the verifier's rules:{String.from(text)}")
 		end 'broken'
@@ -588,7 +588,7 @@ end 'verifyFunctions'
 function programIrText(p ast.Project, lowered opt.LoweredLists) returns String
 	var text = ByteArray.create(0)
 	for m in 0 upto lowered.count() 'modules'
-		text.append(ir.moduleIrText(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, functions: lowered[m]).toByteArray())
+		text.append(ir.moduleIrText(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, functions: lowered.get(m)).toByteArray())
 	end 'modules'
 	return String.from(text)
 end 'programIrText'
@@ -604,9 +604,9 @@ end 'writeIr'
 function refusals(p ast.Project, lowered opt.LoweredLists, mutates errs diag.ErrorList)
 	var seen = ir.RefusalList.create(0)
 	for m in 0 upto lowered.count() 'modules'
-		for fn in lowered[m] 'functions'
+		for fn in lowered.get(m) 'functions'
 			if fn.refusals.count() > 0 'refused'
-				let r = fn.refusals[0].clone()
+				let r = fn.refusals.get(0).clone()
 				if not containsRefusal(seen, r: r) 'new'
 					diag.pushSiteError(errs, code: r.code.clone(), message: r.message.clone(), module: r.module, offset: r.offset)
 					seen.push(r)
@@ -618,7 +618,7 @@ end 'refusals'
 
 function containsRefusal(seen ir.RefusalList, r ir.Refusal) returns bool
 	for i in 0 upto seen.count() 'each'
-		if seen[i].module == r.module and seen[i].offset == r.offset and seen[i].code == r.code and seen[i].message == r.message 'same'
+		if seen.get(i).module == r.module and seen.get(i).offset == r.offset and seen.get(i).code == r.code and seen.get(i).message == r.message 'same'
 			return true
 		end 'same'
 	end 'each'

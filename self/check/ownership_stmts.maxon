@@ -40,7 +40,7 @@ function visitStmtOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 		let assigns = k == ast.NodeKind.tupleAssignStmt and not o.c.reportsAll
 		for i in 0 upto steps.count() 'steps'
 			let mark = o.errs.count()
-			cur = stmt(o, p: p, ms: ms, st: steps[i], s: cur)
+			cur = stmt(o, p: p, ms: ms, st: steps.get(i), s: cur)
 			// A tuple assignment is one statement, which maxon refuses at its first target that cannot take its element.
 			if assigns and o.errs.count() > mark then break 'steps'
 		end 'steps'
@@ -138,9 +138,9 @@ function lentLetOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	let lent = boundPaths(o, p: p, ms: ms, e: init)
 	for i in 0 upto lent.count() 'each'
 		if call != 0 'result'
-			o.projections.push(OwnProjection.lent(lent[i].clone(), kind: OwnProjectionKind.projectLent, ty: ty, holder: "'{name}'", bound: init, local: sym))
+			o.projections.push(OwnProjection.lent(lent.get(i).clone(), kind: OwnProjectionKind.projectLent, ty: ty, holder: "'{name}'", bound: init, local: sym))
 		end 'result' else 'tuple'
-			o.projections.push(OwnProjection.lent(lent[i].clone(), kind: OwnProjectionKind.projectBorrow, ty: ty, holder: "'{name}'", bound: 0 as ast.NodeID, local: sym))
+			o.projections.push(OwnProjection.lent(lent.get(i).clone(), kind: OwnProjectionKind.projectBorrow, ty: ty, holder: "'{name}'", bound: 0 as ast.NodeID, local: sym))
 		end 'tuple'
 	end 'each'
 	return without(out, l: sym)
@@ -176,9 +176,9 @@ function viewAssignOwn(mutates o Ownership, p ast.Project, mutates ms ast.Module
 	refuseTemporaryLender(o, p: p, ms: ms, name: name, e: value, call: call, t: ty)
 	let lent = boundPaths(o, p: p, ms: ms, e: value)
 	for i in 0 upto lent.count() 'each'
-		if not heldByBinding(o, bound: bound, path: lent[i]) 'unheld'
+		if not heldByBinding(o, bound: bound, path: lent.get(i)) 'unheld'
 			let fix = cloneFixIf(o, p: p, ms: ms, e: bound, t: ty)
-			let lender = pathText(o, p: p, ms: ms, path: lent[i])
+			let lender = pathText(o, p: p, ms: ms, path: lent.get(i))
 			failFixed(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: value), code: diag.errBorrowEscapes, msg: "'{name}' holds only what it was bound to lends from, so it cannot be given what '{projectionName(o, p: p, ms: ms, call: call)}' lends from '{lender}', which it could outlive; lend from what '{name}' holds or from '{name}' itself, or bind '{name}' to a copy with '.clone()'", fix: fix)
 			break 'each'
 		end 'unheld'
@@ -195,14 +195,14 @@ function boundPaths(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID
 	let lent = lentPaths(o, p: p, ms: ms, e: e)
 	var out = AccessPaths.create(0)
 	for i in 0 upto lent.count() 'each'
-		let bound = lentBinding(o, ms: ms, local: lent[i].root)
+		let bound = lentBinding(o, ms: ms, local: lent.get(i).root)
 		if bound == 0 'owner'
-			out.push(lent[i].clone())
+			out.push(lent.get(i).clone())
 			continue 'each'
 		end 'owner'
 		for j in 0 upto o.projections.count() 'held'
-			if o.projections[j].kind == OwnProjectionKind.projectLent and o.projections[j].bound == bound 'same'
-				out.push(o.projections[j].subject.clone())
+			if o.projections.get(j).kind == OwnProjectionKind.projectLent and o.projections.get(j).bound == bound 'same'
+				out.push(o.projections.get(j).subject.clone())
 			end 'same'
 		end 'held'
 	end 'each'
@@ -220,7 +220,7 @@ end 'lentBinding'
 // heldByBinding is whether path lies within a place that the binding to the borrowed result bound holds.
 function heldByBinding(o Ownership, bound ast.NodeID, path AccessPath) returns bool
 	for i in 0 upto o.projections.count() 'each'
-		if o.projections[i].kind == OwnProjectionKind.projectLent and o.projections[i].bound == bound and o.projections[i].subject.contains(path) 'held'
+		if o.projections.get(i).kind == OwnProjectionKind.projectLent and o.projections.get(i).bound == bound and o.projections.get(i).subject.contains(path) 'held'
 			return true
 		end 'held'
 	end 'each'
@@ -233,13 +233,13 @@ end 'heldByBinding'
 function temporaryLender(o Ownership, p ast.Project, ms ast.ModuleState, call ast.NodeID) returns ast.NodeID
 	let from = lenders(o, p: p, ms: ms, call: call)
 	for i in 0 upto from.count() 'each'
-		let inner = projectionOf(o, ms: ms, e: from[i])
+		let inner = projectionOf(o, ms: ms, e: from.get(i))
 		if inner != 0 'nested'
 			let found = temporaryLender(o, p: p, ms: ms, call: inner)
 			if found != 0 then return found
 			continue 'each'
 		end 'nested'
-		if not outlivesStatement(o, p: p, ms: ms, e: from[i]) then return from[i]
+		if not outlivesStatement(o, p: p, ms: ms, e: from.get(i)) then return from.get(i)
 	end 'each'
 	return 0 as ast.NodeID
 end 'temporaryLender'
@@ -499,7 +499,7 @@ end 'leaveTryEntry'
 function failure(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, site diag.U32, s OwnState)
 	if s.dead or o.catches.count() == 0 then return
 	if o.inFlight.count() > 0 'inFlight'
-		let e = o.inFlight[o.inFlight.count() - 1]
+		let e = o.inFlight.get(o.inFlight.count() - 1)
 		if lacksOnlyByOwners(o, p: p, ms: ms, t: ownType(o, node: e)) 'owner'
 			ownerDropped(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), msg: "a failure at line {lineOf(o, p: p, ms: ms, site: site)} would drop this value before what takes it runs, but '{ast.typeName(ms.types, reads: p.types, t: ownType(o, node: e))}' is or holds the owner of a service, which is never dropped; compute what can fail first, into a variable")
 		end 'owner' else 'linear'
@@ -675,9 +675,9 @@ function lentTupleOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	let elements = lit.ordered.clone()
 	var out = s
 	for i in 0 upto elements.count() 'each'
-		out = expr(o, p: p, ms: ms, e: elements[i], s: out)
-		if isManagedOwn(p, ms: ms, t: ownType(o, node: elements[i])) or ast.boxedTo(o.c.typing, node: elements[i]) != ast.noType 'place'
-			requireLentByParameters(o, p: p, ms: ms, e: elements[i])
+		out = expr(o, p: p, ms: ms, e: elements.get(i), s: out)
+		if isManagedOwn(p, ms: ms, t: ownType(o, node: elements.get(i))) or ast.boxedTo(o.c.typing, node: elements.get(i)) != ast.noType 'place'
+			requireLentByParameters(o, p: p, ms: ms, e: elements.get(i))
 		end 'place'
 	end 'each'
 	return out
@@ -704,7 +704,7 @@ function requireLentByParameters(mutates o Ownership, p ast.Project, mutates ms 
 		end 'readOnly'
 		let from = lenders(o, p: p, ms: ms, call: call)
 		for i in 0 upto from.count() 'each'
-			requireLentByParameters(o, p: p, ms: ms, e: from[i])
+			requireLentByParameters(o, p: p, ms: ms, e: from.get(i))
 		end 'each'
 		return
 	end 'projection'
@@ -852,20 +852,20 @@ function forEachOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 		end 'slots'
 	end 'element'
 	for i in 0 upto lent.count() 'lend'
-		o.lenders.push(OwnLender.make(lent[i], collection: path.clone()))
+		o.lenders.push(OwnLender.make(lent.get(i), collection: path.clone()))
 	end 'lend'
 	let mark = o.projections.count()
 	if held 'hold'
 		let lent = lentPaths(o, p: p, ms: ms, e: source)
 		for i in 0 upto lent.count() 'each'
-			o.projections.push(OwnProjection.make(lent[i].clone(), place: 0 as ast.NodeID, kind: OwnProjectionKind.projectLoop, ty: ownType(o, node: source)))
+			o.projections.push(OwnProjection.make(lent.get(i).clone(), place: 0 as ast.NodeID, kind: OwnProjectionKind.projectLoop, ty: ownType(o, node: source)))
 		end 'each'
 	end 'hold'
 	if walksView and not path.isPlace() 'viewBorrows'
 		let borrowed = valueBorrows(o, p: p, ms: ms, e: source)
 		for i in 0 upto borrowed.roots.count() 'roots'
-			let root = o.c.typing.locals[borrowed.roots[i] as Count].clone()
-			o.projections.push(OwnProjection.capture(AccessPath.at(borrowed.roots[i]), kind: OwnProjectionKind.projectBorrow, ty: root.ty, holder: "the view this loop walks"))
+			let root = o.c.typing.locals[borrowed.roots.get(i) as Count].clone()
+			o.projections.push(OwnProjection.capture(AccessPath.at(borrowed.roots.get(i)), kind: OwnProjectionKind.projectBorrow, ty: root.ty, holder: "the view this loop walks"))
 		end 'roots'
 	end 'viewBorrows'
 	let entered = enterParallel(o, ms: ms, st: st)
@@ -929,7 +929,7 @@ end 'leaveDrains'
 // inside that loop, and the loop itself on a break.
 function drainsLeftByJump(o Ownership, frame Count, isBreak bool) returns Count
 	for i in 0 upto o.linearDrains.count() 'each'
-		if o.linearDrains[i].frame > frame or (isBreak and o.linearDrains[i].frame == frame) then return i
+		if o.linearDrains.get(i).frame > frame or (isBreak and o.linearDrains.get(i).frame == frame) then return i
 	end 'each'
 	return o.linearDrains.count()
 end 'drainsLeftByJump'
@@ -938,7 +938,7 @@ end 'drainsLeftByJump'
 // one begun inside that try.
 function drainsLeftByFailure(o Ownership, catch Count) returns Count
 	for i in 0 upto o.linearDrains.count() 'each'
-		if o.linearDrains[i].catches > catch then return i
+		if o.linearDrains.get(i).catches > catch then return i
 	end 'each'
 	return o.linearDrains.count()
 end 'drainsLeftByFailure'
@@ -986,7 +986,7 @@ function matchOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 		let held = o.projections.count()
 		if borrows 'hold'
 			for j in 0 upto subjectPaths.count() 'each'
-				o.projections.push(OwnProjection.make(subjectPaths[j].clone(), place: 0 as ast.NodeID, kind: OwnProjectionKind.projectMatch, ty: ownType(o, node: subject)))
+				o.projections.push(OwnProjection.make(subjectPaths.get(j).clone(), place: 0 as ast.NodeID, kind: OwnProjectionKind.projectMatch, ty: ownType(o, node: subject)))
 			end 'each'
 		end 'hold'
 		let form = ast.matchArmForm(ms.tree(), id: arm)
@@ -1025,7 +1025,7 @@ function freshBindings(o Ownership, ms ast.ModuleState, arm ast.NodeID, consumes
 		if ast.patternForm(ms.tree(), id: pat) != ast.PatternKind.patCase then continue 'patterns'
 		let info = ownPattern(o, node: pat)
 		for j in 0 upto info.bindings.count() 'bindings'
-			if info.bindings[j] != ast.noLocal then out = without(out, l: info.bindings[j])
+			if info.bindings.get(j) != ast.noLocal then out = without(out, l: info.bindings.get(j))
 		end 'bindings'
 	end 'patterns'
 	return out
@@ -1039,7 +1039,7 @@ function armBorrows(o Ownership, p ast.Project, ms ast.ModuleState, arm ast.Node
 		if ast.patternForm(ms.tree(), id: pat) != ast.PatternKind.patCase then continue 'patterns'
 		let info = ownPattern(o, node: pat)
 		for j in 0 upto info.bindings.count() 'bindings'
-			let l = info.bindings[j]
+			let l = info.bindings.get(j)
 			if l != ast.noLocal and o.c.typing.locals[l as Count].projected then return true
 		end 'bindings'
 	end 'patterns'
@@ -1069,7 +1069,7 @@ function bindsInMatch(o Ownership, ms ast.ModuleState, core ast.NodeID, l ast.Lo
 			if ast.patternForm(ms.tree(), id: pat) != ast.PatternKind.patCase then continue 'patterns'
 			let info = ownPattern(o, node: pat)
 			for k in 0 upto info.bindings.count() 'bindings'
-				if info.bindings[k] == l then return true
+				if info.bindings.get(k) == l then return true
 			end 'bindings'
 		end 'patterns'
 	end 'arms'
@@ -1105,8 +1105,8 @@ function takeApart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleStat
 		let info = ownPattern(o, node: pat).clone()
 		let site = offsetOfOwn(o, p: p, ms: ms, node: pat)
 		for j in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[info.caseIdx].payload.count() 'payload'
-			if j < info.bindings.count() and info.bindings[j] != ast.noLocal 'named'
-				oblige(o, p: p, ms: ms, l: info.bindings[j], site: site)
+			if j < info.bindings.count() and info.bindings.get(j) != ast.noLocal 'named'
+				oblige(o, p: p, ms: ms, l: info.bindings.get(j), site: site)
 			end 'named' else 'dropped'
 				let name = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[info.caseIdx].payload[j].name.clone()
 				let t = ast.payloadType(ms.types, reads: p.types, owner: u, caseIndex: info.caseIdx, index: j)
@@ -1137,7 +1137,7 @@ function requireUnnamedCasesDroppable(mutates o Ownership, p ast.Project, mutate
 	end 'arms'
 	let site = offsetOfOwn(o, p: p, ms: ms, node: arm)
 	for ci in 0 upto named.count() 'cases'
-		if named[ci] then continue 'cases'
+		if named.get(ci) then continue 'cases'
 		for pi in 0 upto ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload.count() 'payload'
 			let name = ast.typeEntry(ms.types, reads: p.types, t: orig).cases[ci].payload[pi].name.clone()
 			let t = ast.payloadType(ms.types, reads: p.types, owner: u, caseIndex: ci, index: pi)

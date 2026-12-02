@@ -6,7 +6,7 @@ function declareRecordMembers(mutates c Checker, p ast.Project, mutates ms ast.M
 	if failedSince(errs, mark: mark) then return
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: tid)
 	for i in 0 upto td.fields.count() 'each'
-		let f = td.fields[i].clone()
+		let f = td.fields.get(i).clone()
 		if ast.typeEntry(ms.types, reads: p.types, t: tid).findField(f.name).isSome() 'dup'
 			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: f.id), code: diag.errDuplicateDefinition, msg: diag.duplicateField(f.name, typeName: td.name), errs: errs)
 			return
@@ -154,7 +154,7 @@ function declareEnumMembers(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	if failedSince(errs, mark: mark) then return
 	var st = RawState.new()
 	for i in 0 upto ed.cases.count() 'each'
-		let cs = ed.cases[i].clone()
+		let cs = ed.cases.get(i).clone()
 		let off = offsetOf(c, p: p, ms: ms, node: cs.id)
 		if ast.typeEntry(ms.types, reads: p.types, t: tid).findCase(cs.name).isSome() 'dup'
 			checkFail(c.modID, off: off, code: diag.errEnumDuplicateCase, msg: diag.duplicateEnumCase(cs.name), errs: errs)
@@ -173,14 +173,14 @@ function declareUnionMembers(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	let selfTy = ast.selfType(ms.types, reads: p.types, declTy: tid)
 	var st = RawState.new()
 	for i in 0 upto ud.cases.count() 'each'
-		let cs = ud.cases[i].clone()
+		let cs = ud.cases.get(i).clone()
 		if ast.typeEntry(ms.types, reads: p.types, t: tid).findCase(cs.name).isSome() 'dup'
 			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: cs.id), code: diag.errEnumDuplicateCase, msg: diag.duplicateEnumCase(cs.name), errs: errs)
 			return
 		end 'dup'
 		var payload = ast.CaseFieldList.create(0)
 		for j in 0 upto cs.fields.count() 'fields'
-			let f = cs.fields[j].clone()
+			let f = cs.fields.get(j).clone()
 			if f.convention != "" 'convention'
 				checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: f.id), code: diag.errUnexpectedToken, msg: "a union payload is not a parameter and takes no '{f.convention}'", errs: errs)
 				return
@@ -247,7 +247,7 @@ function declareParentsOfInterface(mutates c Checker, p ast.Project, mutates ms 
 	let off = offsetOf(c, p: p, ms: ms, node: ifd.id)
 	let parents = conformedInterfaces(c, p: p, ms: ms, interfaces: ifd.parents, capabilities: true, selfTy: ast.noType, errs: errs)
 	for i in 0 upto parents.count() 'each'
-		let parent = ast.originOf(ms.types, reads: p.types, t: parents[i])
+		let parent = ast.originOf(ms.types, reads: p.types, t: parents.get(i))
 		var comesBack = false
 		if ast.typeEntry(ms.types, reads: p.types, t: parent).hasDecl and ast.typeEntry(ms.types, reads: p.types, t: parent).decl.module == c.modID 'own'
 			let at = ast.typeEntry(ms.types, reads: p.types, t: parent).decl.ordinal as Count
@@ -259,8 +259,8 @@ function declareParentsOfInterface(mutates c Checker, p ast.Project, mutates ms 
 			checkFail(c.modID, off: off, code: diag.errResolutionCycle, msg: "interface '{ifd.name}' forms a type cycle: the interface it extends, '{parentName}', extends '{ifd.name}'", errs: errs)
 			return
 		end 'cycle'
-		if refusesWrittenOverOwn(c, p: p, ms: ms, off: off, child: tid, written: parents[i], errs: errs) then return
-		let entry = parentEntry(p, ms: ms, child: tid, written: parents[i], parent: parent)
+		if refusesWrittenOverOwn(c, p: p, ms: ms, off: off, child: tid, written: parents.get(i), errs: errs) then return
+		let entry = parentEntry(p, ms: ms, child: tid, written: parents.get(i), parent: parent)
 		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].conforms.push(entry)
 	end 'each'
 end 'declareParentsOfInterface'
@@ -276,11 +276,11 @@ function parentEntry(p ast.Project, mutates ms ast.ModuleState, child ast.TypeID
 	var args = ast.TypeIDList.create(0)
 	var binds = false
 	for i in 0 upto params.count() 'each'
-		let own = match consumes paramNamed(p, ms: ms, owner: child, name: ast.typeEntry(ms.types, reads: p.types, t: params[i]).name.clone()) 'own'
+		let own = match consumes paramNamed(p, ms: ms, owner: child, name: ast.typeEntry(ms.types, reads: p.types, t: params.get(i)).name.clone()) 'own'
 			some(t) gives t
-			none gives params[i]
+			none gives params.get(i)
 		end 'own'
-		if own != params[i] then binds = true
+		if own != params.get(i) then binds = true
 		args.push(own)
 	end 'each'
 	if not binds then return parent
@@ -311,6 +311,6 @@ function declareInterfaceMembers(mutates c Checker, p ast.Project, mutates ms as
 	let selfParam = ast.allocType(ms.types, module: c.modID, e: ast.TypeEntry.make(ast.TypeKind.typeParam, name: "Self"))
 	(try (try ms.types.lists.get(ast.typeList(ms.types, t: tid)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: tid)) otherwise panic("check: a type is not in its list")).selfParam = selfParam
 	for i in 0 upto ifd.methods.count() 'each'
-		declareSignature(c, p: p, ms: ms, it: tid, m: ifd.methods[i].clone(), errs: errs)
+		declareSignature(c, p: p, ms: ms, it: tid, m: ifd.methods.get(i).clone(), errs: errs)
 	end 'each'
 end 'declareInterfaceMembers'

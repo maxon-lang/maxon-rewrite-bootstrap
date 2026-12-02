@@ -69,7 +69,7 @@ export type AccessPath
 	// crossesFrozen is whether a place lies inside a frozen value, whose contents nothing may change or take.
 	export function crossesFrozen() returns bool
 		for i in 0 upto steps.count() 'each'
-			if steps[i].kind == StepKind.stepFrozen then return true
+			if steps.get(i).kind == StepKind.stepFrozen then return true
 		end 'each'
 		return false
 	end 'crossesFrozen'
@@ -77,7 +77,7 @@ export type AccessPath
 	// crossesElement is whether a place is, or lies inside, an element of a primitive, which only the primitive owns.
 	export function crossesElement() returns bool
 		for i in 0 upto steps.count() 'each'
-			if steps[i].isElement() then return true
+			if steps.get(i).isElement() then return true
 		end 'each'
 		return false
 	end 'crossesElement'
@@ -88,7 +88,7 @@ export type AccessPath
 		var n = steps.count()
 		if q.steps.count() < n then n = q.steps.count()
 		for i in 0 upto n 'each'
-			if not steps[i].overlaps(q.steps[i]) then return false
+			if not steps.get(i).overlaps(q.steps.get(i)) then return false
 		end 'each'
 		return true
 	end 'overlaps'
@@ -115,11 +115,11 @@ function pathText(o Ownership, p ast.Project, ms ast.ModuleState, path AccessPat
 	var b = ByteArray.create(0)
 	b.append(o.c.typing.locals[path.root as Count].name.toByteArray())
 	for i in 0 upto path.steps.count() 'each'
-		let k = path.steps[i].kind
+		let k = path.steps.get(i).kind
 		if k == StepKind.stepElement 'element'
-			b.append("[{placeText(ms.tree(), e: path.steps[i].index)}]".toByteArray())
+			b.append("[{placeText(ms.tree(), e: path.steps.get(i).index)}]".toByteArray())
 		end 'element' else if k == StepKind.stepField 'field'
-			b.append(".{fieldName(p, ms: ms, step: path.steps[i])}".toByteArray())
+			b.append(".{fieldName(p, ms: ms, step: path.steps.get(i))}".toByteArray())
 		end 'field'
 	end 'each'
 	return String.from(b)
@@ -278,8 +278,8 @@ function lenders(o Ownership, p ast.Project, ms ast.ModuleState, call ast.NodeID
 		out.push(receiver)
 	end 'receiver'
 	for i in 0 upto info.ordered.count() 'args'
-		if info.ordered[i] != 0 and lends(info.paramSpecs[i].conv) and mayLend(o, p: p, ms: ms, arg: info.ordered[i], managed: managed) 'lent'
-			out.push(info.ordered[i])
+		if info.ordered.get(i) != 0 and lends(info.paramSpecs[i].conv) and mayLend(o, p: p, ms: ms, arg: info.ordered.get(i), managed: managed) 'lent'
+			out.push(info.ordered.get(i))
 		end 'lent'
 	end 'args'
 	return out
@@ -326,7 +326,7 @@ function addLentPaths(o Ownership, p ast.Project, ms ast.ModuleState, e ast.Node
 	end 'place'
 	let from = lenders(o, p: p, ms: ms, call: call)
 	for i in 0 upto from.count() 'each'
-		addLentPaths(o, p: p, ms: ms, e: from[i], paths: paths)
+		addLentPaths(o, p: p, ms: ms, e: from.get(i), paths: paths)
 	end 'each'
 end 'addLentPaths'
 

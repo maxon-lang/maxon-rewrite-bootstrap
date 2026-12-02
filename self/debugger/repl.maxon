@@ -97,9 +97,9 @@ end 'driveRepl'
 
 function printReplies(replies DebugReplies)
 	for i in 0 upto replies.count() 'replies'
-		let lines = textLines(replies[i])
+		let lines = textLines(replies.get(i))
 		for k in 0 upto lines.count() 'lines'
-			print("{lines[k]}\n")
+			print("{lines.get(k)}\n")
 		end 'lines'
 	end 'replies'
 end 'printReplies'

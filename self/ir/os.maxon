@@ -161,10 +161,10 @@ function builtinRecord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		let offset = recordFieldOffset(ms.types, reads: p.types, owner: ty, index: i)
 		let field = ast.typeEntry(ms.types, reads: p.types, t: origin).fields[i].ty
 		match holding(ms.types, reads: p.types, b: p.builtins, t: field, holder: Holder.inField(ty, index: i)) 'field'
-			heldInline(words) then copyWordsAt(l, dst: box, at: offset, src: values[i], words: words)
+			heldInline(words) then copyWordsAt(l, dst: box, at: offset, src: values.get(i), words: words)
 			heldWord or
 			heldString or
-			heldBox then emit(l, i: newStoreField(box, offset: offset, src: values[i], borrow: false))
+			heldBox then emit(l, i: newStoreField(box, offset: offset, src: values.get(i), borrow: false))
 			heldAddress(_) panic("ir: a field that holds the address of words elsewhere or a byte of a buffer")
 			heldPacked panic("ir: a field that holds the address of words elsewhere or a byte of a buffer")
 		end 'field'

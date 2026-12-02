@@ -23,7 +23,7 @@ export function expandLazy(mutates fns ir.IrFunctionList, mutates copies ir.IrFu
 		e.expandCopy(copies, at: i, done: done, expanding: expanding)
 	end 'copies'
 	for i in 0 upto fns.count() 'functions'
-		e.expandFunction(fns[i], copies: copies)
+		e.expandFunction(fns.get(i), copies: copies)
 	end 'functions'
 end 'expandLazy'
 
@@ -38,7 +38,7 @@ end 'expandFunctionWith'
 // lazyCopyOf is the place among copies of the function g, or noPlace where g has no lazy parameter.
 function lazyCopyOf(copies ir.IrFunctionList, g ast.FuncID) returns Count
 	for i in 0 upto copies.count() 'each'
-		if copies[i].decl == g then return plusOne(i)
+		if copies.get(i).decl == g then return plusOne(i)
 	end 'each'
 	return noPlace
 end 'lazyCopyOf'
@@ -96,7 +96,7 @@ type LazyExpander
 		called = Array.create(0)
 		collectLazyCallees(copies[at], copies: copies, out: called)
 		for i in 0 upto called.count() 'callees'
-			self.expandCopy(copies, at: called[i], done: done, expanding: expanding)
+			self.expandCopy(copies, at: called.get(i), done: done, expanding: expanding)
 		end 'callees'
 		var f = exchange(copies[at], value: ir.IrFunction.new(ast.noFunc, name: "", paramCount: 0 as Count))
 		self.expandFunction(f, copies: copies)
@@ -108,7 +108,7 @@ type LazyExpander
 	// expandFunction expands the lazy calls of f and of its bodies.
 	function expandFunction(mutates self, mutates f ir.IrFunction, copies ir.IrFunctionList)
 		for i in 0 upto f.bodies.count() 'bodies'
-			self.expandFunction(f.bodies[i], copies: copies)
+			self.expandFunction(f.bodies.get(i), copies: copies)
 		end 'bodies'
 		if f.lazyRegions.count() == 0 then return
 		self.rebuild(f, copies: copies)
@@ -145,7 +145,7 @@ type LazyExpander
 		while added.count() <= index 'grow'
 			added.push(ir.Block.make(0, endAt: 0, params: 0, paramCount: 0, term: ir.newTrap()))
 		end 'grow'
-		added[index] = ir.Block.make(tail.count(), endAt: tail.count(), params: params, paramCount: count, term: ir.newTrap())
+		added.set(index, value: ir.Block.make(tail.count(), endAt: tail.count(), params: params, paramCount: count, term: ir.newTrap()))
 		writingAdded = true
 		writing = index
 	end 'startAdded'
@@ -179,7 +179,7 @@ type LazyExpander
 			regionOf.push(noPlace)
 		end 'regs'
 		for k in 0 upto f.instrs.count() 'args'
-			if f.instrs[k].op == ir.Opcode.opLazyArg then regionOf[regIndex(f.instrs[k].dst)] = plusOne(ir.lazyArgRegion(f.instrs[k]))
+			if f.instrs.get(k).op == ir.Opcode.opLazyArg then regionOf[regIndex(f.instrs.get(k).dst)] = plusOne(ir.lazyArgRegion(f.instrs.get(k)))
 		end 'args'
 		exits.clear()
 		releases.clear()
@@ -219,8 +219,8 @@ type LazyExpander
 		end 'wire'
 		let offset = head.count()
 		for i in 0 upto added.count() 'added'
-			added[i].first = try added[i].first + offset otherwise panic("opt: a function with more instructions than memory")
-			added[i].endAt = try added[i].endAt + offset otherwise panic("opt: a function with more instructions than memory")
+			added.get(i).first = try added.get(i).first + offset otherwise panic("opt: a function with more instructions than memory")
+			added.get(i).endAt = try added.get(i).endAt + offset otherwise panic("opt: a function with more instructions than memory")
 		end 'added'
 		f.instrs = exchange(head, value: ir.InstrList.create(0))
 		f.instrs.append(tail.clone())
@@ -237,7 +237,7 @@ type LazyExpander
 	function wire(mutates self, mutates f ir.IrFunction, from ir.BlockID, back ir.BlockIDList, slot Count, ownBlocks Count, span ir.Word)
 		if from == ir.noBlock or back.count() == 0 then return
 		if back.count() == 1 'one'
-			self.setTerm(f, b: from, t: ir.newJump(back[0]))
+			self.setTerm(f, b: from, t: ir.newJump(back.get(0)))
 			return
 		end 'one'
 		let test = try ownBlocks + added.count() otherwise panic("opt: a function with more blocks than memory")
@@ -252,10 +252,10 @@ type LazyExpander
 			self.push(ir.newConst(number, value: i as ir.Word), span: span)
 			self.push(ir.newCmp(same, op: ir.CmpOp.cmpEq, left: which, right: number, unsigned: true), span: span)
 			let next = added.count()
-			self.endBlock(f, t: ir.newBranch(same, ifTrue: back[i], ifFalse: ir.blockOf(try ownBlocks + next otherwise panic("opt: a function with more blocks than memory"))))
+			self.endBlock(f, t: ir.newBranch(same, ifTrue: back.get(i), ifFalse: ir.blockOf(try ownBlocks + next otherwise panic("opt: a function with more blocks than memory"))))
 			self.startAdded(next, params: f.blockParams.count(), count: 0)
 		end 'tests'
-		self.endBlock(f, t: ir.newJump(back[last]))
+		self.endBlock(f, t: ir.newJump(back.get(last)))
 	end 'wire'
 
 	// splice puts a copy of callee in place of call, which calls it, as the inliner's splice does: the block being written
@@ -276,7 +276,7 @@ type LazyExpander
 		var releasesOf as Array with Count
 		releasesOf = Array.create(0)
 		for k in 0 upto callee.instrs.count() 'reads'
-			let x = callee.instrs[k].clone()
+			let x = callee.instrs.get(k).clone()
 			if x.op == ir.Opcode.opLazyRead 'read'
 				let r = self.regionOfParam(f, call: call, param: ir.lazyReadParam(x))
 				names[regIndex(x.dst)] = f.lazyRegions[r].value
@@ -287,10 +287,10 @@ type LazyExpander
 			end 'release'
 		end 'reads'
 		for r in 0 upto reads.count() 'exitSlots'
-			if reads[r] > 1 and exitSlots[r] == noPlace then exitSlots[r] = plusOne(f.newSlot(ir.IrKind.kindScalar))
+			if reads.get(r) > 1 and exitSlots[r] == noPlace then exitSlots[r] = plusOne(f.newSlot(ir.IrKind.kindScalar))
 		end 'exitSlots'
 		for r in 0 upto releasesOf.count() 'releaseSlots'
-			if releasesOf[r] > 1 and releaseSlots[r] == noPlace then releaseSlots[r] = plusOne(f.newSlot(ir.IrKind.kindScalar))
+			if releasesOf.get(r) > 1 and releaseSlots[r] == noPlace then releaseSlots[r] = plusOne(f.newSlot(ir.IrKind.kindScalar))
 		end 'releaseSlots'
 		// Each block of the callee is copied as a run of blocks, one more for each read and release in it.
 		let entry = try ownBlocks + added.count() otherwise panic("opt: a function with more blocks than memory")
@@ -302,11 +302,11 @@ type LazyExpander
 		for j in 0 upto callee.blocks.count() 'layout'
 			firstOf.push(pieces)
 			pieces = plusOne(pieces)
-			for k in callee.blocks[j].first upto callee.blocks[j].endAt 'splits'
+			for k in callee.blocks.get(j).first upto callee.blocks.get(j).endAt 'splits'
 				if isLazyUse(callee.instrs[k].op) then pieces = plusOne(pieces)
 			end 'splits'
-			anyRet = anyRet or callee.blocks[j].term.kind == ir.TermKind.termRet
-			anyThrow = anyThrow or callee.blocks[j].term.kind == ir.TermKind.termThrow
+			anyRet = anyRet or callee.blocks.get(j).term.kind == ir.TermKind.termRet
+			anyThrow = anyThrow or callee.blocks.get(j).term.kind == ir.TermKind.termThrow
 		end 'layout'
 		let resume = try entry + pieces otherwise panic("opt: a function with more blocks than memory")
 		if anyThrow and err == ir.noReg then panic("opt: a function that throws is called with no register for its error")
@@ -335,11 +335,11 @@ type LazyExpander
 		for j in 0 upto callee.blocks.count() 'copy'
 			var piece = try base + firstOf[j] otherwise panic("opt: a function with more blocks than memory")
 			let params = f.blockParams.count()
-			for i in 0 upto callee.blocks[j].paramCount 'blockParams'
+			for i in 0 upto callee.blocks.get(j).paramCount 'blockParams'
 				f.blockParams.push(ir.renamedReg(at.names, r: callee.blockParam(j, i: i)))
 			end 'blockParams'
-			self.startAdded(piece, params: params, count: callee.blocks[j].paramCount)
-			for k in callee.blocks[j].first upto callee.blocks[j].endAt 'instrs'
+			self.startAdded(piece, params: params, count: callee.blocks.get(j).paramCount)
+			for k in callee.blocks.get(j).first upto callee.blocks.get(j).endAt 'instrs'
 				let op = callee.instrs[k].op
 				if op == ir.Opcode.opLoadParam then continue 'instrs'
 				if isLazyUse(op) 'use'
@@ -365,7 +365,7 @@ type LazyExpander
 				ir.relocateInstr(x, at: at)
 				self.push(x, span: ir.inlinedSpan(ir.spanAt(callee, k: k), base: site))
 			end 'instrs'
-			var t = callee.blocks[j].term.clone()
+			var t = callee.blocks.get(j).term.clone()
 			ir.relocateTerm(t, at: at)
 			if t.kind == ir.TermKind.termRet 'ret'
 				t = self.resumeEdge(f, resume: resume, dst: dst, value: ir.retValue(t), err: err, error: noError)
@@ -425,18 +425,18 @@ function countUse(mutates counts Array with Count, r Count) returns Count
 	while counts.count() <= r 'grow'
 		counts.push(0)
 	end 'grow'
-	let before = counts[r]
-	counts[r] = plusOne(before)
+	let before = counts.get(r)
+	counts.set(r, value: plusOne(before))
 	return before
 end 'countUse'
 
 // collectLazyCallees puts in out the places among copies of the functions with a lazy parameter that f and its bodies call.
 function collectLazyCallees(f ir.IrFunction, copies ir.IrFunctionList, mutates out Array with Count)
 	for k in 0 upto f.instrs.count() 'calls'
-		let callee = lazyCallee(f, x: f.instrs[k], copies: copies)
+		let callee = lazyCallee(f, x: f.instrs.get(k), copies: copies)
 		if callee != noPlace then out.push(linkIndex(callee))
 	end 'calls'
 	for i in 0 upto f.bodies.count() 'bodies'
-		collectLazyCallees(f.bodies[i], copies: copies, out: out)
+		collectLazyCallees(f.bodies.get(i), copies: copies, out: out)
 	end 'bodies'
 end 'collectLazyCallees'

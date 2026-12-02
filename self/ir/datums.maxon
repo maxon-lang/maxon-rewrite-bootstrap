@@ -220,8 +220,8 @@ function datumWord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 		let origin = ast.typeEntry(ms.types, reads: p.types, t: lit.ty).effectiveOrigin()
 		var values = ExprRefList.create(0)
 		for i in 0 upto lit.ordered.count() 'each'
-			if lit.ordered[i] != 0 'given'
-				values.push(ExprRef.make(module, node: lit.ordered[i]))
+			if lit.ordered.get(i) != 0 'given'
+				values.push(ExprRef.make(module, node: lit.ordered.get(i)))
 			end 'given' else 'default'
 				values.push(ExprRef.make(ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).fields[i].defaultExpr))
 			end 'default'
@@ -255,7 +255,7 @@ function datumName(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	end 'const'
 	if name.kind == ast.NameKind.nameLocal 'param'
 		for i in 0 upto b.params.count() 'each'
-			if b.params[i] == name.local 'bound'
+			if b.params.get(i) == name.local 'bound'
 				w = b.args[i].clone()
 				return true
 			end 'bound'
@@ -299,8 +299,8 @@ function datumCall(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	if info.kind == ast.CallKind.callUnionCtor 'ctor'
 		var values = ExprRefList.create(0)
 		for i in 0 upto info.ordered.count() 'each'
-			if info.ordered[i] == 0 then return false
-			values.push(ExprRef.make(module, node: info.ordered[i]))
+			if info.ordered.get(i) == 0 then return false
+			values.push(ExprRef.make(module, node: info.ordered.get(i)))
 		end 'each'
 		return datumRecord(b, p: p, ms: ms, t: exprType(p, module: module, node: e), tag: indexOf(info.unionCase), module: module, values: values, w: w)
 	end 'ctor'
@@ -320,7 +320,7 @@ function datumCall(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, modu
 	var params = ast.LocalIDList.create(0)
 	var args = DatumWordList.create(0)
 	for i in 0 upto info.ordered.count() 'each'
-		let arg = info.ordered[i]
+		let arg = info.ordered.get(i)
 		if arg == 0 then return false
 		if ast.isFloatType(ms.types, reads: p.types, t: info.paramSpecs[i].ty) and ast.isIntType(ms.types, reads: p.types, t: exprType(p, module: module, node: arg)) 'converted'
 			return false
@@ -385,7 +385,7 @@ function datumRecord(mutates b DatumBuild, p ast.Project, ms ast.ModuleState, t 
 	if tagged then parts.push(DatumWord.make(DatumPart.scalar, value: tag as Word))
 	for i in 0 upto values.count() 'each'
 		var v = DatumWord.make(DatumPart.scalar, value: 0 as Word)
-		if not datumWord(b, p: p, ms: ms, module: values[i].module, e: values[i].node, w: v) then return false
+		if not datumWord(b, p: p, ms: ms, module: values.get(i).module, e: values.get(i).node, w: v) then return false
 		parts.push(v)
 	end 'each'
 	let start = 1 as Count if tagged else 0 as Count

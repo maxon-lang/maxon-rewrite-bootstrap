@@ -43,7 +43,7 @@ export function graphReversePostorder(succStart Array with Count, succ Array wit
 	walk.open[0] = true
 	while walk.stack.count() > 0 'walk'
 		let top = walk.stack.count() - 1
-		let node = walk.stack[top]
+		let node = walk.stack.get(top)
 		let at = walk.cursor[top]
 		if at < succStart[plusOne(node)] 'more'
 			walk.cursor[top] = plusOne(at)
@@ -72,7 +72,7 @@ export function graphReversePostorder(succStart Array with Count, succ Array wit
 		order[j] = first
 	end 'reverse'
 	for i in 0 upto n 'number'
-		rpo[order[i]] = i
+		rpo[order.get(i)] = i
 	end 'number'
 end 'graphReversePostorder'
 
@@ -86,7 +86,7 @@ export function graphDominators(predStart Array with Count, pred Array with Coun
 	while changed 'fixpoint'
 		changed = false
 		for i in 1 upto order.count() 'each'
-			let s = order[i]
+			let s = order.get(i)
 			var found = false
 			var best = 0 as Count
 			for e in predStart[s] upto predStart[plusOne(s)] 'preds'
@@ -171,7 +171,7 @@ export type GraphLoops
 		resetCounts(depth, n: nodes)
 		resetFlags(walk.isHeader, n: nodes)
 		for k in 0 upto retreatFrom.count() 'check'
-			let tail = retreatFrom[k]
+			let tail = retreatFrom.get(k)
 			let head = retreatTo[k]
 			if not graphDominates(rpo, idom: idom, a: head, b: tail) 'irreducible'
 				panic("ir: an edge back to node {head} from node {tail}, which it does not dominate: the control flow is irreducible")
@@ -181,7 +181,7 @@ export type GraphLoops
 		buildCsr(retreatTo, targets: retreatFrom, nodes: nodes, starts: walk.latchStart, list: walk.latch)
 		resetCounts(walk.stamp, n: nodes)
 		for i in 0 upto order.count() 'headers'
-			let head = order[i]
+			let head = order.get(i)
 			if not walk.isHeader[head] then continue 'headers'
 			let loop = header.count()
 			let mark = plusOne(loop)

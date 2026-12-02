@@ -107,8 +107,8 @@ function borrowPayloads(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 		let pat = p.modules[l.mi].tree.listAt(patternsRef, index: i) as ast.NodeID
 		let info = patternInfoAt(p, module: l.module, node: pat)
 		for j in 0 upto info.bindings.count() 'bindings'
-			if info.bindings[j] != ast.noLocal 'named'
-				let local = localEntry(p, module: l.fnModule, id: info.bindings[j])
+			if info.bindings.get(j) != ast.noLocal 'named'
+				let local = localEntry(p, module: l.fnModule, id: info.bindings.get(j))
 				let kind = kindOf(l, p: p, ms: ms, t: local.ty)
 				let d = unionPayload(l, p: p, ms: ms, t: st, v: subject, caseIndex: info.caseIdx, index: j, kind: kind)
 				// A payload held in place may be the managed word of its box, which the binding borrows as any managed payload.
@@ -129,8 +129,8 @@ function takeApart(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		let pat = p.modules[l.mi].tree.listAt(patternsRef, index: i) as ast.NodeID
 		let info = patternInfoAt(p, module: l.module, node: pat)
 		for j in 0 upto info.bindings.count() 'bindings'
-			if info.bindings[j] != ast.noLocal 'named'
-				let local = localEntry(p, module: l.fnModule, id: info.bindings[j])
+			if info.bindings.get(j) != ast.noLocal 'named'
+				let local = localEntry(p, module: l.fnModule, id: info.bindings.get(j))
 				let kind = kindOf(l, p: p, ms: ms, t: local.ty)
 				if heldAsWord(l, p: p, ms: ms, st: st) 'word'
 					emit(l, i: newStoreSlot(slotOf(local), src: subject, borrow: false))

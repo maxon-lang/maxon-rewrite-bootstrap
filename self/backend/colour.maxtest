@@ -20,11 +20,11 @@ function colourChecked(label String, mutates fn MirFunction, calleeSaved RegMask
 		if result.refusals.count() > 0 then panic("{label}: refused with E5001")
 	end 'spill'
 	let problems = verifyPressureUnder(fn, convs: Conventions.keeping(ast.Target.windowsX64(), calleeSaved: calleeSaved))
-	if problems.count() > 0 then panic("{label}: {problems[0]}")
+	if problems.count() > 0 then panic("{label}: {problems.get(0)}")
 	var c = Colourer.new(ast.TargetArch.x64)
 	let result = colourFunction(fn, s: s, c: c)
 	let wrong = checkColouring(fn, s: s, c: c)
-	if wrong.count() > 0 then panic("{label}: {wrong[0]}")
+	if wrong.count() > 0 then panic("{label}: {wrong.get(0)}")
 	return result
 end 'colourChecked'
 
@@ -44,12 +44,12 @@ end 'LoopCost'
 function loopCost(fn MirFunction, depth Count, skip project.CountList) returns LoopCost
 	var cost = LoopCost.zero()
 	for pos in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[pos] as Count
+		let b = fn.order.get(pos) as Count
 		if fn.blocks[b].loopDepth != depth or fn.blocks[b].likelihood == Likelihood.cold or skip.contains(b) 'other'
 			continue 'blocks'
 		end 'other'
 		var next = b
-		if pos + 1 < fn.order.count() then next = fn.order[pos + 1] as Count
+		if pos + 1 < fn.order.count() then next = fn.order.get(pos + 1) as Count
 		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 			let x = fn.instrs[k].clone()
 			if isX64Form(x, form: X64Form.jmpRel32) and x.ref == MRef.edge 'jump'
@@ -560,7 +560,7 @@ function runKernel(mutates p ast.Project, label String, entry ast.FuncID, consum
 	var fns = oneMir(kernel)
 	fns.push(mirDouble())
 	let double = fns.count() - 1
-	_ = colourOf(label, fn: fns[double], calleeSaved: calleeSaved)
+	_ = colourOf(label, fn: fns.get(double), calleeSaved: calleeSaved)
 	linkAndRun(p, fns: fns, entry: entry, name: "minimaxon_colour_{label}.exe", expectedCode: expectedCode)
 	return cost
 end 'runKernel'
@@ -617,13 +617,13 @@ function testColourCalls(mutates p ast.Project)
 	let noneStack = countsOf(3, b: 7, c: 15)
 	for n in 0 upto live.count() 'live'
 		let kept = addFunction(p, name: "main", errTy: ast.noType)
-		let label = "call{live[n]}kept"
-		let cost = runKernel(p, label: label, entry: kept, fn: mirCallLoop(ast.funcLinkName(p, fid: kept), live: live[n]), expectedCode: callLoopExpected(live[n]), calleeSaved: calleeSavedFive(), depth: 1, skip: noBlocks())
+		let label = "call{live.get(n)}kept"
+		let cost = runKernel(p, label: label, entry: kept, fn: mirCallLoop(ast.funcLinkName(p, fid: kept), live: live.get(n)), expectedCode: callLoopExpected(live.get(n)), calleeSaved: calleeSavedFive(), depth: 1, skip: noBlocks())
 		expectCount(label, what: "stack operations per iteration", got: cost.stack, want: keptStack[n])
 		expectCount(label, what: "moves per iteration", got: cost.moves, want: keptMoves[n])
 		let none = addFunction(p, name: "main", errTy: ast.noType)
-		let noneLabel = "call{live[n]}"
-		let noneCost = runKernel(p, label: noneLabel, entry: none, fn: mirCallLoop(ast.funcLinkName(p, fid: none), live: live[n]), expectedCode: callLoopExpected(live[n]), calleeSaved: 0, depth: 1, skip: noBlocks())
+		let noneLabel = "call{live.get(n)}"
+		let noneCost = runKernel(p, label: noneLabel, entry: none, fn: mirCallLoop(ast.funcLinkName(p, fid: none), live: live.get(n)), expectedCode: callLoopExpected(live.get(n)), calleeSaved: 0, depth: 1, skip: noBlocks())
 		expectCount(noneLabel, what: "stack operations per iteration", got: noneCost.stack, want: noneStack[n])
 	end 'live'
 end 'testColourCalls'
@@ -643,7 +643,7 @@ function testColourHall(mutates p ast.Project)
 	var fns = oneMir(callsFn)
 	fns.push(mirDouble())
 	let double = fns.count() - 1
-	_ = colourOf("hallcalls", fn: fns[double], calleeSaved: calleeSavedFive())
+	_ = colourOf("hallcalls", fn: fns.get(double), calleeSaved: calleeSavedFive())
 	linkAndRun(p, fns: fns, entry: calls, name: "minimaxon_colour_hallcalls.exe", expectedCode: hallCallsExpected())
 	let across = addFunction(p, name: "main", errTy: ast.noType)
 	var acrossFn = mirHallAcross(ast.funcLinkName(p, fid: across))

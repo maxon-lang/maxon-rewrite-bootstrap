@@ -40,7 +40,7 @@ export type Expander
 	export function expandFunction(mutates self, mutates f ir.IrFunction) returns bool
 		var changed = false
 		for i in 0 upto f.bodies.count() 'bodies'
-			if self.expandFunction(f.bodies[i]) then changed = true
+			if self.expandFunction(f.bodies.get(i)) then changed = true
 		end 'bodies'
 		if not hasExpandable(f) then return changed
 		self.countReads(f)
@@ -68,7 +68,7 @@ export type Expander
 		held = old
 		for t in 0 upto traps.count() 'traps'
 			let first = f.instrs.count()
-			f.instrs.push(traps[t].clone())
+			f.instrs.push(traps.get(t).clone())
 			if f.keepsSpans then spans.push(trapSpans[t])
 			f.blocks.push(ir.Block.make(first, endAt: f.instrs.count(), params: f.blockParams.count(), paramCount: 0, term: ir.newTrap()))
 		end 'traps'
@@ -170,20 +170,20 @@ export type Expander
 			reads.push(0)
 		end 'regs'
 		for b in 0 upto f.blocks.count() 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				operands.clear()
 				ir.instrReads(f, x: f.instrs[k], out: operands)
 				self.countOperands()
 			end 'instrs'
 			operands.clear()
-			ir.termReads(f, t: f.blocks[b].term, out: operands)
+			ir.termReads(f, t: f.blocks.get(b).term, out: operands)
 			self.countOperands()
 		end 'blocks'
 	end 'countReads'
 
 	function countOperands(mutates self)
 		for i in 0 upto operands.count() 'operands'
-			let r = regIndex(operands[i])
+			let r = regIndex(operands.get(i))
 			reads[r] = plusOne(reads[r])
 		end 'operands'
 	end 'countOperands'
@@ -199,14 +199,14 @@ end 'elementAddress'
 export function expandModule(mutates fns ir.IrFunctionList)
 	var expander = Expander.new()
 	for i in 0 upto fns.count() 'functions'
-		_ = expander.expandFunction(fns[i])
+		_ = expander.expandFunction(fns.get(i))
 	end 'functions'
 end 'expandModule'
 
 // hasExpandable is whether f has a call that the expansion replaces, not counting the bodies it holds.
 function hasExpandable(f ir.IrFunction) returns bool
 	for k in 0 upto f.instrs.count() 'instrs'
-		if expandable(f.instrs[k]) then return true
+		if expandable(f.instrs.get(k)) then return true
 	end 'instrs'
 	return false
 end 'hasExpandable'

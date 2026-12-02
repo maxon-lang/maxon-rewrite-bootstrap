@@ -261,13 +261,13 @@ export type IrFunction
 		while lengthened.count() <= at 'grow'
 			lengthened.push(false)
 		end 'grow'
-		lengthened[at] = true
+		lengthened.set(at, value: true)
 	end 'lengthen'
 
 	// isLengthened is whether a pass made the value of the register numbered r live where the program as written did not
 	// hold it.
 	export function isLengthened(r Count) returns bool
-		return r < lengthened.count() and lengthened[r]
+		return r < lengthened.count() and lengthened.get(r)
 	end 'isLengthened'
 
 	// instrAt, blockAt and caseAt lend instruction k, block b and case i of the function where they lie; a copy is
@@ -294,7 +294,7 @@ export type IrFunction
 	export function keepFloats(mutates self, start Count, mask FloatMask)
 		if mask == 0 then return
 		let kept = floatStarts.count()
-		if kept > 0 and floatStarts[kept - 1] >= start 'order'
+		if kept > 0 and floatStarts.get(kept - 1) >= start 'order'
 			panic("ir: a call's float signature kept before one whose arguments start later")
 		end 'order'
 		floatStarts.push(start)
@@ -368,7 +368,7 @@ export type IrFunction
 	// datumIndex is where the function holds the constant d, which it holds once however many reads name it.
 	export function datumIndex(mutates self, consumes d Datum) returns Count
 		for i in 0 upto datums.count() 'known'
-			if datums[i].symbol == d.symbol then return i
+			if datums.get(i).symbol == d.symbol then return i
 		end 'known'
 		let n = datums.count()
 		datums.push(d)
@@ -379,7 +379,7 @@ export type IrFunction
 	// it.
 	export function tableIndex(mutates self, consumes t WitnessTable) returns Count
 		for i in 0 upto tables.count() 'known'
-			if tables[i].symbol == t.symbol then return i
+			if tables.get(i).symbol == t.symbol then return i
 		end 'known'
 		let n = tables.count()
 		tables.push(t)
@@ -481,7 +481,7 @@ export function quote(s String) returns String
 	b.push(34 as Byte)
 	let bytes = s.toByteArray()
 	for i in 0 upto bytes.count() 'each'
-		let c = bytes[i]
+		let c = bytes.get(i)
 		if c == 92 or c == 34 'escaped'
 			b.push(92 as Byte)
 			b.push(c)
@@ -515,7 +515,7 @@ export function printIr(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft 
 		putText(out, s: " slots [")
 		for i in 0 upto f.slots.count() 'each'
 			if i > 0 then putText(out, s: ", ")
-			putText(out, s: "s{i} {kindName(f.slots[i])}")
+			putText(out, s: "s{i} {kindName(f.slots.get(i))}")
 		end 'each'
 		putText(out, s: "]")
 	end 'slots'
@@ -524,14 +524,14 @@ export function printIr(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft 
 	putText(out, s: "\n")
 	for b in 0 upto f.blocks.count() 'blocks'
 		putText(out, s: "{f.blockHeader(b)}:\n")
-		for at in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for at in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			putText(out, s: "  {instrText(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f, x: f.instrs[at])}\n")
 		end 'instrs'
-		putText(out, s: "  {termText(f, t: f.blocks[b].term)}\n")
+		putText(out, s: "  {termText(f, t: f.blocks.get(b).term)}\n")
 	end 'blocks'
 	putText(out, s: "\n")
 	for i in 0 upto f.bodies.count() 'bodies'
-		printIr(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f.bodies[i], out: out)
+		printIr(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f.bodies.get(i), out: out)
 	end 'bodies'
 end 'printIr'
 

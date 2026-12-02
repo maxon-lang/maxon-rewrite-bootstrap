@@ -116,8 +116,8 @@ export function inlineInto(mutates f IrFunction, callee IrFunction, call Word) r
 	let base = try siteCount(f) + 1 otherwise panic("ir: an inline site past memory")
 	f.debug.push(DebugEntry.site(callee.decl, call: call))
 	for i in 0 upto callee.debug.count() 'nested'
-		if callee.debug[i].kind == DebugKind.debugSite 'site'
-			f.debug.push(DebugEntry.site(callee.debug[i].callee, call: inlinedSpan(callee.debug[i].call, base: base)))
+		if callee.debug.get(i).kind == DebugKind.debugSite 'site'
+			f.debug.push(DebugEntry.site(callee.debug.get(i).callee, call: inlinedSpan(callee.debug.get(i).call, base: base)))
 		end 'site'
 	end 'nested'
 	return base
@@ -127,7 +127,7 @@ end 'inlineInto'
 export function siteCount(f IrFunction) returns Count
 	var n = 0 as Count
 	for i in 0 upto f.debug.count() 'entries'
-		if f.debug[i].kind == DebugKind.debugSite then n = try n + 1 otherwise panic("ir: an inline site past memory")
+		if f.debug.get(i).kind == DebugKind.debugSite then n = try n + 1 otherwise panic("ir: an inline site past memory")
 	end 'entries'
 	return n
 end 'siteCount'

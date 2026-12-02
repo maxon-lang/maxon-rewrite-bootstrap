@@ -173,7 +173,7 @@ type Shortfall
 	// interfaces of the type share, one extending the other, is recorded once.
 	function addWrong(mutates self, consumes text String, fix diag.Fix)
 		for i in 0 upto wrong.count() 'known'
-			if wrong[i] == text then return
+			if wrong.get(i) == text then return
 		end 'known'
 		wrong.push(text)
 		if not fix.isSome() 'none'
@@ -182,7 +182,7 @@ type Shortfall
 		end 'none'
 		if kind == "" then kind = fix.kind.clone()
 		for i in 0 upto fix.edits.count() 'edits'
-			edits.push(fix.edits[i].clone())
+			edits.push(fix.edits.get(i).clone())
 		end 'edits'
 	end 'addWrong'
 end 'Shortfall'
@@ -203,7 +203,7 @@ end 'failIncomplete'
 function bulletLines(items ast.StringList) returns String
 	var lines = ast.StringList.create(0)
 	for i in 0 upto items.count() 'each'
-		lines.push("  - {items[i]}")
+		lines.push("  - {items.get(i)}")
 	end 'each'
 	return ast.joinNames(lines, sep: "\n")
 end 'bulletLines'
@@ -409,7 +409,7 @@ end 'witnessMatches'
 function sameBrands(c Checker, p ast.Project, ms ast.ModuleState, specs ast.ParamSpecList, want ast.ParamSpecList, ret ast.Brand, wantRet ast.Brand) returns bool
 	if brandsConflict(c, p: p, ms: ms, expected: wantRet, got: ret) then return false
 	for i in 0 upto specs.count() 'each'
-		if brandsConflict(c, p: p, ms: ms, expected: want[i].brand, got: specs[i].brand) then return false
+		if brandsConflict(c, p: p, ms: ms, expected: want[i].brand, got: specs.get(i).brand) then return false
 	end 'each'
 	return true
 end 'sameBrands'
@@ -429,7 +429,7 @@ function requirementsNamed(p ast.Project, ms ast.ModuleState, iface ast.TypeID, 
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 	var out = ast.RequirementList.create(0)
 	for i in 0 upto reqs.count() 'each'
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[i].sig).name == name then out.push(reqs[i].clone())
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs.get(i).sig).name == name then out.push(reqs.get(i).clone())
 	end 'each'
 	return out
 end 'requirementsNamed'
@@ -444,7 +444,7 @@ function requirementsTaking(p ast.Project, ms ast.ModuleState, named ast.Require
 	if ms.tree().kindOf(node) == ast.NodeKind.callExpr then argCount = ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: node))
 	var out = ast.RequirementList.create(0)
 	for i in 0 upto named.count() 'each'
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named[i].sig).params.count() == argCount then out.push(named[i].clone())
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named.get(i).sig).params.count() == argCount then out.push(named.get(i).clone())
 	end 'each'
 	if out.count() == 0 then return named.clone()
 	return out
@@ -489,12 +489,12 @@ function conformanceTo(p ast.Project, mutates ms ast.ModuleState, from diag.Modu
 	let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: orig).typeParams)
 	let args = ast.typeArgsOf(ms.types, reads: p.types, t: t)
 	for i in 0 upto conforms.count() 'each'
-		if ast.originOf(ms.types, reads: p.types, t: conforms[i]) == iface 'hit'
-			return ast.substituteType(ms.types, reads: p.types, t: conforms[i], params: params, args: args)
+		if ast.originOf(ms.types, reads: p.types, t: conforms.get(i)) == iface 'hit'
+			return ast.substituteType(ms.types, reads: p.types, t: conforms.get(i), params: params, args: args)
 		end 'hit'
 	end 'each'
 	for i in 0 upto conforms.count() 'inherited'
-		let named = ast.substituteType(ms.types, reads: p.types, t: conforms[i], params: params, args: args)
+		let named = ast.substituteType(ms.types, reads: p.types, t: conforms.get(i), params: params, args: args)
 		let bindings = match consumes ast.ancestorBindings(ms.types, reads: p.types, have: named, want: iface) 'ancestor'
 			some(found) gives found
 			none gives ast.TypeIDList.create(0)
@@ -511,7 +511,7 @@ end 'conformanceTo'
 function sameSpecs(p ast.Project, ms ast.ModuleState, a ast.ParamSpecList, b ast.ParamSpecList) returns bool
 	if a.count() != b.count() then return false
 	for i in 0 upto a.count() 'each'
-		if not unnamedSlotMet(p, ms: ms, have: a[i].ty, want: b[i].ty) or a[i].conv != b[i].conv then return false
+		if not unnamedSlotMet(p, ms: ms, have: a.get(i).ty, want: b.get(i).ty) or a.get(i).conv != b.get(i).conv then return false
 	end 'each'
 	return true
 end 'sameSpecs'
@@ -531,10 +531,10 @@ end 'unnamedSlotMet'
 function signatureText(p ast.Project, ms ast.ModuleState, name String, isStatic bool, specs ast.ParamSpecList, ret ast.TypeID, err ast.TypeID, result ast.ResultConv, retBrand ast.Brand) returns String
 	var parts = ast.StringList.create(0)
 	for i in 0 upto specs.count() 'each'
-		if specs[i].conv == ast.Convention.convMutates 'written'
-			parts.push("{specs[i].name} mutable {brandedName(p, ms: ms, t: specs[i].ty, b: specs[i].brand)}")
+		if specs.get(i).conv == ast.Convention.convMutates 'written'
+			parts.push("{specs.get(i).name} mutable {brandedName(p, ms: ms, t: specs.get(i).ty, b: specs.get(i).brand)}")
 		end 'written' else 'read'
-			parts.push("{specs[i].name} {brandedName(p, ms: ms, t: specs[i].ty, b: specs[i].brand)}")
+			parts.push("{specs.get(i).name} {brandedName(p, ms: ms, t: specs.get(i).ty, b: specs.get(i).brand)}")
 		end 'read'
 	end 'each'
 	var lent = ""
@@ -557,15 +557,15 @@ end 'brandedName'
 export function verifyBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, bounds PendingBoundList, mutates errs diag.ErrorList)
 	var failedSame = false
 	for i in 0 upto bounds.count() 'each'
-		if i > 0 and failedSame and bounds[i].receiverTy != ast.noType and sameArgument(bounds[i], b: bounds[(i - 1)]) 'skipped'
+		if i > 0 and failedSame and bounds.get(i).receiverTy != ast.noType and sameArgument(bounds.get(i), b: bounds.get((i - 1))) 'skipped'
 			continue 'each'
 		end 'skipped'
 		let mark = errs.count()
-		c.boundedFn = bounds[i].withinFn
-		if bounds[i].receiverTy != ast.noType 'conditional'
-			requireCondition(c, p: p, ms: ms, bound: bounds[i], errs: errs)
+		c.boundedFn = bounds.get(i).withinFn
+		if bounds.get(i).receiverTy != ast.noType 'conditional'
+			requireCondition(c, p: p, ms: ms, bound: bounds.get(i), errs: errs)
 		end 'conditional' else 'bound'
-			requireConforms(c, p: p, ms: ms, off: bounds[i].off, arg: bounds[i].argTy, iface: bounds[i].ifaceTy, param: bounds[i].paramTy, inFn: bounds[i].inFn, errs: errs)
+			requireConforms(c, p: p, ms: ms, off: bounds.get(i).off, arg: bounds.get(i).argTy, iface: bounds.get(i).ifaceTy, param: bounds.get(i).paramTy, inFn: bounds.get(i).inFn, errs: errs)
 		end 'bound'
 		failedSame = failedSince(errs, mark: mark)
 	end 'each'
@@ -578,7 +578,7 @@ function requireCondition(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	var refused = diag.ErrorList.create(0)
 	requireConforms(c, p: p, ms: ms, off: bound.off, arg: bound.argTy, iface: bound.ifaceTy, param: bound.paramTy, inFn: bound.inFn, errs: refused)
 	if refused.count() == 0 then return
-	if refused[0].code != diag.errBoundNotMet 'other'
+	if refused.get(0).code != diag.errBoundNotMet 'other'
 		errs.append(refused)
 		return
 	end 'other'
@@ -669,7 +669,7 @@ end 'requireConforms'
 // boundsExtend is whether one of the bounds is the interface iface or extends it.
 function boundsExtend(p ast.Project, ms ast.ModuleState, bounds ast.TypeIDList, iface ast.TypeID) returns bool
 	for i in 0 upto bounds.count() 'each'
-		if ast.extendsInterface(ms.types, reads: p.types, have: bounds[i], want: iface) then return true
+		if ast.extendsInterface(ms.types, reads: p.types, have: bounds.get(i), want: iface) then return true
 	end 'each'
 	return false
 end 'boundsExtend'
@@ -769,7 +769,7 @@ function missingMethods(c Checker, p ast.Project, ms ast.ModuleState, t ast.Type
 	var missing = ast.StringList.create(0)
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 	for i in 0 upto reqs.count() 'each'
-		let sig = reqs[i].sig
+		let sig = reqs.get(i).sig
 		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name.clone()
 		if lacksMethod(c, p: p, ms: ms, t: t, name: name, isStatic: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).isStatic) 'lacking'
 			missing.push(name)

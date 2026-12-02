@@ -97,7 +97,7 @@ function indexSetupOf(p ast.Project, libraryLater Placed, first Count, options O
 	end 'now'
 	var any = false
 	for i in 0 upto libraryLater.count() 'later'
-		if libraryLater[i] then any = true
+		if libraryLater.get(i) then any = true
 	end 'later'
 	if not any then return IndexSetup.off()
 	var h = table.Hasher.new()

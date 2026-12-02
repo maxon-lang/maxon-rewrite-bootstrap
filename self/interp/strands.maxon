@@ -124,7 +124,7 @@ end 'yieldStrand'
 function wakeDue(mutates vm Vm)
 	var i = 0 as Count
 	while i < vm.sleepers.count() 'sleepers'
-		let t = vm.sleepers[i]
+		let t = vm.sleepers.get(i)
 		if vm.threads[t].wakeAt <= vm.clockNanos 'due'
 			vm.sleepers.remove(i)
 			vm.threads[t].wakeAt = noTimer
@@ -278,7 +278,7 @@ end 'dropPromise'
 // each gave; it gives false while the thread waits for one.
 function settleDrops(mutates vm Vm) returns bool throws Halt
 	while vm.dropWaits.count() > 0 'waits'
-		let row = vm.dropWaits[0]
+		let row = vm.dropWaits.get(0)
 		if not vm.promises.finished[row] 'running'
 			waitFor(vm, row: row)
 			return false
@@ -490,7 +490,7 @@ function keepsRecord(vm Vm, o Count) returns bool
 	if vm.h.oKind[o] != kindService then return false
 	let at = vm.h.oData[o]
 	let index = vm.h.shareds[at].tableIndex
-	return index < vm.services.count() and vm.services[index] == o and vm.h.shareds[at].generation == firstGeneration
+	return index < vm.services.count() and vm.services.get(index) == o and vm.h.shareds[at].generation == firstGeneration
 end 'keepsRecord'
 
 // firstGeneration is the generation a service is made with (SharedData.new), which its completion steps.
@@ -501,7 +501,7 @@ function serviceAt(vm Vm, f ir.IrFunction, x ir.Instr, i Count) returns Count
 	let n = argNum(vm, f: f, x: x, i: i)
 	let index = ir.bitsOfWord(n mod handleGenerationUnit)
 	if n < 0 or index >= vm.services.count() then panic("interp: {n} is no service's handle")
-	return vm.services[index]
+	return vm.services.get(index)
 end 'serviceAt'
 
 // handleService is the service of the handle an entry is given as its argument i, by the one check of its generation that
@@ -927,7 +927,7 @@ end 'unmuteEntries'
 function mutedBehaviours(vm Vm) returns project.CountList
 	var kept = project.CountList.create(0)
 	for b in 1 upto vm.behaviours.mute.count() 'behaviours'
-		if vm.behaviours.mute[b] == muteKept then kept.push(b)
+		if vm.behaviours.mute.get(b) == muteKept then kept.push(b)
 	end 'behaviours'
 	return kept
 end 'mutedBehaviours'
@@ -998,7 +998,7 @@ function completed(mutates vm Vm, svc Count)
 		vm.h.shareds[at].generation = try vm.h.shareds[at].generation + 1 otherwise panic("interp: a generation past a word")
 		let rows = exchange(vm.h.shareds[at].watchers, value: project.CountList.create(0))
 		for i in 0 upto rows.count() 'rows'
-			finishPromise(vm, row: rows[i])
+			finishPromise(vm, row: rows.get(i))
 		end 'rows'
 		givePostedWatches(vm, svc: s)
 		let parent = vm.h.shareds[at].parent
@@ -1285,11 +1285,11 @@ function reportDeadlock(mutates vm Vm)
 	var v = Violation.make(deadlock, fn: 0, block: 0, instr: 0, message: "")
 	var placed = false
 	for t in 1 upto vm.threads.count() 'threads'
-		if vm.threads[t].done then continue 'threads'
+		if vm.threads.get(t).done then continue 'threads'
 		text = "{text}; {waitingText(vm, t: t)}"
-		let frames = vm.threads[t].frames.count()
+		let frames = vm.threads.get(t).frames.count()
 		if not placed and frames > 0 'place'
-			let top = vm.threads[t].frames[frames - 1]
+			let top = vm.threads.get(t).frames[frames - 1]
 			v.fn = vm.fr.fn[top]
 			v.block = vm.fr.block[top]
 			v.instr = vm.fr.pc[top]
@@ -1301,7 +1301,7 @@ function reportDeadlock(mutates vm Vm)
 	end 'queued'
 	let muted = mutedBehaviours(vm)
 	for i in 0 upto muted.count() 'muted'
-		let b = muted[i]
+		let b = muted.get(i)
 		text = "{text}; behaviour #{vm.behaviours.seq[b]} is muted until {objectText(vm, o: vm.behaviours.mutedOn[b])} catches up, which nothing left can make it do"
 	end 'muted'
 	v.message = text
@@ -1399,14 +1399,14 @@ function entryServiceViewOpen(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws
 	let slot = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 1))
 	let policy = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 2))
 	let queue = vm.h.shareds[at].queue.clone()
-	if queue.count() == 0 or queue[0] != vm.threads[vm.cur].behaviour 'head'
+	if queue.count() == 0 or queue.get(0) != vm.threads[vm.cur].behaviour 'head'
 		panic("interp: a view of a service whose message that starts is not first in its queue")
 	end 'head'
-	if vm.h.shareds[at].pending[slot] == 0 then vm.h.shareds[at].pending[slot] = queue[queue.count() - 1]
+	if vm.h.shareds[at].pending[slot] == 0 then vm.h.shareds[at].pending[slot] = queue.get(queue.count() - 1)
 	let last = vm.h.shareds[at].pending[slot]
 	var held = project.CountList.create(0)
 	for i in 0 upto queue.count() 'queue'
-		let b = queue[i]
+		let b = queue.get(i)
 		if markOf(vm, b: b) / markPolicyUnit == policy then held.push(b)
 		if b == last then break 'queue'
 	end 'queue'
@@ -1436,7 +1436,7 @@ function entryServiceViewMessages(mutates vm Vm, f ir.IrFunction, x ir.Instr) th
 	while vm.viewArrays.count() <= view 'grow'
 		vm.viewArrays.push(0)
 	end 'grow'
-	vm.viewArrays[view] = arr
+	vm.viewArrays.set(view, value: arr)
 	giveRef(vm, x: x, o: arr)
 end 'entryServiceViewMessages'
 
@@ -1489,16 +1489,16 @@ end 'capturedWords'
 function entryServiceViewClose(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let view = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 0))
 	vm.views[view] = project.CountList.create(0)
-	if view >= vm.viewArrays.count() or vm.viewArrays[view] == 0 then return
-	let arr = vm.viewArrays[view]
-	vm.viewArrays[view] = 0
+	if view >= vm.viewArrays.count() or vm.viewArrays.get(view) == 0 then return
+	let arr = vm.viewArrays.get(view)
+	vm.viewArrays.set(view, value: 0)
 	let data = vm.h.oData[arr]
 	let cells = vm.h.elements[data].clone()
 	vm.h.elements[data] = project.CountList.create(0)
 	let version = vm.h.nextVersion()
 	vm.h.oVersion[arr] = version
 	for i in 0 upto cells.count() 'messages'
-		let c = cells[i]
+		let c = cells.get(i)
 		let message = vm.h.refOf(c)
 		vm.h.cellN[c] = 0
 		vm.h.cellR[c] = 0

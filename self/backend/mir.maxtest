@@ -228,7 +228,7 @@ end 'runSpilledMir'
 function runAllocated(mutates p ast.Project, consumes fns MirFunctionList, entry ast.FuncID, name String, expectedCode ExitCode, spilled bool)
 	var all = fns
 	for i in 0 upto all.count() 'each'
-		allocateColoured(all[i], spilled: spilled)
+		allocateColoured(all.get(i), spilled: spilled)
 	end 'each'
 	linkAndRun(p, fns: all, entry: entry, name: name, expectedCode: expectedCode)
 end 'runAllocated'
@@ -240,7 +240,7 @@ function linkAndRun(mutates p ast.Project, fns MirFunctionList, entry ast.FuncID
 	var u = CodeUnit.new()
 	var lay = BlockLayout.new()
 	for i in 0 upto fns.count() 'each'
-		encodeX64Function(u, fn: fns[i], instance: false, start: functionAlignment, lay: lay)
+		encodeX64Function(u, fn: fns.get(i), instance: false, start: functionAlignment, lay: lay)
 	end 'each'
 	u.asm.endLabels()
 	var units = UnitList.create(0)

@@ -24,7 +24,7 @@ end 'AliasWalk'
 // of the path where it is not.
 function positionIn(path ast.OrdinalList, ord ast.DeclOrdinal) returns Count
 	for i in 0 upto path.count() 'find'
-		if path[i] == ord then return i
+		if path.get(i) == ord then return i
 	end 'find'
 	return path.count()
 end 'positionIn'
@@ -41,7 +41,7 @@ let cycleThroughOther = 0 as Count
 // cycleThrough is how the cycle of typealiases that path closes at ord passes from one to the next.
 function cycleThrough(p ast.Project, ms ast.ModuleState, m ast.Module, path ast.OrdinalList, ord ast.DeclOrdinal) returns Count
 	for i in positionIn(path, ord: ord) upto path.count() 'each'
-		if aliasStep(ms, decl: m.decls[path[i] as Count].clone()) == cycleThroughTuple then return cycleThroughTuple
+		if aliasStep(ms, decl: m.decls[path.get(i) as Count].clone()) == cycleThroughTuple then return cycleThroughTuple
 	end 'each'
 	return cycleThroughOther
 end 'cycleThrough'
@@ -66,13 +66,13 @@ function aliasCycle(m ast.Module, path ast.OrdinalList, ord ast.DeclOrdinal) ret
 	let first = positionIn(path, ord: ord)
 	var names = ast.StringList.create(0)
 	for i in first upto path.count() 'each'
-		names.push(m.decls[path[i] as Count].name())
+		names.push(m.decls[path.get(i) as Count].name())
 	end 'each'
-	if names.count() > 1 then names.push(names[0].clone())
+	if names.count() > 1 then names.push(names.get(0).clone())
 	var buf = ByteArray.create(0)
 	for i in 0 upto names.count() 'join'
 		if i > 0 then buf.append(" -> ".toByteArray())
-		buf.append(names[i].toByteArray())
+		buf.append(names.get(i).toByteArray())
 	end 'join'
 	return String.from(buf)
 end 'aliasCycle'
@@ -249,13 +249,13 @@ function declareVisitedAlias(mutates w AliasWalk, mutates c Checker, p ast.Proje
 	if a.fn != 0 'function'
 		let refs = funcTypeRefs(p, ms: ms, fn: a.fn)
 		for i in 0 upto refs.count() 'refs'
-			namedAliases(p, ms: ms, tr: refs[i], out: named, offs: offs)
+			namedAliases(p, ms: ms, tr: refs.get(i), out: named, offs: offs)
 		end 'refs'
 	end 'function' else 'instance'
 		namedAliases(p, ms: ms, tr: a.instance, out: named, offs: offs)
 	end 'instance'
 	for i in 0 upto named.count() 'deps'
-		let dep = named[i].clone()
+		let dep = named.get(i).clone()
 		if dep.module == c.modID 'own'
 			w.via = try offs.get(i) otherwise panic("a typealias is named at no place")
 			visitAlias(w, c: c, p: p, ms: ms, ord: dep.ordinal, errs: errs)

@@ -18,10 +18,10 @@ function visitClosureExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	body.takeSignature(valueSignature(p, ms: ms, t: fnTy))
 	var captures = RegList.create(0)
 	for i in 0 upto info.captures.count() 'captures'
-		let ref = info.captures[i].refNode
-		let inner = localEntry(p, module: l.fnModule, id: info.captures[i].innerLocal)
+		let ref = info.captures.get(i).refNode
+		let inner = localEntry(p, module: l.fnModule, id: info.captures.get(i).innerLocal)
 		let t = applyType(l, p: p, ms: ms, t: inner.ty)
-		let owned = holderOwns(l, p: p, ms: ms, t: t) and info.captures[i].conv == ast.Convention.convConsumes
+		let owned = holderOwns(l, p: p, ms: ms, t: t) and info.captures.get(i).conv == ast.Convention.convConsumes
 		if inner.captureConv == ast.Convention.convMutates 'address'
 			captures.push(address(l, p: p, ms: ms, e: ref))
 		end 'address' else if owned 'owned'

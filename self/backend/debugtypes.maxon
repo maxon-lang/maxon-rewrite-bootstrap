@@ -224,8 +224,8 @@ type DebugTypes
 		let kind = mxdbg.MxdbgTypeKindInPlaceStruct if isInPlaceRef(ref) else mxdbg.MxdbgTypeKindStruct
 		self.begin(p, ms: ms, ref: ref, name: name.clone(), kind: kind, size: bytes, align: wordSize, flag: 0)
 		for i in 0 upto types.count() 'fields'
-			let held = ir.holding(ms.types, reads: p.types, b: p.builtins, t: types[i], holder: ir.Holder.inField(t, index: i))
-			self.addField(fieldNamesOf[i].clone(), offset: ir.recordFieldOffset(ms.types, reads: p.types, owner: t, index: i), ref: entryOf(held, t: types[i]))
+			let held = ir.holding(ms.types, reads: p.types, b: p.builtins, t: types.get(i), holder: ir.Holder.inField(t, index: i))
+			self.addField(fieldNamesOf[i].clone(), offset: ir.recordFieldOffset(ms.types, reads: p.types, owner: t, index: i), ref: entryOf(held, t: types.get(i)))
 		end 'fields'
 	end 'describeRecord'
 
@@ -268,7 +268,7 @@ type DebugTypes
 		sortByName(order, scratch: scratch, names: names, from: 0, to: order.count())
 		idOf = project.CountList.filled(keys.count(), value: 0)
 		for id in 0 upto order.count() 'ids'
-			idOf[order[id]] = id
+			idOf[order.get(id)] = id
 		end 'ids'
 	end 'seal'
 
@@ -292,7 +292,7 @@ type DebugTypes
 	// writeInto adds the sealed types and their fields to w, in the order of their ids.
 	function writeInto(mutates w mxdbg.MxdbgWriter)
 		for id in 0 upto order.count() 'types'
-			let at = order[id]
+			let at = order.get(id)
 			var element = mxdbg.MxdbgNoElementType
 			if hasElement[at] then element = self.idOfRef(elements[at])
 			w.addType(names[at], kind: kinds[at], size: mxdbg.mxdbgWord(sizes[at]), align: mxdbg.mxdbgWord(aligns[at]), elementTypeId: element, flags: flags[at])

@@ -112,8 +112,8 @@ end 'checkEnd'
 // encloses it has the same label.
 function openLabel(mutates r Resolver, p ast.Project, consumes name String, at diag.U32, mutates errs diag.ErrorList)
 	for i in 0 upto r.labels.count() 'enclosing'
-		if r.labels[i].name == name 'reused'
-			let outer = ast.locateTextOffset(r.tree.text, files: p.modules[ast.modIndex(r.modID)].files, offset: r.labels[i].at)
+		if r.labels.get(i).name == name 'reused'
+			let outer = ast.locateTextOffset(r.tree.text, files: p.modules[ast.modIndex(r.modID)].files, offset: r.labels.get(i).at)
 			pushErr(errs, modID: r.modID, off: at, code: diag.errBlockLabelReused, msg: diag.reusedBlockLabel(name, line: "{outer.line}", column: "{outer.col}"))
 			// The inner block keeps its label for what it closes, so the check goes on past it.
 			errs[try errs.count() - 1 otherwise panic("the reused label was reported")].recovered = true
@@ -228,8 +228,8 @@ end 'bareLookup'
 function libraryLookup(r Resolver, p ast.Project, name String) returns LookupResult
 	if p.modules[ast.modIndex(r.modID)].isLibrary then return LookupResult.miss()
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary then continue 'modules'
-		let hit = libraryModuleLookup(r, p: p, module: p.modules[m].id, name: name)
+		if not p.modules.get(m).isLibrary then continue 'modules'
+		let hit = libraryModuleLookup(r, p: p, module: p.modules.get(m).id, name: name)
 		if hit.found 'visible'
 			if programDeclares(r, p: p, name: name) then return LookupResult.miss()
 			return hit
@@ -243,9 +243,9 @@ end 'libraryLookup'
 // it. Otherwise it is a miss.
 function hiddenInLibrary(r Resolver, p ast.Project, name String) returns LookupResult
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary then continue 'modules'
-		let ord = try p.modules[m].names.get(name) otherwise continue 'modules'
-		return hiddenLibraryDecl(r, p: p, ref: ast.DeclRef.make(p.modules[m].id, ordinal: ord))
+		if not p.modules.get(m).isLibrary then continue 'modules'
+		let ord = try p.modules.get(m).names.get(name) otherwise continue 'modules'
+		return hiddenLibraryDecl(r, p: p, ref: ast.DeclRef.make(p.modules.get(m).id, ordinal: ord))
 	end 'modules'
 	return LookupResult.miss()
 end 'hiddenInLibrary'
@@ -259,8 +259,8 @@ end 'hiddenLibraryDecl'
 // sees it.
 function programDeclares(r Resolver, p ast.Project, name String) returns bool
 	for m in 0 upto p.modules.count() 'modules'
-		if p.modules[m].isLibrary or p.modules[m].id == r.modID then continue 'modules'
-		if declaresVisibly(r, p: p, module: p.modules[m].id, name: name) then return true
+		if p.modules.get(m).isLibrary or p.modules.get(m).id == r.modID then continue 'modules'
+		if declaresVisibly(r, p: p, module: p.modules.get(m).id, name: name) then return true
 	end 'modules'
 	return false
 end 'programDeclares'
@@ -271,11 +271,11 @@ end 'programDeclares'
 function hiddenInProgram(r Resolver, p ast.Project, name String) returns Option with ast.DeclRef
 	if programDeclares(r, p: p, name: name) then return Option.none
 	for m in 0 upto p.modules.count() 'modules'
-		if p.modules[m].isLibrary or p.modules[m].id == r.modID then continue 'modules'
+		if p.modules.get(m).isLibrary or p.modules.get(m).id == r.modID then continue 'modules'
 		var declaredSlot as Count
-		if p.modules[m].names.find(name, slot: declaredSlot) 'foundDeclared'
-			let ord = p.modules[m].names.valueAt(declaredSlot)
-			return Option.some(ast.DeclRef.make(p.modules[m].id, ordinal: ord))
+		if p.modules.get(m).names.find(name, slot: declaredSlot) 'foundDeclared'
+			let ord = p.modules.get(m).names.valueAt(declaredSlot)
+			return Option.some(ast.DeclRef.make(p.modules.get(m).id, ordinal: ord))
 		end 'foundDeclared'
 	end 'modules'
 	return Option.none
@@ -341,7 +341,7 @@ function walkQualified(p ast.Project, start diag.ModuleID, rest ast.StringList) 
 	var i = 0 as Count
 	while i < rest.count() 'walk'
 		if curMod == diag.stdlibID then break 'walk'
-		let segName = rest[i].clone()
+		let segName = rest.get(i).clone()
 		let cIdx = ast.modIndex(curMod)
 		if p.modules[cIdx].names.has(segName) and not passesDeclToModule(p, module: curMod, rest: rest, at: i) then break 'walk'
 		match p.modules[cIdx].findChild(segName) 'sub'
@@ -371,10 +371,10 @@ end 'walkQualified'
 function libraryDeclaring(p ast.Project, name String) returns Option with ast.DeclRef
 	var hidden = Option.none as Option with ast.DeclRef
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary then continue 'modules'
+		if not p.modules.get(m).isLibrary then continue 'modules'
 		var slot as Count
-		if not p.modules[m].names.find(name, slot: slot) then continue 'modules'
-		let ref = ast.DeclRef.make(p.modules[m].id, ordinal: p.modules[m].names.valueAt(slot))
+		if not p.modules.get(m).names.find(name, slot: slot) then continue 'modules'
+		let ref = ast.DeclRef.make(p.modules.get(m).id, ordinal: p.modules.get(m).names.valueAt(slot))
 		if ast.declLevel(p, ref: ref) == ast.Visibility.everyone then return Option.some(ref)
 		if not hidden.isSome() then hidden = Option.some(ref)
 	end 'modules'
@@ -389,13 +389,13 @@ function passesDeclToModule(p ast.Project, module diag.ModuleID, rest ast.String
 	if next >= rest.count() then return false
 	let cIdx = ast.modIndex(module)
 	let below = match consumes p.modules[cIdx].findChild(rest[at]) 'sub'
-		some(child) gives childDeclares(p, child: child, name: rest[next])
+		some(child) gives childDeclares(p, child: child, name: rest.get(next))
 		none gives false
 	end 'sub'
 	if not below then return false
-	if p.modules[cIdx].names.has(ast.nestedAliasName(rest[at], name: rest[next])) then return false
+	if p.modules[cIdx].names.has(ast.nestedAliasName(rest[at], name: rest.get(next))) then return false
 	let ord = try p.modules[cIdx].names.get(rest[at]) otherwise panic("a name the module declares has no declaration")
-	return not declWritesMember(ast.moduleDecl(p, ref: ast.DeclRef.make(module, ordinal: ord)), member: rest[next])
+	return not declWritesMember(ast.moduleDecl(p, ref: ast.DeclRef.make(module, ordinal: ord)), member: rest.get(next))
 end 'passesDeclToModule'
 
 function childDeclares(p ast.Project, child diag.ModuleID, name String) returns bool
@@ -419,24 +419,24 @@ end 'declWritesMember'
 
 function typeWritesMember(td ast.TypeDecl, member String) returns bool
 	for i in 0 upto td.methods.count() 'methods'
-		if td.methods[i].name == member then return true
+		if td.methods.get(i).name == member then return true
 	end 'methods'
 	for i in 0 upto td.fields.count() 'fields'
-		if td.fields[i].name == member then return true
+		if td.fields.get(i).name == member then return true
 	end 'fields'
 	return false
 end 'typeWritesMember'
 
 function enumWritesCase(ed ast.EnumDecl, member String) returns bool
 	for i in 0 upto ed.cases.count() 'cases'
-		if ed.cases[i].name == member then return true
+		if ed.cases.get(i).name == member then return true
 	end 'cases'
 	return false
 end 'enumWritesCase'
 
 function unionWritesCase(ud ast.UnionDecl, member String) returns bool
 	for i in 0 upto ud.cases.count() 'cases'
-		if ud.cases[i].name == member then return true
+		if ud.cases.get(i).name == member then return true
 	end 'cases'
 	return false
 end 'unionWritesCase'
@@ -566,7 +566,7 @@ end 'enterTypeParams'
 // parameters of its own, so one that names another is the refusal maxon gives.
 function enterConstraints(mutates r Resolver, p ast.Project, owner String, s Surface, constraints ast.ConstraintList, ofExtension bool, mutates errs diag.ErrorList)
 	for i in 0 upto constraints.count() 'cons'
-		let c = constraints[i].clone()
+		let c = constraints.get(i).clone()
 		var hitSlot as Count
 		if r.typeParams.find(c.param, slot: hitSlot) 'hit'
 			let slot = r.typeParams.valueAt(hitSlot)
@@ -756,7 +756,7 @@ end 'bindLocalName'
 
 function isNameBound(r Resolver, name String) returns bool
 	for i in 0 upto r.scopes.count() 'sc'
-		if r.scopes[i].has(name) then return true
+		if r.scopes.get(i).has(name) then return true
 	end 'sc'
 	return r.fields.has(name)
 end 'isNameBound'
@@ -780,7 +780,7 @@ end 'resolvesDeclMember'
 // library's entries are complete before every resolve, and they hold built-in members that its declarations do not write.
 function typeHasStatic(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, td ast.TypeDecl, memberName String) returns bool
 	for i in 0 upto td.methods.count() 'each'
-		if td.methods[i].isStatic and td.methods[i].name == memberName then return true
+		if td.methods.get(i).isStatic and td.methods.get(i).name == memberName then return true
 	end 'each'
 	match stdlibEntry(p, ms: ms, ref: ref) 'dt'
 		some(tid) then return ast.typeEntry(ms.types, reads: p.types, t: tid).findMethod(memberName).isSome()
@@ -790,14 +790,14 @@ end 'typeHasStatic'
 
 function enumHasCase(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, ed ast.EnumDecl, memberName String) returns bool
 	for i in 0 upto ed.cases.count() 'each'
-		if ed.cases[i].name == memberName then return true
+		if ed.cases.get(i).name == memberName then return true
 	end 'each'
 	return stdlibHasCase(p, ms: ms, ref: ref, memberName: memberName)
 end 'enumHasCase'
 
 function unionHasCase(p ast.Project, ms ast.ModuleState, ref ast.DeclRef, ud ast.UnionDecl, memberName String) returns bool
 	for i in 0 upto ud.cases.count() 'each'
-		if ud.cases[i].name == memberName then return true
+		if ud.cases.get(i).name == memberName then return true
 	end 'each'
 	return stdlibHasCase(p, ms: ms, ref: ref, memberName: memberName)
 end 'unionHasCase'
@@ -1054,7 +1054,7 @@ end 'staticConstRef'
 
 function staticConstOf(p ast.Project, ref ast.DeclRef, owner String, statics ast.ConstDeclList, member String) returns Option with ast.DeclRef
 	for i in 0 upto statics.count() 'each'
-		if statics[i].name == member 'hit'
+		if statics.get(i).name == member 'hit'
 			let qualified = ast.nestedAliasName(owner, name: member)
 			var ord as Option with ast.DeclOrdinal
 			if ref.module == diag.stdlibID 'std'
@@ -1145,8 +1145,8 @@ function resolveMemberExpr(mutates r Resolver, p ast.Project, ms ast.ModuleState
 	var names = ast.StringList.create(0)
 	var offs = ast.U32List.create(0)
 	for i in 0 upto segs.count() 'cp'
-		names.push(segs[i].name.clone())
-		offs.push(r.tree.memberNameStart(segs[i].node))
+		names.push(segs.get(i).name.clone())
+		offs.push(r.tree.memberNameStart(segs.get(i).node))
 	end 'cp'
 	let headOff = r.tree.startOf(cur)
 	let used = qualifiedLookup(r, p: p, head: headName, headOff: headOff, rest: names, offs: offs, applied: false, errs: errs)
@@ -1163,7 +1163,7 @@ end 'resolveMemberExpr'
 function namesModuleTypeMember(mutates r Resolver, p ast.Project, head String, segs SegmentList) returns bool
 	if segs.count() < 2 or not isModuleRoot(p, module: r.modID, name: head) then return false
 	var rest = ast.StringList.create(0)
-	rest.push(segs[0].name.clone())
+	rest.push(segs.get(0).name.clone())
 	match consumes qualifiedDeclRef(p, module: r.modID, head: head, rest: rest) 'decl'
 		some(ref) then return isRefType(p, ref: ref)
 		none then return false
@@ -1491,7 +1491,7 @@ end 'requireServiceExposable'
 function walkAliases(mutates r Resolver, p ast.Project, mutates errs diag.ErrorList)
 	var i = 0 as Count
 	while i < r.aliasWalks.count() 'each'
-		walkAliasTarget(r, p: p, walk: r.aliasWalks[i].clone(), errs: errs)
+		walkAliasTarget(r, p: p, walk: r.aliasWalks.get(i).clone(), errs: errs)
 		i = i + 1
 	end 'each'
 end 'walkAliases'
@@ -1546,7 +1546,7 @@ end 'typeNoun'
 // signature resolves the types of a function's signature, each held to the surface.
 function signature(mutates r Resolver, p ast.Project, s Surface, params ast.ParamList, returnsRef ast.NodeID, throwsRef ast.NodeID, mutates errs diag.ErrorList)
 	for i in 0 upto params.count() 'pars'
-		signatureType(r, p: p, s: s, position: "in the type of parameter '{params[i].name}'", tr: params[i].typeRef, errs: errs)
+		signatureType(r, p: p, s: s, position: "in the type of parameter '{params.get(i).name}'", tr: params.get(i).typeRef, errs: errs)
 	end 'pars'
 	resolveResultType(r, p: p, tr: returnsRef, errs: errs)
 	signatureType(r, p: p, s: s, position: "in its throws clause", tr: throwsRef, errs: errs)
@@ -1568,7 +1568,7 @@ end 'resolveConforms'
 // 'self'.
 function resolveParamDefaults(mutates r Resolver, p ast.Project, ms ast.ModuleState, params ast.ParamList, mutates errs diag.ErrorList)
 	for i in 0 upto params.count() 'each'
-		let dExpr = params[i].defaultRef
+		let dExpr = params.get(i).defaultRef
 		if dExpr != 0 'default'
 			r.scopes = ScopeStack.create(0)
 			pushScope(r)
@@ -1583,8 +1583,8 @@ end 'resolveParamDefaults'
 // use it: a payload is given in full, and a requirement is called through a witness that has no signature to read it from.
 function refuseParamDefaults(mutates r Resolver, params ast.ParamList, noun String, mutates errs diag.ErrorList)
 	for i in 0 upto params.count() 'each'
-		if params[i].defaultRef != 0 'default'
-			pushErr(errs, modID: r.modID, off: ast.equalsBefore(r.tree, value: params[i].defaultRef), code: diag.errUnsupportedFeature, msg: "Unsupported: a default value on {noun} parameter '{params[i].name}': give the argument at each call")
+		if params.get(i).defaultRef != 0 'default'
+			pushErr(errs, modID: r.modID, off: ast.equalsBefore(r.tree, value: params.get(i).defaultRef), code: diag.errUnsupportedFeature, msg: "Unsupported: a default value on {noun} parameter '{params.get(i).name}': give the argument at each call")
 		end 'default'
 	end 'each'
 end 'refuseParamDefaults'
@@ -1727,21 +1727,21 @@ end 'resolveTypeDecl'
 // static lets. A typealias that takes the type's own name does not shadow it, as in maxon: the bare name is the type there.
 function resolveNestedAliases(mutates r Resolver, p ast.Project, ms ast.ModuleState, owner String, aliases ast.AliasDeclList, statics ast.ConstDeclList, s Surface, mutates errs diag.ErrorList)
 	for i in 0 upto aliases.count() 'scope'
-		if aliases[i].name == owner then continue 'scope'
-		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: aliases[i].name)) otherwise panic("the typealias '{aliases[i].name}' of '{owner}' is not among the declarations of its module")
-		r.members.insert(aliases[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
+		if aliases.get(i).name == owner then continue 'scope'
+		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: aliases.get(i).name)) otherwise panic("the typealias '{aliases.get(i).name}' of '{owner}' is not among the declarations of its module")
+		r.members.insert(aliases.get(i).name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
 	end 'scope'
 	for i in 0 upto statics.count() 'staticScope'
-		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: statics[i].name)) otherwise panic("the static let '{statics[i].name}' of '{owner}' is not among the declarations of its module")
-		r.members.insert(statics[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
+		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: statics.get(i).name)) otherwise panic("the static let '{statics.get(i).name}' of '{owner}' is not among the declarations of its module")
+		r.members.insert(statics.get(i).name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
 	end 'staticScope'
 	for i in 0 upto aliases.count() 'targets'
-		let a = aliases[i].clone()
+		let a = aliases.get(i).clone()
 		let surface = Surface.make(narrower(s.tier, b: ast.visibilityOf(a.visibility)), noun: "typealias", name: ast.nestedAliasName(owner, name: a.name), at: r.tree.reportStartOf(a.id))
 		resolveAliasDecl(r, p: p, ad: a, s: surface, errs: errs)
 	end 'targets'
 	for i in 0 upto statics.count() 'values'
-		resolveConstDecl(r, p: p, ms: ms, cd: statics[i].clone(), errs: errs)
+		resolveConstDecl(r, p: p, ms: ms, cd: statics.get(i).clone(), errs: errs)
 	end 'values'
 end 'resolveNestedAliases'
 
@@ -1924,8 +1924,8 @@ function enterExtensionStatics(mutates r Resolver, p ast.Project, xd ast.Extensi
 	end 'extended'
 	let owner = ast.extensionOwnerName(r.tree, xd: xd)
 	for i in 0 upto xd.statics.count() 'own'
-		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: xd.statics[i].name)) otherwise panic("the static let '{xd.statics[i].name}' of an extension of '{owner}' is not among the declarations of its module")
-		r.members.insert(xd.statics[i].name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
+		let ord = try p.modules[ast.modIndex(r.modID)].names.get(ast.nestedAliasName(owner, name: xd.statics.get(i).name)) otherwise panic("the static let '{xd.statics.get(i).name}' of an extension of '{owner}' is not among the declarations of its module")
+		r.members.insert(xd.statics.get(i).name.clone(), value: ast.DeclRef.make(r.modID, ordinal: ord))
 	end 'own'
 end 'enterExtensionStatics'
 
@@ -1933,9 +1933,9 @@ end 'enterExtensionStatics'
 function enterBodyStatics(mutates r Resolver, p ast.Project, ref ast.DeclRef)
 	let statics = ast.moduleDecl(p, ref: ref).staticLets()
 	for i in 0 upto statics.count() 'each'
-		match consumes staticConstRef(p, ref: ref, member: statics[i].name) 'found'
-			some(found) then enterVisibleMember(r, p: p, name: statics[i].name, ref: found)
-			none then panic("the static let '{statics[i].name}' is not one of its declaration's")
+		match consumes staticConstRef(p, ref: ref, member: statics.get(i).name) 'found'
+			some(found) then enterVisibleMember(r, p: p, name: statics.get(i).name, ref: found)
+			none then panic("the static let '{statics.get(i).name}' is not one of its declaration's")
 		end 'found'
 	end 'each'
 end 'enterBodyStatics'
@@ -1951,10 +1951,10 @@ function enterExtendedMembers(mutates r Resolver, p ast.Project, xd ast.Extensio
 	let params = ast.moduleDecl(p, ref: ref).declaredTypeParams()
 	for i in 0 upto params.count() 'params'
 		var tp = ast.newTypeParam(r.tree, start: r.tree.startOf(xd.target))
-		tp.name = params[i].name.clone()
+		tp.name = params.get(i).name.clone()
 		let slot = r.res.addTypeParam(tp.clone())
 		if i == 0 then r.res.extParams.insert(xd.id as Count, value: slot)
-		r.typeParams.insert(params[i].name.clone(), value: slot)
+		r.typeParams.insert(params.get(i).name.clone(), value: slot)
 	end 'params'
 	return extensionFieldNames(p, ref: ref)
 end 'enterExtendedMembers'
@@ -1999,7 +1999,7 @@ end 'resolveInterfaceDecl'
 // maxon does: a requirement spells the interface's typealiases, but a target names only the interface's type parameters.
 function refuseSiblingAliases(mutates r Resolver, p ast.Project, owner String, aliases ast.AliasDeclList, mutates errs diag.ErrorList)
 	for i in 0 upto aliases.count() 'targets'
-		if aliases[i].instance != 0 then refuseSiblingIn(r, p: p, tr: aliases[i].instance, owner: owner, aliases: aliases, errs: errs)
+		if aliases.get(i).instance != 0 then refuseSiblingIn(r, p: p, tr: aliases.get(i).instance, owner: owner, aliases: aliases, errs: errs)
 	end 'targets'
 end 'refuseSiblingAliases'
 
@@ -2021,7 +2021,7 @@ end 'refuseSiblingIn'
 
 function refuseIfSibling(mutates r Resolver, p ast.Project, tr ast.NodeID, ref ast.DeclRef, owner String, aliases ast.AliasDeclList, mutates errs diag.ErrorList)
 	for j in 0 upto aliases.count() 'siblings'
-		let sibling = ast.nestedAliasName(owner, name: aliases[j].name)
+		let sibling = ast.nestedAliasName(owner, name: aliases.get(j).name)
 		if ref.module == r.modID and ast.declName(p, ref: ref) == sibling then pushErr(errs, modID: r.modID, off: r.tree.startOf(tr), code: diag.errUnknownType, msg: diag.unknownType(sibling))
 	end 'siblings'
 end 'refuseIfSibling'
@@ -2032,7 +2032,7 @@ function resolveSigRequires(mutates r Resolver, p ast.Project, ms ast.ModuleStat
 	pushScope(r)
 	r.fields = BoolStrMap.new()
 	for i in 0 upto m.params.count() 'pNames'
-		bindLocalName(r, name: m.params[i].name.clone())
+		bindLocalName(r, name: m.params.get(i).name.clone())
 	end 'pNames'
 	if not m.isStatic then bindLocalName(r, name: ast.receiverName)
 	resolveBlock(r, p: p, ms: ms, listRef: m.requiresList, errs: errs)
@@ -2165,7 +2165,7 @@ end 'declReceiver'
 
 function addModuleDeps(mutates r Resolver, p ast.Project, modules ast.ModuleIndexes)
 	for i in 0 upto modules.count() 'modules'
-		r.res.addDep(p.modules[modules[i]].id, offset: 0)
+		r.res.addDep(p.modules[modules.get(i)].id, offset: 0)
 	end 'modules'
 end 'addModuleDeps'
 
@@ -2191,9 +2191,9 @@ end 'LibraryMembers'
 function libraryMembersOf(p ast.Project) returns LibraryMembers
 	var members = LibraryMembers.new()
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary then continue 'modules'
-		let conforms = givesConformance(p.modules[m])
-		for decl in p.modules[m].decls 'decls'
+		if not p.modules.get(m).isLibrary then continue 'modules'
+		let conforms = givesConformance(p.modules.get(m))
+		for decl in p.modules.get(m).decls 'decls'
 			match decl 'd'
 				extensionDecl(xd) then addExtensionMembers(members, p: p, m: m, xd: xd)
 				typeDecl(td) then addTypeMethods(members.afterValue, m: m, td: td, conforms: conforms)
@@ -2267,9 +2267,9 @@ end 'addMember'
 // namesLibraryAlias is whether a module of the library declares a typealias of the name.
 function namesLibraryAlias(p ast.Project, name String) returns bool
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary then continue 'modules'
-		let isAlias = match p.modules[m].names.copied(name) 'declared'
-			some(ordinal) gives p.modules[m].decls[ordinal as Count].kind() == ast.DeclKind.aliasDecl
+		if not p.modules.get(m).isLibrary then continue 'modules'
+		let isAlias = match p.modules.get(m).names.copied(name) 'declared'
+			some(ordinal) gives p.modules.get(m).decls[ordinal as Count].kind() == ast.DeclKind.aliasDecl
 			none gives false
 		end 'declared'
 		if isAlias then return true
@@ -2281,7 +2281,7 @@ end 'namesLibraryAlias'
 // sees only from a module that names this one.
 function givesConformance(m ast.Module) returns bool
 	for i in 0 upto m.decls.count() 'decls'
-		let conforms = match m.decls[i] 'd'
+		let conforms = match m.decls.get(i) 'd'
 			extensionDecl(e) gives e.conforms != 0
 			funcDecl(_) gives false
 			constDecl(_) gives false

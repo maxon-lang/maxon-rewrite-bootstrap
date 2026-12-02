@@ -252,7 +252,7 @@ type ProofGen
 
 	function isCursor(place String) returns bool
 		for i in 0 upto cursors.count() 'each'
-			if cursors[i] == place then return true
+			if cursors.get(i) == place then return true
 		end 'each'
 		return false
 	end 'isCursor'
@@ -611,7 +611,7 @@ type ProofGen
 		if containsText(index, needle: " {kwAs} ") then return false
 		var focused = false
 		for f in 0 upto focusArrays.count() 'facts'
-			if focusArrays[f] == array and focusPlaces[f] == index then focused = true
+			if focusArrays.get(f) == array and focusPlaces[f] == index then focused = true
 		end 'facts'
 		return focused and self.chance(proofSubscriptPercent)
 	end 'subscripted'

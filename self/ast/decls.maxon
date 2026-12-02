@@ -476,7 +476,7 @@ export type Module
 
 	export function findChild(name String) returns Option with diag.ModuleID
 		for i in 0 upto childNames.count() 'each'
-			if childNames[i] == name then return Option.some(childIDs[i])
+			if childNames.get(i) == name then return Option.some(childIDs[i])
 		end 'each'
 		return Option.none
 	end 'findChild'

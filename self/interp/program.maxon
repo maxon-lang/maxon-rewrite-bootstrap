@@ -35,10 +35,10 @@ function addFunction(mutates prog Program, mutates paths CountLists, p ast.Proje
 		child.push(b)
 		prog.fnChildren[fi].push(prog.symbols.count())
 		var bodyConvs = project.CountList.create(0)
-		if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.bodies[b].decl).isClosure 'closure'
-			bodyConvs = convsOf(p, decl: f.bodies[b].decl)
+		if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: f.bodies.get(b).decl).isClosure 'closure'
+			bodyConvs = convsOf(p, decl: f.bodies.get(b).decl)
 		end 'closure'
-		addFunction(prog, paths: paths, p: p, f: f.bodies[b], path: child, convs: bodyConvs)
+		addFunction(prog, paths: paths, p: p, f: f.bodies.get(b), path: child, convs: bodyConvs)
 	end 'bodies'
 end 'addFunction'
 
@@ -46,19 +46,19 @@ end 'addFunction'
 // function of each method, which every module that boxes such a value has lowered.
 function addTables(mutates prog Program, f ir.IrFunction)
 	for i in 0 upto f.tables.count() 'tables'
-		if not prog.tables.has(f.tables[i].symbol) 'new'
+		if not prog.tables.has(f.tables.get(i).symbol) 'new'
 			var methods = project.CountList.create(0)
-			for methodItem in f.tables[i].methods 'methods'
+			for methodItem in f.tables.get(i).methods 'methods'
 				let fi = try prog.fnByFunc.get(methodItem as Count) otherwise panic("interp: a method of a table has no IR")
 				methods.push(fi)
 			end 'methods'
-			prog.tables.insert(f.tables[i].symbol.clone(), value: prog.tableMethods.count())
+			prog.tables.insert(f.tables.get(i).symbol.clone(), value: prog.tableMethods.count())
 			prog.tableMethods.push(methods)
-			prog.tableTypes.push(f.tables[i].concrete)
+			prog.tableTypes.push(f.tables.get(i).concrete)
 		end 'new'
 	end 'tables'
 	for b in 0 upto f.bodies.count() 'bodies'
-		addTables(prog, f: f.bodies[b])
+		addTables(prog, f: f.bodies.get(b))
 	end 'bodies'
 end 'addTables'
 
@@ -67,19 +67,19 @@ end 'addTables'
 function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Project, modules backend.FunctionLists, entry ast.FuncID)
 	paths.push(project.CountList.create(0))
 	for m in 0 upto modules.count() 'modules'
-		for k in 0 upto modules[m].count() 'functions'
-			let decl = modules[m][k].decl
+		for k in 0 upto modules.get(m).count() 'functions'
+			let decl = modules.get(m)[k].decl
 			if prog.fnByFunc.has(decl as Count) then continue 'functions'
 			let fi = prog.symbols.count()
 			var path = project.CountList.create(0)
 			path.push(m)
 			path.push(k)
 			prog.fnByFunc.insert(decl as Count, value: fi)
-			addFunction(prog, paths: paths, p: p, f: modules[m][k], path: path, convs: convsOf(p, decl: decl))
+			addFunction(prog, paths: paths, p: p, f: modules.get(m)[k], path: path, convs: convsOf(p, decl: decl))
 		end 'functions'
 	end 'modules'
 	for m in 0 upto modules.count() 'tableModules'
-		for tableFunction in modules[m] 'tableFunctions'
+		for tableFunction in modules.get(m) 'tableFunctions'
 			addTables(prog, f: tableFunction)
 		end 'tableFunctions'
 	end 'tableModules'
@@ -102,7 +102,7 @@ function programHashes(prog Program, paths CountLists, modules backend.FunctionL
 		let fi = pending.pop()
 		let path = paths[fi].clone()
 		if path.count() < 2 then continue 'walk'
-		if reachesHashState(modules[path[0]][path[1]], prog: prog, seen: seen, pending: pending) then return true
+		if reachesHashState(modules[path.get(0)][path.get(1)], prog: prog, seen: seen, pending: pending) then return true
 	end 'walk'
 	return false
 end 'programHashes'
@@ -125,12 +125,12 @@ function reachesHashState(f ir.IrFunction, prog Program, mutates seen project.Co
 		if callee != ast.noFunc then reach(prog, decl: callee, seen: seen, pending: pending)
 	end 'instrs'
 	for i in 0 upto f.tables.count() 'tables'
-		for method in f.tables[i].methods 'methods'
+		for method in f.tables.get(i).methods 'methods'
 			reach(prog, decl: method, seen: seen, pending: pending)
 		end 'methods'
 	end 'tables'
 	for b in 0 upto f.bodies.count() 'bodies'
-		if reachesHashState(f.bodies[b], prog: prog, seen: seen, pending: pending) then return true
+		if reachesHashState(f.bodies.get(b), prog: prog, seen: seen, pending: pending) then return true
 	end 'bodies'
 	return false
 end 'reachesHashState'
@@ -181,7 +181,7 @@ end 'Outcome'
 function liveAtMainEnd(mutates vm Vm)
 	var threads = 0 as Count
 	for t in 1 upto vm.threads.count() 'threads'
-		if not vm.threads[t].done then threads = try threads + 1 otherwise panic("interp: more threads than memory")
+		if not vm.threads.get(t).done then threads = try threads + 1 otherwise panic("interp: more threads than memory")
 	end 'threads'
 	let queued = vm.pending.count() + mutedBehaviours(vm).count()
 	let message = "main returned while {threads} threads and {queued} queued messages had still to run: main ends and waits for what it started before it returns"
@@ -265,7 +265,7 @@ export function run(p ast.Project, modules backend.FunctionLists, entry ast.Func
 	if out.oracleFailures.count() > 0 'failed'
 		var input = ""
 		if stdin != "" then input = " with the standard input {goQuote(stdin)}"
-		panic("interp: under the schedule of seed {seed}{input}: {out.oracleFailures[0]}")
+		panic("interp: under the schedule of seed {seed}{input}: {out.oracleFailures.get(0)}")
 	end 'failed'
 	return out
 end 'run'

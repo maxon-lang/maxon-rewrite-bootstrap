@@ -208,7 +208,7 @@ export type LackInfo
 		xs = Array.create(0)
 		xs.push(step)
 		for i in 0 upto inner.steps.count() 'cp'
-			xs.push(inner.steps[i].clone())
+			xs.push(inner.steps.get(i).clone())
 		end 'cp'
 		return LackInfo{missing: true, steps: xs}
 	end 'wrap'
@@ -1190,7 +1190,7 @@ end 'hasDestructorOn'
 export function hasBoundCap(p ast.Project, ms ast.ModuleState, boundedFn ast.FuncID, paramTy ast.TypeID, wantCopy bool) returns bool
 	let ifaces = boundsOfParam(p, ms: ms, boundedFn: boundedFn, paramTy: paramTy)
 	for i in 0 upto ifaces.count() 'each'
-		let iface = ifaces[i]
+		let iface = ifaces.get(i)
 		let copies = ast.reachesInterface(ms.types, reads: p.types, have: iface, want: p.builtins.copyableTy)
 		if copies or ((not wantCopy) and ast.reachesInterface(ms.types, reads: p.types, have: iface, want: p.builtins.droppableTy)) 'yes'
 			return true
@@ -1203,7 +1203,7 @@ export function typeElemType(p ast.Project, ms ast.ModuleState, ownerTy ast.Type
 	let orig = ast.originOf(ms.types, reads: p.types, t: ownerTy)
 	let k = ast.typeKind(ms.types, reads: p.types, t: orig)
 	let args = ast.typeArgsOf(ms.types, reads: p.types, t: ownerTy)
-	if args.count() >= 1 then return args[0]
+	if args.count() >= 1 then return args.get(0)
 	return ast.noType
 end 'typeElemType'
 
@@ -1308,9 +1308,9 @@ export function lacksCap(mutates c Checker, p ast.Project, mutates ms ast.Module
 	end 'col' else if k == ast.TypeKind.builtinGroups 'groups'
 		let halves = ast.typeArgsOf(ms.types, reads: p.types, t: t)
 		for hi in 0 upto halves.count() 'eachHalf'
-			let sub = partLacks(c, p: p, ms: ms, wantCopy: wantCopy, t: halves[hi])
+			let sub = partLacks(c, p: p, ms: ms, wantCopy: wantCopy, t: halves.get(hi))
 			if sub.missing 'halfMiss'
-				res = LackInfo.wrap(LackStep.part(t, partTy: halves[hi], place: "as a half of its pairs"), inner: sub)
+				res = LackInfo.wrap(LackStep.part(t, partTy: halves.get(hi), place: "as a half of its pairs"), inner: sub)
 				break 'eachHalf'
 			end 'halfMiss'
 		end 'eachHalf'
@@ -1332,11 +1332,11 @@ export function lackWhyText(tt ast.TypeSlot, reads ast.TypeTable, info LackInfo,
 	let n = info.steps.count()
 	for i in 0 upto n 'each'
 		if i > 0 then buf.append("; ".toByteArray())
-		let oName = ast.typeName(tt, reads: reads, t: info.steps[i].owner)
-		let r = info.steps[i].reason
+		let oName = ast.typeName(tt, reads: reads, t: info.steps.get(i).owner)
+		let r = info.steps.get(i).reason
 		if r == LackReason.lackNone 'part'
-			let pName = ast.typeName(tt, reads: reads, t: info.steps[i].partTy)
-			buf.append("'{oName}' holds '{pName}' {info.steps[i].place}".toByteArray())
+			let pName = ast.typeName(tt, reads: reads, t: info.steps.get(i).partTy)
+			buf.append("'{oName}' holds '{pName}' {info.steps.get(i).place}".toByteArray())
 		end 'part' else if r == LackReason.lackDeclared 'dec'
 			buf.append("'{oName}' is declared 'is noncopyable'".toByteArray())
 		end 'dec' else if r == LackReason.lackDestructor 'dtor'
@@ -1385,7 +1385,7 @@ end 'lackFixText'
 export function lackBoundFix(p ast.Project, ms ast.ModuleState, fn ast.FuncID, info LackInfo, capName String) returns diag.Fix
 	let n = info.steps.count()
 	if n == 0 then return diag.Fix.none()
-	let last = info.steps[n - 1].clone()
+	let last = info.steps.get(n - 1).clone()
 	if last.reason != LackReason.lackUnbounded then return diag.Fix.none()
 	return paramBoundFix(p, ms: ms, fn: fn, param: last.owner, bound: capName)
 end 'lackBoundFix'
@@ -1448,7 +1448,7 @@ export function queueBounds(mutates c Checker, p ast.Project, mutates ms ast.Mod
 	for i in 0 upto params.count() 'each'
 		// An erased argument meets no bound: the code it is erased in never reads it (inferRest).
 		if args[i] == p.builtins.erasedTy then continue 'each'
-		let pid = params[i]
+		let pid = params.get(i)
 		let bCount = ast.typeEntry(ms.types, reads: p.types, t: pid).bounds.count()
 		let stdB = ast.typeEntry(ms.types, reads: p.types, t: pid).boundIface
 		if stdB != ast.noType 'hasStd'
@@ -1471,8 +1471,8 @@ export function queueMethodBounds(mutates c Checker, p ast.Project, mutates ms a
 		let declared = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds[bi].ifaceTy
 		let iface = ast.substituteType(ms.types, reads: p.types, t: declared, params: generics, args: args)
 		for gi in 0 upto generics.count() 'findG'
-			if generics[gi] == pTy and gi < args.count() and args[gi] != p.builtins.erasedTy 'hit'
-				var bound = PendingBound.make(c.modID, off: off, paramTy: pTy, argTy: args[gi], ifaceTy: iface, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: true, methodFn: method)
+			if generics.get(gi) == pTy and gi < args.count() and args.get(gi) != p.builtins.erasedTy 'hit'
+				var bound = PendingBound.make(c.modID, off: off, paramTy: pTy, argTy: args.get(gi), ifaceTy: iface, withinFn: c.boundedFn, inFn: c.rootFn, hasMethod: true, methodFn: method)
 				if bi < ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).conditionalBounds 'conditional'
 					bound.receiverTy = receiverOf(p, ms: ms, method: method, args: args)
 				end 'conditional'
@@ -1621,7 +1621,7 @@ function verifyInterfaceTarget(mutates c Checker, p ast.Project, mutates ms ast.
 	if argCount != params.count() 'badCount'
 		var names = ast.StringList.create(0)
 		for i in 0 upto params.count() 'names'
-			names.push(ast.typeEntry(ms.types, reads: p.types, t: params[i]).name.clone())
+			names.push(ast.typeEntry(ms.types, reads: p.types, t: params.get(i)).name.clone())
 		end 'names'
 		checkFail(c.modID, off: off, code: diag.errTypeArgumentCount, msg: "the interface '{tName}' binds {params.count()} associated type(s) and {argCount} were given: write '{ast.instanceSpelling(tName, args: names)}' with the type of each", errs: errs)
 		return ast.noType
@@ -1821,8 +1821,8 @@ function boundByName(p ast.Project, ms ast.ModuleState, target ast.TypeID, selfT
 	for i in 0 upto wanted.count() 'params'
 		var found = ast.noType
 		for k in 0 upto scope.count() 'scope'
-			if typeHasKind(p, ms: ms, t: scope[k], kind: ast.TypeKind.typeParam) and ast.typeEntry(ms.types, reads: p.types, t: scope[k]).name == ast.typeEntry(ms.types, reads: p.types, t: wanted[i]).name 'named'
-				found = scope[k]
+			if typeHasKind(p, ms: ms, t: scope.get(k), kind: ast.TypeKind.typeParam) and ast.typeEntry(ms.types, reads: p.types, t: scope.get(k)).name == ast.typeEntry(ms.types, reads: p.types, t: wanted.get(i)).name 'named'
+				found = scope.get(k)
 				break 'scope'
 			end 'named'
 		end 'scope'

@@ -72,7 +72,7 @@ function ownerFindingOf(mutates o Ownership, p ast.Project, site diag.U32, consu
 	// An owner dropped is a value that cannot be dropped, which maxon finds only in its semantic check (requireDroppable).
 	err.provisional = true
 	for i in 0 upto o.ownerFound.count() 'each'
-		if o.ownerFound[i].site.offset == err.site.offset and o.ownerFound[i].code == err.code then return
+		if o.ownerFound.get(i).site.offset == err.site.offset and o.ownerFound.get(i).code == err.code then return
 	end 'each'
 	o.ownerFound.push(err)
 end 'ownerFindingOf'

@@ -99,7 +99,7 @@ function goQuote(text String) returns String
 	out.push(34 as Byte)
 	let bytes = text.toByteArray()
 	for i in 0 upto bytes.count() 'each'
-		let c = bytes[i]
+		let c = bytes.get(i)
 		if c == 34 or c == 92 'escaped'
 			out.push(92 as Byte)
 			out.push(c)

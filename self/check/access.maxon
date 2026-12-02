@@ -209,7 +209,7 @@ function checkTupleLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	for i in 0 upto count 'each'
 		let node = ms.tree().listAt(elemsRef, index: i) as ast.NodeID
 		var wanted = ast.noType
-		if given.count() == count then wanted = given[i]
+		if given.count() == count then wanted = given.get(i)
 		let t = checkTupleElement(c, p: p, ms: ms, node: node, wanted: wanted, want: want, index: i, wide: wide, errs: errs)
 		if t == ast.noType 'failed'
 			c.literalWide = wide
@@ -553,7 +553,7 @@ function bodyStaticOf(p ast.Project, ms ast.ModuleState, nt ast.TypeID, member S
 	let ref = ast.typeEntry(ms.types, reads: p.types, t: origin).decl.clone()
 	let statics = ast.moduleDecl(p, ref: ref).staticLets()
 	for i in 0 upto statics.count() 'each'
-		if statics[i].name == member 'hit'
+		if statics.get(i).name == member 'hit'
 			let qualified = ast.nestedAliasName(ast.typeEntry(ms.types, reads: p.types, t: origin).name, name: member)
 			var ord as Option with ast.DeclOrdinal
 			if ref.module == diag.stdlibID 'library'

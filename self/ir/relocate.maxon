@@ -29,19 +29,19 @@ end 'Relocation'
 export function relocationInto(mutates dest IrFunction, from IrFunction, consumes names RegList, consumes blocks BlockIDList) returns Relocation
 	let args = dest.args.count()
 	for i in 0 upto from.args.count() 'args'
-		dest.args.push(renamedReg(names, r: from.args[i]))
+		dest.args.push(renamedReg(names, r: from.args.get(i)))
 	end 'args'
 	// The float signatures go where their calls' arguments went.
 	for i in 0 upto from.floatStarts.count() 'floats'
-		dest.keepFloats(try args + from.floatStarts[i] otherwise panic("ir: a call's arguments moved past memory"), mask: from.floatMasks[i])
+		dest.keepFloats(try args + from.floatStarts.get(i) otherwise panic("ir: a call's arguments moved past memory"), mask: from.floatMasks[i])
 	end 'floats'
 	let cases = dest.cases.count()
 	let named = namedCases(from)
 	for i in 0 upto from.cases.count() 'cases'
 		// A pass that writes a switch again leaves the cases of the old one in the pool, which name blocks that may be gone.
 		var target = noBlock
-		if named[i] then target = relocatedBlock(blocks, b: from.cases[i].target)
-		dest.cases.push(SwitchCase.make(from.cases[i].value, target: target, args: shiftedIndex(from.cases[i].args, by: args), argCount: from.cases[i].argCount))
+		if named[i] then target = relocatedBlock(blocks, b: from.cases.get(i).target)
+		dest.cases.push(SwitchCase.make(from.cases.get(i).value, target: target, args: shiftedIndex(from.cases.get(i).args, by: args), argCount: from.cases.get(i).argCount))
 	end 'cases'
 	let slots = dest.slots.count()
 	dest.slots.append(from.slots.clone())
@@ -49,11 +49,11 @@ export function relocationInto(mutates dest IrFunction, from IrFunction, consume
 	dest.frameBoxes = try frameBoxes + from.frameBoxes otherwise panic("ir: more frame boxes than memory")
 	let bodies = dest.bodies.count()
 	for i in 0 upto from.bodies.count() 'bodies'
-		dest.bodies.push(from.bodies[i].clone())
+		dest.bodies.push(from.bodies.get(i).clone())
 	end 'bodies'
 	let strings = dest.strings.count()
 	for i in 0 upto from.strings.count() 'strings'
-		dest.strings.push(from.strings[i].clone())
+		dest.strings.push(from.strings.get(i).clone())
 	end 'strings'
 	let types = dest.types.count()
 	dest.types.append(from.types.clone())
@@ -62,12 +62,12 @@ export function relocationInto(mutates dest IrFunction, from IrFunction, consume
 	var datums as Array with Index
 	datums = Array.create(0)
 	for i in 0 upto from.datums.count() 'datums'
-		datums.push(indexOf(dest.datumIndex(from.datums[i].clone())))
+		datums.push(indexOf(dest.datumIndex(from.datums.get(i).clone())))
 	end 'datums'
 	var tables as Array with Index
 	tables = Array.create(0)
 	for i in 0 upto from.tables.count() 'tables'
-		tables.push(indexOf(dest.tableIndex(from.tables[i].clone())))
+		tables.push(indexOf(dest.tableIndex(from.tables.get(i).clone())))
 	end 'tables'
 	dest.usesArrays = dest.usesArrays or from.usesArrays
 	dest.usesBytes = dest.usesBytes or from.usesBytes
@@ -83,9 +83,9 @@ function namedCases(f IrFunction) returns Array with bool
 		named.push(false)
 	end 'cases'
 	for b in 0 upto f.blocks.count() 'blocks'
-		if f.blocks[b].term.kind == TermKind.termSwitch 'switch'
-			let start = switchCasesStart(f.blocks[b].term)
-			for i in 0 upto switchCasesCount(f.blocks[b].term) 'cases'
+		if f.blocks.get(b).term.kind == TermKind.termSwitch 'switch'
+			let start = switchCasesStart(f.blocks.get(b).term)
+			for i in 0 upto switchCasesCount(f.blocks.get(b).term) 'cases'
 				named[try start + i otherwise panic("ir: a case past memory")] = true
 			end 'cases'
 		end 'switch'

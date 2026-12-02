@@ -212,8 +212,8 @@ export function returnOf(host WindowsHost, reader mxdbg.MxdbgReader, textBase Co
 	end 'code'
 	let at = minus(offset, by: start)
 	if code.count() == 0 or at >= code.count() then return Option.none
-	let framed = code.count() >= framedPrologueBytes and code[0] == pushRbp and code[1] == 0x48 and code[2] == 0x89 and code[3] == 0xE5
-	if at == 0 or code[at] == returnByte then return returnAt(host, sp: frame.sp, pushes: 0, fp: frame.fp)
+	let framed = code.count() >= framedPrologueBytes and code.get(0) == pushRbp and code.get(1) == 0x48 and code.get(2) == 0x89 and code.get(3) == 0xE5
+	if at == 0 or code.get(at) == returnByte then return returnAt(host, sp: frame.sp, pushes: 0, fp: frame.fp)
 	if framed 'framed'
 		if at == 1 'pushed'
 			let savedFp = host.readWord(frame.sp)
@@ -248,11 +248,11 @@ function popsBeforeReturn(code ByteArray, at Count) returns FullRangeInt
 	var i = at
 	var pops = 0 as FullRangeInt
 	while i < code.count() 'scan'
-		let b = code[i]
+		let b = code.get(i)
 		if b == returnByte then return pops
 		if b >= firstPop and b <= lastPop 'pop'
 			i = i + 1
-		end 'pop' else if b == rexB and i + 1 < code.count() and code[i + 1] >= firstPop and code[i + 1] <= lastPop 'popHigh'
+		end 'pop' else if b == rexB and i + 1 < code.count() and code.get(i + 1) >= firstPop and code.get(i + 1) <= lastPop 'popHigh'
 			i = i + 2
 		end 'popHigh' else 'other'
 			return -1
@@ -307,8 +307,8 @@ end 'lookupOffset'
 export function logicalFrames(reader mxdbg.MxdbgReader, textBase Count, physical PhysicalFrames) returns FrameList
 	var frames = FrameList.create(0)
 	for i in 0 upto physical.count() 'physical'
-		let offset = minus(physical[i].pc, by: textBase)
-		let at = lookupOffset(physical[i], textBase: textBase)
+		let offset = minus(physical.get(i).pc, by: textBase)
+		let at = lookupOffset(physical.get(i), textBase: textBase)
 		let p = positionOf(reader, offset: at)
 		var file = p.file
 		var line = p.line

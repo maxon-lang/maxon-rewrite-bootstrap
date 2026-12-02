@@ -72,7 +72,7 @@ end 'nameWordsOf'
 
 function holdsWord(words NameWords, start diag.U32) returns bool
 	for i in 0 upto words.count() 'each'
-		if words[i] == start then return true
+		if words.get(i) == start then return true
 	end 'each'
 	return false
 end 'holdsWord'
@@ -85,19 +85,19 @@ function collectKeyword(src Source, file Count, toks Tokens, names NameWords, ol
 	var skipUntil = 0 as Count
 	for i in 0 upto toks.count() 'tokens'
 		if i < skipUntil then continue 'tokens'
-		let kind = toks[i].kind
+		let kind = toks.get(i).kind
 		var textEnd as Count
 		let runEnd = keywordRunEnd(toks, i: i, words: words, textEnd: textEnd)
 		if kind == TokenKind.fileEnd 'fileEnd'
 			current = after(current)
-		end 'fileEnd' else if runEnd > i and not holdsWord(names, start: toks[i].start) 'keyword'
-			edits.push(Edit.make(toks[i].start as Count, until: textEnd, replacement: replacement.clone()))
+		end 'fileEnd' else if runEnd > i and not holdsWord(names, start: toks.get(i).start) 'keyword'
+			edits.push(Edit.make(toks.get(i).start as Count, until: textEnd, replacement: replacement.clone()))
 			skipUntil = runEnd
 		end 'keyword' else if kind == TokenKind.string 'string'
-			var reader = stringReaderAt(src, file: current, open: toks[i].start as Count, collect: true)
+			var reader = stringReaderAt(src, file: current, open: toks.get(i).start as Count, collect: true)
 			_ = try reader.read(src, errs: errs)
 			for p in 0 upto reader.parts.count() 'parts'
-				match reader.parts[p] 'part'
+				match reader.parts.get(p) 'part'
 					text(run, begin, raw) then break
 					expr(begin, until, _, _) then try collectInterpolation(src, file: current, begin: begin, until: until, names: names, old: old, replacement: replacement, edits: edits, errs: errs)
 				end 'part'
@@ -139,10 +139,10 @@ export function applyEdits(text String, edits Edits) returns String
 	var out = ByteArray.create(0)
 	var at = 0 as Count
 	for i in 0 upto edits.count() 'edits'
-		if edits[i].begin < at then panic("edits overlap or are out of order at offset {edits[i].begin}")
-		appendRange(out, text: text, begin: at, until: edits[i].begin)
-		out.append(edits[i].replacement.toByteArray())
-		at = edits[i].until
+		if edits.get(i).begin < at then panic("edits overlap or are out of order at offset {edits.get(i).begin}")
+		appendRange(out, text: text, begin: at, until: edits.get(i).begin)
+		out.append(edits.get(i).replacement.toByteArray())
+		at = edits.get(i).until
 	end 'edits'
 	appendRange(out, text: text, begin: at, until: text.byteLength())
 	return String.from(out)
@@ -192,18 +192,18 @@ export function markdownKeywordEdits(file String, text String, old String, repla
 	let src = sourceOf(text.clone(), path: file)
 	let ranges = scanMarkdown(text, spans: true)
 	for i in 0 upto ranges.count() 'ranges'
-		let begin = ranges[i].span.begin
-		let until = ranges[i].span.until
+		let begin = ranges.get(i).span.begin
+		let until = ranges.get(i).span.until
 		var errs = diag.ErrorList.create(0)
 		var found = Edits.create(0)
 		var failed = false
 		try 'rename'
-			if ranges[i].block 'block'
+			if ranges.get(i).block 'block'
 				// A block is lexed as a file of its own, so its offsets are moved to where it stands in the document.
 				let blockSource = sourceOf(text.sliceBytes(begin, endPos: until).clone(), path: file)
 				let local = try keywordEdits(blockSource, old: old, replacement: replacement, errs: errs)
 				for e in 0 upto local.count() 'moved'
-					found.push(Edit.make(try local[e].begin + begin otherwise panic("a source offset overflows"), until: try local[e].until + begin otherwise panic("a source offset overflows"), replacement: local[e].replacement.clone()))
+					found.push(Edit.make(try local.get(e).begin + begin otherwise panic("a source offset overflows"), until: try local.get(e).until + begin otherwise panic("a source offset overflows"), replacement: local.get(e).replacement.clone()))
 				end 'moved'
 			end 'block' else 'span'
 				found = try keywordEditsInLine(src, file: 0, begin: begin, until: until, old: old, replacement: replacement, errs: errs)
@@ -217,7 +217,7 @@ export function markdownKeywordEdits(file String, text String, old String, repla
 			result.refused = after(result.refused)
 			if result.firstRefusal.count() == 0 'first'
 				var refusal = errs[0].clone()
-				if ranges[i].block 'lines'
+				if ranges.get(i).block 'lines'
 					// A block's lines count from its start.
 					refusal.line = try refusal.line + linesBefore(text, at: begin) otherwise panic("a line number overflows")
 				end 'lines'

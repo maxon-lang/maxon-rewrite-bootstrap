@@ -56,7 +56,7 @@ end 'isDirectiveLine'
 // firstDirective is the index of the first directive line of the lines of a gap that holds one.
 function firstDirective(kinds GapLines) returns Count
 	for i in 0 upto kinds.count() 'each'
-		if isDirectiveLine(kinds[i]) then return i
+		if isDirectiveLine(kinds.get(i)) then return i
 	end 'each'
 	panic("a gap that holds a directive line holds none")
 end 'firstDirective'
@@ -65,14 +65,14 @@ end 'firstDirective'
 // there is one.
 function nextDirectiveOpens(kinds GapLines, line Count) returns bool
 	for i in (try line + 1 otherwise panic("a gap has too many lines")) upto kinds.count() 'each'
-		if isDirectiveLine(kinds[i]) then return kinds[i] == GapLine.opens
+		if isDirectiveLine(kinds.get(i)) then return kinds.get(i) == GapLine.opens
 	end 'each'
 	return false
 end 'nextDirectiveOpens'
 
 function hasDirectiveAfter(kinds GapLines, line Count) returns bool
 	for i in (try line + 1 otherwise panic("a gap has too many lines")) upto kinds.count() 'each'
-		if isDirectiveLine(kinds[i]) then return true
+		if isDirectiveLine(kinds.get(i)) then return true
 	end 'each'
 	return false
 end 'hasDirectiveAfter'
@@ -189,7 +189,7 @@ type Parser
 	static function new(consumes src Source, consumes toks Tokens, module diag.ModuleID) returns Parser
 		let text = src.text.clone()
 		var prevEnd = 0 as Count
-		if src.files.count() > 0 then prevEnd = src.files[0].start as Count
+		if src.files.count() > 0 then prevEnd = src.files.get(0).start as Count
 		return Parser{src: src, toks: toks, tree: ast.Tree.new(module, text: text), lists: ListStacks.new(), pos: 0 as Count, fileIndex: 0 as Count, errors: diag.ErrorList.create(0), prevEnd: prevEnd, prevKind: TokenKind.fileEnd, joinNext: false, blanks: BlankRule.firstInFile, format: Formatter.new(), formatting: false, layoutOnly: false, directives: ast.StringList.create(0), directiveNext: 0 as Count, libraryTier: false, initializer: "", nameWords: NameWords.create(0), nameUses: ast.NameUses.create(0), unionNames: ast.StringList.create(0), bodies: Offsets.create(0), passing: Offsets.create(0), recovers: false}
 	end 'new'
 
@@ -216,7 +216,7 @@ type Parser
 	function at2() returns Token throws SyntaxError
 		let at = try pos + 2 otherwise panic("the tokens are too many")
 		if at >= toks.count() then return toks[before(toks.count())].clone()
-		return toks[at].clone()
+		return toks.get(at).clone()
 	end 'at2'
 
 	function peekTok() returns borrowed Token
@@ -282,7 +282,7 @@ type Parser
 		var depth = format.depth
 		var i = pos
 		while i < toks.count() 'scan'
-			let kind = toks[i].kind
+			let kind = toks.get(i).kind
 			if kind == TokenKind.indent 'indent'
 				depth = after(depth)
 			end 'indent' else if kind == TokenKind.dedent 'dedent'
@@ -345,8 +345,8 @@ type Parser
 		var depth = 0 as Count
 		var hasComma = false
 		var i = after(pos)
-		while i < toks.count() and toks[i].kind != TokenKind.fileEnd and toks[i].kind != TokenKind.eof 'scan'
-			let kind = toks[i].kind
+		while i < toks.count() and toks.get(i).kind != TokenKind.fileEnd and toks.get(i).kind != TokenKind.eof 'scan'
+			let kind = toks.get(i).kind
 			if kind == TokenKind.lParen or kind == TokenKind.lBracket or kind == TokenKind.lBrace 'open'
 				depth = after(depth)
 			end 'open' else if kind == TokenKind.rParen or kind == TokenKind.rBracket or kind == TokenKind.rBrace 'close'
@@ -429,8 +429,8 @@ type Parser
 	// lineHolds is whether a token of the kind is on the line from here to its end.
 	function lineHolds(kind TokenKind) returns bool
 		var i = pos
-		while i < toks.count() and toks[i].kind != TokenKind.newline 'line'
-			if toks[i].kind == kind then return true
+		while i < toks.count() and toks.get(i).kind != TokenKind.newline 'line'
+			if toks.get(i).kind == kind then return true
 			i = after(i)
 		end 'line'
 		return false
@@ -441,9 +441,9 @@ type Parser
 	function atStaticLet() returns bool
 		var i = pos
 		if toks[i].kind == TokenKind.kw_export or toks[i].kind == TokenKind.kw_public then i = after(i)
-		if i >= toks.count() or toks[i].kind != TokenKind.kw_static then return false
+		if i >= toks.count() or toks.get(i).kind != TokenKind.kw_static then return false
 		let next = after(i)
-		return next < toks.count() and toks[next].kind == TokenKind.kw_let
+		return next < toks.count() and toks.get(next).kind == TokenKind.kw_let
 	end 'atStaticLet'
 
 	// atCaseName is whether the member of an enum or a union that starts at the current token is a case: a name, a keyword among
@@ -452,7 +452,7 @@ type Parser
 	function atCaseName() returns bool
 		let next = after(pos)
 		if next >= toks.count() then return false
-		let k = toks[next].kind
+		let k = toks.get(next).kind
 		return k == TokenKind.newline or k == TokenKind.assign or k == TokenKind.lParen
 	end 'atCaseName'
 
@@ -464,7 +464,7 @@ type Parser
 		if k == TokenKind.name then return true
 		let next = after(pos)
 		if next >= toks.count() then return false
-		let n = toks[next].kind
+		let n = toks.get(next).kind
 		return n == TokenKind.kw_then or n == TokenKind.kw_gives or n == TokenKind.kw_or or n == TokenKind.kw_panic or n == TokenKind.lParen or n == TokenKind.dot or n == TokenKind.comma
 	end 'atPatternCase'
 
@@ -585,7 +585,7 @@ type Parser
 	// an interface's function, which a dedent ends, are no body's.
 	function followsLeadingClauses() returns bool
 		if pos >= toks.count() then return false
-		let current = toks[pos].kind
+		let current = toks.get(pos).kind
 		if current == TokenKind.indent or current == TokenKind.dedent or current == TokenKind.kw_requires or current == TokenKind.kw_end then return false
 		if self.isAvx2Marker(pos) then return false
 		var lineEnd = before(pos)
@@ -616,7 +616,7 @@ type Parser
 	function isAvx2Marker(first Count) returns bool
 		let name = try first + 2 otherwise panic("a token past the count")
 		if name >= toks.count() then return false
-		return toks[first].kind == TokenKind.name and toks[name].kind == TokenKind.name and toks[name].text(src.text) == avx2MarkerName
+		return toks[first].kind == TokenKind.name and toks.get(name).kind == TokenKind.name and toks.get(name).text(src.text) == avx2MarkerName
 	end 'isAvx2Marker'
 
 	// blankLines checks the blank lines and comment lines between the last line and the one that starts at lineStart,
@@ -732,14 +732,14 @@ type Parser
 		var tabs = Offsets.create(0)
 		for j in 0 upto kinds.count() 'tabs'
 			var lineTabs = 0 as Count
-			if kinds[j] == GapLine.opens 'opens'
+			if kinds.get(j) == GapLine.opens 'opens'
 				lineTabs = try base + regions otherwise panic("the indentation overflows")
 				regions = after(regions)
-			end 'opens' else if kinds[j] == GapLine.alternates 'alternates'
+			end 'opens' else if kinds.get(j) == GapLine.alternates 'alternates'
 				regions = try regions - 1 otherwise panic("an #else closes no #if")
 				lineTabs = try base + regions otherwise panic("the indentation overflows")
 				regions = after(regions)
-			end 'alternates' else if kinds[j] == GapLine.closes 'closes'
+			end 'alternates' else if kinds.get(j) == GapLine.closes 'closes'
 				regions = try regions - 1 otherwise panic("an #endif closes no #if")
 				lineTabs = try base + regions otherwise panic("the indentation overflows")
 			end 'closes'
@@ -761,7 +761,7 @@ type Parser
 		var kept = 0 as Count
 		var lastBlank = false
 		for j in 0 upto kinds.count() 'lines'
-			let kind = kinds[j]
+			let kind = kinds.get(j)
 			if kind == GapLine.blank or kind == GapLine.comment 'plain'
 				let blank = kind == GapLine.blank
 				let fault = lineFault(segment, kept: kept, blank: blank, lastBlank: lastBlank)
@@ -875,12 +875,12 @@ type Parser
 		if k == TokenKind.at 'annotated'
 			// A message's attribute on a line of its own above it, '@policy T', starts the function the next line declares.
 			let third = try first + 2 otherwise panic("the tokens are too many")
-			if next >= toks.count() or toks[next].kind != TokenKind.name or third >= toks.count() then return false
+			if next >= toks.count() or toks.get(next).kind != TokenKind.name or third >= toks.count() then return false
 			// An operand joined to the word, the old `@policy(T)` before the function on its line, is refused as such
 			// (expected), not as a blank line before what is no function.
-			if toks[third].kind == TokenKind.lParen then return self.lineOpensBody(first)
+			if toks.get(third).kind == TokenKind.lParen then return self.lineOpensBody(first)
 			var line = third
-			while line < toks.count() and toks[line].kind != TokenKind.newline 'attribute'
+			while line < toks.count() and toks.get(line).kind != TokenKind.newline 'attribute'
 				line = after(line)
 			end 'attribute'
 			if line >= toks.count() then return false
@@ -904,11 +904,11 @@ type Parser
 	// or `function`, and a body.
 	function declaresFunctionAt(first Count) returns bool
 		if first >= toks.count() then return false
-		let k = toks[first].kind
+		let k = toks.get(first).kind
 		let next = first + 1
 		if k == TokenKind.kw_export or k == TokenKind.kw_public 'visibility'
 			if next >= toks.count() then return false
-			let following = toks[next].kind
+			let following = toks.get(next).kind
 			if following != TokenKind.kw_function and following != TokenKind.kw_static then return false
 		end 'visibility' else if k != TokenKind.kw_function and k != TokenKind.kw_static 'other'
 			return false
@@ -1046,7 +1046,7 @@ function strLitParts(mutates p Parser, t Token) returns diag.U32 throws SyntaxEr
 	var b = ast.StrPartsBuilder.new()
 	var formatted = ast.StringList.create(0)
 	for i in 0 upto parts.count() 'each'
-		match parts[i] 'part'
+		match parts.get(i) 'part'
 			text(run, begin, raw) then addTextPart(p, parts: b, text: run, begin: begin, raw: raw)
 			expr(begin, until, specBegin, specUntil) then try addInterpolation(p, parts: b, begin: begin, until: until, specBegin: specBegin, specUntil: specUntil, formatted: formatted)
 		end 'part'
@@ -1080,7 +1080,7 @@ function byteStrLitParts(mutates p Parser, t Token) returns diag.U32 throws Synt
 	let parts = exchange(r.parts, value: StrParts.create(0))
 	var b = ast.StrPartsBuilder.new()
 	for i in 0 upto parts.count() 'each'
-		match parts[i] 'part'
+		match parts.get(i) 'part'
 			text(run, begin, raw) then addTextPart(p, parts: b, text: run, begin: begin, raw: raw)
 			expr(begin, until, _, _) then panic("a byte string holds an interpolation at {begin} to {until}")
 		end 'part'
@@ -1266,13 +1266,13 @@ function pushDecl(mutates decls ast.DeclList, t ast.Tree, consumes d ast.Decl, u
 	end 'k'
 	decls.push(d)
 	for i in 0 upto nested.count() 'each'
-		decls.push(nested[i].clone())
+		decls.push(nested.get(i).clone())
 	end 'each'
 end 'pushDecl'
 
 function nestedMemberDecls(td ast.TypeDecl, mutates out ast.DeclList, unionNames ast.StringList)
 	for i in 0 upto td.aliases.count() 'each'
-		var a = td.aliases[i].clone()
+		var a = td.aliases.get(i).clone()
 		a.visibility = ast.nestedVisibility(td.visibility, member: a.visibility)
 		a.name = ast.nestedAliasName(td.name, name: a.name)
 		out.push(ast.Decl.aliasDecl(a))
@@ -1289,17 +1289,17 @@ end 'nestedMemberDecls'
 function messageUnionDecl(td ast.TypeDecl, mutates out ast.DeclList, unionNames ast.StringList)
 	var annotated = false
 	for i in 0 upto td.methods.count() 'annotated'
-		annotated = annotated or td.methods[i].isAnnotated
+		annotated = annotated or td.methods.get(i).isAnnotated
 	end 'annotated'
 	if not annotated and not unionNames.contains(td.name) then return
 	var ud = ast.UnionDecl.make(td.id)
 	ud.name = ast.nestedAliasName(td.name, name: ast.messageUnionMember)
 	ud.visibility = td.visibility.clone()
 	for i in 0 upto td.methods.count() 'methods'
-		if not ast.isMessageKind(td.methods[i]) then continue 'methods'
-		var kind = ast.UnionCaseDecl.make(td.methods[i].id)
-		kind.name = td.methods[i].name.clone()
-		for param in td.methods[i].params 'params'
+		if not ast.isMessageKind(td.methods.get(i)) then continue 'methods'
+		var kind = ast.UnionCaseDecl.make(td.methods.get(i).id)
+		kind.name = td.methods.get(i).name.clone()
+		for param in td.methods.get(i).params 'params'
 			var field = param.clone()
 			field.convention = ""
 			field.defaultRef = 0 as ast.NodeID
@@ -1324,17 +1324,17 @@ function unionCasesDecl(ud ast.UnionDecl, t ast.Tree, mutates out ast.DeclList)
 	var payloads = false
 	var tagIsRaw = true
 	for i in 0 upto ud.cases.count() 'cases'
-		payloads = payloads or ud.cases[i].fields.count() > 0
-		tagIsRaw = tagIsRaw and ud.cases[i].raw != 0 and isTagLiteral(t.kindOf(ud.cases[i].raw))
+		payloads = payloads or ud.cases.get(i).fields.count() > 0
+		tagIsRaw = tagIsRaw and ud.cases.get(i).raw != 0 and isTagLiteral(t.kindOf(ud.cases.get(i).raw))
 	end 'cases'
 	if not payloads then return
 	var ed = ast.EnumDecl.make(ud.id)
 	ed.name = ast.nestedAliasName(ud.name, name: ast.unionCasesMember)
 	ed.visibility = ud.visibility.clone()
 	for i in 0 upto ud.cases.count() 'each'
-		var kind = ast.EnumCaseDecl.make(ud.cases[i].id)
-		kind.name = ud.cases[i].name.clone()
-		if tagIsRaw then kind.raw = ud.cases[i].raw
+		var kind = ast.EnumCaseDecl.make(ud.cases.get(i).id)
+		kind.name = ud.cases.get(i).name.clone()
+		if tagIsRaw then kind.raw = ud.cases.get(i).raw
 		ed.cases.push(kind)
 	end 'each'
 	out.push(ast.Decl.enumDecl(ed))
@@ -1348,7 +1348,7 @@ end 'isTagLiteral'
 // staticMemberDecls files the static lets of the body of the declaration owner, whose visibility bounds theirs.
 function staticMemberDecls(statics ast.ConstDeclList, owner String, visibility String, mutates out ast.DeclList)
 	for i in 0 upto statics.count() 'statics'
-		var s = statics[i].clone()
+		var s = statics.get(i).clone()
 		s.visibility = ast.nestedVisibility(visibility, member: s.visibility)
 		s.name = ast.nestedAliasName(owner, name: s.name)
 		out.push(ast.Decl.constDecl(s))
@@ -1359,12 +1359,12 @@ end 'staticMemberDecls'
 // Each keeps its own visibility, as the extension's methods do.
 function extensionMemberDecls(xd ast.ExtensionDecl, owner String, mutates out ast.DeclList)
 	for i in 0 upto xd.aliases.count() 'aliases'
-		var a = xd.aliases[i].clone()
+		var a = xd.aliases.get(i).clone()
 		a.name = ast.nestedAliasName(owner, name: a.name)
 		out.push(ast.Decl.aliasDecl(a))
 	end 'aliases'
 	for i in 0 upto xd.statics.count() 'statics'
-		var s = xd.statics[i].clone()
+		var s = xd.statics.get(i).clone()
 		s.name = ast.nestedAliasName(owner, name: s.name)
 		out.push(ast.Decl.constDecl(s))
 	end 'statics'
@@ -1372,7 +1372,7 @@ end 'extensionMemberDecls'
 
 function interfaceMemberDecls(ifd ast.InterfaceDecl, mutates out ast.DeclList)
 	for i in 0 upto ifd.aliases.count() 'each'
-		var a = ifd.aliases[i].clone()
+		var a = ifd.aliases.get(i).clone()
 		a.visibility = ast.nestedVisibility(ifd.visibility, member: a.visibility)
 		a.name = ast.nestedAliasName(ifd.name, name: a.name)
 		out.push(ast.Decl.aliasDecl(a))
@@ -1610,9 +1610,9 @@ end 'outermostBodyAround'
 function closingDedent(toks Tokens, indent Count) returns Count
 	var depth = 0 as Count
 	for i in indent upto toks.count() 'each'
-		if toks[i].kind == TokenKind.indent 'deeper'
+		if toks.get(i).kind == TokenKind.indent 'deeper'
 			depth = after(depth)
-		end 'deeper' else if toks[i].kind == TokenKind.dedent 'shallower'
+		end 'deeper' else if toks.get(i).kind == TokenKind.dedent 'shallower'
 			depth = before(depth)
 			if depth == 0 then return i
 		end 'shallower'
@@ -1654,30 +1654,30 @@ end 'noteRefusedBodies'
 // its name alone, where its words say one: a function, a constant, or a type of any kind. Its uses are then consequences of the error.
 function abandonDeclaration(mutates p Parser, mutates decls ast.DeclList)
 	var i = p.pos
-	while i < p.toks.count() and (p.toks[i].kind == TokenKind.kw_export or p.toks[i].kind == TokenKind.kw_public or p.toks[i].kind == TokenKind.kw_static) 'modifiers'
+	while i < p.toks.count() and (p.toks.get(i).kind == TokenKind.kw_export or p.toks.get(i).kind == TokenKind.kw_public or p.toks.get(i).kind == TokenKind.kw_static) 'modifiers'
 		i = after(i)
 	end 'modifiers'
 	let nameAt = after(i)
-	if nameAt >= p.toks.count() or p.toks[nameAt].kind != TokenKind.name then return
+	if nameAt >= p.toks.count() or p.toks.get(nameAt).kind != TokenKind.name then return
 	let start = p.toks[p.pos].start
 	let kind = p.toks[i].kind
 	if kind == TokenKind.kw_function 'function'
 		var f = ast.newFuncDecl(p.tree, start: start)
-		f.name = p.text(p.toks[nameAt])
+		f.name = p.text(p.toks.get(nameAt))
 		p.tree.abandoned.push(f.id)
 		decls.push(ast.Decl.funcDecl(f))
 		return
 	end 'function'
 	if kind == TokenKind.kw_let 'constant'
 		var cd = ast.newConstDecl(p.tree, start: start)
-		cd.name = p.text(p.toks[nameAt])
+		cd.name = p.text(p.toks.get(nameAt))
 		p.tree.abandoned.push(cd.id)
 		decls.push(ast.Decl.constDecl(cd))
 		return
 	end 'constant'
 	if kind == TokenKind.kw_type or kind == TokenKind.kw_service or kind == TokenKind.kw_enum or kind == TokenKind.kw_union or kind == TokenKind.kw_interface or kind == TokenKind.kw_typealias 'type'
 		var td = ast.newTypeDecl(p.tree, start: start)
-		td.name = p.text(p.toks[nameAt])
+		td.name = p.text(p.toks.get(nameAt))
 		p.tree.abandoned.push(td.id)
 		decls.push(ast.Decl.typeDecl(td))
 	end 'type'
@@ -1793,7 +1793,7 @@ export function parseModuleFiles(module diag.ModuleID, consumes path String, con
 	var startOff = 0 as diag.U32
 	for i in 0 upto filePaths.count() 'spans'
 		let endOff = try spans[i] as diag.U32 otherwise panic("the module's text is larger than 4 GB; split the module")
-		files.push(ast.FileSpan.make(filePaths[i].clone(), text: text, start: startOff, endOff: endOff))
+		files.push(ast.FileSpan.make(filePaths.get(i).clone(), text: text, start: startOff, endOff: endOff))
 		startOff = endOff
 	end 'spans'
 	return parseSourceInto(module, path: path, src: Source.make(text, files: files), target: target, libraryTier: libraryTier, recovers: recovers)

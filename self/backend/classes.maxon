@@ -30,7 +30,7 @@ export type ClassChoice
 			weight.push(0)
 		end 'regs'
 		for b in 0 upto f.blocks.count() 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				self.weigh(f, x: f.instrs[k])
 			end 'instrs'
 			self.weighTerm(f, b: b)
@@ -43,7 +43,7 @@ export type ClassChoice
 				continue 'classes'
 			end 'wide'
 			let root = self.find(r)
-			_ = fn.newVReg(RegClass.xmm if weight[root] > 0 or f.regs[r] == ir.IrKind.kindVector else RegClass.gpr)
+			_ = fn.newVReg(RegClass.xmm if weight[root] > 0 or f.regs.get(r) == ir.IrKind.kindVector else RegClass.gpr)
 		end 'classes'
 	end 'choose'
 
@@ -329,7 +329,7 @@ end 'legalizeClasses'
 // mixesClasses is whether some operand of fn has a register of another class than it names.
 function mixesClasses(fn MirFunction) returns bool
 	for k in 0 upto fn.instrs.count() 'instrs'
-		if not instrLegal(fn, x: fn.instrs[k]) then return true
+		if not instrLegal(fn, x: fn.instrs.get(k)) then return true
 	end 'instrs'
 	return false
 end 'mixesClasses'

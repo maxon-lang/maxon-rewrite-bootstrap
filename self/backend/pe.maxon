@@ -176,7 +176,7 @@ end 'alignUp'
 
 function copyInto(mutates dest ByteArray, at Count, src ByteArray)
 	for i in 0 upto src.count() 'each'
-		dest[sum(at, b: i)] = src[i]
+		dest[sum(at, b: i)] = src.get(i)
 	end 'each'
 end 'copyInto'
 
@@ -193,7 +193,7 @@ function buildImports(rva Count, dll String, imports NameList) returns ImportTab
 	for i in 0 upto imports.count() 'entries'
 		nameRvas.push(sum(sum(rva, b: namesOffset), b: names.count()))
 		pushZeros(names, n: peHintSize)
-		names.append(imports[i].toByteArray())
+		names.append(imports.get(i).toByteArray())
 		names.push(0)
 		if (names.count() and 1) != 0 then names.push(0)
 	end 'entries'
@@ -209,7 +209,7 @@ function buildImports(rva Count, dll String, imports NameList) returns ImportTab
 	pushZeros(w, n: peImportDescriptorPad)
 	for _ in 0 upto 2 'tables'
 		for i in 0 upto nameRvas.count() 'thunk'
-			pushU64(w, v: nameRvas[i])
+			pushU64(w, v: nameRvas.get(i))
 		end 'thunk'
 		pushU64(w, v: 0)
 	end 'tables'
@@ -240,10 +240,10 @@ function buildRelocations(dataRva Count, relocated project.CountList) returns By
 	var w = ByteArray.create(0)
 	var i = 0 as Count
 	while i < relocated.count() 'blocks'
-		let first = sum(dataRva, b: relocated[i])
+		let first = sum(dataRva, b: relocated.get(i))
 		let page = try first - first mod peRelocPage otherwise panic("a page before the image")
 		var stop = i
-		while stop < relocated.count() and sum(dataRva, b: relocated[stop]) < sum(page, b: peRelocPage) 'page'
+		while stop < relocated.count() and sum(dataRva, b: relocated.get(stop)) < sum(page, b: peRelocPage) 'page'
 			stop = sum(stop, b: 1)
 		end 'page'
 		let count = try stop - i otherwise panic("a block that ends before it starts")
@@ -305,7 +305,7 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList, s
 	var fileOffsets = project.CountList.create(0)
 	for i in 0 upto sections.count() 'offsets'
 		fileOffsets.push(fileSize)
-		fileSize = sum(fileSize, b: alignUp(sections[i].size, alignment: peFileAlignment))
+		fileSize = sum(fileSize, b: alignUp(sections.get(i).size, alignment: peFileAlignment))
 	end 'offsets'
 	var w = ByteArray.create(0)
 	pushU16(w, v: peDosMagic)
@@ -368,7 +368,7 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList, s
 		end 'none'
 	end 'directories'
 	for i in 0 upto sections.count() 'headers'
-		pushSectionHeader(w, s: sections[i], fileOffset: fileOffsets[i])
+		pushSectionHeader(w, s: sections.get(i), fileOffset: fileOffsets[i])
 	end 'headers'
 	var file = ByteArray.create(fileSize)
 	copyInto(file, at: 0, src: w)

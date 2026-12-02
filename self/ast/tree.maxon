@@ -168,7 +168,7 @@ export type Tree
 		let n32 = try n as diag.U32 otherwise panic("AST list length exceeded U32")
 		lists.push(n32)
 		for i in 0 upto n 'each'
-			lists.push(items[i])
+			lists.push(items.get(i))
 		end 'each'
 		return ref
 	end 'pushList'

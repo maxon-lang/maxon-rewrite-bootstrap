@@ -17,8 +17,8 @@ function rangeLoopTop(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast
 	let st = r.st
 	r.states.list[st].keepThrough(r.scans, loop: loop, mutable: r.mutable, wide: r.wide)
 	for i in 0 upto r.bounds.count() 'bounds'
-		let slot = r.bounds[i].local
-		let bounded = r.states.list[st].spans[slot].clamp(r.bounds[i].span)
+		let slot = r.bounds.get(i).local
+		let bounded = r.states.list[st].spans[slot].clamp(r.bounds.get(i).span)
 		try (try r.states.list.get(st) otherwise panic("ranges: no element {st} in list")).spans.set(slot, value: bounded) otherwise panic("ranges: no element {slot} in spans")
 	end 'bounds'
 end 'rangeLoopTop'
@@ -156,7 +156,7 @@ end 'effectsOfOptional'
 function effectsOfSteps(r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID, mutates scans LoopScans)
 	let steps = ast.expansionOf(r.typing, node: s)
 	for i in 0 upto steps.count() 'steps'
-		effectsOfStmt(r, p: p, ms: ms, s: steps[i], scans: scans)
+		effectsOfStmt(r, p: p, ms: ms, s: steps.get(i), scans: scans)
 	end 'steps'
 end 'effectsOfSteps'
 
@@ -331,7 +331,7 @@ function effectsOfCall(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID
 		scans.opaque()
 	end 'value'
 	for i in 0 upto call.ordered.count() 'args'
-		let a = call.ordered[i]
+		let a = call.ordered.get(i)
 		if a != 0 then effectsOfExpr(r, p: p, ms: ms, e: a, scans: scans)
 		if argumentChanges(call, i: i) 'changes'
 			effectsAt(r, p: p, ms: ms, e: a, effect: ast.CountEffect.countChange, scans: scans)
@@ -399,7 +399,7 @@ end 'effectsOfStruct'
 // effectsOfEach notes the effects of each value given, a value of 0 being one left out.
 function effectsOfEach(r Ranges, p ast.Project, ms ast.ModuleState, values ast.NodeIDList, mutates scans LoopScans)
 	for i in 0 upto values.count() 'values'
-		effectsOfOptional(r, p: p, ms: ms, e: values[i], scans: scans)
+		effectsOfOptional(r, p: p, ms: ms, e: values.get(i), scans: scans)
 	end 'values'
 end 'effectsOfEach'
 
@@ -427,8 +427,8 @@ end 'effectsOfClosure'
 
 function effectsOfCaptures(r Ranges, captures ast.CaptureList, mutates scans LoopScans)
 	for i in 0 upto captures.count() 'captures'
-		if capturesToChange(captures[i]) 'changes'
-			scans.change(Place.local(slotOf(r, local: captures[i].outerLocal)), effect: ast.CountEffect.countChange)
+		if capturesToChange(captures.get(i)) 'changes'
+			scans.change(Place.local(slotOf(r, local: captures.get(i).outerLocal)), effect: ast.CountEffect.countChange)
 		end 'changes'
 	end 'captures'
 end 'effectsOfCaptures'

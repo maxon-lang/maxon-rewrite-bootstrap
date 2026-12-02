@@ -143,7 +143,7 @@ export function joinStrings(parts Array with String, separator String) returns S
 	var out = ByteArray.create(0)
 	for i in 0 upto parts.count() 'each'
 		if i > 0 then out.append(separator.toByteArray())
-		out.append(parts[i].toByteArray())
+		out.append(parts.get(i).toByteArray())
 	end 'each'
 	return String.from(out)
 end 'joinStrings'

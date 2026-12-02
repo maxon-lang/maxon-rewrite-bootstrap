@@ -23,8 +23,8 @@ export function declarePreconditions(mutates c Checker, p ast.Project, mutates m
 	end 'interfaces'
 	if stating then markStatingInterfaces(c, p: p, ms: ms)
 	for i in 0 upto declared.count() 'functions'
-		declareBodyPreconditions(c, p: p, ms: ms, fid: declared[i], errs: errs)
-		checkLazyDeclaration(c, p: p, ms: ms, fid: declared[i], errs: errs)
+		declareBodyPreconditions(c, p: p, ms: ms, fid: declared.get(i), errs: errs)
+		checkLazyDeclaration(c, p: p, ms: ms, fid: declared.get(i), errs: errs)
 	end 'functions'
 	declareExtensionPreconditions(c, p: p, ms: ms, errs: errs)
 end 'declarePreconditions'
@@ -46,10 +46,10 @@ end 'isInterfaceDecl'
 function declareSigPreconditions(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ifd ast.InterfaceDecl, it ast.TypeID, mutates errs diag.ErrorList) returns bool
 	var stating = false
 	for i in 0 upto ifd.methods.count() 'sigs'
-		if ifd.methods[i].requiresList == 0 then continue 'sigs'
-		let sig = sigNamed(p, ms: ms, it: it, name: ifd.methods[i].name)
+		if ifd.methods.get(i).requiresList == 0 then continue 'sigs'
+		let sig = sigNamed(p, ms: ms, it: it, name: ifd.methods.get(i).name)
 		if sig == ast.noFunc then continue 'sigs'
-		let terms = lowerPreconditions(c, p: p, ms: ms, fid: sig, lines: ifd.methods[i].requiresList, errs: errs)
+		let terms = lowerPreconditions(c, p: p, ms: ms, fid: sig, lines: ifd.methods.get(i).requiresList, errs: errs)
 		stating = stating or terms.count() > 0
 		(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: sig)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: sig)) otherwise panic("check: a function is not in its list")).preconditions = terms
 	end 'sigs'
@@ -73,7 +73,7 @@ function markStatingInterfaces(mutates c Checker, p ast.Project, mutates ms ast.
 		let it = declTypeOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: it)
 		for r in 0 upto reqs.count() 'requirements'
-			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[r].sig).preconditions.count() > 0 'states'
+			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs.get(r).sig).preconditions.count() > 0 'states'
 				(try (try ms.types.lists.get(ast.typeList(ms.types, t: it)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: it)) otherwise panic("check: a type is not in its list")).statesPreconditions = true
 				continue 'interfaces'
 			end 'states'
@@ -118,7 +118,7 @@ end 'statesOwn'
 function ifaceRequirement(p ast.Project, ms ast.ModuleState, iface ast.TypeID, name String) returns ast.FuncID
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 	for r in 0 upto reqs.count() 'requirements'
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[r].sig).name == name then return reqs[r].sig
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs.get(r).sig).name == name then return reqs.get(r).sig
 	end 'requirements'
 	return ast.noFunc
 end 'ifaceRequirement'
@@ -147,7 +147,7 @@ function declareExtensionPreconditions(mutates c Checker, p ast.Project, mutates
 		let site = ms.tables.extConform(i).site
 		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 		for r in 0 upto reqs.count() 'requirements'
-			let sig = reqs[r].sig
+			let sig = reqs.get(r).sig
 			let fid = meetingMethod(c, p: p, ms: ms, owner: owner, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name)
 			if fid == ast.noFunc then continue 'requirements'
 			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).module == c.modID 'own'

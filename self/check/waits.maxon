@@ -579,7 +579,7 @@ end 'boundsAt'
 // argOf is the type argument that args gives the type t, where t is one of generics, and t itself otherwise.
 function argOf(t ast.TypeID, generics ast.TypeIDList, args ast.TypeIDList) returns ast.TypeID
 	for i in 0 upto generics.count() 'each'
-		if generics[i] == t and i < args.count() then return args[i]
+		if generics.get(i) == t and i < args.count() then return args.get(i)
 	end 'each'
 	return t
 end 'argOf'
@@ -588,7 +588,7 @@ end 'argOf'
 function argsAt(written ast.TypeIDList, generics ast.TypeIDList, args ast.TypeIDList) returns ast.TypeIDList
 	var out = ast.TypeIDList.create(0)
 	for i in 0 upto written.count() 'each'
-		out.push(argOf(written[i], generics: generics, args: args))
+		out.push(argOf(written.get(i), generics: generics, args: args))
 	end 'each'
 	return out
 end 'argsAt'
@@ -602,7 +602,7 @@ end 'mostOf'
 function instanceKey(f ast.FuncID, args ast.TypeIDList) returns String
 	var key = "{f}"
 	for i in 0 upto args.count() 'each'
-		key = "{key},{args[i]}"
+		key = "{key},{args.get(i)}"
 	end 'each'
 	return key
 end 'instanceKey'

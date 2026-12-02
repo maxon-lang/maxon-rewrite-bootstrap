@@ -84,7 +84,7 @@ export type Timings
 	export function total() returns Count
 		var sum = 0 as Count
 		for i in 0 upto stageNanos.count() 'stages'
-			sum = try sum + stageNanos[i] otherwise panic("driver: the time of the stages passes a word of nanoseconds")
+			sum = try sum + stageNanos.get(i) otherwise panic("driver: the time of the stages passes a word of nanoseconds")
 		end 'stages'
 		return sum
 	end 'total'
@@ -95,7 +95,7 @@ export type Timings
 		var text = "{title}: total {millisText(whole)} ms\n"
 		text = "{text}{row("stage", time: "ms", share: "%")}{rule()}"
 		for i in 0 upto stageNanos.count() 'stages'
-			text = "{text}{row(stageNames[i], time: millisText(stageNanos[i]), share: shareText(stageNanos[i], whole: whole))}"
+			text = "{text}{row(stageNames[i], time: millisText(stageNanos.get(i)), share: shareText(stageNanos.get(i), whole: whole))}"
 		end 'stages'
 		text = "{text}{rule()}{row("total", time: millisText(whole), share: shareText(whole, whole: whole))}"
 		text = "{text}{rangesReport(ranges.total(), whole: whole)}"
@@ -110,8 +110,8 @@ export type Timings
 			var found = false
 			var slowest = 0 as Count
 			for m in first upto moduleNanos.count() 'scan'
-				if moduleNanos[m] > 0 and not isListed(listed, module: m) 'candidate'
-					if not found or moduleNanos[m] > moduleNanos[slowest] 'slower'
+				if moduleNanos.get(m) > 0 and not isListed(listed, module: m) 'candidate'
+					if not found or moduleNanos.get(m) > moduleNanos[slowest] 'slower'
 						found = true
 						slowest = m
 					end 'slower'
@@ -133,7 +133,7 @@ function phasesReport(title String, clock table.PhaseClock, names TimingNames) r
 	if whole == 0 then return ""
 	var text = "\n{title}\n{row("phase", time: "ms", share: "%")}{rule()}"
 	for i in 0 upto clock.nanos.count() 'phases'
-		text = "{text}{row(names[i], time: millisText(clock.nanos[i]), share: shareText(clock.nanos[i], whole: whole))}"
+		text = "{text}{row(names[i], time: millisText(clock.nanos.get(i)), share: shareText(clock.nanos.get(i), whole: whole))}"
 	end 'phases'
 	return text
 end 'phasesReport'
@@ -149,14 +149,14 @@ end 'rangesReport'
 function timingNames(p ast.Project) returns TimingNames
 	var names = TimingNames.create(0)
 	for m in 0 upto p.modules.count() 'modules'
-		names.push(p.modules[m].path.clone())
+		names.push(p.modules.get(m).path.clone())
 	end 'modules'
 	return names
 end 'timingNames'
 
 function isListed(listed TimeTotals, module Count) returns bool
 	for i in 0 upto listed.count() 'each'
-		if listed[i] == module then return true
+		if listed.get(i) == module then return true
 	end 'each'
 	return false
 end 'isListed'

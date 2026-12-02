@@ -354,7 +354,7 @@ export type Spiller
 		self.findLiveChanges(blocks)
 		scan.reset(fn.vregCount(), arch: fn.arch, logs: false)
 		for o in 0 upto fn.order.count() 'blocks'
-			let b = fn.order[o] as Count
+			let b = fn.order.get(o) as Count
 			if not self.needsScan(b) then continue 'blocks'
 			stale[b] = false
 			scan.scan(fn, g: graph, lv: lv, b: b)
@@ -585,7 +585,7 @@ export type Spiller
 		anchorReg.clear()
 		let defBlock = self.defBlockOf(r)
 		for i in 0 upto reach.count() 'anchors'
-			let e = reach[i]
+			let e = reach.get(i)
 			let at = self.entryAt(e)
 			var x = graph.blockAt[at]
 			var run = runAfterCut as Count
@@ -658,7 +658,7 @@ export type Spiller
 		end 'pieces'
 		// A block further down the sweep that now reads a piece waits for the next round, whose analysis knows the piece.
 		for i in 0 upto reach.count() 'rename'
-			let rec = lv.useList[reach[i]]
+			let rec = lv.useList[reach.get(i)]
 			let at = lv.recordAt[rec]
 			renameUse(fn, k: at, slot: lv.recordSlot[rec], r: anchorReg[reachAnchor[i]])
 			lv.recordReg[rec] = anchorReg[reachAnchor[i]]
@@ -890,13 +890,13 @@ export function spillFunction(mutates fn MirFunction, mutates s Spiller, rule Ho
 	// Moving parameters to memory edits within the blocks only, so the graph prepareBlocks built is the function's.
 	s.shaped = true
 	for i in 0 upto moved.values.count() 'stored'
-		let v = vregIndex(moved.values[i])
+		let v = vregIndex(moved.values.get(i))
 		s.slotOf[v] = indexOfCount(moved.slots[i])
 		s.stored[v] = true
 	end 'stored'
 	var maxDepth = 0 as Count
 	for b in 0 upto fn.blocks.count() 'depth'
-		maxDepth = maxOf(maxDepth, b: fn.blocks[b].loopDepth)
+		maxDepth = maxOf(maxDepth, b: fn.blocks.get(b).loopDepth)
 	end 'depth'
 	for level in 1 upto nextCount(maxDepth) 'levels'
 		s.analyze(fn)
@@ -951,7 +951,7 @@ function loopTier(mutates fn MirFunction, mutates s Spiller, level Count) return
 	ir.resetCounts(s.loopMax, n: pointSlots(loops))
 	ir.resetCounts(s.loopEnd, n: loops)
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		if not s.graph.isHot(b) then continue 'blocks'
 		let mostG = s.mostIn(b, c: 0)
 		let mostX = s.mostIn(b, c: 1)
@@ -976,7 +976,7 @@ function loopTier(mutates fn MirFunction, mutates s Spiller, level Count) return
 			let excess = most - pool
 			var need = excess as Count
 			for i in 0 upto s.splitThisRound.count() 'relieved'
-				let r = s.splitThisRound[i]
+				let r = s.splitThisRound.get(i)
 				if need > 0 and classIndex(fn.classes[vregIndex(r)]) == c and liveInto(s, r: r, b: head) 'into'
 					need = prevCount(need)
 				end 'into'
@@ -1022,7 +1022,7 @@ function takeIdle(mutates fn MirFunction, mutates s Spiller, loop Count, c Count
 	end 'live'
 	var taken = 0 as Count
 	while taken < need and taken < candidates.count() 'take'
-		s.split(fn, r: candidates[taken], cutBlock: head, cutPos: 0, region: indexOfCount(loop), scanning: noBlock)
+		s.split(fn, r: candidates.get(taken), cutBlock: head, cutPos: 0, region: indexOfCount(loop), scanning: noBlock)
 		taken = nextCount(taken)
 	end 'take'
 end 'takeIdle'
@@ -1082,8 +1082,8 @@ function relieveBlock(mutates fn MirFunction, mutates s Spiller, b Count, relief
 	for k in first upto endAt 'instrs'
 		let i = k - first
 		s.bracketedNow.clear()
-		while s.pendPos.count() > 0 and s.pendPos[0] <= k 'pending'
-			if s.pendPos[0] < k then panic("backend: a reload placed before the point the sweep is at")
+		while s.pendPos.count() > 0 and s.pendPos.get(0) <= k 'pending'
+			if s.pendPos.get(0) < k then panic("backend: a reload placed before the point the sweep is at")
 			let r = s.pendReg[0]
 			let owner = s.pendOwner[0]
 			let cursor = s.pendCursor[0]
@@ -1144,7 +1144,7 @@ function relieveBlock(mutates fn MirFunction, mutates s Spiller, b Count, relief
 			enterDefined(fn, s: s, r: r, b: b, after: nextCount(k))
 		end 'defined'
 		for j in 0 upto s.bracketedNow.count() 'close'
-			let v = vregIndex(s.bracketedNow[j])
+			let v = vregIndex(s.bracketedNow.get(j))
 			s.fwdOut[v] = false
 			let c = classIndex(fn.classes[v])
 			s.outCount[c] = prevCount(s.outCount[c])
@@ -1188,7 +1188,7 @@ end 'readsOf'
 function popPending(mutates s Spiller)
 	for j in 1 upto s.pendPos.count() 'shift'
 		let prev = prevCount(j)
-		s.pendPos[prev] = s.pendPos[j]
+		s.pendPos[prev] = s.pendPos.get(j)
 		s.pendReg[prev] = s.pendReg[j]
 		s.pendOwner[prev] = s.pendOwner[j]
 		s.pendCursor[prev] = s.pendCursor[j]
@@ -1327,7 +1327,7 @@ end 'isCallInstr'
 function crossingCall(fn MirFunction, s Spiller, c Count, callAt Count) returns Count
 	var n = 0 as Count
 	for j in 0 upto s.sReg.count() 'members'
-		let v = vregIndex(s.sReg[j])
+		let v = vregIndex(s.sReg.get(j))
 		if classIndex(fn.classes[v]) == c and not s.fwdOut[v] and nextUseOf(s, j: j) > callAt then n = nextCount(n)
 	end 'members'
 	return n
@@ -1347,7 +1347,7 @@ function nextClobberingCall(fn MirFunction, s Spiller, b Count, from Count, clas
 	if found != noDistance or s.graph.loops.loopOf[b] == ir.noLoop then return found
 	let loop = countOfIndex(s.graph.loops.loopOf[b])
 	for o in nextCount(s.graph.rpo[b]) upto fn.order.count() 'blocks'
-		let x = fn.order[o] as Count
+		let x = fn.order.get(o) as Count
 		if s.graph.loopHolds(loop, b: x) and not s.graph.cold[x] 'hot'
 			let call = clobberingCallIn(fn, s: s, b: x, from: fn.blocks[x].first, class: class)
 			if call != noDistance then return call
@@ -1369,7 +1369,7 @@ end 'clobberingCallIn'
 // not hold it.
 function isLengthened(fn MirFunction, s Spiller, r MReg) returns bool
 	let v = vregIndex(s.root[vregIndex(r)])
-	return v < fn.lengthened.count() and fn.lengthened[v]
+	return v < fn.lengthened.count() and fn.lengthened.get(v)
 end 'isLengthened'
 
 // pickVictim is the value of class c to take out of registers at the point the sweep of block b is at: not one the
@@ -1384,7 +1384,7 @@ function pickVictim(fn MirFunction, mutates s Spiller, b Count, k Count, c Count
 	var bestDistance = 0 as Count
 	let l = s.graph.loops.loopOf[b]
 	for j in 0 upto s.sReg.count() 'members'
-		let r = s.sReg[j]
+		let r = s.sReg.get(j)
 		let v = vregIndex(r)
 		if classIndex(fn.classes[v]) != c or s.readStamp[v] == s.readMark or s.fwdOut[v] then continue 'members'
 		if s.isMade(r) and s.madeOut[v] and not bracket then continue 'members'

@@ -160,7 +160,7 @@ export type BlockLayout
 		heads = false
 		findPositions(position, listed: order, blocks: blocks)
 		for pos in 0 upto order.count() 'blocks'
-			let b = order[pos] as Count
+			let b = order.get(pos) as Count
 			if fn.blocks[b].likelihood == Likelihood.cold then continue 'blocks'
 			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 				if fn.instrs[k].kind == MKind.target and fn.instrs[k].ref == MRef.edge 'branch'
@@ -207,7 +207,7 @@ export type BlockLayout
 		let blocks = fn.blocks.count()
 		ir.resetFlags(forwards, n: blocks)
 		for o in 1 upto fn.order.count() 'blocks'
-			let b = fn.order[o] as Count
+			let b = fn.order.get(o) as Count
 			forwards[b] = fn.blocks[b].endAt == nextCount(fn.blocks[b].first) and isEdgeJump(fn.instrs[fn.blocks[b].first])
 		end 'blocks'
 		for b in 0 upto blocks 'chains'
@@ -402,8 +402,8 @@ export type BlockLayout
 		ir.resetFlags(flagsLiveAfter, n: fn.instrs.count())
 		for b in 0 upto fn.blocks.count() 'blocks'
 			var live = flagsLiveOut(fn, b: b, liveIn: flagsLiveIn)
-			var k = fn.blocks[b].endAt
-			while k > fn.blocks[b].first 'instrs'
+			var k = fn.blocks.get(b).endAt
+			while k > fn.blocks.get(b).first 'instrs'
 				k = prevCount(k)
 				flagsLiveAfter[k] = live
 				if killsFlags(fn.instrs[k]) then live = false
@@ -422,7 +422,7 @@ end 'isEdgeJump'
 // return or a trap, so none falls into the block written after it and the blocks may be laid out in any order.
 function endsInTransfers(fn MirFunction) returns bool
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		if fn.blocks[b].endAt == fn.blocks[b].first then return false
 		let last = prevCount(fn.blocks[b].endAt)
 		if not transfers(fn.instrs[last]) then return false

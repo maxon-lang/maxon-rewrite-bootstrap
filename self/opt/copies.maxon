@@ -60,7 +60,7 @@ export type Copies
 		self.count(f)
 		editor.begin(f)
 		for b in 0 upto f.blocks.count() 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				if f.instrs[k].op == ir.Opcode.opCopy and not editor.isRemoved(k) 'copy'
 					let c = regIndex(f.instrs[k].dst)
 					let x = regIndex(ir.copySrc(f.instrs[k]))
@@ -80,10 +80,10 @@ export type Copies
 		if not editor.changed then return false
 		if replaced 'rename'
 			for k in 0 upto f.instrs.count() 'instrs'
-				ir.renameInstrReads(f.instrs[k], args: f.args, names: repl)
+				ir.renameInstrReads(f.instrs.get(k), args: f.args, names: repl)
 			end 'instrs'
 			for b in 0 upto f.blocks.count() 'terms'
-				ir.renameTermReads(f.blocks[b].term, args: f.args, cases: f.cases, names: repl)
+				ir.renameTermReads(f.blocks.get(b).term, args: f.args, cases: f.cases, names: repl)
 			end 'terms'
 			if f.keepsSpans then ir.renameBound(f, repl: repl)
 		end 'rename'
@@ -108,13 +108,13 @@ export type Copies
 		end 'regs'
 		replaced = false
 		for b in 0 upto blocks 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				blockOf[k] = b
 				self.countReads(f, x: f.instrs[k])
 				regs.clear()
 				ir.instrWrites(f.instrs[k], out: regs)
 				for w in 0 upto regs.count() 'writes'
-					defAt[regIndex(regs[w])] = plusOne(k)
+					defAt[regIndex(regs.get(w))] = plusOne(k)
 				end 'writes'
 				let fail = ir.failTarget(f.instrs[k])
 				if fail != ir.noBlock 'fails'
@@ -123,15 +123,15 @@ export type Copies
 				end 'fails'
 			end 'instrs'
 			regs.clear()
-			ir.termReads(f, t: f.blocks[b].term, out: regs)
+			ir.termReads(f, t: f.blocks.get(b).term, out: regs)
 			for i in 0 upto regs.count() 'termReads'
-				let r = regIndex(regs[i])
+				let r = regIndex(regs.get(i))
 				reads[r] = plusOne(reads[r])
 			end 'termReads'
 			successors.clear()
-			ir.visitTerm(successors, f: f, t: f.blocks[b].term)
+			ir.visitTerm(successors, f: f, t: f.blocks.get(b).term)
 			for e in 0 upto successors.out.count() 'edges'
-				let t = ir.blockIndex(successors.out[e])
+				let t = ir.blockIndex(successors.out.get(e))
 				preds[t] = plusOne(preds[t])
 			end 'edges'
 		end 'blocks'
@@ -141,7 +141,7 @@ export type Copies
 		regs.clear()
 		ir.instrReads(f, x: x, out: regs)
 		for i in 0 upto regs.count() 'reads'
-			let r = regIndex(regs[i])
+			let r = regIndex(regs.get(i))
 			reads[r] = plusOne(reads[r])
 		end 'reads'
 	end 'countReads'
@@ -152,7 +152,7 @@ export type Copies
 		ir.instrReads(f, x: x, out: regs)
 		var n = 0 as Count
 		for i in 0 upto regs.count() 'reads'
-			if regIndex(regs[i]) == r then n = plusOne(n)
+			if regIndex(regs.get(i)) == r then n = plusOne(n)
 		end 'reads'
 		return n
 	end 'readsOf'
@@ -204,7 +204,7 @@ export type Copies
 				regs.clear()
 				ir.termReads(f, t: f.blocks[b].term, out: regs)
 				for i in 0 upto regs.count() 'termReads'
-					if regIndex(regs[i]) == c then return false
+					if regIndex(regs.get(i)) == c then return false
 				end 'termReads'
 				if f.blocks[b].term.kind == ir.TermKind.termRet or f.blocks[b].term.kind == ir.TermKind.termThrow 'leaves'
 					return false
@@ -218,7 +218,7 @@ export type Copies
 		end 'paths'
 		if seen != reads[c] or drops.count() == 0 then return false
 		for i in 0 upto drops.count() 'drops'
-			editor.remove(drops[i])
+			editor.remove(drops.get(i))
 		end 'drops'
 		return true
 	end 'lent'
@@ -298,7 +298,7 @@ export type Copies
 		derived.push(ir.regOf(c))
 		var at = 0 as Count
 		while at < derived.count() 'regs'
-			let r = derived[at]
+			let r = derived.get(at)
 			let inner = at > 0
 			at = plusOne(at)
 			for k in 0 upto f.instrs.count() 'instrs'
@@ -314,7 +314,7 @@ export type Copies
 			if inner 'ends'
 				for b in 0 upto f.blocks.count() 'blocks'
 					regs.clear()
-					ir.termReads(f, t: f.blocks[b].term, out: regs)
+					ir.termReads(f, t: f.blocks.get(b).term, out: regs)
 					if regs.contains(r) then return false
 				end 'blocks'
 			end 'ends'
@@ -350,7 +350,7 @@ export type Copies
 		if x.op != ir.Opcode.opDrop then return true
 		let src = ir.dropSrc(x)
 		for i in 0 upto made.count() 'made'
-			if made[i] == src then return true
+			if made.get(i) == src then return true
 		end 'made'
 		return false
 	end 'leavesAlone'
@@ -447,7 +447,7 @@ end 'isCall'
 // holdsCopy is whether f copies anything.
 function holdsCopy(f ir.IrFunction) returns bool
 	for k in 0 upto f.instrs.count() 'instrs'
-		if f.instrs[k].op == ir.Opcode.opCopy then return true
+		if f.instrs.get(k).op == ir.Opcode.opCopy then return true
 	end 'instrs'
 	return false
 end 'holdsCopy'

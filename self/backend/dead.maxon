@@ -62,11 +62,11 @@ export type DeadCode
 		end 'identity'
 		var any = false
 		for k in 0 upto fn.instrs.count() 'copies'
-			if fn.instrs[k].kind == MKind.copy and isVirtual(fn.instrs[k].a) and isVirtual(fn.instrs[k].b) 'copy'
-				let target = vregIndex(fn.instrs[k].a)
-				let source = vregIndex(fn.instrs[k].b)
+			if fn.instrs.get(k).kind == MKind.copy and isVirtual(fn.instrs.get(k).a) and isVirtual(fn.instrs.get(k).b) 'copy'
+				let target = vregIndex(fn.instrs.get(k).a)
+				let source = vregIndex(fn.instrs.get(k).b)
 				if fn.classes[target] == fn.classes[source] 'sameClass'
-					alias[target] = fn.instrs[k].b
+					alias[target] = fn.instrs.get(k).b
 					any = true
 				end 'sameClass'
 			end 'copy'
@@ -74,15 +74,15 @@ export type DeadCode
 		if not any then return
 		for k in 0 upto fn.instrs.count() 'instrs'
 			var start = 0 as Count
-			if defines(fn.instrs[k]) then start = 1
-			for i in start upto operandCount(fn.instrs[k]) 'operands'
-				let r = operandAt(fn.instrs[k], index: i)
-				if isVirtual(r) then setOperand(fn.instrs[k], index: i, r: self.root(r))
+			if defines(fn.instrs.get(k)) then start = 1
+			for i in start upto operandCount(fn.instrs.get(k)) 'operands'
+				let r = operandAt(fn.instrs.get(k), index: i)
+				if isVirtual(r) then setOperand(fn.instrs.get(k), index: i, r: self.root(r))
 			end 'operands'
 		end 'instrs'
 		for i in 0 upto fn.edgeArgs.count() 'args'
-			let r = fn.edgeArgs[i]
-			if isVirtual(r) then fn.edgeArgs[i] = self.root(r)
+			let r = fn.edgeArgs.get(i)
+			if isVirtual(r) then fn.edgeArgs.set(i, value: self.root(r))
 		end 'args'
 	end 'propagateCopies'
 
@@ -102,8 +102,8 @@ export type DeadCode
 			defAt[v] = noDefinition
 		end 'none'
 		for k in 0 upto fn.instrs.count() 'instrs'
-			self.countOperands(fn, x: fn.instrs[k], adds: true)
-			if defines(fn.instrs[k]) and isVirtual(fn.instrs[k].a) then defAt[vregIndex(fn.instrs[k].a)] = k
+			self.countOperands(fn, x: fn.instrs.get(k), adds: true)
+			if defines(fn.instrs.get(k)) and isVirtual(fn.instrs.get(k).a) then defAt[vregIndex(fn.instrs.get(k).a)] = k
 		end 'instrs'
 	end 'countUses'
 
@@ -197,7 +197,7 @@ export type DeadCode
 		order.reserve(fn.instrs.count())
 		outSpans.clear()
 		for o in 0 upto fn.order.count() 'blocks'
-			let b = fn.order[o] as Count
+			let b = fn.order.get(o) as Count
 			let first = order.count()
 			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 				if not dead[k] 'live'
@@ -210,12 +210,12 @@ export type DeadCode
 		end 'blocks'
 		ir.resetFlags(written, n: fn.blocks.count())
 		for o in 0 upto fn.order.count() 'placed'
-			written[fn.order[o] as Count] = true
+			written[fn.order.get(o) as Count] = true
 		end 'placed'
 		for b in 0 upto fn.blocks.count() 'unwritten'
 			if not written[b] 'empty'
-				fn.blocks[b].first = order.count()
-				fn.blocks[b].endAt = order.count()
+				fn.blocks.get(b).first = order.count()
+				fn.blocks.get(b).endAt = order.count()
 			end 'empty'
 		end 'unwritten'
 		table.arrange(fn.instrs, source: order, taken: listed)
@@ -248,8 +248,8 @@ function findFlagsLiveIn(fn MirFunction, mutates liveIn BoolList, mutates passes
 	ir.resetFlags(passes, n: fn.blocks.count())
 	for b in 0 upto fn.blocks.count() 'blocks'
 		var touches = false
-		var k = fn.blocks[b].first
-		while k < fn.blocks[b].endAt 'instrs'
+		var k = fn.blocks.get(b).first
+		while k < fn.blocks.get(b).endAt 'instrs'
 			if readsFlagsOf(fn.instrs[k]) 'reads'
 				liveIn[b] = true
 				touches = true

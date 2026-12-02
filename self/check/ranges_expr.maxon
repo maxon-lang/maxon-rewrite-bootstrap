@@ -463,7 +463,7 @@ function rangeStructLit(mutates r Ranges, p ast.Project, ms ast.ModuleState, e a
 	let info = try r.typing.structLits.get(e as Count) otherwise panic("ranges: the record literal at node {e} was typed without a record of its fields")
 	let ordered = info.ordered.clone()
 	for i in 0 upto ordered.count() 'fields'
-		if ordered[i] != 0 then _ = rangeEval(r, p: p, ms: ms, e: ordered[i])
+		if ordered.get(i) != 0 then _ = rangeEval(r, p: p, ms: ms, e: ordered.get(i))
 	end 'fields'
 	return noSpan()
 end 'rangeStructLit'
@@ -549,8 +549,8 @@ function rangeCallExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 	var second = noSpan()
 	var afterSecond = r.written.count()
 	for i in 0 upto call.ordered.count() 'args'
-		if call.ordered[i] != 0 'given'
-			let span = rangeEval(r, p: p, ms: ms, e: call.ordered[i])
+		if call.ordered.get(i) != 0 'given'
+			let span = rangeEval(r, p: p, ms: ms, e: call.ordered.get(i))
 			if i == 0 'first'
 				first = span
 				afterFirst = r.written.count()
@@ -568,7 +568,7 @@ function rangeCallExpr(mutates r Ranges, p ast.Project, ms ast.ModuleState, e as
 	end 'receiver'
 	let access = chosen != ast.Intrinsic.intrNone
 	for i in 0 upto call.ordered.count() 'changes'
-		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered[i])
+		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered.get(i))
 	end 'changes'
 	if receiverChanges(call, receiver: receiver) 'receiverChanges'
 		var effect = ast.intrinsicCountEffect(chosen)
@@ -622,18 +622,18 @@ function rangeAsyncCall(mutates r Ranges, p ast.Project, ms ast.ModuleState, e a
 	let call = r.typing.calls.expect(e as Count, what: "async call").clone()
 	let sinceArgs = r.written.count()
 	for i in 0 upto call.ordered.count() 'args'
-		if call.ordered[i] != 0 then _ = rangeEval(r, p: p, ms: ms, e: call.ordered[i])
+		if call.ordered.get(i) != 0 then _ = rangeEval(r, p: p, ms: ms, e: call.ordered.get(i))
 	end 'args'
 	rangeProvePreconditions(r, p: p, ms: ms, e: e, info: call, receiver: ast.callReceiver(ms.tree(), e: e, kind: call.kind), since: sinceArgs)
 	for i in 0 upto call.ordered.count() 'changes'
-		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered[i])
+		if argumentChanges(call, i: i) then rangeChangedAt(r, p: p, ms: ms, e: call.ordered.get(i))
 	end 'changes'
 end 'rangeAsyncCall'
 
 // argumentChanges is whether a call may change what its argument i names: an argument given to a parameter taken mutates
 // or sets. The walk and the scan of a loop's body both ask it.
 function argumentChanges(info ast.CallInfo, i Count) returns bool
-	return info.ordered[i] != 0 and i < info.paramSpecs.count() and ast.isByAddress(info.paramSpecs[i].conv)
+	return info.ordered[i] != 0 and i < info.paramSpecs.count() and ast.isByAddress(info.paramSpecs.get(i).conv)
 end 'argumentChanges'
 
 // receiverChanges is whether a call may change its receiver, in the way receiverEffect says.
@@ -737,7 +737,7 @@ end 'countText'
 function rangeProvenCovered(mutates r Ranges, e ast.NodeID)
 	if r.handlers.count() == 0 then return
 	let last = r.handlers.count() - 1
-	r.handlers.get(last).proofs = try r.handlers[last].proofs + 1 otherwise panic("ranges: more proofs than a count holds")
+	r.handlers.get(last).proofs = try r.handlers.get(last).proofs + 1 otherwise panic("ranges: more proofs than a count holds")
 	r.handlers.get(last).proven = e
 end 'rangeProvenCovered'
 
@@ -1450,7 +1450,7 @@ end 'coveringFix'
 function armsReturnFix(p ast.Project, ms ast.ModuleState, arms ast.U32List, ty ast.TypeID) returns diag.Fix
 	var edits = diag.FixEdits.create(0)
 	for i in 0 upto arms.count() 'arms'
-		let one = integerReturnFix(p, ms: ms, e: arms[i] as ast.NodeID, target: ty)
+		let one = integerReturnFix(p, ms: ms, e: arms.get(i) as ast.NodeID, target: ty)
 		if not one.isSome() then return diag.Fix.none()
 		edits.append(one.edits)
 	end 'arms'
@@ -1597,18 +1597,18 @@ function rangeFallible(mutates r Ranges, p ast.Project, ms ast.ModuleState, site
 		return
 	end 'uncovered'
 	let last = r.handlers.count() - 1
-	r.handlers.get(last).failures = try r.handlers[last].failures + 1 otherwise panic("ranges: more failures than a count holds")
-	let propagates = r.handlers[last].propagates
-	let takes = r.handlers[last].takes
+	r.handlers.get(last).failures = try r.handlers.get(last).failures + 1 otherwise panic("ranges: more failures than a count holds")
+	let propagates = r.handlers.get(last).propagates
+	let takes = r.handlers.get(last).takes
 	// A failure that the try passes on to a caller that takes another error is refused at the try, as maxon places it.
-	let tryNode = r.handlers[last].site if r.handlers[last].site != 0 else site
+	let tryNode = r.handlers.get(last).site if r.handlers.get(last).site != 0 else site
 	if not r.probing 'judged'
 		let thrown = fnErrorType(r, p: p, ms: ms)
 		if propagates and thrown != err 'otherError'
 			rangeRaiseFixed(r, p: p, ms: ms, node: tryNode, code: diag.errErrorTypeMismatch, msg: diag.propagateMismatch(nameOfType(p, ms: ms, t: err), enclosing: nameOfType(p, ms: ms, t: thrown)), fix: ownTryFix(p, ms: ms, why: why, site: site))
 			return
 		end 'otherError'
-		if takes != ast.noType and takes != err and not mergesAwait(r.typing, ms: ms, s: r.handlers[last].site) 'otherHandler'
+		if takes != ast.noType and takes != err and not mergesAwait(r.typing, ms: ms, s: r.handlers.get(last).site) 'otherHandler'
 			rangeRaiseFixed(r, p: p, ms: ms, node: site, code: diag.errErrorTypeMismatch, msg: "this fails with '{nameOfType(p, ms: ms, t: err)}', but the handler of the try around it names a '{nameOfType(p, ms: ms, t: takes)}': give it a 'try ... otherwise' of its own", fix: ownTryFix(p, ms: ms, why: why, site: site))
 			return
 		end 'otherHandler'

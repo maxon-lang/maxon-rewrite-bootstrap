@@ -870,7 +870,7 @@ end 'arrayGrowZero'
 // other argument. Such an append is lowered as the slice's checks and one span appended from its array (appendSliceOf).
 function fusableSlice(l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite) returns ast.NodeID
 	if c.receiver == 0 or c.ordered.count() != 1 then return 0 as ast.NodeID
-	let argument = c.ordered[0]
+	let argument = c.ordered.get(0)
 	if argument == 0 or p.modules[l.mi].tree.kindOf(argument) != ast.NodeKind.tryExpr or not ast.isTransparent(p.modules[l.mi].tree, e: argument) then return 0 as ast.NodeID
 	let covered = ast.tryExprE(p.modules[l.mi].tree, id: argument)
 	if p.modules[l.mi].tree.kindOf(covered) != ast.NodeKind.callExpr then return 0 as ast.NodeID

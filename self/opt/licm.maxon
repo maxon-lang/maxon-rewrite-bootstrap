@@ -154,20 +154,20 @@ export type Licm
 		chain = 0
 		ir.resetCounts(readCount, n: n)
 		for b in 0 upto f.blocks.count() 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				regs.clear()
 				ir.instrReads(f, x: f.instrs[k], out: regs)
 				self.countReads()
 			end 'instrs'
 			regs.clear()
-			ir.termReads(f, t: f.blocks[b].term, out: regs)
+			ir.termReads(f, t: f.blocks.get(b).term, out: regs)
 			self.countReads()
 		end 'blocks'
 	end 'start'
 
 	function countReads(mutates self)
 		for i in 0 upto regs.count() 'reads'
-			let r = regIndex(regs[i])
+			let r = regIndex(regs.get(i))
 			readCount[r] = plusOne(readCount[r])
 		end 'reads'
 	end 'countReads'
@@ -364,7 +364,7 @@ export type Licm
 		ir.instrWrites(x, out: regs)
 		let outside = analysis.flow.idom[facts.loops.header[l]]
 		for i in 0 upto regs.count() 'writes'
-			if regs[i] != ir.noReg then home[regIndex(regs[i])] = outside
+			if regs.get(i) != ir.noReg then home[regIndex(regs.get(i))] = outside
 		end 'writes'
 		return true
 	end 'consider'
@@ -386,11 +386,11 @@ export type Licm
 		if next >= f.instrs.count() or readCount[regIndex(x.dst)] != 1 or not analysis.flow.defs.defined[regIndex(x.dst)] or next >= analysis.flow.segEnd[analysis.flow.defs.seg[regIndex(x.dst)]] 'apart'
 			return false
 		end 'apart'
-		let op = f.instrs[next].op
-		if op == ir.Opcode.opVecLoad then return ir.vecLoadAddr(f.instrs[next]) == x.dst
-		if op == ir.Opcode.opVecStore then return ir.vecStoreAddr(f.instrs[next]) == x.dst
-		if op == ir.Opcode.opLoadAt then return ir.loadAtAddr(f.instrs[next]) == x.dst
-		if op == ir.Opcode.opStoreAt then return ir.storeAtAddr(f.instrs[next]) == x.dst
+		let op = f.instrs.get(next).op
+		if op == ir.Opcode.opVecLoad then return ir.vecLoadAddr(f.instrs.get(next)) == x.dst
+		if op == ir.Opcode.opVecStore then return ir.vecStoreAddr(f.instrs.get(next)) == x.dst
+		if op == ir.Opcode.opLoadAt then return ir.loadAtAddr(f.instrs.get(next)) == x.dst
+		if op == ir.Opcode.opStoreAt then return ir.storeAtAddr(f.instrs.get(next)) == x.dst
 		return false
 	end 'foldsIntoAccess'
 
@@ -399,7 +399,7 @@ export type Licm
 		regs.clear()
 		ir.instrReads(f, x: x, out: regs)
 		for i in 0 upto regs.count() 'reads'
-			let r = regs[i]
+			let r = regs.get(i)
 			if facts.loops.holds(l, node: home[regIndex(r)]) and not self.isConstant(f, r: r, analysis: analysis, facts: facts) 'varies'
 				return false
 			end 'varies'
@@ -447,7 +447,7 @@ export type Licm
 	// readsOutside is whether every register in regs is defined outside loop l.
 	function readsOutside(l Count, analysis Analysis, facts LoopFacts) returns bool
 		for i in 0 upto regs.count() 'each'
-			if facts.loops.holds(l, node: home[regIndex(regs[i])]) then return false
+			if facts.loops.holds(l, node: home[regIndex(regs.get(i))]) then return false
 		end 'each'
 		return true
 	end 'readsOutside'
@@ -504,7 +504,7 @@ export type Licm
 		regs.clear()
 		ir.instrWrites(f.instrs[k], out: regs)
 		for i in 0 upto regs.count() 'writes'
-			if regs[i] != ir.noReg then f.lengthen(regs[i])
+			if regs.get(i) != ir.noReg then f.lengthen(regs.get(i))
 		end 'writes'
 		let into = chainBlock[sum(chainStart[l], b: chainOf[k])]
 		self.appendToPreheader(f, x: f.instrs[k].clone(), span: ir.spanAt(f, k: k), l: l, into: into, analysis: analysis, facts: facts)
@@ -520,7 +520,7 @@ export type Licm
 		ir.instrReads(f, x: x, out: regs)
 		params.clear()
 		for i in 0 upto regs.count() 'reads'
-			let r = regs[i]
+			let r = regs.get(i)
 			if facts.loops.holds(l, node: home[regIndex(r)]) and names[regIndex(r)] == r 'constant'
 				let def = try analysis.flow.defs.instr[regIndex(r)] as Count otherwise panic("opt: a constant with no definition")
 				let kind = f.regs[regIndex(r)]
@@ -537,7 +537,7 @@ export type Licm
 		if params.count() > 0 'renamed'
 			ir.renameInstrReads(moved, args: f.args, names: names)
 			for i in 0 upto params.count() 'reset'
-				let r = params[i]
+				let r = params.get(i)
 				names[regIndex(r)] = r
 			end 'reset'
 		end 'renamed'
@@ -565,8 +565,8 @@ export type Licm
 				end 'new'
 			end 'entering'
 		end 'preds'
-		if edges == 1 and stack.count() == 1 and f.blocks[stack[0]].term.kind == ir.TermKind.termJump 'own'
-			return stack[0]
+		if edges == 1 and stack.count() == 1 and f.blocks[stack.get(0)].term.kind == ir.TermKind.termJump 'own'
+			return stack.get(0)
 		end 'own'
 		let made = ir.blockOf(f.blocks.count())
 		if edges == 1 'oneEdge'
@@ -596,7 +596,7 @@ export type Licm
 		let argsAt = f.args.count()
 		f.args.append(params.clone())
 		for j in 0 upto stack.count() 'enter'
-			let pb = stack[j]
+			let pb = stack.get(j)
 			editor.loadEdges(f, b: pb)
 			for i in 0 upto editor.edges.out.count() 'edges'
 				if editor.edges.out[i] == header then editor.edges.out[i] = made
@@ -608,7 +608,7 @@ export type Licm
 
 	function listed(b Count) returns bool
 		for i in 0 upto stack.count() 'each'
-			if stack[i] == b then return true
+			if stack.get(i) == b then return true
 		end 'each'
 		return false
 	end 'listed'

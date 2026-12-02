@@ -114,15 +114,15 @@ function newLinkUnit(u CodeUnit) returns LinkUnit
 	if u.sections.count() == 0 'single'
 		sections.push(CodeSection.make(0, symbolFixups: 0, dataFixups: 0, importFixups: 0, alignment: functionAlignment, preemptible: false))
 	end 'single' else 'several'
-		if u.sections[0].code != 0 then panic("link: a unit has code before its first section")
+		if u.sections.get(0).code != 0 then panic("link: a unit has code before its first section")
 		for i in 0 upto u.sections.count() 'copy'
-			sections.push(u.sections[i].clone())
+			sections.push(u.sections.get(i).clone())
 		end 'copy'
 	end 'several'
 	sections.push(CodeSection.make(u.asm.code.count(), symbolFixups: u.asm.symbolFixups.count(), dataFixups: u.asm.dataFixups.count(), importFixups: u.asm.importFixups.count(), alignment: functionAlignment, preemptible: false))
 	var sectionStarts = project.CountList.create(0)
 	for i in 0 upto sections.count() 'starts'
-		sectionStarts.push(sections[i].code)
+		sectionStarts.push(sections.get(i).code)
 	end 'starts'
 	var pieces = project.CountList.create(0)
 	var readOnly = BoolList.create(0)
@@ -133,7 +133,7 @@ function newLinkUnit(u CodeUnit) returns LinkUnit
 		wide.push(false)
 	end 'none' else 'some'
 		for i in 0 upto u.data.pieces.count() 'copy'
-			pieces.push(u.data.pieces[i])
+			pieces.push(u.data.pieces.get(i))
 			readOnly.push(u.data.readOnly[i])
 			wide.push(u.data.wide[i])
 		end 'copy'
@@ -285,7 +285,7 @@ end 'substitute'
 // restore gives each symbol that substitute replaced its own definition back.
 function restore(mutates defined LinkTargetList, saved SavedTargetList)
 	for i in 0 upto saved.count() 'saved'
-		defined[saved[i].id] = saved[i].target.clone()
+		defined[saved.get(i).id] = saved.get(i).target.clone()
 	end 'saved'
 end 'restore'
 
@@ -307,8 +307,8 @@ end 'reachesAny'
 // forgetLive makes every section and piece dead again, for another mark from the entry.
 function forgetLive(mutates links LinkUnitList)
 	for i in 0 upto links.count() 'units'
-		links[i].liveCode = falses(links[i].liveCode.count())
-		links[i].liveData = falses(links[i].liveData.count())
+		links.get(i).liveCode = falses(links.get(i).liveCode.count())
+		links.get(i).liveData = falses(links.get(i).liveData.count())
 	end 'units'
 end 'forgetLive'
 
@@ -338,7 +338,7 @@ export type LinkUnits
 	function add(mutates self, consumes units UnitList)
 		var held = units
 		for i in 0 upto held.count() 'units'
-			own.push(exchange(held[i], value: CodeUnit.new()))
+			own.push(exchange(held.get(i), value: CodeUnit.new()))
 		end 'units'
 	end 'add'
 end 'LinkUnits'
@@ -441,18 +441,18 @@ function livePointers(links LinkUnitList, units LinkUnits) returns DataPointerLi
 	for u in 0 upto links.count() 'units'
 		for pointerItem in units.at(u).data.pointers 'pointers'
 			let pointer = pointerItem.clone()
-			let piece = containing(links[u].pieces, offset: pointer.pos)
-			if not links[u].liveData[piece] then continue 'pointers'
-			if links[u].readOnly[piece] then panic("link: a word that holds an address in a piece of read-only data")
-			if containing(links[u].pieces, offset: pointer.target) != piece 'apart'
+			let piece = containing(links.get(u).pieces, offset: pointer.pos)
+			if not links.get(u).liveData[piece] then continue 'pointers'
+			if links.get(u).readOnly[piece] then panic("link: a word that holds an address in a piece of read-only data")
+			if containing(links.get(u).pieces, offset: pointer.target) != piece 'apart'
 				panic("link: a pointer of the data reaches past its piece")
 			end 'apart'
-			let base = try links[u].dataBase + links[u].dataAt[piece] otherwise panic("link: data past memory")
-			let pos = try base + (try pointer.pos - links[u].pieces[piece] otherwise panic("link: a pointer before its piece")) otherwise panic("link: data past memory")
+			let base = try links.get(u).dataBase + links.get(u).dataAt[piece] otherwise panic("link: data past memory")
+			let pos = try base + (try pointer.pos - links.get(u).pieces[piece] otherwise panic("link: a pointer before its piece")) otherwise panic("link: data past memory")
 			if out.count() > 0 and out[ir.pred(out.count())].pos >= pos 'order'
 				panic("link: the pointers of the data are out of order")
 			end 'order'
-			let target = try base + (try pointer.target - links[u].pieces[piece] otherwise panic("link: a pointer before its piece")) otherwise panic("link: data past memory")
+			let target = try base + (try pointer.target - links.get(u).pieces[piece] otherwise panic("link: a pointer before its piece")) otherwise panic("link: data past memory")
 			out.push(DataPointer.make(pos, target: target))
 		end 'pointers'
 	end 'units'
@@ -637,16 +637,16 @@ function layOut(mutates links LinkUnitList, arch ast.TargetArch) returns LinkSiz
 	var constSize = 0 as Count
 	var dataSize = 0 as Count
 	for i in 0 upto links.count() 'units'
-		place(links[i], boundary: boundary)
-		if links[i].hasCode then codeSize = alignUp(codeSize, alignment: boundary)
-		links[i].codeBase = codeSize
-		codeSize = try codeSize + links[i].codeSize otherwise panic("link: code past memory")
-		if links[i].hasData then dataSize = alignUp(dataSize, alignment: linkDataAlignment)
-		links[i].dataBase = dataSize
-		dataSize = try dataSize + links[i].dataSize otherwise panic("link: data past memory")
-		if links[i].hasConst then constSize = alignUp(constSize, alignment: vectorAlignment)
-		links[i].constBase = constSize
-		constSize = try constSize + links[i].constSize otherwise panic("link: data past memory")
+		place(links.get(i), boundary: boundary)
+		if links.get(i).hasCode then codeSize = alignUp(codeSize, alignment: boundary)
+		links.get(i).codeBase = codeSize
+		codeSize = try codeSize + links.get(i).codeSize otherwise panic("link: code past memory")
+		if links.get(i).hasData then dataSize = alignUp(dataSize, alignment: linkDataAlignment)
+		links.get(i).dataBase = dataSize
+		dataSize = try dataSize + links.get(i).dataSize otherwise panic("link: data past memory")
+		if links.get(i).hasConst then constSize = alignUp(constSize, alignment: vectorAlignment)
+		links.get(i).constBase = constSize
+		constSize = try constSize + links.get(i).constSize otherwise panic("link: data past memory")
 	end 'units'
 	return LinkSizes.make(codeSize, constant: constSize, data: dataSize)
 end 'layOut'
@@ -654,7 +654,7 @@ end 'layOut'
 // place gives each live section and piece its offset from the start of the unit's code, which is on boundary, and its data.
 function place(mutates l LinkUnit, boundary Count)
 	for s in 0 upto l.liveCode.count() 'sections'
-		if l.liveCode[s] 'live'
+		if l.liveCode.get(s) 'live'
 			let alignment = l.sections[s].alignment
 			if alignment > boundary or alignment == 0 'boundary'
 				panic("link: a section that asks for a boundary of {alignment} bytes, which the image does not start its code on")
@@ -668,7 +668,7 @@ function place(mutates l LinkUnit, boundary Count)
 		end 'live'
 	end 'sections'
 	for p in 0 upto l.liveData.count() 'pieces'
-		if not l.liveData[p] then continue 'pieces'
+		if not l.liveData.get(p) then continue 'pieces'
 		let length = try l.pieces[p + 1] - l.pieces[p] otherwise panic("link: a piece that ends before it starts")
 		if l.readOnly[p] 'constant'
 			l.hasConst = true
@@ -729,8 +729,8 @@ type StackDepths
 		var state = CountLists.create(0)
 		var depth = CountLists.create(0)
 		for i in 0 upto links.count() 'units'
-			state.push(zeros(links[i].liveCode.count()))
-			depth.push(zeros(links[i].liveCode.count()))
+			state.push(zeros(links.get(i).liveCode.count()))
+			depth.push(zeros(links.get(i).liveCode.count()))
 		end 'units'
 		return StackDepths{state: state, depth: depth}
 	end 'of'
@@ -884,13 +884,13 @@ type LinkImports
 		var indices = project.CountList.create(0)
 		var ordered = NameList.create(0)
 		for i in 0 upto all.count() 'listed'
-			if containsName(called, name: all[i]) 'calledHere'
+			if containsName(called, name: all.get(i)) 'calledHere'
 				indices.push(i)
-				ordered.push(all[i].clone())
+				ordered.push(all.get(i).clone())
 			end 'calledHere'
 		end 'listed'
 		for i in 0 upto called.count() 'known'
-			_ = macosImportIndex(called[i])
+			_ = macosImportIndex(called.get(i))
 		end 'known'
 		return LinkImports{names: machoSymbolsOf(indices), called: ordered}
 	end 'libSystem'
@@ -898,7 +898,7 @@ type LinkImports
 	// slotOf is the slot of the library function that a live fixup names.
 	function slotOf(name String) returns Count
 		for i in 0 upto called.count() 'slots'
-			if called[i] == name then return i
+			if called.get(i) == name then return i
 		end 'slots'
 		panic("link: a live call of the library function {name}, which the import table does not hold")
 	end 'slotOf'
@@ -909,10 +909,10 @@ end 'LinkImports'
 function calledNames(links LinkUnitList, units LinkUnits) returns NameList
 	var names = NameList.create(0)
 	for u in 0 upto links.count() 'units'
-		for s in 0 upto links[u].liveCode.count() 'sections'
-			if links[u].liveCode[s] 'live'
+		for s in 0 upto links.get(u).liveCode.count() 'sections'
+			if links.get(u).liveCode[s] 'live'
 				let next = s + 1
-				for j in links[u].sections[s].importFixups upto links[u].sections[next].importFixups 'fixups'
+				for j in links.get(u).sections[s].importFixups upto links.get(u).sections[next].importFixups 'fixups'
 					if not containsName(names, name: units.at(u).asm.importFixups[j].name) 'new'
 						names.push(units.at(u).asm.importFixups[j].name.clone())
 					end 'new'
@@ -925,7 +925,7 @@ end 'calledNames'
 
 function containsName(names NameList, name String) returns bool
 	for i in 0 upto names.count() 'names'
-		if names[i] == name then return true
+		if names.get(i) == name then return true
 	end 'names'
 	return false
 end 'containsName'
@@ -940,11 +940,11 @@ end 'movedPos'
 // live section.
 function namedByLiveCode(links LinkUnitList, id Count) returns bool
 	for u in 0 upto links.count() 'units'
-		for s in 0 upto links[u].liveCode.count() 'sections'
-			if not links[u].liveCode[s] then continue 'sections'
+		for s in 0 upto links.get(u).liveCode.count() 'sections'
+			if not links.get(u).liveCode[s] then continue 'sections'
 			let next = s + 1
-			for j in links[u].sections[s].symbolFixups upto links[u].sections[next].symbolFixups 'fixups'
-				if links[u].targets[j] == id then return true
+			for j in links.get(u).sections[s].symbolFixups upto links.get(u).sections[next].symbolFixups 'fixups'
+				if links.get(u).targets[j] == id then return true
 			end 'fixups'
 		end 'sections'
 	end 'units'
@@ -969,14 +969,14 @@ type PreemptibleTable
 		if wanted 'wanted'
 			var open = false
 			for u in 0 upto links.count() 'units'
-				for s in 0 upto links[u].liveCode.count() 'sections'
-					if not links[u].liveCode[s] then continue 'sections'
-					if not links[u].sections[s].preemptible 'closed'
+				for s in 0 upto links.get(u).liveCode.count() 'sections'
+					if not links.get(u).liveCode[s] then continue 'sections'
+					if not links.get(u).sections[s].preemptible 'closed'
 						open = false
 						continue 'sections'
 					end 'closed'
-					let at = try links[u].codeBase + links[u].codeAt[s] otherwise panic("link: code past memory")
-					let length = try links[u].sections[s + 1].code - links[u].sections[s].code otherwise panic("link: a section that ends before it starts")
+					let at = try links.get(u).codeBase + links.get(u).codeAt[s] otherwise panic("link: code past memory")
+					let length = try links.get(u).sections[s + 1].code - links.get(u).sections[s].code otherwise panic("link: a section that ends before it starts")
 					let finish = try at + length otherwise panic("link: code past memory")
 					if open 'extend'
 						ends[ir.pred(ends.count())] = finish
@@ -1004,7 +1004,7 @@ type PreemptibleTable
 		patch64(data, at: at, value: starts.count())
 		for i in 0 upto starts.count() 'ranges'
 			let slot = try at + (1 + i * 2) * wordBytes otherwise panic("link: data past memory")
-			patch64(data, at: slot, value: belowTable(try image.textRva + starts[i] otherwise panic("link: an address past the image"), table: table))
+			patch64(data, at: slot, value: belowTable(try image.textRva + starts.get(i) otherwise panic("link: an address past the image"), table: table))
 			patch64(data, at: try slot + wordBytes otherwise panic("link: data past memory"), value: belowTable(try image.textRva + ends[i] otherwise panic("link: an address past the image"), table: table))
 		end 'ranges'
 	end 'write'

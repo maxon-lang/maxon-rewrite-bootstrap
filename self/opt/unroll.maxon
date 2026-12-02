@@ -323,7 +323,7 @@ export type Unroller
 		if size > maxPeeledInstrs then return false
 		var shifts = false
 		for j in 0 upto loopBlocks.count() 'blocks'
-			for k in f.blocks[loopBlocks[j]].first upto f.blocks[loopBlocks[j]].endAt 'instrs'
+			for k in f.blocks[loopBlocks.get(j)].first upto f.blocks[loopBlocks.get(j)].endAt 'instrs'
 				shifts = shifts or shiftsRight(f.instrs[k])
 			end 'instrs'
 		end 'blocks'
@@ -356,7 +356,7 @@ export type Unroller
 	// into, so the copies cannot share it.
 	function failsOut(f ir.IrFunction) returns bool
 		for j in 0 upto loopBlocks.count() 'blocks'
-			let b = loopBlocks[j]
+			let b = loopBlocks.get(j)
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				let fail = ir.failTarget(f.instrs[k])
 				if fail != ir.noBlock and not inLoop[ir.blockIndex(fail)] then return true
@@ -484,13 +484,13 @@ export type Unroller
 		end 'regs'
 		for b in 0 upto f.blocks.count() 'blocks'
 			if inLoop[b] then continue 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				reads.clear()
 				ir.instrReads(f, x: f.instrs[k], out: reads)
 				if not self.noteOutside(f, defs: flow.defs) then return false
 			end 'instrs'
 			reads.clear()
-			ir.termReads(f, t: f.blocks[b].term, out: reads)
+			ir.termReads(f, t: f.blocks.get(b).term, out: reads)
 			if not self.noteOutside(f, defs: flow.defs) then return false
 		end 'blocks'
 		return true
@@ -500,10 +500,10 @@ export type Unroller
 	// may carry it there.
 	function noteOutside(mutates self, f ir.IrFunction, defs ir.Defs) returns bool
 		for i in 0 upto reads.count() 'reads'
-			let r = regIndex(reads[i])
+			let r = regIndex(reads.get(i))
 			if definedIn[r] and slotOf[r] == noUnrollSlot 'defined'
 				if ir.owning(f.regs[r]) then return false
-				outside.push(reads[i])
+				outside.push(reads.get(i))
 				slotOf[r] = plusOne(0)
 			end 'defined'
 		end 'reads'
@@ -515,7 +515,7 @@ export type Unroller
 	function rewrite(mutates self, mutates f ir.IrFunction, defs ir.Defs)
 		let regs = f.regs.count()
 		for i in 0 upto outside.count() 'slots'
-			let r = regIndex(outside[i])
+			let r = regIndex(outside.get(i))
 			let kind = f.regs[r]
 			slotOf[r] = plusOne(f.newSlot(kind))
 		end 'slots'
@@ -531,7 +531,7 @@ export type Unroller
 		let perCopy = loopBlocks.count()
 		var headAt = perCopy
 		for j in 0 upto perCopy 'head'
-			if loopBlocks[j] == head then headAt = j
+			if loopBlocks.get(j) == head then headAt = j
 		end 'head'
 		if headAt == perCopy then panic("opt: an unrolled loop whose header is not among its blocks")
 		let debugCount = f.debug.count()
@@ -612,7 +612,7 @@ export type Unroller
 			self.copyPool(f, x: x, at: at)
 			editor.append(nb, x: x, span: ir.spanAt(f, k: k))
 			for i in 0 upto outside.count() 'stores'
-				let r = outside[i]
+				let r = outside.get(i)
 				if defs.instr[regIndex(r)] == ir.indexOf(k) 'here'
 					editor.append(nb, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: ir.renamedReg(at.names, r: r), borrow: false), span: ir.noSpan)
 				end 'here'
@@ -676,7 +676,7 @@ export type Unroller
 		if outside.count() == 0 then return
 		opened.clear()
 		for j in 0 upto loopBlocks.count() 'blocks'
-			let b = loopBlocks[j]
+			let b = loopBlocks.get(j)
 			for i in 0 upto f.blocks[b].paramCount 'params'
 				let r = f.blockParam(b, i: i)
 				if slotOf[regIndex(r)] != noUnrollSlot 'carried'
@@ -691,16 +691,16 @@ export type Unroller
 			end 'params'
 		end 'blocks'
 		for i in 0 upto opened.count() 'reopened'
-			let k = opened[i]
+			let k = opened.get(i)
 			editor.replace(k, x: f.instrs[k].clone())
 		end 'reopened'
 		for i in 0 upto outside.count() 'defs'
-			let r = outside[i]
+			let r = outside.get(i)
 			if defs.instr[regIndex(r)] == ir.noDef then continue 'defs'
 			let k = try defs.instr[regIndex(r)] as Count otherwise panic("opt: a carried value with no definition")
 			var first = not opened.contains(k)
 			for j in 0 upto i 'earlier'
-				if defs.instr[regIndex(outside[j])] == defs.instr[regIndex(r)] then first = false
+				if defs.instr[regIndex(outside.get(j))] == defs.instr[regIndex(r)] then first = false
 			end 'earlier'
 			if first then editor.replace(k, x: f.instrs[k].clone())
 			editor.replace(k, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: r, borrow: false))
@@ -710,7 +710,7 @@ export type Unroller
 			names.push(ir.regOf(r))
 		end 'names'
 		for b in 0 upto f.blocks.count() 'blocks'
-			if b < inLoop.count() and inLoop[b] then continue 'blocks'
+			if b < inLoop.count() and inLoop.get(b) then continue 'blocks'
 			if b >= inLoop.count() then break 'blocks'
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				reads.clear()
@@ -738,11 +738,11 @@ export type Unroller
 	function loadCarried(mutates self, mutates f ir.IrFunction, b Count, k Count) returns bool
 		var any = false
 		for i in 0 upto reads.count() 'reads'
-			let r = regIndex(reads[i])
-			if r < slotOf.count() and slotOf[r] != noUnrollSlot and names[r] == reads[i] 'carried'
+			let r = regIndex(reads.get(i))
+			if r < slotOf.count() and slotOf.get(r) != noUnrollSlot and names[r] == reads.get(i) 'carried'
 				let kind = f.regs[r]
 				let v = f.newReg(kind)
-				let load = ir.newLoadSlot(v, slot: slotIn(slotOf, r: reads[i]))
+				let load = ir.newLoadSlot(v, slot: slotIn(slotOf, r: reads.get(i)))
 				if k == noInstr 'term'
 					editor.append(b, x: load, span: ir.noSpan)
 				end 'term' else 'instr'
@@ -758,7 +758,7 @@ export type Unroller
 	// forget names each register of reads as itself again.
 	function forget(mutates self)
 		for i in 0 upto reads.count() 'reads'
-			names[regIndex(reads[i])] = reads[i]
+			names[regIndex(reads.get(i))] = reads.get(i)
 		end 'reads'
 	end 'forget'
 end 'Unroller'

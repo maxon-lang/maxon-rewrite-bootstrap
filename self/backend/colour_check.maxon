@@ -225,7 +225,7 @@ end 'commutedSlot'
 export function checkColouring(fn MirFunction, s Spiller, c Colourer) returns NameList
 	var check = ColourCheck.new(fn.vregCount(), reserved: reservedMask(fn.arch))
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		check.enterBlock(fn, c: c, lv: s.lv, b: b)
 		for k in c.origBlocks[b].first upto c.origBlocks[b].endAt 'instrs'
 			let site = "block {b}, instruction {k}"

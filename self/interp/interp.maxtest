@@ -153,7 +153,7 @@ function runWith(p ast.Project, main ir.IrFunction, others ir.IrFunctionList, se
 	var fns = ir.IrFunctionList.create(0)
 	fns.push(main.clone())
 	for i in 0 upto others.count() 'others'
-		fns.push(others[i].clone())
+		fns.push(others.get(i).clone())
 	end 'others'
 	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
@@ -176,10 +176,10 @@ end 'runSeed'
 
 function expectViolation(label String, out Outcome, kind String, fragments ast.StringList)
 	if out.violations.count() == 0 then panic("{label}: no violation; wanted {kind}")
-	let v = out.violations[0].clone()
+	let v = out.violations.get(0).clone()
 	if not table.contains(v, fragment: "memory-model violation: {kind} in") then panic("{label}: wanted {kind}:\n{v}")
 	for i in 0 upto fragments.count() 'fragments'
-		if not table.contains(v, fragment: fragments[i]) then panic("{label}: the report lacks '{fragments[i]}':\n{v}")
+		if not table.contains(v, fragment: fragments.get(i)) then panic("{label}: the report lacks '{fragments.get(i)}':\n{v}")
 	end 'fragments'
 end 'expectViolation'
 
@@ -552,7 +552,7 @@ test 'a message left queued when main returns does not run and is named'
 		if out.violations.count() == 0 'ran'
 			if out.stdout != "ran;" or out.behaviours != 2 then panic("seed {seed}: {out.stdout}, {out.behaviours} behaviours")
 		end 'ran' else 'cut'
-			if out.violations.count() != 1 or not out.violations[0].contains("main returned while") then panic("seed {seed}: {out.violations[0]}")
+			if out.violations.count() != 1 or not out.violations.get(0).contains("main returned while") then panic("seed {seed}: {out.violations.get(0)}")
 			cutOff = cutOff + 1
 		end 'cut'
 	end 'seeds'
@@ -597,7 +597,7 @@ test 'messages to two services run in either order'
 		shutDown(p, b: b, handle: c)
 		let zero = b.konst(0)
 		let out = runSeed(p, main: b.ret(zero), seed: seedOfTest(seed))
-		if out.violations.count() != 0 then panic("seed {seed}: {out.violations[0]}")
+		if out.violations.count() != 0 then panic("seed {seed}: {out.violations.get(0)}")
 		if out.stdout == "LR" 'lr'
 			leftFirst = try leftFirst + 1 otherwise panic("count")
 		end 'lr' else if out.stdout == "RL" 'rl'
@@ -685,7 +685,7 @@ test 'a thread reading what another thread owns'
 		let zero = b.konst(0)
 		let out = runSeed(p, main: b.ret(zero), seed: seedOfTest(seed))
 		for i in 0 upto out.violations.count() 'violations'
-			if table.contains(out.violations[i], fragment: "memory-model violation: data race") and table.contains(out.violations[i], fragment: "belongs to the thread") 'race'
+			if table.contains(out.violations.get(i), fragment: "memory-model violation: data race") and table.contains(out.violations.get(i), fragment: "belongs to the thread") 'race'
 				raced = try raced + 1 otherwise panic("count")
 			end 'race'
 		end 'violations'
@@ -734,9 +734,9 @@ test 'a frozen value is freed with its last owner'
 	fns.push(b.ret(zero))
 	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
-	let out = run(p, modules: modules, entry: modules[0][0].decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: true, races: true, stdin: "", honoursHashEnvironment: false)
-	if out.violations.count() != 0 then panic("{out.violations[0]}")
-	if out.frees.count() != 3 or out.frees[0] != "frozen value" or out.frees[1] != "record" or out.frees[2] != "record" 'order'
+	let out = run(p, modules: modules, entry: modules.get(0)[0].decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: true, races: true, stdin: "", honoursHashEnvironment: false)
+	if out.violations.count() != 0 then panic("{out.violations.get(0)}")
+	if out.frees.count() != 3 or out.frees.get(0) != "frozen value" or out.frees.get(1) != "record" or out.frees.get(2) != "record" 'order'
 		panic("freed {out.frees.count()} values, the first {out.frees[0]}")
 	end 'order'
 end 'a frozen value is freed with its last owner'
@@ -814,7 +814,7 @@ test 'a queued message keeps its service alive'
 		shutDown(p, b: b, handle: c)
 		let zero = b.konst(0)
 		let out = runSeed(p, main: b.ret(zero), seed: seedOfTest(seed))
-		if out.violations.count() != 0 then panic("seed {seed}: {out.violations[0]}")
+		if out.violations.count() != 0 then panic("seed {seed}: {out.violations.get(0)}")
 	end 'seeds'
 end 'a queued message keeps its service alive'
 
@@ -836,7 +836,7 @@ test 'a captured value is freed by the message'
 		shutDown(p, b: b, handle: c)
 		let zero = b.konst(0)
 		let out = runSeed(p, main: b.ret(zero), seed: seedOfTest(seed))
-		if out.violations.count() != 0 then panic("seed {seed}: {out.violations[0]}")
+		if out.violations.count() != 0 then panic("seed {seed}: {out.violations.get(0)}")
 	end 'seeds'
 end 'a captured value is freed by the message'
 
@@ -926,9 +926,9 @@ test 'a run past its deadline in real time is a timeout'
 	fns.push(b.ret(zero))
 	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
-	let late = run(p, modules: modules, entry: modules[0][0].decl, stepLimit: defaultStepLimit, deadlineMs: 0, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "", honoursHashEnvironment: false)
+	let late = run(p, modules: modules, entry: modules.get(0)[0].decl, stepLimit: defaultStepLimit, deadlineMs: 0, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "", honoursHashEnvironment: false)
 	if not late.timedOut then panic("a run past its deadline ended after {late.steps} steps")
-	let free = run(p, modules: modules, entry: modules[0][0].decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "", honoursHashEnvironment: false)
+	let free = run(p, modules: modules, entry: modules.get(0)[0].decl, stepLimit: defaultStepLimit, deadlineMs: noDeadlineMs, workingDirectory: "", seed: 0, wantFrees: false, races: true, stdin: "", honoursHashEnvironment: false)
 	if free.timedOut or free.violations.count() != 0 then panic("a run with no deadline did not end clean")
 end 'a run past its deadline in real time is a timeout'
 

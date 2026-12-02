@@ -26,13 +26,13 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 		defOf.push(0)
 	end 'regs'
 	for k in 0 upto f.instrs.count() 'defs'
-		match consumes ir.instrDef(f.instrs[k]) 'def'
+		match consumes ir.instrDef(f.instrs.get(k)) 'def'
 			some(dst) then defOf[try dst as Count otherwise panic("interp: a register that does not exist")] = k + 1
 			none then break
 		end 'def'
 	end 'defs'
 	for bi in 0 upto f.blocks.count() 'blocks'
-		for k in f.blocks[bi].first upto f.blocks[bi].endAt 'instrs'
+		for k in f.blocks.get(bi).first upto f.blocks.get(bi).endAt 'instrs'
 			if f.instrs[k].op != ir.Opcode.opCall then continue 'instrs'
 			let argsStart = ir.callArgsStart(f.instrs[k])
 			let argsCount = ir.callArgsCount(f.instrs[k])
@@ -93,7 +93,7 @@ end 'openWindow'
 function skipWindows(mutates vm Vm, f ir.IrFunction, target Count)
 	var i = 0 as Count
 	while i < vm.windows.count() 'each'
-		if vm.windows[i].frame == vm.top and not pathEnters(f, start: target, goal: vm.windows[i].block, avoid: vm.windows[i].def) 'skipped'
+		if vm.windows.get(i).frame == vm.top and not pathEnters(f, start: target, goal: vm.windows.get(i).block, avoid: vm.windows.get(i).def) 'skipped'
 			_ = vm.windows.remove(i)
 		end 'skipped' else 'kept'
 			i = i + 1
@@ -105,7 +105,7 @@ end 'skipWindows'
 function endWindows(mutates vm Vm)
 	var i = 0 as Count
 	while i < vm.windows.count() 'each'
-		if vm.windows[i].frame == vm.top 'ended'
+		if vm.windows.get(i).frame == vm.top 'ended'
 			_ = vm.windows.remove(i)
 		end 'ended' else 'kept'
 			i = i + 1
@@ -135,10 +135,10 @@ function pathEnters(f ir.IrFunction, start Count, goal Count, avoid Count) retur
 		var successors = ir.SuccessorVisitor.new()
 		ir.visitTerm(successors, f: f, t: f.blocks[b].term)
 		for i in 0 upto successors.out.count() 'successors'
-			next.push(try successors.out[i] as Count otherwise panic("interp: a successor that does not exist"))
+			next.push(try successors.out.get(i) as Count otherwise panic("interp: a successor that does not exist"))
 		end 'successors'
 		for i in 0 upto next.count() 'visit'
-			let n = next[i]
+			let n = next.get(i)
 			if not reached[n] and n != avoid 'unseen'
 				reached[n] = true
 				work.push(n)

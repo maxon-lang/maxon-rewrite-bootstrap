@@ -124,7 +124,7 @@ export type MxdbgReader
 	export function buildIdMatches(id ByteArray) returns bool
 		if id.count() != buildIdLength then return false
 		for i in 0 upto buildIdLength 'bytes'
-			if image[MxdbgOffBuildId + buildIdLength - 1 - i] != id[i] then return false
+			if image[MxdbgOffBuildId + buildIdLength - 1 - i] != id.get(i) then return false
 		end 'bytes'
 		return true
 	end 'buildIdMatches'
@@ -499,7 +499,7 @@ let nibbleMask = 15 as Count
 export function hexOf(bytes ByteArray) returns String
 	var out = ByteArray.create(0)
 	for i in 0 upto bytes.count() 'bytes'
-		let b = bytes[i] as Count
+		let b = bytes.get(i) as Count
 		out.push(hexDigits.byteAt(b shr nibbleBits))
 		out.push(hexDigits.byteAt(b and nibbleMask))
 	end 'bytes'

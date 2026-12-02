@@ -72,14 +72,14 @@ function rewriteCommand(rest StringArray) returns ExitCode
 		if paths.count() == 0 then return usageFailure()
 		return rewriteSingleLineIfs(paths, check: check)
 	end 'lineIf'
-	if rest.count() < 3 or not hasPrefix(rest[1], prefix: commandline.keywordFlagPrefix) 'usage'
+	if rest.count() < 3 or not hasPrefix(rest.get(1), prefix: commandline.keywordFlagPrefix) 'usage'
 		printError(usage(commandline.rewriteCommandName))
 		return usageExitCode
 	end 'usage'
-	let spelled = rest[1].sliceBytes(commandline.keywordFlagPrefix.byteLength(), endPos: rest[1].byteLength())
+	let spelled = rest.get(1).sliceBytes(commandline.keywordFlagPrefix.byteLength(), endPos: rest.get(1).byteLength())
 	var paths = ast.StringList.create(0)
 	for i in 2 upto rest.count() 'paths'
-		paths.push(rest[i].clone())
+		paths.push(rest.get(i).clone())
 	end 'paths'
 	return match consumes splitRename(spelled) 'rename'
 		some(rename) gives renameKeyword(rename, paths: paths)
@@ -116,7 +116,7 @@ function renameKeyword(rename Rename, paths ast.StringList) returns ExitCode
 	var changedFiles = 0 as Count
 	var skipped = 0 as Count
 	for i in 0 upto files.count() 'files'
-		let file = files[i].clone()
+		let file = files.get(i).clone()
 		let filePath = try FilePath.from(file) otherwise panic("rewrite: {file} is not a path")
 		let text = try File.readText(filePath) otherwise panic("rewrite: cannot read {file}")
 		var edits = syntax.Edits.create(0)
@@ -563,9 +563,9 @@ function rewriteOwners(roots ast.StringList) returns ExitCode
 		print(outcome.said)
 		for i in 0 upto outcome.files.count() 'files'
 			if outcome.changed[i] 'changed'
-				writeFixed(outcome.files[i].path, text: outcome.files[i].text)
+				writeFixed(outcome.files.get(i).path, text: outcome.files.get(i).text)
 				written = increment(written)
-				print("written  {outcome.files[i].path}\n")
+				print("written  {outcome.files.get(i).path}\n")
 			end 'changed'
 		end 'files'
 		let left = ownersProgramAt(program, tier: tier)

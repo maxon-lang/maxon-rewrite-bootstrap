@@ -41,10 +41,10 @@ function spillUnder(label String, mutates fn MirFunction, convs Conventions) ret
 	var s = Spiller.under(convs.clone())
 	let result = spillFunction(fn, s: s, rule: HotLoops.refuse)
 	if result.refusals.count() > 0 'refused'
-		panic("{label}: refused with E5001: {pressureRefusalMessage(result.refusals[0], place: label, target: "x64")}")
+		panic("{label}: refused with E5001: {pressureRefusalMessage(result.refusals.get(0), place: label, target: "x64")}")
 	end 'refused'
 	let problems = verifyPressureUnder(fn, convs: convs)
-	if problems.count() > 0 then panic("{label}: {problems[0]}")
+	if problems.count() > 0 then panic("{label}: {problems.get(0)}")
 	return result
 end 'spillUnder'
 
@@ -207,7 +207,7 @@ function mirShapedLoop(symbol String, shape LoopShape) returns MirFunction
 		total = mirAdd(fn, left: total, right: value)
 	end 'sum'
 	for j in 0 upto idle.count() 'idleSum'
-		total = mirAdd(fn, left: total, right: idle[j])
+		total = mirAdd(fn, left: total, right: idle.get(j))
 	end 'idleSum'
 	if shape.coldUse then total = mirAdd(fn, left: total, right: coldValue)
 	mirReturnMasked(fn, value: total)
@@ -292,7 +292,7 @@ function refusalOfShape(label String, shape LoopShape) returns PressureRefusal
 	var s = Spiller.new(ast.Target.windowsX64())
 	let result = spillFunction(fn, s: s, rule: HotLoops.refuse)
 	if result.refusals.count() != 1 then panic("{label}: {result.refusals.count()} refusals, not one")
-	return result.refusals[0].clone()
+	return result.refusals.get(0).clone()
 end 'refusalOfShape'
 
 // The fourteen general registers x64 gives values: rsp and rbp hold the stack and the frame.
@@ -737,7 +737,7 @@ function testSpillScale()
 	expectCount("scale", what: "reloads", got: result.reloads, want: scaleSegments * over)
 	expectCount("scale", what: "rounds", got: result.rounds, want: 2)
 	let problems = verifyPressureUnder(fn, convs: s.convs)
-	if problems.count() > 0 then panic("scale: {problems[0]}")
+	if problems.count() > 0 then panic("scale: {problems.get(0)}")
 end 'testSpillScale'
 
 // A panic's message in a cold block, built of interpolated calls while the strings of the earlier ones are live, panicked

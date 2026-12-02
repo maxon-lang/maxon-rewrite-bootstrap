@@ -47,7 +47,7 @@ function encodeBlocks(mutates u CodeUnit, fn MirFunction, mutates lay BlockLayou
 		u.asm.bind(b as LabelID)
 		if notes and lay.startsExit(b as Count) then u.noteBlockStart()
 		var next = noNextBlock
-		if pos + 1 < lay.order.count() then next = lay.order[pos + 1] as ir.Index
+		if pos + 1 < lay.order.count() then next = lay.order.get(pos + 1) as ir.Index
 		var k = fn.blocks[b as Count].first
 		while k < fn.blocks[b as Count].endAt 'instrs'
 			let at = u.asm.pos()
@@ -374,7 +374,7 @@ function needsFrame(fn MirFunction) returns bool
 	let fp = x64PhysReg(rbp)
 	let sp = x64PhysReg(rsp)
 	for k in 0 upto fn.instrs.count() 'instrs'
-		if usesFrame(fn.instrs[k], fp: fp, sp: sp) then return true
+		if usesFrame(fn.instrs.get(k), fp: fp, sp: sp) then return true
 	end 'instrs'
 	return false
 end 'needsFrame'

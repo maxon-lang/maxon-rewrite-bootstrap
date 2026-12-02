@@ -20,7 +20,7 @@ end 'increment'
 function expectsLayoutError(text String) returns bool
 	let codes = layoutErrorCodes()
 	for i in 0 upto codes.count() 'each'
-		if text.contains("{expectErrorPrefix} {codes[i]}") then return true
+		if text.contains("{expectErrorPrefix} {codes.get(i)}") then return true
 	end 'each'
 	return false
 end 'expectsLayoutError'
@@ -50,7 +50,7 @@ function collectSourceFilesBelow(path String, mutates files ast.StringList, isRo
 		let dir = try FilePath.from(path) otherwise panic("fmt: {path} is not a path")
 		let listed = try Directory.list(dir) otherwise panic("fmt: cannot list {path}")
 		for i in 0 upto listed.count() 'each'
-			collectSourceFilesBelow(withoutCurrentDirectory(listed[i].toString()), files: files, isRoot: false)
+			collectSourceFilesBelow(withoutCurrentDirectory(listed.get(i).toString()), files: files, isRoot: false)
 		end 'each'
 	end 'directory' else if isSourcePath(path) 'file'
 		files.push(path.clone())
@@ -70,11 +70,11 @@ end 'isReadable'
 // says which path cannot be read and gives false when one cannot.
 function collectSourceFilesOf(paths ast.StringList, mutates files ast.StringList) returns bool
 	for i in 0 upto paths.count() 'roots'
-		if not isReadable(paths[i]) 'unreadable'
-			printError("cannot read {paths[i]}\n")
+		if not isReadable(paths.get(i)) 'unreadable'
+			printError("cannot read {paths.get(i)}\n")
 			return false
 		end 'unreadable'
-		collectSourceFiles(paths[i], files: files)
+		collectSourceFiles(paths.get(i), files: files)
 	end 'roots'
 	files.sort()
 	return true
@@ -82,7 +82,7 @@ end 'collectSourceFilesOf'
 
 function containsPath(paths ast.StringList, path String) returns bool
 	for i in 0 upto paths.count() 'each'
-		if paths[i] == path then return true
+		if paths.get(i) == path then return true
 	end 'each'
 	return false
 end 'containsPath'
@@ -92,10 +92,10 @@ function formatCommand(rest StringArray) returns ExitCode
 	var check = false
 	var paths = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'args'
-		if rest[i] == commandline.checkFlag 'check'
+		if rest.get(i) == commandline.checkFlag 'check'
 			check = true
 		end 'check' else 'path'
-			paths.push(rest[i].clone())
+			paths.push(rest.get(i).clone())
 		end 'path'
 	end 'args'
 	if paths.count() == 0 'none'
@@ -117,7 +117,7 @@ function formatFiles(paths ast.StringList, check bool) returns ExitCode
 	var layoutTests = 0 as Count
 	var failed = false
 	for i in 0 upto files.count() 'files'
-		let path = files[i].clone()
+		let path = files.get(i).clone()
 		let explicit = containsPath(paths, path: path)
 		let text = try File.readText(try FilePath.from(path) otherwise panic("fmt: {path} is not a path")) otherwise panic("fmt: cannot read {path}")
 		var formatted = text.clone()
@@ -139,7 +139,7 @@ function formatFiles(paths ast.StringList, check bool) returns ExitCode
 					failed = true
 					_ = report(errs)
 				end 'named' else 'found'
-					print("skipped  {errs[0].format()}\n")
+					print("skipped  {errs.get(0).format()}\n")
 				end 'found'
 				continue 'files'
 			end 'refusal'

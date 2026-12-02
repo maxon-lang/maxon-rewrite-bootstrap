@@ -144,7 +144,7 @@ end 'rangeConstant'
 // rangeHandOver gives the errors the analysis found to the list of the check.
 function rangeHandOver(r Ranges, mutates errs diag.ErrorList)
 	for i in 0 upto r.errs.count() 'each'
-		errs.push(r.errs[i].clone())
+		errs.push(r.errs.get(i).clone())
 	end 'each'
 end 'rangeHandOver'
 
@@ -256,7 +256,7 @@ function rangeFunction(mutates r Ranges, p ast.Project, ms ast.ModuleState, fid 
 	let m = r.states.mark()
 	r.st = r.states.state(r.slots)
 	for i in 0 upto r.locals.count() 'locals'
-		let id = r.locals[i]
+		let id = r.locals.get(i)
 		let ty = r.typing.locals[id as Count].ty
 		if ast.isIntType(ms.types, reads: p.types, t: ty) 'int'
 			let slot = slotOf(r, local: id)
@@ -293,10 +293,10 @@ function enterLocals(mutates r Ranges)
 	r.base = 0
 	r.slots = 0
 	if r.locals.count() == 0 then return
-	var lo = r.locals[0] as Count
+	var lo = r.locals.get(0) as Count
 	var hi = lo
 	for i in 1 upto r.locals.count() 'bounds'
-		let id = r.locals[i] as Count
+		let id = r.locals.get(i) as Count
 		if id < lo then lo = id
 		if id > hi then hi = id
 	end 'bounds'
@@ -304,7 +304,7 @@ function enterLocals(mutates r Ranges)
 	r.slots = try hi - lo + 1 otherwise panic("ranges: too many locals")
 	r.mutable = ByteArray.create(r.slots)
 	for i in 0 upto r.locals.count() 'mutable'
-		let id = r.locals[i]
+		let id = r.locals.get(i)
 		if isMutableLocal(r.typing.locals[id as Count]) 'assignable'
 			let slot = slotOf(r, local: id)
 			try r.mutable.set(slot, value: 1) otherwise panic("ranges: no element {slot} in mutable")
@@ -510,7 +510,7 @@ function rangeStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.No
 	if k == ast.NodeKind.destructStmt or k == ast.NodeKind.tupleAssignStmt 'expansion'
 		let steps = ast.expansionOf(r.typing, node: s).clone()
 		for i in 0 upto steps.count() 'steps'
-			rangeStmt(r, p: p, ms: ms, s: steps[i])
+			rangeStmt(r, p: p, ms: ms, s: steps.get(i))
 		end 'steps'
 		return
 	end 'expansion'
@@ -896,8 +896,8 @@ function rangeEnterTry(mutates r Ranges, p ast.Project, ms ast.ModuleState, site
 	var proofs = 0 as Count
 	if r.handlers.count() > 0 'counted'
 		let top = r.handlers.count() - 1
-		failures = r.handlers[top].failures
-		proofs = r.handlers[top].proofs
+		failures = r.handlers.get(top).failures
+		proofs = r.handlers.get(top).proofs
 	end 'counted'
 	return RangeTry.make(site, added: added, reached: not isDead(r, s: r.st), failures: failures, proofs: proofs)
 end 'rangeEnterTry'

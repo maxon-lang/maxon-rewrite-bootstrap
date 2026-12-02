@@ -83,10 +83,10 @@ let notPlaced = 4294967295 as Count
 function namedValues(sel Selector, f ir.IrFunction) returns MNamedList
 	var named = MNamedList.create(0)
 	for i in 0 upto f.debug.count() 'entries'
-		match f.debug[i].kind 'kind'
+		match f.debug.get(i).kind 'kind'
 			debugSite then break
 			debugLocal then nameLocal(named, sel: sel, f: f, binding: i)
-			debugValue then nameRegister(named, sel: sel, f: f, binding: f.debug[i].binding, r: f.debug[i].reg)
+			debugValue then nameRegister(named, sel: sel, f: f, binding: f.debug.get(i).binding, r: f.debug.get(i).reg)
 		end 'kind'
 	end 'entries'
 	return named
@@ -120,7 +120,7 @@ end 'nameLocal'
 // or where it is on the stack.
 function nameParam(mutates named MNamedList, sel Selector, f ir.IrFunction, binding Count, place Count)
 	if place == ir.noBinding or place >= sel.paramWordAt.count() then return
-	let w = sel.paramWordAt[place]
+	let w = sel.paramWordAt.get(place)
 	nameParamWord(named, sel: sel, binding: binding, w: w, word: firstWord)
 	if ir.isFloatAt(f.stringParams, place: place) 'string'
 		nameParamWord(named, sel: sel, binding: binding, w: nextCount(w), word: secondWord)
@@ -142,8 +142,8 @@ end 'nameParamWord'
 // followCopies names, in place of each register a copy defined, the register the dead code removal has its reads read.
 function followCopies(mutates named MNamedList, dead DeadCode)
 	for i in 0 upto named.count() 'named'
-		let r = named[i].reg
-		if r != noMReg and isVirtual(r) and vregIndex(r) < dead.alias.count() then named[i].reg = dead.root(r)
+		let r = named.get(i).reg
+		if r != noMReg and isVirtual(r) and vregIndex(r) < dead.alias.count() then named.get(i).reg = dead.root(r)
 	end 'named'
 end 'followCopies'
 
@@ -275,7 +275,7 @@ type LocalHarvest
 	// onlyFramed is whether every word of i's group is in the frame, so that each holds its name over the whole function.
 	function onlyFramed(f ir.IrFunction, i Count) returns bool
 		for j in i upto named.count() 'members'
-			if self.sameWord(f, a: i, b: j) and named[j].reg != noMReg then return false
+			if self.sameWord(f, a: i, b: j) and named.get(j).reg != noMReg then return false
 		end 'members'
 		return true
 	end 'onlyFramed'
@@ -284,7 +284,7 @@ type LocalHarvest
 	// in the frame holds the name wherever a value of another binding of it is not live.
 	function addFramePieces(mutates self, c Colourer, binding Count, disp FullRangeInt)
 		for b in 0 upto c.origBlocks.count() 'blocks'
-			self.addPiece(b, lo: c.origBlocks[b].first, hi: c.origBlocks[b].endAt, member: noValue, key: 0, binding: binding, disp: disp)
+			self.addPiece(b, lo: c.origBlocks.get(b).first, hi: c.origBlocks.get(b).endAt, member: noValue, key: 0, binding: binding, disp: disp)
 		end 'blocks'
 	end 'addFramePieces'
 
@@ -319,25 +319,25 @@ type LocalHarvest
 			blockHead.push(noValue)
 		end 'room'
 		for k in 0 upto c.origInstrs.count() 'spills'
-			let kind = c.origInstrs[k].kind
+			let kind = c.origInstrs.get(k).kind
 			if kind == MKind.reload or kind == MKind.restore 'read'
-				readSlot.push(spillSlotOf(c.origInstrs[k]) as Count)
+				readSlot.push(spillSlotOf(c.origInstrs.get(k)) as Count)
 				readAt.push(k)
 			end 'read'
 			if kind == MKind.spill 'store'
-				storeSlot.push(spillSlotOf(c.origInstrs[k]) as Count)
+				storeSlot.push(spillSlotOf(c.origInstrs.get(k)) as Count)
 				storeAt.push(k)
 			end 'store'
-			if c.origInstrs[k].kind == MKind.spill and isVirtual(c.origInstrs[k].a) 'spill'
-				let slot = spillSlotOf(c.origInstrs[k]) as Count
+			if c.origInstrs.get(k).kind == MKind.spill and isVirtual(c.origInstrs.get(k).a) 'spill'
+				let slot = spillSlotOf(c.origInstrs.get(k)) as Count
 				while slotValue.count() <= slot 'room'
 					slotValue.push(noValue)
 				end 'room'
-				let v = vregIndex(c.origInstrs[k].a)
-				if slotValue[slot] == noValue 'first'
-					slotValue[slot] = v
-				end 'first' else if slotValue[slot] != v 'another'
-					slotValue[slot] = mixedSlot
+				let v = vregIndex(c.origInstrs.get(k).a)
+				if slotValue.get(slot) == noValue 'first'
+					slotValue.set(slot, value: v)
+				end 'first' else if slotValue.get(slot) != v 'another'
+					slotValue.set(slot, value: mixedSlot)
 				end 'another'
 				if c.opens[k] 'bracket'
 					bracketValue.push(v)
@@ -348,11 +348,11 @@ type LocalHarvest
 			end 'spill'
 		end 'spills'
 		for k in 0 upto c.origInstrs.count() 'reloads'
-			if c.origInstrs[k].kind == MKind.reload and isVirtual(c.origInstrs[k].a) 'reload'
-				let slot = spillSlotOf(c.origInstrs[k]) as Count
-				let v = vregIndex(c.origInstrs[k].a)
-				if slot < slotValue.count() and slotValue[slot] < mixedSlot and v < vregs 'one'
-					rootOf[v] = slotValue[slot]
+			if c.origInstrs.get(k).kind == MKind.reload and isVirtual(c.origInstrs.get(k).a) 'reload'
+				let slot = spillSlotOf(c.origInstrs.get(k)) as Count
+				let v = vregIndex(c.origInstrs.get(k).a)
+				if slot < slotValue.count() and slotValue.get(slot) < mixedSlot and v < vregs 'one'
+					rootOf[v] = slotValue.get(slot)
 					reloads.push(v)
 				end 'one'
 			end 'reload'
@@ -409,7 +409,7 @@ type LocalHarvest
 	// addStretches adds the stretches where the value m is live: after its definition in its block, and in each block it is
 	// live into, up to its last use there or the block's end when it is live out of it.
 	function addStretches(mutates self, s Spiller, c Colourer, m Count, key Count, binding Count)
-		if m >= c.coloured.count() or not c.coloured[m] then return
+		if m >= c.coloured.count() or not c.coloured.get(m) then return
 		mark = nextCount(mark)
 		for e in s.lv.valueLiveStart[m] upto s.lv.valueLiveStart[nextCount(m)] 'liveIn'
 			liveStamp[s.lv.valueLive[e]] = mark
@@ -452,7 +452,7 @@ type LocalHarvest
 	function lastStore(slot Count, from Count, before Count) returns Count
 		var last = noValue
 		for i in 0 upto storeAt.count() 'stores'
-			let k = storeAt[i]
+			let k = storeAt.get(i)
 			if storeSlot[i] == slot and k >= from and k < before and (last == noValue or k > last) then last = k
 		end 'stores'
 		return last
@@ -504,7 +504,7 @@ type LocalHarvest
 		blocks.clear()
 		pieceNext.clear()
 		for p in 0 upto pieceBlock.count() 'pieces'
-			let b = pieceBlock[p]
+			let b = pieceBlock.get(p)
 			if blockHead[b] == noValue then blocks.push(b)
 			pieceNext.push(blockHead[b])
 			blockHead[b] = p
@@ -540,7 +540,7 @@ type LocalHarvest
 			end 'spans'
 		end 'blocks'
 		for i in 0 upto blocks.count() 'reset'
-			blockHead[blocks[i]] = noValue
+			blockHead[blocks.get(i)] = noValue
 		end 'reset'
 	end 'sweep'
 
@@ -558,7 +558,7 @@ type LocalHarvest
 
 	function addBracketPoints(mutates self, m Count, b Count)
 		for i in 0 upto bracketValue.count() 'brackets'
-			if bracketValue[i] == m and bracketBlock[i] == b 'here'
+			if bracketValue.get(i) == m and bracketBlock[i] == b 'here'
 				insertSorted(points, value: bracketFrom[i])
 				insertSorted(points, value: bracketTo[i])
 			end 'here'
@@ -586,7 +586,7 @@ type LocalHarvest
 
 	function inBracket(m Count, b Count, k Count) returns bool
 		for i in 0 upto bracketValue.count() 'brackets'
-			if bracketValue[i] == m and bracketBlock[i] == b and bracketFrom[i] <= k and k < bracketTo[i] 'inside'
+			if bracketValue.get(i) == m and bracketBlock[i] == b and bracketFrom[i] <= k and k < bracketTo[i] 'inside'
 				return true
 			end 'inside'
 		end 'brackets'
@@ -598,7 +598,7 @@ type LocalHarvest
 		let n = outBinding.count()
 		if n > 0 and block != wholeFunction 'extend'
 			let last = n - 1
-			if outBinding[last] == binding and outWord[last] == word and outKind[last] == kind and outValue[last] == value and outBlock[last] == block and outHi[last] == lo 'same'
+			if outBinding.get(last) == binding and outWord[last] == word and outKind[last] == kind and outValue[last] == value and outBlock[last] == block and outHi[last] == lo 'same'
 				outHi[last] = hi
 				return
 			end 'same'
@@ -616,7 +616,7 @@ type LocalHarvest
 	// disappeared is where the next one is, and a block's end its end.
 	function renumber(mutates self, fn MirFunction, c Colourer)
 		for i in 0 upto outBlock.count() 'records'
-			let b = outBlock[i]
+			let b = outBlock.get(i)
 			if b == wholeFunction then continue 'records'
 			outLo[i] = newIndex(c, k: outLo[i])
 			if outHi[i] == c.origBlocks[b].endAt 'end'
@@ -641,7 +641,7 @@ type LocalHarvest
 				settleRecords(u.debugLocals, from: group)
 				group = u.debugLocals.count()
 			end 'nextGroup'
-			let b = outBlock[i]
+			let b = outBlock.get(i)
 			var start = prologueEnd
 			var stop = functionEnd
 			if b != wholeFunction 'stretch'
@@ -660,8 +660,8 @@ type LocalHarvest
 		end 'records'
 		settleRecords(u.debugLocals, from: group)
 		for i in 0 upto f.debug.count() 'unplaced'
-			if f.debug[i].kind == ir.DebugKind.debugLocal and not placed[i] and not namePlaced(f, placed: placed, name: f.debug[i].name) and lay.codeStart < functionEnd 'gone'
-				u.debugLocals.push(DebugLocal.make(f.debug[i].name.clone(), ty: f.debug[i].ty, kind: mxdbg.MxdbgLocKindOptimizedOut, value: 0, start: lay.codeStart, stop: functionEnd, second: false, byRef: f.debug[i].byRef))
+			if f.debug.get(i).kind == ir.DebugKind.debugLocal and not placed[i] and not namePlaced(f, placed: placed, name: f.debug.get(i).name) and lay.codeStart < functionEnd 'gone'
+				u.debugLocals.push(DebugLocal.make(f.debug.get(i).name.clone(), ty: f.debug.get(i).ty, kind: mxdbg.MxdbgLocKindOptimizedOut, value: 0, start: lay.codeStart, stop: functionEnd, second: false, byRef: f.debug.get(i).byRef))
 			end 'gone'
 		end 'unplaced'
 	end 'finish'
@@ -670,7 +670,7 @@ end 'LocalHarvest'
 // namePlaced is whether a binding of f of the name has a place somewhere, which the name then is.
 function namePlaced(f ir.IrFunction, placed BoolList, name String) returns bool
 	for i in 0 upto f.debug.count() 'bindings'
-		if placed[i] and f.debug[i].kind == ir.DebugKind.debugLocal and f.debug[i].name == name then return true
+		if placed[i] and f.debug.get(i).kind == ir.DebugKind.debugLocal and f.debug.get(i).name == name then return true
 	end 'bindings'
 	return false
 end 'namePlaced'
@@ -692,12 +692,12 @@ function settleRecords(mutates list DebugLocalList, from Count)
 	for i in from upto list.count() 'merge'
 		if kept > from 'joins'
 			let last = prevCount(kept)
-			if list[last].kind == list[i].kind and list[last].value == list[i].value and list[last].stop >= list[i].start 'same'
-				if list[i].stop > list[last].stop then list[last].stop = list[i].stop
+			if list[last].kind == list.get(i).kind and list[last].value == list.get(i).value and list[last].stop >= list.get(i).start 'same'
+				if list.get(i).stop > list[last].stop then list[last].stop = list.get(i).stop
 				continue 'merge'
 			end 'same'
 		end 'joins'
-		if kept != i then list[kept] = list[i].clone()
+		if kept != i then list[kept] = list.get(i).clone()
 		kept = nextCount(kept)
 	end 'merge'
 	list.truncate(kept)
@@ -712,10 +712,10 @@ end 'newIndex'
 // prologueEndOf is where the prologue of fn ends in its code: the code after its frame setup.
 function prologueEndOf(fn MirFunction, lay BlockLayout, functionEnd Count) returns Count
 	for b in 0 upto fn.blocks.count() 'blocks'
-		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
+		for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
 			if fn.instrs[k].kind == MKind.frameSetup 'setup'
 				let after = nextCount(k)
-				if after < fn.blocks[b].endAt and lay.codeAt[after] != notPlaced then return lay.codeAt[after]
+				if after < fn.blocks.get(b).endAt and lay.codeAt[after] != notPlaced then return lay.codeAt[after]
 				if lay.codeEnd[b] != notPlaced then return lay.codeEnd[b]
 			end 'setup'
 		end 'instrs'
@@ -783,7 +783,7 @@ function insertSorted(mutates list project.CountList, value Count)
 	while at > 0 and list[prevCount(at)] >= value 'back'
 		at = prevCount(at)
 	end 'back'
-	if at < list.count() and list[at] == value then return
+	if at < list.count() and list.get(at) == value then return
 	list.push(value)
 	var i = prevCount(list.count())
 	while i > at 'shift'

@@ -348,7 +348,7 @@ function joinedWords(words Array with String) returns String
 		var separator = ""
 		if i > 0 then separator = ", "
 		if i > 0 and i + 1 == words.count() then separator = " and "
-		joined = "{joined}{separator}{words[i]}"
+		joined = "{joined}{separator}{words.get(i)}"
 	end 'words'
 	return joined
 end 'joinedWords'

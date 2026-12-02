@@ -90,7 +90,7 @@ export type LoopFacts
 		pairFrom.clear()
 		pairTo.clear()
 		for i in 0 upto flow.order.count() 'order'
-			let s = flow.order[i]
+			let s = flow.order.get(i)
 			var l = loops.loopOf[s]
 			while l != ir.noLoop 'up'
 				let at = l as Count

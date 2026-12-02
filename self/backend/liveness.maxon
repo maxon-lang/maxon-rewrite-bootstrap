@@ -111,7 +111,7 @@ type Operands
 	function addRead(mutates self, r MReg, slot Count)
 		if isVirtual(r) 'virtual'
 			if readLen < reads.count() 'room'
-				reads[readLen] = r
+				reads.set(readLen, value: r)
 				slots[readLen] = slot
 			end 'room' else 'grow'
 				reads.push(r)
@@ -126,7 +126,7 @@ type Operands
 	function addWrite(mutates self, r MReg)
 		if isVirtual(r) 'virtual'
 			if writeLen < writes.count() 'room'
-				writes[writeLen] = r
+				writes.set(writeLen, value: r)
 			end 'room' else 'grow'
 				writes.push(r)
 			end 'grow'
@@ -273,7 +273,7 @@ type MirGraph
 		edgeFrom.clear()
 		edgeTo.clear()
 		for b in 0 upto blocks 'blocks'
-			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
+			for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
 				if fn.instrs[k].ref == MRef.edge 'edge'
 					edgeFrom.push(b)
 					edgeTo.push(fn.edges[refIndex(fn.instrs[k])].target as Count)
@@ -296,7 +296,7 @@ type MirGraph
 		let blocks = fn.blocks.count()
 		ir.resetCounts(blockAt, n: fn.instrs.count())
 		for b in 0 upto blocks 'at'
-			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
+			for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
 				blockAt[k] = b
 			end 'instrs'
 		end 'at'
@@ -305,7 +305,7 @@ type MirGraph
 	function findCold(mutates self, fn MirFunction)
 		ir.resetFlags(cold, n: fn.blocks.count())
 		for i in 0 upto order.count() 'each'
-			let b = order[i]
+			let b = order.get(i)
 			cold[b] = fn.blocks[b].likelihood == Likelihood.cold or (i > 0 and cold[idom[b]])
 		end 'each'
 	end 'findCold'
@@ -381,10 +381,10 @@ function entryFirst(mutates fn MirFunction)
 	let first = exchange(fn.blocks[entry], value: moved)
 	fn.blocks[0] = first
 	for e in 0 upto fn.edges.count() 'edges'
-		fn.edges[e].target = swappedBlock(fn.edges[e].target, entry: entry)
+		fn.edges.get(e).target = swappedBlock(fn.edges.get(e).target, entry: entry)
 	end 'edges'
 	for i in 0 upto fn.order.count() 'order'
-		fn.order[i] = swappedBlock(fn.order[i], entry: entry)
+		fn.order.set(i, value: swappedBlock(fn.order.get(i), entry: entry))
 	end 'order'
 end 'entryFirst'
 
@@ -405,10 +405,10 @@ function prepareBlocks(mutates fn MirFunction, mutates g MirGraph)
 	if addPreheaders(fn, g: g) then g.build(fn)
 	fn.order.clear()
 	for i in 0 upto g.order.count() 'order'
-		fn.order.push(blockIdOf(g.order[i]))
+		fn.order.push(blockIdOf(g.order.get(i)))
 	end 'order'
 	for b in 0 upto fn.blocks.count() 'depth'
-		fn.blocks[b].loopDepth = g.loops.depth[b]
+		fn.blocks.get(b).loopDepth = g.loops.depth[b]
 	end 'depth'
 	writeLayout(fn)
 	g.locate(fn)
@@ -426,7 +426,7 @@ function writeLayout(mutates fn MirFunction)
 	var placed = BoolList.create(fn.instrs.count(), zeroed: false)
 	ir.resetFlags(placed, n: fn.blocks.count())
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		placed[b] = true
 		let first = order.count()
 		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
@@ -438,8 +438,8 @@ function writeLayout(mutates fn MirFunction)
 	end 'blocks'
 	for b in 0 upto fn.blocks.count() 'unreached'
 		if not placed[b] 'empty'
-			fn.blocks[b].first = order.count()
-			fn.blocks[b].endAt = order.count()
+			fn.blocks.get(b).first = order.count()
+			fn.blocks.get(b).endAt = order.count()
 		end 'empty'
 	end 'unreached'
 	table.arrange(fn.instrs, source: order, taken: placed)
@@ -451,7 +451,7 @@ end 'writeLayout'
 function inLayout(fn MirFunction) returns bool
 	var at = 0 as Count
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		if fn.blocks[b].first != at then return false
 		at = fn.blocks[b].endAt
 	end 'blocks'
@@ -521,7 +521,7 @@ typealias IndexList = Array with ir.Index
 
 // touchValue marks the value v touched, if touched holds it: a value past its count is new, and walked anyway.
 function touchValue(mutates touched BoolList, v Count)
-	if v < touched.count() then touched[v] = true
+	if v < touched.count() then touched.set(v, value: true)
 end 'touchValue'
 
 function swapCountLists(mutates a project.CountList, mutates b project.CountList)
@@ -603,7 +603,7 @@ type Liveness
 	function compute(mutates self, fn MirFunction, g MirGraph, convs Conventions)
 		self.begin(fn)
 		for i in 0 upto fn.order.count() 'blocks'
-			let b = fn.order[i] as Count
+			let b = fn.order.get(i) as Count
 			self.defineParams(fn, b: b)
 			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 				ops.gather(fn, x: fn.instrs[k], convs: convs)
@@ -632,7 +632,7 @@ type Liveness
 		swapCountLists(lastValueLive, b: valueLive)
 		self.begin(fn)
 		for i in 0 upto fn.order.count() 'blocks'
-			let b = fn.order[i] as Count
+			let b = fn.order.get(i) as Count
 			self.defineParams(fn, b: b)
 			for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 				if moved[k] != noDef 'kept'
@@ -756,7 +756,7 @@ type Liveness
 		ir.resetCounts(stamp, n: g.blockCount())
 		for v in 0 upto regs 'values'
 			valueLiveStart[v] = valueLive.count()
-			if v < touched.count() and not touched[v] 'kept'
+			if v < touched.count() and not touched.get(v) 'kept'
 				for e in lastValueLiveStart[v] upto lastValueLiveStart[nextCount(v)] 'blocks'
 					let b = lastValueLive[e]
 					valueLive.push(b)

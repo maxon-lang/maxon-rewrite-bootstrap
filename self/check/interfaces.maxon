@@ -40,10 +40,10 @@ export typealias PendingValueTypeList = Array with PendingValueType
 // verifyValueTypes refuses an interface written as the type of a value that cannot be one.
 export function verifyValueTypes(c Checker, p ast.Project, ms ast.ModuleState, written PendingValueTypeList, mutates errs diag.ErrorList)
 	for i in 0 upto written.count() 'each'
-		let why = valueRefusal(p, ms: ms, iface: written[i].iface)
+		let why = valueRefusal(p, ms: ms, iface: written.get(i).iface)
 		if why != "" 'bound'
-			let name = written[i].written.clone()
-			checkFail(c.modID, off: written[i].off, code: diag.errInterfaceAsType, msg: "'{name}' cannot be the type of a value, since {why}: it only bounds a type parameter, so declare one with 'uses T where T implements {name}' and use T as the type", errs: errs)
+			let name = written.get(i).written.clone()
+			checkFail(c.modID, off: written.get(i).off, code: diag.errInterfaceAsType, msg: "'{name}' cannot be the type of a value, since {why}: it only bounds a type parameter, so declare one with 'uses T where T implements {name}' and use T as the type", errs: errs)
 		end 'bound'
 	end 'each'
 end 'verifyValueTypes'
@@ -54,12 +54,12 @@ end 'verifyValueTypes'
 export function valueRefusal(p ast.Project, ms ast.ModuleState, iface ast.TypeID) returns String
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 	for i in 0 upto reqs.count() 'each'
-		let sig = reqs[i].sig
+		let sig = reqs.get(i).sig
 		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name.clone()
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).isStatic 'static'
 			return "its requirement '{name}' is static, and a static function has no value to run on"
 		end 'static'
-		let selfParam = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reqs[i].iface)).selfParam
+		let selfParam = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reqs.get(i).iface)).selfParam
 		if selfParam != ast.noType and namesType(p, ms: ms, sig: sig, t: selfParam) 'self'
 			return "its requirement '{name}' names 'Self', which is another type in each value"
 		end 'self'
@@ -75,12 +75,12 @@ end 'valueRefusal'
 export function frozenRefusal(p ast.Project, ms ast.ModuleState, iface ast.TypeID) returns String
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 	for i in 0 upto reqs.count() 'each'
-		let sig = reqs[i].sig
+		let sig = reqs.get(i).sig
 		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name.clone()
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).isStatic then return "its requirement '{name}' is static"
 		let conv = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).selfConv
 		if conv != ast.Convention.convLet then return "its requirement '{name}' takes its receiver as {conv.keyword()}"
-		let selfParam = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reqs[i].iface)).selfParam
+		let selfParam = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reqs.get(i).iface)).selfParam
 		if selfParam == ast.noType then continue 'each'
 		let ret = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy
 		if ret != ast.noType and ast.mentionsType(ms.types, reads: p.types, t: ret, target: selfParam) 'result'
@@ -184,8 +184,8 @@ end 'holdable'
 // declaration that the module sees: the conformance that the box is given.
 export function verifyBoxes(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, boxes PendingBoxList, mutates errs diag.ErrorList)
 	for i in 0 upto boxes.count() 'each'
-		c.boundedFn = boxes[i].withinFn
-		requireBoxConforms(c, p: p, ms: ms, box: boxes[i], errs: errs)
+		c.boundedFn = boxes.get(i).withinFn
+		requireBoxConforms(c, p: p, ms: ms, box: boxes.get(i), errs: errs)
 	end 'each'
 end 'verifyBoxes'
 
@@ -307,17 +307,17 @@ function witnessCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		return ast.noType
 	end 'notRequired'
 	if named.count() > 1 'inheritedTwice'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errAmbiguousBound, msg: "'{name}' is required by both {requirementText(p, ms: ms, req: named[0])} and {requirementText(p, ms: ms, req: named[1])}, and a call through a value of '{ifaceName}' runs one of them; rename one requirement", errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errAmbiguousBound, msg: "'{name}' is required by both {requirementText(p, ms: ms, req: named.get(0))} and {requirementText(p, ms: ms, req: named.get(1))}, and a call through a value of '{ifaceName}' runs one of them; rename one requirement", errs: errs)
 		return ast.noType
 	end 'inheritedTwice'
-	let sig = named[0].sig
-	let unclaimed = unclaimedIn(ms, p: p, iface: iface, req: named[0])
+	let sig = named.get(0).sig
+	let unclaimed = unclaimedIn(ms, p: p, iface: iface, req: named.get(0))
 	if unclaimed != "" 'unclaimed'
 		failAt(c, p: p, ms: ms, node: call, code: diag.errUnclaimedAssociatedType, msg: "'{ifaceName}.{name}' names the associated type '{unclaimed}', and a value of the bare '{ifaceName}' holds a value of any type that implements it, whatever that type binds '{unclaimed}' to, so nothing here says what the call takes or gives: declare the value at '{ifaceName} with <binding>', which says it", errs: errs)
 		return ast.noType
 	end 'unclaimed'
-	let selfParams = requirementParams(p, ms: ms, iface: named[0].iface)
-	let selfArgs = requirementBindings(iface, req: named[0])
+	let selfParams = requirementParams(p, ms: ms, iface: named.get(0).iface)
+	let selfArgs = requirementBindings(iface, req: named.get(0))
 	let specs = dispatchedSpecs(applySpecs(p, ms: ms, specs: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.clone(), params: selfParams, args: selfArgs))
 	var info = requirementCall(p, ms: ms, sig: sig, receiver: receiver, specs: specs)
 	let mark = errs.count()
@@ -357,6 +357,6 @@ end 'unclaimedIn'
 // carry its label whatever its default, as maxon binds a dispatch, since no conformer's declaration could refuse it.
 function dispatchedSpecs(consumes specs ast.ParamSpecList) returns ast.ParamSpecList
 	var named = specs
-	if named.count() > 0 then named[0].set(ast.ParamFlag.labelled, on: true)
+	if named.count() > 0 then named.get(0).set(ast.ParamFlag.labelled, on: true)
 	return named
 end 'dispatchedSpecs'

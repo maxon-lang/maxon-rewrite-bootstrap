@@ -325,8 +325,8 @@ function visitStructLitExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	let origin = ast.typeEntry(ms.types, reads: p.types, t: lit.ty).effectiveOrigin()
 	var values = ExprRefList.create(0)
 	for i in 0 upto lit.ordered.count() 'each'
-		if lit.ordered[i] != 0 'given'
-			values.push(ExprRef.make(l.module, node: lit.ordered[i]))
+		if lit.ordered.get(i) != 0 'given'
+			values.push(ExprRef.make(l.module, node: lit.ordered.get(i)))
 		end 'given' else 'default'
 			values.push(ExprRef.make(ast.typeEntry(ms.types, reads: p.types, t: origin).decl.module, node: ast.typeEntry(ms.types, reads: p.types, t: origin).fields[i].defaultExpr))
 		end 'default'
@@ -555,7 +555,7 @@ end 'refitMerge'
 function mergeCondSlot(l Lowerer, merge ast.NodeID) returns Count
 	var i = 0 as Count
 	while i < l.mergeConds.count() 'pairs'
-		if l.mergeConds[i] == merge as Count then return l.mergeConds[succ(i)]
+		if l.mergeConds.get(i) == merge as Count then return l.mergeConds[succ(i)]
 		i = succ(succ(i))
 	end 'pairs'
 	panic("ir: a use builds again a merge whose let did not run first")
@@ -696,7 +696,7 @@ end 'callSite'
 function argsSince(l Lowerer, base Count) returns RegList
 	var out = RegList.create(0)
 	for i in base upto l.args.count() 'each'
-		out.push(l.args[i])
+		out.push(l.args.get(i))
 	end 'each'
 	return out
 end 'argsSince'
@@ -774,7 +774,7 @@ function lowerBuiltinWitness(mutates l Lowerer, p ast.Project, mutates ms ast.Mo
 	var first = base
 	if recv != noReg then first = succ(base)
 	for i in first upto l.args.count() 'args'
-		args.push(l.args[i])
+		args.push(l.args.get(i))
 	end 'args'
 	popPending(l, n: mark)
 	let result = intrinsicCall(l, p: p, ms: ms, op: op, c: site, recv: recv, args: args)
@@ -848,7 +848,7 @@ function emitCallOf(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState
 		let slot = ast.requirementSlot(ms.types, reads: p.types, iface: iface, sig: c.info.method)
 		var rest = RegList.create(0)
 		for i in 1 upto args.count() 'rest'
-			rest.push(args[i])
+			rest.push(args.get(i))
 		end 'rest'
 		// The method that meets a requirement lending a tuple lends one at the instance the call sees.
 		let result = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node))
@@ -875,8 +875,8 @@ end 'emitCallOf'
 function requirementSignature(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite) returns FloatSignature
 	var args = 0 as FloatMask
 	for i in 0 upto c.info.paramSpecs.count() 'params'
-		let t = applyType(l, p: p, ms: ms, t: c.info.paramSpecs[i].ty)
-		if passesFloat(p, ms: ms, conv: c.info.paramSpecs[i].conv, t: t) then args = args or floatBit(i + 1)
+		let t = applyType(l, p: p, ms: ms, t: c.info.paramSpecs.get(i).ty)
+		if passesFloat(p, ms: ms, conv: c.info.paramSpecs.get(i).conv, t: t) then args = args or floatBit(i + 1)
 	end 'params'
 	let lends = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.info.method).result == ast.ResultConv.resultBorrowed
 	let result = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node))
@@ -969,7 +969,7 @@ function visitCallExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 	if kind == ast.CallKind.callUnionCtor 'ctor'
 		var values = ExprRefList.create(0)
 		for i in 0 upto c.ordered.count() 'each'
-			values.push(ExprRef.make(l.module, node: c.ordered[i]))
+			values.push(ExprRef.make(l.module, node: c.ordered.get(i)))
 		end 'each'
 		return record(l, p: p, ms: ms, t: exprType(p, module: l.module, node: node), tag: indexOf(c.info.unionCase), values: values)
 	end 'ctor'
@@ -1035,13 +1035,13 @@ function pushOrderedArgs(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 			pushArg(l, v: lazy)
 			continue 'each'
 		end 'lazy'
-		if c.ordered[i] == 0 'defaulted'
+		if c.ordered.get(i) == 0 'defaulted'
 			let dv = lowerDefault(l, p: p, ms: ms, node: c.node, info: c.info, spec: c.info.paramSpecs[i])
 			pushArg(l, v: dv)
 			continue 'each'
 		end 'defaulted'
 		if ast.isByAddress(c.info.paramSpecs[i].conv) 'address'
-			let addr = address(l, p: p, ms: ms, e: c.ordered[i])
+			let addr = address(l, p: p, ms: ms, e: c.ordered.get(i))
 			pushArg(l, v: addr)
 		end 'address' else 'value'
 			let v = argValue(l, p: p, ms: ms, c: c, index: i)
@@ -1169,10 +1169,10 @@ function record(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t 
 	end 'owned'
 	for i in 0 upto count 'each'
 		if tagged 'payload'
-			let v = heldIn(l, p: p, ms: ms, e: values[i], holder: t)
+			let v = heldIn(l, p: p, ms: ms, e: values.get(i), holder: t)
 			emit(l, i: newStoreField(box, offset: payloadOffset(ms.types, reads: p.types, owner: applied, caseIndex: caseIndex, index: i), src: v, borrow: false))
 		end 'payload' else 'field'
-			storeNewField(l, p: p, ms: ms, record: box, t: applied, index: i, value: values[i], holder: t)
+			storeNewField(l, p: p, ms: ms, record: box, t: applied, index: i, value: values.get(i), holder: t)
 		end 'field'
 		popPending(l, n: succ(mark))
 	end 'each'
@@ -1185,7 +1185,7 @@ end 'record'
 function placedRecord(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, words Count, values ExprRefList) returns Reg
 	let area = newArea(l, words: words)
 	for i in 0 upto values.count() 'each'
-		storeNewField(l, p: p, ms: ms, record: area, t: t, index: i, value: values[i], holder: t)
+		storeNewField(l, p: p, ms: ms, record: area, t: t, index: i, value: values.get(i), holder: t)
 	end 'each'
 	return area
 end 'placedRecord'
@@ -1470,7 +1470,7 @@ function lowerCaseList(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSt
 		if member.kind == ast.MemberKind.memberAllCases 'cases'
 			v = konst(l, value: i as Word)
 		end 'cases' else 'caseNames'
-			v = strReg(l, value: names[i])
+			v = strReg(l, value: names.get(i))
 		end 'caseNames'
 		arrayPush(l, p: p, ms: ms, box: box, arr: list, v: v)
 	end 'each'
@@ -1534,7 +1534,7 @@ function datumSelect(mutates l Lowerer, index Reg, consumes ds DatumList) return
 	var each = ds
 	for i in 0 upto each.count() 'each'
 		selectArm(l, s: sel, i: i)
-		let v = datumReg(l, d: exchange(each[i], value: Datum.make("")))
+		let v = datumReg(l, d: exchange(each.get(i), value: Datum.make("")))
 		selectStore(l, s: sel, v: v)
 	end 'each'
 	return selectEnd(l, s: sel)
@@ -1545,7 +1545,7 @@ function names(mutates l Lowerer, index Reg, names ast.StringList) returns Reg
 	let sel = selectStart(l, kind: IrKind.kindString, index: index, count: names.count())
 	for i in 0 upto names.count() 'each'
 		selectArm(l, s: sel, i: i)
-		let v = strReg(l, value: names[i])
+		let v = strReg(l, value: names.get(i))
 		selectStore(l, s: sel, v: v)
 	end 'each'
 	return selectEnd(l, s: sel)
@@ -1630,9 +1630,9 @@ function visitStrLit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	var parts = TextParts.create(0)
 	textParts(l, p: p, ms: ms, partsRef: partsRef, from: 0 as Count, parts: parts)
 	popPending(l, n: mark)
-	if parts.count() == 1 and parts[0].owner == TextOwner.textBorrowed 'single'
+	if parts.count() == 1 and parts.get(0).owner == TextOwner.textBorrowed 'single'
 		let string = p.builtins.stringTy
-		return copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: parts[0].value, t: string)
+		return copyValue(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), v: parts.get(0).value, t: string)
 	end 'single'
 	return joinParts(l, p: p, ms: ms, parts: parts)
 end 'visitStrLit'
@@ -1776,7 +1776,7 @@ function visitBinaryExpr(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	ast.trimFolded(p, ms: ms, typing: p.typings[l.mi], chain: chain)
 	openOperator(l, p: p, e: e)
 	for i in 0 upto chain.count() 'open'
-		let nested = chain[i]
+		let nested = chain.get(i)
 		openOperator(l, p: p, e: nested)
 	end 'open'
 	var node = ast.nextOperator(chain, e: e)

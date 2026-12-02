@@ -125,8 +125,8 @@ export type WindowsHost
 		var ids = Handles.create(0)
 		var handles = Handles.create(0)
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds[i] != id 'kept'
-				ids.push(threadIds[i])
+			if threadIds.get(i) != id 'kept'
+				ids.push(threadIds.get(i))
 				handles.push(threadHandles[i])
 			end 'kept'
 		end 'threads'
@@ -137,7 +137,7 @@ export type WindowsHost
 	// handleOf is the handle of a thread the host was told of, 0 for one it was not.
 	export function handleOf(id Count) returns Count
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds[i] == id then return threadHandles[i]
+			if threadIds.get(i) == id then return threadHandles[i]
 		end 'threads'
 		return 0
 	end 'handleOf'
@@ -253,13 +253,13 @@ export type WindowsHost
 	// holdOthers suspends every thread but one, for a step of that one; letOthersGo resumes them.
 	export function holdOthers(mutates self, thread Count)
 		for i in 0 upto threadIds.count() 'threads'
-			if threadIds[i] != thread and Debuggee.suspend(threadHandles[i]) then suspended.push(threadHandles[i])
+			if threadIds.get(i) != thread and Debuggee.suspend(threadHandles[i]) then suspended.push(threadHandles[i])
 		end 'threads'
 	end 'holdOthers'
 
 	export function letOthersGo(mutates self)
 		for i in 0 upto suspended.count() 'threads'
-			_ = Debuggee.resume(suspended[i])
+			_ = Debuggee.resume(suspended.get(i))
 		end 'threads'
 		suspended.clear()
 	end 'letOthersGo'

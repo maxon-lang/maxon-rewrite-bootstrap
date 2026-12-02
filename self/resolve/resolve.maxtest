@@ -4,7 +4,7 @@ test 'resolve'
 		some(pv) gives pv
 		none panic("loadProject(\"self\") returned none")
 	end 'pr'
-	if errs.count() > 0 then panic("load error: {errs[0].format()}")
+	if errs.count() > 0 then panic("load error: {errs.get(0).format()}")
 	resolveProject(p, errs: errs)
 	if errs.count() > 0 're'
 		ast.locateAllErrors(p.modules, errs: errs)

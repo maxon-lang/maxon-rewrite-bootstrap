@@ -1,6 +1,6 @@
 function assertKind(tokens Tokens, index Count, expected TokenKind, label String)
 	if index >= tokens.count() then panic("{label}: expected token at {index}, only {tokens.count()} tokens")
-	let got = tokens[index].kind
+	let got = tokens.get(index).kind
 	if got != expected then panic("{label}: token {index} expected {expected.name}, got {got.name}")
 end 'assertKind'
 
@@ -111,12 +111,12 @@ function parseDirTests(dir String) returns Count
 	var count = 0 as Count
 	let entries = try Directory.list(try FilePath.from(dir) otherwise panic("invalid path")) otherwise panic("cannot list the directory")
 	for i in 0 upto entries.count() 'each'
-		let full = entries[i].toString()
-		if Directory.isDirectory(entries[i]) 'sub'
+		let full = entries.get(i).toString()
+		if Directory.isDirectory(entries.get(i)) 'sub'
 			let sub = parseDirTests(full)
 			count = try count + sub otherwise count
 		end 'sub' else if endsWithMaxon(full) 'src'
-			let text = try File.readText(entries[i]) otherwise panic("cannot read the file")
+			let text = try File.readText(entries.get(i)) otherwise panic("cannot read the file")
 			match parseSource(0 as diag.ModuleID, path: full.clone(), src: text) 'pr'
 				ok(m) then count = try count + m.decls.count() otherwise count
 				err(e) then panic("parse failed on {full}: {e[0].format()}")
@@ -174,8 +174,8 @@ test 'positions and diag'
 		recovered(_, e) then panic("a parse that does not recover recovered: {e[0].format()}")
 	end 'r'
 	if m.decls.count() != 2 then panic("expected 2 decls, got {m.decls.count()}")
-	let d0Off = m.decls[0].offset(m.tree)
-	let d1Off = m.decls[1].offset(m.tree)
+	let d0Off = m.decls.get(0).offset(m.tree)
+	let d1Off = m.decls.get(1).offset(m.tree)
 	var made = ast.Module.new(0 as diag.ModuleID, path: "m", text: "", files: ast.FileSpanList.create(0))
 	made.takeParsed(m)
 	let loc0 = ast.locateModuleOffset(made, offset: d0Off)

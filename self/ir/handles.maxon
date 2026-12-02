@@ -32,12 +32,12 @@ function handleTable(p ast.Project, mutates ms ast.ModuleState, module diag.Modu
 	var methods = ast.FuncIDList.create(0)
 	var discarding = ast.FuncIDList.create(0)
 	for i in 0 upto reqs.count() 'methods'
-		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[i].sig).name.clone()
+		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs.get(i).sig).name.clone()
 		let handler = match consumes ast.typeEntry(ms.types, reads: p.types, t: origin).findMethod(name) 'own'
 			some(m) gives m
 			none gives panic("ir: '{stateName}' has no message '{name}' after the verify stage held it to '{ifaceName}'")
 		end 'own'
-		let reply = stubReply(p, ms: ms, sig: reqs[i].sig)
+		let reply = stubReply(p, ms: ms, sig: reqs.get(i).sig)
 		let kept = ast.sendStub(ms.funcs, funcReads: p.funcs, module: declaring, handler: handler, sendTy: concrete, ifaceHandle: wanted, reply: reply, sendError: p.builtins.sendErrorTy, name: "{name} as {ifaceLink}")
 		methods.push(kept)
 		if reply == p.builtins.voidTy 'noReply'
@@ -95,8 +95,8 @@ function lowerInterfaceSend(mutates l Lowerer, p ast.Project, mutates ms ast.Mod
 	let err = newReg(l, kind: IrKind.kindScalar)
 	var floats = 0 as FloatMask
 	for i in 0 upto c.info.paramSpecs.count() 'params'
-		let t = applyType(l, p: p, ms: ms, t: c.info.paramSpecs[i].ty)
-		if passesFloat(p, ms: ms, conv: c.info.paramSpecs[i].conv, t: t) then floats = floats or floatBit(i + 1)
+		let t = applyType(l, p: p, ms: ms, t: c.info.paramSpecs.get(i).ty)
+		if passesFloat(p, ms: ms, conv: c.info.paramSpecs.get(i).conv, t: t) then floats = floats or floatBit(i + 1)
 	end 'params'
 	let slot = interfaceSlot(p, ms: ms, handleTy: handleTy, sig: c.info.fn, kept: c.info.replyKept)
 	let call = l.b.callWitness(dst, conv: ReceiverConv.receiverLent, slot: slot, recv: box, args: args, err: err, sig: FloatSignature.make(floats, result: false))

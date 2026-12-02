@@ -53,7 +53,7 @@ export type Converter
 		ir.resetCounts(definedAt, n: f.regs.count())
 		ir.resetFlags(rewritten, n: f.blocks.count())
 		for b in 0 upto f.blocks.count() 'blocks'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				let fail = ir.failTarget(f.instrs[k])
 				if fail != ir.noBlock then self.enter(fail)
 				if f.instrs[k].dst != ir.noReg then definedAt[regIndex(f.instrs[k].dst)] = plusOne(k)

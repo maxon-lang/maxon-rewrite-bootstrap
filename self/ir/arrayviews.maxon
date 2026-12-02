@@ -343,7 +343,7 @@ end 'visitForView'
 // array (appendViewOf), with no array made for the copy.
 function fusableViewCopy(l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite) returns ast.NodeID
 	if c.receiver == 0 or c.ordered.count() != 1 then return 0 as ast.NodeID
-	var copied = c.ordered[0]
+	var copied = c.ordered.get(0)
 	if copied == 0 then return 0 as ast.NodeID
 	if p.modules[l.mi].tree.kindOf(copied) == ast.NodeKind.tryExpr 'covered'
 		if not ast.isTransparent(p.modules[l.mi].tree, e: copied) then return 0 as ast.NodeID

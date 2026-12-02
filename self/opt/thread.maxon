@@ -44,7 +44,7 @@ export type Threader
 	export function thread(mutates self, mutates f ir.IrFunction) returns bool
 		var changed = false
 		for i in 0 upto f.bodies.count() 'bodies'
-			if self.thread(f.bodies[i]) then changed = true
+			if self.thread(f.bodies.get(i)) then changed = true
 		end 'bodies'
 		if f.refusals.count() > 0 or not holdsEmptyBlock(f) then return changed
 		var again = true
@@ -102,12 +102,12 @@ export type Threader
 			value.push(0)
 		end 'grow'
 		for b in 0 upto f.blocks.count() 'blocks'
-			for i in 0 upto f.blocks[b].paramCount 'params'
+			for i in 0 upto f.blocks.get(b).paramCount 'params'
 				let r = regIndex(f.blockParam(b, i: i))
 				paramOf[r] = plusOne(b)
 				paramAt[r] = i
 			end 'params'
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				if f.instrs[k].op == ir.Opcode.opConst 'const'
 					let r = regIndex(f.instrs[k].dst)
 					isConst[r] = true
@@ -118,7 +118,7 @@ export type Threader
 				self.countAll()
 			end 'instrs'
 			regs.clear()
-			ir.termReads(f, t: f.blocks[b].term, out: regs)
+			ir.termReads(f, t: f.blocks.get(b).term, out: regs)
 			self.countAll()
 		end 'blocks'
 		ir.resetFlags(forwards, n: f.blocks.count())
@@ -127,8 +127,8 @@ export type Threader
 		for b in 0 upto f.blocks.count() 'forwarders'
 			let forwarding = self.forwarder(f, b: b)
 			forwards[b] = forwarding
-			passes[b] = self.holdsNothingRead(f, b: b) and f.blocks[b].paramCount == 0 and f.blocks[b].term.kind == ir.TermKind.termJump and ir.blockIndex(ir.jumpTarget(f.blocks[b].term)) != b
-			tests[b] = f.blocks[b].first == f.blocks[b].endAt and f.blocks[b].paramCount == 0 and f.blocks[b].term.kind == ir.TermKind.termBranch
+			passes[b] = self.holdsNothingRead(f, b: b) and f.blocks.get(b).paramCount == 0 and f.blocks.get(b).term.kind == ir.TermKind.termJump and ir.blockIndex(ir.jumpTarget(f.blocks.get(b).term)) != b
+			tests[b] = f.blocks.get(b).first == f.blocks.get(b).endAt and f.blocks.get(b).paramCount == 0 and f.blocks.get(b).term.kind == ir.TermKind.termBranch
 		end 'forwarders'
 	end 'facts'
 
@@ -143,7 +143,7 @@ export type Threader
 
 	function countAll(mutates self)
 		for i in 0 upto regs.count() 'reads'
-			let r = regIndex(regs[i])
+			let r = regIndex(regs.get(i))
 			reads[r] = plusOne(reads[r])
 		end 'reads'
 	end 'countAll'
@@ -160,7 +160,7 @@ export type Threader
 			let r = f.blockParam(b, i: i)
 			var here = 0 as Count
 			for j in 0 upto regs.count() 'termReads'
-				if regs[j] == r then here = plusOne(here)
+				if regs.get(j) == r then here = plusOne(here)
 			end 'termReads'
 			if here != reads[regIndex(r)] then return false
 		end 'params'
@@ -267,7 +267,7 @@ let trueEdge = 0 as Count
 // holdsEmptyBlock is whether a block of f holds no instruction, which every block the pass threads through is.
 function holdsEmptyBlock(f ir.IrFunction) returns bool
 	for b in 0 upto f.blocks.count() 'blocks'
-		if f.blocks[b].first == f.blocks[b].endAt then return true
+		if f.blocks.get(b).first == f.blocks.get(b).endAt then return true
 	end 'blocks'
 	return false
 end 'holdsEmptyBlock'

@@ -403,7 +403,7 @@ end 'writeMxdbgMagic'
 
 function mxdbgMagicMatches(image ByteArray) returns bool
 	if image.count() < MxdbgHeaderSize then return false
-	return image[0] == MxdbgMagicByte0 and image[1] == MxdbgMagicByte1 and image[2] == MxdbgMagicByte2 and image[3] == MxdbgMagicByte3 and image[4] == MxdbgMagicByte4 and image[5] == 0 and image[6] == 0 and image[7] == 0
+	return image.get(0) == MxdbgMagicByte0 and image.get(1) == MxdbgMagicByte1 and image.get(2) == MxdbgMagicByte2 and image.get(3) == MxdbgMagicByte3 and image.get(4) == MxdbgMagicByte4 and image.get(5) == 0 and image.get(6) == 0 and image.get(7) == 0
 end 'mxdbgMagicMatches'
 
 // The little-endian words of the file.

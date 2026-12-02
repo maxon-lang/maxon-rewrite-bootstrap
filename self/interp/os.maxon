@@ -89,7 +89,7 @@ end 'childDirectory'
 function stringArray(mutates vm Vm, texts ast.StringList) returns Count
 	let arr = newArray(vm)
 	for i in 0 upto texts.count() 'each'
-		let s = newString(vm, text: texts[i].clone())
+		let s = newString(vm, text: texts.get(i).clone())
 		let cell = vm.h.newCell(arr)
 		vm.h.cellR[cell] = try s as ir.Word otherwise panic("interp: a handle past a word")
 		vm.h.oOwner[s] = cell
@@ -102,7 +102,7 @@ function entryOsArgs(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let args = CommandLine.args()
 	var texts = ast.StringList.create(0)
 	for i in 0 upto args.count() 'each'
-		texts.push(args[i].clone())
+		texts.push(args.get(i).clone())
 	end 'each'
 	let made = stringArray(vm, texts: texts)
 	giveRef(vm, x: x, o: made)
@@ -579,8 +579,8 @@ function entryOsList(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	var texts = ast.StringList.create(0)
 	try 'list'
 		let entries = Directory.list(path)
-		for i in 0 upto entries.count() 'each'
-			texts.push(entries[i].toString())
+		for entry in entries 'each'
+			texts.push(entry.toString())
 		end 'each'
 	end 'list' otherwise (e) 'failed'
 		match e 'kind'
@@ -750,7 +750,7 @@ function entryOsCommandLineArg(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let index = ir.bitsOfWord(argNum(vm, f: f, x: x, i: 0))
 	let args = CommandLine.args()
 	var bytes = ByteArray.create(0)
-	if index < args.count() then bytes = args[index].toByteArray()
+	if index < args.count() then bytes = args.get(index).toByteArray()
 	let made = newBytes(vm, buf: bytes)
 	giveRef(vm, x: x, o: made)
 end 'entryOsCommandLineArg'

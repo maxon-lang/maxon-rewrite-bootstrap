@@ -80,7 +80,7 @@ type VectorCalls
 			writes.clear()
 			ir.instrWrites(f.instrs[k], out: writes)
 			for i in 0 upto writes.count() 'writes'
-				let at = index[regIndex(writes[i])]
+				let at = index[regIndex(writes.get(i))]
 				if at < vectors then live[at] = false
 			end 'writes'
 			if (ir.opEffects(f.instrs[k].op) and ir.effectCalls) != 0 'call'
@@ -112,7 +112,7 @@ type VectorCalls
 
 	function markReads(mutates self)
 		for i in 0 upto reads.count() 'reads'
-			let at = index[regIndex(reads[i])]
+			let at = index[regIndex(reads.get(i))]
 			if at < vectors then live[at] = true
 		end 'reads'
 	end 'markReads'

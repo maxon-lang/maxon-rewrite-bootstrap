@@ -182,7 +182,7 @@ extension Selector
 		for i in 0 upto f.slots.count() 'inline'
 			if not zeroing.zeroesInPrologue(i) then continue 'inline'
 			self.store(fp, disp: slotDisp(i), src: zero)
-			if f.slots[i] == ir.IrKind.kindString then self.store(fp, disp: secondWordDisp(slotDisp(i)), src: zero)
+			if f.slots.get(i) == ir.IrKind.kindString then self.store(fp, disp: secondWordDisp(slotDisp(i)), src: zero)
 		end 'inline'
 	end 'x64ZeroManagedSlots'
 

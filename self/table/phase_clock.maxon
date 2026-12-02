@@ -40,7 +40,7 @@ export type PhaseClock
 	// add charges the phases of other, a clock of the same phases, to this one's.
 	export function add(mutates self, other PhaseClock)
 		for i in 0 upto other.nanos.count() 'phases'
-			nanos[i] = try nanos[i] + other.nanos[i] otherwise panic("table: the time of a phase passes a word of nanoseconds")
+			nanos[i] = try nanos[i] + other.nanos.get(i) otherwise panic("table: the time of a phase passes a word of nanoseconds")
 		end 'phases'
 	end 'add'
 
@@ -48,7 +48,7 @@ export type PhaseClock
 	export function total() returns Count
 		var sum = 0 as Count
 		for i in 0 upto nanos.count() 'phases'
-			sum = try sum + nanos[i] otherwise panic("table: the time of the phases passes a word of nanoseconds")
+			sum = try sum + nanos.get(i) otherwise panic("table: the time of the phases passes a word of nanoseconds")
 		end 'phases'
 		return sum
 	end 'total'

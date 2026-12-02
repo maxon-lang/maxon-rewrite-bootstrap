@@ -86,19 +86,19 @@ function runParallel(mutates vm Vm, f ir.IrFunction, x ir.Instr, cap Count) thro
 	end 'start'
 	let rows = vm.parallels.rows[job].clone()
 	for k in 0 upto rows.count() 'workers'
-		if not vm.promises.finished[rows[k]] 'running'
-			waitFor(vm, row: rows[k])
+		if not vm.promises.finished[rows.get(k)] 'running'
+			waitFor(vm, row: rows.get(k))
 			vm.ticked = true
 			return
 		end 'running'
 	end 'workers'
 	for k in 0 upto rows.count() 'joins'
-		raceJoin(vm, row: rows[k])
+		raceJoin(vm, row: rows.get(k))
 	end 'joins'
 	let parts = vm.parallels.parts[job].clone()
 	for k in 0 upto parts.count() 'parts'
-		vm.h.oFreed[parts[k]] = true
-		vm.h.oFreedAt[parts[k]] = vm.site()
+		vm.h.oFreed[parts.get(k)] = true
+		vm.h.oFreedAt[parts.get(k)] = vm.site()
 	end 'parts'
 	vm.threads[t].joining = 0
 	let at = vm.regAt(result(x))

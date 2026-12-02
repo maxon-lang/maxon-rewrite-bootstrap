@@ -7,7 +7,7 @@ let rosterSeparator = ", "
 function targetNamed(name String) returns Option with ast.Target
 	let targets = ast.knownTargets()
 	for i in 0 upto targets.count() 'targets'
-		if targets[i].name() == name then return Option.some(targets[i].clone())
+		if targets.get(i).name() == name then return Option.some(targets.get(i).clone())
 	end 'targets'
 	return Option.none
 end 'targetNamed'
@@ -18,7 +18,7 @@ function targetRoster() returns String
 	var out = ByteArray.create(0)
 	for i in 0 upto targets.count() 'targets'
 		if i > 0 then out.append(rosterSeparator.toByteArray())
-		out.append(targets[i].name().toByteArray())
+		out.append(targets.get(i).name().toByteArray())
 	end 'targets'
 	return String.from(out)
 end 'targetRoster'

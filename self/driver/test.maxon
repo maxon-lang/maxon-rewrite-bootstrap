@@ -408,10 +408,10 @@ function readExpectation(program String) returns Expectation
 		files.push(program.clone())
 	end 'single'
 	for f in 0 upto files.count() 'files'
-		let lines = readLines(files[f])
+		let lines = readLines(files.get(f))
 		for l in 0 upto lines.count() 'lines'
-			applyDirective(expect, stdout: stdout, stdin: stdin, line: trimLeft(lines[l]), file: files[f])
-			if not expect.mentionsConcurrency and mentionsConcurrency(lines[l]) then expect.mentionsConcurrency = true
+			applyDirective(expect, stdout: stdout, stdin: stdin, line: trimLeft(lines.get(l)), file: files.get(f))
+			if not expect.mentionsConcurrency and mentionsConcurrency(lines.get(l)) then expect.mentionsConcurrency = true
 		end 'lines'
 	end 'files'
 	expect.stdout = String.from(stdout)
@@ -425,7 +425,7 @@ function collectPrograms(dir String, modulesRoot String, benchRoot String, mutat
 	let dirPath = try FilePath.from(dir) otherwise panic("test: {dir} is not a path")
 	let listed = try Directory.list(dirPath) otherwise panic("test: cannot read {dir}")
 	for i in 0 upto listed.count() 'entries'
-		let full = project.joinPath(dir, name: project.lastComponent(listed[i].toString()))
+		let full = project.joinPath(dir, name: project.lastComponent(listed.get(i).toString()))
 		if project.isDirectoryPath(full) 'directory'
 			if full != modulesRoot and full != benchRoot 'program'
 				collectPrograms(full, modulesRoot: modulesRoot, benchRoot: benchRoot, files: files)
@@ -442,7 +442,7 @@ function collectProjects(modulesRoot String, mutates files ast.StringList)
 	let dirPath = try FilePath.from(modulesRoot) otherwise panic("test: {modulesRoot} is not a path")
 	let listed = try Directory.list(dirPath) otherwise panic("test: cannot read {modulesRoot}")
 	for i in 0 upto listed.count() 'entries'
-		let full = project.joinPath(modulesRoot, name: project.lastComponent(listed[i].toString()))
+		let full = project.joinPath(modulesRoot, name: project.lastComponent(listed.get(i).toString()))
 		if project.isDirectoryPath(full) then files.push(full)
 	end 'entries'
 end 'collectProjects'
@@ -519,8 +519,8 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 	var hasPath = false
 	var positionals = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'arguments'
-		if hasPrefix(rest[i], prefix: commandline.executablesFlag) 'executables'
-			executables = match consumes parseCount(afterPrefix(rest[i], prefix: commandline.executablesFlag)) 'cap'
+		if hasPrefix(rest.get(i), prefix: commandline.executablesFlag) 'executables'
+			executables = match consumes parseCount(afterPrefix(rest.get(i), prefix: commandline.executablesFlag)) 'cap'
 				some(n) gives n
 				none gives 0
 			end 'cap'
@@ -528,10 +528,10 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 				printError("test: {commandline.executablesFlag} takes a number of executables from 1\n")
 				return usageExitCode
 			end 'malformed'
-		end 'executables' else if hasPrefix(rest[i], prefix: commandline.workerCountsFlag) 'workerCounts'
-			let words = commaWords(afterPrefix(rest[i], prefix: commandline.workerCountsFlag))
+		end 'executables' else if hasPrefix(rest.get(i), prefix: commandline.workerCountsFlag) 'workerCounts'
+			let words = commaWords(afterPrefix(rest.get(i), prefix: commandline.workerCountsFlag))
 			for w in 0 upto words.count() 'counts'
-				let count = match consumes parseCount(words[w]) 'count'
+				let count = match consumes parseCount(words.get(w)) 'count'
 					some(n) gives n
 					none gives 0
 				end 'count'
@@ -542,19 +542,19 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 				corpus.workerCounts.push(count)
 			end 'counts'
 			corpusFlags = true
-		end 'workerCounts' else if hasPrefix(rest[i], prefix: commandline.envRunnerFlag) 'envRunner'
-			corpus.envRunner = afterPrefix(rest[i], prefix: commandline.envRunnerFlag).clone()
-		end 'envRunner' else if rest[i] == commandline.verboseFlag 'verbose'
+		end 'workerCounts' else if hasPrefix(rest.get(i), prefix: commandline.envRunnerFlag) 'envRunner'
+			corpus.envRunner = afterPrefix(rest.get(i), prefix: commandline.envRunnerFlag).clone()
+		end 'envRunner' else if rest.get(i) == commandline.verboseFlag 'verbose'
 			options.verbose = true
-		end 'verbose' else if rest[i] == commandline.updatePositionsFlag 'positions'
+		end 'verbose' else if rest.get(i) == commandline.updatePositionsFlag 'positions'
 			corpus.updatePositions = true
-		end 'positions' else if rest[i] == commandline.behavioursFlag 'behaviours'
+		end 'positions' else if rest.get(i) == commandline.behavioursFlag 'behaviours'
 			corpus.behavioursOnly = true
 			corpusFlags = true
-		end 'behaviours' else if rest[i] == commandline.manualFlag 'manual'
+		end 'behaviours' else if rest.get(i) == commandline.manualFlag 'manual'
 			corpus.includesManual = true
-		end 'manual' else if hasPrefix(rest[i], prefix: commandline.slowestFlag) 'slowest'
-			corpus.slowest = match consumes parseCount(afterPrefix(rest[i], prefix: commandline.slowestFlag)) 'count'
+		end 'manual' else if hasPrefix(rest.get(i), prefix: commandline.slowestFlag) 'slowest'
+			corpus.slowest = match consumes parseCount(afterPrefix(rest.get(i), prefix: commandline.slowestFlag)) 'count'
 				some(n) gives n
 				none gives 0
 			end 'count'
@@ -562,14 +562,14 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 				printError("test: {commandline.slowestFlag} takes a number of tests from 1\n")
 				return usageExitCode
 			end 'malformed'
-		end 'slowest' else if rest[i] == commandline.compileOnlyFlag 'compileOnly'
+		end 'slowest' else if rest.get(i) == commandline.compileOnlyFlag 'compileOnly'
 			corpus.compilesOnly = true
-		end 'compileOnly' else if rest[i] == commandline.interpretFlag 'interpret'
+		end 'compileOnly' else if rest.get(i) == commandline.interpretFlag 'interpret'
 			corpus.interprets = true
-		end 'interpret' else if rest[i] == commandline.networkFlag 'network'
+		end 'interpret' else if rest.get(i) == commandline.networkFlag 'network'
 			corpus.includesNetwork = true
-		end 'network' else if hasPrefix(rest[i], prefix: commandline.repeatFlag) 'repeat'
-			let runs = match consumes parseCount(afterPrefix(rest[i], prefix: commandline.repeatFlag)) 'runs'
+		end 'network' else if hasPrefix(rest.get(i), prefix: commandline.repeatFlag) 'repeat'
+			let runs = match consumes parseCount(afterPrefix(rest.get(i), prefix: commandline.repeatFlag)) 'runs'
 				some(n) gives n
 				none gives 0
 			end 'runs'
@@ -580,44 +580,44 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 			corpus.repeats = 1
 			corpus.copies = runs
 			corpusFlags = true
-		end 'repeat' else if rest[i] == commandline.recordPassedFlag 'record'
+		end 'repeat' else if rest.get(i) == commandline.recordPassedFlag 'record'
 			options.record = true
-		end 'record' else if hasPrefix(rest[i], prefix: commandline.recordOnlyFlag) 'recordOnly'
-			options.recordOnly.push(afterPrefix(rest[i], prefix: commandline.recordOnlyFlag).clone())
-		end 'recordOnly' else if rest[i] == commandline.onlyScopedElsewhereFlag 'scopedElsewhere'
+		end 'record' else if hasPrefix(rest.get(i), prefix: commandline.recordOnlyFlag) 'recordOnly'
+			options.recordOnly.push(afterPrefix(rest.get(i), prefix: commandline.recordOnlyFlag).clone())
+		end 'recordOnly' else if rest.get(i) == commandline.onlyScopedElsewhereFlag 'scopedElsewhere'
 			options.onlyScopedElsewhere = true
-		end 'scopedElsewhere' else if rest[i] == commandline.noSharedLibraryFlag 'unshared'
+		end 'scopedElsewhere' else if rest.get(i) == commandline.noSharedLibraryFlag 'unshared'
 			options.unshared = true
-		end 'unshared' else if rest[i] == commandline.onlyErrorsFlag 'onlyErrors'
+		end 'unshared' else if rest.get(i) == commandline.onlyErrorsFlag 'onlyErrors'
 			options.onlyErrors = true
-		end 'onlyErrors' else if rest[i] == commandline.skipPassedFlag 'skip'
+		end 'onlyErrors' else if rest.get(i) == commandline.skipPassedFlag 'skip'
 			options.skipPassed = true
-		end 'skip' else if rest[i] == commandline.requirePassedFlag 'require'
+		end 'skip' else if rest.get(i) == commandline.requirePassedFlag 'require'
 			options.requirePassed = true
-		end 'require' else if hasPrefix(rest[i], prefix: commandline.saveResultsFlag) 'save'
-			options.savePath = afterPrefix(rest[i], prefix: commandline.saveResultsFlag).clone()
+		end 'require' else if hasPrefix(rest.get(i), prefix: commandline.saveResultsFlag) 'save'
+			options.savePath = afterPrefix(rest.get(i), prefix: commandline.saveResultsFlag).clone()
 			resultsFlagged = true
 			resultsPathless = resultsPathless or options.savePath == ""
-		end 'save' else if hasPrefix(rest[i], prefix: commandline.replayResultsFlag) 'replay'
-			options.replayPath = afterPrefix(rest[i], prefix: commandline.replayResultsFlag).clone()
+		end 'save' else if hasPrefix(rest.get(i), prefix: commandline.replayResultsFlag) 'replay'
+			options.replayPath = afterPrefix(rest.get(i), prefix: commandline.replayResultsFlag).clone()
 			resultsFlagged = true
 			resultsPathless = resultsPathless or options.replayPath == ""
-		end 'replay' else if hasPrefix(rest[i], prefix: commandline.filterFlag) 'filter'
-			let pattern = afterPrefix(rest[i], prefix: commandline.filterFlag)
+		end 'replay' else if hasPrefix(rest.get(i), prefix: commandline.filterFlag) 'filter'
+			let pattern = afterPrefix(rest.get(i), prefix: commandline.filterFlag)
 			if pattern == "" 'empty'
 				printError("{commandline.specTestCommandName}: {commandline.filterFlag} takes a pattern that a test's <spec>/<test> label holds\n")
 				return usageExitCode
 			end 'empty'
 			options.filters.push(pattern.clone())
-		end 'filter' else if hasPrefix(rest[i], prefix: commandline.shardFlag) 'shard'
-			match consumes parseShard(afterPrefix(rest[i], prefix: commandline.shardFlag)) 'part'
+		end 'filter' else if hasPrefix(rest.get(i), prefix: commandline.shardFlag) 'shard'
+			match consumes parseShard(afterPrefix(rest.get(i), prefix: commandline.shardFlag)) 'part'
 				some(value) then options.shard = value
-				none then return refusedShard(afterPrefix(rest[i], prefix: commandline.shardFlag))
+				none then return refusedShard(afterPrefix(rest.get(i), prefix: commandline.shardFlag))
 			end 'part'
 		end 'shard' else 'positional'
-			if not hasPath then path = rest[i].clone()
+			if not hasPath then path = rest.get(i).clone()
 			hasPath = true
-			positionals.push(rest[i].clone())
+			positionals.push(rest.get(i).clone())
 		end 'positional'
 	end 'arguments'
 	if mode == TestMode.projectTests then return projectTests(positionals, options: given, compilesOnly: corpus.compilesOnly, includesManual: corpus.includesManual)
@@ -748,7 +748,7 @@ function runTests(dir String, options CorpusOptions, width RunWidth) returns Exi
 	let irTierPrefix = project.joinPath(project.joinPath(root, name: irTierDir), name: "")
 	var jobs = Jobs.create(0)
 	for i in 0 upto files.count() 'tests'
-		let file = files[i].clone()
+		let file = files.get(i).clone()
 		let nameStart = root.byteLength() + 1
 		let name = file.sliceBytes(nameStart, endPos: file.byteLength()).clone()
 		var expect = readExpectation(file)
@@ -834,7 +834,7 @@ function joinErrors(errs diag.ErrorList) returns String
 	var out = ByteArray.create(0)
 	for i in 0 upto errs.count() 'each'
 		if i > 0 then out.append("; ".toByteArray())
-		out.append(errs[i].format().toByteArray())
+		out.append(errs.get(i).format().toByteArray())
 	end 'each'
 	return String.from(out)
 end 'joinErrors'
@@ -936,7 +936,7 @@ function runNativeRuns(exe String, expect Expectation, runs Count, options Corpu
 	if counts.count() == 0 then counts.push(0)
 	let started = Clock.nowNanos() as Count
 	for at in 0 upto counts.count() 'counts'
-		let workers = counts[at]
+		let workers = counts.get(at)
 		for run in 0 upto runs 'runs'
 			let result = runNative(exe, expect: expect, runner: options.runner, workers: workers, envRunner: options.envRunner)
 			if result.outcome == TestOutcome.testFailed then return failedRun(result, number: run + 1, runs: runs, workers: workers)
@@ -1019,7 +1019,7 @@ end 'interpretedViolations'
 function sameLines(actual ast.StringList, expected ast.StringList) returns bool
 	if actual.count() != expected.count() then return false
 	for i in 0 upto actual.count() 'each'
-		if actual[i] != expected[i] then return false
+		if actual.get(i) != expected.get(i) then return false
 	end 'each'
 	return true
 end 'sameLines'
@@ -1027,7 +1027,7 @@ end 'sameLines'
 // checkExpectedErrors is whether errs holds the error of every expect-error directive of the program.
 function checkExpectedErrors(expect Expectation, file String, errs diag.ErrorList, updatePositions bool) returns TestResult
 	for i in 0 upto expect.errors.count() 'directives'
-		let result = checkExpectedError(expect.errors[i], file: file, errs: errs, updatePositions: updatePositions)
+		let result = checkExpectedError(expect.errors.get(i), file: file, errs: errs, updatePositions: updatePositions)
 		if result.outcome != TestOutcome.testPassed then return result
 	end 'directives'
 	return TestResult.passed()
@@ -1047,12 +1047,12 @@ function checkExpectedError(expected String, file String, errs diag.ErrorList, u
 		at = expected.sliceBytes(atStart, endPos: expected.byteLength()).clone()
 	end 'positioned'
 	for i in 0 upto errs.count() 'each'
-		if errs[i].code == code and (not hasAt or at == positionText(errs[i])) then return TestResult.passed()
+		if errs.get(i).code == code and (not hasAt or at == positionText(errs.get(i))) then return TestResult.passed()
 	end 'each'
 	if updatePositions and hasAt 'moving'
 		for i in 0 upto errs.count() 'moved'
-			if errs[i].code == code 'sameCode'
-				moveExpectedError(file, old: expected, replacement: "{code}{errorLocationSplit}{positionText(errs[i])}")
+			if errs.get(i).code == code 'sameCode'
+				moveExpectedError(file, old: expected, replacement: "{code}{errorLocationSplit}{positionText(errs.get(i))}")
 				return TestResult.passed()
 			end 'sameCode'
 		end 'moved'

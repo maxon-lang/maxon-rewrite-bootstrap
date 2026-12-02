@@ -59,12 +59,12 @@ function pass(mutates gates Gates, graph TaskGraph, task Count, outcome Outcome)
 	while gates.count() <= task 'room'
 		gates.push(Gate.empty())
 	end 'room'
-	gates[task].arrived = try gates[task].arrived + 1 otherwise panic("driver: more inputs than memory")
-	gates[task].outcome.merge(outcome)
+	gates.get(task).arrived = try gates.get(task).arrived + 1 otherwise panic("driver: more inputs than memory")
+	gates.get(task).outcome.merge(outcome)
 	var needed = graph.tasks[task].inputCount
 	if needed == 0 then needed = 1
-	if gates[task].arrived > needed then panic("driver: task {task} is given more inputs than it waits on")
-	return gates[task].arrived == needed
+	if gates.get(task).arrived > needed then panic("driver: task {task} is given more inputs than it waits on")
+	return gates.get(task).arrived == needed
 end 'pass'
 
 // opened is what the inputs of task gave it, once they all arrived, which its gate no longer holds.
@@ -219,7 +219,7 @@ service ProjectStation
 			states.push(TaskState.waiting)
 			errors.push(diag.ErrorList.create(0))
 		end 'room'
-		states[task] = state
+		states.set(task, value: state)
 		errors[task] = found
 		if timings.enabled and state != TaskState.skipped 'timed'
 			chargeTask(timings, stage: stage, module: module, nanos: nanos, timing: timing)
@@ -323,7 +323,7 @@ service ProjectStation
 	// the order knew, from which the errors are placed.
 	function finishCompile(mutates self, ctx frozen with Context, known Known)
 		for t in 0 upto ctx.graph.tasks.count() 'reported'
-			if t >= states.count() or states[t] == TaskState.waiting 'unreported'
+			if t >= states.count() or states.get(t) == TaskState.waiting 'unreported'
 				panic("driver: the compile ends before task {t} reported")
 			end 'unreported'
 		end 'reported'
@@ -333,7 +333,7 @@ service ProjectStation
 		end 'again'
 		if homes == 0 'products'
 			for slot in 0 upto known.count() 'modules'
-				ast.placeProducts(p, products: known[slot].model)
+				ast.placeProducts(p, products: known.get(slot).model)
 			end 'modules'
 		end 'products' else if homes != ctx.compile.modules 'some'
 			panic("driver: the compile ends with {homes} of the modules' homes")
@@ -435,7 +435,7 @@ type CompileRoot
 		signal.wait()
 		let answer = await (try project.result() otherwise panic("driver: the project's service ended before the compile"))
 		for slot in 0 upto stations.count() 'shutdown'
-			stations[slot].handle.shutdown()
+			stations.get(slot).handle.shutdown()
 		end 'shutdown'
 		project.handle.shutdown()
 		for station in stations.drain() 'wait'
@@ -478,7 +478,7 @@ function startCompile(consumes p ast.Project, consumes memory project.SourceFile
 	let ctx = freeze(Context.make(c, graph: graph, memory: freeze(memory), stations: handles, project: station.handle, signal: signal.handle))
 	let root = CompileRoot.of(owners, project: station, signal: signal)
 	for t in 0 upto ctx.graph.tasks.count() 'tasks'
-		if ctx.graph.tasks[t].inputCount == 0 'first'
+		if ctx.graph.tasks.get(t).inputCount == 0 'first'
 			sendArrival(ctx, task: t, arrival: Arrival.make(started.copy(), payload: Payload.none))
 		end 'first'
 	end 'tasks'
@@ -548,7 +548,7 @@ end 'reportTask'
 // summary before it is made.
 function mispredicted(known Known) returns bool
 	for k in 0 upto known.count() 'modules'
-		if known[k].mispredicted then return true
+		if known.get(k).mispredicted then return true
 	end 'modules'
 	return false
 end 'mispredicted'

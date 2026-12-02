@@ -20,7 +20,7 @@ test 'a file of the cache unused for five days is trimmed, and nothing else is'
 	files.push(fileAt("c\\notes.md", written: now - 9 * day))
 	files.push(fileAt("c\\future.entry", written: now + day))
 	let stale = staleFiles(files, now: now, limit: trimLimitSeconds)
-	if stale.count() != 4 or stale[0] != "c\\old.entry" or stale[1] != "c\\old.summary" or stale[2] != "c\\old.names" or stale[3] != "c\\clock.1.tmp" 'stale'
+	if stale.count() != 4 or stale.get(0) != "c\\old.entry" or stale.get(1) != "c\\old.summary" or stale.get(2) != "c\\old.names" or stale.get(3) != "c\\clock.1.tmp" 'stale'
 		panic("the trim deletes {stale.count()} files, not the old entry, summary, names index and temporary file")
 	end 'stale'
 end 'a file of the cache unused for five days is trimmed, and nothing else is'

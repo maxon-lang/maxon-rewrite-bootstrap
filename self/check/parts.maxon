@@ -17,7 +17,7 @@ export type OwnMove
 	export function covers(other PathSteps) returns bool
 		if fields.count() > other.count() then return false
 		for i in 0 upto fields.count() 'each'
-			if not fields[i].sameField(other[i]) then return false
+			if not fields.get(i).sameField(other.get(i)) then return false
 		end 'each'
 		return true
 	end 'covers'
@@ -27,7 +27,7 @@ export type OwnMove
 		var n = fields.count()
 		if path.steps.count() < n then n = path.steps.count()
 		for i in 0 upto n 'each'
-			if not path.steps[i].sameField(fields[i]) then return false
+			if not path.steps.get(i).sameField(fields.get(i)) then return false
 		end 'each'
 		return true
 	end 'overlapsPath'
@@ -40,14 +40,14 @@ function moveText(o Ownership, p ast.Project, ms ast.ModuleState, m OwnMove, roo
 	var b = ByteArray.create(0)
 	b.append(o.c.typing.locals[root as Count].name.toByteArray())
 	for i in 0 upto m.fields.count() 'each'
-		b.append(".{fieldName(p, ms: ms, step: m.fields[i])}".toByteArray())
+		b.append(".{fieldName(p, ms: ms, step: m.fields.get(i))}".toByteArray())
 	end 'each'
 	return String.from(b)
 end 'moveText'
 
 function coveredBy(moves OwnMoves, m OwnMove) returns bool
 	for i in 0 upto moves.count() 'each'
-		if moves[i].covers(m.fields) then return true
+		if moves.get(i).covers(m.fields) then return true
 	end 'each'
 	return false
 end 'coveredBy'
@@ -56,7 +56,7 @@ end 'coveredBy'
 // contents.
 function fieldsOf(path AccessPath) returns PathSteps
 	for i in 0 upto path.steps.count() 'each'
-		if path.steps[i].kind != StepKind.stepField 'notField'
+		if path.steps.get(i).kind != StepKind.stepField 'notField'
 			panic("ownership: a move through an element or frozen contents reached the field moves")
 		end 'notField'
 	end 'each'
@@ -74,12 +74,12 @@ function mergeFacts(a OwnFact, b OwnFact) returns OwnFact
 	if not b.isPartial() then return b.clone()
 	var extra = OwnMoves.create(0)
 	for i in 0 upto b.moves.count() 'each'
-		if not coveredBy(a.moves, m: b.moves[i]) then extra.push(b.moves[i].clone())
+		if not coveredBy(a.moves, m: b.moves.get(i)) then extra.push(b.moves.get(i).clone())
 	end 'each'
 	if extra.count() == 0 then return a.clone()
 	var moves = OwnMoves.create(0)
 	for i in 0 upto a.moves.count() 'kept'
-		if not coveredBy(extra, m: a.moves[i]) then moves.push(a.moves[i].clone())
+		if not coveredBy(extra, m: a.moves.get(i)) then moves.push(a.moves.get(i).clone())
 	end 'kept'
 	moves.append(extra)
 	return OwnFact.partly(a.local, site: a.site, moves: moves)
@@ -127,7 +127,7 @@ function movePart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState
 	if s.hasPartial(path.root) 'earlier'
 		let fact = s.factOf(path.root)
 		for i in 0 upto fact.moves.count() 'each'
-			if not m.covers(fact.moves[i].fields) then moves.push(fact.moves[i].clone())
+			if not m.covers(fact.moves.get(i).fields) then moves.push(fact.moves.get(i).clone())
 		end 'each'
 	end 'earlier'
 	moves.insert(0, value: m)
@@ -143,9 +143,9 @@ function readPart(mutates o Ownership, p ast.Project, ms ast.ModuleState, e ast.
 	if not s.hasPartial(path.root) then return false
 	let fact = s.factOf(path.root)
 	for i in 0 upto fact.moves.count() 'each'
-		if fact.moves[i].overlapsPath(path) 'gone'
-			let moved = moveText(o, p: p, ms: ms, m: fact.moves[i], root: path.root)
-			fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errUseAfterMove, msg: "'{pathText(o, p: p, ms: ms, path: path)}' overlaps '{moved}', which was moved into {fact.moves[i].dest.text()} at line {lineOf(o, p: p, ms: ms, site: fact.moves[i].site)}; assign '{moved}' again before using it")
+		if fact.moves.get(i).overlapsPath(path) 'gone'
+			let moved = moveText(o, p: p, ms: ms, m: fact.moves.get(i), root: path.root)
+			fail(o, p: p, site: offsetOfOwn(o, p: p, ms: ms, node: e), code: diag.errUseAfterMove, msg: "'{pathText(o, p: p, ms: ms, path: path)}' overlaps '{moved}', which was moved into {fact.moves.get(i).dest.text()} at line {lineOf(o, p: p, ms: ms, site: fact.moves.get(i).site)}; assign '{moved}' again before using it")
 			break 'each'
 		end 'gone'
 	end 'each'
@@ -164,16 +164,16 @@ function assignPart(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	var under = OwnMoves.create(0)
 	var reinitialised = false
 	for i in 0 upto fact.moves.count() 'each'
-		let depth = fact.moves[i].fields.count()
-		if not fact.moves[i].overlapsPath(path) 'apart'
-			kept.push(fact.moves[i].clone())
+		let depth = fact.moves.get(i).fields.count()
+		if not fact.moves.get(i).overlapsPath(path) 'apart'
+			kept.push(fact.moves.get(i).clone())
 		end 'apart' else if depth == path.steps.count() 'same'
 			reinitialised = true
 		end 'same' else if depth > path.steps.count() 'inside'
-			under.push(fact.moves[i].clone())
+			under.push(fact.moves.get(i).clone())
 		end 'inside' else 'around'
-			let moved = moveText(o, p: p, ms: ms, m: fact.moves[i], root: path.root)
-			fail(o, p: p, site: site, code: diag.errUseAfterMove, msg: "'{pathText(o, p: p, ms: ms, path: path)}' lies inside '{moved}', which was moved into {fact.moves[i].dest.text()} at line {lineOf(o, p: p, ms: ms, site: fact.moves[i].site)}; assign '{moved}' again first")
+			let moved = moveText(o, p: p, ms: ms, m: fact.moves.get(i), root: path.root)
+			fail(o, p: p, site: site, code: diag.errUseAfterMove, msg: "'{pathText(o, p: p, ms: ms, path: path)}' lies inside '{moved}', which was moved into {fact.moves.get(i).dest.text()} at line {lineOf(o, p: p, ms: ms, site: fact.moves.get(i).site)}; assign '{moved}' again first")
 			return Option.some(s.clone())
 		end 'around'
 	end 'each'
@@ -205,11 +205,11 @@ function requireRemainder(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 			var gone = false
 			var inside = OwnMoves.create(0)
 			for i in 0 upto moves.count() 'moves'
-				if moves[i].fields[depth].field != fi then continue 'moves'
-				if moves[i].fields.count() == try depth + 1 otherwise depth 'exact'
+				if moves.get(i).fields[depth].field != fi then continue 'moves'
+				if moves.get(i).fields.count() == try depth + 1 otherwise depth 'exact'
 					gone = true
 				end 'exact' else 'deeper'
-					inside.push(moves[i].clone())
+					inside.push(moves.get(i).clone())
 				end 'deeper'
 			end 'moves'
 			if not gone 'left'
@@ -269,12 +269,12 @@ function lostOnOnePath(mutates o Ownership, p ast.Project, mutates ms ast.Module
 			var inside = OwnMoves.create(0)
 			if hasOther 'other'
 				let otherFact = other.factOf(ob.local)
-				if not otherFact.isPartial() or coveredBy(otherFact.moves, m: fact.moves[i]) then continue 'each'
+				if not otherFact.isPartial() or coveredBy(otherFact.moves, m: fact.moves.get(i)) then continue 'each'
 				for j in 0 upto otherFact.moves.count() 'within'
-					if fact.moves[i].covers(otherFact.moves[j].fields) then inside.push(otherFact.moves[j].clone())
+					if fact.moves.get(i).covers(otherFact.moves.get(j).fields) then inside.push(otherFact.moves.get(j).clone())
 				end 'within'
 			end 'other'
-			let m = fact.moves[i].clone()
+			let m = fact.moves.get(i).clone()
 			requireRemainder(o, p: p, ms: ms, site: m.site, ty: m.ty, depth: m.fields.count(), moves: inside, name: moveText(o, p: p, ms: ms, m: m, root: ob.local), kind: OwnDropKind.dropOtherPath, destroys: false)
 		end 'each'
 		return

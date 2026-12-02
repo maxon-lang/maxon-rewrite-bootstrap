@@ -441,7 +441,7 @@ end 'lowerRawProcessStartAddress'
 function lowerRawCallImport(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	var words = RegList.create(0)
 	for i in 1 upto c.ordered.count() 'words'
-		words.push(lowerConverted(l, p: p, ms: ms, e: c.ordered[i], target: c.info.paramSpecs[i].ty))
+		words.push(lowerConverted(l, p: p, ms: ms, e: c.ordered.get(i), target: c.info.paramSpecs[i].ty))
 	end 'words'
 	let d = newReg(l, kind: IrKind.kindScalar)
 	let instr = l.b.callImport(d, name: plainText(l, p: p, e: c.ordered[0]), args: words)

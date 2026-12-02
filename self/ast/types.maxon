@@ -490,21 +490,21 @@ export type TypeEntry
 
 	export function findMethod(methodName String) returns Option with FuncID
 		for i in 0 upto methods.count() 'each'
-			if methods[i].name == methodName then return Option.some(methods[i].func)
+			if methods.get(i).name == methodName then return Option.some(methods.get(i).func)
 		end 'each'
 		return Option.none
 	end 'findMethod'
 
 	export function findField(fieldName String) returns Option with Count
 		for i in 0 upto fields.count() 'each'
-			if fields[i].name == fieldName then return Option.some(i)
+			if fields.get(i).name == fieldName then return Option.some(i)
 		end 'each'
 		return Option.none
 	end 'findField'
 
 	export function findCase(caseName String) returns Option with Count
 		for i in 0 upto cases.count() 'each'
-			if cases[i].name == caseName then return Option.some(i)
+			if cases.get(i).name == caseName then return Option.some(i)
 		end 'each'
 		return Option.none
 	end 'findCase'
@@ -842,7 +842,7 @@ export type TypeSlot
 	// listLength is how many entries the list l holds, none for a list past the slot's.
 	function listLength(l Count) returns Count
 		let n = sealed.count()
-		if l < n then return sealed[l].count()
+		if l < n then return sealed.get(l).count()
 		if l >= listCount() then return 0
 		return lists[l - n].count()
 	end 'listLength'
@@ -850,7 +850,7 @@ export type TypeSlot
 	// entryIn is the entry at index of the list l.
 	function entryIn(l Count, index Count) returns borrowed TypeEntry
 		let n = sealed.count()
-		if l < n then return sealed[l][index]
+		if l < n then return sealed.get(l)[index]
 		return lists[l - n][index]
 	end 'entryIn'
 
@@ -860,7 +860,7 @@ export type TypeSlot
 		let n = upTo - sealed.count()
 		var rest = TypeEntryLists.create(0)
 		for i in 0 upto lists.count() 'lists'
-			let entries = exchange(lists[i], value: TypeEntryList.create(0))
+			let entries = exchange(lists.get(i), value: TypeEntryList.create(0))
 			if i < n 'complete'
 				sealed.push(freeze(entries))
 			end 'complete' else 'open'
@@ -939,28 +939,28 @@ export type Inputs
 		while segments.count() <= slot 'room'
 			segments.push(everySegment)
 		end 'room'
-		segments[slot] = count
+		segments.set(slot, value: count)
 	end 'waited'
 
 	// raise records that the task waited on the first count segments of slot, a slot it reads in part, unless it waited on
 	// more already.
 	export function raise(mutates self, slot Count, count Count)
-		if slot < segments.count() and segments[slot] != everySegment and segments[slot] < count 'more'
-			segments[slot] = count
+		if slot < segments.count() and segments.get(slot) != everySegment and segments.get(slot) < count 'more'
+			segments.set(slot, value: count)
 		end 'more'
 	end 'raise'
 
 	// merge records that the task waited on what other says another task waited on.
 	export function merge(mutates self, other Inputs)
 		for s in 0 upto other.segments.count() 'slots'
-			if other.segments[s] != everySegment then raise(s, count: other.segments[s])
+			if other.segments.get(s) != everySegment then raise(s, count: other.segments.get(s))
 		end 'slots'
 	end 'merge'
 
 	// of is how many of the segments of slot, which has present, the task reads.
 	export function of(slot Count, present Count) returns Count
-		if slot >= segments.count() or segments[slot] > present then return present
-		return segments[slot]
+		if slot >= segments.count() or segments.get(slot) > present then return present
+		return segments.get(slot)
 	end 'of'
 end 'Inputs'
 
@@ -1170,9 +1170,9 @@ function findShape(tt TypeSlot, reads TypeTable, word Count, sets place Count) r
 	end 'frozen'
 	for s in 0 upto reads.slots.count() 'slots'
 		if s != tt.slot 'other'
-			let other = reads.slots[s].shapeIndex.probe(word)
-			if reads.slots[s].shapeIndex.holds(other, word: word) 'hit'
-				place = reads.slots[s].shapeIndex.placeAt(other)
+			let other = reads.slots.get(s).shapeIndex.probe(word)
+			if reads.slots.get(s).shapeIndex.holds(other, word: word) 'hit'
+				place = reads.slots.get(s).shapeIndex.placeAt(other)
 				return true
 			end 'hit'
 		end 'other'
@@ -1289,7 +1289,7 @@ function importShapes(mutates tt TypeSlot, reads TypeTable, inputs Inputs)
 		while tt.imported.count() <= r 'mark'
 			tt.imported.push(0 as Count)
 		end 'mark'
-		let from = tt.imported[r]
+		let from = tt.imported.get(r)
 		let waited = inputs.of(r, present: reads.slots[r].segments())
 		for g in from upto waited 'segments'
 			let list = segmentList(g, kind: shapeTypes)
@@ -1298,7 +1298,7 @@ function importShapes(mutates tt TypeSlot, reads TypeTable, inputs Inputs)
 				tt.shapeIndex.include(word, place: handleWord(r, list: list, index: i))
 			end 'shapes'
 		end 'segments'
-		if waited > from then tt.imported[r] = waited
+		if waited > from then tt.imported.set(r, value: waited)
 	end 'slots'
 end 'importShapes'
 
@@ -1342,8 +1342,8 @@ function endTypeSegment(mutates back TypeSlot)
 	let n = back.sealed.count()
 	for open in 0 upto back.lists.count() 'later'
 		let l = n + open
-		if l >= later and back.lists[open].count() > 0 'shells'
-			back.shells.push(Shell.make(phase, list: l, entries: freeze(back.lists[open].clone())))
+		if l >= later and back.lists.get(open).count() > 0 'shells'
+			back.shells.push(Shell.make(phase, list: l, entries: freeze(back.lists.get(open).clone())))
 		end 'shells'
 	end 'later'
 	back.seal(later)
@@ -1363,14 +1363,14 @@ export function sealTables(mutates tt TypeTable, mutates ft FuncTable, first Cou
 	let firstSlot = try first + 1 otherwise panic("a module past the slots of a handle")
 	for s in 0 upto tt.slots.count() 'types'
 		if s == sharedSlot or s < firstSlot 'done'
-			let n = tt.slots[s].listCount()
-			tt.slots[s].seal(n)
+			let n = tt.slots.get(s).listCount()
+			tt.slots.get(s).seal(n)
 		end 'done'
 	end 'types'
 	for s in 0 upto ft.slots.count() 'funcs'
 		if s == sharedSlot or s < firstSlot 'done'
-			let n = ft.slots[s].listCount()
-			ft.slots[s].seal(n)
+			let n = ft.slots.get(s).listCount()
+			ft.slots.get(s).seal(n)
 		end 'done'
 	end 'funcs'
 end 'sealTables'
@@ -1389,7 +1389,7 @@ function typeListsSeen(slot TypeSlot, waited Count) returns Array with frozen wi
 	var lists as Array with frozen with TypeEntryList
 	lists = Array.create(0)
 	for l in 0 upto shared 'complete'
-		lists.push(share(slot.sealed[l]))
+		lists.push(share(slot.sealed.get(l)))
 	end 'complete'
 	for l in shared upto slot.listCount() 'later'
 		var shell as Count
@@ -1407,8 +1407,8 @@ function latestShell(slot TypeSlot, list Count, before Count, sets at Count) ret
 	at = 0 as Count
 	var found = false
 	for k in 0 upto slot.shells.count() 'shells'
-		if slot.shells[k].list == list and slot.shells[k].stage < before 'earlier'
-			if not found or slot.shells[k].stage >= slot.shells[at].stage 'later'
+		if slot.shells.get(k).list == list and slot.shells.get(k).stage < before 'earlier'
+			if not found or slot.shells.get(k).stage >= slot.shells[at].stage 'later'
 				at = k
 				found = true
 			end 'later'
@@ -1427,7 +1427,7 @@ function funcListsSeen(slot FuncSlot, waited Count) returns Array with frozen wi
 	var lists as Array with frozen with FuncEntryList
 	lists = Array.create(0)
 	for l in 0 upto segments 'complete'
-		lists.push(share(slot.sealed[l]))
+		lists.push(share(slot.sealed.get(l)))
 	end 'complete'
 	return lists
 end 'funcListsSeen'
@@ -1447,7 +1447,7 @@ function viewTypes(base TypeTable, firstSlot Count, products Array with frozen w
 		if s == held 'held'
 			slots.push(TypeSlot.seen(s, lists: Array.create(0)))
 		end 'held' else 'read'
-			slots.push(TypeSlot.seen(s, lists: products[k].types.clone()))
+			slots.push(TypeSlot.seen(s, lists: products.get(k).types.clone()))
 		end 'read'
 	end 'compiled'
 	return TypeTable.view(slots, verifies: verifies, visible: visible.copy())
@@ -1464,7 +1464,7 @@ function viewFuncs(base FuncTable, firstSlot Count, products Array with frozen w
 		if s == held 'held'
 			slots.push(FuncSlot.seen(s, lists: Array.create(0)))
 		end 'held' else 'read'
-			slots.push(FuncSlot.seen(s, lists: products[k].funcs.clone()))
+			slots.push(FuncSlot.seen(s, lists: products.get(k).funcs.clone()))
 		end 'read'
 	end 'compiled'
 	return FuncTable.view(slots, verifies: verifies, visible: visible.copy())
@@ -1678,7 +1678,7 @@ export function instanceKey(origin TypeID, args TypeIDList) returns String
 	b.append("{origin}:".toByteArray())
 	for i in 0 upto args.count() 'each'
 		if i > 0 then b.push(44 as Byte)
-		b.append("{args[i]}".toByteArray())
+		b.append("{args.get(i)}".toByteArray())
 	end 'each'
 	return String.from(b)
 end 'instanceKey'
@@ -1687,7 +1687,7 @@ end 'instanceKey'
 function funcInstanceKey(origin FuncID, args TypeIDList, witnesses WitnessList) returns String
 	var b = instanceKey(origin as TypeID, args: args).toByteArray()
 	for i in 0 upto witnesses.count() 'each'
-		b.append(";{witnesses[i].module}".toByteArray())
+		b.append(";{witnesses.get(i).module}".toByteArray())
 	end 'each'
 	return String.from(b)
 end 'funcInstanceKey'
@@ -1883,7 +1883,7 @@ export function substituteType(mutates tt TypeSlot, reads TypeTable, t TypeID, p
 	let kind = typeKind(tt, reads: reads, t: t)
 	if kind == TypeKind.typeParam 'tp'
 		for i in 0 upto params.count() 'each'
-			if params[i] == t and i < args.count() then return args[i]
+			if params.get(i) == t and i < args.count() then return args.get(i)
 		end 'each'
 		return t
 	end 'tp'
@@ -1897,8 +1897,8 @@ export function substituteType(mutates tt TypeSlot, reads TypeTable, t TypeID, p
 	var nextArgs = TypeIDList.create(0)
 	var changed = false
 	for i in 0 upto origArgs.count() 'eachArg'
-		let sub = substituteType(tt, reads: reads, t: origArgs[i], params: params, args: args)
-		if sub != origArgs[i] then changed = true
+		let sub = substituteType(tt, reads: reads, t: origArgs.get(i), params: params, args: args)
+		if sub != origArgs.get(i) then changed = true
 		nextArgs.push(sub)
 	end 'eachArg'
 	if not changed then return t
@@ -2336,7 +2336,7 @@ end 'contentType'
 export function instanceSpelling(base String, args Array with String) returns String
 	if args.count() == 1 'one'
 		var hasWith = false
-		let s = args[0].clone()
+		let s = args.get(0).clone()
 		let sn = s.byteLength()
 		if sn >= 6 'chk'
 			for i in 0 upto (sn - 5) 'scan'
@@ -2352,7 +2352,7 @@ export function instanceSpelling(base String, args Array with String) returns St
 	b.append("{base} with (".toByteArray())
 	for i in 0 upto args.count() 'each'
 		if i > 0 then b.append(", ".toByteArray())
-		b.append(args[i].toByteArray())
+		b.append(args.get(i).toByteArray())
 	end 'each'
 	b.push(41 as Byte)
 	return String.from(b)
@@ -2448,7 +2448,7 @@ export type FuncSlot
 	// listLength is how many entries the list l holds, none for a list past the slot's.
 	function listLength(l Count) returns Count
 		let n = sealed.count()
-		if l < n then return sealed[l].count()
+		if l < n then return sealed.get(l).count()
 		if l >= listCount() then return 0
 		return lists[l - n].count()
 	end 'listLength'
@@ -2456,7 +2456,7 @@ export type FuncSlot
 	// entryIn is the entry at index of the list l.
 	function entryIn(l Count, index Count) returns borrowed FuncEntry
 		let n = sealed.count()
-		if l < n then return sealed[l][index]
+		if l < n then return sealed.get(l)[index]
 		return lists[l - n][index]
 	end 'entryIn'
 
@@ -2466,7 +2466,7 @@ export type FuncSlot
 		let n = upTo - sealed.count()
 		var rest = FuncEntryLists.create(0)
 		for i in 0 upto lists.count() 'lists'
-			let entries = exchange(lists[i], value: FuncEntryList.create(0))
+			let entries = exchange(lists.get(i), value: FuncEntryList.create(0))
 			if i < n 'complete'
 				sealed.push(freeze(entries))
 			end 'complete' else 'open'
@@ -2625,7 +2625,7 @@ export function typeParamOwnerName(tt TypeSlot, reads TypeTable, ft FuncSlot, fu
 		none then break
 	end 'held'
 	for s in 0 upto reads.slots.count() 'typeSlots'
-		match consumes typeParamOwnerIn(reads.slots[s], param: param) 'read'
+		match consumes typeParamOwnerIn(reads.slots.get(s), param: param) 'read'
 			some(name) then return name
 			none then break
 		end 'read'
@@ -2635,7 +2635,7 @@ export function typeParamOwnerName(tt TypeSlot, reads TypeTable, ft FuncSlot, fu
 		none then break
 	end 'heldFunc'
 	for s in 0 upto funcReads.slots.count() 'funcSlots'
-		match consumes funcParamOwnerIn(funcReads.slots[s], param: param) 'readFunc'
+		match consumes funcParamOwnerIn(funcReads.slots.get(s), param: param) 'readFunc'
 			some(name) then return name
 			none then break
 		end 'readFunc'
@@ -2962,7 +2962,7 @@ end 'leadingParams'
 // "Lazy parameters").
 export function isLazyFunction(f FuncEntry) returns bool
 	for i in 0 upto f.params.count() 'params'
-		if f.params[i].has(ParamFlag.lazy) then return true
+		if f.params.get(i).has(ParamFlag.lazy) then return true
 	end 'params'
 	return false
 end 'isLazyFunction'

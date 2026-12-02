@@ -72,20 +72,20 @@ function loadedQualifications(mutates p ast.Project, first Count) returns Projec
 	resolve.resolveFrom(p, first: first, errs: ignored)
 	let ofLibrary = p.modules[ast.modIndex(p.rootModule)].isLibrary
 	for m in first upto p.modules.count() 'modules'
-		if p.modules[m].isLibrary and not ofLibrary then continue 'modules'
+		if p.modules.get(m).isLibrary and not ofLibrary then continue 'modules'
 		for nameItem in p.resolutions[m].unbound 'names'
 			let name = nameItem.name.clone()
 			let offset = nameItem.offset
-			let owner = ast.owningModule(p.modules, m: p.modules[m].id, name: name)
+			let owner = ast.owningModule(p.modules, m: p.modules.get(m).id, name: name)
 			if not owner.declared then continue 'names'
 			if owner.qualifier == "" 'ambiguous'
-				let place = ast.locateModuleOffset(p.modules[m], offset: offset)
+				let place = ast.locateModuleOffset(p.modules.get(m), offset: offset)
 				result.unplaced.push("{place.file}:{place.line}:{place.col}: '{name}' is declared by more than one module")
 				continue 'names'
 			end 'ambiguous'
-			let file = ast.findFileIndex(p.modules[m].files, offset: offset)
-			let start = p.modules[m].files[file].start as Count
-			result.add(p.modules[m].files[file].path, offset: try (offset as Count) - start otherwise panic("qualify: a name before its file"), qualifier: owner.qualifier)
+			let file = ast.findFileIndex(p.modules.get(m).files, offset: offset)
+			let start = p.modules.get(m).files[file].start as Count
+			result.add(p.modules.get(m).files[file].path, offset: try (offset as Count) - start otherwise panic("qualify: a name before its file"), qualifier: owner.qualifier)
 		end 'names'
 	end 'modules'
 	return result
@@ -95,7 +95,7 @@ end 'loadedQualifications'
 function orderedByOffset(items Qualifications) returns Qualifications
 	var sorted = Qualifications.create(0)
 	for i in 0 upto items.count() 'each'
-		sorted.push(items[i].clone())
+		sorted.push(items.get(i).clone())
 		var j = i
 		while j > 0 'shift'
 			let prev = j - 1
@@ -120,10 +120,10 @@ function applyQualifications(file String, items Qualifications) returns bool
 	var out = ByteArray.create(0)
 	var at = 0 as Count
 	for i in 0 upto sorted.count() 'each'
-		if i > 0 and sorted[i - 1].offset == sorted[i].offset then continue 'each'
-		out.append(text.sliceBytes(at, endPos: sorted[i].offset).toByteArray())
-		out.append("{sorted[i].qualifier}.".toByteArray())
-		at = sorted[i].offset
+		if i > 0 and sorted.get(i - 1).offset == sorted.get(i).offset then continue 'each'
+		out.append(text.sliceBytes(at, endPos: sorted.get(i).offset).toByteArray())
+		out.append("{sorted.get(i).qualifier}.".toByteArray())
+		at = sorted.get(i).offset
 	end 'each'
 	out.append(text.sliceBytes(at, endPos: text.byteLength()).toByteArray())
 	try File.writeText(path, content: String.from(out)) otherwise return false
@@ -141,9 +141,9 @@ function qualifyCommand(rest StringArray) returns ExitCode
 	var unplaced = 0 as Count
 	for d in 1 upto rest.count() 'projects'
 		var errs = diag.ErrorList.create(0)
-		let found = projectQualifications(rest[d], errs: errs)
+		let found = projectQualifications(rest.get(d), errs: errs)
 		if errs.count() > 0 'skipped'
-			print("skipped  {rest[d]}: {errs[0].format()}\n")
+			print("skipped  {rest.get(d)}: {errs.get(0).format()}\n")
 			continue 'projects'
 		end 'skipped'
 		for place in found.unplaced 'places'
@@ -153,9 +153,9 @@ function qualifyCommand(rest StringArray) returns ExitCode
 		var names = found.files.clone()
 		names.sort()
 		for f in 0 upto names.count() 'files'
-			let at = try found.index.get(names[f]) otherwise panic("qualify: a file without qualifications")
-			if not applyQualifications(names[f], items: found.found[at]) 'failed'
-				printError("cannot write {names[f]}\n")
+			let at = try found.index.get(names.get(f)) otherwise panic("qualify: a file without qualifications")
+			if not applyQualifications(names.get(f), items: found.found[at]) 'failed'
+				printError("cannot write {names.get(f)}\n")
 				return diagnosticsExitCode
 			end 'failed'
 			qualified = try qualified + found.found[at].count() otherwise panic("qualify: more names than memory")

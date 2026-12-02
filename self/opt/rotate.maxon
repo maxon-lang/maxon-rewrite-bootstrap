@@ -106,7 +106,7 @@ export type Rotator
 
 	function countIn(mutates self, b Count, analysis Analysis, facts LoopFacts)
 		for i in 0 upto regs.count() 'each'
-			let r = regIndex(regs[i])
+			let r = regIndex(regs.get(i))
 			readCount[r] = plusOne(readCount[r])
 			if analysis.flow.defs.defined[r] and analysis.flow.segBlock[analysis.flow.defs.seg[r]] != b 'elsewhere'
 				readElsewhere[r] = true
@@ -229,7 +229,7 @@ export type Rotator
 	// tally counts the reads in regs of each marked parameter as reads in region.
 	function tally(mutates self, region Count)
 		for i in 0 upto regs.count() 'each'
-			let mark = paramMark[regIndex(regs[i])]
+			let mark = paramMark[regIndex(regs.get(i))]
 			if mark != noParam 'param'
 				let at = sum(try linkIndex(mark) * regions otherwise panic("opt: a block past memory"), b: region)
 				readsIn[at] = plusOne(readsIn[at])
@@ -359,7 +359,7 @@ export type Rotator
 		if more.count() == 0 then return
 		for i in 0 upto more.count() 'set'
 			let p = exitParams[i] if exit else loopParams[i]
-			names[regIndex(p)] = more[i]
+			names[regIndex(p)] = more.get(i)
 		end 'set'
 		self.renameRegion(f, root: root, analysis: analysis, facts: facts)
 		for i in 0 upto more.count() 'reset'
@@ -383,7 +383,7 @@ export type Rotator
 	// counted is no loop's header parameter, and a read renamed to one is no longer a read of one, so neither is counted.
 	function countAs(mutates self, by bool)
 		for i in 0 upto regs.count() 'each'
-			let r = regIndex(regs[i])
+			let r = regIndex(regs.get(i))
 			if r >= counted then continue 'each'
 			if by 'more'
 				readCount[r] = plusOne(readCount[r])
@@ -438,7 +438,7 @@ export type Rotator
 			names[regIndex(p)] = p
 		end 'reset'
 		for i in 0 upto copied.count() 'resetDefs'
-			let d = copied[i]
+			let d = copied.get(i)
 			names[regIndex(d)] = d
 		end 'resetDefs'
 	end 'copyTest'

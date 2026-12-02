@@ -61,7 +61,7 @@ function declareSlots(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let ids = functionLocals(l, p: p, ms: ms)
 	var count = 0 as Count
 	for i in 0 upto ids.count() 'count'
-		if not localEntry(p, module: l.fnModule, id: ids[i]).isParam then count = succ(count)
+		if not localEntry(p, module: l.fnModule, id: ids.get(i)).isParam then count = succ(count)
 	end 'count'
 	var filled as Array with bool
 	filled = Array.create(count)
@@ -69,7 +69,7 @@ function declareSlots(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 		_ = l.b.f.newSlot(IrKind.kindScalar)
 	end 'make'
 	for i in 0 upto ids.count() 'each'
-		let loc = localEntry(p, module: l.fnModule, id: ids[i])
+		let loc = localEntry(p, module: l.fnModule, id: ids.get(i))
 		if not loc.isParam 'slotted'
 			if slotOf(loc) >= count or filled[slotOf(loc)] 'dense'
 				panic("lower: local slots of {funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: l.fn)} are not dense")
@@ -96,7 +96,7 @@ end 'declareSlots'
 // the instance has it (bindings.maxon).
 function declareBindings(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, ids ast.LocalIDList)
 	for i in 0 upto ids.count() 'each'
-		let loc = localEntry(p, module: l.fnModule, id: ids[i])
+		let loc = localEntry(p, module: l.fnModule, id: ids.get(i))
 		// A lazy parameter has no word of its own: its reads are the caller's code, copied there.
 		if loc.name == "_" or loc.isLazy then continue 'each'
 		let ty = applyType(l, p: p, ms: ms, t: loc.ty)
@@ -205,7 +205,7 @@ end 'adoptPlaced'
 function ownerOf(l Lowerer, id ast.LocalID, isSelf bool) returns Index
 	if isSelf then return l.selfOwner
 	for i in 0 upto l.ownerSlots.count() 'each'
-		if l.ownerSlots[i].local == id then return indexOf(l.ownerSlots[i].slot)
+		if l.ownerSlots.get(i).local == id then return indexOf(l.ownerSlots.get(i).slot)
 	end 'each'
 	return noSlot
 end 'ownerOf'
@@ -338,7 +338,7 @@ function visitStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if k == ast.NodeKind.destructStmt or k == ast.NodeKind.tupleAssignStmt 'expansion'
 		let steps = ast.expansionOf(p.typings[l.mi], node: s)
 		for i in 0 upto steps.count() 'steps'
-			lowerStmt(l, p: p, ms: ms, s: steps[i])
+			lowerStmt(l, p: p, ms: ms, s: steps.get(i))
 		end 'steps'
 		return
 	end 'expansion'
@@ -565,11 +565,11 @@ function lentTuple(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		let lit = structLitInfoAt(p, module: l.module, node: value)
 		var elements = RegList.create(0)
 		for i in 0 upto lit.ordered.count() 'elements'
-			elements.push(lowerExpr(l, p: p, ms: ms, e: lit.ordered[i]))
+			elements.push(lowerExpr(l, p: p, ms: ms, e: lit.ordered.get(i)))
 		end 'elements'
 		for i in 0 upto elements.count() 'stores'
 			let offset = recordFieldOffset(ms.types, reads: p.types, owner: tuple, index: i)
-			emit(l, i: newStoreField(area, offset: offset, src: elements[i], borrow: owning(regKind(l, v: elements[i]))))
+			emit(l, i: newStoreField(area, offset: offset, src: elements.get(i), borrow: owning(regKind(l, v: elements.get(i)))))
 		end 'stores'
 		return area
 	end 'written'
@@ -1187,17 +1187,17 @@ export function lowerModule(p ast.Project, mutates ms ast.ModuleState, functions
 	if errs.count() > 0 then return lowered
 	let inRuntime = ast.isRuntimeModule(p, modID: ms.module)
 	for i in 0 upto functions.count() 'functions'
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).generics.count() == 0 and not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i])) 'plain'
-			lowered.push(lowerFunction(p, ms: ms, fn: functions[i], instances: instances, inRuntime: inRuntime))
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions.get(i)).generics.count() == 0 and not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions.get(i))) 'plain'
+			lowered.push(lowerFunction(p, ms: ms, fn: functions.get(i), instances: instances, inRuntime: inRuntime))
 		end 'plain'
 	end 'functions'
 	let found = instances.list.clone()
 	for i in 0 upto found.count() 'instances'
-		if not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: found[i])) then lowered.push(lowerFunction(p, ms: ms, fn: found[i], instances: instances, inRuntime: inRuntime))
+		if not ast.isLazyFunction(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: found.get(i))) then lowered.push(lowerFunction(p, ms: ms, fn: found.get(i), instances: instances, inRuntime: inRuntime))
 	end 'instances'
 	let copied = instances.lazy.clone()
 	for i in 0 upto copied.count() 'lazy'
-		lazy.push(lowerFunction(p, ms: ms, fn: copied[i], instances: instances, inRuntime: inRuntime))
+		lazy.push(lowerFunction(p, ms: ms, fn: copied.get(i), instances: instances, inRuntime: inRuntime))
 	end 'lazy'
 	return lowered
 end 'lowerModule'
@@ -1206,7 +1206,7 @@ end 'lowerModule'
 export function moduleIrText(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.FuncSlot, funcReads ast.FuncTable, functions IrFunctionList) returns String
 	var out = ByteArray.create(0)
 	for i in 0 upto functions.count() 'each'
-		printIr(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: functions[i], out: out)
+		printIr(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: functions.get(i), out: out)
 	end 'each'
 	return String.from(out)
 end 'moduleIrText'

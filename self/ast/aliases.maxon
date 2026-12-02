@@ -303,7 +303,7 @@ end 'nestedIn'
 
 function nestedAmong(nested NestedAliasList, ordinal DeclOrdinal, owner String) returns bool
 	for i in 0 upto nested.count() 'each'
-		if nested[i].ordinal == ordinal then return endsWithName(nested[i].owner, name: owner)
+		if nested.get(i).ordinal == ordinal then return endsWithName(nested.get(i).owner, name: owner)
 	end 'each'
 	return false
 end 'nestedAmong'
@@ -412,7 +412,7 @@ end 'declaresAliasNode'
 
 function bodyHasAlias(aliases AliasDeclList, id NodeID) returns bool
 	for i in 0 upto aliases.count() 'each'
-		if aliases[i].id == id then return true
+		if aliases.get(i).id == id then return true
 	end 'each'
 	return false
 end 'bodyHasAlias'

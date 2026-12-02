@@ -79,7 +79,7 @@ export function renderLocals(host WindowsHost, reader mxdbg.MxdbgReader, f Count
 		if not names.contains(reader.localName(k)) then names.push(reader.localName(k))
 	end 'locals'
 	for i in 0 upto names.count() 'names'
-		let index = renderLocal(tree, host: host, reader: reader, f: f, offset: offset, reading: reading, name: names[i])
+		let index = renderLocal(tree, host: host, reader: reader, f: f, offset: offset, reading: reading, name: names.get(i))
 		tree.roots.push(index)
 	end 'names'
 	return tree
@@ -476,15 +476,15 @@ end 'floatText'
 // renderPath renders a local and then the field each dotted name after it names, maxon's `print` of a path.
 export function renderPath(host WindowsHost, reader mxdbg.MxdbgReader, f Count, offset Count, reading Reading, path String) returns Option with ValueTree
 	let parts = splitDots(path)
-	if parts.count() == 0 or not hasLocal(reader, f: f, name: parts[0]) then return Option.none
+	if parts.count() == 0 or not hasLocal(reader, f: f, name: parts.get(0)) then return Option.none
 	var tree = ValueTree.new()
-	var at = renderLocal(tree, host: host, reader: reader, f: f, offset: offset, reading: reading, name: parts[0])
+	var at = renderLocal(tree, host: host, reader: reader, f: f, offset: offset, reading: reading, name: parts.get(0))
 	for i in 1 upto parts.count() 'fields'
 		var found = false
 		let children = tree.nodes[at].children.clone()
 		for c in 0 upto children.count() 'children'
-			if not found and tree.nodes[children[c]].name == parts[i] 'match'
-				at = children[c]
+			if not found and tree.nodes[children.get(c)].name == parts.get(i) 'match'
+				at = children.get(c)
 				found = true
 			end 'match'
 		end 'children'

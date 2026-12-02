@@ -93,7 +93,7 @@ export type DebugEngine
 	// trapAt is the index of the trap at an offset, or none.
 	function trapAt(offset Count) returns Option with Count
 		for i in 0 upto traps.count() 'traps'
-			if traps[i].offset == offset then return Option.some(i)
+			if traps.get(i).offset == offset then return Option.some(i)
 		end 'traps'
 		return Option.none
 	end 'trapAt'
@@ -142,10 +142,10 @@ export type DebugEngine
 	export function clearEveryBreakpoint(mutates self)
 		var standing = project.CountList.create(0)
 		for i in 0 upto traps.count() 'traps'
-			if traps[i].user then standing.push(traps[i].offset)
+			if traps.get(i).user then standing.push(traps.get(i).offset)
 		end 'traps'
 		for i in 0 upto standing.count() 'lift'
-			_ = self.lift(standing[i], temporary: false)
+			_ = self.lift(standing.get(i), temporary: false)
 		end 'lift'
 	end 'clearEveryBreakpoint'
 
@@ -363,10 +363,10 @@ export type DebugEngine
 			none gives ByteArray.create(0)
 		end 'read'
 		let frames = physicalFrames(host, reader: reader, textBase: textBase, context: context)
-		if frames.count() < 2 or not isAuthored(reader, f: self.functionOf(frames[1])) 'outermost'
+		if frames.count() < 2 or not isAuthored(reader, f: self.functionOf(frames.get(1))) 'outermost'
 			return DebugReply.failed("'finish' needs a caller frame, and the stop is in the outermost frame")
 		end 'outermost'
-		let back = returnOf(host, reader: reader, textBase: textBase, frame: frames[0])
+		let back = returnOf(host, reader: reader, textBase: textBase, frame: frames.get(0))
 		if not back.isSome() then return DebugReply.failed("the stopped frame's return cannot be found")
 		let r = back.unwrap()
 		let outcome = self.runToReturn(r.address, sp: r.sp)
@@ -395,7 +395,7 @@ export type DebugEngine
 		let frames = physicalFrames(host, reader: reader, textBase: textBase, context: startContext)
 		var frameTop = 0 as Count
 		if frames.count() > 0 'framed'
-			let back = returnOf(host, reader: reader, textBase: textBase, frame: frames[0])
+			let back = returnOf(host, reader: reader, textBase: textBase, frame: frames.get(0))
 			if back.isSome() then frameTop = back.unwrap().sp
 		end 'framed'
 		let deadline = plus(Clock.nowNanos() as Count, by: try budgetMs * nanosPerMilli otherwise budgetMs)

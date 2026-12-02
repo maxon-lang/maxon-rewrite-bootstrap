@@ -15,14 +15,14 @@ end 'verifyIr'
 function verifyInto(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.FuncSlot, funcReads ast.FuncTable, f IrFunction, mutates problems ast.StringList)
 	var v = Verifier.new(irSymbol(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f))
 	for k in 0 upto f.instrs.count() 'lazy'
-		let op = f.instrs[k].op
+		let op = f.instrs.get(k).op
 		if op == Opcode.opLazyArg or op == Opcode.opLazyRead or op == Opcode.opLazyRelease then panic("ir: {f.name} holds a {op.name} that the expansion of lazy calls left")
 	end 'lazy'
 	v.run(f)
 	if v.problems.count() == 0 then v.checkFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f)
 	problems.append(v.problems)
 	for i in 0 upto f.bodies.count() 'bodies'
-		verifyInto(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f.bodies[i], problems: problems)
+		verifyInto(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f.bodies.get(i), problems: problems)
 	end 'bodies'
 end 'verifyInto'
 
@@ -133,7 +133,7 @@ type Verifier
 	function regsOk(mutates self, f IrFunction, regs RegList, block Count) returns bool
 		var ok = true
 		for i in 0 upto regs.count() 'each'
-			if not self.regOk(f, r: regs[i], block: block) then ok = false
+			if not self.regOk(f, r: regs.get(i), block: block) then ok = false
 		end 'each'
 		return ok
 	end 'regsOk'
@@ -146,12 +146,12 @@ type Verifier
 	// made.
 	function checkFloats(mutates self, p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.FuncSlot, funcReads ast.FuncTable, f IrFunction)
 		for k in 0 upto f.instrs.count() 'instrs'
-			let op = f.instrs[k].op
+			let op = f.instrs.get(k).op
 			if op == Opcode.opCall 'call'
-				let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: callCallee(f, x: f.instrs[k]))
+				let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: callCallee(f, x: f.instrs.get(k)))
 				self.expectFloats(f, k: k, args: sig.args, result: sig.result, shift: 0, of: "its callee's declaration")
 			end 'call' else if op == Opcode.opCallValue 'value'
-				let made = flow.defs.instr[regIndex(f.args[callValueArgsStart(f.instrs[k]) as Count])]
+				let made = flow.defs.instr[regIndex(f.args[callValueArgsStart(f.instrs.get(k)) as Count])]
 				if made != noDef 'shown'
 					let at = made as Count
 					if f.instrs[at].op == Opcode.opClosure 'closure'
@@ -163,7 +163,7 @@ type Verifier
 					end 'named'
 				end 'shown'
 			end 'value' else if op == Opcode.opCallWitness 'witness'
-				let made = flow.defs.instr[regIndex(f.args[callWitnessArgsStart(f.instrs[k]) as Count])]
+				let made = flow.defs.instr[regIndex(f.args[callWitnessArgsStart(f.instrs.get(k)) as Count])]
 				if made != noDef 'shown'
 					let at = made as Count
 					if f.instrs[at].op == Opcode.opBox 'box'
@@ -208,11 +208,11 @@ type Verifier
 		end 'entryParams'
 		for b in 0 upto n 'blocks'
 			var params = RegList.create(0)
-			for i in 0 upto f.blocks[b].paramCount 'params'
+			for i in 0 upto f.blocks.get(b).paramCount 'params'
 				params.push(f.blockParam(b, i: i))
 			end 'params'
 			if not self.regsOk(f, regs: params, block: b) then ok = false
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				var regs = RegList.create(0)
 				instrReads(f, x: f.instrs[k], out: regs)
 				instrWrites(f.instrs[k], out: regs)
@@ -224,12 +224,12 @@ type Verifier
 				end 'badFail'
 			end 'instrs'
 			var regs = RegList.create(0)
-			termReads(f, t: f.blocks[b].term, out: regs)
+			termReads(f, t: f.blocks.get(b).term, out: regs)
 			if not self.regsOk(f, regs: regs, block: b) then ok = false
 			var next = SuccessorVisitor.new()
-			visitTerm(next, f: f, t: f.blocks[b].term)
+			visitTerm(next, f: f, t: f.blocks.get(b).term)
 			for e in 0 upto next.out.count() 'edges'
-				let target = next.out[e]
+				let target = next.out.get(e)
 				if target < 0 or blockIndex(target) >= n 'badTarget'
 					self.problem("b{b} goes to b{target}, which the function does not have")
 					ok = false

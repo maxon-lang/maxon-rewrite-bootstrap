@@ -83,7 +83,7 @@ export type CacheWriter
 		var out = ByteWriter.new()
 		out.count(strings.count())
 		for i in 0 upto strings.count() 'strings'
-			out.text(strings[i])
+			out.text(strings.get(i))
 		end 'strings'
 		var held = self
 		out.bytes.append(held.bytes)
@@ -264,7 +264,7 @@ export type CacheReader
 			broken = true
 			return ""
 		end 'damaged'
-		return strings[place].clone()
+		return strings.get(place).clone()
 	end 'text'
 
 	export function run(mutates self) returns ByteArray

@@ -42,30 +42,30 @@ type Clocks
 
 	// familyOf is the thread no one forked that t descends from.
 	function familyOf(t Count) returns Count
-		if t < family.count() and family[t] != 0 then return family[t]
+		if t < family.count() and family.get(t) != 0 then return family.get(t)
 		return t
 	end 'familyOf'
 
 	// now is t's own clock, 1 for a thread that has neither forked nor been forked.
 	function now(t Count) returns Count
-		if t < clock.count() then return clock[t]
+		if t < clock.count() then return clock.get(t)
 		return 1
 	end 'now'
 
 	// active is whether t's family has a fork not yet joined, so that its accesses may race.
 	function active(t Count) returns bool
 		let f = self.familyOf(t)
-		return f < open.count() and open[f] > 0
+		return f < open.count() and open.get(f) > 0
 	end 'active'
 
 	// knows is the clock of u that t has, 0 for none.
 	function knows(t Count, u Count) returns Count
 		if t >= otherT.count() then return 0
 		var lo = 0 as Count
-		var hi = otherT[t].count()
+		var hi = otherT.get(t).count()
 		while lo < hi 'search'
 			let mid = lo + (hi - lo) / 2
-			let at = otherT[t][mid]
+			let at = otherT.get(t)[mid]
 			if at == u then return otherC[t][mid]
 			if at < u 'above'
 				lo = mid + 1
@@ -125,7 +125,7 @@ type Clocks
 		let ts = otherT[k].clone()
 		let cs = otherC[k].clone()
 		for i in 0 upto ts.count() 'others'
-			if ts[i] != w then self.learn(w, u: ts[i], c: cs[i])
+			if ts.get(i) != w then self.learn(w, u: ts.get(i), c: cs[i])
 		end 'others'
 		let done = clock[k]
 		self.learn(w, u: k, c: done)
@@ -168,7 +168,7 @@ type Shadow
 	// clear forgets the history of a place that is taken again for a new value.
 	function clear(mutates self, at Count)
 		if at >= writeT.count() then return
-		writeT[at] = 0
+		writeT.set(at, value: 0)
 		readT[at] = 0
 		self.clearReads(at)
 	end 'clear'
@@ -292,13 +292,13 @@ function raceFork(mutates vm Vm, k Count, row Count)
 	while vm.race.forked.count() <= row 'grow'
 		vm.race.forked.push(false)
 	end 'grow'
-	vm.race.forked[row] = true
+	vm.race.forked.set(row, value: true)
 end 'raceFork'
 
 // raceJoin records that the thread that runs has what the coroutine or worker of promise row did, once.
 function raceJoin(mutates vm Vm, row Count)
-	if not vm.race.on or row >= vm.race.forked.count() or not vm.race.forked[row] then return
-	vm.race.forked[row] = false
+	if not vm.race.on or row >= vm.race.forked.count() or not vm.race.forked.get(row) then return
+	vm.race.forked.set(row, value: false)
 	vm.race.clocks.join(vm.cur, k: vm.promises.thread[row])
 end 'raceJoin'
 

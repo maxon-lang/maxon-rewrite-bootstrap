@@ -338,7 +338,7 @@ type CorpusTally
 	function finish() returns ExitCode
 		print("\n")
 		for i in 0 upto failures.count() 'failures'
-			print("{failures[i]}\n")
+			print("{failures.get(i)}\n")
 		end 'failures'
 		let passed = try tests - failures.count() - unsupported - leftOut - byHand.count() otherwise panic("test: more failures than tests")
 		var manual = ""
@@ -500,7 +500,7 @@ service Board
 			running = offsetBy(running, by: 1)
 			let at = earliestWaiting(waiting)
 			let last = try waiting.pop() otherwise panic("test: a run is taken that does not wait")
-			if at < waiting.count() then return Work.run(exchange(waiting[at], value: last))
+			if at < waiting.count() then return Work.run(exchange(waiting.get(at), value: last))
 			return Work.run(last)
 		end 'run'
 		if startsAt < starts.count() 'compile'
@@ -711,9 +711,9 @@ service Board
 	// takeReady takes in, in test order, the results that every result before them was taken in before, and ends the run
 	// with the last.
 	function takeReady(mutates self, bench frozen with Bench)
-		while taken < results.count() and results[taken].isSome() 'ready'
+		while taken < results.count() and results.get(taken).isSome() 'ready'
 			let index = taken
-			let result = exchange(results[index], value: ResultSlot.none).unwrap()
+			let result = exchange(results.get(index), value: ResultSlot.none).unwrap()
 			taken = offsetBy(taken, by: 1)
 			takeResult(bench, index: index, result: result)
 		end 'ready'
@@ -748,7 +748,7 @@ end 'Board'
 function earliestWaiting(waiting PendingRuns) returns Count
 	var at = 0 as Count
 	for i in 1 upto waiting.count() 'each'
-		if waiting[i].index() < waiting[at].index() then at = i
+		if waiting.get(i).index() < waiting[at].index() then at = i
 	end 'each'
 	return at
 end 'earliestWaiting'

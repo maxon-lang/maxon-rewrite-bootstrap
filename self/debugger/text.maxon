@@ -46,7 +46,7 @@ end 'breakpointText'
 function joined(names StringArray) returns String
 	var out = ""
 	for i in 0 upto names.count() 'names'
-		out = "{out}{candidateSeparator}{names[i]}" if i > 0 else names[i].clone()
+		out = "{out}{candidateSeparator}{names.get(i)}" if i > 0 else names.get(i).clone()
 	end 'names'
 	return out
 end 'joined'
@@ -54,8 +54,8 @@ end 'joined'
 function appendStop(mutates lines StringArray, stop StopReport)
 	lines.push(stopHeadline(stop))
 	for i in 0 upto stop.source.count() 'source'
-		let marker = "->" if stop.source[i].current else "  "
-		lines.push("{marker} {stop.source[i].line}\t{stop.source[i].text}")
+		let marker = "->" if stop.source.get(i).current else "  "
+		lines.push("{marker} {stop.source.get(i).line}\t{stop.source.get(i).text}")
 	end 'source'
 end 'appendStop'
 
@@ -69,9 +69,9 @@ end 'stopHeadline'
 
 function appendFrames(mutates lines StringArray, frames FrameList)
 	for i in 0 upto frames.count() 'frames'
-		let inlined = " [inlined]" if frames[i].inlined else ""
-		let position = unknownPositionText if frames[i].file == "" else "at {frames[i].file}:{frames[i].line}"
-		lines.push("{frameIndent}#{frames[i].number} {frames[i].functionName}{inlined} {position}")
+		let inlined = " [inlined]" if frames.get(i).inlined else ""
+		let position = unknownPositionText if frames.get(i).file == "" else "at {frames.get(i).file}:{frames.get(i).line}"
+		lines.push("{frameIndent}#{frames.get(i).number} {frames.get(i).functionName}{inlined} {position}")
 	end 'frames'
 end 'appendFrames'
 
@@ -82,7 +82,7 @@ end 'appendLocals'
 
 function appendRoots(mutates lines StringArray, tree ValueTree, indent String)
 	for i in 0 upto tree.roots.count() 'roots'
-		appendValue(lines, tree: tree, index: tree.roots[i], indent: indent)
+		appendValue(lines, tree: tree, index: tree.roots.get(i), indent: indent)
 	end 'roots'
 end 'appendRoots'
 
@@ -91,6 +91,6 @@ function appendValue(mutates lines StringArray, tree ValueTree, index Count, ind
 	let shown = node.display.clone() if node.unavailable == "" else "<{node.unavailable}>"
 	lines.push("{indent}{node.name} : {node.typeName} = {shown}")
 	for i in 0 upto node.children.count() 'children'
-		appendValue(lines, tree: tree, index: node.children[i], indent: "{indent}{valueIndent}")
+		appendValue(lines, tree: tree, index: node.children.get(i), indent: "{indent}{valueIndent}")
 	end 'children'
 end 'appendValue'

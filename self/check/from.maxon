@@ -159,7 +159,7 @@ end 'checkFromFixedArray'
 function conformedNamed(p ast.Project, ms ast.ModuleState, t ast.TypeID, name String) returns ast.TypeID
 	let conforms = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: t)).conforms)
 	for i in 0 upto conforms.count() 'each'
-		if ast.typeEntry(ms.types, reads: p.types, t: conforms[i]).name == name then return conforms[i]
+		if ast.typeEntry(ms.types, reads: p.types, t: conforms.get(i)).name == name then return conforms.get(i)
 	end 'each'
 	return ast.noType
 end 'conformedNamed'

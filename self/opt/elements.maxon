@@ -128,7 +128,7 @@ export type ElementSlots
 		let n = ir.constValue(f.instrs[def])
 		var e = index.count()
 		for j in 0 upto index.count() 'known'
-			if index[j] == n 'same'
+			if index.get(j) == n 'same'
 				e = j
 				break 'known'
 			end 'same'
@@ -171,13 +171,13 @@ export type ElementSlots
 		for i in 0 upto index.count() 'slots'
 			slot[i] = f.newSlot(ir.IrKind.kindScalar)
 			let at = f.newReg(ir.IrKind.kindScalar)
-			editor.append(ph, x: ir.newConst(at, value: index[i]), span: ir.noSpan)
+			editor.append(ph, x: ir.newConst(at, value: index.get(i)), span: ir.noSpan)
 			let v = f.newReg(ir.IrKind.kindScalar)
 			editor.append(ph, x: ir.newElemAt(v, data: data, index: at, shift: shift, disp: ir.noDisplacement), span: ir.noSpan)
 			editor.append(ph, x: ir.newStoreSlot(slot[i], src: v, borrow: false), span: ir.noSpan)
 		end 'slots'
 		for a in 0 upto accesses.count() 'accesses'
-			let k = accesses[a]
+			let k = accesses.get(a)
 			let e = try accessOf[k] - 1 otherwise panic("opt: an access of no element")
 			let x = f.instrs[k].clone()
 			if x.op == ir.Opcode.opElemAt 'read'
@@ -210,7 +210,7 @@ export type ElementSlots
 			for e in 0 upto index.count() 'elements'
 				if written[e] 'written'
 					let at = f.newReg(ir.IrKind.kindScalar)
-					editor.append(out, x: ir.newConst(at, value: index[e]), span: ir.noSpan)
+					editor.append(out, x: ir.newConst(at, value: index.get(e)), span: ir.noSpan)
 					let addr = f.newReg(ir.IrKind.kindScalar)
 					editor.append(out, x: ir.newElemAddrAt(addr, data: data, index: at, shift: shift, disp: ir.noDisplacement), span: ir.noSpan)
 					let v = f.newReg(ir.IrKind.kindScalar)

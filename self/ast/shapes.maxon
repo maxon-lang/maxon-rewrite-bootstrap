@@ -226,7 +226,7 @@ export function instanceWord(tt TypeSlot, reads TypeTable, origin TypeID, args T
 	var h = shapeWordStep(shapeStart(kind, form: ShapeForm.instance), w: (origin as Count))
 	h = shapeWordStep(h, w: args.count())
 	for i in 0 upto args.count() 'each'
-		h = shapeWordStep(h, w: (args[i] as Count))
+		h = shapeWordStep(h, w: (args.get(i) as Count))
 	end 'each'
 	return shapeWordOf(kind, h: h)
 end 'instanceWord'
@@ -241,7 +241,7 @@ export function instanceUnder(tt TypeSlot, reads TypeTable, word Count, origin T
 	end 'same'
 	var names = StringList.create(0)
 	for j in 0 upto args.count() 'names'
-		names.push(typeName(tt, reads: reads, t: args[j]))
+		names.push(typeName(tt, reads: reads, t: args.get(j)))
 	end 'names'
 	return shapeClash(tt, reads: reads, word: word, existing: id, other: instanceSpelling(typeName(tt, reads: reads, t: origin), args: names))
 end 'instanceUnder'
@@ -249,7 +249,7 @@ end 'instanceUnder'
 function funcOriginWord(shape FuncShape) returns Count
 	var h = shapeWordStep(shapeStart(TypeKind.funcTy, form: ShapeForm.funcOrigin), w: shape.convs.count())
 	for i in 0 upto shape.convs.count() 'each'
-		h = shapeStep(h, w: shape.convs[i].ordinal as Count)
+		h = shapeStep(h, w: shape.convs.get(i).ordinal as Count)
 	end 'each'
 	h = shapeTextStep(shapeFlagStep(h, b: shape.mutatesCaptures), s: shape.brand.key)
 	return shapeWordOf(TypeKind.funcTy, h: h)
@@ -380,9 +380,9 @@ type ShapeIndex
 		mask = try size - shapeCell otherwise panic("a shape index of no places")
 		var i = 0 as Count
 		while i < old.count() 'rehash'
-			if old[i] != emptyWord 'held'
-				let at = self.probe(old[i])
-				cells[at] = old[i]
+			if old.get(i) != emptyWord 'held'
+				let at = self.probe(old.get(i))
+				cells[at] = old.get(i)
 				cells[try at + 1 otherwise panic("a place past the cells of a shape index")] = old[i + 1]
 			end 'held'
 			i = i + shapeCell

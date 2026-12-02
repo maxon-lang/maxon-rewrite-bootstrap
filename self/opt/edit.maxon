@@ -241,7 +241,7 @@ export type Editor
 	// removesFailing is whether an instruction that goes can fail, which leaves its failure block unreached.
 	function removesFailing(f ir.IrFunction) returns bool
 		for k in 0 upto f.instrs.count() 'instrs'
-			if removed[k] and ir.instrCanFail(f.instrs[k]) then return true
+			if removed[k] and ir.instrCanFail(f.instrs.get(k)) then return true
 		end 'instrs'
 		return false
 	end 'removesFailing'
@@ -253,7 +253,7 @@ export type Editor
 			var kept = 0 as Count
 			for k in 0 upto f.spans.count() 'each'
 				if not removed[k] 'kept'
-					f.spans[kept] = f.spans[k]
+					f.spans[kept] = f.spans.get(k)
 					kept = plusOne(kept)
 				end 'kept'
 			end 'each'
@@ -263,7 +263,7 @@ export type Editor
 		var next = 0 as Count
 		for b in 0 upto f.blocks.count() 'blocks'
 			let first = next
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				if not removed[k] 'kept'
 					if next != k 'move'
 						let moved = exchange(f.instrs[k], value: spare)
@@ -272,8 +272,8 @@ export type Editor
 					next = plusOne(next)
 				end 'kept'
 			end 'instrs'
-			f.blocks[b].first = first
-			f.blocks[b].endAt = next
+			f.blocks.get(b).first = first
+			f.blocks.get(b).endAt = next
 		end 'blocks'
 		f.instrs.truncate(next)
 	end 'compact'
@@ -355,7 +355,7 @@ export type Editor
 	function write(mutates self, mutates f ir.IrFunction)
 		let own = f.instrs.count()
 		for e in 0 upto extras.count() 'extras'
-			f.instrs.push(extras[e].clone())
+			f.instrs.push(extras.get(e).clone())
 		end 'extras'
 		order.clear()
 		laidSpans.clear()
@@ -386,7 +386,7 @@ export type Editor
 		self.permute(f)
 		ir.takeSpans(f, laid: laidSpans)
 		for k in 0 upto f.instrs.count() 'fails'
-			self.renumberFail(f.instrs[k])
+			self.renumberFail(f.instrs.get(k))
 		end 'fails'
 		let oldParams = exchange(f.blockParams, value: exchange(blockParams, value: ir.RegList.create(0)))
 		blockParams = oldParams
@@ -423,7 +423,7 @@ export type Editor
 		end 'identity'
 		var spare = ir.Instr.make(ir.Opcode.opNone)
 		for p in 0 upto order.count() 'places'
-			let x = order[p]
+			let x = order.get(p)
 			let source = placeOf[x]
 			if source != p 'move'
 				let first = exchange(f.instrs[p], value: spare)
@@ -472,8 +472,8 @@ end 'Editor'
 function inOrder(f ir.IrFunction) returns bool
 	var at = 0 as Count
 	for b in 0 upto f.blocks.count() 'blocks'
-		if f.blocks[b].first != at then return false
-		at = f.blocks[b].endAt
+		if f.blocks.get(b).first != at then return false
+		at = f.blocks.get(b).endAt
 	end 'blocks'
 	return at == f.instrs.count()
 end 'inOrder'

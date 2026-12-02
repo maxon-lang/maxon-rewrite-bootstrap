@@ -38,7 +38,7 @@ function lowerNested(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	l.b.f.usesBytes = l.b.f.usesBytes or body.usesBytes
 	l.b.f.usesOs = l.b.f.usesOs or body.usesOs
 	for i in 0 upto body.refusals.count() 'refusals'
-		l.b.f.refusals.push(body.refusals[i].clone())
+		l.b.f.refusals.push(body.refusals.get(i).clone())
 	end 'refusals'
 	return body
 end 'lowerNested'

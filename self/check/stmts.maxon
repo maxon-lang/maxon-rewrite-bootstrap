@@ -835,7 +835,7 @@ function failNotIterable(c Checker, p ast.Project, ms ast.ModuleState, s ast.Nod
 		for name in [currentMethod, advanceMethod, createIteratorMethod] 'names'
 			let found = fittingRequirements(p, ms: ms, ifaces: ifaces, name: name)
 			if found.count() > 1 'twice'
-				failAt(c, p: p, ms: ms, node: s, code: diag.errAmbiguousBound, msg: "'{name}' taking 0 argument(s) is provided by both {requirementText(p, ms: ms, req: found[0])} and {requirementText(p, ms: ms, req: found[1])} through {through} — a witness dispatch binds ONE table slot, and these are two, so there is nothing to choose by. Rename one requirement, or drop one of the constraints", errs: errs)
+				failAt(c, p: p, ms: ms, node: s, code: diag.errAmbiguousBound, msg: "'{name}' taking 0 argument(s) is provided by both {requirementText(p, ms: ms, req: found.get(0))} and {requirementText(p, ms: ms, req: found.get(1))} through {through} — a witness dispatch binds ONE table slot, and these are two, so there is nothing to choose by. Rename one requirement, or drop one of the constraints", errs: errs)
 				return
 			end 'twice'
 		end 'names'
@@ -928,16 +928,16 @@ function requirementProtocolCall(p ast.Project, mutates ms ast.ModuleState, rece
 	var out = ProtocolCall.none()
 	let found = fittingRequirements(p, ms: ms, ifaces: ifaces, name: name)
 	if found.count() != 1 then return out
-	let sig = found[0].sig
-	let selfParams = requirementParams(p, ms: ms, iface: found[0].iface)
-	let selfArgs = requirementBindings(receiver, req: found[0])
+	let sig = found.get(0).sig
+	let selfParams = requirementParams(p, ms: ms, iface: found.get(0).iface)
+	let selfArgs = requirementBindings(receiver, req: found.get(0))
 	var info = requirementCall(p, ms: ms, sig: sig, receiver: receiver, specs: ast.ParamSpecList.create(0))
 	out.found = true
 	out.info = info
 	out.result = ast.substituteType(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy, params: selfParams, args: selfArgs)
 	out.thrown = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).errTy
 	out.generic = generic
-	if not generic then out.unclaimed = unclaimedIn(ms, p: p, iface: receiver, req: found[0])
+	if not generic then out.unclaimed = unclaimedIn(ms, p: p, iface: receiver, req: found.get(0))
 	return out
 end 'requirementProtocolCall'
 
@@ -947,11 +947,11 @@ end 'requirementProtocolCall'
 function fittingRequirements(p ast.Project, ms ast.ModuleState, ifaces ast.TypeIDList, name String) returns ast.RequirementList
 	var found = ast.RequirementList.create(0)
 	for i in 0 upto ifaces.count() 'each'
-		let named = requirementsNamed(p, ms: ms, iface: ifaces[i], name: name)
+		let named = requirementsNamed(p, ms: ms, iface: ifaces.get(i), name: name)
 		for j in 0 upto named.count() 'named'
-			let sig = named[j].sig
+			let sig = named.get(j).sig
 			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).isStatic or ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).params.count() != 0 then continue 'named'
-			found.push(named[j].clone())
+			found.push(named.get(j).clone())
 		end 'named'
 	end 'each'
 	return found
@@ -1112,7 +1112,7 @@ function admitWide(mutates c Checker, p ast.Project, ms ast.ModuleState, e ast.N
 	var local = info.local
 	while local != ast.noLocal 'outward'
 		for i in 0 upto c.wideLets.count() 'lets'
-			if c.wideLets[i].local == local then c.wideLets.set(i, value: WideLet.admittedAt(c.wideLets[i].literal, local: local))
+			if c.wideLets.get(i).local == local then c.wideLets.set(i, value: WideLet.admittedAt(c.wideLets.get(i).literal, local: local))
 		end 'lets'
 		local = capturedFrom(c, inner: local) if c.typing.locals[local as Count].isCapture else ast.noLocal
 	end 'outward'
@@ -1157,8 +1157,8 @@ function keptAlias(c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.N
 		var elems = ast.TypeIDList.create(0)
 		var changed = false
 		for i in 0 upto args.count() 'each'
-			let elem = keptAlias(c, p: p, ms: ms, e: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, t: args[i])
-			if elem != args[i] then changed = true
+			let elem = keptAlias(c, p: p, ms: ms, e: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, t: args.get(i))
+			if elem != args.get(i) then changed = true
 			elems.push(elem)
 		end 'each'
 		if not changed then return t
@@ -1200,7 +1200,7 @@ function recordKeptAlias(mutates c Checker, p ast.Project, mutates ms ast.Module
 		let args = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: t).typeArgs)
 		let keptArgs = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: kept).typeArgs)
 		for i in 0 upto args.count() 'each'
-			recordKeptAlias(c, p: p, ms: ms, e: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, t: args[i], kept: keptArgs[i])
+			recordKeptAlias(c, p: p, ms: ms, e: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, t: args.get(i), kept: keptArgs[i])
 		end 'each'
 		if c.typing.structLits.has(node as Count) 'literal'
 			let ordered = c.typing.structLits.expect(node as Count, what: "tuple literal").ordered.clone()
@@ -1587,10 +1587,10 @@ end 'endCatching'
 function recordFailure(mutates c Checker, e ast.TypeID)
 	if c.tries.count() == 0 then return
 	let last = c.tries.count() - 1
-	for error in c.tries[last].errors 'seen'
+	for error in c.tries.get(last).errors 'seen'
 		if error == e then return
 	end 'seen'
-	c.tries[last].errors.push(e)
+	c.tries.get(last).errors.push(e)
 end 'recordFailure'
 
 // requireErrorsEnded is E3919 for a try that does not name the error it catches where that error cannot be dropped: the error of a
@@ -1650,10 +1650,10 @@ end 'checkHandlerBinding'
 // none of those ArithmeticError, the error of an integer operation, which is all that is left to fail.
 function handlerError(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, binding String, errors ast.TypeIDList, mutates errs diag.ErrorList) returns ast.TypeID
 	if errors.count() == 0 then return p.builtins.arithmeticErrorTy
-	if errors.count() == 1 then return errors[0]
+	if errors.count() == 1 then return errors.get(0)
 	let merged = mergedAwaitError(c, p: p, ms: ms, s: s, errors: errors)
 	if merged != ast.noType then return merged
-	failAt(c, p: p, ms: ms, node: s, code: diag.errErrorTypeMismatch, msg: "the block fails with '{nameOfType(p, ms: ms, t: errors[0])}' and with '{nameOfType(p, ms: ms, t: errors[1])}', and '({binding})' names one error: give the calls of one of them a 'try ... otherwise' of their own, or drop '({binding})'", errs: errs)
+	failAt(c, p: p, ms: ms, node: s, code: diag.errErrorTypeMismatch, msg: "the block fails with '{nameOfType(p, ms: ms, t: errors.get(0))}' and with '{nameOfType(p, ms: ms, t: errors.get(1))}', and '({binding})' names one error: give the calls of one of them a 'try ... otherwise' of their own, or drop '({binding})'", errs: errs)
 	return ast.noType
 end 'handlerError'
 
@@ -1674,10 +1674,10 @@ function mergedAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		return ast.noType
 	end 'notPlainSend'
 	var reply = ast.noType
-	if errors[0] == p.builtins.sendErrorTy 'sendFirst'
-		reply = errors[1]
-	end 'sendFirst' else if errors[1] == p.builtins.sendErrorTy 'sendSecond'
-		reply = errors[0]
+	if errors.get(0) == p.builtins.sendErrorTy 'sendFirst'
+		reply = errors.get(1)
+	end 'sendFirst' else if errors.get(1) == p.builtins.sendErrorTy 'sendSecond'
+		reply = errors.get(0)
 	end 'sendSecond'
 	if reply == ast.noType or ast.typeKind(ms.types, reads: p.types, t: reply) != ast.TypeKind.enumTy 'notEnum'
 		return ast.noType
@@ -1685,11 +1685,11 @@ function mergedAwaitError(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	let own = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: reply)).cases.clone()
 	// A reply's own serviceStopped would be one bare name for two cases, which maxon refuses (E3085): the handler names one error.
 	for i in 0 upto own.count() 'shared'
-		if own[i].name == ast.serviceStoppedCaseName then return ast.noType
+		if own.get(i).name == ast.serviceStoppedCaseName then return ast.noType
 	end 'shared'
 	var e = ast.TypeEntry.make(ast.TypeKind.enumTy, name: "{nameOfType(p, ms: ms, t: p.builtins.sendErrorTy)} or {nameOfType(p, ms: ms, t: reply)}")
 	for i in 0 upto own.count() 'cases'
-		e.cases.push(ast.CaseInfo.make(own[i].name.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
+		e.cases.push(ast.CaseInfo.make(own.get(i).name.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
 	end 'cases'
 	let stopped = own.count()
 	e.cases.push(ast.CaseInfo.make(ast.serviceStoppedCaseName.clone(), payload: ast.CaseFieldList.create(0), hasRaw: false, rawValue: ast.I128.zero()))
@@ -1714,6 +1714,6 @@ function markMatchedBinding(mutates c Checker, p ast.Project, ms ast.ModuleState
 	if ms.tree().kindOf(subject) != ast.NodeKind.nameExpr then return
 	let local = lookupLocal(c, name: ast.nameExprName(ms.tree(), id: subject))
 	for i in 0 upto c.bindings.count() 'each'
-		if c.bindings[i].local == local then c.bindings.get(i).matched = true
+		if c.bindings.get(i).local == local then c.bindings.get(i).matched = true
 	end 'each'
 end 'markMatchedBinding'

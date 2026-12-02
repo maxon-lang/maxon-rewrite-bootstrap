@@ -171,9 +171,9 @@ function divisionSpan(op String, l Span, r Span) returns ArithSpan
 	if r.has(ast.I128.zero()) then fails = ast.failDivZero
 	let parts = nonZeroParts(r)
 	if parts.count() == 0 then return ArithSpan.make(Span.make(ast.I128.one(), hi: ast.I128.zero()), fails: fails)
-	var out = divisionPart(op, l: l, part: parts[0])
+	var out = divisionPart(op, l: l, part: parts.get(0))
 	for i in 1 upto parts.count() 'rest'
-		out = out.unionWith(divisionPart(op, l: l, part: parts[i]))
+		out = out.unionWith(divisionPart(op, l: l, part: parts.get(i)))
 	end 'rest'
 	return ArithSpan.make(out, fails: fails)
 end 'divisionSpan'

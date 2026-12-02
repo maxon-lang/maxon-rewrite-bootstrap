@@ -201,9 +201,9 @@ export type Colourer
 		pairFrom.clear()
 		pairTo.clear()
 		for k in 0 upto fn.instrs.count() 'instrs'
-			let kind = fn.instrs[k].kind
+			let kind = fn.instrs.get(k).kind
 			match kind 'kind'
-				copy then self.hintCopy(fn.instrs[k].a, src: fn.instrs[k].b)
+				copy then self.hintCopy(fn.instrs.get(k).a, src: fn.instrs.get(k).b)
 				parallelCopy then self.hintParallelCopy(fn, k: k)
 				target then self.hintTarget(fn, k: k)
 				spill or
@@ -280,7 +280,7 @@ export type Colourer
 	// values that die at it.
 	function survey(mutates self, fn MirFunction, g MirGraph, lv Liveness)
 		for o in 0 upto fn.order.count() 'blocks'
-			let b = fn.order[o] as Count
+			let b = fn.order.get(o) as Count
 			self.surveyBlock(fn, g: g, lv: lv, b: b)
 		end 'blocks'
 		ir.buildCsr(dieAt, targets: dieValue, nodes: fn.instrs.count(), starts: dieStart, list: dieList)
@@ -315,7 +315,7 @@ export type Colourer
 			end 'defs'
 			if (held or wanted) != 0 'across'
 				for i in 0 upto liveList.count() 'live'
-					let v = liveList[i]
+					let v = liveList.get(i)
 					if not bracketed[v] 'held'
 						forbid[v] = forbid[v] or held
 						contested[v] = contested[v] or wanted
@@ -413,7 +413,7 @@ export type Colourer
 	function flag(mutates self, v Count)
 		if not self.isDisplaced(v) and not self.isAtRisk(v) then return
 		for i in 0 upto flagged.count() 'flagged'
-			if flagged[i] == v then return
+			if flagged.get(i) == v then return
 		end 'flagged'
 		flagged.push(v)
 	end 'flag'
@@ -452,8 +452,8 @@ export type Colourer
 			self.step(fn, lv: lv, b: b, k: k)
 		end 'instrs'
 		for i in 0 upto flagged.count() 'closed'
-			if openWin[flagged[i]] != noDef and self.isPlaced(flagged[i]) 'open'
-				panic("backend: virtual register {vregAt(flagged[i])} leaves block {b} out of its register")
+			if openWin[flagged.get(i)] != noDef and self.isPlaced(flagged.get(i)) 'open'
+				panic("backend: virtual register {vregAt(flagged.get(i))} leaves block {b} out of its register")
 			end 'open'
 		end 'closed'
 	end 'sweepBlock'
@@ -649,7 +649,7 @@ export type Colourer
 	function lentMask() returns RegMask
 		var mask = 0 as RegMask
 		for i in 0 upto openReg.count() 'open'
-			mask = mask or maskOfCount(openReg[i])
+			mask = mask or maskOfCount(openReg.get(i))
 		end 'open'
 		return mask
 	end 'lentMask'
@@ -773,7 +773,7 @@ export type Colourer
 		var found = false
 		var at = 0 as Count
 		while head < queue.count() 'search'
-			let current = queue[head]
+			let current = queue.get(head)
 			head = nextCount(head)
 			if (busy and maskOfCount(current)) == 0 'free'
 				found = true
@@ -846,7 +846,7 @@ export type Colourer
 		moveSrcs.clear()
 		var through = busy or keep
 		for i in 0 upto flagged.count() 'flagged'
-			let w = flagged[i]
+			let w = flagged.get(i)
 			if not self.isPlaced(w) then continue 'flagged'
 			let r = loc[w]
 			if maskHas(physBefore[k], number: regNumOfCount(r)) or (not self.dyingAt(w, k: k) and maskHas(keep, number: regNumOfCount(r))) 'conflict'
@@ -926,7 +926,7 @@ export type Colourer
 
 	function isMoving(v Count) returns bool
 		for i in 0 upto moveValue.count() 'moving'
-			if moveValue[i] == v then return true
+			if moveValue.get(i) == v then return true
 		end 'moving'
 		return false
 	end 'isMoving'
@@ -1188,12 +1188,12 @@ export type Colourer
 	function savedRegisters(fn MirFunction) returns RegMask
 		var used = 0 as RegMask
 		for k in 0 upto fn.instrs.count() 'instrs'
-			if fn.instrs[k].kind == MKind.target or fn.instrs[k].kind == MKind.copy or fn.instrs[k].kind == MKind.reload or fn.instrs[k].kind == MKind.restore 'writes'
-				if defines(fn.instrs[k]) or fn.instrs[k].kind == MKind.restore 'defines'
-					used = used or maskOfMReg(fn.instrs[k].a)
+			if fn.instrs.get(k).kind == MKind.target or fn.instrs.get(k).kind == MKind.copy or fn.instrs.get(k).kind == MKind.reload or fn.instrs.get(k).kind == MKind.restore 'writes'
+				if defines(fn.instrs.get(k)) or fn.instrs.get(k).kind == MKind.restore 'defines'
+					used = used or maskOfMReg(fn.instrs.get(k).a)
 				end 'defines'
 			end 'writes'
-			if fn.instrs[k].kind == MKind.target then used = used or formWrites(fn.instrs[k].form)
+			if fn.instrs.get(k).kind == MKind.target then used = used or formWrites(fn.instrs.get(k).form)
 		end 'instrs'
 		return used and calleeSaved and not reservedMask(arch)
 	end 'savedRegisters'
@@ -1278,13 +1278,13 @@ export type Allocator
 		end 'refused'
 		if verifies 'pressure'
 			let problems = verifyPressureUnder(fn, convs: spiller.convs)
-			if problems.count() > 0 then panic("backend: {fn.symbol} is spilled wrong: {problems[0]}")
+			if problems.count() > 0 then panic("backend: {fn.symbol} is spilled wrong: {problems.get(0)}")
 			spiller.clock.lap(EmitPhase.verification)
 		end 'pressure'
 		_ = colourFunction(fn, s: spiller, c: colourer)
 		if verifies 'colouring'
 			let wrong = checkColouring(fn, s: spiller, c: colourer)
-			if wrong.count() > 0 then panic("backend: {fn.symbol} is coloured wrong: {wrong[0]}")
+			if wrong.count() > 0 then panic("backend: {fn.symbol} is coloured wrong: {wrong.get(0)}")
 			spiller.clock.lap(EmitPhase.verification)
 		end 'colouring'
 		return PressureRefusalList.create(0)

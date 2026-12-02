@@ -135,8 +135,8 @@ function bigMulAdd(mutates a Limbs, m Limb, add Limb)
 	let factor = m as Count
 	var carry = add
 	for i in 0 upto a.count() 'each'
-		let t = (a[i] as Count) * factor + (carry as Count)
-		a[i] = (t and limbMask) as Limb
+		let t = (a.get(i) as Count) * factor + (carry as Count)
+		a.set(i, value: (t and limbMask) as Limb)
 		carry = (t / limbBase) as Limb
 	end 'each'
 	if carry != 0 then a.push(carry)
@@ -154,10 +154,10 @@ function bigMul(a Limbs, b Limbs) returns Limbs
 	var out = Limbs.create(a.count() + b.count())
 	for i in 0 upto a.count() 'rows'
 		var carry = 0 as Limb
-		let ai = a[i] as Count
+		let ai = a.get(i) as Count
 		var at = i
 		for j in 0 upto b.count() 'cols'
-			let t = ai * (b[j] as Count) + (out[at] as Count) + (carry as Count)
+			let t = ai * (b.get(j) as Count) + (out[at] as Count) + (carry as Count)
 			out[at] = (t and limbMask) as Limb
 			carry = (t / limbBase) as Limb
 			at = try at + 1 otherwise panic("floats: a product is past the word")
@@ -174,7 +174,7 @@ function bigShl(a Limbs, n Count) returns Limbs
 	var out = Limbs.create(n / limbBits)
 	var carry = 0 as Limb
 	for i in 0 upto a.count() 'each'
-		let t = ((a[i] as Count) shl part) + (carry as Count)
+		let t = ((a.get(i) as Count) shl part) + (carry as Count)
 		out.push((t and limbMask) as Limb)
 		carry = (t / limbBase) as Limb
 	end 'each'
@@ -198,13 +198,13 @@ function bigSub(mutates a Limbs, b Limbs)
 	var borrow = 0 as Limb
 	for i in 0 upto a.count() 'each'
 		var sub = borrow as Count
-		if i < b.count() then sub = sub + (b[i] as Count)
-		let ai = a[i] as Count
+		if i < b.count() then sub = sub + (b.get(i) as Count)
+		let ai = a.get(i) as Count
 		if ai >= sub 'fits'
-			a[i] = (ai - sub) as Limb
+			a.set(i, value: (ai - sub) as Limb)
 			borrow = 0
 		end 'fits' else 'borrows'
-			a[i] = try (ai + limbMask + 1 - sub) as Limb otherwise panic("floats: a borrow is past a limb")
+			a.set(i, value: try (ai + limbMask + 1 - sub) as Limb otherwise panic("floats: a borrow is past a limb"))
 			borrow = 1
 		end 'borrows'
 	end 'each'
@@ -218,8 +218,8 @@ function bigAdd(a Limbs, b Limbs) returns Limbs
 	var i = 0 as Count
 	while i < a.count() or i < b.count() 'each'
 		var t = carry as Count
-		if i < a.count() then t = t + (a[i] as Count)
-		if i < b.count() then t = t + (b[i] as Count)
+		if i < a.count() then t = t + (a.get(i) as Count)
+		if i < b.count() then t = t + (b.get(i) as Count)
 		out.push((t and limbMask) as Limb)
 		carry = (t / limbBase) as Limb
 		i = try i + 1 otherwise panic("floats: a sum is past the word")
@@ -232,7 +232,7 @@ end 'bigAdd'
 function bigBitLength(a Limbs) returns FullRangeInt
 	let n = a.count()
 	if n == 0 then return 0
-	var top = a[n - 1] as Count
+	var top = a.get(n - 1) as Count
 	var bits = try ((n - 1) * limbBits) as FullRangeInt otherwise panic("floats: a number is past the word")
 	while top != 0 'bits'
 		bits = try bits + 1 otherwise panic("floats: a number is past the word")
@@ -717,8 +717,8 @@ function decimalCmp(a Decimal, b Decimal) returns FloatOrder
 	while i < a.digits.count() or i < b.digits.count() 'each'
 		var da = 0 as Digit
 		var db = 0 as Digit
-		if i < a.digits.count() then da = a.digits[i]
-		if i < b.digits.count() then db = b.digits[i]
+		if i < a.digits.count() then da = a.digits.get(i)
+		if i < b.digits.count() then db = b.digits.get(i)
 		if da != db then return FloatOrder.less if da < db else FloatOrder.greater
 		i = try i + 1 otherwise panic("floats: a decimal is past the word")
 	end 'each'
@@ -730,7 +730,7 @@ function roundedToLength(d Decimal, kept Count) returns Decimal
 	if kept >= d.digits.count() then return d.clone()
 	var prefix = Digits.create(0)
 	for i in 0 upto kept 'copy'
-		prefix.push(d.digits[i])
+		prefix.push(d.digits.get(i))
 	end 'copy'
 	if not roundsUp(d.digits, kept: kept) then return Decimal.make(withoutTrailingZeros(prefix), scale: d.scale)
 	var at = kept
@@ -755,7 +755,7 @@ function roundsUp(digits Digits, kept Count) returns bool
 	let first = digits[kept]
 	if first != halfwayDigit then return first > halfwayDigit
 	for i in (try kept + 1 otherwise digits.count()) upto digits.count() 'tail'
-		if digits[i] != 0 then return true
+		if digits.get(i) != 0 then return true
 	end 'tail'
 	if kept == 0 then return false
 	return digits[kept - 1] mod 2 == 1

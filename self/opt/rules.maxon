@@ -129,7 +129,7 @@ function findLowWordParams(f ir.IrFunction, defs ir.Defs, mutates params Array w
 	ir.resetFlags(params, n: f.regs.count())
 	if f.blockParams.count() == 0 then return
 	for b in 1 upto f.blocks.count() 'blocks'
-		for i in 0 upto f.blocks[b].paramCount 'params'
+		for i in 0 upto f.blocks.get(b).paramCount 'params'
 			params[regIndex(f.blockParam(b, i: i))] = true
 		end 'params'
 	end 'blocks'
@@ -138,9 +138,9 @@ function findLowWordParams(f ir.IrFunction, defs ir.Defs, mutates params Array w
 		changed = false
 		for b in 0 upto f.blocks.count() 'blocks'
 			edges.clear()
-			ir.visitTerm(edges, f: f, t: f.blocks[b].term)
+			ir.visitTerm(edges, f: f, t: f.blocks.get(b).term)
 			for e in 0 upto edges.out.count() 'edges'
-				let target = ir.blockIndex(edges.out[e])
+				let target = ir.blockIndex(edges.out.get(e))
 				for i in 0 upto edges.argsCount[e] 'args'
 					let p = regIndex(f.blockParam(target, i: i))
 					if params[p] and not fitsWithin(f, defs: defs, params: params, r: f.args[sum(edges.argsStart[e], b: i)], depth: maxFitDepth) 'stops'
@@ -163,7 +163,7 @@ end 'shiftsRight'
 function fitsWithin(f ir.IrFunction, defs ir.Defs, params Array with bool, r ir.Reg, depth Count) returns bool
 	let i = regIndex(r)
 	if depth == 0 or not defs.defined[i] then return false
-	if defs.instr[i] == ir.noDef then return i < params.count() and params[i]
+	if defs.instr[i] == ir.noDef then return i < params.count() and params.get(i)
 	let at = defOf(defs, r: r)
 	let op = f.instrs[at].op
 	if op == ir.Opcode.opConst 'const'

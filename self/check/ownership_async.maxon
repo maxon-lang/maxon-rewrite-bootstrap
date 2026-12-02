@@ -38,14 +38,14 @@ export typealias OwnLends = Array with OwnLend
 function withLendsOf(consumes s OwnState, other OwnState) returns OwnState
 	var out = s
 	for i in 0 upto other.lends.count() 'each'
-		if not hasLend(out.lends, lend: other.lends[i]) then out.lends.push(other.lends[i].clone())
+		if not hasLend(out.lends, lend: other.lends.get(i)) then out.lends.push(other.lends.get(i).clone())
 	end 'each'
 	return out
 end 'withLendsOf'
 
 function hasLend(lends OwnLends, lend OwnLend) returns bool
 	for i in 0 upto lends.count() 'each'
-		if lends[i].same(lend) then return true
+		if lends.get(i).same(lend) then return true
 	end 'each'
 	return false
 end 'hasLend'
@@ -54,7 +54,7 @@ end 'hasLend'
 function sameLends(a OwnLends, b OwnLends) returns bool
 	if a.count() != b.count() then return false
 	for i in 0 upto a.count() 'each'
-		if not hasLend(b, lend: a[i]) then return false
+		if not hasLend(b, lend: a.get(i)) then return false
 	end 'each'
 	return true
 end 'sameLends'
@@ -65,7 +65,7 @@ function withoutLends(consumes s OwnState, holder ast.LocalID) returns OwnState
 	if out.lends.count() == 0 then return out
 	var kept = OwnLends.create(0)
 	for i in 0 upto out.lends.count() 'each'
-		if out.lends[i].holder != holder then kept.push(out.lends[i].clone())
+		if out.lends.get(i).holder != holder then kept.push(out.lends.get(i).clone())
 	end 'each'
 	out.lends = kept
 	return out
@@ -79,7 +79,7 @@ end 'holdsLends'
 // lendOf is the first lend that holder holds, which says where its async call is.
 function lendOf(s OwnState, holder ast.LocalID) returns Option with OwnLend
 	for i in 0 upto s.lends.count() 'each'
-		if s.lends[i].holder == holder then return Option.some(s.lends[i].clone())
+		if s.lends.get(i).holder == holder then return Option.some(s.lends.get(i).clone())
 	end 'each'
 	return Option.none
 end 'lendOf'
@@ -88,7 +88,7 @@ end 'lendOf'
 function bindLends(consumes s OwnState, holder ast.LocalID) returns OwnState
 	var out = s
 	for i in 0 upto out.lends.count() 'each'
-		if out.lends[i].holder == ast.noLocal then out.lends.get(i).holder = holder
+		if out.lends.get(i).holder == ast.noLocal then out.lends.get(i).holder = holder
 	end 'each'
 	return out
 end 'bindLends'
@@ -102,13 +102,13 @@ function asyncExprOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 	var out = passArguments(o, p: p, ms: ms, site: site, call: info, receiver: 0 as ast.NodeID, fails: false, s: s)
 	for i in 0 upto info.ordered.count() 'args'
 		let spec = info.paramSpecs[i].clone()
-		if info.ordered[i] == 0 'defaulted'
+		if info.ordered.get(i) == 0 'defaulted'
 			if spec.conv == ast.Convention.convLet and isManagedOwn(p, ms: ms, t: spec.ty) 'temporary'
 				fail(o, p: p, site: site, code: diag.errUnsupportedFeature, msg: "the coroutine of this `async` call reads its parameter '{spec.name}' until the promise is awaited, and its default is a value the statement makes and drops: pass the argument from a local")
 			end 'temporary'
 			continue 'args'
 		end 'defaulted'
-		out = lendArgument(o, p: p, ms: ms, arg: info.ordered[i], spec: spec, site: site, s: out)
+		out = lendArgument(o, p: p, ms: ms, arg: info.ordered.get(i), spec: spec, site: site, s: out)
 	end 'args'
 	return out
 end 'asyncExprOwn'
@@ -206,7 +206,7 @@ end 'takePending'
 
 function hasPending(s OwnState) returns bool
 	for i in 0 upto s.lends.count() 'each'
-		if s.lends[i].holder == ast.noLocal then return true
+		if s.lends.get(i).holder == ast.noLocal then return true
 	end 'each'
 	return false
 end 'hasPending'
@@ -231,8 +231,8 @@ end 'releaseHolder'
 // requireUnlentRead refuses a read of a local that a coroutine borrows to change.
 function requireUnlentRead(mutates o Ownership, p ast.Project, ms ast.ModuleState, root ast.LocalID, site diag.U32, s OwnState)
 	for i in 0 upto s.lends.count() 'each'
-		if s.lends[i].root == root and s.lends[i].exclusive 'lent'
-			lentFail(o, p: p, ms: ms, lend: s.lends[i].clone(), site: site)
+		if s.lends.get(i).root == root and s.lends.get(i).exclusive 'lent'
+			lentFail(o, p: p, ms: ms, lend: s.lends.get(i).clone(), site: site)
 			return
 		end 'lent'
 	end 'each'
@@ -241,8 +241,8 @@ end 'requireUnlentRead'
 // requireUnlent refuses a change or a move of a place whose root a coroutine borrows.
 function requireUnlent(mutates o Ownership, p ast.Project, ms ast.ModuleState, root ast.LocalID, site diag.U32, s OwnState)
 	for i in 0 upto s.lends.count() 'each'
-		if s.lends[i].root == root 'lent'
-			lentFail(o, p: p, ms: ms, lend: s.lends[i].clone(), site: site)
+		if s.lends.get(i).root == root 'lent'
+			lentFail(o, p: p, ms: ms, lend: s.lends.get(i).clone(), site: site)
 			return
 		end 'lent'
 	end 'each'

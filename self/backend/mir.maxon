@@ -469,7 +469,7 @@ export type MirFunction
 	function writing() returns Count
 		let n = order.count()
 		if n == 0 then panic("backend: no block is being written")
-		return order[n - 1] as Count
+		return order.get(n - 1) as Count
 	end 'writing'
 
 	// endBlock makes the instructions since the last block started its body.
@@ -514,7 +514,7 @@ export type MirFunction
 		x.aux = try copies.count() as Imm32 otherwise panic("backend: more copies than an instruction names")
 		x.imm = dsts.count() as FullRangeInt
 		for i in 0 upto dsts.count() 'pairs'
-			copies.push(MCopy.make(dsts[i], src: srcs[i]))
+			copies.push(MCopy.make(dsts.get(i), src: srcs.get(i)))
 		end 'pairs'
 		return x
 	end 'addParallelCopy'

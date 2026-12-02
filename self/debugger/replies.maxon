@@ -133,11 +133,11 @@ let noBacktraceReason = "not-walkable"
 
 function breakpointObject(answer BreakAnswer) returns String
 	var out = "\{\"event\":\"breakpoint\",\"action\":{jsonString(answer.action)}{functionField(answer.functionName)},\"file\":{jsonString(answer.file)},\"line\":{answer.line}"
-	if answer.offsets.count() > 0 then out = "{out},\"offset\":{jsonString(hexWord(answer.offsets[0]))}"
+	if answer.offsets.count() > 0 then out = "{out},\"offset\":{jsonString(hexWord(answer.offsets.get(0)))}"
 	if answer.offsets.count() > 1 'several'
 		var spelled = StringArray.create(0)
 		for i in 0 upto answer.offsets.count() 'offsets'
-			spelled.push(hexWord(answer.offsets[i]))
+			spelled.push(hexWord(answer.offsets.get(i)))
 		end 'offsets'
 		out = "{out},\"offsets\":{stringArray(spelled)}"
 	end 'several'
@@ -170,7 +170,7 @@ function frameArray(frames FrameList) returns String
 	out.push(openBracket)
 	for i in 0 upto frames.count() 'frames'
 		if i > 0 then out.push(comma)
-		let f = frames[i].clone()
+		let f = frames.get(i).clone()
 		var text = "\{\"frame\":{f.number},\"function\":{jsonString(f.functionName)},\"file\":{jsonString(f.file)},\"line\":{f.line},\"col\":{f.column},\"offset\":{jsonString(hexWord(f.offset))}"
 		if f.inlined then text = "{text},\"inlined\":true"
 		out.append("{text}\}".toByteArray())
@@ -184,7 +184,7 @@ function sourceArray(lines SourceLines) returns String
 	out.push(openBracket)
 	for i in 0 upto lines.count() 'lines'
 		if i > 0 then out.push(comma)
-		out.append("\{\"line\":{lines[i].line},\"text\":{jsonString(lines[i].text)},\"current\":{lines[i].current}\}".toByteArray())
+		out.append("\{\"line\":{lines.get(i).line},\"text\":{jsonString(lines.get(i).text)},\"current\":{lines.get(i).current}\}".toByteArray())
 	end 'lines'
 	out.push(closeBracket)
 	return String.from(out)
@@ -195,7 +195,7 @@ function valueArray(tree ValueTree, indices project.CountList) returns String
 	out.push(openBracket)
 	for i in 0 upto indices.count() 'values'
 		if i > 0 then out.push(comma)
-		out.append(valueObject(tree, index: indices[i]).toByteArray())
+		out.append(valueObject(tree, index: indices.get(i)).toByteArray())
 	end 'values'
 	out.push(closeBracket)
 	return String.from(out)
@@ -214,7 +214,7 @@ function stringArray(values StringArray) returns String
 	out.push(openBracket)
 	for i in 0 upto values.count() 'values'
 		if i > 0 then out.push(comma)
-		out.append(jsonString(values[i]).toByteArray())
+		out.append(jsonString(values.get(i)).toByteArray())
 	end 'values'
 	out.push(closeBracket)
 	return String.from(out)

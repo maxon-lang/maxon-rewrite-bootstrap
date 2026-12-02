@@ -158,10 +158,10 @@ function arm64PlaceArgs(floats Array with bool, mutates places project.CountList
 	var vectors = 0 as Count
 	var stacked = 0 as Count
 	for i in 0 upto floats.count() 'args'
-		if floats[i] and vectors < arm64InternalFloatArgCount 'vector'
+		if floats.get(i) and vectors < arm64InternalFloatArgCount 'vector'
 			places.push(arm64InternalFloatArg(vectors) as Count)
 			vectors = vectors + 1
-		end 'vector' else if not floats[i] and words < arm64InternalArgCount 'word'
+		end 'vector' else if not floats.get(i) and words < arm64InternalArgCount 'word'
 			places.push(arm64RegNumOf(arm64InternalArg(words)) as Count)
 			words = words + 1
 		end 'word' else 'stack'

@@ -280,7 +280,7 @@ type Outcome
 			known = other.known.clone()
 		end 'first' else 'later'
 			for k in 0 upto known.count() 'modules'
-				if supersedes(other.known[k], than: known[k]) then known[k] = share(other.known[k])
+				if supersedes(other.known[k], than: known.get(k)) then known.set(k, value: share(other.known[k]))
 			end 'modules'
 		end 'later'
 		if other.failed then noteFailure(other.failedPhase)
@@ -351,7 +351,7 @@ end 'TaskTiming'
 function startedKnown(c Compile, works Array with ModuleWork) returns Known
 	var known = Known.create(0)
 	for slot in 0 upto works.count() 'modules'
-		known.push(works[slot].product(c.begun))
+		known.push(works.get(slot).product(c.begun))
 	end 'modules'
 	return known
 end 'startedKnown'
@@ -360,7 +360,7 @@ end 'startedKnown'
 function inputsOf(c Compile, known Known) returns ast.Inputs
 	var inputs = ast.Inputs.new()
 	for slot in 0 upto known.count() 'modules'
-		inputs.waited(ast.moduleSlot(c.idOf(slot)), count: known[slot].segments())
+		inputs.waited(ast.moduleSlot(c.idOf(slot)), count: known.get(slot).segments())
 	end 'modules'
 	return inputs
 end 'inputsOf'
@@ -371,7 +371,7 @@ function taskView(c Compile, known Known, inputs ast.Inputs, held Count) returns
 	var models as Array with frozen with ast.ModuleProducts
 	models = Array.create(0)
 	for k in 0 upto known.count() 'modules'
-		models.push(share(known[k].model))
+		models.push(share(known.get(k).model))
 	end 'modules'
 	return ast.viewFrom(c.base, first: c.first, products: models, held: held, visible: inputs, verifies: c.options.verifiesReads)
 end 'taskView'
@@ -380,7 +380,7 @@ end 'taskView'
 // found.
 function entryOf(known Known) returns ast.FuncID
 	for k in 0 upto known.count() 'modules'
-		if known[k].entry != ast.noFunc then return known[k].entry
+		if known.get(k).entry != ast.noFunc then return known.get(k).entry
 	end 'modules'
 	return ast.noFunc
 end 'entryOf'
@@ -389,7 +389,7 @@ end 'entryOf'
 function testsOf(known Known) returns ast.FuncIDList
 	var tests = ast.FuncIDList.create(0)
 	for k in 0 upto known.count() 'modules'
-		tests.append(known[k].tests.clone())
+		tests.append(known.get(k).tests.clone())
 	end 'modules'
 	return tests
 end 'testsOf'
@@ -648,7 +648,7 @@ function libraryLaterOf(p ast.Project, first Count) returns Placed
 	var later = Placed.create(0)
 	let ofLibrary = p.modules[ast.modIndex(p.rootModule)].isLibrary
 	for m in first upto p.modules.count() 'modules'
-		later.push(p.modules[m].isLibrary and not ofLibrary)
+		later.push(p.modules.get(m).isLibrary and not ofLibrary)
 	end 'modules'
 	return later
 end 'libraryLaterOf'
@@ -850,8 +850,8 @@ function inlineModule(c Compile, mutates work ModuleWork, p ast.Project, ms ast.
 		reads.push(isReached and c.moduleOf(k as Count) != m)
 	end 'reads'
 	for k in 0 upto known.count() 'modules'
-		lowered.push(share(known[k].code))
-		named.push(share(known[k].leaves))
+		lowered.push(share(known.get(k).code))
+		named.push(share(known.get(k).leaves))
 	end 'modules'
 	let before = optimizer.inliner.sites
 	opt.inlineModule(optimizer, fns: fns, own: leaves, ownPreemptible: ownPreemptible, preemptible: preemptible, lowered: lowered, leaves: named, reads: reads, first: c.first, tt: ms.types, types: p.types, b: p.builtins, ft: ms.funcs, funcReads: p.funcs)
@@ -866,7 +866,7 @@ function preemptibleFunctions(p ast.Project, ms ast.ModuleState, m Count, fns ir
 	var marks as Array with bool
 	marks = Array.create(0)
 	for i in 0 upto fns.count() 'functions'
-		marks.push(ast.preemptibleFunction(p, ms: ms, fid: fns[i].decl))
+		marks.push(ast.preemptibleFunction(p, ms: ms, fid: fns.get(i).decl))
 	end 'functions'
 	return opt.Preemptible.of(marks)
 end 'preemptibleFunctions'
@@ -983,7 +983,7 @@ function reachedModules(c Compile, p ast.Project) returns Placed
 	var reached = Placed.create(0)
 	let ofLibrary = p.modules[ast.modIndex(p.rootModule)].isLibrary
 	for m in 0 upto p.modules.count() 'modules'
-		reached.push((ofLibrary or not p.modules[m].isLibrary) and (not c.options.runsTests or holdsTests(p.modules[m])))
+		reached.push((ofLibrary or not p.modules.get(m).isLibrary) and (not c.options.runsTests or holdsTests(p.modules.get(m))))
 	end 'modules'
 	var pending = TaskIDs.create(0)
 	for m in 0 upto p.modules.count() 'tested'
@@ -1005,7 +1005,7 @@ end 'reachedModules'
 // holdsTests is whether a module has a file of tests among its files, which only a compile of tests reads.
 function holdsTests(m ast.Module) returns bool
 	for i in 0 upto m.filePaths.count() 'files'
-		if project.endsWithMaxtest(m.filePaths[i]) then return true
+		if project.endsWithMaxtest(m.filePaths.get(i)) then return true
 	end 'files'
 	return false
 end 'holdsTests'
@@ -1122,7 +1122,7 @@ end 'namedPlaced'
 function modulesFrom(order check.ModuleOrder, first Count) returns check.ModuleOrder
 	var kept = check.ModuleOrder.create(0)
 	for i in 0 upto order.count() 'each'
-		if ast.modIndex(order[i]) >= first then kept.push(order[i])
+		if ast.modIndex(order.get(i)) >= first then kept.push(order.get(i))
 	end 'each'
 	return kept
 end 'modulesFrom'
@@ -1138,7 +1138,7 @@ function holdProgram(c Compile, p ast.Project, known Known, mutates errs diag.Er
 	var lowered as opt.LoweredLists
 	lowered = Array.create(0)
 	for k in 0 upto known.count() 'modules'
-		lowered.push(share(known[k].code))
+		lowered.push(share(known.get(k).code))
 	end 'modules'
 	var irText = ""
 	if c.goal == Goal.executable and c.options.emitIr then writeIr(p, lowered: lowered, path: "{c.output}{irExtension}")
@@ -1186,8 +1186,8 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 	end 'earlierErrors'
 	var failedPhase = phaseOf(Stage.parse)
 	for t in 0 upto states.count() 'phases'
-		recovered = recovered or states[t] == TaskState.recovered
-		if states[t] == TaskState.failed 'failed'
+		recovered = recovered or states.get(t) == TaskState.recovered
+		if states.get(t) == TaskState.failed 'failed'
 			let phase = phaseOf(graph.tasks[t].stage)
 			if not failed or phase < failedPhase 'earliest'
 				failed = true
@@ -1211,7 +1211,7 @@ function keepEarliestErrors(graph TaskGraph, states TaskStates, errors ErrorList
 		kept.push(errs[i].clone())
 	end 'earlier'
 	for t in 0 upto states.count() 'tasks'
-		if not isReported(graph, states: states, task: t, phase: failedPhase) and states[t] != TaskState.recovered 'other'
+		if not isReported(graph, states: states, task: t, phase: failedPhase) and states.get(t) != TaskState.recovered 'other'
 			continue 'tasks'
 		end 'other'
 		if reportsFirstModule(graph.tasks[t].stage) and t != reported then continue 'tasks'
@@ -1234,7 +1234,7 @@ end 'allRecovered'
 function refusedAlready(kept diag.ErrorList, e diag.CompileError) returns bool
 	if e.code != diag.errRegisterPressure then return false
 	for i in 0 upto kept.count() 'kept'
-		if kept[i].code == e.code and kept[i].site.module == e.site.module and kept[i].site.offset == e.site.offset and kept[i].message == e.message 'same'
+		if kept.get(i).code == e.code and kept.get(i).site.module == e.site.module and kept.get(i).site.offset == e.site.offset and kept.get(i).message == e.message 'same'
 			return true
 		end 'same'
 	end 'kept'

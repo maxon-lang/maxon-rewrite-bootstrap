@@ -414,7 +414,7 @@ type Lexer
 				continue 'lines'
 			end 'comment'
 			for i in 0 upto comments.count() 'aligned'
-				try self.checkCommentIndent(src, lineBegin: comments[i], tabs: tabs)
+				try self.checkCommentIndent(src, lineBegin: comments.get(i), tabs: tabs)
 			end 'aligned'
 			let deeper = try indent + 1 otherwise panic("the indentation overflows")
 			if tabs > deeper 'tooDeep'
@@ -430,7 +430,7 @@ type Lexer
 			return
 		end 'lines'
 		for i in 0 upto comments.count() 'trailing'
-			try self.checkCommentIndent(src, lineBegin: comments[i], tabs: 0 as Count)
+			try self.checkCommentIndent(src, lineBegin: comments.get(i), tabs: 0 as Count)
 		end 'trailing'
 	end 'lineStart'
 
@@ -602,7 +602,7 @@ type Lexer
 
 	// opensDirective is whether the line whose first token is the one at first is a `#if`.
 	function opensDirective(first Count) returns bool
-		return tokens.count() > first and tokens[first].kind == TokenKind.hashIf
+		return tokens.count() > first and tokens.get(first).kind == TokenKind.hashIf
 	end 'opensDirective'
 
 	// isIntegerBeforePoint is whether the DFA, which reads the longest token and never backs off, took a `.` after the
@@ -729,7 +729,7 @@ export function lexSource(src Source, mutates errs diag.ErrorList, lenient bool)
 	var failed = false
 	try 'files'
 		for i in 0 upto src.files.count() 'each'
-			lx.lexFile(src, index: i, from: src.files[i].start as Count, until: src.files[i].endOff as Count)
+			lx.lexFile(src, index: i, from: src.files.get(i).start as Count, until: src.files.get(i).endOff as Count)
 		end 'each'
 		lx.finish(src, at: src.text.byteLength())
 	end 'files' otherwise 'refused'

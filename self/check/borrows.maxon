@@ -31,8 +31,8 @@ export typealias PendingBorrowFreeList = Array with PendingBorrowFree
 export function queueBorrowFree(mutates c Checker, p ast.Project, ms ast.ModuleState, off diag.U32, params ast.TypeIDList, args ast.TypeIDList)
 	for i in 0 upto params.count() 'each'
 		if i >= args.count() then return
-		if not mayStandAt(p, ms: ms, param: params[i], typeBorrows: mayHoldBorrow(p, ms: ms, t: args[i]), valueBorrows: false) 'queue'
-			c.pendingBorrowFree.push(PendingBorrowFree.make(off, param: params[i], arg: args[i]))
+		if not mayStandAt(p, ms: ms, param: params.get(i), typeBorrows: mayHoldBorrow(p, ms: ms, t: args.get(i)), valueBorrows: false) 'queue'
+			c.pendingBorrowFree.push(PendingBorrowFree.make(off, param: params.get(i), arg: args.get(i)))
 		end 'queue'
 	end 'each'
 end 'queueBorrowFree'
@@ -58,10 +58,10 @@ end 'mayHoldBorrow'
 // none: the code over the parameter, checked once, may store, return or box its values.
 export function verifyBorrowFree(c Checker, p ast.Project, mutates ms ast.ModuleState, pending PendingBorrowFreeList, mutates errs diag.ErrorList)
 	for i in 0 upto pending.count() 'each'
-		let holds = holdsBorrow(p, ms: ms, t: pending[i].arg)
-		if mayStandAt(p, ms: ms, param: pending[i].param, typeBorrows: holds, valueBorrows: false) then continue 'each'
-		let argName = nameOfType(p, ms: ms, t: pending[i].arg)
-		let paramName = nameOfType(p, ms: ms, t: pending[i].param)
-		checkFail(c.modID, off: pending[i].off, code: diag.errBorrowEscapes, msg: "'{argName}' holds a borrow, so it cannot stand for the type parameter '{paramName}', whose code may store, return or box its values; keep the value in a local and pass it to the functions that use it, or walk the collection with 'for'", errs: errs)
+		let holds = holdsBorrow(p, ms: ms, t: pending.get(i).arg)
+		if mayStandAt(p, ms: ms, param: pending.get(i).param, typeBorrows: holds, valueBorrows: false) then continue 'each'
+		let argName = nameOfType(p, ms: ms, t: pending.get(i).arg)
+		let paramName = nameOfType(p, ms: ms, t: pending.get(i).param)
+		checkFail(c.modID, off: pending.get(i).off, code: diag.errBorrowEscapes, msg: "'{argName}' holds a borrow, so it cannot stand for the type parameter '{paramName}', whose code may store, return or box its values; keep the value in a local and pass it to the functions that use it, or walk the collection with 'for'", errs: errs)
 	end 'each'
 end 'verifyBorrowFree'

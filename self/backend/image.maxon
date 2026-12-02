@@ -48,7 +48,7 @@ end 'ImageLayout'
 function positionsOf(pointers DataPointerList) returns project.CountList
 	var out = project.CountList.create(0)
 	for i in 0 upto pointers.count() 'pointers'
-		out.push(pointers[i].pos)
+		out.push(pointers.get(i).pos)
 	end 'pointers'
 	return out
 end 'positionsOf'
@@ -128,8 +128,8 @@ end 'writePointers'
 
 function writeAbsolutePointers(image Image, mutates data ByteArray, pointers DataPointerList)
 	for i in 0 upto pointers.count() 'pointers'
-		let address = try image.base + image.dataRva + pointers[i].target otherwise panic("link: an address past the image")
-		patch64(data, at: pointers[i].pos, value: address)
+		let address = try image.base + image.dataRva + pointers.get(i).target otherwise panic("link: an address past the image")
+		patch64(data, at: pointers.get(i).pos, value: address)
 	end 'pointers'
 end 'writeAbsolutePointers'
 

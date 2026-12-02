@@ -162,8 +162,8 @@ end 'bytesOf'
 // accessesElement is whether f has an element access that the split splits.
 function accessesElement(f ir.IrFunction) returns bool
 	for k in 0 upto f.instrs.count() 'instrs'
-		let op = f.instrs[k].op
-		if op == ir.Opcode.opElemLoad or op == ir.Opcode.opElemAddr or op == ir.Opcode.opLoadWord or splitsByte(f.instrs[k]) or splitsStringByte(f.instrs[k]) 'found'
+		let op = f.instrs.get(k).op
+		if op == ir.Opcode.opElemLoad or op == ir.Opcode.opElemAddr or op == ir.Opcode.opLoadWord or splitsByte(f.instrs.get(k)) or splitsStringByte(f.instrs.get(k)) 'found'
 			return true
 		end 'found'
 	end 'instrs'

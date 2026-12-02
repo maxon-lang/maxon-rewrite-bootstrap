@@ -90,7 +90,7 @@ end 'repeatsEarlier'
 function declareBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, constraints ast.ConstraintList, mutates errs diag.ErrorList)
 	let mark = errs.count()
 	for i in 0 upto constraints.count() 'each'
-		let cs = constraints[i].clone()
+		let cs = constraints.get(i).clone()
 		let constrained = boundedParamOf(c, p: p, ms: ms, cs: cs)
 		for bi in 0 upto ms.tree().listLen(cs.bounds) 'bounds'
 			let iface = resolveBoundTypeRef(c, p: p, ms: ms, tr: ms.tree().listAt(cs.bounds, index: bi) as ast.NodeID, isBound: true, selfTy: ast.noType, errs: errs)
@@ -118,13 +118,13 @@ function declareImpliedBounds(p ast.Project, mutates ms ast.ModuleState, owner a
 	let params = requirementParams(p, ms: ms, iface: orig)
 	let args = requirementArgs(p, ms: ms, iface: iface, own: owner)
 	for k in 0 upto associated.count() 'each'
-		let held = bound[k]
+		let held = bound.get(k)
 		if ast.typeKind(ms.types, reads: p.types, t: held) != ast.TypeKind.typeParam or held == owner 'notParam'
 			continue 'each'
 		end 'notParam'
-		let stated = ast.typeEntry(ms.types, reads: p.types, t: associated[k]).bounds.clone()
+		let stated = ast.typeEntry(ms.types, reads: p.types, t: associated.get(k)).bounds.clone()
 		for b in 0 upto stated.count() 'bounds'
-			let implied = ast.substituteType(ms.types, reads: p.types, t: stated[b].ifaceTy, params: params, args: args)
+			let implied = ast.substituteType(ms.types, reads: p.types, t: stated.get(b).ifaceTy, params: params, args: args)
 			ms.types.lists[ast.typeList(ms.types, t: held)][ast.typeIndex(ms.types, t: held)].bounds.push(ast.ParamBound.make(held, ifaceTy: implied))
 		end 'bounds'
 	end 'each'
@@ -143,15 +143,15 @@ end 'declareFunctionTypeParams'
 function allocFunctionTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, params ast.TypeParamList, mutates generics ast.TypeIDList, mutates errs diag.ErrorList) returns bool
 	var names = ast.StringList.create(0)
 	for i in 0 upto params.count() 'names'
-		names.push(params[i].name.clone())
+		names.push(params.get(i).name.clone())
 	end 'names'
 	for i in 0 upto params.count() 'each'
 		if repeatsEarlier(names, index: i) 'dup'
-			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: params[i].id), code: diag.errDuplicateDefinition, msg: "type parameter '{params[i].name}' is declared twice", errs: errs)
+			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: params.get(i).id), code: diag.errDuplicateDefinition, msg: "type parameter '{params.get(i).name}' is declared twice", errs: errs)
 			return false
 		end 'dup'
-		let tid = ast.allocType(ms.types, module: c.modID, e: ast.TypeEntry.make(ast.TypeKind.typeParam, name: params[i].name.clone()))
-		ast.setParamType(ms, module: c.modID, node: params[i].id, t: tid)
+		let tid = ast.allocType(ms.types, module: c.modID, e: ast.TypeEntry.make(ast.TypeKind.typeParam, name: params.get(i).name.clone()))
+		ast.setParamType(ms, module: c.modID, node: params.get(i).id, t: tid)
 		generics.push(tid)
 	end 'each'
 	return true
@@ -166,9 +166,9 @@ end 'declareNominalTypeParams'
 
 function registerNominalTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, owner ast.TypeID, params ast.TypeParamList)
 	for i in 0 upto params.count() 'each'
-		match paramNamed(p, ms: ms, owner: owner, name: params[i].name) 'shell'
-			some(tid) then ast.setParamType(ms, module: c.modID, node: params[i].id, t: tid)
-			none then panic("the shell of '{ast.typeEntry(ms.types, reads: p.types, t: owner).name}' has no type parameter '{params[i].name}'")
+		match paramNamed(p, ms: ms, owner: owner, name: params.get(i).name) 'shell'
+			some(tid) then ast.setParamType(ms, module: c.modID, node: params.get(i).id, t: tid)
+			none then panic("the shell of '{ast.typeEntry(ms.types, reads: p.types, t: owner).name}' has no type parameter '{params.get(i).name}'")
 		end 'shell'
 	end 'each'
 end 'registerNominalTypeParams'
@@ -242,8 +242,8 @@ function declareInterfaceTypeParams(mutates c Checker, p ast.Project, mutates ms
 	declareNominalTypeParams(c, p: p, ms: ms, owner: owner, params: ifd.typeParams, constraints: ifd.whereList, errs: errs)
 	let params = ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: owner).typeParams)
 	for i in 0 upto params.count() 'each'
-		if ast.typeEntry(ms.types, reads: p.types, t: params[i]).bounds.count() > 0 'bounded'
-			(try (try ms.types.lists.get(ast.typeList(ms.types, t: params[i])) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: params[i])) otherwise panic("check: a type is not in its list")).mayBorrow = true
+		if ast.typeEntry(ms.types, reads: p.types, t: params.get(i)).bounds.count() > 0 'bounded'
+			(try (try ms.types.lists.get(ast.typeList(ms.types, t: params.get(i))) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: params.get(i))) otherwise panic("check: a type is not in its list")).mayBorrow = true
 		end 'bounded'
 	end 'each'
 end 'declareInterfaceTypeParams'
@@ -312,14 +312,14 @@ function paramSpecs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	let mark = errs.count()
 	var names = ast.StringList.create(0)
 	for i in 0 upto params.count() 'names'
-		names.push(params[i].name.clone())
+		names.push(params.get(i).name.clone())
 	end 'names'
 	var rest = diag.ErrorList.create(0)
 	for i in 0 upto params.count() 'each'
 		if failedSince(errs, mark: mark) 'after'
-			specs.push(paramSpec(c, p: p, ms: ms, prm: params[i], index: i, names: names, selfTy: selfTy, errs: rest))
+			specs.push(paramSpec(c, p: p, ms: ms, prm: params.get(i), index: i, names: names, selfTy: selfTy, errs: rest))
 		end 'after' else 'first'
-			specs.push(paramSpec(c, p: p, ms: ms, prm: params[i], index: i, names: names, selfTy: selfTy, errs: errs))
+			specs.push(paramSpec(c, p: p, ms: ms, prm: params.get(i), index: i, names: names, selfTy: selfTy, errs: errs))
 		end 'first'
 	end 'each'
 	keepHidden(p, rest: rest, errs: errs)
@@ -424,8 +424,8 @@ function errorOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s
 		return ast.noType
 	end 'notError'
 	for i in 0 upto specs.count() 'each'
-		if specs[i].conv == ast.Convention.convSets 'sets'
-			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: throwsRef), code: diag.errThrows, msg: "a failure would leave the 'sets' parameter '{specs[i].name}' set or not, which its caller cannot tell: return the value instead, or catch the failures in the function", errs: errs)
+		if specs.get(i).conv == ast.Convention.convSets 'sets'
+			checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: throwsRef), code: diag.errThrows, msg: "a failure would leave the 'sets' parameter '{specs.get(i).name}' set or not, which its caller cannot tell: return the value instead, or catch the failures in the function", errs: errs)
 			return ast.noType
 		end 'sets'
 	end 'each'
@@ -463,7 +463,7 @@ function declareSignature(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	if failedSince(errs, mark: mark) then return
 	if refusesLazyRequirement(c, p: p, ms: ms, m: m, specs: fn.params, errs: errs) then return
 	for i in 0 upto fn.params.count() 'types'
-		fn.paramTypes.push(fn.params[i].ty)
+		fn.paramTypes.push(fn.params.get(i).ty)
 	end 'types'
 	fn.retTy = returnOf(c, p: p, ms: ms, returnsRef: m.returnsRef, selfTy: selfTy, errs: errs)
 	fn.retBrand = brandOfTypeRef(p, ms: ms, tr: m.returnsRef, t: fn.retTy)

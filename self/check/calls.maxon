@@ -245,7 +245,7 @@ function callStaticSpelling(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		rest.push(ms.tree().listAt(args, index: i))
 	end 'rest'
 	if rest.count() > 0 and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params.count() > 0 'firstLabel'
-		let first = rest[0] as ast.NodeID
+		let first = rest.get(0) as ast.NodeID
 		if ast.argLabel(ms.tree(), id: first) == ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params[0].name 'ownLabel'
 			let bare = ast.newArg(ms.ownTree, start: ms.tree().startOf(first))
 			ast.setArgValue(ms.ownTree, id: bare, value: ast.argValue(ms.tree(), id: first))
@@ -815,8 +815,8 @@ end 'callOnTypeParam'
 function boundRequirement(p ast.Project, ms ast.ModuleState, boundedFn ast.FuncID, param ast.TypeID, name String) returns ast.Requirement
 	let bounds = boundsOfParam(p, ms: ms, boundedFn: boundedFn, paramTy: param)
 	for i in 0 upto bounds.count() 'each'
-		let named = requirementsNamed(p, ms: ms, iface: bounds[i], name: name)
-		if named.count() > 0 then return named[0].clone()
+		let named = requirementsNamed(p, ms: ms, iface: bounds.get(i), name: name)
+		if named.count() > 0 then return named.get(0).clone()
 	end 'each'
 	return ast.Requirement.make(ast.noType, sig: ast.noFunc, bindings: ast.TypeIDList.create(0))
 end 'boundRequirement'
@@ -1192,7 +1192,7 @@ end 'typeArgumentsOfOtherModule'
 // expectedFor is the type a call verified later expects of the argument for slot: its parameter's, where the call gives no more
 // arguments than the callee has parameters, some of them left to their defaults.
 function expectedFor(specs ast.ParamSpecList, slot Count, given Count) returns ast.TypeID
-	if slot < specs.count() and given <= specs.count() then return specs[slot].ty
+	if slot < specs.count() and given <= specs.count() then return specs.get(slot).ty
 	return ast.noType
 end 'expectedFor'
 
@@ -1229,9 +1229,9 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		open = ast.TypeIDList.create(0)
 		for i in 0 upto generics.count() 'split'
 			if i < given.count() 'given'
-				head.push(generics[i])
+				head.push(generics.get(i))
 			end 'given' else 'open'
-				open.push(generics[i])
+				open.push(generics.get(i))
 			end 'open'
 		end 'split'
 		filled = applySpecs(p, ms: ms, specs: declared, params: head, args: given)
@@ -1258,7 +1258,7 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		if failedSince(errs, mark: mark) then return ast.noType
 		for i in 0 upto specs.count() 'typed'
 			if ordered[i] == 0 then continue 'typed'
-			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: specs[i].ty, errs: errs) == ast.noType 'failed'
+			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: specs.get(i).ty, errs: errs) == ast.noType 'failed'
 				return ast.noType
 			end 'failed'
 		end 'typed'
@@ -1385,7 +1385,7 @@ function refusePayloadNames(mutates c Checker, p ast.Project, ms ast.ModuleState
 		if label != "" 'labelled'
 			slot = specs.count()
 			for j in 0 upto specs.count() 'find'
-				if specs[j].name == label 'hit'
+				if specs.get(j).name == label 'hit'
 					slot = j
 					break 'find'
 				end 'hit'
@@ -1397,14 +1397,14 @@ function refusePayloadNames(mutates c Checker, p ast.Project, ms ast.ModuleState
 		end 'labelled'
 		if slot >= specs.count() then return false
 		if given[slot] != 0 'twice'
-			failAt(c, p: p, ms: ms, node: arg, code: diag.errUnknownField, msg: diag.duplicateFieldInitializer(specs[slot].name.clone(), typeName: unionName.clone()), errs: errs)
+			failAt(c, p: p, ms: ms, node: arg, code: diag.errUnknownField, msg: diag.duplicateFieldInitializer(specs.get(slot).name.clone(), typeName: unionName.clone()), errs: errs)
 			return true
 		end 'twice'
 		try given.set(slot, value: arg) otherwise panic("check: no element {slot} in given")
 	end 'each'
 	for j in 0 upto specs.count() 'missing'
 		if given[j] == 0 'left'
-			failAt(c, p: p, ms: ms, node: call, code: diag.errFieldNotInitialized, msg: diag.payloadNotInitialized(specs[j].name.clone(), typeName: unionName.clone()), errs: errs)
+			failAt(c, p: p, ms: ms, node: call, code: diag.errFieldNotInitialized, msg: diag.payloadNotInitialized(specs.get(j).name.clone(), typeName: unionName.clone()), errs: errs)
 			return true
 		end 'left'
 	end 'missing'
@@ -1512,25 +1512,25 @@ function uniqueBoundRequirement(mutates c Checker, p ast.Project, ms ast.ModuleS
 	var req = ast.Requirement.make(ast.noType, sig: ast.noFunc, bindings: ast.TypeIDList.create(0))
 	var firstStatic = ast.Requirement.make(ast.noType, sig: ast.noFunc, bindings: ast.TypeIDList.create(0))
 	for i in 0 upto bounds.count() 'candidates'
-		let named = requirementsTaking(p, ms: ms, named: instanceRequirementsNamed(p, ms: ms, iface: bounds[i], name: name, firstStatic: firstStatic), node: node)
+		let named = requirementsTaking(p, ms: ms, named: instanceRequirementsNamed(p, ms: ms, iface: bounds.get(i), name: name, firstStatic: firstStatic), node: node)
 		if named.count() > 1 'inheritedTwice'
-			failAt(c, p: p, ms: ms, node: node, code: diag.errAmbiguousBound, msg: "'{name}' taking {ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named[0].sig).params.count()} argument(s) is provided by both {requirementText(p, ms: ms, req: named[0])} and {requirementText(p, ms: ms, req: named[1])} through the constraints on type parameter '{nameOfType(p, ms: ms, t: param)}' — a witness dispatch binds ONE table slot, and these are two, so there is nothing to choose by. Rename one requirement, or drop one of the constraints", errs: errs)
+			failAt(c, p: p, ms: ms, node: node, code: diag.errAmbiguousBound, msg: "'{name}' taking {ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named.get(0).sig).params.count()} argument(s) is provided by both {requirementText(p, ms: ms, req: named.get(0))} and {requirementText(p, ms: ms, req: named.get(1))} through the constraints on type parameter '{nameOfType(p, ms: ms, t: param)}' — a witness dispatch binds ONE table slot, and these are two, so there is nothing to choose by. Rename one requirement, or drop one of the constraints", errs: errs)
 			return req
 		end 'inheritedTwice'
 		if named.count() == 0 then continue 'candidates'
-		if named[0].sig == req.sig 'again'
+		if named.get(0).sig == req.sig 'again'
 			// One requirement through two bounds, one extending the other's interface: the bound that binds the associated
 			// types of the interface that declares it says what they are (`where T implements BiCursor, T implements Cursor
 			// with E`).
-			if req.bindings.count() == 0 then req = named[0].clone()
+			if req.bindings.count() == 0 then req = named.get(0).clone()
 			continue 'candidates'
 		end 'again'
 		if req.sig != ast.noFunc 'ambiguous'
-			failAt(c, p: p, ms: ms, node: node, code: diag.errAmbiguousBound, msg: "the bounds '{nameOfType(p, ms: ms, t: bound)}' and '{nameOfType(p, ms: ms, t: bounds[i])}' of '{nameOfType(p, ms: ms, t: param)}' both declare '{name}'; keep only one bound that declares it", errs: errs)
+			failAt(c, p: p, ms: ms, node: node, code: diag.errAmbiguousBound, msg: "the bounds '{nameOfType(p, ms: ms, t: bound)}' and '{nameOfType(p, ms: ms, t: bounds.get(i))}' of '{nameOfType(p, ms: ms, t: param)}' both declare '{name}'; keep only one bound that declares it", errs: errs)
 			return req
 		end 'ambiguous'
-		bound = bounds[i]
-		req = named[0].clone()
+		bound = bounds.get(i)
+		req = named.get(0).clone()
 	end 'candidates'
 	if req.sig == ast.noFunc then return firstStatic
 	return req
@@ -1542,11 +1542,11 @@ function instanceRequirementsNamed(p ast.Project, ms ast.ModuleState, iface ast.
 	let named = requirementsNamed(p, ms: ms, iface: iface, name: name)
 	var out = ast.RequirementList.create(0)
 	for i in 0 upto named.count() 'each'
-		if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named[i].sig).isStatic 'instance'
-			out.push(named[i].clone())
+		if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: named.get(i).sig).isStatic 'instance'
+			out.push(named.get(i).clone())
 			continue 'each'
 		end 'instance'
-		if firstStatic.sig == ast.noFunc then firstStatic = named[i].clone()
+		if firstStatic.sig == ast.noFunc then firstStatic = named.get(i).clone()
 	end 'each'
 	return out
 end 'instanceRequirementsNamed'

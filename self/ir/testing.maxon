@@ -23,7 +23,7 @@ export function interpFunction(mutates p ast.Project, name String, convs ConvLis
 	p.modules[0].tree = freeze(tree)
 	var entry = ast.FuncEntry.make(name.clone(), visibility: "export", module: 0 as diag.ModuleID, nodeID: node)
 	for i in 0 upto convs.count() 'params'
-		entry.params.push(ast.ParamSpec.make("p{i}", ty: p.builtins.countTy, conv: convs[i]))
+		entry.params.push(ast.ParamSpec.make("p{i}", ty: p.builtins.countTy, conv: convs.get(i)))
 		entry.paramTypes.push(p.builtins.countTy)
 	end 'params'
 	return ast.makeFunc(p, module: 0 as diag.ModuleID, f: entry)
@@ -41,7 +41,7 @@ end 'irProject'
 export function linesText(lines ast.StringList) returns String
 	var b = ByteArray.create(0)
 	for i in 0 upto lines.count() 'each'
-		b.append(lines[i].toByteArray())
+		b.append(lines.get(i).toByteArray())
 		b.push(10 as Byte)
 	end 'each'
 	return String.from(b)

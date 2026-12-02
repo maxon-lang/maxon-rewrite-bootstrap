@@ -64,14 +64,14 @@ end 'textOf'
 // joinParts is a new String of the texts of the parts in order. A lone String part that is no borrow is the String itself,
 // a lone integer is its digits, and two Strings are joined by the one entry that measures, allocates and copies both.
 function joinParts(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, parts TextParts) returns Reg
-	if parts.count() == 1 and parts[0].isText() then return parts[0].value
+	if parts.count() == 1 and parts.get(0).isText() then return parts.get(0).value
 	var joined = noReg
 	if parts.count() == 1 'digits'
-		let unsigned = flag(l, on: parts[0].unsigned)
-		joined = runtime(l, symbol: Rt.rtItoa, kind: IrKind.kindManaged, args: argsOf2(parts[0].value, b: unsigned))
-	end 'digits' else if parts.count() == 2 and parts[0].isText() and parts[1].isText() 'pair'
-		let left = textOf(l, p: p, part: parts[0])
-		let right = textOf(l, p: p, part: parts[1])
+		let unsigned = flag(l, on: parts.get(0).unsigned)
+		joined = runtime(l, symbol: Rt.rtItoa, kind: IrKind.kindManaged, args: argsOf2(parts.get(0).value, b: unsigned))
+	end 'digits' else if parts.count() == 2 and parts.get(0).isText() and parts.get(1).isText() 'pair'
+		let left = textOf(l, p: p, part: parts.get(0))
+		let right = textOf(l, p: p, part: parts.get(1))
 		joined = runtime(l, symbol: Rt.rtConcat, kind: IrKind.kindManaged, args: argsOf2(left, b: right))
 	end 'pair' else 'measured'
 		let lengths = measure(l, parts: parts)
@@ -87,13 +87,13 @@ end 'joinParts'
 function measure(mutates l Lowerer, parts TextParts) returns RegList
 	var lengths = RegList.create(0)
 	for i in 0 upto parts.count() 'parts'
-		if parts[i].known 'known'
+		if parts.get(i).known 'known'
 			lengths.push(noReg)
-		end 'known' else if parts[i].isText() 'text'
-			lengths.push(runtime(l, symbol: Rt.rtStrLen, kind: IrKind.kindScalar, args: argsOf1(parts[i].value)))
+		end 'known' else if parts.get(i).isText() 'text'
+			lengths.push(runtime(l, symbol: Rt.rtStrLen, kind: IrKind.kindScalar, args: argsOf1(parts.get(i).value)))
 		end 'text' else 'digits'
-			let unsigned = flag(l, on: parts[i].unsigned)
-			lengths.push(runtime(l, symbol: Rt.rtDecimalLength, kind: IrKind.kindScalar, args: argsOf2(parts[i].value, b: unsigned)))
+			let unsigned = flag(l, on: parts.get(i).unsigned)
+			lengths.push(runtime(l, symbol: Rt.rtDecimalLength, kind: IrKind.kindScalar, args: argsOf2(parts.get(i).value, b: unsigned)))
 		end 'digits'
 	end 'parts'
 	return lengths
@@ -103,13 +103,13 @@ end 'measure'
 function total(mutates l Lowerer, parts TextParts, lengths RegList) returns Reg
 	var known = 0 as Count
 	for i in 0 upto parts.count() 'known'
-		if parts[i].known 'literal'
-			known = try known + parts[i].length otherwise panic("lower: an interpolated literal past memory")
+		if parts.get(i).known 'literal'
+			known = try known + parts.get(i).length otherwise panic("lower: an interpolated literal past memory")
 		end 'literal'
 	end 'known'
 	var sum = konst(l, value: countWord(known))
 	for i in 0 upto parts.count() 'measured'
-		if not parts[i].known 'unknown'
+		if not parts.get(i).known 'unknown'
 			let next = newReg(l, kind: IrKind.kindScalar)
 			emit(l, i: newBin(next, op: BinOp.binAdd, left: sum, right: lengths[i], unsigned: true, fail: noBlock))
 			sum = next
@@ -122,12 +122,12 @@ end 'total'
 function putParts(mutates l Lowerer, p ast.Project, text Reg, parts TextParts, lengths RegList) returns Reg
 	var joined = text
 	for i in 0 upto parts.count() 'parts'
-		if parts[i].known and parts[i].length == 0 then continue 'parts'
-		if parts[i].isText() 'text'
-			let part = textOf(l, p: p, part: parts[i])
+		if parts.get(i).known and parts.get(i).length == 0 then continue 'parts'
+		if parts.get(i).isText() 'text'
+			let part = textOf(l, p: p, part: parts.get(i))
 			joined = runtime(l, symbol: Rt.rtStrJoinPut, kind: IrKind.kindManaged, args: argsOf2(joined, b: part))
 		end 'text' else 'digits'
-			var args = argsOf3(joined, b: parts[i].value, c: flag(l, on: parts[i].unsigned))
+			var args = argsOf3(joined, b: parts.get(i).value, c: flag(l, on: parts.get(i).unsigned))
 			args.push(lengths[i])
 			joined = runtime(l, symbol: Rt.rtStrJoinDigits, kind: IrKind.kindManaged, args: args)
 		end 'digits'
@@ -138,9 +138,9 @@ end 'putParts'
 // dropFresh drops the Strings the parts made, once the join has copied them.
 function dropFresh(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, parts TextParts)
 	for i in 0 upto parts.count() 'parts'
-		if parts[i].owner == TextOwner.textFresh 'fresh'
+		if parts.get(i).owner == TextOwner.textFresh 'fresh'
 			let string = p.builtins.stringTy
-			dropValue(l, p: p, ms: ms, v: parts[i].value, t: string)
+			dropValue(l, p: p, ms: ms, v: parts.get(i).value, t: string)
 		end 'fresh'
 	end 'parts'
 end 'dropFresh'
@@ -260,8 +260,8 @@ end 'localSlot'
 // releases, and any other parts measured, put into the room the extension made, and the old buffer released after the last.
 function appendParts(mutates l Lowerer, p ast.Project, old Reg, parts TextParts) returns Reg
 	let owned = runtime(l, symbol: Rt.rtStrOwned, kind: IrKind.kindScalar, args: argsOf1(old))
-	if parts.count() == 1 and parts[0].isText() 'one'
-		let part = textOf(l, p: p, part: parts[0])
+	if parts.count() == 1 and parts.get(0).isText() 'one'
+		let part = textOf(l, p: p, part: parts.get(0))
 		return runtime(l, symbol: Rt.rtStrAppend, kind: IrKind.kindManaged, args: argsOf3(old, b: owned, c: part))
 	end 'one'
 	let lengths = measure(l, parts: parts)

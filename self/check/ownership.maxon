@@ -134,7 +134,7 @@ export type OwnState
 	// isEmptied is whether the place is an array that a drain left empty.
 	export function isEmptied(path AccessPath) returns bool
 		for i in 0 upto emptied.count() 'each'
-			if samePath(emptied[i], b: path) then return true
+			if samePath(emptied.get(i), b: path) then return true
 		end 'each'
 		return false
 	end 'isEmptied'
@@ -142,7 +142,7 @@ export type OwnState
 	// find is the index of the fact of a local, or the count of facts when it has none.
 	export function find(l ast.LocalID) returns Option with Count
 		for i in 0 upto facts.count() 'each'
-			if facts[i].local == l then return Option.some(i)
+			if facts.get(i).local == l then return Option.some(i)
 		end 'each'
 		return Option.none
 	end 'find'
@@ -173,11 +173,11 @@ function withFact(consumes s OwnState, consumes fact OwnFact) returns OwnState
 	var out = s
 	if out.dead then return out
 	for i in 0 upto out.facts.count() 'each'
-		if out.facts[i].local == fact.local 'same'
+		if out.facts.get(i).local == fact.local 'same'
 			out.facts.set(i, value: fact)
 			return out
 		end 'same'
-		if out.facts[i].local > fact.local 'after'
+		if out.facts.get(i).local > fact.local 'after'
 			out.facts.insert(i, value: fact)
 			return out
 		end 'after'
@@ -210,7 +210,7 @@ function unemptied(consumes s OwnState, path AccessPath) returns OwnState
 	var out = s
 	var i = 0 as Count
 	while i < out.emptied.count() 'each'
-		if out.emptied[i].overlaps(path) 'used'
+		if out.emptied.get(i).overlaps(path) 'used'
 			_ = out.emptied.remove(i)
 			continue 'each'
 		end 'used'
@@ -222,7 +222,7 @@ end 'unemptied'
 // onlyFields is whether a place is a local or fields of one, which a state can say is emptied.
 function onlyFields(path AccessPath) returns bool
 	for i in 0 upto path.steps.count() 'each'
-		if path.steps[i].kind != StepKind.stepField then return false
+		if path.steps.get(i).kind != StepKind.stepField then return false
 	end 'each'
 	return true
 end 'onlyFields'
@@ -230,7 +230,7 @@ end 'onlyFields'
 function samePath(a AccessPath, b AccessPath) returns bool
 	if a.root != b.root or a.steps.count() != b.steps.count() then return false
 	for i in 0 upto a.steps.count() 'each'
-		if not a.steps[i].sameField(b.steps[i]) then return false
+		if not a.steps.get(i).sameField(b.steps.get(i)) then return false
 	end 'each'
 	return true
 end 'samePath'
@@ -239,8 +239,8 @@ end 'samePath'
 function emptiedMoves(s OwnState, l ast.LocalID) returns OwnMoves
 	var out = OwnMoves.create(0)
 	for i in 0 upto s.emptied.count() 'each'
-		if s.emptied[i].root == l and s.emptied[i].steps.count() > 0 'field'
-			out.push(OwnMove.make(s.emptied[i].steps.clone(), ty: ast.noType, site: 0 as diag.U32, dest: OwnDest.of(OwnDestKind.destVariable)))
+		if s.emptied.get(i).root == l and s.emptied.get(i).steps.count() > 0 'field'
+			out.push(OwnMove.make(s.emptied.get(i).steps.clone(), ty: ast.noType, site: 0 as diag.U32, dest: OwnDest.of(OwnDestKind.destVariable)))
 		end 'field'
 	end 'each'
 	return out
@@ -253,7 +253,7 @@ function mergeOwn(consumes a OwnState, consumes b OwnState) returns OwnState
 	if a.dead then return b
 	var common = AccessPaths.create(0)
 	for i in 0 upto a.emptied.count() 'each'
-		if b.isEmptied(a.emptied[i]) then common.push(a.emptied[i].clone())
+		if b.isEmptied(a.emptied.get(i)) then common.push(a.emptied.get(i).clone())
 	end 'each'
 	var out = mergeHeld(a, b: b)
 	out.emptied = common
@@ -271,9 +271,9 @@ function mergeHeld(consumes a OwnState, consumes b OwnState) returns OwnState
 		return other
 	end 'aClean'
 	for i in 0 upto b.facts.count() 'each'
-		match out.find(b.facts[i].local) 'hit'
-			some(j) then out.facts[j] = mergeFacts(out.facts[j], b: b.facts[i])
-			none then out = withFact(out, fact: b.facts[i].clone())
+		match out.find(b.facts.get(i).local) 'hit'
+			some(j) then out.facts[j] = mergeFacts(out.facts[j], b: b.facts.get(i))
+			none then out = withFact(out, fact: b.facts.get(i).clone())
 		end 'hit'
 	end 'each'
 	return out
@@ -285,10 +285,10 @@ function sameState(a OwnState, b OwnState) returns bool
 		return false
 	end 'differ'
 	for i in 0 upto a.emptied.count() 'emptied'
-		if not b.isEmptied(a.emptied[i]) then return false
+		if not b.isEmptied(a.emptied.get(i)) then return false
 	end 'emptied'
 	for i in 0 upto a.facts.count() 'each'
-		if not sameFact(a.facts[i], b: b.facts[i]) then return false
+		if not sameFact(a.facts.get(i), b: b.facts.get(i)) then return false
 	end 'each'
 	return true
 end 'sameState'
@@ -298,7 +298,7 @@ function sameFact(a OwnFact, b OwnFact) returns bool
 		return false
 	end 'differ'
 	for i in 0 upto a.moves.count() 'each'
-		if a.moves[i].site != b.moves[i].site or not a.moves[i].covers(b.moves[i].fields) or not b.moves[i].covers(a.moves[i].fields) 'move'
+		if a.moves.get(i).site != b.moves.get(i).site or not a.moves.get(i).covers(b.moves.get(i).fields) or not b.moves.get(i).covers(a.moves.get(i).fields) 'move'
 			return false
 		end 'move'
 	end 'each'
@@ -519,7 +519,7 @@ export type OwnBorrows
 		end 'first'
 		if self.mutableName == "" then self.mutableName = other.mutableName.clone()
 		for i in 0 upto other.roots.count() 'each'
-			roots.push(other.roots[i])
+			roots.push(other.roots.get(i))
 			mutable.push(other.mutable[i])
 		end 'each'
 		inherits.append(other.inherits.clone())
@@ -750,9 +750,9 @@ end 'checkIfListed'
 // drop.
 function checkParamValues(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, f ast.FuncDecl)
 	for i in 0 upto f.params.count() 'each'
-		if f.params[i].defaultRef != 0 and ast.callerLocationOfDefault(ms.tree(), e: f.params[i].defaultRef) == ast.CallerLocation.none 'default'
+		if f.params.get(i).defaultRef != 0 and ast.callerLocationOfDefault(ms.tree(), e: f.params.get(i).defaultRef) == ast.CallerLocation.none 'default'
 			resetOwn(o, fid: ast.noFunc)
-			_ = argument(o, p: p, ms: ms, e: f.params[i].defaultRef, conv: ast.parseConvention(f.params[i].convention), dest: OwnDest.make(OwnDestKind.destParameter, name: f.params[i].name.clone()), s: OwnState.clean())
+			_ = argument(o, p: p, ms: ms, e: f.params.get(i).defaultRef, conv: ast.parseConvention(f.params.get(i).convention), dest: OwnDest.make(OwnDestKind.destParameter, name: f.params.get(i).name.clone()), s: OwnState.clean())
 		end 'default'
 	end 'each'
 end 'checkParamValues'
@@ -1056,8 +1056,8 @@ end 'requireEnded'
 function strip(o Ownership, from Count, consumes s OwnState) returns OwnState
 	var out = s
 	for i in from upto o.obliged.count() 'each'
-		out = without(out, l: o.obliged[i].local)
-		out = withoutLends(out, holder: o.obliged[i].local)
+		out = without(out, l: o.obliged.get(i).local)
+		out = withoutLends(out, holder: o.obliged.get(i).local)
 	end 'each'
 	return out
 end 'strip'
@@ -1181,8 +1181,8 @@ end 'disagreeWhole'
 function report(mutates o Ownership, consumes err diag.CompileError)
 	if not o.c.reportsAll and diag.haltsSince(o.errs, mark: o.errsMark) then return
 	for i in 0 upto o.errs.count() 'each'
-		let sameSite = o.errs[i].site.module == err.site.module and o.errs[i].site.offset == err.site.offset
-		if sameSite and (o.errs[i].code == err.code or (not o.c.reportsAll and o.errs[i].code == diag.errUseAfterMove)) 'seen'
+		let sameSite = o.errs.get(i).site.module == err.site.module and o.errs.get(i).site.offset == err.site.offset
+		if sameSite and (o.errs.get(i).code == err.code or (not o.c.reportsAll and o.errs.get(i).code == diag.errUseAfterMove)) 'seen'
 			return
 		end 'seen'
 	end 'each'
@@ -1202,11 +1202,11 @@ function dropSaidOfSite(mutates o Ownership, site diag.Site)
 	var kept = diag.ErrorList.create(0)
 	var dropped = false
 	for i in 0 upto o.errs.count() 'each'
-		if i >= o.errsMark and o.errs[i].site.module == site.module and o.errs[i].site.offset == site.offset 'said'
+		if i >= o.errsMark and o.errs.get(i).site.module == site.module and o.errs.get(i).site.offset == site.offset 'said'
 			dropped = true
 			continue 'each'
 		end 'said'
-		kept.push(o.errs[i].clone())
+		kept.push(o.errs.get(i).clone())
 	end 'each'
 	if dropped then o.errs = kept
 end 'dropSaidOfSite'

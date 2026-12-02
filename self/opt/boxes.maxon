@@ -62,7 +62,7 @@ export type BoxSlots
 		end 'boxes'
 		if not any then return false
 		for i in 0 upto partBox.count() 'slots'
-			if not kept[partBox[i]] then partSlot[i] = f.newSlot(partKind[i])
+			if not kept[partBox.get(i)] then partSlot[i] = f.newSlot(partKind[i])
 		end 'slots'
 		editor.begin(f)
 		for k in 0 upto f.instrs.count() 'rewrite'
@@ -107,7 +107,7 @@ export type BoxSlots
 		partKind.clear()
 		partSlot.clear()
 		for k in 0 upto f.instrs.count() 'scan'
-			if f.instrs[k].op == ir.Opcode.opAlloc 'alloc'
+			if f.instrs.get(k).op == ir.Opcode.opAlloc 'alloc'
 				boxAlloc.push(k)
 				kept.push(false)
 			end 'alloc'
@@ -121,7 +121,7 @@ export type BoxSlots
 			addrOffset.push(0)
 		end 'regs'
 		for x in 0 upto boxAlloc.count() 'boxes'
-			boxOfReg[regIndex(f.instrs[boxAlloc[x]].dst)] = plusOne(x)
+			boxOfReg[regIndex(f.instrs[boxAlloc.get(x)].dst)] = plusOne(x)
 		end 'boxes'
 		return true
 	end 'findBoxes'
@@ -129,10 +129,10 @@ export type BoxSlots
 	// findAddresses records each fieldaddr of a field of a box, once the boxes and the parameters that are boxes are known.
 	function findAddresses(mutates self, f ir.IrFunction)
 		for k in 0 upto f.instrs.count() 'scan'
-			if f.instrs[k].op == ir.Opcode.opFieldAddr 'field'
-				let dst = regIndex(f.instrs[k].dst)
-				addrBox[dst] = boxOfReg[regIndex(ir.fieldAddrObj(f.instrs[k]))]
-				addrOffset[dst] = ir.fieldAddrOffset(f.instrs[k])
+			if f.instrs.get(k).op == ir.Opcode.opFieldAddr 'field'
+				let dst = regIndex(f.instrs.get(k).dst)
+				addrBox[dst] = boxOfReg[regIndex(ir.fieldAddrObj(f.instrs.get(k)))]
+				addrOffset[dst] = ir.fieldAddrOffset(f.instrs.get(k))
 			end 'field'
 		end 'scan'
 	end 'findAddresses'
@@ -141,7 +141,7 @@ export type BoxSlots
 	// reads, writes or drops, and records the fields of the others.
 	function findUses(mutates self, f ir.IrFunction, tt ast.TypeSlot, reads ast.TypeTable, b ast.Builtins)
 		for k in 0 upto f.instrs.count() 'instrs'
-			let x = f.instrs[k].clone()
+			let x = f.instrs.get(k).clone()
 			if x.op == ir.Opcode.opLoadField 'load'
 				self.usePart(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x), kind: f.regs[regIndex(x.dst)])
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
@@ -167,14 +167,14 @@ export type BoxSlots
 			end 'other'
 		end 'instrs'
 		for bl in 0 upto f.blocks.count() 'terms'
-			let kind = f.blocks[bl].term.kind
+			let kind = f.blocks.get(bl).term.kind
 			if kind == ir.TermKind.termBranch 'branch'
-				self.keepRead(ir.branchCond(f.blocks[bl].term))
+				self.keepRead(ir.branchCond(f.blocks.get(bl).term))
 			end 'branch' else if kind == ir.TermKind.termSwitch 'switch'
-				self.keepRead(ir.switchValue(f.blocks[bl].term))
+				self.keepRead(ir.switchValue(f.blocks.get(bl).term))
 			end 'switch' else if kind != ir.TermKind.termJump 'leaves'
 				self.scratch.clear()
-				ir.termReads(f, t: f.blocks[bl].term, out: self.scratch)
+				ir.termReads(f, t: f.blocks.get(bl).term, out: self.scratch)
 				for i in 0 upto self.scratch.count() 'reads'
 					let r = self.scratch[i]
 					self.keepRead(r)
@@ -182,9 +182,9 @@ export type BoxSlots
 				continue 'terms'
 			end 'leaves'
 			edges.clear()
-			ir.visitTerm(edges, f: f, t: f.blocks[bl].term)
+			ir.visitTerm(edges, f: f, t: f.blocks.get(bl).term)
 			for e in 0 upto edges.out.count() 'edges'
-				let target = ir.blockIndex(edges.out[e])
+				let target = ir.blockIndex(edges.out.get(e))
 				for j in 0 upto edges.argsCount[e] 'args'
 					let arg = f.args[try edges.argsStart[e] + j otherwise panic("opt: an argument past memory")]
 					let param = f.blockParams[try f.blocks[target].params + j otherwise panic("opt: a parameter past memory")]
@@ -207,8 +207,8 @@ export type BoxSlots
 			mixed.push(false)
 		end 'regs'
 		for k in 0 upto f.instrs.count() 'zeros'
-			if f.instrs[k].op == ir.Opcode.opConst and ir.constValue(f.instrs[k]) == 0 'zero'
-				isZero[regIndex(f.instrs[k].dst)] = true
+			if f.instrs.get(k).op == ir.Opcode.opConst and ir.constValue(f.instrs.get(k)) == 0 'zero'
+				isZero[regIndex(f.instrs.get(k).dst)] = true
 			end 'zero'
 		end 'zeros'
 		var changed = true
@@ -216,9 +216,9 @@ export type BoxSlots
 			changed = false
 			for bl in 0 upto f.blocks.count() 'blocks'
 				edges.clear()
-				ir.visitTerm(edges, f: f, t: f.blocks[bl].term)
+				ir.visitTerm(edges, f: f, t: f.blocks.get(bl).term)
 				for e in 0 upto edges.out.count() 'edges'
-					let target = ir.blockIndex(edges.out[e])
+					let target = ir.blockIndex(edges.out.get(e))
 					for j in 0 upto edges.argsCount[e] 'args'
 						let arg = regIndex(f.args[try edges.argsStart[e] + j otherwise panic("opt: an argument past memory")])
 						let param = regIndex(f.blockParams[try f.blocks[target].params + j otherwise panic("opt: a parameter past memory")])
@@ -272,7 +272,7 @@ export type BoxSlots
 			return
 		end 'odd'
 		for i in 0 upto partBox.count() 'known'
-			if partBox[i] == x and partOffset[i] == offset 'same'
+			if partBox.get(i) == x and partOffset[i] == offset 'same'
 				if partKind[i] != kind then kept[x] = true
 				return
 			end 'same'
@@ -289,7 +289,7 @@ export type BoxSlots
 			if partKind[i] == ir.IrKind.kindString 'wide'
 				let next = try partOffset[i] + ir.wordBytes otherwise panic("opt: a field past memory")
 				for j in 0 upto partBox.count() 'others'
-					if partBox[j] == partBox[i] and partOffset[j] == next then kept[partBox[i]] = true
+					if partBox.get(j) == partBox.get(i) and partOffset[j] == next then kept[partBox.get(i)] = true
 				end 'others'
 			end 'wide'
 		end 'parts'
@@ -331,7 +331,7 @@ export type BoxSlots
 	// partOf is the field of the box x at offset bytes into it.
 	function partOf(x Count, offset Count) returns Count
 		for i in 0 upto partBox.count() 'parts'
-			if partBox[i] == x and partOffset[i] == offset then return i
+			if partBox.get(i) == x and partOffset[i] == offset then return i
 		end 'parts'
 		panic("opt: a field of a box that was not recorded")
 	end 'partOf'
@@ -348,7 +348,7 @@ export type BoxSlots
 		for i in 0 upto dropOffsets.count() 'fields'
 			let n = f.types.count()
 			f.types.push(dropTypes[i])
-			editor.replace(k, x: ir.newDropSlot(partSlot[self.partAt(box, offset: dropOffsets[i])], ty: ir.indexOf(n)))
+			editor.replace(k, x: ir.newDropSlot(partSlot[self.partAt(box, offset: dropOffsets.get(i))], ty: ir.indexOf(n)))
 		end 'fields'
 	end 'dropFields'
 end 'BoxSlots'

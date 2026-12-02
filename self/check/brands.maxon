@@ -719,7 +719,7 @@ end 'unbrandedVar'
 // findLink is whether the var target has a link in brandLinks, and sets slot to its index where it has.
 function findLink(c Checker, target ast.LocalID, sets slot Count) returns bool
 	for i in 0 upto c.brandLinks.count() 'links'
-		if c.brandLinks[i].target == target 'hit'
+		if c.brandLinks.get(i).target == target 'hit'
 			slot = i
 			return true
 		end 'hit'

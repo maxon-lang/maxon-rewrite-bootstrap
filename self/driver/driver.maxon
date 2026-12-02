@@ -404,7 +404,7 @@ end 'executeProgram'
 function wordsFrom(rest StringArray, first Count) returns StringArray
 	var words = StringArray.create(0)
 	for i in first upto rest.count() 'words'
-		words.push(rest[i].clone())
+		words.push(rest.get(i).clone())
 	end 'words'
 	return words
 end 'wordsFrom'
@@ -428,7 +428,7 @@ end 'checkPath'
 function report(mutates errs diag.ErrorList) returns ExitCode
 	diag.sortErrors(errs)
 	for i in 0 upto errs.count() 'each'
-		printError("{errs[i].format()}\n")
+		printError("{errs.get(i).format()}\n")
 	end 'each'
 	if errs.count() == 0 then return 0
 	return diagnosticsExitCode

@@ -368,8 +368,8 @@ end 'kindOf'
 export function emit(mutates l Lowerer, consumes i Instr)
 	if i.op == Opcode.opStoreSlot and not storeSlotBorrow(i) 'store'
 		let slot = storeSlotSlot(i)
-		if slot < l.slotWords.count() and l.slotWords[slot] > 0 'inPlace'
-			let words = l.slotWords[slot]
+		if slot < l.slotWords.count() and l.slotWords.get(slot) > 0 'inPlace'
+			let words = l.slotWords.get(slot)
 			storeLocal(l, slot: slot, words: words, v: storeSlotSrc(i))
 			return
 		end 'inPlace'

@@ -147,10 +147,10 @@ function readFuzzOptions(args StringArray) returns Option with FuzzOptions
 	var counted = false
 	var scheduled = false
 	for i in 1 upto args.count() 'args'
-		let seed = fuzzFlagValue(args[i], prefix: commandline.fuzzSeedFlag)
-		let count = fuzzFlagValue(args[i], prefix: commandline.fuzzCountFlag)
-		let schedules = fuzzFlagValue(args[i], prefix: commandline.fuzzSchedulesFlag)
-		let keep = fuzzFlagValue(args[i], prefix: commandline.fuzzKeepFlag)
+		let seed = fuzzFlagValue(args.get(i), prefix: commandline.fuzzSeedFlag)
+		let count = fuzzFlagValue(args.get(i), prefix: commandline.fuzzCountFlag)
+		let schedules = fuzzFlagValue(args.get(i), prefix: commandline.fuzzSchedulesFlag)
+		let keep = fuzzFlagValue(args.get(i), prefix: commandline.fuzzKeepFlag)
 		if seed.isSome() 'seed'
 			let number = fuzzNumber(seed.unwrap(), flag: "--seed")
 			if not number.isSome() then return Option.none
@@ -167,20 +167,20 @@ function readFuzzOptions(args StringArray) returns Option with FuzzOptions
 			scheduled = true
 		end 'schedules' else if keep.isSome() 'keep'
 			options.keep = keep.unwrap()
-		end 'keep' else if args[i] == commandline.fuzzDumpFlag 'dump'
+		end 'keep' else if args.get(i) == commandline.fuzzDumpFlag 'dump'
 			options.dump = true
-		end 'dump' else if args[i] == commandline.fuzzNativeFlag 'native'
+		end 'dump' else if args.get(i) == commandline.fuzzNativeFlag 'native'
 			options.native = true
-		end 'native' else if args[i] == commandline.fuzzProofsFlag 'proofs'
+		end 'native' else if args.get(i) == commandline.fuzzProofsFlag 'proofs'
 			options.proofs = true
-		end 'proofs' else if args[i] == commandline.fuzzWorkerFlag 'worker'
+		end 'proofs' else if args.get(i) == commandline.fuzzWorkerFlag 'worker'
 			options.worker = true
-		end 'worker' else if args[i] == commandline.fuzzServicesFlag 'services'
+		end 'worker' else if args.get(i) == commandline.fuzzServicesFlag 'services'
 			options.services = true
-		end 'services' else if args[i] == commandline.fuzzConcurrentFlag 'concurrent'
+		end 'services' else if args.get(i) == commandline.fuzzConcurrentFlag 'concurrent'
 			options.concurrent = true
 		end 'concurrent' else 'unknown'
-			printError("fuzz: unknown argument {args[i]}\n")
+			printError("fuzz: unknown argument {args.get(i)}\n")
 			return Option.none
 		end 'unknown'
 	end 'args'
@@ -275,7 +275,7 @@ function runLoaded(mutates p ast.Project, schedules Count, mutates outcome Gener
 		outcome.rejectedCode = errs[0].code.clone()
 		outcome.rejectedText = joinErrors(errs)
 		for i in 0 upto errs.count() 'each'
-			if isSyntaxCode(errs[i].code) then outcome.syntaxFail = true
+			if isSyntaxCode(errs.get(i).code) then outcome.syntaxFail = true
 		end 'each'
 		return
 	end 'rejected'
@@ -441,8 +441,8 @@ type FuzzTally
 	function line() returns String
 		var text = "{workerTally}{accepted} {trapped} {timedOut} {failures} {compared} {comparedConcurrent} {concurrent} {behaviours} {accesses} {proven} {planted}"
 		for i in 0 upto rejectedCodes.count() 'codes'
-			let count = (try rejectedCounts.get(rejectedCodes[i]) otherwise panic("table: no value was recorded for the key"))
-			text = "{text} {rejectedCodes[i]}:{count}"
+			let count = (try rejectedCounts.get(rejectedCodes.get(i)) otherwise panic("table: no value was recorded for the key"))
+			text = "{text} {rejectedCodes.get(i)}:{count}"
 		end 'codes'
 		return text
 	end 'line'
@@ -450,10 +450,10 @@ type FuzzTally
 	// add takes in the counts of a worker's line, which says whether it was one.
 	function add(mutates self, tallyLine String) returns bool
 		let words = splitWords(tallyLine)
-		if words.count() < tallyWords or words[0] != "tally" then return false
+		if words.count() < tallyWords or words.get(0) != "tally" then return false
 		var numbers = project.CountList.create(0)
 		for i in 1 upto tallyWords 'numbers'
-			let n = parseSeed(words[i])
+			let n = parseSeed(words.get(i))
 			if not n.isSome() then return false
 			numbers.push(n.unwrap())
 		end 'numbers'
@@ -471,11 +471,11 @@ type FuzzTally
 		accesses = try accesses + numbers[8] otherwise panic("fuzz: more accesses than memory")
 		proven = try proven + numbers[9] otherwise panic("fuzz: more accesses than memory")
 		for i in tallyWords upto words.count() 'codes'
-			let split = findText(words[i], needle: ":")
+			let split = findText(words.get(i), needle: ":")
 			if split.isSome() 'pair'
 				let at = split.unwrap()
-				let code = words[i].sliceBytes(0, endPos: at)
-				let count = parseSeed(words[i].sliceBytes(try at + 1 otherwise panic("fuzz: a colon past memory"), endPos: words[i].byteLength()))
+				let code = words.get(i).sliceBytes(0, endPos: at)
+				let count = parseSeed(words.get(i).sliceBytes(try at + 1 otherwise panic("fuzz: a colon past memory"), endPos: words.get(i).byteLength()))
 				if count.isSome() then self.reject(code, programs: count.unwrap())
 			end 'pair'
 		end 'codes'
@@ -598,7 +598,7 @@ function fuzzWorker(options FuzzOptions, library String) returns ExitCode
 		end 'rejected' else if outcome.violations.count() > 0 'violated'
 			var report = ""
 			for i in 0 upto outcome.violations.count() 'each'
-				report = "{report}{outcome.violations[i]}\n"
+				report = "{report}{outcome.violations.get(i)}\n"
 			end 'each'
 			fail(tally, options: options, seed: seed, source: source, message: "a program the checker accepted breaks the memory model (schedule of seed {outcome.scheduleSeed}):\n{report}")
 		end 'violated' else if outcome.scheduleMismatch != "" 'mismatch'
@@ -726,9 +726,9 @@ function fuzzSummary(mutates tally FuzzTally, options FuzzOptions) returns ExitC
 	var total = 0 as Count
 	var parts = ast.StringList.create(0)
 	for i in 0 upto tally.rejectedCodes.count() 'codes'
-		let count = (try tally.rejectedCounts.get(tally.rejectedCodes[i]) otherwise panic("table: no value was recorded for the key"))
+		let count = (try tally.rejectedCounts.get(tally.rejectedCodes.get(i)) otherwise panic("table: no value was recorded for the key"))
 		total = try total + count otherwise panic("fuzz: more programs than memory")
-		parts.push("{tally.rejectedCodes[i]}:{count}")
+		parts.push("{tally.rejectedCodes.get(i)}:{count}")
 	end 'codes'
 	if tally.compared > 0 'compared'
 		print("{tally.compared} accepted programs also ran as executables with the same output and exit code, {tally.comparedConcurrent} of them scheduling behaviours, each run {nativeBehaviourRuns} times with {workerCountText()}\n")

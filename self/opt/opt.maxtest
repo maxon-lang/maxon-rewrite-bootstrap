@@ -69,7 +69,7 @@ test 'rewrite'
 	expectKept(f, defs: flow.defs, at: negNegX, label: "a checked -(-x) of an unchecked -x")
 	let regs = f.regs.count()
 	let shift = expectRewrittenToInstr(f, defs: flow.defs, at: mulEight, label: "8 * x")
-	if shift.pre.count() != 1 or ir.constValue(shift.pre[0]) != 3 or shift.pre[0].dst != ir.regOf(regs) 'pre'
+	if shift.pre.count() != 1 or ir.constValue(shift.pre.get(0)) != 3 or shift.pre.get(0).dst != ir.regOf(regs) 'pre'
 		panic("8 * x: the shift count is not a new const 3")
 	end 'pre'
 	if shift.instr.op != ir.Opcode.opBin or ir.binOp(shift.instr) != ir.BinOp.binShl or ir.binLeft(shift.instr) != x or ir.binRight(shift.instr) != ir.regOf(regs) or ir.binHasFail(shift.instr) or shift.instr.dst != f.instrs[mulEight].dst 'shl'
@@ -175,8 +175,8 @@ test 'a vector of two constant words folds to a vector constant'
 	var constants = 0 as Count
 	var words = 0 as Count
 	for k in 0 upto f.instrs.count() 'instrs'
-		if f.instrs[k].op == ir.Opcode.opVecConst then constants = constants + 1
-		if f.instrs[k].op == ir.Opcode.opVecFromWords then words = words + 1
+		if f.instrs.get(k).op == ir.Opcode.opVecConst then constants = constants + 1
+		if f.instrs.get(k).op == ir.Opcode.opVecFromWords then words = words + 1
 	end 'instrs'
 	if constants != 1 or words != 1 'differs'
 		panic("{constants} vector constants and {words} vectors of words, not one of each")

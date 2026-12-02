@@ -44,13 +44,13 @@ export function topoOrder(g Graph) returns ModIDList
 	var waiting = CountList.create(0)
 	var order = ModIDList.create(0)
 	for i in 0 upto n 'init'
-		let cnt = g.deps[i].count()
+		let cnt = g.deps.get(i).count()
 		waiting.push(cnt)
 		if cnt == 0 then order.push(try i as diag.ModuleID otherwise panic("too many modules"))
 	end 'init'
 	var next = 0 as Count
 	while next < order.count() 'kahn'
-		let cur = ast.modIndex(order[next])
+		let cur = ast.modIndex(order.get(next))
 		let dCount = g.dependents[cur].count()
 		for i in 0 upto dCount 'notify'
 			let dependent = g.dependents[cur][i]
@@ -85,7 +85,7 @@ export function checkAcyclic(g Graph, p ast.Project) returns Option with diag.Co
 		done.push(false)
 	end 'initDone'
 	for i in 0 upto order.count() 'mark'
-		done[ast.modIndex(order[i])] = true
+		done[ast.modIndex(order.get(i))] = true
 	end 'mark'
 	var startIdx = 0 as Count
 	while startIdx < n and done[startIdx] 'findStart'
@@ -95,7 +95,7 @@ export function checkAcyclic(g Graph, p ast.Project) returns Option with diag.Co
 	var path = ModIDList.create(0)
 	path.push(start)
 	while true 'walk'
-		let last = ast.modIndex(path[path.count() - 1])
+		let last = ast.modIndex(path.get(path.count() - 1))
 		var found = false
 		var nextMod = 0 as diag.ModuleID
 		for edge in g.deps[last] 'out'
@@ -108,12 +108,12 @@ export function checkAcyclic(g Graph, p ast.Project) returns Option with diag.Co
 		end 'out'
 		if not found then panic("module left out of topological order has no incomplete dependency")
 		for at in 0 upto path.count() 'checkLoop'
-			if path[at] == nextMod 'cycleFound'
+			if path.get(at) == nextMod 'cycleFound'
 				var msgBuf = ByteArray.create(0)
 				msgBuf.append("modules depend on each other in a cycle: ".toByteArray())
 				for k in at upto path.count() 'fmtCycle'
 					if k > at then msgBuf.append(" -> ".toByteArray())
-					msgBuf.append(p.modules[ast.modIndex(path[k])].display().toByteArray())
+					msgBuf.append(p.modules[ast.modIndex(path.get(k))].display().toByteArray())
 				end 'fmtCycle'
 				msgBuf.append(" -> ".toByteArray())
 				msgBuf.append(p.modules[ast.modIndex(nextMod)].display().toByteArray())

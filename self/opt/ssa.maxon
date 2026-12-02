@@ -98,7 +98,7 @@ export type Ssa
 	export function construct(mutates self, mutates f ir.IrFunction)
 		if f.refusals.count() > 0 then return
 		for i in 0 upto f.bodies.count() 'bodies'
-			self.construct(f.bodies[i])
+			self.construct(f.bodies.get(i))
 		end 'bodies'
 		if f.keepsSpans then ir.slotNames(f, names: names)
 		if f.blocks.count() == 0 or not self.classify(f) then return
@@ -129,7 +129,7 @@ export type Ssa
 			end 'promoted'
 		end 'stores'
 		for k in 0 upto paramReg.count() 'params'
-			ir.holdIn(f, binding: names[paramSlot[k]], r: paramReg[k])
+			ir.holdIn(f, binding: names[paramSlot[k]], r: paramReg.get(k))
 		end 'params'
 		ir.reslot(f, promoted: promotable, kept: newSlot)
 	end 'nameValues'
@@ -142,18 +142,18 @@ export type Ssa
 			promotable[v] = true
 		end 'all'
 		for k in 0 upto f.instrs.count() 'instrs'
-			let op = f.instrs[k].op
+			let op = f.instrs.get(k).op
 			if op == ir.Opcode.opSlotAddr 'addr'
-				promotable[ir.slotAddrSlot(f.instrs[k])] = false
+				promotable[ir.slotAddrSlot(f.instrs.get(k))] = false
 			end 'addr' else if op == ir.Opcode.opLoadSlot 'load'
-				let v = ir.loadSlotSlot(f.instrs[k])
-				self.requireKind(f, v: v, r: f.instrs[k].dst)
+				let v = ir.loadSlotSlot(f.instrs.get(k))
+				self.requireKind(f, v: v, r: f.instrs.get(k).dst)
 			end 'load' else if op == ir.Opcode.opMoveSlot 'move'
-				let v = ir.moveSlotSlot(f.instrs[k])
-				self.requireKind(f, v: v, r: f.instrs[k].dst)
+				let v = ir.moveSlotSlot(f.instrs.get(k))
+				self.requireKind(f, v: v, r: f.instrs.get(k).dst)
 			end 'move' else if op == ir.Opcode.opStoreSlot 'store'
-				let v = ir.storeSlotSlot(f.instrs[k])
-				self.requireKind(f, v: v, r: ir.storeSlotSrc(f.instrs[k]))
+				let v = ir.storeSlotSlot(f.instrs.get(k))
+				self.requireKind(f, v: v, r: ir.storeSlotSrc(f.instrs.get(k)))
 			end 'store'
 		end 'instrs'
 		ir.resetCounts(newSlot, n: n)
@@ -180,7 +180,7 @@ export type Ssa
 	// the old one, which becomes the last block: the entry takes no parameters, and a join may need some.
 	function splitEntry(mutates self, mutates f ir.IrFunction)
 		for k in 0 upto f.instrs.count() 'fails'
-			if ir.failTarget(f.instrs[k]) == 0 'intoEntry'
+			if ir.failTarget(f.instrs.get(k)) == 0 'intoEntry'
 				panic("opt: a failure edge into the entry of {f.name}, which the builder never makes")
 			end 'intoEntry'
 		end 'fails'
@@ -356,7 +356,7 @@ export type Ssa
 		self.enter(f, s: 0)
 		while stack.count() > 0 'walk'
 			let top = stack.count() - 1
-			let s = stack[top]
+			let s = stack.get(top)
 			let at = cursor[top]
 			if at < analysis.domStart[plusOne(s)] 'child'
 				cursor[top] = plusOne(at)
@@ -487,7 +487,7 @@ export type Ssa
 		successors.clear()
 		ir.visitTerm(successors, f: f, t: f.blocks[b].term)
 		for e in 0 upto successors.out.count() 'edges'
-			if self.placedAt(ir.blockIndex(successors.out[e])) > 0 then return true
+			if self.placedAt(ir.blockIndex(successors.out.get(e))) > 0 then return true
 		end 'edges'
 		return false
 	end 'passesToParams'
@@ -619,7 +619,7 @@ export type Ssa
 		var stays = 0 as Count
 		for v in 0 upto f.slots.count() 'slots'
 			if not promotable[v] 'stays'
-				let kind = f.slots[v]
+				let kind = f.slots.get(v)
 				f.slots[stays] = kind
 				stays = plusOne(stays)
 			end 'stays'

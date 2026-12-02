@@ -13,10 +13,10 @@ export function buildProgram(mutates p ast.Project, modules FunctionLists, ready
 	var ms = ast.lendProject(p)
 	var forms = AsWritten.new()
 	for i in 0 upto modules.count() 'modules'
-		units.push(emitModule(p, ms: ms, fns: modules[i], forms: forms, verifies: true, clock: clock, errs: errs))
+		units.push(emitModule(p, ms: ms, fns: modules.get(i), forms: forms, verifies: true, clock: clock, errs: errs))
 	end 'modules'
 	ast.giveBack(p, ms: ms)
-	if errs.count() > 0 then panic("backend: a program built without the driver is refused: {errs[0].message}")
+	if errs.count() > 0 then panic("backend: a program built without the driver is refused: {errs.get(0).message}")
 	return linkProgram(p, modules: units, ready: ready, entry: entry, options: options, mapsSymbols: mapsSymbols)
 end 'buildProgram'
 
@@ -36,7 +36,7 @@ function linkCalling(mutates p ast.Project, consumes modules UnitList, ready fro
 	var ms = ast.lendProject(p)
 	var symbols = ast.StringList.create(0)
 	for i in 0 upto entries.count() 'entries'
-		symbols.push(ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: entries[i]))
+		symbols.push(ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: entries.get(i)))
 	end 'entries'
 	var stub = UnitList.create(0)
 	stub.push(emitRuntime(EntryCalls.make(symbols, exitsWithResult: exitsWithResult), options: options, target: p.target))

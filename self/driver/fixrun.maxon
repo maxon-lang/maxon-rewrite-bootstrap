@@ -152,9 +152,9 @@ service FixBoard
 	// takeReady takes in, in job order, the results that every result before them was taken in before, and ends the run with
 	// the last.
 	function takeReady(mutates self, bench frozen with FixBench)
-		while taken < results.count() and results[taken].isSome() 'ready'
+		while taken < results.count() and results.get(taken).isSome() 'ready'
 			let index = taken
-			var result = exchange(results[index], value: FixSlot.none).unwrap()
+			var result = exchange(results.get(index), value: FixSlot.none).unwrap()
 			taken = offsetBy(taken, by: 1)
 			match consumes exchange(result.left, value: LeftExecutable.none) 'left'
 				some(path) then scratch.left.push(path)
@@ -179,7 +179,7 @@ service FixBoard
 	// the run only checks.
 	function takeSpecEdits(mutates self, bench frozen with FixBench, job FixSpecJob, result FixResult)
 		for i in 0 upto result.edits.count() 'edits'
-			edits.push(result.edits[i].clone())
+			edits.push(result.edits.get(i).clone())
 		end 'edits'
 		if not job.last then return
 		if not bench.checkOnly and edits.count() > 0 'write'
@@ -200,21 +200,21 @@ function runFixes(paths ast.StringList, checkOnly bool) returns ExitCode
 	var needed = noTargetFlags()
 	var checked = noTargetFlags()
 	for i in 0 upto paths.count() 'paths'
-		if not isSpecPath(paths[i]) 'program'
-			jobs.push(FixJob.program(paths[i].clone()))
+		if not isSpecPath(paths.get(i)) 'program'
+			jobs.push(FixJob.program(paths.get(i).clone()))
 			continue 'paths'
 		end 'program'
 		unit = "tests"
-		let specs = specFiles(paths[i])
+		let specs = specFiles(paths.get(i))
 		for f in 0 upto specs.count() 'files'
-			let text = readText(specs[f])
+			let text = readText(specs.get(f))
 			let tests = parseSpec(text)
 			let file = files.count()
 			for t in 0 upto tests.count() 'tests'
-				markFixTargets(needed, checked: checked, test: tests[t])
-				jobs.push(FixJob.spec(FixSpecJob.make(file, test: tests[t].clone(), last: offsetBy(t, by: 1) == tests.count())))
+				markFixTargets(needed, checked: checked, test: tests.get(t))
+				jobs.push(FixJob.spec(FixSpecJob.make(file, test: tests.get(t).clone(), last: offsetBy(t, by: 1) == tests.count())))
 			end 'tests'
-			files.push(FixFile.make(specs[f].clone(), display: project.lastComponent(specs[f]).clone(), text: text))
+			files.push(FixFile.make(specs.get(f).clone(), display: project.lastComponent(specs.get(f)).clone(), text: text))
 		end 'files'
 	end 'paths'
 	var window = 0 as Count
@@ -312,6 +312,6 @@ end 'fixSpecText'
 // markTargets marks the targets among the compiler's, by their place, that a check may be for.
 function markTargets(mutates marks Flags, targets ast.TargetList)
 	for i in 0 upto targets.count() 'targets'
-		marks[knownTargetIndex(targets[i])] = true
+		marks[knownTargetIndex(targets.get(i))] = true
 	end 'targets'
 end 'markTargets'

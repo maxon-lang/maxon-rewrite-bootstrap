@@ -148,10 +148,10 @@ function placeArgs(floats Array with bool, mutates places project.CountList) ret
 	var vectors = 0 as Count
 	var stacked = 0 as Count
 	for i in 0 upto floats.count() 'args'
-		if floats[i] and vectors < x64InternalFloatArgCount 'vector'
+		if floats.get(i) and vectors < x64InternalFloatArgCount 'vector'
 			places.push(x64InternalFloatArg(vectors) as Count)
 			vectors = vectors + 1
-		end 'vector' else if not floats[i] and words < x64InternalArgCount 'word'
+		end 'vector' else if not floats.get(i) and words < x64InternalArgCount 'word'
 			places.push(regNumOf(x64InternalArg(words)) as Count)
 			words = words + 1
 		end 'word' else 'stack'

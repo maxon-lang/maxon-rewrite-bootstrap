@@ -189,12 +189,12 @@ function holdsIn(st RangeState, v Ints) returns bool
 		return false
 	end 'local'
 	for i in 0 upto st.fields.count() 'fields'
-		if not st.fields[i].span.has(ast.I128.fromCount(v[quantityOf(st.fields[i].at)])) then return false
+		if not st.fields.get(i).span.has(ast.I128.fromCount(v[quantityOf(st.fields.get(i).at)])) then return false
 	end 'fields'
 	for i in 0 upto st.relations.count() 'relations'
-		let hi = ast.I128.fromCount(v[quantityOf(st.relations[i].hi)])
-		let lo = ast.I128.fromCount(v[quantityOf(st.relations[i].lo)])
-		if hi.sub(lo).lt(st.relations[i].gap) then return false
+		let hi = ast.I128.fromCount(v[quantityOf(st.relations.get(i).hi)])
+		let lo = ast.I128.fromCount(v[quantityOf(st.relations.get(i).lo)])
+		if hi.sub(lo).lt(st.relations.get(i).gap) then return false
 	end 'relations'
 	return true
 end 'holdsIn'
@@ -215,10 +215,10 @@ function stateText(st RangeState) returns String
 	if st.dead then return "dead"
 	var text = "a in {spanText(st.spans[0])}, n in {spanText(st.spans[quantityPlace(second).root])}"
 	for i in 0 upto st.fields.count() 'fields'
-		text = "{text}, {quantityText(st.fields[i].at)} in {spanText(st.fields[i].span)}"
+		text = "{text}, {quantityText(st.fields.get(i).at)} in {spanText(st.fields.get(i).span)}"
 	end 'fields'
 	for i in 0 upto st.relations.count() 'relations'
-		text = "{text}, {quantityText(st.relations[i].hi)} - {quantityText(st.relations[i].lo)} >= {st.relations[i].gap.toString()}"
+		text = "{text}, {quantityText(st.relations.get(i).hi)} - {quantityText(st.relations.get(i).lo)} >= {st.relations.get(i).gap.toString()}"
 	end 'relations'
 	return text
 end 'stateText'
@@ -324,7 +324,7 @@ function startStates() returns RangeStateList
 				for r in 0 upto pairs.count() 'pair'
 					for g in 0 upto gapChoices 'gap'
 						var st = startState(spans, pick: pick)
-						relateChoice(st, pair: pairs[r], gap: g)
+						relateChoice(st, pair: pairs.get(r), gap: g)
 						out.push(st)
 					end 'gap'
 				end 'pair'
@@ -339,8 +339,8 @@ function startStates() returns RangeStateList
 			for g1 in 0 upto gapChoices 'firstGap'
 				for g2 in 0 upto gapChoices 'secondGap'
 					var st = startState(spans, pick: pick)
-					relateChoice(st, pair: pairs[r1], gap: g1)
-					relateChoice(st, pair: pairs[r2], gap: g2)
+					relateChoice(st, pair: pairs.get(r1), gap: g1)
+					relateChoice(st, pair: pairs.get(r2), gap: g2)
 					out.push(st)
 				end 'secondGap'
 			end 'firstGap'
@@ -381,10 +381,10 @@ function allOps() returns Ops
 	for x in 0 upto atCollection 'x'
 		for i in 0 upto cmps.count() 'cmp'
 			for y in 0 upto atCollection 'y'
-				if x != y then out.push(Op.compare(x, op: cmps[i].clone(), y: y))
+				if x != y then out.push(Op.compare(x, op: cmps.get(i).clone(), y: y))
 			end 'y'
 			for k in 0 upto universeTop + 2 'k'
-				out.push(Op.constant(x, op: cmps[i].clone(), k: k))
+				out.push(Op.constant(x, op: cmps.get(i).clone(), k: k))
 			end 'k'
 		end 'cmp'
 	end 'x'
@@ -393,9 +393,9 @@ function allOps() returns Ops
 		out.push(Op.empty(q, truth: false))
 	end 'empty'
 	for i in 0 upto effects.count() 'effects'
-		out.push(Op.effect(1 as Count, effect: effects[i]))
-		out.push(Op.effect(3 as Count, effect: effects[i]))
-		out.push(Op.effect(4 as Count, effect: effects[i]))
+		out.push(Op.effect(1 as Count, effect: effects.get(i)))
+		out.push(Op.effect(3 as Count, effect: effects.get(i)))
+		out.push(Op.effect(4 as Count, effect: effects.get(i)))
 	end 'effects'
 	for h in 1 upto holderPaths().count() 'writes'
 		out.push(Op.write(h))
@@ -416,9 +416,9 @@ function appendAccesses(mutates out Ops, indices Ints)
 	var collections = Ints.filled(1, value: 1)
 	collections.push(4)
 	for c in 0 upto collections.count() 'collections'
-		out.push(Op.pop(collections[c]))
+		out.push(Op.pop(collections.get(c)))
 		for i in 0 upto indices.count() 'indices'
-			out.push(Op.removeAt(collections[c], index: indices[i]))
+			out.push(Op.removeAt(collections.get(c), index: indices.get(i)))
 		end 'indices'
 	end 'collections'
 end 'appendAccesses'
@@ -435,18 +435,18 @@ function collectionOps() returns Ops
 	let g1 = 5 as Count
 	var out = Ops.create(0)
 	for i in 0 upto cmps.count() 'cmp'
-		out.push(Op.compare(countG, op: cmps[i].clone(), y: atCollection))
-		out.push(Op.compare(atCollection, op: cmps[i].clone(), y: countG))
+		out.push(Op.compare(countG, op: cmps.get(i).clone(), y: atCollection))
+		out.push(Op.compare(atCollection, op: cmps.get(i).clone(), y: countG))
 		for k in 0 upto universeTop + 2 'k'
-			out.push(Op.constant(countG, op: cmps[i].clone(), k: k))
-			out.push(Op.constant(atCollection, op: cmps[i].clone(), k: k))
+			out.push(Op.constant(countG, op: cmps.get(i).clone(), k: k))
+			out.push(Op.constant(atCollection, op: cmps.get(i).clone(), k: k))
 		end 'k'
 	end 'cmp'
 	out.push(Op.empty(countG, truth: true))
 	out.push(Op.empty(countG, truth: false))
 	for i in 0 upto effects.count() 'effects'
-		out.push(Op.effect(g, effect: effects[i]))
-		out.push(Op.effect(g0, effect: effects[i]))
+		out.push(Op.effect(g, effect: effects.get(i)))
+		out.push(Op.effect(g0, effect: effects.get(i)))
 	end 'effects'
 	out.push(Op.write(g))
 	out.push(Op.write(g0))
@@ -473,7 +473,7 @@ function collectionStates() returns RangeStateList
 			for r in 0 upto pairs.count() 'pair'
 				for g in 0 upto gapChoices 'gap'
 					var st = startState(spans, pick: pick)
-					relateChoice(st, pair: pairs[r], gap: g)
+					relateChoice(st, pair: pairs.get(r), gap: g)
 					out.push(st)
 				end 'gap'
 			end 'pair'
@@ -941,10 +941,10 @@ type Bounds
 			if isLocalQuantity(q) then out.addSpan(q, s: st.spans[quantityPlace(q).root])
 		end 'locals'
 		for i in 0 upto st.fields.count() 'fields'
-			out.addSpan(quantityIn(st.fields[i].at, places: places), s: st.fields[i].span)
+			out.addSpan(quantityIn(st.fields.get(i).at, places: places), s: st.fields.get(i).span)
 		end 'fields'
 		for i in 0 upto st.relations.count() 'relations'
-			out.addGap(quantityIn(st.relations[i].hi, places: places), lo: quantityIn(st.relations[i].lo, places: places), gap: st.relations[i].gap)
+			out.addGap(quantityIn(st.relations.get(i).hi, places: places), lo: quantityIn(st.relations.get(i).lo, places: places), gap: st.relations.get(i).gap)
 		end 'relations'
 		out.spanFacts = out.qs.count()
 		out.gapFacts = out.his.count()
@@ -981,14 +981,14 @@ type Bounds
 	function broken(v Ints) returns String
 		if dead then return " (no path)"
 		for i in 0 upto qs.count() 'spans'
-			let x = signed(v[qs[i]])
+			let x = signed(v[qs.get(i)])
 			if x < lows[i] or x > highs[i] or (x == 0 and nonZero[i] != 0) 'span'
-				return ", where {quantityText(quantityPlace(qs[i]))} is {boundKind(i < spanFacts)} [{lows[i]}, {highs[i]}]"
+				return ", where {quantityText(quantityPlace(qs.get(i)))} is {boundKind(i < spanFacts)} [{lows[i]}, {highs[i]}]"
 			end 'span'
 		end 'spans'
 		for i in 0 upto his.count() 'gaps'
-			if (try signed(v[his[i]]) - signed(v[los[i]]) otherwise panic("rules: a difference past the word")) < gaps[i] 'gap'
-				return ", where {quantityText(quantityPlace(his[i]))} - {quantityText(quantityPlace(los[i]))} >= {gaps[i]} {gapKind(i < gapFacts)}"
+			if (try signed(v[his.get(i)]) - signed(v[los[i]]) otherwise panic("rules: a difference past the word")) < gaps[i] 'gap'
+				return ", where {quantityText(quantityPlace(his.get(i)))} - {quantityText(quantityPlace(los[i]))} >= {gaps[i]} {gapKind(i < gapFacts)}"
 			end 'gap'
 		end 'gaps'
 		return ""
@@ -1051,17 +1051,17 @@ function checkAll(states RangeStateList, ops Ops, u Universe)
 	let places = quantityPlaces()
 	var from = Ints.create(quantities)
 	for s in 0 upto states.count() 'states'
-		let values = described(states[s], u: u)
+		let values = described(states.get(s), u: u)
 		if values.count() > 0 'reached'
 			for o in 0 upto ops.count() 'ops'
-				let after = applied(states[s], op: ops[o])
+				let after = applied(states.get(s), op: ops.get(o))
 				let bounds = Bounds.of(after, derive: true, places: places)
 				for i in 0 upto values.count() / quantities 'values'
 					for q in 0 upto quantities 'from'
 						try from.set(q, value: values[i * quantities + q]) otherwise panic("rules: no element {q} in from")
 					end 'from'
-					checkProof(states[s], op: ops[o], v: from)
-					checkReached(states[s], op: ops[o], from: from, reaches: concrete(ops[o], v: from), after: after, bounds: bounds, u: u)
+					checkProof(states.get(s), op: ops.get(o), v: from)
+					checkReached(states.get(s), op: ops.get(o), from: from, reaches: concrete(ops.get(o), v: from), after: after, bounds: bounds, u: u)
 				end 'values'
 			end 'ops'
 		end 'reached'
@@ -1131,7 +1131,7 @@ function relationPairs(qs Ints) returns Ints
 	var pairs = Ints.create(0)
 	for hi in 0 upto qs.count() 'hi'
 		for lo in 0 upto qs.count() 'lo'
-			if hi != lo then pairs.push(relationPair(qs[hi], lo: qs[lo]))
+			if hi != lo then pairs.push(relationPair(qs.get(hi), lo: qs.get(lo)))
 		end 'lo'
 	end 'hi'
 	return pairs
@@ -1167,7 +1167,7 @@ function appendOneRelation(mutates out RangeStateList, spans SpanList, pairs Int
 		for r in 0 upto pairs.count() 'pair'
 			for g in 0 upto gapChoices 'gap'
 				var st = startState(spans, pick: pick)
-				relateChoice(st, pair: pairs[r], gap: g)
+				relateChoice(st, pair: pairs.get(r), gap: g)
 				out.push(st)
 			end 'gap'
 		end 'pair'
@@ -1183,8 +1183,8 @@ function appendTwoRelations(mutates out RangeStateList, spans SpanList, pairs In
 			for g1 in gapBias - 1 upto gapBias + 2 'firstGap'
 				for g2 in gapBias - 1 upto gapBias + 2 'nextGap'
 					var st = startState(spans, pick: pick)
-					relateChoice(st, pair: pairs[r1], gap: g1)
-					relateChoice(st, pair: pairs[r2], gap: g2)
+					relateChoice(st, pair: pairs.get(r1), gap: g1)
+					relateChoice(st, pair: pairs.get(r2), gap: g2)
 					out.push(st)
 				end 'nextGap'
 			end 'firstGap'
@@ -1225,8 +1225,8 @@ end 'appendChainGaps'
 // stepFrom steps the digits of v, each from from to top, and says whether there is a next.
 function stepFrom(mutates v Ints, from Count, top Count) returns bool
 	for i in 0 upto v.count() 'each'
-		if v[i] < top 'step'
-			v.set(i, value: past(v[i]))
+		if v.get(i) < top 'step'
+			v.set(i, value: past(v.get(i)))
 			return true
 		end 'step'
 		v.set(i, value: from)
@@ -1248,35 +1248,35 @@ function relationOps() returns Ops
 		for y in 0 upto sides.count() 'y'
 			if x != y 'apart'
 				for i in 0 upto cmps.count() 'cmp'
-					appendShifted(out, x: sides[x], op: cmps[i], y: sides[y])
+					appendShifted(out, x: sides.get(x), op: cmps.get(i), y: sides.get(y))
 				end 'cmp'
 			end 'apart'
 		end 'y'
 	end 'x'
 	for i in 0 upto cmps.count() 'constants'
 		for k in 0 upto universeTop + 2 'k'
-			out.push(Op.constant(second, op: cmps[i].clone(), k: k))
+			out.push(Op.constant(second, op: cmps.get(i).clone(), k: k))
 		end 'k'
 	end 'constants'
 	out.push(Op.empty(1 as Count, truth: true))
 	out.push(Op.empty(1 as Count, truth: false))
 	for i in 0 upto effects.count() 'effects'
-		out.push(Op.effect(1 as Count, effect: effects[i]))
-		out.push(Op.effect(3 as Count, effect: effects[i]))
+		out.push(Op.effect(1 as Count, effect: effects.get(i)))
+		out.push(Op.effect(3 as Count, effect: effects.get(i)))
 	end 'effects'
 	out.push(Op.write(1 as Count))
 	out.push(Op.write(3 as Count))
 	out.push(Op.write(4 as Count))
 	let qs = relationQuantities()
 	for t in 0 upto sides.count() 'targets'
-		if isLocalQuantity(sides[t]) 'local'
+		if isLocalQuantity(sides.get(t)) 'local'
 			for k in 0 upto universeTop + 1 'assign'
-				out.push(Op.assign(sides[t], k: k))
+				out.push(Op.assign(sides.get(t), k: k))
 			end 'assign'
-			out.push(Op.assignAny(sides[t]))
+			out.push(Op.assignAny(sides.get(t)))
 			for s in 0 upto qs.count() 'sources'
 				for k in -2 upto 3 'k'
-					out.push(Op.bind(sides[t], source: qs[s], k: k))
+					out.push(Op.bind(sides.get(t), source: qs.get(s), k: k))
 				end 'k'
 			end 'sources'
 		end 'local'
@@ -1288,10 +1288,10 @@ function relationOps() returns Ops
 	indices.push(second)
 	appendAccesses(out, indices: indices)
 	for t in 0 upto sides.count() 'midpointTargets'
-		if isLocalQuantity(sides[t]) 'local'
+		if isLocalQuantity(sides.get(t)) 'local'
 			for low in 0 upto qs.count() 'low'
 				for high in 0 upto qs.count() 'high'
-					if low != high then out.push(Op.midpoint(sides[t], low: qs[low], high: qs[high]))
+					if low != high then out.push(Op.midpoint(sides.get(t), low: qs.get(low), high: qs.get(high)))
 				end 'high'
 			end 'low'
 		end 'local'
@@ -1350,18 +1350,18 @@ test 'a join keeps only what both paths know'
 		for j in 0 upto starts.count() 'second'
 			let m = states.mark()
 			let a = states.list.count()
-			states.list.push(starts[i].clone())
+			states.list.push(starts.get(i).clone())
 			let b = states.list.count()
-			states.list.push(starts[j].clone())
+			states.list.push(starts.get(j).clone())
 			let joined = states.joined(a, b: b)
-			var values = described(starts[i], u: u)
-			values.append(described(starts[j], u: u))
+			var values = described(starts.get(i), u: u)
+			values.append(described(starts.get(j), u: u))
 			for k in 0 upto values.count() / quantities 'values'
 				for q in 0 upto quantities 'value'
 					try v.set(q, value: values[k * quantities + q]) otherwise panic("rules: no element {q} in v")
 				end 'value'
 				if not holdsIn(states.list[joined], v: v) 'lost'
-					panic("rules: the join of {stateText(starts[i])} and {stateText(starts[j])} is {stateText(states.list[joined])}, which leaves out {valuationText(v)}")
+					panic("rules: the join of {stateText(starts.get(i))} and {stateText(starts.get(j))} is {stateText(states.list[joined])}, which leaves out {valuationText(v)}")
 				end 'lost'
 			end 'values'
 			states.release(m)
@@ -1413,17 +1413,17 @@ test 'a guard narrows a span to the values that satisfy it, and relates only wha
 	let spans = narrowSpans()
 	let cmps = comparisons()
 	for c in 0 upto cmps.count() 'cmps'
-		let op = cmps[c].clone()
+		let op = cmps.get(c).clone()
 		for i in 0 upto spans.count() 'cur'
 			for j in 0 upto spans.count() 'other'
-				let next = narrowedSpan(spans[i], op: op, other: spans[j])
+				let next = narrowedSpan(spans.get(i), op: op, other: spans.get(j))
 				for x in -2 upto 3 'x'
 					for y in -2 upto 3 'y'
 						let xv = ast.I128.fromInt(x)
 						let yv = ast.I128.fromInt(y)
-						if spans[i].has(xv) and spans[j].has(yv) and comparesSigned(x, op: op, y: y) 'satisfied'
+						if spans.get(i).has(xv) and spans.get(j).has(yv) and comparesSigned(x, op: op, y: y) 'satisfied'
 							if rulesOut(next) or not next.has(xv) 'lost'
-								panic("rules: x in {spanText(spans[i])} {op} y in {spanText(spans[j])} narrows x to {spanText(next)}, which leaves out x = {x} with y = {y}")
+								panic("rules: x in {spanText(spans.get(i))} {op} y in {spanText(spans.get(j))} narrows x to {spanText(next)}, which leaves out x = {x} with y = {y}")
 							end 'lost'
 							checkGap(op, x: x, y: y)
 						end 'satisfied'
@@ -1538,7 +1538,7 @@ function applyStatement(mutates ex Explorer, b BodyOp, set Ints, mutates out Int
 	var lo = Ints.create(quantities)
 	var hi = Ints.create(quantities)
 	for i in 0 upto set.count() 'each'
-		let reaches = bodyReach(b, v: decoded(set[i]))
+		let reaches = bodyReach(b, v: decoded(set.get(i)))
 		var runs = true
 		for q in 0 upto quantities 'bounds'
 			if q == atCollection then continue 'bounds'
@@ -1572,10 +1572,10 @@ function united(mutates ex Explorer, a Ints, b Ints) returns Ints
 	var out = Ints.create(0)
 	ex.begin()
 	for i in 0 upto a.count() 'a'
-		ex.add(a[i], set: out)
+		ex.add(a.get(i), set: out)
 	end 'a'
 	for i in 0 upto b.count() 'b'
-		ex.add(b[i], set: out)
+		ex.add(b.get(i), set: out)
 	end 'b'
 	return out
 end 'united'
@@ -1586,7 +1586,7 @@ function ranBody(mutates ex Explorer, items LoopItems, set Ints) returns Ints
 	var flow = set.clone()
 	var skipped = Ints.create(0)
 	for i in 0 upto items.count() 'items'
-		match items[i] 'item'
+		match items.get(i) 'item'
 			always(b) then flow = appliedTo(ex, b: b, set: flow)
 			skipping(b) then skipped = ranSkipping(ex, skipped: skipped, b: b, flow: flow)
 			nested(b) then flow = ranNested(ex, b: b, set: flow)
@@ -1645,7 +1645,7 @@ function scannedBody(items LoopItems) returns LoopScans
 	var scans = LoopScans.new()
 	_ = scans.enter(0 as ast.NodeID)
 	for i in 0 upto items.count() 'items'
-		match items[i] 'item'
+		match items.get(i) 'item'
 			always(b) then noteBodyOp(scans, b: b)
 			skipping(b) then noteBodyOp(scans, b: b)
 			nested(b) then noteNested(scans, b: b)
@@ -1682,7 +1682,7 @@ function bodyText(items LoopItems) returns String
 	var text = ""
 	for i in 0 upto items.count() 'items'
 		if i > 0 then text = "{text}; "
-		text = "{text}{itemText(items[i])}"
+		text = "{text}{itemText(items.get(i))}"
 	end 'items'
 	return "[{text}]"
 end 'bodyText'
@@ -1694,8 +1694,8 @@ function loopBodyOps() returns BodyOps
 	let effects = countEffects()
 	var out = BodyOps.create(0)
 	for i in 0 upto effects.count() 'effects'
-		out.push(BodyOp.op(Op.effect(1 as Count, effect: effects[i])))
-		out.push(BodyOp.op(Op.effect(4 as Count, effect: effects[i])))
+		out.push(BodyOp.op(Op.effect(1 as Count, effect: effects.get(i))))
+		out.push(BodyOp.op(Op.effect(4 as Count, effect: effects.get(i))))
 	end 'effects'
 	out.push(BodyOp.op(Op.effect(3 as Count, effect: ast.CountEffect.countChange)))
 	for h in 1 upto holderPaths().count() 'writes'
@@ -1747,16 +1747,16 @@ function loopBodies() returns LoopBodies
 	let ops = loopBodyOps()
 	var out = LoopBodies.create(0)
 	for i in 0 upto ops.count() 'single'
-		out.push(oneItem(LoopItem.always(ops[i].clone())))
-		out.push(oneItem(LoopItem.skipping(ops[i].clone())))
-		out.push(oneItem(LoopItem.nested(ops[i].clone())))
+		out.push(oneItem(LoopItem.always(ops.get(i).clone())))
+		out.push(oneItem(LoopItem.skipping(ops.get(i).clone())))
+		out.push(oneItem(LoopItem.nested(ops.get(i).clone())))
 	end 'single'
 	let pairs = pairedOps()
 	for i in 0 upto pairs.count() 'first'
 		for j in 0 upto pairs.count() 'next'
-			out.push(twoItems(LoopItem.always(pairs[i].clone()), next: LoopItem.always(pairs[j].clone())))
-			out.push(twoItems(LoopItem.skipping(pairs[i].clone()), next: LoopItem.always(pairs[j].clone())))
-			out.push(twoItems(LoopItem.nested(pairs[i].clone()), next: LoopItem.always(pairs[j].clone())))
+			out.push(twoItems(LoopItem.always(pairs.get(i).clone()), next: LoopItem.always(pairs.get(j).clone())))
+			out.push(twoItems(LoopItem.skipping(pairs.get(i).clone()), next: LoopItem.always(pairs.get(j).clone())))
+			out.push(twoItems(LoopItem.nested(pairs.get(i).clone()), next: LoopItem.always(pairs.get(j).clone())))
 		end 'next'
 	end 'first'
 	return out
@@ -1774,14 +1774,14 @@ function loopStates() returns RangeStateList
 	for q in 0 upto qs.count() 'spans'
 		for s in 1 upto spans.count() 'span'
 			var pick = Ints.create(quantities)
-			try pick.set(qs[q], value: s) otherwise panic("rules: no element {qs[q]} in pick")
+			try pick.set(qs.get(q), value: s) otherwise panic("rules: no element {qs.get(q)} in pick")
 			out.push(startState(spans, pick: pick))
 		end 'span'
 	end 'spans'
 	for r in 0 upto pairs.count() 'pair'
 		for g in 0 upto gapChoices 'gap'
 			var st = startState(spans, pick: Ints.create(quantities))
-			relateChoice(st, pair: pairs[r], gap: g)
+			relateChoice(st, pair: pairs.get(r), gap: g)
 			out.push(st)
 		end 'gap'
 	end 'pair'
@@ -1824,7 +1824,7 @@ function reachedFrom(mutates ex Explorer, items LoopItems, start Count) returns 
 	set.push(start)
 	for k in 0 upto loopIterations + 1 'iterations'
 		for i in 0 upto set.count() 'codes'
-			out.codes.push(set[i])
+			out.codes.push(set.get(i))
 			out.iterations.push(k)
 		end 'codes'
 		if k < loopIterations then set = ranBody(ex, items: items, set: set)
@@ -1840,18 +1840,18 @@ function checkLoopTop(items LoopItems, states RangeStateList, starts Ints, reach
 	let wide = wideSpans()
 	let places = quantityPlaces()
 	for s in 0 upto states.count() 'states'
-		var top = states[s].clone()
+		var top = states.get(s).clone()
 		top.keepThrough(scans, loop: 0 as Count, mutable: mutable, wide: wide)
-		let entered = Bounds.of(states[s], derive: false, places: places)
+		let entered = Bounds.of(states.get(s), derive: false, places: places)
 		let kept = Bounds.of(top, derive: true, places: places)
 		for i in 0 upto starts.count() 'starts'
-			let from = decoded(starts[i])
+			let from = decoded(starts.get(i))
 			if entered.broken(from) == "" 'described'
 				for j in 0 upto reached[i].codes.count() 'reached'
 					let v = decoded(reached[i].codes[j])
 					let why = kept.broken(v)
 					if why != "" 'broken'
-						panic("rules: a loop of {bodyText(items)} entered with {stateText(states[s])} keeps {stateText(top)} at its top{why}, but {valuationText(from)} reaches {valuationText(v)} at the start of iteration {reached[i].iterations[j]}")
+						panic("rules: a loop of {bodyText(items)} entered with {stateText(states.get(s))} keeps {stateText(top)} at its top{why}, but {valuationText(from)} reaches {valuationText(v)} at the start of iteration {reached[i].iterations[j]}")
 					end 'broken'
 				end 'reached'
 			end 'described'
@@ -1868,7 +1868,7 @@ function checkCounter(items LoopItems, starts Ints, reached ReachedList)
 	let mutable = rootMask(assignableRoots)
 	let bounds = relationQuantities()
 	for b in 1 upto bounds.count() 'bounds'
-		let q = bounds[b]
+		let q = bounds.get(b)
 		if risesOnly(scans.effectOn(0 as Count, q: quantityPlace(q), mutable: mutable)) 'rises'
 			for by in -1 upto 1 'by'
 				checkBound(items, q: q, by: by, inclusive: false, starts: starts, reached: reached)
@@ -1888,7 +1888,7 @@ end 'checkCounter'
 function checkBound(items LoopItems, q Count, by FullRangeInt, inclusive bool, starts Ints, reached ReachedList)
 	let gap = small(boundGap(ast.I128.fromInt(by), exact: true, inclusive: inclusive).unwrap())
 	for i in 0 upto starts.count() 'starts'
-		let from = decoded(starts[i])
+		let from = decoded(starts.get(i))
 		let bound = try signed(from[q]) + by otherwise panic("rules: a bound past the word")
 		for j in 0 upto reached[i].codes.count() 'reached'
 			let counter = signed(reached[i].iterations[j])
@@ -1904,7 +1904,7 @@ end 'checkBound'
 function checkStart(items LoopItems, q Count, by FullRangeInt, starts Ints, reached ReachedList)
 	let gap = small(startGap(ast.I128.fromInt(by), exact: true).unwrap())
 	for i in 0 upto starts.count() 'starts'
-		let from = decoded(starts[i])
+		let from = decoded(starts.get(i))
 		let start = try signed(from[q]) + by otherwise panic("rules: a start past the word")
 		for j in 0 upto reached[i].codes.count() 'reached'
 			let counter = try start + signed(reached[i].iterations[j]) otherwise panic("rules: a counter past the word")
@@ -1924,10 +1924,10 @@ test 'the top of a loop keeps only what no iteration of its body can falsify'
 	for b in 0 upto bodies.count() 'bodies'
 		var reached = ReachedList.create(0)
 		for i in 0 upto starts.count() 'starts'
-			reached.push(reachedFrom(ex, items: bodies[b], start: starts[i]))
+			reached.push(reachedFrom(ex, items: bodies.get(b), start: starts.get(i)))
 		end 'starts'
-		checkLoopTop(bodies[b], states: states, starts: starts, reached: reached)
-		checkCounter(bodies[b], starts: starts, reached: reached)
+		checkLoopTop(bodies.get(b), states: states, starts: starts, reached: reached)
+		checkCounter(bodies.get(b), starts: starts, reached: reached)
 	end 'bodies'
 end 'the top of a loop keeps only what no iteration of its body can falsify'
 
@@ -1983,7 +1983,7 @@ function claimSides(from FullRangeInt, past FullRangeInt) returns ClaimSides
 	var out = ClaimSides.create(0)
 	for i in 0 upto qs.count() 'quantities'
 		for by in from upto past 'by'
-			out.push(ClaimSide.quantity(qs[i], by: by))
+			out.push(ClaimSide.quantity(qs.get(i), by: by))
 		end 'by'
 	end 'quantities'
 	for k in 0 upto universeTop + 2 'constants'
@@ -1997,7 +1997,7 @@ function invariantComparisons() returns Strings
 	var out = Strings.create(0)
 	let cmps = comparisons()
 	for i in 0 upto cmps.count() 'each'
-		if cmps[i] != "!=" then out.push(cmps[i].clone())
+		if cmps.get(i) != "!=" then out.push(cmps.get(i).clone())
 	end 'each'
 	return out
 end 'invariantComparisons'
@@ -2008,17 +2008,17 @@ function checkClaims(st RangeState, values Ints, lefts ClaimSides, rights ClaimS
 	var v = Ints.create(quantities)
 	for x in 0 upto lefts.count() 'lefts'
 		for y in 0 upto rights.count() 'rights'
-			if isFixed(lefts[x]) and isFixed(rights[y]) then continue 'rights'
-			let sx = claimSide(st, side: lefts[x])
-			let sy = claimSide(st, side: rights[y])
+			if isFixed(lefts.get(x)) and isFixed(rights.get(y)) then continue 'rights'
+			let sx = claimSide(st, side: lefts.get(x))
+			let sy = claimSide(st, side: rights.get(y))
 			for c in 0 upto cmps.count() 'cmps'
-				if st.provesCompared(sx, op: cmps[c], y: sy) 'proven'
+				if st.provesCompared(sx, op: cmps.get(c), y: sy) 'proven'
 					for i in 0 upto values.count() / quantities 'values'
 						for q in 0 upto quantities 'value'
 							try v.set(q, value: values[i * quantities + q]) otherwise panic("rules: no element {q} in v")
 						end 'value'
-						if not comparesSigned(claimValue(lefts[x], v: v), op: cmps[c], y: claimValue(rights[y], v: v)) 'broken'
-							panic("rules: {stateText(st)} proves {claimText(lefts[x])} {cmps[c]} {claimText(rights[y])}, which {valuationText(v)} breaks")
+						if not comparesSigned(claimValue(lefts.get(x), v: v), op: cmps.get(c), y: claimValue(rights.get(y), v: v)) 'broken'
+							panic("rules: {stateText(st)} proves {claimText(lefts.get(x))} {cmps.get(c)} {claimText(rights.get(y))}, which {valuationText(v)} breaks")
 						end 'broken'
 					end 'values'
 				end 'proven'
@@ -2034,7 +2034,7 @@ test 'a loop invariant is proven only where every value the state describes keep
 	let u = Universe.holding(heldAtCollection)
 	let states = relationStates()
 	for s in 0 upto states.count() 'states'
-		let values = described(states[s], u: u)
-		if values.count() > 0 then checkClaims(states[s], values: values, lefts: lefts, rights: rights, cmps: cmps)
+		let values = described(states.get(s), u: u)
+		if values.count() > 0 then checkClaims(states.get(s), values: values, lefts: lefts, rights: rights, cmps: cmps)
 	end 'states'
 end 'a loop invariant is proven only where every value the state describes keeps it'

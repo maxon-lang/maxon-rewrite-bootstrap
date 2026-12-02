@@ -62,7 +62,7 @@ function fromNameOfCase(mutates c Checker, p ast.Project, mutates ms ast.ModuleS
 	let generic = ast.typeEntry(ms.types, reads: p.types, t: nt).typeParams.count() > 0
 	if generic 'generic'
 		for k in 0 upto ordered.count() 'each'
-			if checkExpr(c, p: p, ms: ms, e: ordered[k], errs: errs) == ast.noType then return ast.noType
+			if checkExpr(c, p: p, ms: ms, e: ordered.get(k), errs: errs) == ast.noType then return ast.noType
 		end 'each'
 	end 'generic' else 'plain'
 		let callee = "{nameOfType(p, ms: ms, t: nt)}.{fromNameMethod}"

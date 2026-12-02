@@ -772,7 +772,7 @@ end 'unusedWordName'
 export function bindsMade(errs diag.ErrorList) returns Count
 	var n = 0 as Count
 	for i in 0 upto errs.count() 'each'
-		if errs[i].fix.kind == fixKindBind then n = n + 1
+		if errs.get(i).fix.kind == fixKindBind then n = n + 1
 	end 'each'
 	return n
 end 'bindsMade'
@@ -924,7 +924,7 @@ end 'unusedName'
 
 function isLocalName(locals ast.LocalEntryList, ids ast.LocalIDList, name String) returns bool
 	for i in 0 upto ids.count() 'each'
-		if locals[ids[i] as Count].name == name then return true
+		if locals[ids.get(i) as Count].name == name then return true
 	end 'each'
 	return false
 end 'isLocalName'
@@ -951,8 +951,8 @@ end 'letFieldFix'
 // word may come before.
 function letFieldDeclFix(t ast.Tree, fields ast.FieldDeclList, field String) returns diag.Fix
 	for i in 0 upto fields.count() 'each'
-		if fields[i].name != field then continue 'each'
-		var at = t.startOf(fields[i].id) as Count
+		if fields.get(i).name != field then continue 'each'
+		var at = t.startOf(fields.get(i).id) as Count
 		let afterVisibility = ast.skipSpace(t.text, at: ast.wordEnd(t.text, at: at))
 		if t.text.sliceBytes(at, endPos: ast.wordEnd(t.text, at: at)) != letKeyword then at = afterVisibility
 		return letToVar(t, start: at)

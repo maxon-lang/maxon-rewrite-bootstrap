@@ -291,7 +291,7 @@ type Generator
 	function aliasDecls() returns String
 		var text = ByteArray.create(0)
 		for i in 0 upto aliases.count() 'each'
-			let t = aliases[i]
+			let t = aliases.get(i)
 			text.append("{kwTypealias} {tys[t].alias} = {tys[t].src}\n\n".toByteArray())
 		end 'each'
 		return String.from(text)
@@ -302,10 +302,10 @@ type Generator
 	function instanceSrc(base String, args project.CountList) returns String
 		var parts = StringList.create(0)
 		for i in 0 upto args.count() 'each'
-			parts.push(tys[args[i]].src.clone())
+			parts.push(tys[args.get(i)].src.clone())
 		end 'each'
-		if parts.count() == 1 and not containsText(parts[0], needle: " {kwWith} ") 'single'
-			return "{base} {kwWith} {parts[0]}"
+		if parts.count() == 1 and not containsText(parts.get(0), needle: " {kwWith} ") 'single'
+			return "{base} {kwWith} {parts.get(0)}"
 		end 'single'
 		return "{base} {kwWith} ({joinStrings(parts, separator: ", ")})"
 	end 'instanceSrc'
@@ -404,10 +404,10 @@ type Generator
 		var found = project.CountList.create(0)
 		found.push(tString)
 		for i in 0 upto records.count() 'records'
-			found.push(records[i].t)
+			found.push(records.get(i).t)
 		end 'records'
 		for i in 0 upto unions.count() 'unions'
-			found.push(unions[i].t)
+			found.push(unions.get(i).t)
 		end 'unions'
 		return found
 	end 'managedTypes'
@@ -456,7 +456,7 @@ type Generator
 	// recordIndex is the index of the record that declares t, when t is a record.
 	function recordIndex(t Count) returns Option with Count
 		for i in 0 upto records.count() 'each'
-			if records[i].t == t then return Option.some(i)
+			if records.get(i).t == t then return Option.some(i)
 		end 'each'
 		return Option.none
 	end 'recordIndex'
@@ -467,7 +467,7 @@ type Generator
 
 	function unionIndex(t Count) returns Option with Count
 		for i in 0 upto unions.count() 'each'
-			if unions[i].t == t then return Option.some(i)
+			if unions.get(i).t == t then return Option.some(i)
 		end 'each'
 		return Option.none
 	end 'unionIndex'
@@ -511,11 +511,11 @@ type Generator
 			records.push(rec)
 		end 'boxes'
 		for i in 0 upto records.count() 'makes'
-			for k in 0 upto records[i].fields.count() 'params'
-				let fieldT = records[i].fields[k].t
+			for k in 0 upto records.get(i).fields.count() 'params'
+				let fieldT = records.get(i).fields[k].t
 				var conv = ""
 				if self.managed(fieldT) then conv = kwConsumes.clone()
-				records[i].makeParams.push(Param.make("p{k}", t: fieldT, conv: conv))
+				records.get(i).makeParams.push(Param.make("p{k}", t: fieldT, conv: conv))
 			end 'params'
 		end 'makes'
 		let meter = self.internNamed(Kind.kRecord, name: "Meter")
@@ -573,7 +573,7 @@ type Generator
 		if n < 6 then return tString
 		var declared = project.CountList.create(0)
 		for i in 0 upto records.count() 'each'
-			if not self.isBox(records[i].t) then declared.push(records[i].t)
+			if not self.isBox(records.get(i).t) then declared.push(records.get(i).t)
 		end 'each'
 		if declared.count() == 0 then return tString
 		return declared[self.pick(declared.count())]
@@ -671,7 +671,7 @@ type Generator
 		if c.payload.count() == 0 then return c.name.clone()
 		var parts = StringList.create(0)
 		for i in 0 upto c.payload.count() 'each'
-			parts.push("{c.payload[i].name} {tys[c.payload[i].t].src}")
+			parts.push("{c.payload.get(i).name} {tys[c.payload.get(i).t].src}")
 		end 'each'
 		return "{c.name}({joinStrings(parts, separator: ", ")})"
 	end 'caseSignature'
@@ -741,7 +741,7 @@ type Generator
 		var parts = StringList.create(0)
 		if m.recv != "" then parts.push("{m.recv} {kwSelf}")
 		for i in 0 upto m.params.count() 'params'
-			parts.push("{m.params[i].name} {tys[m.params[i].t].src}")
+			parts.push("{m.params.get(i).name} {tys[m.params.get(i).t].src}")
 		end 'params'
 		var header = "{kwFunction} {m.name}({joinStrings(parts, separator: ", ")})"
 		if m.hasRet then header = "{header} {kwReturns} {tys[m.ret].src}"
@@ -754,7 +754,7 @@ type Generator
 		self.push()
 		_ = self.declare(kwSelf, t: t, owned: m.recv == kwConsumes, mutable: m.recv == kwMutates)
 		for i in 0 upto m.params.count() 'declared'
-			_ = self.declare(m.params[i].name, t: m.params[i].t, owned: false, mutable: false)
+			_ = self.declare(m.params.get(i).name, t: m.params.get(i).t, owned: false, mutable: false)
 		end 'declared'
 		hasRet = m.hasRet
 		ret = m.ret
@@ -802,7 +802,7 @@ type Generator
 	function visible() returns project.CountList
 		var found = project.CountList.create(0)
 		for s in 0 upto scopes.count() 'scopes'
-			found.append(scopes[s].clone())
+			found.append(scopes.get(s).clone())
 		end 'scopes'
 		return found
 	end 'visible'
@@ -811,7 +811,7 @@ type Generator
 		var state = MoveState.filled(vars.count(), value: stateAbsent)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].moved 'moved'
 				state[v] = stateMoved
 			end 'moved' else 'held'
@@ -823,7 +823,7 @@ type Generator
 
 	function restoreMoves(mutates self, state MoveState)
 		for v in 0 upto state.count() 'each'
-			if state[v] != stateAbsent then vars[v].moved = state[v] == stateMoved
+			if state.get(v) != stateAbsent then vars[v].moved = state.get(v) == stateMoved
 		end 'each'
 	end 'restoreMoves'
 
@@ -831,10 +831,10 @@ type Generator
 	function mergeMoves(mutates self, states MoveStates)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			var moved = false
 			for s in 0 upto states.count() 'states'
-				if v < states[s].count() and states[s][v] == stateMoved then moved = true
+				if v < states.get(s).count() and states.get(s)[v] == stateMoved then moved = true
 			end 'states'
 			vars[v].moved = moved
 		end 'each'
@@ -920,7 +920,7 @@ type Generator
 		let careless = self.careless()
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].moved and not careless then continue 'each'
 			if mutable and (not vars[v].mutable or (vars[v].frozen > 0 and not careless)) then continue 'each'
 			let rootMutable = vars[v].mutable and (vars[v].frozen == 0 or careless)
@@ -928,8 +928,8 @@ type Generator
 			var walked = project.CountList.create(0)
 			self.walk(walked, p: root, accept: accept, depth: 3)
 			for k in 0 upto walked.count() 'walked'
-				if mutable and not store[walked[k]].mutable then continue 'walked'
-				found.push(walked[k])
+				if mutable and not store[walked.get(k)].mutable then continue 'walked'
+				found.push(walked.get(k))
 			end 'walked'
 		end 'each'
 		return found
@@ -951,7 +951,7 @@ type Generator
 		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].owned and not vars[v].moved and vars[v].t == want 'candidate'
 				var allowed = vars[v].frozen == 0 and vars[v].loop == loop
 				if not allowed then allowed = self.careless()
@@ -1009,7 +1009,7 @@ type Generator
 		var found = StringList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].moved then continue 'each'
 			if self.isCollection(vars[v].t) then found.push("{vars[v].name}.count()")
 		end 'each'
@@ -1078,7 +1078,7 @@ type Generator
 		var found = StringList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].moved then continue 'each'
 			if self.isCollection(vars[v].t) 'collection'
 				found.push("{vars[v].name}.isEmpty()")
@@ -1101,7 +1101,7 @@ type Generator
 			end 'borrowed'
 			let seen = self.visible()
 			for i in 0 upto seen.count() 'locals'
-				let v = seen[i]
+				let v = seen.get(i)
 				if vars[v].t == t and not vars[v].owned 'borrow'
 					if self.chance(50) then return Option.some(vars[v].name.clone())
 				end 'borrow'
@@ -1266,11 +1266,11 @@ type Generator
 	function callArgsText(mutates self, callee String, params ParamList, depth Depth) returns String
 		var parts = StringList.create(0)
 		for i in 0 upto params.count() 'each'
-			let v = self.owned(params[i].t, depth: lower(depth))
+			let v = self.owned(params.get(i).t, depth: lower(depth))
 			if i == 0 'first'
 				parts.push(v.clone())
 			end 'first' else 'labelled'
-				parts.push("{params[i].name}: {v}")
+				parts.push("{params.get(i).name}: {v}")
 			end 'labelled'
 		end 'each'
 		return "{callee}({joinStrings(parts, separator: ", ")})"
@@ -1368,9 +1368,9 @@ type Generator
 		for i in 0 upto armList.count() 'arms'
 			self.restoreMoves(state)
 			self.push()
-			let pattern = self.armPattern(armList[i].clone())
+			let pattern = self.armPattern(armList.get(i).clone())
 			for b in 0 upto pattern.bound.count() 'bound'
-				_ = self.declare(pattern.bound[b].name, t: pattern.bound[b].t, owned: false, mutable: false)
+				_ = self.declare(pattern.bound.get(b).name, t: pattern.bound.get(b).t, owned: false, mutable: false)
 			end 'bound'
 			let value = self.owned(t, depth: lower(depth))
 			arms.push("{pattern.text} {kwGives} {value}")
@@ -1385,7 +1385,7 @@ type Generator
 		let deeper = try indent + 1 otherwise panic("fuzz: an indent past memory")
 		var text = ByteArray.create(0)
 		for i in 0 upto arms.count() 'each'
-			text.append("{tabs(deeper)}{arms[i]}\n".toByteArray())
+			text.append("{tabs(deeper)}{arms.get(i)}\n".toByteArray())
 		end 'each'
 		text.append(tabs(indent).toByteArray())
 		return String.from(text)
@@ -1398,12 +1398,12 @@ type Generator
 			let t = unions[u].t
 			let ps = self.places(t, mutable: false)
 			for i in 0 upto ps.count() 'each'
-				candidates.push(Subject.make(store[ps[i]].src.clone(), t: store[ps[i]].t))
+				candidates.push(Subject.make(store[ps.get(i)].src.clone(), t: store[ps.get(i)].t))
 			end 'each'
 		end 'unions'
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if tys[vars[v].t].kind == Kind.kOption and not vars[v].moved 'option'
 				candidates.push(Subject.make(vars[v].name.clone(), t: vars[v].t))
 			end 'option'
@@ -1444,7 +1444,7 @@ type Generator
 			end 'discard'
 			let n = self.fresh("b")
 			patternNames.push(n.clone())
-			bound.push(Param.make(n, t: a.payload[i].t, conv: ""))
+			bound.push(Param.make(n, t: a.payload.get(i).t, conv: ""))
 		end 'each'
 		return Pattern.make("{a.name}({joinStrings(patternNames, separator: ", ")})", bound: bound)
 	end 'armPattern'
@@ -1454,7 +1454,7 @@ type Generator
 	function callReturning(mutates self, t Count, depth Depth) returns Option with String
 		var candidates = project.CountList.create(0)
 		for i in 0 upto fns.count() 'each'
-			if fns[i].hasRet and fns[i].ret == t then candidates.push(i)
+			if fns.get(i).hasRet and fns.get(i).ret == t then candidates.push(i)
 		end 'each'
 		if t == tCount 'count'
 			if self.chance(30) 'library'
@@ -1481,13 +1481,13 @@ type Generator
 		var parts = StringList.create(0)
 		var roots = earlier.clone()
 		for i in 0 upto params.count() 'each'
-			let arg = self.argument(params[i].clone(), depth: depth, earlier: roots)
+			let arg = self.argument(params.get(i).clone(), depth: depth, earlier: roots)
 			if not arg.isSome() then return Option.none
 			if recentOK then roots.push(store[recent].root)
 			if i == 0 'first'
 				parts.push(arg.unwrap())
 			end 'first' else 'labelled'
-				parts.push("{params[i].name}: {arg.unwrap()}")
+				parts.push("{params.get(i).name}: {arg.unwrap()}")
 			end 'labelled'
 		end 'each'
 		return Option.some("{callee}({joinStrings(parts, separator: ", ")})")
@@ -1500,9 +1500,9 @@ type Generator
 		let params = fns[fi].params.clone()
 		let name = fns[fi].name.clone()
 		for i in 1 upto params.count() 'each'
-			let arg = self.argument(params[i].clone(), depth: depth, earlier: project.CountList.create(0))
+			let arg = self.argument(params.get(i).clone(), depth: depth, earlier: project.CountList.create(0))
 			if not arg.isSome() then return Option.none
-			parts.push("{params[i].name}: {arg.unwrap()}")
+			parts.push("{params.get(i).name}: {arg.unwrap()}")
 		end 'each'
 		return Option.some("{name}({joinStrings(parts, separator: ", ")})")
 	end 'callTextFirst'
@@ -1512,7 +1512,7 @@ type Generator
 	function pickOverlapping(mutates self, ps project.CountList, picked Count, earlier project.CountList) returns Count
 		for i in 0 upto ps.count() 'each'
 			let want = earlier[self.pick(earlier.count())]
-			if store[ps[i]].root == want then return ps[i]
+			if store[ps.get(i)].root == want then return ps.get(i)
 		end 'each'
 		return picked
 	end 'pickOverlapping'
@@ -1562,7 +1562,7 @@ type Generator
 	function methodCall(mutates self, t Count, depth Depth) returns Option with String
 		var recs = project.CountList.create(0)
 		for i in 0 upto records.count() 'each'
-			if records[i].methods.count() > 0 then recs.push(i)
+			if records.get(i).methods.count() > 0 then recs.push(i)
 		end 'each'
 		if recs.count() == 0 then return Option.none
 		let ri = recs[self.pick(recs.count())]
@@ -1603,7 +1603,7 @@ type Generator
 		if sharing 'sharing'
 			let frozen = self.varsOf(Kind.kFrozen)
 			for i in 0 upto frozen.count() 'each'
-				let v = frozen[i]
+				let v = frozen.get(i)
 				if tys[vars[v].t].args[0] == meterT and not vars[v].moved 'meter'
 					return Option.some("totalFrozen({vars[v].name})")
 				end 'meter'
@@ -1665,7 +1665,7 @@ type Generator
 		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].moved or vars[v].frozen > 0 then continue 'each'
 			let k = tys[vars[v].t].kind
 			if k == Kind.kArray or k == Kind.kList 'sequence'
@@ -1681,7 +1681,7 @@ type Generator
 		if self.careless() then return ps.clone()
 		var found = project.CountList.create(0)
 		for i in 0 upto ps.count() 'each'
-			if store[ps[i]].src != kwSelf then found.push(ps[i])
+			if store[ps.get(i)].src != kwSelf then found.push(ps.get(i))
 		end 'each'
 		return found
 	end 'notSelf'
@@ -1710,20 +1710,20 @@ type Generator
 		self.indentLess()
 		var lines = StringList.create(0)
 		for i in mark.start upto out.count() 'taken'
-			lines.push(out[i].clone())
+			lines.push(out.get(i).clone())
 		end 'taken'
 		truncate(out, keep: mark.start)
 		let conds = exchange(guards, value: mark.saved.clone())
 		if conds.count() == 0 'unguarded'
 			for i in 0 upto lines.count() 'each'
-				out.push(withoutTab(lines[i]))
+				out.push(withoutTab(lines.get(i)))
 			end 'each'
 			return
 		end 'unguarded'
 		let label = self.label()
 		self.line("{kwIf} {joinStrings(dedupe(conds), separator: " {kwAnd} ")} {label}")
 		for i in 0 upto lines.count() 'each'
-			out.push(lines[i].clone())
+			out.push(lines.get(i).clone())
 		end 'each'
 		self.line("{kwEnd} {label}")
 	end 'guardedEnd'
@@ -1789,7 +1789,7 @@ type Generator
 				sinning = true
 				let order = rng.perm(sins.count())
 				for i in 0 upto order.count() 'order'
-					if self.attempt(sins[order[i]], depth: depth) 'written'
+					if self.attempt(sins[order.get(i)], depth: depth) 'written'
 						sinning = false
 						sinsLeft = try sinsLeft - 1 otherwise panic("fuzz: a sin past the one")
 						return
@@ -1800,16 +1800,16 @@ type Generator
 		end 'targeted'
 		var total = 0 as Count
 		for i in 0 upto weights.count() 'weights'
-			total = try total + weights[i].weight otherwise panic("fuzz: the weights past memory")
+			total = try total + weights.get(i).weight otherwise panic("fuzz: the weights past memory")
 		end 'weights'
 		for _ in 0 upto 8 'tries'
 			var n = self.pick(total)
 			for i in 0 upto weights.count() 'actions'
-				if n < weights[i].weight 'chosen'
-					if self.attempt(weights[i].action, depth: depth) then return
+				if n < weights.get(i).weight 'chosen'
+					if self.attempt(weights.get(i).action, depth: depth) then return
 					break 'actions'
 				end 'chosen'
-				n = try n - weights[i].weight otherwise panic("fuzz: a weight past the draw")
+				n = try n - weights.get(i).weight otherwise panic("fuzz: a weight past the draw")
 			end 'actions'
 		end 'tries'
 		self.line(printNothing)
@@ -1824,7 +1824,7 @@ type Generator
 		pendingInit = project.CountList.create(0)
 		if self.runAction(a, depth: depth) 'written'
 			for i in 0 upto pendingInit.count() 'init'
-				vars[pendingInit[i]].moved = false
+				vars[pendingInit.get(i)].moved = false
 			end 'init'
 			pendingInit = project.CountList.create(0)
 			return true
@@ -1986,7 +1986,7 @@ type Generator
 		var movable = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].owned and not vars[v].moved and vars[v].frozen == 0 and vars[v].loop == loop and self.managed(vars[v].t) 'movable'
 				movable.push(v)
 			end 'movable'
@@ -2071,7 +2071,7 @@ type Generator
 	function actMethod(mutates self, depth Depth) returns bool
 		var recs = project.CountList.create(0)
 		for i in 0 upto records.count() 'records'
-			if records[i].methods.count() > 0 then recs.push(i)
+			if records.get(i).methods.count() > 0 then recs.push(i)
 		end 'records'
 		if recs.count() == 0 then return false
 		let ri = recs[self.pick(recs.count())]
@@ -2177,7 +2177,7 @@ type Generator
 		var bound = "{self.pickFrom(1, n: 3)}"
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if tys[vars[v].t].kind == Kind.kArray and not vars[v].moved 'array'
 				if self.chance(40) then bound = "{vars[v].name}.count()"
 			end 'array'
@@ -2247,7 +2247,7 @@ type Generator
 		var root = 0 as Count
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			let name = vars[v].name.clone()
 			if hasPrefix(subject.src, prefix: name) 'prefix'
 				if subject.src.byteLength() == name.byteLength() or subject.src.byteAt(name.byteLength()) == 46 'boundary'
@@ -2272,9 +2272,9 @@ type Generator
 		for i in 0 upto arms.count() 'arms'
 			self.restoreMoves(state)
 			self.push()
-			let pattern = self.armPattern(arms[i].clone())
+			let pattern = self.armPattern(arms.get(i).clone())
 			for b in 0 upto pattern.bound.count() 'bound'
-				_ = self.declare(pattern.bound[b].name, t: pattern.bound[b].t, owned: false, mutable: false)
+				_ = self.declare(pattern.bound.get(b).name, t: pattern.bound.get(b).t, owned: false, mutable: false)
 			end 'bound'
 			let action = self.armAction(pattern.bound)
 			self.line("{pattern.text} {kwThen} {action}")
@@ -2291,7 +2291,7 @@ type Generator
 	function armAction(mutates self, bound ParamList) returns String
 		let order = rng.shuffled(bound.count())
 		for i in 0 upto order.count() 'each'
-			let b = bound[order[i]].clone()
+			let b = bound[order.get(i)].clone()
 			if b.t == tCount or b.t == tString then return printed(b.name)
 			if self.managed(b.t) 'managed'
 				if self.chance(50) 'assigned'
@@ -2312,10 +2312,10 @@ type Generator
 		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].moved or vars[v].frozen > 0 then continue 'each'
 			for k in 0 upto kinds.count() 'kinds'
-				if tys[vars[v].t].kind == kinds[k] then found.push(v)
+				if tys[vars[v].t].kind == kinds.get(k) then found.push(v)
 			end 'kinds'
 		end 'each'
 		if found.count() == 0 then return Option.none
@@ -2753,7 +2753,7 @@ type Generator
 			var borrowed = project.CountList.create(0)
 			let seen = self.visible()
 			for i in 0 upto seen.count() 'each'
-				let v = seen[i]
+				let v = seen.get(i)
 				if not vars[v].owned and not vars[v].moved and vars[v].frozen == 0 and vars[v].t == tString 'borrowed'
 					borrowed.push(v)
 				end 'borrowed'
@@ -2816,7 +2816,7 @@ type Generator
 		self.push()
 		for i in 0 upto setParams.count() 'sets'
 			if not self.careless() 'initialised'
-				let v = setParams[i]
+				let v = setParams.get(i)
 				let setT = vars[v].t
 				let value = self.owned(setT, depth: 1)
 				self.line("{vars[v].name} = {value}")
@@ -2920,14 +2920,14 @@ type Generator
 		for i in 0 upto records.count() 'records'
 			var assignable = false
 			var small = false
-			for k in 0 upto records[i].fields.count() 'fields'
-				if records[i].fields[k].isVar 'var'
+			for k in 0 upto records.get(i).fields.count() 'fields'
+				if records.get(i).fields[k].isVar 'var'
 					assignable = true
-					small = small or records[i].fields[k].t == tByte
+					small = small or records.get(i).fields[k].t == tByte
 				end 'var'
 			end 'fields'
-			if assignable then found.push(records[i].t)
-			if small then smalls.push(records[i].t)
+			if assignable then found.push(records.get(i).t)
+			if small then smalls.push(records.get(i).t)
 		end 'records'
 		if smalls.count() > 0 and self.chance(85) then return Option.some(smalls[self.pick(smalls.count())])
 		if found.count() == 0 then return Option.none
@@ -2939,7 +2939,7 @@ type Generator
 		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if vars[v].moved or not self.managed(vars[v].t) or (mutable and not vars[v].mutable) then continue 'each'
 			let name = vars[v].name.clone()
 			if name != kwSelf or not mutable 'whole'
@@ -3108,7 +3108,7 @@ type Generator
 	function lazyRead(mutates self, t Count)
 		var earlier = project.CountList.create(0)
 		for i in 0 upto lazyFns.count() 'earlier'
-			if lazyFns[i].t == t then earlier.push(i)
+			if lazyFns.get(i).t == t then earlier.push(i)
 		end 'earlier'
 		if earlier.count() > 0 and self.chance(30) 'passed'
 			let at = earlier[self.pick(earlier.count())]
@@ -3145,8 +3145,8 @@ type Generator
 		var fields = project.CountList.create(0)
 		for ri in 0 upto records.count() 'records'
 			if not self.constable(ri) then continue 'records'
-			for k in 0 upto records[ri].fields.count() 'fields'
-				if records[ri].fields[k].isVar and tys[records[ri].fields[k].t].kind == Kind.kArray 'array'
+			for k in 0 upto records.get(ri).fields.count() 'fields'
+				if records.get(ri).fields[k].isVar and tys[records.get(ri).fields[k].t].kind == Kind.kArray 'array'
 					recs.push(ri)
 					fields.push(k)
 				end 'array'
@@ -3186,8 +3186,8 @@ type Generator
 			if roots.count() > 0 and self.adversarial() 'overlapping'
 				let ps = self.places(tCount, mutable: true)
 				for i in 0 upto ps.count() 'places'
-					if roots.contains(store[ps[i]].root) 'reads'
-						changed = store[ps[i]].src.clone()
+					if roots.contains(store[ps.get(i)].root) 'reads'
+						changed = store[ps.get(i)].src.clone()
 						break 'places'
 					end 'reads'
 				end 'places'
@@ -3238,9 +3238,9 @@ type Generator
 	function lazyCall(mutates self, t Count, mutates roots project.CountList) returns Option with String
 		var candidates = project.CountList.create(0)
 		for i in 0 upto fns.count() 'fns'
-			if not fns[i].hasRet or fns[i].ret != t then continue 'fns'
+			if not fns.get(i).hasRet or fns.get(i).ret != t then continue 'fns'
 			var plain = true
-			for param in fns[i].params 'params'
+			for param in fns.get(i).params 'params'
 				if param.conv != "" then plain = false
 			end 'params'
 			if plain then candidates.push(i)
@@ -3250,14 +3250,14 @@ type Generator
 		let params = fns[f].params.clone()
 		var parts = StringList.create(0)
 		for k in 0 upto params.count() 'params'
-			let ps = self.places(params[k].t, mutable: false)
+			let ps = self.places(params.get(k).t, mutable: false)
 			if ps.count() == 0 then return Option.none
 			let pl = ps[self.pick(ps.count())]
 			roots.push(store[pl].root)
 			if k == 0 'first'
 				parts.push(store[pl].src.clone())
 			end 'first' else 'labelled'
-				parts.push("{params[k].name}: {store[pl].src}")
+				parts.push("{params.get(k).name}: {store[pl].src}")
 			end 'labelled'
 		end 'params'
 		return Option.some("{fns[f].name}({joinStrings(parts, separator: ", ")})")
@@ -3356,14 +3356,14 @@ type Generator
 		if not elements then return found
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			let changeable = vars[v].mutable
 			let first = self.elementPlace(v, mutable: changeable)
 			if not first.isSome() then continue 'each'
 			var walked = project.CountList.create(0)
 			self.walk(walked, p: first.unwrap(), accept: accept, depth: 2)
 			for k in 0 upto walked.count() 'walked'
-				if not mutable or store[walked[k]].mutable then found.push(walked[k])
+				if not mutable or store[walked.get(k)].mutable then found.push(walked.get(k))
 			end 'walked'
 		end 'each'
 		return found
@@ -3394,7 +3394,7 @@ type Generator
 		var calls = SiblingList.create(0)
 		if broken 'broken'
 			for i in 0 upto path.count() 'each'
-				let q = path[i]
+				let q = path.get(i)
 				if not store[q].mutable or store[q].src == kwSelf then continue 'each'
 				calls.push(Sibling.make(SiblingKind.rebuild, src: store[q].src.clone(), name: "", v: 0))
 				if tys[store[q].t].kind == Kind.kArray 'array'
@@ -3415,12 +3415,12 @@ type Generator
 			end 'moves'
 		end 'broken' else 'reading'
 			for i in 0 upto path.count() 'each'
-				let q = path[i]
+				let q = path.get(i)
 				calls.push(Sibling.make(SiblingKind.look, src: self.typedOf(store[q].t, value: store[q].src), name: "", v: 0))
 			end 'each'
 			let seen = self.visible()
 			for i in 0 upto seen.count() 'each'
-				let v = seen[i]
+				let v = seen.get(i)
 				let kind = tys[vars[v].t].kind
 				if v == store[borrowed].root or vars[v].moved or not self.managed(vars[v].t) or vars[v].name == kwSelf or kind == Kind.kFrozen 'skipped'
 					continue 'each'
@@ -3453,7 +3453,7 @@ type Generator
 		let wantT = vars[v].t
 		let moves = self.movable(wantT)
 		for i in 0 upto moves.count() 'each'
-			if moves[i] == v then return true
+			if moves.get(i) == v then return true
 		end 'each'
 		return false
 	end 'movesFrom'
@@ -3649,7 +3649,7 @@ type Generator
 			byKind.push(project.CountList.create(0))
 		end 'kinds'
 		for i in 0 upto all.count() 'each'
-			let p = all[i]
+			let p = all.get(i)
 			if use == useMatch and not self.isUnion(self.elementTypeOf(store[p].t)) then continue 'each'
 			byKind[collectionSlot(tys[store[p].t].kind)].push(p)
 		end 'each'
@@ -3661,7 +3661,7 @@ type Generator
 		var bases = byKind[kinds[self.pick(kinds.count())]].clone()
 		var nested = project.CountList.create(0)
 		for i in 0 upto bases.count() 'each'
-			if store[bases[i]].hasParent then nested.push(bases[i])
+			if store[bases.get(i)].hasParent then nested.push(bases.get(i))
 		end 'each'
 		if nested.count() > 0 'prefer'
 			if self.chance(75) then bases = nested
@@ -3838,7 +3838,7 @@ type Generator
 			// A frozen record gives the careless statements something to change.
 			var candidates = project.CountList.create(0)
 			for i in 0 upto records.count() 'records'
-				if records[i].fields.count() > 0 and not self.isBox(records[i].t) then candidates.push(records[i].t)
+				if records.get(i).fields.count() > 0 and not self.isBox(records.get(i).t) then candidates.push(records.get(i).t)
 			end 'records'
 			let picked = candidates[self.pick(candidates.count())]
 			let t = self.frozenOf(picked)
@@ -3854,7 +3854,7 @@ type Generator
 		var found = project.CountList.create(0)
 		let seen = self.visible()
 		for i in 0 upto seen.count() 'each'
-			let v = seen[i]
+			let v = seen.get(i)
 			if tys[vars[v].t].kind == k 'kind'
 				var holds = not vars[v].moved
 				if not holds then holds = self.careless()
@@ -3906,7 +3906,7 @@ type Generator
 		let all = self.varsOf(Kind.kFrozen)
 		let order = rng.shuffled(all.count())
 		for i in 0 upto order.count() 'each'
-			let v = all[order[i]]
+			let v = all[order.get(i)]
 			let ri = self.recordIndex(tys[vars[v].t].args[0])
 			if not ri.isSome() then continue 'each'
 			let rec = ri.unwrap()
@@ -3941,7 +3941,7 @@ type Generator
 		let all = self.varsOf(Kind.kFrozen)
 		let order = rng.shuffled(all.count())
 		for i in 0 upto order.count() 'each'
-			let v = all[order[i]]
+			let v = all[order.get(i)]
 			let ri = self.recordIndex(tys[vars[v].t].args[0])
 			if not ri.isSome() then continue 'each'
 			let rec = ri.unwrap()

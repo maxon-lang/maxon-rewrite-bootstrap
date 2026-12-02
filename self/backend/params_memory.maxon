@@ -92,7 +92,7 @@ function useWeights(fn MirFunction, g MirGraph, convs Conventions) returns proje
 		for _ in 0 upto minCount(g.loops.depth[b], b: deepestWeighedDepth) 'depth'
 			weight = try weight * loopUseWeight otherwise panic("backend: a use weight past a word")
 		end 'depth'
-		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
+		for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
 			ops.gather(fn, x: fn.instrs[k], convs: convs)
 			for u in 0 upto ops.readLen 'reads'
 				let v = vregIndex(ops.reads[u])
@@ -160,16 +160,16 @@ function rewriteMemoryParams(mutates fn MirFunction, over BoolList, memory BoolL
 	if fn.keepsSpans then fn.spans = spans
 	for b in 0 upto fn.blocks.count() 'params'
 		if over[b] 'over'
-			let start = fn.blocks[b].params
+			let start = fn.blocks.get(b).params
 			var kept = start
-			for p in 0 upto fn.blocks[b].paramCount 'each'
+			for p in 0 upto fn.blocks.get(b).paramCount 'each'
 				let r = fn.blockParams[addCounts(start, b: p)]
 				if not memory[vregIndex(r)] 'register'
 					fn.blockParams[kept] = r
 					kept = nextCount(kept)
 				end 'register'
 			end 'each'
-			fn.blocks[b].paramCount = try kept - start otherwise panic("backend: parameters before their block")
+			fn.blocks.get(b).paramCount = try kept - start otherwise panic("backend: parameters before their block")
 		end 'over'
 	end 'params'
 end 'rewriteMemoryParams'

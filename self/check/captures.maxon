@@ -182,7 +182,7 @@ end 'checkThawArgs'
 // soleArg is the one argument of a sharing function, which binding the arguments to its signature has made sure of.
 function soleArg(ordered ast.NodeIDList) returns ast.NodeID
 	if ordered.count() != 1 then panic("check: a sharing function given {ordered.count()} arguments")
-	return ordered[0]
+	return ordered.get(0)
 end 'soleArg'
 
 function argumentType(c Checker, node ast.NodeID) returns ast.TypeID

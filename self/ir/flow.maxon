@@ -126,14 +126,14 @@ export type Flow
 		segEnd.clear()
 		for b in 0 upto f.blocks.count() 'blocks'
 			segBase.push(segBlock.count())
-			var start = f.blocks[b].first
-			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+			var start = f.blocks.get(b).first
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				if failTarget(f.instrs[k]) != noBlock 'fails'
 					self.segment(b, first: start, stop: plusOne(k))
 					start = plusOne(k)
 				end 'fails'
 			end 'instrs'
-			self.segment(b, first: start, stop: f.blocks[b].endAt)
+			self.segment(b, first: start, stop: f.blocks.get(b).endAt)
 		end 'blocks'
 		segBase.push(segBlock.count())
 	end 'segments'
@@ -142,7 +142,7 @@ export type Flow
 		defs.reset(f.regs.count())
 		for b in 0 upto f.blocks.count() 'blocks'
 			let entry = segBase[b]
-			for i in 0 upto f.blocks[b].paramCount 'params'
+			for i in 0 upto f.blocks.get(b).paramCount 'params'
 				defs.define(f.blockParam(b, i: i), home: entry, at: noDef)
 			end 'params'
 		end 'blocks'
@@ -153,7 +153,7 @@ export type Flow
 				regs.clear()
 				instrWrites(f.instrs[k], out: regs)
 				for w in 0 upto regs.count() 'writes'
-					let r = regs[w]
+					let r = regs.get(w)
 					defs.define(r, home: home, at: indexOf(k))
 				end 'writes'
 			end 'instrs'
@@ -215,7 +215,7 @@ end 'Flow'
 export function buildCsr(sources Array with Count, targets Array with Count, nodes Count, mutates starts Array with Count, mutates list Array with Count)
 	resetCounts(starts, n: plusOne(nodes))
 	for i in 0 upto sources.count() 'count'
-		let at = plusOne(sources[i])
+		let at = plusOne(sources.get(i))
 		starts[at] = plusOne(starts[at])
 	end 'count'
 	for n in 0 upto nodes 'sum'
@@ -225,7 +225,7 @@ export function buildCsr(sources Array with Count, targets Array with Count, nod
 	resetCounts(list, n: sources.count())
 	// Filling moves each start to the next node's, so they are moved back one after.
 	for i in 0 upto sources.count() 'fill'
-		let k = sources[i]
+		let k = sources.get(i)
 		list[starts[k]] = targets[i]
 		starts[k] = plusOne(starts[k])
 	end 'fill'

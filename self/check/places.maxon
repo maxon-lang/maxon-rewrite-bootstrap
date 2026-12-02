@@ -96,7 +96,7 @@ let oneElement = 1 as Count
 // changedIn is whether a place overlaps one of the places written from since on.
 function changedIn(p Place, written PlaceList, since Count) returns bool
 	for i in since upto written.count() 'each'
-		if p.overlaps(written[i]) then return true
+		if p.overlaps(written.get(i)) then return true
 	end 'each'
 	return false
 end 'changedIn'
@@ -186,7 +186,7 @@ type RangeState
 	function at(p Place) returns Option with Span
 		if p.isLocal() then return Option.some(spans[p.root].clone())
 		for i in 0 upto fields.count() 'each'
-			if fields[i].at.same(p) then return Option.some(fields[i].span.clone())
+			if fields.get(i).at.same(p) then return Option.some(fields.get(i).span.clone())
 		end 'each'
 		return Option.none
 	end 'at'
@@ -198,7 +198,7 @@ type RangeState
 			return
 		end 'local'
 		for i in 0 upto fields.count() 'each'
-			if fields[i].at.same(p) 'found'
+			if fields.get(i).at.same(p) 'found'
 				fields.get(i).span = v.clone()
 				return
 			end 'found'
@@ -210,8 +210,8 @@ type RangeState
 	// allows.
 	function relate(mutates self, hi Place, lo Place, gap ast.I128)
 		for i in 0 upto relations.count() 'each'
-			if relations[i].hi.same(hi) and relations[i].lo.same(lo) 'found'
-				let wider = ast.maxI128(relations[i].gap, b: gap)
+			if relations.get(i).hi.same(hi) and relations.get(i).lo.same(lo) 'found'
+				let wider = ast.maxI128(relations.get(i).gap, b: gap)
 				relations.get(i).gap = wider
 				return
 			end 'found'
@@ -244,7 +244,7 @@ type RangeState
 	// gap is how far hi is known to lie above lo, if anything is known of it.
 	function gap(hi Place, lo Place) returns Option with ast.I128
 		for i in 0 upto relations.count() 'each'
-			if relations[i].hi.same(hi) and relations[i].lo.same(lo) then return Option.some(relations[i].gap.clone())
+			if relations.get(i).hi.same(hi) and relations.get(i).lo.same(lo) then return Option.some(relations.get(i).gap.clone())
 		end 'each'
 		return Option.none
 	end 'gap'
@@ -257,21 +257,21 @@ type RangeState
 		var found = false
 		var best = ast.I128.zero()
 		for i in 0 upto relations.count() 'first'
-			if relations[i].hi.same(hi) 'fromHi'
-				if relations[i].lo.same(lo) 'one'
-					best = betterGap(found, best: best, gap: relations[i].gap)
+			if relations.get(i).hi.same(hi) 'fromHi'
+				if relations.get(i).lo.same(lo) 'one'
+					best = betterGap(found, best: best, gap: relations.get(i).gap)
 					found = true
 				end 'one'
 				for j in 0 upto relations.count() 'second'
-					if relations[j].hi.same(relations[i].lo) 'next'
-						let two = relations[i].gap.add(relations[j].gap)
-						if relations[j].lo.same(lo) 'two'
+					if relations.get(j).hi.same(relations.get(i).lo) 'next'
+						let two = relations.get(i).gap.add(relations.get(j).gap)
+						if relations.get(j).lo.same(lo) 'two'
 							best = betterGap(found, best: best, gap: two)
 							found = true
 						end 'two'
 						for k in 0 upto relations.count() 'third'
-							if relations[k].hi.same(relations[j].lo) and relations[k].lo.same(lo) 'three'
-								best = betterGap(found, best: best, gap: two.add(relations[k].gap))
+							if relations.get(k).hi.same(relations.get(j).lo) and relations.get(k).lo.same(lo) 'three'
+								best = betterGap(found, best: best, gap: two.add(relations.get(k).gap))
 								found = true
 							end 'three'
 						end 'third'
@@ -301,15 +301,15 @@ type RangeState
 		var lo = cur.lo.clone()
 		var hi = cur.hi.clone()
 		for i in 0 upto relations.count() 'each'
-			if relations[i].lo.same(p) 'below'
-				match consumes self.knownSpan(relations[i].hi) 'hi'
-					some(s) then hi = ast.minI128(hi, b: s.hi.sub(relations[i].gap))
+			if relations.get(i).lo.same(p) 'below'
+				match consumes self.knownSpan(relations.get(i).hi) 'hi'
+					some(s) then hi = ast.minI128(hi, b: s.hi.sub(relations.get(i).gap))
 					none then break
 				end 'hi'
 			end 'below'
-			if relations[i].hi.same(p) 'above'
-				match consumes self.knownSpan(relations[i].lo) 'lo'
-					some(s) then lo = ast.maxI128(lo, b: s.lo.add(relations[i].gap))
+			if relations.get(i).hi.same(p) 'above'
+				match consumes self.knownSpan(relations.get(i).lo) 'lo'
+					some(s) then lo = ast.maxI128(lo, b: s.lo.add(relations.get(i).gap))
 					none then break
 				end 'lo'
 			end 'above'
@@ -383,8 +383,8 @@ type RangeState
 	function shiftPlace(mutates self, p Place, by ast.I128)
 		self.drop(Gone.apart(p.clone()))
 		for i in 0 upto relations.count() 'each'
-			if relations[i].hi.same(p) then relations.get(i).gap = relations[i].gap.add(by)
-			if relations[i].lo.same(p) then relations.get(i).gap = relations[i].gap.sub(by)
+			if relations.get(i).hi.same(p) then relations.get(i).gap = relations.get(i).gap.add(by)
+			if relations.get(i).lo.same(p) then relations.get(i).gap = relations.get(i).gap.sub(by)
 		end 'each'
 	end 'shiftPlace'
 
@@ -394,9 +394,9 @@ type RangeState
 		if fields.count() == 0 and relations.count() == 0 then return
 		var keptFields = 0 as Count
 		for i in 0 upto fields.count() 'fields'
-			if not gone.isGone(fields[i].at) 'stays'
+			if not gone.isGone(fields.get(i).at) 'stays'
 				if keptFields != i 'shift'
-					try fields.set(keptFields, value: fields[i].clone()) otherwise panic("ranges: no element {keptFields} in fields")
+					try fields.set(keptFields, value: fields.get(i).clone()) otherwise panic("ranges: no element {keptFields} in fields")
 				end 'shift'
 				keptFields = keptFields + 1
 			end 'stays'
@@ -405,9 +405,9 @@ type RangeState
 		self.bridge(gone)
 		var keptRelations = 0 as Count
 		for i in 0 upto relations.count() 'relations'
-			if not gone.isGone(relations[i].hi) and not gone.isGone(relations[i].lo) 'stays'
+			if not gone.isGone(relations.get(i).hi) and not gone.isGone(relations.get(i).lo) 'stays'
 				if keptRelations != i 'shift'
-					try relations.set(keptRelations, value: relations[i].clone()) otherwise panic("ranges: no element {keptRelations} in relations")
+					try relations.set(keptRelations, value: relations.get(i).clone()) otherwise panic("ranges: no element {keptRelations} in relations")
 				end 'shift'
 				keptRelations = keptRelations + 1
 			end 'stays'
@@ -467,18 +467,18 @@ type RangeState
 		self.drop(Gone.besides(holder.clone()))
 		let measure = placeCount(holder)
 		for i in 0 upto fields.count() 'fields'
-			if fields[i].at.same(measure) 'count'
-				var moved = Span.make(ast.I128.zero(), hi: fields[i].span.hi.clone())
-				if grows then moved = Span.make(fields[i].span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
+			if fields.get(i).at.same(measure) 'count'
+				var moved = Span.make(ast.I128.zero(), hi: fields.get(i).span.hi.clone())
+				if grows then moved = Span.make(fields.get(i).span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
 				fields.get(i).span = moved
 			end 'count'
 		end 'fields'
 		var stay = 0 as Count
 		for i in 0 upto relations.count() 'relations'
-			let falsified = relations[i].lo.same(measure) if grows else relations[i].hi.same(measure)
+			let falsified = relations.get(i).lo.same(measure) if grows else relations.get(i).hi.same(measure)
 			if not falsified 'stays'
 				if stay != i 'shift'
-					try relations.set(stay, value: relations[i].clone()) otherwise panic("ranges: no element {stay} in relations")
+					try relations.set(stay, value: relations.get(i).clone()) otherwise panic("ranges: no element {stay} in relations")
 				end 'shift'
 				stay = stay + 1
 			end 'stays'
@@ -510,15 +510,15 @@ type RangeState
 		end 'assignable'
 		var keptFields = 0 as Count
 		for i in 0 upto fields.count() 'fields'
-			let moves = scans.effectOn(loop, q: fields[i].at, mutable: mutable)
+			let moves = scans.effectOn(loop, q: fields.get(i).at, mutable: mutable)
 			if moves != ast.CountEffect.countChange 'stays'
 				if moves == ast.CountEffect.countGrow 'grows'
-					fields.get(i).span = Span.make(fields[i].span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
+					fields.get(i).span = Span.make(fields.get(i).span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
 				end 'grows' else if moves == ast.CountEffect.countShrink 'shrinks'
-					fields.get(i).span = Span.make(ast.I128.zero(), hi: fields[i].span.hi.clone())
+					fields.get(i).span = Span.make(ast.I128.zero(), hi: fields.get(i).span.hi.clone())
 				end 'shrinks'
 				if keptFields != i 'shift'
-					try fields.set(keptFields, value: fields[i].clone()) otherwise panic("ranges: no element {keptFields} in fields")
+					try fields.set(keptFields, value: fields.get(i).clone()) otherwise panic("ranges: no element {keptFields} in fields")
 				end 'shift'
 				keptFields = keptFields + 1
 			end 'stays'
@@ -526,9 +526,9 @@ type RangeState
 		fields.truncate(keptFields)
 		var keptRelations = 0 as Count
 		for i in 0 upto relations.count() 'relations'
-			if risesOnly(scans.effectOn(loop, q: relations[i].hi, mutable: mutable)) and fallsOnly(scans.effectOn(loop, q: relations[i].lo, mutable: mutable)) 'stays'
+			if risesOnly(scans.effectOn(loop, q: relations.get(i).hi, mutable: mutable)) and fallsOnly(scans.effectOn(loop, q: relations.get(i).lo, mutable: mutable)) 'stays'
 				if keptRelations != i 'shift'
-					try relations.set(keptRelations, value: relations[i].clone()) otherwise panic("ranges: no element {keptRelations} in relations")
+					try relations.set(keptRelations, value: relations.get(i).clone()) otherwise panic("ranges: no element {keptRelations} in relations")
 				end 'shift'
 				keptRelations = keptRelations + 1
 			end 'stays'
@@ -541,9 +541,9 @@ type RangeState
 		self.drop(Gone.besides(holder.clone()))
 		let measure = placeCount(holder)
 		for i in 0 upto fields.count() 'fields'
-			if fields[i].at.same(measure) 'count'
-				let lo = ast.maxI128(fields[i].span.lo.add(by), b: ast.I128.zero())
-				let hi = ast.minI128(fields[i].span.hi.add(by), b: ast.I128.fromCount(maxElementCount))
+			if fields.get(i).at.same(measure) 'count'
+				let lo = ast.maxI128(fields.get(i).span.lo.add(by), b: ast.I128.zero())
+				let hi = ast.minI128(fields.get(i).span.hi.add(by), b: ast.I128.fromCount(maxElementCount))
 				if lo.gt(hi) 'never'
 					dead = true
 					return
@@ -552,8 +552,8 @@ type RangeState
 			end 'count'
 		end 'fields'
 		for i in 0 upto relations.count() 'relations'
-			if relations[i].hi.same(measure) then relations.get(i).gap = relations[i].gap.add(by)
-			if relations[i].lo.same(measure) then relations.get(i).gap = relations[i].gap.sub(by)
+			if relations.get(i).hi.same(measure) then relations.get(i).gap = relations.get(i).gap.add(by)
+			if relations.get(i).lo.same(measure) then relations.get(i).gap = relations.get(i).gap.sub(by)
 		end 'relations'
 	end 'shiftCount'
 end 'RangeState'
@@ -604,7 +604,7 @@ type LoopScans
 	// find is the loop of the node s, if it was scanned.
 	function find(s ast.NodeID) returns Option with Count
 		for i in 0 upto loops.count() 'each'
-			if loops[i].node == s then return Option.some(i)
+			if loops.get(i).node == s then return Option.some(i)
 		end 'each'
 		return Option.none
 	end 'find'

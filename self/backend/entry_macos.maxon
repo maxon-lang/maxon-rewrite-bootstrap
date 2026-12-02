@@ -161,7 +161,7 @@ end 'macosStubImport'
 export function macosImportIndex(name String) returns Count
 	let names = macosImports()
 	for i in 0 upto names.count() 'names'
-		if names[i] == name then return i
+		if names.get(i) == name then return i
 	end 'names'
 	panic("backend: the runtime calls the libSystem function {name}, which macosImports does not list")
 end 'macosImportIndex'
@@ -171,7 +171,7 @@ end 'macosImportIndex'
 function macosFixedWords(name String, count Count) returns Count
 	let variadics = macosVariadicImports()
 	for i in 0 upto variadics.count() 'variadics'
-		if variadics[i] == name then return macosVariadicFixedWords()[i]
+		if variadics.get(i) == name then return macosVariadicFixedWords()[i]
 	end 'variadics'
 	return count
 end 'macosFixedWords'
@@ -184,7 +184,7 @@ function machoSymbolsOf(indices project.CountList) returns NameList
 	let names = macosImports()
 	var symbols = NameList.create(0)
 	for i in 0 upto indices.count() 'indices'
-		symbols.push("{machoSymbolPrefix}{names[indices[i]]}")
+		symbols.push("{machoSymbolPrefix}{names[indices.get(i)]}")
 	end 'indices'
 	return symbols
 end 'machoSymbolsOf'

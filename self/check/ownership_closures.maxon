@@ -36,15 +36,15 @@ end 'borrowsOf'
 // over borrows.
 function closureBorrows(o Ownership, info ast.ClosureInfo, closure ast.NodeID, mutates out OwnBorrows)
 	for i in 0 upto info.captures.count() 'captures'
-		let conv = info.captures[i].conv
+		let conv = info.captures.get(i).conv
 		if conv == ast.Convention.convConsumes 'moved'
-			match consumes heldBy(o, local: info.captures[i].outerLocal) 'holder'
+			match consumes heldBy(o, local: info.captures.get(i).outerLocal) 'holder'
 				some(held) then out.addAll(held)
 				none then break
 			end 'holder'
 		end 'moved' else 'borrowed'
 			if conv != ast.Convention.convMutates and out.name == "" then out.closure = closure
-			out.add(info.captures[i].name, root: info.captures[i].outerLocal, changes: conv == ast.Convention.convMutates)
+			out.add(info.captures.get(i).name, root: info.captures.get(i).outerLocal, changes: conv == ast.Convention.convMutates)
 		end 'borrowed'
 	end 'captures'
 end 'closureBorrows'
@@ -139,8 +139,8 @@ end 'failBorrows'
 // which a closure would own were it a 'let'.
 function borrowsVariable(o Ownership, b OwnBorrows) returns bool
 	for i in 0 upto b.roots.count() 'roots'
-		if b.mutable[i] and o.c.typing.locals[b.roots[i] as Count].name == b.mutableName 'named'
-			return not o.c.typing.locals[b.roots[i] as Count].isParam
+		if b.mutable[i] and o.c.typing.locals[b.roots.get(i) as Count].name == b.mutableName 'named'
+			return not o.c.typing.locals[b.roots.get(i) as Count].isParam
 		end 'named'
 	end 'roots'
 	panic("ownership: a function value changes '{b.mutableName}', which it did not capture")
@@ -149,7 +149,7 @@ end 'borrowsVariable'
 // borrowedRoot is the variable the borrow a message names (b.name) is of.
 function borrowedRoot(o Ownership, b OwnBorrows) returns ast.LocalID
 	for i in 0 upto b.roots.count() 'roots'
-		if not b.mutable[i] and o.c.typing.locals[b.roots[i] as Count].name == b.name then return b.roots[i]
+		if not b.mutable[i] and o.c.typing.locals[b.roots.get(i) as Count].name == b.name then return b.roots.get(i)
 	end 'roots'
 	panic("ownership: a function value borrows '{b.name}', which it did not capture")
 end 'borrowedRoot'
@@ -189,12 +189,12 @@ end 'holdArgument'
 // against being replaced, which only a mutable variable can be.
 function holdBorrows(mutates o Ownership, p ast.Project, b OwnBorrows, holder String)
 	for i in 0 upto b.roots.count() 'roots'
-		let root = o.c.typing.locals[b.roots[i] as Count].clone()
+		let root = o.c.typing.locals[b.roots.get(i) as Count].clone()
 		if b.mutable[i] 'mutable'
-			o.projections.push(OwnProjection.capture(AccessPath.at(b.roots[i]), kind: OwnProjectionKind.projectMutableCapture, ty: root.ty, holder: holder.clone()))
+			o.projections.push(OwnProjection.capture(AccessPath.at(b.roots.get(i)), kind: OwnProjectionKind.projectMutableCapture, ty: root.ty, holder: holder.clone()))
 			o.mutableHeld = true
 		end 'mutable' else if isMutableLocal(root) and not root.isSelf 'replaceable'
-			o.projections.push(OwnProjection.capture(AccessPath.at(b.roots[i]), kind: OwnProjectionKind.projectCapture, ty: root.ty, holder: holder.clone()))
+			o.projections.push(OwnProjection.capture(AccessPath.at(b.roots.get(i)), kind: OwnProjectionKind.projectCapture, ty: root.ty, holder: holder.clone()))
 		end 'replaceable'
 	end 'roots'
 end 'holdBorrows'

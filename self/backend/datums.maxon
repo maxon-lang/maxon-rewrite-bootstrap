@@ -19,15 +19,15 @@ function layOutDatum(mutates data DataSection, d ir.Datum) returns Count
 	var next = at
 	for i in 0 upto d.boxes.count() 'boxes'
 		boxAt.push(next)
-		next = try next + datumBoxBytes(d, box: d.boxes[i]) otherwise panic("backend: a constant past memory")
+		next = try next + datumBoxBytes(d, box: d.boxes.get(i)) otherwise panic("backend: a constant past memory")
 	end 'boxes'
 	var textAt = project.CountList.create(0)
 	for i in 0 upto d.texts.count() 'texts'
 		textAt.push(next)
-		next = try next + alignUp(d.texts[i].byteLength(), alignment: wordBytes) otherwise panic("backend: a constant past memory")
+		next = try next + alignUp(d.texts.get(i).byteLength(), alignment: wordBytes) otherwise panic("backend: a constant past memory")
 	end 'texts'
 	for i in 0 upto d.boxes.count() 'write'
-		let box = d.boxes[i].clone()
+		let box = d.boxes.get(i).clone()
 		let finish = try box.first + box.count otherwise panic("backend: a constant past memory")
 		if box.shape == ir.DatumShape.words 'words'
 			for w in box.first upto finish 'each'
@@ -58,7 +58,7 @@ function layOutDatum(mutates data DataSection, d ir.Datum) returns Count
 		end 'bytes'
 	end 'write'
 	for i in 0 upto d.texts.count() 'strings'
-		data.bytes.append(d.texts[i].toByteArray())
+		data.bytes.append(d.texts.get(i).toByteArray())
 		data.align8()
 	end 'strings'
 	if data.bytes.count() != next 'size'

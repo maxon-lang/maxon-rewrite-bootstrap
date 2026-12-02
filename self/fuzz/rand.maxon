@@ -149,9 +149,9 @@ type Rand
 		for i in 0 upto n 'each'
 			let j = self.intn(i + 1)
 			if j < m.count() 'moved'
-				let old = m[j]
+				let old = m.get(j)
 				m.push(old)
-				m[j] = i
+				m.set(j, value: i)
 			end 'moved' else 'first'
 				m.push(i)
 			end 'first'

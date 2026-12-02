@@ -298,11 +298,11 @@ export function viewFrom(base Project, first Count, products Array with frozen w
 		typings.push(share(base.typings[a]))
 	end 'earlier'
 	for k in 0 upto products.count() 'compiled'
-		var record = products[k].record.clone()
+		var record = products.get(k).record.clone()
 		if moduleSlot(record.id) == held then record.tables = ModuleTables.lentOut()
 		modules.push(record)
-		resolutions.push(share(products[k].resolution))
-		typings.push(share(products[k].typing))
+		resolutions.push(share(products.get(k).resolution))
+		typings.push(share(products.get(k).typing))
 	end 'compiled'
 	let firstSlot = moduleSlot(try first as diag.ModuleID otherwise panic("a module past the handles"))
 	let types = viewTypes(base.types, firstSlot: firstSlot, products: products, held: held, visible: visible, verifies: verifies)

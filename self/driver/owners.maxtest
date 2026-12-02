@@ -38,8 +38,8 @@ function expectFinding(errs diag.ErrorList, code String, line Count, col Count, 
 		panic("{what}: expected one {code}, got {errs.count()}:{all}")
 	end 'one'
 	let at = try line + preludeLines otherwise panic("owners: a line past memory")
-	if errs[0].code != code or errs[0].line != at or errs[0].col != col 'where'
-		panic("{what}: expected {code} at {at}:{col}, got {errs[0].format()}")
+	if errs.get(0).code != code or errs.get(0).line != at or errs.get(0).col != col 'where'
+		panic("{what}: expected {code} at {at}:{col}, got {errs.get(0).format()}")
 	end 'where'
 end 'expectFinding'
 

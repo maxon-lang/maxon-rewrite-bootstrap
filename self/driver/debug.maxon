@@ -23,15 +23,15 @@ let millisPerSecond = 1000 as Count
 // `debug --batch --commands=<cmd;...|@file> [--stop-timeout=<seconds>] <exe> [-- <program args>...]`, or a conversation, the
 // same without --batch and --commands, whose commands are read from standard input.
 function debugCommand(args StringArray) returns ExitCode
-	if args.count() >= 2 and args[1] == commandline.batchFlag then return debugSession(args, from: 2, batch: true)
-	if args.count() >= 2 and args[1] != commandline.symbolizeFlag and args[1] != commandline.dumpInfoFlag 'conversation'
+	if args.count() >= 2 and args.get(1) == commandline.batchFlag then return debugSession(args, from: 2, batch: true)
+	if args.count() >= 2 and args.get(1) != commandline.symbolizeFlag and args.get(1) != commandline.dumpInfoFlag 'conversation'
 		return debugSession(args, from: 1, batch: false)
 	end 'conversation'
 	if args.count() < 3 'usage'
 		printError(usage(commandline.debugCommandName))
 		return usageExitCode
 	end 'usage'
-	let exe = args[2].clone()
+	let exe = args.get(2).clone()
 	return match consumes loadSidecar(exe) 'loaded'
 		read(reader) gives debugWith(reader, args: args)
 		refused(reason) gives refuseDebug(exe, reason: reason)
@@ -48,10 +48,10 @@ function debugSession(args StringArray, from Count, batch bool) returns ExitCode
 	var programArgs = StringArray.create(0)
 	var i = from
 	while i < args.count() 'options'
-		let a = args[i].clone()
+		let a = args.get(i).clone()
 		if a == commandline.programArgumentsMark 'rest'
 			for k in sumCounts(i, b: 1) upto args.count() 'program'
-				programArgs.push(args[k].clone())
+				programArgs.push(args.get(k).clone())
 			end 'program'
 			i = args.count()
 			continue 'options'
@@ -203,7 +203,7 @@ function codeOfImage(image ByteArray, reader mxdbg.MxdbgReader) returns Option w
 	if finish > image.count() then return Option.none
 	var code = ByteArray.create(0)
 	for i in start upto finish 'bytes'
-		code.push(image[i])
+		code.push(image.get(i))
 	end 'bytes'
 	return Option.some(code)
 end 'codeOfImage'
@@ -229,7 +229,7 @@ let dosMagic0 = 77 as Byte
 let dosMagic1 = 90 as Byte
 
 function isPeImage(image ByteArray) returns bool
-	return image.count() > peSignatureOffsetAt and image[0] == dosMagic0 and image[1] == dosMagic1
+	return image.count() > peSignatureOffsetAt and image.get(0) == dosMagic0 and image.get(1) == dosMagic1
 end 'isPeImage'
 
 // peFileOffset is the file offset of the PE section whose address is rva.
@@ -255,7 +255,7 @@ function littleEndian(image ByteArray, at Count, bytes Count) returns Count
 		i = i - 1
 		let place = sumCounts(at, b: i)
 		if place >= image.count() then return 0
-		v = try (v shl debugByteBits) or (image[place] as Count) otherwise panic("debug: a word past 64 bits")
+		v = try (v shl debugByteBits) or (image.get(place) as Count) otherwise panic("debug: a word past 64 bits")
 	end 'bytes'
 	return v
 end 'littleEndian'
@@ -271,9 +271,9 @@ end 'sumCounts'
 function symbolizeOffsets(reader mxdbg.MxdbgReader, args StringArray) returns ExitCode
 	var code = debugSuccessExit
 	for i in 3 upto args.count() 'offsets'
-		match parseCodeOffset(reader, spelled: args[i]) 'parsed'
+		match parseCodeOffset(reader, spelled: args.get(i)) 'parsed'
 			some(offset) then print(symbolized(reader, offset: offset))
-			none then code = unparsedOffset(args[i])
+			none then code = unparsedOffset(args.get(i))
 		end 'parsed'
 	end 'offsets'
 	return code
@@ -357,16 +357,16 @@ let dumpSections = "header|files|functions|types|lines|inline|layout"
 function dumpInfo(reader mxdbg.MxdbgReader, args StringArray) returns ExitCode
 	var sections = StringArray.create(0)
 	for i in 3 upto args.count() 'named'
-		if not isDumpSection(args[i]) 'unknown'
-			printError("debug --dump-info: '{args[i]}' is not a section ({dumpSections}).\n")
+		if not isDumpSection(args.get(i)) 'unknown'
+			printError("debug --dump-info: '{args.get(i)}' is not a section ({dumpSections}).\n")
 			return debugFailureExit
 		end 'unknown'
-		sections.push(args[i].clone())
+		sections.push(args.get(i).clone())
 	end 'named'
 	if sections.count() == 0 then sections = dumpSectionNames()
 	var out = ByteArray.create(0)
 	for i in 0 upto sections.count() 'sections'
-		out.append(dumpSection(reader, name: sections[i]).toByteArray())
+		out.append(dumpSection(reader, name: sections.get(i)).toByteArray())
 	end 'sections'
 	print(String.from(out))
 	return debugSuccessExit
@@ -387,7 +387,7 @@ end 'dumpSectionNames'
 function isDumpSection(name String) returns bool
 	let names = dumpSectionNames()
 	for i in 0 upto names.count() 'names'
-		if names[i] == name then return true
+		if names.get(i) == name then return true
 	end 'names'
 	return false
 end 'isDumpSection'
@@ -512,7 +512,7 @@ end 'lineFlagTags'
 function verifySpans(p ast.Project, lowered opt.LoweredLists)
 	let ms = ast.ModuleState.ofProject()
 	for m in 0 upto lowered.count() 'modules'
-		for fn in lowered[m] 'functions'
+		for fn in lowered.get(m) 'functions'
 			let own = functionSource(p, ms: ms, fid: fn.decl)
 			verifyFunctionSpans(p, ms: ms, f: fn, own: own)
 		end 'functions'
@@ -580,19 +580,19 @@ function verifyFunctionSpans(p ast.Project, ms ast.ModuleState, f ir.IrFunction,
 		let sites = ir.sitesOf(f)
 		var sources = SourceRangeList.create(0)
 		for s in 0 upto sites.count() 'callees'
-			sources.push(functionSource(p, ms: ms, fid: sites[s].callee))
+			sources.push(functionSource(p, ms: ms, fid: sites.get(s).callee))
 		end 'callees'
 		for k in 0 upto f.spans.count() 'spans'
-			verifySpan(p, f: f, own: own, sources: sources, span: f.spans[k], what: "instruction {k}")
+			verifySpan(p, f: f, own: own, sources: sources, span: f.spans.get(k), what: "instruction {k}")
 		end 'spans'
 		for s in 0 upto sites.count() 'sites'
-			verifySpan(p, f: f, own: own, sources: sources, span: sites[s].call, what: "the call of inline site {s}")
+			verifySpan(p, f: f, own: own, sources: sources, span: sites.get(s).call, what: "the call of inline site {s}")
 		end 'sites'
 	end 'kept'
 	for b in 0 upto f.bodies.count() 'bodies'
-		var body = functionSource(p, ms: ms, fid: f.bodies[b].decl)
+		var body = functionSource(p, ms: ms, fid: f.bodies.get(b).decl)
 		if not body.held then body = own.clone()
-		verifyFunctionSpans(p, ms: ms, f: f.bodies[b], own: body)
+		verifyFunctionSpans(p, ms: ms, f: f.bodies.get(b), own: body)
 	end 'bodies'
 end 'verifyFunctionSpans'
 

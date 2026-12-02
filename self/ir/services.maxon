@@ -306,7 +306,7 @@ function placedFields(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let area = newArea(l, words: words)
 	for i in 0 upto values.count() 'each'
 		let offset = recordFieldOffset(ms.types, reads: p.types, owner: t, index: i)
-		emit(l, i: newStoreField(area, offset: offset, src: values[i], borrow: false))
+		emit(l, i: newStoreField(area, offset: offset, src: values.get(i), borrow: false))
 	end 'each'
 	return area
 end 'placedFields'
@@ -372,7 +372,7 @@ function arrivingMessage(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	emit(l, i: newStoreField(area, offset: 0, src: tag, borrow: false))
 	for i in 0 upto captures.count() 'args'
 		let offset = payloadOffset(ms.types, reads: p.types, owner: messages, caseIndex: kind, index: i)
-		emit(l, i: newStoreField(area, offset: offset, src: captures[i], borrow: owning(regKind(l, v: captures[i]))))
+		emit(l, i: newStoreField(area, offset: offset, src: captures.get(i), borrow: owning(regKind(l, v: captures.get(i)))))
 	end 'args'
 	return area
 end 'arrivingMessage'
@@ -384,7 +384,7 @@ function pendingType(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	elems.push(p.builtins.countTy)
 	let fn = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: handler).clone()
 	for i in 0 upto fn.paramTypes.count() 'params'
-		elems.push(applyType(l, p: p, ms: ms, t: fn.paramTypes[i]))
+		elems.push(applyType(l, p: p, ms: ms, t: fn.paramTypes.get(i)))
 	end 'params'
 	return ast.tupleType(ms.types, reads: p.types, elems: elems)
 end 'pendingType'
@@ -435,7 +435,7 @@ function messageArgs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleStat
 	for i in 0 upto args.count() 'args'
 		if c.info.paramSpecs[i].conv == ast.Convention.convLet 'lent'
 			let t = exprRefType(l, p: p, ms: ms, e: ExprRef.make(l.module, node: c.ordered[i]))
-			args[i] = boxed(l, p: p, ms: ms, v: args[i], t: t)
+			args.set(i, value: boxed(l, p: p, ms: ms, v: args.get(i), t: t))
 		end 'lent'
 	end 'args'
 	return args
@@ -538,7 +538,7 @@ function lowerServiceBody(mutates l Lowerer, p ast.Project, mutates ms ast.Modul
 	end 'plain'
 	for i in 0 upto params 'borrowed'
 		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes[i])
-		if fn.params[i].conv == ast.Convention.convLet and holderOwns(l, p: p, ms: ms, t: ty) 'lent'
+		if fn.params.get(i).conv == ast.Convention.convLet and holderOwns(l, p: p, ms: ms, t: ty) 'lent'
 			emitDropReg(inner, src: owned[i], ty: dropType(l, p: p, ms: ms, t: ty))
 		end 'lent'
 	end 'borrowed'
@@ -1080,7 +1080,7 @@ function dropUnhandled(mutates inner Lowerer, mutates l Lowerer, p ast.Project, 
 	end 'pending' else 'args'
 		let fn = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: handler).clone()
 		for i in 0 upto fn.paramTypes.count() 'params'
-			let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes[i])
+			let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes.get(i))
 			let kind = holderKind(l, p: p, ms: ms, t: ty)
 			if owning(kind) 'owned'
 				let v = paramReg(inner, index: try i + first otherwise panic("ir: more parameters than a word"), kind: kind)
@@ -1240,7 +1240,7 @@ function postedHandler(mutates inner Lowerer, mutates l Lowerer, p ast.Project, 
 	emitCall(inner, p: p, ms: ms, dst: noReg, target: handler, args: callArgs)
 	for j in 0 upto fn.params.count() 'borrowed'
 		let ty = applyType(l, p: p, ms: ms, t: fn.paramTypes[j])
-		if fn.params[j].conv == ast.Convention.convLet and holderOwns(l, p: p, ms: ms, t: ty) 'lent'
+		if fn.params.get(j).conv == ast.Convention.convLet and holderOwns(l, p: p, ms: ms, t: ty) 'lent'
 			emitDropReg(inner, src: args[j], ty: dropType(l, p: p, ms: ms, t: ty))
 		end 'lent'
 	end 'borrowed'

@@ -67,9 +67,9 @@ function driveBatch(consumes host WindowsHost, consumes reader mxdbg.MxdbgReader
 	var session = DebugSession.make(engine)
 	for i in 0 upto commands.count() 'commands'
 		if session.over then break 'commands'
-		let replies = session.run(commands[i])
+		let replies = session.run(commands.get(i))
 		for k in 0 upto replies.count() 'replies'
-			match consumes eventLine(replies[k].clone()) 'line'
+			match consumes eventLine(replies.get(k).clone()) 'line'
 				some(text) then print("{text}\n")
 				none then break
 			end 'line'

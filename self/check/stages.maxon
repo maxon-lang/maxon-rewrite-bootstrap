@@ -119,7 +119,7 @@ end 'entryRoleOf'
 function withoutTests(p ast.Project, ms ast.ModuleState, consumes functions ast.FuncIDList) returns ast.FuncIDList
 	var kept = ast.FuncIDList.create(0)
 	for i in 0 upto functions.count() 'each'
-		if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).isTest then kept.push(functions[i])
+		if not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions.get(i)).isTest then kept.push(functions.get(i))
 	end 'each'
 	return kept
 end 'withoutTests'
@@ -163,7 +163,7 @@ end 'entryOf'
 function testsAmong(p ast.Project, ms ast.ModuleState, functions ast.FuncIDList) returns ast.FuncIDList
 	var tests = ast.FuncIDList.create(0)
 	for i in 0 upto functions.count() 'each'
-		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions[i]).isTest then tests.push(functions[i])
+		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: functions.get(i)).isTest then tests.push(functions.get(i))
 	end 'each'
 	return tests
 end 'testsAmong'
@@ -210,7 +210,7 @@ function firstEntryModule(plan EntryPlan, p ast.Project, order ModuleOrder) retu
 	var first = 0 as Count
 	var firstOrder = ""
 	for i in 0 upto order.count() 'each'
-		let m = ast.modIndex(order[i])
+		let m = ast.modIndex(order.get(i))
 		if not mayHoldEntry(plan, p: p, modIdx: m) or not declaresEntry(p, modIdx: m) then continue 'each'
 		let order = entryOrder(p, modIdx: m)
 		if not found or diag.stringLess(order, b: firstOrder) 'earlier'
@@ -238,7 +238,7 @@ end 'mayHoldEntry'
 
 function holdsAnEntryModule(plan EntryPlan, p ast.Project, order ModuleOrder) returns bool
 	for i in 0 upto order.count() 'each'
-		if mayHoldEntry(plan, p: p, modIdx: ast.modIndex(order[i])) then return true
+		if mayHoldEntry(plan, p: p, modIdx: ast.modIndex(order.get(i))) then return true
 	end 'each'
 	return false
 end 'holdsAnEntryModule'
@@ -259,7 +259,7 @@ export function moduleBodies(mutates state ModuleState, p ast.Project, mutates e
 	let names = state.checker.deferredNames.clone()
 	let heads = state.checker.deferredHeads.clone()
 	for i in 0 upto names.count() 'names'
-		state.unit.ownTree.becomeName(names[i], head: heads[i])
+		state.unit.ownTree.becomeName(names.get(i), head: heads[i])
 	end 'names'
 	let functions = state.functions.clone()
 	checkBodies(state.checker, p: p, ms: state.unit, declared: functions, errs: errs)

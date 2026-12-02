@@ -24,9 +24,9 @@ function commentStarts(text String, toks Tokens) returns Offsets
 	var starts = Offsets.create(0)
 	var at = 0 as Count
 	for i in 0 upto toks.count() 'tokens'
-		let begin = toks[i].start as Count
+		let begin = toks.get(i).start as Count
 		addSlashes(text, begin: at, until: begin, starts: starts)
-		if toks[i].endOffset() > at then at = toks[i].endOffset()
+		if toks.get(i).endOffset() > at then at = toks.get(i).endOffset()
 	end 'tokens'
 	addSlashes(text, begin: at, until: text.byteLength(), starts: starts)
 	return starts
@@ -51,7 +51,7 @@ function holdsOffset(offsets Offsets, begin Count, until Count) returns bool
 			high = middle
 		end 'atOrAbove'
 	end 'search'
-	return low < offsets.count() and offsets[low] < until
+	return low < offsets.count() and offsets.get(low) < until
 end 'holdsOffset'
 
 // takesLine is whether the statement s of the block of an if labelled label is one that the single-line form takes, and
@@ -147,13 +147,13 @@ export function markdownSingleLineIfEdits(file String, text String) returns Mark
 	var result = MarkdownEdits.new()
 	let ranges = scanMarkdown(text, spans: false)
 	for i in 0 upto ranges.count() 'ranges'
-		if not ranges[i].block then continue 'ranges'
-		let begin = ranges[i].span.begin
+		if not ranges.get(i).block then continue 'ranges'
+		let begin = ranges.get(i).span.begin
 		var errs = diag.ErrorList.create(0)
 		var failed = false
 		var local = Edits.create(0)
 		try 'rewrite'
-			local = try singleLineIfEdits(sourceOf(text.sliceBytes(begin, endPos: ranges[i].span.until).clone(), path: file), errs: errs)
+			local = try singleLineIfEdits(sourceOf(text.sliceBytes(begin, endPos: ranges.get(i).span.until).clone(), path: file), errs: errs)
 		end 'rewrite' otherwise 'refused'
 			failed = true
 		end 'refused'
@@ -162,7 +162,7 @@ export function markdownSingleLineIfEdits(file String, text String) returns Mark
 			continue 'ranges'
 		end 'unparsed'
 		for e in 0 upto local.count() 'moved'
-			result.edits.push(Edit.make(try local[e].begin + begin otherwise panic("a source offset overflows"), until: try local[e].until + begin otherwise panic("a source offset overflows"), replacement: local[e].replacement.clone()))
+			result.edits.push(Edit.make(try local.get(e).begin + begin otherwise panic("a source offset overflows"), until: try local.get(e).until + begin otherwise panic("a source offset overflows"), replacement: local.get(e).replacement.clone()))
 		end 'moved'
 	end 'ranges'
 	return result

@@ -166,7 +166,7 @@ function resultsText(lines ast.StringList) returns String
 	var all = ast.StringList.create(0)
 	all.push(resultsHeader.clone())
 	for i in 0 upto lines.count() 'each'
-		all.push(lines[i].clone())
+		all.push(lines.get(i).clone())
 	end 'each'
 	all.push("{resultsTrailerPrefix}{lines.count()}")
 	return "{joinLines(all)}\n"
@@ -185,7 +185,7 @@ function readReplayedResults(path String) returns ReplayedRead
 	if lines.count() < resultsFrameLines then return ReplayedRead.unreadable("{path} is not a file of results")
 	let tests = lines.count() - resultsFrameLines
 	let trailerAt = lines.count() - 2
-	if lines[0] != resultsHeader or lines[trailerAt] != "{resultsTrailerPrefix}{tests}" or lines[trailerAt + 1] != "" 'whole'
+	if lines.get(0) != resultsHeader or lines.get(trailerAt) != "{resultsTrailerPrefix}{tests}" or lines.get(trailerAt + 1) != "" 'whole'
 		return ReplayedRead.unreadable("{path} is not a whole file of results: the run that wrote it did not end")
 	end 'whole'
 	var keys = ast.StringList.create(0)
@@ -196,14 +196,14 @@ function readReplayedResults(path String) returns ReplayedRead
 		if fields.count() != resultFieldCount 'fields'
 			return ReplayedRead.unreadable("{path}: line {line} has {fields.count()} fields, not {resultFieldCount}")
 		end 'fields'
-		let key = unescapedField(fields[1])
-		let detail = unescapedField(fields[2])
+		let key = unescapedField(fields.get(1))
+		let detail = unescapedField(fields.get(2))
 		if not key.isSome() or not detail.isSome() 'escapes'
 			return ReplayedRead.unreadable("{path}: line {line} has a field that is not written as results are")
 		end 'escapes'
-		let result = resultOf(fields[0], detail: detail.unwrap())
+		let result = resultOf(fields.get(0), detail: detail.unwrap())
 		if not result.isSome() 'tag'
-			return ReplayedRead.unreadable("{path}: line {line} has the tag {fields[0]}, which no result has")
+			return ReplayedRead.unreadable("{path}: line {line} has the tag {fields.get(0)}, which no result has")
 		end 'tag'
 		keys.push(key.unwrap())
 		results.push(result.unwrap())

@@ -64,7 +64,7 @@ end 'refuseSpawnTarget'
 function movesEveryArgument(mutates info ast.CallInfo)
 	var moved = ast.ParamSpecList.create(0)
 	for i in 0 upto info.paramSpecs.count() 'specs'
-		var spec = info.paramSpecs[i].clone()
+		var spec = info.paramSpecs.get(i).clone()
 		spec.conv = ast.Convention.convConsumes
 		moved.push(spec)
 	end 'specs'
@@ -84,7 +84,7 @@ end 'serviceBody'
 
 function holdsType(ts ast.TypeIDList, t ast.TypeID) returns bool
 	for i in 0 upto ts.count() 'each'
-		if ts[i] == t then return true
+		if ts.get(i) == t then return true
 	end 'each'
 	return false
 end 'holdsType'
@@ -453,7 +453,7 @@ end 'isMessage'
 // holds: a send moves its arguments, and the contents are the frozen value's, never the sender's to give.
 function requireNoFrozenContents(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, info ast.CallInfo, mutates errs diag.ErrorList) returns bool
 	for i in 0 upto info.ordered.count() 'args'
-		let arg = info.ordered[i]
+		let arg = info.ordered.get(i)
 		if arg != 0 and lendsContents(p, ms: ms, t: ast.nodeType(c.typing, node: arg), want: info.paramSpecs[i].ty) 'lends'
 			failAt(c, p: p, ms: ms, node: arg, code: diag.errNotSendable, msg: "the parameter '{info.paramSpecs[i].name}' of a message takes a '{nameOfType(p, ms: ms, t: info.paramSpecs[i].ty)}', which moves into the service, and the contents of a frozen value are lent, never given: send a copy, 'thaw(...)', or declare the parameter 'frozen with {nameOfType(p, ms: ms, t: info.paramSpecs[i].ty)}' to share it", errs: errs)
 			return false
@@ -926,7 +926,7 @@ function holdsPromise(p ast.Project, mutates ms ast.ModuleState, t ast.TypeID, m
 	end 'builtin'
 	var found = false
 	for i in 0 upto held.count() 'each'
-		if holdsPromise(p, ms: ms, t: held[i], visiting: visiting) 'hit'
+		if holdsPromise(p, ms: ms, t: held.get(i), visiting: visiting) 'hit'
 			found = true
 			break 'each'
 		end 'hit'

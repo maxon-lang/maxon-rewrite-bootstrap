@@ -270,7 +270,7 @@ function constCycle(m ast.Module, path ast.OrdinalList, ord ast.DeclOrdinal) ret
 	var buf = ByteArray.create(0)
 	for i in first upto path.count() 'each'
 		if i > first then buf.append(", ".toByteArray())
-		buf.append(m.decls[path[i] as Count].name().toByteArray())
+		buf.append(m.decls[path.get(i) as Count].name().toByteArray())
 	end 'each'
 	return String.from(buf)
 end 'constCycle'
@@ -292,8 +292,8 @@ function visitConst(mutates w ConstOrder, c Checker, p ast.Project, ms ast.Modul
 	w.path.push(ord)
 	let reads = constReadsOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 	for i in 0 upto reads.refs.count() 'refs'
-		if reads.refs[i].module == c.modID 'own'
-			if not visitConst(w, c: c, p: p, ms: ms, ord: reads.refs[i].ordinal, errs: errs) then return false
+		if reads.refs.get(i).module == c.modID 'own'
+			if not visitConst(w, c: c, p: p, ms: ms, ord: reads.refs.get(i).ordinal, errs: errs) then return false
 		end 'own'
 	end 'refs'
 	try w.path.pop() otherwise ignore
@@ -499,7 +499,7 @@ function hiddenDeclIn(p ast.Project, ms ast.ModuleState, t ast.TypeID, tier ast.
 	end 'hidden'
 	let args = ast.cloneTypeArgs(e.typeArgs)
 	for i in 0 upto args.count() 'args'
-		let inner = hiddenDeclIn(p, ms: ms, t: args[i], tier: tier)
+		let inner = hiddenDeclIn(p, ms: ms, t: args.get(i), tier: tier)
 		if inner.isSome() then return inner
 	end 'args'
 	return Option.none
@@ -547,16 +547,16 @@ end 'checkConstOrRefuse'
 // checkConstants types the module's constants and the raw values of its enums and unions in the order constantOrder gave.
 export function checkConstants(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, order ast.OrdinalList, mutates errs diag.ErrorList)
 	for i in 0 upto order.count() 'each'
-		let ref = ast.DeclRef.make(c.modID, ordinal: order[i])
-		match p.modules[c.modIdx].decls[order[i] as Count].clone() 'k'
+		let ref = ast.DeclRef.make(c.modID, ordinal: order.get(i))
+		match p.modules[c.modIdx].decls[order.get(i) as Count].clone() 'k'
 			constDecl(_) then checkConstOrRefuse(c, p: p, ms: ms, ref: ref, errs: errs)
 			enumDecl(ed) then checkTypeRawValues(c, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ref), cases: enumRawCases(ed), errs: errs)
 			unionDecl(ud) then checkTypeRawValues(c, p: p, ms: ms, tid: declTypeOf(p, ms: ms, ref: ref), cases: unionRawCases(ud), errs: errs)
-			funcDecl(_) then panic("the constants stage orders the function at ordinal {order[i]}")
-			typeDecl(_) then panic("the constants stage orders the type at ordinal {order[i]}")
-			aliasDecl(_) then panic("the constants stage orders the typealias at ordinal {order[i]}")
-			interfaceDecl(_) then panic("the constants stage orders the interface at ordinal {order[i]}")
-			extensionDecl(_) then panic("the constants stage orders the extension at ordinal {order[i]}")
+			funcDecl(_) then panic("the constants stage orders the function at ordinal {order.get(i)}")
+			typeDecl(_) then panic("the constants stage orders the type at ordinal {order.get(i)}")
+			aliasDecl(_) then panic("the constants stage orders the typealias at ordinal {order.get(i)}")
+			interfaceDecl(_) then panic("the constants stage orders the interface at ordinal {order.get(i)}")
+			extensionDecl(_) then panic("the constants stage orders the extension at ordinal {order.get(i)}")
 		end 'k'
 	end 'each'
 end 'checkConstants'

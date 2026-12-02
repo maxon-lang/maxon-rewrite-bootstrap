@@ -53,8 +53,8 @@ export typealias DebugList = Array with DebugEntry
 export function sitesOf(f IrFunction) returns InlineSiteList
 	var sites = InlineSiteList.create(0)
 	for i in 0 upto f.debug.count() 'entries'
-		if f.debug[i].kind == DebugKind.debugSite 'site'
-			sites.push(InlineSite.make(f.debug[i].callee, call: f.debug[i].call))
+		if f.debug.get(i).kind == DebugKind.debugSite 'site'
+			sites.push(InlineSite.make(f.debug.get(i).callee, call: f.debug.get(i).call))
 		end 'site'
 	end 'entries'
 	return sites
@@ -70,8 +70,8 @@ export function slotNames(f IrFunction, mutates names SlotNames)
 		names.push(noBinding)
 	end 'slots'
 	for i in 0 upto f.debug.count() 'entries'
-		let slot = f.debug[i].slot
-		if f.debug[i].kind == DebugKind.debugLocal and slot != noBinding and slot < names.count() then names[slot] = i
+		let slot = f.debug.get(i).slot
+		if f.debug.get(i).kind == DebugKind.debugLocal and slot != noBinding and slot < names.count() then names.set(slot, value: i)
 	end 'entries'
 end 'slotNames'
 
@@ -84,12 +84,12 @@ end 'holdIn'
 // the frame, or noBinding when promoted says its values became registers.
 export function reslot(mutates f IrFunction, promoted Array with bool, kept Array with Count)
 	for i in 0 upto f.debug.count() 'entries'
-		let slot = f.debug[i].slot
-		if f.debug[i].kind == DebugKind.debugLocal and slot != noBinding and slot < promoted.count() 'slotted'
-			if promoted[slot] 'promoted'
-				f.debug[i].slot = noBinding
+		let slot = f.debug.get(i).slot
+		if f.debug.get(i).kind == DebugKind.debugLocal and slot != noBinding and slot < promoted.count() 'slotted'
+			if promoted.get(slot) 'promoted'
+				f.debug.get(i).slot = noBinding
 			end 'promoted' else 'stays'
-				f.debug[i].slot = kept[slot]
+				f.debug.get(i).slot = kept[slot]
 			end 'stays'
 		end 'slotted'
 	end 'entries'
@@ -98,6 +98,6 @@ end 'reslot'
 // renameBound makes each register that holds a binding's value the register that repl says it is read as.
 export function renameBound(mutates f IrFunction, repl RegList)
 	for i in 0 upto f.debug.count() 'entries'
-		if f.debug[i].kind == DebugKind.debugValue then f.debug[i].reg = renamedReg(repl, r: f.debug[i].reg)
+		if f.debug.get(i).kind == DebugKind.debugValue then f.debug.get(i).reg = renamedReg(repl, r: f.debug.get(i).reg)
 	end 'entries'
 end 'renameBound'

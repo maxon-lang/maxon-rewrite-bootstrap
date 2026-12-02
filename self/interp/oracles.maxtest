@@ -7,7 +7,7 @@ function runOracles(p ast.Project, main ir.IrFunction, others ir.IrFunctionList,
 	var fns = ir.IrFunctionList.create(0)
 	fns.push(main.clone())
 	for i in 0 upto others.count() 'others'
-		fns.push(others[i].clone())
+		fns.push(others.get(i).clone())
 	end 'others'
 	var modules = backend.FunctionLists.create(0)
 	modules.push(fns)
@@ -18,7 +18,7 @@ function expectOracle(label String, out Outcome, oracle String, fragment String)
 	if out.oracleFailures.count() == 0 'none'
 		panic("{label}: no oracle failed; wanted {oracle}; exit {out.exitCode}, {out.violations.count()} violations, {out.stderr}")
 	end 'none'
-	let text = out.oracleFailures[0].clone()
+	let text = out.oracleFailures.get(0).clone()
 	if not table.contains(text, fragment: "the {oracle} oracle failed") or not table.contains(text, fragment: fragment) 'other'
 		panic("{label}: wanted {oracle} saying '{fragment}':\n{text}")
 	end 'other'

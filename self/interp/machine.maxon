@@ -624,7 +624,7 @@ function enterFrame(mutates vm Vm, fn Count, dst ir.Word, err ir.Word) throws Ha
 	end 'grow'
 	for i in 0 upto params 'params'
 		let at = try base + i otherwise panic("interp: a parameter past memory")
-		vm.regN[at] = vm.argN[i]
+		vm.regN[at] = vm.argN.get(i)
 		vm.regR[at] = vm.argR[i]
 	end 'params'
 	for i in 0 upto regs 'regs'
@@ -680,8 +680,8 @@ function takeSlots(mutates vm Vm, fn Count) returns Count
 	while vm.slotBlocks.count() <= fn 'functions'
 		vm.slotBlocks.push(project.CountList.create(0))
 	end 'functions'
-	if vm.slotBlocks[fn].count() > 0 'given'
-		return try vm.slotBlocks[fn].pop() otherwise panic("interp: no block of slots")
+	if vm.slotBlocks.get(fn).count() > 0 'given'
+		return try vm.slotBlocks.get(fn).pop() otherwise panic("interp: no block of slots")
 	end 'given'
 	let first = vm.h.cellN.count()
 	for _ in 0 upto vm.prog.fnSlots[fn] 'cells'
@@ -736,7 +736,7 @@ function leaveFrame(mutates vm Vm, n ir.Word, r ir.Word, err ir.Word, errRef ir.
 		vm.threads[vm.cur].errR = errRef
 		return
 	end 'base'
-	vm.top = vm.frames[vm.frames.count() - 1]
+	vm.top = vm.frames.get(vm.frames.count() - 1)
 	loadTop(vm)
 	if dst >= 0 'gives'
 		let at = try vm.regBase + (dst as Count) otherwise panic("interp: a register past memory")

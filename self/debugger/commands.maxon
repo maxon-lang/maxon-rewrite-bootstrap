@@ -40,7 +40,7 @@ end 'row'
 function canonicalCommand(word String) returns Option with String
 	let rows = commandRows()
 	for i in 0 upto rows.count() 'rows'
-		if rows[i].contains(word) then return Option.some(rows[i][0].clone())
+		if rows.get(i).contains(word) then return Option.some(rows.get(i)[0].clone())
 	end 'rows'
 	return Option.none
 end 'canonicalCommand'
@@ -49,9 +49,9 @@ function helpLines() returns StringArray
 	let rows = commandRows()
 	var lines = StringArray.create(0)
 	for i in 0 upto rows.count() 'rows'
-		var spelling = rows[i][0].clone()
-		for k in 1 upto rows[i].count() 'aliases'
-			spelling = "{spelling}, {rows[i][k]}"
+		var spelling = rows.get(i)[0].clone()
+		for k in 1 upto rows.get(i).count() 'aliases'
+			spelling = "{spelling}, {rows.get(i)[k]}"
 		end 'aliases'
 		lines.push(spelling)
 	end 'rows'
@@ -195,7 +195,7 @@ export type DebugSession
 		var resolved = resolveTarget(engine.reader, spelling: spelling)
 		if resolved.action != "" then return DebugReply.breakpoint(resolved)
 		for i in 0 upto resolved.offsets.count() 'offsets'
-			let f = engine.reader.functionAt(resolved.offsets[i])
+			let f = engine.reader.functionAt(resolved.offsets.get(i))
 			if f.isSome() and isRuntimeCode(engine.reader, f: f.unwrap()) 'runtime'
 				resolved.action = "refused"
 				resolved.reason = "inside-runtime-symbol"
@@ -203,7 +203,7 @@ export type DebugSession
 			end 'runtime'
 		end 'offsets'
 		for i in 0 upto resolved.offsets.count() 'plant'
-			let done = engine.lift(resolved.offsets[i], temporary: false) if clearing else engine.plant(resolved.offsets[i], temporary: false)
+			let done = engine.lift(resolved.offsets.get(i), temporary: false) if clearing else engine.plant(resolved.offsets.get(i), temporary: false)
 			if not done and not clearing 'unwritable'
 				resolved.action = "refused"
 				resolved.reason = "unwritable"

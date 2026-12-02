@@ -40,7 +40,7 @@ end 'searchRawValues'
 // writes none has: its case is then the raw value itself, where that lies below the count of the cases.
 function rawValuesAreIndexes(entry ast.TypeEntry) returns bool
 	for i in 0 upto entry.cases.count() 'cases'
-		if not entry.cases[i].rawValue.eq(ast.I128.fromCount(i)) then return false
+		if not entry.cases.get(i).rawValue.eq(ast.I128.fromCount(i)) then return false
 	end 'cases'
 	return true
 end 'rawValuesAreIndexes'

@@ -54,7 +54,7 @@ end 'holdsBorrowWithin'
 function argsHoldBorrow(mutates tt TypeSlot, reads TypeTable, t TypeID, mutates visiting TypeIDList) returns bool
 	let args = typeArgsOf(tt, reads: reads, t: t)
 	for i in 0 upto args.count() 'each'
-		if holdsBorrowWithin(tt, reads: reads, t: args[i], visiting: visiting) then return true
+		if holdsBorrowWithin(tt, reads: reads, t: args.get(i), visiting: visiting) then return true
 	end 'each'
 	return false
 end 'argsHoldBorrow'
@@ -142,7 +142,7 @@ end 'holdsKindWithin'
 function argsHoldKind(mutates tt TypeSlot, reads TypeTable, t TypeID, kind TypeKind, mutates visiting TypeIDList) returns bool
 	let args = typeArgsOf(tt, reads: reads, t: t)
 	for i in 0 upto args.count() 'each'
-		if holdsKindWithin(tt, reads: reads, t: args[i], kind: kind, visiting: visiting) then return true
+		if holdsKindWithin(tt, reads: reads, t: args.get(i), kind: kind, visiting: visiting) then return true
 	end 'each'
 	return false
 end 'argsHoldKind'
@@ -164,7 +164,7 @@ end 'partsHoldKind'
 
 function holdsTypeID(ts TypeIDList, t TypeID) returns bool
 	for i in 0 upto ts.count() 'each'
-		if ts[i] == t then return true
+		if ts.get(i) == t then return true
 	end 'each'
 	return false
 end 'holdsTypeID'
@@ -265,7 +265,7 @@ end 'partsUnsendable'
 function argsUnsendable(mutates tt TypeSlot, reads TypeTable, t TypeID, functions bool, borrows bool, mutates visiting TypeIDList) returns String
 	let args = typeEntry(tt, reads: reads, t: t).typeArgs.clone()
 	for i in 0 upto args.count() 'args'
-		let why = unsendableWithin(tt, reads: reads, t: args[i], functions: functions, borrows: borrows, visiting: visiting)
+		let why = unsendableWithin(tt, reads: reads, t: args.get(i), functions: functions, borrows: borrows, visiting: visiting)
 		if why != "" then return why
 	end 'args'
 	return ""

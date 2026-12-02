@@ -134,7 +134,7 @@ export type ModuleTables
 	// part is the part at k, sealed or open.
 	function part(k Count) returns borrowed TablesPart
 		let n = sealed.count()
-		if k < n then return sealed[k]
+		if k < n then return sealed.get(k)
 		return open[k - n]
 	end 'part'
 
@@ -144,7 +144,7 @@ export type ModuleTables
 		let n = upTo - sealed.count()
 		var rest = TablesParts.create(0)
 		for i in 0 upto open.count() 'open'
-			let part = exchange(open[i], value: TablesPart.new())
+			let part = exchange(open.get(i), value: TablesPart.new())
 			if i < n 'complete'
 				sealed.push(freeze(part))
 			end 'complete' else 'later'
@@ -165,7 +165,7 @@ export type ModuleTables
 		var n = sealed.count()
 		if count < n then n = count
 		for k in 0 upto n 'parts'
-			view.sealed.push(share(sealed[k]))
+			view.sealed.push(share(sealed.get(k)))
 		end 'parts'
 		return view
 	end 'viewOf'
@@ -550,7 +550,7 @@ type TablesPart
 		while declTypes.count() <= i 'room'
 			declTypes.push(noType)
 		end 'room'
-		declTypes[i] = t
+		declTypes.set(i, value: t)
 	end 'setDeclType'
 
 	function setDeclFunc(mutates self, ord DeclOrdinal, f FuncID)
@@ -559,7 +559,7 @@ type TablesPart
 		while declFuncs.count() <= i 'room'
 			declFuncs.push(noFunc)
 		end 'room'
-		declFuncs[i] = f
+		declFuncs.set(i, value: f)
 	end 'setDeclFunc'
 
 	function localsFor(mutates self, f FuncID) returns Count
@@ -759,7 +759,7 @@ export function moduleReads(p Project, m Count, first Count) returns SlotList
 	end 'reach'
 	var slots = SlotList.create(0)
 	for d in 0 upto p.modules.count() 'slots'
-		if reached[d] and d != m then slots.push(moduleSlot(p.modules[d].id))
+		if reached[d] and d != m then slots.push(moduleSlot(p.modules.get(d).id))
 	end 'slots'
 	return slots
 end 'moduleReads'
@@ -1139,7 +1139,7 @@ export function joinNames(items StringList, sep String) returns String
 	var buf = ByteArray.create(0)
 	for i in 0 upto items.count() 'each'
 		if i > 0 then buf.append(sep.toByteArray())
-		buf.append(items[i].toByteArray())
+		buf.append(items.get(i).toByteArray())
 	end 'each'
 	return String.from(buf)
 end 'joinNames'
@@ -1169,7 +1169,7 @@ end 'moduleLinkPath'
 function typeLinkNamesIn(p Project, tt TypeSlot, reads TypeTable, args TypeIDList) returns StringList
 	var names = StringList.create(0)
 	for i in 0 upto args.count() 'each'
-		names.push(typeLinkNameIn(p, tt: tt, reads: reads, t: args[i]))
+		names.push(typeLinkNameIn(p, tt: tt, reads: reads, t: args.get(i)))
 	end 'each'
 	return names
 end 'typeLinkNamesIn'

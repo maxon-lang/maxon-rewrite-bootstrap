@@ -2,8 +2,8 @@
 function bpRefused(label String, p ast.Project, f IrFunction, fragment String)
 	let problems = verifyIr(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: f)
 	if problems.count() == 0 then panic("{label}: the verifier accepts IR that breaks its rule")
-	if not table.contains(problems[0], fragment: fragment) 'other'
-		panic("{label}: the verifier says\n{problems[0]}\nand not '{fragment}'")
+	if not table.contains(problems.get(0), fragment: fragment) 'other'
+		panic("{label}: the verifier says\n{problems.get(0)}\nand not '{fragment}'")
 	end 'other'
 end 'bpRefused'
 

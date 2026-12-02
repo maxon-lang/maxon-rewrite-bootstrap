@@ -183,7 +183,7 @@ end 'isCompilerDirectory'
 // (ast.Module.isCompiler).
 export function markCompiler(mutates p ast.Project)
 	for m in 0 upto p.modules.count() 'modules'
-		if not p.modules[m].isLibrary then p.modules[m].isCompiler = true
+		if not p.modules.get(m).isLibrary then p.modules.get(m).isCompiler = true
 	end 'modules'
 end 'markCompiler'
 
@@ -232,7 +232,7 @@ function addLibraryAt(mutates p ast.Project, dir String, memory SourceFiles, mut
 	let first = p.modules.count()
 	let root = collectModuleTree(nodes, nodeIdx: 0 as Count, p: p)
 	for m in first upto p.modules.count() 'modules'
-		p.modules[m].isLibrary = true
+		p.modules.get(m).isLibrary = true
 	end 'modules'
 	p.modules[ast.modIndex(root)].leaves = libraryLeavesOf(p, first: first)
 	p.library = Option.some(root)
@@ -322,7 +322,7 @@ export function absolutePath(path String) returns String
 	var out = ByteArray.create(0)
 	for i in 0 upto parts.count() 'join'
 		if i > 0 then out.push(nativeSeparatorByte())
-		out.append(parts[i].toByteArray())
+		out.append(parts.get(i).toByteArray())
 	end 'join'
 	return String.from(out)
 end 'absolutePath'
@@ -420,7 +420,7 @@ function listDirectory(dir String, memory SourceFiles, mutates files ast.StringL
 	let dirPath = try FilePath.from(dir) otherwise return false
 	let listed = try Directory.list(dirPath) otherwise FilePathArray.create(0)
 	for i in 0 upto listed.count() 'split'
-		let name = lastComponent(listed[i].toString()).clone()
+		let name = lastComponent(listed.get(i).toString()).clone()
 		let full = joinPath(dir, name: name)
 		if isDirectoryPath(full) 'd'
 			let startsDot = name.byteLength() > 0 and name.byteAt(0 as Count) == dotByte
@@ -476,7 +476,7 @@ end 'isWithinPath'
 function listMemory(dir String, memory SourceFiles, mutates files ast.StringList, mutates dirs ast.StringList) returns bool
 	var ignored = false
 	for i in 0 upto memory.count() 'each'
-		let path = memory[i].path.clone()
+		let path = memory.get(i).path.clone()
 		if parentDir(path) == dir 'file'
 			if endsWithMaxon(path) or endsWithMaxtest(path) 'source'
 				files.push(path)
@@ -500,7 +500,7 @@ end 'listMemory'
 
 export function containsString(list ast.StringList, text String) returns bool
 	for i in 0 upto list.count() 'each'
-		if list[i] == text then return true
+		if list.get(i) == text then return true
 	end 'each'
 	return false
 end 'containsString'
@@ -508,7 +508,7 @@ end 'containsString'
 // memoryText is the text of the file at path when it is held in memory.
 function memoryText(memory SourceFiles, path String) returns Option with String
 	for i in 0 upto memory.count() 'each'
-		if memory[i].path == path then return Option.some(memory[i].text.clone())
+		if memory.get(i).path == path then return Option.some(memory.get(i).text.clone())
 	end 'each'
 	return Option.none
 end 'memoryText'
@@ -522,12 +522,12 @@ function scanDirectory(mutates nodes DiscDirList, consumes dir String, consumes 
 	if ignored and not isRoot then return Option.none
 	let myIdx = nodes.count()
 	nodes.push(DiscoveredDir.make(modPath.clone(), dir: dir.clone()))
-	nodes[myIdx].filePaths = rawFiles
-	nodes[myIdx].projectFiles = rawProjects
+	nodes.get(myIdx).filePaths = rawFiles
+	nodes.get(myIdx).projectFiles = rawProjects
 	var childNames = ast.StringList.create(0)
 	var childIdxs = CountList.create(0)
 	for i in 0 upto rawDirs.count() 'eachSub'
-		let subName = rawDirs[i].clone()
+		let subName = rawDirs.get(i).clone()
 		var childModPath = subName.clone()
 		if modPath != "" then childModPath = "{modPath}.{subName}"
 		let childDir = joinPath(dir, name: subName)
@@ -634,7 +634,7 @@ end 'reportNestedBelow'
 // the project of another project file: projects do not nest, whichever of the two is built.
 function reportNestedProject(nodes DiscDirList, mutates errs diag.ErrorList)
 	for i in 0 upto nodes.count() 'each'
-		if nodes[i].projectFiles.count() > 0 and reportNestedBelow(nodes[i].projectFiles[0], dir: nodes[i].dir, errs: errs) 'reported'
+		if nodes.get(i).projectFiles.count() > 0 and reportNestedBelow(nodes.get(i).projectFiles[0], dir: nodes.get(i).dir, errs: errs) 'reported'
 			return
 		end 'reported'
 	end 'each'
@@ -875,7 +875,7 @@ end 'declaredByBody'
 // fileNameAt is the name of the file of the module that holds the offset, without its directory.
 function fileNameAt(m ast.ParsedModule, offset diag.U32) returns String
 	for i in 0 upto m.files.count() 'each'
-		if offset >= m.files[i].start and offset < m.files[i].endOff then return lastPathPart(m.files[i].path)
+		if offset >= m.files.get(i).start and offset < m.files.get(i).endOff then return lastPathPart(m.files.get(i).path)
 	end 'each'
 	panic("the offset {offset} is in no file of the module")
 end 'fileNameAt'
@@ -894,7 +894,7 @@ function parseSingleModule(mutates ms ast.ModuleState, p ast.Project, memory Sou
 	var fPaths = ast.StringList.create(0)
 	var fTexts = ast.StringList.create(0)
 	for i in 0 upto ms.source.filePaths.count() 'readF'
-		let fp = ms.source.filePaths[i].clone()
+		let fp = ms.source.filePaths.get(i).clone()
 		fPaths.push(fp.clone())
 		readFileText(fp, memory: memory, fTexts: fTexts, errs: errs)
 	end 'readF'
@@ -922,7 +922,7 @@ end 'keepRecovered'
 
 function appendErrors(mutates errs diag.ErrorList, found diag.ErrorList)
 	for i in 0 upto found.count() 'each'
-		errs.push(found[i].clone())
+		errs.push(found.get(i).clone())
 	end 'each'
 end 'appendErrors'
 
@@ -984,7 +984,7 @@ export function sourceFiles(dir String) returns ast.StringList
 	_ = scanDirectory(nodes, dir: dir.clone(), modPath: "", isRoot: true, memory: SourceFiles.create(0), errs: errs)
 	var files = ast.StringList.create(0)
 	for i in 0 upto nodes.count() 'directories'
-		for filePath in nodes[i].filePaths 'files'
+		for filePath in nodes.get(i).filePaths 'files'
 			files.push(filePath.clone())
 		end 'files'
 	end 'directories'
@@ -1151,7 +1151,7 @@ function testFilesIn(dir String, includesManual bool) returns ast.StringList
 	let dirPath = try FilePath.from(dir) otherwise return found
 	let listed = try Directory.list(dirPath) otherwise FilePathArray.create(0)
 	for i in 0 upto listed.count() 'each'
-		let name = lastComponent(listed[i].toString()).clone()
+		let name = lastComponent(listed.get(i).toString()).clone()
 		if endsWithMaxtest(name) and (includesManual or not isManualTestFile(name)) 'test'
 			found.push(joinPath(dir, name: name))
 		end 'test'
@@ -1173,7 +1173,7 @@ function testsBelow(dir String) returns bool
 	var dirs = ast.StringList.create(0)
 	_ = listDirectory(dir, memory: SourceFiles.create(0), files: files, projectFiles: projectFiles, dirs: dirs)
 	for i in 0 upto dirs.count() 'below'
-		if testsBelow(joinPath(dir, name: dirs[i])) then return true
+		if testsBelow(joinPath(dir, name: dirs.get(i))) then return true
 	end 'below'
 	return false
 end 'testsBelow'
@@ -1225,8 +1225,8 @@ end 'addTestFiles'
 function addOneTestFile(mutates p ast.Project, first Count, file String) returns Count
 	let dir = parentDir(file)
 	for m in first upto p.modules.count() 'modules'
-		if sameText(p.modules[m].dir, b: dir) 'holder'
-			p.modules[m].filePaths.push(file.clone())
+		if sameText(p.modules.get(m).dir, b: dir) 'holder'
+			p.modules.get(m).filePaths.push(file.clone())
 			return 1
 		end 'holder'
 	end 'modules'

@@ -55,12 +55,12 @@ export function witnessTable(p ast.Project, mutates ms ast.ModuleState, module d
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: wanted)
 	var methods = ast.FuncIDList.create(0)
 	for i in 0 upto reqs.count() 'methods'
-		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[i].sig).name.clone()
+		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs.get(i).sig).name.clone()
 		match consumes tableMethod(p, ms: ms, module: module, site: site, concrete: concrete, name: name, conformance: conformance, widened: widened, index: i, errs: errs) 'method'
 			some(fid) then methods.push(fid)
 			none then return Option.none
 		end 'method'
-		if lendsByAddressIn(p, ms: ms, f: methods[pred(methods.count())]) != lendsByAddressIn(p, ms: ms, f: reqs[i].sig) 'lending'
+		if lendsByAddressIn(p, ms: ms, f: methods[pred(methods.count())]) != lendsByAddressIn(p, ms: ms, f: reqs.get(i).sig) 'lending'
 			panic("lower: '{name}' lends by address and its requirement does not, or the other way about (check.lendsInSelf)")
 		end 'lending'
 		if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: methods[pred(methods.count())]).intrinsic != ast.Intrinsic.intrNone 'builtin'
@@ -136,7 +136,7 @@ end 'tableOfBox'
 
 function checkedTable(l Lowerer, p ast.Project, ms ast.ModuleState, consumes t WitnessTable) returns WitnessTable
 	for i in 0 upto t.methods.count() 'methods'
-		_ = checkedCallee(l, p: p, ms: ms, target: t.methods[i])
+		_ = checkedCallee(l, p: p, ms: ms, target: t.methods.get(i))
 	end 'methods'
 	return t
 end 'checkedTable'

@@ -87,8 +87,8 @@ end 'addLocalBorrows'
 // addPartBorrows adds what the parts of a literal or the payload of a case borrow.
 function addPartBorrows(o Ownership, p ast.Project, mutates ms ast.ModuleState, parts ast.NodeIDList, mutates out OwnBorrows)
 	for i in 0 upto parts.count() 'parts'
-		if parts[i] != 0 and holdsBorrow(p, ms: ms, t: ownType(o, node: parts[i])) 'holds'
-			addValueBorrows(o, p: p, ms: ms, e: parts[i], out: out)
+		if parts.get(i) != 0 and holdsBorrow(p, ms: ms, t: ownType(o, node: parts.get(i))) 'holds'
+			addValueBorrows(o, p: p, ms: ms, e: parts.get(i), out: out)
 		end 'holds'
 	end 'parts'
 end 'addPartBorrows'
@@ -115,8 +115,8 @@ function addCallBorrows(o Ownership, p ast.Project, mutates ms ast.ModuleState, 
 	end 'value'
 	if receiver != 0 then addArgumentBorrows(o, p: p, ms: ms, arg: receiver, conv: call.selfConv, out: out)
 	for i in 0 upto call.ordered.count() 'args'
-		if call.ordered[i] != 0 'given'
-			addArgumentBorrows(o, p: p, ms: ms, arg: call.ordered[i], conv: call.paramSpecs[i].conv, out: out)
+		if call.ordered.get(i) != 0 'given'
+			addArgumentBorrows(o, p: p, ms: ms, arg: call.ordered.get(i), conv: call.paramSpecs[i].conv, out: out)
 		end 'given'
 	end 'args'
 end 'addCallBorrows'
@@ -157,8 +157,8 @@ function bindBorrowHolder(mutates o Ownership, p ast.Project, mutates ms ast.Mod
 		return
 	end 'untracked'
 	for i in 0 upto b.roots.count() 'roots'
-		let root = o.c.typing.locals[b.roots[i] as Count].clone()
-		var held = OwnProjection.capture(AccessPath.at(b.roots[i]), kind: OwnProjectionKind.projectBorrow, ty: root.ty, holder: "'{name}'")
+		let root = o.c.typing.locals[b.roots.get(i) as Count].clone()
+		var held = OwnProjection.capture(AccessPath.at(b.roots.get(i)), kind: OwnProjectionKind.projectBorrow, ty: root.ty, holder: "'{name}'")
 		// The value the local is bound to, which a fix copies where it is a view of an array.
 		held.bound = e
 		o.projections.push(held)
@@ -182,15 +182,15 @@ function requireOutlivesCall(mutates o Ownership, p ast.Project, ms ast.ModuleSt
 		return
 	end 'untracked'
 	for i in 0 upto b.roots.count() 'roots'
-		if not lentByCaller(o, local: b.roots[i], place: true) 'local'
-			let name = o.c.typing.locals[b.roots[i] as Count].name.clone()
+		if not lentByCaller(o, local: b.roots.get(i), place: true) 'local'
+			let name = o.c.typing.locals[b.roots.get(i) as Count].name.clone()
 			fail(o, p: p, site: site, code: diag.errBorrowEscapes, msg: "this value borrows '{name}', which ends when the function returns, so it cannot be {what}: it would outlive what it borrows; make it from a parameter the caller lends, or use it where '{name}' lives")
 			return
 		end 'local'
 	end 'roots'
 	for i in 0 upto b.inherits.count() 'inherits'
-		if not lentByCaller(o, local: b.inherits[i], place: false) 'local'
-			let name = o.c.typing.locals[b.inherits[i] as Count].name.clone()
+		if not lentByCaller(o, local: b.inherits.get(i), place: false) 'local'
+			let name = o.c.typing.locals[b.inherits.get(i) as Count].name.clone()
 			fail(o, p: p, site: site, code: diag.errBorrowEscapes, msg: "this value borrows what '{name}' borrows, which may end before the function returns, so it cannot be {what}; make it from a parameter the caller lends")
 			return
 		end 'local'
@@ -217,14 +217,14 @@ function requireHeldBy(mutates o Ownership, p ast.Project, ms ast.ModuleState, b
 	end 'unheld'
 	let have = held.unwrap()
 	for i in 0 upto b.roots.count() 'roots'
-		if not have.roots.contains(b.roots[i]) 'more'
-			failNotHeld(o, p: p, site: site, holder: entry.name, borrowed: o.c.typing.locals[b.roots[i] as Count].name.clone())
+		if not have.roots.contains(b.roots.get(i)) 'more'
+			failNotHeld(o, p: p, site: site, holder: entry.name, borrowed: o.c.typing.locals[b.roots.get(i) as Count].name.clone())
 			return
 		end 'more'
 	end 'roots'
 	for i in 0 upto b.inherits.count() 'inherits'
-		if not have.inherits.contains(b.inherits[i]) 'more'
-			failNotHeld(o, p: p, site: site, holder: entry.name, borrowed: o.c.typing.locals[b.inherits[i] as Count].name.clone())
+		if not have.inherits.contains(b.inherits.get(i)) 'more'
+			failNotHeld(o, p: p, site: site, holder: entry.name, borrowed: o.c.typing.locals[b.inherits.get(i) as Count].name.clone())
 			return
 		end 'more'
 	end 'inherits'
@@ -236,8 +236,8 @@ end 'failNotHeld'
 
 // borrowedName is a place, or the value of a parameter, that b borrows, for a message.
 function borrowedName(o Ownership, b OwnBorrows) returns String
-	if b.roots.count() > 0 then return o.c.typing.locals[b.roots[0] as Count].name.clone()
-	if b.inherits.count() > 0 then return o.c.typing.locals[b.inherits[0] as Count].name.clone()
+	if b.roots.count() > 0 then return o.c.typing.locals[b.roots.get(0) as Count].name.clone()
+	if b.inherits.count() > 0 then return o.c.typing.locals[b.inherits.get(0) as Count].name.clone()
 	return "nothing"
 end 'borrowedName'
 
@@ -257,8 +257,8 @@ function requireAbsorbedBorrows(mutates o Ownership, p ast.Project, mutates ms a
 		requireAbsorbedBy(o, p: p, ms: ms, site: site, call: call, receiver: receiver, target: receiver)
 	end 'receiver'
 	for i in 0 upto call.ordered.count() 'args'
-		if call.ordered[i] != 0 and ast.isByAddress(call.paramSpecs[i].conv) 'written'
-			requireAbsorbedBy(o, p: p, ms: ms, site: site, call: call, receiver: receiver, target: call.ordered[i])
+		if call.ordered.get(i) != 0 and ast.isByAddress(call.paramSpecs[i].conv) 'written'
+			requireAbsorbedBy(o, p: p, ms: ms, site: site, call: call, receiver: receiver, target: call.ordered.get(i))
 		end 'written'
 	end 'args'
 end 'requireAbsorbedBorrows'
@@ -272,8 +272,8 @@ function requireAbsorbedBy(mutates o Ownership, p ast.Project, mutates ms ast.Mo
 		addArgumentBorrows(o, p: p, ms: ms, arg: receiver, conv: call.selfConv, out: b)
 	end 'receiver'
 	for i in 0 upto call.ordered.count() 'args'
-		if call.ordered[i] != 0 and call.ordered[i] != target 'other'
-			addArgumentBorrows(o, p: p, ms: ms, arg: call.ordered[i], conv: call.paramSpecs[i].conv, out: b)
+		if call.ordered.get(i) != 0 and call.ordered.get(i) != target 'other'
+			addArgumentBorrows(o, p: p, ms: ms, arg: call.ordered.get(i), conv: call.paramSpecs[i].conv, out: b)
 		end 'other'
 	end 'args'
 	if b.roots.count() == 0 and b.inherits.count() == 0 and not b.untracked then return

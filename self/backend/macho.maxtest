@@ -202,7 +202,7 @@ function checkMachO(file ByteArray, image Image, code ByteArray, imports NameLis
 	expectValue(commands.count(), expected: kinds.count(), label: "load commands")
 	var commandsEnd = machHeaderSize
 	for i in 0 upto kinds.count() 'kinds'
-		expectValue(commands[i].kind, expected: kinds[i], label: "load command {i}")
+		expectValue(commands[i].kind, expected: kinds.get(i), label: "load command {i}")
 		commandsEnd = sum(commandsEnd, b: commands[i].size)
 	end 'kinds'
 	expectValue(sum(machHeaderSize, b: readU32(file, at: 20)), expected: commandsEnd, label: "size of the load commands")
@@ -216,12 +216,12 @@ function checkMachO(file ByteArray, image Image, code ByteArray, imports NameLis
 	segments.push(data.clone())
 	segments.push(linkedit.clone())
 	for i in 0 upto segments.count() 'segments'
-		let s = segments[i].clone()
+		let s = segments.get(i).clone()
 		let fileoff = readU64(file, at: sum(s.start, b: segFileoffField))
 		expectValue(readU64(file, at: sum(s.start, b: 24)), expected: sum(base, b: fileoff), label: "segment {i}'s address")
 		expectValue(fileoff mod machoPageBytes, expected: 0, label: "segment {i}'s offset in pages")
 		if i > 0 'follows'
-			let before = segments[i - 1].clone()
+			let before = segments.get(i - 1).clone()
 			expectValue(fileoff, expected: sum(readU64(file, at: sum(before.start, b: segFileoffField)), b: readU64(file, at: sum(before.start, b: segFilesizeField))), label: "segment {i} follows the one before")
 		end 'follows'
 	end 'segments'
@@ -233,7 +233,7 @@ function checkMachO(file ByteArray, image Image, code ByteArray, imports NameLis
 	expectValue(codeOffset, expected: image.codeOffset, label: "__text's offset")
 	expectValue(readU64(file, at: sum(textSection, b: sectSizeField)), expected: code.count(), label: "__text's size")
 	for i in 0 upto code.count() 'code'
-		expectValue(file[sum(codeOffset, b: i)] as Count, expected: code[i] as Count, label: "code byte {i}")
+		expectValue(file[sum(codeOffset, b: i)] as Count, expected: code.get(i) as Count, label: "code byte {i}")
 	end 'code'
 	let entry = machoCommandOfKind(commands, kind: lcMain)
 	expectValue(readU64(file, at: sum(entry.start, b: lcDataOffsetField)), expected: codeOffset, label: "entry")
@@ -265,7 +265,7 @@ function checkChainedFixups(file ByteArray, commands MachOCommands, dataOffset C
 			name.push(file[at])
 			at = sum(at, b: 1)
 		end 'name'
-		table.assertEqStr(String.from(name), expected: imports[i], label: "import {i}'s name")
+		table.assertEqStr(String.from(name), expected: imports.get(i), label: "import {i}'s name")
 	end 'imports'
 	expectValue(readU32(file, at: startsAt), expected: machoSegmentCount, label: "segments with starts")
 	for segment in 0 upto machoSegmentCount 'segments'
@@ -303,12 +303,12 @@ function checkChainedFixups(file ByteArray, commands MachOCommands, dataOffset C
 	end 'pages'
 	expectValue(binds.count(), expected: imports.count(), label: "binds")
 	for i in 0 upto binds.count() 'binds'
-		expectValue(binds[i], expected: i, label: "bind {i}")
+		expectValue(binds.get(i), expected: i, label: "bind {i}")
 	end 'binds'
 	expectValue(rebases.count(), expected: pointers.count(), label: "rebases")
 	for i in 0 upto rebases.count() 'rebases'
-		expectValue(rebases[i].pos, expected: pointers[i].pos, label: "rebase {i}'s place")
-		expectValue(rebases[i].target, expected: pointers[i].target, label: "rebase {i}'s target")
+		expectValue(rebases.get(i).pos, expected: pointers[i].pos, label: "rebase {i}'s place")
+		expectValue(rebases.get(i).target, expected: pointers[i].target, label: "rebase {i}'s target")
 	end 'rebases'
 end 'checkChainedFixups'
 

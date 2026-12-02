@@ -39,8 +39,8 @@ function giveKeyMethod(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	fn.retTy = ret
 	fn.intrinsic = op
 	for i in 0 upto params.count() 'params'
-		fn.paramTypes.push(params[i].ty)
-		fn.params.push(params[i].clone())
+		fn.paramTypes.push(params.get(i).ty)
+		fn.params.push(params.get(i).clone())
 	end 'params'
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: fn)
 	ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].methods.push(ast.MethodRef.make(name, func: fid))

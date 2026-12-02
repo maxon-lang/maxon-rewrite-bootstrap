@@ -93,9 +93,9 @@ function dedupe(items StringList) returns StringList
 	for i in 0 upto items.count() 'each'
 		var seen = false
 		for k in 0 upto out.count() 'known'
-			if out[k] == items[i] then seen = true
+			if out.get(k) == items.get(i) then seen = true
 		end 'known'
-		if not seen then out.push(items[i].clone())
+		if not seen then out.push(items.get(i).clone())
 	end 'each'
 	return out
 end 'dedupe'

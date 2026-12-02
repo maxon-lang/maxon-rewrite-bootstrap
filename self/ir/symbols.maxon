@@ -30,7 +30,7 @@ function argsText(tt ast.TypeSlot, reads ast.TypeTable, args ast.TypeIDList) ret
 	b.push(91 as Byte)
 	for i in 0 upto args.count() 'each'
 		if i > 0 then b.append(", ".toByteArray())
-		b.append(ast.typeName(tt, reads: reads, t: args[i]).toByteArray())
+		b.append(ast.typeName(tt, reads: reads, t: args.get(i)).toByteArray())
 	end 'each'
 	b.push(93 as Byte)
 	return String.from(b)

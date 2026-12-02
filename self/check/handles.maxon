@@ -99,14 +99,14 @@ end 'checkHandleCast'
 // by a declaration the module sees, and declares every requirement as a message the one send can serve.
 export function verifyHandles(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, handles PendingHandleList, mutates errs diag.ErrorList)
 	for i in 0 upto handles.count() 'each'
-		let state = handles[i].state
-		let iface = handles[i].iface
+		let state = handles.get(i).state
+		let iface = handles.get(i).iface
 		let stateName = nameOfType(p, ms: ms, t: state)
 		let ifaceName = spelled(c, p: p, ms: ms, iface: iface)
 		match consumes ast.conformanceSource(p, ms: ms, from: c.modID, t: state, iface: iface) 'source'
-			found(_) then requireHandleMessages(c, p: p, ms: ms, off: handles[i].off, state: state, iface: iface, errs: errs)
-			ambiguous(first, second) then failAmbiguousConformance(c, p: p, off: handles[i].off, typeName: stateName, ifaceName: ifaceName, first: first, second: second, errs: errs)
-			absent then checkFail(c.modID, off: handles[i].off, code: diag.errTypeMismatch, msg: "'{stateName}' does not implement '{ifaceName}', so a '{stateName}.handle' is no '{ifaceName}.handle': declare 'service {stateName} implements {ifaceName}'", errs: errs)
+			found(_) then requireHandleMessages(c, p: p, ms: ms, off: handles.get(i).off, state: state, iface: iface, errs: errs)
+			ambiguous(first, second) then failAmbiguousConformance(c, p: p, off: handles.get(i).off, typeName: stateName, ifaceName: ifaceName, first: first, second: second, errs: errs)
+			absent then checkFail(c.modID, off: handles.get(i).off, code: diag.errTypeMismatch, msg: "'{stateName}' does not implement '{ifaceName}', so a '{stateName}.handle' is no '{ifaceName}.handle': declare 'service {stateName} implements {ifaceName}'", errs: errs)
 		end 'source'
 	end 'each'
 end 'verifyHandles'
@@ -120,7 +120,7 @@ function requireHandleMessages(mutates c Checker, p ast.Project, mutates ms ast.
 	let origin = ast.typeEntry(ms.types, reads: p.types, t: state).effectiveOrigin()
 	let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: iface)
 	for i in 0 upto reqs.count() 'requirements'
-		let sig = reqs[i].sig
+		let sig = reqs.get(i).sig
 		let name = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).name.clone()
 		let method = match consumes ast.typeEntry(ms.types, reads: p.types, t: origin).findMethod(name) 'own'
 			some(m) gives m
@@ -172,10 +172,10 @@ function callInterfaceSend(mutates c Checker, p ast.Project, mutates ms ast.Modu
 		return ast.noType
 	end 'notRequired'
 	if named.count() > 1 'inheritedTwice'
-		failAt(c, p: p, ms: ms, node: call, code: diag.errAmbiguousBound, msg: "'{name}' is required by both {requirementText(p, ms: ms, req: named[0])} and {requirementText(p, ms: ms, req: named[1])}, and a send through '{ifaceName}.handle' sends one of them; rename one requirement", errs: errs)
+		failAt(c, p: p, ms: ms, node: call, code: diag.errAmbiguousBound, msg: "'{name}' is required by both {requirementText(p, ms: ms, req: named.get(0))} and {requirementText(p, ms: ms, req: named.get(1))}, and a send through '{ifaceName}.handle' sends one of them; rename one requirement", errs: errs)
 		return ast.noType
 	end 'inheritedTwice'
-	let sig = named[0].sig
+	let sig = named.get(0).sig
 	let mark = errs.count()
 	requireCrossingParams(c, p: p, ms: ms, e: call, what: "the requirement '{ifaceName}.{name}'", fn: sig, errs: errs)
 	let reply = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).retTy

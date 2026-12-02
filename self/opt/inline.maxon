@@ -221,7 +221,7 @@ end 'Leaves'
 function placeIn(lists PlaceLists, f ast.FuncID) returns Count
 	let l = ast.funcListOf(f)
 	let i = ast.funcPlaceOf(f)
-	if l < lists.count() and i < lists[l].count() then return lists[l][i]
+	if l < lists.count() and i < lists.get(l).count() then return lists.get(l)[i]
 	return noPlace
 end 'placeIn'
 
@@ -233,10 +233,10 @@ function putPlace(mutates lists PlaceLists, f ast.FuncID, value Count)
 	while lists.count() <= list 'growLists'
 		lists.push(PlaceList.create(0))
 	end 'growLists'
-	while lists[list].count() <= at 'grow'
-		lists[list].push(noPlace)
+	while lists.get(list).count() <= at 'grow'
+		lists.get(list).push(noPlace)
 	end 'grow'
-	lists[list][at] = value
+	lists.get(list)[at] = value
 end 'putPlace'
 
 // InlineKind is what a function is to the inliner.
@@ -288,8 +288,8 @@ export typealias LoweredLists = Array with frozen with ir.IrFunctionList
 export function findLeaves(fns ir.IrFunctionList, slot Count, preemptible Preemptible, preemptibleOnly bool) returns Leaves
 	var leaves = Leaves.of(slot)
 	for i in 0 upto fns.count() 'functions'
-		if ast.funcSlotOf(fns[i].decl) == slot and (not preemptibleOnly or preemptible.holds(i)) 'own'
-			leaves.classify(fns[i], place: i)
+		if ast.funcSlotOf(fns.get(i).decl) == slot and (not preemptibleOnly or preemptible.holds(i)) 'own'
+			leaves.classify(fns.get(i), place: i)
 		end 'own'
 	end 'functions'
 	return leaves
@@ -302,7 +302,7 @@ end 'findLeaves'
 function calleesFirst(fns ir.IrFunctionList, slot Count) returns Array with Count
 	var index = Leaves.of(slot)
 	for i in 0 upto fns.count() 'index'
-		if ast.funcSlotOf(fns[i].decl) == slot then index.add(fns[i].decl, place: i)
+		if ast.funcSlotOf(fns.get(i).decl) == slot then index.add(fns.get(i).decl, place: i)
 	end 'index'
 	var order as Array with Count
 	order = Array.create(0)
@@ -322,7 +322,7 @@ function calleesFirst(fns ir.IrFunctionList, slot Count) returns Array with Coun
 		cursor.push(0)
 		while stack.count() > 0 'walk'
 			let top = stack.count() - 1
-			let i = stack[top]
+			let i = stack.get(top)
 			var next = noPlace
 			var k = cursor[top]
 			while k < fns[i].instrs.count() and next == noPlace 'calls'
@@ -377,7 +377,7 @@ function measure(f ir.IrFunction, sets hot Count, sets cold Count, sets calls bo
 	for b in 0 upto f.blocks.count() 'blocks'
 		let inCold = isColdBlock(f, b: b)
 		var ops = 1 as Count
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			if f.instrs[k].op == ir.Opcode.opLoadParam then continue 'instrs'
 			// The depth of the stack its calls take is the function's own, which a copy would make its caller's.
 			if f.instrs[k].op == ir.Opcode.opCalleeStackDepth then return false
@@ -400,10 +400,10 @@ end 'measure'
 // namesStableCallees is whether every function that f names, by a call, a value or a witness table, is a stableCallee.
 function namesStableCallees(f ir.IrFunction) returns bool
 	for i in 0 upto f.callees.count() 'callees'
-		if not stableCallee(f.callees[i]) then return false
+		if not stableCallee(f.callees.get(i)) then return false
 	end 'callees'
 	for t in 0 upto f.tables.count() 'tables'
-		for method in f.tables[t].methods 'methods'
+		for method in f.tables.get(t).methods 'methods'
 			if not stableCallee(method) then return false
 		end 'methods'
 	end 'tables'
@@ -532,8 +532,8 @@ export type Inliner
 		end 'blocks'
 		let offset = head.count()
 		for i in 0 upto added.count() 'added'
-			added[i].first = try added[i].first + offset otherwise panic("opt: a function with more instructions than memory")
-			added[i].endAt = try added[i].endAt + offset otherwise panic("opt: a function with more instructions than memory")
+			added.get(i).first = try added.get(i).first + offset otherwise panic("opt: a function with more instructions than memory")
+			added.get(i).endAt = try added.get(i).endAt + offset otherwise panic("opt: a function with more instructions than memory")
 		end 'added'
 		f.instrs = exchange(head, value: ir.InstrList.create(0))
 		f.instrs.append(tail.clone())
@@ -555,13 +555,13 @@ export type Inliner
 		var err = ir.noReg
 		if ir.callHasErrReg(call) then err = ir.callErrReg(call).unwrap()
 		var names = paramNames(f, call: call, callee: callee)
-		if callee.blocks.count() == 1 and callee.blocks[0].term.kind == ir.TermKind.termRet 'straight'
-			let value = regIndex(ir.retValue(callee.blocks[0].term))
+		if callee.blocks.count() == 1 and callee.blocks.get(0).term.kind == ir.TermKind.termRet 'straight'
+			let value = regIndex(ir.retValue(callee.blocks.get(0).term))
 			if names[value] == ir.noReg 'made'
 				if dst != ir.noReg then names[value] = dst
 				freshNames(f, callee: callee, names: names)
 				let at = ir.relocationInto(f, from: callee, names: names, blocks: ir.BlockIDList.create(0))
-				for k in callee.blocks[0].first upto callee.blocks[0].endAt 'instrs'
+				for k in callee.blocks.get(0).first upto callee.blocks.get(0).endAt 'instrs'
 					if callee.instrs[k].op != ir.Opcode.opLoadParam 'copied'
 						var x = callee.instrs[k].clone()
 						ir.relocateInstr(x, at: at)
@@ -577,8 +577,8 @@ export type Inliner
 		var anyRet = false
 		var anyThrow = false
 		for j in 0 upto callee.blocks.count() 'exits'
-			anyRet = anyRet or callee.blocks[j].term.kind == ir.TermKind.termRet
-			anyThrow = anyThrow or callee.blocks[j].term.kind == ir.TermKind.termThrow
+			anyRet = anyRet or callee.blocks.get(j).term.kind == ir.TermKind.termRet
+			anyThrow = anyThrow or callee.blocks.get(j).term.kind == ir.TermKind.termThrow
 		end 'exits'
 		if anyThrow and err == ir.noReg 'unseen'
 			panic("opt: a function that throws is called with no register for its error")
@@ -606,24 +606,24 @@ export type Inliner
 		for j in 0 upto callee.blocks.count() 'copy'
 			let blockFirst = tail.count()
 			let params = f.blockParams.count()
-			for i in 0 upto callee.blocks[j].paramCount 'blockParams'
+			for i in 0 upto callee.blocks.get(j).paramCount 'blockParams'
 				f.blockParams.push(ir.renamedReg(at.names, r: callee.blockParam(j, i: i)))
 			end 'blockParams'
-			for k in callee.blocks[j].first upto callee.blocks[j].endAt 'instrs'
+			for k in callee.blocks.get(j).first upto callee.blocks.get(j).endAt 'instrs'
 				if callee.instrs[k].op != ir.Opcode.opLoadParam 'copied'
 					var x = callee.instrs[k].clone()
 					ir.relocateInstr(x, at: at)
 					self.pushTail(x, span: ir.inlinedSpan(ir.spanAt(callee, k: k), base: site))
 				end 'copied'
 			end 'instrs'
-			var t = callee.blocks[j].term.clone()
+			var t = callee.blocks.get(j).term.clone()
 			ir.relocateTerm(t, at: at)
 			if t.kind == ir.TermKind.termRet 'ret'
 				t = self.resumeEdge(f, resume: resume, dst: dst, value: ir.retValue(t), err: err, error: noError)
 			end 'ret' else if t.kind == ir.TermKind.termThrow 'throw'
 				t = self.resumeEdge(f, resume: resume, dst: dst, value: noValue, err: err, error: ir.throwErr(t))
 			end 'throw'
-			added.push(ir.Block.make(blockFirst, endAt: tail.count(), params: params, paramCount: callee.blocks[j].paramCount, term: t))
+			added.push(ir.Block.make(blockFirst, endAt: tail.count(), params: params, paramCount: callee.blocks.get(j).paramCount, term: t))
 		end 'copy'
 		let params = f.blockParams.count()
 		if dst != ir.noReg then f.blockParams.push(dst)
@@ -656,12 +656,12 @@ function paramNames(f ir.IrFunction, call ir.Instr, callee ir.IrFunction) return
 	let argsStart = ir.callArgsStart(call)
 	let argsCount = ir.callArgsCount(call)
 	for k in 0 upto callee.instrs.count() 'params'
-		if callee.instrs[k].op == ir.Opcode.opLoadParam 'param'
-			let p = ir.loadParamParam(callee.instrs[k])
+		if callee.instrs.get(k).op == ir.Opcode.opLoadParam 'param'
+			let p = ir.loadParamParam(callee.instrs.get(k))
 			if p >= argsCount 'missing'
 				panic("opt: a call passes {argsCount} arguments to a function that reads parameter {p}")
 			end 'missing'
-			names[regIndex(callee.instrs[k].dst)] = f.args[try argsStart + p otherwise panic("opt: an argument past memory")]
+			names[regIndex(callee.instrs.get(k).dst)] = f.args[try argsStart + p otherwise panic("opt: an argument past memory")]
 		end 'param'
 	end 'params'
 	return names
@@ -670,7 +670,7 @@ end 'paramNames'
 // freshNames gives each register of callee that names does not name yet a new register of f of its kind.
 function freshNames(mutates f ir.IrFunction, callee ir.IrFunction, mutates names ir.RegList)
 	for r in 0 upto callee.regs.count() 'fresh'
-		if names[r] == ir.noReg then names[r] = f.newReg(callee.regs[r])
+		if names[r] == ir.noReg then names[r] = f.newReg(callee.regs.get(r))
 	end 'fresh'
 end 'freshNames'
 
@@ -699,7 +699,7 @@ function findInlinee(x ir.Instr, f ir.IrFunction, own Leaves, leaves LeavesList,
 	let module = ast.slotModuleIndex(slot)
 	if module < first then return InlineKind.neither
 	let at = module - first
-	if at >= reads.count() or not reads[at] then return InlineKind.neither
+	if at >= reads.count() or not reads.get(at) then return InlineKind.neither
 	list = at
 	if leaves[at].holds(callee) 'leaf'
 		place = leaves[at].placeOf(callee)
@@ -790,7 +790,7 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 	var bodyCalls = false
 	for b in 0 upto f.blocks.count() 'leaves'
 		if isColdBlock(f, b: b) then continue 'leaves'
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			var fromOwn as bool
 			var list as Count
 			var place as Count
@@ -811,7 +811,7 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 		let l = o.plan.loopOf[b]
 		let looped = l != ir.noLoop
 		let flattened = l != ir.noLoop and o.plan.flattens[l as Count]
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			var fromOwn as bool
 			var list as Count
 			var place as Count
@@ -1009,8 +1009,8 @@ function unboxesResult(mutates plan InlinePlan, f ir.IrFunction, k Count, callee
 	if result == ir.noReg then return false
 	var returned = false
 	for b in 0 upto callee.blocks.count() 'rets'
-		if callee.blocks[b].term.kind == ir.TermKind.termRet 'ret'
-			if not allocates(callee, r: ir.retValue(callee.blocks[b].term)) then return false
+		if callee.blocks.get(b).term.kind == ir.TermKind.termRet 'ret'
+			if not allocates(callee, r: ir.retValue(callee.blocks.get(b).term)) then return false
 			returned = true
 		end 'ret'
 	end 'rets'
@@ -1045,12 +1045,12 @@ function findResultReads(mutates plan InlinePlan, f ir.IrFunction)
 		plan.addrObj.push(noAddr)
 	end 'regs'
 	for j in 0 upto f.instrs.count() 'addresses'
-		if f.instrs[j].op == ir.Opcode.opFieldAddr 'field'
-			plan.addrObj[regIndex(f.instrs[j].dst)] = plusOne(regIndex(ir.fieldAddrObj(f.instrs[j])))
+		if f.instrs.get(j).op == ir.Opcode.opFieldAddr 'field'
+			plan.addrObj[regIndex(f.instrs.get(j).dst)] = plusOne(regIndex(ir.fieldAddrObj(f.instrs.get(j))))
 		end 'field'
 	end 'addresses'
 	for j in 0 upto f.instrs.count() 'instrs'
-		let x = f.instrs[j].clone()
+		let x = f.instrs.get(j).clone()
 		if x.op == ir.Opcode.opLoadField or x.op == ir.Opcode.opDrop or x.op == ir.Opcode.opFieldAddr 'box'
 			continue 'instrs'
 		end 'box'
@@ -1064,7 +1064,7 @@ function findResultReads(mutates plan InlinePlan, f ir.IrFunction)
 	end 'instrs'
 	for b in 0 upto f.blocks.count() 'terms'
 		plan.scratch.clear()
-		ir.termReads(f, t: f.blocks[b].term, out: plan.scratch)
+		ir.termReads(f, t: f.blocks.get(b).term, out: plan.scratch)
 		for i in 0 upto plan.scratch.count() 'reads'
 			readAs(plan, r: regIndex(plan.scratch[i]), how: readOtherwise)
 		end 'reads'
@@ -1081,7 +1081,7 @@ end 'readAs'
 // allocates is whether the register r of f is the box of an allocation of f.
 function allocates(f ir.IrFunction, r ir.Reg) returns bool
 	for k in 0 upto f.instrs.count() 'instrs'
-		if f.instrs[k].dst == r then return f.instrs[k].op == ir.Opcode.opAlloc
+		if f.instrs.get(k).dst == r then return f.instrs.get(k).op == ir.Opcode.opAlloc
 	end 'instrs'
 	return false
 end 'allocates'
@@ -1093,17 +1093,17 @@ function prunedCost(mutates plan InlinePlan, f ir.IrFunction, call ir.Instr, cal
 	resetPruned(plan, callee: callee)
 	let argsStart = ir.callArgsStart(call)
 	for k in 0 upto callee.instrs.count() 'constants'
-		if callee.instrs[k].op == ir.Opcode.opLoadParam 'param'
-			let arg = regIndex(regAt(f.args, i: try argsStart + ir.loadParamParam(callee.instrs[k]) otherwise panic("opt: an argument past memory")))
+		if callee.instrs.get(k).op == ir.Opcode.opLoadParam 'param'
+			let arg = regIndex(regAt(f.args, i: try argsStart + ir.loadParamParam(callee.instrs.get(k)) otherwise panic("opt: an argument past memory")))
 			let at = plan.constAt[arg]
-			if boolAt(plan.areaAt, i: arg) then setFlag(plan.inFrame, i: regIndex(callee.instrs[k].dst), v: true)
+			if boolAt(plan.areaAt, i: arg) then setFlag(plan.inFrame, i: regIndex(callee.instrs.get(k).dst), v: true)
 			if at != noPlace 'constant'
-				plan.known[regIndex(callee.instrs[k].dst)] = true
-				plan.values[regIndex(callee.instrs[k].dst)] = ir.constValue(f.instrs[linkIndex(at)])
+				plan.known[regIndex(callee.instrs.get(k).dst)] = true
+				plan.values[regIndex(callee.instrs.get(k).dst)] = ir.constValue(f.instrs[linkIndex(at)])
 			end 'constant'
-		end 'param' else if callee.instrs[k].op == ir.Opcode.opConst 'const'
-			plan.known[regIndex(callee.instrs[k].dst)] = true
-			plan.values[regIndex(callee.instrs[k].dst)] = ir.constValue(callee.instrs[k])
+		end 'param' else if callee.instrs.get(k).op == ir.Opcode.opConst 'const'
+			plan.known[regIndex(callee.instrs.get(k).dst)] = true
+			plan.values[regIndex(callee.instrs.get(k).dst)] = ir.constValue(callee.instrs.get(k))
 		end 'const'
 	end 'constants'
 	return prunedWalk(plan, callee: callee)
@@ -1282,7 +1282,7 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 		let l = o.plan.loopOf[b]
 		if l == ir.noLoop or isColdBlock(f, b: b) then continue 'flatten'
 		let at = l as Count
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			if not o.plan.flattens[at] then continue 'flatten'
 			if not callsOut(f.instrs[k]) or f.instrs[k].op == ir.Opcode.opAlloc 'noCall'
 				o.plan.flattens[at] = not callsRuntime(f.instrs[k])
@@ -1304,8 +1304,8 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 		o.plan.areaAt.push(false)
 	end 'regs'
 	for k in 0 upto f.instrs.count() 'instrs'
-		if f.instrs[k].op == ir.Opcode.opConst then o.plan.constAt[regIndex(f.instrs[k].dst)] = plusOne(k)
-		if f.instrs[k].op == ir.Opcode.opFrameArea then setFlag(o.plan.areaAt, i: regIndex(f.instrs[k].dst), v: true)
+		if f.instrs.get(k).op == ir.Opcode.opConst then o.plan.constAt[regIndex(f.instrs.get(k).dst)] = plusOne(k)
+		if f.instrs.get(k).op == ir.Opcode.opFrameArea then setFlag(o.plan.areaAt, i: regIndex(f.instrs.get(k).dst), v: true)
 	end 'instrs'
 end 'findPlanFacts'
 
@@ -1339,7 +1339,7 @@ function treeCost(g ir.IrFunction, current ast.FuncID, own Leaves, ownFns ir.IrF
 	if not measure(g, hot: cost, cold: cold, calls: calls) then return false
 	for b in 0 upto g.blocks.count() 'blocks'
 		if isColdBlock(g, b: b) then continue 'blocks'
-		for k in g.blocks[b].first upto g.blocks[b].endAt 'instrs'
+		for k in g.blocks.get(b).first upto g.blocks.get(b).endAt 'instrs'
 			if not callsOut(g.instrs[k]) or g.instrs[k].op == ir.Opcode.opAlloc 'noCall'
 				if callsRuntime(g.instrs[k]) then return false
 				continue 'instrs'
@@ -1369,13 +1369,13 @@ function passesConstant(plan InlinePlan, f ir.IrFunction, call ir.Instr, callee 
 	let argsStart = ir.callArgsStart(call)
 	let argsCount = ir.callArgsCount(call)
 	for k in 0 upto callee.instrs.count() 'params'
-		if callee.instrs[k].op == ir.Opcode.opLoadParam 'param'
-			let p = ir.loadParamParam(callee.instrs[k])
+		if callee.instrs.get(k).op == ir.Opcode.opLoadParam 'param'
+			let p = ir.loadParamParam(callee.instrs.get(k))
 			if p >= argsCount 'missing'
 				panic("opt: a call passes {argsCount} arguments to a function that reads parameter {p}")
 			end 'missing'
 			if plan.constAt[regIndex(f.args[try argsStart + p otherwise panic("opt: an argument past memory")])] != noPlace 'constant'
-				if decides(callee, r: callee.instrs[k].dst) then return true
+				if decides(callee, r: callee.instrs.get(k).dst) then return true
 			end 'constant'
 		end 'param'
 	end 'params'
@@ -1386,14 +1386,14 @@ end 'passesConstant'
 // prunedCost measures.
 function decides(f ir.IrFunction, r ir.Reg) returns bool
 	for k in 0 upto f.instrs.count() 'instrs'
-		let op = f.instrs[k].op
-		if op == ir.Opcode.opCmp and (ir.cmpLeft(f.instrs[k]) == r or ir.cmpRight(f.instrs[k]) == r) then return true
-		if op == ir.Opcode.opGuard and ir.guardSrc(f.instrs[k]) == r then return true
+		let op = f.instrs.get(k).op
+		if op == ir.Opcode.opCmp and (ir.cmpLeft(f.instrs.get(k)) == r or ir.cmpRight(f.instrs.get(k)) == r) then return true
+		if op == ir.Opcode.opGuard and ir.guardSrc(f.instrs.get(k)) == r then return true
 	end 'instrs'
 	for b in 0 upto f.blocks.count() 'blocks'
-		let kind = f.blocks[b].term.kind
-		if kind == ir.TermKind.termBranch and ir.branchCond(f.blocks[b].term) == r then return true
-		if kind == ir.TermKind.termSwitch and ir.switchValue(f.blocks[b].term) == r then return true
+		let kind = f.blocks.get(b).term.kind
+		if kind == ir.TermKind.termBranch and ir.branchCond(f.blocks.get(b).term) == r then return true
+		if kind == ir.TermKind.termSwitch and ir.switchValue(f.blocks.get(b).term) == r then return true
 	end 'blocks'
 	return false
 end 'decides'
@@ -1544,7 +1544,7 @@ end 'pushSuccessor'
 function inlineInto(mutates o Optimizer, mutates f ir.IrFunction, own Leaves, ownFns ir.IrFunctionList, lowered LoweredLists, leaves LeavesList, reads Array with bool, first Count) returns bool
 	var changed = false
 	for i in 0 upto f.bodies.count() 'bodies'
-		if inlineLeavesInto(o, f: f.bodies[i], own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first) 'body'
+		if inlineLeavesInto(o, f: f.bodies.get(i), own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first) 'body'
 			changed = true
 		end 'body'
 	end 'bodies'
@@ -1584,7 +1584,7 @@ end 'inlineInto'
 function inlineLeavesInto(mutates o Optimizer, mutates f ir.IrFunction, own Leaves, ownFns ir.IrFunctionList, lowered LoweredLists, leaves LeavesList, reads Array with bool, first Count) returns bool
 	var changed = false
 	for i in 0 upto f.bodies.count() 'bodies'
-		if inlineLeavesInto(o, f: f.bodies[i], own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first) 'body'
+		if inlineLeavesInto(o, f: f.bodies.get(i), own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first) 'body'
 			changed = true
 		end 'body'
 	end 'bodies'
@@ -1608,10 +1608,10 @@ end 'inlineLeavesInto'
 // the functions name are read through tt and types, the module's view of the type table.
 export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList, mutates own Leaves, mutates ownPreemptible Leaves, preemptible Preemptible, lowered LoweredLists, leaves LeavesList, reads Array with bool, first Count, tt ast.TypeSlot, types ast.TypeTable, b ast.Builtins, ft ast.FuncSlot, funcReads ast.FuncTable)
 	for i in 0 upto fns.count() 'expand'
-		_ = o.expander.expandFunction(fns[i])
+		_ = o.expander.expandFunction(fns.get(i))
 		o.lap(OptPhase.expansion)
-		if holdsRaising(fns[i]) 'raising'
-			o.fold.foldFunction(fns[i], raises: true)
+		if holdsRaising(fns.get(i)) 'raising'
+			o.fold.foldFunction(fns.get(i), raises: true)
 			o.lap(OptPhase.fold)
 		end 'raising'
 	end 'expand'
@@ -1620,7 +1620,7 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 	o.plan.callersFound = false
 	o.lap(OptPhase.inlining)
 	for n in 0 upto order.count() 'functions'
-		let i = order[n]
+		let i = order.get(n)
 		var f = exchange(fns[i], value: ir.IrFunction.new(ast.noFunc, name: "", paramCount: 0))
 		var changed as bool
 		if preemptible.all() or not preemptible.holds(i) 'every'
@@ -1648,7 +1648,7 @@ export function inlineModule(mutates o Optimizer, mutates fns ir.IrFunctionList,
 		fns[i] = f
 	end 'functions'
 	for i in 0 upto fns.count() 'refine'
-		refine(o, f: fns[i])
+		refine(o, f: fns.get(i))
 	end 'refine'
 end 'inlineModule'
 
@@ -1735,10 +1735,10 @@ end 'findCalleesInLoops'
 // register pressure could rewrite (pressure.rules), which only a fold past the source form applies.
 function holdsRaising(f ir.IrFunction) returns bool
 	for i in 0 upto f.bodies.count() 'bodies'
-		if holdsRaising(f.bodies[i]) then return true
+		if holdsRaising(f.bodies.get(i)) then return true
 	end 'bodies'
 	for k in 0 upto f.instrs.count() 'instrs'
-		if mayRaise(f.instrs[k]) then return true
+		if mayRaise(f.instrs.get(k)) then return true
 	end 'instrs'
 	return false
 end 'holdsRaising'
@@ -1747,14 +1747,14 @@ end 'holdsRaising'
 // is not after its own. Every cycle of blocks has such an edge.
 function mayLoop(f ir.IrFunction) returns bool
 	for i in 0 upto f.bodies.count() 'bodies'
-		if mayLoop(f.bodies[i]) then return true
+		if mayLoop(f.bodies.get(i)) then return true
 	end 'bodies'
 	for b in 0 upto f.blocks.count() 'blocks'
-		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
+		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			let fail = ir.failTarget(f.instrs[k])
 			if fail != ir.noBlock and ir.blockIndex(fail) <= b then return true
 		end 'instrs'
-		if termGoesBack(f, t: f.blocks[b].term, b: b) then return true
+		if termGoesBack(f, t: f.blocks.get(b).term, b: b) then return true
 	end 'blocks'
 	return false
 end 'mayLoop'

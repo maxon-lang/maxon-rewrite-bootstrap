@@ -47,7 +47,7 @@ type Deliveries
 	// pairOf is the pair of a sender and a receiver, made at its first message.
 	function pairOf(mutates self, from Count, to Count) returns Count
 		for i in 1 upto sender.count() 'pairs'
-			if sender[i] == from and receiver[i] == to then return i
+			if sender.get(i) == from and receiver[i] == to then return i
 		end 'pairs'
 		sender.push(from)
 		receiver.push(to)
@@ -76,7 +76,7 @@ type Deliveries
 	// sendsPerHandler is the most messages one behaviour of a sender sent to a receiver, 0 where it sent none.
 	function sendsPerHandler(from Count, to Count) returns Count
 		for i in 1 upto sender.count() 'pairs'
-			if sender[i] == from and receiver[i] == to then return most[i]
+			if sender.get(i) == from and receiver[i] == to then return most[i]
 		end 'pairs'
 		return 0
 	end 'sendsPerHandler'
@@ -93,7 +93,7 @@ type Deliveries
 	function sendersOf(to Count) returns project.CountList
 		var out = project.CountList.create(0)
 		for i in 1 upto receiver.count() 'pairs'
-			if receiver[i] == to then out.push(sender[i])
+			if receiver.get(i) == to then out.push(sender[i])
 		end 'pairs'
 		return out
 	end 'sendersOf'
@@ -102,7 +102,7 @@ type Deliveries
 	function receiversOf(from Count) returns project.CountList
 		var out = project.CountList.create(0)
 		for i in 1 upto sender.count() 'pairs'
-			if sender[i] == from then out.push(receiver[i])
+			if sender.get(i) == from then out.push(receiver[i])
 		end 'pairs'
 		return out
 	end 'receiversOf'
@@ -141,7 +141,7 @@ function queueBound(d Deliveries, svc Count, turn Count) returns Option with Cou
 	if isRelay(d, svc: svc) 'relay'
 		return Option.some(try turn + 2 + posted otherwise panic("interp: a bound past a word"))
 	end 'relay'
-	if receivers.count() == 0 and senders.count() == 1 and not isTaskSender(senders[0]) and isRelay(d, svc: senders[0] / senderTag) and d.sendsPerHandler(senders[0], to: svc) <= 1 'consumer'
+	if receivers.count() == 0 and senders.count() == 1 and not isTaskSender(senders.get(0)) and isRelay(d, svc: senders.get(0) / senderTag) and d.sendsPerHandler(senders.get(0), to: svc) <= 1 'consumer'
 		return Option.some(try 2 * turn + 4 + posted otherwise panic("interp: a bound past a word"))
 	end 'consumer'
 	return Option.none
@@ -158,12 +158,12 @@ end 'postedOutstanding'
 function isRelay(d Deliveries, svc Count) returns bool
 	let senders = d.sendersOf(svc)
 	let receivers = d.receiversOf(serviceSender(svc))
-	return senders.count() == 1 and isTaskSender(senders[0]) and receivers.count() == 1 and receivers[0] != svc
+	return senders.count() == 1 and isTaskSender(senders.get(0)) and receivers.count() == 1 and receivers.get(0) != svc
 end 'isRelay'
 
 function onlyTasks(senders project.CountList) returns bool
 	for i in 0 upto senders.count() 'senders'
-		if not isTaskSender(senders[i]) then return false
+		if not isTaskSender(senders.get(i)) then return false
 	end 'senders'
 	return true
 end 'onlyTasks'
@@ -270,7 +270,7 @@ end 'checkEnded'
 function checkStalled(mutates vm Vm)
 	var held = mutedBehaviours(vm).count() > 0
 	for t in 1 upto vm.threads.count() 'threads'
-		if vm.threads[t].done or not vm.threads[t].parked then continue 'threads'
+		if vm.threads.get(t).done or not vm.threads.get(t).parked then continue 'threads'
 		if not parkedAtSend(vm, t: t) then return
 		held = true
 	end 'threads'
@@ -283,7 +283,7 @@ end 'checkStalled'
 function parkedAtSend(vm Vm, t Count) returns bool
 	let key = taskSender(t)
 	for at in 0 upto vm.h.shareds.count() 'shareds'
-		if vm.h.shareds[at].senders.contains(key) then return true
+		if vm.h.shareds.get(at).senders.contains(key) then return true
 	end 'shareds'
 	return false
 end 'parkedAtSend'

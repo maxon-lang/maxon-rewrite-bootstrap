@@ -29,7 +29,7 @@ end 'funcSymbol'
 function argSlot(index Count, label String, specs ast.ParamSpecList) returns Option with Count
 	if label == "" then return Option.some(index)
 	for j in 0 upto specs.count() 'each'
-		if specs[j].name == label then return Option.some(j)
+		if specs.get(j).name == label then return Option.some(j)
 	end 'each'
 	return Option.none
 end 'argSlot'
@@ -45,7 +45,7 @@ let positionalName = "_"
 function failArity(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, callee String, specs ast.ParamSpecList, given Count, receivers Count, mutates errs diag.ErrorList)
 	let expectedCount = try specs.count() + receivers otherwise panic("an argument count overflows")
 	let givenCount = try given + receivers otherwise panic("an argument count overflows")
-	if given == 0 and receivers == 0 and specs.count() == 1 and specs[0].name == "count" and callee.endsWith(".create") 'capacity'
+	if given == 0 and receivers == 0 and specs.count() == 1 and specs.get(0).name == "count" and callee.endsWith(".create") 'capacity'
 		let written = calleeText(ms.tree(), call: call)
 		failAt(c, p: p, ms: ms, node: call, code: diag.errArrayCreateWithoutCapacity, msg: "'{written}()' needs a capacity: write 'create(0)' for an empty array, 'create(n)' for n zero elements, or 'create(n, zeroed: false)' for an empty array with room for n", errs: errs)
 		return
@@ -63,7 +63,7 @@ function refusesUnlabelledSurplus(c Checker, p ast.Project, ms ast.ModuleState, 
 	for ai in 1 upto ms.tree().listLen(argsRef) 'args'
 		let arg = ms.tree().listAt(argsRef, index: ai) as ast.NodeID
 		if ast.argLabel(ms.tree(), id: arg) != "" then continue 'args'
-		if ai < specs.count() and specs[ai].has(ast.ParamFlag.mayOmitLabel) then continue 'args'
+		if ai < specs.count() and specs.get(ai).has(ast.ParamFlag.mayOmitLabel) then continue 'args'
 		failAt(c, p: p, ms: ms, node: arg, code: diag.errCallArgMissingLabel, msg: diag.argMissingLabel(), errs: errs)
 		return true
 	end 'args'
@@ -89,14 +89,14 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 		let arg = ms.tree().listAt(argsRef, index: ai) as ast.NodeID
 		let label = ast.argLabel(ms.tree(), id: arg)
 		var slot = seen
-		if seen < specs.count() and specs[seen].name == positionalName 'positional'
+		if seen < specs.count() and specs.get(seen).name == positionalName 'positional'
 			if label != "" 'labelled'
 				failAt(c, p: p, ms: ms, node: arg, code: diag.errBuiltinArgNamed, msg: diag.builtinArgNamed(), errs: errs)
 				return ordered
 			end 'labelled'
 		end 'positional' else if seen == 0 and label == "" 'first'
 			slot = 0
-		end 'first' else if label == "" and seen < specs.count() and specs[seen].has(ast.ParamFlag.mayOmitLabel) 'placed'
+		end 'first' else if label == "" and seen < specs.count() and specs.get(seen).has(ast.ParamFlag.mayOmitLabel) 'placed'
 			if ordered[slot] != 0 'taken'
 				failAt(c, p: p, ms: ms, node: arg, code: diag.errCallArgMissingLabel, msg: diag.argMissingLabel(), errs: errs)
 				return ordered
@@ -128,7 +128,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 		seen = try seen + 1 otherwise seen
 	end 'args'
 	for j in 0 upto specs.count() 'required'
-		if ordered[j] == 0 and not specs[j].hasDefault() 'missing'
+		if ordered[j] == 0 and not specs.get(j).hasDefault() 'missing'
 			failArity(c, p: p, ms: ms, call: call, callee: callee, specs: specs, given: given, receivers: receivers, errs: errs)
 			return ordered
 		end 'missing'
@@ -144,8 +144,8 @@ function checkedArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	if failedSince(errs, mark: mark) then return ordered
 	if c.hasUses then recordDefaults(c, call: call, specs: specs)
 	for i in 0 upto ordered.count() 'each'
-		if ordered[i] == 0 then continue 'each'
-		if checkExpr(c, p: p, ms: ms, e: ordered[i], errs: errs) == ast.noType then return ordered
+		if ordered.get(i) == 0 then continue 'each'
+		if checkExpr(c, p: p, ms: ms, e: ordered.get(i), errs: errs) == ast.noType then return ordered
 	end 'each'
 	return ordered
 end 'checkedArgs'
@@ -176,20 +176,20 @@ function bindOrdered(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	var passed = true
 	for i in 0 upto specs.count() 'each'
 		if ordered[i] == 0 'defaulted'
-			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs[i], errs: errs) then passed = false
+			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs.get(i), errs: errs) then passed = false
 			continue 'each'
 		end 'defaulted'
-		if specs[i].has(ast.ParamFlag.refused) 'refused'
+		if specs.get(i).has(ast.ParamFlag.refused) 'refused'
 			// The argument is not typed: what it reads is unknown to the passes that follow values.
 			noteReachesRefused(c)
 			continue 'each'
 		end 'refused'
 		if not argsChecked 'type'
-			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: argumentWant(specs[i]), errs: errs) == ast.noType 'failed'
+			if checkArgExpecting(c, p: p, ms: ms, call: call, e: ordered[i], want: argumentWant(specs.get(i)), errs: errs) == ast.noType 'failed'
 				return false
 			end 'failed'
 		end 'type'
-		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: payload, passed: passed, errs: errs) then return false
+		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs.get(i), payload: payload, passed: passed, errs: errs) then return false
 	end 'each'
 	return passed
 end 'bindOrdered'
@@ -200,10 +200,10 @@ function coerceEachArg(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	var passed = true
 	for i in 0 upto specs.count() 'each'
 		if ordered[i] == 0 'defaulted'
-			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs[i], errs: errs) then passed = false
+			if not checkCallerLine(c, p: p, ms: ms, call: call, spec: specs.get(i), errs: errs) then passed = false
 			continue 'each'
 		end 'defaulted'
-		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs[i], payload: payload, passed: passed, errs: errs) then return false
+		if not coerceArgGoesOn(c, p: p, ms: ms, call: call, value: ordered[i], callee: callee, spec: specs.get(i), payload: payload, passed: passed, errs: errs) then return false
 	end 'each'
 	return passed
 end 'coerceEachArg'
@@ -236,7 +236,7 @@ end 'coerceArgGoesOn'
 // one too, since the module copies the callee's body into it (ir.noteLazy).
 function recordDefaults(mutates c Checker, call ast.NodeID, specs ast.ParamSpecList)
 	for i in 0 upto specs.count() 'each'
-		if specs[i].defaultExpr != 0 or specs[i].has(ast.ParamFlag.lazy) 'defaulted'
+		if specs.get(i).defaultExpr != 0 or specs.get(i).has(ast.ParamFlag.lazy) 'defaulted'
 			recordUse(c, call: call)
 			return
 		end 'defaulted'
@@ -402,7 +402,7 @@ end 'argumentOffset'
 function fixedBytes(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	if t == ast.noType or ast.originOf(ms.types, reads: p.types, t: t) != p.builtins.fixedArrayOrigin then return false
 	let entry = ast.typeEntry(ms.types, reads: p.types, t: t)
-	return entry.typeArgs.count() > 0 and sameType(ms.types, reads: p.types, a: entry.typeArgs[0], b: p.builtins.byteTy)
+	return entry.typeArgs.count() > 0 and sameType(ms.types, reads: p.types, a: entry.typeArgs.get(0), b: p.builtins.byteTy)
 end 'fixedBytes'
 
 let asciiZero = 48 as Byte
@@ -431,7 +431,7 @@ end 'nameable'
 
 function indexOfType(types ast.TypeIDList, t ast.TypeID) returns Option with Count
 	for i in 0 upto types.count() 'each'
-		if types[i] == t then return Option.some(i)
+		if types.get(i) == t then return Option.some(i)
 	end 'each'
 	return Option.none
 end 'indexOfType'
@@ -468,7 +468,7 @@ end 'fixArg'
 
 function unifyAll(p ast.Project, ms ast.ModuleState, param ast.TypeIDList, arg ast.TypeIDList, params ast.TypeIDList, mutates args ast.TypeIDList)
 	for i in 0 upto param.count() 'each'
-		if i < arg.count() then unifyType(p, ms: ms, param: param[i], arg: arg[i], params: params, args: args)
+		if i < arg.count() then unifyType(p, ms: ms, param: param.get(i), arg: arg.get(i), params: params, args: args)
 	end 'each'
 end 'unifyAll'
 
@@ -479,9 +479,9 @@ function unifyBounds(p ast.Project, mutates ms ast.ModuleState, from diag.Module
 	for i in 0 upto params.count() 'each'
 		let arg = args[i]
 		if arg == ast.noType or not typeIsNominal(ms.types, reads: p.types, t: arg) then continue 'each'
-		let bounds = ast.typeEntry(ms.types, reads: p.types, t: params[i]).bounds.clone()
+		let bounds = ast.typeEntry(ms.types, reads: p.types, t: params.get(i)).bounds.clone()
 		for bi in 0 upto bounds.count() 'bounds'
-			let bound = bounds[bi].ifaceTy
+			let bound = bounds.get(bi).ifaceTy
 			if ast.typeEntry(ms.types, reads: p.types, t: bound).typeArgs.count() == 0 then continue 'bounds'
 			let declared = conformanceTo(p, ms: ms, from: from, t: arg, iface: ast.originOf(ms.types, reads: p.types, t: bound))
 			if declared != ast.noType 'found'
@@ -510,7 +510,7 @@ function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.No
 	if failedSince(errs, mark: mark) then return args
 	for i in 0 upto specs.count() 'each'
 		if ordered[i] == 0 then continue 'each'
-		unifyType(p, ms: ms, param: specs[i].ty, arg: ast.nodeType(c.typing, node: ordered[i]), params: params, args: args)
+		unifyType(p, ms: ms, param: specs.get(i).ty, arg: ast.nodeType(c.typing, node: ordered[i]), params: params, args: args)
 	end 'each'
 	unifyBounds(p, ms: ms, from: c.modID, params: params, args: args)
 	let spans = literalSpans(c, p: p, ms: ms, params: params, specs: specs, ordered: ordered)
@@ -538,7 +538,7 @@ function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.N
 		var joined = ast.noType
 		var aliases = 0 as Count
 		for i in 0 upto specs.count() 'given'
-			if ordered[i] == 0 or specs[i].ty != params[pi] then continue 'given'
+			if ordered[i] == 0 or specs.get(i).ty != params.get(pi) then continue 'given'
 			let given = ast.nodeType(c.typing, node: ordered[i])
 			if given == ast.noType or not nameable(p, ms: ms, t: given) or given == joined then continue 'given'
 			if joined == ast.noType 'first'
@@ -555,7 +555,7 @@ function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.N
 			if not isNamedNumber(p, ms: ms, t: joined) or not isNamedNumber(p, ms: ms, t: given) then continue 'given'
 			let common = ast.commonSupertype(ms.types, reads: p.types, a: joined, b: given)
 			if common == ast.noType 'none'
-				let param = ast.typeEntry(ms.types, reads: p.types, t: params[pi]).name.clone()
+				let param = ast.typeEntry(ms.types, reads: p.types, t: params.get(pi)).name.clone()
 				checkFail(c.modID, off: offsetOf(c, p: p, ms: ms, node: node), code: diag.errNoCommonTypeArgument, msg: diag.noCommonTypeArgument(callee, param: param, first: nameOfType(p, ms: ms, t: joined), second: nameOfType(p, ms: ms, t: given)), errs: errs)
 				return
 			end 'none'
@@ -644,8 +644,8 @@ end 'inferRest'
 function applySpecs(p ast.Project, mutates ms ast.ModuleState, specs ast.ParamSpecList, params ast.TypeIDList, args ast.TypeIDList) returns ast.ParamSpecList
 	var out = ast.ParamSpecList.create(0)
 	for i in 0 upto specs.count() 'each'
-		var spec = specs[i].clone()
-		spec.ty = ast.substituteType(ms.types, reads: p.types, t: specs[i].ty, params: params, args: args)
+		var spec = specs.get(i).clone()
+		spec.ty = ast.substituteType(ms.types, reads: p.types, t: specs.get(i).ty, params: params, args: args)
 		out.push(spec)
 	end 'each'
 	return out
@@ -688,7 +688,7 @@ end 'queuePending'
 // modules have declared since the calls were checked. A call stops at its first error.
 export function verifyCalls(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, calls PendingCallList, mutates errs diag.ErrorList)
 	for i in 0 upto calls.count() 'each'
-		verifyCall(c, p: p, ms: ms, pending: calls[i], errs: errs)
+		verifyCall(c, p: p, ms: ms, pending: calls.get(i), errs: errs)
 	end 'each'
 end 'verifyCalls'
 

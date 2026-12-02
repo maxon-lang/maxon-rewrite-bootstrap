@@ -236,7 +236,7 @@ export function carryRoutines(p ast.Project, mutates ms ast.ModuleState, mutates
 	let a = p.target.arch
 	var i = 0 as Count
 	while i < u.needed.list.count() 'routines'
-		let routine = u.needed.list[i].clone()
+		let routine = u.needed.list.get(i).clone()
 		emitRoutine(u, a: a, p: p, ms: ms, routine: routine)
 		i = i + 1
 	end 'routines'
@@ -247,7 +247,7 @@ function emitRoutines(p ast.Project, mutates ms ast.ModuleState, routines TypeRo
 	let a = p.target.arch
 	var u = CodeUnit.new()
 	for i in 0 upto routines.count() 'each'
-		emitRoutine(u, a: a, p: p, ms: ms, routine: routines[i])
+		emitRoutine(u, a: a, p: p, ms: ms, routine: routines.get(i))
 	end 'each'
 	return u
 end 'emitRoutines'
@@ -683,7 +683,7 @@ end 'elementWay'
 
 function anyManagedColumn(tt ast.TypeSlot, reads ast.TypeTable, columns ast.TypeIDList) returns bool
 	for j in 0 upto columns.count() 'each'
-		if ir.holdsManaged(tt, reads: reads, t: columns[j]) then return true
+		if ir.holdsManaged(tt, reads: reads, t: columns.get(j)) then return true
 	end 'each'
 	return false
 end 'anyManagedColumn'
@@ -709,7 +709,7 @@ function columnStarts(tt ast.TypeSlot, reads ast.TypeTable, columns ast.TypeIDLi
 	var word = 0 as Count
 	for j in 0 upto columns.count() 'columns'
 		starts.push(word)
-		word = try word + ir.valueWords(tt, reads: reads, t: columns[j]) otherwise panic("routines: an element past memory")
+		word = try word + ir.valueWords(tt, reads: reads, t: columns.get(j)) otherwise panic("routines: an element past memory")
 	end 'columns'
 	starts.push(word)
 	return starts
@@ -778,7 +778,7 @@ function dropArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 	let columns = wordColumns(p, tt: ms.types, reads: p.types, ty: ty)
 	let starts = columnStarts(ms.types, reads: p.types, columns: columns)
 	let stride = starts[columns.count()]
-	if columns.count() == 1 and ast.isPromiseType(ms.types, reads: p.types, t: columns[0]) then cancelElements(u, a: a)
+	if columns.count() == 1 and ast.isPromiseType(ms.types, reads: p.types, t: columns.get(0)) then cancelElements(u, a: a)
 	if anyManagedColumn(ms.types, reads: p.types, columns: columns) 'managed'
 		let top = u.asm.newLabel()
 		let out = u.asm.newLabel()
@@ -790,9 +790,9 @@ function dropArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 		rCmp(u, a: a, left: rWork, right: rThird)
 		rBranch(u, a: a, cond: MCond.aboveEqual, label: out)
 		for j in 0 upto columns.count() 'columns'
-			if ir.holdsManaged(ms.types, reads: p.types, t: columns[j]) 'owning'
+			if ir.holdsManaged(ms.types, reads: p.types, t: columns.get(j)) 'owning'
 				wordAddress(u, a: a, boxDisp: routineArg, indexDisp: routineLocal0, offset: starts[j])
-				dropValueAt(u, a: a, p: p, ms: ms, base: rSecond, offset: 0, ty: columns[j])
+				dropValueAt(u, a: a, p: p, ms: ms, base: rSecond, offset: 0, ty: columns.get(j))
 			end 'owning'
 		end 'columns'
 		rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal0)
@@ -1032,16 +1032,16 @@ export function emitTable(mutates u CodeUnit, p ast.Project, mutates ms ast.Modu
 	var receivers = project.CountList.create(0)
 	for i in 0 upto t.methods.count() 'methods'
 		start = u.asm.pos()
-		if takesStringReceiver(p, ms: ms, fid: t.methods[i]) 'string'
+		if takesStringReceiver(p, ms: ms, fid: t.methods.get(i)) 'string'
 			receivers.push(i)
 			rJumpSymbol(u, a: a, symbol: stringReceiverSymbol(t.symbol, index: i))
 		end 'string' else 'direct'
-			rJumpSymbol(u, a: a, symbol: ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: t.methods[i]))
+			rJumpSymbol(u, a: a, symbol: ast.funcLinkNameIn(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: t.methods.get(i)))
 		end 'direct'
 		padEntry(u, a: a, start: start)
 	end 'methods'
 	for j in 0 upto receivers.count() 'receivers'
-		emitStringReceiver(u, p: p, ms: ms, t: t, index: receivers[j])
+		emitStringReceiver(u, p: p, ms: ms, t: t, index: receivers.get(j))
 	end 'receivers'
 end 'emitTable'
 
@@ -1123,7 +1123,7 @@ function moveReceiverWordThroughFrame(mutates u CodeUnit, p ast.Project, ms ast.
 	for k in 0 upto count 'moves'
 		let from = callerArgOf(k, count: count)
 		if methodPlaces[k] != callerPlaces[from] 'differs'
-			if methodFloats[k] and not rIsStackPlace(a, place: methodPlaces[k]) 'vector'
+			if methodFloats.get(k) and not rIsStackPlace(a, place: methodPlaces[k]) 'vector'
 				panic("routines: a float argument of a String method changes register through an interface value")
 			end 'vector'
 			moved.push(k)
@@ -1132,7 +1132,7 @@ function moveReceiverWordThroughFrame(mutates u CodeUnit, p ast.Project, ms ast.
 	requireThunkScratch(a, count: count)
 	routinePrologue(u, a: a, locals: moved.count())
 	for i in 0 upto moved.count() 'keep'
-		let from = callerArgOf(moved[i], count: count)
+		let from = callerArgOf(moved.get(i), count: count)
 		if rIsStackPlace(a, place: callerPlaces[from]) 'stack'
 			rLoad(u, a: a, dst: rThunkWord, base: rFrame, disp: incomingArgDisp(a, place: callerPlaces[from]))
 		end 'stack' else 'register'
@@ -1141,7 +1141,7 @@ function moveReceiverWordThroughFrame(mutates u CodeUnit, p ast.Project, ms ast.
 		rStore(u, a: a, base: rFrame, disp: frameLocal(i), src: rThunkWord)
 	end 'keep'
 	for i in 0 upto moved.count() 'write'
-		let k = moved[i]
+		let k = moved.get(i)
 		if rIsStackPlace(a, place: methodPlaces[k]) 'stack'
 			rLoad(u, a: a, dst: rThunkWord, base: rFrame, disp: frameLocal(i))
 			rStore(u, a: a, base: rFrame, disp: incomingArgDisp(a, place: methodPlaces[k]), src: rThunkWord)
@@ -1166,7 +1166,7 @@ function wordIndices(floats Array with bool, places project.CountList, a ast.Tar
 	var indices = project.CountList.create(0)
 	var words = 0 as Count
 	for i in 0 upto floats.count() 'args'
-		if floats[i] or rIsStackPlace(a, place: places[i]) 'other'
+		if floats.get(i) or rIsStackPlace(a, place: places[i]) 'other'
 			indices.push(0)
 		end 'other' else 'word'
 			indices.push(words)
@@ -1236,7 +1236,7 @@ export function emitCaptureDrop(mutates u CodeUnit, p ast.Project, mutates ms as
 	u.defineFunction(symbol, instance: instance)
 	routinePrologue(u, a: a, locals: 0)
 	for i in 0 upto body.captureOwned.count() 'captures'
-		if body.captureOwned[i] 'owned'
+		if body.captureOwned.get(i) 'owned'
 			dropWord(u, a: a, p: p, ms: ms, offset: try closureCapturesOffset + i * closureCaptureBytes otherwise panic("routines: a capture past memory"), ty: body.captureTypes[i])
 		end 'owned'
 	end 'captures'
@@ -1417,7 +1417,7 @@ export function emitAsyncThunk(mutates u CodeUnit, p ast.Project, mutates ms ast
 	end 'stack'
 	for i in 0 upto words 'registers'
 		if not rIsStackPlace(a, place: places[i]) 'inRegister'
-			rLoadPlace(u, a: a, place: places[i], float: floats[i], base: rThunkBase, disp: coroutineWordDisp(i))
+			rLoadPlace(u, a: a, place: places[i], float: floats.get(i), base: rThunkBase, disp: coroutineWordDisp(i))
 		end 'inRegister'
 	end 'registers'
 	rCallSymbol(u, a: a, symbol: calleeSymbol)
@@ -1697,14 +1697,14 @@ function copyArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 		wordAddress(u, a: a, boxDisp: routineArg, indexDisp: index, offset: starts[j])
 		// An empty slot of a managed element, 0, stays empty in the copy (ir.SlotRead), as a String's 0 and 0 does.
 		let empty = u.asm.newLabel()
-		if ast.isStringType(ms.types, reads: p.types, t: columns[j]) 'string'
-			copyValueInto(u, a: a, p: p, ms: ms, offset: 0, ty: columns[j])
+		if ast.isStringType(ms.types, reads: p.types, t: columns.get(j)) 'string'
+			copyValueInto(u, a: a, p: p, ms: ms, offset: 0, ty: columns.get(j))
 		end 'string' else 'word'
 			rLoad(u, a: a, dst: rWork, base: rSecond, disp: 0)
-			if ir.holdsManaged(ms.types, reads: p.types, t: columns[j]) 'managed'
+			if ir.holdsManaged(ms.types, reads: p.types, t: columns.get(j)) 'managed'
 				rTest(u, a: a, left: rWork, right: rWork)
 				rBranch(u, a: a, cond: MCond.equal, label: empty)
-				routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.copyRoutine, ty: columns[j])
+				routineCall(u, a: a, p: p, ms: ms, kind: RoutineKind.copyRoutine, ty: columns.get(j))
 			end 'managed'
 		end 'word'
 		u.asm.bind(empty)
@@ -1713,7 +1713,7 @@ function copyArray(mutates u CodeUnit, a ast.TargetArch, p ast.Project, mutates 
 		wordAddress(u, a: a, boxDisp: header, indexDisp: index, offset: starts[j])
 		rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal4)
 		rStore(u, a: a, base: rSecond, disp: 0, src: rWork)
-		if ast.isStringType(ms.types, reads: p.types, t: columns[j]) 'second'
+		if ast.isStringType(ms.types, reads: p.types, t: columns.get(j)) 'second'
 			rLoad(u, a: a, dst: rWork, base: rFrame, disp: routineLocal5)
 			rStore(u, a: a, base: rSecond, disp: imm32Of(stringWordOffset), src: rWork)
 		end 'second'

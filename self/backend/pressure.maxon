@@ -254,7 +254,7 @@ type BlockScan
 		logD.push(readCount[c])
 		logF.push(writeCount[c])
 		for j in 0 upto liveList.count() 'live'
-			let r = liveList[j]
+			let r = liveList.get(j)
 			if classIndex(fn.classes[vregIndex(r)]) != c or self.writes(r) then continue 'live'
 			logReg.push(r)
 			logKind.push(acrossKind(self.readKind(fn, r: r, k: k)))
@@ -273,7 +273,7 @@ type BlockScan
 	// loggedHere is whether the point being logged lists r already.
 	function loggedHere(r MReg) returns bool
 		for e in logStart[prevCount(logStart.count())] upto logReg.count() 'entries'
-			if logReg[e] == r then return true
+			if logReg.get(e) == r then return true
 		end 'entries'
 		return false
 	end 'loggedHere'
@@ -443,7 +443,7 @@ export function verifyPressureUnder(fn MirFunction, convs Conventions) returns N
 	var scan = BlockScan.new()
 	scan.reset(fn.vregCount(), arch: fn.arch, logs: false)
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		scan.scan(fn, g: g, lv: lv, b: b)
 		let n = try fn.blocks[b].endAt - fn.blocks[b].first otherwise panic("backend: a block that ends before it starts")
 		for i in 0 upto n 'points'
@@ -479,9 +479,9 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 	var pieceReg = project.CountList.create(0)
 	var pieceSlot = project.CountList.create(0)
 	for k in 0 upto fn.instrs.count() 'instrs'
-		if isSpillCode(fn.instrs[k]) and isVirtual(fn.instrs[k].a) 'spill'
-			pieceReg.push(vregIndex(fn.instrs[k].a))
-			pieceSlot.push(spillSlotOf(fn.instrs[k]) as Count)
+		if isSpillCode(fn.instrs.get(k)) and isVirtual(fn.instrs.get(k).a) 'spill'
+			pieceReg.push(vregIndex(fn.instrs.get(k).a))
+			pieceSlot.push(spillSlotOf(fn.instrs.get(k)) as Count)
 		end 'spill'
 	end 'instrs'
 	var slotsStart = project.CountList.create(0)
@@ -493,7 +493,7 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 	var codeAt = project.CountList.create(0)
 	var ops = Operands.new()
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		for p in 0 upto fn.blocks[b].paramCount 'params'
 			touch(slotsStart, slotsList: slotsList, r: fn.blockParams[addCounts(fn.blocks[b].params, b: p)], b: b, slots: touchSlot, blocks: touchBlock)
 		end 'params'
@@ -593,7 +593,7 @@ export function spillCodeCounts(fn MirFunction) returns SpillCodeCounts
 	g.build(fn)
 	var counts = SpillCodeCounts.new()
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		let hot = g.isHot(b)
 		for k in fn.blocks[b].first upto fn.blocks[b].endAt 'instrs'
 			match fn.instrs[k].kind 'kind'
@@ -649,14 +649,14 @@ function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan Bl
 	scan.reset(fn.vregCount(), arch: fn.arch, logs: true)
 	scan.webs = websOf(fn)
 	for o in 0 upto fn.order.count() 'blocks'
-		let b = fn.order[o] as Count
+		let b = fn.order.get(o) as Count
 		if over[b] then scan.scan(fn, g: g, lv: lv, b: b)
 	end 'blocks'
 	let points = scan.logBlock.count()
 	if points == 0 then return refusals
 	var nestOf = project.CountList.create(0)
 	for p in 0 upto points 'nests'
-		nestOf.push(outermostLoop(g, b: scan.logBlock[p]))
+		nestOf.push(outermostLoop(g, b: scan.logBlock.get(p)))
 	end 'nests'
 	var done = BoolList.create(0)
 	ir.resetFlags(done, n: points)
@@ -697,7 +697,7 @@ end 'excessOf'
 
 function anyOver(over BoolList) returns bool
 	for b in 0 upto over.count() 'blocks'
-		if over[b] then return true
+		if over.get(b) then return true
 	end 'blocks'
 	return false
 end 'anyOver'
@@ -710,9 +710,9 @@ function websOf(fn MirFunction) returns project.CountList
 		parent.push(v)
 	end 'own'
 	for e in 0 upto fn.edges.count() 'edges'
-		let target = fn.edges[e].target as Count
-		for i in 0 upto fn.edges[e].argCount 'args'
-			let arg = fn.edgeArgs[addCounts(fn.edges[e].args, b: i)]
+		let target = fn.edges.get(e).target as Count
+		for i in 0 upto fn.edges.get(e).argCount 'args'
+			let arg = fn.edgeArgs[addCounts(fn.edges.get(e).args, b: i)]
 			let param = fn.blockParams[addCounts(fn.blocks[target].params, b: i)]
 			if isVirtual(arg) 'virtual'
 				let a = webRoot(parent, v: vregIndex(arg))
@@ -756,7 +756,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	var worst = group[0]
 	var held = 0 as Count
 	for i in 0 upto group.count() 'points'
-		let p = group[i]
+		let p = group.get(i)
 		t.push(scan.logT[p])
 		d.push(scan.logD[p])
 		let need = addCounts(scan.logT[p], b: maxOf(scan.logD[p], b: scan.logF[p]))
@@ -775,7 +775,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	var readsOfWeb = project.CountList.create(0)
 	ir.resetCounts(readsOfWeb, n: fn.vregCount())
 	for i in 0 upto group.count() 'collect'
-		let p = group[i]
+		let p = group.get(i)
 		for e in scan.logStart[p] upto scan.logStart[nextCount(p)] 'entries'
 			let v = vregIndex(scan.logReg[e])
 			let web = webs[v]
@@ -795,18 +795,18 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	while true 'choose'
 		var over = false
 		for i in 0 upto group.count() 'check'
-			if excessOf(t[i], d: d[i], f: scan.logF[group[i]], pool: pool) > 0 then over = true
+			if excessOf(t[i], d: d[i], f: scan.logF[group.get(i)], pool: pool) > 0 then over = true
 		end 'check'
 		if not over then break 'choose'
 		var best = 0 as Count
 		var found = false
 		var bestGain = 0 as Count
 		for j in 0 upto candidates.count() 'each'
-			let web = candidates[j]
+			let web = candidates.get(j)
 			if removed[web] then continue 'each'
 			var gain = 0 as Count
 			for i in 0 upto group.count() 'gain'
-				let p = group[i]
+				let p = group.get(i)
 				var freed = 0 as Count
 				var loaded = 0 as Count
 				var handed = 0 as Count
@@ -834,7 +834,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 		removed[best] = true
 		chosen.push(vregAt(best))
 		for i in 0 upto group.count() 'apply'
-			let p = group[i]
+			let p = group.get(i)
 			for e in scan.logStart[p] upto scan.logStart[nextCount(p)] 'entries'
 				if webs[vregIndex(scan.logReg[e])] == best 'member'
 					let kind = scan.logKind[e]
@@ -847,7 +847,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	end 'choose'
 	var left = 0 as Count
 	for i in 0 upto group.count() 'left'
-		left = maxOf(left, b: excessOf(t[i], d: d[i], f: scan.logF[group[i]], pool: pool))
+		left = maxOf(left, b: excessOf(t[i], d: d[i], f: scan.logF[group.get(i)], pool: pool))
 	end 'left'
 	let header = g.loops.header[countOfIndex(g.loops.loopOf[scan.logBlock[worst]])]
 	return PressureRefusal.make(blockIdOf(header), class: class, held: held, available: pool, needed: addCounts(chosen.count(), b: left), values: chosen)

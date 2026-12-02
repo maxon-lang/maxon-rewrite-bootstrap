@@ -73,9 +73,9 @@ export type Trace
 			lanes.push(0)
 		end 'spans'
 		for i in 0 upto order.count() 'lay'
-			let s = order[i]
+			let s = order.get(i)
 			var lane = 0 as Count
-			while lane < laneEnds.count() and laneEnds[lane] > spans[s].start 'busy'
+			while lane < laneEnds.count() and laneEnds.get(lane) > spans[s].start 'busy'
 				lane = lane + 1
 			end 'busy'
 			if lane == laneEnds.count() 'new'
@@ -96,7 +96,7 @@ export type Trace
 			idleFrom.push(prepared)
 		end 'idle'
 		for i in 0 upto order.count() 'events'
-			let s = order[i]
+			let s = order.get(i)
 			let lane = lanes[s]
 			if spans[s].start > idleFrom[lane] 'gap'
 				text.append(",\n".toByteArray())
@@ -135,7 +135,7 @@ function byStart(spans TraceSpans) returns TimeTotals
 	for i in 0 upto spans.count() 'insert'
 		order.push(i)
 		var j = i
-		while j > 0 and spans[order[j - 1]].start > spans[i].start 'shift'
+		while j > 0 and spans[order[j - 1]].start > spans.get(i).start 'shift'
 			order[j] = order[j - 1]
 			j = j - 1
 		end 'shift'
