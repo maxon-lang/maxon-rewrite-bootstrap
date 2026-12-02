@@ -16,14 +16,11 @@ import (
 	"minimaxon/internal/specsource"
 )
 
-// renewSeeds renews the three seeds from self/, and refuses unless each reproduces itself. On x64 Windows the Windows seed
-// builds C1, C1 builds C2 and C2 builds C3, which must be C2's bytes; C2 must pass the suites. C2 then builds the Linux
-// compiler by cross-compilation, and that compiler is proven under WSL: it builds C1, which must be its own bytes, so that a
-// compile does not depend on the host it runs on, C1 builds C2, and C2 builds C3, which must be C2's bytes. C2 builds the
-// macOS compiler the same way, which the Mac proves the same way (proveMacSeed). Only then are the seeds replaced, C2 as the
-// Windows seed and the cross-built compilers as the others, so the three always come from one commit of self/. The gate
-// never builds a C3: this is the only place that checks that a compiler reproduces itself, so a compiler that does not is
-// never committed. seed/README.md says when a renewal is needed.
+// renewSeeds renews the three seeds from self/, all from one commit of it and all built here: the Windows seed builds C1, C1
+// builds C2 and C2 builds C3, which must be C2's bytes, a check of seconds that keeps a compiler that does not reproduce itself
+// out of seed/. C2 becomes the Windows seed, and C2 cross-builds the Linux and macOS seeds. CI holds each platform's seed to
+// reproducing itself on that platform (the gate's step chainStep), so the renewal runs no suites and proves nothing elsewhere.
+// seed/README.md says when a renewal is needed.
 //
 // A staged renewal is the one for a change of a layout that the seed bakes into the code it makes and that the runtime
 // shares with that code, such as a String's two words: the seed can compile neither the new runtime nor code that agrees
@@ -36,7 +33,7 @@ import (
 // today's sources in the seed's place.
 func renewSeeds(h host, opts seedOptions) error {
 	if !h.windows() {
-		return errors.New("seed: the seeds are renewed on x64 Windows with WSL and the Mac's share, which run and prove all three; another host cannot run the Windows seed")
+		return errors.New("seed: the seeds are renewed on x64 Windows, whose seed starts the renewal and whose C2 cross-builds the other two")
 	}
 	src, staging := opts.c0Source()
 	if opts.from != "" {
@@ -59,25 +56,12 @@ func renewSeeds(h host, opts seedOptions) error {
 		first = abs(c0)
 	}
 	c1, c2, c3 := h.compiler("c1"), h.compiler("c2"), h.compiler("c3")
-	if err := chain(first, c1, c2, c3, nil); err != nil {
-		return err
-	}
-	if err := suites(h, c2, nil); err != nil {
-		return fmt.Errorf("%v\nseed not renewed: C2 does not pass the suites", err)
-	}
-	if err := assertWsl(); err != nil {
+	if err := chain(first, c1, c2, c3); err != nil {
 		return err
 	}
 	linuxSeed := filepath.Join(binDirName, "seed-x64-linux")
-	if err := stage("the Linux compiler", nil, abs(c2), "build", "self", "--target=x64-linux", "-o", linuxSeed); err != nil {
+	if err := stage("the Linux compiler", cacheOffEnvironment(), abs(c2), "build", "self", "--target=x64-linux", "-o", linuxSeed); err != nil {
 		return err
-	}
-	l1, l2, l3 := filepath.Join(binDirName, "c1-x64-linux"), filepath.Join(binDirName, "c2-x64-linux"), filepath.Join(binDirName, "c3-x64-linux")
-	if err := chain(linuxSeed, l1, l2, l3, wslCommand); err != nil {
-		return err
-	}
-	if same, err := sameBytes(linuxSeed, l1); err != nil || !same {
-		return errors.Join(err, errors.New("seed not renewed: the Linux compiler that Windows built differs from the one it builds of itself on Linux, so a compile depends on its host"))
 	}
 	// Under the seed's own name, which a Mach-O executable is signed under.
 	macSeed := filepath.Join(binDirName, "seed-arm64-macos", hosts.MacOSSeedName)
@@ -85,9 +69,6 @@ func renewSeeds(h host, opts seedOptions) error {
 		return err
 	}
 	if err := stage("the macOS compiler", cacheOffEnvironment(), abs(c2), "build", "self", "--target=arm64-macos", "-o", macSeed); err != nil {
-		return err
-	}
-	if err := proveMacSeed(macSeed); err != nil {
 		return err
 	}
 	if err := copyFile(c2, h.seed); err != nil {
@@ -107,9 +88,9 @@ func renewSeeds(h host, opts seedOptions) error {
 		}
 	}
 	fmt.Printf("seeds renewed: %s from %s, %s from %s, %s from %s\n", h.seed, c2, hosts.SeedPath("x64-linux"), linuxSeed, hosts.SeedPath("arm64-macos"), macSeed)
-	// The seeds are in seed/ now, and what built and proved them is read by nothing after this. A renewal that stops
-	// leaves them to be looked at, and the next command removes them.
-	removeStepOutputs(binDirName, h.compiler("c0"), c1, c2, c3, linuxSeed, l1, l2, l3, filepath.Dir(macSeed), seedStageDir)
+	// The seeds are in seed/ now, and what built them is read by nothing after this. A renewal that stops leaves them to be
+	// looked at, and the next command removes them.
+	removeStepOutputs(binDirName, h.compiler("c0"), c1, c2, c3, linuxSeed, filepath.Dir(macSeed), seedStageDir)
 	return nil
 }
 
@@ -286,11 +267,11 @@ func extractTree(revision, path, dir string) error {
 	}
 }
 
-// chain has seed build c1, c1 build c2 and c2 build C3, each uncached and C3 with its IR verified, through wrap when it is
-// not nil, and refuses unless C2 and C3 are the same bytes. C3 is built in the directory c3 under C2's own file name, as an
-// executable may hold its name: a Mach-O one is signed with it as its identifier, so two compilers of the same bytes but
-// for that name could not be told apart from two that differ (sameDir).
-func chain(seed, c1, c2, c3 string, wrap func(compiler string, args ...string) (string, []string)) error {
+// chain has seed build c1, c1 build c2 and c2 build C3, each uncached and C3 with its IR verified, and refuses unless C2 and
+// C3 are the same bytes. C3 is built in the directory c3 under C2's own file name, as an executable may hold its name: a
+// Mach-O one is signed with it as its identifier, so two compilers of the same bytes but for that name could not be told
+// apart from two that differ (sameDir).
+func chain(seed, c1, c2, c3 string) error {
 	if err := sameDir(c3); err != nil {
 		return err
 	}
@@ -299,9 +280,6 @@ func chain(seed, c1, c2, c3 string, wrap func(compiler string, args ...string) (
 		name, args := s[0], []string{"build", "self", "-o", s[1]}
 		if s[1] == c3 {
 			args = append(args, "--verify-ir")
-		}
-		if wrap != nil {
-			name, args = wrap(s[0], args...)
 		}
 		if err := stage(filepath.Base(s[1]), cacheOffEnvironment(), name, args...); err != nil {
 			return err
@@ -331,18 +309,6 @@ func stage(name string, env []string, compiler string, args ...string) error {
 		return fmt.Errorf("%s\nseed not renewed: %s failed: %w", out, name, err)
 	}
 	return nil
-}
-
-// wslCommand runs a Linux compiler of the repository under WSL, with its paths the repository's from the root, which WSL
-// sees under /mnt. A WSL session started from Windows carries no TMPDIR, and the compiler then uses /tmp, the distribution's
-// own directory of temporary files.
-func wslCommand(compiler string, args ...string) (string, []string) {
-	root := wslPath(abs("."))
-	words := []string{"--cd", root, "--exec", "./" + filepath.ToSlash(compiler)}
-	for _, a := range args {
-		words = append(words, filepath.ToSlash(a))
-	}
-	return "wsl.exe", words
 }
 
 // regenerateSpecs regenerates specs/ from maxon's spec tests: the converter (convert/) converts their syntax, then the compiler's fix

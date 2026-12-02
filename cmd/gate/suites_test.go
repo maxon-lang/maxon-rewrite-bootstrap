@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"minimaxon/internal/hosts"
 )
 
 // hostsOfX64 are the x64 hosts the gate runs on, each as a run on it can be asked for. A Windows host that is not host-only
@@ -201,23 +203,23 @@ func TestCIRunsEveryPartOfTheGateOnLinux(t *testing.T) {
 	}
 }
 
-// The proof that the compiler reproduces itself is made by the host-only Windows run of the whole gate and of the parts that
-// include main, and by no other run.
+// The proof that the host's seed reproduces itself is made by every run of the whole gate and of the parts that include
+// main, on every host that has a seed, and by no other run.
 func TestOnlyARunWithTheMainPartProvesReproduction(t *testing.T) {
-	windows := host{target: "x64-windows"}.ownTargetOnly()
-	for _, c := range []struct {
-		part string
-		want bool
-	}{{"", true}, {partMain, true}, {partMain + "," + partFuzz, true}, {partFuzz, false}, {partCross, false}} {
-		windows.part = c.part
-		if got := provesReproduction(windows); got != c.want {
-			t.Errorf("part %q: provesReproduction is %v, want %v", c.part, got, c.want)
+	for _, target := range []string{"x64-windows", "x64-linux", "arm64-macos"} {
+		h := host{target: target, seed: hosts.SeedPath(target)}
+		for _, c := range []struct {
+			part string
+			want bool
+		}{{"", true}, {partMain, true}, {partMain + "," + partFuzz, true}, {partFuzz, false}, {partCross, false}} {
+			h.part = c.part
+			if got := provesReproduction(h); got != c.want {
+				t.Errorf("%s, part %q: provesReproduction is %v, want %v", target, c.part, got, c.want)
+			}
 		}
 	}
-	linux := host{target: "x64-linux"}.ownTargetOnly()
-	mac := host{target: "arm64-macos"}
-	if provesReproduction(linux) || provesReproduction(mac) || provesReproduction(host{target: "x64-windows"}) {
-		t.Error("a host that is not a host-only Windows run proves that the compiler reproduces itself")
+	if provesReproduction(host{target: "arm64-linux"}) {
+		t.Error("arm64 Linux, which has no seed, proves that a seed reproduces itself")
 	}
 }
 

@@ -1,5 +1,5 @@
-# Renews the three seeds from self/, each proven to reproduce itself (seed/README.md): cmd/gate's renewal, which runs here,
-# on x64 Windows with WSL. .\seed.ps1 --staged renews them for a change of a layout that the seed bakes in.
+# Renews the three seeds from self/, the Linux and macOS ones cross-built here, after C2 = C3 (seed/README.md): cmd/gate's
+# renewal, which runs on x64 Windows; CI proves each seed on its own platform. .\seed.ps1 --staged renews them for a change of a layout that the seed bakes in.
 # .\seed.ps1 --from=<rev> renews them for a change that makes the compiler prove more than the seed: C0 is built of <rev>.
 $ErrorActionPreference = 'Stop'
 if (-not (Get-Command go -ErrorAction SilentlyContinue)) {

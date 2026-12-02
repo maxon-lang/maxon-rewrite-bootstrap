@@ -85,8 +85,7 @@ func TestEveryPathTheGateWritesIsOwned(t *testing.T) {
 		filepath.Join(binDirName, "minimaxon"), filepath.Join(binDirName, "envrun"),
 	}
 	transient := []string{
-		h.compiler("c0"), h.compiler("c1"), h.compiler("c2"), h.compiler("c3"), filepath.Join(binDirName, "c1-x64-linux"),
-		filepath.Join(binDirName, "c3-x64-linux"), filepath.Join(binDirName, "seed-x64-linux"),
+		h.compiler("c0"), h.compiler("c1"), h.compiler("c2"), h.compiler("c3"), filepath.Join(binDirName, "seed-x64-linux"),
 		filepath.Join(binDirName, "seed-arm64-macos"), seedStageDir, layoutScratchDir, layoutCachePath + ".tmp", fixStageDir,
 		filepath.Join(binDirName, "selftest-x64-linux"), filepath.Join(binDirName, "selftest-arm64-macos"),
 		filepath.Join(binDirName, "maxon-spec-app-dir-tool.exe"), filepath.Join(binDirName, "selftime-1234"),

@@ -49,7 +49,7 @@ var binOwners = []binOwner{
 	{[]string{"specs-layout.cache"}, "convert/ (layoutcache.maxon): the layouts of the snippets of the last conversion, which writes it whole", keptByOwner},
 	{[]string{"http-*", "idle-*", "slice-*", "timers*"}, "bench/*/run.sh: the benchmarks' programs, built on each run", keptByOwner},
 
-	{[]string{"c[0-3]", "c[0-3].exe", "c[1-3]-x64-linux"}, "seed.go (chain): the compilers that build one another to prove a compiler reproduces itself", perStep},
+	{[]string{"c[0-3]", "c[0-3].exe"}, "seed.go (chain): the compilers that build one another to prove a compiler reproduces itself", perStep},
 	{[]string{"seed-x64-linux", "seed-arm64-macos", "seed-stage"}, "seed.go: the seeds and the staged sources of a renewal", perStep},
 	{[]string{"selftest-*"}, "suites.go (otherSelftest): the compiler built for another target to run its tests", perStep},
 	{[]string{"specs-layout", "specs-layout.cache.tmp"}, "convert/: the snippets written for fmt, and the cache while it is being written", perStep},

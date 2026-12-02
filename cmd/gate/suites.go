@@ -527,6 +527,18 @@ func (r suiteRun) otherSelftest(t string) error {
 	return quiet(nil, abs(compiler), "selftest")
 }
 
+// wslCommand runs a Linux compiler of the repository under WSL, with its paths the repository's from the root, which WSL
+// sees under /mnt. A WSL session started from Windows carries no TMPDIR, and the compiler then uses /tmp, the distribution's
+// own directory of temporary files.
+func wslCommand(compiler string, args ...string) (string, []string) {
+	root := wslPath(abs("."))
+	words := []string{"--cd", root, "--exec", "./" + filepath.ToSlash(compiler)}
+	for _, a := range args {
+		words = append(words, filepath.ToSlash(a))
+	}
+	return "wsl.exe", words
+}
+
 func (r suiteRun) otherBehaviours(t string) error {
 	why, err := runsTarget(r.h, t)
 	if err != nil || why != "" {

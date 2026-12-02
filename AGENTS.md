@@ -70,8 +70,9 @@ a distribution must be installed: the step fails without them and never skips), 
 `specs/passed.txt` lists does not pass) and `fuzz`. Where maxon is checked out, `MAXON_STDLIB` naming its `stdlib`
 directory adds a step that fails when regenerating `stdlib/` (`.\stdlib.ps1 <that directory>`, `go run ./cmd/gate stdlib`)
 gives anything but what is committed (the files that have not graduated, and the curves' generated `CombTables.maxon`).
-`.\seed.ps1` renews the three seeds, Windows's, Linux's and macOS's, and is where each is held to reproducing itself (seed builds C1, C1 builds C2, C2
-builds a C3 identical to it).
+`.\seed.ps1` renews the three seeds, Windows's, Linux's and macOS's, all built on Windows (the Linux and macOS ones cross-built) with only
+the check that C2 builds a C3 identical to it; every gate whose parts include `main` holds the host's seed to reproducing itself (seed
+builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves each platform's new seed.
 
 - **On Linux** the seed is `seed/minimaxon-x64-linux` and the gate is `./check.sh`, **on macOS** (arm64) the seed is
   `seed/minimaxon-arm64-macos` and the gate is the same `./check.sh`: every script runs `go run ./cmd/gate check`, which

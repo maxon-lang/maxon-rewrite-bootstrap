@@ -12,8 +12,8 @@ tools under `cmd/`.
 
 ## Use
 
-`seed\minimaxon.exe` and `seed/minimaxon-x64-linux` are the compiler built from `self/` and committed, for x64 Windows
-and x64 Linux (`seed/README.md` says how both are renewed, together). The day-to-day compiler is built from the host's
+`seed\minimaxon.exe`, `seed/minimaxon-x64-linux` and `seed/minimaxon-arm64-macos` are the compiler built from `self/` and
+committed, for x64 Windows, x64 Linux and arm64 macOS (`seed/README.md` says how the three are renewed, together). The day-to-day compiler is built from the host's
 seed:
 
 ```powershell
@@ -71,7 +71,8 @@ session and the fault line of an x64 Windows program (Windows only), the fault l
 which reaches the Mac through a share only the Windows machine mounts. The compiler reads the directory of temporary files
 from `TMPDIR`, and uses `/tmp` when that is unset or empty, as maxon does (the gate's step "TMPDIR unset" holds it to that);
 the build cache is under `MINIMAXON_CACHE` when that names a directory, and off otherwise. A Linux host never renews
-the seeds, which needs the Windows seed run (see `seed/README.md`). The host's kernel is Linux 5.3 or later (WSL 2's is), which the corpus's runs of child processes need.
+the seeds: the renewal runs on x64 Windows, which cross-builds the Linux seed, and every Linux gate holds that seed to
+reproducing itself (see `seed/README.md`). The host's kernel is Linux 5.3 or later (WSL 2's is), which the corpus's runs of child processes need.
 
 Go is the one that `go.mod` names: an older installed Go fetches it itself (`GOTOOLCHAIN=auto`, Go's default) from the
 module proxy, `proxy.golang.org`, which a machine that cannot reach `go.dev` still reaches. A test that starts a program of
@@ -102,7 +103,7 @@ that Windows runs through the share is not a step here. The gate says of each st
 and the fault lines of those three targets' programs. `selftest` runs the tests that build and run a program on the host
 with the arm64 test runtime (`arm64RuntimeUnit`); the machine IR's tests of hand-written x64 functions are linked into an
 x64 Linux executable and not run. The compiler reads the directory of temporary files from `TMPDIR`, or `/tmp` when that is
-unset or empty; a Mac never renews the seeds, but proves the macOS one when they are renewed (see `seed/README.md`).
+unset or empty; a Mac never renews the seeds, and its gate holds the macOS one to reproducing itself (see `seed/README.md`).
 
 ### Continuous integration
 
@@ -126,8 +127,11 @@ cross part is its compiles for `x64-windows` (with every spec test), `x64-linux`
 Windows gate on the lanes of x64 Windows alone, in two jobs at once (one job took 33 to 35 minutes). `--host-only` is a flag of the gate, not a second list of steps: the lanes of the other
 targets' executables (`x64-linux`'s corpus and behaviours under WSL, `arm64-macos`'s on the Mac) are left out, and the run
 names every step it leaves out, as `corpus on x64-linux: skipped on this host, --host-only: ...`, where a Windows machine without WSL
-fails those steps. The compiles for the other targets (`compiles for x64-linux` and the like) still run, in the cross part, and the job of the part `main` ends with the one check that
-only a seed renewal makes otherwise (a run whose parts include `main` makes it): the compiler builds itself, and that build builds a third that is the same bytes. The runner's Defender has real-time
+fails those steps. The compiles for the other targets (`compiles for x64-linux` and the like) still run, in the cross part, and the job of the part `main` ends,
+as the part `main` does on every host with a seed, with the proof that the host's seed reproduces itself: the seed builds C1,
+C1 builds C2 and C2 a C3 that is the same bytes. That step, about 16 seconds on this runner, is what proves a renewed seed on
+its platform: `linux-x64` holds the Linux seed to it, `macos-arm64` the macOS seed and `windows-x64` the Windows seed, and
+arm64 Linux has no seed to hold. The runner's Defender has real-time
 protection off, so nothing scans the executables the gate builds; its git converts line endings and the job turns that off first. The jobs are
 expected to take about 21 and 14 minutes on the runner's 2 cores, the spec tests a fifth of the first (timeouts 40 and 30). A job fails on the step that fails, with the gate's own output.
 
@@ -382,12 +386,12 @@ built, and not run, for `arm64-linux` and `arm64-macos` (`build self --target=<t
 an edit of the leaf that the order mispredicts, on every worker and on one, each executable held to the uncached build of the same
 source, and `--verify-cache`), the debug info (programs built for each target and `self` for x64 Windows with and without `--debug-info`, each executable the same and every span verified, and a stack overflow's `rip=` symbolized to its line on x64 Windows, x64 Linux and, on CI's native arm64 job, arm64 Linux; see "Debug info"), every spec test (`spec-test specs --interpret --require-passed`, which fails when a test that `specs/passed.txt` lists does not pass,
 counts the new passes, and runs each test that passes under the interpreter too, for a proven access out of range alone), the tests that expect a compile error again on a library of their own each (`specs unshared`: `spec-test specs --require-passed --no-shared-library --only-errors`, see below), `fuzz` (300 generated programs, each one the checker accepts run clean under the interpreter), and `fuzz --proofs --native` (180 programs that aim at the range analysis's proofs, run under the interpreter and as executables), `fuzz --services --count=200` (200 send graphs of up to four services under the oracles of backpressure). It stops at the
-first step that fails. That the compiler reproduces itself (the seed builds C1, C1 builds C2, C2 builds C3, and C3 is
-byte-identical to C2) is checked where the seeds are renewed, `.\seed.ps1`, which then runs the same suites on C2 and
-proves the Linux seed under WSL and the macOS seed on the Mac (`seed/README.md`).
+first step that fails. A run whose parts include `main` ends with the step `compiler reproduces itself`: the host's seed builds
+C1 of the tree, C1 builds C2 and C2 builds C3, which must be byte-identical to C2 (about 8 seconds on a desktop). It runs on
+every gate rather than only after a renewal, and is how CI proves each platform's seed (`seed/README.md`).
 `--host-only` (`check.ps1 --host-only`, CI's Windows job) is the gate of a host that cannot run the other targets' executables: it runs the lanes of the host's
 own target (`ownLanes` in `cmd/gate`), names each step of the other lanes that it leaves out, compiles for the other targets as the hosts that do not run
-them do, and on Windows ends with the proof that the compiler reproduces itself that a seed renewal makes.
+them do, and ends, as every gate does, with the proof that the seed reproduces itself.
 
 `--focused` (`go run ./cmd/gate check --focused [--since=<rev>] [--maxon-specs=<dir>] [--maxon-stdlib=<dir>]`, or `check.ps1 --focused`,
 `check.sh --focused`) is the gate of a landing, the one every machine and script calls: CI runs the full gate on main, and a landing runs on its rebased
@@ -558,7 +562,7 @@ removes from `bin\` what no tool of the repository owns and what a step left beh
 touches nothing outside `bin\` and never `bin\minimaxon.exe` or its stamp, the compiler that `gate suites` is given, or the
 directory `MINIMAXON_CACHE` names. `binOwners` in `cmd/gate/bindir.go` is the one list of what is owned, each name with the tool that writes
 it: the compiler and its stamp, `envrun`, the spec results and the stamps, the caches, and the benchmarks' programs are kept; the compilers of a
-chain (`c0` to `c3`, and the Linux ones), the seeds of a renewal, `selftest-<target>`, the spec runner's scratch (`specs-layout`,
+chain (`c0` to `c3`), the seeds of a renewal, `selftest-<target>`, the spec runner's scratch (`specs-layout`,
 `specs-fix-stage`, what a spec test writes beside the compiler) and `selftime-*` belong to a step, which removes them when it passes; one
 that fails leaves its compilers to be looked at, and the next command removes them. A tool that writes a new name in `bin\` adds it to the list.
 The caches hold one generation: `bin\specs-fixed\` replaces what it kept for a spec file when the file's key changes, and a regeneration

@@ -60,7 +60,7 @@ const usage = `usage:
                                      build self/ with the seed, C1 and C2 (the best of 3 builds) and write one row of the times, the
                                      size of C2's code, its memory and this host to docs/self-compile-times.md (README, "Tests")
   gate seed [--staged | --from=<rev>]
-                                     renew the seeds, each proven to reproduce itself; --staged for a change of a layout
+                                     renew the three seeds, built here (C2 = C3 checked); --staged for a change of a layout
                                      the seed bakes in, which it cannot compile the runtime of: run before committing it;
                                      --from for a change that makes the compiler prove more than the seed: C0 is built of the
                                      self/ and runtime/ of <rev>, an ancestor of HEAD, and builds C1 of the working tree

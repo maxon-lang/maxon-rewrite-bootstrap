@@ -15,8 +15,9 @@ import (
 // check runs every check AGENTS.md requires, fixing what can be fixed mechanically first (formatting, go fix's modernizers
 // and the generated files) and failing when that changed a tracked file, which is left fixed for committing, and stops at
 // the first that fails. The seed builds
-// self/ into bin/, and the suites test that compiler. Whether a compiler reproduces itself is checked only where a seed is
-// renewed (gate seed), and by a host-only gate on Windows. Go builds and tests only the generators and the tools.
+// self/ into bin/, and the suites test that compiler. The part main ends with the proof that the host's seed reproduces
+// itself (chainStep), which is what holds a renewed seed on its own platform. Go builds and tests only the generators and
+// the tools.
 func check(h host, testArgs []string) error {
 	compiler := h.compiler("minimaxon")
 	if err := runSteps(partChecks(h, checkSteps(h, nil))); err != nil {
@@ -25,18 +26,16 @@ func check(h host, testArgs []string) error {
 	if err := suites(h, compiler, testArgs); err != nil {
 		return err
 	}
-	// A seed renewal is the one place that proves a compiler reproduces itself, and a host-only gate on Windows has no renewal
-	// to run it: the seed builds C1, C1 builds C2 and C2 builds C3, the same bytes as C2.
 	if provesReproduction(h) {
 		return runSteps([]step{chainStep(h)})
 	}
 	return nil
 }
 
-// provesReproduction is whether a gate run ends with the proof that the compiler reproduces itself: a host-only run on Windows
-// does, when its parts include main, so that the job of another part of the gate does not make it again.
+// provesReproduction is whether a gate run ends with the proof that the host's seed reproduces itself: every run whose parts
+// include main does, on every host with a seed, so that the job of another part of the gate does not make it again.
 func provesReproduction(h host) bool {
-	return h.hostOnly && h.windows() && partHas(h.part, partMain)
+	return h.seed != "" && partHas(h.part, partMain)
 }
 
 // checkSteps are the steps that come before the suites: the Go of the generators and tools, the generated files, the compiler
@@ -98,12 +97,13 @@ func vet(systems []string) error {
 	return nil
 }
 
-// chainStep proves that the compiler reproduces itself: the seed builds C1, C1 builds C2 and C2 builds C3, the same bytes as C2. Its
-// compilers are removed when it passes.
+// chainStep proves that the host's seed reproduces itself: the seed builds C1 of the tree, C1 builds C2 and C2 builds C3, the
+// same bytes as C2. It is a few seconds, so it runs on every gate rather than only after a renewal. Its compilers are removed
+// when it passes.
 func chainStep(h host) step {
 	return step{"compiler reproduces itself", func() error {
 		c1, c2, c3 := h.compiler("c1"), h.compiler("c2"), h.compiler("c3")
-		if err := chain(abs(h.seed), c1, c2, c3, nil); err != nil {
+		if err := chain(abs(h.seed), c1, c2, c3); err != nil {
 			// The compilers stay to be looked at, and the next command removes them.
 			return err
 		}
