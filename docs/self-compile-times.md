@@ -378,6 +378,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 7b9d2be0 | Every count and length a door gives is proven below 2^62, and a String that starts or ends with a literal holds at least the literal's bytes; the tries these make needless removed across self/, stdlib/, convert/, specs/ and tests/, and the seeds renewed for it | 191465 | 2283 | 2356 | 2318 | 7987448 | 731.5 | 758.7 | desky x64-windows | C2 +9.2%, ms per 1000 lines +9.1% | 1640 |
 | 2026-12-01 | b8e11509 | A cursor's index is an integer of no alias, as maxon's is | 191470 | 1556 | 1534 | 1530 | 7754156 | 748.5 | — | joyces-macbook-pro.local arm64-macos |  | 1038 |
 | 2026-12-01 | 6931bd73 | macOS reads a link with lstat and readlink, which the renewed seeds import; a dangling link is an entry | 191501 | 1562 | 1567 | 1518 | 7756460 | 747.3 | — | joyces-macbook-pro.local arm64-macos |  | 1036 |
+| 2026-12-01 | 2abfdd42 | self/ copies a run of an array with toArray(), which the renewed seed has | 191481 | 1673 | 1624 | 1547 | 7756332 | 749.7 | — | joyces-macbook-pro.local arm64-macos |  | 1068 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
