@@ -478,6 +478,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 8f3c7e54 | The record that holds a table owns it: every key it stores is proven at the store and known at the read | 202688 | 2473 | 2482 | 2504 | 8318517 | 802.3 | 833.6 | desky x64-windows | C2 +5.0%, ms per 1000 lines +3.1%, Cached +5.3% | 1745 |
 | 2026-12-02 | f4f900a5 | for mutates x in xs: a loop that lends each element of an array to change | 202796 | 1684 | 1640 | 1654 | 8114180 | 791.2 | — | joyces-macbook-pro.local arm64-macos |  | 1094 |
 | 2026-12-02 | e282a428 | fix qualifies a raw type of another library module at the head of a static call | 202798 | 1708 | 1668 | 1628 | 8114180 | 802.1 | — | joyces-macbook-pro.local arm64-macos |  | 1097 |
+| 2026-12-02 | fb7f5076 | A table's kept flag survives side.extend(to:), and a let holding keys stores as the value it was bound to | 202858 | 2563 | 2576 | 2506 | 8327413 | 796.5 | 826.9 | desky x64-windows | Cached +3.8% | 1763 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
