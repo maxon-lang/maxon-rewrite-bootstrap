@@ -446,6 +446,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | acba30c4 | The generated AST accessors read and change a node's record through get lending, and numberSlots reads the proven record by get and writes each slot by set, so nodes_gen.maxon has no subscript | 197534 | 2416 | 2454 | 2418 | 8146869 | 775.0 | 802.0 | desky x64-windows |  | 1636 |
 | 2026-12-02 | c20b8ff2 | The generated cache code stores an array by its proven get and loads a map's entries over its stored states, and the x64 tables' patch32 writes its bytes by set, so cachegen's and x64gen's outputs have no subscript | 197534 | 2487 | 2567 | 2505 | 8146997 | 756.9 | 784.1 | desky x64-windows | C2 +3.6%, ms per 1000 lines +3.2% | 1653 |
 | 2026-12-02 | c0b7839d | A match whose value is a number, an enum or a bool in the initializer of a constant is E2045, as in maxon, which folds such a constant before the program runs and folds no match | 197574 | 1609 | 1627 | 1596 | 7921924 | 771.7 | — | joyces-macbook-pro.local arm64-macos |  | 1084 |
+| 2026-12-02 | 70311375 | The generated rewrite rules and instruction selectors read an instruction through get lending: each rule binds the instruction it matches, and each it reaches through a definition, once, so rewrite_gen and the two lower_*_gen files have no subscript | 198159 | 2429 | 2463 | 2423 | 8107253 | 764.9 | 794.1 | desky x64-windows |  | 1628 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
