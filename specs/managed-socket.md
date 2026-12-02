@@ -83,7 +83,7 @@ resolve failed
 ```
 
 <!-- test: managed-socket.connect-refused -->
-<!-- manual: runs 75.1 s: it waits for the kernel's TCP connect timeout to an address that does not answer, which is waiting -->
+<!-- manual: it expects the connect to 192.0.2.1 to fail at once, but where that address does not answer the connect waits for the kernel's TCP connect timeout, past the ten seconds a test's executable has -->
 <!-- tier: stdlib -->
 ⚠ The `default` arm says *unreachable*, and in a function declaring no `throws` it has to say so with
 `panic` rather than `throws`: `main` has no error channel, so a `default throws` here would be silently

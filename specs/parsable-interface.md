@@ -486,6 +486,7 @@ end 'main'
 ```
 
 <!-- test: parsable.byte-fromstring -->
+<!-- skip: language difference: there is no byte type, so byte names nothing here and a member read after it is an undefined name (README, Where it differs from Maxon: sizeof) -->
 **THE SECOND DOOR.** `byte` is not a keyword in
 the compiler — there is no `TokenKind.byte` at all — so `byte.fromString(…)` needs no `parsePrimary` arm and
 flows through the ordinary qualified-call path. The mangled callee there, `byte.fromString`, is declared by
@@ -638,6 +639,7 @@ error E2073: <fragment>:3:18: 'int' has no static method named 'frobnicate' — 
 ```
 
 <!-- test: error.unknown-byte-static-is-refused-like-the-other-primitives -->
+<!-- skip: language difference: there is no byte type, so byte names nothing here and a member read after it is an undefined name (README, Where it differs from Maxon: sizeof) -->
 **THE `byte` TWIN: ONE WORDING AND ONE CODE FOR EVERY PRIMITIVE.** `byte` is an ordinary identifier, not a
 keyword, but the compiler's primitive name all the same, so an unresolved member of it is refused in the
 primitives' own words and not left to `SemanticCheck`'s E3004.

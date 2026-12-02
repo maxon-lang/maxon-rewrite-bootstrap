@@ -202,6 +202,7 @@ end 'main'
 ```
 
 <!-- test: sizeof.byte -->
+<!-- skip: language difference: there is no byte type, so byte names nothing here and a member read after it is an undefined name (README, Where it differs from Maxon: sizeof) -->
 ```maxon
 function main() returns ExitCode
 	return sizeof(byte)
