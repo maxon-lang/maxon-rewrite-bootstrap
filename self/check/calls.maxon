@@ -39,7 +39,12 @@ function recordCallFailure(mutates c Checker, p ast.Project, ms ast.ModuleState,
 	var slot as Count
 	if not c.typing.calls.find(call as Count, slot: slot) then return
 	let failure = callErrorType(p, ms: ms, info: c.typing.calls.valueAt(slot))
-	if failure != ast.noType then recordFailure(c, e: failure)
+	if failure == ast.noType then return
+	if ast.intrinsicRequires(c.typing.calls.valueAt(slot).intrinsic) != ast.Precondition.requiresNone 'access'
+		recordAccessFailure(c, e: failure)
+		return
+	end 'access'
+	recordFailure(c, e: failure)
 end 'recordCallFailure'
 
 // callErrorType is the error that the function a call runs throws, or none.

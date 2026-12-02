@@ -1578,8 +1578,12 @@ function beginCatching(mutates c Checker)
 	c.tries.push(TryFrame.make())
 end 'beginCatching'
 
+// endCatching gives the errors the try's handler takes. Where one error is certain, the others come only from accesses the
+// range analysis may prove, which cannot fail then: the handler takes the certain one, and the analysis refuses each access
+// it does not prove whose error is another (rangeFallible).
 function endCatching(mutates c Checker) returns ast.TypeIDList
 	let frame = try c.tries.pop() otherwise panic("a try ended that was never begun")
+	if frame.errors.count() > 1 and frame.certain.count() == 1 then return frame.certain.clone()
 	return frame.errors.clone()
 end 'endCatching'
 
@@ -1587,11 +1591,22 @@ end 'endCatching'
 function recordFailure(mutates c Checker, e ast.TypeID)
 	if c.tries.count() == 0 then return
 	let last = c.tries.count() - 1
-	for error in c.tries.get(last).errors 'seen'
+	addError(c.tries.get(last).errors, e: e)
+	addError(c.tries.get(last).certain, e: e)
+end 'recordFailure'
+
+// recordAccessFailure notes the error e of an access whose precondition the range analysis may prove.
+function recordAccessFailure(mutates c Checker, e ast.TypeID)
+	if c.tries.count() == 0 then return
+	addError(c.tries.get(c.tries.count() - 1).errors, e: e)
+end 'recordAccessFailure'
+
+function addError(mutates errors ast.TypeIDList, e ast.TypeID)
+	for error in errors 'seen'
 		if error == e then return
 	end 'seen'
-	c.tries.get(last).errors.push(e)
-end 'recordFailure'
+	errors.push(e)
+end 'addError'
 
 // requireErrorsEnded is E3919 for a try that does not name the error it catches where that error cannot be dropped: the error of a
 // send of a message that takes a value that cannot be dropped holds the arguments the send gave back (README, "Services"), so

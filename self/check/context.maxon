@@ -136,12 +136,14 @@ export type ClosureFrame
 end 'ClosureFrame'
 
 // A TryFrame is a try whose covered code is being checked, which collects the errors of what can fail in it: the handler
-// of a try block names that error.
+// of a try block names that error. certain are the errors of what fails whatever the range analysis later proves: an access
+// whose precondition it may prove (a get at an index) adds its error to errors alone.
 export type TryFrame
 	export var errors as ast.TypeIDList
+	export var certain as ast.TypeIDList
 
 	export static function make() returns TryFrame
-		return TryFrame{errors: ast.TypeIDList.create(0)}
+		return TryFrame{errors: ast.TypeIDList.create(0), certain: ast.TypeIDList.create(0)}
 	end 'make'
 end 'TryFrame'
 
