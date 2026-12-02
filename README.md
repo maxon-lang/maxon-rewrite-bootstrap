@@ -8570,7 +8570,9 @@ their rule).
   maxon's is by the capacity, `slice` is a copy where maxon's is a zero-copy view of its parent, `grow` is `reserve`, which
   changes nothing a program sees, `setLength` is `resize`, and `elementSize()` is what `sizeof` gives for the element, never
   maxon's negative bit width, since no element is bit-packed. Not provided, because no model-sound operation does the same:
-  `setByte` (it writes a buffer under another type than its element's), a `__ManagedMemory` of no element type, `fromCString`, `toCString` and `makeCharFromBytes` (a `String` has `cstr()` and `String.fromCString` instead, and a `Character` is no buffer),
+  `setByte` (it writes a buffer under another type than its element's), `byteAt` of a buffer whose element is not a byte
+  (it reads one under another type; of a managed element, whose bytes are an address, it is maxon's `E3110`, as maxon refuses
+  it too), a `__ManagedMemory` of no element type, `fromCString`, `toCString` and `makeCharFromBytes` (a `String` has `cstr()` and `String.fromCString` instead, and a `Character` is no buffer),
   `shiftLeft` and `shiftRight`, `__ManagedList` and its nodes (a node carries its list by a reference count, where a `SlotKey`
   is an index into a list that the caller names), `__ManagedDirectory`, `__ManagedSocket`, `__ManagedPages`,
   `__ManagedHandle` and `__ManagedPin` (the OS records of the runtime take their place), and the four contracts of a counted

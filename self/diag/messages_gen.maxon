@@ -1180,6 +1180,11 @@ export function promiseDroppedUnnamed() returns String
 	return "this drops a promise that was never awaited, cancelled, stored or returned: `await` it, call `.cancel()` on it, store it or return it"
 end 'promiseDroppedUnnamed'
 
+// The text of errBufferByteAccessManagedElement for: 'managed.{member}' cannot address the bytes of an element of '{elementType}': a managed element is stored as a POINTER, so those bytes are a heap ADDRESS, not data — reading them discloses one and writing them corrupts it. Raw byte access is for a buffer of trivial elements
+export function bufferByteAccessManagedElement(member String, elementType String) returns String
+	return "'managed.{member}' cannot address the bytes of an element of '{elementType}': a managed element is stored as a POINTER, so those bytes are a heap ADDRESS, not data — reading them discloses one and writing them corrupts it. Raw byte access is for a buffer of trivial elements"
+end 'bufferByteAccessManagedElement'
+
 // The text of errUnsupportedFeature for: `async {callee}(…)` — `{callee}` is a runtime intrinsic the compiler lowers in place, so it names no function a green thread could start at; call it directly, or spawn a function that calls it
 export function asyncOfIntrinsic(callee String) returns String
 	return "`async {callee}(…)` — `{callee}` is a runtime intrinsic the compiler lowers in place, so it names no function a green thread could start at; call it directly, or spawn a function that calls it"

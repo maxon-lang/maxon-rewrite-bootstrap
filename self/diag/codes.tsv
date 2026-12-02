@@ -105,6 +105,7 @@ ErrDivisionByZero	E3103	semanticDivisionByZero	halts	A division or 'mod' has a c
 ErrTargetUnsupported	E3104	targetUnsupportedConstruct	goes-on	A module outside the library names a type of the library that the target's system does not have yet: TcpClient, TcpListener or __ManagedSocket on x64-windows.
 ErrZeroOutsideElement	E3106	semanticArrayResizeManagedElement	halts	An array is created with zeroed elements of a type that has no zero value.
 ErrDuplicateTestName	E3107	semanticDuplicateTestName	halts	Two tests of a module have names that compile to one symbol.
+ErrBufferByteAccessManagedElement	E3110	semanticBufferByteAccessManagedElement	goes-on	A buffer's bytes are read at an element that holds an address, a managed element.
 ErrThrowsNotAnErrorEnum	E3113	throwsTypeNotAnErrorEnum	goes-on	A 'throws' clause names something other than an enum or a union.
 ErrAmbiguousBound	E3114	semanticAmbiguousWitnessDispatch	halts	A method call on a type parameter names a method that more than one of its bounds declares.
 ErrStaticRequirementNotDispatchable	E3116	semanticStaticRequirementNotDispatchable	halts	A static requirement of an interface is called through a type parameter, which has no receiver to dispatch on.
