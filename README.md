@@ -4982,7 +4982,7 @@ both tuples, `'(Xs, Item)'`). A typealias of such a tuple (`typealias XPair = (X
 brand yet, it takes the brand that `var` settles on, settled at the end of the function in the order of the first stores (a
 `var` whose source is the one being settled takes the brand of its own first branded store). `return` re-brands as it
 converts. The elements of a typealias written through another, `typealias Rows = Array with Row`, are `Row`s: a `for`'s
-variable over a `Rows` and what `push` and `set` store into one carry that brand, which the typealias records in declare
+variable over a `Rows`, an element read out of one (`get`, `first`, `pop`, a subscript) and what `push` and `set` store into one carry that brand, which the typealias records in declare
 (`ast.ModuleTables.elemBrands`), since brands share the instance. A view of a value (`xs.managed`) carries the view of its
 brand, which only a view through the same typealias meets. A slice of an array (`bytes.slice(a, endIndex: b)`, and a slice of
 that view) carries the array's own brand, as maxon's slice, which copies, returns `Self`, so a slice of a program's `Bytes`

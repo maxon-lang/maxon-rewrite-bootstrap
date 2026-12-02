@@ -275,14 +275,14 @@ export type Holder
 end 'Holder'
 
 // --- file: app/main.maxon
-typealias Bag = Array with Integer
+typealias Bag = Array with pkg.Integer
 
 function size(b Bag) returns ExitCode
-	return b.count() as ExitCode
+	return try b.count() as ExitCode otherwise panic("out of range")
 end 'size'
 
 function main() returns ExitCode
-	let holder = Holder.make()
+	let holder = pkg.Holder.make()
 	let first = try holder.rows.get(0) otherwise panic("no row")
 	return size(first)
 end 'main'

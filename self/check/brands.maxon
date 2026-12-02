@@ -208,6 +208,7 @@ function brandOf(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) ret
 		return joinBrands(brandOf(c, p: p, ms: ms, e: ast.condExprThen(ms.tree(), id: e)), b: brandOf(c, p: p, ms: ms, e: ast.condExprElse(ms.tree(), id: e)))
 	end 'cond'
 	if k == ast.NodeKind.tryExpr then return brandOf(c, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: e))
+	if k == ast.NodeKind.indexExpr then return indexBrand(c, p: p, ms: ms, e: e)
 	if k == ast.NodeKind.tupleExpr then return literalTupleBrand(c, p: p, ms: ms, e: e)
 	return ast.noBrand
 end 'brandOf'
@@ -218,6 +219,15 @@ function elemBrand(c Checker, p ast.Project, ms ast.ModuleState, collection ast.
 	if not ast.mayCarryBrand(p.types, t: elem) then return ast.noBrand
 	return ast.elemBrandOf(p, ms: ms, b: brandOf(c, p: p, ms: ms, e: collection))
 end 'elemBrand'
+
+// indexBrand is the brand of the element of an array that the subscript e reads: the brand of the array's elements.
+function indexBrand(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns ast.Brand
+	let obj = ast.indexExprObj(ms.tree(), id: e)
+	let arrayTy = ast.contentType(ms.types, reads: p.types, t: ast.nodeType(c.typing, node: obj))
+	if ast.originOf(ms.types, reads: p.types, t: arrayTy) != p.builtins.arrayOrigin then return ast.noBrand
+	if ast.typeArgAt(ms.types, reads: p.types, t: arrayTy, index: 0) != ast.nodeType(c.typing, node: e) then return ast.noBrand
+	return ast.elemBrandOf(p, ms: ms, b: brandOf(c, p: p, ms: ms, e: obj))
+end 'indexBrand'
 
 // joinBrands is the brand of a merge of a value of brand a and one of brand b: the one that either carries, where the other
 // carries none or the same.
@@ -257,6 +267,10 @@ function callBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 		return ast.noBrand
 	end 'notCall'
 	let fn = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: c.typing.calls.valueAt(slot).fn)
+	// An element an array's built-in gives (get, first, pop) carries the brand of the receiver's elements, as one a for gives.
+	if kind == ast.CallKind.callMethod and givesElement(c, p: p, ms: ms, call: call, fn: fn) 'element'
+		return ast.elemBrandOf(p, ms: ms, b: receiverBrand(c, p: p, ms: ms, call: call))
+	end 'element'
 	if fn.retBrand != ast.noBrand or kind == ast.CallKind.callFunction then return fn.retBrand
 	// A view an array's method gives (slice) carries the array's brand, as maxon's slice, which copies, returns Self.
 	if kind == ast.CallKind.callMethod and viewOfArray(p, ms: ms, owner: fn.ownerTy, result: fn.retTy) then return receiverBrand(c, p: p, ms: ms, call: call)
@@ -266,6 +280,14 @@ function callBrand(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 	if kind == ast.CallKind.callStatic then return staticBaseBrand(p, ms: ms, call: call)
 	return receiverBrand(c, p: p, ms: ms, call: call)
 end 'callBrand'
+
+// givesElement is whether the call is of a built-in of an array, fn, that gives one of its elements: its result is the
+// array's type parameter.
+function givesElement(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, fn ast.FuncEntry) returns bool
+	if c.typing.calls.expect(call as Count, what: "call").intrinsic == ast.Intrinsic.intrNone then return false
+	if fn.ownerTy == ast.noType or fn.retTy == ast.noType or ast.originOf(ms.types, reads: p.types, t: fn.ownerTy) != p.builtins.arrayOrigin then return false
+	return typeHasKind(p, ms: ms, t: fn.retTy, kind: ast.TypeKind.typeParam)
+end 'givesElement'
 
 // viewOfArray is whether a method of owner whose result is of type result gives a view of its array: owner is an array and
 // result a view.
