@@ -405,6 +405,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 6dc02f79 | A built-in's ByteArray parameters and results wear the library's ByteArray brand as maxon's library declares them (String.from, toByteArray, File.readBinary and writeBinary, the Debuggee memory rows, the byte-order and crypto built-ins), and an array is held to its parameter's brand before the byte-buffer and view shortcuts | 193734 | 1564 | 1549 | 1538 | 7643564 | 746.8 | — | joyces-macbook-pro.local arm64-macos |  | 1029 |
 | 2026-12-01 | f42c413e | A restored module's bodies read its checked state, on its own core: the order, which every module waits on, only finds the file | 193812 | 2480 | 2462 | 2432 | 7846456 | 734.4 | 759.9 | desky x64-windows | C2 +3.9% | 1625 |
 | 2026-12-01 | 228b53a8 | A generic type whose methods reach an instance of itself through an ever-growing type argument is maxon's E2015 at the start of the call that asks for the too deep instance; a generic function that does so stays E3906 | 193869 | 1569 | 1546 | 1549 | 7649196 | 734.5 | — | joyces-macbook-pro.local arm64-macos |  | 1028 |
+| 2026-12-01 | 7ef334bd | The inliner copies a thin body, a wrapper, a dispatch or a reader that only passes its calls on, at every call outside a cold block | 193924 | 3030 | 3032 | 2978 | 7861112 | 739.6 | 770.2 | eric-pc x64-windows |  | 2076 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
