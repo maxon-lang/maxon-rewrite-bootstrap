@@ -9219,7 +9219,8 @@ their rule).
   layout cannot carry: more than 64 argument slots or type arguments, a byte-string literal of a `Byte` wider than one byte, a
   struct-backed enum's `rawValue` read whole, a closure that calls a static dispatching through `where` constraints, a
   block `try` that moves an outer value between two throwing calls, an interface type as a container's element, a payload
-  or a function type's parameter, and the like. This compiler has none of those bounds, so it compiles them, and the spec
+  or a function type's parameter, and the like; and with other codes, a float as a type argument (`E2062`) or widened to an
+  interface value (`E3121`), since its type parameter's slot and the value half of its fat pointer are general-purpose words. This compiler has none of those bounds, so it compiles them, and the spec
   tests that pin them are skipped (`self/driver/skips.tsv`). So is maxon's refusal of a program's declaration of a type
   name the compiler owns (`String`, `Ordering`, `CharacterSet`, ...): a program's module is its own namespace, so its
   declaration is its own and never contests the library's. Maxon's `E4015`, a program's declaration named as a symbol the

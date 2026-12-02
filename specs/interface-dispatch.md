@@ -1290,6 +1290,7 @@ error E3005: specs/interface-dispatch/error.interface-return-of-a-nonconformer-a
 
 
 <!-- test: error.interface-return-of-a-float -->
+<!-- skip: language difference: maxon refuses the program for one of its implementation limits (E3121: a float widened to an interface value, since the value half of its fat pointer is a general-purpose word), which this compiler does not share (README, Where it differs from Maxon: Maxon's implementation limits are not refused) -->
 A `float` CONFORMS — it declares the intrinsic `Comparable`/`Equatable`/`Hashable` — and still cannot be
 widened, because the fat pointer's value half is a general-purpose machine word and a float travels in a
 floating-point register. That is the argument position's E3121 asked at the return, through the same one
