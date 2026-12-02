@@ -38,6 +38,8 @@ export let fmtCommandName = "fmt"
 
 export let fuzzCommandName = "fuzz"
 
+export let initCommandName = "init"
+
 export let interpCommandName = "interp"
 
 export let ircountCommandName = "ircount"
@@ -98,6 +100,7 @@ function commandEntries() returns CommandEntries
 	entries.push(CommandEntry.make(fmtCommandName, arguments: "<file|directory>...", summary: "Re-print Maxon sources in canonical layout, IN PLACE.", detail: "A DIRECTORY is walked for `.maxon` files, and the Maxon code of `.md` files is laid out too.", forTheCompiler: false))
 	entries.push(CommandEntry.make(fuzzCommandName, arguments: "", summary: "Write random programs, check them and run them under the interpreter.", detail: "A program is a pure function of its seed, so a failure is reproduced by its seed alone.", forTheCompiler: true))
 	entries.push(CommandEntry.make(helpCommandName, arguments: "[<command>]", summary: "Print this reference: every command's options, or one command's.", detail: "`{programName}` with no arguments prints the short list instead.", forTheCompiler: false))
+	entries.push(CommandEntry.make(initCommandName, arguments: "[<directory>]", summary: "Scaffold a new project: `<directory>.maxproj` and `main.maxon`.", detail: "With no directory it initializes the working directory, and with one it creates that directory. The project is named after the directory: its `.maxproj` file takes that name, and its one target builds `.maxon/<name>`.{p}It never overwrites: if the directory already holds a `.maxproj` file or a `main.maxon`, NOTHING is written and the existing path is named.", forTheCompiler: false))
 	entries.push(CommandEntry.make(interpCommandName, arguments: "<file|directory>", summary: "Run a program under the tracking interpreter.", detail: "It runs frozen values, services and their messages, and reports a violation of the memory model.", forTheCompiler: true))
 	entries.push(CommandEntry.make(ircountCommandName, arguments: "<file.ir> (op=NAME|call=SYMBOL)...", summary: "Count the lines of an IR file that are an operation, or call a symbol.", detail: "The file is one that `build {emitIrFlag}` wrote.", forTheCompiler: true))
 	entries.push(CommandEntry.make(qualifyCommandName, arguments: "<directory>...", summary: "Write the module before each name of another module's declaration.", detail: "", forTheCompiler: true))

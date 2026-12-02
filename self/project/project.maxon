@@ -648,7 +648,7 @@ end 'reportEnclosed'
 
 // reportNestedBelow reports the project file nested when the directory above the one that holds it, or one above that, holds
 // another project file.
-function reportNestedBelow(nested String, dir String, mutates errs diag.ErrorList) returns bool
+export function reportNestedBelow(nested String, dir String, mutates errs diag.ErrorList) returns bool
 	match consumes enclosingDirectory(absolutePath(dir)) 'above'
 		some(above) then return reportEnclosed(nested, above: above, errs: errs)
 		none then return false
