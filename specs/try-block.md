@@ -2874,7 +2874,7 @@ function items(hit bool) returns IntArray throws ApiError
 	if not hit 'miss'
 		throw ApiError.notFound
 	end 'miss'
-	var found = IntArray.create(0)
+	let found = IntArray.create(0)
 	found.push(4)
 	return found
 end 'items'
@@ -2890,7 +2890,7 @@ function main() returns ExitCode
 	var result = 0 as Tally
 	try 'work'
 		let s = try (items(false) as Scores) otherwise Scores.create(0)
-		result = try (s.count() as Tally) + other(false) otherwise panic("out of range")
+		result = (s.count() as Tally) + other(false)
 	end 'work' otherwise (e) 'h'
 		match e 'k'
 			failed then result = 55

@@ -2744,6 +2744,48 @@ export function enumZeroIsFirstCase(tt TypeSlot, reads TypeTable, t TypeID) retu
 	return true
 end 'enumZeroIsFirstCase'
 
+// packedRecordHasZero is whether the record t is one that maxon packs into a word, an inline packed record, whose zero word
+// is a value of it, every field 0 or false: a declared type, not a tuple, that takes no type parameter, is no service and
+// has no destructor, of at least one field, each a let of a bool, a bits(n) typealias or an integer range from 0, whose
+// widths (packedFieldBits) sum to at most 64 bits. A slot of one that nothing wrote holds that zero, as maxon's word of
+// zero bits; minimaxon holds the record in place, so the slot is its words, each 0. It is the record's part of the
+// checker's hasZero and of the lowering's.
+export function packedRecordHasZero(tt TypeSlot, reads TypeTable, t TypeID) returns bool
+	if typeKind(tt, reads: reads, t: t) != TypeKind.record or isTupleType(tt, reads: reads, t: t) then return false
+	let e = typeEntry(tt, reads: reads, t: t)
+	if e.isService or e.dropFunc != noFunc or not e.typeParams.isEmpty() or not e.typeArgs.isEmpty() or not e.bounds.isEmpty() or e.fields.isEmpty() then return false
+	var total = 0 as Count
+	for field in e.fields 'fields'
+		if field.isVar then return false
+		let bits = packedFieldBits(tt, reads: reads, t: field.ty)
+		if bits == 0 then return false
+		total = try total + bits otherwise return false
+	end 'fields'
+	return total <= packedRecordBits
+end 'packedRecordHasZero'
+
+// packedRecordBits is the word an inline packed record of maxon's fits in.
+let packedRecordBits = 64 as Count
+
+// packedFieldBits is the width of a field of the type t in maxon's inline packed record, its storage ladder: 1 for a bool
+// and for an integer range from 0 to at most 1, 2 to at most 3, 4 to at most 15, then the bytes that hold its maximum (8,
+// 16, 32 or 64 bits), and n for a bits(n) typealias; 0 for every other type, which keeps the record from packing.
+function packedFieldBits(tt TypeSlot, reads TypeTable, t TypeID) returns Count
+	let kind = typeKind(tt, reads: reads, t: t)
+	if kind == TypeKind.primBool then return 1
+	let width = typeEntry(tt, reads: reads, t: t).bitsWidth
+	if width != 0 then return width
+	if kind != TypeKind.intRange or not typeEntry(tt, reads: reads, t: t).minVal.isZero() then return 0
+	let high = typeEntry(tt, reads: reads, t: t).maxVal.clone()
+	if high.le(I128.fromCount(1)) then return 1
+	if high.le(I128.fromCount(3)) then return 2
+	if high.le(I128.fromCount(15)) then return 4
+	if high.le(I128.fromCount(255)) then return 8
+	if high.le(I128.fromCount(65535)) then return 16
+	if high.le(I128.fromCount(4294967295)) then return 32
+	return 64
+end 'packedFieldBits'
+
 // packsBytes is whether t is an array whose box holds each element in one byte: an array of an integer type whose range
 // fits in a Byte, as Array with Byte (ByteArray) is, or of an enum, whose value is its case's ordinal, of at most
 // byteEnumCases cases, so that a table of slot states is an eighth of the memory a probe reads. Every other array holds

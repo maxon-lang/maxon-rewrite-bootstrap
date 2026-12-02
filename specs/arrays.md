@@ -5649,7 +5649,7 @@ function main() returns ExitCode
 	let pixels = PixelArray.create(2)
 	let pixel = try pixels.get(1) otherwise Pixel.create(9, suit: 3, lit: true)
 	print("{pixel.red} {pixel.suit} {pixel.lit}\n")
-	return pixels.count() as ExitCode
+	return try pixels.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

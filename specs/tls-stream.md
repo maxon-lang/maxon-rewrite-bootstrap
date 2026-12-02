@@ -4648,18 +4648,18 @@ function digit(symbol Byte) returns Byte
 	if symbol >= 0x61 'letter'
 		return symbol - 0x57
 	end 'letter'
-	return try symbol - 0x30 otherwise panic("out of range")
+	return symbol - 0x30
 end 'digit'
 
 function fromHex(hex String) returns ByteArray
-	var bytes = ByteArray.create(0)
+	let bytes = ByteArray.create(0)
 	var high = 0 as Byte
 	var isHigh = true
 	for symbol in hex.bytes() 'eachSymbol'
 		if isHigh 'first'
 			high = digit(symbol)
 		end 'first' else 'second'
-			bytes.push(try high * 16 + digit(symbol) otherwise panic("out of range"))
+			bytes.push(high * 16 + digit(symbol))
 		end 'second'
 		isHigh = not isHigh
 	end 'eachSymbol'
@@ -4712,7 +4712,7 @@ end 'suiteName'
 
 function alpnName(protocol TlsApplicationProtocol) returns String
 	return match protocol 'protocol'
-		negotiated(name) gives name.clone()
+		negotiated(name) gives name
 		unnegotiated gives "none"
 	end 'protocol'
 end 'alpnName'
@@ -4744,59 +4744,40 @@ let leafP256Hex = "3082015930820100a00302010202010a300a06082a8648ce3d040302300f3
 let keyP256Hex = "3041020100301306072a8648ce3d020106082a8648ce3d0301070427302502010104200f9999d9198528f9f986f8315fe0c7aaf7b2aef840198d77b859dc4f4a8c4a2b"
 
 function serveEcho(mutates listener TlsListener) returns String
-	var stream = try listener.accept() otherwise (error) 'refused'
+	let stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describe(error)}"
 	end 'refused'
 	let heardBytes = try stream.readSome(1024) otherwise (error) 'unheard'
-		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let heard = String.from(heardBytes)
 	_ = try stream.send("echo:{heard}") otherwise (error) 'unsent'
-		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
-	let socketValue1 = try stream.peerCertificates() otherwise 'streamEnded'
-		stream.close()
-		return "peerCertificates: unavailable"
-	end 'streamEnded'
+	let socketValue1 = try stream.peerCertificates() otherwise return "peerCertificates: unavailable"
 	let peers = socketValue1.count()
-	let socketValue2 = try stream.protocol() otherwise 'streamEnded'
-		stream.close()
-		return "protocol: unavailable"
-	end 'streamEnded'
+	let socketValue2 = try stream.protocol() otherwise return "protocol: unavailable"
 	let version = socketValue2.name
 	try stream.close() otherwise ignore
 	return "served {heard} {version} peers={peers}"
 end 'serveEcho'
 
 function clientTurn(options TlsClientOptions, port NetworkPort) returns String
-	var stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
+	let stream = try TlsClient.connect("127.0.0.1", port: port, options: options) otherwise (error) 'refused'
 		return "connect: {describe(error)}"
 	end 'refused'
 	_ = try stream.send("ping") otherwise (error) 'unsent'
-		stream.close()
 		return "send: {describe(error)}"
 	end 'unsent'
 	let replyBytes = try stream.readSome(1024) otherwise (error) 'unheard'
-		stream.close()
 		return "recv: {readFault(error)}"
 	end 'unheard'
 	let reply = String.from(replyBytes)
-	let socketValue3 = try stream.protocol() otherwise 'streamEnded'
-		stream.close()
-		return "protocol: unavailable"
-	end 'streamEnded'
+	let socketValue3 = try stream.protocol() otherwise return "protocol: unavailable"
 	let version = socketValue3.name
-	let socketValue4 = try stream.cipherSuite() otherwise 'streamEnded'
-		stream.close()
-		return "cipherSuite: unavailable"
-	end 'streamEnded'
+	let socketValue4 = try stream.cipherSuite() otherwise return "cipherSuite: unavailable"
 	let suite = suiteName(socketValue4)
-	let socketValue5 = try stream.applicationProtocol() otherwise 'streamEnded'
-		stream.close()
-		return "applicationProtocol: unavailable"
-	end 'streamEnded'
+	let socketValue5 = try stream.applicationProtocol() otherwise return "applicationProtocol: unavailable"
 	let alpn = alpnName(socketValue5)
 	try stream.close() otherwise ignore
 	return "{reply} {version} {suite} alpn={alpn}"
@@ -4831,37 +4812,29 @@ function describeStall(error TlsError) returns String
 end 'describeStall'
 
 function holdOpen(mutates silent TcpListener) returns String
-	var connection = try silent.accept() otherwise return "accept failed"
-	_ = try connection.readSome(4096) otherwise 'connectionEnded'
-		try connection.close() otherwise ignore
-		return "no hello"
-	end 'connectionEnded'
+	let connection = try silent.accept() otherwise return "accept failed"
+	_ = try connection.readSome(4096) otherwise return "no hello"
 	let more = try connection.readSome(4096) otherwise (error) 'failed'
-		try connection.close() otherwise ignore
 		return "then {error.name}"
 	end 'failed'
 	if more.isEmpty() 'ended'
-		try connection.close() otherwise ignore
 		return "then ended"
 	end 'ended'
-	try connection.close() otherwise ignore
 	return "then {more.count()} more bytes"
 end 'holdOpen'
 
 function acceptOnce(mutates listener TlsListener) returns String
-	var stream = try listener.accept() otherwise (error) 'refused'
+	let stream = try listener.accept() otherwise (error) 'refused'
 		return "accept: {describeStall(error)}"
 	end 'refused'
 	try stream.handshake() otherwise (error) 'stalled'
-		stream.close()
 		return "handshake: {describeStall(error)}"
 	end 'stalled'
-	stream.close()
 	return "accepted"
 end 'acceptOnce'
 
 function main() returns ExitCode
-	var options = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
+	let options = trustedServer(identityOf(leafP256Hex, keyHex: keyP256Hex))
 	options.setHandshakeDeadline(5000)
 	let listener = try TlsListener.bind("127.0.0.1", port: 0, options: options) otherwise return 1
 	return phasesOver(listener)
@@ -4893,7 +4866,7 @@ function phasesOver(consumes listener TlsListener) returns ExitCode
 end 'phasesOver'
 
 function dialOutcome(port NetworkPort) returns String
-	var impatient = trustedClient(rootHex)
+	let impatient = trustedClient(rootHex)
 	impatient.setHandshakeDeadline(300)
 	var discardedSocket = try TlsClient.connect("127.0.0.1", port: port, options: impatient) otherwise (error) 'refused'
 		return describeStall(error)

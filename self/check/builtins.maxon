@@ -1,8 +1,9 @@
-// hasZero is whether the word 0 is a value of t, so that a slot nothing wrote holds one: an integer whose range takes 0, or
-// a bool. A managed value, a slot key, an enum (whose 0 is its first case, not its case of raw value 0) and a type parameter
-// have none.
+// hasZero is whether zero is a value of t, so that a slot nothing wrote holds one: an integer or a float whose range takes
+// 0, a bool, an enum whose 0 is its first case (ast.enumZeroIsFirstCase), and a record that maxon packs into a word, all of
+// its fields zero (ast.packedRecordHasZero). Any other managed value, a slot key and a type parameter have none.
 function hasZero(p ast.Project, ms ast.ModuleState, t ast.TypeID) returns bool
 	if t == p.builtins.boolTy then return true
+	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.record) then return ast.packedRecordHasZero(ms.types, reads: p.types, t: t)
 	if typeHasKind(p, ms: ms, t: t, kind: ast.TypeKind.floatRange) 'float'
 		return ast.floatRangeHolds(ms.types, reads: p.types, t: t, bits: 0)
 	end 'float'

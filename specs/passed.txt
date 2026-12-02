@@ -357,6 +357,7 @@ arrays.md: cow-detach-copies-a-wide-elements-full-stride
 arrays.md: create-of-zero-is-an-empty-array-for-any-element
 arrays.md: create-with-a-capacity-proven-by-a-cast-runs
 arrays.md: create-with-capacity-explicitly-zeroed-matches-the-default
+arrays.md: create-with-capacity-holds-a-packed-record-whose-fields-admit-zero @arm64-macos
 arrays.md: create-with-capacity-not-zeroed-holds-a-managed-element
 arrays.md: create-with-capacity-not-zeroed-holds-a-promise
 arrays.md: create-with-capacity-not-zeroed-holds-a-service-handle
@@ -8185,6 +8186,7 @@ reserved-double-underscore.md: error.the-reserved-spelling-of-a-primitive-static
 reserved-double-underscore.md: function-declaration
 reserved-double-underscore.md: function-parameter
 reserved-double-underscore.md: let-declaration
+reserved-double-underscore.md: reserved-space-functions-reach-a-user-program-through-their-primitive-static-spelling @arm64-macos
 reserved-double-underscore.md: type-declaration
 reserved-double-underscore.md: type-field
 reserved-double-underscore.md: typealias-declaration
