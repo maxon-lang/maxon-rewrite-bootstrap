@@ -258,10 +258,8 @@ function commandFlags(command String) returns CommandNames
 		flags.push(outputFlag)
 	end 'build' else if command == corpusCommandName 'corpus'
 		flags.push(executablesFlag)
-		flags.push(runnerFlag)
 		flags.push(workerCountsFlag)
 		flags.push(envRunnerFlag)
-		flags.push(runnerRecordsFlag)
 		flags.push(verboseFlag)
 		flags.push(updatePositionsFlag)
 		flags.push(behavioursFlag)
@@ -274,7 +272,6 @@ function commandFlags(command String) returns CommandNames
 		flags.push(manualFlag)
 	end 'test' else if command == specTestCommandName 'specs'
 		flags.push(executablesFlag)
-		flags.push(runnerFlag)
 		flags.push(envRunnerFlag)
 		flags.push(networkFlag)
 		flags.push(filterFlag)

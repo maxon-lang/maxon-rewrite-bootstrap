@@ -73,8 +73,7 @@ conversion's fixes are made on every target's branches of a test (see "Tests"). 
 directory>` regenerates `stdlib/` the same way. The gate runs every step there that a
 Linux host can: the corpus natively for `x64-linux`, and for `arm64-linux` only what is compiled (no emulator is ever used,
 so arm64-linux's executables run on CI's native arm64 job alone); and it says of each step it skips that it skips it and why: the `x64-windows` corpus, the debugger's batch
-session and the fault line of an x64 Windows program (Windows only), the fault line of an arm64-linux program, and the Mac lane,
-which reaches the Mac through a share only the Windows machine mounts. The compiler reads the directory of temporary files
+session and the fault line of an x64 Windows program (Windows only), and the fault line of an arm64-linux program. The compiler reads the directory of temporary files
 from `TMPDIR`, and uses `/tmp` when that is unset or empty, as maxon does (the gate's step "TMPDIR unset" holds it to that);
 the build cache is under `MINIMAXON_CACHE` when that names a directory, and off otherwise. A Linux host never renews
 the seeds: the renewal runs on x64 Windows, which cross-builds the Linux seed, and every Linux gate holds that seed to
@@ -103,8 +102,8 @@ then miss.
 
 On an arm64 Mac the compiler is built and gated from `seed/minimaxon-arm64-macos` in the same way, with Go 1.27 and nothing
 else: `./check.sh` is the gate, ending `all checks passed`, and `go run ./cmd/gate build` builds `./minimaxon`. The native
-lanes run the `arm64-macos` corpus (with `--verify-ir`, as every corpus is compiled) and its reruns, so the Mac lane
-that Windows runs through the share is not a step here. The gate says of each step it skips that it skips it and why: the
+lanes run the `arm64-macos` corpus (with `--verify-ir`, as every corpus is compiled) and its reruns, which no other host's gate
+runs: the Mac's gate and CI's macOS jobs hold that target's executables. The gate says of each step it skips that it skips it and why: the
 `x64-windows`, `x64-linux` and `arm64-linux` selftest, corpus and reruns, which macOS has no way to run, the debugger's batch session,
 and the fault lines of those three targets' programs. `selftest` runs the tests that build and run a program on the host
 with the arm64 test runtime (`arm64RuntimeUnit`); the machine IR's tests of hand-written x64 functions are linked into an
@@ -326,38 +325,6 @@ waits on a mutex and a condition of its own (macOS 13, maxon's floor, has no fut
 `pthread_kill`, as on Linux; the event queue is a kqueue whose user events (`EVFILT_USER`) break its wait and signal each user
 event's event entry, and whose read and write filters (`EV_CLEAR`) report a handle's; a run of a program is `posix_spawn` with `POSIX_SPAWN_CLOEXEC_DEFAULT`.
 
-The Mac is not on the gate's machine, so `corpus --target=arm64-macos` takes `--runner=command,word,...`, which starts each
-executable through a command in place of the target's runner: `cmd/batchrun` (plain Go, cross-built for darwin/arm64)
-keeps each executable and a row of its run in a staging directory (`batchrun record <stage>`), runs every row on the Mac
-at least twice with a deadline each (`batchrun run <stage>`, writing `out/<run>.stdout`, `.stderr` and `.status`, and
-what macOS's log says of a run that did not exit), and gives each run's result back to a second run of the test runner
-(`batchrun replay <stage>`), so that every comparison stays the runner's. A row is the digest of the executable's signed
-bytes, the signature's size left out, since the signature names the file, and its worker count, which a deterministic
-compile gives again. The gate's step `corpus on arm64-macos` (`cmd/gate`) does it through the folder that Windows and
-the Mac both mount (`M:\agents\minimaxon\`, the Mac's `~/Dev/agents/minimaxon/`): it stages the corpus and its reruns
-under one, two and four workers, and replays them when `out\gate.tar` holds the Mac's results of exactly those rows (the
-`stamp.txt` in it, the names of the rows), failing on any failure; otherwise it leaves the batch at `in\gate\` with
-`cmd/batchrun/run.sh` for the Mac session to run, and prints a skip line, as it does when the folder is not mounted. The
-share costs time per file (a copy of the batch's two thousand files passed the two minutes a copy may take, though they are
-110 MB), so the batch is one file, `in\gate\stage.tar` (the gate writes it with `archive/tar`, which needs no tar on the
-machine; a file's mode is the executable bit of `batchrun` and of `bin/`, and its stamp is `stamp.txt` in it), and the
-Mac's results are one file, `out\gate.tar` (`stamp.txt`, then `out/`): `run.sh` unpacks the batch into a new directory
-of the Mac's own disk under `$TMPDIR`, outside the share, runs it there, removes the directory, and writes the results
-archive beside its summary `out\gate.txt`. Results of another stamp are refused, and the batch staged again. The results are keyed by those rows
-alone, so a replayed failure, or a run that the Mac killed at its deadline (it replays as exit 124), would fail every gate
-until `run.sh` ran again: when a replay fails, the gate removes `out\gate.tar` and says in the failure to rerun
-`run.sh` on the Mac, so the next gate stages the batch and skips until the Mac has run it. A replay that passes leaves the
-results. The staging and the replay are the same runs of the test runner, flag for flag, but that the staging says
-`--runner-records`: a run of a program ends the runs of it that the runner asks for at the first that fails, and every run
-of a recording does (it gives back no output), so without the flag each executable would be kept under its first worker
-count and its first repeat alone, and the replay, whose first run passes, would ask for the runs that were never kept. A
-recording runner asks for every run that a replay of results that pass asks for. `batchrun run` runs each row in a new empty
-working directory of its own, removed after it, so that two runs of programs that write a file of one name do not share it.
-`go run ./cmd/gate mac-loopback` is the step with this machine as the Mac (for the host's own target, whose executables
-it runs): it stages, takes the batch through its archive (unpacked into a directory of its own, as `run.sh` does), runs
-the rows there with `batchrun run`, writes and reads the results archive and replays, and fails, with the number, when the
-replay asks for a run that the batch lacks.
-
 The executable is written by `macho.maxon`, after maxon's `MachOWriter.maxon`: a PIE `MH_EXECUTE` for arm64 with 16 KB
 pages, `__PAGEZERO` over the low 4 GB, `__TEXT` from the start of the file at 0x100000000 (the headers, `__text` and `__const`, the read-only data),
 `__DATA` (`__data`, then `__got` on a page of its own) and `__LINKEDIT`, and 14 load commands: the four segments,
@@ -527,9 +494,8 @@ in the table. The gate lowers its own priority class, as it does for every comma
 The suites (`cmd/gate`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
 and `check stdlib`, `check self` and the layout), `fuzz` (the four fuzz steps), `builds` (the benchmarks and `self` for arm64, the cache), `cross` (the compiles for the targets the host does not run; `--concurrent` gives
 `fuzz` and `cross` a process each), `debug-info` (the debug info), `specs`, the
-corpus of `native`, `x64-linux` and `mac` (the `x64-linux` lane first runs `selftest` with the compiler built for
-its target, since the host's `selftest` runs the code of the host's target alone, under WSL on Windows; the `mac` lane skips when the Mac's share does not answer within a
-few seconds), and the reruns of the programs that schedule behaviours of the first two
+corpus of `native` and `x64-linux` (the `x64-linux` lane first runs `selftest` with the compiler built for
+its target, since the host's `selftest` runs the code of the host's target alone, under WSL on Windows), and the reruns of the programs that schedule behaviours of the first two
 (`*-behaviours`). `arm64-linux` has no lane of its own on an x64 host: its `selftest`, corpus and reruns run where arm64 is
 native, as the `native` and `native-behaviours` lanes of CI's arm64 job, and no host runs them under an emulator. The reruns
 claim timings (a ticker's grid, a backpressured sender's deadline) that only the native clock holds: 600 runs of each on arm64 passed. The gate runs them one after another. `--concurrent` on `gate suites`, or `MINIMAXON_GATE_CONCURRENT=1` for the gate, runs

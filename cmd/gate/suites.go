@@ -262,11 +262,6 @@ func (r suiteRun) steps() ([]laneStep, [][]string) {
 		first = append(first, t)
 		second = append(second, t+"-behaviours")
 	}
-	// On the Mac the corpus of arm64-macos is the native lanes'.
-	if !r.h.macos() {
-		steps = append(steps, laneStep{step{"corpus on arm64-macos", func() error { return macLane(r.h, r.compiler, r.behavioursArgs(), r.testArgs) }}, "mac"})
-		first = append(first, "mac")
-	}
 	if r.h.lanes != nil {
 		keep := func(lanes []string) []string {
 			return slices.DeleteFunc(lanes, func(l string) bool { return !slices.Contains(r.h.lanes, l) })
@@ -551,8 +546,8 @@ func (r suiteRun) otherBehaviours(t string) error {
 }
 
 // foreignTargets are the targets whose executables the host does not run: those runsTarget gives a reason for, and macOS's
-// off the Mac, where only the Windows gate's Mac lane runs them, on the Mac, when it is reachable. A host that should run a
-// target and cannot (Windows without WSL) fails that target's lanes instead.
+// off the Mac, whose gate and CI's macOS jobs run them. A host that should run a target and cannot (Windows without WSL)
+// fails that target's lanes instead.
 func foreignTargets(h host) []string {
 	var foreign []string
 	for _, t := range targets {

@@ -3,7 +3,6 @@ package main
 import (
 	"archive/tar"
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -211,7 +210,7 @@ func stageSeed(h host, src c0Source, c0 string) error {
 		}
 	}
 	if src.workingSelf {
-		if err := robocopy(context.Background(), compilerTree, filepath.Join(dir, compilerTree), "/E"); err != nil {
+		if err := robocopy(compilerTree, filepath.Join(dir, compilerTree)); err != nil {
 			return fmt.Errorf("seed not renewed: cannot stage self: %w", err)
 		}
 	}
@@ -479,4 +478,17 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 		return err
 	}
 	return fixSpecs(env, compiler, "specs")
+}
+
+// robocopyFailed is the least exit code of robocopy that says it failed; below it, the code says what it copied.
+const robocopyFailed = 8
+
+// robocopy copies the tree src to dst.
+func robocopy(src, dst string) error {
+	err := exec.Command("robocopy", src, dst, "/E", "/NFL", "/NDL", "/NJH", "/NJS", "/NP").Run()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() < robocopyFailed {
+		return nil
+	}
+	return err
 }

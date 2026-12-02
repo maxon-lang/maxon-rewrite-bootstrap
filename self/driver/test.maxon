@@ -493,9 +493,6 @@ let repeatFlag = "--repeat="
 // does (stageSpecTest).
 let compileOnlyFlag = "--compile-only"
 
-// runnerFlag names the command that starts each executable of the corpus, in place of the target's runner.
-let runnerFlag = "--runner="
-
 // workerCountsFlag lists the worker counts that each executable of a run is run under, one after another, in place of the one
 // its environment gives; envRunnerFlag names cmd/envrun, which sets the count for the executable alone. So the programs that
 // schedule behaviours are compiled once for all the counts, and the runner keeps its own width.
@@ -505,11 +502,6 @@ let envRunnerFlag = "--env-runner="
 
 // networkFlag has a run of the spec tests include those that reach a real external host (network: live), as maxon's does.
 let networkFlag = "--network"
-
-// runnerRecordsFlag says that the --runner command keeps each run it is asked for for another machine to make, and gives no
-// result of it: the output it gives is not the program's, so a run asked for does not depend on what the runs before it gave,
-// and every run that the same flags ask for in a run of the results is asked for (runNativeRuns).
-let runnerRecordsFlag = "--runner-records"
 
 // behaviourRuns is how many times the corpus runs the executable of a program that schedules behaviours, within its job, unless
 // --repeat is given, which makes each program that many jobs of one run each (CorpusOptions.copies): each run is another
@@ -550,8 +542,6 @@ type CorpusOptions
 	// of them leaves the executables the environment of the runner.
 	var workerCounts as project.CountList
 	var envRunner as String
-	// recordsRuns is whether the runner only keeps the runs for another machine to make (runnerRecordsFlag).
-	var recordsRuns as bool
 	// workingDirectory is where the spec tests' programs run (specRunDirectory); the corpus's run in the runner's own
 	// (inheritedDirectory).
 	var workingDirectory as String
@@ -559,7 +549,7 @@ type CorpusOptions
 	var includesNetwork as bool
 
 	static function new() returns CorpusOptions
-		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", recordsRuns: false, workingDirectory: inheritedDirectory, includesNetwork: false}
+		return CorpusOptions{verbose: false, updatePositions: false, behavioursOnly: false, includesManual: false, slowest: 0, repeats: behaviourRuns, copies: 1, target: hostTarget(), runner: TargetRunner.native, verifiesIr: false, compilesOnly: false, interprets: false, workerCounts: project.CountList.create(0), envRunner: "", workingDirectory: inheritedDirectory, includesNetwork: false}
 	end 'new'
 end 'CorpusOptions'
 
@@ -581,8 +571,6 @@ function testCommand(rest CommandNames, given Options, mode TestMode) returns Ex
 	var resultsFlagged = false
 	var resultsPathless = false
 	var executables = 0 as Count
-	var commandRunner as table.Option with TargetRunner
-	commandRunner = table.Option.none
 	var path = ""
 	var hasPath = false
 	for i in 1 upto rest.count() 'arguments'
@@ -595,15 +583,8 @@ function testCommand(rest CommandNames, given Options, mode TestMode) returns Ex
 				printError("test: {executablesFlag} takes a number of executables from 1\n")
 				return usageExitCode
 			end 'malformed'
-		end 'executables' else if hasPrefix(rest[i], prefix: runnerFlag) 'runner'
-			let words = runnerWords(afterPrefix(rest[i], prefix: runnerFlag))
-			if words[0].byteLength() == 0 'empty'
-				printError("test: {runnerFlag} names the command that starts each executable\n")
-				return usageExitCode
-			end 'empty'
-			commandRunner = table.Option.some(TargetRunner.command(words))
-		end 'runner' else if hasPrefix(rest[i], prefix: workerCountsFlag) 'workerCounts'
-			let words = runnerWords(afterPrefix(rest[i], prefix: workerCountsFlag))
+		end 'executables' else if hasPrefix(rest[i], prefix: workerCountsFlag) 'workerCounts'
+			let words = commaWords(afterPrefix(rest[i], prefix: workerCountsFlag))
 			for w in 0 upto words.count() 'counts'
 				let count = match consumes parseCount(words[w]) 'count'
 					some(n) gives n
@@ -618,10 +599,7 @@ function testCommand(rest CommandNames, given Options, mode TestMode) returns Ex
 			corpusFlags = true
 		end 'workerCounts' else if hasPrefix(rest[i], prefix: envRunnerFlag) 'envRunner'
 			corpus.envRunner = afterPrefix(rest[i], prefix: envRunnerFlag).clone()
-		end 'envRunner' else if rest[i] == runnerRecordsFlag 'runnerRecords'
-			corpus.recordsRuns = true
-			corpusFlags = true
-		end 'runnerRecords' else if rest[i] == verboseFlag 'verbose'
+		end 'envRunner' else if rest[i] == verboseFlag 'verbose'
 			options.verbose = true
 		end 'verbose' else if rest[i] == updatePositionsFlag 'positions'
 			corpus.updatePositions = true
@@ -728,10 +706,10 @@ function testCommand(rest CommandNames, given Options, mode TestMode) returns Ex
 	end 'results'
 	let width = RunWidth.of(runWorkers(), executables: executables)
 	// The executables of a target run through its runner, which the host has for its own target and, on Windows, for x64 Linux's.
-	let runner = commandRunner.clone() if commandRunner.isSome() else runnerFor(given.target)
+	let runner = runnerFor(given.target)
 	if hasPath and isSpecPath(path) 'specs'
 		if corpusFlags 'corpusFlags'
-			printError("test: {behavioursFlag}, {repeatFlag}N, {workerCountsFlag} and {runnerRecordsFlag} are for the corpus, not the spec files\n")
+			printError("test: {behavioursFlag}, {repeatFlag}N, and {workerCountsFlag} are for the corpus, not the spec files\n")
 			return usageExitCode
 		end 'corpusFlags'
 		if corpus.compilesOnly and (options.needsList() or resultsFlagged) 'compileOnlyList'
@@ -998,27 +976,18 @@ end 'checkTest'
 
 // runNativeRuns runs the executable runs times, and each run must give what the program expects; a failure says which run
 // it was and under what worker count, since a program that schedules behaviours runs under another schedule each time. A
-// pass says how long the runs took and how many they were. The first run that fails ends the runs, unless the runner only
-// records them (recordsRuns): what such a runner gives back is no result, so a run of it fails whatever the program does, and
-// every run is asked for, as it is of results that all pass, so that the runs kept are those that the run of the results asks
-// for; the test then ends with the first failure, as any other does.
+// pass says how long the runs took and how many they were. The first run that fails ends the runs.
 function runNativeRuns(exe String, expect Expectation, runs Count, options CorpusOptions) returns TestResult
 	var counts = options.workerCounts.clone()
 	if counts.count() == 0 then counts.push(0)
 	let started = Clock.nowNanos() as Count
-	var firstFailure = TestResult.passed()
 	for at in 0 upto counts.count() 'counts'
 		let workers = counts[at]
 		for run in 0 upto runs 'runs'
 			let result = runNative(exe, expect: expect, runner: options.runner, workers: workers, envRunner: options.envRunner)
-			if result.outcome == TestOutcome.testFailed 'failed'
-				let failure = failedRun(result, number: run + 1, runs: runs, workers: workers)
-				if not options.recordsRuns then return failure
-				if firstFailure.outcome != TestOutcome.testFailed then firstFailure = failure
-			end 'failed'
+			if result.outcome == TestOutcome.testFailed then return failedRun(result, number: run + 1, runs: runs, workers: workers)
 		end 'runs'
 	end 'counts'
-	if firstFailure.outcome == TestOutcome.testFailed then return firstFailure
 	var passed = TestResult.passed()
 	passed.runNanos = elapsedSince(started)
 	passed.runs = try counts.count() * runs otherwise panic("test: more runs than memory")
