@@ -723,34 +723,9 @@
 			endWithError(errorAddress, osError: errnoOf(statted), table: readFailures())
 			return 0
 		end 'sized'
-		let bytes = __Raw.stringRoom(size)
-		var done = 0 as Count
-		var readError = 0 as Count
-		var reading = true
-		enterBlocking()
-		while done < size and reading 'read'
-			let chunk = __Raw.syscall3(linuxSysRead, arg1: fd, arg2: __Raw.wrappingAdd(bytes, right: done), arg3: size - done)
-			if failed(chunk) 'failed'
-				if errnoOf(chunk) != linuxEintr 'stop'
-					readError = errnoOf(chunk)
-					reading = false
-				end 'stop'
-			end 'failed' else if chunk == 0 'shrunk'
-				reading = false
-			end 'shrunk' else 'more'
-				done = __Raw.wrappingAdd(done, right: chunk)
-			end 'more'
-		end 'read'
-		exitBlocking()
+		let room = readRoomToEnd(fd, size: size, lengthAddress: lengthAddress, errorAddress: errorAddress)
 		closeFd(fd)
-		if readError != 0 'failedRead'
-			__Raw.freeStringRoom(bytes)
-			endWithError(errorAddress, osError: readError, table: readFailures())
-			return 0
-		end 'failedRead'
-		succeed(errorAddress)
-		__Raw.storeWord(lengthAddress, offset: 0, value: done)
-		return bytes
+		return room
 	end 'readFileRoom'
 
 	// writeFile replaces a file with bytes at an address, and gives the errno that stopped it, or 0. The mode applies to a file

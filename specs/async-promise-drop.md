@@ -2061,7 +2061,7 @@ type Box uses T
 		return Self{v: v.clone()}
 	end 'create'
 
-	static function relay(consumes x Pair) returns (IntPromise, Integer)
+	static function relay(x Pair) returns (IntPromise, Integer)
 		return x
 	end 'relay'
 end 'Box'

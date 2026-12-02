@@ -1289,33 +1289,9 @@ let nanosPerFileTimeStep = 100 as Count
 			endWithError(errorAddress, osError: sizeError, table: readFailures())
 			return 0
 		end 'sized'
-		let bytes = __Raw.stringRoom(size)
-		var done = 0 as Count
-		var readError = 0 as Count
-		var reading = true
-		enterBlocking()
-		while done < size and reading 'read'
-			var chunk = 0 as Count
-			let ok = __Raw.callImport5("ReadFile", arg1: file, arg2: __Raw.wrappingAdd(bytes, right: done), arg3: size - done, arg4: __Raw.addressOf(chunk), arg5: noOverlapped)
-			if dword(ok) == 0 'failed'
-				readError = win32Error()
-				reading = false
-			end 'failed' else if chunk == 0 'shrunk'
-				reading = false
-			end 'shrunk' else 'more'
-				done = __Raw.wrappingAdd(done, right: chunk)
-			end 'more'
-		end 'read'
-		exitBlocking()
+		let room = readRoomToEnd(file, size: size, lengthAddress: lengthAddress, errorAddress: errorAddress)
 		closeHandle(file)
-		if readError != 0 'failedRead'
-			__Raw.freeStringRoom(bytes)
-			endWithError(errorAddress, osError: readError, table: readFailures())
-			return 0
-		end 'failedRead'
-		succeed(errorAddress)
-		__Raw.storeWord(lengthAddress, offset: 0, value: done)
-		return bytes
+		return room
 	end 'readFileRoom'
 
 	// writeFile replaces a file with bytes at an address, and gives the Win32 error that stopped it, or 0. Windows has no
@@ -1358,6 +1334,41 @@ function osWriteBinaryModeSpan(path String, content Count, at Count, count Count
 	let data = __Raw.wrappingAdd(__Raw.loadWord(content, offset: osBytesDataOffset), right: at)
 	writeContent(path, data: data, length: count, executable: executable, errorAddress: errorAddress)
 end 'osWriteBinaryModeSpan'
+
+// readRoomToEnd is the content of an open file from where it stands to its end, in a string room that the caller owns, as
+// readFileRoom gives it. The size the system reports is only where the room starts: a file of /proc reports 0 and still
+// holds text, and a file may grow while it is read, so the reads go on, the room growing as it fills, until one reads
+// nothing. The room starts a byte past the size, so a file that holds what it reports ends with no growth.
+function readRoomToEnd(handle Count, size Count, lengthAddress Count, errorAddress Count) returns Count
+	var room = allocUnzeroed(try size + 1 otherwise panic("file size overflows"))
+	var capacity = boxCapacity(room)
+	var done = 0 as Count
+	var osError = 0 as Count
+	var reading = true
+	while reading 'read'
+		if done == capacity 'full'
+			let grown = grownCapacity(capacity, required: try capacity + 1 otherwise panic("file size overflows"))
+			let moved = grownBox(room, held: capacity, kept: done, bytes: grown)
+			if moved != room then free(room)
+			room = moved
+			capacity = boxCapacity(room)
+		end 'full'
+		let chunk = readFileHandle(handle, buffer: __Raw.wrappingAdd(room, right: done), length: __Raw.wrappingSub(capacity, right: done), osErrorAddress: __Raw.addressOf(osError))
+		if chunk == 0 'end'
+			reading = false
+		end 'end' else 'more'
+			done = __Raw.wrappingAdd(done, right: chunk)
+		end 'more'
+	end 'read'
+	if osError != 0 'failed'
+		free(room)
+		endWithError(errorAddress, osError: osError, table: readFailures())
+		return 0
+	end 'failed'
+	succeed(errorAddress)
+	__Raw.storeWord(lengthAddress, offset: 0, value: done)
+	return room
+end 'readRoomToEnd'
 
 // osReadText is the whole content of a file as a String: the bytes of readFileRoom, which each system has its own.
 function osReadText(path String, errorAddress Count) returns String

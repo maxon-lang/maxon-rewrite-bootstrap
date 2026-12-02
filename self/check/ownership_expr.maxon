@@ -170,13 +170,14 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 		failFixed(o, p: p, site: site, code: diag.errMoveOutOfField, msg: "'{text}' is part of a frozen value, which keeps its contents and shares them with its other owners, so it cannot be moved out of it into {dest.text()}; {advice}", fix: fix)
 		return out
 	end 'frozen'
-	if isBorrowed(o.c.typing.locals[path.root as Count]) and ast.isPromiseType(ms.types, reads: p.types, t: t) 'borrowedPromise'
+	var visiting = ast.TypeIDList.create(0)
+	if isBorrowed(o.c.typing.locals[path.root as Count]) and holdsPromise(p, ms: ms, t: t, visiting: visiting) 'borrowedPromise'
 		let root = o.c.typing.locals[path.root as Count].clone()
 		var fix = diag.Fix.none()
 		if root.isParam and not root.isSelf and root.conv == ast.Convention.convLet and path.steps.count() == 0 'whole'
 			fix = conventionFix(ms.tree(), param: root.definedAt, keyword: fixKindConsumes)
 		end 'whole'
-		failFixed(o, p: p, site: site, code: diag.errPromiseBorrowed, msg: "'{text}' is a promise this function only borrows, so it cannot be moved into {dest.text()}: a promise has one owner, which awaits it; take the parameter 'consumes' to own the promise", fix: fix)
+		failFixed(o, p: p, site: site, code: diag.errPromiseBorrowed, msg: "'{text}' is or holds a promise this function only borrows, so it cannot be moved into {dest.text()}: a promise has one owner, which awaits it; take the parameter 'consumes' to own the promise", fix: fix)
 		return out
 	end 'borrowedPromise'
 	if isBorrowed(o.c.typing.locals[path.root as Count]) 'borrowed'

@@ -780,6 +780,7 @@ async-promise-drop.md: async-promise-drop.error.a-promise-handed-to-an-awaiting-
 async-promise-drop.md: async-promise-drop.error.a-record-holding-a-promise-and-an-os-handle-handed-to-a-peeking-coroutine
 async-promise-drop.md: async-promise-drop.error.a-retired-slot-read-awaited
 async-promise-drop.md: async-promise-drop.error.a-retired-slot-read-stored
+async-promise-drop.md: async-promise-drop.error.a-static-returning-a-parameter-written-as-an-alias-hands-back-a-borrowed-promise @x64-windows,x64-linux
 async-promise-drop.md: async-promise-drop.error.a-ternary-of-owned-promises-is-returned
 async-promise-drop.md: async-promise-drop.error.a-user-extension-cannot-redeclare-a-library-move-out-door
 async-promise-drop.md: async-promise-drop.error.an-alias-of-a-promise-given-away-cannot-be-awaited
@@ -1968,19 +1969,21 @@ debug-info-locals.md: registers-and-spills-both-name-their-locals
 debug-info-spans.md: bounds-check-continuation-does-not-desync-spans
 debug-info-spans.md: divide-guard-continuation-does-not-desync-spans
 debug-info-spans.md: monomorphized-generic-continuation-does-not-desync-spans
-debuggee-continue-process.md: a-continue-answers-true-for-a-live-process-and-false-for-a-reaped-one @arm64-macos
-debuggee-continue-process.md: a-stop-answers-true-for-a-live-child-and-false-for-a-reaped-one @arm64-macos
-debuggee-sampler.md: a-debug-port-dropped-without-close-leaks-nothing @arm64-macos
-debuggee-sampler.md: a-debug-port-owns-a-region-until-it-is-closed @arm64-macos
-debuggee-sampler.md: a-dropped-page-reservation-releases-its-pages @arm64-macos
-debuggee-sampler.md: a-function-lending-a-page-reservations-address-accepts-a-let-holder @arm64-macos
-debuggee-sampler.md: a-function-reading-a-page-reservations-base-accepts-a-let-holder @arm64-macos
-debuggee-sampler.md: a-process-trace-dropped-without-close-leaks-nothing @arm64-macos
-debuggee-sampler.md: a-process-trace-moves-at-most-the-transfer-window @arm64-macos
-debuggee-sampler.md: a-register-block-offset-outside-the-block-throws-out-of-bounds @arm64-macos
-debuggee-sampler.md: a-register-block-reads-the-registers-of-a-context @arm64-macos
-debuggee-sampler.md: a-register-block-with-answers-a-new-block-and-keeps-the-receiver @arm64-macos
-debuggee-sampler.md: a-released-page-reservation-reads-as-empty-and-releases-once @arm64-macos
+debuggee-continue-process.md: a-continue-answers-true-for-a-live-process-and-false-for-a-reaped-one
+debuggee-continue-process.md: a-stop-answers-true-for-a-live-child-and-false-for-a-reaped-one
+debuggee-sampler.md: a-debug-port-dropped-without-close-leaks-nothing
+debuggee-sampler.md: a-debug-port-owns-a-region-until-it-is-closed
+debuggee-sampler.md: a-debug-port-with-no-debuggee-times-out
+debuggee-sampler.md: a-dropped-page-reservation-releases-its-pages
+debuggee-sampler.md: a-function-lending-a-page-reservations-address-accepts-a-let-holder
+debuggee-sampler.md: a-function-reading-a-page-reservations-base-accepts-a-let-holder
+debuggee-sampler.md: a-process-trace-dropped-without-close-leaks-nothing
+debuggee-sampler.md: a-process-trace-moves-at-most-the-transfer-window
+debuggee-sampler.md: a-register-block-offset-outside-the-block-throws-out-of-bounds
+debuggee-sampler.md: a-register-block-reads-the-registers-of-a-context
+debuggee-sampler.md: a-register-block-with-answers-a-new-block-and-keeps-the-receiver
+debuggee-sampler.md: a-released-page-reservation-reads-as-empty-and-releases-once
+debuggee-sampler.md: a-released-timer-reads-as-empty-and-releases-once
 debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee
 debugstream-name-id.md: debugstream-name-id.error.unknown-member
 declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-top-level-binding
@@ -2948,6 +2951,7 @@ file-io.md: file-exists
 file-io.md: read-binary-nonexistent
 file-io.md: read-nonexistent-file
 file-io.md: read-text-file
+file-io.md: read-text-of-a-file-that-reports-no-size
 file-io.md: read-text-of-a-missing-file-throws-not-found
 file-io.md: rename-new-moves-a-file-to-a-free-name
 file-io.md: rename-new-refuses-a-missing-source
@@ -4238,7 +4242,7 @@ green-thread-globals.md: a-handler-reads-a-static-let-during-the-exit-drain
 green-thread-globals.md: a-static-let-in-a-program-that-spawns-a-service
 green-thread-globals.md: every-handler-may-co-own-a-module-let
 green-thread-globals.md: lets-reaching-one-array-are-read-through-one-table
-handle-holder-arrays.md: an-array-of-process-handle-holders-is-dropped-on-every-lane @arm64-macos
+handle-holder-arrays.md: an-array-of-process-handle-holders-is-dropped-on-every-lane
 hasher.md: a-caller-added-length-tag-separates-them
 hasher.md: a-fold-with-no-steps-is-not-its-seed
 hasher.md: a-folded-word-never-forgets-the-state
@@ -4953,7 +4957,8 @@ library-tier-surface.md: a-builtins-call-compiles-in-the-library-tier
 library-tier-surface.md: a-cstr-call-compiles-in-the-library-tier
 library-tier-surface.md: a-cstring-type-compiles-in-the-library-tier
 library-tier-surface.md: a-cursor-member-compiles-in-the-library-tier
-library-tier-surface.md: a-managed-pages-static-compiles-in-the-library-tier @arm64-macos
+library-tier-surface.md: a-managed-handle-static-compiles-in-the-library-tier
+library-tier-surface.md: a-managed-pages-static-compiles-in-the-library-tier
 library-tier-surface.md: a-managed-socket-static-compiles-in-the-library-tier
 library-tier-surface.md: a-promise-inner-read-compiles-in-the-library-tier
 library-tier-surface.md: a-scalar-builtins-member-compiles-in-the-library-tier
@@ -4981,12 +4986,12 @@ library-tier-surface.md: error.the-cursor-type-is-refused-outside-the-library-ti
 library-tier-surface.md: error.the-first-raw-door-in-source-order-is-the-one-reported
 library-tier-surface.md: error.the-managed-directory-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-managed-file-type-is-refused-outside-the-library-tiers
-library-tier-surface.md: error.the-managed-handle-type-is-refused-outside-the-library-tiers @arm64-macos
-library-tier-surface.md: error.the-managed-pages-type-is-refused-outside-the-library-tiers @arm64-macos
+library-tier-surface.md: error.the-managed-handle-type-is-refused-outside-the-library-tiers
+library-tier-surface.md: error.the-managed-pages-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: error.the-managed-socket-type-is-refused-outside-the-library-tiers
 library-tier-surface.md: the-cursor-type-compiles-in-the-library-tier
-library-tier-surface.md: the-managed-handle-type-compiles-in-the-library-tier @arm64-macos
-library-tier-surface.md: the-managed-pages-type-compiles-in-the-library-tier @arm64-macos
+library-tier-surface.md: the-managed-handle-type-compiles-in-the-library-tier
+library-tier-surface.md: the-managed-pages-type-compiles-in-the-library-tier
 library-tier-surface.md: the-managed-socket-type-compiles-in-the-library-tier
 linear-types.md: a-behaviour-matches-its-own-linear-union-parameter-in-both-branches
 linear-types.md: a-closure-that-builds-a-linear-value-cannot-fill-a-mapped-array
@@ -7556,8 +7561,8 @@ raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-field
 raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-parameter
 raw-bit-patterns.md: unsigned-division-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
 raw-bit-patterns.md: xor-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
-raw-resource-release-is-a-write.md: a-var-debug-port-is-closed-by-its-owner @arm64-macos
-raw-resource-release-is-a-write.md: a-var-process-trace-is-closed-by-its-owner @arm64-macos
+raw-resource-release-is-a-write.md: a-var-debug-port-is-closed-by-its-owner
+raw-resource-release-is-a-write.md: a-var-process-trace-is-closed-by-its-owner
 readonly-element-returns.md: a-generic-method-returning-its-item-type-over-an-immutable-instance-runs
 readonly-element-returns.md: a-method-returning-an-immutable-element-is-read-through-a-let
 readonly-element-returns.md: error.a-method-returning-an-immutable-element-or-a-fresh-record-hands-back-a-read-only-value
