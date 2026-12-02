@@ -30,7 +30,7 @@ end 'regIndex'
 export function definedBy(f ir.IrFunction, defs ir.Defs, r ir.Reg, op ir.Opcode) returns bool
 	let i = regIndex(r)
 	if not defs.defined[i] or defs.instr[i] == ir.noDef then return false
-	return f.instrs[defOf(defs, r: r)].op == op
+	return f.instrAt(defOf(defs, r: r)).op == op
 end 'definedBy'
 
 // defOf is the index of the instruction that defines the register r, which one does.
@@ -46,5 +46,5 @@ export function sameValue(f ir.IrFunction, defs ir.Defs, a ir.Reg, b ir.Reg) ret
 	if not definedBy(f, defs: defs, r: a, op: ir.Opcode.opLoadParam) or not definedBy(f, defs: defs, r: b, op: ir.Opcode.opLoadParam) 'other'
 		return false
 	end 'other'
-	return ir.loadParamParam(f.instrs[defOf(defs, r: a)]) == ir.loadParamParam(f.instrs[defOf(defs, r: b)])
+	return ir.loadParamParam(f.instrAt(defOf(defs, r: a))) == ir.loadParamParam(f.instrAt(defOf(defs, r: b)))
 end 'sameValue'

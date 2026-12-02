@@ -236,7 +236,7 @@ end 'outsideElements'
 function definingOp(f ir.IrFunction, defs ir.Defs, r ir.Reg) returns ir.Opcode
 	let at = defs.instr[regIndex(r)]
 	if at == ir.noDef then return ir.Opcode.opNone
-	return f.instrs[at as Count].op
+	return f.instrAt(at as Count).op
 end 'definingOp'
 
 // keyed is whether an instruction of the motion m is merged with an earlier identical one: what it gives, or whether it
@@ -258,8 +258,8 @@ export function boxWritePlace(f ir.IrFunction, defs ir.Defs, x ir.Instr) returns
 	let at = defs.instr[regIndex(box)]
 	if at == ir.noDef then return ir.noReg
 	let read = at as Count
-	if f.instrs[read].op != ir.Opcode.opLoadAt then return ir.noReg
-	return ir.loadAtAddr(f.instrs[read])
+	if f.instrAt(read).op != ir.Opcode.opLoadAt then return ir.noReg
+	return ir.loadAtAddr(f.instrAt(read))
 end 'boxWritePlace'
 
 // readsLentPlace is whether x, a read of f, reads the place that a parameter lends, which is there for the whole call.

@@ -135,7 +135,7 @@ end 'cmpCondition'
 
 // condOf is the condition code that holds when the comparison that defines r does.
 function condOf(sel Selector, fn ir.IrFunction, r ir.Reg) returns MCond
-	return cmpCondition(fn.instrs[sel.defOf(r)])
+	return cmpCondition(fn.instrAt(sel.defOf(r)))
 end 'condOf'
 
 // negated is the condition code that holds where cond does not.

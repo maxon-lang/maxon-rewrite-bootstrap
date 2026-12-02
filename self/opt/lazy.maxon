@@ -199,11 +199,11 @@ type LazyExpander
 			writing = b
 			writingFirst = head.count()
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
-				let callee = lazyCallee(f, x: f.instrs[k], copies: copies)
+				let callee = lazyCallee(f, x: f.instrAt(k), copies: copies)
 				if callee != noPlace 'lazy'
-					self.splice(f, call: f.instrs[k].clone(), callee: copies[linkIndex(callee)], ownBlocks: ownBlocks, span: ir.spanAt(f, k: k))
-				end 'lazy' else if f.instrs[k].op != ir.Opcode.opLazyArg 'kept'
-					self.push(f.instrs[k].clone(), span: ir.spanAt(f, k: k))
+					self.splice(f, call: f.instrAt(k).clone(), callee: copies[linkIndex(callee)], ownBlocks: ownBlocks, span: ir.spanAt(f, k: k))
+				end 'lazy' else if f.instrAt(k).op != ir.Opcode.opLazyArg 'kept'
+					self.push(f.instrAt(k).clone(), span: ir.spanAt(f, k: k))
 				end 'kept'
 			end 'instrs'
 			if writingAdded then termHome[b] = plusOne(writing)
@@ -303,7 +303,7 @@ type LazyExpander
 			firstOf.push(pieces)
 			pieces = plusOne(pieces)
 			for k in callee.blocks.get(j).first upto callee.blocks.get(j).endAt 'splits'
-				if isLazyUse(callee.instrs[k].op) then pieces = plusOne(pieces)
+				if isLazyUse(callee.instrAt(k).op) then pieces = plusOne(pieces)
 			end 'splits'
 			anyRet = anyRet or callee.blocks.get(j).term.kind == ir.TermKind.termRet
 			anyThrow = anyThrow or callee.blocks.get(j).term.kind == ir.TermKind.termThrow
@@ -340,11 +340,11 @@ type LazyExpander
 			end 'blockParams'
 			self.startAdded(piece, params: params, count: callee.blocks.get(j).paramCount)
 			for k in callee.blocks.get(j).first upto callee.blocks.get(j).endAt 'instrs'
-				let op = callee.instrs[k].op
+				let op = callee.instrAt(k).op
 				if op == ir.Opcode.opLoadParam then continue 'instrs'
 				if isLazyUse(op) 'use'
 					let read = op == ir.Opcode.opLazyRead
-					let param = lazyUseParam(callee.instrs[k])
+					let param = lazyUseParam(callee.instrAt(k))
 					let r = self.regionOfParam(f, call: call, param: param)
 					let next = plusOne(piece)
 					let back = ir.blockOf(try ownBlocks + next otherwise panic("opt: a function with more blocks than memory"))
@@ -361,7 +361,7 @@ type LazyExpander
 					self.startAdded(piece, params: f.blockParams.count(), count: 0)
 					continue 'instrs'
 				end 'use'
-				var x = callee.instrs[k].clone()
+				var x = callee.instrAt(k).clone()
 				ir.relocateInstr(x, at: at)
 				self.push(x, span: ir.inlinedSpan(ir.spanAt(callee, k: k), base: site))
 			end 'instrs'

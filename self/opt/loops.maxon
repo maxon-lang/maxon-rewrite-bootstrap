@@ -65,8 +65,8 @@ export type LoopFacts
 			var state = noBoxWrites
 			var place = ir.noReg
 			for k in flow.segFirst[s] upto flow.segEnd[s] 'instrs'
-				if motionOf(f.instrs[k]) == Motion.clobber 'clobber'
-					let at = boxWritePlace(f, defs: flow.defs, x: f.instrs[k])
+				if motionOf(f.instrAt(k)) == Motion.clobber 'clobber'
+					let at = boxWritePlace(f, defs: flow.defs, x: f.instrAt(k))
 					if at == ir.noReg or (state == oneBoxPlace and not sameValue(f, defs: flow.defs, a: at, b: place)) 'other'
 						state = otherWrites
 					end 'other' else if state == noBoxWrites 'first'
@@ -74,7 +74,7 @@ export type LoopFacts
 						place = at
 					end 'first'
 					lastClobber[s] = plusOne(k)
-					if not storesElement(f, defs: flow.defs, x: f.instrs[k]) then lastOutside[s] = plusOne(k)
+					if not storesElement(f, defs: flow.defs, x: f.instrAt(k)) then lastOutside[s] = plusOne(k)
 				end 'clobber'
 			end 'instrs'
 			if flow.reached[s] 'marks'

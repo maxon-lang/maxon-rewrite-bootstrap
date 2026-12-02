@@ -33,11 +33,11 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 	end 'defs'
 	for bi in 0 upto f.blocks.count() 'blocks'
 		for k in f.blocks.get(bi).first upto f.blocks.get(bi).endAt 'instrs'
-			if f.instrs[k].op != ir.Opcode.opCall then continue 'instrs'
-			let argsStart = ir.callArgsStart(f.instrs[k])
-			let argsCount = ir.callArgsCount(f.instrs[k])
+			if f.instrAt(k).op != ir.Opcode.opCall then continue 'instrs'
+			let argsStart = ir.callArgsStart(f.instrAt(k))
+			let argsCount = ir.callArgsCount(f.instrAt(k))
 			if argsCount < 2 then continue 'instrs'
-			let callee = try vm.prog.fnByFunc.get(ir.callCallee(f, x: f.instrs[k]) as Count) otherwise panic("interp: a call of a function that has no IR")
+			let callee = try vm.prog.fnByFunc.get(ir.callCallee(f, x: f.instrAt(k)) as Count) otherwise panic("interp: a call of a function that has no IR")
 			let last = argsCount - 1
 			for i in 0 upto last 'args'
 				if ownsArgument(vm.prog.fnConvs[callee][i]) then continue 'args'
@@ -45,7 +45,7 @@ function buildInfo(mutates vm Vm, f ir.IrFunction, fi Count)
 				let def = defOf[try arg as Count otherwise panic("interp: a register that does not exist")]
 				if def != 0 'defined'
 					let at = def - 1
-					if borrowsStorage(f.instrs[at]) 'borrows'
+					if borrowsStorage(f.instrAt(at)) 'borrows'
 						let entry = info.calls.count()
 						info.calls.push(k)
 						info.blocks.push(bi)
@@ -69,7 +69,7 @@ end 'buildInfo'
 // openWindow holds the borrow that the instruction at index k, which has just run in block def, gave to a call that is waiting for
 // the arguments after it.
 function openWindow(mutates vm Vm, f ir.IrFunction, k Count, call Count, callBlock Count, def Count)
-	let dst = f.instrs[k].dst
+	let dst = f.instrAt(k).dst
 	let at = vm.regAt(dst)
 	let word = vm.regR[at]
 	// The receiver of the method that runs, whole, is no place a call can replace or move (the checker's keepsItsPlace): a call
@@ -130,7 +130,7 @@ function pathEnters(f ir.IrFunction, start Count, goal Count, avoid Count) retur
 		let b = work.pop()
 		var next = project.CountList.create(0)
 		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
-			match consumes ir.instrFail(f.instrs[k]) 'fail'
+			match consumes ir.instrFail(f.instrAt(k)) 'fail'
 				some(target) then next.push(try target as Count otherwise panic("interp: a failure block that does not exist"))
 				none then break
 			end 'fail'

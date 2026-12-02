@@ -324,7 +324,7 @@ export type Unroller
 		var shifts = false
 		for j in 0 upto loopBlocks.count() 'blocks'
 			for k in f.blocks[loopBlocks.get(j)].first upto f.blocks[loopBlocks.get(j)].endAt 'instrs'
-				shifts = shifts or shiftsRight(f.instrs[k])
+				shifts = shifts or shiftsRight(f.instrAt(k))
 			end 'instrs'
 		end 'blocks'
 		if not shifts then return false
@@ -358,7 +358,7 @@ export type Unroller
 		for j in 0 upto loopBlocks.count() 'blocks'
 			let b = loopBlocks.get(j)
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
-				let fail = ir.failTarget(f.instrs[k])
+				let fail = ir.failTarget(f.instrAt(k))
 				if fail != ir.noBlock and not inLoop[ir.blockIndex(fail)] then return true
 			end 'instrs'
 		end 'blocks'
@@ -438,35 +438,35 @@ export type Unroller
 		let at = defs.instr[regIndex(r)]
 		if at == ir.noDef then return false
 		let k = at as Count
-		let op = f.instrs[k].op
+		let op = f.instrAt(k).op
 		if op == ir.Opcode.opConst 'const'
-			value = ir.constValue(f.instrs[k])
+			value = ir.constValue(f.instrAt(k))
 			return true
 		end 'const'
 		if op == ir.Opcode.opBin 'bin'
 			var a as ir.Word
-			if not self.evaluate(f, defs: defs, r: ir.binLeft(f.instrs[k]), depth: plusOne(depth), value: a) 'unknownLeft'
+			if not self.evaluate(f, defs: defs, r: ir.binLeft(f.instrAt(k)), depth: plusOne(depth), value: a) 'unknownLeft'
 				return false
 			end 'unknownLeft'
 			var b as ir.Word
-			if not self.evaluate(f, defs: defs, r: ir.binRight(f.instrs[k]), depth: plusOne(depth), value: b) 'unknownRight'
+			if not self.evaluate(f, defs: defs, r: ir.binRight(f.instrAt(k)), depth: plusOne(depth), value: b) 'unknownRight'
 				return false
 			end 'unknownRight'
 			var result as ir.Word
-			let outcome = ir.evalBin(ir.binOp(f.instrs[k]), a: a, b: b, unsigned: ir.binUnsigned(f.instrs[k]), checked: ir.binHasFail(f.instrs[k]), value: result)
+			let outcome = ir.evalBin(ir.binOp(f.instrAt(k)), a: a, b: b, unsigned: ir.binUnsigned(f.instrAt(k)), checked: ir.binHasFail(f.instrAt(k)), value: result)
 			value = result
 			return outcome == ir.Outcome.outcomeValue
 		end 'bin'
 		if op == ir.Opcode.opCmp 'cmp'
 			var a as ir.Word
-			if not self.evaluate(f, defs: defs, r: ir.cmpLeft(f.instrs[k]), depth: plusOne(depth), value: a) 'unknownLeft'
+			if not self.evaluate(f, defs: defs, r: ir.cmpLeft(f.instrAt(k)), depth: plusOne(depth), value: a) 'unknownLeft'
 				return false
 			end 'unknownLeft'
 			var b as ir.Word
-			if not self.evaluate(f, defs: defs, r: ir.cmpRight(f.instrs[k]), depth: plusOne(depth), value: b) 'unknownRight'
+			if not self.evaluate(f, defs: defs, r: ir.cmpRight(f.instrAt(k)), depth: plusOne(depth), value: b) 'unknownRight'
 				return false
 			end 'unknownRight'
-			if ir.evalCmp(ir.cmpOp(f.instrs[k]), a: a, b: b, unsigned: ir.cmpUnsigned(f.instrs[k])) then value = 1
+			if ir.evalCmp(ir.cmpOp(f.instrAt(k)), a: a, b: b, unsigned: ir.cmpUnsigned(f.instrAt(k))) then value = 1
 			return true
 		end 'cmp'
 		return false
@@ -486,7 +486,7 @@ export type Unroller
 			if inLoop[b] then continue 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				reads.clear()
-				ir.instrReads(f, x: f.instrs[k], out: reads)
+				ir.instrReads(f, x: f.instrAt(k), out: reads)
 				if not self.noteOutside(f, defs: flow.defs) then return false
 			end 'instrs'
 			reads.clear()
@@ -607,7 +607,7 @@ export type Unroller
 			end 'carried'
 		end 'paramStores'
 		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
-			var x = f.instrs[k].clone()
+			var x = f.instrAt(k).clone()
 			ir.relocateInstr(x, at: at)
 			self.copyPool(f, x: x, at: at)
 			editor.append(nb, x: x, span: ir.spanAt(f, k: k))
@@ -693,7 +693,7 @@ export type Unroller
 		end 'blocks'
 		for i in 0 upto opened.count() 'reopened'
 			let k = opened.get(i)
-			editor.replace(k, x: f.instrs[k].clone())
+			editor.replace(k, x: f.instrAt(k).clone())
 		end 'reopened'
 		for i in 0 upto outside.count() 'defs'
 			let r = outside.get(i)
@@ -703,7 +703,7 @@ export type Unroller
 			for j in 0 upto i 'earlier'
 				if defs.instr[regIndex(outside.get(j))] == defs.instr[regIndex(r)] then first = false
 			end 'earlier'
-			if first then editor.replace(k, x: f.instrs[k].clone())
+			if first then editor.replace(k, x: f.instrAt(k).clone())
 			editor.replace(k, x: ir.newStoreSlot(slotIn(slotOf, r: r), src: r, borrow: false))
 		end 'defs'
 		names.clear()
@@ -715,9 +715,9 @@ export type Unroller
 			if b >= inLoop.count() then break 'blocks'
 			for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
 				reads.clear()
-				ir.instrReads(f, x: f.instrs[k], out: reads)
+				ir.instrReads(f, x: f.instrAt(k), out: reads)
 				if self.loadCarried(f, b: b, k: k) 'carried'
-					var x = f.instrs[k].clone()
+					var x = f.instrAt(k).clone()
 					ir.renameInstrReads(x, args: f.args, names: names)
 					editor.replace(k, x: x)
 					self.forget()

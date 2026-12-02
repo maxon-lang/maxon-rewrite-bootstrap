@@ -124,8 +124,8 @@ export type Ssa
 	// number) and each parameter placed for the slot, or the slot it stays in.
 	function nameValues(mutates self, mutates f ir.IrFunction)
 		for k in 0 upto f.instrs.count() 'stores'
-			if f.instrs[k].op == ir.Opcode.opStoreSlot and not keep[k] 'promoted'
-				ir.holdIn(f, binding: names[ir.storeSlotSlot(f.instrs[k])], r: ir.storeSlotSrc(f.instrs[k]))
+			if f.instrAt(k).op == ir.Opcode.opStoreSlot and not keep[k] 'promoted'
+				ir.holdIn(f, binding: names[ir.storeSlotSlot(f.instrAt(k))], r: ir.storeSlotSrc(f.instrAt(k)))
 			end 'promoted'
 		end 'stores'
 		for k in 0 upto paramReg.count() 'params'
@@ -207,17 +207,17 @@ export type Ssa
 		defTo.clear()
 		for s in 0 upto analysis.flow.segCount() 'segs'
 			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-				let op = f.instrs[k].op
+				let op = f.instrAt(k).op
 				if op == ir.Opcode.opLoadSlot 'load'
-					self.noteUse(ir.loadSlotSlot(f.instrs[k]), s: s)
+					self.noteUse(ir.loadSlotSlot(f.instrAt(k)), s: s)
 				end 'load' else if op == ir.Opcode.opStoreSlot 'store'
-					self.noteDef(ir.storeSlotSlot(f.instrs[k]), s: s)
+					self.noteDef(ir.storeSlotSlot(f.instrAt(k)), s: s)
 				end 'store' else if op == ir.Opcode.opMoveSlot 'move'
-					let v = ir.moveSlotSlot(f.instrs[k])
+					let v = ir.moveSlotSlot(f.instrAt(k))
 					self.noteUse(v, s: s)
 					self.noteDef(v, s: s)
 				end 'move' else if op == ir.Opcode.opDropSlot 'drop'
-					let v = ir.dropSlotSlot(f.instrs[k])
+					let v = ir.dropSlotSlot(f.instrAt(k))
 					self.noteUse(v, s: s)
 					self.noteDef(v, s: s)
 				end 'drop'
@@ -407,39 +407,39 @@ export type Ssa
 
 	// instr renames the instruction instrs[k]: what it reads, and, for a promoted slot, the slot.
 	function instr(mutates self, mutates f ir.IrFunction, k Count)
-		ir.renameInstrReads(f.instrs[k], args: f.args, names: repl)
-		let op = f.instrs[k].op
+		f.renameReadsAt(k, names: repl)
+		let op = f.instrAt(k).op
 		if op == ir.Opcode.opLoadSlot 'load'
-			let v = ir.loadSlotSlot(f.instrs[k])
+			let v = ir.loadSlotSlot(f.instrAt(k))
 			if not promotable[v] 'stays'
-				ir.setInstrSlot(f.instrs[k], slot: newSlot[v])
+				ir.setInstrSlot(f.instrAt(k), slot: newSlot[v])
 				return
 			end 'stays'
 			let value = self.valueOf(f, v: v)
-			repl[regIndex(f.instrs[k].dst)] = value
+			repl[regIndex(f.instrAt(k).dst)] = value
 			keep[k] = false
 		end 'load' else if op == ir.Opcode.opStoreSlot 'store'
-			let v = ir.storeSlotSlot(f.instrs[k])
+			let v = ir.storeSlotSlot(f.instrAt(k))
 			if not promotable[v] 'stays'
-				ir.setInstrSlot(f.instrs[k], slot: newSlot[v])
+				ir.setInstrSlot(f.instrAt(k), slot: newSlot[v])
 				return
 			end 'stays'
-			self.set(v, r: ir.storeSlotSrc(f.instrs[k]))
+			self.set(v, r: ir.storeSlotSrc(f.instrAt(k)))
 			keep[k] = false
 		end 'store' else if op == ir.Opcode.opMoveSlot 'move'
-			let v = ir.moveSlotSlot(f.instrs[k])
+			let v = ir.moveSlotSlot(f.instrAt(k))
 			if not promotable[v] 'stays'
-				ir.setInstrSlot(f.instrs[k], slot: newSlot[v])
+				ir.setInstrSlot(f.instrAt(k), slot: newSlot[v])
 				return
 			end 'stays'
 			let value = self.valueOf(f, v: v)
-			repl[regIndex(f.instrs[k].dst)] = value
+			repl[regIndex(f.instrAt(k).dst)] = value
 			self.set(v, r: knownEmpty)
 			keep[k] = false
 		end 'move' else if op == ir.Opcode.opDropSlot 'drop'
-			let v = ir.dropSlotSlot(f.instrs[k])
+			let v = ir.dropSlotSlot(f.instrAt(k))
 			if not promotable[v] 'stays'
-				ir.setInstrSlot(f.instrs[k], slot: newSlot[v])
+				ir.setInstrSlot(f.instrAt(k), slot: newSlot[v])
 				return
 			end 'stays'
 			let value = cur[v]
@@ -449,11 +449,11 @@ export type Ssa
 				return
 			end 'empty'
 			// A dropslot's type is the index that a drop takes, in the same field.
-			let ty = f.instrs[k].c
-			f.instrs[k] = ir.newDrop(value, ty: ty)
+			let ty = f.instrAt(k).c
+			_ = exchange(f.instrAt(k), value: ir.newDrop(value, ty: ty))
 			self.set(v, r: knownEmpty)
 		end 'drop' else if op == ir.Opcode.opSlotAddr 'addr'
-			ir.setInstrSlot(f.instrs[k], slot: newSlot[ir.slotAddrSlot(f.instrs[k])])
+			ir.setInstrSlot(f.instrAt(k), slot: newSlot[ir.slotAddrSlot(f.instrAt(k))])
 		end 'addr'
 	end 'instr'
 

@@ -159,7 +159,7 @@ export type Analysis
 		for b in 0 upto f.blocks.count() 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				regs.clear()
-				ir.instrReads(f, x: f.instrs[k], out: regs)
+				ir.instrReads(f, x: f.instrAt(k), out: regs)
 				self.countReads()
 			end 'instrs'
 			regs.clear()

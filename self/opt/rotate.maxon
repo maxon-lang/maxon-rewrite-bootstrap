@@ -93,7 +93,7 @@ export type Rotator
 			let b = analysis.flow.segBlock[s]
 			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				regs.clear()
-				ir.instrReads(f, x: f.instrs[k], out: regs)
+				ir.instrReads(f, x: f.instrAt(k), out: regs)
 				self.countIn(b, analysis: analysis, facts: facts)
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
@@ -141,9 +141,9 @@ export type Rotator
 	// copyable is whether instruction k of a header may be copied: computed again, it gives the same, and it defines its
 	// value in the block alone.
 	function copyable(f ir.IrFunction, k Count) returns bool
-		let m = motionOf(f.instrs[k])
+		let m = motionOf(f.instrAt(k))
 		if not (m == Motion.constant or m == Motion.pure or m == Motion.divides or m == Motion.read) then return false
-		let dst = f.instrs[k].dst
+		let dst = f.instrAt(k).dst
 		return dst == ir.noReg or not readElsewhere[regIndex(dst)]
 	end 'copyable'
 
@@ -193,7 +193,7 @@ export type Rotator
 		self.markParams(f, hb: hb, mark: true)
 		regs.clear()
 		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'instrs'
-			ir.instrReads(f, x: f.instrs[k], out: regs)
+			ir.instrReads(f, x: f.instrAt(k), out: regs)
 		end 'instrs'
 		ir.termReads(f, t: f.blocks[hb].term, out: regs)
 		self.tally(regionHeader)
@@ -245,7 +245,7 @@ export type Rotator
 			let s = stack.pop()
 			regs.clear()
 			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-				ir.instrReads(f, x: f.instrs[k], out: regs)
+				ir.instrReads(f, x: f.instrAt(k), out: regs)
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
 				let b = analysis.flow.segBlock[s]
@@ -266,7 +266,7 @@ export type Rotator
 		while stack.count() > 0 'walk'
 			let s = stack.pop()
 			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-				ir.renameInstrReads(f.instrs[k], args: f.args, names: names)
+				f.renameReadsAt(k, names: names)
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
 				let b = analysis.flow.segBlock[s]
@@ -406,7 +406,7 @@ export type Rotator
 		end 'params'
 		copied.clear()
 		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'defs'
-			let dst = f.instrs[k].dst
+			let dst = f.instrAt(k).dst
 			if dst != ir.noReg 'value'
 				let kind = f.regs[regIndex(dst)]
 				let fresh = self.newReg(f, kind: kind)
@@ -416,7 +416,7 @@ export type Rotator
 		end 'defs'
 		regs.clear()
 		for k in f.blocks[hb].first upto f.blocks[hb].endAt 'copy'
-			var x = ir.renamedCopy(f, x: f.instrs[k].clone(), names: names)
+			var x = ir.renamedCopy(f, x: f.instrAt(k).clone(), names: names)
 			if x.dst != ir.noReg then x.dst = names[regIndex(x.dst)]
 			ir.instrReads(f, x: x, out: regs)
 			editor.append(latch, x: x, span: ir.spanAt(f, k: k))

@@ -351,43 +351,43 @@ export type Cse
 		if s != analysis.flow.segBase[analysis.flow.segBlock[s]] 'afterCheck'
 			// The check that ended the segment before this one passed here.
 			let k = try analysis.flow.segEnd[try s - 1 otherwise panic("opt: a segment before the first")] - 1 otherwise panic("opt: an empty segment ends in a check")
-			if not editor.isRemoved(k) and keyed(motionOf(f.instrs[k])) then self.record(f, k: k, v: noVersion)
+			if not editor.isRemoved(k) and keyed(motionOf(f.instrAt(k))) then self.record(f, k: k, v: noVersion)
 		end 'afterCheck'
 		var v = entry[s]
 		var w = outsideEntry[s]
 		let last = facts.clobberAt(s)
 		let lastOutside = facts.lastOutside[s]
 		for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-			if replaced then ir.renameInstrReads(f.instrs[k], args: f.args, names: repl)
+			if replaced then f.renameReadsAt(k, names: repl)
 			if opAt(f, k: k) == ir.Opcode.opBounds and self.provenBelow(f, index: ir.boundsIndex(f.instrAt(k)), length: ir.boundsLength(f.instrAt(k)), analysis: analysis) 'proven'
 				editor.remove(k)
 				merged = plusOne(merged)
 				continue 'instrs'
 			end 'proven'
 			if opAt(f, k: k) == ir.Opcode.opCmp then self.decideCompare(f, x: f.instrAt(k), analysis: analysis)
-			let m = motionOf(f.instrs[k])
+			let m = motionOf(f.instrAt(k))
 			if m == Motion.clobber 'clobber'
 				v = exit[s] if plusOne(k) == last else self.newVersion()
-				if not storesElement(f, defs: analysis.flow.defs, x: f.instrs[k]) 'outside'
+				if not storesElement(f, defs: analysis.flow.defs, x: f.instrAt(k)) 'outside'
 					w = outsideExit[s] if plusOne(k) == lastOutside else self.newVersion()
 				end 'outside'
 				continue 'instrs'
 			end 'clobber'
 			if not keyed(m) then continue 'instrs'
 			var seen = noVersion
-			if m == Motion.read then seen = w if readsBeyondElements(f, defs: analysis.flow.defs, x: f.instrs[k]) else v
+			if m == Motion.read then seen = w if readsBeyondElements(f, defs: analysis.flow.defs, x: f.instrAt(k)) else v
 			let earlier = self.lookup(f, k: k, v: seen)
 			if earlier != noEntry 'redundant'
 				editor.remove(k)
 				merged = plusOne(merged)
-				let dst = f.instrs[k].dst
+				let dst = f.instrAt(k).dst
 				if dst != ir.noReg 'value'
-					let kept = f.instrs[linkIndex(earlier)].dst
+					let kept = f.instrAt(linkIndex(earlier)).dst
 					repl[regIndex(dst)] = kept
 					f.lengthen(kept)
 					replaced = true
 				end 'value'
-			end 'redundant' else if not ir.instrCanFail(f.instrs[k]) 'record'
+			end 'redundant' else if not ir.instrCanFail(f.instrAt(k)) 'record'
 				self.record(f, k: k, v: seen)
 			end 'record'
 		end 'instrs'
@@ -707,10 +707,10 @@ export type Cse
 	// lookup is the instruction plus 1 in the table that computes what instruction k does with memory at version v, or
 	// noEntry.
 	function lookup(f ir.IrFunction, k Count, v Count) returns Count
-		var slot = self.hashOf(f, x: f.instrs[k], v: v) and mask
+		var slot = self.hashOf(f, x: f.instrAt(k), v: v) and mask
 		while slotStamp[slot] == stamp 'probe'
 			let other = slotInstr[slot]
-			if slotVersion[slot] == v and self.sameComputation(f, a: f.instrs[linkIndex(other)], b: f.instrs[k]) 'hit'
+			if slotVersion[slot] == v and self.sameComputation(f, a: f.instrAt(linkIndex(other)), b: f.instrAt(k)) 'hit'
 				return other
 			end 'hit'
 			slot = (try slot + 1 otherwise panic("opt: a slot past memory")) and mask
@@ -719,7 +719,7 @@ export type Cse
 	end 'lookup'
 
 	function record(mutates self, f ir.IrFunction, k Count, v Count)
-		var slot = self.hashOf(f, x: f.instrs[k], v: v) and mask
+		var slot = self.hashOf(f, x: f.instrAt(k), v: v) and mask
 		while slotStamp[slot] == stamp 'probe'
 			slot = (try slot + 1 otherwise panic("opt: a slot past memory")) and mask
 		end 'probe'

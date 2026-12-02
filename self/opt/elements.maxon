@@ -74,25 +74,25 @@ export type ElementSlots
 			if inner != ir.noLoop and loopIndex(inner) != l then return false
 			let runs = analysis.flow.dominates(s, b: must)
 			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-				if ir.failTarget(f.instrs[k]) != ir.noBlock then return false
-				let op = f.instrs[k].op
+				if ir.failTarget(f.instrAt(k)) != ir.noBlock then return false
+				let op = f.instrAt(k).op
 				if op == ir.Opcode.opElemAt 'read'
 					if not self.access(f, k: k, at: ir.elemAtData(f.instrAt(k)), i: ir.elemAtIndex(f.instrAt(k)), sh: ir.elemAtShift(f.instrAt(k)), disp: ir.elemAtDisp(f.instrAt(k)), value: f.instrAt(k).dst, store: false, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
 						return false
 					end 'other'
 					continue 'instrs'
 				end 'read'
-				if op == ir.Opcode.opStoreAt and definingOp(f, defs: analysis.flow.defs, r: ir.storeAtAddr(f.instrs[k])) == ir.Opcode.opElemAddrAt 'write'
-					let a = try analysis.flow.defs.instr[regIndex(ir.storeAtAddr(f.instrs[k]))] as Count otherwise panic("opt: an address with no definition")
+				if op == ir.Opcode.opStoreAt and definingOp(f, defs: analysis.flow.defs, r: ir.storeAtAddr(f.instrAt(k))) == ir.Opcode.opElemAddrAt 'write'
+					let a = try analysis.flow.defs.instr[regIndex(ir.storeAtAddr(f.instrAt(k)))] as Count otherwise panic("opt: an address with no definition")
 					if not self.access(f, k: k, at: ir.elemAddrAtData(f.instrAt(a)), i: ir.elemAddrAtIndex(f.instrAt(a)), sh: ir.elemAddrAtShift(f.instrAt(a)), disp: ir.elemAddrAtDisp(f.instrAt(a)), value: ir.storeAtSrc(f.instrAt(k)), store: true, runs: runs, l: l, analysis: analysis, facts: facts) 'other'
 						return false
 					end 'other'
 					continue 'instrs'
 				end 'write'
-				let fits = match motionOf(f.instrs[k]) 'motion'
+				let fits = match motionOf(f.instrAt(k)) 'motion'
 					constant or
 					pure gives true
-					read gives readsBeyondElements(f, defs: analysis.flow.defs, x: f.instrs[k])
+					read gives readsBeyondElements(f, defs: analysis.flow.defs, x: f.instrAt(k))
 					divides or
 					check or
 					sharedRead or
@@ -125,7 +125,7 @@ export type ElementSlots
 			return false
 		end 'another'
 		let def = try analysis.flow.defs.instr[regIndex(i)] as Count otherwise panic("opt: a constant with no definition")
-		let n = ir.constValue(f.instrs[def])
+		let n = ir.constValue(f.instrAt(def))
 		var e = index.count()
 		for j in 0 upto index.count() 'known'
 			if index.get(j) == n 'same'
@@ -179,7 +179,7 @@ export type ElementSlots
 		for a in 0 upto accesses.count() 'accesses'
 			let k = accesses.get(a)
 			let e = try accessOf[k] - 1 otherwise panic("opt: an access of no element")
-			let x = f.instrs[k].clone()
+			let x = f.instrAt(k).clone()
 			if x.op == ir.Opcode.opElemAt 'read'
 				editor.replace(k, x: ir.newLoadSlot(x.dst, slot: slot[e]))
 			end 'read' else 'write'

@@ -200,7 +200,7 @@ export type Expander
 		for b in 0 upto f.blocks.count() 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				operands.clear()
-				ir.instrReads(f, x: f.instrs[k], out: operands)
+				ir.instrReads(f, x: f.instrAt(k), out: operands)
 				self.countOperands()
 			end 'instrs'
 			operands.clear()

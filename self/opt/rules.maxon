@@ -165,23 +165,23 @@ function fitsWithin(f ir.IrFunction, defs ir.Defs, params Array with bool, r ir.
 	if depth == 0 or not defs.defined[i] then return false
 	if defs.instr[i] == ir.noDef then return i < params.count() and params.get(i)
 	let at = defOf(defs, r: r)
-	let op = f.instrs[at].op
+	let op = f.instrAt(at).op
 	if op == ir.Opcode.opConst 'const'
-		let c = ir.constValue(f.instrs[at])
+		let c = ir.constValue(f.instrAt(at))
 		return c >= 0 and c <= lowWordBits
 	end 'const'
 	if op == ir.Opcode.opRotateLeft32 or op == ir.Opcode.opByteAt or op == ir.Opcode.opLoadByte or op == ir.Opcode.opLoadByteAt 'byte'
 		return true
 	end 'byte'
-	if op != ir.Opcode.opBin or ir.instrCanFail(f.instrs[at]) then return false
-	let left = ir.binLeft(f.instrs[at])
-	let right = ir.binRight(f.instrs[at])
+	if op != ir.Opcode.opBin or ir.instrCanFail(f.instrAt(at)) then return false
+	let left = ir.binLeft(f.instrAt(at))
+	let right = ir.binRight(f.instrAt(at))
 	let below = depth - 1
-	return match ir.binOp(f.instrs[at]) 'op'
+	return match ir.binOp(f.instrAt(at)) 'op'
 		binAnd gives fitsWithin(f, defs: defs, params: params, r: left, depth: below) or fitsWithin(f, defs: defs, params: params, r: right, depth: below)
 		binOr or
 		binXor gives fitsWithin(f, defs: defs, params: params, r: left, depth: below) and fitsWithin(f, defs: defs, params: params, r: right, depth: below)
-		binShr gives ir.binUnsigned(f.instrs[at]) and (shiftsOutHigh(f, defs: defs, r: right) or fitsWithin(f, defs: defs, params: params, r: left, depth: below))
+		binShr gives ir.binUnsigned(f.instrAt(at)) and (shiftsOutHigh(f, defs: defs, r: right) or fitsWithin(f, defs: defs, params: params, r: left, depth: below))
 		binAdd or
 		binSub or
 		binMul or
@@ -195,7 +195,7 @@ end 'fitsWithin'
 // shiftsOutHigh is whether r of f is a constant count of a shift right of at least 32.
 function shiftsOutHigh(f ir.IrFunction, defs ir.Defs, r ir.Reg) returns bool
 	if not definedBy(f, defs: defs, r: r, op: ir.Opcode.opConst) then return false
-	let c = ir.constValue(f.instrs[defOf(defs, r: r)])
+	let c = ir.constValue(f.instrAt(defOf(defs, r: r)))
 	return c >= lowWordWidth and c < wordWidth
 end 'shiftsOutHigh'
 

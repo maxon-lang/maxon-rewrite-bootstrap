@@ -548,9 +548,9 @@ end 'emitSyscall'
 function emitBounds(mutates sel Selector, fn ir.IrFunction, ins ir.Instr)
 	let index = vregOf(ir.boundsIndex(ins))
 	let length = ir.boundsLength(ins)
-	if sel.definedBy(fn, r: length, op: ir.Opcode.opLength) and sel.fuses(fn, r: length) and ir.lengthOf(fn.instrs[sel.defOf(length)]) == ir.Collection.collectionArray 'inBox'
+	if sel.definedBy(fn, r: length, op: ir.Opcode.opLength) and sel.fuses(fn, r: length) and ir.lengthOf(fn.instrAt(sel.defOf(length))) == ir.Collection.collectionArray 'inBox'
 		let read = sel.defOf(length)
-		sel.target(X64Form.cmpRegBaseDisp, a: index, b: vregOf(ir.lengthSrc(fn.instrs[read])), c: noMReg, aux: imm32Of(arrayLengthOffset), imm: 0)
+		sel.target(X64Form.cmpRegBaseDisp, a: index, b: vregOf(ir.lengthSrc(fn.instrAt(read))), c: noMReg, aux: imm32Of(arrayLengthOffset), imm: 0)
 	end 'inBox' else 'register'
 		sel.target(X64Form.cmpRegReg, a: index, b: vregOf(length), c: noMReg, aux: 0, imm: 0)
 	end 'register'

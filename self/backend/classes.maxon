@@ -31,7 +31,7 @@ export type ClassChoice
 		end 'regs'
 		for b in 0 upto f.blocks.count() 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-				self.weigh(f, x: f.instrs[k])
+				self.weigh(f, x: f.instrAt(k))
 			end 'instrs'
 			self.weighTerm(f, b: b)
 		end 'blocks'

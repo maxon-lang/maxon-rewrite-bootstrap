@@ -108,13 +108,13 @@ export type Threader
 				paramAt[r] = i
 			end 'params'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-				if f.instrs[k].op == ir.Opcode.opConst 'const'
-					let r = regIndex(f.instrs[k].dst)
+				if f.instrAt(k).op == ir.Opcode.opConst 'const'
+					let r = regIndex(f.instrAt(k).dst)
 					isConst[r] = true
-					value[r] = ir.constValue(f.instrs[k])
+					value[r] = ir.constValue(f.instrAt(k))
 				end 'const'
 				regs.clear()
-				ir.instrReads(f, x: f.instrs[k], out: regs)
+				ir.instrReads(f, x: f.instrAt(k), out: regs)
 				self.countAll()
 			end 'instrs'
 			regs.clear()
@@ -136,7 +136,7 @@ export type Threader
 	// leaves for the fold to remove: an edge that a threading moved off them left them unread.
 	function holdsNothingRead(f ir.IrFunction, b Count) returns bool
 		for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
-			if f.instrs[k].op != ir.Opcode.opConst or reads[regIndex(f.instrs[k].dst)] != 0 then return false
+			if f.instrAt(k).op != ir.Opcode.opConst or reads[regIndex(f.instrAt(k).dst)] != 0 then return false
 		end 'instrs'
 		return true
 	end 'holdsNothingRead'

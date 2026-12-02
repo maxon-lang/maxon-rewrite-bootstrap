@@ -73,23 +73,23 @@ type VectorCalls
 		var k = f.blocks[b].endAt
 		while k > f.blocks[b].first 'instrs'
 			k = k - 1
-			match ir.instrFail(f.instrs[k]) 'fail'
+			match ir.instrFail(f.instrAt(k)) 'fail'
 				some(target) then self.joinBlock(ir.blockIndex(target))
 				none then break
 			end 'fail'
 			writes.clear()
-			ir.instrWrites(f.instrs[k], out: writes)
+			ir.instrWrites(f.instrAt(k), out: writes)
 			for i in 0 upto writes.count() 'writes'
 				let at = index[regIndex(writes.get(i))]
 				if at < vectors then live[at] = false
 			end 'writes'
-			if (ir.opEffects(f.instrs[k].op) and ir.effectCalls) != 0 'call'
+			if (ir.opEffects(f.instrAt(k).op) and ir.effectCalls) != 0 'call'
 				for v in 0 upto vectors 'held'
 					if live[v] then return true
 				end 'held'
 			end 'call'
 			reads.clear()
-			ir.instrReads(f, x: f.instrs[k], out: reads)
+			ir.instrReads(f, x: f.instrAt(k), out: reads)
 			self.markReads()
 		end 'instrs'
 		for i in 0 upto f.blocks[b].paramCount 'params'

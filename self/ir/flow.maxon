@@ -128,7 +128,7 @@ export type Flow
 			segBase.push(segBlock.count())
 			var start = f.blocks.get(b).first
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-				if failTarget(f.instrs[k]) != noBlock 'fails'
+				if failTarget(f.instrAt(k)) != noBlock 'fails'
 					self.segment(b, first: start, stop: plusOne(k))
 					start = plusOne(k)
 				end 'fails'
@@ -149,9 +149,9 @@ export type Flow
 		for s in 0 upto self.segCount() 'segs'
 			for k in segFirst[s] upto segEnd[s] 'instrs'
 				var home = s
-				if failTarget(f.instrs[k]) != noBlock then home = plusOne(s)
+				if failTarget(f.instrAt(k)) != noBlock then home = plusOne(s)
 				regs.clear()
-				instrWrites(f.instrs[k], out: regs)
+				instrWrites(f.instrAt(k), out: regs)
 				for w in 0 upto regs.count() 'writes'
 					let r = regs.get(w)
 					defs.define(r, home: home, at: indexOf(k))
@@ -172,7 +172,7 @@ export type Flow
 			let b = segBlock[s]
 			if self.endsInFailure(s) 'fails'
 				let last = try segEnd[s] - 1 otherwise panic("ir: a segment that fails holds no instruction")
-				let target = segBase[blockIndex(failTarget(f.instrs[last]))]
+				let target = segBase[blockIndex(failTarget(f.instrAt(last)))]
 				self.edge(s, dest: target)
 				self.edge(s, dest: plusOne(s))
 				continue 'segs'

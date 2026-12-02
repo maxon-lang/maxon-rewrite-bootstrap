@@ -66,30 +66,30 @@ export type BoxSlots
 		end 'slots'
 		editor.begin(f)
 		for k in 0 upto f.instrs.count() 'rewrite'
-			let x = f.instrs[k].clone()
+			let x = f.instrAt(k).clone()
 			if x.op == ir.Opcode.opAlloc 'alloc'
 				if self.promoted(x.dst) 'promoted'
 					// What the box was passed to, a block's parameter that is the box or 0, now passes 0 and is read by nothing.
-					f.instrs[k] = ir.newConst(x.dst, value: 0)
+					_ = exchange(f.instrAt(k), value: ir.newConst(x.dst, value: 0))
 				end 'promoted'
 			end 'alloc' else if x.op == ir.Opcode.opLoadField 'load'
 				if self.promoted(ir.loadFieldObj(x)) 'promoted'
-					f.instrs[k] = ir.newLoadSlot(x.dst, slot: partSlot[self.partAt(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x))])
+					_ = exchange(f.instrAt(k), value: ir.newLoadSlot(x.dst, slot: partSlot[self.partAt(ir.loadFieldObj(x), offset: ir.loadFieldOffset(x))]))
 				end 'promoted'
 			end 'load' else if x.op == ir.Opcode.opStoreField 'store'
 				if self.promoted(ir.storeFieldObj(x)) 'promoted'
-					f.instrs[k] = ir.newStoreSlot(partSlot[self.partAt(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x))], src: ir.storeFieldSrc(x), borrow: false)
+					_ = exchange(f.instrAt(k), value: ir.newStoreSlot(partSlot[self.partAt(ir.storeFieldObj(x), offset: ir.storeFieldOffset(x))], src: ir.storeFieldSrc(x), borrow: false))
 				end 'promoted'
 			end 'store' else if x.op == ir.Opcode.opDrop 'drop'
 				if self.promoted(ir.dropSrc(x)) 'promoted'
 					self.dropFields(f, k: k, box: ir.dropSrc(x), ty: ir.dropTy(f, x: x), tt: tt, reads: reads, b: b)
 				end 'promoted'
 			end 'drop' else if x.op == ir.Opcode.opFieldAddr 'address'
-				if self.addressPromoted(x.dst) then f.instrs[k] = ir.newConst(x.dst, value: 0)
+				if self.addressPromoted(x.dst) then _ = exchange(f.instrAt(k), value: ir.newConst(x.dst, value: 0))
 			end 'address' else if x.op == ir.Opcode.opMoveAt 'moved'
 				let addr = regIndex(ir.moveAtAddr(x))
 				if self.addressPromoted(ir.moveAtAddr(x)) 'promoted'
-					f.instrs[k] = ir.newMoveSlot(x.dst, slot: partSlot[self.partOf(try addrBox[addr] - 1 otherwise panic("opt: a move out of what is no box"), offset: addrOffset[addr])])
+					_ = exchange(f.instrAt(k), value: ir.newMoveSlot(x.dst, slot: partSlot[self.partOf(try addrBox[addr] - 1 otherwise panic("opt: a move out of what is no box"), offset: addrOffset[addr])]))
 				end 'promoted'
 			end 'moved'
 		end 'rewrite'
@@ -121,7 +121,7 @@ export type BoxSlots
 			addrOffset.push(0)
 		end 'regs'
 		for x in 0 upto boxAlloc.count() 'boxes'
-			boxOfReg[regIndex(f.instrs[boxAlloc.get(x)].dst)] = plusOne(x)
+			boxOfReg[regIndex(f.instrAt(boxAlloc.get(x)).dst)] = plusOne(x)
 		end 'boxes'
 		return true
 	end 'findBoxes'

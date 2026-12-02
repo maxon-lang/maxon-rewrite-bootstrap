@@ -701,7 +701,7 @@ export function dropUnreached(mutates f IrFunction)
 		next.clear()
 		visitTerm(next, f: f, t: f.blocks[b].term)
 		for k in f.blocks[b].first upto f.blocks[b].endAt 'fails'
-			let target = failTarget(f.instrs[k])
+			let target = failTarget(f.instrAt(k))
 			if target != noBlock then next.out.push(target)
 		end 'fails'
 		for i in 0 upto next.out.count() 'visit'
@@ -725,7 +725,7 @@ export function dropUnreached(mutates f IrFunction)
 		if not reached[b] then continue 'blocks'
 		let first = instrs.count()
 		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-			var x = f.instrs[k].clone()
+			var x = f.instrAt(k).clone()
 			let target = failTarget(x)
 			if target != noBlock then setFail(x, fail: newID[blockIndex(target)])
 			instrs.push(x)

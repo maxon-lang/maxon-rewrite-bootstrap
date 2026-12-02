@@ -154,11 +154,11 @@ type Verifier
 				let made = flow.defs.instr[regIndex(f.args[callValueArgsStart(f.instrs.get(k)) as Count])]
 				if made != noDef 'shown'
 					let at = made as Count
-					if f.instrs[at].op == Opcode.opClosure 'closure'
-						let body = closureBody(f, x: f.instrs[at])
+					if f.instrAt(at).op == Opcode.opClosure 'closure'
+						let body = closureBody(f, x: f.instrAt(at))
 						self.expectFloats(f, k: k, args: f.bodies[body].floatParams, result: f.bodies[body].floatResult, shift: 0, of: "its closure's body")
-					end 'closure' else if f.instrs[at].op == Opcode.opFuncValue 'named'
-						let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: funcValueCallee(f, x: f.instrs[at]))
+					end 'closure' else if f.instrAt(at).op == Opcode.opFuncValue 'named'
+						let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: funcValueCallee(f, x: f.instrAt(at)))
 						self.expectFloats(f, k: k, args: sig.args, result: sig.result, shift: 1, of: "the declaration of the function it holds")
 					end 'named'
 				end 'shown'
@@ -166,34 +166,34 @@ type Verifier
 				let made = flow.defs.instr[regIndex(f.args[callWitnessArgsStart(f.instrs.get(k)) as Count])]
 				if made != noDef 'shown'
 					let at = made as Count
-					if f.instrs[at].op == Opcode.opBox 'box'
-						self.expectMethodFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f, k: k, t: boxTable(f, x: f.instrs[at]))
-					end 'box' else if f.instrs[at].op == Opcode.opFrameBox 'frameBox'
-						self.expectMethodFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f, k: k, t: frameBoxTable(f, x: f.instrs[at]))
+					if f.instrAt(at).op == Opcode.opBox 'box'
+						self.expectMethodFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f, k: k, t: boxTable(f, x: f.instrAt(at)))
+					end 'box' else if f.instrAt(at).op == Opcode.opFrameBox 'frameBox'
+						self.expectMethodFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f, k: k, t: frameBoxTable(f, x: f.instrAt(at)))
 					end 'frameBox'
 				end 'shown'
 			end 'witness'
 		end 'instrs'
 	end 'checkFloats'
 
-	// expectMethodFloats holds the callwitness f.instrs[k] to the method that its slot names in the table t.
+	// expectMethodFloats holds the callwitness f.instrAt(k) to the method that its slot names in the table t.
 	function expectMethodFloats(mutates self, p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.FuncSlot, funcReads ast.FuncTable, f IrFunction, k Count, t WitnessTable)
-		let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: t.methods[callWitnessSlot(f.instrs[k])])
+		let sig = funcSignatureIn(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, fid: t.methods[callWitnessSlot(f.instrAt(k))])
 		self.expectFloats(f, k: k, args: sig.args, result: sig.result, shift: 0, of: "the method of its interface value's table")
 	end 'expectMethodFloats'
 
-	// expectFloats holds the call f.instrs[k] to the signature args and result of the code it reaches, whose parameter
+	// expectFloats holds the call f.instrAt(k) to the signature args and result of the code it reaches, whose parameter
 	// i is the call's argument i + shift (the closure a named function's code does not take).
 	function expectFloats(mutates self, f IrFunction, k Count, args FloatMask, result bool, shift Count, of String)
-		let mask = callFloats(f, x: f.instrs[k])
-		for i in shift upto callArgCount(f.instrs[k]) 'args'
+		let mask = callFloats(f, x: f.instrAt(k))
+		for i in shift upto callArgCount(f.instrAt(k)) 'args'
 			if isFloatAt(mask, place: i) != isFloatAt(args, place: i - shift) 'differs'
 				self.problem("instruction {k} passes the floats {floatsText(mask)}, which {of} does not take")
 				return
 			end 'differs'
 		end 'args'
-		if callReturnsFloat(f.instrs[k]) != result 'result'
-			self.problem("instruction {k} takes its result as a {floatOrWord(callReturnsFloat(f.instrs[k]))}, which {of} gives as a {floatOrWord(result)}")
+		if callReturnsFloat(f.instrAt(k)) != result 'result'
+			self.problem("instruction {k} takes its result as a {floatOrWord(callReturnsFloat(f.instrAt(k)))}, which {of} gives as a {floatOrWord(result)}")
 		end 'result'
 	end 'expectFloats'
 
@@ -214,10 +214,10 @@ type Verifier
 			if not self.regsOk(f, regs: params, block: b) then ok = false
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				var regs = RegList.create(0)
-				instrReads(f, x: f.instrs[k], out: regs)
-				instrWrites(f.instrs[k], out: regs)
+				instrReads(f, x: f.instrAt(k), out: regs)
+				instrWrites(f.instrAt(k), out: regs)
 				if not self.regsOk(f, regs: regs, block: b) then ok = false
-				let fail = failTarget(f.instrs[k])
+				let fail = failTarget(f.instrAt(k))
 				if fail != noBlock and (fail < 0 or blockIndex(fail) >= n) 'badFail'
 					self.problem("an instruction of b{b} fails to b{fail}, which the function does not have")
 					ok = false
@@ -330,7 +330,7 @@ type Verifier
 			let b = flow.segBlock[s]
 			for k in flow.segFirst[s] upto flow.segEnd[s] 'instrs'
 				scratch.clear()
-				instrReads(f, x: f.instrs[k], out: scratch)
+				instrReads(f, x: f.instrAt(k), out: scratch)
 				for r in 0 upto scratch.count() 'reads'
 					let read = scratch[r]
 					self.checkRead(read, seg: s, key: plusOne(k), block: b)

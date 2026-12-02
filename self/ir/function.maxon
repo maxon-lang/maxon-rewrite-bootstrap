@@ -301,6 +301,13 @@ export type IrFunction
 		return try instrs.get(k) otherwise panic("ir: an instruction past the function's")
 	end 'instrAt'
 
+	// renameReadsAt replaces each register r that instruction k reads, in its fields and in the pool of arguments, with
+	// names[r]. It reaches the instruction through its list, not instrAt, whose lend holds the whole function, the pool among
+	// it.
+	export function renameReadsAt(mutates self, k Count, names RegList)
+		renameInstrReads(try instrs.get(k) otherwise panic("ir: an instruction past the function's"), args: args, names: names)
+	end 'renameReadsAt'
+
 	export function blockAt(b Count) returns borrowed Block
 		return try blocks.get(b) otherwise panic("ir: a block past the function's")
 	end 'blockAt'
@@ -580,7 +587,7 @@ export function printIr(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft 
 	for b in 0 upto f.blocks.count() 'blocks'
 		putText(out, s: "{f.blockHeader(b)}:\n")
 		for at in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-			putText(out, s: "  {instrText(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f, x: f.instrs[at])}\n")
+			putText(out, s: "  {instrText(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f, x: f.instrAt(at))}\n")
 		end 'instrs'
 		putText(out, s: "  {termText(f, t: f.blocks.get(b).term)}\n")
 	end 'blocks'

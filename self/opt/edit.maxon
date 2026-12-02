@@ -266,8 +266,8 @@ export type Editor
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				if not removed[k] 'kept'
 					if next != k 'move'
-						let moved = exchange(f.instrs[k], value: spare)
-						spare = exchange(f.instrs[next], value: moved)
+						let moved = exchange(f.instrAt(k), value: spare)
+						spare = exchange(f.instrAt(next), value: moved)
 					end 'move'
 					next = plusOne(next)
 				end 'kept'
@@ -289,7 +289,7 @@ export type Editor
 			let b = work.pop()
 			if b < original 'own'
 				for k in f.blocks[b].first upto f.blocks[b].endAt 'instrs'
-					if not removed[k] then self.reachTo(ir.failTarget(f.instrs[k]))
+					if not removed[k] then self.reachTo(ir.failTarget(f.instrAt(k)))
 					let instead = insteadHead[k]
 					self.reachChain(instead)
 				end 'instrs'
@@ -426,9 +426,9 @@ export type Editor
 			let x = order.get(p)
 			let source = placeOf[x]
 			if source != p 'move'
-				let first = exchange(f.instrs[p], value: spare)
-				spare = exchange(f.instrs[source], value: first)
-				let back = exchange(f.instrs[p], value: spare)
+				let first = exchange(f.instrAt(p), value: spare)
+				spare = exchange(f.instrAt(source), value: first)
+				let back = exchange(f.instrAt(p), value: spare)
 				spare = back
 				let y = held[p]
 				held[p] = x

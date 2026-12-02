@@ -326,8 +326,8 @@ function calleesFirst(fns ir.IrFunctionList, slot Count) returns Array with Coun
 			var next = noPlace
 			var k = cursor[top]
 			while k < fns[i].instrs.count() and next == noPlace 'calls'
-				if fns[i].instrs[k].op == ir.Opcode.opCall 'call'
-					let callee = ir.callCallee(fns[i], x: fns[i].instrs[k])
+				if fns[i].instrAt(k).op == ir.Opcode.opCall 'call'
+					let callee = ir.callCallee(fns[i], x: fns[i].instrAt(k))
 					if index.holds(callee) 'own'
 						let j = index.placeOf(callee)
 						if state[j] == unseenFunction then next = plusOne(j)
@@ -378,10 +378,10 @@ function measure(f ir.IrFunction, sets hot Count, sets cold Count, sets calls bo
 		let inCold = isColdBlock(f, b: b)
 		var ops = 1 as Count
 		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-			if f.instrs[k].op == ir.Opcode.opLoadParam then continue 'instrs'
+			if f.instrAt(k).op == ir.Opcode.opLoadParam then continue 'instrs'
 			// The depth of the stack its calls take is the function's own, which a copy would make its caller's.
-			if f.instrs[k].op == ir.Opcode.opCalleeStackDepth then return false
-			if not inCold and callsOut(f.instrs[k]) 'calls'
+			if f.instrAt(k).op == ir.Opcode.opCalleeStackDepth then return false
+			if not inCold and callsOut(f.instrAt(k)) 'calls'
 				calls = true
 				ops = try ops + callOps otherwise panic("opt: a block with more instructions than memory")
 			end 'calls'
@@ -512,12 +512,12 @@ export type Inliner
 			writingFirst = head.count()
 			for k in start upto stop 'instrs'
 				if plan.copies[k] 'copy'
-					let call = f.instrs[k].clone()
+					let call = f.instrAt(k).clone()
 					let span = ir.spanAt(f, k: k)
 					var fromOwn as bool
 					var list as Count
 					var place as Count
-					_ = findInlinee(f.instrs[k], f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place)
+					_ = findInlinee(f.instrAt(k), f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place)
 					if fromOwn 'own'
 						self.splice(f, call: call, callee: ownFns[place], ownBlocks: ownBlocks, span: span)
 					end 'own' else 'named'
@@ -525,7 +525,7 @@ export type Inliner
 					end 'named'
 					sites = try sites + 1 otherwise panic("opt: more calls inlined than memory")
 				end 'copy' else 'kept'
-					self.push(f.instrs[k].clone(), span: ir.spanAt(f, k: k))
+					self.push(f.instrAt(k).clone(), span: ir.spanAt(f, k: k))
 				end 'kept'
 			end 'instrs'
 			self.endBlock(f, t: term)
@@ -562,8 +562,8 @@ export type Inliner
 				freshNames(f, callee: callee, names: names)
 				let at = ir.relocationInto(f, from: callee, names: names, blocks: ir.BlockIDList.create(0))
 				for k in callee.blocks.get(0).first upto callee.blocks.get(0).endAt 'instrs'
-					if callee.instrs[k].op != ir.Opcode.opLoadParam 'copied'
-						var x = callee.instrs[k].clone()
+					if callee.instrAt(k).op != ir.Opcode.opLoadParam 'copied'
+						var x = callee.instrAt(k).clone()
 						ir.relocateInstr(x, at: at)
 						self.push(x, span: ir.inlinedSpan(ir.spanAt(callee, k: k), base: site))
 					end 'copied'
@@ -610,8 +610,8 @@ export type Inliner
 				f.blockParams.push(ir.renamedReg(at.names, r: callee.blockParam(j, i: i)))
 			end 'blockParams'
 			for k in callee.blocks.get(j).first upto callee.blocks.get(j).endAt 'instrs'
-				if callee.instrs[k].op != ir.Opcode.opLoadParam 'copied'
-					var x = callee.instrs[k].clone()
+				if callee.instrAt(k).op != ir.Opcode.opLoadParam 'copied'
+					var x = callee.instrAt(k).clone()
 					ir.relocateInstr(x, at: at)
 					self.pushTail(x, span: ir.inlinedSpan(ir.spanAt(callee, k: k), base: site))
 				end 'copied'
@@ -794,7 +794,7 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 			var fromOwn as bool
 			var list as Count
 			var place as Count
-			let kind = findInlinee(f.instrs[k], f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place)
+			let kind = findInlinee(f.instrAt(k), f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place)
 			if kind == InlineKind.leaf 'leaf'
 				o.plan.copies[k] = true
 				any = true
@@ -815,7 +815,7 @@ function planInlining(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns i
 			var fromOwn as bool
 			var list as Count
 			var place as Count
-			if findInlinee(f.instrs[k], f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place) == InlineKind.body 'body'
+			if findInlinee(f.instrAt(k), f: f, own: own, leaves: leaves, reads: reads, first: first, fromOwn: fromOwn, list: list, place: place) == InlineKind.body 'body'
 				if chooseStraight(o, f: f, k: k, fromOwn: fromOwn, list: list, place: place, copied: copied, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth) 'straight'
 					any = true
 					continue 'instrs'
@@ -856,15 +856,15 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 		return true
 	end 'flattened'
 	if unboxesResult(o.plan, f: f, k: k, callee: callee) 'unboxes'
-		let cost = prunedCost(o.plan, f: f, call: f.instrs[k], callee: callee)
+		let cost = prunedCost(o.plan, f: f, call: f.instrAt(k), callee: callee)
 		if cost > siteOps or sum(copied, b: cost) > maxCopiedOps then return false
 		copied = sum(copied, b: cost)
 		o.plan.copies[k] = true
 		o.plan.copiesCalls = o.plan.copiesCalls or calls
 		return true
 	end 'unboxes'
-	if passesFrameAddress(o.plan, f: f, call: f.instrs[k]) 'lent'
-		let lentCost = prunedCost(o.plan, f: f, call: f.instrs[k], callee: callee)
+	if passesFrameAddress(o.plan, f: f, call: f.instrAt(k)) 'lent'
+		let lentCost = prunedCost(o.plan, f: f, call: f.instrAt(k), callee: callee)
 		if isLeafSize(lentCost, cold: cold, calls: o.plan.prunedCalls) and sum(copied, b: lentCost) <= maxCopiedOps 'leaf'
 			copied = sum(copied, b: lentCost)
 			o.plan.copies[k] = true
@@ -1005,7 +1005,7 @@ end 'passesFrameAddress'
 // unboxesResult is whether the call k of f is of a callee that returns only boxes it allocates, of which f only reads the
 // fields and drops the box: once the callee is copied, the box is made slots (boxes.maxon), and the call's allocation goes.
 function unboxesResult(mutates plan InlinePlan, f ir.IrFunction, k Count, callee ir.IrFunction) returns bool
-	let result = f.instrs[k].dst
+	let result = f.instrAt(k).dst
 	if result == ir.noReg then return false
 	var returned = false
 	for b in 0 upto callee.blocks.count() 'rets'
@@ -1099,7 +1099,7 @@ function prunedCost(mutates plan InlinePlan, f ir.IrFunction, call ir.Instr, cal
 			if boolAt(plan.areaAt, i: arg) then setFlag(plan.inFrame, i: regIndex(callee.instrs.get(k).dst), v: true)
 			if at != noPlace 'constant'
 				plan.known[regIndex(callee.instrs.get(k).dst)] = true
-				plan.values[regIndex(callee.instrs.get(k).dst)] = ir.constValue(f.instrs[linkIndex(at)])
+				plan.values[regIndex(callee.instrs.get(k).dst)] = ir.constValue(f.instrAt(linkIndex(at)))
 			end 'constant'
 		end 'param' else if callee.instrs.get(k).op == ir.Opcode.opConst 'const'
 			plan.known[regIndex(callee.instrs.get(k).dst)] = true
@@ -1170,20 +1170,20 @@ function prunedWalk(mutates plan InlinePlan, callee ir.IrFunction) returns Count
 		let inCold = isColdBlock(callee, b: b)
 		var ops = 1 as Count
 		for k in callee.blocks[b].first upto callee.blocks[b].endAt 'instrs'
-			if callee.instrs[k].op == ir.Opcode.opLoadParam then continue 'instrs'
-			if callee.instrs[k].op == ir.Opcode.opCmp and plan.known[regIndex(ir.cmpLeft(callee.instrs[k]))] and plan.known[regIndex(ir.cmpRight(callee.instrs[k]))] 'decided'
-				plan.known[regIndex(callee.instrs[k].dst)] = true
-				plan.values[regIndex(callee.instrs[k].dst)] = truth(ir.evalCmp(ir.cmpOp(callee.instrs[k]), a: plan.values[regIndex(ir.cmpLeft(callee.instrs[k]))], b: plan.values[regIndex(ir.cmpRight(callee.instrs[k]))], unsigned: ir.cmpUnsigned(callee.instrs[k])))
-			end 'decided' else if callee.instrs[k].op == ir.Opcode.opCmp and frameTest(plan, x: callee.instrs[k]).isSome() 'frame'
-				plan.known[regIndex(callee.instrs[k].dst)] = true
-				plan.values[regIndex(callee.instrs[k].dst)] = frameTest(plan, x: callee.instrs[k]).unwrap()
+			if callee.instrAt(k).op == ir.Opcode.opLoadParam then continue 'instrs'
+			if callee.instrAt(k).op == ir.Opcode.opCmp and plan.known[regIndex(ir.cmpLeft(callee.instrAt(k)))] and plan.known[regIndex(ir.cmpRight(callee.instrAt(k)))] 'decided'
+				plan.known[regIndex(callee.instrAt(k).dst)] = true
+				plan.values[regIndex(callee.instrAt(k).dst)] = truth(ir.evalCmp(ir.cmpOp(callee.instrAt(k)), a: plan.values[regIndex(ir.cmpLeft(callee.instrAt(k)))], b: plan.values[regIndex(ir.cmpRight(callee.instrAt(k)))], unsigned: ir.cmpUnsigned(callee.instrAt(k))))
+			end 'decided' else if callee.instrAt(k).op == ir.Opcode.opCmp and frameTest(plan, x: callee.instrAt(k)).isSome() 'frame'
+				plan.known[regIndex(callee.instrAt(k).dst)] = true
+				plan.values[regIndex(callee.instrAt(k).dst)] = frameTest(plan, x: callee.instrAt(k)).unwrap()
 			end 'frame'
-			if callsOut(callee.instrs[k]) 'call'
+			if callsOut(callee.instrAt(k)) 'call'
 				ops = sum(ops, b: callOps)
 				if not inCold then plan.prunedCalls = true
 			end 'call'
 			ops = sum(ops, b: 1)
-			let fail = ir.failTarget(callee.instrs[k])
+			let fail = ir.failTarget(callee.instrAt(k))
 			if fail != ir.noBlock then reachBlock(plan, b: ir.blockIndex(fail))
 		end 'instrs'
 		if not inCold then cost = sum(cost, b: ops)
@@ -1284,12 +1284,12 @@ function findPlanFacts(mutates o Optimizer, f ir.IrFunction, own Leaves, ownFns 
 		let at = l as Count
 		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 			if not o.plan.flattens[at] then continue 'flatten'
-			if not callsOut(f.instrs[k]) or f.instrs[k].op == ir.Opcode.opAlloc 'noCall'
-				o.plan.flattens[at] = not callsRuntime(f.instrs[k])
+			if not callsOut(f.instrAt(k)) or f.instrAt(k).op == ir.Opcode.opAlloc 'noCall'
+				o.plan.flattens[at] = not callsRuntime(f.instrAt(k))
 				continue 'instrs'
 			end 'noCall'
 			var cost as Count
-			if not copiedCost(f.instrs[k], f: f, current: f.decl, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: cost) 'kept'
+			if not copiedCost(f.instrAt(k), f: f, current: f.decl, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: depth, cost: cost) 'kept'
 				o.plan.flattens[at] = false
 			end 'kept' else 'copied'
 				o.plan.loopOps[at] = sum(o.plan.loopOps[at], b: cost)
@@ -1340,12 +1340,12 @@ function treeCost(g ir.IrFunction, current ast.FuncID, own Leaves, ownFns ir.IrF
 	for b in 0 upto g.blocks.count() 'blocks'
 		if isColdBlock(g, b: b) then continue 'blocks'
 		for k in g.blocks.get(b).first upto g.blocks.get(b).endAt 'instrs'
-			if not callsOut(g.instrs[k]) or g.instrs[k].op == ir.Opcode.opAlloc 'noCall'
-				if callsRuntime(g.instrs[k]) then return false
+			if not callsOut(g.instrAt(k)) or g.instrAt(k).op == ir.Opcode.opAlloc 'noCall'
+				if callsRuntime(g.instrAt(k)) then return false
 				continue 'instrs'
 			end 'noCall'
 			var inner as Count
-			if not copiedCost(g.instrs[k], f: g, current: current, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: try depth - 1 otherwise panic("opt: a copy below its depth"), cost: inner) 'kept'
+			if not copiedCost(g.instrAt(k), f: g, current: current, own: own, ownFns: ownFns, lowered: lowered, leaves: leaves, reads: reads, first: first, depth: try depth - 1 otherwise panic("opt: a copy below its depth"), cost: inner) 'kept'
 				return false
 			end 'kept'
 			cost = sum(cost, b: inner)
@@ -1751,7 +1751,7 @@ function mayLoop(f ir.IrFunction) returns bool
 	end 'bodies'
 	for b in 0 upto f.blocks.count() 'blocks'
 		for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-			let fail = ir.failTarget(f.instrs[k])
+			let fail = ir.failTarget(f.instrAt(k))
 			if fail != ir.noBlock and ir.blockIndex(fail) <= b then return true
 		end 'instrs'
 		if termGoesBack(f, t: f.blocks.get(b).term, b: b) then return true

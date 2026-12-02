@@ -234,7 +234,7 @@ type CodeText implements FunctionJob
 		end 'terminator'
 		let idx = try first + (pc as Count) otherwise panic("interp: an instruction past memory")
 		if idx < f.blocks[block].endAt 'instruction'
-			text = ir.instrText(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: f, x: f.instrs[idx])
+			text = ir.instrText(p, tt: ast.TypeSlot.none(), reads: p.types, ft: ast.FuncSlot.none(), funcReads: p.funcs, f: f, x: f.instrAt(idx))
 		end 'instruction'
 	end 'run'
 end 'CodeText'

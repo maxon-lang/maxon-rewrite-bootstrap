@@ -1651,14 +1651,14 @@ function x64Rule56(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA) and sel.inXmm(ins.dst)) then return false
 	let t7 = sel.resultOf(ins.dst)
@@ -1674,13 +1674,13 @@ function x64Rule56v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA) and sel.inXmm(ins.dst)) then return false
@@ -1696,14 +1696,14 @@ function x64Rule57(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
 	let t7 = sel.resultOf(ins.dst)
@@ -1719,13 +1719,13 @@ function x64Rule57v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -1741,14 +1741,14 @@ function x64Rule58(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vV = ir.storeAtSrc(ins)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA) and sel.inXmm(vV)) then return false
@@ -1764,13 +1764,13 @@ function x64Rule58v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vV = ir.storeAtSrc(ins)
@@ -1786,14 +1786,14 @@ function x64Rule59(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vV = ir.storeAtSrc(ins)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -1809,13 +1809,13 @@ function x64Rule59v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vV = ir.storeAtSrc(ins)
@@ -1832,14 +1832,14 @@ function x64Rule60(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
 	let t7 = sel.resultOf(ins.dst)
@@ -1856,13 +1856,13 @@ function x64Rule60v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -1879,7 +1879,7 @@ function x64Rule61(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -1898,14 +1898,14 @@ function x64Rule62(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
 	let t7 = sel.resultOf(ins.dst)
@@ -1922,13 +1922,13 @@ function x64Rule62v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -1945,7 +1945,7 @@ function x64Rule63(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -1964,14 +1964,14 @@ function x64Rule64(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vV = ir.storeRawSrc(ins)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -1988,13 +1988,13 @@ function x64Rule64v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vV = ir.storeRawSrc(ins)
@@ -2011,7 +2011,7 @@ function x64Rule65(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -2030,14 +2030,14 @@ function x64Rule66(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vV = ir.storeRawSrc(ins)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -2054,13 +2054,13 @@ function x64Rule66v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vV = ir.storeRawSrc(ins)
@@ -2077,7 +2077,7 @@ function x64Rule67(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -2095,12 +2095,12 @@ function x64Rule71(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let reg4 = ir.elemAddrAtIndex(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vS = ir.elemAddrAtShift(ins3)
 	if ir.elemAddrAtDisp(ins3) != 0 then return false
@@ -2119,12 +2119,12 @@ function x64Rule72(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let reg4 = ir.elemAddrAtIndex(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vS = ir.elemAddrAtShift(ins3)
 	if ir.elemAddrAtDisp(ins3) != 0 then return false
@@ -2141,12 +2141,12 @@ function x64Rule73(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let reg4 = ir.elemAddrAtIndex(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vS = ir.elemAddrAtShift(ins3)
 	if ir.elemAddrAtDisp(ins3) != 0 then return false
@@ -2163,12 +2163,12 @@ function x64Rule74(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let reg4 = ir.elemAddrAtIndex(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vS = ir.elemAddrAtShift(ins3)
 	if ir.elemAddrAtDisp(ins3) != 0 then return false
@@ -2185,7 +2185,7 @@ function x64Rule75(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let vI = ir.elemAddrAtIndex(ins3)
 	let vS = ir.elemAddrAtShift(ins3)
@@ -2203,7 +2203,7 @@ function x64Rule76(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let vI = ir.elemAddrAtIndex(ins3)
 	let vS = ir.elemAddrAtShift(ins3)
@@ -2221,7 +2221,7 @@ function x64Rule77(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let vI = ir.elemAddrAtIndex(ins3)
 	let vS = ir.elemAddrAtShift(ins3)
@@ -2239,7 +2239,7 @@ function x64Rule78(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let vI = ir.elemAddrAtIndex(ins3)
 	let vS = ir.elemAddrAtShift(ins3)
@@ -2257,7 +2257,7 @@ function x64Rule79(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let vI = ir.elemAddrAtIndex(ins3)
 	let vS = ir.elemAddrAtShift(ins3)
@@ -2275,7 +2275,7 @@ function x64Rule80(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opElemAddrAt) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vD = ir.elemAddrAtData(ins3)
 	let vI = ir.elemAddrAtIndex(ins3)
 	let vS = ir.elemAddrAtShift(ins3)
@@ -2441,14 +2441,14 @@ function x64Rule98(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
 	let t7 = sel.resultOf(ins.dst)
@@ -2464,13 +2464,13 @@ function x64Rule98v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retur
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -2486,7 +2486,7 @@ function x64Rule99(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) returns
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -2504,14 +2504,14 @@ function x64Rule100(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vV = ir.storeReleaseSrc(ins)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -2527,13 +2527,13 @@ function x64Rule100v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vV = ir.storeReleaseSrc(ins)
@@ -2549,7 +2549,7 @@ function x64Rule101(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -2790,7 +2790,7 @@ function x64Rule136(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.elemAtIndex(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if ir.elemAtDisp(ins) != 0 then return false
 	if not (wordElementFits(vC) and sel.inXmm(ins.dst)) then return false
@@ -2806,7 +2806,7 @@ function x64Rule137(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.elemAtIndex(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if ir.elemAtDisp(ins) != 0 then return false
 	if not (wordElementFits(vC)) then return false
@@ -2931,7 +2931,7 @@ function x64Rule149(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.elemAddrAtIndex(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vS = ir.elemAddrAtShift(ins)
 	if ir.elemAddrAtDisp(ins) != 0 then return false
@@ -2969,7 +2969,7 @@ function x64Rule155(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm32(vC)) then return false
 	let i4 = try (vC) as Imm32 otherwise panic("backend: a value of x64.rules:155 does not fit Imm32")
@@ -2987,7 +2987,7 @@ function x64Rule155v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (fitsImm32(vC)) then return false
@@ -3019,7 +3019,7 @@ function x64Rule158(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (fitsImm32(vC)) then return false
@@ -3045,7 +3045,7 @@ function x64Rule158v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	let vF = ins.c as ir.BlockID
@@ -3091,7 +3091,7 @@ function x64Rule160(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (fitsImm32(vC)) then return false
@@ -3116,7 +3116,7 @@ function x64Rule160v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	let vF = ins.c as ir.BlockID
@@ -3161,7 +3161,7 @@ function x64Rule162(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm32(vC)) then return false
 	let i4 = try (vC) as Imm32 otherwise panic("backend: a value of x64.rules:162 does not fit Imm32")
@@ -3192,7 +3192,7 @@ function x64Rule164(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (fitsImm32(vC)) then return false
@@ -3237,7 +3237,7 @@ function x64Rule166(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (fitsImm32(vC)) then return false
@@ -3300,7 +3300,7 @@ function x64Rule174(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm8(vC)) then return false
 	let i4 = try (vC) as Imm8 otherwise panic("backend: a value of x64.rules:174 does not fit Imm8")
@@ -3318,7 +3318,7 @@ function x64Rule174v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (fitsImm8(vC)) then return false
@@ -3337,7 +3337,7 @@ function x64Rule175(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm32(vC)) then return false
 	let i4 = try (vC) as Imm32 otherwise panic("backend: a value of x64.rules:175 does not fit Imm32")
@@ -3355,7 +3355,7 @@ function x64Rule175v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (fitsImm32(vC)) then return false
@@ -3387,7 +3387,7 @@ function x64Rule177(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (fitsImm8(vC)) then return false
@@ -3413,7 +3413,7 @@ function x64Rule177v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	let vF = ins.c as ir.BlockID
@@ -3440,7 +3440,7 @@ function x64Rule178(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vF = ins.c as ir.BlockID
 	if not (fitsImm32(vC)) then return false
@@ -3466,7 +3466,7 @@ function x64Rule178v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	let vF = ins.c as ir.BlockID
@@ -3607,7 +3607,7 @@ function x64Rule192(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vN = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opNot) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vY = ir.notSrc(ins3)
 	if not (sel.avx2() and sel.fuses(fn, r: vN)) then return false
 	let t4 = sel.resultOf(ins.dst)
@@ -3624,7 +3624,7 @@ function x64Rule192v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vN = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opNot) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vY = ir.notSrc(ins3)
 	let vX = ir.binRight(ins)
 	if not (sel.avx2() and sel.fuses(fn, r: vN)) then return false
@@ -3641,7 +3641,7 @@ function x64Rule193(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vN = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opNot) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vY = ir.notSrc(ins3)
 	let vX = ir.binRight(ins)
 	if not (sel.avx2() and sel.fuses(fn, r: vN)) then return false
@@ -3660,7 +3660,7 @@ function x64Rule193v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vN = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opNot) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vY = ir.notSrc(ins3)
 	if not (sel.avx2() and sel.fuses(fn, r: vN)) then return false
 	let t4 = sel.resultOf(ins.dst)
@@ -3676,7 +3676,7 @@ function x64Rule196(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -3684,7 +3684,7 @@ function x64Rule196(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg4 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	if not (vC == lowWordMask and sel.fuses(fn, r: vA)) then return false
 	let t7 = sel.resultOf(ins.dst)
@@ -3700,13 +3700,13 @@ function x64Rule196v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let reg4 = ir.binRight(ins)
 	let vA = reg4
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins6) then return false
 	let vX = ir.binLeft(ins6)
@@ -3725,7 +3725,7 @@ function x64Rule197(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (vC == lowWordMask) then return false
 	let t4 = sel.resultOf(ins.dst)
@@ -3741,7 +3741,7 @@ function x64Rule197v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (vC == lowWordMask) then return false
@@ -3758,7 +3758,7 @@ function x64Rule198(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm32(vC)) then return false
 	let i4 = try (vC) as Imm32 otherwise panic("backend: a value of x64.rules:198 does not fit Imm32")
@@ -3775,7 +3775,7 @@ function x64Rule198v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (fitsImm32(vC)) then return false
@@ -3804,7 +3804,7 @@ function x64Rule200(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm8(vC)) then return false
 	let i4 = try (vC) as Imm8 otherwise panic("backend: a value of x64.rules:200 does not fit Imm8")
@@ -3821,7 +3821,7 @@ function x64Rule200v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (fitsImm8(vC)) then return false
@@ -3839,7 +3839,7 @@ function x64Rule201(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm32(vC)) then return false
 	let i4 = try (vC) as Imm32 otherwise panic("backend: a value of x64.rules:201 does not fit Imm32")
@@ -3856,7 +3856,7 @@ function x64Rule201v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (fitsImm32(vC)) then return false
@@ -3885,7 +3885,7 @@ function x64Rule203(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm8(vC)) then return false
 	let i4 = try (vC) as Imm8 otherwise panic("backend: a value of x64.rules:203 does not fit Imm8")
@@ -3902,7 +3902,7 @@ function x64Rule203v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (fitsImm8(vC)) then return false
@@ -3920,7 +3920,7 @@ function x64Rule204(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (fitsImm32(vC)) then return false
 	let i4 = try (vC) as Imm32 otherwise panic("backend: a value of x64.rules:204 does not fit Imm32")
@@ -3937,7 +3937,7 @@ function x64Rule204v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let reg1 = ir.binLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(ins)
 	if not (fitsImm32(vC)) then return false
@@ -3967,7 +3967,7 @@ function x64Rule208(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (shiftsInWord(vC)) then return false
 	let i4 = try (vC) as Imm8 otherwise panic("backend: a value of x64.rules:208 does not fit Imm8")
@@ -3985,7 +3985,7 @@ function x64Rule209(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (shiftsInWord(vC)) then return false
 	let i4 = try (vC) as Imm8 otherwise panic("backend: a value of x64.rules:209 does not fit Imm8")
@@ -4003,7 +4003,7 @@ function x64Rule210(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.binRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (shiftsInWord(vC)) then return false
 	let i4 = try (vC) as Imm8 otherwise panic("backend: a value of x64.rules:210 does not fit Imm8")
@@ -4156,14 +4156,14 @@ function x64Rule235(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	if not (sel.wide(ins.dst) and fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
 	let t7 = sel.resultOf(ins.dst)
@@ -4179,13 +4179,13 @@ function x64Rule235v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	if not (sel.wide(ins.dst) and fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -4201,7 +4201,7 @@ function x64Rule236(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -4229,14 +4229,14 @@ function x64Rule238(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vV = ir.vecStoreSrc(ins)
 	if not (sel.wide(vV) and fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -4252,13 +4252,13 @@ function x64Rule238v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vV = ir.vecStoreSrc(ins)
@@ -4274,7 +4274,7 @@ function x64Rule239(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -4302,14 +4302,14 @@ function x64Rule241(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
 	let t7 = sel.resultOf(ins.dst)
@@ -4325,13 +4325,13 @@ function x64Rule241v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -4347,7 +4347,7 @@ function x64Rule242(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -4374,14 +4374,14 @@ function x64Rule244(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vV = ir.vecStoreSrc(ins)
 	if not (fitsImm32(vC) and sel.fuses(fn, r: vA)) then return false
@@ -4397,13 +4397,13 @@ function x64Rule244v2(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) retu
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vV = ir.vecStoreSrc(ins)
@@ -4419,7 +4419,7 @@ function x64Rule245(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vA = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
@@ -4471,12 +4471,12 @@ function x64Rule249(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.vecConstLow(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let reg4 = ir.vecConstHigh(ins)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.constValue(ins6) != 0 then return false
 	let i7 = 0
 	let t8 = sel.newTemp()
@@ -4493,12 +4493,12 @@ function x64Rule250(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.vecConstLow(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vLo = ir.constValue(ins3)
 	let reg4 = ir.vecConstHigh(ins)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vHi = ir.constValue(ins6)
 	let r7 = sel.vectorRef(vLo, high: vHi)
 	let t8 = sel.resultOf(ins.dst)
@@ -4550,16 +4550,16 @@ function x64Rule256(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opVecConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.vecConstLow(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vLo = ir.constValue(ins6)
 	let reg7 = ir.vecConstHigh(ins3)
 	if not sel.definedBy(fn, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = sel.defOf(reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vHi = ir.constValue(ins9)
 	if ir.vecHalvesHigh(ins) != vC then return false
 	let r10 = sel.vectorRef(vLo, high: vHi)
@@ -4613,16 +4613,16 @@ function x64Rule262(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.vecBinRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opVecConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.vecConstLow(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vLo = ir.constValue(ins6)
 	let reg7 = ir.vecConstHigh(ins3)
 	if not sel.definedBy(fn, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = sel.defOf(reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vHi = ir.constValue(ins9)
 	let r10 = sel.vectorRef(vLo, high: vHi)
 	let t11 = sel.resultOf(ins.dst)
@@ -4640,16 +4640,16 @@ function x64Rule263(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.vecBinRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opVecConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.vecConstLow(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vLo = ir.constValue(ins6)
 	let reg7 = ir.vecConstHigh(ins3)
 	if not sel.definedBy(fn, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = sel.defOf(reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vHi = ir.constValue(ins9)
 	let r10 = sel.vectorRef(vLo, high: vHi)
 	let t11 = sel.resultOf(ins.dst)
@@ -4667,16 +4667,16 @@ function x64Rule264(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.vecBinRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opVecConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.vecConstLow(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vLo = ir.constValue(ins6)
 	let reg7 = ir.vecConstHigh(ins3)
 	if not sel.definedBy(fn, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = sel.defOf(reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vHi = ir.constValue(ins9)
 	let r10 = sel.vectorRef(vLo, high: vHi)
 	let t11 = sel.resultOf(ins.dst)
@@ -4694,16 +4694,16 @@ function x64Rule265(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.vecBinRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opVecConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.vecConstLow(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vLo = ir.constValue(ins6)
 	let reg7 = ir.vecConstHigh(ins3)
 	if not sel.definedBy(fn, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = sel.defOf(reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vHi = ir.constValue(ins9)
 	let r10 = sel.vectorRef(vLo, high: vHi)
 	let t11 = sel.resultOf(ins.dst)
@@ -4721,16 +4721,16 @@ function x64Rule266(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.vecBinRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opVecConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.vecConstLow(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vLo = ir.constValue(ins6)
 	let reg7 = ir.vecConstHigh(ins3)
 	if not sel.definedBy(fn, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = sel.defOf(reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vHi = ir.constValue(ins9)
 	let r10 = sel.vectorRef(vLo, high: vHi)
 	let t11 = sel.resultOf(ins.dst)
@@ -4748,16 +4748,16 @@ function x64Rule267(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.vecBinRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opVecConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.vecConstLow(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vLo = ir.constValue(ins6)
 	let reg7 = ir.vecConstHigh(ins3)
 	if not sel.definedBy(fn, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = sel.defOf(reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vHi = ir.constValue(ins9)
 	let r10 = sel.vectorRef(vLo, high: vHi)
 	let t11 = sel.resultOf(ins.dst)
@@ -5245,7 +5245,7 @@ function x64Rule316(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.cmpRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	var mi4 = newX64Target(X64Form.testRegReg, a: vregOf(vX), b: vregOf(vX), c: noMReg, aux: 0, imm: 0)
 	sel.emit(mi4)
@@ -5264,7 +5264,7 @@ function x64Rule317(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.cmpLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.cmpRight(ins)
 	var mi4 = newX64Target(X64Form.testRegReg, a: vregOf(vX), b: vregOf(vX), c: noMReg, aux: 0, imm: 0)
@@ -5285,7 +5285,7 @@ function x64Rule318(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.cmpRight(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vK = ir.constValue(ins3)
 	if not (fitsImm32(vK)) then return false
 	let i4 = try (vK) as Imm32 otherwise panic("backend: a value of x64.rules:318 does not fit Imm32")
@@ -5306,7 +5306,7 @@ function x64Rule319(mutates sel Selector, fn ir.IrFunction, ins ir.Instr) return
 	let reg1 = ir.cmpLeft(ins)
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vK = ir.constValue(ins3)
 	let vX = ir.cmpRight(ins)
 	if not (fitsImm32(vK)) then return false
@@ -5810,12 +5810,12 @@ function x64Rule382(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vX = ir.cmpLeft(ins3)
 	let reg4 = ir.cmpRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.constValue(ins6) != 0 then return false
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
@@ -5842,11 +5842,11 @@ function x64Rule383(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.cmpLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.constValue(ins6) != 0 then return false
 	let vX = ir.cmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
@@ -5874,12 +5874,12 @@ function x64Rule385(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vX = ir.cmpLeft(ins3)
 	let reg4 = ir.cmpRight(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vK = ir.constValue(ins6)
 	let vYes = ir.branchIfTrue(ins)
 	let vNo = ir.branchIfFalse(ins)
@@ -5907,11 +5907,11 @@ function x64Rule387(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.cmpLeft(ins3)
 	if not sel.definedBy(fn, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = sel.defOf(reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vK = ir.constValue(ins6)
 	let vX = ir.cmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
@@ -5940,7 +5940,7 @@ function x64Rule389(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vX = ir.cmpLeft(ins3)
 	let vY = ir.cmpRight(ins3)
 	let vYes = ir.branchIfTrue(ins)
@@ -5968,7 +5968,7 @@ function x64Rule392(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.fCmpOp(ins3) != ir.CmpOp.cmpLt then return false
 	let vX = ir.fCmpLeft(ins3)
 	let vY = ir.fCmpRight(ins3)
@@ -5997,7 +5997,7 @@ function x64Rule393(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.fCmpOp(ins3) != ir.CmpOp.cmpLe then return false
 	let vX = ir.fCmpLeft(ins3)
 	let vY = ir.fCmpRight(ins3)
@@ -6026,7 +6026,7 @@ function x64Rule394(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.fCmpOp(ins3) != ir.CmpOp.cmpGt then return false
 	let vX = ir.fCmpLeft(ins3)
 	let vY = ir.fCmpRight(ins3)
@@ -6055,7 +6055,7 @@ function x64Rule395(mutates sel Selector, fn ir.IrFunction, ins ir.Term) returns
 	let vC = reg1
 	if not sel.definedBy(fn, r: reg1, op: ir.Opcode.opFCmp) then return false
 	let def2 = sel.defOf(reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.fCmpOp(ins3) != ir.CmpOp.cmpGe then return false
 	let vX = ir.fCmpLeft(ins3)
 	let vY = ir.fCmpRight(ins3)

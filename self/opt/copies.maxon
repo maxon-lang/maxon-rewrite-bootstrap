@@ -61,9 +61,9 @@ export type Copies
 		editor.begin(f)
 		for b in 0 upto f.blocks.count() 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
-				if f.instrs[k].op == ir.Opcode.opCopy and not editor.isRemoved(k) 'copy'
-					let c = regIndex(f.instrs[k].dst)
-					let x = regIndex(ir.copySrc(f.instrs[k]))
+				if f.instrAt(k).op == ir.Opcode.opCopy and not editor.isRemoved(k) 'copy'
+					let c = regIndex(f.instrAt(k).dst)
+					let x = regIndex(ir.copySrc(f.instrAt(k)))
 					if not involved[c] and not involved[x] 'free'
 						if self.lent(f, k: k) or self.moved(f, k: k) or self.datumLent(f, k: k) 'gone'
 							editor.remove(k)
@@ -110,13 +110,13 @@ export type Copies
 		for b in 0 upto blocks 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				blockOf[k] = b
-				self.countReads(f, x: f.instrs[k])
+				self.countReads(f, x: f.instrAt(k))
 				regs.clear()
-				ir.instrWrites(f.instrs[k], out: regs)
+				ir.instrWrites(f.instrAt(k), out: regs)
 				for w in 0 upto regs.count() 'writes'
 					defAt[regIndex(regs.get(w))] = plusOne(k)
 				end 'writes'
-				let fail = ir.failTarget(f.instrs[k])
+				let fail = ir.failTarget(f.instrAt(k))
 				if fail != ir.noBlock 'fails'
 					let t = ir.blockIndex(fail)
 					preds[t] = plusOne(preds[t])
@@ -160,7 +160,7 @@ export type Copies
 	// lent is whether the copy k is only lent and then dropped, with nothing on its paths to its drops that could change or
 	// free what it copied; where it is, its drops are removed.
 	function lent(mutates self, f ir.IrFunction, k Count) returns bool
-		let c = regIndex(f.instrs[k].dst)
+		let c = regIndex(f.instrAt(k).dst)
 		stamp = plusOne(stamp)
 		pendingBlock.clear()
 		pendingFrom.clear()
@@ -182,22 +182,22 @@ export type Copies
 				if editor.isRemoved(j) then continue 'instrs'
 				if budget == 0 then return false
 				budget = budget - 1
-				let n = self.readsOf(f, x: f.instrs[j], r: c)
+				let n = self.readsOf(f, x: f.instrAt(j), r: c)
 				if n > 0 'reads'
-					if f.instrs[j].op == ir.Opcode.opDrop 'drop'
+					if f.instrAt(j).op == ir.Opcode.opDrop 'drop'
 						drops.push(j)
 						seen = try seen + n otherwise panic("opt: a count past memory")
 						dropped = true
 						break 'instrs'
 					end 'drop'
-					if spoiled or not lends(f.instrs[j]) then return false
+					if spoiled or not lends(f.instrAt(j)) then return false
 					seen = try seen + n otherwise panic("opt: a count past memory")
-				end 'reads' else if not self.leavesAlone(f.instrs[j]) 'changes'
+				end 'reads' else if not self.leavesAlone(f.instrAt(j)) 'changes'
 					if not cold then return false
 					spoiled = true
 				end 'changes'
-				if f.instrs[j].op == ir.Opcode.opCopy then made.push(f.instrs[j].dst)
-				let fail = ir.failTarget(f.instrs[j])
+				if f.instrAt(j).op == ir.Opcode.opCopy then made.push(f.instrAt(j).dst)
+				let fail = ir.failTarget(f.instrAt(j))
 				if fail != ir.noBlock and not self.enter(f, t: ir.blockIndex(fail)) then return false
 			end 'instrs'
 			if not dropped 'onward'
@@ -359,17 +359,17 @@ export type Copies
 	// with nothing from the read of the field on that reads its value but to lend it or changes memory but other fields of
 	// the same box; where it is, the drop is removed.
 	function moved(mutates self, f ir.IrFunction, k Count) returns bool
-		let x = regIndex(ir.copySrc(f.instrs[k]))
+		let x = regIndex(ir.copySrc(f.instrAt(k)))
 		if defAt[x] == 0 then return false
 		let d = linkIndex(defAt[x])
 		let b = blockOf[k]
-		if f.instrs[d].op != ir.Opcode.opLoadField or blockOf[d] != b then return false
-		let base = ir.loadFieldObj(f.instrs[d])
-		let field = plusOne(ir.loadFieldOffset(f.instrs[d]))
+		if f.instrAt(d).op != ir.Opcode.opLoadField or blockOf[d] != b then return false
+		let base = ir.loadFieldObj(f.instrAt(d))
+		let field = plusOne(ir.loadFieldOffset(f.instrAt(d)))
 		for j in plusOne(d) upto f.blocks[b].endAt 'instrs'
 			if editor.isRemoved(j) or j == k then continue 'instrs'
-			if f.instrs[j].op == ir.Opcode.opDropAt 'dropAt'
-				let at = self.fieldOf(f, addr: ir.dropAtAddr(f.instrs[j]), base: base)
+			if f.instrAt(j).op == ir.Opcode.opDropAt 'dropAt'
+				let at = self.fieldOf(f, addr: ir.dropAtAddr(f.instrAt(j)), base: base)
 				if at == field and j > k 'same'
 					if not self.storedNext(f, j: j, b: b, base: base, field: field) then return false
 					editor.remove(j)
@@ -378,12 +378,12 @@ export type Copies
 				if at == noField or at == field then return false
 				continue 'instrs'
 			end 'dropAt'
-			if f.instrs[j].op == ir.Opcode.opStoreField and ir.storeFieldObj(f.instrs[j]) == base 'store'
-				if plusOne(ir.storeFieldOffset(f.instrs[j])) == field then return false
+			if f.instrAt(j).op == ir.Opcode.opStoreField and ir.storeFieldObj(f.instrAt(j)) == base 'store'
+				if plusOne(ir.storeFieldOffset(f.instrAt(j))) == field then return false
 				continue 'instrs'
 			end 'store'
-			if self.readsOf(f, x: f.instrs[j], r: x) > 0 and not lends(f.instrs[j]) then return false
-			if motionOf(f.instrs[j]) == Motion.clobber then return false
+			if self.readsOf(f, x: f.instrAt(j), r: x) > 0 and not lends(f.instrAt(j)) then return false
+			if motionOf(f.instrAt(j)) == Motion.clobber then return false
 		end 'instrs'
 		return false
 	end 'moved'
@@ -393,8 +393,8 @@ export type Copies
 		let at = defAt[regIndex(addr)]
 		if at == 0 then return noField
 		let i = linkIndex(at)
-		if f.instrs[i].op != ir.Opcode.opFieldAddr or ir.fieldAddrObj(f.instrs[i]) != base then return noField
-		return plusOne(ir.fieldAddrOffset(f.instrs[i]))
+		if f.instrAt(i).op != ir.Opcode.opFieldAddr or ir.fieldAddrObj(f.instrAt(i)) != base then return noField
+		return plusOne(ir.fieldAddrOffset(f.instrAt(i)))
 	end 'fieldOf'
 
 	// storedNext is whether the instruction after the drop j in block b stores the field of base at field (its offset
@@ -402,11 +402,11 @@ export type Copies
 	function storedNext(f ir.IrFunction, j Count, b Count, base ir.Reg, field Count) returns bool
 		for n in plusOne(j) upto f.blocks[b].endAt 'next'
 			if editor.isRemoved(n) then continue 'next'
-			if f.instrs[n].op == ir.Opcode.opStoreField 'field'
-				return ir.storeFieldObj(f.instrs[n]) == base and plusOne(ir.storeFieldOffset(f.instrs[n])) == field
+			if f.instrAt(n).op == ir.Opcode.opStoreField 'field'
+				return ir.storeFieldObj(f.instrAt(n)) == base and plusOne(ir.storeFieldOffset(f.instrAt(n))) == field
 			end 'field'
-			if f.instrs[n].op == ir.Opcode.opStoreAt 'at'
-				return self.fieldOf(f, addr: ir.storeAtAddr(f.instrs[n]), base: base) == field
+			if f.instrAt(n).op == ir.Opcode.opStoreAt 'at'
+				return self.fieldOf(f, addr: ir.storeAtAddr(f.instrAt(n)), base: base) == field
 			end 'at'
 			return false
 		end 'next'

@@ -45,7 +45,7 @@ func emitGeneric(sets []ruleSet) string {
 	b.WriteString("// rewriteInstr applies to the instruction at of fn the first rule of generic.rules that matches it, or with raises of\n")
 	b.WriteString("// pressure.rules, and says whether one did; out then holds what the instruction is rewritten to.\n")
 	fmt.Fprintf(&b, "export function rewriteInstr(%s) returns bool\n", dispatchParams)
-	fmt.Fprintf(&b, "\tlet op = (%s).op\n", instrAt("at"))
+	fmt.Fprintf(&b, "\tlet op = %s.op\n", instrAt("at"))
 	for _, o := range irtable.Ops {
 		if o.Term {
 			continue
@@ -196,9 +196,10 @@ func emitRule(b *strings.Builder, s ruleSet, c checked, i int, v *term) {
 // rootInstr is the local of a generic rule that lends the instruction the rule rewrites.
 const rootInstr = "root"
 
-// instrAt is the instruction of fn at the index that the local index holds, lent where it lies in the function's list.
+// instrAt is the instruction of fn at the index that the local index holds, lent by the function's accessor,
+// IrFunction.instrAt.
 func instrAt(index string) string {
-	return "try fn.instrs.get(" + index + ") otherwise panic(\"an instruction past the function's\")"
+	return "fn.instrAt(" + index + ")"
 }
 
 func (e *ruleEmitter) line(format string, args ...any) {

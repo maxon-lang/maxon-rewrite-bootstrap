@@ -845,7 +845,7 @@ function runFrame(mutates m Machine, f ir.IrFunction)
 		end 'terminator'
 		let idx = try first + (m.vm.curPc as Count) otherwise panic("interp: an instruction past memory")
 		m.vm.curIdx = idx
-		ir.visitInstr(m, f: f, x: f.instrs[idx])
+		ir.visitInstr(m, f: f, x: f.instrAt(idx))
 		if m.vm.fatal != fatalNone or m.vm.switched then return
 		if m.vm.failTo >= 0 'failed'
 			let target = m.vm.failTo as Count

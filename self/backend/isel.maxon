@@ -214,7 +214,7 @@ export type Selector
 		for b in 0 upto f.blocks.count() 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				reads.clear()
-				ir.instrReads(f, x: f.instrs[k], out: reads)
+				ir.instrReads(f, x: f.instrAt(k), out: reads)
 				self.countRead()
 			end 'instrs'
 			reads.clear()
@@ -242,7 +242,7 @@ export type Selector
 		while k > f.blocks[irBlock].first 'back'
 			k = prevCount(k)
 			if k == (d as Count) then return true
-			if f.instrs[k].op != ir.Opcode.opConst then return false
+			if f.instrAt(k).op != ir.Opcode.opConst then return false
 		end 'back'
 		return false
 	end 'fuses'
@@ -253,11 +253,11 @@ export type Selector
 	function knownLength(f ir.IrFunction, box ir.Reg, index ir.Reg) returns bool
 		if not self.definedBy(f, r: index, op: ir.Opcode.opLength) then return false
 		let d = self.defOf(index)
-		if ir.lengthSrc(f.instrs[d]) != box or ir.lengthOf(f.instrs[d]) != ir.Collection.collectionArray or d < f.blocks[irBlock].first or d >= irAt 'elsewhere'
+		if ir.lengthSrc(f.instrAt(d)) != box or ir.lengthOf(f.instrAt(d)) != ir.Collection.collectionArray or d < f.blocks[irBlock].first or d >= irAt 'elsewhere'
 			return false
 		end 'elsewhere'
 		for k in nextCount(d) upto irAt 'between'
-			if (ir.opEffects(f.instrs[k].op) and (ir.effectWrites or ir.effectCalls)) != 0 then return false
+			if (ir.opEffects(f.instrAt(k).op) and (ir.effectWrites or ir.effectCalls)) != 0 then return false
 		end 'between'
 		return true
 	end 'knownLength'
@@ -287,7 +287,7 @@ export type Selector
 
 	// carryPartnerReg is the register of the carry or the borrow of the pair whose sum or difference is being selected.
 	function carryPartnerReg(f ir.IrFunction) returns ir.Reg
-		return f.instrs[carryPartner(f, defs: defs, block: irBlock, at: irAt).unwrap()].dst
+		return f.instrAt(carryPartner(f, defs: defs, block: irBlock, at: irAt).unwrap()).dst
 	end 'carryPartnerReg'
 
 	// carryPaired is whether the instruction being selected, a carry or a borrow out, is the second half of a pair whose
@@ -305,7 +305,7 @@ export type Selector
 	function carryChained(f ir.IrFunction) returns bool
 		let out = self.beforeConstants(f, at: irAt)
 		if out == noInstrBefore then return false
-		let carryIn = f.args[carryArgAt(f.instrs[irAt], index: carryInArg)]
+		let carryIn = f.args[carryArgAt(f.instrAt(irAt), index: carryInArg)]
 		let d = defs[regIndex(carryIn)]
 		if d == noDefAt or (d as Count) != out then return false
 		let word = self.beforeConstants(f, at: out)
@@ -318,7 +318,7 @@ export type Selector
 		var k = at
 		while k > f.blocks[irBlock].first 'back'
 			k = prevCount(k)
-			if f.instrs[k].op != ir.Opcode.opConst then return k
+			if f.instrAt(k).op != ir.Opcode.opConst then return k
 		end 'back'
 		return noInstrBefore
 	end 'beforeConstants'
@@ -326,13 +326,13 @@ export type Selector
 	// carryInZero is whether the carry or the borrow in of the carry instruction x is the constant 0.
 	function carryInZero(f ir.IrFunction, x ir.Instr) returns bool
 		let carryIn = f.args[carryArgAt(x, index: carryInArg)]
-		return self.definedBy(f, r: carryIn, op: ir.Opcode.opConst) and ir.constValue(f.instrs[self.defOf(carryIn)]) == 0
+		return self.definedBy(f, r: carryIn, op: ir.Opcode.opConst) and ir.constValue(f.instrAt(self.defOf(carryIn))) == 0
 	end 'carryInZero'
 
 	// pairedHigh is the register of the high half of the pair whose low half is being selected.
 	function pairedHigh(f ir.IrFunction) returns ir.Reg
 		let high = highPartner(f, block: irBlock, low: irAt).unwrap()
-		return f.instrs[high].dst
+		return f.instrAt(high).dst
 	end 'pairedHigh'
 
 	// typeName is the symbol of the word of data whose address names the type t, for the table of a value of it and the cast
@@ -402,7 +402,7 @@ export type Selector
 	function definedBy(f ir.IrFunction, r ir.Reg, op ir.Opcode) returns bool
 		let at = defs[regIndex(r)]
 		if at == noDefAt then return false
-		return f.instrs[at as Count].op == op
+		return f.instrAt(at as Count).op == op
 	end 'definedBy'
 
 	// defOf is the instruction that defines the register r, which one does.
@@ -735,7 +735,7 @@ export type Selector
 		if not self.definedBy(f, r: r, op: ir.Opcode.opConst) 'other'
 			panic("backend: an argument that is no constant is read as one")
 		end 'other'
-		return try f.instrs[self.defOf(r)].imm as Count otherwise panic("backend: a negative constant is read as a size")
+		return try f.instrAt(self.defOf(r)).imm as Count otherwise panic("backend: a negative constant is read as a size")
 	end 'constantArg'
 
 	// strideAddress is the address of the element at an index of the buffer at base, whose elements are bytes bytes each, a
@@ -1011,11 +1011,11 @@ end 'carryGivesWord'
 // carryPartner is, where instruction at of block b is a sum or a difference of words, the first carry or borrow out of
 // the same three words after it in the block: the two results of one add or subtract.
 function carryPartner(f ir.IrFunction, defs DefAtList, block Count, at Count) returns PartnerAt
-	if f.instrs[at].op != ir.Opcode.opCarry then return PartnerAt.none
-	let op = ir.carryOp(f.instrs[at])
+	if f.instrAt(at).op != ir.Opcode.opCarry then return PartnerAt.none
+	let op = ir.carryOp(f.instrAt(at))
 	if not carryGivesWord(op) then return PartnerAt.none
 	for k in nextCount(at) upto f.blocks[block].endAt 'after'
-		if f.instrs[k].op == ir.Opcode.opCarry and not carryGivesWord(ir.carryOp(f.instrs[k])) and carryAdds(ir.carryOp(f.instrs[k])) == carryAdds(op) and sameCarryWords(f, defs: defs, x: f.instrs[at], y: f.instrs[k]) 'same'
+		if f.instrAt(k).op == ir.Opcode.opCarry and not carryGivesWord(ir.carryOp(f.instrAt(k))) and carryAdds(ir.carryOp(f.instrAt(k))) == carryAdds(op) and sameCarryWords(f, defs: defs, x: f.instrAt(at), y: f.instrAt(k)) 'same'
 			return PartnerAt.some(k)
 		end 'same'
 	end 'after'
@@ -1050,7 +1050,7 @@ function sameWord(f ir.IrFunction, defs DefAtList, a ir.Reg, b ir.Reg) returns b
 	if da == noDefAt or db == noDefAt then return false
 	let x = da as Count
 	let y = db as Count
-	return f.instrs[x].op == ir.Opcode.opConst and f.instrs[y].op == ir.Opcode.opConst and ir.constValue(f.instrs[x]) == ir.constValue(f.instrs[y])
+	return f.instrAt(x).op == ir.Opcode.opConst and f.instrAt(y).op == ir.Opcode.opConst and ir.constValue(f.instrAt(x)) == ir.constValue(f.instrAt(y))
 end 'sameWord'
 
 // noInstrBefore is an instruction that no instruction of the block comes before with only constants between.
@@ -1067,15 +1067,15 @@ typealias PartnerAt = Option with Count
 // highPartner is, where instruction low of block b is a product of two words of no sign that fails on nothing, the first mulhi.u
 // after it in the block of the same two operands, in either order: the two halves of one product.
 function highPartner(f ir.IrFunction, block Count, low Count) returns PartnerAt
-	if not isUnsignedProduct(f.instrs[low], op: ir.BinOp.binMul) or ir.binHasFail(f.instrs[low]) 'notProduct'
+	if not isUnsignedProduct(f.instrAt(low), op: ir.BinOp.binMul) or ir.binHasFail(f.instrAt(low)) 'notProduct'
 		return PartnerAt.none
 	end 'notProduct'
-	let a = ir.binLeft(f.instrs[low])
-	let c = ir.binRight(f.instrs[low])
+	let a = ir.binLeft(f.instrAt(low))
+	let c = ir.binRight(f.instrAt(low))
 	for k in nextCount(low) upto f.blocks[block].endAt 'after'
-		if isUnsignedProduct(f.instrs[k], op: ir.BinOp.binMulHi) 'high'
-			let l = ir.binLeft(f.instrs[k])
-			let r = ir.binRight(f.instrs[k])
+		if isUnsignedProduct(f.instrAt(k), op: ir.BinOp.binMulHi) 'high'
+			let l = ir.binLeft(f.instrAt(k))
+			let r = ir.binRight(f.instrAt(k))
 			if (l == a and r == c) or (l == c and r == a) then return PartnerAt.some(k)
 		end 'high'
 	end 'after'
@@ -1715,7 +1715,7 @@ function selectFunction(mutates sel Selector, p ast.Project, mutates ms ast.Modu
 			sel.irAt = k
 			sel.mir.pos = ir.spanAt(f, k: k)
 			sel.makeDueWords(i, at: k)
-			selectInstruction(sel, fn: f, ins: f.instrs[k])
+			selectInstruction(sel, fn: f, ins: f.instrAt(k))
 		end 'instrs'
 		sel.irAt = f.blocks.get(i).endAt
 		sel.mir.pos = ir.noSpan

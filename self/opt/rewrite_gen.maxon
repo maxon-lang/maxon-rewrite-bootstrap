@@ -3,7 +3,7 @@
 // rewriteInstr applies to the instruction at of fn the first rule of generic.rules that matches it, or with raises of
 // pressure.rules, and says whether one did; out then holds what the instruction is rewritten to.
 export function rewriteInstr(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite, raises bool) returns bool
-	let op = (try fn.instrs.get(at) otherwise panic("an instruction past the function's")).op
+	let op = fn.instrAt(at).op
 	if op == ir.Opcode.opConst then return false
 	if op == ir.Opcode.opStr then return false
 	if op == ir.Opcode.opDatum then return false
@@ -272,13 +272,13 @@ end 'mayRaise'
 
 // generic.rules:24: (bin.add x (const [0])) => x
 function rule24(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAdd then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -289,12 +289,12 @@ end 'rule24'
 // generic.rules:24: (bin.add x (const [0])) => x
 // with the operands swapped: (bin.add (const [0]) x)
 function rule24v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAdd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -305,13 +305,13 @@ end 'rule24v2'
 
 // generic.rules:25: (bin.sub x (const [0])) => x
 function rule25(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binSub then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -321,13 +321,13 @@ end 'rule25'
 
 // generic.rules:26: (bin.mul x (const [1])) => x
 function rule26(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 1 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -338,12 +338,12 @@ end 'rule26'
 // generic.rules:26: (bin.mul x (const [1])) => x
 // with the operands swapped: (bin.mul (const [1]) x)
 function rule26v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 1 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -354,13 +354,13 @@ end 'rule26v2'
 
 // generic.rules:27: (bin.div x (const [1])) => x
 function rule27(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 1 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -370,13 +370,13 @@ end 'rule27'
 
 // generic.rules:28: (bin.or x (const [0])) => x
 function rule28(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binOr then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -387,12 +387,12 @@ end 'rule28'
 // generic.rules:28: (bin.or x (const [0])) => x
 // with the operands swapped: (bin.or (const [0]) x)
 function rule28v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binOr then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -403,13 +403,13 @@ end 'rule28v2'
 
 // generic.rules:29: (bin.xor x (const [0])) => x
 function rule29(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binXor then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -420,12 +420,12 @@ end 'rule29'
 // generic.rules:29: (bin.xor x (const [0])) => x
 // with the operands swapped: (bin.xor (const [0]) x)
 function rule29v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binXor then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -436,13 +436,13 @@ end 'rule29v2'
 
 // generic.rules:30: (bin.and x (const [-1])) => x
 function rule30(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -453,12 +453,12 @@ end 'rule30'
 // generic.rules:30: (bin.and x (const [-1])) => x
 // with the operands swapped: (bin.and (const [-1]) x)
 function rule30v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -469,13 +469,13 @@ end 'rule30v2'
 
 // generic.rules:31: (bin.shl x (const [0])) => x
 function rule31(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binShl then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -485,13 +485,13 @@ end 'rule31'
 
 // generic.rules:32: (bin.shr x (const [0])) => x
 function rule32(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binShr then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -501,7 +501,7 @@ end 'rule32'
 
 // generic.rules:33: (bin.and x x) => x
 function rule33(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let vX = ir.binLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.binRight(root), b: vX) then return false
@@ -513,7 +513,7 @@ end 'rule33'
 
 // generic.rules:34: (bin.or x x) => x
 function rule34(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binOr then return false
 	let vX = ir.binLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.binRight(root), b: vX) then return false
@@ -525,14 +525,14 @@ end 'rule34'
 
 // generic.rules:37: (bin.mul x z:(const [0])) => z
 function rule37(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	let vZ = reg1
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -543,13 +543,13 @@ end 'rule37'
 // generic.rules:37: (bin.mul x z:(const [0])) => z
 // with the operands swapped: (bin.mul z:(const [0]) x)
 function rule37v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	let reg1 = ir.binLeft(root)
 	let vZ = reg1
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -560,14 +560,14 @@ end 'rule37v2'
 
 // generic.rules:38: (bin.and x z:(const [0])) => z
 function rule38(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	let vZ = reg1
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -578,13 +578,13 @@ end 'rule38'
 // generic.rules:38: (bin.and x z:(const [0])) => z
 // with the operands swapped: (bin.and z:(const [0]) x)
 function rule38v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	let vZ = reg1
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -595,14 +595,14 @@ end 'rule38v2'
 
 // generic.rules:39: (bin.or x m:(const [-1])) => m
 function rule39(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binOr then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	let vM = reg1
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -613,13 +613,13 @@ end 'rule39'
 // generic.rules:39: (bin.or x m:(const [-1])) => m
 // with the operands swapped: (bin.or m:(const [-1]) x)
 function rule39v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binOr then return false
 	let reg1 = ir.binLeft(root)
 	let vM = reg1
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -630,7 +630,7 @@ end 'rule39v2'
 
 // generic.rules:40: (bin.sub x x) => (const [0])
 function rule40(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binSub then return false
 	let vX = ir.binLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.binRight(root), b: vX) then return false
@@ -643,7 +643,7 @@ end 'rule40'
 
 // generic.rules:41: (bin.xor x x) => (const [0])
 function rule41(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binXor then return false
 	let vX = ir.binLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.binRight(root), b: vX) then return false
@@ -656,13 +656,13 @@ end 'rule41'
 
 // generic.rules:42: (bin.mod x (const [1])) => (const [0])
 function rule42(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 1 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -673,14 +673,14 @@ end 'rule42'
 
 // generic.rules:43: (bin.mod.!unsigned x (const [-1])) => (const [0])
 function rule43(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -691,7 +691,7 @@ end 'rule43'
 
 // generic.rules:46: (bin.div x x) => (const [1])
 function rule46(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	let vX = ir.binLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.binRight(root), b: vX) then return false
@@ -704,7 +704,7 @@ end 'rule46'
 
 // generic.rules:47: (bin.mod x x) => (const [0])
 function rule47(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	let vX = ir.binLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.binRight(root), b: vX) then return false
@@ -717,14 +717,14 @@ end 'rule47'
 
 // generic.rules:50: (bin.mul.!checked x (const [-1])) => (neg x)
 function rule50(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	if ir.binHasFail(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -736,13 +736,13 @@ end 'rule50'
 // generic.rules:50: (bin.mul.!checked x (const [-1])) => (neg x)
 // with the operands swapped: (bin.mul.!checked (const [-1]) x)
 function rule50v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	if ir.binHasFail(root) then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -754,7 +754,7 @@ end 'rule50v2'
 
 // generic.rules:51: (bin.mul.!unsigned.checked x (const [-1]) [fail]) => (neg x [fail])
 function rule51(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	if ir.binUnsigned(root) then return false
 	if not ir.binHasFail(root) then return false
@@ -762,7 +762,7 @@ function rule51(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	let vFail = root.c as ir.BlockID
 	out.pre.clear()
@@ -775,14 +775,14 @@ end 'rule51'
 // generic.rules:51: (bin.mul.!unsigned.checked x (const [-1]) [fail]) => (neg x [fail])
 // with the operands swapped: (bin.mul.!unsigned.checked (const [-1]) x [fail])
 function rule51v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	if ir.binUnsigned(root) then return false
 	if not ir.binHasFail(root) then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	let vX = ir.binRight(root)
 	let vFail = root.c as ir.BlockID
@@ -795,7 +795,7 @@ end 'rule51v2'
 
 // generic.rules:52: (bin.div.!unsigned.!checked x (const [-1])) => (neg x)
 function rule52(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if ir.binUnsigned(root) then return false
 	if ir.binHasFail(root) then return false
@@ -803,7 +803,7 @@ function rule52(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -814,7 +814,7 @@ end 'rule52'
 
 // generic.rules:53: (bin.div.!unsigned.checked x (const [-1]) [fail]) => (neg x [fail])
 function rule53(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if ir.binUnsigned(root) then return false
 	if not ir.binHasFail(root) then return false
@@ -822,7 +822,7 @@ function rule53(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Re
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	let vFail = root.c as ir.BlockID
 	out.pre.clear()
@@ -834,13 +834,13 @@ end 'rule53'
 
 // generic.rules:54: (bin.sub.!checked (const [0]) x) => (neg x)
 function rule54(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binSub then return false
 	if ir.binHasFail(root) then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.binRight(root)
 	out.pre.clear()
@@ -852,14 +852,14 @@ end 'rule54'
 
 // generic.rules:55: (bin.sub.!unsigned.checked (const [0]) x [fail]) => (neg x [fail])
 function rule55(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binSub then return false
 	if ir.binUnsigned(root) then return false
 	if not ir.binHasFail(root) then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.binRight(root)
 	let vFail = root.c as ir.BlockID
@@ -872,11 +872,11 @@ end 'rule55'
 
 // generic.rules:56: (not (not x)) => x
 function rule56(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let reg1 = ir.notSrc(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opNot) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vX = ir.notSrc(ins3)
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -886,12 +886,12 @@ end 'rule56'
 
 // generic.rules:58: (neg.!checked (neg x)) => x
 function rule58(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.negHasFail(root) then return false
 	let reg1 = ir.negSrc(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opNeg) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vX = ir.negSrc(ins3)
 	out.pre.clear()
 	out.kind = RewriteKind.rewriteToReg
@@ -901,12 +901,12 @@ end 'rule58'
 
 // generic.rules:59: (neg.checked (neg.checked x)) => x
 function rule59(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if not ir.negHasFail(root) then return false
 	let reg1 = ir.negSrc(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opNeg) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if not ir.negHasFail(ins3) then return false
 	let vX = ir.negSrc(ins3)
 	out.pre.clear()
@@ -917,14 +917,14 @@ end 'rule59'
 
 // generic.rules:63: (bin.mul.!checked x (const [c])) && isPowerOfTwo(c) => (bin.shl x (const [log2(c)]))
 function rule63(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	if ir.binHasFail(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (isPowerOfTwo(vC)) then return false
 	out.pre.clear()
@@ -939,13 +939,13 @@ end 'rule63'
 // generic.rules:63: (bin.mul.!checked x (const [c])) && isPowerOfTwo(c) => (bin.shl x (const [log2(c)]))
 // with the operands swapped: (bin.mul.!checked (const [c]) x)
 function rule63v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMul then return false
 	if ir.binHasFail(root) then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	let vX = ir.binRight(root)
 	if not (isPowerOfTwo(vC)) then return false
@@ -960,14 +960,14 @@ end 'rule63v2'
 
 // generic.rules:64: (bin.div.unsigned x (const [c])) && isPowerOfTwo(c) => (bin.shr.unsigned x (const [log2(c)]))
 function rule64(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if not ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (isPowerOfTwo(vC)) then return false
 	out.pre.clear()
@@ -981,14 +981,14 @@ end 'rule64'
 
 // generic.rules:65: (bin.mod.unsigned x (const [c])) && isPowerOfTwo(c) => (bin.and x (const [lowBits(c)]))
 function rule65(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	if not ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (isPowerOfTwo(vC)) then return false
 	out.pre.clear()
@@ -1002,31 +1002,31 @@ end 'rule65'
 
 // generic.rules:70: (bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) && turnsWord(k, j: j) => (rotateLeft x [k])
 function rule70(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binOr then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vK = ir.constValue(ins6)
 	let reg7 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins9) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins9), b: vX) then return false
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vJ = ir.constValue(ins12)
 	if not (turnsWord(vK, j: vJ)) then return false
 	out.pre.clear()
@@ -1039,31 +1039,31 @@ end 'rule70'
 // generic.rules:70: (bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) && turnsWord(k, j: j) => (rotateLeft x [k])
 // with the operands swapped: (bin.or (bin.shr.unsigned x (const [j])) (bin.shl.!checked x (const [k])))
 function rule70v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binOr then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vJ = ir.constValue(ins6)
 	let reg7 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins9) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins9), b: vX) then return false
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vK = ir.constValue(ins12)
 	if not (turnsWord(vK, j: vJ)) then return false
 	out.pre.clear()
@@ -1075,31 +1075,31 @@ end 'rule70v2'
 
 // generic.rules:71: (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) && turnsWord(k, j: j) => (rotateLeft x [k])
 function rule71(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binXor then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vK = ir.constValue(ins6)
 	let reg7 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins9) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins9), b: vX) then return false
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vJ = ir.constValue(ins12)
 	if not (turnsWord(vK, j: vJ)) then return false
 	out.pre.clear()
@@ -1112,31 +1112,31 @@ end 'rule71'
 // generic.rules:71: (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) && turnsWord(k, j: j) => (rotateLeft x [k])
 // with the operands swapped: (bin.xor (bin.shr.unsigned x (const [j])) (bin.shl.!checked x (const [k])))
 function rule71v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binXor then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vJ = ir.constValue(ins6)
 	let reg7 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins9) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins9), b: vX) then return false
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vK = ir.constValue(ins12)
 	if not (turnsWord(vK, j: vJ)) then return false
 	out.pre.clear()
@@ -1148,41 +1148,41 @@ end 'rule71v2'
 
 // generic.rules:72: (bin.and (bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m])) && turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 function rule72(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binOr then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins6) then return false
 	let vX = ir.binLeft(ins6)
 	let reg7 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vK = ir.constValue(ins9)
 	let reg10 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opBin) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	if ir.binOp(ins12) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins12) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins12), b: vX) then return false
 	let reg13 = ir.binRight(ins12)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opConst) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	let vJ = ir.constValue(ins15)
 	let reg16 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vM = ir.constValue(ins18)
 	if not (turnsLowWord(vK, j: vJ, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1195,41 +1195,41 @@ end 'rule72'
 // generic.rules:72: (bin.and (bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m])) && turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 // with the operands swapped: (bin.and (bin.or (bin.shr.unsigned x (const [j])) (bin.shl.!checked x (const [k]))) (const [m]))
 function rule72v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binOr then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins6) then return false
 	let vX = ir.binLeft(ins6)
 	let reg7 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vJ = ir.constValue(ins9)
 	let reg10 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opBin) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	if ir.binOp(ins12) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins12) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins12), b: vX) then return false
 	let reg13 = ir.binRight(ins12)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opConst) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	let vK = ir.constValue(ins15)
 	let reg16 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vM = ir.constValue(ins18)
 	if not (turnsLowWord(vK, j: vJ, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1242,41 +1242,41 @@ end 'rule72v2'
 // generic.rules:72: (bin.and (bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m])) && turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 // with the operands swapped: (bin.and (const [m]) (bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))))
 function rule72v3(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	let reg4 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binOr then return false
 	let reg7 = ir.binLeft(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins9) then return false
 	let vX = ir.binLeft(ins9)
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vK = ir.constValue(ins12)
 	let reg13 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opBin) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	if ir.binOp(ins15) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins15) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins15), b: vX) then return false
 	let reg16 = ir.binRight(ins15)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vJ = ir.constValue(ins18)
 	if not (turnsLowWord(vK, j: vJ, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1289,41 +1289,41 @@ end 'rule72v3'
 // generic.rules:72: (bin.and (bin.or (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m])) && turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 // with the operands swapped: (bin.and (const [m]) (bin.or (bin.shr.unsigned x (const [j])) (bin.shl.!checked x (const [k]))))
 function rule72v4(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	let reg4 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binOr then return false
 	let reg7 = ir.binLeft(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins9) then return false
 	let vX = ir.binLeft(ins9)
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vJ = ir.constValue(ins12)
 	let reg13 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opBin) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	if ir.binOp(ins15) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins15) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins15), b: vX) then return false
 	let reg16 = ir.binRight(ins15)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vK = ir.constValue(ins18)
 	if not (turnsLowWord(vK, j: vJ, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1335,41 +1335,41 @@ end 'rule72v4'
 
 // generic.rules:74: (bin.and (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m])) && turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 function rule74(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binXor then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins6) then return false
 	let vX = ir.binLeft(ins6)
 	let reg7 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vK = ir.constValue(ins9)
 	let reg10 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opBin) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	if ir.binOp(ins12) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins12) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins12), b: vX) then return false
 	let reg13 = ir.binRight(ins12)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opConst) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	let vJ = ir.constValue(ins15)
 	let reg16 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vM = ir.constValue(ins18)
 	if not (turnsLowWord(vK, j: vJ, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1382,41 +1382,41 @@ end 'rule74'
 // generic.rules:74: (bin.and (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m])) && turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 // with the operands swapped: (bin.and (bin.xor (bin.shr.unsigned x (const [j])) (bin.shl.!checked x (const [k]))) (const [m]))
 function rule74v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binXor then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins6) then return false
 	let vX = ir.binLeft(ins6)
 	let reg7 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opConst) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	let vJ = ir.constValue(ins9)
 	let reg10 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opBin) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	if ir.binOp(ins12) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins12) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins12), b: vX) then return false
 	let reg13 = ir.binRight(ins12)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opConst) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	let vK = ir.constValue(ins15)
 	let reg16 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vM = ir.constValue(ins18)
 	if not (turnsLowWord(vK, j: vJ, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1429,41 +1429,41 @@ end 'rule74v2'
 // generic.rules:74: (bin.and (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m])) && turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 // with the operands swapped: (bin.and (const [m]) (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))))
 function rule74v3(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	let reg4 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binXor then return false
 	let reg7 = ir.binLeft(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins9) then return false
 	let vX = ir.binLeft(ins9)
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vK = ir.constValue(ins12)
 	let reg13 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opBin) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	if ir.binOp(ins15) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins15) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins15), b: vX) then return false
 	let reg16 = ir.binRight(ins15)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vJ = ir.constValue(ins18)
 	if not (turnsLowWord(vK, j: vJ, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1476,41 +1476,41 @@ end 'rule74v3'
 // generic.rules:74: (bin.and (bin.xor (bin.shl.!checked x (const [k])) (bin.shr.unsigned x (const [j]))) (const [m])) && turnsLowWord(k, j: j, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [k])
 // with the operands swapped: (bin.and (const [m]) (bin.xor (bin.shr.unsigned x (const [j])) (bin.shl.!checked x (const [k]))))
 function rule74v4(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	let reg4 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binXor then return false
 	let reg7 = ir.binLeft(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins9) then return false
 	let vX = ir.binLeft(ins9)
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vJ = ir.constValue(ins12)
 	let reg13 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opBin) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	if ir.binOp(ins15) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins15) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins15), b: vX) then return false
 	let reg16 = ir.binRight(ins15)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vK = ir.constValue(ins18)
 	if not (turnsLowWord(vK, j: vJ, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1522,41 +1522,41 @@ end 'rule74v4'
 
 // generic.rules:82: (bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m])) && doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
 function rule82(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binOr then return false
 	let vX = ir.binLeft(ins6)
 	let reg7 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins9) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins9), b: vX) then return false
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vS = ir.constValue(ins12)
 	let reg13 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opConst) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	let vN = ir.constValue(ins15)
 	let reg16 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vM = ir.constValue(ins18)
 	if not (doublesLowWord(vS, n: vN, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1569,41 +1569,41 @@ end 'rule82'
 // generic.rules:82: (bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m])) && doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
 // with the operands swapped: (bin.and (bin.shr.unsigned (bin.or (bin.shl.!checked x (const [s])) x) (const [n])) (const [m]))
 function rule82v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binOr then return false
 	let reg7 = ir.binLeft(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins9) then return false
 	let vX = ir.binLeft(ins9)
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opConst) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	let vS = ir.constValue(ins12)
 	if not sameValue(fn, defs: defs, a: ir.binRight(ins6), b: vX) then return false
 	let reg13 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opConst) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	let vN = ir.constValue(ins15)
 	let reg16 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vM = ir.constValue(ins18)
 	if not (doublesLowWord(vS, n: vN, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1616,41 +1616,41 @@ end 'rule82v2'
 // generic.rules:82: (bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m])) && doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
 // with the operands swapped: (bin.and (const [m]) (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])))
 function rule82v3(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	let reg4 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins6) then return false
 	let reg7 = ir.binLeft(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binOr then return false
 	let vX = ir.binLeft(ins9)
 	let reg10 = ir.binRight(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opBin) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	if ir.binOp(ins12) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins12) then return false
 	if not sameValue(fn, defs: defs, a: ir.binLeft(ins12), b: vX) then return false
 	let reg13 = ir.binRight(ins12)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opConst) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	let vS = ir.constValue(ins15)
 	let reg16 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vN = ir.constValue(ins18)
 	if not (doublesLowWord(vS, n: vN, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1663,41 +1663,41 @@ end 'rule82v3'
 // generic.rules:82: (bin.and (bin.shr.unsigned (bin.or x (bin.shl.!checked x (const [s]))) (const [n])) (const [m])) && doublesLowWord(s, n: n, mask: m) and fitsLowWord(fn, defs: defs, r: x) => (rotateLeft32 x [turnedLeftBy(n)])
 // with the operands swapped: (bin.and (const [m]) (bin.shr.unsigned (bin.or (bin.shl.!checked x (const [s])) x) (const [n])))
 function rule82v4(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	let reg4 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binShr then return false
 	if not ir.binUnsigned(ins6) then return false
 	let reg7 = ir.binLeft(ins6)
 	if not definedBy(fn, defs: defs, r: reg7, op: ir.Opcode.opBin) then return false
 	let def8 = defOf(defs, r: reg7)
-	let ins9 = try fn.instrs.get(def8) otherwise panic("an instruction past the function's")
+	let ins9 = fn.instrAt(def8)
 	if ir.binOp(ins9) != ir.BinOp.binOr then return false
 	let reg10 = ir.binLeft(ins9)
 	if not definedBy(fn, defs: defs, r: reg10, op: ir.Opcode.opBin) then return false
 	let def11 = defOf(defs, r: reg10)
-	let ins12 = try fn.instrs.get(def11) otherwise panic("an instruction past the function's")
+	let ins12 = fn.instrAt(def11)
 	if ir.binOp(ins12) != ir.BinOp.binShl then return false
 	if ir.binHasFail(ins12) then return false
 	let vX = ir.binLeft(ins12)
 	let reg13 = ir.binRight(ins12)
 	if not definedBy(fn, defs: defs, r: reg13, op: ir.Opcode.opConst) then return false
 	let def14 = defOf(defs, r: reg13)
-	let ins15 = try fn.instrs.get(def14) otherwise panic("an instruction past the function's")
+	let ins15 = fn.instrAt(def14)
 	let vS = ir.constValue(ins15)
 	if not sameValue(fn, defs: defs, a: ir.binRight(ins9), b: vX) then return false
 	let reg16 = ir.binRight(ins6)
 	if not definedBy(fn, defs: defs, r: reg16, op: ir.Opcode.opConst) then return false
 	let def17 = defOf(defs, r: reg16)
-	let ins18 = try fn.instrs.get(def17) otherwise panic("an instruction past the function's")
+	let ins18 = fn.instrAt(def17)
 	let vN = ir.constValue(ins18)
 	if not (doublesLowWord(vS, n: vN, mask: vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1709,19 +1709,19 @@ end 'rule82v4'
 
 // generic.rules:84: (bin.and (bin.xor a b) (const [m])) && isLowWordMask(m) and (turnsDoubledWord(fn, defs: defs, r: a) or turnsDoubledWord(fn, defs: defs, r: b)) => (bin.xor (bin.and a (const [m])) (bin.and b (const [m])))
 function rule84(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binXor then return false
 	let vA = ir.binLeft(ins3)
 	let vB = ir.binRight(ins3)
 	let reg4 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vM = ir.constValue(ins6)
 	if not (isLowWordMask(vM) and (turnsDoubledWord(fn, defs: defs, r: vA) or turnsDoubledWord(fn, defs: defs, r: vB))) 'm5'
 		return false
@@ -1744,17 +1744,17 @@ end 'rule84'
 // generic.rules:84: (bin.and (bin.xor a b) (const [m])) && isLowWordMask(m) and (turnsDoubledWord(fn, defs: defs, r: a) or turnsDoubledWord(fn, defs: defs, r: b)) => (bin.xor (bin.and a (const [m])) (bin.and b (const [m])))
 // with the operands swapped: (bin.and (const [m]) (bin.xor a b))
 function rule84v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	let reg4 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opBin) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.binOp(ins6) != ir.BinOp.binXor then return false
 	let vA = ir.binLeft(ins6)
 	let vB = ir.binRight(ins6)
@@ -1778,13 +1778,13 @@ end 'rule84v2'
 
 // generic.rules:86: (bin.and x (const [m])) && isLowWordMask(m) and fitsLowWord(fn, defs: defs, r: x) => x
 function rule86(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	if not (isLowWordMask(vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
 	out.pre.clear()
@@ -1796,12 +1796,12 @@ end 'rule86'
 // generic.rules:86: (bin.and x (const [m])) && isLowWordMask(m) and fitsLowWord(fn, defs: defs, r: x) => x
 // with the operands swapped: (bin.and (const [m]) x)
 function rule86v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binAnd then return false
 	let reg1 = ir.binLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vM = ir.constValue(ins3)
 	let vX = ir.binRight(root)
 	if not (isLowWordMask(vM) and fitsLowWord(fn, defs: defs, r: vX)) then return false
@@ -1813,7 +1813,7 @@ end 'rule86v2'
 
 // generic.rules:89: (cmp.eq x x) => (const [1])
 function rule89(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
 	let vX = ir.cmpLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.cmpRight(root), b: vX) then return false
@@ -1826,7 +1826,7 @@ end 'rule89'
 
 // generic.rules:90: (cmp.ne x x) => (const [0])
 function rule90(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpNe then return false
 	let vX = ir.cmpLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.cmpRight(root), b: vX) then return false
@@ -1839,7 +1839,7 @@ end 'rule90'
 
 // generic.rules:91: (cmp.lt x x) => (const [0])
 function rule91(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpLt then return false
 	let vX = ir.cmpLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.cmpRight(root), b: vX) then return false
@@ -1852,7 +1852,7 @@ end 'rule91'
 
 // generic.rules:92: (cmp.le x x) => (const [1])
 function rule92(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpLe then return false
 	let vX = ir.cmpLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.cmpRight(root), b: vX) then return false
@@ -1865,7 +1865,7 @@ end 'rule92'
 
 // generic.rules:93: (cmp.gt x x) => (const [0])
 function rule93(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpGt then return false
 	let vX = ir.cmpLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.cmpRight(root), b: vX) then return false
@@ -1878,7 +1878,7 @@ end 'rule93'
 
 // generic.rules:94: (cmp.ge x x) => (const [1])
 function rule94(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpGe then return false
 	let vX = ir.cmpLeft(root)
 	if not sameValue(fn, defs: defs, a: ir.cmpRight(root), b: vX) then return false
@@ -1891,14 +1891,14 @@ end 'rule94'
 
 // generic.rules:95: (cmp.lt.unsigned x (const [0])) => (const [0])
 function rule95(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpLt then return false
 	if not ir.cmpUnsigned(root) then return false
 	let vX = ir.cmpLeft(root)
 	let reg1 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -1909,14 +1909,14 @@ end 'rule95'
 
 // generic.rules:96: (cmp.ge.unsigned x (const [0])) => (const [1])
 function rule96(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpGe then return false
 	if not ir.cmpUnsigned(root) then return false
 	let vX = ir.cmpLeft(root)
 	let reg1 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -1927,13 +1927,13 @@ end 'rule96'
 
 // generic.rules:97: (cmp.le.unsigned (const [0]) x) => (const [1])
 function rule97(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpLe then return false
 	if not ir.cmpUnsigned(root) then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.cmpRight(root)
 	out.pre.clear()
@@ -1945,13 +1945,13 @@ end 'rule97'
 
 // generic.rules:98: (cmp.gt.unsigned (const [0]) x) => (const [0])
 function rule98(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpGt then return false
 	if not ir.cmpUnsigned(root) then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let vX = ir.cmpRight(root)
 	out.pre.clear()
@@ -1963,14 +1963,14 @@ end 'rule98'
 
 // generic.rules:99: (cmp.le.unsigned x (const [-1])) => (const [1])
 function rule99(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpLe then return false
 	if not ir.cmpUnsigned(root) then return false
 	let vX = ir.cmpLeft(root)
 	let reg1 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -1981,14 +1981,14 @@ end 'rule99'
 
 // generic.rules:100: (cmp.gt.unsigned x (const [-1])) => (const [0])
 function rule100(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpGt then return false
 	if not ir.cmpUnsigned(root) then return false
 	let vX = ir.cmpLeft(root)
 	let reg1 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != -1 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -1999,19 +1999,19 @@ end 'rule100'
 
 // generic.rules:110: (elemAt d (bin.add.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: false, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAt d x [s] [displaced(k, by: c, below: false)])
 function rule110(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.elemAtData(root)
 	let reg1 = ir.elemAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vS = ir.elemAtShift(root)
 	let vK = ir.elemAtDisp(root)
@@ -2026,18 +2026,18 @@ end 'rule110'
 // generic.rules:110: (elemAt d (bin.add.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: false, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAt d x [s] [displaced(k, by: c, below: false)])
 // with the operands swapped: (elemAt d (bin.add.!checked (const [c]) x) [s] [k])
 function rule110v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.elemAtData(root)
 	let reg1 = ir.elemAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vS = ir.elemAtShift(root)
@@ -2052,19 +2052,19 @@ end 'rule110v2'
 
 // generic.rules:111: (elemAt d (bin.sub.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: true, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAt d x [s] [displaced(k, by: c, below: true)])
 function rule111(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.elemAtData(root)
 	let reg1 = ir.elemAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binSub then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vS = ir.elemAtShift(root)
 	let vK = ir.elemAtDisp(root)
@@ -2078,19 +2078,19 @@ end 'rule111'
 
 // generic.rules:112: (elemAddrAt d (bin.add.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: false, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAddrAt d x [s] [displaced(k, by: c, below: false)])
 function rule112(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.elemAddrAtData(root)
 	let reg1 = ir.elemAddrAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vS = ir.elemAddrAtShift(root)
 	let vK = ir.elemAddrAtDisp(root)
@@ -2105,18 +2105,18 @@ end 'rule112'
 // generic.rules:112: (elemAddrAt d (bin.add.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: false, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAddrAt d x [s] [displaced(k, by: c, below: false)])
 // with the operands swapped: (elemAddrAt d (bin.add.!checked (const [c]) x) [s] [k])
 function rule112v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.elemAddrAtData(root)
 	let reg1 = ir.elemAddrAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vS = ir.elemAddrAtShift(root)
@@ -2131,19 +2131,19 @@ end 'rule112v2'
 
 // generic.rules:113: (elemAddrAt d (bin.sub.!checked x (const [c])) [s] [k]) && displaces(k, by: c, below: true, shift: s) and not isIndexSum(fn, defs: defs, r: x) => (elemAddrAt d x [s] [displaced(k, by: c, below: true)])
 function rule113(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.elemAddrAtData(root)
 	let reg1 = ir.elemAddrAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binSub then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vS = ir.elemAddrAtShift(root)
 	let vK = ir.elemAddrAtDisp(root)
@@ -2157,19 +2157,19 @@ end 'rule113'
 
 // generic.rules:114: (byteAt d (bin.add.!checked x (const [c])) [k]) && displacesByte(k, by: c, below: false) and not isIndexSum(fn, defs: defs, r: x) => (byteAt d x [displaced(k, by: c, below: false)])
 function rule114(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.byteAtData(root)
 	let reg1 = ir.byteAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vK = ir.byteAtDisp(root)
 	if not (displacesByte(vK, by: vC, below: false) and not isIndexSum(fn, defs: defs, r: vX)) then return false
@@ -2183,18 +2183,18 @@ end 'rule114'
 // generic.rules:114: (byteAt d (bin.add.!checked x (const [c])) [k]) && displacesByte(k, by: c, below: false) and not isIndexSum(fn, defs: defs, r: x) => (byteAt d x [displaced(k, by: c, below: false)])
 // with the operands swapped: (byteAt d (bin.add.!checked (const [c]) x) [k])
 function rule114v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.byteAtData(root)
 	let reg1 = ir.byteAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binAdd then return false
 	if ir.binHasFail(ins3) then return false
 	let reg4 = ir.binLeft(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vX = ir.binRight(ins3)
 	let vK = ir.byteAtDisp(root)
@@ -2208,19 +2208,19 @@ end 'rule114v2'
 
 // generic.rules:115: (byteAt d (bin.sub.!checked x (const [c])) [k]) && displacesByte(k, by: c, below: true) and not isIndexSum(fn, defs: defs, r: x) => (byteAt d x [displaced(k, by: c, below: true)])
 function rule115(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	let vD = ir.byteAtData(root)
 	let reg1 = ir.byteAtIndex(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opBin) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.binOp(ins3) != ir.BinOp.binSub then return false
 	if ir.binHasFail(ins3) then return false
 	let vX = ir.binLeft(ins3)
 	let reg4 = ir.binRight(ins3)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	let vC = ir.constValue(ins6)
 	let vK = ir.byteAtDisp(root)
 	if not (displacesByte(vK, by: vC, below: true) and not isIndexSum(fn, defs: defs, r: vX)) then return false
@@ -2233,16 +2233,16 @@ end 'rule115'
 
 // generic.rules:119: (cmp.ne (frameArea) (const [0])) => (const [1])
 function rule119(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpNe then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opFrameArea) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.constValue(ins6) != 0 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -2254,17 +2254,17 @@ end 'rule119'
 // generic.rules:119: (cmp.ne (frameArea) (const [0])) => (const [1])
 // with the operands swapped: (cmp.ne (const [0]) (frameArea))
 function rule119v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpNe then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let reg4 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opFrameArea) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	out.pre.clear()
 	let dst = root.dst
 	out.instr = ir.newConst(dst, value: 1)
@@ -2274,16 +2274,16 @@ end 'rule119v2'
 
 // generic.rules:120: (cmp.eq (frameArea) (const [0])) => (const [0])
 function rule120(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opFrameArea) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let reg4 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.constValue(ins6) != 0 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -2295,17 +2295,17 @@ end 'rule120'
 // generic.rules:120: (cmp.eq (frameArea) (const [0])) => (const [0])
 // with the operands swapped: (cmp.eq (const [0]) (frameArea))
 function rule120v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let reg4 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opFrameArea) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	out.pre.clear()
 	let dst = root.dst
 	out.instr = ir.newConst(dst, value: 0)
@@ -2315,14 +2315,14 @@ end 'rule120v2'
 
 // pressure.rules:18: (bin.div.!unsigned x (const [c])) && signedPowerOfTwo(c) and c > 0 => (bin.shr (bin.add x (bin.shr.unsigned (bin.shr x (const [signPlace()])) (const [roundingShift(c)]))) (const [magnitudeLog2(c)]))
 function raisingRule18(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedPowerOfTwo(vC) and vC > 0) then return false
 	out.pre.clear()
@@ -2346,14 +2346,14 @@ end 'raisingRule18'
 
 // pressure.rules:20: (bin.div.!unsigned x (const [c])) && signedPowerOfTwo(c) => (neg (bin.shr (bin.add x (bin.shr.unsigned (bin.shr x (const [signPlace()])) (const [roundingShift(c)]))) (const [magnitudeLog2(c)])))
 function raisingRule20(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedPowerOfTwo(vC)) then return false
 	out.pre.clear()
@@ -2379,14 +2379,14 @@ end 'raisingRule20'
 
 // pressure.rules:22: (bin.div.!unsigned x (const [c])) && signedReduces(c) and c > 0 and not signedMultiplierWraps(c) => (bin.sub (bin.shr (bin.mulhi (const [signedMultiplier(c)]) x) (const [signedMultiplierShift(c)])) (bin.shr x (const [signPlace()])))
 function raisingRule22(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedReduces(vC) and vC > 0 and not signedMultiplierWraps(vC)) then return false
 	out.pre.clear()
@@ -2410,14 +2410,14 @@ end 'raisingRule22'
 
 // pressure.rules:24: (bin.div.!unsigned x (const [c])) && signedReduces(c) and c > 0 => (bin.sub (bin.shr (bin.add (bin.mulhi (const [signedMultiplier(c)]) x) x) (const [signedMultiplierShift(c)])) (bin.shr x (const [signPlace()])))
 function raisingRule24(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedReduces(vC) and vC > 0) then return false
 	out.pre.clear()
@@ -2443,14 +2443,14 @@ end 'raisingRule24'
 
 // pressure.rules:26: (bin.div.!unsigned x (const [c])) && signedReduces(c) and not signedMultiplierWraps(c) => (bin.sub (bin.shr x (const [signPlace()])) (bin.shr (bin.mulhi (const [signedMultiplier(c)]) x) (const [signedMultiplierShift(c)])))
 function raisingRule26(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedReduces(vC) and not signedMultiplierWraps(vC)) then return false
 	out.pre.clear()
@@ -2474,14 +2474,14 @@ end 'raisingRule26'
 
 // pressure.rules:28: (bin.div.!unsigned x (const [c])) && signedReduces(c) => (bin.sub (bin.shr x (const [signPlace()])) (bin.shr (bin.add (bin.mulhi (const [signedMultiplier(c)]) x) x) (const [signedMultiplierShift(c)])))
 function raisingRule28(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedReduces(vC)) then return false
 	out.pre.clear()
@@ -2507,14 +2507,14 @@ end 'raisingRule28'
 
 // pressure.rules:32: (bin.mod.!unsigned x (const [c])) && signedPowerOfTwo(c) => (bin.sub x (bin.and (bin.add x (bin.shr.unsigned (bin.shr x (const [signPlace()])) (const [roundingShift(c)]))) (const [magnitudeMask(c)])))
 function raisingRule32(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedPowerOfTwo(vC)) then return false
 	out.pre.clear()
@@ -2540,14 +2540,14 @@ end 'raisingRule32'
 
 // pressure.rules:34: (bin.mod.!unsigned x (const [c])) && signedReduces(c) and not signedMultiplierWraps(c) => (bin.sub x (bin.mul (bin.sub (bin.shr (bin.mulhi (const [signedMultiplier(c)]) x) (const [signedMultiplierShift(c)])) (bin.shr x (const [signPlace()]))) (const [magnitudeWord(c)])))
 function raisingRule34(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedReduces(vC) and not signedMultiplierWraps(vC)) then return false
 	out.pre.clear()
@@ -2577,14 +2577,14 @@ end 'raisingRule34'
 
 // pressure.rules:36: (bin.mod.!unsigned x (const [c])) && signedReduces(c) => (bin.sub x (bin.mul (bin.sub (bin.shr (bin.add (bin.mulhi (const [signedMultiplier(c)]) x) x) (const [signedMultiplierShift(c)])) (bin.shr x (const [signPlace()]))) (const [magnitudeWord(c)])))
 function raisingRule36(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	if ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (signedReduces(vC)) then return false
 	out.pre.clear()
@@ -2616,14 +2616,14 @@ end 'raisingRule36'
 
 // pressure.rules:39: (bin.div.unsigned x (const [c])) && c < 0 => (cmp.ge.unsigned x (const [c]))
 function raisingRule39(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if not ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (vC < 0) then return false
 	out.pre.clear()
@@ -2637,14 +2637,14 @@ end 'raisingRule39'
 
 // pressure.rules:40: (bin.mod.unsigned x (const [c])) && c < 0 => (bin.sub x (bin.and (neg (cmp.ge.unsigned x (const [c]))) (const [c])))
 function raisingRule40(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	if not ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (vC < 0) then return false
 	out.pre.clear()
@@ -2666,14 +2666,14 @@ end 'raisingRule40'
 
 // pressure.rules:43: (bin.div.unsigned x (const [c])) && unsignedReduces(c) and not unsignedMultiplierCarries(c) => (bin.shr.unsigned (bin.mulhi.unsigned (const [unsignedMultiplier(c)]) x) (const [unsignedMultiplierShift(c)]))
 function raisingRule43(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if not ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (unsignedReduces(vC) and not unsignedMultiplierCarries(vC)) then return false
 	out.pre.clear()
@@ -2691,14 +2691,14 @@ end 'raisingRule43'
 
 // pressure.rules:45: (bin.div.unsigned x (const [c])) && unsignedReduces(c) => (bin.shr.unsigned (bin.add (bin.shr.unsigned (bin.sub x h:(bin.mulhi.unsigned (const [unsignedMultiplier(c)]) x)) (const [1])) h) (const [unsignedMultiplierShift(c)]))
 function raisingRule45(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binDiv then return false
 	if not ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (unsignedReduces(vC)) then return false
 	out.pre.clear()
@@ -2724,14 +2724,14 @@ end 'raisingRule45'
 
 // pressure.rules:47: (bin.mod.unsigned x (const [c])) && unsignedReduces(c) and not unsignedMultiplierCarries(c) => (bin.sub x (bin.mul (bin.shr.unsigned (bin.mulhi.unsigned (const [unsignedMultiplier(c)]) x) (const [unsignedMultiplierShift(c)])) (const [c])))
 function raisingRule47(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	if not ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (unsignedReduces(vC) and not unsignedMultiplierCarries(vC)) then return false
 	out.pre.clear()
@@ -2755,14 +2755,14 @@ end 'raisingRule47'
 
 // pressure.rules:49: (bin.mod.unsigned x (const [c])) && unsignedReduces(c) => (bin.sub x (bin.mul (bin.shr.unsigned (bin.add (bin.shr.unsigned (bin.sub x h:(bin.mulhi.unsigned (const [unsignedMultiplier(c)]) x)) (const [1])) h) (const [unsignedMultiplierShift(c)])) (const [c])))
 function raisingRule49(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.binOp(root) != ir.BinOp.binMod then return false
 	if not ir.binUnsigned(root) then return false
 	let vX = ir.binLeft(root)
 	let reg1 = ir.binRight(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	let vC = ir.constValue(ins3)
 	if not (unsignedReduces(vC)) then return false
 	out.pre.clear()
@@ -2794,19 +2794,19 @@ end 'raisingRule49'
 
 // pressure.rules:54: (cmp.eq (cmp.eq x y) (const [0])) => (cmp.ne x y)
 function raisingRule54(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.cmpOp(ins3) != ir.CmpOp.cmpEq then return false
 	let vX = ir.cmpLeft(ins3)
 	let vY = ir.cmpRight(ins3)
 	let reg4 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.constValue(ins6) != 0 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -2818,17 +2818,17 @@ end 'raisingRule54'
 // pressure.rules:54: (cmp.eq (cmp.eq x y) (const [0])) => (cmp.ne x y)
 // with the operands swapped: (cmp.eq (const [0]) (cmp.eq x y))
 function raisingRule54v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let reg4 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opCmp) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.cmpOp(ins6) != ir.CmpOp.cmpEq then return false
 	let vX = ir.cmpLeft(ins6)
 	let vY = ir.cmpRight(ins6)
@@ -2841,19 +2841,19 @@ end 'raisingRule54v2'
 
 // pressure.rules:55: (cmp.eq (cmp.ne x y) (const [0])) => (cmp.eq x y)
 function raisingRule55(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opCmp) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.cmpOp(ins3) != ir.CmpOp.cmpNe then return false
 	let vX = ir.cmpLeft(ins3)
 	let vY = ir.cmpRight(ins3)
 	let reg4 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opConst) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.constValue(ins6) != 0 then return false
 	out.pre.clear()
 	let dst = root.dst
@@ -2865,17 +2865,17 @@ end 'raisingRule55'
 // pressure.rules:55: (cmp.eq (cmp.ne x y) (const [0])) => (cmp.eq x y)
 // with the operands swapped: (cmp.eq (const [0]) (cmp.ne x y))
 function raisingRule55v2(mutates fn ir.IrFunction, at Count, defs ir.Defs, mutates out Rewrite) returns bool
-	let root = try fn.instrs.get(at) otherwise panic("an instruction past the function's")
+	let root = fn.instrAt(at)
 	if ir.cmpOp(root) != ir.CmpOp.cmpEq then return false
 	let reg1 = ir.cmpLeft(root)
 	if not definedBy(fn, defs: defs, r: reg1, op: ir.Opcode.opConst) then return false
 	let def2 = defOf(defs, r: reg1)
-	let ins3 = try fn.instrs.get(def2) otherwise panic("an instruction past the function's")
+	let ins3 = fn.instrAt(def2)
 	if ir.constValue(ins3) != 0 then return false
 	let reg4 = ir.cmpRight(root)
 	if not definedBy(fn, defs: defs, r: reg4, op: ir.Opcode.opCmp) then return false
 	let def5 = defOf(defs, r: reg4)
-	let ins6 = try fn.instrs.get(def5) otherwise panic("an instruction past the function's")
+	let ins6 = fn.instrAt(def5)
 	if ir.cmpOp(ins6) != ir.CmpOp.cmpNe then return false
 	let vX = ir.cmpLeft(ins6)
 	let vY = ir.cmpRight(ins6)

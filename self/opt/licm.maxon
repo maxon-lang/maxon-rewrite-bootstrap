@@ -156,7 +156,7 @@ export type Licm
 		for b in 0 upto f.blocks.count() 'blocks'
 			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
 				regs.clear()
-				ir.instrReads(f, x: f.instrs[k], out: regs)
+				ir.instrReads(f, x: f.instrAt(k), out: regs)
 				self.countReads()
 			end 'instrs'
 			regs.clear()
@@ -192,9 +192,9 @@ export type Licm
 					break 'segs'
 				end 'outside'
 				for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
-					if not self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: prefix, stored: stored, analysis: analysis, facts: facts) and prefix 'stays'
-						let m = motionOf(f.instrs[k])
-						if m == Motion.clobber and storesElement(f, defs: analysis.flow.defs, x: f.instrs[k]) 'element'
+					if not self.consider(f, x: f.instrAt(k), k: k, l: l, inPrefix: prefix, stored: stored, analysis: analysis, facts: facts) and prefix 'stays'
+						let m = motionOf(f.instrAt(k))
+						if m == Motion.clobber and storesElement(f, defs: analysis.flow.defs, x: f.instrAt(k)) 'element'
 							stored = true
 						end 'element' else if m != Motion.constant and m != Motion.pure and m != Motion.read 'seen'
 							prefix = false
@@ -224,7 +224,7 @@ export type Licm
 			end 'innerHeader'
 			for k in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				if target[k] == noTarget 'inPlace'
-					_ = self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
+					_ = self.consider(f, x: f.instrAt(k), k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
 				end 'inPlace'
 			end 'instrs'
 		end 'members'
@@ -239,7 +239,7 @@ export type Licm
 			link = leftNext[i]
 			let k = order[i]
 			if target[k] == mark and lastAt[k] == plusOne(i) 'there'
-				_ = self.consider(f, x: f.instrs[k], k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
+				_ = self.consider(f, x: f.instrAt(k), k: k, l: l, inPrefix: false, stored: false, analysis: analysis, facts: facts)
 			end 'there'
 		end 'moved'
 	end 'fromInner'
@@ -303,9 +303,9 @@ export type Licm
 		for _ in 0 upto maxFailPathSegments 'path'
 			if facts.loops.holds(l, node: analysis.flow.segBase[at]) then return false
 			for k in f.blocks[at].first upto f.blocks[at].endAt 'instrs'
-				if ir.failTarget(f.instrs[k]) != ir.noBlock then return false
+				if ir.failTarget(f.instrAt(k)) != ir.noBlock then return false
 				regs.clear()
-				ir.instrReads(f, x: f.instrs[k], out: regs)
+				ir.instrReads(f, x: f.instrAt(k), out: regs)
 				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'instrs'
 			let t = f.blocks[at].term.clone()
@@ -411,7 +411,7 @@ export type Licm
 	function isConstant(f ir.IrFunction, r ir.Reg, analysis Analysis, facts LoopFacts) returns bool
 		let at = analysis.flow.defs.instr[regIndex(r)]
 		if at == ir.noDef then return false
-		return motionOf(f.instrs[at as Count]) == Motion.constant
+		return motionOf(f.instrAt(at as Count)) == Motion.constant
 	end 'isConstant'
 
 	// failStaysOut is whether the failure block of the check x is outside loop l and what it dominates reads only what is
@@ -428,7 +428,7 @@ export type Licm
 			if seen > maxFailPathSegments then return false
 			for i in analysis.flow.segFirst[s] upto analysis.flow.segEnd[s] 'instrs'
 				regs.clear()
-				ir.instrReads(f, x: f.instrs[i], out: regs)
+				ir.instrReads(f, x: f.instrAt(i), out: regs)
 				if not self.readsOutside(l, analysis: analysis, facts: facts) then return false
 			end 'instrs'
 			if not analysis.flow.endsInFailure(s) 'last'
@@ -502,12 +502,12 @@ export type Licm
 	// move moves instruction k to the preheader of loop l, whose values then live across the loop.
 	function move(mutates self, mutates f ir.IrFunction, k Count, l Count, analysis Analysis, facts LoopFacts)
 		regs.clear()
-		ir.instrWrites(f.instrs[k], out: regs)
+		ir.instrWrites(f.instrAt(k), out: regs)
 		for i in 0 upto regs.count() 'writes'
 			if regs.get(i) != ir.noReg then f.lengthen(regs.get(i))
 		end 'writes'
 		let into = chainBlock[sum(chainStart[l], b: chainOf[k])]
-		self.appendToPreheader(f, x: f.instrs[k].clone(), span: ir.spanAt(f, k: k), l: l, into: into, analysis: analysis, facts: facts)
+		self.appendToPreheader(f, x: f.instrAt(k).clone(), span: ir.spanAt(f, k: k), l: l, into: into, analysis: analysis, facts: facts)
 		editor.remove(k)
 	end 'move'
 
@@ -526,7 +526,7 @@ export type Licm
 				let kind = f.regs[regIndex(r)]
 				let copy = f.newReg(kind)
 				names.push(copy)
-				var c = f.instrs[def].clone()
+				var c = f.instrAt(def).clone()
 				c.dst = copy
 				editor.append(ph, x: c, span: ir.spanAt(f, k: def))
 				names[regIndex(r)] = copy
