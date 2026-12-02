@@ -381,6 +381,9 @@ function lowerTryExit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let handler = ast.tryExprHandler(p.modules[l.mi].tree, id: t)
 	if handler != 0 'handler'
 		lowerBlockOwning(l, p: p, ms: ms, ref: ast.handlerBlockBodyRef(p.modules[l.mi].tree, id: handler), owned: localOfNode(p, module: l.module, node: t))
+		// The handler leaves on every path (ast.isTransparent), so where its last statement is a match whose arms each jump
+		// out, the block after the match is never reached.
+		if not l.b.terminated(l.cur) then l.b.terminate(l.cur, t: newTrap())
 	end 'handler' else if ast.panicsOnFailure(p.modules[l.mi].tree, e: t) 'panic'
 		_ = lowerExpr(l, p: p, ms: ms, e: ast.tryFallback(p.modules[l.mi].tree, e: t))
 	end 'panic' else if ret != 0 'ret'

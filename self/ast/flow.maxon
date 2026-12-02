@@ -77,17 +77,23 @@ end 'writesExit'
 
 // everyArmLeaves is whether each arm of a match panics or runs a statement that terminates.
 function everyArmLeaves(t Tree, core NodeID) returns bool
+	return armsEnd(t, core: core, jumps: false)
+end 'everyArmLeaves'
+
+// armsEnd is whether each arm of a match panics or runs a statement that terminates, or with jumps one that leaves the
+// statement around the match (leavesMatch).
+function armsEnd(t Tree, core NodeID, jumps bool) returns bool
 	let arms = matchCoreArmsRef(t, id: core)
 	for i in 0 upto t.listLen(arms) 'each'
 		let arm = t.listAt(arms, index: i) as NodeID
 		if matchArmFalls(t, id: arm) and i + 1 < t.listLen(arms) then continue 'each'
 		let form = matchArmForm(t, id: arm)
-		if not (form == ArmKind.armPanic or (matchArmAction(t, id: arm) != 0 and terminates(t, s: matchArmAction(t, id: arm)))) 'open'
-			return false
-		end 'open'
+		let action = matchArmAction(t, id: arm)
+		let ends = action != 0 and (leavesMatch(t, s: action) if jumps else terminates(t, s: action))
+		if not (form == ArmKind.armPanic or ends) then return false
 	end 'each'
 	return true
-end 'everyArmLeaves'
+end 'armsEnd'
 
 // terminatesBody is whether the last statement of a body terminates.
 export function terminatesBody(t Tree, ref diag.U32) returns bool
@@ -142,7 +148,7 @@ export function propagates(t Tree, e NodeID) returns bool
 end 'propagates'
 
 // leaves is whether control never reaches the statement after this one: it terminates, jumps out with a break or a
-// continue, or is an if whose every branch does.
+// continue, or is an if whose every branch does or a match whose every arm does.
 function leaves(t Tree, s NodeID) returns bool
 	let k = t.kindOf(s)
 	if k == NodeKind.breakStmt or k == NodeKind.continueStmt then return true
@@ -152,8 +158,26 @@ function leaves(t Tree, s NodeID) returns bool
 	if k == NodeKind.ifTryStmt 'ifTry'
 		return ifTryStmtHasElse(t, id: s) and leavesBody(t, ref: ifTryStmtThenRef(t, id: s)) and leavesBody(t, ref: ifTryStmtElseRef(t, id: s))
 	end 'ifTry'
+	if k == NodeKind.matchStmt then return armsEnd(t, core: matchStmtMatch(t, id: s), jumps: true)
 	return terminates(t, s: s)
 end 'leaves'
+
+// leavesMatch is whether an arm's statement leaves the statement around its match: it terminates, continues a loop, or is an
+// if or a match whose every branch does. A break in an arm leaves the match alone.
+function leavesMatch(t Tree, s NodeID) returns bool
+	let k = t.kindOf(s)
+	if k == NodeKind.continueStmt then return true
+	if k == NodeKind.ifStmt 'if'
+		return ifStmtHasElse(t, id: s) and leavesMatchBody(t, ref: ifStmtThenRef(t, id: s)) and leavesMatchBody(t, ref: ifStmtElseRef(t, id: s))
+	end 'if'
+	if k == NodeKind.matchStmt then return armsEnd(t, core: matchStmtMatch(t, id: s), jumps: true)
+	return terminates(t, s: s)
+end 'leavesMatch'
+
+function leavesMatchBody(t Tree, ref diag.U32) returns bool
+	let n = t.listLen(ref)
+	return n > 0 and leavesMatch(t, s: t.listAt(ref, index: n - 1) as NodeID)
+end 'leavesMatchBody'
 
 function leavesBody(t Tree, ref diag.U32) returns bool
 	let n = t.listLen(ref)
