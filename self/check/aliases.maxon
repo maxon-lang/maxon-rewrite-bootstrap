@@ -273,6 +273,7 @@ end 'declareVisitedAlias'
 // stage waits for those of the modules it names. The module's own go in source order, each after the ones it names, and
 // a typealias that names itself through others is refused.
 export function declareAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
+	bindBodyMemberRefs(c, p: p, ms: ms)
 	declareExtensionAliases(c, p: p, ms: ms, errs: errs)
 	bindMemberRefs(c, p: p, ms: ms, errs: errs)
 	var w = AliasWalk.make(p.modules[c.modIdx].decls.count())

@@ -174,39 +174,67 @@ function registerNominalTypeParams(mutates c Checker, p ast.Project, mutates ms 
 	end 'each'
 end 'registerNominalTypeParams'
 
-// boundsWaitForAliases is whether a bound of constraints names, among the types it binds, a typealias of an instance that the
-// module declares, which the aliases stage gives its type only after the bounds of the module's types: such bounds are
-// declared after the module's typealiases.
-function boundsWaitForAliases(c Checker, p ast.Project, ms ast.ModuleState, constraints ast.ConstraintList) returns bool
+// waitingForAliases is, by ordinal, whether the bounds of a type, a union or an interface, or the parents of an interface, wait
+// for the module's typealiases, which the aliases stage declares after them: they name, among the types they write, a
+// typealias of an instance that the module declares, a type written Owner.member, which is a typealias, or an interface of the
+// module that waits itself, since what a bound of an interface implies and what an interface inherits come from its own bounds
+// and parents. Such bounds and parents are declared after the module's typealiases (declareBoundsAfterAliases).
+export function waitingForAliases(c Checker, p ast.Project, ms ast.ModuleState) returns ByteArray
+	let count = p.modules[c.modIdx].decls.count()
+	var waiting = ByteArray.create(count)
+	var changed = true
+	while changed 'settle'
+		changed = false
+		for i in 0 upto count 'each'
+			if waiting[i] == 0 and declWaits(c, p: p, ms: ms, ord: i, waiting: waiting) 'waits'
+				try waiting.set(i, value: 1 as Byte) otherwise panic("check: no element {i} in waiting")
+				changed = true
+			end 'waits'
+		end 'each'
+	end 'settle'
+	return waiting
+end 'waitingForAliases'
+
+// declWaits is whether the bounds or the parents of the declaration at ord name a type that waits (refWaits).
+function declWaits(c Checker, p ast.Project, ms ast.ModuleState, ord Count, waiting ByteArray) returns bool
+	return match p.modules[c.modIdx].decls[ord] 'k'
+		typeDecl(td) gives constraintsWait(c, p: p, ms: ms, constraints: td.whereList, waiting: waiting)
+		unionDecl(ud) gives constraintsWait(c, p: p, ms: ms, constraints: ud.whereList, waiting: waiting)
+		interfaceDecl(ifd) gives constraintsWait(c, p: p, ms: ms, constraints: ifd.whereList, waiting: waiting) or refsWait(c, p: p, ms: ms, refs: ifd.parents, waiting: waiting)
+		funcDecl(_) gives false
+		constDecl(_) gives false
+		enumDecl(_) gives false
+		aliasDecl(_) gives false
+		extensionDecl(_) gives false
+	end 'k'
+end 'declWaits'
+
+function constraintsWait(c Checker, p ast.Project, ms ast.ModuleState, constraints ast.ConstraintList, waiting ByteArray) returns bool
 	for cs in constraints 'each'
-		for bi in 0 upto ms.tree().listLen(cs.bounds) 'bounds'
-			if namesInstanceAlias(c, p: p, ms: ms, tr: ms.tree().listAt(cs.bounds, index: bi) as ast.NodeID) then return true
-		end 'bounds'
+		if refsWait(c, p: p, ms: ms, refs: cs.bounds, waiting: waiting) then return true
 	end 'each'
 	return false
-end 'boundsWaitForAliases'
+end 'constraintsWait'
 
-// namesInstanceAlias is whether the type reference tr, or one of the types it is written with, names a typealias of an
-// instance that the module declares.
-function namesInstanceAlias(c Checker, p ast.Project, ms ast.ModuleState, tr ast.NodeID) returns bool
-	if ast.typeRefIsTuple(ms.tree(), id: tr) 'tuple'
-		let elemsRef = ast.typeRefElemsRef(ms.tree(), id: tr)
-		for i in 0 upto ms.tree().listLen(elemsRef) 'elems'
-			if namesInstanceAlias(c, p: p, ms: ms, tr: ms.tree().listAt(elemsRef, index: i) as ast.NodeID) then return true
-		end 'elems'
-		return false
-	end 'tuple'
+function refsWait(c Checker, p ast.Project, ms ast.ModuleState, refs diag.U32, waiting ByteArray) returns bool
+	for i in 0 upto ms.tree().listLen(refs) 'each'
+		if refWaits(c, p: p, ms: ms, tr: ms.tree().listAt(refs, index: i) as ast.NodeID, waiting: waiting) then return true
+	end 'each'
+	return false
+end 'refsWait'
+
+// refWaits is whether the type reference tr, or one of the types it is written with, names what waits for the module's
+// typealiases (waitingForAliases).
+function refWaits(c Checker, p ast.Project, ms ast.ModuleState, tr ast.NodeID, waiting ByteArray) returns bool
+	if ast.typeRefIsTuple(ms.tree(), id: tr) then return refsWait(c, p: p, ms: ms, refs: ast.typeRefElemsRef(ms.tree(), id: tr), waiting: waiting)
+	if namesMemberTypealias(p, ms: ms, tr: tr) then return true
 	let named = match ast.nodeDecl(p, ms: ms, node: tr as Count) 'named'
-		some(ref) gives ref.module == c.modID and ast.isInstanceAlias(p, ref: ref)
+		some(ref) gives ref.module == c.modID and (ast.isInstanceAlias(p, ref: ref) or (ast.declKindOf(p, ref: ref) == ast.DeclKind.interfaceDecl and waiting[ref.ordinal as Count] != 0))
 		none gives false
 	end 'named'
 	if named then return true
-	let argsRef = ast.typeRefTypeArgsRef(ms.tree(), id: tr)
-	for i in 0 upto ms.tree().listLen(argsRef) 'args'
-		if namesInstanceAlias(c, p: p, ms: ms, tr: ms.tree().listAt(argsRef, index: i) as ast.NodeID) then return true
-	end 'args'
-	return false
-end 'namesInstanceAlias'
+	return refsWait(c, p: p, ms: ms, refs: ast.typeRefTypeArgsRef(ms.tree(), id: tr), waiting: waiting)
+end 'refWaits'
 
 // declareInterfaceTypeParams declares the associated types of an interface and the bounds its 'where' states. One that the
 // 'where' bounds may be bound to a type that holds a borrow (README, "Borrowing values"): an iterator that a collection
@@ -622,46 +650,53 @@ function declareFieldDefaults(mutates c Checker, p ast.Project, mutates ms ast.M
 	end 'each'
 end 'declareFieldDefaults'
 
-// declareDeclTypeParams declares the bounds of the type parameters of a type or a union, and tells whether it did so
-// without an error.
-function declareDeclTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList) returns bool
+// declareDeclTypeParams declares the type parameters of a type, a union or an interface and their bounds, and tells whether it
+// did so without an error. Where they wait for the module's typealiases (waitingForAliases), it registers the parameters of a
+// type or a union alone, and declareDeclBoundsAfter declares the rest.
+function declareDeclTypeParams(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, waits bool, mutates errs diag.ErrorList) returns bool
 	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	let mark = errs.count()
 	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
-		typeDecl(td) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: td.typeParams, constraints: td.whereList, errs: errs)
-		unionDecl(ud) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: ud.typeParams, constraints: ud.whereList, errs: errs)
+		typeDecl(td) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: td.typeParams, constraints: td.whereList, waits: waits, errs: errs)
+		unionDecl(ud) then declareNominalParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), params: ud.typeParams, constraints: ud.whereList, waits: waits, errs: errs)
 		funcDecl(_) then break
 		constDecl(_) then break
 		enumDecl(_) then break
 		aliasDecl(_) then break
-		interfaceDecl(ifd) then declareInterfaceTypeParams(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), ifd: ifd, errs: errs)
+		interfaceDecl(ifd) then declareInterfaceParamsBefore(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), ifd: ifd, waits: waits, errs: errs)
 		extensionDecl(_) then break
 	end 'k'
 	return not failedSince(errs, mark: mark)
 end 'declareDeclTypeParams'
 
-// declareNominalParamsBefore registers the parameters of a type or a union and gives them their bounds, unless the bounds wait
-// for the module's typealiases (boundsWaitForAliases), which declareDeclBoundsAfter gives them.
-function declareNominalParamsBefore(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, owner ast.TypeID, params ast.TypeParamList, constraints ast.ConstraintList, mutates errs diag.ErrorList)
+// declareNominalParamsBefore registers the parameters of a type or a union and gives them their bounds, unless they wait for
+// the module's typealiases, when declareDeclBoundsAfter gives them.
+function declareNominalParamsBefore(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, owner ast.TypeID, params ast.TypeParamList, constraints ast.ConstraintList, waits bool, mutates errs diag.ErrorList)
 	registerNominalTypeParams(c, p: p, ms: ms, owner: owner, params: params)
-	if not boundsWaitForAliases(c, p: p, ms: ms, constraints: constraints) then declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
+	if not waits then declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
 end 'declareNominalParamsBefore'
 
-// declareDeclBoundsAfter gives the parameters of a type or a union whose bounds wait for the module's typealiases their
-// bounds, once the typealiases are declared, and is false where that failed.
+// declareInterfaceParamsBefore declares the associated types of an interface and their bounds, unless they wait for the
+// module's typealiases, when declareDeclBoundsAfter declares them.
+function declareInterfaceParamsBefore(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, owner ast.TypeID, ifd ast.InterfaceDecl, waits bool, mutates errs diag.ErrorList)
+	if not waits then declareInterfaceTypeParams(c, p: p, ms: ms, owner: owner, ifd: ifd, errs: errs)
+end 'declareInterfaceParamsBefore'
+
+// declareDeclBoundsAfter gives the bounds of the parameters of a type or a union that wait for the module's typealiases, and
+// the parameters and their bounds of such an interface, once the typealiases are declared, and is false where that failed.
 function declareDeclBoundsAfter(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord ast.DeclOrdinal, mutates errs diag.ErrorList) returns bool
+	let ref = ast.DeclRef.make(c.modID, ordinal: ord)
 	let mark = errs.count()
-	let constraints = match p.modules[c.modIdx].decls[ord as Count] 'k'
-		typeDecl(td) gives td.whereList.clone()
-		unionDecl(ud) gives ud.whereList.clone()
-		funcDecl(_) gives ast.ConstraintList.create(0)
-		constDecl(_) gives ast.ConstraintList.create(0)
-		enumDecl(_) gives ast.ConstraintList.create(0)
-		aliasDecl(_) gives ast.ConstraintList.create(0)
-		interfaceDecl(_) gives ast.ConstraintList.create(0)
-		extensionDecl(_) gives ast.ConstraintList.create(0)
+	match p.modules[c.modIdx].decls[ord as Count].clone() 'k'
+		typeDecl(td) then declareBounds(c, p: p, ms: ms, constraints: td.whereList, errs: errs)
+		unionDecl(ud) then declareBounds(c, p: p, ms: ms, constraints: ud.whereList, errs: errs)
+		interfaceDecl(ifd) then declareInterfaceTypeParams(c, p: p, ms: ms, owner: declTypeOf(p, ms: ms, ref: ref), ifd: ifd, errs: errs)
+		funcDecl(_) then break
+		constDecl(_) then break
+		enumDecl(_) then break
+		aliasDecl(_) then break
+		extensionDecl(_) then break
 	end 'k'
-	if boundsWaitForAliases(c, p: p, ms: ms, constraints: constraints) then declareBounds(c, p: p, ms: ms, constraints: constraints, errs: errs)
 	return not failedSince(errs, mark: mark)
 end 'declareDeclBoundsAfter'
 
@@ -725,23 +760,25 @@ end 'refuseMembersSince'
 // declaration whether it was declared without an error. It runs before the module's typealiases and members: an instance of
 // a generic type that either names queues the check of its type arguments against the bounds, whichever of the two is
 // written first, and a module that names the type finds them declared.
-export function declareTypeParamBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList) returns ByteArray
-	declareParentInterfaces(c, p: p, ms: ms, errs: errs)
+export function declareTypeParamBounds(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, mutates errs diag.ErrorList) returns ByteArray
+	declareParentInterfaces(c, p: p, ms: ms, waiting: waiting, after: false, errs: errs)
 	let count = p.modules[c.modIdx].decls.count()
 	var paramsOk = ByteArray.create(count)
 	for i in 0 upto count 'params'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
-		if declareDeclTypeParams(c, p: p, ms: ms, ord: ord, errs: errs) 'declared'
+		if declareDeclTypeParams(c, p: p, ms: ms, ord: ord, waits: waiting[i] != 0, errs: errs) 'declared'
 			try paramsOk.set(i, value: 1 as Byte) otherwise panic("check: no element {i} in paramsOk")
 		end 'declared'
 	end 'params'
 	return paramsOk
 end 'declareTypeParamBounds'
 
-// declareBoundsAfterAliases gives the bounds that wait for the module's typealiases (boundsWaitForAliases), and clears in
-// paramsOk the declarations whose bounds failed.
-export function declareBoundsAfterAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates paramsOk ByteArray, mutates errs diag.ErrorList)
+// declareBoundsAfterAliases gives the parents and the bounds that wait for the module's typealiases (waitingForAliases), and
+// clears in paramsOk the declarations whose bounds failed.
+export function declareBoundsAfterAliases(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, waiting ByteArray, mutates paramsOk ByteArray, mutates errs diag.ErrorList)
+	declareParentInterfaces(c, p: p, ms: ms, waiting: waiting, after: true, errs: errs)
 	for i in 0 upto p.modules[c.modIdx].decls.count() 'params'
+		if waiting[i] == 0 then continue 'params'
 		let ord = try i as ast.DeclOrdinal otherwise panic("too many declarations")
 		if not declareDeclBoundsAfter(c, p: p, ms: ms, ord: ord, errs: errs) 'failed'
 			try paramsOk.set(i, value: 0 as Byte) otherwise panic("check: no element {i} in paramsOk")

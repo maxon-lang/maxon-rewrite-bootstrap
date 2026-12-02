@@ -350,11 +350,35 @@ function refuseExtensionAlias(mutates c Checker, p ast.Project, ms ast.ModuleSta
 	return false
 end 'refuseExtensionAlias'
 
+// bindBodyMemberRefs binds each type written Owner.member that names a typealias the body of Owner's declaration declares, and
+// that the module may name, before the extensions of the module are filed, since an extension's target may be written so:
+// bindMemberRefs binds the rest, or refuses them, once the typealiases the extensions add are known.
+export function bindBodyMemberRefs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState)
+	for i in 0 upto ast.resolutionOf(p, ms: ms).memberRefs.count() 'each'
+		let ref = ast.resolutionOf(p, ms: ms).memberRefs[i].clone()
+		if isHandleRef(p, ref: ref) or ast.declKindOf(p, ref: ref.owner) == ast.DeclKind.interfaceDecl then continue 'each'
+		let ownerTy = match consumes memberOwnerType(p, ms: ms, owner: ref.owner) 'owner'
+			some(t) gives t
+			none gives ast.noType
+		end 'owner'
+		if ownerTy == ast.noType or ast.typeEntry(ms.types, reads: p.types, t: ownerTy).typeParams.count() > 0 then continue 'each'
+		match consumes ast.bodyAlias(p, ms: ms, t: ownerTy, member: ref.member) 'body'
+			some(found) then bindVisibleMember(c, p: p, ms: ms, node: ref.node, found: found)
+			none then break
+		end 'body'
+	end 'each'
+end 'bindBodyMemberRefs'
+
+function bindVisibleMember(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, found ast.DeclRef)
+	if found.module == c.modID or ast.isVisibleFrom(p, v: ast.declLevel(p, ref: found), owner: found.module, from: c.modID) then ms.tables.bindMemberDecl(node, d: found.clone())
+end 'bindVisibleMember'
+
 // bindMemberRefs finds the typealias that each type written Owner.member in the module names: one that the body of Owner's
 // declaration declares, or one that an extension seen from the module adds, as its methods are found.
 export function bindMemberRefs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, mutates errs diag.ErrorList)
 	for i in 0 upto ast.resolutionOf(p, ms: ms).memberRefs.count() 'each'
 		let ref = ast.resolutionOf(p, ms: ms).memberRefs[i].clone()
+		if ms.tables.memberDecl(ref.node as Count).isSome() then continue 'each'
 		let mark = errs.count()
 		bindMemberRef(c, p: p, ms: ms, ref: ref, errs: errs)
 		if failedSince(errs, mark: mark) then ms.tables.refuseMember(ref.node)
