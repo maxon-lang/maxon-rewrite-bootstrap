@@ -1139,9 +1139,7 @@ function keptAlias(c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.N
 		return a
 	end 'conditional'
 	var arithmetic = node
-	if k == ast.NodeKind.tryExpr 'try'
-		arithmetic = ast.through(ms.tree(), e: ast.tryExprE(ms.tree(), id: node))
-	end 'try'
+	if k == ast.NodeKind.tryExpr then arithmetic = ast.through(ms.tree(), e: ast.tryExprE(ms.tree(), id: node))
 	if ms.tree().kindOf(arithmetic) != ast.NodeKind.binaryExpr or not isArithmeticOp(ast.binaryExprOp(ms.tree(), id: arithmetic)) 'notArithmetic'
 		return t
 	end 'notArithmetic'
