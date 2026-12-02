@@ -752,6 +752,7 @@ end 'main'
 ```
 
 <!-- test: an-alias-head-literal-builds-the-alias-instance -->
+<!-- skip: 'Type from value' takes an array literal or a string literal in minimaxon, not another value -->
 An alias head states the set's key type for a literal source as it does for an array value, so both build a value of the alias's type.
 ```maxon
 typealias Code = int(0 to 100)
@@ -767,6 +768,7 @@ end 'total'
 function main() returns ExitCode
 	let codes = Codes.create(0)
 	codes.push(4)
+	// TODO: 'Type from value' takes an array literal or a string literal in minimaxon, not another value
 	print("{total(CodeSet from [1, 2])} {total(CodeSet from codes)}\n")
 	return 0
 end 'main'

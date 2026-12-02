@@ -103,10 +103,49 @@ function renameProgramBesideBuiltins(mutates lines SourceLines, own StringArray)
 	for i in 0 upto lines.count() 'lines'
 		for k in 0 upto (try lines.get(i) otherwise panic("out of range")).code.count() 'tokens'
 			let t = try (try lines.get(i) otherwise panic("out of range")).code.get(k) otherwise panic("out of range")
-			if t.kind == TokKind.ident and isLibraryBesideBuiltin(t.text) and not own.contains(t.text) and (k == 0 or textAt((try lines.get(i) otherwise panic("out of range")).code, at: k - 1) != ".") then setLineText(lines, line: i, at: k, text: "{besideBuiltinPrefix}{t.text}")
+			if t.kind == TokKind.string and t.text.contains("\{") 'string'
+				let renamed = besideBuiltinsInText(t.text, own: own)
+				if renamed != t.text then setLineText(lines, line: i, at: k, text: renamed)
+			end 'string' else if t.kind == TokKind.ident and isLibraryBesideBuiltin(t.text) and not own.contains(t.text) and (k == 0 or textAt((try lines.get(i) otherwise panic("out of range")).code, at: k - 1) != ".") 'ident'
+				setLineText(lines, line: i, at: k, text: "{besideBuiltinPrefix}{t.text}")
+			end 'ident'
 		end 'tokens'
 	end 'lines'
 end 'renameProgramBesideBuiltins'
+
+// besideBuiltinsInText is a string literal's text with each type of libraryBesideBuiltins that its braces name, and that the
+// program does not declare, written as the library's, as renameProgramBesideBuiltins writes it in code.
+function besideBuiltinsInText(literal String, own StringArray) returns String
+	var out = ByteArray.create(0)
+	var depth = 0 as Count
+	let n = literal.byteLength()
+	var at = 0 as Count
+	var i = 0 as Count
+	while i < n 'bytes'
+		let c = literal.byteAt(i)
+		if c == backslashByte and depth == 0 'escape'
+			i = i + 1
+		end 'escape' else if c == openBraceByte 'open'
+			depth = try depth + 1 otherwise panic("out of range")
+		end 'open' else if c == closeBraceByte and depth > 0 'close'
+			depth = depth - 1
+		end 'close' else if depth > 0 and isIdentStart(c) 'word'
+			let start = i
+			while (i + 1) < n and isIdentPart(literal.byteAt(i + 1)) 'part'
+				i = i + 1
+			end 'part'
+			let word = literal.sliceBytes(start, endPos: i + 1)
+			if isLibraryBesideBuiltin(word) and not own.contains(word) and (start == 0 or literal.byteAt(start - 1) != dotByte) 'rename'
+				out.append(literal.sliceBytes(at, endPos: start).toByteArray())
+				out.append(besideBuiltinPrefix.toByteArray())
+				at = start
+			end 'rename'
+		end 'word'
+		i = i + 1
+	end 'bytes'
+	out.append(literal.sliceBytes(at, endPos: n).toByteArray())
+	return String.from(out)
+end 'besideBuiltinsInText'
 
 // renameLibraryTypes writes maxon's Slot, one value or none, as minimaxon's Cell (README, "Where it differs from Maxon"), in
 // a spec test's program and in any file that names it: Cell is the library's own file now, so no file the conversion reads

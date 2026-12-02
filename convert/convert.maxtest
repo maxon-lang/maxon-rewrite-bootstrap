@@ -125,3 +125,9 @@ test 'the maxon Slot is Cell unless the program declares its own'
 	let src = "## Tests\n\n<!-- test: library -->\n```maxon\ntypealias Held = Slot with int\n```\n\n<!-- test: own-in-another-file -->\n```maxon\n// --- file: lib/a.maxon\ntypealias Slot = int(0 to 9)\n\n// --- file: main.maxon\nfunction f(s Slot) returns Slot\n\treturn s\nend 'f'\n```\n\n<!-- test: own-parameter -->\n```maxon\ntype Box uses Slot\n\tlet item as Slot\nend 'Box'\n```\n"
 	expectText(specConverted(src).text, want: src.replace("typealias Held = Slot with int", with: "typealias Held = Cell with int"), what: "the spec tests")
 end 'the maxon Slot is Cell unless the program declares its own'
+
+test 'a type of the library beside the built-ins is renamed in the braces of a string as in code'
+	let own = StringArray.create(0)
+	let got = besideBuiltinsInText("\"Executable \{f(Executable.name(x))\} \{a.Executable\}\"", own: own)
+	expectText(got, want: "\"Executable \{f(MxExecutable.name(x))\} \{a.Executable\}\"", what: "the renamed string")
+end 'a type of the library beside the built-ins is renamed in the braces of a string as in code'

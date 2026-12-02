@@ -3247,6 +3247,7 @@ fixed-array.md: a-constant-length-create-is-the-sized-type
 fixed-array.md: a-counted-loop-get-in-a-generic-body-holds-each-managed-element
 fixed-array.md: a-fixed-array-literal-publishes-no-zero-slot
 fixed-array.md: a-generic-body-fills-a-fixed-array-with-a-managed-instantiation
+fixed-array.md: a-generic-type-built-from-a-sized-and-a-runtime-sized-fixed-array-in-either-order @arm64-macos
 fixed-array.md: a-let-bound-a-top-level-let-and-a-countof-fold-are-constant-lengths
 fixed-array.md: a-let-fixed-array-read-is-range-known
 fixed-array.md: a-literal-through-a-runtime-sized-alias-is-sized
@@ -4413,6 +4414,7 @@ init-from-literal-rules.md: a-user-type-takes-from-an-array-literal
 init-from-literal-rules.md: a-user-type-takes-from-an-array-literal-at-module-scope
 init-from-literal-rules.md: an-alias-declared-in-a-generic-type-takes-from-an-array-literal
 init-from-literal-rules.md: an-alias-declared-in-an-extension-body-takes-from-an-array-literal
+init-from-literal-rules.md: an-array-alias-reaches-its-static-from @arm64-macos
 init-from-literal-rules.md: error.a-module-scope-array-literal-init-element-outside-its-range
 init-from-literal-rules.md: error.comparing-two-generic-instances-without-equals-is-refused
 init-from-literal-rules.md: error.from-literal-on-an-undeclared-name
@@ -9445,6 +9447,7 @@ subprocess.md: subprocess-a-program-whose-stderr-is-a-closed-pipe-still-ends-of-
 subprocess.md: subprocess-a-program-whose-stdout-is-a-closed-pipe-still-ends-of-sigpipe
 subprocess.md: subprocess-a-redirect-file-path-holding-a-nul-is-refused-before-the-spawn
 subprocess.md: subprocess-a-redirect-file-path-past-the-legacy-windows-limit-is-opened
+subprocess.md: subprocess-a-relative-executable-resolves-against-the-working-directory @arm64-macos
 subprocess.md: subprocess-a-run-keeps-the-output-of-a-child-that-exits-without-reading-its-fed-payload
 subprocess.md: subprocess-a-short-payload-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-spawn-of-an-executable-open-for-writing-follows-the-operating-systems-answer
@@ -10236,6 +10239,7 @@ type-name-collision.md: a-constraint-interface-beside-the-librarys-names-the-aut
 type-name-collision.md: a-directory-qualified-alias-is-a-top-level-cast-target
 type-name-collision.md: a-factory-type-beside-the-librarys-names-the-authors
 type-name-collision.md: a-field-named-like-a-contested-type-keeps-its-spelling-and-a-parameter-type-is-a-reference
+type-name-collision.md: a-literal-init-head-beside-the-librarys-builds-the-authors-type-at-top-level @arm64-macos
 type-name-collision.md: a-parent-interface-beside-the-librarys-names-the-authors
 type-name-collision.md: a-payload-free-union-case-beside-the-librarys-type-names-the-authors-at-top-level
 type-name-collision.md: a-qualified-ranged-field-beside-a-nominal-of-its-name-is-one-type
@@ -10321,6 +10325,7 @@ type-name-collision.md: witness-label-one-conformer-two-interfaces-and-a-third-p
 type-name-collision.md: witness-label-the-other-pair-settles-the-label-first
 type-name-collision.md: witness-label-three-pairs-that-underscore-join-alike
 type-name-collision.md: witness-label-two-pairs-that-underscore-join-alike
+typealias-collision.md: a-bare-literal-init-head-beside-the-librarys-builds-the-users-type @arm64-macos
 typealias-collision.md: a-project-export-and-the-librarys-are-each-named-by-their-directory
 typealias-collision.md: a-qualified-array-from-head-names-the-alias-it-qualifies
 typealias-collision.md: a-qualified-array-from-head-names-the-alias-it-qualifies-at-top-level
@@ -10328,13 +10333,16 @@ typealias-collision.md: a-qualified-literal-init-head-names-the-type-it-qualifie
 typealias-collision.md: a-qualified-set-from-head-names-the-alias-it-qualifies
 typealias-collision.md: a-qualified-set-from-head-names-the-alias-it-qualifies-at-top-level
 typealias-collision.md: a-user-type-and-the-librarys-alias-are-each-named-by-their-directory
+typealias-collision.md: a-user-type-beside-the-librarys-alias-is-what-the-bare-name-means @arm64-macos
 typealias-collision.md: a-user-type-beside-the-librarys-type-is-what-the-bare-name-means
 typealias-collision.md: an-author-export-beside-the-librarys-alias-over-another-primitive-is-named-by-its-directory
+typealias-collision.md: an-author-export-beside-the-librarys-alias-over-another-primitive-is-what-the-bare-name-means @arm64-macos
 typealias-collision.md: error.a-user-directory-named-stdlib-cannot-be-a-namespace
 typealias-collision.md: exported-cross-form-typealias-qualified
 typealias-collision.md: exported-typealias-collision-qualified
 typealias-collision.md: exported-typealias-no-collision-bare-works
 typealias-collision.md: generic-tuple-and-nominal-names-are-named-by-their-directory
+typealias-collision.md: project-export-shadows-stdlib-export @arm64-macos
 typealias-collision.md: two-unmarked-typealiases-in-two-directories-do-not-collide
 typealias-file-scope.md: a-caller-writes-its-own-generic-alias-beside-an-exported-one
 typealias-file-scope.md: a-cast-between-two-same-range-declarations-converts

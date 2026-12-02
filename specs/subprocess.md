@@ -1931,7 +1931,7 @@ function main() returns ExitCode
 	placeTool(parentDir, name: parentOnly)
 	placeTool(childDir, name: childOnly)
 	print("parent-cwd-only={verdictOf(pathTo(parentOnly), workingDirectory: childDir)} child-cwd-only={verdictOf(pathTo(childOnly), workingDirectory: childDir)} relative-directory={verdictOf(pathTo(childOnly), workingDirectory: relativeChildDir)}\n")
-	print("name parent-cwd-only={verdictOf(Executable.name(dotRelative(parentOnly)), workingDirectory: childDir)} name child-cwd-only={verdictOf(Executable.name(dotRelative(childOnly)), workingDirectory: childDir)} name relative-directory={verdictOf(Executable.name(dotRelative(childOnly)), workingDirectory: relativeChildDir)}\n")
+	print("name parent-cwd-only={verdictOf(MxExecutable.name(dotRelative(parentOnly)), workingDirectory: childDir)} name child-cwd-only={verdictOf(MxExecutable.name(dotRelative(childOnly)), workingDirectory: childDir)} name relative-directory={verdictOf(MxExecutable.name(dotRelative(childOnly)), workingDirectory: relativeChildDir)}\n")
 	try File.delete(parentDir.join(parentOnly)) otherwise panic("the parent-side tool can be removed")
 	try File.delete(childDir.join(childOnly)) otherwise panic("the child-side tool can be removed")
 	try Directory.delete(childDir) otherwise panic("the child directory can be removed")

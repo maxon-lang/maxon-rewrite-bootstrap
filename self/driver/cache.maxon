@@ -94,16 +94,16 @@ let buildIdField = "minimaxon build id 00000000000000000000000000000000"
 function builtId() returns table.Option with table.Digest
 	let field = buildIdField
 	let start = backend.buildIdPrefix.byteLength()
-	var hi = 0 as table.Word64
-	var lo = 0 as table.Word64
+	var hi = 0 as Word64
+	var lo = 0 as Word64
 	var any = false
 	for i in 0 upto backend.buildIdDigits 'digits'
 		let c = field.byteAt(start + i)
-		var v = 0 as table.Word64
+		var v = 0 as Word64
 		if c >= 48 and c <= 57 'decimal'
-			v = (c - 48) as table.Word64
+			v = (c - 48) as Word64
 		end 'decimal' else if c >= 97 and c <= 102 'letter'
-			v = (c - 87) as table.Word64
+			v = (c - 87) as Word64
 		end 'letter' else 'other'
 			return table.Option.none
 		end 'other'
@@ -996,14 +996,14 @@ function checkedState(work ModuleWork) returns ByteArray
 	work.home.storeChecked(w)
 	check.storeModuleChecked(w, v: work.checked)
 	opt.storeLeaves(w, v: work.leaves)
-	w.word64(work.code.count() as table.Word64)
+	w.word64(work.code.count() as Word64)
 	for i in 0 upto work.code.count() 'functions'
 		if work.leaves.holds(work.code[i].decl) or work.leaves.holdsSharedBody(work.code[i].decl) 'leaf'
 			w.flag(true)
 			ir.storeIrFunction(w, v: work.code[i])
 		end 'leaf' else 'other'
 			w.flag(false)
-			w.word64(work.code[i].decl as table.Word64)
+			w.word64(work.code[i].decl as Word64)
 		end 'other'
 	end 'functions'
 	return w.finish()

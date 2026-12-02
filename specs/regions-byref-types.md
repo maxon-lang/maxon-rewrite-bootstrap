@@ -574,6 +574,7 @@ error E3005: <fragment>:17:21: argument type mismatch for 'slot': expected 'Wide
 ```
 
 <!-- test: a-generic-types-method-with-a-type-parameter-formal-writes-nothing-through-it -->
+<!-- skip: language difference: a mutates parameter may be replaced, whatever its type, where maxon refuses a record parameter and a type parameter, which may be a record (README, Where it differs from Maxon) -->
 A method of a generic type has one body for every instance, where `T` is opaque: it cannot rebind `v`, cannot hand it to a function whose formal is a concrete alias, and a generic function cannot take an opaque `T`. A `Narrow` variable handed there is never overwritten.
 
 ```maxon
@@ -584,12 +585,12 @@ typealias Narrow = int(0 to 10) implements Wide
 type Box uses T
 	var value as T
 
-	static function create(v T) returns Self where T implements Copyable
-		return Self{value: v.clone()}
+	static function create(v T) returns Self
+		return Self{value: v}
 	end 'create'
 
-	function fill(mutates self, mutates v T) where T implements Copyable
-		self.value = v.clone()
+	function fill(mutates v T)
+		self.value = v
 	end 'fill'
 end 'Box'
 
@@ -611,6 +612,7 @@ end 'main'
 ```
 
 <!-- test: an-opaque-type-parameter-cannot-be-handed-to-a-generic-function-by-reference -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 <!-- positions: moved -->
 The generic type's method cannot relay its `mutable T` formal to a generic function either.
 
@@ -836,6 +838,7 @@ error E3005: <fragment>:11:2: argument type mismatch for 'code': expected 'ExitC
 ```
 
 <!-- test: a-generic-and-a-non-generic-function-of-one-name-bind-in-their-own-directories -->
+<!-- skip: language difference: a generic body is checked once against its bounds, never per instance, so what its bounds do not give is refused in the body (README, Where it differs from Maxon: Generics are checked once against their bounds, never per instantiation) -->
 The two `bump`s have different parameter names and live in different directories, so each call binds the declaration its reader names and the label fills that declaration's parameter.
 
 ```maxon
@@ -846,7 +849,7 @@ function widen(mutates n Wide)
 	n = 50
 end 'widen'
 
-export function bump(mutates slot T, other T) uses T where T implements Stringable
+export function bump(mutates slot T, other T) uses T
 	widen(slot)
 	print("{other}\n")
 end 'bump'
@@ -859,17 +862,17 @@ export function callA() returns Wide
 end 'callA'
 
 // --- file: b/b.maxon
-export function bump(mutates n a.Wide, amount a.Wide)
+export function bump(mutates n Wide, amount Wide)
 	n = amount
 end 'bump'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	var y = 4 as a.Wide
+	var y = 4 as Wide
 	b.bump(y, amount: 7)
-	var z = 1 as a.Wide
+	var z = 1 as Wide
 	a.bump(z, other: 9)
-	print("{y} {a.callA()} {z}\n")
+	print("{y} {callA()} {z}\n")
 	return 0
 end 'main'
 ```

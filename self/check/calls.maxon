@@ -1173,7 +1173,26 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	let generics = ast.cloneTypeArgs(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).generics)
 	let declared = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).params.clone()
 	let intrinsic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic
-	var instanced = hasGiven
+	// A static of an instance whose own type parameters follow the type's (`Ints.from(range)` over `from(source S) uses S, I`)
+	// has the type's given and the rest inferred, from the signature that the given ones fill in.
+	let fills = hasGiven and given.count() < generics.count()
+	var open = generics.clone()
+	var filled = declared.clone()
+	var openResult = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).retTy
+	if fills 'fills'
+		var head = ast.TypeIDList.create(0)
+		open = ast.TypeIDList.create(0)
+		for i in 0 upto generics.count() 'split'
+			if i < given.count() 'given'
+				head.push(generics[i])
+			end 'given' else 'open'
+				open.push(generics[i])
+			end 'open'
+		end 'split'
+		filled = applySpecs(p, ms: ms, specs: declared, params: head, args: given)
+		openResult = ast.substituteType(ms.types, reads: p.types, t: openResult, params: head, args: given)
+	end 'fills'
+	var instanced = hasGiven and not fills
 	var args = given.clone()
 	if not hasGiven and intrinsic == ast.Intrinsic.intrFreeze 'expected'
 		// The type the context expects reaches through freeze to its operand, which is checked against the frozen value's
@@ -1199,7 +1218,7 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 			end 'failed'
 		end 'typed'
 	end 'instance' else 'inferred'
-		ordered = checkedArgs(c, p: p, ms: ms, call: call, callee: callee, specs: declared, receivers: receiverCount(p, ms: ms, f: target), errs: errs)
+		ordered = checkedArgs(c, p: p, ms: ms, call: call, callee: callee, specs: filled, receivers: receiverCount(p, ms: ms, f: target), errs: errs)
 		if failedSince(errs, mark: mark) then return ast.noType
 	end 'inferred'
 	let isFree = intrinsic != ast.Intrinsic.intrNone and ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).ownerTy == ast.noType
@@ -1208,7 +1227,14 @@ function callGeneric(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		if failedSince(errs, mark: mark) then return ast.noType
 	end 'checkFirst'
 	let off = offsetOf(c, p: p, ms: ms, node: call)
-	if not instanced 'infer'
+	if fills 'fill'
+		let inferred = infer(c, p: p, ms: ms, node: call, callee: callee, params: open, specs: filled, ordered: ordered, result: openResult, erasable: ast.TypeIDList.create(0), code: diag.errCannotInfer, cause: diag.ErrorCause.none, errs: errs)
+		if failedSince(errs, mark: mark) then return ast.noType
+		args.append(inferred)
+		queueBorrowFree(c, p: p, ms: ms, off: off, params: generics, args: args)
+		queueBounds(c, p: p, ms: ms, off: off, params: generics, args: args)
+		specs = applySpecs(p, ms: ms, specs: declared, params: generics, args: args)
+	end 'fill' else if not instanced 'infer'
 		let result = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).retTy
 		// A static of a generic type called through the type's bare name names no instance of it, which maxon refuses under a
 		// code of its own; a generic function that its call does not fix is the inference's refusal.

@@ -179,7 +179,8 @@ func (g *gen) need(t *rtype, from string) string {
 	return qual(h, from) + "%s" + name
 }
 
-func (g *gen) word(mod string) string { return qual("table", mod) + "Word64" }
+// word is the type a scalar is stored as: the built-in Word64, which every module names bare.
+func (g *gen) word(mod string) string { return "Word64" }
 
 // storeStmt is the statement that stores the value at e, of type t, in module mod.
 func (g *gen) storeStmt(t *rtype, e, mod string) string {

@@ -475,10 +475,22 @@ function infer(c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.No
 	return inferRest(c, p: p, ms: ms, node: node, callee: callee, params: params, args: args, spans: spans, result: result, erasable: erasable, code: code, cause: cause, errs: errs)
 end 'infer'
 
+// runtimeSizedJoin is the fixed array that a and b both go into where one states its count and the other, of the same
+// element, does not: the runtime-sized one, which a sized one fits, as maxon joins them whichever is written first. It is
+// noType for any other pair.
+function runtimeSizedJoin(p ast.Project, ms ast.ModuleState, a ast.TypeID, b ast.TypeID) returns ast.TypeID
+	if ast.originOf(ms.types, reads: p.types, t: a) != p.builtins.fixedArrayOrigin or ast.originOf(ms.types, reads: p.types, t: b) != p.builtins.fixedArrayOrigin then return ast.noType
+	let aSized = ast.statesCount(ms.types, reads: p.types, t: a)
+	if aSized == ast.statesCount(ms.types, reads: p.types, t: b) then return ast.noType
+	if ast.typeArgAt(ms.types, reads: p.types, t: a, index: 0) != ast.typeArgAt(ms.types, reads: p.types, t: b, index: 0) then return ast.noType
+	return b if aSized else a
+end 'runtimeSizedJoin'
+
 // joinDirectArgs fixes each type parameter that is the declared type of parameters whose arguments have types of their own
 // to the nearest alias that every one of them implements, as maxon joins aliases of numbers at their nearest common
 // ancestor under `implements`, and refuses a call whose arguments give one type parameter two aliases that share none
-// (E3180). A literal has no type of its own and takes the type the others give.
+// (E3180), and a sized fixed array and a runtime-sized one of its element at the runtime-sized one (runtimeSizedJoin). A
+// literal has no type of its own and takes the type the others give.
 function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.NodeID, callee String, params ast.TypeIDList, specs ast.ParamSpecList, ordered ast.NodeIDList, mutates args ast.TypeIDList, mutates errs diag.ErrorList)
 	for pi in 0 upto params.count() 'params'
 		var joined = ast.noType
@@ -491,6 +503,12 @@ function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.N
 				joined = given
 				continue 'given'
 			end 'first'
+			let runtimeSized = runtimeSizedJoin(p, ms: ms, a: joined, b: given)
+			if runtimeSized != ast.noType 'fixedArrays'
+				joined = runtimeSized
+				aliases = aliases + 1
+				continue 'given'
+			end 'fixedArrays'
 			// A value of any other type goes in where the first fixed the parameter, or is refused there.
 			if not isNamedNumber(p, ms: ms, t: joined) or not isNamedNumber(p, ms: ms, t: given) then continue 'given'
 			let common = ast.commonSupertype(ms.types, reads: p.types, a: joined, b: given)

@@ -584,7 +584,7 @@ end 'main'
 ```
 
 <!-- test: the-narrow-files-own-byte-literal-is-still-refused -->
-<!-- positions: moved -->
+<!-- skip: language difference: a byte string is always the built-in ByteArray, where maxon gives it the program's own Byte alias and checks each byte against its range (README, Where it differs from Maxon: ByteArray is a built-in typealias) -->
 ### …and the identical literal moved into the NARROW file meets its own declaration's wall
 The half that proves the case above is not simply a lost refusal. One program, two files, two answers.
 ```maxon
@@ -600,13 +600,13 @@ export typealias Integer = int(i64.min to i64.max)
 // --- file: main.maxon
 typealias Byte = int(0 to 100)
 
-function narrow(b Byte) returns wide.Integer
+function narrow(b Byte) returns Integer
 	return b
 end 'narrow'
 
 function main() returns ExitCode
 	var mine = b"\xdf"
-	return wide.anyByte(narrow(try mine.get(0) otherwise 0)) as ExitCode
+	return anyByte(narrow(try mine.get(0) otherwise 0)) as ExitCode
 end 'main'
 ```
 ```maxoncstderr
@@ -2323,6 +2323,7 @@ end 'main'
 ```
 
 <!-- test: a-byte-string-literal-adopts-the-sibling-files-byte-the-file-names-bare -->
+<!-- skip: language difference: a byte string is always the built-in ByteArray, where maxon gives it the program's own Byte alias and checks each byte against its range (README, Where it differs from Maxon: ByteArray is a built-in typealias) -->
 `main.maxon` declares no `Byte`; its bare `Byte` is `types.maxon`'s unmarked one, and so is the element of
 its `b"hi"`. The literal therefore reaches a parameter `main.maxon` declares as an `Array with Byte`.
 ```maxon

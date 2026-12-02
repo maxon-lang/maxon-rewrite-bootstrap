@@ -445,6 +445,24 @@ function isTypeFromValue(toks Tokens, idx Count) returns bool
 	return c >= 65 and c <= 90 and (idx < 2 or textAt(toks, at: idx - 2) != ".")
 end 'isTypeFromValue'
 
+// typeFromValueWarning is the warning on `Type from value` written from another value than a literal.
+let typeFromValueWarning = "'Type from value' takes an array literal or a string literal in minimaxon, not another value"
+
+// interpolatesTypeFromValue is whether a string's interpolation writes `Type from value`, as isTypeFromValue finds it in code.
+function interpolatesTypeFromValue(text String) returns bool
+	for part in interpolationParts(text) 'parts'
+		if part.byteLength() < 2 then continue 'parts'
+		var toks = Tokens.create(0)
+		for t in lex(part.sliceBytes(1, endPos: part.byteLength() - 1)) 'code'
+			if t.kind != TokKind.space and t.kind != TokKind.newline then toks.push(t.clone())
+		end 'code'
+		for i in 0 upto toks.count() 'tokens'
+			if textAt(toks, at: i) == "from" and kindAt(toks, at: i) == TokKind.ident and isTypeFromValue(toks, idx: i) then return true
+		end 'tokens'
+	end 'parts'
+	return false
+end 'interpolatesTypeFromValue'
+
 // rewriteWriteStdout writes maxon's `_ = __Builtins.writeStdout(bytes)`, which gives the count of bytes it wrote, as minimaxon's
 // `__Builtins.writeStandard(0, bytes)`, which writes the bytes whole to standard output (stream 0) and gives nothing.
 function rewriteWriteStdout(toks Tokens) returns Tokens

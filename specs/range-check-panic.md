@@ -2703,6 +2703,7 @@ end 'main'
 ```
 
 <!-- test: a-negative-value-sent-to-a-service-handler-is-refused-at-the-send -->
+<!-- skip: language difference: signed arithmetic past the range of its type fails with overflow into the try around it, where maxon's overflow is no throw and panics past the try, so the try's fallback runs where maxon reports the range check (README, Where it differs from Maxon: Signed arithmetic does not wrap) -->
 <!-- positions: moved -->
 <!-- unsupported-targets: wasm32-wasi -->
 On wasm32-wasi this case's expected diagnostic is displaced by E3104 ('spawn' lowers to the runtime entry '__cown_spawn', which has no wasm32-wasi implementation), so the lane is excluded.
@@ -2717,7 +2718,7 @@ service Sink
 		return Self{}
 	end 'create'
 
-	export function put(mutates self, c Count)
+	export function put(c Count)
 		self.seen = c
 	end 'put'
 end 'Sink'
@@ -2727,8 +2728,6 @@ function main() returns ExitCode
 	for i in 0 upto 2 'each'
 		try h.put(i - 1) otherwise panic("an open mailbox with room takes the send")
 	end 'each'
-	h.handle.shutdown()
-	h.wait()
 	return 0
 end 'main'
 ```

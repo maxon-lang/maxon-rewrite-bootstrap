@@ -183,7 +183,8 @@ function noteDependency(mutates r Resolver, p ast.Project, ref ast.DeclRef, off 
 end 'noteDependency'
 
 // bareLookup looks up a name written without a module: a typealias of the type being resolved, else the module's own
-// declaration, else a built-in, else, in an extension, a typealias that an extension of the library declares for the type it
+// declaration, else a built-in that no other module of the program declares where the module sees it (a built-in is a
+// declaration of maxon's library, which never captures a name of the program), else, in an extension, a typealias that an extension of the library declares for the type it
 // extends, unless another module of the program declares one it does not export (hiddenInProgram), else a declaration of the standard library that the module sees and that no other module of the program declares
 // (libraryLookup). Another module's declarations are always qualified, so resolving a module reads of the others only the
 // names they declare, which every resolve waits for, and the declarations of the modules it names.
@@ -203,6 +204,7 @@ function bareLookup(r Resolver, p ast.Project, name String) returns LookupResult
 	end 'fileScope'
 	var stdSlot as Count
 	if p.stdlib.names.find(name, slot: stdSlot) 'std'
+		if not p.modules[ownIdx].isLibrary and programDeclares(r, p: p, name: name) then return LookupResult.miss()
 		return LookupResult.hit(ast.DeclRef.make(diag.stdlibID, ordinal: p.stdlib.names.valueAt(stdSlot)))
 	end 'std'
 	if r.extended != "" 'extension'

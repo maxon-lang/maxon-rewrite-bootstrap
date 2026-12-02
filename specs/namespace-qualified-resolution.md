@@ -2718,6 +2718,7 @@ error E3061: api/<fragment>:10:18: Duplicate typealias 'Score'
 ```
 
 <!-- test: a-root-export-beside-the-librarys-alias-is-what-the-bare-name-means -->
+<!-- skip: language difference: modules are Go's, so an unmarked declaration is its module's alone and an export reaches the tree of its module's parent, where maxon's unmarked declaration reaches its directory's subtree and its export the whole project -->
 The standard library never takes part in ambiguity: beside the library's `Byte`, the bare `Byte` is the root's
 alias, whose range admits 500.
 ```maxon

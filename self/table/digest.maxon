@@ -1,9 +1,6 @@
 // Digests and the bytes of a file a program writes and reads back: what a build cache names its entries by and stores them
 // as.
 
-// Word64 is a bit pattern of 64 bits, whose arithmetic wraps.
-export typealias Word64 = bits(64)
-
 // The constants of xxHash64's round (prime1 to prime5) and of MurmurHash3's finish (fmix1, fmix2).
 let prime1 = 0x9E3779B185EBCA87 as Word64
 

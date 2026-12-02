@@ -2920,10 +2920,10 @@ end 'countAll'
 
 // --- file: main.maxon
 function main() returns ExitCode
-	var xs = StringArray.create(0)
+	var xs = alpha.StringArray.create(0)
 	xs.push("a")
 	xs.push("b")
-	print("{alpha.countAll(xs as alpha.StringArray)}\n")
+	print("{alpha.countAll(xs)}\n")
 	return 0
 end 'main'
 ```

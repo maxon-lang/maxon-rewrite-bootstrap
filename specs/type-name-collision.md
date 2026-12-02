@@ -4546,7 +4546,7 @@ export type FilePath implements InitableFromStringLiteral
 end 'FilePath'
 
 // --- file: app/main.maxon
-let p = FilePath from "x"
+let p = lib.FilePath from "x"
 
 function main() returns ExitCode
 	print("{p.text}\n")

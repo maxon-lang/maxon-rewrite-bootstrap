@@ -87,9 +87,11 @@ function transformStmtAndExpr(mutates line SourceLine, mutates w Warner)
 			if not t.text.endsWith("\"") or t.text.byteLength() < 3 then w.warn(line, message: "a byte string literal that spans lines is not supported in minimaxon")
 		end 'bytes' else if t.kind == TokKind.punct 'punct'
 			if t.text == "[" and isCollectionLiteralBracket(toks, idx: i as Count) and textAt(toks, at: try i + 1 otherwise panic("out of range")) == "]" then w.warn(line, message: "an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array")
-		end 'punct' else if t.kind == TokKind.ident 'word'
+		end 'punct' else if t.kind == TokKind.string 'string'
+			if t.text.contains("\{") and interpolatesTypeFromValue(t.text) then w.warn(line, message: typeFromValueWarning)
+		end 'string' else if t.kind == TokKind.ident 'word'
 			if t.text == "from" 'from'
-				if isTypeFromValue(toks, idx: i as Count) then w.warn(line, message: "'Type from value' takes an array literal or a string literal in minimaxon, not another value")
+				if isTypeFromValue(toks, idx: i as Count) then w.warn(line, message: typeFromValueWarning)
 			end 'from' else if t.text == "otherwise" 'otherwise'
 				let label = handlerLabelIndex(toks, idx: i as Count)
 				if head != "end" and label.found and label.at != (try toks.count() - 1 otherwise panic("out of range")) then w.warn(line, message: "a block handler ('otherwise (e) 'label'') inside brackets is not supported in minimaxon; bind the value on a line of its own")

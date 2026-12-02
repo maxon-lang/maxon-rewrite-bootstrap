@@ -152,10 +152,10 @@ export typealias StringArray = Array with ExitCode
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	let xs = StringArray.create(0)
+	var xs = lib.StringArray.create(0)
 	xs.push(40)
 	xs.push(2)
-	return (try xs.get(0) otherwise 0) + (try xs.get(1) otherwise 0)
+	return try (xs.get(0)) + (xs.get(1)) otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -446,7 +446,7 @@ export typealias Byte = float(0.0 to 1.0)
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	let b = 0.75 as Byte
+	let b = try 0.75 as legacy.Byte otherwise panic("out of range")
 	return 3 if b > 0.5 else 4
 end 'main'
 ```
@@ -591,7 +591,7 @@ end 'FullRangeInt'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	let p = FullRangeInt.create(7)
+	let p = lib.FullRangeInt.create(7)
 	return p.value
 end 'main'
 ```
@@ -651,6 +651,7 @@ end 'main'
 ```
 
 <!-- test: a-user-type-and-the-librarys-type-are-each-named-by-their-directory -->
+<!-- skip: language difference: ParseError has the case outOfRange, for a number past the range of the type a fromString reads, which a match on its cases names, where maxon's has invalidFormat alone (README, Where it differs from Maxon: ParseError has the case outOfRange) -->
 `stdlib.X` reaches the library's type and `lib.X` the user's — in a struct FIELD (recorded by the declaration
 sweep), a throws clause, a static call and an enum case (7 + 10 + 2 + 20).
 ```maxon
@@ -681,8 +682,7 @@ type Holder
 end 'Holder'
 
 function parsed(text String) returns ExitCode throws stdlib.ParseError
-	let tried1 = try int.fromString(text)
-	return try tried1 as ExitCode otherwise panic("out of range")
+	return (try int.fromString(text)) as ExitCode
 end 'parsed'
 
 function main() returns ExitCode
@@ -743,7 +743,7 @@ end 'FilePath'
 
 // --- file: app/main.maxon
 function main() returns ExitCode
-	let p = FilePath from "x"
+	let p = lib.FilePath from "x"
 	print("{p.text}\n")
 	return 0
 end 'main'
