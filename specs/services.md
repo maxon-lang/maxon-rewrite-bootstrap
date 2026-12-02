@@ -592,8 +592,8 @@ service Calc
 		return Self{count: 0}
 	end 'create'
 
-	export function bump(by Integer)
-		self.count = self.count + by
+	export function bump(mutates self, by Integer)
+		self.count = try self.count + by otherwise panic("out of range")
 	end 'bump'
 end 'Calc'
 

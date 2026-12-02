@@ -697,6 +697,7 @@ end 'main'
 ```
 
 <!-- test: error.a-generic-type-reaching-itself-through-a-growing-argument-is-refused -->
+<!-- positions: moved -->
 A generic type whose methods reach an instance of itself with a strictly growing type argument has no finite set of instances, and is refused.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -712,9 +713,9 @@ type Pair uses A, B
 		return Self{firsts: AArray.create(0), seconds: BArray.create(0)}
 	end 'create'
 
-	function depth() returns Integer
+	function depth() returns Integer where A implements Droppable, B implements Droppable
 		let d = Deeper.create()
-		return d.depth() + 1
+		return try d.depth() + 1 otherwise panic("out of range")
 	end 'depth'
 end 'Pair'
 
@@ -722,7 +723,7 @@ typealias IntStrPair = Pair with (Integer, String)
 
 function main() returns ExitCode
 	let p = IntStrPair.create()
-	return p.depth() as ExitCode
+	return try p.depth() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

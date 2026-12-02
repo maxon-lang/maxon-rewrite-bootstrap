@@ -985,7 +985,7 @@ type TextCur implements Named
 	var v as String
 
 	static function create(v String) returns Self
-		return Self{v: v}
+		return Self{v: v.clone()}
 	end 'create'
 
 	function code() returns Integer
@@ -995,15 +995,15 @@ end 'TextCur'
 
 extension TextCur implements Cursor with String
 	function current() returns String
-		return self.v
+		return self.v.clone()
 	end 'current'
 end 'TextCur'
 
 type Wrap uses S, E where S implements Cursor with E
 	var s as S
 
-	static function create(s S) returns Self
-		return Self{s: s}
+	static function create(s S) returns Self where S implements Copyable
+		return Self{s: s.clone()}
 	end 'create'
 
 	function only() returns E

@@ -1197,7 +1197,7 @@ and silently drop the spawn-failure flag (R10), so the compiler forces a `try`.
 ```maxon
 function main() returns ExitCode
 	let code = __Builtins.runProcess("cmd /c exit 1")
-	return code as ExitCode
+	return try code as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```maxoncstderr

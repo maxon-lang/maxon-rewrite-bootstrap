@@ -5180,7 +5180,9 @@ end 'wrap'
   of the entry, and the order in which modules interned it is never visible in any output. An instance reads the declaration's fields, cases and
   methods and substitutes its arguments.
 - **Limits.** A generic type may not contain itself, even with a larger type argument each time (`E4014`), and a
-  generic function may not call itself with ever larger type arguments (`E3906`, past a nesting depth of 16). Each module that
+  generic function may not call itself with ever larger type arguments (`E3906`, past a nesting depth of 16); a generic type
+  whose methods reach an instance of itself through such a growing argument is maxon's `E2015`, at the start of the call that
+  asks for the too deep instance, as maxon refuses it (its instances are as unbounded here as there). Each module that
   reaches such a function finds the runaway for itself, and the program gets one error: the one of the first module in module
   order that has it, at the first call in its walk that asks for the too deep instance. That is
   the recursive call inside the generic whenever the growth is in one call, the case that one error covers however many modules use it.
@@ -9092,6 +9094,8 @@ their rule).
   name the compiler owns (`String`, `Ordering`, `CharacterSet`, ...): a program's module is its own namespace, so its
   declaration is its own and never contests the library's. Maxon's `E4015`, a program's declaration named as a symbol the
   compiler emits (`mrt_start`), does not arise either: every link name starts with its module (see "Link names").
+  A generic type whose methods reach an instance of itself through an ever-growing type argument is the one exception: it
+  has no finite set of instances here either, so it is refused with maxon's `E2015` (see "Generics", Limits).
 
 ## Changing the language
 

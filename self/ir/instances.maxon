@@ -702,6 +702,10 @@ function requireFinite(p ast.Project, ms ast.ModuleState, module diag.ModuleID, 
 	for i in 0 upto args.count() 'each'
 		if typeDepth(ms.types, reads: p.types, t: args[i]) > ast.maxTypeDepth 'deep'
 			let origin = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: instance).genericOrigin
+			if ownedByGenericType(p, ms: ms, fn: origin) 'ofType'
+				refuseGrowingType(p, ms: ms, module: module, site: site, origin: origin, errs: errs)
+				return false
+			end 'ofType'
 			let message = "'{funcSymbol(p, tt: ms.types, reads: p.types, ft: ms.funcs, funcReads: p.funcs, fid: origin)}' needs a type that nests more than {ast.maxTypeDepth} levels deep, so the generic grows its own type argument without end; pass the same type argument on, or end the recursion"
 			diag.pushSiteError(errs, code: diag.errInstantiationTooDeep, message: message, module: module, offset: p.modules[ast.modIndex(module)].tree.startOf(site))
 			return false
@@ -709,3 +713,21 @@ function requireFinite(p ast.Project, ms ast.ModuleState, module diag.ModuleID, 
 	end 'each'
 	return true
 end 'requireFinite'
+
+// ownedByGenericType is whether fn is a method, static or not, of a generic type.
+function ownedByGenericType(p ast.Project, ms ast.ModuleState, fn ast.FuncID) returns bool
+	let owner = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).ownerTy
+	if owner == ast.noType then return false
+	return ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: owner)).typeParams.count() > 0
+end 'ownedByGenericType'
+
+// refuseGrowingType is maxon's E2015 for a generic type whose methods reach an instance of itself through a type argument
+// that grows without end, which has no finite set of instances: at the start of the call at site that asks for the too deep
+// instance of origin, a method of the type.
+function refuseGrowingType(p ast.Project, ms ast.ModuleState, module diag.ModuleID, site ast.NodeID, origin ast.FuncID, mutates errs diag.ErrorList)
+	let owner = ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).ownerTy)).name.clone()
+	let method = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: origin).name.clone()
+	let message = "Unsupported: '{owner}.{method}' is called on an instance of '{owner}' whose type arguments build on the type parameters of '{owner}', and whose methods reach '{owner}' again — so composing its layout descriptor at a concrete instantiation would build an unbounded chain of ever-deeper instances. Give that type argument a concrete type, or pass the value it wraps as a type parameter of its own"
+	let at = try ast.exprStart(p.modules[ast.modIndex(module)].tree, e: site) as diag.U32 otherwise p.modules[ast.modIndex(module)].tree.startOf(site)
+	diag.pushSiteError(errs, code: diag.errUnsupportedFeature, message: message, module: module, offset: at)
+end 'refuseGrowingType'
