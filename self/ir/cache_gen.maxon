@@ -11,8 +11,12 @@ function loadArrayOfAstFuncID(mutates r table.CacheReader) returns Array with as
 	let n = r.items()
 	var a as Array with ast.FuncID
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(try (r.word64() as ast.FuncID) otherwise panic("cache: a stored ast.FuncID is out of its range"))
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(try (r.word64At(at, offset: 0) as ast.FuncID) otherwise panic("cache: a stored ast.FuncID is out of its range"))
 	end 'items'
 	return a
 end 'loadArrayOfAstFuncID'
@@ -28,8 +32,12 @@ function loadArrayOfAstTypeID(mutates r table.CacheReader) returns Array with as
 	let n = r.items()
 	var a as Array with ast.TypeID
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(try (r.word64() as ast.TypeID) otherwise panic("cache: a stored ast.TypeID is out of its range"))
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(try (r.word64At(at, offset: 0) as ast.TypeID) otherwise panic("cache: a stored ast.TypeID is out of its range"))
 	end 'items'
 	return a
 end 'loadArrayOfAstTypeID'
@@ -45,8 +53,12 @@ function loadArrayOfBlock(mutates r table.CacheReader) returns Array with Block
 	let n = r.items()
 	var a as Array with Block
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(Block.cacheLoad(r))
+	a.reserve(n)
+	let first = r.block(98, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 98 otherwise panic("cache: a place past memory")
+		a.push(Block.cacheLoadAt(r, at: at))
 	end 'items'
 	return a
 end 'loadArrayOfBlock'
@@ -62,8 +74,12 @@ function loadArrayOfBool(mutates r table.CacheReader) returns Array with bool
 	let n = r.items()
 	var a as Array with bool
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(r.flag())
+	a.reserve(n)
+	let first = r.block(1, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 1 otherwise panic("cache: a place past memory")
+		a.push(r.flagAt(at, offset: 0))
 	end 'items'
 	return a
 end 'loadArrayOfBool'
@@ -79,8 +95,12 @@ function loadArrayOfCount(mutates r table.CacheReader) returns Array with Count
 	let n = r.items()
 	var a as Array with Count
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(r.word64() as Count)
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(r.word64At(at, offset: 0) as Count)
 	end 'items'
 	return a
 end 'loadArrayOfCount'
@@ -96,6 +116,7 @@ function loadArrayOfDatum(mutates r table.CacheReader) returns Array with Datum
 	let n = r.items()
 	var a as Array with Datum
 	a = Array.create(0)
+	a.reserve(n)
 	for _ in 0 upto n 'items'
 		a.push(Datum.cacheLoad(r))
 	end 'items'
@@ -113,8 +134,12 @@ function loadArrayOfDatumBox(mutates r table.CacheReader) returns Array with Dat
 	let n = r.items()
 	var a as Array with DatumBox
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(DatumBox.cacheLoad(r))
+	a.reserve(n)
+	let first = r.block(33, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 33 otherwise panic("cache: a place past memory")
+		a.push(DatumBox.cacheLoadAt(r, at: at))
 	end 'items'
 	return a
 end 'loadArrayOfDatumBox'
@@ -130,8 +155,12 @@ function loadArrayOfDatumWord(mutates r table.CacheReader) returns Array with Da
 	let n = r.items()
 	var a as Array with DatumWord
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(DatumWord.cacheLoad(r))
+	a.reserve(n)
+	let first = r.block(9, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 9 otherwise panic("cache: a place past memory")
+		a.push(DatumWord.cacheLoadAt(r, at: at))
 	end 'items'
 	return a
 end 'loadArrayOfDatumWord'
@@ -147,6 +176,7 @@ function loadArrayOfDebugEntry(mutates r table.CacheReader) returns Array with D
 	let n = r.items()
 	var a as Array with DebugEntry
 	a = Array.create(0)
+	a.reserve(n)
 	for _ in 0 upto n 'items'
 		a.push(DebugEntry.cacheLoad(r))
 	end 'items'
@@ -164,8 +194,12 @@ function loadArrayOfFloatMask(mutates r table.CacheReader) returns Array with Fl
 	let n = r.items()
 	var a as Array with FloatMask
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(r.word64() as FloatMask)
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(r.word64At(at, offset: 0) as FloatMask)
 	end 'items'
 	return a
 end 'loadArrayOfFloatMask'
@@ -181,8 +215,12 @@ function loadArrayOfInstr(mutates r table.CacheReader) returns Array with Instr
 	let n = r.items()
 	var a as Array with Instr
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(Instr.cacheLoad(r))
+	a.reserve(n)
+	let first = r.block(43, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 43 otherwise panic("cache: a place past memory")
+		a.push(Instr.cacheLoadAt(r, at: at))
 	end 'items'
 	return a
 end 'loadArrayOfInstr'
@@ -198,6 +236,7 @@ function loadArrayOfIrFunction(mutates r table.CacheReader) returns Array with I
 	let n = r.items()
 	var a as Array with IrFunction
 	a = Array.create(0)
+	a.reserve(n)
 	for _ in 0 upto n 'items'
 		a.push(IrFunction.cacheLoad(r))
 	end 'items'
@@ -215,8 +254,12 @@ function loadArrayOfIrKind(mutates r table.CacheReader) returns Array with IrKin
 	let n = r.items()
 	var a as Array with IrKind
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(try IrKind.fromRawValue(r.word8() as Count) otherwise panic("cache: a stored IrKind is out of its range"))
+	a.reserve(n)
+	let first = r.block(1, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 1 otherwise panic("cache: a place past memory")
+		a.push(try IrKind.fromRawValue(r.word8At(at, offset: 0) as Count) otherwise panic("cache: a stored IrKind is out of its range"))
 	end 'items'
 	return a
 end 'loadArrayOfIrKind'
@@ -232,8 +275,12 @@ function loadArrayOfLazyRegion(mutates r table.CacheReader) returns Array with L
 	let n = r.items()
 	var a as Array with LazyRegion
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(LazyRegion.cacheLoad(r))
+	a.reserve(n)
+	let first = r.block(40, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 40 otherwise panic("cache: a place past memory")
+		a.push(LazyRegion.cacheLoadAt(r, at: at))
 	end 'items'
 	return a
 end 'loadArrayOfLazyRegion'
@@ -249,6 +296,7 @@ function loadArrayOfRefusal(mutates r table.CacheReader) returns Array with Refu
 	let n = r.items()
 	var a as Array with Refusal
 	a = Array.create(0)
+	a.reserve(n)
 	for _ in 0 upto n 'items'
 		a.push(Refusal.cacheLoad(r))
 	end 'items'
@@ -266,8 +314,12 @@ function loadArrayOfReg(mutates r table.CacheReader) returns Array with Reg
 	let n = r.items()
 	var a as Array with Reg
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(try (r.int64() as Reg) otherwise panic("cache: a stored Reg is out of its range"))
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(try (r.int64At(at, offset: 0) as Reg) otherwise panic("cache: a stored Reg is out of its range"))
 	end 'items'
 	return a
 end 'loadArrayOfReg'
@@ -283,6 +335,7 @@ function loadArrayOfString(mutates r table.CacheReader) returns Array with Strin
 	let n = r.items()
 	var a as Array with String
 	a = Array.create(0)
+	a.reserve(n)
 	for _ in 0 upto n 'items'
 		a.push(r.text())
 	end 'items'
@@ -300,8 +353,12 @@ function loadArrayOfSwitchCase(mutates r table.CacheReader) returns Array with S
 	let n = r.items()
 	var a as Array with SwitchCase
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(SwitchCase.cacheLoad(r))
+	a.reserve(n)
+	let first = r.block(32, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 32 otherwise panic("cache: a place past memory")
+		a.push(SwitchCase.cacheLoadAt(r, at: at))
 	end 'items'
 	return a
 end 'loadArrayOfSwitchCase'
@@ -317,6 +374,7 @@ function loadArrayOfWitnessTable(mutates r table.CacheReader) returns Array with
 	let n = r.items()
 	var a as Array with WitnessTable
 	a = Array.create(0)
+	a.reserve(n)
 	for _ in 0 upto n 'items'
 		a.push(WitnessTable.cacheLoad(r))
 	end 'items'
@@ -334,8 +392,12 @@ function loadArrayOfWord(mutates r table.CacheReader) returns Array with Word
 	let n = r.items()
 	var a as Array with Word
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(r.word64() as Word)
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(r.word64At(at, offset: 0) as Word)
 	end 'items'
 	return a
 end 'loadArrayOfWord'
@@ -357,6 +419,15 @@ extension Block
 		let theTerm = Term.cacheLoad(r)
 		return Block{first: theFirst, endAt: theEndAt, params: theParams, paramCount: theParamCount, term: theTerm}
 	end 'cacheLoad'
+
+	static function cacheLoadAt(r table.CacheReader, at Count) returns Block
+		let theFirst = r.word64At(at, offset: 0) as Count
+		let theEndAt = r.word64At(at, offset: 8) as Count
+		let theParams = r.word64At(at, offset: 16) as Count
+		let theParamCount = r.word64At(at, offset: 24) as Count
+		let theTerm = Term.cacheLoadAt(r, at: try at + 32 otherwise panic("cache: a place past memory"))
+		return Block{first: theFirst, endAt: theEndAt, params: theParams, paramCount: theParamCount, term: theTerm}
+	end 'cacheLoadAt'
 end 'Block'
 
 function storeDatum(mutates w table.CacheWriter, v Datum)
@@ -395,6 +466,15 @@ extension DatumBox
 		let theRoomBytes = r.word64() as Count
 		return DatumBox{shape: theShape, first: theFirst, count: theCount, capacity: theCapacity, roomBytes: theRoomBytes}
 	end 'cacheLoad'
+
+	static function cacheLoadAt(r table.CacheReader, at Count) returns DatumBox
+		let theShape = try DatumShape.fromRawValue(r.word8At(at, offset: 0) as Count) otherwise panic("cache: a stored DatumShape is out of its range")
+		let theFirst = r.word64At(at, offset: 1) as Count
+		let theCount = r.word64At(at, offset: 9) as Count
+		let theCapacity = r.word64At(at, offset: 17) as Count
+		let theRoomBytes = r.word64At(at, offset: 25) as Count
+		return DatumBox{shape: theShape, first: theFirst, count: theCount, capacity: theCapacity, roomBytes: theRoomBytes}
+	end 'cacheLoadAt'
 end 'DatumBox'
 
 function storeDatumWord(mutates w table.CacheWriter, v DatumWord)
@@ -408,6 +488,12 @@ extension DatumWord
 		let theValue = r.word64() as Word
 		return DatumWord{part: thePart, value: theValue}
 	end 'cacheLoad'
+
+	static function cacheLoadAt(r table.CacheReader, at Count) returns DatumWord
+		let thePart = try DatumPart.fromRawValue(r.word8At(at, offset: 0) as Count) otherwise panic("cache: a stored DatumPart is out of its range")
+		let theValue = r.word64At(at, offset: 1) as Word
+		return DatumWord{part: thePart, value: theValue}
+	end 'cacheLoadAt'
 end 'DatumWord'
 
 function storeDebugEntry(mutates w table.CacheWriter, v DebugEntry)
@@ -462,6 +548,18 @@ extension Instr
 		let theFlags = try (r.word8() as Byte) otherwise panic("cache: a stored Byte is out of its range")
 		return Instr{op: theOp, dst: theDst, a: theA, b: theB, c: theC, imm: theImm, sub: theSub, flags: theFlags}
 	end 'cacheLoad'
+
+	static function cacheLoadAt(r table.CacheReader, at Count) returns Instr
+		let theOp = try Opcode.fromRawValue(r.word8At(at, offset: 0) as Count) otherwise panic("cache: a stored Opcode is out of its range")
+		let theDst = try (r.int64At(at, offset: 1) as Reg) otherwise panic("cache: a stored Reg is out of its range")
+		let theA = try (r.int64At(at, offset: 9) as Reg) otherwise panic("cache: a stored Reg is out of its range")
+		let theB = try (r.int64At(at, offset: 17) as Reg) otherwise panic("cache: a stored Reg is out of its range")
+		let theC = try (r.int64At(at, offset: 25) as Index) otherwise panic("cache: a stored Index is out of its range")
+		let theImm = r.word64At(at, offset: 33) as Word
+		let theSub = try (r.word8At(at, offset: 41) as Byte) otherwise panic("cache: a stored Byte is out of its range")
+		let theFlags = try (r.word8At(at, offset: 42) as Byte) otherwise panic("cache: a stored Byte is out of its range")
+		return Instr{op: theOp, dst: theDst, a: theA, b: theB, c: theC, imm: theImm, sub: theSub, flags: theFlags}
+	end 'cacheLoadAt'
 end 'Instr'
 
 export function storeIrFunction(mutates w table.CacheWriter, v IrFunction)
@@ -566,6 +664,15 @@ extension LazyRegion
 		let theReleaseExit = try (r.int64() as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
 		return LazyRegion{entry: theEntry, exit: theExit, value: theValue, release: theRelease, releaseExit: theReleaseExit}
 	end 'cacheLoad'
+
+	static function cacheLoadAt(r table.CacheReader, at Count) returns LazyRegion
+		let theEntry = try (r.int64At(at, offset: 0) as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
+		let theExit = try (r.int64At(at, offset: 8) as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
+		let theValue = try (r.int64At(at, offset: 16) as Reg) otherwise panic("cache: a stored Reg is out of its range")
+		let theRelease = try (r.int64At(at, offset: 24) as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
+		let theReleaseExit = try (r.int64At(at, offset: 32) as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
+		return LazyRegion{entry: theEntry, exit: theExit, value: theValue, release: theRelease, releaseExit: theReleaseExit}
+	end 'cacheLoadAt'
 end 'LazyRegion'
 
 function storeRefusal(mutates w table.CacheWriter, v Refusal)
@@ -600,6 +707,14 @@ extension SwitchCase
 		let theArgCount = try (r.int64() as Index) otherwise panic("cache: a stored Index is out of its range")
 		return SwitchCase{value: theValue, target: theTarget, args: theArgs, argCount: theArgCount}
 	end 'cacheLoad'
+
+	static function cacheLoadAt(r table.CacheReader, at Count) returns SwitchCase
+		let theValue = r.word64At(at, offset: 0) as Word
+		let theTarget = try (r.int64At(at, offset: 8) as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
+		let theArgs = try (r.int64At(at, offset: 16) as Index) otherwise panic("cache: a stored Index is out of its range")
+		let theArgCount = try (r.int64At(at, offset: 24) as Index) otherwise panic("cache: a stored Index is out of its range")
+		return SwitchCase{value: theValue, target: theTarget, args: theArgs, argCount: theArgCount}
+	end 'cacheLoadAt'
 end 'SwitchCase'
 
 function storeTerm(mutates w table.CacheWriter, v Term)
@@ -629,6 +744,20 @@ extension Term
 		let theFlags = try (r.word8() as Byte) otherwise panic("cache: a stored Byte is out of its range")
 		return Term{kind: theKind, value: theValue, target: theTarget, other: theOther, first: theFirst, count: theCount, args: theArgs, targetArgs: theTargetArgs, otherArgs: theOtherArgs, flags: theFlags}
 	end 'cacheLoad'
+
+	static function cacheLoadAt(r table.CacheReader, at Count) returns Term
+		let theKind = try TermKind.fromRawValue(r.word8At(at, offset: 0) as Count) otherwise panic("cache: a stored TermKind is out of its range")
+		let theValue = try (r.int64At(at, offset: 1) as Reg) otherwise panic("cache: a stored Reg is out of its range")
+		let theTarget = try (r.int64At(at, offset: 9) as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
+		let theOther = try (r.int64At(at, offset: 17) as BlockID) otherwise panic("cache: a stored BlockID is out of its range")
+		let theFirst = try (r.int64At(at, offset: 25) as Index) otherwise panic("cache: a stored Index is out of its range")
+		let theCount = try (r.int64At(at, offset: 33) as Index) otherwise panic("cache: a stored Index is out of its range")
+		let theArgs = try (r.int64At(at, offset: 41) as Index) otherwise panic("cache: a stored Index is out of its range")
+		let theTargetArgs = try (r.int64At(at, offset: 49) as Index) otherwise panic("cache: a stored Index is out of its range")
+		let theOtherArgs = try (r.int64At(at, offset: 57) as Index) otherwise panic("cache: a stored Index is out of its range")
+		let theFlags = try (r.word8At(at, offset: 65) as Byte) otherwise panic("cache: a stored Byte is out of its range")
+		return Term{kind: theKind, value: theValue, target: theTarget, other: theOther, first: theFirst, count: theCount, args: theArgs, targetArgs: theTargetArgs, otherArgs: theOtherArgs, flags: theFlags}
+	end 'cacheLoadAt'
 end 'Term'
 
 function storeWitnessTable(mutates w table.CacheWriter, v WitnessTable)

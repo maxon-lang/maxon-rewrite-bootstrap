@@ -11,8 +11,12 @@ function loadArrayOfAstFuncID(mutates r table.CacheReader) returns Array with as
 	let n = r.items()
 	var a as Array with ast.FuncID
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(try (r.word64() as ast.FuncID) otherwise panic("cache: a stored ast.FuncID is out of its range"))
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(try (r.word64At(at, offset: 0) as ast.FuncID) otherwise panic("cache: a stored ast.FuncID is out of its range"))
 	end 'items'
 	return a
 end 'loadArrayOfAstFuncID'

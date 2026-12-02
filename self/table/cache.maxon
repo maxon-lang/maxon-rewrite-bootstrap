@@ -112,6 +112,71 @@ export type CacheReader
 		return CacheReader{source: exchange(r.source, value: ""), at: at, strings: strings, broken: broken}
 	end 'of'
 
+	// block is the place of the first of count values of size bytes each, stored one after another, which it moves the
+	// reader past: a load reads each of them at its place (word8At to flagAt). Fewer bytes left than they take make the
+	// reader broken, and every read at a place still stays inside the entry.
+	export function block(mutates self, size Count, count Count) returns Count
+		let first = at
+		let bytes = try size * count otherwise 0
+		if broken or self.left() < bytes or (count > 0 and bytes == 0) 'short'
+			broken = true
+			return first
+		end 'short'
+		at = try at + bytes otherwise panic("table: a read past memory")
+		return first
+	end 'block'
+
+	// bytes reads count bytes, as one copy.
+	export function bytes(mutates self, count Count) returns ByteArray
+		if broken or self.left() < count 'short'
+			broken = true
+			return ByteArray.create(0)
+		end 'short'
+		let finish = try at + count otherwise panic("table: a read past memory")
+		let value = source.sliceBytes(at, endPos: finish)
+		at = finish
+		return value.toByteArray()
+	end 'bytes'
+
+	// word8At to word64At read the word of their width offset bytes after the place of a block, the first byte the lowest;
+	// int8At to int64At give it as the integer that has its bits, and flagAt as a flag. A place outside the entry, which
+	// only a damaged entry has, stops the compile.
+	export function word8At(place Count, offset Count) returns Word64
+		return source.byteAt(try place + offset otherwise panic("table: a read past memory")) as Word64
+	end 'word8At'
+
+	export function word16At(place Count, offset Count) returns Word64
+		return (try source.readWord16(try place + offset otherwise panic("table: a read past memory")) otherwise panic("table: a read past memory")) as Word64
+	end 'word16At'
+
+	export function word32At(place Count, offset Count) returns Word64
+		return (try source.readWord32(try place + offset otherwise panic("table: a read past memory")) otherwise panic("table: a read past memory")) as Word64
+	end 'word32At'
+
+	export function word64At(place Count, offset Count) returns Word64
+		return try source.readWord64(try place + offset otherwise panic("table: a read past memory")) otherwise panic("table: a read past memory")
+	end 'word64At'
+
+	export function int8At(place Count, offset Count) returns FullRangeInt
+		return self.word8At(place, offset: offset) as FullRangeInt
+	end 'int8At'
+
+	export function int16At(place Count, offset Count) returns FullRangeInt
+		return self.word16At(place, offset: offset) as FullRangeInt
+	end 'int16At'
+
+	export function int32At(place Count, offset Count) returns FullRangeInt
+		return self.word32At(place, offset: offset) as FullRangeInt
+	end 'int32At'
+
+	export function int64At(place Count, offset Count) returns FullRangeInt
+		return self.word64At(place, offset: offset) as FullRangeInt
+	end 'int64At'
+
+	export function flagAt(place Count, offset Count) returns bool
+		return self.word8At(place, offset: offset) != 0
+	end 'flagAt'
+
 	export function atEnd() returns bool
 		return at == source.byteLength()
 	end 'atEnd'

@@ -246,8 +246,83 @@ func (g *gen) loadExpr(t *rtype, mod string) string {
 }
 
 // recordLoad is the static function that an extension of a record adds to load it, as only the record's own methods may
-// make one of its values.
-const recordLoad = "cacheLoad"
+// make one of its values, and recordLoadAt the one that loads a record of a fixed size from a place of the entry without
+// moving the reader.
+const (
+	recordLoad   = "cacheLoad"
+	recordLoadAt = "cacheLoadAt"
+)
+
+// fixedSize is the bytes a stored value of t takes where every value of its type takes the same: a scalar's, a flag's and an
+// enum's, and a record's whose every field is stored and of a fixed size. An array of such values is stored as its count and
+// the values one after another, which its load reads as one block, each value at its place, and ok is whether t is one.
+func (g *gen) fixedSize(t *rtype) (size int, ok bool) {
+	switch t.kind {
+	case scalarKind, enumKind:
+		return t.width, true
+	case boolKind:
+		return 1, true
+	case recordKind:
+		subst := g.subst(t)
+		for _, f := range t.d.fields {
+			if _, derivedField := derived[t.d.module+"."+t.d.name+"."+f.name]; derivedField {
+				return 0, false
+			}
+			ft, err := g.w.resolve(t.d.module, f.typ, subst, t.d.module+"."+t.d.name+"."+f.name)
+			if err != nil {
+				return 0, false
+			}
+			fs, fixed := g.fixedSize(ft)
+			if !fixed {
+				return 0, false
+			}
+			size += fs
+		}
+		return size, true
+	case stringKind, bytesKind, arrayKind, frozenKind, unionKind, intMapKind, stringMapKind:
+		return 0, false
+	}
+	panic("cachegen: a type of no kind")
+}
+
+// loadAtExpr is the expression that loads a value of t, whose size is fixed, from the bytes offset after the place that the
+// local at holds, in module mod, where the reader r found room for them.
+func (g *gen) loadAtExpr(t *rtype, mod string, offset int) string {
+	place := fmt.Sprintf("at, offset: %d", offset)
+	switch t.kind {
+	case scalarKind:
+		read := fmt.Sprintf("r.word%dAt(%s)", 8*t.width, place)
+		name := g.render(t, mod)
+		switch t.read {
+		case wordRead:
+			if t.name == "Count" && t.module == "" {
+				return read + " as Count"
+			}
+			return read + " as " + name
+		case signedRead:
+			return read + " as " + name
+		case checkedRead:
+			return fmt.Sprintf("try (%s as %s) otherwise panic(\"cache: a stored %s is out of its range\")", read, name, name)
+		case signedCheckedRead:
+			return fmt.Sprintf("try (r.int%dAt(%s) as %s) otherwise panic(\"cache: a stored %s is out of its range\")", 8*t.width, place, name, name)
+		}
+		panic("cachegen: a scalar of no read")
+	case boolKind:
+		return fmt.Sprintf("r.flagAt(%s)", place)
+	case enumKind:
+		name := g.render(t, mod)
+		return fmt.Sprintf("try %s.fromRawValue(r.word%dAt(%s) as Count) otherwise panic(\"cache: a stored %s is out of its range\")", name, 8*t.width, place, name)
+	case recordKind:
+		g.need(t, mod)
+		if offset == 0 {
+			return g.render(t, mod) + "." + recordLoadAt + "(r, at: at)"
+		}
+		return fmt.Sprintf("%s.%s(r, at: try at + %d otherwise panic(\"cache: a place past memory\"))", g.render(t, mod), recordLoadAt, offset)
+	case stringKind, bytesKind, arrayKind, frozenKind, unionKind, intMapKind, stringMapKind:
+		panic("cachegen: a value of no fixed size loaded at a place")
+	}
+	panic("cachegen: a type of no kind")
+}
 
 // local is the name of a local that holds the field named name, so that no field's name meets the parameters'.
 func local(name string) string { return "the" + upper(name) }
@@ -275,7 +350,13 @@ func (g *gen) body(s *spec) string {
 		fmt.Fprintf(&b, "\tw.word64(v.count() as %s)\n", g.word(mod))
 		fmt.Fprintf(&b, "\tfor i in 0 upto v.count() 'items'\n\t\t%s\n\tend 'items'\nend '%s'\n\n", g.storeStmt(t.elem, "v[i]", mod), store)
 		fmt.Fprintf(&b, "%sfunction %s(mutates r %s) returns %s\n", exp, load, reader, ty)
-		fmt.Fprintf(&b, "\tlet n = r.items()\n\tvar a as %s\n\ta = Array.create(0)\n", ty)
+		fmt.Fprintf(&b, "\tlet n = r.items()\n\tvar a as %s\n\ta = Array.create(0)\n\ta.reserve(n)\n", ty)
+		if size, fixed := g.fixedSize(t.elem); fixed {
+			fmt.Fprintf(&b, "\tlet first = r.block(%d, count: n)\n\tif r.broken then return a\n", size)
+			fmt.Fprintf(&b, "\tfor i in 0 upto n 'items'\n\t\tlet at = try first + i * %d otherwise panic(\"cache: a place past memory\")\n", size)
+			fmt.Fprintf(&b, "\t\ta.push(%s)\n\tend 'items'\n\treturn a\nend '%s'\n", g.loadAtExpr(t.elem, mod, 0), load)
+			break
+		}
 		fmt.Fprintf(&b, "\tfor _ in 0 upto n 'items'\n\t\ta.push(%s)\n\tend 'items'\n\treturn a\nend '%s'\n", g.loadExpr(t.elem, mod), load)
 	case intMapKind, stringMapKind:
 		keyStore, keyLoad, keyNone, keys := "w.word64(v.keyAt(i) as "+g.word(mod)+")", "r.word64() as Count", "0", "Array with Count"
@@ -290,16 +371,26 @@ func (g *gen) body(s *spec) string {
 		fmt.Fprintf(&b, "%sfunction %s(mutates w %s, v %s)\n", exp, store, writer, ty)
 		fmt.Fprintf(&b, "\tlet slots = v.capacity()\n\tw.word64(slots as %s)\n", g.word(mod))
 		fmt.Fprintf(&b, "\tfor i in 0 upto slots 'states'\n\t\tw.word8(v.stateAt(i) as %s)\n\tend 'states'\n", g.word(mod))
-		fmt.Fprintf(&b, "\tfor i in 0 upto slots 'entries'\n\t\tif %s(v.stateAt(i)) 'occupied'\n\t\t\t%s\n\t\t\t%s\n\t\tend 'occupied'\n\tend 'entries'\n", occupied, keyStore, g.storeStmt(t.elem, "v.valueAt(i)", mod))
-		fmt.Fprintf(&b, "\tw.word64(v.count() as %s)\n\tw.word64(v.usedSlots() as %s)\nend '%s'\n\n", g.word(mod), g.word(mod), store)
+		fmt.Fprintf(&b, "\tw.word64(v.count() as %s)\n\tw.word64(v.usedSlots() as %s)\n", g.word(mod), g.word(mod))
+		fmt.Fprintf(&b, "\tfor i in 0 upto slots 'entries'\n\t\tif %s(v.stateAt(i)) 'occupied'\n\t\t\t%s\n\t\t\t%s\n\t\tend 'occupied'\n\tend 'entries'\nend '%s'\n\n", occupied, keyStore, g.storeStmt(t.elem, "v.valueAt(i)", mod), store)
 		fmt.Fprintf(&b, "%sfunction %s(mutates r %s) returns %s\n", exp, load, reader, ty)
-		fmt.Fprintf(&b, "\tlet slots = r.items()\n\tvar states = ByteArray.create(0)\n")
-		fmt.Fprintf(&b, "\tfor _ in 0 upto slots 'states'\n\t\tstates.push(try (r.word8() as Byte) otherwise panic(\"cache: a stored state of a map is no byte\"))\n\tend 'states'\n")
-		fmt.Fprintf(&b, "\tvar keys as %s\n\tkeys = Array.create(0)\n", keys)
-		fmt.Fprintf(&b, "\tvar values as Array with %s\n\tvalues = Array.create(0)\n", paren(g.render(t.elem, mod)))
-		fmt.Fprintf(&b, "\tfor i in 0 upto slots 'entries'\n\t\tif %s(states[i] as Count) 'occupied'\n\t\t\tkeys.push(%s)\n\t\t\tvalues.push(%s)\n", occupied, keyLoad, g.loadExpr(t.elem, mod))
-		fmt.Fprintf(&b, "\t\tend 'occupied' else 'free'\n\t\t\tkeys.push(%s)\n\t\tend 'free'\n\tend 'entries'\n", keyNone)
-		fmt.Fprintf(&b, "\tlet length = r.word64() as Count\n\tlet used = r.word64() as Count\n")
+		fmt.Fprintf(&b, "\tlet slots = r.items()\n\tlet states = r.bytes(slots)\n")
+		fmt.Fprintf(&b, "\tlet length = r.items()\n\tlet used = r.word64() as Count\n")
+		fmt.Fprintf(&b, "\tvar keys as %s\n\tkeys = Array.create(0)\n\tkeys.reserve(slots)\n", keys)
+		fmt.Fprintf(&b, "\tvar values as Array with %s\n\tvalues = Array.create(0)\n\tvalues.reserve(length)\n", paren(g.render(t.elem, mod)))
+		if size, fixed := g.fixedSize(t.elem); fixed && t.kind == intMapKind {
+			// An entry of a map of values of a fixed size is its key's word and its value, so the entries are one block.
+			entry := 8 + size
+			fmt.Fprintf(&b, "\tlet first = r.block(%d, count: length)\n\tif r.broken then return %s.new()\n\tvar filled = 0 as Count\n", entry, mapType)
+			fmt.Fprintf(&b, "\tfor i in 0 upto slots 'entries'\n\t\tif %s(states[i] as Count) and filled < length 'occupied'\n", occupied)
+			fmt.Fprintf(&b, "\t\t\tlet at = try first + filled * %d otherwise panic(\"cache: a place past memory\")\n", entry)
+			fmt.Fprintf(&b, "\t\t\tkeys.push(r.word64At(at, offset: 0) as Count)\n\t\t\tvalues.push(%s)\n\t\t\tfilled = filled + 1\n", g.loadAtExpr(t.elem, mod, 8))
+			fmt.Fprintf(&b, "\t\tend 'occupied' else 'free'\n\t\t\tkeys.push(%s)\n\t\tend 'free'\n\tend 'entries'\n", keyNone)
+			fmt.Fprintf(&b, "\tif filled != length then r.broken = true\n")
+		} else {
+			fmt.Fprintf(&b, "\tfor i in 0 upto slots 'entries'\n\t\tif %s(states[i] as Count) 'occupied'\n\t\t\tkeys.push(%s)\n\t\t\tvalues.push(%s)\n", occupied, keyLoad, g.loadExpr(t.elem, mod))
+			fmt.Fprintf(&b, "\t\tend 'occupied' else 'free'\n\t\t\tkeys.push(%s)\n\t\tend 'free'\n\tend 'entries'\n", keyNone)
+		}
 		fmt.Fprintf(&b, "\treturn %s.restored(states, keys: keys, values: values, length: length, used: used)\nend '%s'\n", mapType, load)
 	case recordKind:
 		subst := g.subst(t)
@@ -329,7 +420,18 @@ func (g *gen) body(s *spec) string {
 			}
 			inits = append(inits, f.name+": "+local(f.name))
 		}
-		fmt.Fprintf(&b, "\t\treturn %s{%s}\n\tend '%s'\nend '%s'\n", ty, strings.Join(inits, ", "), load, t.name)
+		fmt.Fprintf(&b, "\t\treturn %s{%s}\n\tend '%s'\n", ty, strings.Join(inits, ", "), load)
+		if _, fixed := g.fixedSize(t); fixed {
+			fmt.Fprintf(&b, "\n\t%sstatic function %s(r %s, at Count) returns %s\n", exp, recordLoadAt, reader, ty)
+			offset := 0
+			for i, f := range t.d.fields {
+				fmt.Fprintf(&b, "\t\tlet %s = %s\n", local(f.name), g.loadAtExpr(fields[i], mod, offset))
+				size, _ := g.fixedSize(fields[i])
+				offset += size
+			}
+			fmt.Fprintf(&b, "\t\treturn %s{%s}\n\tend '%s'\n", ty, strings.Join(inits, ", "), recordLoadAt)
+		}
+		fmt.Fprintf(&b, "end '%s'\n", t.name)
 	case unionKind:
 		subst := g.subst(t)
 		var cases [][]*rtype

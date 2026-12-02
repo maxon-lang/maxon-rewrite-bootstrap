@@ -11,6 +11,7 @@ function loadArrayOfArrayOfCount(mutates r table.CacheReader) returns Array with
 	let n = r.items()
 	var a as Array with (Array with Count)
 	a = Array.create(0)
+	a.reserve(n)
 	for _ in 0 upto n 'items'
 		a.push(loadArrayOfCount(r))
 	end 'items'
@@ -28,8 +29,12 @@ function loadArrayOfCount(mutates r table.CacheReader) returns Array with Count
 	let n = r.items()
 	var a as Array with Count
 	a = Array.create(0)
-	for _ in 0 upto n 'items'
-		a.push(r.word64() as Count)
+	a.reserve(n)
+	let first = r.block(8, count: n)
+	if r.broken then return a
+	for i in 0 upto n 'items'
+		let at = try first + i * 8 otherwise panic("cache: a place past memory")
+		a.push(r.word64At(at, offset: 0) as Count)
 	end 'items'
 	return a
 end 'loadArrayOfCount'

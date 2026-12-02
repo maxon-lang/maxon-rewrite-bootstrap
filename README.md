@@ -1866,7 +1866,10 @@ the directory `MINIMAXON_CACHE` names, or `%LOCALAPPDATA%\minimaxon\cache` when 
   that ran its check because a module that names it did not settle, the one place it is needed, so a compile of new source,
   one with an empty cache among them, writes none. Its values are stored by the functions `internal/cachegen` generates from
   the types' own declarations (`cache_gen.maxon`, over `table.CacheWriter` and `CacheReader`: each integer in the bytes its
-  range takes, a string as its place in the entry's table of strings, a map as its slots' states and its occupied entries),
+  range takes, a string as its place in the entry's table of strings, a map as its slots' states, its counts and its occupied
+  entries; an array, or a map's entries, of values that each take the same bytes (integers, flags, enums and records of only
+  those) is one block that its load finds room for once and reads each value of at its place, `cacheLoadAt`, every field
+  still checked against its type's range, into an array made with room for them all),
   and loaded as the same frozen values the stages publish. A handle names a module by its place, so the key adds to the
   module's key the paths of the modules before the compiled ones and the place and path of the module and of each module it
   reaches (`checkedKey`): a state is read back only where every place it holds is the same, and nothing is relocated; adding

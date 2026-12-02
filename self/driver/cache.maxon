@@ -896,7 +896,7 @@ let checkedExtension = ".checked"
 
 let checkedMagic = "minimaxon build cache checked state"
 
-let checkedFormat = 1 as Count
+let checkedFormat = 2 as Count
 
 // checkedKey is the key of the checked state of module m of p, whose key is key: the places of the modules that come before
 // the compiled ones and of m and every module it reaches, by their paths.
