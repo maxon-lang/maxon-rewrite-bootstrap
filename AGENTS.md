@@ -37,8 +37,9 @@ language subset, the pipeline, the packages and the IR; read it before changing 
   test regenerates it and fails if the checked-in file differs.
 - **Speed is a requirement.** Both the compiler's own build and its compile speed must stay fast. The landing measures it: `gate land`
   times the build of `self/` after each push that changes `self/` or `runtime/` (`go run ./cmd/gate selftime`, one row of
-  `docs/self-compile-times.md`) and its `Landed:` line says `WATCH` when C2 is more than 3% slower than this machine's last five
-  rows (a machine is its name and target). Do not run `.\selftime.ps1` after a task; run it by hand only when asked.
+  `docs/self-compile-times.md`) and its `Landed:` line says `WATCH` when either figure is more than 3% slower than the median of
+  this machine's last five rows (a machine is its name and target): C2's uncached build of `self/`, or C2's cached rebuild after a
+  touch in one module (the Cached column); the line says which. Do not run `.\selftime.ps1` after a task; run it by hand only when asked.
 - **The design is CPU-cache optimized.** A worker keeps a module on its core from one stage to the next while its data
   is hot, rather than sweeping every module through one phase. Data is flat and indexed by handles: small fixed-size
   records in slices (the 8-byte token is the model), frequently used fields apart from rarely used ones, and no

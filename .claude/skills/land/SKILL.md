@@ -115,7 +115,8 @@ lowercased hostname, or `MAXON_SELFTIME_MACHINE` when set (the cloud container s
 coordinator's. A landing of other changes has no such part. **Read the line for `WATCH:`**: it means C2's
 time on this machine is more than 3% over the median of this machine's last five rows, or its time per 1000 lines of `self/` is
 (compared only with the rows of about the same line count, within 3%, at least three of the five: after a change of the size of `self/`
-the line says `line count changed, per-line watch skipped` instead, which is no `WATCH` and needs no word);
+the line says `line count changed, per-line watch skipped` instead, which is no `WATCH` and needs no word), or C2's cached rebuild
+after a touch (the Cached column) is more than 3% over the median of the machine's last five rows that have one; the words say which;
 quote it in the report and say what in the landing could cause it (a code generator change, a larger table), or that nothing
 does. `self compile time NOT recorded` or `its row is committed here and NOT on main` means
 the landing happened and the row did not: say so, and run `go run ./cmd/gate selftime`, then commit and land the row. A main

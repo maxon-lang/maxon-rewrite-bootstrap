@@ -11,7 +11,7 @@ import (
 // The watch of the self compile time. A landing that measures the build of self/ (selftime.go) compares C2's time, which is the
 // compiler that the code generator of the landed code made, with the last rows of its own machine (the whole Host cell, never the target alone), and says so when it is slower: a
 // landing's build is compared with its parent's to within 1.5% by `cmd/selfab`, which cannot see a slow drift over many landings,
-// and this can.
+// and this can. C2's cached rebuild after a touch in one module, the time an edit costs, is watched the same way.
 
 const (
 	// watchRows is how many of the machine's last rows the median is of.
@@ -86,20 +86,76 @@ func percentOver(value, base float64) float64 { return (value/base - 1) * 100 }
 // of all of them. The time per thousand lines is compared only with the rows whose line count is within watchLinesPercent of the
 // record's, and only when watchMinLineRows of them are: after a change of the size of self/ the rows before it are of another
 // size, and the watch then says it skipped the per-line comparison, where C2's time is still held to its rule.
+//
+// The cached rebuild after a touch (the Cached column) is held to the same rule on its own: against the median of the last
+// watchRows rows of the machine that have it, once watchMinRows do. The words say which of the two rose.
 func watchSelfTime(rows []selfTimeRow, record selfTimeRecord) selfTimeWatch {
-	if record.c2 == 0 || record.lines == 0 {
-		return selfTimeWatch{}
+	var cells, words []string
+	note, medianRows := watchC2(rows, record, &cells, &words)
+	if cachedRows := watchCached(rows, record, &cells, &words); medianRows == 0 {
+		medianRows = cachedRows
 	}
+	if len(cells) == 0 {
+		return selfTimeWatch{note: note}
+	}
+	if note != "" {
+		words = append(words, note)
+	}
+	return selfTimeWatch{
+		cell:  strings.Join(cells, ", "),
+		words: fmt.Sprintf("WATCH: %s (medians of the last %d rows of %s, over %.0f%% is marked)", strings.Join(words, "; "), medianRows, record.host, watchPercent),
+		note:  note,
+	}
+}
+
+// machineHistory is the last watchRows rows of the record's machine that have the value, leaving out the row of the record's own
+// commit; none when fewer than watchMinRows do.
+func machineHistory(rows []selfTimeRow, record selfTimeRecord, has func(selfTimeRow) bool) []selfTimeRow {
 	var history []selfTimeRow
 	for _, row := range rows {
-		if row.host == record.host && row.c2 > 0 && row.lines > 0 && !sameCommit(row.commit, record.commit) {
+		if row.host == record.host && has(row) && !sameCommit(row.commit, record.commit) {
 			history = append(history, row)
 		}
 	}
 	if len(history) < watchMinRows {
-		return selfTimeWatch{}
+		return nil
 	}
-	history = history[max(0, len(history)-watchRows):]
+	return history[max(0, len(history)-watchRows):]
+}
+
+// watchCached adds the cell and words of a cached rebuild over the median of the machine's last rows that have one, and gives how
+// many rows the median is of (0 when it was not compared).
+func watchCached(rows []selfTimeRow, record selfTimeRecord, cells, words *[]string) int {
+	if record.cached == 0 {
+		return 0
+	}
+	history := machineHistory(rows, record, func(row selfTimeRow) bool { return row.cached > 0 })
+	if history == nil {
+		return 0
+	}
+	var times []float64
+	for _, row := range history {
+		times = append(times, row.cached)
+	}
+	cached := float64(record.cached) / float64(time.Millisecond)
+	medianTime := median(times)
+	if rise := percentOver(cached, medianTime); rise > watchPercent {
+		*cells = append(*cells, fmt.Sprintf("Cached +%.1f%%", rise))
+		*words = append(*words, fmt.Sprintf("the cached rebuild after a touch took %.0f ms, %.1f%% over the median %.0f ms", cached, rise, medianTime))
+	}
+	return len(history)
+}
+
+// watchC2 adds the cells and words of C2's time and time per thousand lines over the medians of the machine's last rows, and gives
+// the note of a skipped per-line comparison and how many rows the median is of (0 when it was not compared).
+func watchC2(rows []selfTimeRow, record selfTimeRecord, cells, words *[]string) (string, int) {
+	if record.c2 == 0 || record.lines == 0 {
+		return "", 0
+	}
+	history := machineHistory(rows, record, func(row selfTimeRow) bool { return row.c2 > 0 && row.lines > 0 })
+	if history == nil {
+		return "", 0
+	}
 	var times, perThousand []float64
 	for _, row := range history {
 		times = append(times, row.c2)
@@ -111,28 +167,17 @@ func watchSelfTime(rows []selfTimeRow, record selfTimeRecord) selfTimeWatch {
 	medianTime := median(times)
 	timeRise := percentOver(c2, medianTime)
 
-	var cells, words []string
 	if timeRise > watchPercent {
-		cells = append(cells, fmt.Sprintf("C2 +%.1f%%", timeRise))
-		words = append(words, fmt.Sprintf("C2 took %.0f ms, %.1f%% over the median %.0f ms", c2, timeRise, medianTime))
+		*cells = append(*cells, fmt.Sprintf("C2 +%.1f%%", timeRise))
+		*words = append(*words, fmt.Sprintf("C2 took %.0f ms, %.1f%% over the median %.0f ms", c2, timeRise, medianTime))
 	}
 	note := ""
 	if len(perThousand) < watchMinLineRows {
 		note = perLineSkipped
 	} else if medianPer := median(perThousand); percentOver(perKiloline, medianPer) > watchPercent {
 		perRise := percentOver(perKiloline, medianPer)
-		cells = append(cells, fmt.Sprintf("ms per 1000 lines +%.1f%%", perRise))
-		words = append(words, fmt.Sprintf("C2 took %.1f ms per 1000 lines of self/, %.1f%% over the median %.1f of the %d rows of about this many lines", perKiloline, perRise, medianPer, len(perThousand)))
+		*cells = append(*cells, fmt.Sprintf("ms per 1000 lines +%.1f%%", perRise))
+		*words = append(*words, fmt.Sprintf("C2 took %.1f ms per 1000 lines of self/, %.1f%% over the median %.1f of the %d rows of about this many lines", perKiloline, perRise, medianPer, len(perThousand)))
 	}
-	if len(cells) == 0 {
-		return selfTimeWatch{note: note}
-	}
-	if note != "" {
-		words = append(words, note)
-	}
-	return selfTimeWatch{
-		cell:  strings.Join(cells, ", "),
-		words: fmt.Sprintf("WATCH: %s (medians of the last %d rows of %s, over %.0f%% is marked)", strings.Join(words, "; "), len(history), record.host, watchPercent),
-		note:  note,
-	}
+	return note, len(history)
 }

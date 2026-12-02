@@ -338,6 +338,30 @@ func TestWatchComparesTheTimePerLineOnlyWithRowsOfAboutTheSameLines(t *testing.T
 	}
 }
 
+func TestWatchMarksACachedRebuildMoreThanThreePercentOverTheMedian(t *testing.T) {
+	withCached := func(c2, cached int) selfTimeRecord {
+		r := flat(c2)
+		r.cached = time.Duration(cached) * time.Millisecond
+		return r
+	}
+	history := []selfTimeRecord{withCached(2000, 500), withCached(2000, 500), withCached(2000, 500), flat(2000)}
+	if got := watched(t, withCached(2000, 514), history...); got.marked() {
+		t.Errorf("a cached rebuild 2.8%% over was marked: %q", got.cell)
+	}
+	got := watched(t, withCached(2000, 530), history...)
+	if got.cell != "Cached +6.0%" || !strings.Contains(got.words, "the cached rebuild after a touch took 530 ms, 6.0% over the median 500 ms") || strings.Contains(got.words, "C2 took") {
+		t.Errorf("a cached rebuild 6%% over: the cell is %q, the words %q", got.cell, got.words)
+	}
+	both := watched(t, withCached(2100, 530), history...)
+	if both.cell != "C2 +5.0%, ms per 1000 lines +5.0%, Cached +6.0%" {
+		t.Errorf("both over: the cell is %q", both.cell)
+	}
+	// Two rows with the column are too few for a median.
+	if got := watched(t, withCached(2000, 900), withCached(2000, 500), withCached(2000, 500), flat(2000)); got.marked() {
+		t.Errorf("two rows with a cached time were compared: %q", got.cell)
+	}
+}
+
 func TestWatchKeepsTwoMachinesOfOneTargetApart(t *testing.T) {
 	// The coordinator's rows are 2000 ms and this PC's 3000 ms for the same target: neither machine's row is judged by the other's.
 	coordinator := []selfTimeRecord{flat(2000), flat(2000), flat(2000), flat(2000), flat(2000)}

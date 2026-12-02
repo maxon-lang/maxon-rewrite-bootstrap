@@ -152,6 +152,8 @@ type selfTimeRow struct {
 	lines int
 	// c2 is C2's build time in milliseconds, 0 for a row of a build that did not happen.
 	c2 float64
+	// cached is C2's cached rebuild after a touch in milliseconds, 0 for a row without the column or without the rebuild.
+	cached float64
 }
 
 // parseSelfTimeRow reads a line of the table. A row that was written before the Host column has no such cell, and a row of an
@@ -176,6 +178,9 @@ func parseSelfTimeRow(line string) (selfTimeRow, bool) {
 	row := selfTimeRow{text: line, date: cells[cellDate], commit: cells[cellCommit], host: readHostCell(hostText)}
 	row.lines, _ = strconv.Atoi(cells[cellLines])
 	row.c2, _ = strconv.ParseFloat(cells[cellC2], 64)
+	if len(cells) > cellCached {
+		row.cached, _ = strconv.ParseFloat(cells[cellCached], 64)
+	}
 	return row, row.date != "" && row.commit != ""
 }
 
