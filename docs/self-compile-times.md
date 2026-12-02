@@ -384,6 +384,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-01 | 6ef193f3 | A library module's static members reach it only after a name of their type: one rule, ast.memberReach, for the library's scan and the resolve's dependencies | 191836 | 2308 | 2379 | 2336 | 8000248 | 751.8 | 779.6 | desky x64-windows |  | 1613 |
 | 2026-12-01 | 7f77a212 | Honour MAXON_HASH_SEED and MAXON_HASH_TIER only in a build given --hash-env | 191922 | 1685 | 1629 | 1550 | 7768748 | 749.3 | — | joyces-macbook-pro.local arm64-macos |  | 1051 |
 | 2026-12-01 | af152116 | Type.method(x) of a user type with x of another type is maxon's E3005 at the method's name | 191934 | 1533 | 1546 | 1614 | 7769260 | 748.2 | — | joyces-macbook-pro.local arm64-macos | C2 +5.5%, ms per 1000 lines +5.3% | 1060 |
+| 2026-12-01 | be5a2f34 | FilePath's file URLs need no URL: a URL's parse, hosts and percent-encoding in net/urlsyntax, the general category and the trim of whitespace in text/generalcategory | 191934 | 2359 | 2349 | 2342 | 8003576 | 738.3 | 764.7 | desky x64-windows |  | 1619 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
