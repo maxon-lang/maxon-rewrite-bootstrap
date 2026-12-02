@@ -1985,19 +1985,19 @@ debuggee-sampler.md: a-register-block-with-answers-a-new-block-and-keeps-the-rec
 debuggee-sampler.md: a-released-page-reservation-reads-as-empty-and-releases-once
 debuggee-sampler.md: a-released-timer-reads-as-empty-and-releases-once
 debuggee-sampler.md: an-adopted-handle-reads-as-empty-once-released
-debugstream-log-events.md: debugstream-log-events.detached-answers-false-and-emits-nothing @x64-linux
-debugstream-log-events.md: debugstream-log-events.error.a-label-is-refused @x64-linux
-debugstream-log-events.md: debugstream-log-events.error.an-emitting-member-answers-nothing @x64-linux
-debugstream-log-events.md: debugstream-log-events.error.event-arity @x64-linux
-debugstream-log-events.md: debugstream-log-events.error.phase-begin-wants-numbers @x64-linux
-debugstream-log-events.md: debugstream-log-events.error.text-wants-a-string @x64-linux
+debugstream-log-events.md: debugstream-log-events.detached-answers-false-and-emits-nothing @x64-windows,x64-linux
+debugstream-log-events.md: debugstream-log-events.error.a-label-is-refused @x64-windows,x64-linux
+debugstream-log-events.md: debugstream-log-events.error.an-emitting-member-answers-nothing @x64-windows,x64-linux
+debugstream-log-events.md: debugstream-log-events.error.event-arity @x64-windows,x64-linux
+debugstream-log-events.md: debugstream-log-events.error.phase-begin-wants-numbers @x64-windows,x64-linux
+debugstream-log-events.md: debugstream-log-events.error.text-wants-a-string @x64-windows,x64-linux
 debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee
-debugstream-name-id.md: debugstream-name-id.dedup-is-whole-program @x64-linux
-debugstream-name-id.md: debugstream-name-id.dense-deduped-and-one-based @x64-linux
-debugstream-name-id.md: debugstream-name-id.error.interpolated-argument @x64-linux
-debugstream-name-id.md: debugstream-name-id.error.non-literal-argument @x64-linux
+debugstream-name-id.md: debugstream-name-id.dedup-is-whole-program @x64-windows,x64-linux
+debugstream-name-id.md: debugstream-name-id.dense-deduped-and-one-based @x64-windows,x64-linux
+debugstream-name-id.md: debugstream-name-id.error.interpolated-argument @x64-windows,x64-linux
+debugstream-name-id.md: debugstream-name-id.error.non-literal-argument @x64-windows,x64-linux
 debugstream-name-id.md: debugstream-name-id.error.unknown-member
-debugstream-name-id.md: debugstream-name-id.the-empty-name-is-no-name @x64-linux
+debugstream-name-id.md: debugstream-name-id.the-empty-name-is-no-name @x64-windows,x64-linux
 declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-top-level-binding
 declaration-keyword-in-an-expression.md: a-case-member-before-a-parenthesized-group-keeps-the-next-union
 declaration-keyword-in-an-expression.md: a-function-named-gives-beside-the-arm-that-spells-it

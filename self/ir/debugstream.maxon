@@ -1,27 +1,33 @@
 // The members of __DebugStream in a build without --debugstream, maxon's: nameId is the id of its name, which the checker gave
-// the call as its constant type, enabled is false, and the four that write an event are no code at all, their arguments the
-// values the caller made and drops.
+// the call as its constant type, and the members that ask whether a monitor reads the stream or write an event to it are
+// lowered in one place, lowerDetachedDebugStream.
 
 function lowerDebugStreamNameId(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return konst(l, value: wordOf(ast.typeEntry(ms.types, reads: p.types, t: exprType(p, module: ms.module, node: c.node)).minVal))
 end 'lowerDebugStreamNameId'
 
 function lowerDebugStreamEnabled(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return konst(l, value: 0 as Word)
+	return lowerDetachedDebugStream(l)
 end 'lowerDebugStreamEnabled'
 
 function lowerDebugStreamPhaseBegin(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return konst(l, value: 0 as Word)
+	return lowerDetachedDebugStream(l)
 end 'lowerDebugStreamPhaseBegin'
 
 function lowerDebugStreamPhaseEnd(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return konst(l, value: 0 as Word)
+	return lowerDetachedDebugStream(l)
 end 'lowerDebugStreamPhaseEnd'
 
 function lowerDebugStreamEvent(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return konst(l, value: 0 as Word)
+	return lowerDetachedDebugStream(l)
 end 'lowerDebugStreamEvent'
 
 function lowerDebugStreamText(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	return konst(l, value: 0 as Word)
+	return lowerDetachedDebugStream(l)
 end 'lowerDebugStreamText'
+
+// lowerDetachedDebugStream is enabled() and the four members that write an event where no build writes the stream: false, and
+// no code, the arguments being values the caller made and drops.
+function lowerDetachedDebugStream(mutates l Lowerer) returns Reg
+	return konst(l, value: 0 as Word)
+end 'lowerDetachedDebugStream'
