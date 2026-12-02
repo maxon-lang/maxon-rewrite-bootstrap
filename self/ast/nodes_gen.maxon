@@ -1212,6 +1212,14 @@ export function setForStmtIsParallel(mutates t Tree, id NodeID)
 	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setForStmtIsParallel'
 
+export function forStmtIsMutates(t Tree, id NodeID) returns bool
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
+end 'forStmtIsMutates'
+
+export function setForStmtIsMutates(mutates t Tree, id NodeID)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
+end 'setForStmtIsMutates'
+
 export function forStmtVar(t Tree, id NodeID) returns borrowed String
 	return t.nameAt(t.blockWordAt(id, offset: 0 as Count))
 end 'forStmtVar'
@@ -1241,11 +1249,11 @@ export function setForStmtFrom(mutates t Tree, id NodeID, value NodeID)
 end 'setForStmtFrom'
 
 export function forStmtInclusive(t Tree, id NodeID) returns bool
-	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (4 as Byte)) != 0
 end 'forStmtInclusive'
 
 export function setForStmtInclusive(mutates t Tree, id NodeID)
-	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (4 as Byte)
 end 'setForStmtInclusive'
 
 export function forStmtTo(t Tree, id NodeID) returns NodeID

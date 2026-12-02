@@ -17,6 +17,9 @@ export let fixKindMutates = "mutates"
 
 export let fixKindMutatesSelf = "mutates self"
 
+// fixKindForMutates marks a for that changes its elements through its variable `for mutates`.
+export let fixKindForMutates = "for mutates"
+
 export let fixKindBorrowed = "borrowed"
 
 export let fixKindVar = "var"
@@ -962,6 +965,16 @@ end 'letFieldDeclFix'
 
 // mutatesSelfFix declares the receiver of the method mutable, first among its parameters. A method whose receiver is
 // already written with another convention has none: the message names no change for it.
+// forMutatesInsert is the edit that writes 'mutates ' after the 'for' that starts the statement st.
+export function forMutatesInsert(t ast.Tree, st ast.NodeID) returns diag.Fix
+	let keyword = ast.wordEnd(t.text, at: t.startOf(st) as Count)
+	let at = ast.skipSpace(t.text, at: keyword)
+	if at >= t.text.byteLength() then return diag.Fix.none()
+	var edits = diag.FixEdits.create(0)
+	edits.push(diag.FixEdit.insert(t.module, at: at32(at), text: "mutates "))
+	return fixOf(fixKindForMutates, edits: edits)
+end 'forMutatesInsert'
+
 export function mutatesSelfFix(t ast.Tree, method ast.NodeID) returns diag.Fix
 	if method == 0 or t.kindOf(method) != ast.NodeKind.funcDecl then return diag.Fix.none()
 	let open = ast.openingAfter(t.text, at: t.startOf(method) as Count)

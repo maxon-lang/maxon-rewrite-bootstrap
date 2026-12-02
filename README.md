@@ -4163,7 +4163,7 @@ edit to `runtime/` rebuilds everything.
 - `extension` blocks (see "Extensions"): methods, static functions, static lets and conformances added to a type, an enum, a
   union, `Array`, `Map`, `String`, `bool`, `int`, `float` or a built-in record from outside its body.
 - `let`, `var` (with a value, or `var x as T` without one), assignment to a variable, a field or an element,
-  `_ = call()` (a discard of a value that already exists is `E3067`), `if`/`else if`/`else`, the single-line if (`if count == 0 then return`, see below), `if let x = try call()` and `if try call()` with an `else`, `while`, `for i in a to|upto b`, `for x in xs` over an array, a `List`, the grapheme clusters of a `String`, a range value, or any value
+  `_ = call()` (a discard of a value that already exists is `E3067`), `if`/`else if`/`else`, the single-line if (`if count == 0 then return`, see below), `if let x = try call()` and `if try call()` with an `else`, `while`, `for i in a to|upto b`, `for x in xs` over an array (and `for mutates x in xs`, which lends an array's elements to change: see "Where it differs from Maxon"), a `List`, the grapheme clusters of a `String`, a range value, or any value
   whose type has maxon's iteration protocol (a type of the program, a type parameter through its bounds, an interface
   value through what its interface requires), `for (i, x) in xs.enumerated()` over any of these with the index of each element, `for (k, v) in m` over the library's `Map`, whose iterator lends each entry, and `for c in E.allCases` (see "Primitives"), `parallel` over a range, an `Array` or its `enumerated()` (see "The parallel loop"), `match` as a statement or expression
   (case, literal, range and string patterns, `or` alternatives, `default`, `panic` arms, `default throws E`, and `stmt and fallthrough`), `break`/`continue`
@@ -8624,6 +8624,16 @@ their rule).
   skipped. A cast that can fail fails into the `try` around it, as any operation of the expression the `try` covers
   does, where maxon's cast panics (`try a.get(n as ElementIndex) otherwise 99` gives 99 for a negative n, where maxon
   aborts): the spec tests that expect the panic are skipped with that reason.
+- **A `for` marks the loop that changes its elements: `for mutates x in xs`.** maxon's loop variable is a `let` that follows its
+  source for writes, writable over a writable array, so a mutates method on it changes the element in the array; here a plain
+  `for x in xs` lends each element read-only (a change of the variable is `E2013`, whose fix writes `mutates` after `for`
+  where the array is a place the function may write), and `for mutates x in xs` lends it to change: a mutates method on it, an
+  assignment to it and a change of its fields all reach the element where it stands, with no copy, as a parallel loop's
+  iteration does. The array, or the receiver of its `enumerated()`, must be a place the function may write, a `var`, a
+  `mutates` parameter or a field of a mutable `self` (`E2013` otherwise, as for a `mutates` argument); the marker on a range, a
+  view, a String, a cursor, a table's keys, a drain or a temporary is `E3990`. The loop holds the array while the body runs, so
+  a body that changes the array itself is `E3186`, naming the loop's hold. maxon infers the writability; minimaxon writes it,
+  as it writes `mutates self`, and the conversion's `fix` adds the marker where a converted loop's body changes its element.
 - **A `let` is a read-only place**: a `let` local, a `let` field, a `let` parameter and a match binding are not changed
   through, by a store into a field of it, a `mutates` method or a `mutates` argument (`E2013`), where maxon's `let`
   only forbids rebinding the name and the record it names is written through it. `fix` declares a `let` local `var`

@@ -3395,6 +3395,7 @@ fixed-array.md: error.set-at-a-constant-index-past-the-size-is-refused
 fixed-array.md: error.the-name-vector-is-not-a-builtin
 fixed-array.md: error.wrong-size-fixed-array-argument
 fixed-array.md: fixed-array.a-record-holding-fixed-arrays-crosses-to-a-service-and-back
+fixed-array.md: fixed-array.a-slice-deep-copies-a-fixed-array-held-in-a-field-and-in-a-union-payload @arm64-macos
 fixed-array.md: fixed-array.an-array-element-may-hold-a-union-carrying-a-fixed-array
 fixed-array.md: float-fixed-array
 fixed-array.md: from-array-literal
@@ -9571,6 +9572,7 @@ subprocess.md: subprocess-a-run-keeps-the-output-of-a-child-that-exits-without-r
 subprocess.md: subprocess-a-short-payload-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-spawn-of-an-executable-open-for-writing-follows-the-operating-systems-answer
 subprocess.md: subprocess-a-spawn-whose-pipes-cannot-be-made-fails-instead-of-panicking
+subprocess.md: subprocess-a-tree-end-stops-a-shell-waiting-on-its-sleep-before-it-ends-the-sleep @arm64-macos
 subprocess.md: subprocess-a-working-directory-holding-a-nul-is-refused-before-the-spawn
 subprocess.md: subprocess-a-write-after-the-stdin-pipe-is-closed-is-refused
 subprocess.md: subprocess-an-argument-holding-a-nul-is-refused-before-the-spawn

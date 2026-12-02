@@ -465,6 +465,10 @@ end 'checkLoopSettings'
 
 function checkFor(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, mutates errs diag.ErrorList)
 	checkLoopSettings(c, p: p, ms: ms, s: s, errs: errs)
+	if ast.forStmtIsMutates(ms.tree(), id: s) and ast.forStmtIsRange(ms.tree(), id: s) 'mutatesCount'
+		refuseMutatesSource(c, p: p, ms: ms, s: s, what: "counts through a range, whose values are no places", errs: errs)
+		return
+	end 'mutatesCount'
 	if not ast.forStmtIsRange(ms.tree(), id: s) 'iterates'
 		checkForEach(c, p: p, ms: ms, s: s, errs: errs)
 		return
@@ -547,6 +551,11 @@ function enterForBody(mutates c Checker, p ast.Project, ms ast.ModuleState, s as
 	end 'parallel'
 	pushScope(c)
 end 'enterForBody'
+
+// refuseMutatesSource is the error of a `for mutates` over what lends no element to change: what names it.
+function refuseMutatesSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, what String, mutates errs diag.ErrorList)
+	failAt(c, p: p, ms: ms, node: s, code: diag.errMutatesLoopSource, msg: "a 'for mutates' lends each element of an Array to its variable to change, which takes an array place the function may write: a 'var', a 'mutates' parameter or a field of a mutable 'self'; this one {what}; walk such an Array, or drop 'mutates'", errs: errs)
+end 'refuseMutatesSource'
 
 // refuseParallelSource is the error of a parallel loop over what its iterations cannot be split by: what names it.
 function refuseParallelSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID, what String, mutates errs diag.ErrorList)
@@ -638,6 +647,10 @@ function checkForEach(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		refuseParallelSource(c, p: p, ms: ms, s: s, what: "moves the elements of an array out", errs: errs)
 		return
 	end 'parallelDrain'
+	if drained != 0 and ast.forStmtIsMutates(ms.tree(), id: s) 'mutatesDrain'
+		refuseMutatesSource(c, p: p, ms: ms, s: s, what: "moves each element out to the variable, which owns it", errs: errs)
+		return
+	end 'mutatesDrain'
 	if drained != 0 'drain'
 		checkDrain(c, p: p, ms: ms, s: s, receiver: drained, errs: errs)
 		return
@@ -657,6 +670,10 @@ function forElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 	if typed == ast.noType then return ast.noType
 	let t = ast.contentType(ms.types, reads: p.types, t: typed)
 	let kind = kindOfType(p, ms: ms, t: t)
+	if kind != ast.TypeKind.builtinArray and ast.forStmtIsMutates(ms.tree(), id: s) 'mutates'
+		refuseMutatesSource(c, p: p, ms: ms, s: s, what: "walks {describeType(p, ms: ms, t: t)}", errs: errs)
+		return ast.noType
+	end 'mutates'
 	// A run of a table's keys gives each key to the variable, a word; the loop holds no borrow of the table, which the run
 	// does not borrow, so the body may push to it.
 	if ast.isKeyRangeType(ms.types, reads: p.types, b: p.builtins, t: t) and not ast.forStmtIsParallel(ms.tree(), id: s) then return ast.keyRangeKeyType(ms.types, reads: p.types, t: t)

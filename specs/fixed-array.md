@@ -3729,7 +3729,6 @@ true
 ```
 
 <!-- test: fixed-array.a-slice-deep-copies-a-fixed-array-held-in-a-field-and-in-a-union-payload -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 A `FixedArray`'s record is an `Array`'s, so `slice` copies it like one: writing the original cells after the
 slice — replacing the union and setting a flag in the fixed array field — leaves the copies as they were.
 ```maxon
@@ -3747,7 +3746,7 @@ type Cell
 	var mask as Flags
 
 	static function create(content Content) returns Self
-		return Self{content: content, mask: Flags.create()}
+		return Self{content: content.clone(), mask: Flags.create()}
 	end 'create'
 
 	function firstFlag() returns bool
@@ -3761,20 +3760,20 @@ type Cell
 		return self.mask.get(1)
 	end 'secondMaskBit'
 
-	function overwrite()
+	function overwrite(mutates self)
 		self.content = Content.empty
 		self.mask.set(1, value: true)
 	end 'overwrite'
 end 'Cell'
 
 function main() returns ExitCode
-	let flags = Flags.create()
+	var flags = Flags.create()
 	flags.set(0, value: true)
-	let cells = CellArray.create(0)
+	var cells = CellArray.create(0)
+	cells.push(Cell.create(Content.marked(flags.clone())))
 	cells.push(Cell.create(Content.marked(flags)))
-	cells.push(Cell.create(Content.marked(flags)))
-	let copies = try cells.slice(0, endIndex: 2) otherwise return 1
-	for cell in cells 'overwriteOriginals'
+	let copies = cells.slice(0, endIndex: 2).toArray()
+	for mutates cell in cells 'overwriteOriginals'
 		cell.overwrite()
 	end 'overwriteOriginals'
 	for cell in cells 'eachOriginal'

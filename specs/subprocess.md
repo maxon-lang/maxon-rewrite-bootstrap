@@ -872,7 +872,6 @@ armed=0 laps=100 timedOut=100 leaked=0
 ```
 
 <!-- test: subprocess-a-tree-end-stops-a-shell-waiting-on-its-sleep-before-it-ends-the-sleep -->
-<!-- skip: language difference: a let, a let field, a let parameter and a match binding are read-only places, where maxon's let only forbids rebinding the name -->
 <!-- process: own -->
 <!-- unsupported-targets: x64-windows, wasm32-wasi -->
 A shell that has forked its `sleep` and waits on it runs its next command the moment that `sleep` dies,
@@ -891,15 +890,15 @@ typealias ChildArray = Array with StreamingSubprocess
 
 function spawnShell(script String) returns StreamingSubprocess throws MxSubprocessError
 	let exe = MxExecutable.path(try FilePath.from("/bin/sh") otherwise panic("/bin/sh is a path"))
-	let argv = StringArray.create(0)
+	var argv = StringArray.create(0)
 	argv.push("-c")
-	argv.push(script)
+	argv.push(script.clone())
 	return try StreamingSubprocess.spawn(exe, arguments: argv)
 end 'spawnShell'
 
 function main() returns ExitCode
 	let armed = Process.endDescendants()
-	let busy = ChildArray.create(0)
+	var busy = ChildArray.create(0)
 	var ended = 0 as Count
 	var ranOn = 0 as Count
 	var lap = 0 as Count
@@ -909,7 +908,7 @@ function main() returns ExitCode
 	while lap < Laps 'laps'
 		let markerName = "shell-ran-after-its-sleep-{lap}"
 		let marker = try FilePath.from(markerName) otherwise return 5
-		let child = try spawnShell("echo hello; sleep 60; : > {markerName}") otherwise return 4
+		var child = try spawnShell("echo hello; sleep 60; : > {markerName}") otherwise return 4
 		let delayMs = (lap mod StartSpanMs) as Milliseconds
 		lap = lap + 1
 		if delayMs > 0 'staggered'
@@ -917,17 +916,17 @@ function main() returns ExitCode
 		end 'staggered'
 		let found = child.endTree()
 		match found 'seen'
-			ended then ended = ended + 1
+			ended then ended = try ended + 1 otherwise panic("out of range")
 			survived or
 			unconfirmed then print("lap {lap}: {found.displayReason()}\n")
 		end 'seen'
 		child.release()
 		if File.exists(marker) 'ran'
-			ranOn = ranOn + 1
+			ranOn = try ranOn + 1 otherwise panic("out of range")
 			try File.delete(marker) otherwise return 6
 		end 'ran'
 	end 'laps'
-	for shell in busy 'unload'
+	for mutates shell in busy 'unload'
 		_ = shell.endTree()
 		shell.release()
 	end 'unload'

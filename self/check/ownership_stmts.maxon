@@ -821,6 +821,7 @@ function forEachOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	// A borrowed result is held where it lies, but lends no part of itself to be changed through the variable.
 	let projected = projectionOf(o, ms: ms, e: source) != 0
 	if o.c.typing.drains.has(st as Count) then return drainOwn(o, p: p, ms: ms, st: st, path: path, s: start)
+	if ast.forStmtIsMutates(ms.tree(), id: st) then requireLendsWritably(o, p: p, ms: ms, st: st, path: path, s: start)
 	var held = path.isPlace() or projected
 	var lends = path.isPlace()
 	var fresh = ast.noLocal
@@ -858,7 +859,10 @@ function forEachOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	if held 'hold'
 		let lent = lentPaths(o, p: p, ms: ms, e: source)
 		for i in 0 upto lent.count() 'each'
-			o.projections.push(OwnProjection.make(lent.get(i).clone(), place: 0 as ast.NodeID, kind: OwnProjectionKind.projectLoop, ty: ownType(o, node: source)))
+			var loop = OwnProjection.make(lent.get(i).clone(), place: 0 as ast.NodeID, kind: OwnProjectionKind.projectLoop, ty: ownType(o, node: source))
+			// The loop is named where it lends its elements to change, which a copy of the array would not see.
+			if ast.forStmtIsMutates(ms.tree(), id: st) then loop.holder = mutatesLoopHolder
+			o.projections.push(loop)
 		end 'each'
 	end 'hold'
 	if walksView and not path.isPlace() 'viewBorrows'
@@ -877,6 +881,20 @@ function forEachOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleSta
 	end 'unlend'
 	return out
 end 'forEachOwn'
+
+// requireLendsWritably refuses a `for mutates` over what the function may not change: its elements are changed through the
+// variable, so the array must be a place that is mutable (E2013 where it is a let, as a 'mutates' argument would be) and that
+// no let still borrows, and not a temporary, which nothing would see changed (E3990).
+function requireLendsWritably(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID, path AccessPath, s OwnState)
+	let source = ast.forStmtFrom(ms.tree(), id: st)
+	let site = offsetOfOwn(o, p: p, ms: ms, node: source)
+	if not path.isPlace() 'temporary'
+		fail(o, p: p, site: site, code: diag.errMutatesLoopSource, msg: "a 'for mutates' changes the elements of the array it walks, which takes an array place the function may write: a 'var', a 'mutates' parameter or a field of a mutable 'self'; this one is a temporary that nothing would see changed; bind it to a 'var' first, or drop 'mutates'")
+		return
+	end 'temporary'
+	requireWritable(o, p: p, ms: ms, site: site, path: path)
+	requireUnlent(o, p: p, ms: ms, root: path.root, site: site, s: s)
+end 'requireLendsWritably'
 
 // drainOwn checks a for over `xs.drain()`. xs must be a place the function may change, and the walk holds it against every
 // use while the body runs, a read too (requireUndrained), since the slots it has moved elements out of are empty. Each

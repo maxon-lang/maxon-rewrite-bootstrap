@@ -456,14 +456,15 @@ function requireMutable(mutates o Ownership, p ast.Project, mutates ms ast.Modul
 		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: fix, code: diag.errAssignToImmutable, msg: "'{root.name}' is bound to a borrowed result and owns nothing, so it changes only by an assignment of another result lent from what it holds; bind it to a copy with '.clone()' to change it in place")
 		return false
 	end 'view'
-	if isForVariable(ms.tree(), l: root) and ast.forStmtIsParallel(ms.tree(), id: root.definedAt) and path.steps.count() == 0 'element'
+	if isForVariable(ms.tree(), l: root) and lendsElementWritably(ms.tree(), st: root.definedAt) and path.steps.count() == 0 'element'
 		match consumes lenderOf(o, local: path.root) 'lender'
 			some(collection) then return requireMutable(o, p: p, ms: ms, site: site, path: throughElement(collection, path: path), call: call)
 			none then break
 		end 'lender'
 	end 'element'
 	if (isForVariable(ms.tree(), l: root) or root.projected) and path.steps.count() == 0 'forVariable'
-		let fix = lentLetCloneFix(o, p: p, ms: ms, root: root)
+		var fix = lentLetCloneFix(o, p: p, ms: ms, root: root)
+		if isForVariable(ms.tree(), l: root) and not fix.isSome() then fix = forMutatesFix(o, p: p, ms: ms, st: root.definedAt)
 		mutableFail(o, p: p, ms: ms, site: site, call: call, text: text, fix: fix, code: diag.errAssignToImmutable, msg: diag.letReassigned(root.name))
 		return false
 	end 'forVariable'
@@ -580,6 +581,38 @@ function isLentConstant(tree ast.Tree, l ast.LocalEntry) returns bool
 	let init = ast.letStmtInit(tree, id: l.definedAt)
 	return init != 0 and tree.kindOf(ast.through(tree, e: init)) == ast.NodeKind.nameExpr
 end 'isLentConstant'
+
+// mutatesLoopHolder names, as the holder of a loop's hold, a `for mutates`, whose array a copy would not stand in for.
+let mutatesLoopHolder = "for mutates"
+
+// lendsElementWritably is whether the for st lends each element to its variable to change: a parallel loop, whose iteration
+// owns its element, and `for mutates`.
+function lendsElementWritably(t ast.Tree, st ast.NodeID) returns bool
+	return ast.forStmtIsParallel(t, id: st) or ast.forStmtIsMutates(t, id: st)
+end 'lendsElementWritably'
+
+// forMutatesFix writes 'mutates' after the 'for' of st, whose variable a change is refused, where the loop walks a place of an
+// array that the function may change, so that the loop lends it its elements to change; and is none otherwise.
+function forMutatesFix(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState, st ast.NodeID) returns diag.Fix
+	if ast.forStmtIsRange(ms.tree(), id: st) or ast.forStmtIsMutates(ms.tree(), id: st) or ast.forStmtIsParallel(ms.tree(), id: st) then return diag.Fix.none()
+	if o.c.typing.drains.has(st as Count) or o.c.typing.iterations.has(st as Count) then return diag.Fix.none()
+	let source = ast.forStmtFrom(ms.tree(), id: st)
+	if ast.typeKind(ms.types, reads: p.types, t: ast.contentType(ms.types, reads: p.types, t: ownType(o, node: source))) != ast.TypeKind.builtinArray then return diag.Fix.none()
+	let path = pathOf(o, p: p, ms: ms, e: source)
+	if not path.isPlace() or not placeIsMutable(o, p: p, ms: ms, path: path) then return diag.Fix.none()
+	return forMutatesInsert(ms.tree(), st: st)
+end 'forMutatesFix'
+
+// placeIsMutable is whether the function may change the place at path: its root is a var or a parameter it may change, and
+// each field on the way is a var.
+function placeIsMutable(o Ownership, p ast.Project, ms ast.ModuleState, path AccessPath) returns bool
+	if not isMutableLocal(o.c.typing.locals[path.root as Count]) then return false
+	for step in path.steps 'steps'
+		if step.kind == StepKind.stepField and not fieldIsVar(p, ms: ms, step: step) then return false
+		if step.kind == StepKind.stepFrozen then return false
+	end 'steps'
+	return true
+end 'placeIsMutable'
 
 // isForVariable is whether a local is the variable of a for: a count, or each element of a collection in turn, which a
 // local that borrows is unless it is a binding of a match.
@@ -806,6 +839,10 @@ function projectionConflict(mutates o Ownership, p ast.Project, mutates ms ast.M
 		fail(o, p: p, site: site, code: diag.errExclusivity, msg: "'{text}' is borrowed by the part '{held}' of an enclosing string, which holds it until the string is joined after its last part; {advice}")
 		return
 	end 'part'
+	if k == OwnProjectionKind.projectLoop and pr.holder == mutatesLoopHolder 'mutatesLoop'
+		failCaused(o, p: p, site: site, code: diag.errExclusivity, msg: "'{text}' is held by the enclosing 'for mutates' over '{held}', which lends its elements to change while the body runs; change it after the loop", cause: diag.ErrorCause.loopHoldsCollection)
+		return
+	end 'mutatesLoop'
 	if k == OwnProjectionKind.projectLoop 'loop'
 		let advice = copyAdvice(o, p: p, ms: ms, t: pr.ty, ifCopyable: "loop over a copy: 'for x in {held}.clone()'", fallback: "change it after the loop")
 		failCaused(o, p: p, site: site, code: diag.errExclusivity, msg: "'{text}' is borrowed by the enclosing loop over '{held}', which lends its elements while the body runs; {advice}", cause: diag.ErrorCause.loopHoldsCollection)

@@ -157,8 +157,22 @@ function appendsTo(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if p.modules[l.mi].tree.strPartFormat(partsRef, index: 0 as Count).byteLength() > 0 then return false
 	let applied = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: target))
 	if ast.contentType(ms.types, reads: p.types, t: applied) != p.builtins.stringTy then return false
+	if lendsElementToChange(l, p: p, target: target) then return false
 	return samePlace(l, p: p, a: target, b: p.modules[l.mi].tree.strPartExpr(partsRef, index: 0 as Count))
 end 'appendsTo'
+
+// lendsElementToChange is whether target is the variable of a loop that lends it an element of an array to change, a parallel
+// loop's or a `for mutates`: an assignment to it stores into the element (assignParallelElement), which an append in place
+// to the variable's String would not reach.
+function lendsElementToChange(l Lowerer, p ast.Project, target ast.NodeID) returns bool
+	if p.modules[l.mi].tree.kindOf(target) != ast.NodeKind.nameExpr then return false
+	let name = nameInfoAt(p, module: l.module, node: target)
+	if name.kind != ast.NameKind.nameLocal then return false
+	for k in 0 upto l.parallelSlots.count() 'loops'
+		if l.parallelSlots[k].local == name.local then return true
+	end 'loops'
+	return false
+end 'lendsElementToChange'
 
 // samePlace is whether two expressions name one place whatever runs between them: the same local, the same field of the
 // same place, or the same element, at a literal index or one that an immutable local holds, of the same place.
