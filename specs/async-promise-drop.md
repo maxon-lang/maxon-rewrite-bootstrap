@@ -366,6 +366,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: async-promise-drop.posix-parked-subprocess-drop-cancel -->
+<!-- skip: language difference: p.cancel() and the drop of a promise wait for a coroutine that has started, where maxon's return at once and let the coroutine run on behind them, so a coroutine that waits for what the caller does after the cancel never ends (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-windows -->
 `parked-subprocess-drop-cancel` on the POSIX lanes, where the child is a `/bin/sh -c` loop that exits only once a
@@ -403,7 +404,7 @@ function parkAndDrop() returns Integer
 	let r = await q
 	let done = 1 if s.isComplete() else 0
 	s.cancel()
-	return try r + done otherwise panic("out of range")
+	return r + done
 end 'parkAndDrop'
 
 function main() returns ExitCode
@@ -414,7 +415,7 @@ function main() returns ExitCode
 		sleep(20)
 	end 'childRemovesFlag'
 	_ = Process.endDescendants()
-	return try code as ExitCode otherwise panic("out of range")
+	return code as ExitCode
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -492,6 +493,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: async-promise-drop.posix-parked-subprocess-drop-reclaims-the-frames-heap -->
+<!-- skip: language difference: p.cancel() and the drop of a promise wait for a coroutine that has started, where maxon's return at once and let the coroutine run on behind them, so a coroutine that waits for what the caller does after the cancel never ends (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-windows -->
 The same shape on the POSIX lane, where the child is a `/bin/sh -c` loop that exits only once a flag file
@@ -520,7 +522,7 @@ end 'clearFlag'
 function slowProc(tag Integer) returns Integer
 	let held = "held-{tag}"
 	let code = try __Builtins.runProcess("while [ ! -f {flagName} ]; do sleep 0.05; done; rm -f {flagName}") otherwise 99
-	return try (code as Integer) + (held.byteLength() as Integer) otherwise panic("out of range")
+	return (code as Integer) + (held.byteLength() as Integer)
 end 'slowProc'
 
 function fast() returns Integer
@@ -534,7 +536,7 @@ function parkAndDrop() returns Integer
 	let r = await q
 	let done = 1 if p.isComplete() else 0
 	p.cancel()
-	return try r + done otherwise panic("out of range")
+	return r + done
 end 'parkAndDrop'
 
 function main() returns ExitCode
@@ -545,7 +547,7 @@ function main() returns ExitCode
 		sleep(20)
 	end 'childRemovesFlag'
 	_ = Process.endDescendants()
-	return try code as ExitCode otherwise panic("out of range")
+	return code as ExitCode
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -555,6 +557,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: async-promise-drop.posix-a-dropped-child-is-reaped-when-it-exits -->
+<!-- skip: language difference: p.cancel() and the drop of a promise wait for a coroutine that has started, where maxon's return at once and let the coroutine run on behind them, so a coroutine that waits for what the caller does after the cancel never ends (README, Where it differs from Maxon: An async call lends its coroutine what it passes, instead of sharing it) -->
 <!-- tier: stdlib -->
 <!-- unsupported-targets: x64-windows, wasm32-wasi -->
 A dropped promise abandons the child's wait, and the child must still be reaped when it exits. Three coroutines each
@@ -593,7 +596,7 @@ end 'fast'
 
 function psCount(condition String) returns String
 	let shell = MxExecutable.path(try FilePath.from("/bin/sh") otherwise panic("/bin/sh is a valid path"))
-	var argv = StringArray.create(0)
+	let argv = StringArray.create(0)
 	argv.push("-c")
 	argv.push("ps -A -o ppid=,stat=,args= | awk -v me=$PPID '$1 == me && ({condition}) \{ n++ \} END \{ print n + 0 \}'")
 	let result = try MxSubprocess.run(shell, arguments: argv) otherwise panic("ps could not run")

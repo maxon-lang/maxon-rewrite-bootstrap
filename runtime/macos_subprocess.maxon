@@ -212,7 +212,7 @@
 		prepareRun(wait, request: request)
 		if not openPipes(run, pipes: pipes) 'pipes'
 			free(program)
-			return setupFailure()
+			return pipeFailure()
 		end 'pipes'
 		let files = fieldAt(run, offset: runStreamFilesOffset)
 		let unfiled = openStreamFiles(request, files: files)

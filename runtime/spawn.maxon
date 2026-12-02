@@ -139,6 +139,13 @@ function refusedFailure(code Count) returns Count
 	return failureWord(failureClassRefused, step: failureStepProgram, code: code)
 end 'refusedFailure'
 
+// pipeFailure is the failure of a run whose pipes could not be made, which on Linux and macOS is a table of files that is full
+// (EMFILE or ENFILE, the only errnos a pipe of valid arguments gives), in Win32's words ERROR_TOO_MANY_OPEN_FILES, as maxon's
+// runtime records it and as Go's os.Pipe answers.
+function pipeFailure() returns Count
+	return failureWord(failureClassSetup, step: failureStepProgram, code: codeTooManyOpenFiles)
+end 'pipeFailure'
+
 function setupFailure() returns Count
 	return failureWord(failureClassSetup, step: failureStepProgram, code: codeGeneralFailure)
 end 'setupFailure'

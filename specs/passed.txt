@@ -9394,6 +9394,7 @@ subprocess.md: subprocess-a-redirect-file-path-past-the-legacy-windows-limit-is-
 subprocess.md: subprocess-a-run-keeps-the-output-of-a-child-that-exits-without-reading-its-fed-payload
 subprocess.md: subprocess-a-short-payload-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-spawn-of-an-executable-open-for-writing-follows-the-operating-systems-answer
+subprocess.md: subprocess-a-spawn-whose-pipes-cannot-be-made-fails-instead-of-panicking @arm64-macos
 subprocess.md: subprocess-a-working-directory-holding-a-nul-is-refused-before-the-spawn
 subprocess.md: subprocess-a-write-after-the-stdin-pipe-is-closed-is-refused
 subprocess.md: subprocess-an-argument-holding-a-nul-is-refused-before-the-spawn
