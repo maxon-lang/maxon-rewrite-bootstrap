@@ -19,6 +19,7 @@ aes-gcm.md: aes-gcm.seal-into-the-plaintext-array-itself
 aes-gcm.md: aes-gcm.seal-into-writes-at-an-offset
 aes-gcm.md: aes-gcm.seal-long-outputs
 aes-hardware.md: aes-hardware.a-block-past-the-end-ends-the-program
+aes-hardware.md: aes-hardware.a-byte-array-a-generic-body-created-is-a-buffer @arm64-macos
 aes-hardware.md: aes-hardware.a-counter-block-of-another-length-ends-the-program
 aes-hardware.md: aes-hardware.a-gcm-key-block-of-another-size-ends-the-program
 aes-hardware.md: aes-hardware.a-gcm-nonce-of-another-length-ends-the-program
@@ -5101,10 +5102,13 @@ managed-memory-cursor.md: a-cursor-over-an-empty-buffer-is-refused
 managed-memory-cursor.md: a-cursor-over-strings-reads-each-element
 managed-memory-cursor.md: a-cursor-stored-in-a-generic-struct-field
 managed-memory-cursor.md: a-generic-iterator-over-a-managed-element
+managed-memory-cursor.md: advancing-past-the-last-element-throws-and-does-not-move @arm64-macos
 managed-memory-cursor.md: cursor-advances-across-the-whole-buffer
 managed-memory-cursor.md: cursor-index-reports-the-position
+managed-memory-cursor.md: cursor-peeks-ahead-without-moving @arm64-macos
 managed-memory-cursor.md: cursor-reads-the-first-element
 managed-memory-cursor.md: cursor-retreats
+managed-memory-cursor.md: cursor-seeks-to-an-absolute-position @arm64-macos
 managed-memory-cursor.md: error.a-cursor-alias-cannot-be-created
 managed-memory-cursor.md: error.a-cursor-alias-create-is-refused-as-a-store
 managed-memory-cursor.md: error.a-cursor-alias-create-is-refused-as-a-value
@@ -8500,6 +8504,7 @@ services.md: services.an-interface-reply-nobody-awaits-is-released
 services.md: services.an-or-arm-matches-a-handler-error-merged-with-the-send-errors
 services.md: services.an-otherwise-merge-of-two-fresh-records-is-sent
 services.md: services.error.a-cell-resident-var-a-closure-only-reads-cannot-be-sent
+services.md: services.error.a-function-valued-reply-is-refused @arm64-macos
 services.md: services.error.a-message-that-spawns-a-throwing-factory-is-refused
 services.md: services.error.an-immutable-record-no-view-reaches-is-moved-by-the-send
 services.md: services.interface-arguments-each-take-their-own-payload-slot
@@ -9813,6 +9818,7 @@ top-level-let.md: error.a-function-value-naming-a-function-with-an-abandoned-bod
 top-level-let.md: error.a-function-whose-head-failed-to-parse-used-as-a-function-value-reports-only-the-parse-error
 top-level-let.md: error.a-generic-alias-written-only-in-a-file-that-fails-outright-reports-only-that-failure
 top-level-let.md: error.a-generic-alias-written-only-inside-an-abandoned-body-of-another-file-reports-only-the-syntax-error
+top-level-let.md: error.a-generic-services-function-valued-reply-is-reported-once-at-the-handler @arm64-macos
 top-level-let.md: error.a-mismatched-argument-beside-an-unknown-parameter-type-keeps-its-own-error
 top-level-let.md: error.a-non-constant-initializer-beside-an-undefined-call-in-another-function-reports-both
 top-level-let.md: error.a-parameter-sharing-a-refused-globals-name-keeps-its-bodys-member-access

@@ -1161,7 +1161,7 @@ end 'runtimeIndex'
 
 function main() returns ExitCode
 	let made = Vec3.create()
-	let lit = FixedArray from [1, 2, 3].clone()
+	let lit = (FixedArray from [1, 2, 3]).clone()
 	var refused = 0 as Int
 	try made.set(runtimeIndex(3) as ElementIndex, value: 99) otherwise 'madePastEnd'
 		refused = refused + 1

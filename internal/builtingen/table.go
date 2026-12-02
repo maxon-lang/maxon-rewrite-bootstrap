@@ -1228,7 +1228,7 @@ var tableFunctions = []function{
 	// leaves it where it was, so a cursor always names an element, which current() lends.
 	{Owner: "ManagedMemory", Name: "createCursor", Result: "ManagedMemoryCursor with T", Throws: "ManagedMemoryError", Intrinsic: "CursorCreate"},
 	{Owner: "ManagedMemoryCursor", Name: "current", Result: "T", Lends: true, Intrinsic: "CursorCurrent"},
-	{Owner: "ManagedMemoryCursor", Name: "index", Result: "ElementIndex", Intrinsic: "CursorIndex"},
+	{Owner: "ManagedMemoryCursor", Name: "index", Result: "Natural", Intrinsic: "CursorIndex"},
 	{Owner: "ManagedMemoryCursor", Name: "advance", Self: "mutates", Throws: "ManagedMemoryError", Intrinsic: "CursorAdvance"},
 	{Owner: "ManagedMemoryCursor", Name: "retreat", Self: "mutates", Throws: "ManagedMemoryError", Intrinsic: "CursorRetreat"},
 	{Owner: "ManagedMemoryCursor", Name: "seek", Self: "mutates", Params: []string{"index ElementIndex"}, Throws: "ManagedMemoryError", Intrinsic: "CursorSeek"},

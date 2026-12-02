@@ -122,13 +122,13 @@ typealias Byte = int(0 to u8.max)
 typealias ByteArray = Array with Byte
 
 function main() returns ExitCode
-	let arr = ByteArray.create(0)
+	var arr = ByteArray.create(0)
 	arr.push(10)
 	arr.push(20)
-	let cursor = try arr.managed.createCursor() otherwise return 99
+	var cursor = try arr.managed.createCursor() otherwise return 99
 	try cursor.advance() otherwise return 98
 	try cursor.advance() otherwise 'atEnd'
-		return cursor.index() + cursor.current()
+		return try cursor.index() + cursor.current() otherwise panic("out of range")
 	end 'atEnd'
 	return 0
 end 'main'
@@ -188,14 +188,14 @@ typealias Byte = int(0 to u8.max)
 typealias ByteArray = Array with Byte
 
 function main() returns ExitCode
-	let arr = ByteArray.create(0)
+	var arr = ByteArray.create(0)
 	arr.push(10)
 	arr.push(20)
 	arr.push(30)
 	arr.push(40)
-	let cursor = try arr.managed.createCursor() otherwise return 99
+	var cursor = try arr.managed.createCursor() otherwise return 99
 	try cursor.seek(3) otherwise return 98
-	return cursor.current() + cursor.index()
+	return try cursor.current() + cursor.index() otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -230,13 +230,13 @@ typealias Byte = int(0 to u8.max)
 typealias ByteArray = Array with Byte
 
 function main() returns ExitCode
-	let arr = ByteArray.create(0)
+	var arr = ByteArray.create(0)
 	arr.push(10)
 	arr.push(20)
 	arr.push(30)
 	let cursor = try arr.managed.createCursor() otherwise return 99
 	let ahead = try cursor.peek(2) otherwise return 98
-	return ahead + cursor.index()
+	return try ahead + cursor.index() otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

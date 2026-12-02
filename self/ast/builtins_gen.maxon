@@ -4540,7 +4540,7 @@ function declareManagedMemoryCursorMethods(mutates tt TypeSlot, reads TypeTable,
 	let p1 = typeEntry(tt, reads: reads, t: b.managedMemoryCursorOrigin).typeParams[0]
 	let f2 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.managedMemoryCursorOrigin, op: Intrinsic.intrCursorCurrent, name: "current", isStatic: false, selfConv: Convention.convLet, ret: p1, params: ParamSpecList.create(0), listed: true)
 	ft.lists[funcList(ft, f: f2)][funcIndex(ft, f: f2)].result = ResultConv.resultBorrowed
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.managedMemoryCursorOrigin, op: Intrinsic.intrCursorIndex, name: "index", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.managedMemoryCursorOrigin, op: Intrinsic.intrCursorIndex, name: "index", isStatic: false, selfConv: Convention.convLet, ret: b.anonU64Ty, params: ParamSpecList.create(0), listed: true)
 	let f3 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.managedMemoryCursorOrigin, op: Intrinsic.intrCursorAdvance, name: "advance", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ParamSpecList.create(0), listed: true)
 	ft.lists[funcList(ft, f: f3)][funcIndex(ft, f: f3)].errTy = b.managedMemoryErrorTy
 	let f4 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.managedMemoryCursorOrigin, op: Intrinsic.intrCursorRetreat, name: "retreat", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ParamSpecList.create(0), listed: true)

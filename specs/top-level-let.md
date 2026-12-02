@@ -3629,7 +3629,7 @@ typealias Tally = int(0 to 1000)
 
 typealias Op = function(Tally) returns Tally
 
-type Maker uses T
+service Maker uses T
 	var seen as Tally
 
 	static function create(seed T) returns Self
@@ -3637,15 +3637,18 @@ type Maker uses T
 	end 'create'
 
 	export function make() returns Op
-		self.seen = self.seen + 1
-		return function(n Tally) gives n + 1
+		self.seen = try self.seen + 1 otherwise panic("out of range")
+		return function(n Tally) gives try n + 1 otherwise panic("out of range")
 	end 'make'
 end 'Maker'
 
 function main() returns ExitCode
 	let h = spawn Maker.create(1 as Tally)
 	let op = try await h.make() otherwise panic("the maker is running")
-	return op(1) as ExitCode
+	let result = op(1) as ExitCode
+	h.handle.shutdown()
+	h.wait()
+	return result
 end 'main'
 ```
 ```maxoncstderr

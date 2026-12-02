@@ -795,13 +795,13 @@ function main() returns ExitCode
 	let message = ByteArray from [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14]
 	let spelled = ByteArray from [0xF0, 0xDE, 0xBC, 0x9A, 0x78, 0x56, 0x34, 0x12]
 	let explicit = try HashSeed.fromBytes(spelled) otherwise panic("8 bytes are a seed")
-	let processFold = Hasher.create()
+	var processFold = Hasher.create()
 	processFold.combineBytes(message)
 	processFold.combine(0x0123456789ABCDEF)
 	print("process fold: {processFold.finalize():08x}\n")
 	print("abc: {"abc".hash():08x}\n")
-	print("array: {IntegerList from [1, 2, 3, 4, 5].hash():08x}\n")
-	let seededFold = KeyedHasher.create(explicit)
+	print("array: {(IntegerList from [1, 2, 3, 4, 5]).hash():08x}\n")
+	var seededFold = KeyedHasher.create(explicit)
 	seededFold.combineBytes(message)
 	seededFold.combine(0x0123456789ABCDEF)
 	print("seeded fold: {seededFold.finalize():016x}\n")
