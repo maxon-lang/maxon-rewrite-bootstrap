@@ -693,7 +693,9 @@ function chainNamesNothing(c Checker, p ast.Project, ms ast.ModuleState, head as
 	let off = offsetOf(c, p: p, ms: ms, node: call)
 	if isReservedName(name) 'reserved'
 		if refusesAbsentRawType(c, p: p, ms: ms, head: head, errs: errs) then return true
-		checkFail(c.modID, off: off, code: diag.errUnknownFunction, msg: diag.undefinedReservedFunction(written), errs: errs)
+		// The head may still be a raw type that another module of the library declares (`__ManagedHandle`), which is written
+		// with its module, so the error names the head as a bare name, which the qualify fix writes the module before.
+		diag.pushUnqualifiedErrorAt(errs, code: diag.errUnknownFunction, message: diag.undefinedReservedFunction(written), module: c.modID, offset: off, name: name.clone(), at: offsetOf(c, p: p, ms: ms, node: head))
 		return true
 	end 'reserved'
 	if ms.tree().kindOf(obj) != ast.NodeKind.memberExpr then return false
