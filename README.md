@@ -993,7 +993,7 @@ line, so the command line's win; an entry that is not a `NAME=VALUE` pair is ref
   TLS helpers of `net/tls` graduated after it, the seventeen files of maxon's `helpers/tls` at once, and the rules that only
   they needed went with them (the trust store's `dropTlsSessions`, `requireServiceOfTlsInterfaces`,
   `orderSuitesByHardware`, `addHandshakeEntropy` and `addLibraryVerifyErrors`); `tls.go` keeps the spec conversion's
-  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `Build.maxon` (`system/build`) came in graduated, converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
+  `pinMaxonSuites`. `testing/Testing.maxon` graduated last: it keeps `TestFailure`, `AssertedReal`, `Tolerance` and `Expect`, which minimaxon's tests use, and has none of `__TestReport`, `TestScratch` and the cown torture, which speak to `maxon test`'s runner, where minimaxon's is its own; `providedDeclarations` went with it, and with it every file of `stdlib/files.txt` has graduated. `SharedMemory.maxon` (`system/sharedmemory`) came in graduated, converted and finished by hand in one change (its `close()` writes a `var open as bool` where maxon's claims an `OwnerLatch`), and so did `Build.maxon` (`system/build`), converted and finished by hand in one change (its text is built by interpolation, as a String has no `append`), and so did `CommandLine.maxon` (`system/commandline`), which the conversion leaves empty since `CommandLine` is a built-in record: its option helpers are an `extension CommandLine` written from it. The conversion of a `StringBuilder` that only gathers text into a String (`builders.go`) stays
   for the spec conversion.
   `Debuggee.maxon` (`system/debuggee`) is converted again at each regeneration, the one file of the listing that has not
   graduated: maxon's debugger surface, `ScratchPages`, `RegisterBlock`, `DebugPort` (the Win32 debug API), `ProcessTrace`
@@ -6520,6 +6520,16 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   (`__ManagedPages`, `__ManagedHandle`) are not linear: their last owner's drop releases them, as maxon's does, because their
   release can neither fail nor report anything and belongs to no thread (a file's close reports what the system says, and a
   pin is released by the green thread that took it).
+- **A shared segment is not linear either.** `SharedSegment` (`stdlib/system/sharedmemory`, maxon's `SharedMemory.maxon`)
+  is a noncopyable record whose `close()` is a write (`mutates self`) and idempotent, as maxon's is: it unmaps the view,
+  closes the handle and, for the segment that published the name, withdraws it, and `readWord`, `writeWord` and `copyOut`
+  after it throw `SharedMemoryError.closed`. A segment held in a `let` is closed through a `var` (the conversion's `fix`
+  writes it). As in maxon, a segment dropped without `close()` leaks its mapping, and on Linux and macOS its name until it is
+  withdrawn. maxon's `OwnerLatch` over a `SharedValue` is a `var open as bool`, since a segment has one owner. The rows under
+  it are `__Builtins.sharedMemoryCreate`, `sharedMemoryAdopt`, `sharedMemoryMap`, `sharedMemoryReadWord`,
+  `sharedMemoryWriteWord`, `sharedMemoryCopyOut`, `sharedMemoryClose` and `sharedMemoryRelease` (`runtime/sharedmemory.maxon`:
+  a Win32 section object on Windows, `shm_open` on macOS and the file of `/dev/shm` on Linux), and the interpreter stops at
+  each of them.
 - **`FilePath`** is a record holding the path's `String` (`path`), which every `File` and `Directory` function takes. It
   is made with `FilePath.from`, or from a string literal with `FilePath from "text"`, which panics where `from` would throw.
   The rest of maxon's `FilePath` (`join`, `parent`, `filename`, `fileExtension`, `stem`, `normalize`, `resolve`,

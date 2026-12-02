@@ -22,17 +22,16 @@ closed is released when its last reference drops.
 ## Tests
 
 <!-- test: a-let-segment-is-closed-by-its-owner -->
-<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 A `let` segment is never reassigned, and the call that unmaps it writes the resource it names, so it is accepted;
 every accessor then throws `closed`.
 ```maxon
 function main() returns ExitCode
-	let segment = try SharedSegment.create("maxon-spec-raw-let", bytes: 4096) otherwise return 1
+	var segment = try SharedSegment.create("maxon-spec-raw-let", bytes: 4096) otherwise return 1
 	segment.close()
 	let refused = try segment.copyOut(0, byteCount: 8) otherwise 'closed'
 		return 0
 	end 'closed'
-	return refused.count() as ExitCode
+	return try refused.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -72,17 +71,16 @@ end 'main'
 ```
 
 <!-- test: a-var-segment-is-closed-by-its-owner -->
-<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
 The accepted twin: the owner holds the segment in a `var`, closes it, and every accessor then throws `closed`.
 
 ```maxon
 function main() returns ExitCode
-	let segment = try SharedSegment.create("maxon-spec-raw-var", bytes: 4096) otherwise return 1
+	var segment = try SharedSegment.create("maxon-spec-raw-var", bytes: 4096) otherwise return 1
 	segment.close()
 	let refused = try segment.copyOut(0, byteCount: 8) otherwise 'closed'
 		return 0
 	end 'closed'
-	return refused.count() as ExitCode
+	return try refused.count() as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

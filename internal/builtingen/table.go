@@ -1770,6 +1770,24 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "debugTraceeRead", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceeRead", Instead: "ProcessTrace"},
 	{Owner: "Builtins", Name: "debugAwaitTracee", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceAwait", Instead: "ProcessTrace"},
 	{Owner: "Builtins", Name: "debugThreadSignal", Static: true, Params: []string{"_ MachineWord", "_ MachineWord", "_ MachineWord"}, Result: "FullRangeInt", Intrinsic: "TraceThreadSignal", Instead: "ProcessTrace"},
+	// The floors of maxon's named shared section, stdlib/system/sharedmemory (maxon's stdlib/SharedMemory.maxon over its
+	// Compiler/Runtime/SharedMemoryRuntime.maxon): words in and a word out, the name a cstring. sharedMemoryCreate publishes a
+	// section of a number of bytes under a name and gives its handle, -1 where the name is published already and 0 where the
+	// system refuses; sharedMemoryAdopt opens the section published under a name, no smaller than the bytes, and gives its
+	// handle, -2 where nothing is published there yet and 0 where it is smaller or the system refuses; sharedMemoryMap maps a
+	// number of bytes of a section into the process and gives the base, 0 where the system refuses. sharedMemoryReadWord and
+	// sharedMemoryWriteWord read the word at a base and a byte offset with an acquire load and write it with a release store,
+	// and sharedMemoryCopyOut copies a number of bytes from there into a fresh byte array; the caller has bounded each.
+	// sharedMemoryClose, the publisher's teardown, unmaps the view, closes the handle and withdraws the name;
+	// sharedMemoryRelease, an adopter's, leaves the name.
+	{Owner: "Builtins", Name: "sharedMemoryCreate", Static: true, Params: []string{"_ CString", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "SharedMemoryCreate", Instead: "SharedSegment.create(name, bytes: n)"},
+	{Owner: "Builtins", Name: "sharedMemoryAdopt", Static: true, Params: []string{"_ CString", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "SharedMemoryAdopt", Instead: "SharedSegment.create(name, bytes: n)"},
+	{Owner: "Builtins", Name: "sharedMemoryMap", Static: true, Params: []string{"_ Natural", "_ Natural"}, Result: "Natural", Intrinsic: "SharedMemoryMap", Instead: "SharedSegment.create(name, bytes: n)"},
+	{Owner: "Builtins", Name: "sharedMemoryReadWord", Static: true, Params: []string{"_ Natural", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "SharedMemoryReadWord", Instead: "SharedSegment.readWord(offset)"},
+	{Owner: "Builtins", Name: "sharedMemoryWriteWord", Static: true, Params: []string{"_ Natural", "_ Natural", "_ FullRangeInt"}, Intrinsic: "SharedMemoryWriteWord", Instead: "SharedSegment.writeWord(offset, value: v)"},
+	{Owner: "Builtins", Name: "sharedMemoryCopyOut", Static: true, Params: []string{"_ Natural", "_ Natural", "_ Natural"}, Result: "ManagedMemory with Byte", Intrinsic: "SharedMemoryCopyOut", Instead: "SharedSegment.copyOut(offset, byteCount: n)"},
+	{Owner: "Builtins", Name: "sharedMemoryClose", Static: true, Params: []string{"_ Natural", "_ Natural", "_ Natural", "_ CString"}, Intrinsic: "SharedMemoryClose", Instead: "SharedSegment.close()"},
+	{Owner: "Builtins", Name: "sharedMemoryRelease", Static: true, Params: []string{"_ Natural", "_ Natural", "_ Natural"}, Intrinsic: "SharedMemoryRelease", Instead: "SharedSegment.close()"},
 	// The subprocess rows are maxon's `__Builtins.subprocess*` (specs/subprocess-builtins.md), the floor of its Subprocess.maxon, but
 	// for the kill and the signal that no corpus file calls: a spawn that gives a handle (or -1), or the id of a detached child, a wait
 	// that collects the output of the child it names into a result, the readers of that result, the streaming child (a spawn whose
@@ -2435,6 +2453,14 @@ var entries = []entry{
 	{"TraceeRead", "rt.trace.read", "Os", roleCall, "Linux's call of maxon's __Builtins.debugTraceeRead, over words", arraysChange},
 	{"TraceAwait", "rt.trace.await", "Os", roleCall, "Linux's call of maxon's __Builtins.debugAwaitTracee, over words", arraysChange},
 	{"TraceThreadSignal", "rt.trace.threadSignal", "Os", roleCall, "Linux's call of maxon's __Builtins.debugThreadSignal, over words", arraysChange},
+	{"ShmCreate", "rt.shm.create", "Os", roleCall, "(name cstring, bytes) -> handle: a section of the bytes published under the name (CreateFileMappingW; shm_open with O_CREAT|O_EXCL and ftruncate, or the file of /dev/shm on Linux), -1 where the name is published already, 0 where the system refuses", arraysChange},
+	{"ShmAdopt", "rt.shm.adopt", "Os", roleCall, "(name cstring, bytes) -> handle: the section published under the name, opened where it holds the bytes (OpenFileMappingW and a trial view; shm_open and fstat), -2 where nothing is published there yet or a publisher has not sized it, 0 where it is smaller or the system refuses", arraysChange},
+	{"ShmMap", "rt.shm.map", "Os", roleCall, "(handle, bytes) -> base: the bytes of the section mapped shared into the process, read and write (MapViewOfFile; mmap with MAP_SHARED), 0 for the handle 0 or where the system refuses", arraysChange},
+	{"ShmReadWord", "rt.shm.readWord", "Os", roleCall, "(base, offset) -> word: the word at the base and the byte offset, unscaled, an acquire load", arraysChange},
+	{"ShmWriteWord", "rt.shm.writeWord", "Os", roleCall, "(base, offset, value): writes the word at the base and the byte offset, unscaled, a release store", arraysChange},
+	{"ShmCopyOut", "rt.shm.copyOut", "Os", roleCall, "(base, offset, count) -> ByteArray: a fresh byte array of the count bytes at the base and the byte offset", arraysChange},
+	{"ShmClose", "rt.shm.close", "Os", roleCall, "(handle, base, bytes, name cstring): the publisher's teardown: the view unmapped (nothing for the base 0), the handle closed and the name withdrawn (shm_unlink, or the unlink of the file of /dev/shm; nothing on Windows, whose section goes with its last handle)", arraysChange},
+	{"ShmRelease", "rt.shm.release", "Os", roleCall, "(handle, base, bytes): an adopter's teardown: the view unmapped (nothing for the base 0) and the handle closed, the name left to its publisher", arraysChange},
 	{"DescendantsTrackedAlways", "rt.descendantsTrackedAlways", "Source", roleInternal, "() -> bool: true, whether the program tracks its descendants whatever its environment says, which the link puts rt.descendantsTrackedOnToken in place of where nothing reaches rt.os.endDescendants (self/backend/start.maxon)", arraysChange},
 	{"DescendantsTrackedOnToken", "rt.descendantsTrackedOnToken", "Source", roleInternal, "() -> bool: false, the form of rt.descendantsTrackedAlways of a program that does not end its descendants, which tracks them only where a token of its environment asks", arraysChange},
 	{"DescendantsAtStart", "rt.descendantsAtStart", "Source", roleInternal, "(): decides the tracking of the process's descendants before main runs, which the link puts rt.unbracketed in place of where nothing reaches rt.descendantTracking (self/backend/start.maxon)", arraysChange},
@@ -2878,6 +2904,14 @@ var runtimeFunctions = []runtimeFunction{
 	{"TraceeRead", "traceeRead(a0 Count, a1 Count, a2 Count, a3 Count, a4 Count) Count"},
 	{"TraceAwait", "traceAwait(a0 Count, a1 Count, a2 Count) Count"},
 	{"TraceThreadSignal", "traceThreadSignal(a0 Count, a1 Count, a2 Count) Count"},
+	{"ShmCreate", "shmCreate(name String, bytes Count) Count"},
+	{"ShmAdopt", "shmAdopt(name String, bytes Count) Count"},
+	{"ShmMap", "shmMap(handle Count, bytes Count) Count"},
+	{"ShmReadWord", "shmReadWord(base Count, offset Count) Count"},
+	{"ShmWriteWord", "shmWriteWord(base Count, offset Count, value Count)"},
+	{"ShmCopyOut", "shmCopyOut(base Count, offset Count, count Count) Count"},
+	{"ShmClose", "shmClose(handle Count, base Count, bytes Count, name String)"},
+	{"ShmRelease", "shmRelease(handle Count, base Count, bytes Count)"},
 	{"DescendantsTrackedAlways", "descendantsTrackedAlways() Bool"},
 	{"DescendantsTrackedOnToken", "descendantsTrackedOnToken() Bool"},
 	{"DescendantsAtStart", "descendantsAtStart()"},

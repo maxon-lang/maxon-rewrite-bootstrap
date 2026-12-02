@@ -853,6 +853,30 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrTraceThreadSignal 'intrTraceThreadSignal'
 		return lowerTraceThreadSignal(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrTraceThreadSignal'
+	if op == ast.Intrinsic.intrSharedMemoryCreate 'intrSharedMemoryCreate'
+		return lowerSharedMemoryCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryCreate'
+	if op == ast.Intrinsic.intrSharedMemoryAdopt 'intrSharedMemoryAdopt'
+		return lowerSharedMemoryAdopt(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryAdopt'
+	if op == ast.Intrinsic.intrSharedMemoryMap 'intrSharedMemoryMap'
+		return lowerSharedMemoryMap(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryMap'
+	if op == ast.Intrinsic.intrSharedMemoryReadWord 'intrSharedMemoryReadWord'
+		return lowerSharedMemoryReadWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryReadWord'
+	if op == ast.Intrinsic.intrSharedMemoryWriteWord 'intrSharedMemoryWriteWord'
+		return lowerSharedMemoryWriteWord(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryWriteWord'
+	if op == ast.Intrinsic.intrSharedMemoryCopyOut 'intrSharedMemoryCopyOut'
+		return lowerSharedMemoryCopyOut(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryCopyOut'
+	if op == ast.Intrinsic.intrSharedMemoryClose 'intrSharedMemoryClose'
+		return lowerSharedMemoryClose(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryClose'
+	if op == ast.Intrinsic.intrSharedMemoryRelease 'intrSharedMemoryRelease'
+		return lowerSharedMemoryRelease(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryRelease'
 	if op == ast.Intrinsic.intrSubprocessSpawn 'intrSubprocessSpawn'
 		return lowerSubprocessSpawn(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSubprocessSpawn'
@@ -1878,6 +1902,14 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrTraceeRead then return false
 	if op == ast.Intrinsic.intrTraceAwait then return false
 	if op == ast.Intrinsic.intrTraceThreadSignal then return false
+	if op == ast.Intrinsic.intrSharedMemoryCreate then return false
+	if op == ast.Intrinsic.intrSharedMemoryAdopt then return false
+	if op == ast.Intrinsic.intrSharedMemoryMap then return false
+	if op == ast.Intrinsic.intrSharedMemoryReadWord then return false
+	if op == ast.Intrinsic.intrSharedMemoryWriteWord then return false
+	if op == ast.Intrinsic.intrSharedMemoryCopyOut then return false
+	if op == ast.Intrinsic.intrSharedMemoryClose then return false
+	if op == ast.Intrinsic.intrSharedMemoryRelease then return false
 	if op == ast.Intrinsic.intrSubprocessSpawn then return false
 	if op == ast.Intrinsic.intrSubprocessGetPid then return false
 	if op == ast.Intrinsic.intrSubprocessWaitCollect then return false

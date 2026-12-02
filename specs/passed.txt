@@ -3395,7 +3395,7 @@ fixed-array.md: error.set-at-a-constant-index-past-the-size-is-refused
 fixed-array.md: error.the-name-vector-is-not-a-builtin
 fixed-array.md: error.wrong-size-fixed-array-argument
 fixed-array.md: fixed-array.a-record-holding-fixed-arrays-crosses-to-a-service-and-back
-fixed-array.md: fixed-array.a-slice-deep-copies-a-fixed-array-held-in-a-field-and-in-a-union-payload @arm64-macos
+fixed-array.md: fixed-array.a-slice-deep-copies-a-fixed-array-held-in-a-field-and-in-a-union-payload
 fixed-array.md: fixed-array.an-array-element-may-hold-a-union-carrying-a-fixed-array
 fixed-array.md: float-fixed-array
 fixed-array.md: from-array-literal
@@ -3756,7 +3756,7 @@ generic-opaque-cursor-element.md: contains-over-a-managed-element
 generic-opaque-cursor-element.md: contains-through-an-aliased-cursor
 generic-opaque-cursor-element.md: every-trip-releases-its-own-element
 generic-opaque-element-borrow-liveness.md: a-bare-field-read-in-a-method-with-no-other-opaque-signal-is-counted
-generic-opaque-element-borrow-liveness.md: a-field-read-call-operand-survives-a-later-argument-releasing-its-owner @arm64-macos
+generic-opaque-element-borrow-liveness.md: a-field-read-call-operand-survives-a-later-argument-releasing-its-owner
 generic-opaque-element-borrow-liveness.md: a-field-read-through-a-bare-nested-instance-field-is-counted
 generic-opaque-element-borrow-liveness.md: a-field-read-through-a-local-bound-to-a-nested-instance-is-counted
 generic-opaque-element-borrow-liveness.md: a-field-read-through-a-nested-instance-field-is-counted
@@ -7565,8 +7565,10 @@ raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-field
 raw-bit-patterns.md: folded-unsigned-constants-reach-an-unsigned-quantity-parameter
 raw-bit-patterns.md: unsigned-division-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
 raw-bit-patterns.md: xor-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
+raw-resource-release-is-a-write.md: a-let-segment-is-closed-by-its-owner @x64-windows,x64-linux
 raw-resource-release-is-a-write.md: a-var-debug-port-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-process-trace-is-closed-by-its-owner
+raw-resource-release-is-a-write.md: a-var-segment-is-closed-by-its-owner @x64-windows,x64-linux
 readonly-element-returns.md: a-generic-method-returning-its-item-type-over-an-immutable-instance-runs
 readonly-element-returns.md: a-method-returning-an-immutable-element-is-read-through-a-let
 readonly-element-returns.md: error.a-method-returning-an-immutable-element-or-a-fresh-record-hands-back-a-read-only-value
@@ -8733,6 +8735,18 @@ sha256.md: sha256.empty-length
 sha256.md: sha256.nist-two-block
 sha256.md: sha256.single-byte-bd
 sha256.md: sha256.single-zero-byte
+shared-memory-builtins.md: shared-memory-builtins.a-name-some-lane-cannot-publish-is-refused-on-every-lane @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.a-named-segment-closes-without-leaking @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.a-word-read-past-the-segment-throws @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.a-word-round-trips-through-a-mapping @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.a-word-written-past-the-segment-throws @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.an-adopter-closing-keeps-the-publishers-name @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.copy-out-answers-the-bytes-a-write-word-left @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.copy-out-past-the-segment-throws @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.create-refuses-an-existing-segment-too-small @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.distinct-offsets-hold-distinct-words @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.every-accessor-throws-closed-after-close @x64-windows,x64-linux
+shared-memory-builtins.md: shared-memory-builtins.publish-refuses-a-name-already-published @x64-windows,x64-linux
 shebang.md: shebang.only-on-the-first-line
 short-circuit-evaluation.md: and-chain-short-circuits-on-first-false
 short-circuit-evaluation.md: and-evaluates-right-when-left-true
@@ -9573,7 +9587,7 @@ subprocess.md: subprocess-a-run-keeps-the-output-of-a-child-that-exits-without-r
 subprocess.md: subprocess-a-short-payload-fed-to-a-child-that-exits-unread-ends-in-the-childs-own-exit
 subprocess.md: subprocess-a-spawn-of-an-executable-open-for-writing-follows-the-operating-systems-answer
 subprocess.md: subprocess-a-spawn-whose-pipes-cannot-be-made-fails-instead-of-panicking
-subprocess.md: subprocess-a-tree-end-stops-a-shell-waiting-on-its-sleep-before-it-ends-the-sleep @arm64-macos
+subprocess.md: subprocess-a-tree-end-stops-a-shell-waiting-on-its-sleep-before-it-ends-the-sleep
 subprocess.md: subprocess-a-working-directory-holding-a-nul-is-refused-before-the-spawn
 subprocess.md: subprocess-a-write-after-the-stdin-pipe-is-closed-is-refused
 subprocess.md: subprocess-an-argument-holding-a-nul-is-refused-before-the-spawn

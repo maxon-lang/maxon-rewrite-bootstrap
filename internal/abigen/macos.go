@@ -20,6 +20,7 @@ var macosABI = []layoutConst{
 	{"macosMapAnonPrivate", 0x1002, true, toRuntime | toSelfBack, "MAP_ANON | MAP_PRIVATE: zeroed pages of no file."},
 	{"macosMapNoReserve", 0x40, true, toRuntime | toSelfBack, "MAP_NORESERVE: a stack's address space, committed a page at a time as it is touched."},
 	{"macosMapFixed", 0x10, true, toRuntime, "MAP_FIXED: the mapping replaces what is at the address it is given."},
+	{"macosMapShared", 1, true, toRuntime, "MAP_SHARED: a mapping of an object whose writes every mapping of it sees, as a shared section is mapped."},
 
 	// Files.
 	{"macosOpenReadOnly", 0x1000000, true, toRuntime, "O_RDONLY | O_CLOEXEC."},
@@ -28,6 +29,8 @@ var macosABI = []layoutConst{
 	{"macosOpenReplace", 0x1000601, true, toRuntime, "O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC."},
 	{"macosOpenAppend", 0x1000209, true, toRuntime, "O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC: Go's os.OpenFile for appending, which makes the file where it is not there and writes at its end."},
 	{"macosOpenCreateNew", 0x1000A01, true, toRuntime, "O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step."},
+	{"macosOpenSharedSegment", 0xA02, true, toRuntime, "O_RDWR | O_CREAT | O_EXCL: the shm_open that publishes a shared section, maxon's DarwinShmCreateFlags."},
+	{"macosSharedSegmentMode", 0x180, true, toRuntime, "0600: the mode of a shared section the runtime publishes, maxon's PosixSharedSegmentMode."},
 	{"macosFileMode", 0x1B6, true, toRuntime, "0666, which the umask narrows: the mode of a file the runtime makes."},
 	{"macosExecutableFileMode", 0x1ED, true, toRuntime, "0755, which the umask narrows: the mode of a file the runtime makes for FilePermission.executable."},
 	{"macosDirectoryMode", 0x1FF, true, toRuntime, "0777, which the umask narrows: the mode of a directory the runtime makes."},

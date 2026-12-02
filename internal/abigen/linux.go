@@ -154,6 +154,7 @@ var linuxABI = []layoutConst{
 	{"linuxMapAnonPrivate", 0x22, true, toRuntime | toSelfBack, "MAP_PRIVATE | MAP_ANONYMOUS: zeroed pages of no file."},
 	{"linuxMapNoReserve", 0x4000, true, toRuntime | toSelfBack, "MAP_NORESERVE: a stack's address space, committed a page at a time as it is touched."},
 	{"linuxMadvDontNeed", 4, true, toRuntime, "MADV_DONTNEED: the kernel frees the memory of private anonymous pages, which read zero when next touched."},
+	{"linuxMapShared", 1, true, toRuntime, "MAP_SHARED: a mapping of a file whose writes every mapping of it sees, as a shared section is mapped."},
 
 	// arch_prctl and clone: the thread pointer, which fs addresses, and a worker's thread.
 	{"linuxArchSetFs", 0x1002, true, toSelfBack, "ARCH_SET_FS: arch_prctl sets the base that fs addresses from."},
@@ -180,6 +181,8 @@ var linuxABI = []layoutConst{
 	{"linuxOpenAppend", 0x80441, true, toRuntime, "O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC: Go's os.OpenFile for appending, which makes the file where it is not there and writes at its end."},
 	{"linuxOpenCreateNew", 0x800C1, true, toRuntime, "O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step."},
 	{"linuxOpenReadWrite", 2, true, toRuntime, "O_RDWR, without O_CLOEXEC: an fd that an execve keeps, as a standard stream is."},
+	{"linuxOpenSharedSegment", 0xC2, true, toRuntime, "O_RDWR | O_CREAT | O_EXCL: the open of a file of /dev/shm that publishes a shared section, maxon's LinuxShmCreateFlags."},
+	{"linuxSharedSegmentMode", 0x180, true, toRuntime, "0600: the mode of a shared section the runtime publishes, maxon's PosixSharedSegmentMode."},
 	{"linuxOpenCloseOnExec", 0x80000, true, toRuntime, "O_CLOEXEC: an fd that an execve closes, as pipe2 takes it."},
 	{"linuxOpenNonblock", 0x800, true, toRuntime, "O_NONBLOCK: a write that would wait writes what fits, or fails with EAGAIN."},
 	{"linuxFcntlGetDescriptorFlags", 1, true, toRuntime, "F_GETFD: fails with EBADF for an fd that is not open."},

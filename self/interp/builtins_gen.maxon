@@ -1099,6 +1099,38 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryTraceThreadSignal(vm, f: f, x: x)
 		return
 	end 'rtTraceThreadSignal'
+	if symbol == ir.Rt.rtShmCreate 'rtShmCreate'
+		try entryShmCreate(vm, f: f, x: x)
+		return
+	end 'rtShmCreate'
+	if symbol == ir.Rt.rtShmAdopt 'rtShmAdopt'
+		try entryShmAdopt(vm, f: f, x: x)
+		return
+	end 'rtShmAdopt'
+	if symbol == ir.Rt.rtShmMap 'rtShmMap'
+		try entryShmMap(vm, f: f, x: x)
+		return
+	end 'rtShmMap'
+	if symbol == ir.Rt.rtShmReadWord 'rtShmReadWord'
+		try entryShmReadWord(vm, f: f, x: x)
+		return
+	end 'rtShmReadWord'
+	if symbol == ir.Rt.rtShmWriteWord 'rtShmWriteWord'
+		try entryShmWriteWord(vm, f: f, x: x)
+		return
+	end 'rtShmWriteWord'
+	if symbol == ir.Rt.rtShmCopyOut 'rtShmCopyOut'
+		try entryShmCopyOut(vm, f: f, x: x)
+		return
+	end 'rtShmCopyOut'
+	if symbol == ir.Rt.rtShmClose 'rtShmClose'
+		try entryShmClose(vm, f: f, x: x)
+		return
+	end 'rtShmClose'
+	if symbol == ir.Rt.rtShmRelease 'rtShmRelease'
+		try entryShmRelease(vm, f: f, x: x)
+		return
+	end 'rtShmRelease'
 	if symbol == ir.Rt.rtOsClockNanos 'rtOsClockNanos'
 		entryOsClockNanos(vm, f: f, x: x)
 		return

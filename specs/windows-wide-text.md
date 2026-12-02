@@ -1022,7 +1022,7 @@ stdout spawn failed: os error 5
 
 <!-- test: a-shared-memory-segment-named-in-utf8-is-adopted-under-that-name -->
 <!-- deadline: starts Windows PowerShell, whose start on a machine whose cores are shared takes most of the ten seconds a test's executable has -->
-<!-- skip: not yet: SharedSegment, maxon's named shared-memory segment, is not ported; it is to be a linear value whose one destructor is its close, as an open file is, and its port is not scheduled -->
+<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 <!-- unsupported-targets: x64-linux, arm64-linux, arm64-macos, wasm32-wasi -->
 PowerShell publishes a named section `maxon-wide-日本` through .NET's `MemoryMappedFile`, writes 42 into
 its first word and starts the program. `SharedSegment.create` under the UTF-8 name adopts that section:

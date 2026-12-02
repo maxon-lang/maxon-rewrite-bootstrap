@@ -1188,6 +1188,9 @@ let linuxMapNoReserve = 16384 as Count
 // linuxMadvDontNeed is MADV_DONTNEED: the kernel frees the memory of private anonymous pages, which read zero when next touched.
 let linuxMadvDontNeed = 4 as Count
 
+// linuxMapShared is MAP_SHARED: a mapping of a file whose writes every mapping of it sees, as a shared section is mapped.
+let linuxMapShared = 1 as Count
+
 // linuxCloneChildFlags is CLONE_VM | CLONE_VFORK | SIGCHLD, posix_spawn's and Go's: clone makes a child process that runs in the parent's memory, on its stack, while the calling thread waits until the child executes a program or exits, so that a start costs the same whatever the parent's size; the child signals the parent when it ends.
 let linuxCloneChildFlags = 16657 as Count
 
@@ -1235,6 +1238,12 @@ let linuxOpenCreateNew = 524481 as Count
 
 // linuxOpenReadWrite is O_RDWR, without O_CLOEXEC: an fd that an execve keeps, as a standard stream is.
 let linuxOpenReadWrite = 2 as Count
+
+// linuxOpenSharedSegment is O_RDWR | O_CREAT | O_EXCL: the open of a file of /dev/shm that publishes a shared section, maxon's LinuxShmCreateFlags.
+let linuxOpenSharedSegment = 194 as Count
+
+// linuxSharedSegmentMode is 0600: the mode of a shared section the runtime publishes, maxon's PosixSharedSegmentMode.
+let linuxSharedSegmentMode = 384 as Count
 
 // linuxOpenCloseOnExec is O_CLOEXEC: an fd that an execve closes, as pipe2 takes it.
 let linuxOpenCloseOnExec = 524288 as Count
@@ -1431,6 +1440,9 @@ let macosMapNoReserve = 64 as Count
 // macosMapFixed is MAP_FIXED: the mapping replaces what is at the address it is given.
 let macosMapFixed = 16 as Count
 
+// macosMapShared is MAP_SHARED: a mapping of an object whose writes every mapping of it sees, as a shared section is mapped.
+let macosMapShared = 1 as Count
+
 // macosOpenReadOnly is O_RDONLY | O_CLOEXEC.
 let macosOpenReadOnly = 16777216 as Count
 
@@ -1448,6 +1460,12 @@ let macosOpenAppend = 16777737 as Count
 
 // macosOpenCreateNew is O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC: a file that must not be there, made and opened in one step.
 let macosOpenCreateNew = 16779777 as Count
+
+// macosOpenSharedSegment is O_RDWR | O_CREAT | O_EXCL: the shm_open that publishes a shared section, maxon's DarwinShmCreateFlags.
+let macosOpenSharedSegment = 2562 as Count
+
+// macosSharedSegmentMode is 0600: the mode of a shared section the runtime publishes, maxon's PosixSharedSegmentMode.
+let macosSharedSegmentMode = 384 as Count
 
 // macosFileMode is 0666, which the umask narrows: the mode of a file the runtime makes.
 let macosFileMode = 438 as Count
