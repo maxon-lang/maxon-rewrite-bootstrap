@@ -141,22 +141,26 @@ func emitMaxonStruct(w *writer, m *model, n *node) {
 	w.p("end '%s'\n", ctor)
 }
 
+// maxonRecord is the record of the node id, lent by the tree's list where it lies: the generated accessors read and change
+// its words through it.
+const maxonRecord = `(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records"))`
+
 func maxonWordRead(p *plan, word int) string {
 	if word == 0 {
-		return "t.records[id as Count].a"
+		return maxonRecord + ".a"
 	}
 	if p.blockWords() == 0 {
-		return "t.records[id as Count].b"
+		return maxonRecord + ".b"
 	}
 	return fmt.Sprintf("t.blockWordAt(id, offset: %d as Count)", word-1)
 }
 
 func maxonWordWrite(p *plan, word int, val string) string {
 	if word == 0 {
-		return fmt.Sprintf("t.records[id as Count].a = %s", val)
+		return fmt.Sprintf("%s.a = %s", maxonRecord, val)
 	}
 	if p.blockWords() == 0 {
-		return fmt.Sprintf("t.records[id as Count].b = %s", val)
+		return fmt.Sprintf("%s.b = %s", maxonRecord, val)
 	}
 	return fmt.Sprintf("t.setBlockWordAt(id, offset: %d as Count, value: %s)", word-1, val)
 }
@@ -214,7 +218,7 @@ func emitMaxonNodes(m *model) string {
 		w.p("\nexport function numberSlots(tree Tree, mutates slots U32List) returns Slots\n")
 		w.p("\tvar count = Slots.zero()\n")
 		w.p("\tfor id in 1 upto tree.records.count() 'each'\n")
-		w.p("\t\tlet k = tree.records[id].kind\n")
+		w.p("\t\tlet k = tree.records.get(id).kind\n")
 		for _, c := range m.slots {
 			nodes := byCounter[c]
 			if len(nodes) == 0 {
@@ -227,7 +231,7 @@ func emitMaxonNodes(m *model) string {
 			field := lowerFirst(c) + "Slots"
 			w.p("\t\tif %s 'c_%s'\n", strings.Join(conds, " or "), field)
 			w.p("\t\t\tcount.%s = try count.%s + 1 otherwise panic(\"slot overflow\")\n", field, field)
-			w.p("\t\t\tslots[id] = count.%s\n", field)
+			w.p("\t\t\ttry slots.set(id, value: count.%s) otherwise panic(\"a node past its slots\")\n", field)
 			w.p("\t\tend 'c_%s'\n", field)
 		}
 		w.p("\tend 'each'\n")
@@ -246,7 +250,7 @@ func emitMaxonNodes(m *model) string {
 		w.p("\tlet id = t.alloc(NodeKind.%s, start: start)\n", maxonKindCase(n))
 		if p.blockWords() > 0 {
 			w.p("\tlet blk = t.reserve(%d as Count)\n", p.blockWords())
-			w.p("\tt.records[id as Count].b = blk\n")
+			w.p("\t%s.b = blk\n", maxonRecord)
 		}
 		w.p("\treturn id\n")
 		w.p("end '%s'\n", ctor)
@@ -260,18 +264,18 @@ func emitMaxonNodes(m *model) string {
 			case stBool:
 				mask := 1 << fp.bit
 				w.p("\nexport function %s(t Tree, id NodeID) returns bool\n", getter)
-				w.p("\treturn (t.records[id as Count].flags and (%d as Byte)) != 0\n", mask)
+				w.p("\treturn (%s.flags and (%d as Byte)) != 0\n", maxonRecord, mask)
 				w.p("end '%s'\n", getter)
 				w.p("\nexport function %s(mutates t Tree, id NodeID)\n", setter)
-				w.p("\tt.records[id as Count].flags = t.records[id as Count].flags or (%d as Byte)\n", mask)
+				w.p("\t%s.flags = %s.flags or (%d as Byte)\n", maxonRecord, maxonRecord, mask)
 				w.p("end '%s'\n", setter)
 			case stEnum:
 				shift := fp.lane * 8
 				w.p("\nexport function %s(t Tree, id NodeID) returns String\n", getter)
 				if shift == 0 {
-					w.p("\tlet code = (t.records[id as Count].aux and (255 as U16)) as Count\n")
+					w.p("\tlet code = (%s.aux and (255 as U16)) as Count\n", maxonRecord)
 				} else {
-					w.p("\tlet code = ((t.records[id as Count].aux shr %d) and (255 as U16)) as Count\n", shift)
+					w.p("\tlet code = ((%s.aux shr %d) and (255 as U16)) as Count\n", maxonRecord, shift)
 				}
 				w.p("\treturn match code 'lit'\n")
 				for i, l := range fp.lits {
@@ -289,9 +293,9 @@ func emitMaxonNodes(m *model) string {
 				w.p("\t\tdefault panic(\"invalid enum text\")\n")
 				w.p("\tend 'lit'\n")
 				if shift == 0 {
-					w.p("\tt.records[id as Count].aux = (t.records[id as Count].aux and (65280 as U16)) or code\n")
+					w.p("\t%s.aux = (%s.aux and (65280 as U16)) or code\n", maxonRecord, maxonRecord)
 				} else {
-					w.p("\tt.records[id as Count].aux = (t.records[id as Count].aux and (255 as U16)) or (try code shl %d otherwise 0 as U16)\n", shift)
+					w.p("\t%s.aux = (%s.aux and (255 as U16)) or (try code shl %d otherwise 0 as U16)\n", maxonRecord, maxonRecord, shift)
 				}
 				w.p("end '%s'\n", setter)
 			case stText, stLabel:

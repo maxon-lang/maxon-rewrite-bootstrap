@@ -172,42 +172,42 @@ end 'Slots'
 export function numberSlots(tree Tree, mutates slots U32List) returns Slots
 	var count = Slots.zero()
 	for id in 1 upto tree.records.count() 'each'
-		let k = tree.records[id].kind
+		let k = tree.records.get(id).kind
 		if k == NodeKind.letStmt or k == NodeKind.bindName or k == NodeKind.assignTarget or k == NodeKind.ifTryStmt or k == NodeKind.forStmt or k == NodeKind.tryStmt or k == NodeKind.handlerBlock 'c_localSlots'
 			count.localSlots = try count.localSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.localSlots
+			try slots.set(id, value: count.localSlots) otherwise panic("a node past its slots")
 		end 'c_localSlots'
 		if k == NodeKind.breakStmt or k == NodeKind.continueStmt 'c_jumpSlots'
 			count.jumpSlots = try count.jumpSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.jumpSlots
+			try slots.set(id, value: count.jumpSlots) otherwise panic("a node past its slots")
 		end 'c_jumpSlots'
 		if k == NodeKind.pattern 'c_patternSlots'
 			count.patternSlots = try count.patternSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.patternSlots
+			try slots.set(id, value: count.patternSlots) otherwise panic("a node past its slots")
 		end 'c_patternSlots'
 		if k == NodeKind.memberExpr 'c_memberSlots'
 			count.memberSlots = try count.memberSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.memberSlots
+			try slots.set(id, value: count.memberSlots) otherwise panic("a node past its slots")
 		end 'c_memberSlots'
 		if k == NodeKind.callExpr 'c_callSlots'
 			count.callSlots = try count.callSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.callSlots
+			try slots.set(id, value: count.callSlots) otherwise panic("a node past its slots")
 		end 'c_callSlots'
 		if k == NodeKind.unaryExpr or k == NodeKind.castExpr or k == NodeKind.binaryExpr 'c_arithSlots'
 			count.arithSlots = try count.arithSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.arithSlots
+			try slots.set(id, value: count.arithSlots) otherwise panic("a node past its slots")
 		end 'c_arithSlots'
 		if k == NodeKind.nameExpr 'c_nameSlots'
 			count.nameSlots = try count.nameSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.nameSlots
+			try slots.set(id, value: count.nameSlots) otherwise panic("a node past its slots")
 		end 'c_nameSlots'
 		if k == NodeKind.structLitExpr 'c_structLitSlots'
 			count.structLitSlots = try count.structLitSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.structLitSlots
+			try slots.set(id, value: count.structLitSlots) otherwise panic("a node past its slots")
 		end 'c_structLitSlots'
 		if k == NodeKind.closureExpr 'c_closureSlots'
 			count.closureSlots = try count.closureSlots + 1 otherwise panic("slot overflow")
-			slots[id] = count.closureSlots
+			try slots.set(id, value: count.closureSlots) otherwise panic("a node past its slots")
 		end 'c_closureSlots'
 	end 'each'
 	return count
@@ -453,16 +453,16 @@ end 'newAliasDecl'
 export function newFuncType(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.funcType, start: start)
 	let blk = t.reserve(2 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newFuncType'
 
 export function funcTypeParamsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'funcTypeParamsRef'
 
 export function setFuncTypeParamsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setFuncTypeParamsRef'
 
 export function funcTypeReturns(t Tree, id NodeID) returns NodeID
@@ -491,7 +491,7 @@ export function newFuncTypeParam(mutates t Tree, start diag.U32) returns NodeID
 end 'newFuncTypeParam'
 
 export function funcTypeParamConvention(t Tree, id NodeID) returns String
-	let code = (t.records[id as Count].aux and (255 as U16)) as Count
+	let code = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (255 as U16)) as Count
 	return match code 'lit'
 		1 gives "mutates"
 		2 gives "consumes"
@@ -507,15 +507,15 @@ export function setFuncTypeParamConvention(mutates t Tree, id NodeID, text Strin
 		"sets" gives 3 as U16
 		default panic("invalid enum text")
 	end 'lit'
-	t.records[id as Count].aux = (t.records[id as Count].aux and (65280 as U16)) or code
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (65280 as U16)) or code
 end 'setFuncTypeParamConvention'
 
 export function funcTypeParamType(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'funcTypeParamType'
 
 export function setFuncTypeParamType(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setFuncTypeParamType'
 
 export type Bound
@@ -540,16 +540,16 @@ end 'newBound'
 export function newTypeRef(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.typeRef, start: start)
 	let blk = t.reserve(4 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newTypeRef'
 
 export function typeRefQualifierRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'typeRefQualifierRef'
 
 export function setTypeRefQualifierRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setTypeRefQualifierRef'
 
 export function typeRefName(t Tree, id NodeID) returns borrowed String
@@ -573,11 +573,11 @@ export function setTypeRefCount(mutates t Tree, id NodeID, value NodeID)
 end 'setTypeRefCount'
 
 export function typeRefIsList(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'typeRefIsList'
 
 export function setTypeRefIsList(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setTypeRefIsList'
 
 export function typeRefTypeArgsRef(t Tree, id NodeID) returns diag.U32
@@ -589,11 +589,11 @@ export function setTypeRefTypeArgsRef(mutates t Tree, id NodeID, ref diag.U32)
 end 'setTypeRefTypeArgsRef'
 
 export function typeRefIsTuple(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
 end 'typeRefIsTuple'
 
 export function setTypeRefIsTuple(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
 end 'setTypeRefIsTuple'
 
 export function typeRefElemsRef(t Tree, id NodeID) returns diag.U32
@@ -610,22 +610,22 @@ export function newTypeCount(mutates t Tree, start diag.U32) returns NodeID
 end 'newTypeCount'
 
 export function typeCountNegative(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'typeCountNegative'
 
 export function setTypeCountNegative(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setTypeCountNegative'
 
 export function typeCountValue(t Tree, id NodeID) returns I128
-	let lo = t.records[id as Count].a as Count
-	let hi = t.records[id as Count].b as Count
+	let lo = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as Count
+	let hi = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as Count
 	return I128.fromCount(lo or (hi shl 32))
 end 'typeCountValue'
 
 export function setTypeCountValue(mutates t Tree, id NodeID, value I128)
-	t.records[id as Count].a = (value.lo and (4294967295 as Count)) as diag.U32
-	t.records[id as Count].b = ((value.lo shr 32) and (4294967295 as Count)) as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = (value.lo and (4294967295 as Count)) as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ((value.lo shr 32) and (4294967295 as Count)) as diag.U32
 end 'setTypeCountValue'
 
 export type TypeParam
@@ -710,34 +710,34 @@ export function newEndLabel(mutates t Tree, start diag.U32) returns NodeID
 end 'newEndLabel'
 
 export function endLabelName(t Tree, id NodeID) returns borrowed String
-	return t.labelAt(t.records[id as Count].a)
+	return t.labelAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'endLabelName'
 
 export function endLabelNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'endLabelNameRef'
 
 export function setEndLabelNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setEndLabelNameRef'
 
 export function newLetStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.letStmt, start: start)
 	let blk = t.reserve(2 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newLetStmt'
 
 export function letStmtName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'letStmtName'
 
 export function letStmtNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'letStmtNameRef'
 
 export function setLetStmtNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setLetStmtNameRef'
 
 export function letStmtInit(t Tree, id NodeID) returns NodeID
@@ -749,11 +749,11 @@ export function setLetStmtInit(mutates t Tree, id NodeID, value NodeID)
 end 'setLetStmtInit'
 
 export function letStmtIsVar(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'letStmtIsVar'
 
 export function setLetStmtIsVar(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setLetStmtIsVar'
 
 export function letStmtType(t Tree, id NodeID) returns NodeID
@@ -770,27 +770,27 @@ export function newDestructStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newDestructStmt'
 
 export function destructStmtIsVar(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'destructStmtIsVar'
 
 export function setDestructStmtIsVar(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setDestructStmtIsVar'
 
 export function destructStmtNamesRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'destructStmtNamesRef'
 
 export function setDestructStmtNamesRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setDestructStmtNamesRef'
 
 export function destructStmtInit(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'destructStmtInit'
 
 export function setDestructStmtInit(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setDestructStmtInit'
 
 export function newBindName(mutates t Tree, start diag.U32) returns NodeID
@@ -799,15 +799,15 @@ export function newBindName(mutates t Tree, start diag.U32) returns NodeID
 end 'newBindName'
 
 export function bindNameName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'bindNameName'
 
 export function bindNameNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'bindNameNameRef'
 
 export function setBindNameNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setBindNameNameRef'
 
 export function newTupleAssignStmt(mutates t Tree, start diag.U32) returns NodeID
@@ -816,19 +816,19 @@ export function newTupleAssignStmt(mutates t Tree, start diag.U32) returns NodeI
 end 'newTupleAssignStmt'
 
 export function tupleAssignStmtTargetsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'tupleAssignStmtTargetsRef'
 
 export function setTupleAssignStmtTargetsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setTupleAssignStmtTargetsRef'
 
 export function tupleAssignStmtValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'tupleAssignStmtValue'
 
 export function setTupleAssignStmtValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setTupleAssignStmtValue'
 
 export function newAssignTarget(mutates t Tree, start diag.U32) returns NodeID
@@ -837,31 +837,31 @@ export function newAssignTarget(mutates t Tree, start diag.U32) returns NodeID
 end 'newAssignTarget'
 
 export function assignTargetIsLet(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'assignTargetIsLet'
 
 export function setAssignTargetIsLet(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setAssignTargetIsLet'
 
 export function assignTargetIsVar(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
 end 'assignTargetIsVar'
 
 export function setAssignTargetIsVar(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
 end 'setAssignTargetIsVar'
 
 export function assignTargetName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'assignTargetName'
 
 export function assignTargetNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'assignTargetNameRef'
 
 export function setAssignTargetNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setAssignTargetNameRef'
 
 export function newDiscardStmt(mutates t Tree, start diag.U32) returns NodeID
@@ -870,11 +870,11 @@ export function newDiscardStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newDiscardStmt'
 
 export function discardStmtValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'discardStmtValue'
 
 export function setDiscardStmtValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setDiscardStmtValue'
 
 export function newAssignStmt(mutates t Tree, start diag.U32) returns NodeID
@@ -883,19 +883,19 @@ export function newAssignStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newAssignStmt'
 
 export function assignStmtTarget(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'assignStmtTarget'
 
 export function setAssignStmtTarget(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setAssignStmtTarget'
 
 export function assignStmtValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'assignStmtValue'
 
 export function setAssignStmtValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setAssignStmtValue'
 
 export function newExprStmt(mutates t Tree, start diag.U32) returns NodeID
@@ -904,34 +904,34 @@ export function newExprStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newExprStmt'
 
 export function exprStmtE(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'exprStmtE'
 
 export function setExprStmtE(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setExprStmtE'
 
 export function exprStmtDiverges(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'exprStmtDiverges'
 
 export function setExprStmtDiverges(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setExprStmtDiverges'
 
 export function newIfStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.ifStmt, start: start)
 	let blk = t.reserve(6 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newIfStmt'
 
 export function ifStmtCond(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'ifStmtCond'
 
 export function setIfStmtCond(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setIfStmtCond'
 
 export function ifStmtLabel(t Tree, id NodeID) returns borrowed String
@@ -963,11 +963,11 @@ export function setIfStmtEnd(mutates t Tree, id NodeID, value NodeID)
 end 'setIfStmtEnd'
 
 export function ifStmtHasElse(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'ifStmtHasElse'
 
 export function setIfStmtHasElse(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setIfStmtHasElse'
 
 export function ifStmtElseRef(t Tree, id NodeID) returns diag.U32
@@ -999,46 +999,46 @@ export function setIfStmtElseEnd(mutates t Tree, id NodeID, value NodeID)
 end 'setIfStmtElseEnd'
 
 export function ifStmtIsLine(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
 end 'ifStmtIsLine'
 
 export function setIfStmtIsLine(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
 end 'setIfStmtIsLine'
 
 export function newIfTryStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.ifTryStmt, start: start)
 	let blk = t.reserve(8 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newIfTryStmt'
 
 export function ifTryStmtIsLet(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'ifTryStmtIsLet'
 
 export function setIfTryStmtIsLet(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setIfTryStmtIsLet'
 
 export function ifTryStmtName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'ifTryStmtName'
 
 export function ifTryStmtNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'ifTryStmtNameRef'
 
 export function setIfTryStmtNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setIfTryStmtNameRef'
 
 export function ifTryStmtIsVar(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
 end 'ifTryStmtIsVar'
 
 export function setIfTryStmtIsVar(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
 end 'setIfTryStmtIsVar'
 
 export function ifTryStmtCall(t Tree, id NodeID) returns NodeID
@@ -1078,11 +1078,11 @@ export function setIfTryStmtEnd(mutates t Tree, id NodeID, value NodeID)
 end 'setIfTryStmtEnd'
 
 export function ifTryStmtHasElse(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (4 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (4 as Byte)) != 0
 end 'ifTryStmtHasElse'
 
 export function setIfTryStmtHasElse(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (4 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (4 as Byte)
 end 'setIfTryStmtHasElse'
 
 export function ifTryStmtElseRef(t Tree, id NodeID) returns diag.U32
@@ -1131,26 +1131,26 @@ export function newRequiresStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newRequiresStmt'
 
 export function requiresStmtCond(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'requiresStmtCond'
 
 export function setRequiresStmtCond(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setRequiresStmtCond'
 
 export function newWhileStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.whileStmt, start: start)
 	let blk = t.reserve(4 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newWhileStmt'
 
 export function whileStmtCond(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'whileStmtCond'
 
 export function setWhileStmtCond(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setWhileStmtCond'
 
 export function whileStmtInvariant(t Tree, id NodeID) returns NodeID
@@ -1192,24 +1192,24 @@ end 'setWhileStmtEnd'
 export function newForStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.forStmt, start: start)
 	let blk = t.reserve(7 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newForStmt'
 
 export function forStmtSettingsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'forStmtSettingsRef'
 
 export function setForStmtSettingsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setForStmtSettingsRef'
 
 export function forStmtIsParallel(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'forStmtIsParallel'
 
 export function setForStmtIsParallel(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setForStmtIsParallel'
 
 export function forStmtVar(t Tree, id NodeID) returns borrowed String
@@ -1241,11 +1241,11 @@ export function setForStmtFrom(mutates t Tree, id NodeID, value NodeID)
 end 'setForStmtFrom'
 
 export function forStmtInclusive(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
 end 'forStmtInclusive'
 
 export function setForStmtInclusive(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
 end 'setForStmtInclusive'
 
 export function forStmtTo(t Tree, id NodeID) returns NodeID
@@ -1290,42 +1290,42 @@ export function newLoopSetting(mutates t Tree, start diag.U32) returns NodeID
 end 'newLoopSetting'
 
 export function loopSettingName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'loopSettingName'
 
 export function loopSettingNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'loopSettingNameRef'
 
 export function setLoopSettingNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setLoopSettingNameRef'
 
 export function loopSettingValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'loopSettingValue'
 
 export function setLoopSettingValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setLoopSettingValue'
 
 export function newTryStmt(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.tryStmt, start: start)
 	let blk = t.reserve(6 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newTryStmt'
 
 export function tryStmtLabel(t Tree, id NodeID) returns borrowed String
-	return t.labelAt(t.records[id as Count].a)
+	return t.labelAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'tryStmtLabel'
 
 export function tryStmtLabelRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'tryStmtLabelRef'
 
 export function setTryStmtLabelRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setTryStmtLabelRef'
 
 export function tryStmtBodyRef(t Tree, id NodeID) returns diag.U32
@@ -1345,11 +1345,11 @@ export function setTryStmtEnd(mutates t Tree, id NodeID, value NodeID)
 end 'setTryStmtEnd'
 
 export function tryStmtHasOtherwise(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'tryStmtHasOtherwise'
 
 export function setTryStmtHasOtherwise(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setTryStmtHasOtherwise'
 
 export function tryStmtBinding(t Tree, id NodeID) returns borrowed String
@@ -1395,20 +1395,20 @@ end 'setTryStmtHandlerEnd'
 export function newHandlerBlock(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.handlerBlock, start: start)
 	let blk = t.reserve(2 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newHandlerBlock'
 
 export function handlerBlockLabel(t Tree, id NodeID) returns borrowed String
-	return t.labelAt(t.records[id as Count].a)
+	return t.labelAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'handlerBlockLabel'
 
 export function handlerBlockLabelRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'handlerBlockLabelRef'
 
 export function setHandlerBlockLabelRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setHandlerBlockLabelRef'
 
 export function handlerBlockBodyRef(t Tree, id NodeID) returns diag.U32
@@ -1433,11 +1433,11 @@ export function newThrowStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newThrowStmt'
 
 export function throwStmtValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'throwStmtValue'
 
 export function setThrowStmtValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setThrowStmtValue'
 
 export function newReturnStmt(mutates t Tree, start diag.U32) returns NodeID
@@ -1446,11 +1446,11 @@ export function newReturnStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newReturnStmt'
 
 export function returnStmtValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'returnStmtValue'
 
 export function setReturnStmtValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setReturnStmtValue'
 
 export function newBreakStmt(mutates t Tree, start diag.U32) returns NodeID
@@ -1459,15 +1459,15 @@ export function newBreakStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newBreakStmt'
 
 export function breakStmtLabel(t Tree, id NodeID) returns borrowed String
-	return t.labelAt(t.records[id as Count].a)
+	return t.labelAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'breakStmtLabel'
 
 export function breakStmtLabelRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'breakStmtLabelRef'
 
 export function setBreakStmtLabelRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setBreakStmtLabelRef'
 
 export function newContinueStmt(mutates t Tree, start diag.U32) returns NodeID
@@ -1476,15 +1476,15 @@ export function newContinueStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newContinueStmt'
 
 export function continueStmtLabel(t Tree, id NodeID) returns borrowed String
-	return t.labelAt(t.records[id as Count].a)
+	return t.labelAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'continueStmtLabel'
 
 export function continueStmtLabelRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'continueStmtLabelRef'
 
 export function setContinueStmtLabelRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setContinueStmtLabelRef'
 
 export function newMatchStmt(mutates t Tree, start diag.U32) returns NodeID
@@ -1493,34 +1493,34 @@ export function newMatchStmt(mutates t Tree, start diag.U32) returns NodeID
 end 'newMatchStmt'
 
 export function matchStmtMatch(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'matchStmtMatch'
 
 export function setMatchStmtMatch(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setMatchStmtMatch'
 
 export function newMatchCore(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.matchCore, start: start)
 	let blk = t.reserve(3 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newMatchCore'
 
 export function matchCoreConsumes(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'matchCoreConsumes'
 
 export function setMatchCoreConsumes(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setMatchCoreConsumes'
 
 export function matchCoreSubject(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'matchCoreSubject'
 
 export function setMatchCoreSubject(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setMatchCoreSubject'
 
 export function matchCoreLabel(t Tree, id NodeID) returns borrowed String
@@ -1554,24 +1554,24 @@ end 'setMatchCoreEnd'
 export function newMatchArm(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.matchArm, start: start)
 	let blk = t.reserve(2 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newMatchArm'
 
 export function matchArmIsDefault(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'matchArmIsDefault'
 
 export function setMatchArmIsDefault(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setMatchArmIsDefault'
 
 export function matchArmPatternsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'matchArmPatternsRef'
 
 export function setMatchArmPatternsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setMatchArmPatternsRef'
 
 export function matchArmAction(t Tree, id NodeID) returns NodeID
@@ -1583,19 +1583,19 @@ export function setMatchArmAction(mutates t Tree, id NodeID, value NodeID)
 end 'setMatchArmAction'
 
 export function matchArmFalls(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
 end 'matchArmFalls'
 
 export function setMatchArmFalls(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
 end 'setMatchArmFalls'
 
 export function matchArmGives(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (4 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (4 as Byte)) != 0
 end 'matchArmGives'
 
 export function setMatchArmGives(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (4 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (4 as Byte)
 end 'setMatchArmGives'
 
 export function matchArmValue(t Tree, id NodeID) returns NodeID
@@ -1609,20 +1609,20 @@ end 'setMatchArmValue'
 export function newPattern(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.pattern, start: start)
 	let blk = t.reserve(4 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newPattern'
 
 export function patternCaseName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'patternCaseName'
 
 export function patternCaseNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'patternCaseNameRef'
 
 export function setPatternCaseNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setPatternCaseNameRef'
 
 export function patternMember(t Tree, id NodeID) returns borrowed String
@@ -1638,11 +1638,11 @@ export function setPatternMemberRef(mutates t Tree, id NodeID, ref diag.U32)
 end 'setPatternMemberRef'
 
 export function patternHasBindings(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'patternHasBindings'
 
 export function setPatternHasBindings(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setPatternHasBindings'
 
 export function patternBindingsRef(t Tree, id NodeID) returns diag.U32
@@ -1662,11 +1662,11 @@ export function setPatternValue(mutates t Tree, id NodeID, value NodeID)
 end 'setPatternValue'
 
 export function patternInclusive(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
 end 'patternInclusive'
 
 export function setPatternInclusive(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
 end 'setPatternInclusive'
 
 export function patternHigh(t Tree, id NodeID) returns NodeID
@@ -1683,23 +1683,23 @@ export function newMemberExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newMemberExpr'
 
 export function memberExprObj(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'memberExprObj'
 
 export function setMemberExprObj(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setMemberExprObj'
 
 export function memberExprName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].b)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b)
 end 'memberExprName'
 
 export function memberExprNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].b
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b
 end 'memberExprNameRef'
 
 export function setMemberExprNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].b = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ref
 end 'setMemberExprNameRef'
 
 export function newIndexExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1708,19 +1708,19 @@ export function newIndexExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newIndexExpr'
 
 export function indexExprObj(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'indexExprObj'
 
 export function setIndexExprObj(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setIndexExprObj'
 
 export function indexExprArgsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].b
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b
 end 'indexExprArgsRef'
 
 export function setIndexExprArgsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].b = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ref
 end 'setIndexExprArgsRef'
 
 export function newCallExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1729,19 +1729,19 @@ export function newCallExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newCallExpr'
 
 export function callExprCallee(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'callExprCallee'
 
 export function setCallExprCallee(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setCallExprCallee'
 
 export function callExprArgsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].b
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b
 end 'callExprArgsRef'
 
 export function setCallExprArgsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].b = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ref
 end 'setCallExprArgsRef'
 
 export function newFromExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1750,19 +1750,19 @@ export function newFromExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newFromExpr'
 
 export function fromExprHead(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'fromExprHead'
 
 export function setFromExprHead(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setFromExprHead'
 
 export function fromExprValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'fromExprValue'
 
 export function setFromExprValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setFromExprValue'
 
 export function newUnaryExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1771,7 +1771,7 @@ export function newUnaryExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newUnaryExpr'
 
 export function unaryExprOp(t Tree, id NodeID) returns String
-	let code = (t.records[id as Count].aux and (255 as U16)) as Count
+	let code = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (255 as U16)) as Count
 	return match code 'lit'
 		1 gives "-"
 		2 gives "not"
@@ -1785,15 +1785,15 @@ export function setUnaryExprOp(mutates t Tree, id NodeID, text String)
 		"not" gives 2 as U16
 		default panic("invalid enum text")
 	end 'lit'
-	t.records[id as Count].aux = (t.records[id as Count].aux and (65280 as U16)) or code
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (65280 as U16)) or code
 end 'setUnaryExprOp'
 
 export function unaryExprE(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'unaryExprE'
 
 export function setUnaryExprE(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setUnaryExprE'
 
 export function newAsyncExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1802,11 +1802,11 @@ export function newAsyncExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newAsyncExpr'
 
 export function asyncExprCall(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'asyncExprCall'
 
 export function setAsyncExprCall(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setAsyncExprCall'
 
 export function newAwaitExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1815,11 +1815,11 @@ export function newAwaitExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newAwaitExpr'
 
 export function awaitExprE(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'awaitExprE'
 
 export function setAwaitExprE(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setAwaitExprE'
 
 export function newCastExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1828,19 +1828,19 @@ export function newCastExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newCastExpr'
 
 export function castExprE(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'castExprE'
 
 export function setCastExprE(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setCastExprE'
 
 export function castExprTarget(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'castExprTarget'
 
 export function setCastExprTarget(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setCastExprTarget'
 
 export function newBinaryExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1849,15 +1849,15 @@ export function newBinaryExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newBinaryExpr'
 
 export function binaryExprL(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'binaryExprL'
 
 export function setBinaryExprL(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setBinaryExprL'
 
 export function binaryExprOp(t Tree, id NodeID) returns String
-	let code = (t.records[id as Count].aux and (255 as U16)) as Count
+	let code = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (255 as U16)) as Count
 	return match code 'lit'
 		1 gives "*"
 		2 gives "/"
@@ -1899,15 +1899,15 @@ export function setBinaryExprOp(mutates t Tree, id NodeID, text String)
 		"or" gives 16 as U16
 		default panic("invalid enum text")
 	end 'lit'
-	t.records[id as Count].aux = (t.records[id as Count].aux and (65280 as U16)) or code
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (65280 as U16)) or code
 end 'setBinaryExprOp'
 
 export function binaryExprR(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'binaryExprR'
 
 export function setBinaryExprR(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setBinaryExprR'
 
 export function newRangeExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -1916,42 +1916,42 @@ export function newRangeExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newRangeExpr'
 
 export function rangeExprLow(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'rangeExprLow'
 
 export function setRangeExprLow(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setRangeExprLow'
 
 export function rangeExprInclusive(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'rangeExprInclusive'
 
 export function setRangeExprInclusive(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setRangeExprInclusive'
 
 export function rangeExprHigh(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'rangeExprHigh'
 
 export function setRangeExprHigh(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setRangeExprHigh'
 
 export function newCondExpr(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.condExpr, start: start)
 	let blk = t.reserve(2 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newCondExpr'
 
 export function condExprThen(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'condExprThen'
 
 export function setCondExprThen(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setCondExprThen'
 
 export function condExprCond(t Tree, id NodeID) returns NodeID
@@ -1973,24 +1973,24 @@ end 'setCondExprElse'
 export function newTryExpr(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.tryExpr, start: start)
 	let blk = t.reserve(6 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newTryExpr'
 
 export function tryExprE(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'tryExprE'
 
 export function setTryExprE(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setTryExprE'
 
 export function tryExprIgnore(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'tryExprIgnore'
 
 export function setTryExprIgnore(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setTryExprIgnore'
 
 export function tryExprHandler(t Tree, id NodeID) returns NodeID
@@ -2047,22 +2047,22 @@ export function newIntLit(mutates t Tree, start diag.U32) returns NodeID
 end 'newIntLit'
 
 export function intLitNegative(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'intLitNegative'
 
 export function setIntLitNegative(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setIntLitNegative'
 
 export function intLitMagnitude(t Tree, id NodeID) returns I128
-	let lo = t.records[id as Count].a as Count
-	let hi = t.records[id as Count].b as Count
+	let lo = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as Count
+	let hi = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as Count
 	return I128.fromCount(lo or (hi shl 32))
 end 'intLitMagnitude'
 
 export function setIntLitMagnitude(mutates t Tree, id NodeID, value I128)
-	t.records[id as Count].a = (value.lo and (4294967295 as Count)) as diag.U32
-	t.records[id as Count].b = ((value.lo shr 32) and (4294967295 as Count)) as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = (value.lo and (4294967295 as Count)) as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ((value.lo shr 32) and (4294967295 as Count)) as diag.U32
 end 'setIntLitMagnitude'
 
 export function newFloatLit(mutates t Tree, start diag.U32) returns NodeID
@@ -2071,22 +2071,22 @@ export function newFloatLit(mutates t Tree, start diag.U32) returns NodeID
 end 'newFloatLit'
 
 export function floatLitNegative(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'floatLitNegative'
 
 export function setFloatLitNegative(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setFloatLitNegative'
 
 export function floatLitMagnitude(t Tree, id NodeID) returns I128
-	let lo = t.records[id as Count].a as Count
-	let hi = t.records[id as Count].b as Count
+	let lo = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as Count
+	let hi = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as Count
 	return I128.fromCount(lo or (hi shl 32))
 end 'floatLitMagnitude'
 
 export function setFloatLitMagnitude(mutates t Tree, id NodeID, value I128)
-	t.records[id as Count].a = (value.lo and (4294967295 as Count)) as diag.U32
-	t.records[id as Count].b = ((value.lo shr 32) and (4294967295 as Count)) as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = (value.lo and (4294967295 as Count)) as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ((value.lo shr 32) and (4294967295 as Count)) as diag.U32
 end 'setFloatLitMagnitude'
 
 export function newStrLit(mutates t Tree, start diag.U32) returns NodeID
@@ -2095,11 +2095,11 @@ export function newStrLit(mutates t Tree, start diag.U32) returns NodeID
 end 'newStrLit'
 
 export function strLitPartsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'strLitPartsRef'
 
 export function setStrLitPartsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setStrLitPartsRef'
 
 export function newByteStrLit(mutates t Tree, start diag.U32) returns NodeID
@@ -2108,11 +2108,11 @@ export function newByteStrLit(mutates t Tree, start diag.U32) returns NodeID
 end 'newByteStrLit'
 
 export function byteStrLitPartsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'byteStrLitPartsRef'
 
 export function setByteStrLitPartsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setByteStrLitPartsRef'
 
 export function newBoolLit(mutates t Tree, start diag.U32) returns NodeID
@@ -2121,11 +2121,11 @@ export function newBoolLit(mutates t Tree, start diag.U32) returns NodeID
 end 'newBoolLit'
 
 export function boolLitValue(t Tree, id NodeID) returns bool
-	return (t.records[id as Count].flags and (1 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'boolLitValue'
 
 export function setBoolLitValue(mutates t Tree, id NodeID)
-	t.records[id as Count].flags = t.records[id as Count].flags or (1 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setBoolLitValue'
 
 export function newCharLit(mutates t Tree, start diag.U32) returns NodeID
@@ -2134,11 +2134,11 @@ export function newCharLit(mutates t Tree, start diag.U32) returns NodeID
 end 'newCharLit'
 
 export function charLitPartsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'charLitPartsRef'
 
 export function setCharLitPartsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setCharLitPartsRef'
 
 export function newNameExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -2147,15 +2147,15 @@ export function newNameExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newNameExpr'
 
 export function nameExprName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'nameExprName'
 
 export function nameExprNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'nameExprNameRef'
 
 export function setNameExprNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setNameExprNameRef'
 
 export function newSelfExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -2169,11 +2169,11 @@ export function newTupleExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newTupleExpr'
 
 export function tupleExprElemsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'tupleExprElemsRef'
 
 export function setTupleExprElemsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setTupleExprElemsRef'
 
 export function newStructLitExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -2182,23 +2182,23 @@ export function newStructLitExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newStructLitExpr'
 
 export function structLitExprTypeName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'structLitExprTypeName'
 
 export function structLitExprTypeNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'structLitExprTypeNameRef'
 
 export function setStructLitExprTypeNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setStructLitExprTypeNameRef'
 
 export function structLitExprFieldsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].b
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b
 end 'structLitExprFieldsRef'
 
 export function setStructLitExprFieldsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].b = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ref
 end 'setStructLitExprFieldsRef'
 
 export function newStructField(mutates t Tree, start diag.U32) returns NodeID
@@ -2207,23 +2207,23 @@ export function newStructField(mutates t Tree, start diag.U32) returns NodeID
 end 'newStructField'
 
 export function structFieldName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'structFieldName'
 
 export function structFieldNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'structFieldNameRef'
 
 export function setStructFieldNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setStructFieldNameRef'
 
 export function structFieldValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'structFieldValue'
 
 export function setStructFieldValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setStructFieldValue'
 
 export function newCollectionLitExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -2232,19 +2232,19 @@ export function newCollectionLitExpr(mutates t Tree, start diag.U32) returns Nod
 end 'newCollectionLitExpr'
 
 export function collectionLitExprElemsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'collectionLitExprElemsRef'
 
 export function setCollectionLitExprElemsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setCollectionLitExprElemsRef'
 
 export function collectionLitExprValuesRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].b
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b
 end 'collectionLitExprValuesRef'
 
 export function setCollectionLitExprValuesRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].b = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = ref
 end 'setCollectionLitExprValuesRef'
 
 export function newArg(mutates t Tree, start diag.U32) returns NodeID
@@ -2253,23 +2253,23 @@ export function newArg(mutates t Tree, start diag.U32) returns NodeID
 end 'newArg'
 
 export function argLabel(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'argLabel'
 
 export function argLabelRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'argLabelRef'
 
 export function setArgLabelRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setArgLabelRef'
 
 export function argValue(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'argValue'
 
 export function setArgValue(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setArgValue'
 
 export function newSpawnExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -2278,23 +2278,23 @@ export function newSpawnExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newSpawnExpr'
 
 export function spawnExprSpawn(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'spawnExprSpawn'
 
 export function spawnExprSpawnRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'spawnExprSpawnRef'
 
 export function setSpawnExprSpawnRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setSpawnExprSpawnRef'
 
 export function spawnExprCall(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'spawnExprCall'
 
 export function setSpawnExprCall(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setSpawnExprCall'
 
 export function newPanicExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -2303,11 +2303,11 @@ export function newPanicExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newPanicExpr'
 
 export function panicExprMessage(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'panicExprMessage'
 
 export function setPanicExprMessage(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setPanicExprMessage'
 
 export function newMatchExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -2316,11 +2316,11 @@ export function newMatchExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newMatchExpr'
 
 export function matchExprMatch(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'matchExprMatch'
 
 export function setMatchExprMatch(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setMatchExprMatch'
 
 export function newTypeQueryExpr(mutates t Tree, start diag.U32) returns NodeID
@@ -2329,7 +2329,7 @@ export function newTypeQueryExpr(mutates t Tree, start diag.U32) returns NodeID
 end 'newTypeQueryExpr'
 
 export function typeQueryExprOp(t Tree, id NodeID) returns String
-	let code = (t.records[id as Count].aux and (255 as U16)) as Count
+	let code = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (255 as U16)) as Count
 	return match code 'lit'
 		1 gives "sizeof"
 		2 gives "countof"
@@ -2343,30 +2343,30 @@ export function setTypeQueryExprOp(mutates t Tree, id NodeID, text String)
 		"countof" gives 2 as U16
 		default panic("invalid enum text")
 	end 'lit'
-	t.records[id as Count].aux = (t.records[id as Count].aux and (65280 as U16)) or code
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (65280 as U16)) or code
 end 'setTypeQueryExprOp'
 
 export function typeQueryExprType(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].a as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a as NodeID
 end 'typeQueryExprType'
 
 export function setTypeQueryExprType(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].a = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = value as diag.U32
 end 'setTypeQueryExprType'
 
 export function newClosureExpr(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.closureExpr, start: start)
 	let blk = t.reserve(2 as Count)
-	t.records[id as Count].b = blk
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newClosureExpr'
 
 export function closureExprParamsRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'closureExprParamsRef'
 
 export function setClosureExprParamsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setClosureExprParamsRef'
 
 export function closureExprReturns(t Tree, id NodeID) returns NodeID
@@ -2391,7 +2391,7 @@ export function newClosureParam(mutates t Tree, start diag.U32) returns NodeID
 end 'newClosureParam'
 
 export function closureParamConvention(t Tree, id NodeID) returns String
-	let code = (t.records[id as Count].aux and (255 as U16)) as Count
+	let code = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (255 as U16)) as Count
 	return match code 'lit'
 		1 gives "mutates"
 		2 gives "consumes"
@@ -2407,25 +2407,25 @@ export function setClosureParamConvention(mutates t Tree, id NodeID, text String
 		"sets" gives 3 as U16
 		default panic("invalid enum text")
 	end 'lit'
-	t.records[id as Count].aux = (t.records[id as Count].aux and (65280 as U16)) or code
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux = ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).aux and (65280 as U16)) or code
 end 'setClosureParamConvention'
 
 export function closureParamName(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.records[id as Count].a)
+	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
 end 'closureParamName'
 
 export function closureParamNameRef(t Tree, id NodeID) returns diag.U32
-	return t.records[id as Count].a
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
 end 'closureParamNameRef'
 
 export function setClosureParamNameRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.records[id as Count].a = ref
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
 end 'setClosureParamNameRef'
 
 export function closureParamType(t Tree, id NodeID) returns NodeID
-	return t.records[id as Count].b as NodeID
+	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b as NodeID
 end 'closureParamType'
 
 export function setClosureParamType(mutates t Tree, id NodeID, value NodeID)
-	t.records[id as Count].b = value as diag.U32
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = value as diag.U32
 end 'setClosureParamType'

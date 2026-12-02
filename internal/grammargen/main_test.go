@@ -79,9 +79,9 @@ func TestNodesTakeTheirFieldsFromLabels(t *testing.T) {
 		// A record has an accessor for each field, and a constructor that makes its record.
 		"export function newSquare(mutates t Tree, start diag.U32) returns NodeID\n\tlet id = t.alloc(NodeKind.square, start: start)\n",
 		"export function squareSide(t Tree, id NodeID) returns I128\n",
-		"export function squareNamed(t Tree, id NodeID) returns bool\n\treturn (t.records[id as Count].flags and (1 as Byte)) != 0\n",
+		"export function squareNamed(t Tree, id NodeID) returns bool\n\treturn ((try t.records.get(id as Count) otherwise panic(\"an AST node past the tree's records\")).flags and (1 as Byte)) != 0\n",
 		"export function squareTagsRef(t Tree, id NodeID) returns diag.U32\n\treturn t.blockWordAt(id, offset: 1 as Count)\n",
-		"export function squareOp(t Tree, id NodeID) returns String\n\tlet code = (t.records[id as Count].aux and (255 as U16)) as Count\n",
+		"export function squareOp(t Tree, id NodeID) returns String\n\tlet code = ((try t.records.get(id as Count) otherwise panic(\"an AST node past the tree's records\")).aux and (255 as U16)) as Count\n",
 		"export function unionL(t Tree, id NodeID) returns NodeID\n",
 		"\t\t\"square\" or\n",
 	} {
@@ -100,9 +100,9 @@ Name : [a-z]+ ;
 `)[maxonNodesFile]
 	for _, want := range []string{
 		"\tlet blk = t.reserve(2 as Count)\n",
-		"export function threeA(t Tree, id NodeID) returns borrowed String\n\treturn t.nameAt(t.records[id as Count].a)\n",
+		"export function threeA(t Tree, id NodeID) returns borrowed String\n\treturn t.nameAt((try t.records.get(id as Count) otherwise panic(\"an AST node past the tree's records\")).a)\n",
 		"export function threeC(t Tree, id NodeID) returns borrowed String\n\treturn t.nameAt(t.blockWordAt(id, offset: 1 as Count))\n",
-		"export function twoB(t Tree, id NodeID) returns borrowed String\n\treturn t.nameAt(t.records[id as Count].b)\n",
+		"export function twoB(t Tree, id NodeID) returns borrowed String\n\treturn t.nameAt((try t.records.get(id as Count) otherwise panic(\"an AST node past the tree's records\")).b)\n",
 	} {
 		if !strings.Contains(nodes, want) {
 			t.Errorf("nodes lack %q:\n%s", want, nodes)
@@ -136,8 +136,8 @@ Name : [a-z]+ ;
 		"export type Circle\n\texport var id as NodeID\n\texport var radius as String\n",
 		"export type Slots\n\texport var sidesSlots as diag.U32\n\texport var ringsSlots as diag.U32\n",
 		"export function numberSlots(tree Tree, mutates slots U32List) returns Slots\n",
-		"\t\t\tcount.sidesSlots = try count.sidesSlots + 1 otherwise panic(\"slot overflow\")\n\t\t\tslots[id] = count.sidesSlots\n",
-		"\t\t\tcount.ringsSlots = try count.ringsSlots + 1 otherwise panic(\"slot overflow\")\n\t\t\tslots[id] = count.ringsSlots\n",
+		"\t\t\tcount.sidesSlots = try count.sidesSlots + 1 otherwise panic(\"slot overflow\")\n\t\t\ttry slots.set(id, value: count.sidesSlots) otherwise panic(\"a node past its slots\")\n",
+		"\t\t\tcount.ringsSlots = try count.ringsSlots + 1 otherwise panic(\"slot overflow\")\n\t\t\ttry slots.set(id, value: count.ringsSlots) otherwise panic(\"a node past its slots\")\n",
 	} {
 		if !strings.Contains(nodes, want) {
 			t.Errorf("nodes lack %q:\n%s", want, nodes)
