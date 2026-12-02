@@ -1116,6 +1116,7 @@ manual	subprocess.md	subprocess-timeout-carries-the-partial-output	runs 2.2 s: a
 manual	inline-allocation-under-preemption.md	eight-services-churning-constant-capacity-arrays-keep-their-sums	runs 2.2 s: eight services churn arrays under preemption for seconds, which is computing
 native	aes-gcm.md	aes-gcm.seal-into-writes-at-an-offset	a seal-into test runs AES-GCM's bitsliced software cipher over long messages, which the interpreter runs in some 14 seconds where the executable takes a tenth of one
 native	aes-gcm.md	aes-gcm.seal-into-the-plaintext-array-itself	a seal-into test runs AES-GCM's bitsliced software cipher over long messages, which the interpreter runs in some 14 seconds where the executable takes a tenth of one
+native	set.md	churn.insert-and-remove-stays-flat	its interpreted run takes some 105 s (52 ms for each of its 2000 rounds), beyond the 10 s run deadline
 native	map.md	churn.insert-and-remove-stays-flat	its interpreted run takes 92.3 s, beyond the 10 s run deadline
 native	array-sort.md	sort-duplicate-heavy-arrays-keep-equal-keys-in-arrival-order	its interpreted run takes 88.4 s, beyond the 10 s run deadline
 native	random.md	random.bytes-returns-exactly-the-count-asked-for	its interpreted run takes 55.4 s, beyond the 10 s run deadline

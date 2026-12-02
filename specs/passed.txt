@@ -8558,6 +8558,7 @@ set.md: a-bare-head-literal-of-struct-members-infers-the-key
 set.md: a-churn-of-inserts-and-removes-makes-the-same-allocations-wherever-the-keys-hash
 set.md: basic.contains-true
 set.md: basic.creation
+set.md: churn.insert-and-remove-stays-flat @arm64-macos
 set.md: empty-set
 set.md: empty.single-element
 set.md: error.a-set-from-head-another-file-keeps-private-is-refused
