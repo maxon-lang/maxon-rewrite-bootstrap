@@ -40,9 +40,7 @@ end 'nameLists'
 
 // addName adds name to the list at at.
 function addName(mutates lists NameLists, at Count, name String)
-	var list = try lists.get(at).clone() otherwise panic("convert: a line past the last")
-	list.push(name.clone())
-	try lists.set(at, value: list) otherwise panic("convert: a line past the last")
+	(try lists.get(at) otherwise panic("convert: a line past the last")).push(name.clone())
 end 'addName'
 
 // isSocketType is whether a name is one of the library's socket types, which a parameter of the program may be declared as:

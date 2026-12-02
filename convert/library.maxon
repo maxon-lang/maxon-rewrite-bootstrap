@@ -183,11 +183,7 @@ function exportMembersNamingHelpers(mutates lines SourceLines, helpers NamesByNa
 		for t in named 'named'
 			if t.kind == TokKind.ident and helpers.contains(t.text) and (try helpers.get(t.text) otherwise "") != dir then namesHelper = true
 		end 'named'
-		if namesHelper 'export'
-			var marked = lines.get(i).clone()
-			makeExport(marked)
-			lines.set(i, value: marked)
-		end 'export'
+		if namesHelper then makeExport(lines.get(i))
 	end 'lines'
 end 'exportMembersNamingHelpers'
 

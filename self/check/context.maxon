@@ -905,9 +905,9 @@ export function coerce(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	end 'frozen'
 	checkFailFixed(c.modID, off: at, code: diag.errTypeMismatch, msg: wrong.words(clashName(p, ms: ms, t: target, other: src), got: clashName(p, ms: ms, t: src, other: target), castable: integers), fix: fix, errs: errs)
 	let reported = try errs.count() - 1 otherwise panic("the mismatch was reported")
-	errs[reported].cause = rawSurfaceCauseOfTypes(p, ms: ms, a: target, b: src)
+	(try errs.get(reported) otherwise panic("check: no element {reported} in errs")).cause = rawSurfaceCauseOfTypes(p, ms: ms, a: target, b: src)
 	// maxon throws at an assignment of a value of another type, so the body is abandoned there.
-	errs[reported].halts = wrong.isAssignment()
+	(try errs.get(reported) otherwise panic("check: no element {reported} in errs")).halts = wrong.isAssignment()
 	return false
 end 'coerce'
 
@@ -968,7 +968,7 @@ end 'Clash'
 function failArms(c Checker, off diag.U32, got String, expected String, mutates errs diag.ErrorList)
 	checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: diag.giveTypeMismatch(got, expected: expected), errs: errs)
 	let reported = try errs.count() - 1 otherwise panic("the mismatch was reported")
-	errs[reported].halts = true
+	(try errs.get(reported) otherwise panic("check: no element {reported} in errs")).halts = true
 end 'failArms'
 
 // failAlias reports two different integer aliases where one type is needed.

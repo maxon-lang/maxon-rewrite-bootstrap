@@ -358,6 +358,12 @@ type WarningKind
 	static function make(consumes message String) returns WarningKind
 		return WarningKind{message: message, count: 0, files: StringArray.create(0)}
 	end 'make'
+
+	// tally counts one more warning of the kind, in the file file.
+	function tally(mutates self, file String)
+		count = try count + 1 otherwise panic("out of range")
+		if not files.contains(file) then files.push(file.clone())
+	end 'tally'
 end 'WarningKind'
 
 // WarningTally counts each kind of warning, a kind being its message, and the files it appears in, so a run over a tree
@@ -378,10 +384,7 @@ type WarningTally
 			end 'found'
 		end 'find'
 		if at == kinds.count() then kinds.push(WarningKind.make(w.message.clone()))
-		var kind = (try kinds.get(at) otherwise panic("convert: a kind of warning went missing")).clone()
-		kind.count = try kind.count + 1 otherwise panic("out of range")
-		if not kind.files.contains(w.file) then kind.files.push(w.file.clone())
-		try kinds.set(at, value: kind) otherwise panic("convert: a kind of warning went missing")
+		(try kinds.get(at) otherwise panic("convert: a kind of warning went missing")).tally(w.file)
 	end 'add'
 
 	// text is one line per kind, most frequent first and by message among equals: the count, the number of files, and the

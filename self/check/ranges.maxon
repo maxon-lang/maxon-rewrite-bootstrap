@@ -261,7 +261,7 @@ function rangeFunction(mutates r Ranges, p ast.Project, ms ast.ModuleState, fid 
 		if ast.isIntType(ms.types, reads: p.types, t: ty) 'int'
 			let slot = slotOf(r, local: id)
 			let st = r.st
-			r.states.list[st].spans[slot] = typeSpan(ms.types, reads: p.types, t: ty)
+			try (try r.states.list.get(st) otherwise panic("ranges: no element {st} in list")).spans.set(slot, value: typeSpan(ms.types, reads: p.types, t: ty)) otherwise panic("ranges: no element {slot} in spans")
 		end 'int'
 	end 'locals'
 	let outerWide = exchange(r.wide, value: r.states.list[r.st].spans.clone())
@@ -307,7 +307,7 @@ function enterLocals(mutates r Ranges)
 		let id = r.locals[i]
 		if isMutableLocal(r.typing.locals[id as Count]) 'assignable'
 			let slot = slotOf(r, local: id)
-			r.mutable[slot] = 1
+			try r.mutable.set(slot, value: 1) otherwise panic("ranges: no element {slot} in mutable")
 		end 'assignable'
 	end 'mutable'
 end 'enterLocals'
@@ -379,7 +379,7 @@ end 'isDead'
 // rangeKeep marks the current state as one that something comes back to, and gives it.
 function rangeKeep(mutates r Ranges) returns Count
 	let st = r.st
-	r.states.list[st].kept = true
+	(try r.states.list.get(st) otherwise panic("ranges: no element {st} in list")).kept = true
 	return st
 end 'rangeKeep'
 
@@ -843,7 +843,7 @@ function rangeLoopBody(mutates r Ranges, p ast.Project, ms ast.ModuleState, s as
 	let body = r.states.copyOf(top)
 	let v = Span.make(from.lo.clone(), hi: hi).clamp(typeSpan(ms.types, reads: p.types, t: ty))
 	if v.isEmpty() 'never'
-		r.states.list[body].dead = true
+		(try r.states.list.get(body) otherwise panic("ranges: no element {body} in list")).dead = true
 	end 'never' else 'runs'
 		let counter = Place.local(slotOf(r, local: local))
 		r.states.list[body].refine(counter, v: v)
@@ -1019,7 +1019,7 @@ function rangeBreakStmt(mutates r Ranges, s ast.NodeID)
 			let kept = rangeKeep(r)
 			let breaks = r.frames[i].breaks
 			let joined = r.states.joined(breaks, b: kept)
-			r.frames[i].breaks = joined
+			(try r.frames.get(i) otherwise panic("ranges: no element {i} in frames")).breaks = joined
 			break 'frames'
 		end 'found'
 	end 'frames'
@@ -1144,7 +1144,7 @@ function rangeArmState(mutates r Ranges, p ast.Project, ms ast.ModuleState, star
 	let out = r.states.copyOf(start)
 	let narrowedTo = rangeSpanAt(r, p: p, ms: ms, s: start, place: subject, t: t).clamp(values)
 	if narrowedTo.isEmpty() 'never'
-		r.states.list[out].dead = true
+		(try r.states.list.get(out) otherwise panic("ranges: no element {out} in list")).dead = true
 	end 'never' else 'matches'
 		r.states.list[out].refine(subject, v: narrowedTo)
 	end 'matches'

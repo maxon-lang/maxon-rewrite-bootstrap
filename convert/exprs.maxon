@@ -157,10 +157,8 @@ function rewriteTupleElements(toks Tokens) returns Tokens
 	var out = toks.clone()
 	for (i, t) in toks.enumerated() 'each'
 		if t.kind == TokKind.ident and i > 0 and textAt(toks, at: i - 1) == "." and isTupleElementName(t.text) 'element'
-			var changed = t.clone()
-			changed.kind = TokKind.int
-			changed.text = bytesFrom(t.text, start: 1)
-			try out.set(i, value: changed) otherwise panic("convert: a token past the last")
+			(try out.get(i) otherwise panic("convert: a token past the last")).kind = TokKind.int
+			(try out.get(i) otherwise panic("convert: a token past the last")).text = bytesFrom(t.text, start: 1)
 		end 'element'
 	end 'each'
 	return out
@@ -494,9 +492,7 @@ function rewriteSubprocessDeadline(toks Tokens) returns Tokens
 			if k > 0 and textAt(toks, at: k - 1) == "." then continue 'names'
 			let text = textAt(toks, at: k)
 			if text == "Subprocess" or text == "Executable" or text == "WaitDeadline" 'rename'
-				var t = try out.get(k).clone() otherwise panic("convert: a token past the last")
-				t.text = "Mx{text}"
-				try out.set(k, value: t) otherwise panic("convert: a token past the last")
+				(try out.get(k) otherwise panic("convert: a token past the last")).text = "Mx{text}"
 			end 'rename'
 		end 'names'
 	end 'calls'
@@ -555,9 +551,7 @@ function rewriteFromPostfix(toks Tokens) returns Tokens
 			let text = fromPostfixInText(textAt(toks, at: i))
 			if text != textAt(toks, at: i) 'changed'
 				var out = toks.clone()
-				var t = try out.get(i).clone() otherwise panic("convert: a token past the last")
-				t.text = text
-				try out.set(i, value: t) otherwise panic("convert: a token past the last")
+				(try out.get(i) otherwise panic("convert: a token past the last")).text = text
 				return rewriteFromPostfix(out)
 			end 'changed'
 		end 'interpolated'

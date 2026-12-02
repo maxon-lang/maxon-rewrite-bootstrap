@@ -162,11 +162,7 @@ function renderFallbackLayout(lines SourceLines) returns String
 		pendingBlank = false
 		if stack.count() > 0 'seen'
 			let top = stack.count() - 1
-			var frame = stack.get(top).clone()
-			if l.indent.byteLength() > frame.indent.byteLength() 'deeper'
-				frame.seen = true
-				stack.set(top, value: frame)
-			end 'deeper'
+			if l.indent.byteLength() > stack.get(top).indent.byteLength() then stack.get(top).seen = true
 		end 'seen'
 		out = "{out}{l.indent}{renderCodeTokens(l.code)}"
 		if l.trailing != "" then out = "{out} {l.trailing}"

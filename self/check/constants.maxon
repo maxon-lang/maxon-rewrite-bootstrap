@@ -288,7 +288,7 @@ function visitConst(mutates w ConstOrder, c Checker, p ast.Project, ms ast.Modul
 		checkFail(c.modID, off: off, code: diag.errDependsOnItself, msg: diag.circularConstants(constCycle(p.modules[c.modIdx], path: w.path, ord: ord)), errs: errs)
 		return false
 	end 'cycle'
-	w.state[ord as Count] = constVisiting
+	try w.state.set(ord as Count, value: constVisiting) otherwise panic("check: no element {ord} in state")
 	w.path.push(ord)
 	let reads = constReadsOf(p, ms: ms, ref: ast.DeclRef.make(c.modID, ordinal: ord))
 	for i in 0 upto reads.refs.count() 'refs'
@@ -297,7 +297,7 @@ function visitConst(mutates w ConstOrder, c Checker, p ast.Project, ms ast.Modul
 		end 'own'
 	end 'refs'
 	try w.path.pop() otherwise ignore
-	w.state[ord as Count] = constDone
+	try w.state.set(ord as Count, value: constDone) otherwise panic("check: no element {ord} in state")
 	w.order.push(ord)
 	return true
 end 'visitConst'

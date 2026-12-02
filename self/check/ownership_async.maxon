@@ -88,7 +88,7 @@ end 'lendOf'
 function bindLends(consumes s OwnState, holder ast.LocalID) returns OwnState
 	var out = s
 	for i in 0 upto out.lends.count() 'each'
-		if out.lends[i].holder == ast.noLocal then out.lends[i].holder = holder
+		if out.lends[i].holder == ast.noLocal then out.lends.get(i).holder = holder
 	end 'each'
 	return out
 end 'bindLends'

@@ -249,7 +249,7 @@ function callStaticSpelling(mutates c Checker, p ast.Project, mutates ms ast.Mod
 		if ast.argLabel(ms.tree(), id: first) == ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).params[0].name 'ownLabel'
 			let bare = ast.newArg(ms.ownTree, start: ms.tree().startOf(first))
 			ast.setArgValue(ms.ownTree, id: bare, value: ast.argValue(ms.tree(), id: first))
-			rest[0] = bare as diag.U32
+			rest.set(0, value: bare as diag.U32)
 		end 'ownLabel'
 	end 'firstLabel'
 	// The member starts where the type that names it does, so the call's extent, which a fix writes around, is its text.
@@ -401,12 +401,12 @@ function unknownFunction(c Checker, p ast.Project, ms ast.ModuleState, call ast.
 	if qualifiers == 0 'bare'
 		diag.pushUnqualifiedError(errs, code: diag.errUnknownFunction, message: undefinedFunctionText(name), module: c.modID, offset: off, name: name.clone())
 		let last = try errs.count() - 1 otherwise panic("the unknown function was reported")
-		errs[last].provisional = true
+		(try errs.get(last) otherwise panic("check: no element {last} in errs")).provisional = true
 		return ast.noType
 	end 'bare'
 	checkFailFixed(c.modID, off: off, code: diag.errUnknownFunction, msg: undefinedFunctionText(name), fix: fix, errs: errs)
 	let last = try errs.count() - 1 otherwise panic("the unknown function was reported")
-	errs[last].cause = diag.rawSurfaceCause(name)
+	(try errs.get(last) otherwise panic("check: no element {last} in errs")).cause = diag.rawSurfaceCause(name)
 	return ast.noType
 end 'unknownFunction'
 
@@ -1328,7 +1328,7 @@ function refusePayloadNames(mutates c Checker, p ast.Project, ms ast.ModuleState
 			failAt(c, p: p, ms: ms, node: arg, code: diag.errUnknownField, msg: diag.duplicateFieldInitializer(specs[slot].name.clone(), typeName: unionName.clone()), errs: errs)
 			return true
 		end 'twice'
-		given[slot] = arg
+		try given.set(slot, value: arg) otherwise panic("check: no element {slot} in given")
 	end 'each'
 	for j in 0 upto specs.count() 'missing'
 		if given[j] == 0 'left'

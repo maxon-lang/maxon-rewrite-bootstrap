@@ -295,7 +295,7 @@ function startState(spans SpanList, pick Ints) returns RangeState
 	var st = RangeState.make(quantities, dead: false, kept: false)
 	for q in 0 upto quantities 'each'
 		if isLocalQuantity(q) 'local'
-			st.spans[quantityPlace(q).root] = spans[pick[q]].clone()
+			try st.spans.set(quantityPlace(q).root, value: spans[pick[q]].clone()) otherwise panic("rules: no element {quantityPlace(q).root} in spans")
 		end 'local' else if pick[q] != 0 'known'
 			st.refine(quantityPlace(q), v: spans[pick[q]])
 		end 'known'
@@ -317,9 +317,9 @@ function startStates() returns RangeStateList
 	for s0 in 0 upto spans.count() 'a'
 		for s1 in 0 upto spans.count() 'countC'
 			for s2 in 0 upto spans.count() 'countG'
-				pick[0] = s0
-				pick[1] = s1
-				pick[2] = s2
+				try pick.set(0, value: s0) otherwise panic("rules: no element 0 in pick")
+				try pick.set(1, value: s1) otherwise panic("rules: no element 1 in pick")
+				try pick.set(2, value: s2) otherwise panic("rules: no element 2 in pick")
 				out.push(startState(spans, pick: pick))
 				for r in 0 upto pairs.count() 'pair'
 					for g in 0 upto gapChoices 'gap'
@@ -331,9 +331,9 @@ function startStates() returns RangeStateList
 			end 'countG'
 		end 'countC'
 	end 'a'
-	pick[0] = 0
-	pick[1] = 0
-	pick[2] = 0
+	try pick.set(0, value: 0) otherwise panic("rules: no element 0 in pick")
+	try pick.set(1, value: 0) otherwise panic("rules: no element 1 in pick")
+	try pick.set(2, value: 0) otherwise panic("rules: no element 2 in pick")
 	for r1 in 0 upto pairs.count() 'first'
 		for r2 in r1 + 1 upto pairs.count() 'second'
 			for g1 in 0 upto gapChoices 'firstGap'
@@ -463,12 +463,12 @@ function collectionStates() returns RangeStateList
 	let pairs = relationChoices(2 as Count, past: atCollection + 1)
 	var out = RangeStateList.create(0)
 	var pick = Ints.create(quantities)
-	pick[0] = 1
-	pick[1] = 1
+	try pick.set(0, value: 1) otherwise panic("rules: no element 0 in pick")
+	try pick.set(1, value: 1) otherwise panic("rules: no element 1 in pick")
 	for s2 in 0 upto spans.count() 'countG'
 		for s3 in 0 upto spans.count() 'atG'
-			pick[2] = s2
-			pick[3] = s3
+			try pick.set(2, value: s2) otherwise panic("rules: no element 2 in pick")
+			try pick.set(3, value: s3) otherwise panic("rules: no element 3 in pick")
 			out.push(startState(spans, pick: pick))
 			for r in 0 upto pairs.count() 'pair'
 				for g in 0 upto gapChoices 'gap'
@@ -682,7 +682,9 @@ end 'forgetRoots'
 function rootMask(mask Count) returns ByteArray
 	var mutable = ByteArray.create(quantities)
 	for i in 0 upto quantities 'roots'
-		if ((mask shr i) and 1) == 1 then mutable[i] = 1
+		if ((mask shr i) and 1) == 1 'writable'
+			try mutable.set(i, value: 1) otherwise panic("rules: no element {i} in mutable")
+		end 'writable'
 	end 'roots'
 	return mutable
 end 'rootMask'
@@ -787,10 +789,10 @@ end 'sumOf'
 // bindOf gives target the value of a sum, which fails below 0, where a count cannot be.
 function bindOf(mutates out Reaches, target Count, value FullRangeInt)
 	if value < 0 'fails'
-		out[0] = Reach.nothing()
+		try out.set(0, value: Reach.nothing()) otherwise panic("rules: no element 0 in out")
 		return
 	end 'fails'
-	out[target] = held(value as Count)
+	try out.set(target, value: held(value as Count)) otherwise panic("rules: no element {target} in out")
 end 'bindOf'
 
 // effectOn is a call with a count effect on the collection at holder: its count moves as the effect lets it, and
@@ -799,9 +801,9 @@ function effectOn(mutates out Reaches, v Ints, holder String, effect ast.CountEf
 	let paths = storagePaths()
 	for q in 0 upto quantities 'quantities'
 		if isCount(q) and paths[q] == holder 'itsCount'
-			out[q] = effectReach(effect, v: v[q])
+			try out.set(q, value: effectReach(effect, v: v[q])) otherwise panic("rules: no element {q} in out")
 		end 'itsCount' else if pathsOverlap(paths[q], y: holder) 'reached'
-			out[q] = anyValue()
+			try out.set(q, value: anyValue()) otherwise panic("rules: no element {q} in out")
 		end 'reached'
 	end 'quantities'
 end 'effectOn'
@@ -810,7 +812,9 @@ end 'effectOn'
 function writeOf(mutates out Reaches, holder String)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'write'
-		if pathsOverlap(paths[q], y: holder) then out[q] = anyValue()
+		if pathsOverlap(paths[q], y: holder) 'overlaps'
+			try out.set(q, value: anyValue()) otherwise panic("rules: no element {q} in out")
+		end 'overlaps'
 	end 'write'
 end 'writeOf'
 
@@ -818,7 +822,9 @@ end 'writeOf'
 function forgetOf(mutates out Reaches, mask Count)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'forget'
-		if ((mask shr rootOf(paths[q])) and 1) == 1 then out[q] = anyValue()
+		if ((mask shr rootOf(paths[q])) and 1) == 1 'masked'
+			try out.set(q, value: anyValue()) otherwise panic("rules: no element {q} in out")
+		end 'masked'
 	end 'forget'
 end 'forgetOf'
 
@@ -856,7 +862,7 @@ function checkProof(st RangeState, op Op, v Ints)
 end 'checkProof'
 
 function keepIf(mutates out Reaches, holds bool)
-	if not holds then out[0] = Reach.nothing()
+	if not holds then try out.set(0, value: Reach.nothing()) otherwise panic("rules: no element 0 in out")
 end 'keepIf'
 
 // Universe is how far each quantity's values go: tops are the most a valuation before an operation gives it, and limits
@@ -871,8 +877,8 @@ type Universe
 		var limits = Ints.create(quantities)
 		for q in 0 upto quantities 'each'
 			if ((held shr q) and 1) == 0 'free'
-				tops[q] = universeTop
-				limits[q] = universeTop + spill
+				try tops.set(q, value: universeTop) otherwise panic("rules: no element {q} in tops")
+				try limits.set(q, value: universeTop + spill) otherwise panic("rules: no element {q} in limits")
 			end 'free'
 		end 'each'
 		return Universe{tops: tops, limits: limits}
@@ -883,10 +889,10 @@ end 'Universe'
 function nextValuation(mutates v Ints, lo Ints, hi Ints) returns bool
 	for q in 0 upto quantities 'each'
 		if v[q] < hi[q] 'step'
-			v[q] = past(v[q])
+			try v.set(q, value: past(v[q])) otherwise panic("rules: no element {q} in v")
 			return true
 		end 'step'
-		v[q] = lo[q]
+		try v.set(q, value: lo[q]) otherwise panic("rules: no element {q} in v")
 	end 'each'
 	return false
 end 'nextValuation'
@@ -1021,8 +1027,8 @@ function checkReached(before RangeState, op Op, from Ints, reaches Reaches, afte
 	var hi = Ints.create(quantities)
 	for q in 0 upto quantities 'bounds'
 		if reaches[q].none then return
-		lo[q] = reaches[q].lo
-		hi[q] = minCount(reaches[q].hi, b: u.limits[q])
+		try lo.set(q, value: reaches[q].lo) otherwise panic("rules: no element {q} in lo")
+		try hi.set(q, value: minCount(reaches[q].hi, b: u.limits[q])) otherwise panic("rules: no element {q} in hi")
 		if lo[q] > hi[q] then return
 	end 'bounds'
 	var v = lo.clone()
@@ -1052,7 +1058,7 @@ function checkAll(states RangeStateList, ops Ops, u Universe)
 				let bounds = Bounds.of(after, derive: true, places: places)
 				for i in 0 upto values.count() / quantities 'values'
 					for q in 0 upto quantities 'from'
-						from[q] = values[i * quantities + q]
+						try from.set(q, value: values[i * quantities + q]) otherwise panic("rules: no element {q} in from")
 					end 'from'
 					checkProof(states[s], op: ops[o], v: from)
 					checkReached(states[s], op: ops[o], from: from, reaches: concrete(ops[o], v: from), after: after, bounds: bounds, u: u)
@@ -1068,7 +1074,7 @@ end 'every rule keeps only what the operation leaves true'
 
 test 'a fact on a count is never taken for one on what lives at the path of its collection'
 	var u = Universe.holding(heldSecond)
-	u.tops[atCollection] = universeTop + spill
+	try u.tops.set(atCollection, value: universeTop + spill) otherwise panic("rules: no element {atCollection} in tops")
 	checkAll(collectionStates(), ops: collectionOps(), u: u)
 end 'a fact on a count is never taken for one on what lives at the path of its collection'
 
@@ -1134,9 +1140,9 @@ end 'relationPairs'
 // sidePick is the pick of spans for a, count(c) and n by the three digits of choice, the others unknown.
 function sidePick(choice Ints) returns Ints
 	var pick = Ints.create(quantities)
-	pick[0] = choice[0]
-	pick[1] = choice[1]
-	pick[second] = choice[2]
+	try pick.set(0, value: choice[0]) otherwise panic("rules: no element 0 in pick")
+	try pick.set(1, value: choice[1]) otherwise panic("rules: no element 1 in pick")
+	try pick.set(second, value: choice[2]) otherwise panic("rules: no element {second} in pick")
 	return pick
 end 'sidePick'
 
@@ -1203,7 +1209,7 @@ end 'appendChains'
 function appendChainGaps(mutates out RangeStateList, qs Ints, order Ints, spans SpanList)
 	var gaps = Ints.create(3)
 	for i in 0 upto 3 'start'
-		gaps[i] = gapBias - 1
+		try gaps.set(i, value: gapBias - 1) otherwise panic("rules: no element {i} in gaps")
 	end 'start'
 	var more = true
 	while more 'gaps'
@@ -1220,10 +1226,10 @@ end 'appendChainGaps'
 function stepFrom(mutates v Ints, from Count, top Count) returns bool
 	for i in 0 upto v.count() 'each'
 		if v[i] < top 'step'
-			v[i] = past(v[i])
+			v.set(i, value: past(v[i]))
 			return true
 		end 'step'
-		v[i] = from
+		v.set(i, value: from)
 	end 'each'
 	return false
 end 'stepFrom'
@@ -1319,8 +1325,8 @@ function joinStates() returns RangeStateList
 	var pick = Ints.create(quantities)
 	for s0 in 0 upto spans.count() 'a'
 		for s1 in 0 upto spans.count() 'countC'
-			pick[0] = s0
-			pick[1] = s1
+			try pick.set(0, value: s0) otherwise panic("rules: no element 0 in pick")
+			try pick.set(1, value: s1) otherwise panic("rules: no element 1 in pick")
 			out.push(startState(spans, pick: pick))
 			for g in 1 upto 4 'gap'
 				var above = startState(spans, pick: pick)
@@ -1352,7 +1358,7 @@ test 'a join keeps only what both paths know'
 			values.append(described(starts[j], u: u))
 			for k in 0 upto values.count() / quantities 'values'
 				for q in 0 upto quantities 'value'
-					v[q] = values[k * quantities + q]
+					try v.set(q, value: values[k * quantities + q]) otherwise panic("rules: no element {q} in v")
 				end 'value'
 				if not holdsIn(states.list[joined], v: v) 'lost'
 					panic("rules: the join of {stateText(starts[i])} and {stateText(starts[j])} is {stateText(states.list[joined])}, which leaves out {valuationText(v)}")
@@ -1474,12 +1480,12 @@ end 'encoded'
 function decoded(code Count) returns Ints
 	var v = Ints.create(quantities)
 	var rest = code
-	v[0] = rest mod loopBase
+	try v.set(0, value: rest mod loopBase) otherwise panic("rules: no element 0 in v")
 	rest = rest / loopBase
-	v[1] = rest mod loopBase
+	try v.set(1, value: rest mod loopBase) otherwise panic("rules: no element 1 in v")
 	rest = rest / loopBase
-	v[2] = rest mod loopBase
-	v[second] = rest / loopBase
+	try v.set(2, value: rest mod loopBase) otherwise panic("rules: no element 2 in v")
+	try v.set(second, value: rest / loopBase) otherwise panic("rules: no element {second} in v")
 	return v
 end 'decoded'
 
@@ -1502,7 +1508,7 @@ type Explorer
 
 	function add(mutates self, code Count, mutates set Ints)
 		if marks[code] != generation 'fresh'
-			marks[code] = generation
+			try marks.set(code, value: generation) otherwise panic("rules: no element {code} in marks")
 			set.push(code)
 		end 'fresh'
 	end 'add'
@@ -1540,8 +1546,8 @@ function applyStatement(mutates ex Explorer, b BodyOp, set Ints, mutates out Int
 				runs = false
 				break 'bounds'
 			end 'cannot'
-			lo[q] = reaches[q].lo
-			hi[q] = minCount(reaches[q].hi, b: loopTop)
+			try lo.set(q, value: reaches[q].lo) otherwise panic("rules: no element {q} in lo")
+			try hi.set(q, value: minCount(reaches[q].hi, b: loopTop)) otherwise panic("rules: no element {q} in hi")
 		end 'bounds'
 		if runs 'runs'
 			var v = lo.clone()
@@ -1768,7 +1774,7 @@ function loopStates() returns RangeStateList
 	for q in 0 upto qs.count() 'spans'
 		for s in 1 upto spans.count() 'span'
 			var pick = Ints.create(quantities)
-			pick[qs[q]] = s
+			try pick.set(qs[q], value: s) otherwise panic("rules: no element {qs[q]} in pick")
 			out.push(startState(spans, pick: pick))
 		end 'span'
 	end 'spans'
@@ -1789,10 +1795,10 @@ function loopStarts() returns Ints
 	var choice = Ints.create(4)
 	var more = true
 	while more 'each'
-		v[0] = choice[0]
-		v[1] = choice[1]
-		v[2] = choice[2]
-		v[second] = choice[3]
+		try v.set(0, value: choice[0]) otherwise panic("rules: no element 0 in v")
+		try v.set(1, value: choice[1]) otherwise panic("rules: no element 1 in v")
+		try v.set(2, value: choice[2]) otherwise panic("rules: no element 2 in v")
+		try v.set(second, value: choice[3]) otherwise panic("rules: no element {second} in v")
 		out.push(encoded(v))
 		more = stepFrom(choice, from: 0 as Count, top: universeTop)
 	end 'each'
@@ -2009,7 +2015,7 @@ function checkClaims(st RangeState, values Ints, lefts ClaimSides, rights ClaimS
 				if st.provesCompared(sx, op: cmps[c], y: sy) 'proven'
 					for i in 0 upto values.count() / quantities 'values'
 						for q in 0 upto quantities 'value'
-							v[q] = values[i * quantities + q]
+							try v.set(q, value: values[i * quantities + q]) otherwise panic("rules: no element {q} in v")
 						end 'value'
 						if not comparesSigned(claimValue(lefts[x], v: v), op: cmps[c], y: claimValue(rights[y], v: v)) 'broken'
 							panic("rules: {stateText(st)} proves {claimText(lefts[x])} {cmps[c]} {claimText(rights[y])}, which {valuationText(v)} breaks")

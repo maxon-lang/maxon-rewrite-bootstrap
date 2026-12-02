@@ -200,7 +200,7 @@ function declareAliasType(mutates c Checker, p ast.Project, mutates ms ast.Modul
 	// type's members is a consequence of the refusal.
 	if selfTy != ast.noType and not ast.isExtensionAlias(ms.tables, ordinal: ref.ordinal) 'member'
 		let owner = ast.originOf(ms.types, reads: p.types, t: selfTy)
-		ms.types.lists[ast.typeList(ms.types, t: owner)][ast.typeIndex(ms.types, t: owner)].refused = true
+		(try (try ms.types.lists.get(ast.typeList(ms.types, t: owner)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: owner)) otherwise panic("check: a type is not in its list")).refused = true
 	end 'member'
 end 'declareAliasType'
 
@@ -219,10 +219,10 @@ function visitAlias(mutates w AliasWalk, mutates c Checker, p ast.Project, mutat
 		end 'plain'
 		return
 	end 'cycle'
-	w.state[ord as Count] = aliasVisiting
+	try w.state.set(ord as Count, value: aliasVisiting) otherwise panic("check: no element {ord} in state")
 	w.path.push(ord)
 	declareVisitedAlias(w, c: c, p: p, ms: ms, ord: ord, errs: errs)
-	w.state[ord as Count] = aliasDone
+	try w.state.set(ord as Count, value: aliasDone) otherwise panic("check: no element {ord} in state")
 	try w.path.pop() otherwise ignore
 end 'visitAlias'
 
@@ -332,7 +332,7 @@ function declareSupertype(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		checkFail(c.modID, off: ms.tree().reportStartOf(a.id), code: diag.errResolutionCycle, msg: diag.aliasCycle(a.name), errs: errs)
 		return
 	end 'cycle'
-	ms.types.lists[ast.typeList(ms.types, t: own)][ast.typeIndex(ms.types, t: own)].supertype = parent
+	(try (try ms.types.lists.get(ast.typeList(ms.types, t: own)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: own)) otherwise panic("check: a type is not in its list")).supertype = parent
 end 'declareSupertype'
 
 function declTypeOrNone(p ast.Project, ms ast.ModuleState, ref ast.DeclRef) returns ast.TypeID

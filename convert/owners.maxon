@@ -19,9 +19,7 @@ function writeOwners(consumes source SourceLines) returns SourceLines
 		if (try lines.get(i) otherwise panic("out of range")).removed then continue 'lines'
 		let binding = spawnBinding((try lines.get(i) otherwise panic("out of range")).code)
 		if not binding.found then continue 'lines'
-		var line = try lines.get(i).clone() otherwise panic("out of range")
-		declareOwner(line.code, at: binding.at)
-		try lines.set(i, value: line) otherwise panic("out of range")
+		declareOwner((try lines.get(i) otherwise panic("out of range")).code, at: binding.at)
 		clonesAsHandles(lines, from: i, name: binding.name)
 		stopsThroughHandle(lines, from: i, name: binding.name)
 	end 'lines'

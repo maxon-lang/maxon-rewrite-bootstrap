@@ -19,7 +19,7 @@ function rangeLoopTop(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast
 	for i in 0 upto r.bounds.count() 'bounds'
 		let slot = r.bounds[i].local
 		let bounded = r.states.list[st].spans[slot].clamp(r.bounds[i].span)
-		r.states.list[st].spans[slot] = bounded
+		try (try r.states.list.get(st) otherwise panic("ranges: no element {st} in list")).spans.set(slot, value: bounded) otherwise panic("ranges: no element {slot} in spans")
 	end 'bounds'
 end 'rangeLoopTop'
 

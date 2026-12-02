@@ -130,7 +130,7 @@ function tupleSource(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 	ast.setLetStmtInit(ms.ownTree, id: hold, value: value)
 	let local = declareHidden(c, name: "tuple", t: t, definedAt: hold)
 	let lends = lendsResult(c, tree: ms.tree(), e: value)
-	c.typing.locals[local as Count].projected = lends
+	(try c.typing.locals.get(local as Count) otherwise panic("check: no element {local} in locals")).projected = lends
 	c.typing.nodeLocals.insert(hold as Count, value: local)
 	syn.push(hold)
 	let name = ast.newNameExpr(ms.ownTree, start: ms.tree().startOf(value))
@@ -162,7 +162,7 @@ function bindElement(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		var localSlot as Count
 		if c.typing.nodeLocals.find(bound as Count, slot: localSlot) 'foundLocal'
 			let local = c.typing.nodeLocals.valueAt(localSlot)
-			c.typing.locals[local as Count].projected = ast.isManagedType(ms.types, reads: p.types, t: t)
+			(try c.typing.locals.get(local as Count) otherwise panic("check: no element {local} in locals")).projected = ast.isManagedType(ms.types, reads: p.types, t: t)
 		end 'foundLocal'
 	end 'lent'
 	syn.push(bound)

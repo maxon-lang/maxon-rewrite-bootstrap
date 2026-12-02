@@ -1219,7 +1219,7 @@ end 'checkFunctionCast'
 // anchorUnknownTypes moves the refusals of an unknown type that were reported since mark to at, where maxon reports the type of a cast: at its 'as'.
 function anchorUnknownTypes(c Checker, mark Count, at diag.U32, mutates errs diag.ErrorList)
 	for i in mark upto errs.count() 'each'
-		if errs[i].code == diag.errUnknownType then errs[i].site = diag.Site.make(c.modID, offset: at)
+		if errs[i].code == diag.errUnknownType then errs.get(i).site = diag.Site.make(c.modID, offset: at)
 	end 'each'
 end 'anchorUnknownTypes'
 

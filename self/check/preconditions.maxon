@@ -51,7 +51,7 @@ function declareSigPreconditions(mutates c Checker, p ast.Project, mutates ms as
 		if sig == ast.noFunc then continue 'sigs'
 		let terms = lowerPreconditions(c, p: p, ms: ms, fid: sig, lines: ifd.methods[i].requiresList, errs: errs)
 		stating = stating or terms.count() > 0
-		ms.funcs.lists[ast.funcList(ms.funcs, f: sig)][ast.funcIndex(ms.funcs, f: sig)].preconditions = terms
+		(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: sig)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: sig)) otherwise panic("check: a function is not in its list")).preconditions = terms
 	end 'sigs'
 	return stating
 end 'declareSigPreconditions'
@@ -75,7 +75,7 @@ function markStatingInterfaces(mutates c Checker, p ast.Project, mutates ms ast.
 		let reqs = ast.requirementsOf(ms.types, reads: p.types, iface: it)
 		for r in 0 upto reqs.count() 'requirements'
 			if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: reqs[r].sig).preconditions.count() > 0 'states'
-				ms.types.lists[ast.typeList(ms.types, t: it)][ast.typeIndex(ms.types, t: it)].statesPreconditions = true
+				(try (try ms.types.lists.get(ast.typeList(ms.types, t: it)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: it)) otherwise panic("check: a type is not in its list")).statesPreconditions = true
 				continue 'interfaces'
 			end 'states'
 		end 'requirements'
@@ -89,7 +89,7 @@ function declareBodyPreconditions(mutates c Checker, p ast.Project, mutates ms a
 	if states 'own'
 		let body = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).bodyRef
 		let terms = lowerPreconditions(c, p: p, ms: ms, fid: fid, lines: body, errs: errs)
-		ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].preconditions = terms
+		(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).preconditions = terms
 		if isMessage(p, ms: ms, method: fid) 'message'
 			failAt(c, p: p, ms: ms, node: ms.tree().listAt(body, index: 0 as Count) as ast.NodeID, code: diag.errRequiresUse, msg: "the message '{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fid).name}' states a precondition, which a send cannot prove: it runs later, on the service's state: test the condition in the message and throw, or state it on a method the message calls", errs: errs)
 			return
@@ -134,7 +134,7 @@ function meetRequirement(mutates c Checker, p ast.Project, mutates ms ast.Module
 		return
 	end 'restated'
 	let inherited = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: sig).preconditions.clone()
-	ms.funcs.lists[ast.funcList(ms.funcs, f: fid)][ast.funcIndex(ms.funcs, f: fid)].preconditions = inherited
+	(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: fid)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: fid)) otherwise panic("check: a function is not in its list")).preconditions = inherited
 end 'meetRequirement'
 
 // declareExtensionPreconditions holds each method that meets a requirement of an interface an extension of the module says

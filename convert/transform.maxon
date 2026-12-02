@@ -80,10 +80,8 @@ function transformLines(mutates lines SourceLines, otherFiles Arities, mutates w
 	end 'others'
 	let generics = genericTypes(lines)
 	for i in 0 upto lines.count() 'lines'
-		var line = lines.get(i).clone()
-		if not line.isCode() then continue 'lines'
-		transformLine(line, stack: stack, matches: matches, handlerNames: handlerNames, arities: arities, generics: generics, w: w)
-		lines.set(i, value: line)
+		if not lines.get(i).isCode() then continue 'lines'
+		transformLine(lines.get(i), stack: stack, matches: matches, handlerNames: handlerNames, arities: arities, generics: generics, w: w)
 	end 'lines'
 end 'transformLines'
 

@@ -245,7 +245,7 @@ function enterClosure(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 	let fid = ast.allocFunc(ms.funcs, module: c.modID, f: entry)
 	c.bodiesMade = try c.bodiesMade + 1 otherwise panic("too many closures in one function")
 	let frame = enterNested(c, fid: fid)
-	c.closureFrames[frame].mutatesCaptures = mutating
+	(try c.closureFrames.get(frame) otherwise panic("check: no element {frame} in closureFrames")).mutatesCaptures = mutating
 	let paramsRef = ast.closureExprParamsRef(ms.tree(), id: e)
 	var failedParam = false
 	for i in 0 upto types.count() 'params'
@@ -284,7 +284,7 @@ end 'leaveClosure'
 function inferResult(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, t ast.TypeID) returns ast.TypeID
 	var result = t
 	if isConstInt(p, ms: ms, t: t) then result = p.builtins.anon64Ty
-	ms.funcs.lists[ast.funcList(ms.funcs, f: c.fn)][ast.funcIndex(ms.funcs, f: c.fn)].retTy = result
+	(try (try ms.funcs.lists.get(ast.funcList(ms.funcs, f: c.fn)) otherwise panic("check: a function's list is not in its slot")).get(ast.funcIndex(ms.funcs, f: c.fn)) otherwise panic("check: a function is not in its list")).retTy = result
 	return result
 end 'inferResult'
 
@@ -301,7 +301,9 @@ function callValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	var specs = ast.ParamSpecList.create(0)
 	for i in 0 upto n 'params'
 		specs.push(ast.ParamSpec.make("{i + 1}", ty: ast.funcParamType(ms.types, reads: p.types, t: t, index: i), conv: ast.funcParamConv(ms.types, reads: p.types, t: t, index: i)))
-		if named != ast.noFunc then specs[i].brand = valueParamBrand(p, ms: ms, fn: named, index: i)
+		if named != ast.noFunc 'branded'
+			(try specs.get(i) otherwise panic("check: no element {i} in specs")).brand = valueParamBrand(p, ms: ms, fn: named, index: i)
+		end 'branded'
 	end 'params'
 	let argsRef = ast.callExprArgsRef(ms.tree(), id: call)
 	let given = ms.tree().listLen(argsRef)

@@ -561,7 +561,7 @@ function conditionText(p ast.Project, ms ast.ModuleState, method ast.FuncID) ret
 		let b = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).bounds[i].clone()
 		if b.paramTy == param 'same'
 			let last = try parts.count() - 1 otherwise panic("no condition before")
-			parts[last] = "{parts[last]} and {nameOfType(p, ms: ms, t: b.ifaceTy)}"
+			try parts.set(last, value: "{parts[last]} and {nameOfType(p, ms: ms, t: b.ifaceTy)}") otherwise panic("check: no element {last} in parts")
 		end 'same' else 'next'
 			parts.push("{nameOfType(p, ms: ms, t: b.paramTy)} implements {nameOfType(p, ms: ms, t: b.ifaceTy)}")
 			param = b.paramTy

@@ -2525,17 +2525,12 @@ export function funcList(ft FuncSlot, f FuncID) returns Count
 end 'funcList'
 
 // markDiverges records that the function f, of a list of the slot ft that the task writes, never comes back
-// (check.inferDiverging). Arrays have no door that changes an element where it lies, so the entry is copied, changed and
-// set back, and its list taken out of the slot and put back for that: it runs for the few functions found so. The door for a
-// change in place replaces it.
+// (check.inferDiverging). The entry is changed where it lies, through the lend of the slot's list and of the list's
+// element, which have the access the task has to the slot.
 export function markDiverges(mutates ft FuncSlot, f FuncID)
 	let l = funcList(ft, f: f)
 	let i = funcIndex(ft, f: f)
-	var list = try ft.lists.remove(l) otherwise panic("the list {l} of a function's entry is not in its slot")
-	var entry = (try list.get(i) otherwise panic("the entry {i} of a function is not in its list")).clone()
-	entry.diverges = true
-	try list.set(i, value: entry) otherwise panic("the entry {i} of a function is not in its list")
-	ft.lists.insert(l, value: list)
+	(try (try ft.lists.get(l) otherwise panic("the list {l} of a function's entry is not in its slot")).get(i) otherwise panic("the entry {i} of a function is not in its list")).diverges = true
 end 'markDiverges'
 
 // heldFuncEntry is the entry of the function f, of the slot ft that the task holds, in whichever segment it is.

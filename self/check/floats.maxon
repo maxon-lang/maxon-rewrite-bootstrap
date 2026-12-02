@@ -39,7 +39,7 @@ function callTrunc(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	let integer = truncatedInteger(c, p: p, ms: ms, arg: ordered[0])
 	if integer != ast.noType 'identity'
 		typed.ordered = ordered.clone()
-		typed.paramSpecs[0].ty = integer
+		(try typed.paramSpecs.get(0) otherwise panic("check: trunc has no parameter")).ty = integer
 		c.typing.calls.insert(call as Count, value: typed)
 		return integer
 	end 'identity'

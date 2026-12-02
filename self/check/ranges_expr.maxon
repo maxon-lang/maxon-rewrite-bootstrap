@@ -287,7 +287,7 @@ function rangeRefineAt(mutates r Ranges, mutates st Count, from Count, place Pla
 	if next.same(cur) then return
 	if st == from then st = r.states.copyOf(from)
 	if rulesOut(next) 'never'
-		r.states.list[st].dead = true
+		(try r.states.list.get(st) otherwise panic("ranges: no element {st} in list")).dead = true
 		return
 	end 'never'
 	r.states.list[st].refine(place, v: next)
@@ -737,8 +737,8 @@ end 'countText'
 function rangeProvenCovered(mutates r Ranges, e ast.NodeID)
 	if r.handlers.count() == 0 then return
 	let last = r.handlers.count() - 1
-	r.handlers[last].proofs = try r.handlers[last].proofs + 1 otherwise panic("ranges: more proofs than a count holds")
-	r.handlers[last].proven = e
+	r.handlers.get(last).proofs = try r.handlers[last].proofs + 1 otherwise panic("ranges: more proofs than a count holds")
+	r.handlers.get(last).proven = e
 end 'rangeProvenCovered'
 
 // indexArgument is the first argument of a call, the index of an access, or 0 for a call with none.
@@ -1593,7 +1593,7 @@ function rangeFallible(mutates r Ranges, p ast.Project, ms ast.ModuleState, site
 		return
 	end 'uncovered'
 	let last = r.handlers.count() - 1
-	r.handlers[last].failures = try r.handlers[last].failures + 1 otherwise panic("ranges: more failures than a count holds")
+	r.handlers.get(last).failures = try r.handlers[last].failures + 1 otherwise panic("ranges: more failures than a count holds")
 	let propagates = r.handlers[last].propagates
 	let takes = r.handlers[last].takes
 	// A failure that the try passes on to a caller that takes another error is refused at the try, as maxon places it.
@@ -1613,7 +1613,7 @@ function rangeFallible(mutates r Ranges, p ast.Project, ms ast.ModuleState, site
 		let kept = rangeKeep(r)
 		let entry = r.handlers[last].entry
 		let joined = r.states.joined(entry, b: kept)
-		r.handlers[last].entry = joined
+		(try r.handlers.get(last) otherwise panic("ranges: no element {last} in handlers")).entry = joined
 	end 'caught'
 end 'rangeFallible'
 

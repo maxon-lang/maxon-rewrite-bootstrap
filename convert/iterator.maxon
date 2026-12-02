@@ -32,8 +32,7 @@ function rewriteWithIterator(mutates lines SourceLines, mutates w Warner)
 	var open = OpenLoops.create(0)
 	for i in 0 upto lines.count() 'lines'
 		if lines.get(i).removed or lines.get(i).code.count() == 0 then continue 'lines'
-		var line = lines.get(i).clone()
-		let width = line.indent.byteLength()
+		let width = lines.get(i).indent.byteLength()
 		while open.count() > 0 and open.last().indent.byteLength() >= width 'close'
 			_ = open.pop()
 		end 'close'
@@ -43,19 +42,18 @@ function rewriteWithIterator(mutates lines SourceLines, mutates w Warner)
 				if open.get(m).iterator == loop.iterator then shadowed = true
 			end 'inner'
 			if shadowed then continue 'loops'
-			let rewritten = rewriteIteratorUses(line, iterator: loop.iterator, w: w)
-			line.code = rewritten
+			let rewritten = rewriteIteratorUses(lines.get(i), iterator: loop.iterator, w: w)
+			lines.get(i).code = rewritten
 		end 'loops'
-		let call = withIteratorCall(line.code)
+		let call = withIteratorCall(lines.get(i).code)
 		if not call.found 'other'
-			if callsWithIterator(line.code) then w.warn(line, message: iteratorValueMessage)
-			lines.set(i, value: line)
+			if callsWithIterator(lines.get(i).code) then w.warn(lines.get(i), message: iteratorValueMessage)
 			continue 'lines'
 		end 'other'
-		setText(line.code, at: call.at, text: "enumerated")
+		setText(lines.get(i).code, at: call.at, text: "enumerated")
+		let line = lines.get(i)
 		let iterator = textAt(line.code, at: 2)
 		if iterator != "_" then open.push(OpenLoop.make(line.indent.clone(), iterator: iterator))
-		lines.set(i, value: line)
 	end 'lines'
 end 'rewriteWithIterator'
 

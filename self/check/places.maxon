@@ -194,12 +194,12 @@ type RangeState
 	// refine records what is known of an integer place.
 	function refine(mutates self, p Place, v Span)
 		if p.isLocal() 'local'
-			spans[p.root] = v.clone()
+			try spans.set(p.root, value: v.clone()) otherwise panic("ranges: no element {p.root} in spans")
 			return
 		end 'local'
 		for i in 0 upto fields.count() 'each'
 			if fields[i].at.same(p) 'found'
-				fields[i].span = v.clone()
+				fields.get(i).span = v.clone()
 				return
 			end 'found'
 		end 'each'
@@ -212,7 +212,7 @@ type RangeState
 		for i in 0 upto relations.count() 'each'
 			if relations[i].hi.same(hi) and relations[i].lo.same(lo) 'found'
 				let wider = ast.maxI128(relations[i].gap, b: gap)
-				relations[i].gap = wider
+				relations.get(i).gap = wider
 				return
 			end 'found'
 		end 'each'
@@ -385,8 +385,8 @@ type RangeState
 	function shiftPlace(mutates self, p Place, by ast.I128)
 		self.drop(Gone.apart(p.clone()))
 		for i in 0 upto relations.count() 'each'
-			if relations[i].hi.same(p) then relations[i].gap = relations[i].gap.add(by)
-			if relations[i].lo.same(p) then relations[i].gap = relations[i].gap.sub(by)
+			if relations[i].hi.same(p) then relations.get(i).gap = relations[i].gap.add(by)
+			if relations[i].lo.same(p) then relations.get(i).gap = relations[i].gap.sub(by)
 		end 'each'
 	end 'shiftPlace'
 
@@ -397,7 +397,9 @@ type RangeState
 		var keptFields = 0 as Count
 		for i in 0 upto fields.count() 'fields'
 			if not gone.isGone(fields[i].at) 'stays'
-				if keptFields != i then fields[keptFields] = fields[i].clone()
+				if keptFields != i 'shift'
+					try fields.set(keptFields, value: fields[i].clone()) otherwise panic("ranges: no element {keptFields} in fields")
+				end 'shift'
 				keptFields = keptFields + 1
 			end 'stays'
 		end 'fields'
@@ -406,7 +408,9 @@ type RangeState
 		var keptRelations = 0 as Count
 		for i in 0 upto relations.count() 'relations'
 			if not gone.isGone(relations[i].hi) and not gone.isGone(relations[i].lo) 'stays'
-				if keptRelations != i then relations[keptRelations] = relations[i].clone()
+				if keptRelations != i 'shift'
+					try relations.set(keptRelations, value: relations[i].clone()) otherwise panic("ranges: no element {keptRelations} in relations")
+				end 'shift'
 				keptRelations = keptRelations + 1
 			end 'stays'
 		end 'relations'
@@ -468,14 +472,16 @@ type RangeState
 			if fields[i].at.same(measure) 'count'
 				var moved = Span.make(ast.I128.zero(), hi: fields[i].span.hi.clone())
 				if grows then moved = Span.make(fields[i].span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
-				fields[i].span = moved
+				fields.get(i).span = moved
 			end 'count'
 		end 'fields'
 		var stay = 0 as Count
 		for i in 0 upto relations.count() 'relations'
 			let falsified = relations[i].lo.same(measure) if grows else relations[i].hi.same(measure)
 			if not falsified 'stays'
-				if stay != i then relations[stay] = relations[i].clone()
+				if stay != i 'shift'
+					try relations.set(stay, value: relations[i].clone()) otherwise panic("ranges: no element {stay} in relations")
+				end 'shift'
 				stay = stay + 1
 			end 'stays'
 		end 'relations'
@@ -496,12 +502,12 @@ type RangeState
 				opaque = true
 			end 'opaque' else if scans.effects[i].at.isLocal() 'written'
 				let slot = scans.effects[i].at.root
-				spans[slot] = wide[slot].clone()
+				try spans.set(slot, value: wide[slot].clone()) otherwise panic("ranges: no element {slot} in spans")
 			end 'written'
 		end 'locals'
 		if opaque 'assignable'
 			for slot in 0 upto spans.count() 'slots'
-				if mutable[slot] != 0 then spans[slot] = wide[slot].clone()
+				if mutable[slot] != 0 then spans.set(slot, value: wide[slot].clone())
 			end 'slots'
 		end 'assignable'
 		var keptFields = 0 as Count
@@ -509,11 +515,13 @@ type RangeState
 			let moves = scans.effectOn(loop, q: fields[i].at, mutable: mutable)
 			if moves != ast.CountEffect.countChange 'stays'
 				if moves == ast.CountEffect.countGrow 'grows'
-					fields[i].span = Span.make(fields[i].span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
+					fields.get(i).span = Span.make(fields[i].span.lo.clone(), hi: ast.I128.fromCount(maxElementCount))
 				end 'grows' else if moves == ast.CountEffect.countShrink 'shrinks'
-					fields[i].span = Span.make(ast.I128.zero(), hi: fields[i].span.hi.clone())
+					fields.get(i).span = Span.make(ast.I128.zero(), hi: fields[i].span.hi.clone())
 				end 'shrinks'
-				if keptFields != i then fields[keptFields] = fields[i].clone()
+				if keptFields != i 'shift'
+					try fields.set(keptFields, value: fields[i].clone()) otherwise panic("ranges: no element {keptFields} in fields")
+				end 'shift'
 				keptFields = keptFields + 1
 			end 'stays'
 		end 'fields'
@@ -521,7 +529,9 @@ type RangeState
 		var keptRelations = 0 as Count
 		for i in 0 upto relations.count() 'relations'
 			if risesOnly(scans.effectOn(loop, q: relations[i].hi, mutable: mutable)) and fallsOnly(scans.effectOn(loop, q: relations[i].lo, mutable: mutable)) 'stays'
-				if keptRelations != i then relations[keptRelations] = relations[i].clone()
+				if keptRelations != i 'shift'
+					try relations.set(keptRelations, value: relations[i].clone()) otherwise panic("ranges: no element {keptRelations} in relations")
+				end 'shift'
 				keptRelations = keptRelations + 1
 			end 'stays'
 		end 'relations'
@@ -540,12 +550,12 @@ type RangeState
 					dead = true
 					return
 				end 'never'
-				fields[i].span = Span.make(lo, hi: hi)
+				fields.get(i).span = Span.make(lo, hi: hi)
 			end 'count'
 		end 'fields'
 		for i in 0 upto relations.count() 'relations'
-			if relations[i].hi.same(measure) then relations[i].gap = relations[i].gap.add(by)
-			if relations[i].lo.same(measure) then relations[i].gap = relations[i].gap.sub(by)
+			if relations[i].hi.same(measure) then relations.get(i).gap = relations[i].gap.add(by)
+			if relations[i].lo.same(measure) then relations.get(i).gap = relations[i].gap.sub(by)
 		end 'relations'
 	end 'shiftCount'
 end 'RangeState'
@@ -612,7 +622,7 @@ type LoopScans
 	// leave ends the scan of the innermost loop being scanned: what follows is the loops' around it alone.
 	function leave(mutates self)
 		let loop = try open.pop() otherwise panic("ranges: a loop scan ended that was never begun")
-		loops[loop].past = effects.count()
+		(try loops.get(loop) otherwise panic("ranges: no element {loop} in loops")).past = effects.count()
 	end 'leave'
 
 	// change notes that the body may have the count effect effect on the collection at place, and change the rest of it.
@@ -863,7 +873,7 @@ type States
 		let out = self.state(list[a].spans.count())
 		for i in 0 upto list[a].spans.count() 'spans'
 			let both = list[a].spans[i].unionWith(list[b].spans[i])
-			list[out].spans[i] = both
+			try (try list.get(out) otherwise panic("ranges: no element {out} in list")).spans.set(i, value: both) otherwise panic("ranges: no element {i} in spans")
 		end 'spans'
 		for i in 0 upto list[a].fields.count() 'fields'
 			match consumes list[b].at(list[a].fields[i].at) 'other'

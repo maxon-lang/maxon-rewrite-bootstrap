@@ -72,7 +72,7 @@ function rangeBind(mutates r Ranges, p ast.Project, ms ast.ModuleState, local Co
 	if b.lo.lt(t.lo) and b.hi.gt(t.hi) then return
 	r.bounds.push(AccBound.make(local, span: b.clone()))
 	let st = r.st
-	r.states.list[st].spans[local] = b.clamp(t)
+	try (try r.states.list.get(st) otherwise panic("ranges: no element {st} in list")).spans.set(local, value: b.clamp(t)) otherwise panic("ranges: no element {local} in spans")
 end 'rangeBind'
 
 // tighterBound is a bound within the one an enclosing loop gave, when the two meet at all.
@@ -199,16 +199,16 @@ type LoopProbe
 		var delta = e.clone()
 		if a.subtract then delta = Span.make(e.hi.neg(), hi: e.lo.neg())
 		let local = a.place.root
-		accumulated[local].statements = try accumulated[local].statements + 1 otherwise panic("ranges: too many accumulator statements")
+		(try accumulated.get(local) otherwise panic("ranges: no element {local} in accumulated")).statements = try accumulated[local].statements + 1 otherwise panic("ranges: too many accumulator statements")
 		let raise = capped(accumulated[local].raise.add(scaled(times, b: ast.maxI128(delta.hi, b: ast.I128.zero()))))
-		accumulated[local].raise = raise
+		(try accumulated.get(local) otherwise panic("ranges: no element {local} in accumulated")).raise = raise
 		let lower = capped(accumulated[local].lower.add(scaled(times, b: ast.maxI128(delta.lo.neg(), b: ast.I128.zero()))))
-		accumulated[local].lower = lower
+		(try accumulated.get(local) otherwise panic("ranges: no element {local} in accumulated")).lower = lower
 	end 'record'
 
 	// noteWrite counts a write of a local.
 	function noteWrite(mutates self, local Count)
-		accumulated[local].writes = try accumulated[local].writes + 1 otherwise panic("ranges: too many writes")
+		(try accumulated.get(local) otherwise panic("ranges: no element {local} in accumulated")).writes = try accumulated[local].writes + 1 otherwise panic("ranges: too many writes")
 	end 'noteWrite'
 end 'LoopProbe'
 

@@ -526,8 +526,10 @@ function checkForBody(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		local = declareLocal(c, p: p, ms: ms, name: name, t: varType, isVar: false, definedAt: s, off: offsetOf(c, p: p, ms: ms, node: s), errs: errs)
 	end 'single'
 	if local != ast.noLocal 'declared'
-		c.typing.locals[local as Count].projected = borrows
-		if not destructures then c.typing.locals[local as Count].brand = brand
+		(try c.typing.locals.get(local as Count) otherwise panic("check: no element {local} in locals")).projected = borrows
+		if not destructures 'brand'
+			(try c.typing.locals.get(local as Count) otherwise panic("check: no element {local} in locals")).brand = brand
+		end 'brand'
 		c.typing.nodeLocals.insert(s as Count, value: local)
 		checkStmts(c, p: p, ms: ms, body: ast.forStmtBodyRef(ms.tree(), id: s), errs: errs)
 		if destructures then putStepsBeforeBody(c, p: p, ms: ms, s: s, steps: bound)
@@ -539,9 +541,9 @@ function enterForBody(mutates c Checker, p ast.Project, ms ast.ModuleState, s as
 	pushBlock(c, label: ast.forStmtLabel(ms.tree(), id: s).clone(), isLoop: true, node: s)
 	if ast.forStmtIsParallel(ms.tree(), id: s) 'parallel'
 		let top = try c.blocks.count() - 1 otherwise panic("check: a for's block was not pushed")
-		c.blocks[top].isParallel = true
-		c.blocks[top].firstInner = try c.typing.locals.count() as ast.LocalID otherwise panic("check: more variables than a LocalID counts")
-		c.blocks[top].walked = walkedVariable(c, p: p, ms: ms, s: s)
+		(try c.blocks.get(top) otherwise panic("check: no element {top} in blocks")).isParallel = true
+		(try c.blocks.get(top) otherwise panic("check: no element {top} in blocks")).firstInner = try c.typing.locals.count() as ast.LocalID otherwise panic("check: more variables than a LocalID counts")
+		(try c.blocks.get(top) otherwise panic("check: no element {top} in blocks")).walked = walkedVariable(c, p: p, ms: ms, s: s)
 	end 'parallel'
 	pushScope(c)
 end 'enterForBody'
@@ -759,7 +761,7 @@ function checkEnumerated(mutates c Checker, p ast.Project, mutates ms ast.Module
 		element = declareLocal(c, p: p, ms: ms, name: elementName, t: elem, isVar: false, definedAt: s, off: offsetOf(c, p: p, ms: ms, node: elementAt), errs: errs)
 	end 'named'
 	if element != ast.noLocal 'declared'
-		c.typing.locals[element as Count].projected = lent
+		(try c.typing.locals.get(element as Count) otherwise panic("check: no element {element} in locals")).projected = lent
 		c.typing.nodeLocals.insert(s as Count, value: element)
 		checkStmts(c, p: p, ms: ms, body: ast.forStmtBodyRef(ms.tree(), id: s), errs: errs)
 	end 'declared'
@@ -1033,7 +1035,7 @@ function checkLet(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, 
 	end 'bareNumber'
 	let local = declareLet(c, p: p, ms: ms, s: s, name: name, t: t, isVar: isVar, off: off, errs: errs)
 	if local != ast.noLocal and (bindsLent(c, p: p, ms: ms, e: initNode, t: t) or (not isVar and lendsConstant(c, p: p, ms: ms, e: initNode, t: t))) 'lent'
-		c.typing.locals[local as Count].projected = true
+		(try c.typing.locals.get(local as Count) otherwise panic("check: no element {local} in locals")).projected = true
 	end 'lent'
 end 'checkLet'
 
@@ -1153,8 +1155,10 @@ function declareLet(mutates c Checker, p ast.Project, ms ast.ModuleState, s ast.
 	if local == ast.noLocal then return local
 	c.typing.nodeLocals.insert(s as Count, value: local)
 	if ms.tree().kindOf(s) == ast.NodeKind.letStmt 'let'
-		c.typing.locals[local as Count].brand = brandOf(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
-		if not isVar then c.typing.locals[local as Count].fn = functionOfValue(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
+		(try c.typing.locals.get(local as Count) otherwise panic("check: no element {local} in locals")).brand = brandOf(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
+		if not isVar 'fn'
+			(try c.typing.locals.get(local as Count) otherwise panic("check: no element {local} in locals")).fn = functionOfValue(c, p: p, ms: ms, e: ast.letStmtInit(ms.tree(), id: s))
+		end 'fn'
 	end 'let'
 	return local
 end 'declareLet'
@@ -1539,6 +1543,6 @@ function markMatchedBinding(mutates c Checker, p ast.Project, ms ast.ModuleState
 	if ms.tree().kindOf(subject) != ast.NodeKind.nameExpr then return
 	let local = lookupLocal(c, name: ast.nameExprName(ms.tree(), id: subject))
 	for i in 0 upto c.bindings.count() 'each'
-		if c.bindings[i].local == local then c.bindings[i].matched = true
+		if c.bindings[i].local == local then c.bindings.get(i).matched = true
 	end 'each'
 end 'markMatchedBinding'

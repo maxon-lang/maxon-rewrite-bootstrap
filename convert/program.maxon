@@ -52,11 +52,9 @@ end 'convertProgram'
 function markParseErrorLines(mutates lines SourceLines, names ProgramNames)
 	if not names.expectsError or names.parseErrorLines.count() == 0 then return
 	for i in 0 upto lines.count() 'lines'
-		var line = lines.get(i).clone()
 		// maxon numbers the lines of a fragment from the line of its opening fence.
-		if names.parseErrorLines.contains(try names.lineOffset + line.origLine + 1 otherwise panic("out of range")) 'parse'
-			line.keepsSyntax = true
-			lines.set(i, value: line)
+		if names.parseErrorLines.contains(try names.lineOffset + lines.get(i).origLine + 1 otherwise panic("out of range")) 'parse'
+			lines.get(i).keepsSyntax = true
 		end 'parse'
 	end 'lines'
 end 'markParseErrorLines'

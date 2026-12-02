@@ -9,9 +9,7 @@ end 'transformTypeOrUnionHeader'
 // setText changes the text of the token at at.
 function setText(mutates toks Tokens, at Count, text String)
 	if at >= toks.count() then return
-	var t = toks.get(at).clone()
-	t.text = text.clone()
-	toks.set(at, value: t)
+	toks.get(at).text = text.clone()
 end 'setText'
 
 // hasUsesClause is whether a type declaration's header declares type parameters.

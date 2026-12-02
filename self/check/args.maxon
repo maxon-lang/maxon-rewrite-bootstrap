@@ -106,7 +106,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 				return ordered
 			end 'duplicate'
 		end 'labelled'
-		ordered[slot] = ast.argValue(ms.tree(), id: arg)
+		try ordered.set(slot, value: ast.argValue(ms.tree(), id: arg)) otherwise panic("check: no element {slot} in ordered")
 		seen = try seen + 1 otherwise seen
 	end 'args'
 	for j in 0 upto specs.count() 'required'
@@ -420,7 +420,9 @@ function unifyType(p ast.Project, ms ast.ModuleState, param ast.TypeID, arg ast.
 end 'unifyType'
 
 function fixArg(p ast.Project, ms ast.ModuleState, arg ast.TypeID, index Count, mutates args ast.TypeIDList)
-	if args[index] == ast.noType and nameable(p, ms: ms, t: arg) then args[index] = arg
+	if args[index] == ast.noType and nameable(p, ms: ms, t: arg) 'fix'
+		try args.set(index, value: arg) otherwise panic("check: no element {index} in args")
+	end 'fix'
 end 'fixArg'
 
 function unifyAll(p ast.Project, ms ast.ModuleState, param ast.TypeIDList, arg ast.TypeIDList, params ast.TypeIDList, mutates args ast.TypeIDList)
@@ -501,7 +503,7 @@ function joinDirectArgs(c Checker, p ast.Project, ms ast.ModuleState, node ast.N
 			aliases = aliases + 1
 		end 'given'
 		// One type given is fixed where the parameter's types name it, in their order, as any type argument is.
-		if aliases > 0 then args[pi] = joined
+		if aliases > 0 then try args.set(pi, value: joined) otherwise panic("check: no element {pi} in args")
 	end 'params'
 end 'joinDirectArgs'
 

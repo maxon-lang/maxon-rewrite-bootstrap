@@ -517,7 +517,7 @@ function failure(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	let left = leave(o, p: p, ms: ms, from: from, s: s.clone(), site: site, kind: OwnDropKind.dropFailure)
 	let entry = exchange(o.catches[last].entry, value: OwnState.unreachable())
 	let joined = join(o, p: p, ms: ms, a: entry, b: left)
-	o.catches[last].entry = joined
+	(try o.catches.get(last) otherwise panic("ownership: no element {last} in catches")).entry = joined
 end 'failure'
 
 // land forgets the values in flight since mark: what took them has run.
@@ -765,11 +765,11 @@ function jumpOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	if isBreak 'breaks'
 		let breaks = exchange(o.frames[frame].breaks, value: OwnState.unreachable())
 		let joined = join(o, p: p, ms: ms, a: breaks, b: left)
-		o.frames[frame].breaks = joined
+		(try o.frames.get(frame) otherwise panic("ownership: no element {frame} in frames")).breaks = joined
 	end 'breaks' else 'continues'
 		let continues = exchange(o.frames[frame].continues, value: OwnState.unreachable())
 		let joined = join(o, p: p, ms: ms, a: continues, b: left)
-		o.frames[frame].continues = joined
+		(try o.frames.get(frame) otherwise panic("ownership: no element {frame} in frames")).continues = joined
 	end 'continues'
 	return OwnState.unreachable()
 end 'jumpOwn'
@@ -1128,7 +1128,7 @@ function requireUnnamedCasesDroppable(mutates o Ownership, p ast.Project, mutate
 		for j in 0 upto ms.tree().listLen(patterns) 'patterns'
 			let pat = ms.tree().listAt(patterns, index: j) as ast.NodeID
 			if ast.patternForm(ms.tree(), id: pat) == ast.PatternKind.patCase 'case'
-				named[ownPattern(o, node: pat).caseIdx] = true
+				try named.set(ownPattern(o, node: pat).caseIdx, value: true) otherwise panic("ownership: no element {ownPattern(o, node: pat).caseIdx} in named")
 			end 'case'
 		end 'patterns'
 	end 'arms'

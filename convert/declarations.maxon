@@ -11,7 +11,7 @@ let helpersDir = "helpers"
 // header (`type T is noncopyable`) and a where clause, which keep the word.
 function warnIdentityOperators(mutates lines SourceLines, mutates w Warner)
 	for i in 0 upto lines.count() 'lines'
-		var line = lines.get(i).clone()
+		let line = lines.get(i)
 		if line.removed then continue 'lines'
 		// A directive's line, and a line of a file that is no source, may hold any text after its `#`.
 		if line.code.count() == 0 or line.first().startsWith("#") then continue 'lines'
@@ -29,10 +29,7 @@ function warnIdentityOperators(mutates lines SourceLines, mutates w Warner)
 				end 'operator'
 			end 'words'
 		end 'operators'
-		if identity 'warn'
-			w.warn(line, message: identityOperatorWarning)
-			lines.set(i, value: line)
-		end 'warn'
+		if identity then w.warn(lines.get(i), message: identityOperatorWarning)
 	end 'lines'
 end 'warnIdentityOperators'
 
@@ -131,9 +128,8 @@ end 'isLineDeclWord'
 
 // markRemoved marks the line at at removed.
 function markRemoved(mutates lines SourceLines, at Count)
-	var line = try lines.get(at).clone() otherwise return
-	line.removed = true
-	try lines.set(at, value: line) otherwise panic("convert: a line past the last")
+	if at >= lines.count() then return
+	lines.get(at).removed = true
 end 'markRemoved'
 
 // dropBuiltinDeclarations leaves out each top-level declaration of a name that minimaxon has built in, with the comment above
@@ -187,18 +183,16 @@ end 'topLevelEnd'
 // joinEndOtherwise joins old Maxon's `end 'label'\notherwise ...` onto one line as minimaxon requires.
 function joinEndOtherwise(mutates lines SourceLines)
 	for i in 0 upto lines.count() 'lines'
-		var line = lines.get(i).clone()
+		let line = lines.get(i)
 		// Only an `end` that has no `else` or `otherwise` on its own line is joined.
 		if line.removed or line.code.count() == 0 or line.first() != "end" or line.code.count() > 2 then continue 'lines'
 		let next = nextCodeLine(lines, from: i + 1)
 		if not next.found then continue 'lines'
-		var after = lineAt(lines, at: next.at)
+		let after = lineAt(lines, at: next.at)
 		if after.indent != line.indent or after.first() != "otherwise" then continue 'lines'
-		line.code.append(after.code.clone())
-		if after.trailing != "" and line.trailing == "" then line.trailing = after.trailing.clone()
-		after.removed = true
-		lines.set(i, value: line)
-		try lines.set(next.at, value: after) otherwise panic("convert: a line past the last")
+		lines.get(i).code.append(after.code.clone())
+		if after.trailing != "" and lines.get(i).trailing == "" then lines.get(i).trailing = after.trailing.clone()
+		(try lines.get(next.at) otherwise panic("convert: a line past the last")).removed = true
 	end 'lines'
 end 'joinEndOtherwise'
 
@@ -208,7 +202,7 @@ end 'joinEndOtherwise'
 // warned about.
 function rewriteDestructors(mutates lines SourceLines, mutates w Warner)
 	for i in 0 upto lines.count() 'lines'
-		var line = (try lines.get(i) otherwise panic("out of range")).clone()
+		let line = try lines.get(i) otherwise panic("out of range")
 		if line.removed or line.code.count() == 0 then continue 'lines'
 		let fnIdx = funcKeywordIndex(line.code)
 		if not fnIdx.found then continue 'lines'
@@ -233,9 +227,8 @@ function rewriteDestructors(mutates lines SourceLines, mutates w Warner)
 			markRemoved(lines, at: j)
 			early = early or readsSelf(lines, from: j + 1, to: bodyEnd) or lapGoesOn(lines, fn: i, j: j)
 		end 'body'
-		setText(line.code, at: try lp.at + 1 otherwise panic("out of range"), text: "destructs" if hasDestruct else "consumes")
-		if early then w.warn(line, message: "language difference: a destructor ends its receiver when it returns, and no `destruct self` statement ends it sooner")
-		try lines.set(i, value: line) otherwise panic("out of range")
+		setText((try lines.get(i) otherwise panic("out of range")).code, at: try lp.at + 1 otherwise panic("out of range"), text: "destructs" if hasDestruct else "consumes")
+		if early then w.warn(try lines.get(i) otherwise panic("out of range"), message: "language difference: a destructor ends its receiver when it returns, and no `destruct self` statement ends it sooner")
 	end 'lines'
 end 'rewriteDestructors'
 

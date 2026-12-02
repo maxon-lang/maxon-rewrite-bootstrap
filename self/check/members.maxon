@@ -140,9 +140,9 @@ function pushRawCase(p ast.Project, mutates ms ast.ModuleState, tid ast.TypeID, 
 	info.rawText = st.text.clone()
 	info.rawExpr = st.expr
 	ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].cases.push(info)
-	ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].rawKind = st.kind
+	(try (try ms.types.lists.get(ast.typeList(ms.types, t: tid)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: tid)) otherwise panic("check: a type is not in its list")).rawKind = st.kind
 	if st.explicit and st.kind != ast.RawKind.value 'explicit'
-		ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].hasExplicitRaw = true
+		(try (try ms.types.lists.get(ast.typeList(ms.types, t: tid)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: tid)) otherwise panic("check: a type is not in its list")).hasExplicitRaw = true
 	end 'explicit'
 end 'pushRawCase'
 
@@ -224,7 +224,7 @@ let parentsDeclared = 2 as Byte
 
 function declareParentsOf(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ord Count, mutates state ByteArray, mutates errs diag.ErrorList)
 	if state[ord] != parentsUnseen then return
-	state[ord] = parentsDeclaring
+	try state.set(ord, value: parentsDeclaring) otherwise panic("check: no element {ord} in state")
 	let ref = ast.DeclRef.make(c.modID, ordinal: try ord as ast.DeclOrdinal otherwise panic("too many declarations"))
 	match p.modules[c.modIdx].decls[ord].clone() 'k'
 		interfaceDecl(ifd) then declareParentsOfInterface(c, p: p, ms: ms, ifd: ifd, tid: declTypeOf(p, ms: ms, ref: ref), state: state, errs: errs)
@@ -236,7 +236,7 @@ function declareParentsOf(mutates c Checker, p ast.Project, mutates ms ast.Modul
 		aliasDecl(_) then break
 		extensionDecl(_) then break
 	end 'k'
-	state[ord] = parentsDeclared
+	try state.set(ord, value: parentsDeclared) otherwise panic("check: no element {ord} in state")
 end 'declareParentsOf'
 
 function declareParentsOfInterface(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ifd ast.InterfaceDecl, tid ast.TypeID, mutates state ByteArray, mutates errs diag.ErrorList)
@@ -277,7 +277,7 @@ end 'inheritAssociatedTypes'
 // implements the interface.
 function declareInterfaceMembers(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, ifd ast.InterfaceDecl, tid ast.TypeID, mutates errs diag.ErrorList)
 	let selfParam = ast.allocType(ms.types, module: c.modID, e: ast.TypeEntry.make(ast.TypeKind.typeParam, name: "Self"))
-	ms.types.lists[ast.typeList(ms.types, t: tid)][ast.typeIndex(ms.types, t: tid)].selfParam = selfParam
+	(try (try ms.types.lists.get(ast.typeList(ms.types, t: tid)) otherwise panic("check: a type's list is not in its slot")).get(ast.typeIndex(ms.types, t: tid)) otherwise panic("check: a type is not in its list")).selfParam = selfParam
 	for i in 0 upto ifd.methods.count() 'each'
 		declareSignature(c, p: p, ms: ms, it: tid, m: ifd.methods[i].clone(), errs: errs)
 	end 'each'

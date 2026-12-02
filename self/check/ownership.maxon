@@ -174,7 +174,7 @@ function withFact(consumes s OwnState, consumes fact OwnFact) returns OwnState
 	if out.dead then return out
 	for i in 0 upto out.facts.count() 'each'
 		if out.facts[i].local == fact.local 'same'
-			out.facts[i] = fact
+			out.facts.set(i, value: fact)
 			return out
 		end 'same'
 		if out.facts[i].local > fact.local 'after'
