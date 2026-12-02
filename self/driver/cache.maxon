@@ -846,7 +846,7 @@ let cacheClearVerb = "clear"
 
 // cacheCommand is `cache`: with no verb it says where the cache is and what it holds, `cache trim` deletes what a trim would
 // whether one is due or not, and `cache clear` deletes every file the cache wrote.
-function cacheCommand(rest CommandNames) returns ExitCode
+function cacheCommand(rest StringArray) returns ExitCode
 	let dir = cacheDirectory()
 	if dir == "" 'none'
 		printError("cache: there is no build cache: {cacheVariable} is {cacheOff}, or {localDataVariable} is not set\n")

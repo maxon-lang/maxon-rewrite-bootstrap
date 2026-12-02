@@ -1201,7 +1201,7 @@ function splitPreludes(list String, mutates preludes ast.StringList)
 end 'splitPreludes'
 
 // renameCommand is the rename command: rest holds its name, then the rules, the flags and the programs.
-function renameCommand(rest CommandNames) returns ExitCode
+function renameCommand(rest StringArray) returns ExitCode
 	var ruleTexts = ast.StringList.create(0)
 	var preludes = ast.StringList.create(0)
 	var programs = ast.StringList.create(0)

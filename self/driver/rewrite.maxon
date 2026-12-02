@@ -46,7 +46,7 @@ function splitRename(text String) returns table.Option with Rename
 end 'splitRename'
 
 // rewriteCommand is the rewrite command: rest holds its name, --keyword=old=new and the paths.
-function rewriteCommand(rest CommandNames) returns ExitCode
+function rewriteCommand(rest StringArray) returns ExitCode
 	if holdsCheckFlag(rest) and (rest.count() < 2 or rest.get(1) != singleLineIfFlag) then return usageFailure()
 	if rest.count() >= 3 and (rest.get(1) == servicesFlag or rest.get(1) == ownersFlag) 'rooted'
 		var roots = ast.StringList.create(0)
@@ -99,7 +99,7 @@ end 'rewriteCommand'
 
 // holdsCheckFlag is whether the arguments of a rewrite hold --check, which only `--single-line-if` reads: another rewrite
 // that took it for a path would say it cannot read it.
-function holdsCheckFlag(rest CommandNames) returns bool
+function holdsCheckFlag(rest StringArray) returns bool
 	for argument in rest 'arguments'
 		if argument == checkFlag then return true
 	end 'arguments'

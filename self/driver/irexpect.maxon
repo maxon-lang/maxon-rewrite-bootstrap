@@ -371,7 +371,7 @@ let irCountCallArgument = "call="
 // irCountCommand is `ircount <file.ir> (op=NAME | call=SYMBOL)...`: it prints, for each argument, how many lines of the IR text
 // that --emit-ir wrote are the operation NAME or a call of SYMBOL, as `op=NAME 3`. It counts as the expect-ir directives do, so
 // that a tool that measures the run-time checks of a build (cmd/selfab) and the corpus say the same by the same code.
-function irCountCommand(rest CommandNames) returns ExitCode
+function irCountCommand(rest StringArray) returns ExitCode
 	if rest.count() < 3 'unnamed'
 		printError("ircount: name an IR file and what to count: op=NAME or call=SYMBOL\n")
 		return usageExitCode

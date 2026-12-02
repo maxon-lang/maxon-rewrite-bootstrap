@@ -37,7 +37,7 @@ let selftestCommandName = "selftest"
 
 // selftestCommand is `selftest [--compile-only] [--manual]`: the tests of the compiler's own modules (moduleTests of self). A file
 // of tests that is run by hand (project.isManualTestFile) is left out, and named in the summary, unless --manual.
-function selftestCommand(rest CommandNames, given Options) returns ExitCode
+function selftestCommand(rest StringArray, given Options) returns ExitCode
 	var compilesOnly = false
 	var includesManual = false
 	for arg in rest 'arguments'
@@ -73,7 +73,7 @@ end 'compiledTestExecutable'
 // that are run by hand names them.
 function runTestExecutable(path String, tests Count, under String, includesManual bool) returns ExitCode
 	let exe = try FilePath.from(path) otherwise panic("driver: the executable of tests has no path")
-	let out = try Subprocess.run(Executable.path(exe.clone()), arguments: CommandNames.create(0)) otherwise panic("driver: cannot run {path}")
+	let out = try Subprocess.run(Executable.path(exe.clone()), arguments: StringArray.create(0)) otherwise panic("driver: cannot run {path}")
 	print(out.stdout)
 	printError(out.stderr)
 	try File.delete(exe) otherwise panic("driver: cannot delete {path}")

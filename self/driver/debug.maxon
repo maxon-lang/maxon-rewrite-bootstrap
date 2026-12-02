@@ -36,7 +36,7 @@ let millisPerSecond = 1000 as Count
 // debugCommand runs `debug --symbolize <exe> <offset>...`, `debug --dump-info <exe> [section]...` or a session: a batch,
 // `debug --batch --commands=<cmd;...|@file> [--stop-timeout=<seconds>] <exe> [-- <program args>...]`, or a conversation, the
 // same without --batch and --commands, whose commands are read from standard input.
-function debugCommand(args CommandNames) returns ExitCode
+function debugCommand(args StringArray) returns ExitCode
 	if args.count() >= 2 and args[1] == batchFlag then return debugSession(args, from: 2, batch: true)
 	if args.count() >= 2 and args[1] != symbolizeFlag and args[1] != dumpInfoFlag 'conversation'
 		return debugSession(args, from: 1, batch: false)
@@ -54,7 +54,7 @@ end 'debugCommand'
 
 // debugSession reads a session's options from the argument at from on, loads the sidecar beside the executable and runs
 // the session: a batch of the commands --commands names, or a conversation, which takes no --commands.
-function debugSession(args CommandNames, from Count, batch bool) returns ExitCode
+function debugSession(args StringArray, from Count, batch bool) returns ExitCode
 	var commands = ""
 	var hasCommands = false
 	var budgetMs = defaultStopTimeoutMs
@@ -138,7 +138,7 @@ function refuseDebug(exe String, reason String) returns ExitCode
 	return debugFailureExit
 end 'refuseDebug'
 
-function debugWith(reader mxdbg.MxdbgReader, args CommandNames) returns ExitCode
+function debugWith(reader mxdbg.MxdbgReader, args StringArray) returns ExitCode
 	if args[1] == symbolizeFlag then return symbolizeOffsets(reader, args: args)
 	return dumpInfo(reader, args: args)
 end 'debugWith'
@@ -282,7 +282,7 @@ end 'sumCounts'
 
 // symbolizeOffsets prints, for each code offset (decimal or 0x hexadecimal) or fault address (rip=0x...), where it is in the
 // source, the function it is in, and each inlined call it is in, innermost first.
-function symbolizeOffsets(reader mxdbg.MxdbgReader, args CommandNames) returns ExitCode
+function symbolizeOffsets(reader mxdbg.MxdbgReader, args StringArray) returns ExitCode
 	var code = debugSuccessExit
 	for i in 3 upto args.count() 'offsets'
 		match parseCodeOffset(reader, spelled: args[i]) 'parsed'
@@ -430,8 +430,8 @@ end 'hexOffset'
 let dumpSections = "header|files|functions|types|lines|inline|layout"
 
 // dumpInfo prints the sections named after the executable, or every one.
-function dumpInfo(reader mxdbg.MxdbgReader, args CommandNames) returns ExitCode
-	var sections = CommandNames.create(0)
+function dumpInfo(reader mxdbg.MxdbgReader, args StringArray) returns ExitCode
+	var sections = StringArray.create(0)
 	for i in 3 upto args.count() 'named'
 		if not isDumpSection(args[i]) 'unknown'
 			printError("debug --dump-info: '{args[i]}' is not a section ({dumpSections}).\n")
@@ -448,8 +448,8 @@ function dumpInfo(reader mxdbg.MxdbgReader, args CommandNames) returns ExitCode
 	return debugSuccessExit
 end 'dumpInfo'
 
-function dumpSectionNames() returns CommandNames
-	var names = CommandNames.create(0)
+function dumpSectionNames() returns StringArray
+	var names = StringArray.create(0)
 	names.push("header")
 	names.push("files")
 	names.push("functions")

@@ -631,8 +631,8 @@ end 'setsOwnVariable'
 // environmentOf is the assignments (NAME=VALUE) that the test's directives make for its program alone: maxon's runner sets
 // MAXON_MAX_PROCS for procs and MAXON_PREEMPT for preempt, with the directive's value, and each env line's assignment as it
 // is written. They are the one list that cmd/envrun is given, so no variable is set twice.
-function environmentOf(test SpecTest) returns CommandNames
-	var environment = CommandNames.create(0)
+function environmentOf(test SpecTest) returns StringArray
+	var environment = StringArray.create(0)
 	for directive in test.directives 'directives'
 		let key = directiveKey(directive)
 		if key == procsDirective 'procs'
@@ -648,15 +648,15 @@ end 'environmentOf'
 
 // programArgumentsOf is the arguments the test's Args line gives its program, as maxon's runner splits them: a space
 // separates, a run in double quotes is one argument and may be empty, and an unterminated quote runs to the end.
-function programArgumentsOf(test SpecTest) returns CommandNames
+function programArgumentsOf(test SpecTest) returns StringArray
 	for directive in test.directives 'directives'
 		if directiveKey(directive) == argsDirective then return splitProgramArguments(directiveValue(directive))
 	end 'directives'
-	return CommandNames.create(0)
+	return StringArray.create(0)
 end 'programArgumentsOf'
 
-function splitProgramArguments(payload String) returns CommandNames
-	var arguments = CommandNames.create(0)
+function splitProgramArguments(payload String) returns StringArray
+	var arguments = StringArray.create(0)
 	var current = ""
 	var started = false
 	var quoted = false
@@ -1412,7 +1412,7 @@ end 'stays'
 // access control list to the one it inherits, which takes the denial of a test away, and elsewhere chmod gives the owner every
 // right, as the test of listing an unreadable directory restores what it denied (specs/directory.md).
 function restoreAccess(path FilePath) returns bool
-	var arguments = CommandNames.create(0)
+	var arguments = StringArray.create(0)
 	var tool = "chmod"
 	if hostTarget().system == ast.TargetSystem.windows 'windows'
 		tool = "icacls"

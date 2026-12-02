@@ -45,7 +45,7 @@ function parseSeed(text String) returns table.Option with Count
 end 'parseSeed'
 
 // interpCommand is the interp command; args holds the command first, then its path and its flags in any order.
-function interpCommand(args CommandNames, honoursHashEnvironment bool) returns ExitCode
+function interpCommand(args StringArray, honoursHashEnvironment bool) returns ExitCode
 	var seedBits = 0 as Count
 	var wantFrees = false
 	var races = false

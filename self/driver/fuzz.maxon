@@ -163,7 +163,7 @@ type FuzzOptions
 end 'FuzzOptions'
 
 // readFuzzOptions reads the flags after the command, or says why it cannot.
-function readFuzzOptions(args CommandNames) returns table.Option with FuzzOptions
+function readFuzzOptions(args StringArray) returns table.Option with FuzzOptions
 	var options = FuzzOptions.new()
 	var counted = false
 	var scheduled = false
@@ -215,7 +215,7 @@ end 'readFuzzOptions'
 // fuzzCommand is `fuzz [--seed=N] [--count=N] [--schedules=N] [--keep=DIR] [--native] [--proofs] [--concurrent] [--services] [--dump]`: it runs
 // the programs of the seeds from --seed up, --count of them, and with --dump only prints the program of --seed; with --services
 // it runs the services lane instead.
-function fuzzCommand(args CommandNames) returns ExitCode
+function fuzzCommand(args StringArray) returns ExitCode
 	let read = readFuzzOptions(args)
 	if not read.isSome() 'invalid'
 		printError(usage())
@@ -355,7 +355,7 @@ function compareNative(shared SharedRuntime, source String, outcome GeneratedRun
 	var runs = 1 as Count
 	if outcome.behaviours > 0 or outcome.everySchedule then runs = nativeBehaviourRuns
 	for run in 0 upto runs 'runs'
-		let out = try Subprocess.run(Executable.path(exePath.clone()), arguments: CommandNames.create(0)) otherwise return NativeCheck.differs("cannot run {exe}", ran: false)
+		let out = try Subprocess.run(Executable.path(exePath.clone()), arguments: StringArray.create(0)) otherwise return NativeCheck.differs("cannot run {exe}", ran: false)
 		let check = compareRun(out, outcome: outcome)
 		if check.mismatch != "" 'mismatch'
 			try File.delete(exePath) otherwise panic("fuzz: cannot delete {exe}")
@@ -681,8 +681,8 @@ function fuzzSupervisor(options FuzzOptions) returns ExitCode
 end 'fuzzSupervisor'
 
 // workerArguments are the arguments of a worker for the seeds from first, count of them.
-function workerArguments(options FuzzOptions, first Count, count Count) returns CommandNames
-	var args = CommandNames.create(0)
+function workerArguments(options FuzzOptions, first Count, count Count) returns StringArray
+	var args = StringArray.create(0)
 	args.push("fuzz")
 	args.push(fuzzWorkerFlag)
 	args.push("{fuzzSeedFlag}{first}")

@@ -564,7 +564,7 @@ end 'CorpusOptions'
 // file instead of running them, while every other test runs (self/driver/specresults.maxon): both may name the same file. --interpret, also for the spec files, runs each test that passes under the interpreter
 // as well, and fails it for an access left unchecked whose check fails: a proven access out of range, which the checker
 // proved in range and is not, or a read of an empty slot of an array, which has none.
-function testCommand(rest CommandNames, given Options, mode TestMode) returns ExitCode
+function testCommand(rest StringArray, given Options, mode TestMode) returns ExitCode
 	var options = SpecOptions.new()
 	var corpus = CorpusOptions.new()
 	var corpusFlags = false
@@ -1143,7 +1143,7 @@ end 'StandardInput'
 // directory, or in the runner's working directory for inheritedDirectory, for no longer than deadlineMs. An environment of
 // assignments (NAME=VALUE), and a fed standard input, are given to the executable alone by envRunner, cmd/envrun; with
 // neither it inherits the runner's environment.
-function runExecutable(exe String, runner TargetRunner, directory String, environment CommandNames, envRunner String, arguments CommandNames, input StandardInput, deadlineMs Count) returns ExecutableRun
+function runExecutable(exe String, runner TargetRunner, directory String, environment StringArray, envRunner String, arguments StringArray, input StandardInput, deadlineMs Count) returns ExecutableRun
 	let exePath = try FilePath.from(exe) otherwise return ExecutableRun.cannotStart("{exe} is not a path")
 	let deadline = WaitDeadline.within(deadlineMs)
 	var started = runnerExecutable(runner, exe: exePath)
@@ -1152,7 +1152,7 @@ function runExecutable(exe String, runner TargetRunner, directory String, enviro
 		startArguments.push(argument.clone())
 	end 'arguments'
 	var text = ""
-	var feed = CommandNames.create(0)
+	var feed = StringArray.create(0)
 	match input 'input'
 		text(bytes) then text = bytes.clone()
 		fedAfter(anchor, fedLine) then feed = envRunnerFeed(anchor, fedLine: fedLine)
@@ -1183,7 +1183,7 @@ end 'runExecutable'
 
 // startExecutable runs the executable with the arguments and the input as its standard input in directory, or in the runner's
 // working directory for inheritedDirectory, until the deadline. A child that starts in a directory is given no input.
-function startExecutable(executable Executable, arguments CommandNames, directory String, input String, deadline WaitDeadline) returns CollectedOutput throws SubprocessError
+function startExecutable(executable Executable, arguments StringArray, directory String, input String, deadline WaitDeadline) returns CollectedOutput throws SubprocessError
 	if directory == inheritedDirectory 'inherited'
 		return try __Builtins.runWithInput(executable, arguments: arguments, input: input, deadline: deadline)
 	end 'inherited'
@@ -1195,9 +1195,9 @@ end 'startExecutable'
 // runNative runs the executable and checks its output and exit code against what the program expects. The memory limit
 // of the directive is not enforced.
 function runNative(exe String, expect Expectation, runner TargetRunner, workers Count, envRunner String) returns TestResult
-	var environment = CommandNames.create(0)
+	var environment = StringArray.create(0)
 	if workers > 0 then environment.push("{workerCountVariable}={workers}")
-	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, arguments: CommandNames.create(0), input: StandardInput.text(expect.stdin.clone()), deadlineMs: testRunDeadlineMs) 'run'
+	match consumes runExecutable(exe, runner: runner, directory: inheritedDirectory, environment: environment, envRunner: envRunner, arguments: StringArray.create(0), input: StandardInput.text(expect.stdin.clone()), deadlineMs: testRunDeadlineMs) 'run'
 		ran(out) then return checkNativeOutput(out, exe: exe, expect: expect)
 		cannotStart(reason) then return TestResult.failed("cannot run {exe}: {reason}")
 		timedOut then return TestResult.failed("timed out")

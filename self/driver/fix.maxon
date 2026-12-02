@@ -842,7 +842,7 @@ function printFixSummary(tally FixTally, checkOnly bool, unit String)
 end 'printFixSummary'
 
 // fixCommand is `fix [--check] <path>...`: rest holds the command's name, then the paths and the flag in any order.
-function fixCommand(rest CommandNames) returns ExitCode
+function fixCommand(rest StringArray) returns ExitCode
 	var checkOnly = false
 	var paths = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'args'

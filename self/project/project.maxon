@@ -382,8 +382,6 @@ function foldCase(c Byte) returns Byte
 	return c
 end 'foldCase'
 
-typealias FilePathList = Array with FilePath
-
 // isDirectoryPath is whether text names a directory; a text that is no path names none.
 export function isDirectoryPath(text String) returns bool
 	let path = try FilePath.from(text) otherwise return false
@@ -423,7 +421,7 @@ function listDirectory(dir String, memory SourceFiles, mutates files ast.StringL
 	if memory.count() > 0 then return listMemory(dir, memory: memory, files: files, dirs: dirs)
 	var ignored = false
 	let dirPath = try FilePath.from(dir) otherwise return false
-	let listed = try Directory.list(dirPath) otherwise FilePathList.create(0)
+	let listed = try Directory.list(dirPath) otherwise FilePathArray.create(0)
 	for i in 0 upto listed.count() 'split'
 		let name = lastComponent(listed[i].toString()).clone()
 		let full = joinPath(dir, name: name)
@@ -1140,7 +1138,7 @@ end 'holdsSource'
 function testFilesIn(dir String, includesManual bool) returns ast.StringList
 	var found = ast.StringList.create(0)
 	let dirPath = try FilePath.from(dir) otherwise return found
-	let listed = try Directory.list(dirPath) otherwise FilePathList.create(0)
+	let listed = try Directory.list(dirPath) otherwise FilePathArray.create(0)
 	for i in 0 upto listed.count() 'each'
 		let name = lastComponent(listed[i].toString()).clone()
 		if endsWithMaxtest(name) and (includesManual or not isManualTestFile(name)) 'test'

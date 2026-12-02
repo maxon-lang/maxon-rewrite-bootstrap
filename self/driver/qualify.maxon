@@ -131,7 +131,7 @@ function applyQualifications(file String, items Qualifications) returns bool
 end 'applyQualifications'
 
 // qualifyCommand is the qualify command: rest holds its name and the projects.
-function qualifyCommand(rest CommandNames) returns ExitCode
+function qualifyCommand(rest StringArray) returns ExitCode
 	if rest.count() < 2 'usage'
 		printError(usage())
 		return usageExitCode

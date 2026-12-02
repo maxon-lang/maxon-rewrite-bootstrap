@@ -610,7 +610,7 @@ let runDirectoryArg = 2 as Count
 let runInShift = 1 as Count
 
 // childOutput runs the child in directory, or in the interpreter's working directory when that is empty.
-function childOutput(executable Executable, arguments ast.StringList, directory String, deadline WaitDeadline) returns CollectedOutput throws SubprocessError
+function childOutput(executable Executable, arguments StringArray, directory String, deadline WaitDeadline) returns CollectedOutput throws SubprocessError
 	if directory == "" then return try Subprocess.runWithDeadline(executable, arguments: arguments, deadline: deadline)
 	let at = try FilePath.from(directory) otherwise panic("interp: the working directory {directory} is not a path")
 	return try Subprocess.runInDirectory(executable, arguments: arguments, directory: at, deadline: deadline)
@@ -660,7 +660,7 @@ function runChild(mutates vm Vm, f ir.IrFunction, x ir.Instr, directory String, 
 	let exeAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "an executable")
 	let exeText = vm.h.texts[exeAt].clone()
 	let argsObj = try collection(vm, o: argRef(vm, f: f, x: x, i: 1), kind: kindArray, what: "the arguments")
-	var args = ast.StringList.create(0)
+	var args = StringArray.create(0)
 	for i in 0 upto vm.h.elements[vm.h.oData[argsObj]].count() 'args'
 		let element = vm.h.elements[vm.h.oData[argsObj]][i]
 		let textAt = try textIndex(vm, o: vm.h.refOf(element), what: "an argument")
@@ -704,7 +704,7 @@ end 'runChild'
 // a native child shares the program's, so only the order of the child's writes against the program's own can differ.
 function entryOsRunCommandLine(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	let lineAt = try textIndex(vm, o: argRef(vm, f: f, x: x, i: 0), what: "a command line")
-	var args = ast.StringList.create(0)
+	var args = StringArray.create(0)
 	var shell = Executable.path(try FilePath.from("/bin/sh") otherwise panic("interp: /bin/sh is a path"))
 	if ast.Target.host().os() == "Windows" 'windows'
 		shell = Executable.name("cmd.exe")

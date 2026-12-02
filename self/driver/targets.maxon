@@ -86,9 +86,9 @@ function runnerExecutable(runner TargetRunner, exe FilePath) returns Executable
 end 'runnerExecutable'
 
 // runnerArguments are the arguments of what a run of the executable at exe with none of its own starts.
-function runnerArguments(runner TargetRunner, exe String) returns CommandNames
+function runnerArguments(runner TargetRunner, exe String) returns StringArray
 	return match runner 'runner'
-		native gives CommandNames.create(0)
+		native gives StringArray.create(0)
 		wsl gives wslArguments(exe)
 	end 'runner'
 end 'runnerArguments'
@@ -105,8 +105,8 @@ let envRunnerFeedFlag = "--feed="
 
 // envRunnerFeed are the flags of cmd/envrun that write fedLine to the executable's standard input once its standard output
 // shows the line anchor.
-function envRunnerFeed(anchor String, fedLine String) returns CommandNames
-	var flags = CommandNames.create(0)
+function envRunnerFeed(anchor String, fedLine String) returns StringArray
+	var flags = StringArray.create(0)
 	flags.push("{envRunnerFeedAfterFlag}{anchor}")
 	flags.push("{envRunnerFeedFlag}{fedLine}")
 	return flags
@@ -115,8 +115,8 @@ end 'envRunnerFeed'
 // envRunnerArguments are the arguments of a run through cmd/envrun of what started would start with arguments, with the
 // environment's assignments (NAME=VALUE) for it alone and the flags of a fed standard input (envRunnerFeed), which ends the
 // executable endsAtMs milliseconds after it starts.
-function envRunnerArguments(environment CommandNames, feed CommandNames, consumes started Executable, arguments CommandNames, endsAtMs Count) returns CommandNames
-	var wrapped = CommandNames.create(0)
+function envRunnerArguments(environment StringArray, feed StringArray, consumes started Executable, arguments StringArray, endsAtMs Count) returns StringArray
+	var wrapped = StringArray.create(0)
 	wrapped.push("--deadline={endsAtMs}")
 	for flag in feed 'feed'
 		wrapped.push(flag.clone())
@@ -142,8 +142,8 @@ end 'executableText'
 let wordSeparator = 0x2C as Byte
 
 // commaWords are the words of a flag's value, separated by commas.
-function commaWords(text String) returns CommandNames
-	var words = CommandNames.create(0)
+function commaWords(text String) returns StringArray
+	var words = StringArray.create(0)
 	var start = 0 as Count
 	for i in 0 upto text.byteLength() 'bytes'
 		if text.byteAt(i) == wordSeparator 'separator'
@@ -156,8 +156,8 @@ function commaWords(text String) returns CommandNames
 end 'commaWords'
 
 // wslArguments are the arguments of a run of WSL that executes the executable at exe.
-function wslArguments(exe String) returns CommandNames
-	var arguments = CommandNames.create(0)
+function wslArguments(exe String) returns StringArray
+	var arguments = StringArray.create(0)
 	arguments.push(wslExecFlag)
 	arguments.push(wslPath(exe))
 	return arguments

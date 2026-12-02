@@ -7,8 +7,8 @@ let testExtension = ".maxtest"
 // layoutErrorCodes are the errors of the layout rules, and the byte order mark, which fmt drops. A test that expects one
 // is a program laid out wrongly on purpose, so fmt over a directory leaves it alone: it would put the layout right and
 // the test would no longer test the rule.
-function layoutErrorCodes() returns CommandNames
-	var codes = CommandNames.create(0)
+function layoutErrorCodes() returns StringArray
+	var codes = StringArray.create(0)
 	codes.push(diag.errUnexpectedToken)
 	codes.push(diag.errExpectedToken)
 	codes.push(diag.errByteOrderMark)
@@ -108,7 +108,7 @@ function containsPath(paths ast.StringList, path String) returns bool
 end 'containsPath'
 
 // formatCommand is the fmt command: rest holds the command's name, then the paths and the --check flag in any order.
-function formatCommand(rest CommandNames) returns ExitCode
+function formatCommand(rest StringArray) returns ExitCode
 	var check = false
 	var paths = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'args'

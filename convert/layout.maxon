@@ -38,8 +38,6 @@ typealias LaidOuts = Array with LaidOut
 
 typealias LayoutResults = Map with String, LaidOut
 
-typealias StringArray = Array with String
-
 typealias Batches = Array with Batch
 
 typealias RefusalStarts = Array with RefusalStart
