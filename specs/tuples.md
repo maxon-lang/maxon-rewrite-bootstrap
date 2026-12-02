@@ -5094,7 +5094,6 @@ end 'main'
 ```
 
 <!-- test: a-tuple-cast-whose-elements-differ-only-by-brand-shares-its-record -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 A cast whose elements all denote the same type, here differing only by the brand of a container, is a retag: the two names share the record.
 ```maxon
 typealias Item = int(0 to 1000)
@@ -5108,14 +5107,14 @@ typealias XPair = (Xs, Item)
 typealias YPair = (Ys, Item)
 
 function pairOf(n Item) returns XPair
-	let xs = Xs.create(0)
+	var xs = Xs.create(0)
 	xs.push(n)
 	return (xs, n)
 end 'pairOf'
 
 function main() returns ExitCode
-	let source = pairOf(7)
-	let result = source as YPair
+	var source = pairOf(7)
+	var result = source.clone() as YPair
 	source.1 = 8
 	result.1 = 9
 	print("{source.1} {result.1}\n")

@@ -1140,7 +1140,10 @@ function checkCast(mutates c Checker, p ast.Project, mutates ms ast.ModuleState,
 	if not numeric 'notNumber'
 		// Every spelling of a type is that one type here, so a cast to the type the value has, or to one it retags to,
 		// is the value itself.
-		if retags(ms.types, reads: p.types, a: src, b: target) then return target
+		if retags(ms.types, reads: p.types, a: src, b: target) 'retags'
+			c.typing.rebrands.insert(e as Count, value: true)
+			return target
+		end 'retags'
 		if ast.isTupleType(ms.types, reads: p.types, t: src) and ast.isTupleType(ms.types, reads: p.types, t: target) 'tuple'
 			if checkTupleCast(c, p: p, ms: ms, off: off, src: src, target: target, errs: errs) then return target
 			return ast.noType

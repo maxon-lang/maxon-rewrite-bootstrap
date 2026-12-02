@@ -48,6 +48,9 @@ function lowerExpr(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 	if isViewExpr(l, p: p, e: e) 'view'
 		return lowerExpr(l, p: p, ms: ms, e: ast.memberExprObj(p.modules[l.mi].tree, id: e))
 	end 'view'
+	if ast.rebrandsPlace(p.modules[l.mi].tree, typing: p.typings[l.mi], e: e) 'rebrand'
+		return lowerExpr(l, p: p, ms: ms, e: ast.castExprE(p.modules[l.mi].tree, id: e))
+	end 'rebrand'
 	let mark = l.pending.count()
 	var v = visitExpr(l, p: p, ms: ms, e: e)
 	popPending(l, n: mark)
@@ -630,6 +633,9 @@ function address(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 		end 'field'
 	end 'member'
 	if k == ast.NodeKind.indexExpr then return elemPlace(l, p: p, ms: ms, e: e)
+	if ast.rebrandsPlace(p.modules[l.mi].tree, typing: p.typings[l.mi], e: e) 'rebrand'
+		return address(l, p: p, ms: ms, e: ast.castExprE(p.modules[l.mi].tree, id: e))
+	end 'rebrand'
 	if k == ast.NodeKind.tryExpr and ast.isTransparent(p.modules[l.mi].tree, e: e) 'try'
 		return lowerThroughAs(l, p: p, ms: ms, t: e, place: true)
 	end 'try'

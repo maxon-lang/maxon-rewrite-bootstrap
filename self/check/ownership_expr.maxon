@@ -118,6 +118,9 @@ function consume(mutates o Ownership, p ast.Project, mutates ms ast.ModuleState,
 	if isView(o, ms: ms, e: e) 'view'
 		return consume(o, p: p, ms: ms, e: ast.memberExprObj(ms.tree(), id: e), dest: dest, s: s)
 	end 'view'
+	if ast.rebrandsPlace(ms.tree(), typing: o.c.typing, e: e) 'rebrand'
+		return consume(o, p: p, ms: ms, e: ast.castExprE(ms.tree(), id: e), dest: dest, s: s)
+	end 'rebrand'
 	var out = eval(o, p: p, ms: ms, e: e, s: s)
 	if out.dead then return out
 	if ms.tree().kindOf(e) == ast.NodeKind.asyncExpr then out = takePending(o, p: p, ms: ms, e: e, dest: dest, s: out)
@@ -286,7 +289,7 @@ end 'changesProjection'
 
 // lentBase is the expression whose borrowed result e is, or selects a field or an element of.
 function lentBase(o Ownership, ms ast.ModuleState, e ast.NodeID) returns ast.NodeID
-	let n = ast.through(ms.tree(), e: e)
+	let n = placeThrough(o, ms: ms, e: e)
 	let k = ms.tree().kindOf(n)
 	if k == ast.NodeKind.memberExpr and isPlaceMember(ownMember(o, node: n).kind) then return lentBase(o, ms: ms, e: ast.memberExprObj(ms.tree(), id: n))
 	if k == ast.NodeKind.indexExpr then return lentBase(o, ms: ms, e: ast.indexExprObj(ms.tree(), id: n))
@@ -922,6 +925,10 @@ function visitKindOwn(mutates o Ownership, p ast.Project, mutates ms ast.ModuleS
 			let moved = consume(o, p: p, ms: ms, e: operand, dest: OwnDest.of(OwnDestKind.destCast), s: s)
 			return failed(o, p: p, ms: ms, e: e, s: moved)
 		end 'interface'
+		if ast.rebrandsPlace(ms.tree(), typing: o.c.typing, e: e) 'place'
+			// The operand's place under another brand, read as the operand is; a consumer takes the operand (consume).
+			return expr(o, p: p, ms: ms, e: operand, s: s)
+		end 'place'
 		if ast.castRebrands(ms.types, reads: p.types, src: ownType(o, node: operand), target: ownType(o, node: e)) 'rebrand'
 			// The cast gives the same value, which the value it makes shares or takes over.
 			return consume(o, p: p, ms: ms, e: operand, dest: OwnDest.of(OwnDestKind.destCast), s: s)
@@ -1507,7 +1514,7 @@ end 'requireExclusive'
 // and names no place, as the same element read by a lending method (get) is. The subscript is told first, by its node, so
 // that an argument of any other form costs no path.
 function readsScalarElement(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	if ms.tree().kindOf(ast.through(ms.tree(), e: e)) != ast.NodeKind.indexExpr then return false
+	if ms.tree().kindOf(placeThrough(o, ms: ms, e: e)) != ast.NodeKind.indexExpr then return false
 	if isManagedOwn(p, ms: ms, t: ownType(o, node: e)) then return false
 	let path = pathOf(o, p: p, ms: ms, e: e)
 	if not path.isPlace() then return false

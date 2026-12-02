@@ -247,7 +247,7 @@ end 'temporaryLender'
 // outlivesStatement is whether the value of e lives past the statement that reads it: a place, a name of a constant or a
 // global, or a literal of the executable's data.
 function outlivesStatement(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	let n = ast.through(ms.tree(), e: e)
+	let n = placeThrough(o, ms: ms, e: e)
 	let k = ms.tree().kindOf(n)
 	if k == ast.NodeKind.nameExpr or k == ast.NodeKind.selfExpr then return true
 	if k == ast.NodeKind.memberExpr 'member'

@@ -4915,7 +4915,11 @@ brands it is `E2028`. A message names a function type by its brand where only th
 instance, as in Maxon: `typealias Xs = Array with Integer` and `typealias Ys = Array with Integer` are one type, with one
 layout and one compiled body, under two brands, and a value of one does not reach a place of the other (`E3005` at an
 argument, a store, a struct literal's field and a payload; `E2028` at a conditional, `E3005` at a match's arms and `E3059` at
-an `otherwise`) until `xs as Ys` re-brands it, which costs nothing and which `fix` writes. Every module's typealias and the
+an `otherwise`) until `xs as Ys` re-brands it, which costs nothing and which `fix` writes. A re-brand (a cast that retags,
+`Typing.rebrands`, `ast.rebrandsPlace`) is its operand's place under the other brand: it lends the place wherever the operand
+would be lent (a `let` or `mutates` parameter, a receiver, a call that lends a borrowed result) and moves it only where the
+operand would move, so `String.from(u as ByteArray)` reads a borrowed `u`, and exclusivity (`E3186`) and moves (`E3102`) see
+through it. Every module's typealias and the
 library's are brands alike, whatever their visibility. A brand is compared only where the two typealiases name one instance.
 What carries one: a parameter, a field, a payload and a result as declared, a local as its value, a match binding as its
 payload, a `Self` result as its receiver (or the typealias of its static call), a `Self` parameter (`equals`' operand, the

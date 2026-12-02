@@ -3201,7 +3201,6 @@ end 'main'
 ```
 
 <!-- test: let-escape.a-record-cast-to-an-alias-of-its-instance -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 `k` is `b` cast to an alias of its instance, another name for the same record; pushing it is accepted.
 
 ```maxon
@@ -3218,8 +3217,8 @@ end 'S0'
 type Box uses T
 	export var item as T
 
-	static function create(v T) returns Self
-		return Self{item: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{item: v.clone()}
 	end 'create'
 end 'Box'
 
@@ -3230,14 +3229,14 @@ typealias ViaAlias = Box with N0
 typealias Holder = Array with ViaAlias
 
 function clobber(mutates holder Holder)
-	let w = try holder.get(0) otherwise return
+	var w = (try holder.get(0) otherwise return).clone()
 	w.item.item.n = 5
 end 'clobber'
 
 function main() returns ExitCode
-	let holder = Holder.create(0)
+	var holder = Holder.create(0)
 	let b = Box.create(Box.create(S0.create(1)))
-	let k = b as ViaAlias
+	let k = b.clone() as ViaAlias
 	holder.push(k)
 	clobber(holder)
 	print("{b.item.item.n}\n")

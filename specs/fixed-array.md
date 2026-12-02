@@ -815,7 +815,6 @@ error E3005: <fragment>:13:10: argument type mismatch for 'v': expected 'Vec3', 
 ```
 
 <!-- test: same-size-aliases-cross-through-as -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 The legal twin: `t as Vec3` re-brands the same three slots, and separating the sizes has not separated
 two spellings of one size.
 ```maxon
@@ -830,9 +829,9 @@ function first(v Vec3) returns Int
 end 'first'
 
 function main() returns ExitCode
-	let t = Triple.create()
+	var t = Triple.create()
 	t.set(0, value: 21)
-	return (first(t as Vec3) + (t.count() as Int)) as ExitCode
+	return try (first(t as Vec3) + (t.count() as Int)) as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode

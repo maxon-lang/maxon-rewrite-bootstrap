@@ -993,7 +993,6 @@ error E3016: <fragment>:10:6: Partial interface implementation: type 'Sack' has 
 ### `as` — a re-brand costs nothing, and a different element layout is still not a cast target
 
 <!-- test: as-rebrands-both-ways -->
-<!-- skip: language difference: a value has one owner, so binding, storing or passing it moves it, where maxon shares it by a reference count -->
 The cast changes the brand and nothing else — the emitted code shows no operation surviving for either `as`.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -1005,7 +1004,7 @@ typealias Ys = Array with Integer
 function sumXs(xs Xs) returns Integer
 	var t = 0 as Integer
 	for x in xs 'each'
-		t = t + x
+		t = try t + x otherwise panic("out of range")
 	end 'each'
 	return t
 end 'sumXs'
@@ -1013,17 +1012,17 @@ end 'sumXs'
 function sumYs(ys Ys) returns Integer
 	var t = 0 as Integer
 	for y in ys 'each'
-		t = t + y
+		t = try t + y otherwise panic("out of range")
 	end 'each'
 	return t
 end 'sumYs'
 
 function main() returns ExitCode
-	let xs = Xs.create(0)
+	var xs = Xs.create(0)
 	xs.push(20)
 	xs.push(22)
 	let ys = xs as Ys
-	let back = ys as Xs
+	let back = ys.clone() as Xs
 	print("{sumYs(ys)} {sumXs(back)}")
 	return 0
 end 'main'

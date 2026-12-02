@@ -2650,6 +2650,7 @@ export function storeTyping(mutates w table.CacheWriter, v Typing)
 	storeIntMapOfBool(w, v: v.consumed)
 	storeIntMapOfBool(w, v: v.lendsPlace)
 	storeIntMapOfBool(w, v: v.lentTries)
+	storeIntMapOfBool(w, v: v.rebrands)
 	storeIntMapOfTypeID(w, v: v.boxes)
 	storeIntMapOfTypeID(w, v: v.staticInstances)
 	storeIntMapOfTypeID(w, v: v.ownerHandles)
@@ -2691,6 +2692,7 @@ extension Typing
 		let theConsumed = loadIntMapOfBool(r)
 		let theLendsPlace = loadIntMapOfBool(r)
 		let theLentTries = loadIntMapOfBool(r)
+		let theRebrands = loadIntMapOfBool(r)
 		let theBoxes = loadIntMapOfTypeID(r)
 		let theStaticInstances = loadIntMapOfTypeID(r)
 		let theOwnerHandles = loadIntMapOfTypeID(r)
@@ -2704,7 +2706,7 @@ extension Typing
 		let theUnpoliced = loadIntMapOfFuncID(r)
 		let theCounts = loadIntMapOfCountSource(r)
 		let theDeclared = r.flag()
-		return Typing{module: theModule, types: theTypes, arith: theArith, names: theNames, members: theMembers, calls: theCalls, structLits: theStructLits, patterns: thePatterns, arms: theArms, closures: theClosures, iterations: theIterations, hooks: theHooks, jumps: theJumps, locals: theLocals, nodeLocals: theNodeLocals, indexes: theIndexes, drains: theDrains, expansions: theExpansions, funcLocals: theFuncLocals, funcUses: theFuncUses, fieldUses: theFieldUses, consumed: theConsumed, lendsPlace: theLendsPlace, lentTries: theLentTries, boxes: theBoxes, staticInstances: theStaticInstances, ownerHandles: theOwnerHandles, rawReads: theRawReads, subscripts: theSubscripts, mergedStops: theMergedStops, waiting: theWaiting, boundCalls: theBoundCalls, paramCalls: theParamCalls, unseen: theUnseen, unpoliced: theUnpoliced, counts: theCounts, declared: theDeclared}
+		return Typing{module: theModule, types: theTypes, arith: theArith, names: theNames, members: theMembers, calls: theCalls, structLits: theStructLits, patterns: thePatterns, arms: theArms, closures: theClosures, iterations: theIterations, hooks: theHooks, jumps: theJumps, locals: theLocals, nodeLocals: theNodeLocals, indexes: theIndexes, drains: theDrains, expansions: theExpansions, funcLocals: theFuncLocals, funcUses: theFuncUses, fieldUses: theFieldUses, consumed: theConsumed, lendsPlace: theLendsPlace, lentTries: theLentTries, rebrands: theRebrands, boxes: theBoxes, staticInstances: theStaticInstances, ownerHandles: theOwnerHandles, rawReads: theRawReads, subscripts: theSubscripts, mergedStops: theMergedStops, waiting: theWaiting, boundCalls: theBoundCalls, paramCalls: theParamCalls, unseen: theUnseen, unpoliced: theUnpoliced, counts: theCounts, declared: theDeclared}
 	end 'cacheLoad'
 end 'Typing'
 

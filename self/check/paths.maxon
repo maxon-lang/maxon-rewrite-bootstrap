@@ -152,7 +152,7 @@ end 'withContents'
 // pathOf is the place an expression names, or a path with no root for an expression that computes a fresh value. A bare
 // field name selects from the receiver of the function being checked.
 function pathOf(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns AccessPath
-	let n = ast.through(ms.tree(), e: e)
+	let n = placeThrough(o, ms: ms, e: e)
 	let k = ms.tree().kindOf(n)
 	if k == ast.NodeKind.nameExpr 'name'
 		let name = ownName(o, node: n)
@@ -190,6 +190,12 @@ function pathOf(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) re
 	return AccessPath.none()
 end 'pathOf'
 
+// placeThrough is the expression whose place e is, under the transparent tries and the casts that re-brand around it
+// (ast.throughPlace).
+function placeThrough(o Ownership, ms ast.ModuleState, e ast.NodeID) returns ast.NodeID
+	return ast.throughPlace(ms.tree(), typing: o.c.typing, e: e)
+end 'placeThrough'
+
 // isPlaceMember is whether a member of a value is a place inside it, or the value itself seen as another type (a view).
 function isPlaceMember(kind ast.MemberKind) returns bool
 	return kind == ast.MemberKind.memberField or kind == ast.MemberKind.memberView
@@ -208,7 +214,7 @@ end 'indexArg'
 
 // projectsElement is whether a place is, or lies inside, an element of a primitive, which only the primitive owns.
 function projectsElement(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns bool
-	let n = ast.through(ms.tree(), e: e)
+	let n = placeThrough(o, ms: ms, e: e)
 	let k = ms.tree().kindOf(n)
 	if k == ast.NodeKind.indexExpr then return true
 	if k == ast.NodeKind.memberExpr 'member'
@@ -221,7 +227,7 @@ end 'projectsElement'
 // 0 where e is no part of such a place. Such a place is a projection as an element is: it is read where it stands, and
 // never moved, changed or kept.
 function projectionOf(o Ownership, ms ast.ModuleState, e ast.NodeID) returns ast.NodeID
-	let n = ast.through(ms.tree(), e: e)
+	let n = placeThrough(o, ms: ms, e: e)
 	let k = ms.tree().kindOf(n)
 	if k == ast.NodeKind.callExpr 'call'
 		if ast.isProjectionCall(o.c.typing, call: n) then return n
@@ -244,7 +250,7 @@ end 'isLentTryOwn'
 // readsLentTry is whether e is, or selects a field or an element of, a try that lends a place or its fallback (isLentTry),
 // which lends either only to be read: on a failure the place is the fallback, which nothing may change through the try.
 function readsLentTry(o Ownership, ms ast.ModuleState, e ast.NodeID) returns bool
-	let n = ast.through(ms.tree(), e: e)
+	let n = placeThrough(o, ms: ms, e: e)
 	let k = ms.tree().kindOf(n)
 	if k == ast.NodeKind.memberExpr 'member'
 		return isPlaceMember(ownMember(o, node: n).kind) and readsLentTry(o, ms: ms, e: ast.memberExprObj(ms.tree(), id: n))
@@ -300,7 +306,7 @@ function lentPaths(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 end 'lentPaths'
 
 function addLentPaths(o Ownership, p ast.Project, ms ast.ModuleState, e ast.NodeID, mutates paths AccessPaths)
-	let n = ast.through(ms.tree(), e: e)
+	let n = placeThrough(o, ms: ms, e: e)
 	if isLentTryOwn(o, ms: ms, e: n) 'lentTry'
 		// The place on a success, or the fallback on a failure: the borrow holds both.
 		addLentPaths(o, p: p, ms: ms, e: ast.tryExprE(ms.tree(), id: n), paths: paths)

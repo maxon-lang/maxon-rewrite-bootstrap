@@ -3375,6 +3375,7 @@ fixed-array.md: runtime-sized-reached-through-a-witness-table-that-also-holds-a-
 fixed-array.md: runtime-sized-runtime-zero-length
 fixed-array.md: runtime-sized-set-and-get-round-trip
 fixed-array.md: runtime-sized-set-past-the-length-throws
+fixed-array.md: same-size-aliases-cross-through-as @arm64-macos
 fixed-array.md: set-all-elements
 fixed-array.md: set-and-get
 fixed-array.md: set-out-of-bounds-throws
@@ -6482,6 +6483,7 @@ nominal-generic-alias.md: an-unbranded-argument-fits-a-self-parameter
 nominal-generic-alias.md: an-unbranded-merge-adopts-nothing
 nominal-generic-alias.md: an-unbranded-var-that-adopted-a-brand-reaches-that-brands-parameter
 nominal-generic-alias.md: an-xs-converts-at-a-ys-return
+nominal-generic-alias.md: as-rebrands-both-ways @arm64-macos
 nominal-generic-alias.md: error.a-bare-generic-alias-parameter-refuses-another-alias-of-its-instance
 nominal-generic-alias.md: error.a-call-result-of-a-qualified-return-wears-the-brand-it-names
 nominal-generic-alias.md: error.a-call-result-wears-the-brand-of-the-file-that-declared-the-callee
@@ -9307,6 +9309,7 @@ string-type-2.md: tobytearray-is-independent-of-a-literal-source
 string-type-2.md: tobytearray-is-independent-of-an-owned-source
 string-type-2.md: tobytearray-is-independent-through-the-raw-managed-door
 string-type-2.md: tobytearray-survives-the-source-growing
+string-type.md: a-split-result-and-an-array-literal-are-one-type @arm64-macos
 string-type.md: basic-declaration
 string-type.md: byteview-iteration
 string-type.md: contains

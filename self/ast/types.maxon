@@ -2992,7 +2992,7 @@ end 'callReceiver'
 // isStorage is whether an expression reads a value that already lives somewhere, in a variable, a field or an element,
 // and so borrows it, as opposed to making a new value. typing is the module's, as far as the check has typed it.
 export function isStorage(tree Tree, typing Typing, node NodeID) returns bool
-	let e = through(tree, e: node)
+	let e = throughPlace(tree, typing: typing, e: node)
 	let k = tree.kindOf(e)
 	if k == NodeKind.nameExpr 'name'
 		let name = typing.names.expect(e as Count, what: "name")
@@ -3008,6 +3008,23 @@ export function isStorage(tree Tree, typing Typing, node NodeID) returns bool
 	if k == NodeKind.tryExpr then return isLentTry(typing, e: e)
 	return false
 end 'isStorage'
+
+// rebrandsPlace is whether e is a cast that re-brands its operand (Typing.rebrands), the place or value of the operand under
+// another brand: it is lent where the operand would be lent and moved where the operand would be moved (README, "Brands of
+// generic instances"). One whose value goes into an interface value is the box, made where the cast stands.
+export function rebrandsPlace(tree Tree, typing Typing, e NodeID) returns bool
+	return tree.kindOf(e) == NodeKind.castExpr and typing.rebrands.has(e as Count) and not typing.boxes.has(e as Count)
+end 'rebrandsPlace'
+
+// throughPlace is the expression whose place or value e is: e itself, or what the transparent tries (through) and the casts
+// that re-brand (rebrandsPlace) around it give on.
+export function throughPlace(tree Tree, typing Typing, e NodeID) returns NodeID
+	var cur = through(tree, e: e)
+	while rebrandsPlace(tree, typing: typing, e: cur) 'down'
+		cur = through(tree, e: castExprE(tree, id: cur))
+	end 'down'
+	return cur
+end 'throughPlace'
 
 // isLentTry is whether e is a try over a call that lends a managed place, which gives a value on a failure: the try lends
 // the place on a success and the fallback on a failure, and copies neither (README, "Ownership"). The checker finds them as
