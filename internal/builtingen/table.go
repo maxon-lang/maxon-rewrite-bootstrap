@@ -340,6 +340,8 @@ var typeAliases = []typeAlias{
 type recordType struct {
 	Key  string // the ast.Builtins field
 	Name string
+	// Params are its type parameters, which its fields may name: a generic record, made by an instance as a program's is.
+	Params []string
 	// Fields are "var name Type" or "let name Type", public as maxon's are, or "private let name Type" for a field
 	// only the lowering reads, each with the Go constant of its index Key+upper(name)+"Field".
 	Fields []string
@@ -371,6 +373,11 @@ var recordTypes = []recordType{
 	{Key: "CodepointIterator", Name: "CodepointIterator", Fields: []string{"private let text String", "private var position Count"}},
 	{Key: "Utf16View", Name: "UTF16View", Fields: []string{"private let text String"}},
 	{Key: "Utf16Iterator", Name: "UTF16Iterator", Fields: []string{"private let text String", "private var position Count"}},
+	// KeyRange is a run of the keys of a Table, from start up to endExclusive, as maxon's OpenRange is from start up to its
+	// endExclusive: what a table's keys() gives, a value of two words that a program stores and walks with `for`, whose keys
+	// the range analysis knows are the table's (README, "Tables"). Its fields are the lowering's, so no program makes one
+	// that names keys a table did not give.
+	{Key: "KeyRange", Name: "KeyRange", Params: []string{"K"}, Fields: []string{"private let start K", "private let endExclusive K"}},
 	{Key: "CollectedOutput", Name: "CollectedOutput", Fields: []string{"var stdout String", "var stderr String", "private let code ExitCode"}},
 	// FileInfo is maxon's: the size and the times of a file, in Unix seconds on the file system's clock, and its attributes.
 	{Key: "FileInfo", Name: "FileInfo", Fields: []string{"let size FileSize", "let modifiedTime Timestamp", "let createdTime FileCreatedTime", "let accessedTime Timestamp", "let isDirectory Bool", "let isReadOnly Bool"}},
@@ -1225,9 +1232,12 @@ var tableFunctions = []function{
 	{Owner: "Table", Name: "set", Self: "mutates", Params: []string{"key K", "consumes value Element"}, Bounds: []string{"Element Droppable"}, Intrinsic: "ArraySetProven", Requires: requiresIndexBelow, Count: countKeep},
 	{Owner: "Table", Name: "push", Self: "mutates", Params: []string{"consumes value Element"}, Result: "K", Intrinsic: "TablePush", Count: countGrowOne},
 	{Owner: "Table", Name: "check", Params: []string{"key K"}, Result: "K", Throws: "ArrayError", Intrinsic: "TableCheck"},
-	// keys is the bound of `for k in t.keys()`, which the checker makes a count from 0 up to it and types its variable the
-	// table's key: the count where the loop starts, which no program calls by its name.
-	{Owner: "Table", Name: "keys", Result: "Count", Intrinsic: "ArrayCount", Field: "TableKeys"},
+	// keys gives the run of the table's keys from 0 up to its count, keys(from: a) from a, and keys(from: a, to: b) from a up
+	// to b, which needs a <= b <= count: a value that names only keys the table gave while the table lives, since it only
+	// grows. A `for` over one counts its keys and holds no borrow of the table, so the body may push to it.
+	{Owner: "Table", Name: "keys", Result: "KeyRange with K", Intrinsic: "TableKeys"},
+	{Owner: "Table", Name: "keys", Params: []string{"from: K"}, Result: "KeyRange with K", Intrinsic: "TableKeysFrom", Field: "TableKeysFrom"},
+	{Owner: "Table", Name: "keys", Params: []string{"from: K", "to K"}, Result: "KeyRange with K", Intrinsic: "TableKeysBetween", Field: "TableKeysBetween", Requires: requiresRange},
 	{Owner: "Table", Name: "reserve", Self: "mutates", Params: []string{"minCapacity ElementIndex"}, Intrinsic: "ArrayReserve", Count: countKeep},
 	// awaitAny of a slot array of promises is an array's (Array's awaitAny): the same box, a slot that holds none skipped.
 	{Owner: "SlotArray", Name: "awaitAny", Result: "ElementIndex", Intrinsic: "ArrayAwaitAny", Checked: true},

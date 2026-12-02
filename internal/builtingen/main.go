@@ -425,7 +425,7 @@ func (f fn) checkColumns() {
 	}
 	switch f.Requires {
 	case requiresIndexBelow:
-		if len(f.params) == 0 || (f.params[0].ty.name != "ElementIndex" && f.params[0].ty.name != keyedParam(f.Owner)) {
+		if len(f.params) == 0 || !f.indexes(f.params[0]) {
 			fail("%s: Requires %s names argument 0, which is no ElementIndex nor its type's key", key, f.Requires)
 		}
 	case requiresRoom:
@@ -436,8 +436,8 @@ func (f fn) checkColumns() {
 			fail("%s: Requires %s says no Width", key, f.Requires)
 		}
 	case requiresRange:
-		if len(f.params) < 2 || f.params[0].ty.name != "ElementIndex" || f.params[1].ty.name != "ElementIndex" {
-			fail("%s: Requires %s names arguments 0 and 1, which are not both an ElementIndex", key, f.Requires)
+		if len(f.params) < 2 || !f.indexes(f.params[0]) || !f.indexes(f.params[1]) {
+			fail("%s: Requires %s names arguments 0 and 1, which are not both an ElementIndex nor its type's key", key, f.Requires)
 		}
 	case "", requiresNone, requiresNonEmpty:
 	default:
@@ -617,6 +617,11 @@ func rawCalls(owner string) bool {
 	return false
 }
 
+// indexes is whether the parameter p of the row is a position in its receiver: an ElementIndex, or the key of a table.
+func (f fn) indexes(p param) bool {
+	return p.ty.name == "ElementIndex" || p.ty.name == keyedParam(f.Owner)
+}
+
 // keyedParam is the parameter whose values index the type of the table owner, or "" for one that an ElementIndex indexes.
 func keyedParam(owner string) string {
 	if bt := builtinTypeOf(owner); bt != nil {
@@ -779,7 +784,11 @@ func ownerParams(name string) []string {
 			return u.Params
 		}
 	}
-	// A record of the table is not generic.
+	for _, r := range recordTypes {
+		if r.Key == name {
+			return r.Params
+		}
+	}
 	return nil
 }
 

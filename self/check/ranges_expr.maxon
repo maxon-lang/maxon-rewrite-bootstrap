@@ -699,6 +699,10 @@ function rangeAccess(mutates r Ranges, p ast.Project, ms ast.ModuleState, e ast.
 		return ast.funcEntry(ms.funcs, funcReads: p.funcs, f: twin).intrinsic
 	end 'inside'
 	let checkedIntrinsic = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: checked).intrinsic
+	if twin == checked and requirement == ast.Precondition.requiresRange 'run'
+		if not r.probing then rangeRaise(r, p: p, ms: ms, node: e, code: diag.errUncheckedFailure, msg: unprovenRunText(ms.tree(), call: e, receiver: receiver, start: indexArgument(info), endAt: endAt))
+		return checkedIntrinsic
+	end 'run'
 	if twin == checked 'keyed'
 		if not r.probing then rangeRaise(r, p: p, ms: ms, node: e, code: diag.errUncheckedFailure, msg: unprovenKeyText(ms.tree(), call: e, receiver: receiver, key: indexArgument(info)))
 		return checkedIntrinsic
@@ -796,7 +800,14 @@ function checkedAccessFunc(p ast.Project, ms ast.ModuleState, info ast.CallInfo,
 	let content = ast.contentType(ms.types, reads: p.types, t: receiverType)
 	if ast.hasPrimitiveMethods(p.builtins, t: content) then return ast.primitiveMethod(p.builtins, t: content, name: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name).unwrap()
 	let origin = ast.originOf(ms.types, reads: p.types, t: content)
-	return ast.typeEntry(ms.types, reads: p.types, t: origin).findMethod(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name).unwrap()
+	let declared = ast.typeEntry(ms.types, reads: p.types, t: origin).findMethod(ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn).name).unwrap()
+	if declared == info.fn then return declared
+	// A form of the method that the arguments chose (a table's keys(from: a, to: b)) is its own checked access, where the
+	// method declared by the name is not the checked form of it.
+	return match consumes ast.provenTwin(p.builtins, f: declared) 'twin'
+		some(f) gives declared if f == info.fn else info.fn
+		none gives info.fn
+	end 'twin'
 end 'checkedAccessFunc'
 
 // rangeProves is whether the state proves the precondition of an access on the collection receiver that needs one index:

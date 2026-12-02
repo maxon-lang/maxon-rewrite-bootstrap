@@ -714,7 +714,8 @@ function visitForStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 		visitForCursor(l, p: p, ms: ms, s: s)
 		return
 	end 'cursor'
-	if not ast.forStmtIsRange(p.modules[l.mi].tree, id: s) 'forEach'
+	let keys = not ast.forStmtIsRange(p.modules[l.mi].tree, id: s) and ast.isKeyRangeType(ms.types, reads: p.types, b: p.builtins, t: exprType(p, module: l.module, node: ast.forStmtFrom(p.modules[l.mi].tree, id: s)))
+	if not ast.forStmtIsRange(p.modules[l.mi].tree, id: s) and not keys 'forEach'
 		let collection = builtinOf(l, p: p, ms: ms, collection: exprType(p, module: l.module, node: ast.forStmtFrom(p.modules[l.mi].tree, id: s)))
 		let walked = ast.typeKind(ms.types, reads: p.types, t: collection)
 		if walked == ast.TypeKind.primString 'clusters'
@@ -742,10 +743,22 @@ function visitForStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	let exit = l.b.newBlock()
 	pushJumps(l, node: s, brk: exit, cont: cont)
 	let inclusive = ast.forStmtInclusive(p.modules[l.mi].tree, id: s)
-	let from = rangeBound(l, p: p, ms: ms, e: ast.forStmtFrom(p.modules[l.mi].tree, id: s), characters: characters)
-	emit(l, i: newStoreSlot(counter, src: from, borrow: false))
-	let upper = rangeBound(l, p: p, ms: ms, e: ast.forStmtTo(p.modules[l.mi].tree, id: s), characters: characters)
-	emit(l, i: newStoreSlot(limit, src: upper, borrow: false))
+	if keys 'keys'
+		// A for over a run of keys counts from its start up to its end, read once where the loop starts.
+		let run = lowerExpr(l, p: p, ms: ms, e: ast.forStmtFrom(p.modules[l.mi].tree, id: s))
+		let runType = applyType(l, p: p, ms: ms, t: exprType(p, module: l.module, node: ast.forStmtFrom(p.modules[l.mi].tree, id: s)))
+		let start = newReg(l, kind: IrKind.kindScalar)
+		emit(l, i: newLoadField(start, obj: run, offset: recordFieldOffset(ms.types, reads: p.types, owner: runType, index: ast.keyRangeStartField)))
+		emit(l, i: newStoreSlot(counter, src: start, borrow: false))
+		let past = newReg(l, kind: IrKind.kindScalar)
+		emit(l, i: newLoadField(past, obj: run, offset: recordFieldOffset(ms.types, reads: p.types, owner: runType, index: ast.keyRangeEndExclusiveField)))
+		emit(l, i: newStoreSlot(limit, src: past, borrow: false))
+	end 'keys' else 'bounds'
+		let from = rangeBound(l, p: p, ms: ms, e: ast.forStmtFrom(p.modules[l.mi].tree, id: s), characters: characters)
+		emit(l, i: newStoreSlot(counter, src: from, borrow: false))
+		let upper = rangeBound(l, p: p, ms: ms, e: ast.forStmtTo(p.modules[l.mi].tree, id: s), characters: characters)
+		emit(l, i: newStoreSlot(limit, src: upper, borrow: false))
+	end 'bounds'
 	var pastOp = CmpOp.cmpGe
 	if inclusive then pastOp = CmpOp.cmpGt
 	let pastA = load(l, slot: counter)

@@ -4209,7 +4209,7 @@ edit to `runtime/` rebuilds everything.
   are indented, so the `end` of the declaration or the match is never read as one. A variable, a field and a type are not
   named by a keyword, as in Maxon, apart from `from` and `to`, which are names wherever a name is.
 - Built in: `print`, `printError`, `panic` (which takes a string literal or an interpolated string), `freeze`, `share`, `thaw`, `exchange`, the OS functions of maxon's stdlib (see "The OS"), the float functions (see "Floats"), the aliases `ExitCode`, `Count`,
-  `ElementIndex` (an index that a `Count` goes where one is taken, and the other way only by `as`), `TableKey` (the parent of a `Table`'s keys, see "Tables"), `FullRangeInt`, `FullRangeFloat`, `Byte`, `ByteArray` (`Array with Byte`), `ByteArrays` (`Array with ByteArray`), `StringArray` (`Array with String`), the limits of the sized integers as constants (`u64.max`, `i32.min`, ...), the `String` methods `byteLength()`, `byteAt(index)`, `sliceBytes(start, endPos: end)` and `toByteArray()` and the static `String.from(bytes)`, and maxon's `isEmpty`, `equals`, `append`, `count`, `contains`, `startsWith`, `endsWith`, `findFirst`, `findLast`, `startIndex`, `endIndex`, `slice`, `sliceLength`, `replace`, `replaceFirst`, `trim`, `trimStart`, `trimEnd`, `toLower` and `toUpper` with the type `StringIndex` (`charIndex()`, `bytePos()`) and the error `StringError`, the enums `ArithmeticError`, `ArrayError`, `MapError` and `IterationError`, the interface `Error`, and the generic types `Array`, `FixedArray`, `Map`, `List`, `SlotMap`, `SlotKey` (see "Primitives"), `Table` (see "Tables") with `sizeof(T)` and `countof(T)`,
+  `ElementIndex` (an index that a `Count` goes where one is taken, and the other way only by `as`), `TableKey` (the parent of a `Table`'s keys, see "Tables"), `FullRangeInt`, `FullRangeFloat`, `Byte`, `ByteArray` (`Array with Byte`), `ByteArrays` (`Array with ByteArray`), `StringArray` (`Array with String`), the limits of the sized integers as constants (`u64.max`, `i32.min`, ...), the `String` methods `byteLength()`, `byteAt(index)`, `sliceBytes(start, endPos: end)` and `toByteArray()` and the static `String.from(bytes)`, and maxon's `isEmpty`, `equals`, `append`, `count`, `contains`, `startsWith`, `endsWith`, `findFirst`, `findLast`, `startIndex`, `endIndex`, `slice`, `sliceLength`, `replace`, `replaceFirst`, `trim`, `trimStart`, `trimEnd`, `toLower` and `toUpper` with the type `StringIndex` (`charIndex()`, `bytePos()`) and the error `StringError`, the enums `ArithmeticError`, `ArrayError`, `MapError` and `IterationError`, the interface `Error`, and the generic types `Array`, `FixedArray`, `Map`, `List`, `SlotMap`, `SlotKey` (see "Primitives"), `Table` and `KeyRange` (see "Tables") with `sizeof(T)` and `countof(T)`,
   `frozen` (see "Immutable values"). Every built-in is public, so a public signature names
   one. The rest of the stdlib is the library source of `stdlib/` (see "Modules"), and there is no `Option`: a
   program that wants one declares a generic union (`union Option uses T`).
@@ -5589,11 +5589,23 @@ ends them.
 
 `get` and `set` have no checked form and no `try`: a key that the range analysis does not know is one of the table's is
 `E3057`, which names `check` as the fix. It knows a key is the table's where the table's `push` gave it, after a `try t.check(k)`
-that leaves on a failure, in the body of `for k in t.keys()`, which counts the keys from 0 up to the count where the loop starts
-and holds no borrow of the table, so the body may push to it (the key loop becomes `0 upto t.keys()`, `keys()` reading the
-count), and in a function whose receiver, parameters and their fields, to the depth the analysis follows, hold exactly one table
-of a key parameter's type: the parameter is tied to it, a precondition `requires k < t.count()` that the function states with no
-line of its own and every call proves (`E3976`). Where two tables of the key are there, a `requires` line names the table. A call
+that leaves on a failure, in the body of a `for` over a run of its keys (below), and in a function whose receiver, parameters and
+their fields, to the depth the analysis follows, hold exactly one table of a key parameter's type: the parameter is tied to it, a
+precondition `requires k < t.count()` that the function states with no line of its own and every call proves (`E3976`).
+
+A run of a table's keys is a `KeyRange with K`, two words, from `start` up to `endExclusive` as maxon's `OpenRange` is (its
+fields are the lowering's: only a table makes one, `E3076` otherwise). `t.keys()` is the run from 0 up to the count, `t.keys(from:
+a)` the run from `a` up to the count, and `t.keys(from: a, to: b)` the run from `a` up to `b`, which needs `a <= b <= t.count()`
+proven where it is made (`E3057`, naming the test that proves it, otherwise; a method chosen by the number of its arguments,
+`check.overloadByArgumentCount`). A run is a value a program stores, passes and walks: `for k in r` reads its two ends once
+where the loop starts and gives each key from the start up to the end, and holds no borrow of the table, which the run does not
+borrow, so the body may push to it (`ir.visitForStmt`). The range analysis follows a run held in a place as the two fields of
+that place (`self/check/keyranges.maxon`): `keys()` leaves its end at the table's count, and a run between two keys at its end
+argument, so the keys of a `for` over the run, or over the call itself, lie below the count wherever the table only grew since
+(as a key is), and a run copied to another place takes the same relations. A parameter that is a run of a key's keys is tied
+as a key parameter is, by its end: where exactly one table of the key is among the parameters, the function states `requires
+r.endExclusive <= t.count()` with no line of its own, which a call proves of the run it passes, a stored one or `t.keys()`
+itself. Where two tables of the key are there, a `requires` line names the table. A call
 that takes the table, or a record that holds it, to change (a `mutates` argument or receiver) keeps what is known of the count
 that the table's growth cannot falsify, so a key known before it stays one after it, where the function it calls never replaces
 the table: a table shrinks only by being replaced whole. The declare stage infers that of each parameter and receiver taken
@@ -7565,8 +7577,9 @@ their rule).
 
 ### Where it differs from Maxon
 
-- **`Table with (K, T)` and `TableKey` are minimaxon's** (see "Tables"), where maxon has no table: a grow-only array indexed by
-  keys of a type of its own, whose accesses at a key the table gave have no test and no `try`.
+- **`Table with (K, T)`, `TableKey` and `KeyRange with K` are minimaxon's** (see "Tables"), where maxon has no table: a grow-only
+  array indexed by keys of a type of its own, whose accesses at a key the table gave have no test and no `try`, and a run of its
+  keys, named after maxon's `OpenRange` (from `start` up to `endExclusive`).
 - **A define names a constant of the program's own modules only.** `--define=NAME=VALUE` (and a described build's `defines`)
   binds only the top-level constants of the modules under the source root: a define that names a constant of the standard
   library is `E3149`, as an unknown name is, where maxon matches every top-level constant of the compile, the library's included,

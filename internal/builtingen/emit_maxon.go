@@ -232,7 +232,8 @@ func emitMaxon(t table) string {
 		types.line("%s = registerPrimType(tt, reads: reads, std: std, typeMap: typeMap, kind: TypeKind.builtin%s, name: %q, paramNames: %s)", maxonOwner(bt.Key), kind, bt.Name, names)
 	}
 	for _, r := range recordTypes {
-		types.line("%s = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: %q)", maxonOwner(r.Key), r.Name)
+		names := types.strings(r.Params)
+		types.line("%s = registerRecordType(tt, reads: reads, std: std, typeMap: typeMap, name: %q, paramNames: %s)", maxonOwner(r.Key), r.Name, names)
 	}
 	// A record's field may be of a union, so every union is registered before a field is added, and its cases after.
 	for _, u := range unionTypes {
@@ -834,7 +835,7 @@ func builtinsFields(t table) []builtinsField {
 		typeField(maxonField(b.Key, len(b.Params) > 0))
 	}
 	for _, r := range recordTypes {
-		typeField(maxonField(r.Key, false))
+		typeField(maxonField(r.Key, len(r.Params) > 0))
 	}
 	for _, u := range unionTypes {
 		typeField(maxonField(u.Key, len(u.Params) > 0))

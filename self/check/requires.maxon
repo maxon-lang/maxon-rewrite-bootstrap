@@ -177,12 +177,25 @@ function callSide(r Ranges, p ast.Project, ms ast.ModuleState, side ast.RequireS
 	end 'value' else 'place'
 		match consumes rangePlaceOf(r, p: p, ms: ms, e: arg) 'named'
 			some(q) then at = q
-			none then return Option.none
+			none then return runEndSide(r, p: p, ms: ms, side: side, arg: arg, since: since)
 		end 'named'
 	end 'place'
 	if changedIn(at, written: r.written, since: since) then return Option.none
 	return placedSide(r, p: p, ms: ms, at: at, side: side)
 end 'callSide'
+
+// runEndSide is the side that the end of a run of keys is where the argument that gives the run is no place, as a table's
+// keys() is: the table's count, or the end that the call names.
+function runEndSide(r Ranges, p ast.Project, ms ast.ModuleState, side ast.RequireSide, arg ast.NodeID, since Count) returns Option with CompareSide
+	if side.depth != 1 or side.counted or side.first != ast.keyRangeEndExclusiveField or not isKeyRun(p, ms: ms, t: typeOf(r, e: arg)) then return Option.none
+	let run = keyRunOf(r, p: p, ms: ms, e: arg)
+	if not run.endExclusive.isSome() then return Option.none
+	let o = run.endExclusive.clone().unwrap()
+	let by = sideMove(p, ms: ms, side: side)
+	if not o.exact or not by.isSome() or changedIn(o.at, written: r.written, since: since) then return Option.none
+	let span = rangeSpanAt(r, p: p, ms: ms, s: r.st, place: o.at, t: side.ty)
+	return Option.some(CompareSide.placed(o.at.clone(), span: span, by: o.by.add(by.unwrap())))
+end 'runEndSide'
 
 // unprovenText is the error of a call that does not prove the comparison term of the precondition of owner: it names the
 // comparison, its line, the function and what each place it compares is at the call.

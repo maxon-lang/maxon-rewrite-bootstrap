@@ -844,6 +844,17 @@ function overloadByFirstArgument(mutates c Checker, p ast.Project, mutates ms as
 	return declared
 end 'overloadByFirstArgument'
 
+// overloadByArgumentCount is the method a call of the method declared names: declared itself, or the form of it that the
+// number of arguments chooses, as a table's keys() gives all its keys, keys(from: a) those from a and keys(from: a, to: b)
+// those between.
+function overloadByArgumentCount(p ast.Project, ms ast.ModuleState, call ast.NodeID, declared ast.FuncID) returns ast.FuncID
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: declared).intrinsic != ast.Intrinsic.intrTableKeys then return declared
+	let args = ms.tree().listLen(ast.callExprArgsRef(ms.tree(), id: call))
+	if args == 1 then return p.builtins.tableKeysFromFunc
+	if args == 2 then return p.builtins.tableKeysBetweenFunc
+	return declared
+end 'overloadByArgumentCount'
+
 // callOnType types a call written on a type's name: a case of a union that carries a payload, or a static function.
 function callOnType(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, nt ast.TypeID, name String, mutates errs diag.ErrorList) returns ast.TypeID
 	if isFamilyType(p, t: nt) or ast.familyOfSelf(ms.types, reads: p.types, t: nt) != ast.noType 'family'
@@ -1014,7 +1025,7 @@ function callOnValue(mutates c Checker, p ast.Project, mutates ms ast.ModuleStat
 		return callInterfaceExtension(c, p: p, ms: ms, call: call, receiver: receiver, content: content, method: method, have: ast.seenInterfaces(p, ms: ms, from: c.modID, t: content), errs: errs)
 	end 'ofInterface'
 	if method != ast.noFunc and not ast.funcEntry(ms.funcs, funcReads: p.funcs, f: method).isStatic 'instance'
-		return callMethod(c, p: p, ms: ms, call: call, receiver: receiver, content: content, method: method, name: name, errs: errs)
+		return callMethod(c, p: p, ms: ms, call: call, receiver: receiver, content: content, method: overloadByArgumentCount(p, ms: ms, call: call, declared: method), name: name, errs: errs)
 	end 'instance'
 	if method != ast.noFunc then return refuseStaticThroughValue(c, p: p, ms: ms, call: call, content: content, method: method, name: name, errs: errs)
 	if method == ast.noFunc and isSelfStop(c, p: p, ms: ms, call: call, content: content, name: name) 'selfStop'

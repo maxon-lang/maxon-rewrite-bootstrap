@@ -1513,6 +1513,7 @@ export function instantiateGeneric(mutates c Checker, p ast.Project, mutates ms 
 		return ast.noType
 	end 'badCount'
 	if base == p.builtins.tableOrigin then return instantiateTable(c, p: p, ms: ms, off: off, base: base, written: args, errs: errs)
+	if base == p.builtins.keyRangeOrigin and args[0] != p.builtins.erasedTy then c.pendingKeys.push(PendingKey.make(c.aliasAt if c.declaringAlias else off, key: args[0]))
 	let bk = ast.typeKind(ms.types, reads: p.types, t: base)
 	if bk == ast.TypeKind.builtinFrozen 'fr'
 		if args[0] != ast.noType and not ast.isManagedType(ms.types, reads: p.types, t: args[0]) 'badF'

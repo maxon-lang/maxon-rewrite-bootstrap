@@ -2377,6 +2377,16 @@ export function tableKeyType(tt TypeSlot, reads TypeTable, t TypeID) returns Typ
 	return typeArgAt(tt, reads: reads, t: t, index: 1)
 end 'tableKeyType'
 
+// isKeyRangeType is whether t is an instance of the built-in KeyRange, a run of the keys of a table.
+export function isKeyRangeType(tt TypeSlot, reads TypeTable, b Builtins, t TypeID) returns bool
+	return typeKind(tt, reads: reads, t: t) == TypeKind.record and originOf(tt, reads: reads, t: t) == b.keyRangeOrigin
+end 'isKeyRangeType'
+
+// keyRangeKeyType is the key of the KeyRange t, its one type argument.
+export function keyRangeKeyType(tt TypeSlot, reads TypeTable, t TypeID) returns TypeID
+	return typeArgAt(tt, reads: reads, t: t, index: 0)
+end 'keyRangeKeyType'
+
 // isTableType is whether t is an instance of the built-in Table, whose arguments are held element first and written key first.
 export function isTableType(tt TypeSlot, reads TypeTable, t TypeID) returns bool
 	return typeKind(tt, reads: reads, t: t) == TypeKind.builtinArray and typeEntry(tt, reads: reads, t: originOf(tt, reads: reads, t: t)).name == tableTypeName

@@ -195,6 +195,13 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrTableCreate then return lowerTableCreate(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTablePush then return lowerTablePush(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	if op == ast.Intrinsic.intrTableCheck then return lowerTableCheck(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrTableKeys then return lowerTableKeys(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	if op == ast.Intrinsic.intrTableKeysFrom 'intrTableKeysFrom'
+		return lowerTableKeysFrom(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrTableKeysFrom'
+	if op == ast.Intrinsic.intrTableKeysBetween 'intrTableKeysBetween'
+		return lowerTableKeysBetween(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrTableKeysBetween'
 	if op == ast.Intrinsic.intrArrayAwaitAny 'intrArrayAwaitAny'
 		return lowerArrayAwaitAny(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayAwaitAny'
@@ -1475,6 +1482,9 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrTableCreate then return false
 	if op == ast.Intrinsic.intrTablePush then return false
 	if op == ast.Intrinsic.intrTableCheck then return false
+	if op == ast.Intrinsic.intrTableKeys then return false
+	if op == ast.Intrinsic.intrTableKeysFrom then return false
+	if op == ast.Intrinsic.intrTableKeysBetween then return false
 	if op == ast.Intrinsic.intrArrayAwaitAny then return false
 	if op == ast.Intrinsic.intrArrayLendSlot then return false
 	if op == ast.Intrinsic.intrCursorCreate then return false

@@ -622,6 +622,10 @@ end 'rangeAssignValue'
 // to the count, and 'i = i + 1' moves what was known of i by one instead of forgetting it. A bit pattern is not followed
 // this way, since its sums wrap.
 function rangeAssignTo(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, value ast.NodeID, v Span, t ast.TypeID)
+	if isKeyRun(p, ms: ms, t: t) 'run'
+		rangeAssignKeyRun(r, p: p, ms: ms, place: place, value: value, v: v, t: t)
+		return
+	end 'run'
 	if not ast.isIntType(ms.types, reads: p.types, t: t) or ast.isBitPattern(ms.types, reads: p.types, t: t) 'other'
 		rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
 		return
@@ -811,6 +815,10 @@ function rangePopFrame(mutates r Ranges) returns Count
 end 'rangePopFrame'
 
 function rangeForStmt(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.NodeID)
+	if not ast.forStmtIsRange(ms.tree(), id: s) and isKeyRun(p, ms: ms, t: typeOf(r, e: ast.forStmtFrom(ms.tree(), id: s))) 'keys'
+		rangeKeyLoop(r, p: p, ms: ms, s: s)
+		return
+	end 'keys'
 	if not ast.forStmtIsRange(ms.tree(), id: s) or ast.forStmtIsCharacterRange(ms.tree(), id: s) 'forEach'
 		rangeForEach(r, p: p, ms: ms, s: s)
 		return

@@ -623,6 +623,35 @@ function lowerTableCheck(mutates l Lowerer, p ast.Project, mutates ms ast.Module
 	return key
 end 'lowerTableCheck'
 
+// lowerTableKeys gives the run of a table's keys, from 0 up to its count.
+function lowerTableKeys(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let a = arrayOfCall(l, p: p, ms: ms, c: c)
+	let count = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
+	let zero = konst(l, value: 0 as Word)
+	return keyRange(l, p: p, ms: ms, c: c, start: zero, endExclusive: count)
+end 'lowerTableKeys'
+
+// lowerTableKeysFrom gives the run of a table's keys from its argument up to its count.
+function lowerTableKeysFrom(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let a = arrayOfCall(l, p: p, ms: ms, c: c)
+	let count = arrayLength(l, p: p, ms: ms, box: a, arr: recv)
+	return keyRange(l, p: p, ms: ms, c: c, start: argAt(args, index: 0), endExclusive: count)
+end 'lowerTableKeysFrom'
+
+// lowerTableKeysBetween gives the run of a table's keys between its arguments, which the range analysis proved lie in order
+// and at most the count.
+function lowerTableKeysBetween(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return keyRange(l, p: p, ms: ms, c: c, start: argAt(args, index: 0), endExclusive: argAt(args, index: 1))
+end 'lowerTableKeysBetween'
+
+// keyRange is the KeyRange the call c gives, from start up to endExclusive.
+function keyRange(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, start Reg, endExclusive Reg) returns Reg
+	var fields = RegList.create(0)
+	fields.push(start)
+	fields.push(endExclusive)
+	return builtinRecord(l, p: p, ms: ms, t: exprType(p, module: l.module, node: c.node), values: fields)
+end 'keyRange'
+
 // lowerArrayAppend moves the elements of other, which the call consumes, in after the last.
 function lowerArrayAppend(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
