@@ -509,7 +509,7 @@ function drain(consumes slot Slot)
 		held(q) then q.answer(1)
 		empty then print("empty\n")
 	end 'first'
-	match consumes slot 'second'
+	match slot 'second'
 		held(q) then q.answer(2)
 		empty then print("empty\n")
 	end 'second'

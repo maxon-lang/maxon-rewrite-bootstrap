@@ -903,7 +903,7 @@ function leave(mutates row Row, early bool) returns Tally
 end 'leave'
 
 function main() returns ExitCode
-	var row = Row.create(1)
+	let row = Row.create(1)
 	_ = leave(row, early: true)
 	print("{row.n}\n")
 	return 0
@@ -953,7 +953,7 @@ function leave(mutates row Row, fail bool) returns Tally throws Refusal
 end 'leave'
 
 function main() returns ExitCode
-	var row = Row.create(1)
+	let row = Row.create(1)
 	let total = try leave(row, fail: true) otherwise 0
 	print("{total} {row.n}\n")
 	return 0
