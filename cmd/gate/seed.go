@@ -59,7 +59,11 @@ func renewSeeds(h host, opts seedOptions) error {
 		return err
 	}
 	linuxSeed := filepath.Join(binDirName, "seed-x64-linux")
-	if err := stage("the Linux compiler", cacheOffEnvironment(), abs(c2), "build", hashEnvFlag, "self", "--target=x64-linux", "-o", linuxSeed); err != nil {
+	linuxArgs, err := buildArgs(abs(c2), linuxSeed, hashEnvFlag, "self", "--target=x64-linux")
+	if err != nil {
+		return err
+	}
+	if err := stage("the Linux compiler", cacheOffEnvironment(), abs(c2), linuxArgs...); err != nil {
 		return err
 	}
 	// Under the seed's own name, which a Mach-O executable is signed under.
@@ -67,7 +71,11 @@ func renewSeeds(h host, opts seedOptions) error {
 	if err := os.MkdirAll(filepath.Dir(macSeed), 0o755); err != nil {
 		return err
 	}
-	if err := stage("the macOS compiler", cacheOffEnvironment(), abs(c2), "build", hashEnvFlag, "self", "--target=arm64-macos", "-o", macSeed); err != nil {
+	macArgs, err := buildArgs(abs(c2), macSeed, hashEnvFlag, "self", "--target=arm64-macos")
+	if err != nil {
+		return err
+	}
+	if err := stage("the macOS compiler", cacheOffEnvironment(), abs(c2), macArgs...); err != nil {
 		return err
 	}
 	if err := copyFile(c2, h.seed); err != nil {
@@ -218,7 +226,11 @@ func stageSeed(h host, src c0Source, c0 string) error {
 	if err := copyFile(h.seed, seed); err != nil {
 		return err
 	}
-	if err := stage(filepath.Base(c0)+", "+src.what, cacheOffEnvironment(), abs(seed), "build", abs(filepath.Join(dir, compilerTree)), "-o", c0); err != nil {
+	args, err := buildArgs(abs(seed), c0, abs(filepath.Join(dir, compilerTree)))
+	if err != nil {
+		return err
+	}
+	if err := stage(filepath.Base(c0)+", "+src.what, cacheOffEnvironment(), abs(seed), args...); err != nil {
 		return fmt.Errorf("%w\n%s", err, src.hint)
 	}
 	return nil
@@ -276,7 +288,11 @@ func chain(seed, c1, c2, c3 string) error {
 	}
 	c3 = filepath.Join(c3, filepath.Base(c2))
 	for _, s := range [][2]string{{seed, c1}, {c1, c2}, {c2, c3}} {
-		name, args := s[0], []string{"build", hashEnvFlag, "self", "-o", s[1]}
+		name := s[0]
+		args, err := buildArgs(name, s[1], hashEnvFlag, "self")
+		if err != nil {
+			return err
+		}
 		if s[1] == c3 {
 			args = append(args, "--verify-ir")
 		}

@@ -2,14 +2,6 @@
 // services, and reports a violation of the memory model. The program's output and exit code are its own, unless a
 // violation or a timeout ends the run. A program that schedules behaviours runs under the schedule that --seed picks.
 
-let seedFlagPrefix = "--seed="
-
-// freesFlag lists, after the run, each value that was freed in the order it was, which the tests of the order of frees compare.
-let freesFlag = "--frees"
-
-// raceFlag runs the race oracle (self/interp/race.maxon), which the test runner and fuzz always run.
-let raceFlag = "--race"
-
 let violationExitCode = 4 as ExitCode
 
 let timeoutExitCode = 5 as ExitCode
@@ -52,16 +44,16 @@ function interpCommand(args StringArray, honoursHashEnvironment bool) returns Ex
 	var path = ""
 	var named = false
 	for i in 1 upto args.count() 'args'
-		if args[i].byteLength() >= seedFlagPrefix.byteLength() and args[i].sliceBytes(0, endPos: seedFlagPrefix.byteLength()) == seedFlagPrefix 'seed'
-			let number = parseSeed(args[i].sliceBytes(seedFlagPrefix.byteLength(), endPos: args[i].byteLength()))
+		if args[i].byteLength() >= commandline.seedFlagPrefix.byteLength() and args[i].sliceBytes(0, endPos: commandline.seedFlagPrefix.byteLength()) == commandline.seedFlagPrefix 'seed'
+			let number = parseSeed(args[i].sliceBytes(commandline.seedFlagPrefix.byteLength(), endPos: args[i].byteLength()))
 			if not number.isSome() 'invalid'
 				printError("--seed takes a number\n")
 				return usageExitCode
 			end 'invalid'
 			seedBits = number.unwrap()
-		end 'seed' else if args[i] == freesFlag 'frees'
+		end 'seed' else if args[i] == commandline.freesFlag 'frees'
 			wantFrees = true
-		end 'frees' else if args[i] == raceFlag 'race'
+		end 'frees' else if args[i] == commandline.raceFlag 'race'
 			races = true
 		end 'race' else if not named 'path'
 			path = args[i].clone()

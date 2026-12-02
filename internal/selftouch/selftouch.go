@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"minimaxon/internal/hosts"
 )
 
 const (
@@ -96,7 +98,11 @@ func (c *Copy) copyTree(tree, compiler string) error {
 // Build builds self/ of the copy with its cache, which the first build fills, and gives the wall time of the build.
 func (c *Copy) Build() (time.Duration, error) {
 	output := filepath.Join(c.dir, "bin", outputName+filepath.Ext(c.compiler))
-	cmd := exec.Command(c.compiler, "build", "self", "-o", output)
+	out, err := hosts.OutputArgs(c.compiler, output)
+	if err != nil {
+		return 0, err
+	}
+	cmd := exec.Command(c.compiler, append([]string{"build", "self"}, out...)...)
 	cmd.Dir = c.dir
 	cmd.Env = append(os.Environ(), c.env...)
 	cmd.Stdout, cmd.Stderr = c.log, c.log

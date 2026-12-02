@@ -274,7 +274,7 @@ end 'RunRequest'
 // several lists and refuses, as maxon's does.
 export function projectStep(dir String) returns Step
 	match consumes projectRosterIn(dir) 'roster'
-		noProjectFile then printError("Usage: minimaxon build <file|directory|target>... [-o <output>] [--target=<arch>-<os>]\n\nWith no path, `minimaxon build` builds a target of the `{projectFileExtension}` file in the current directory. There is none here.\n")
+		noProjectFile then printError("Usage: {commandline.programName} build <file|directory|target> [{commandline.outputFlag}<output>] [--emit-ir] [{commandline.targetFlag}<arch>-<os>]\n\nWith no path, `{commandline.programName} build` builds a target of the `{projectFileExtension}` file in the current directory. There is none here.\n")
 		declared(projectFile, targets) then return soleTargetStep(projectFile, targets: targets)
 		refused then break
 	end 'roster'
@@ -304,7 +304,7 @@ export function taskStep(dir String, words ast.StringList) returns Step
 end 'taskStep'
 
 function refuseWithoutATaskFile() returns ExitCode
-	printError("Usage: minimaxon run [<task> [args...]]\n\nA task is an exported function of no parameters returning ExitCode, declared in the `{taskFileExtension}` file in the current directory. There is none here.\n")
+	printError("Usage: {commandline.programName} run [<task> [args...]]\n\nA task is an exported function of no parameters returning ExitCode, declared in the `{taskFileExtension}` file in the current directory. There is none here.\n")
 	return refusedExitCode
 end 'refuseWithoutATaskFile'
 
@@ -926,7 +926,7 @@ export union Build
 	refused(code ExitCode)
 end 'Build'
 
-// buildOf is the compile of the described build for target: to requested, the output that -o names or "", which answers a
+// buildOf is the compile of the described build for target: to requested, the output that --output= names or "", which answers a
 // narrower question than the project file does, or else to the one it states, or to its default; the directory it is to be
 // in is made.
 export function buildOf(described DescribedBuild, requested String, target ast.Target) returns Build
@@ -958,6 +958,48 @@ function executableOutput(output String, target ast.Target) returns String
 	if output.endsWith(suffix) then return output.clone()
 	return "{output}{suffix}"
 end 'executableOutput'
+
+// PathOutput is the executable that a build of a path writes, or the refusal of a directory with no name for it to take.
+export union PathOutput
+	named(output String)
+	refused(code ExitCode)
+end 'PathOutput'
+
+// pathOutput is the executable that a build of path writes, maxon's resolveOutputPath: requested, the output that --output=
+// names, with the target's extension, or else one named for the path, a file built beside itself (`app.maxon` gives `app.exe`)
+// and a directory into itself under its own name (`app` gives `app/app.exe`), the name of `.`, `..` or a trailing separator being
+// that of the directory it leads to. A file system's root has no name, and is refused naming the fix.
+export function pathOutput(path String, requested String, target ast.Target) returns PathOutput
+	if requested != "" then return PathOutput.named(executableOutput(requested, target: target))
+	let suffix = ast.executableSuffix(target.system)
+	if not project.isDirectoryPath(path) then return PathOutput.named("{withoutExtension(path)}{suffix}")
+	let absolute = project.absolutePath(path)
+	let name = project.lastComponent(absolute)
+	if name == "" or name.endsWith(":") 'root'
+		printError("error: {path} has no name for its executable to take. Name the output with {commandline.outputFlag}<path>\n")
+		return PathOutput.refused(refusedExitCode)
+	end 'root'
+	return PathOutput.named(project.joinPath(path, name: "{name}{suffix}"))
+end 'pathOutput'
+
+// withoutExtension is the path without the extension of its last component.
+function withoutExtension(path String) returns String
+	var at = path.byteLength()
+	while at > 0 'back'
+		let before = at - 1
+		let c = path.byteAt(before)
+		if c == slashByte or c == backslashByte then return path.clone()
+		if c == dotByte then return path.sliceBytes(0, endPos: before).clone()
+		at = before
+	end 'back'
+	return path.clone()
+end 'withoutExtension'
+
+let slashByte = 47 as Byte
+
+let backslashByte = 92 as Byte
+
+let dotByte = 46 as Byte
 
 // makeDirectoryOf makes the directories that the file at path is to be in, where they are not there.
 function makeDirectoryOf(path String)

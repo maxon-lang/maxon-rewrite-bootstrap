@@ -13,7 +13,7 @@ set -e
 cd "$(dirname "$0")/../.."
 : "${N:=16000}" "${WAKE:=10000}" "${IDLE:=60s}" "${PORT:=47001}" "${COMPILER:=bin/minimaxon}"
 if [ -z "$SERVER" ]; then
-	"$COMPILER" build bench/idle/server.maxon -o bin/idle-server
+	"$COMPILER" build bench/idle/server.maxon --output=bin/idle-server
 	SERVER=bin/idle-server
 fi
 if [ -z "$PEER" ]; then

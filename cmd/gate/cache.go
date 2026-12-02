@@ -55,7 +55,11 @@ func cacheRun(h host, compiler, testCase, procs string) error {
 		if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
 			return "", err
 		}
-		out, err := output(buildEnv, "", compiler, append([]string{"build", project, "-o", exe}, flags...)...)
+		args, err := buildArgs(compiler, exe, append([]string{project}, flags...)...)
+		if err != nil {
+			return "", err
+		}
+		out, err := output(buildEnv, "", compiler, args...)
 		if err != nil {
 			return "", fmt.Errorf("the %s build failed: %s%w", name, out, err)
 		}

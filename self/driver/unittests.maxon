@@ -11,7 +11,7 @@ let selfDirectory = "self"
 // must only compile.
 function moduleTests(path String, options Options, compilesOnly bool, includesManual bool) returns ExitCode
 	if not compilesOnly and options.target.name() != hostTarget().name() 'foreign'
-		printError("test: the tests of modules run on {hostTarget().name()} only: {compileOnlyFlag} compiles them for {options.target.name()}\n")
+		printError("test: the tests of modules run on {hostTarget().name()} only: {commandline.compileOnlyFlag} compiles them for {options.target.name()}\n")
 		return usageExitCode
 	end 'foreign'
 	let under = project.absolutePath(path)
@@ -54,7 +54,7 @@ function projectTests(words ast.StringList, options Options, compilesOnly bool, 
 end 'projectTests'
 
 function refuseTestRun(problem String) returns ExitCode
-	printError("{testCommandName}: {problem}\nUsage: {testUsageLine}\n")
+	printError("{commandline.testCommandName}: {problem}\nUsage: {testUsageLine}\n")
 	return usageExitCode
 end 'refuseTestRun'
 
@@ -112,14 +112,11 @@ end 'describedTests'
 // reports as success.
 function walkedTests(path String, options Options, compilesOnly bool, includesManual bool) returns ExitCode
 	if not project.holdsModuleTests(path) 'none'
-		printError("{testCommandName}: no tests under {path}: a test is a `test` declaration in a file of tests (.maxtest) of a module\n")
+		printError("{commandline.testCommandName}: no tests under {path}: a test is a `test` declaration in a file of tests (.maxtest) of a module\n")
 		return diagnosticsExitCode
 	end 'none'
 	return moduleTests(path, options: options, compilesOnly: compilesOnly, includesManual: includesManual)
 end 'walkedTests'
-
-// selftestCommandName is the command that tests the compiler's own modules.
-let selftestCommandName = "selftest"
 
 // selftestCommand is `selftest [--compile-only] [--manual]`: the tests of the compiler's own modules (moduleTests of self). A file
 // of tests that is run by hand (project.isManualTestFile) is left out, and named in the summary, unless --manual.
@@ -127,12 +124,12 @@ function selftestCommand(rest StringArray, given Options) returns ExitCode
 	var compilesOnly = false
 	var includesManual = false
 	for arg in rest 'arguments'
-		if arg == compileOnlyFlag 'compileOnly'
+		if arg == commandline.compileOnlyFlag 'compileOnly'
 			compilesOnly = true
-		end 'compileOnly' else if arg == manualFlag 'manual'
+		end 'compileOnly' else if arg == commandline.manualFlag 'manual'
 			includesManual = true
-		end 'manual' else if arg != selftestCommandName 'unknown'
-			printError("selftest: unknown argument '{arg}' (it takes {compileOnlyFlag} and {manualFlag})\n")
+		end 'manual' else if arg != commandline.selftestCommandName 'unknown'
+			printError("selftest: unknown argument '{arg}' (it takes {commandline.compileOnlyFlag} and {commandline.manualFlag})\n")
 			return usageExitCode
 		end 'unknown'
 	end 'arguments'

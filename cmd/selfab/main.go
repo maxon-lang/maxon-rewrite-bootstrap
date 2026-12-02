@@ -181,7 +181,12 @@ func buildC1(s side) (string, error) {
 		return "", err
 	}
 	fmt.Fprintf(os.Stderr, "building C1 of %s\n", s.name)
-	if err := execute(s.tree, nil, filepath.Join(s.tree, seed), "build", "self", "-o", compiler); err != nil {
+	seedPath := filepath.Join(s.tree, seed)
+	out, err := hosts.OutputArgs(seedPath, compiler)
+	if err != nil {
+		return "", err
+	}
+	if err := execute(s.tree, nil, seedPath, append([]string{"build", "self"}, out...)...); err != nil {
 		return "", err
 	}
 	return compiler, nil
@@ -252,7 +257,11 @@ func interleave(runs int, measure func(side int) (time.Duration, error)) (timesA
 // timeBuild is the wall time of the side's compiler building self/ without the build cache.
 func timeBuild(s side) (time.Duration, error) {
 	start := time.Now()
-	if err := execute(s.tree, cacheOffEnvironment, s.compiler, "build", "self", "-o", s.output()); err != nil {
+	out, err := hosts.OutputArgs(s.compiler, s.output())
+	if err != nil {
+		return 0, err
+	}
+	if err := execute(s.tree, cacheOffEnvironment, s.compiler, append([]string{"build", "self"}, out...)...); err != nil {
 		return 0, err
 	}
 	return time.Since(start), nil

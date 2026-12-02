@@ -846,7 +846,7 @@ function fixCommand(rest StringArray) returns ExitCode
 	var checkOnly = false
 	var paths = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'args'
-		if rest[i] == checkFlag 'check'
+		if rest[i] == commandline.checkFlag 'check'
 			checkOnly = true
 		end 'check' else 'path'
 			paths.push(rest[i].clone())

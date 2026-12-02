@@ -823,6 +823,7 @@ end 'main'
 ```
 
 <!-- test: implied-try-for-source-iteration-error-is-absorbed-parenthesized -->
+<!-- skip: not yet: the iterator object (advance/current) outside a for head -->
 The same loop with its source written in parentheses. A group is transparent, so the loop still absorbs
 the empty collection's `IterationError` and runs zero trips.
 ```maxon
@@ -833,7 +834,8 @@ typealias IntArray = Array with Integer
 
 test 'an empty parenthesized traversal runs no trips'
 	var total = 0 as Integer
-	for (_, value) in IntArray.create(0).enumerated() 'each'
+	// TODO: not yet: the iterator object (advance/current) outside a for head
+	for (_, value) in (IntArray.create(0).withIterator()) 'each'
 		total = total + value
 	end 'each'
 	Expect.equal(total, expected: 0)

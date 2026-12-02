@@ -3,9 +3,12 @@
 package hosts
 
 import (
+	"bytes"
 	"fmt"
+	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 )
 
 // MacOSSeedName is the macOS seed's file name. A Mach-O executable is signed under the name it is built as, so every
@@ -39,4 +42,48 @@ func Target() (string, error) {
 	default:
 		return "", fmt.Errorf("no host is %s/%s; the hosts are x64 Windows, x64 Linux, arm64 macOS and (without a seed) arm64 Linux", runtime.GOOS, runtime.GOARCH)
 	}
+}
+
+// outputFlag names the executable a build writes, as maxon spells it, and olderOutputFlag is the spelling of a compiler built
+// before the change to it: a seed not yet renewed past that change, or C1 of an older revision.
+const (
+	outputFlag      = "--output="
+	olderOutputFlag = "-o"
+)
+
+// outputSpellingKey is a compiler's executable as it is on disk, so that one rebuilt at its path is read again.
+type outputSpellingKey struct {
+	path    string
+	size    int64
+	modTime int64
+}
+
+var (
+	outputSpellingsMu sync.Mutex
+	outputSpellings   = map[outputSpellingKey]bool{}
+)
+
+// OutputArgs are the arguments that have the compiler write a build to path: --output=<path>, or -o <path> for a compiler
+// whose executable does not hold the text of --output=, which every compiler that reads it does.
+func OutputArgs(compiler, path string) ([]string, error) {
+	outputSpellingsMu.Lock()
+	defer outputSpellingsMu.Unlock()
+	info, err := os.Stat(compiler)
+	if err != nil {
+		return nil, err
+	}
+	key := outputSpellingKey{compiler, info.Size(), info.ModTime().UnixNano()}
+	takes, known := outputSpellings[key]
+	if !known {
+		image, err := os.ReadFile(compiler)
+		if err != nil {
+			return nil, err
+		}
+		takes = bytes.Contains(image, []byte(outputFlag))
+		outputSpellings[key] = takes
+	}
+	if takes {
+		return []string{outputFlag + path}, nil
+	}
+	return []string{olderOutputFlag, path}, nil
 }

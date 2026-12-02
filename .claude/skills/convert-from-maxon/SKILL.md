@@ -62,7 +62,7 @@ compiler in the environment variable `MINIMAXON`, then the tool itself (the gate
 converts). Run from `c:\Users\Eric\Dev\minimaxon`:
 
 ```powershell
-bin\minimaxon.exe build convert -o bin\convert.exe
+bin\minimaxon.exe build convert --output=bin\convert.exe
 bin\convert.exe --out=C:\temp\conv C:\Users\Eric\Dev\maxon\stdlib\Math.maxon   # one file, to a scratch dir
 bin\convert.exe --check C:\Users\Eric\Dev\maxon\stdlib                          # each warning kind, its count and files
 ```

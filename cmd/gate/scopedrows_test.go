@@ -138,12 +138,12 @@ func TestScopeGrammarIsTheRunners(t *testing.T) {
 
 // The step that records x64-linux under WSL asks the runner for the rows that a scope leaves x64-linux out of, by the runner's flag.
 func TestTheLinuxStepUsesTheRunnersFlag(t *testing.T) {
-	source, err := os.ReadFile(filepath.Join("..", "..", "self", "driver", "spec.maxon"))
+	source, err := os.ReadFile(filepath.Join("..", "..", "self", "commandline", "flags.maxon"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "let onlyScopedElsewhereFlag = \"" + onlyScopedElsewhereFlag + "\"\n"; !strings.Contains(string(source), want) {
-		t.Errorf("spec.maxon does not define %s", want)
+	if want := "export let onlyScopedElsewhereFlag = \"" + onlyScopedElsewhereFlag + "\"\n"; !strings.Contains(string(source), want) {
+		t.Errorf("self/commandline/flags.maxon does not define %s", want)
 	}
 	if !slices.Contains(recordingHosts, linuxTarget) || !slices.Contains(targets, linuxTarget) {
 		t.Errorf("%s is no recording host of the list", linuxTarget)

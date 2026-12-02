@@ -19,8 +19,6 @@ let mostExecutables = 8 as Count
 // --executables says: a worker waits while the executable it started runs, and the others go on compiling.
 let workersPerExecutable = 2 as Count
 
-let executablesFlag = "--executables="
-
 // RunWidth is how wide a run of tests goes: how many tests are under way at once, and how many of their executables run at
 // once.
 type RunWidth
@@ -381,7 +379,7 @@ end 'TestTiming'
 
 typealias TestTimings = Array with TestTiming
 
-// Slowest keeps the time of each test that passed, for a run that reports the slowest of them (slowestFlag): shown is how many
+// Slowest keeps the time of each test that passed, for a run that reports the slowest of them (commandline.slowestFlag): shown is how many
 // it lists, or 0 for none, which keeps nothing.
 type Slowest
 	var shown as Count

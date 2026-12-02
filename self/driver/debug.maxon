@@ -3,10 +3,6 @@
 // code offsets or prints the tables. With --verify-ir, a build that keeps spans also holds every span of its IR to the source
 // of the function it is in (verifySpans).
 
-let symbolizeFlag = "--symbolize"
-
-let dumpInfoFlag = "--dump-info"
-
 // ripPrefix starts the address of a fault line (`panic: ... at rip=0x...`), which --symbolize takes as it is.
 let ripPrefix = "rip="
 
@@ -20,14 +16,6 @@ let debugFailureExit = 1 as ExitCode
 
 let debugSuccessExit = 0 as ExitCode
 
-let batchFlag = "--batch"
-
-let commandsPrefix = "--commands="
-
-let stopTimeoutPrefix = "--stop-timeout="
-
-let programArgumentsMark = "--"
-
 // defaultStopTimeoutMs is how long a session waits for a stop, maxon's 10 seconds.
 let defaultStopTimeoutMs = 10000 as Count
 
@@ -37,8 +25,8 @@ let millisPerSecond = 1000 as Count
 // `debug --batch --commands=<cmd;...|@file> [--stop-timeout=<seconds>] <exe> [-- <program args>...]`, or a conversation, the
 // same without --batch and --commands, whose commands are read from standard input.
 function debugCommand(args StringArray) returns ExitCode
-	if args.count() >= 2 and args[1] == batchFlag then return debugSession(args, from: 2, batch: true)
-	if args.count() >= 2 and args[1] != symbolizeFlag and args[1] != dumpInfoFlag 'conversation'
+	if args.count() >= 2 and args[1] == commandline.batchFlag then return debugSession(args, from: 2, batch: true)
+	if args.count() >= 2 and args[1] != commandline.symbolizeFlag and args[1] != commandline.dumpInfoFlag 'conversation'
 		return debugSession(args, from: 1, batch: false)
 	end 'conversation'
 	if args.count() < 3 'usage'
@@ -63,18 +51,18 @@ function debugSession(args StringArray, from Count, batch bool) returns ExitCode
 	var i = from
 	while i < args.count() 'options'
 		let a = args[i].clone()
-		if a == programArgumentsMark 'rest'
+		if a == commandline.programArgumentsMark 'rest'
 			for k in sumCounts(i, b: 1) upto args.count() 'program'
 				programArgs.push(args[k].clone())
 			end 'program'
 			i = args.count()
 			continue 'options'
 		end 'rest'
-		if batch and hasPrefix(a, prefix: commandsPrefix) 'commands'
-			commands = a.sliceBytes(commandsPrefix.byteLength(), endPos: a.byteLength()).clone()
+		if batch and hasPrefix(a, prefix: commandline.commandsPrefix) 'commands'
+			commands = a.sliceBytes(commandline.commandsPrefix.byteLength(), endPos: a.byteLength()).clone()
 			hasCommands = true
-		end 'commands' else if hasPrefix(a, prefix: stopTimeoutPrefix) 'timeout'
-			match consumes secondsAsMillis(a.sliceBytes(stopTimeoutPrefix.byteLength(), endPos: a.byteLength())) 'seconds'
+		end 'commands' else if hasPrefix(a, prefix: commandline.stopTimeoutPrefix) 'timeout'
+			match consumes secondsAsMillis(a.sliceBytes(commandline.stopTimeoutPrefix.byteLength(), endPos: a.byteLength())) 'seconds'
 				some(ms) then budgetMs = ms
 				none then return refuseOption(a)
 			end 'seconds'
@@ -139,7 +127,7 @@ function refuseDebug(exe String, reason String) returns ExitCode
 end 'refuseDebug'
 
 function debugWith(reader mxdbg.MxdbgReader, args StringArray) returns ExitCode
-	if args[1] == symbolizeFlag then return symbolizeOffsets(reader, args: args)
+	if args[1] == commandline.symbolizeFlag then return symbolizeOffsets(reader, args: args)
 	return dumpInfo(reader, args: args)
 end 'debugWith'
 

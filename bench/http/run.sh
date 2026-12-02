@@ -13,8 +13,8 @@ set -e
 cd "$(dirname "$0")/../.."
 : "${ROUNDS:=100000}" "${PIPELINE_ROUNDS:=200}" "${COMPILER:=bin/minimaxon}" "${MAXON:=$HOME/Dev/maxon/maxon-bin/.maxon/maxon}"
 root=$(pwd)
-"$COMPILER" build bench/http/codec.maxon -o bin/http-codec
-"$COMPILER" build bench/http/pipeline.maxon -o bin/http-pipeline
+"$COMPILER" build bench/http/codec.maxon --output=bin/http-codec
+"$COMPILER" build bench/http/pipeline.maxon --output=bin/http-pipeline
 go build -o bin/http-gobench ./bench/http/gobench
 echo "== minimaxon"
 bin/http-codec "$ROUNDS" < /dev/null

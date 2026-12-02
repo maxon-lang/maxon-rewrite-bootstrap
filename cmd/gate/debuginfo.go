@@ -179,7 +179,11 @@ func debugInfo(h host, compiler string) error {
 		return err
 	}
 	buildOne := func(source, out string, flags []string) ([]byte, error) {
-		if text, err := output(cacheOffEnvironment(), "", compiler, append([]string{"build", source, "-o", out}, flags...)...); err != nil {
+		args, err := buildArgs(compiler, out, append([]string{source}, flags...)...)
+		if err != nil {
+			return nil, err
+		}
+		if text, err := output(cacheOffEnvironment(), "", compiler, args...); err != nil {
 			return nil, fmt.Errorf("debug info: the build of %s %v failed: %s", source, flags, text)
 		}
 		return os.ReadFile(out)

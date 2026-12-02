@@ -512,7 +512,11 @@ func (r suiteRun) otherSelftest(t string) error {
 		return err
 	}
 	defer removeStepOutputs(binDirName, filepath.Dir(compiler))
-	if err := quiet(nil, r.compiler, "build", hashEnvFlag, "self", "--target="+t, "-o", compiler); err != nil {
+	args, err := buildArgs(r.compiler, compiler, hashEnvFlag, "self", "--target="+t)
+	if err != nil {
+		return err
+	}
+	if err := quiet(nil, r.compiler, args...); err != nil {
 		return err
 	}
 	if r.h.windows() {
@@ -620,7 +624,11 @@ func selfCompilesForArm64(compiler string) error {
 	}
 	defer os.RemoveAll(dir)
 	for _, t := range []string{"arm64-linux", "arm64-macos"} {
-		if err := quiet(cacheOffEnvironment(), compiler, "build", hashEnvFlag, "self", "--target="+t, "--verify-ir", "-o", filepath.Join(dir, "minimaxon")); err != nil {
+		args, err := buildArgs(compiler, filepath.Join(dir, "minimaxon"), hashEnvFlag, "self", "--target="+t, "--verify-ir")
+		if err != nil {
+			return err
+		}
+		if err := quiet(cacheOffEnvironment(), compiler, args...); err != nil {
 			return err
 		}
 	}
@@ -654,8 +662,12 @@ func refusesUnwritableOutput(compiler string) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	out := filepath.Join(dir, "no-such-directory", "program")
-	cmd := exec.Command(compiler, "build", filepath.Join("tests", "run", "a-function-with-no-statement-is-allowed.maxon"), "-o", out)
+	out := filepath.Join(dir, "no-such-directory", "program"+filepath.Ext(compiler))
+	args, err := buildArgs(compiler, out, filepath.Join("tests", "run", "a-function-with-no-statement-is-allowed.maxon"))
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(compiler, args...)
 	text, err := cmd.CombinedOutput()
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || exit.ExitCode() != 1 {

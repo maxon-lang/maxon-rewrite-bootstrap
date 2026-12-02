@@ -5,14 +5,6 @@ let testsDirName = "tests"
 // specsDirName is the directory of maxon's spec tests, which spec-test runs when it is named no path, as maxon's does.
 let specsDirName = "specs"
 
-// The commands of the runners, maxon's: corpus runs the compiler's own corpus (tests/), spec-test the spec tests and test the
-// `test` declarations of a project's modules.
-let corpusCommandName = "corpus"
-
-let specTestCommandName = "spec-test"
-
-let testCommandName = "test"
-
 // TestMode is which of the runners' commands a run is.
 enum TestMode
 	corpus
@@ -462,38 +454,6 @@ function collectProjects(modulesRoot String, mutates files ast.StringList)
 	end 'entries'
 end 'collectProjects'
 
-let updatePositionsFlag = "--update-positions"
-
-let behavioursFlag = "--behaviours"
-
-// manualFlag has a run include the programs that say `// runs: manual` (runsManualDirective), which it leaves out otherwise,
-// naming them in the summary; a run of one such program by its own path includes it as well.
-let manualFlag = "--manual"
-
-// slowestFlag has a run end with the N tests that passed and took longest, with the time of a run of each one's executable (the
-// time of all its runs divided by their number, as the gate runs a program that schedules behaviours more than once) and, for
-// a program of the corpus, the interpreter's: how a machine finds the tests that are over the second or two that the gate may
-// spend on one, which are run by hand (runsManualDirective).
-let slowestFlag = "--slowest="
-
-let repeatFlag = "--repeat="
-
-// compileOnlyFlag compiles every program of the corpus, or every spec test, and runs none, as the programs of tests/check
-// are: it is how the gate holds the benchmarks, which the runner leaves out of the corpus, and the corpus and the spec tests
-// for the targets the host cannot run, to the compiler. A spec test so compiled must compile as the host's compile of it
-// does (stageSpecTest).
-let compileOnlyFlag = "--compile-only"
-
-// workerCountsFlag lists the worker counts that each executable of a run is run under, one after another, in place of the one
-// its environment gives; envRunnerFlag names cmd/envrun, which sets the count for the executable alone. So the programs that
-// schedule behaviours are compiled once for all the counts, and the runner keeps its own width.
-let workerCountsFlag = "--worker-counts="
-
-let envRunnerFlag = "--env-runner="
-
-// networkFlag has a run of the spec tests include those that reach a real external host (network: live), as maxon's does.
-let networkFlag = "--network"
-
 // behaviourRuns is how many times the corpus runs the executable of a program that schedules behaviours, within its job, unless
 // --repeat is given, which makes each program that many jobs of one run each (CorpusOptions.copies): each run is another
 // schedule, and the gate runs the corpus under three worker counts, so a few runs each are enough there, while a soak asks for
@@ -511,14 +471,14 @@ type CorpusOptions
 	var verbose as bool
 	var updatePositions as bool
 	var behavioursOnly as bool
-	// includesManual has the run include the programs that are run by hand (manualFlag).
+	// includesManual has the run include the programs that are run by hand (commandline.manualFlag).
 	var includesManual as bool
-	// slowest is how many of the slowest tests the run reports at its end, or 0 for none (slowestFlag).
+	// slowest is how many of the slowest tests the run reports at its end, or 0 for none (commandline.slowestFlag).
 	var slowest as Count
 	// repeats is how many times a program that schedules behaviours runs its executable within its job, which --repeat sets to 1: it
 	// makes copies of each program instead.
 	var repeats as Count
-	// copies is how many jobs each program of the run is (repeatFlag): each is named `name#k` and runs the one compile of the first.
+	// copies is how many jobs each program of the run is (commandline.repeatFlag): each is named `name#k` and runs the one compile of the first.
 	var copies as Count
 	// target is the target the programs are compiled for, whose executables runner starts.
 	var target as ast.Target
@@ -536,7 +496,7 @@ type CorpusOptions
 	// workingDirectory is where the spec tests' programs run (specRunDirectory); the corpus's run in the runner's own
 	// (inheritedDirectory).
 	var workingDirectory as String
-	// includesNetwork runs the spec tests that reach a real external host (networkFlag), which a run leaves out by default.
+	// includesNetwork runs the spec tests that reach a real external host (commandline.networkFlag), which a run leaves out by default.
 	var includesNetwork as bool
 
 	static function new() returns CorpusOptions
@@ -566,100 +526,100 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 	var hasPath = false
 	var positionals = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'arguments'
-		if hasPrefix(rest[i], prefix: executablesFlag) 'executables'
-			executables = match consumes parseCount(afterPrefix(rest[i], prefix: executablesFlag)) 'cap'
+		if hasPrefix(rest[i], prefix: commandline.executablesFlag) 'executables'
+			executables = match consumes parseCount(afterPrefix(rest[i], prefix: commandline.executablesFlag)) 'cap'
 				some(n) gives n
 				none gives 0
 			end 'cap'
 			if executables < 1 'malformed'
-				printError("test: {executablesFlag} takes a number of executables from 1\n")
+				printError("test: {commandline.executablesFlag} takes a number of executables from 1\n")
 				return usageExitCode
 			end 'malformed'
-		end 'executables' else if hasPrefix(rest[i], prefix: workerCountsFlag) 'workerCounts'
-			let words = commaWords(afterPrefix(rest[i], prefix: workerCountsFlag))
+		end 'executables' else if hasPrefix(rest[i], prefix: commandline.workerCountsFlag) 'workerCounts'
+			let words = commaWords(afterPrefix(rest[i], prefix: commandline.workerCountsFlag))
 			for w in 0 upto words.count() 'counts'
 				let count = match consumes parseCount(words[w]) 'count'
 					some(n) gives n
 					none gives 0
 				end 'count'
 				if count < 1 'malformed'
-					printError("test: {workerCountsFlag} takes worker counts from 1, apart by commas\n")
+					printError("test: {commandline.workerCountsFlag} takes worker counts from 1, apart by commas\n")
 					return usageExitCode
 				end 'malformed'
 				corpus.workerCounts.push(count)
 			end 'counts'
 			corpusFlags = true
-		end 'workerCounts' else if hasPrefix(rest[i], prefix: envRunnerFlag) 'envRunner'
-			corpus.envRunner = afterPrefix(rest[i], prefix: envRunnerFlag).clone()
-		end 'envRunner' else if rest[i] == verboseFlag 'verbose'
+		end 'workerCounts' else if hasPrefix(rest[i], prefix: commandline.envRunnerFlag) 'envRunner'
+			corpus.envRunner = afterPrefix(rest[i], prefix: commandline.envRunnerFlag).clone()
+		end 'envRunner' else if rest[i] == commandline.verboseFlag 'verbose'
 			options.verbose = true
-		end 'verbose' else if rest[i] == updatePositionsFlag 'positions'
+		end 'verbose' else if rest[i] == commandline.updatePositionsFlag 'positions'
 			corpus.updatePositions = true
-		end 'positions' else if rest[i] == behavioursFlag 'behaviours'
+		end 'positions' else if rest[i] == commandline.behavioursFlag 'behaviours'
 			corpus.behavioursOnly = true
 			corpusFlags = true
-		end 'behaviours' else if rest[i] == manualFlag 'manual'
+		end 'behaviours' else if rest[i] == commandline.manualFlag 'manual'
 			corpus.includesManual = true
-		end 'manual' else if hasPrefix(rest[i], prefix: slowestFlag) 'slowest'
-			corpus.slowest = match consumes parseCount(afterPrefix(rest[i], prefix: slowestFlag)) 'count'
+		end 'manual' else if hasPrefix(rest[i], prefix: commandline.slowestFlag) 'slowest'
+			corpus.slowest = match consumes parseCount(afterPrefix(rest[i], prefix: commandline.slowestFlag)) 'count'
 				some(n) gives n
 				none gives 0
 			end 'count'
 			if corpus.slowest < 1 'malformed'
-				printError("test: {slowestFlag} takes a number of tests from 1\n")
+				printError("test: {commandline.slowestFlag} takes a number of tests from 1\n")
 				return usageExitCode
 			end 'malformed'
-		end 'slowest' else if rest[i] == compileOnlyFlag 'compileOnly'
+		end 'slowest' else if rest[i] == commandline.compileOnlyFlag 'compileOnly'
 			corpus.compilesOnly = true
-		end 'compileOnly' else if rest[i] == interpretFlag 'interpret'
+		end 'compileOnly' else if rest[i] == commandline.interpretFlag 'interpret'
 			corpus.interprets = true
-		end 'interpret' else if rest[i] == networkFlag 'network'
+		end 'interpret' else if rest[i] == commandline.networkFlag 'network'
 			corpus.includesNetwork = true
-		end 'network' else if hasPrefix(rest[i], prefix: repeatFlag) 'repeat'
-			let runs = match consumes parseCount(afterPrefix(rest[i], prefix: repeatFlag)) 'runs'
+		end 'network' else if hasPrefix(rest[i], prefix: commandline.repeatFlag) 'repeat'
+			let runs = match consumes parseCount(afterPrefix(rest[i], prefix: commandline.repeatFlag)) 'runs'
 				some(n) gives n
 				none gives 0
 			end 'runs'
 			if runs < 1 'malformed'
-				printError("test: {repeatFlag} takes a number of runs from 1\n")
+				printError("test: {commandline.repeatFlag} takes a number of runs from 1\n")
 				return usageExitCode
 			end 'malformed'
 			corpus.repeats = 1
 			corpus.copies = runs
 			corpusFlags = true
-		end 'repeat' else if rest[i] == recordPassedFlag 'record'
+		end 'repeat' else if rest[i] == commandline.recordPassedFlag 'record'
 			options.record = true
-		end 'record' else if hasPrefix(rest[i], prefix: recordOnlyFlag) 'recordOnly'
-			options.recordOnly.push(afterPrefix(rest[i], prefix: recordOnlyFlag).clone())
-		end 'recordOnly' else if rest[i] == onlyScopedElsewhereFlag 'scopedElsewhere'
+		end 'record' else if hasPrefix(rest[i], prefix: commandline.recordOnlyFlag) 'recordOnly'
+			options.recordOnly.push(afterPrefix(rest[i], prefix: commandline.recordOnlyFlag).clone())
+		end 'recordOnly' else if rest[i] == commandline.onlyScopedElsewhereFlag 'scopedElsewhere'
 			options.onlyScopedElsewhere = true
-		end 'scopedElsewhere' else if rest[i] == noSharedLibraryFlag 'unshared'
+		end 'scopedElsewhere' else if rest[i] == commandline.noSharedLibraryFlag 'unshared'
 			options.unshared = true
-		end 'unshared' else if rest[i] == onlyErrorsFlag 'onlyErrors'
+		end 'unshared' else if rest[i] == commandline.onlyErrorsFlag 'onlyErrors'
 			options.onlyErrors = true
-		end 'onlyErrors' else if rest[i] == skipPassedFlag 'skip'
+		end 'onlyErrors' else if rest[i] == commandline.skipPassedFlag 'skip'
 			options.skipPassed = true
-		end 'skip' else if rest[i] == requirePassedFlag 'require'
+		end 'skip' else if rest[i] == commandline.requirePassedFlag 'require'
 			options.requirePassed = true
-		end 'require' else if hasPrefix(rest[i], prefix: saveResultsFlag) 'save'
-			options.savePath = afterPrefix(rest[i], prefix: saveResultsFlag).clone()
+		end 'require' else if hasPrefix(rest[i], prefix: commandline.saveResultsFlag) 'save'
+			options.savePath = afterPrefix(rest[i], prefix: commandline.saveResultsFlag).clone()
 			resultsFlagged = true
 			resultsPathless = resultsPathless or options.savePath == ""
-		end 'save' else if hasPrefix(rest[i], prefix: replayResultsFlag) 'replay'
-			options.replayPath = afterPrefix(rest[i], prefix: replayResultsFlag).clone()
+		end 'save' else if hasPrefix(rest[i], prefix: commandline.replayResultsFlag) 'replay'
+			options.replayPath = afterPrefix(rest[i], prefix: commandline.replayResultsFlag).clone()
 			resultsFlagged = true
 			resultsPathless = resultsPathless or options.replayPath == ""
-		end 'replay' else if hasPrefix(rest[i], prefix: filterFlag) 'filter'
-			let pattern = afterPrefix(rest[i], prefix: filterFlag)
+		end 'replay' else if hasPrefix(rest[i], prefix: commandline.filterFlag) 'filter'
+			let pattern = afterPrefix(rest[i], prefix: commandline.filterFlag)
 			if pattern == "" 'empty'
-				printError("{specTestCommandName}: {filterFlag} takes a pattern that a test's <spec>/<test> label holds\n")
+				printError("{commandline.specTestCommandName}: {commandline.filterFlag} takes a pattern that a test's <spec>/<test> label holds\n")
 				return usageExitCode
 			end 'empty'
 			options.filters.push(pattern.clone())
-		end 'filter' else if hasPrefix(rest[i], prefix: shardFlag) 'shard'
-			match consumes parseShard(afterPrefix(rest[i], prefix: shardFlag)) 'part'
+		end 'filter' else if hasPrefix(rest[i], prefix: commandline.shardFlag) 'shard'
+			match consumes parseShard(afterPrefix(rest[i], prefix: commandline.shardFlag)) 'part'
 				some(value) then options.shard = value
-				none then return refusedShard(afterPrefix(rest[i], prefix: shardFlag))
+				none then return refusedShard(afterPrefix(rest[i], prefix: commandline.shardFlag))
 			end 'part'
 		end 'shard' else 'positional'
 			if not hasPath then path = rest[i].clone()
@@ -671,30 +631,30 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 	if mode == TestMode.specs and not hasPath 'nearest'
 		let nearest = project.nearestDirectory(specsDirName)
 		if not nearest.isSome() 'none'
-			printError("{specTestCommandName}: no directory of spec tests: name one, or run the compiler from a checkout that has specs\n")
+			printError("{commandline.specTestCommandName}: no directory of spec tests: name one, or run the compiler from a checkout that has specs\n")
 			return usageExitCode
 		end 'none'
 		path = nearest.unwrap()
 		hasPath = true
 	end 'nearest'
 	if mode == TestMode.specs and not isSpecPath(path) 'notSpecs'
-		printError("{specTestCommandName}: {path} is neither a spec file (.md) nor a directory of them\n")
+		printError("{commandline.specTestCommandName}: {path} is neither a spec file (.md) nor a directory of them\n")
 		return usageExitCode
 	end 'notSpecs'
 	if mode == TestMode.corpus and hasPath and isSpecPath(path) 'specs'
-		printError("{corpusCommandName}: {path} holds spec tests, which {specTestCommandName} runs\n")
+		printError("{commandline.corpusCommandName}: {path} holds spec tests, which {commandline.specTestCommandName} runs\n")
 		return usageExitCode
 	end 'specs'
 	if (options.needsList() or options.changesCompiles() or resultsFlagged) and not (hasPath and isSpecPath(path)) 'listFlags'
-		printError("test: {recordPassedFlag}, {skipPassedFlag}, {requirePassedFlag}, {saveResultsFlag}, {replayResultsFlag}, {noSharedLibraryFlag} and {onlyErrorsFlag} are for the spec files: name the specs directory\n")
+		printError("test: {commandline.recordPassedFlag}, {commandline.skipPassedFlag}, {commandline.requirePassedFlag}, {commandline.saveResultsFlag}, {commandline.replayResultsFlag}, {commandline.noSharedLibraryFlag} and {commandline.onlyErrorsFlag} are for the spec files: name the specs directory\n")
 		return usageExitCode
 	end 'listFlags'
 	if options.recordOnly.count() > 0 and not options.record 'recordOnly'
-		printError("test: {recordOnlyFlag} narrows what {recordPassedFlag} adds: give {recordPassedFlag} too\n")
+		printError("test: {commandline.recordOnlyFlag} narrows what {commandline.recordPassedFlag} adds: give {commandline.recordPassedFlag} too\n")
 		return usageExitCode
 	end 'recordOnly'
 	if resultsFlagged and (options.skipPassed or options.onlyErrors or resultsPathless) 'results'
-		printError("test: {saveResultsFlag} and {replayResultsFlag} take the file of the results of every test: give it a path, and not {skipPassedFlag} or {onlyErrorsFlag}\n")
+		printError("test: {commandline.saveResultsFlag} and {commandline.replayResultsFlag} take the file of the results of every test: give it a path, and not {commandline.skipPassedFlag} or {commandline.onlyErrorsFlag}\n")
 		return usageExitCode
 	end 'results'
 	let width = RunWidth.of(runWorkers(), executables: executables)
@@ -702,20 +662,20 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 	let runner = runnerFor(given.target)
 	if hasPath and isSpecPath(path) 'specs'
 		if corpusFlags 'corpusFlags'
-			printError("test: {behavioursFlag}, {repeatFlag}N, and {workerCountsFlag} are for the corpus, not the spec files\n")
+			printError("test: {commandline.behavioursFlag}, {commandline.repeatFlag}N, and {commandline.workerCountsFlag} are for the corpus, not the spec files\n")
 			return usageExitCode
 		end 'corpusFlags'
 		if corpus.compilesOnly and (options.needsList() or resultsFlagged) 'compileOnlyList'
-			printError("test: {compileOnlyFlag} holds each spec test to the host's compile of it, not to {passedListName} or kept results\n")
+			printError("test: {commandline.compileOnlyFlag} holds each spec test to the host's compile of it, not to {passedListName} or kept results\n")
 			return usageExitCode
 		end 'compileOnlyList'
 		// The spec tests' executables run only on the host, so a run for another target only compiles them.
 		if corpus.interprets and corpus.compilesOnly 'compileOnlyInterpret'
-			printError("test: {interpretFlag} runs what {compileOnlyFlag} does not run: give one\n")
+			printError("test: {commandline.interpretFlag} runs what {commandline.compileOnlyFlag} does not run: give one\n")
 			return usageExitCode
 		end 'compileOnlyInterpret'
 		if not runner.isSome() and not corpus.compilesOnly 'noRunner'
-			printError("test: no runner on {hostTarget().name()} starts the executables of {given.target.name()}, so its spec tests run on another host: {compileOnlyFlag} compiles them for {given.target.name()}\n")
+			printError("test: no runner on {hostTarget().name()} starts the executables of {given.target.name()}, so its spec tests run on another host: {commandline.compileOnlyFlag} compiles them for {given.target.name()}\n")
 			return usageExitCode
 		end 'noRunner'
 		if runner.isSome() then corpus.runner = runner.unwrap()
@@ -724,11 +684,11 @@ function testCommand(rest StringArray, given Options, mode TestMode) returns Exi
 		return runSpecs(path, options: options, compiling: corpus, width: width)
 	end 'specs'
 	if corpus.interprets 'interpretCorpus'
-		printError("test: {interpretFlag} is for the spec files, and the corpus always runs under the interpreter: name the specs directory\n")
+		printError("test: {commandline.interpretFlag} is for the spec files, and the corpus always runs under the interpreter: name the specs directory\n")
 		return usageExitCode
 	end 'interpretCorpus'
 	if corpus.workerCounts.count() > 0 and corpus.envRunner == "" 'envRunnerMissing'
-		printError("test: {workerCountsFlag} needs {envRunnerFlag}, the program that sets the worker count of one executable\n")
+		printError("test: {commandline.workerCountsFlag} needs {commandline.envRunnerFlag}, the program that sets the worker count of one executable\n")
 		return usageExitCode
 	end 'envRunnerMissing'
 	corpus.verbose = options.verbose
@@ -767,7 +727,7 @@ end 'corpusRootOf'
 // runTests runs every program and project of the corpus in dir, on the lanes of a run (runJobs), which print a line for each in
 // the order of the files and the failures and the counts at the end, and give the code the process exits with. A path of one
 // program runs it alone, in the corpus that holds it, a program that is run by hand (runsManualDirective) included; a
-// directory leaves such programs out, unless it is given manualFlag, and the summary names them.
+// directory leaves such programs out, unless it is given commandline.manualFlag, and the summary names them.
 function runTests(dir String, options CorpusOptions, width RunWidth) returns ExitCode
 	let given = project.absolutePath(dir)
 	var root = given.clone()

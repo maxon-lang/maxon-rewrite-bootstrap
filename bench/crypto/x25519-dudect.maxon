@@ -6,7 +6,7 @@
 // dependence. The inputs are made before any call is timed: a key made just before its call, by the random class only,
 // moved the times by 0.1% and t to about 10. It is a manual bench, never part of the gate:
 //
-//	bin/minimaxon build bench/crypto/x25519-dudect.maxon -o <dir>/x25519-dudect && <dir>/x25519-dudect
+//	bin/minimaxon build bench/crypto/x25519-dudect.maxon --output=<dir>/x25519-dudect && <dir>/x25519-dudect
 let defaultCalls = 40000
 
 typealias Times = Array with Count

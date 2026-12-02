@@ -7,27 +7,6 @@
 // access the analysis proves, and then every refusal is a hole in the generator, and an access the interpreter finds outside its
 // array, or an output that differs from the executable's, is a hole in a proof.
 
-let fuzzSeedFlag = "--seed="
-
-let fuzzCountFlag = "--count="
-
-let fuzzSchedulesFlag = "--schedules="
-
-let fuzzKeepFlag = "--keep="
-
-let fuzzDumpFlag = "--dump"
-
-let fuzzNativeFlag = "--native"
-
-let fuzzProofsFlag = "--proofs"
-
-let fuzzWorkerFlag = "--worker"
-
-let fuzzServicesFlag = "--services"
-
-// fuzzConcurrentFlag runs the concurrency generator's programs (self/fuzz/concurrent.maxon).
-let fuzzConcurrentFlag = "--concurrent"
-
 // programsPerWorker is how many seeds one worker process runs: what an internal compiler error costs is the other programs of its
 // chunk, run again.
 let programsPerWorker = 100 as Count
@@ -168,10 +147,10 @@ function readFuzzOptions(args StringArray) returns table.Option with FuzzOptions
 	var counted = false
 	var scheduled = false
 	for i in 1 upto args.count() 'args'
-		let seed = fuzzFlagValue(args[i], prefix: fuzzSeedFlag)
-		let count = fuzzFlagValue(args[i], prefix: fuzzCountFlag)
-		let schedules = fuzzFlagValue(args[i], prefix: fuzzSchedulesFlag)
-		let keep = fuzzFlagValue(args[i], prefix: fuzzKeepFlag)
+		let seed = fuzzFlagValue(args[i], prefix: commandline.fuzzSeedFlag)
+		let count = fuzzFlagValue(args[i], prefix: commandline.fuzzCountFlag)
+		let schedules = fuzzFlagValue(args[i], prefix: commandline.fuzzSchedulesFlag)
+		let keep = fuzzFlagValue(args[i], prefix: commandline.fuzzKeepFlag)
 		if seed.isSome() 'seed'
 			let number = fuzzNumber(seed.unwrap(), flag: "--seed")
 			if not number.isSome() then return table.Option.none
@@ -188,17 +167,17 @@ function readFuzzOptions(args StringArray) returns table.Option with FuzzOptions
 			scheduled = true
 		end 'schedules' else if keep.isSome() 'keep'
 			options.keep = keep.unwrap()
-		end 'keep' else if args[i] == fuzzDumpFlag 'dump'
+		end 'keep' else if args[i] == commandline.fuzzDumpFlag 'dump'
 			options.dump = true
-		end 'dump' else if args[i] == fuzzNativeFlag 'native'
+		end 'dump' else if args[i] == commandline.fuzzNativeFlag 'native'
 			options.native = true
-		end 'native' else if args[i] == fuzzProofsFlag 'proofs'
+		end 'native' else if args[i] == commandline.fuzzProofsFlag 'proofs'
 			options.proofs = true
-		end 'proofs' else if args[i] == fuzzWorkerFlag 'worker'
+		end 'proofs' else if args[i] == commandline.fuzzWorkerFlag 'worker'
 			options.worker = true
-		end 'worker' else if args[i] == fuzzServicesFlag 'services'
+		end 'worker' else if args[i] == commandline.fuzzServicesFlag 'services'
 			options.services = true
-		end 'services' else if args[i] == fuzzConcurrentFlag 'concurrent'
+		end 'services' else if args[i] == commandline.fuzzConcurrentFlag 'concurrent'
 			options.concurrent = true
 		end 'concurrent' else 'unknown'
 			printError("fuzz: unknown argument {args[i]}\n")
@@ -684,14 +663,14 @@ end 'fuzzSupervisor'
 function workerArguments(options FuzzOptions, first Count, count Count) returns StringArray
 	var args = StringArray.create(0)
 	args.push("fuzz")
-	args.push(fuzzWorkerFlag)
-	args.push("{fuzzSeedFlag}{first}")
-	args.push("{fuzzCountFlag}{count}")
-	args.push("{fuzzSchedulesFlag}{options.schedules}")
-	if options.keep != "" then args.push("{fuzzKeepFlag}{options.keep}")
-	if options.native then args.push(fuzzNativeFlag)
-	if options.proofs then args.push(fuzzProofsFlag)
-	if options.concurrent then args.push(fuzzConcurrentFlag)
+	args.push(commandline.fuzzWorkerFlag)
+	args.push("{commandline.fuzzSeedFlag}{first}")
+	args.push("{commandline.fuzzCountFlag}{count}")
+	args.push("{commandline.fuzzSchedulesFlag}{options.schedules}")
+	if options.keep != "" then args.push("{commandline.fuzzKeepFlag}{options.keep}")
+	if options.native then args.push(commandline.fuzzNativeFlag)
+	if options.proofs then args.push(commandline.fuzzProofsFlag)
+	if options.concurrent then args.push(commandline.fuzzConcurrentFlag)
 	return args
 end 'workerArguments'
 

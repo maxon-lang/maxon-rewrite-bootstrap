@@ -81,40 +81,6 @@ let directiveSeparator = ":"
 
 let targetsDirective = "unsupported-targets"
 
-let verboseFlag = "--verbose"
-
-let recordPassedFlag = "--record-passed"
-
-let skipPassedFlag = "--skip-passed"
-
-let requirePassedFlag = "--require-passed"
-
-// The flag that narrows what a run that records adds to the list to the tests of the spec files it names, one file to a flag
-// (`--record-only=netpoll-socket.md`): a host records the tests of its change, and the other tests it finds passing are left
-// for the host whose gate holds the list, as every host's does.
-let recordOnlyFlag = "--record-only="
-
-// The flag that leaves out every test but those of the rows that the list holds under a scope that leaves the run's target out
-// (the rows another recording host has seen and this one has not): a recording run of them, for a target that the host runs
-// through a runner (`--target=x64-linux` on Windows, under WSL), adds that target to the scope of each that passes, and
-// never adds a row or changes one that every target holds.
-let onlyScopedElsewhereFlag = "--only-scoped-elsewhere"
-
-// The flag that has each spec test run under the interpreter as well, which fails it for an access left unchecked whose check fails (interpretedViolations).
-let interpretFlag = "--interpret"
-
-// The flag that compiles each test on the library its own reach scans, as a user's program is compiled, however many tests the
-// run has (sharedLibraryFromTests).
-let noSharedLibraryFlag = "--no-shared-library"
-
-// The flag that leaves out every test that expects no compile error.
-let onlyErrorsFlag = "--only-errors"
-
-// The flags that keep the result of every test in a file, and that replay such a file instead of running the tests.
-let saveResultsFlag = "--save-results="
-
-let replayResultsFlag = "--replay-results="
-
 // The list of the tests that pass, in the specs directory: one row, `file.md: test name` with an optional scope (passedlist.maxon),
 // per line, written only by the run that records it.
 let passedListName = "passed.txt"
@@ -181,16 +147,16 @@ type SpecOptions
 	var replayPath as String
 	var recordOnly as ast.StringList
 	// onlyScopedElsewhere runs only the tests of the rows that the list holds under a scope that leaves the run's target out
-	// (onlyScopedElsewhereFlag).
+	// (commandline.onlyScopedElsewhereFlag).
 	var onlyScopedElsewhere as bool
-	// unshared has every test compiled on the library that its own reach scans (noSharedLibraryFlag), where a run of
+	// unshared has every test compiled on the library that its own reach scans (commandline.noSharedLibraryFlag), where a run of
 	// sharedLibraryFromTests tests or more compiles the library once for all of them and so gives no test the reach that a
 	// program of a user has.
 	var unshared as bool
-	// onlyErrors runs only the tests that expect a compile error (onlyErrorsFlag).
+	// onlyErrors runs only the tests that expect a compile error (commandline.onlyErrorsFlag).
 	var onlyErrors as bool
-	// filters are the patterns of filterFlag, one of which the label of a test that runs holds, and shard the part of the spec
-	// files the run takes (shardFlag).
+	// filters are the patterns of commandline.filterFlag, one of which the label of a test that runs holds, and shard the part of the spec
+	// files the run takes (commandline.shardFlag).
 	var filters as ast.StringList
 	var shard as SpecShard
 
@@ -231,7 +197,7 @@ type SpecOptions
 	end 'needsList'
 
 	// adds is whether a run that records adds a test of the key that the list does not have: any, unless the run names the
-	// files whose tests it adds (recordOnlyFlag), and then those of the named files alone.
+	// files whose tests it adds (commandline.recordOnlyFlag), and then those of the named files alone.
 	function adds(key String) returns bool
 		if recordOnly.count() == 0 then return true
 		for file in recordOnly 'files'
@@ -597,7 +563,7 @@ function directiveSkip(directive String, setsEnvironment bool, includesNetwork b
 	if key == procsDirective or key == preemptDirective or key == envDirective 'environment'
 		if key == envDirective and setsOwnVariable(value) then return table.Option.some("its env line sets a variable the runner sets itself ({value})")
 		if setsEnvironment then return table.Option.none
-		return table.Option.some("needs cmd/envrun to set the program's environment ({envRunnerFlag}) ({key})")
+		return table.Option.some("needs cmd/envrun to set the program's environment ({commandline.envRunnerFlag}) ({key})")
 	end 'environment'
 	if key == runsDirective 'runs'
 		if value == runsAloneValue then return table.Option.none
@@ -606,12 +572,12 @@ function directiveSkip(directive String, setsEnvironment bool, includesNetwork b
 	if key == stdinDirective 'stdin'
 		if not stdinAnchor(value).isSome() then return table.Option.some("a stdin line that feeds the program nothing, which ends only at the deadline: {value}")
 		if setsEnvironment then return table.Option.none
-		return table.Option.some("needs cmd/envrun to feed the program's standard input ({envRunnerFlag}) ({key})")
+		return table.Option.some("needs cmd/envrun to feed the program's standard input ({commandline.envRunnerFlag}) ({key})")
 	end 'stdin'
 	if key == networkDirective 'network'
 		if value != networkLiveValue then return table.Option.some("unknown value of network: {value}")
 		if includesNetwork then return table.Option.none
-		return table.Option.some("reaches a real external host (network: live), which a run includes only with {networkFlag}")
+		return table.Option.some("reaches a real external host (network: live), which a run includes only with {commandline.networkFlag}")
 	end 'network'
 	if key == "MmTrace" or key == "LogTrace" or key == "AsyncTrace" 'trace'
 		return table.Option.some("needs maxon's memory trace ({key})")
@@ -1125,7 +1091,7 @@ type SpecRun
 	var listPath as String
 	// saved is the line of results of each test taken in, which a run that saves them writes at the end.
 	var saved as ast.StringList
-	// slowest keeps the time of each test that passed, for the report of the slowest (slowestFlag).
+	// slowest keeps the time of each test that passed, for the report of the slowest (commandline.slowestFlag).
 	var slowest as Slowest
 	// toolRuns are the key and the time of the run of each test that starts a slow tool (startsSlowTool) and passed, in the order of the
 	// tests: the first is the run that starts the tool cold, and finishSpecs prints them in one line.
@@ -1191,7 +1157,7 @@ type SpecRun
 		return self.passedBefore(key) or (options.onlyScopedElsewhere and not self.scopedElsewhere(key))
 	end 'leavesOutByList'
 
-	// leavesOutNoError is whether the run leaves the test out because it expects no compile error (onlyErrorsFlag).
+	// leavesOutNoError is whether the run leaves the test out because it expects no compile error (commandline.onlyErrorsFlag).
 	function leavesOutNoError(test SpecTest) returns bool
 		return options.onlyErrors and not expectsCompileError(test)
 	end 'leavesOutNoError'
@@ -1542,16 +1508,16 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 	var before = PassedRows.create(0)
 	let listedFor = compiling.target.name()
 	if options.record and not recordsList(listedFor) 'unrecording'
-		printError("test: {recordPassedFlag} writes the list for a target that records ({joinWith(recordingHosts(), separator: scopeSeparator)}), and {listedFor} holds the unscoped rows of {passedListName} and records none\n")
+		printError("test: {commandline.recordPassedFlag} writes the list for a target that records ({joinWith(recordingHosts(), separator: scopeSeparator)}), and {listedFor} holds the unscoped rows of {passedListName} and records none\n")
 		return usageExitCode
 	end 'unrecording'
 	if options.needsList() 'list'
 		if not project.isDirectoryPath(root) 'file'
-			printError("test: {recordPassedFlag}, {skipPassedFlag} and {requirePassedFlag} take the directory of the specs, which holds {passedListName}\n")
+			printError("test: {commandline.recordPassedFlag}, {commandline.skipPassedFlag} and {commandline.requirePassedFlag} take the directory of the specs, which holds {passedListName}\n")
 			return usageExitCode
 		end 'file'
 		if options.skipPassed and options.requirePassed 'both'
-			printError("test: {skipPassedFlag} leaves out the tests that {requirePassedFlag} requires to pass: give one of them\n")
+			printError("test: {commandline.skipPassedFlag} leaves out the tests that {commandline.requirePassedFlag} requires to pass: give one of them\n")
 			return usageExitCode
 		end 'both'
 		let text = project.readTextFile(listPath)
@@ -1561,7 +1527,7 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 				rows(value) then before = value
 			end 'rows'
 		end 'read' else if not options.record 'missing'
-			printError("test: {listPath} does not exist: run `test {path} {recordPassedFlag}` to write it\n")
+			printError("test: {listPath} does not exist: run `test {path} {commandline.recordPassedFlag}` to write it\n")
 			return diagnosticsExitCode
 		end 'missing'
 	end 'list'
@@ -1578,7 +1544,7 @@ function runSpecs(path String, options SpecOptions, compiling CorpusOptions, wid
 	let paths = specFiles(root)
 	let unmatched = unmatchedFilters(paths, filters: options.filters)
 	if unmatched.count() > 0 'unmatched'
-		printError("{specTestCommandName}: no test matched {joinWith(unmatched, separator: ", ")}\n")
+		printError("{commandline.specTestCommandName}: no test matched {joinWith(unmatched, separator: ", ")}\n")
 		return usageExitCode
 	end 'unmatched'
 	for specPath in paths 'files'
@@ -1619,7 +1585,7 @@ let sharedLibraryFromTests = 100
 // was by chance never fails a retry; a test that is not on the list, whose failure fails nothing, is given what the kept run saw
 // (replayedResult), so that the failures of the tests that are not supported yet are not compiled again by every gate.
 function refusedReplay(reason String) returns ExitCode
-	printError("test: {replayResultsFlag}: {reason}\n")
+	printError("test: {commandline.replayResultsFlag}: {reason}\n")
 	return replayRefusedExitCode
 end 'refusedReplay'
 
@@ -1665,20 +1631,11 @@ function addSpecJobs(path String, file Count, tally SpecRun, kept ReplayedResult
 	files.push(SpecFile.make(text, stem: fileStem(path)))
 end 'addSpecJobs'
 
-// filterFlag runs only the tests whose label, `<spec>/<test>` (the spec file's name without its extension), holds one of its
-// patterns, as maxon's `spec-test --filter=` does: repeatable, case-sensitive, and a pattern that selects no test refuses the run.
-let filterFlag = "--filter="
-
-// shardFlag runs only the K-th of N parts of the spec files (`--shard=K/N`, 1 <= K <= N <= mostShards), as maxon's does: a file is
-// in part (H mod N) + 1, H the first 64 bits, big-endian, of the SHA-256 of its name without its extension, so the parts are the
-// same on every host and partition the files. The filters are judged against every file before the run is cut.
-let shardFlag = "--shard="
-
 let mostShards = 256 as Count
 
 let shardSeparator = "/"
 
-// SpecShard is the part of the spec files a run takes (shardFlag): part index of count, the whole when count is 1.
+// SpecShard is the part of the spec files a run takes (commandline.shardFlag): part index of count, the whole when count is 1.
 type SpecShard
 	var index as ShardNumber
 	var count as ShardNumber
@@ -1713,7 +1670,7 @@ let shardDigestBytes = 8 as Count
 
 let byteValues = 256 as Count
 
-// parseShard is the part that a value of shardFlag names, `K/N`, or nothing for a value that names none.
+// parseShard is the part that a value of commandline.shardFlag names, `K/N`, or nothing for a value that names none.
 function parseShard(value String) returns table.Option with SpecShard
 	let split = findText(value, needle: shardSeparator)
 	if not split.isSome() then return table.Option.none
@@ -1728,7 +1685,7 @@ function parseShard(value String) returns table.Option with SpecShard
 end 'parseShard'
 
 function refusedShard(value String) returns ExitCode
-	printError("{specTestCommandName}: {shardFlag}{value} names no part: give K/N with 1 <= K <= N <= {mostShards}\n")
+	printError("{commandline.specTestCommandName}: {commandline.shardFlag}{value} names no part: give K/N with 1 <= K <= N <= {mostShards}\n")
 	return usageExitCode
 end 'refusedShard'
 

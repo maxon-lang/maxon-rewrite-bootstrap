@@ -29,7 +29,11 @@ func converterProgram(compiler string) (string, error) {
 		return "", err
 	}
 	exe := abs(filepath.Join(binDirName, converterSource+filepath.Ext(compiler)))
-	if err := quiet(nil, compiler, "build", converterSource, "-o", exe); err != nil {
+	args, err := buildArgs(compiler, exe, converterSource)
+	if err != nil {
+		return "", err
+	}
+	if err := quiet(nil, compiler, args...); err != nil {
 		return "", err
 	}
 	if converters.built == nil {

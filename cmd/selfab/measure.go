@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"minimaxon/internal/hosts"
 )
 
 const (
@@ -52,7 +54,11 @@ type report struct {
 // operations the counter, a compiler that has the ircount command (the working tree's), counts: one way of counting for both
 // sides, the one the corpus's IR expectations use.
 func (s side) inspect(counter string) (report, error) {
-	timings, err := capture(s.tree, cacheOffEnvironment, s.compiler, "build", "self", "--timings", "-o", s.output())
+	out, err := hosts.OutputArgs(s.compiler, s.output())
+	if err != nil {
+		return report{}, err
+	}
+	timings, err := capture(s.tree, cacheOffEnvironment, s.compiler, append([]string{"build", "self", "--timings"}, out...)...)
 	if err != nil {
 		return report{}, err
 	}
@@ -60,7 +66,7 @@ func (s side) inspect(counter string) (report, error) {
 	if err != nil {
 		return report{}, err
 	}
-	if err := execute(s.tree, cacheOffEnvironment, s.compiler, "build", "self", "--emit-ir", "-o", s.output()); err != nil {
+	if err := execute(s.tree, cacheOffEnvironment, s.compiler, append([]string{"build", "self", "--emit-ir"}, out...)...); err != nil {
 		return report{}, err
 	}
 	bounds, emptySlots, err := countChecks(counter, s.output()+irSuffix)

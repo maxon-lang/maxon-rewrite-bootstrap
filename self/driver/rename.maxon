@@ -23,10 +23,6 @@
 // case, each after the --prelude files, as the unit tests read it. --rules=FILE reads rules from a file, one to a line.
 // What the checker did not reach, because the program stops at an error first, is listed so it can be renamed by hand.
 
-let preludeFlagPrefix = "--prelude="
-
-let rulesFlagPrefix = "--rules="
-
 let caseMarker = "// case: "
 
 let ruleSeparator = "="
@@ -1206,12 +1202,12 @@ function renameCommand(rest StringArray) returns ExitCode
 	var preludes = ast.StringList.create(0)
 	var programs = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'arguments'
-		if hasPrefix(rest[i], prefix: rulesFlagPrefix) 'rules'
-			if not readRuleFile(rest[i].sliceBytes(rulesFlagPrefix.byteLength(), endPos: rest[i].byteLength()), ruleTexts: ruleTexts) 'unreadable'
+		if hasPrefix(rest[i], prefix: commandline.rulesFlagPrefix) 'rules'
+			if not readRuleFile(rest[i].sliceBytes(commandline.rulesFlagPrefix.byteLength(), endPos: rest[i].byteLength()), ruleTexts: ruleTexts) 'unreadable'
 				return diagnosticsExitCode
 			end 'unreadable'
-		end 'rules' else if hasPrefix(rest[i], prefix: preludeFlagPrefix) 'prelude'
-			splitPreludes(rest[i].sliceBytes(preludeFlagPrefix.byteLength(), endPos: rest[i].byteLength()), preludes: preludes)
+		end 'rules' else if hasPrefix(rest[i], prefix: commandline.preludeFlagPrefix) 'prelude'
+			splitPreludes(rest[i].sliceBytes(commandline.preludeFlagPrefix.byteLength(), endPos: rest[i].byteLength()), preludes: preludes)
 		end 'prelude' else if holdsText(rest[i], needle: ruleSeparator) 'rule'
 			ruleTexts.push(rest[i].clone())
 		end 'rule' else 'program'

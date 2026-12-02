@@ -148,7 +148,7 @@ $rows = @()
 try {
 	foreach ($source in Get-ChildItem (Join-Path $PSScriptRoot 'tests\bench') -Filter *.maxon | Sort-Object Name) {
 		$exe = Join-Path $work ($source.BaseName + $extension)
-		& $compilerExe build $source.FullName "--target=$Target" -o $exe 2>&1 | Out-Null
+		& $compilerExe build $source.FullName "--target=$Target" --output=$exe 2>&1 | Out-Null
 		if ($LASTEXITCODE -ne 0) { throw "$($source.Name) does not compile" }
 		$directives = @((Select-String -Path $source.FullName -Pattern '^//> (.*)$').Matches)
 		if ($directives.Count -eq 0) { throw "$($source.Name) has no `//>` line that gives its result" }

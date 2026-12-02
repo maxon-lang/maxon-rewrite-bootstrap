@@ -44,7 +44,7 @@ minimaxon's in about a third of the runs, so for a comparison pin the whole run:
 `run.sh` needs a shell (Git Bash has one), and its binaries need `.exe`, so the lane is run by hand:
 
 ```
-bin/minimaxon build bench/idle/server.maxon -o bin/idle-server.exe
+bin/minimaxon build bench/idle/server.maxon --output=bin/idle-server.exe
 go build -o bin/idle-peer.exe ./bench/idle/peer
 bin/idle-peer.exe run -n 16000 -port 47001 -wake 10000 -idle 30s -label minimaxon -- bin/idle-server.exe
 bin/idle-peer.exe run -n 16000 -port 47002 -wake 10000 -idle 30s -label go -- bin/idle-peer.exe goserver
@@ -497,10 +497,10 @@ milliseconds it took; the programs check nothing and have no `//>` lines, so the
 each three times on an otherwise idle machine:
 
     maxon build bench/crypto/maxon/aes-gcm.maxon --output=<dir>/aes-gcm-maxon      # from outside maxon's checkout
-    bin/minimaxon build bench/crypto/aes-gcm.maxon -o <dir>/aes-gcm-minimaxon
+    bin/minimaxon build bench/crypto/aes-gcm.maxon --output=<dir>/aes-gcm-minimaxon
     (the same for crypto.maxon; on Windows bin\minimaxon.exe and maxon.exe)
 
-To convert again: `bin/minimaxon build convert -o bin/convert`, `MINIMAXON=$PWD/bin/minimaxon bin/convert bench/crypto/maxon/aes-gcm.maxon > bench/crypto/aes-gcm.maxon`,
+To convert again: `bin/minimaxon build convert --output=bin/convert`, `MINIMAXON=$PWD/bin/minimaxon bin/convert bench/crypto/maxon/aes-gcm.maxon > bench/crypto/aes-gcm.maxon`,
 then `bin/minimaxon fix bench/crypto/aes-gcm.maxon`.
 
 On the Mac (arm64-macos, M-series, best of 3), after 2cd8b340:

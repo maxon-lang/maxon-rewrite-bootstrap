@@ -1,5 +1,3 @@
-let checkFlag = "--check"
-
 let markdownExtension = ".md"
 
 let testExtension = ".maxtest"
@@ -112,7 +110,7 @@ function formatCommand(rest StringArray) returns ExitCode
 	var check = false
 	var paths = ast.StringList.create(0)
 	for i in 1 upto rest.count() 'args'
-		if rest[i] == checkFlag 'check'
+		if rest[i] == commandline.checkFlag 'check'
 			check = true
 		end 'check' else 'path'
 			paths.push(rest[i].clone())

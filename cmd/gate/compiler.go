@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"minimaxon/internal/hosts"
 )
 
 // Every command of the gate uses one compiler, bin/minimaxon: the gate builds it from the seed, build builds it through C1,
@@ -67,11 +69,11 @@ func buildCompiler(h host, method buildMethod) error {
 	compiler := h.compiler("minimaxon")
 	switch method {
 	case bySeed:
-		err = quiet(nil, abs(h.seed), "build", hashEnvFlag, "self", "-o", compiler)
+		err = buildSelfWith(abs(h.seed), compiler)
 	case throughC1:
 		c1 := h.compiler("c1")
-		if err = run(nil, h.seed, "build", hashEnvFlag, "self", "-o", c1); err == nil {
-			err = run(nil, c1, "build", hashEnvFlag, "self", "-o", compiler)
+		if err = buildSelfWith(h.seed, c1); err == nil {
+			err = buildSelfWith(c1, compiler)
 		}
 		if err == nil {
 			// C1 has built the compiler and nothing reads it after that.
@@ -125,3 +127,21 @@ func currentCompiler(h host) (string, error) {
 // so that it honours MAXON_HASH_SEED and MAXON_HASH_TIER wherever it hashes through the runtime, as the programs the
 // runners build do. A build without it reads neither variable (README, "Where it differs from Maxon").
 const hashEnvFlag = "--hash-env"
+
+// buildArgs are the arguments that have the compiler build with args to the executable at path.
+func buildArgs(compiler, path string, args ...string) ([]string, error) {
+	out, err := hosts.OutputArgs(compiler, path)
+	if err != nil {
+		return nil, err
+	}
+	return append(append([]string{"build"}, args...), out...), nil
+}
+
+// buildSelfWith has the compiler build self/ to the executable at path.
+func buildSelfWith(compiler, path string) error {
+	args, err := buildArgs(compiler, path, hashEnvFlag, "self")
+	if err != nil {
+		return err
+	}
+	return run(nil, compiler, args...)
+}
