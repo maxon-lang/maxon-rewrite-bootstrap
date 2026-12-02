@@ -919,12 +919,6 @@ function aesGcmTag(table Count, additionalBytes Count, textBytes Count, maskLow 
 	accHigh = __Raw.vectorWord(tag, lane: 1)
 end 'aesGcmTag'
 
-// aesGcmInit is __Builtins.aesGcmInit of an array, aesGcmInitSpans of the whole of it: the seeds renewed at R3 still
-// hold the runtime to it; it goes at the next renewal.
-function aesGcmInit(keyBlock Count, schedule Count)
-	aesGcmInitSpans(keyBlock, schedule: schedule, scheduleAt: 0, scheduleCount: collectionLength(schedule))
-end 'aesGcmInit'
-
 // aesGcmInitSpans is __Builtins.aesGcmInit: the encryption round keys of the schedule's span after the table of the powers
 // of its hash subkey, H = E(K, 0).
 function aesGcmInitSpans(keyBlock Count, schedule Count, scheduleAt Count, scheduleCount Count)
@@ -978,16 +972,6 @@ function aesGhashPowers(table Count, low Count, high Count)
 	end 'powers'
 end 'aesGhashPowers'
 
-// aesGcmSeal and aesGcmOpen are __Builtins.aesGcmSeal and aesGcmOpen of arrays: the span entries of the whole of each,
-// which the seeds renewed at R3 still hold the runtime to; they go at the next renewal.
-function aesGcmSeal(output Count, outputAt Count, keyBlock Count, nonce Count, additionalData Count, plaintext Count)
-	aesGcmSealSpans(output, outputAt: outputAt, keyBlock: keyBlock, nonce: nonce, nonceAt: 0, nonceCount: collectionLength(nonce), additionalData: additionalData, additionalAt: 0, additionalCount: collectionLength(additionalData), plaintext: plaintext, plaintextAt: 0, plaintextCount: collectionLength(plaintext))
-end 'aesGcmSeal'
-
-function aesGcmOpen(output Count, outputAt Count, keyBlock Count, nonce Count, additionalData Count, sealed Count) returns bool
-	return aesGcmOpenSpans(output, outputAt: outputAt, keyBlock: keyBlock, nonce: nonce, nonceAt: 0, nonceCount: collectionLength(nonce), additionalData: additionalData, additionalAt: 0, additionalCount: collectionLength(additionalData), sealed: sealed, sealedAt: 0, sealedCount: collectionLength(sealed))
-end 'aesGcmOpen'
-
 // aesGcmSealSpans is __Builtins.aesGcmSeal: the cipher text of the plain text's span and then its tag, written into output
 // from outputAt, under the nonce's and the additional data's spans (each an array, the index of its first byte and its
 // count). The pass's counter, accumulator and mask stay in its vectors and frames, so the wipe zeroes them before the caller
@@ -1005,17 +989,6 @@ function aesGcmOpenSpans(output Count, outputAt Count, keyBlock Count, nonce Cou
 	__Raw.wipeStack(__Raw.calleeStackDepth(), floor: stackFloor())
 	return right
 end 'aesGcmOpenSpans'
-
-// aesGcmSealRange and aesGcmOpenRange are __Builtins.aesGcmSealRange and aesGcmOpenRange of arrays: the span entries of
-// the whole nonce and additional data, which the seeds renewed at R3 still hold the runtime to; they go at the next
-// renewal.
-function aesGcmSealRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count)
-	aesGcmSealRangeSpans(buffer, from: from, until: until, keyBlock: keyBlock, nonce: nonce, nonceAt: 0, nonceCount: collectionLength(nonce), additionalData: additionalData, additionalAt: 0, additionalCount: collectionLength(additionalData))
-end 'aesGcmSealRange'
-
-function aesGcmOpenRange(buffer Count, from Count, until Count, keyBlock Count, nonce Count, additionalData Count) returns bool
-	return aesGcmOpenRangeSpans(buffer, from: from, until: until, keyBlock: keyBlock, nonce: nonce, nonceAt: 0, nonceCount: collectionLength(nonce), additionalData: additionalData, additionalAt: 0, additionalCount: collectionLength(additionalData))
-end 'aesGcmOpenRange'
 
 // aesGcmSealRangeSpans is __Builtins.aesGcmSealRange: the bytes of the buffer from from to until sealed where they are, and
 // the tag written over the 16 bytes from until, which must lie in the buffer, under the nonce's and the additional data's

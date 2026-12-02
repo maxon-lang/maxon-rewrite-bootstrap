@@ -7522,8 +7522,10 @@ their rule).
   refuses them: a flagged program whose code reaches the hash state otherwise makes it before `main` (`hashAtStart`, which
   `runMainGreen` and the single-thread `rt.mainAlone` call, and which the link keeps only where the live code reaches
   `processHashState`, `ir.hashStartOption`), so a program that never hashes reads neither variable, as maxon's that holds
-  no hash runtime. A compiler that the seed builds keeps the source bodies, so it reads the variables as before, at its
-  first hash.
+  no hash runtime. The compiler's own builds are given the flag
+  (`hashEnvFlag` in `cmd/gate`, the CI's cross builds), so that the compiler honours the variables as the programs the
+  runners build do wherever it hashes through the runtime; today `self/` hashes by its own tables (`self/table`) and so
+  links no hash state and reads neither.
 - **`Scheduler.processorCount()` is a `WorkerCount`, a count from 1,** where maxon's is a plain count: the owner's ruling, so that
   `@workers Scheduler.processorCount()` needs no conversion and a parallel loop's cap of 0 is a value its type refuses. It
   implements `Count`, so every place of a count takes it as before. The loop setting `@workers` itself is minimaxon's, as the

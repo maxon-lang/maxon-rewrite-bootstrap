@@ -1352,12 +1352,6 @@ function osWriteTextMode(path String, content String, executable bool, errorAddr
 	writeContent(path, data: __Raw.stringBytes(content), length: __Raw.stringLength(content), executable: executable, errorAddress: errorAddress)
 end 'osWriteTextMode'
 
-// osWriteBinaryMode is osWriteBinaryModeSpan of the whole byte array: the seeds renewed at R3 still hold the runtime to
-// it; it goes at the next renewal.
-function osWriteBinaryMode(path String, content Count, executable bool, errorAddress Count)
-	osWriteBinaryModeSpan(path, content: content, at: 0, count: __Raw.loadWord(content, offset: osBytesLengthOffset), executable: executable, errorAddress: errorAddress)
-end 'osWriteBinaryMode'
-
 // osWriteBinaryModeSpan replaces a file with the count bytes of a byte array from at, a span that lies in it, as
 // osWriteTextMode does.
 function osWriteBinaryModeSpan(path String, content Count, at Count, count Count, executable bool, errorAddress Count)

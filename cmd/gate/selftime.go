@@ -272,7 +272,7 @@ func timeCachedRebuild(tree, compiler string, out io.Writer) (time.Duration, err
 
 // buildSelf is the builder of a measurement: the compiler as a process, its wall time and the peaks of its memory.
 func buildSelf(tree, compiler, output string) (buildTime, error) {
-	cmd := exec.Command(compiler, "build", "self", "-o", output)
+	cmd := exec.Command(compiler, "build", hashEnvFlag, "self", "-o", output)
 	cmd.Dir = tree
 	cmd.Env = append(os.Environ(), cacheVariable+"=off")
 	var log bytes.Buffer

@@ -67,11 +67,11 @@ func buildCompiler(h host, method buildMethod) error {
 	compiler := h.compiler("minimaxon")
 	switch method {
 	case bySeed:
-		err = quiet(nil, abs(h.seed), "build", "self", "-o", compiler)
+		err = quiet(nil, abs(h.seed), "build", hashEnvFlag, "self", "-o", compiler)
 	case throughC1:
 		c1 := h.compiler("c1")
-		if err = run(nil, h.seed, "build", "self", "-o", c1); err == nil {
-			err = run(nil, c1, "build", "self", "-o", compiler)
+		if err = run(nil, h.seed, "build", hashEnvFlag, "self", "-o", c1); err == nil {
+			err = run(nil, c1, "build", hashEnvFlag, "self", "-o", compiler)
 		}
 		if err == nil {
 			// C1 has built the compiler and nothing reads it after that.
@@ -120,3 +120,8 @@ func currentCompiler(h host) (string, error) {
 	}
 	return abs(compiler), nil
 }
+
+// hashEnvFlag is given to every build of the compiler itself, the owner's ruling that the compiler is built with the flag,
+// so that it honours MAXON_HASH_SEED and MAXON_HASH_TIER wherever it hashes through the runtime, as the programs the
+// runners build do. A build without it reads neither variable (README, "Where it differs from Maxon").
+const hashEnvFlag = "--hash-env"

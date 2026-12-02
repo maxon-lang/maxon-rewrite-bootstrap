@@ -59,7 +59,7 @@ func renewSeeds(h host, opts seedOptions) error {
 		return err
 	}
 	linuxSeed := filepath.Join(binDirName, "seed-x64-linux")
-	if err := stage("the Linux compiler", cacheOffEnvironment(), abs(c2), "build", "self", "--target=x64-linux", "-o", linuxSeed); err != nil {
+	if err := stage("the Linux compiler", cacheOffEnvironment(), abs(c2), "build", hashEnvFlag, "self", "--target=x64-linux", "-o", linuxSeed); err != nil {
 		return err
 	}
 	// Under the seed's own name, which a Mach-O executable is signed under.
@@ -67,7 +67,7 @@ func renewSeeds(h host, opts seedOptions) error {
 	if err := os.MkdirAll(filepath.Dir(macSeed), 0o755); err != nil {
 		return err
 	}
-	if err := stage("the macOS compiler", cacheOffEnvironment(), abs(c2), "build", "self", "--target=arm64-macos", "-o", macSeed); err != nil {
+	if err := stage("the macOS compiler", cacheOffEnvironment(), abs(c2), "build", hashEnvFlag, "self", "--target=arm64-macos", "-o", macSeed); err != nil {
 		return err
 	}
 	if err := copyFile(c2, h.seed); err != nil {
@@ -276,7 +276,7 @@ func chain(seed, c1, c2, c3 string) error {
 	}
 	c3 = filepath.Join(c3, filepath.Base(c2))
 	for _, s := range [][2]string{{seed, c1}, {c1, c2}, {c2, c3}} {
-		name, args := s[0], []string{"build", "self", "-o", s[1]}
+		name, args := s[0], []string{"build", hashEnvFlag, "self", "-o", s[1]}
 		if s[1] == c3 {
 			args = append(args, "--verify-ir")
 		}

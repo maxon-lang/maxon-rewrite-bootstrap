@@ -512,7 +512,7 @@ func (r suiteRun) otherSelftest(t string) error {
 		return err
 	}
 	defer removeStepOutputs(binDirName, filepath.Dir(compiler))
-	if err := quiet(nil, r.compiler, "build", "self", "--target="+t, "-o", compiler); err != nil {
+	if err := quiet(nil, r.compiler, "build", hashEnvFlag, "self", "--target="+t, "-o", compiler); err != nil {
 		return err
 	}
 	if r.h.windows() {
@@ -620,7 +620,7 @@ func selfCompilesForArm64(compiler string) error {
 	}
 	defer os.RemoveAll(dir)
 	for _, t := range []string{"arm64-linux", "arm64-macos"} {
-		if err := quiet(cacheOffEnvironment(), compiler, "build", "self", "--target="+t, "--verify-ir", "-o", filepath.Join(dir, "minimaxon")); err != nil {
+		if err := quiet(cacheOffEnvironment(), compiler, "build", hashEnvFlag, "self", "--target="+t, "--verify-ir", "-o", filepath.Join(dir, "minimaxon")); err != nil {
 			return err
 		}
 	}
