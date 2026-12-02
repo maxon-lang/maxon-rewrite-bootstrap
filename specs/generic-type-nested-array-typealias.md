@@ -4898,19 +4898,19 @@ interface Combiner uses Other
 	function combine(o Other) returns Other
 end 'Combiner'
 
-type Box uses T implements Combiner with Self
+type Box uses T implements Combiner with Self where T implements Copyable
 	var v as T
 
-	static function create(v T) returns Self
-		return Self{v: v}
+	static function create(v T) returns Self where T implements Copyable
+		return Self{v: v.clone()}
 	end 'create'
 
 	function combine(o Self) returns Self
-		return o
+		return o.clone()
 	end 'combine'
 
-	function held() returns T
-		return self.v
+	function held() returns T where T implements Copyable
+		return self.v.clone()
 	end 'held'
 end 'Box'
 
