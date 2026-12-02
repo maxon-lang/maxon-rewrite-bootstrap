@@ -66,7 +66,7 @@ end 'Color'
 
 function note(n Count) returns Count
 	if n > 0 'more'
-		return note(n - 1)
+		return try note(n - 1) + 1 otherwise 0
 	end 'more'
 	return 0
 end 'note'

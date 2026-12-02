@@ -2163,7 +2163,14 @@ what a later pass such as reference counting or an optimization changes.
   leaves at most `maxDispatchOps`), so that the next round copies that call, within `siteOps`. A call is copied too where the body returns only boxes it allocates and the caller
   only reads the fields of what it gives, or moves them out, and drops it, within `siteOps`: the copy's box is then made slots (below). A
   function is planned and copied into again after each fold while its copies bring calls, up to
-  `maxInlineRounds` (4) times, and its copies of bodies add at most `maxCopiedOps` (2000). The bodies are published with
+  `maxInlineRounds` (4) times, and its copies of bodies add at most `maxCopiedOps` (2000). A *thin* body is copied at every call
+  outside a cold block, in a loop or not and whatever the arguments: a body with at most `thinBodyOps` (20, four calls'
+  worth: a call is `callOps` + 1) on its hot path and `maxLeafColdOps` in its cold blocks, with no loop of its own, whose every call
+  (of the program, a runtime entry, a drop) is the last thing on its path before it returns the call's result, so that it is a
+  wrapper over one call, a dispatch of two, or a reader that makes an argument of what it loads (`callsEndPaths`). The copy is
+  no larger than the call, and holds no value across a call that the caller did not hold across the call it replaces: a body that
+  tests or stores a call's result first, such as the lazy probe `cpuFeatures`, is no thin body, since every caller of a copy
+  would save the registers for that call on every path. On `self` thin bodies add 4,044 copies (31,559 calls inlined, 35,603 with them). The bodies are published with
   the leaves (`Leaves.bodies`), and a module's summary covers their IR. An address in the frame is never 0
   (`generic.rules`), so a copy of a function that returns a tuple in place, whose caller lends it its frame's area, loses
   the path that boxes the tuple. A call that passes an address of its caller's frame (`framearea`) is copied where the

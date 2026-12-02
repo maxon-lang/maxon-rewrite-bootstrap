@@ -3,13 +3,14 @@
 // that passes its words on, p256AddModulo below it loads two slots into tuples, adds them through helpers that return a
 // pair and that update the variables they are given, and subtracts the modulus the same way. The addition is copied with
 // every call below it, wrapper by wrapper, so no call is left in it. The same addition called from no loop of its module
-// keeps its calls.
+// loses its wrapper (a thin body, copied at any call) and keeps the call of the helper behind it.
 // expect-ir: p256AddPoints does not call p256FieldAdd
 // expect-ir: p256AddPoints does not call p256FieldTriple
 // expect-ir: p256AddPoints does not call p256AddModulo
 // expect-ir: p256AddPoints does not call p256Load
 // expect-ir: p256AddPoints has no call
-// expect-ir: p256AddPointsOnce calls p256FieldAdd
+// expect-ir: p256AddPointsOnce does not call p256FieldAdd
+// expect-ir: p256AddPointsOnce calls p256AddModulo
 
 typealias Word = bits(64)
 

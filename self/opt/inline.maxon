@@ -37,7 +37,8 @@
 // Beyond the leaves, a body is a function of the same shape over a leaf's size or with calls of its own, of at most
 // maxBodyOps on its hot path (a call counted as callOps more), and a call of one is copied where the call makes it cheap:
 // where a loop holds it and the copies flatten the loop, so that it calls nothing (findPlanFacts); or where its constant
-// arguments decide something in it and fold it within Go's inlining budget of siteOps (chooseBody, prunedCost). The copies
+// arguments decide something in it and fold it within Go's inlining budget of siteOps (chooseBody, prunedCost); or where it
+// is thin, a wrapper, a dispatch or a reader that only passes its calls on (isThin). The copies
 // may hold calls, of bodies whose arguments are now constants or which are now in a loop, so a function is planned again
 // after its copies are folded, up to maxInlineRounds times, and copies at most maxCopiedOps in all. A body that calls code
 // of the program is copied by another module only where each function it names has the handle in every compile that its
@@ -71,6 +72,10 @@ let maxDispatchOps = 160 as Count
 
 // callOps is what a call in a body costs beyond its own instruction: the moves of its arguments and its result.
 let callOps = 4 as Count
+
+// thinBodyOps is the most a thin body has on its hot path (isThin): a call is callOps + 1, so a dispatch of two calls is 14
+// with its test and a few instructions more, and a body of a third call or a second test is over it. It is four calls' worth.
+let thinBodyOps = 20 as Count
 
 // maxInlineRounds is how many times a function is planned and copied into, so that a body's copies of calls are
 // copied in turn, and maxCopiedOps the most the copies of bodies add to one function in all.
@@ -818,7 +823,9 @@ end 'planInlining'
 // the call's constant arguments decide something in callee (passesConstant), so they decide on every iteration, and the
 // hot path they leave (prunedCost) is within siteOps and a leaf's size or a quarter smaller than the body, or, where they
 // decide at least minDispatchTests of its tests and the path is smaller than the body, within maxDispatchOps; and where the
-// callee returns a box of its own that f only reads and drops (unboxesResult), within siteOps. The bodies are
+// callee returns a box of its own that f only reads and drops (unboxesResult), within siteOps; and where callee is thin
+// (isThin), at any call. A thin body's copy keeps its calls, which the next round copies only where a loop holds the call or it
+// passes a constant, since a round of every function that copied a wrapper costs more than the copies save. The bodies are
 // found before the expansion of the primitives, which may grow one past a body's size.
 function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrFunction, looped bool, flattened bool, mutates copied Count) returns bool
 	o.plan.forwardable = false
@@ -854,7 +861,13 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	let decided = looped and passesConstant(o.plan, f: f, call: call, callee: callee)
 	let forwards = not decided and passesAnyConstant(o.plan, f: f, call: call) and mayLoop(callee) and loopsOnGiven(o.plan, f: f, call: call, callee: callee)
 	o.plan.forwardable = forwards
-	if not decided then return false
+	if not decided 'thin'
+		if not isThin(o.plan, callee: callee, hot: full, cold: cold) or sum(copied, b: full) > maxCopiedOps then return false
+		copied = sum(copied, b: full)
+		o.plan.copies[k] = true
+		o.plan.copiesCalls = o.plan.copiesCalls or (calls and (looped or passesAnyConstant(o.plan, f: f, call: call)))
+		return true
+	end 'thin'
 	let cost = prunedCost(o.plan, f: f, call: call, callee: callee)
 	let dispatches = o.plan.decided >= minDispatchTests and cost < full
 	let shrinks = cost <= maxLeafOps or sum(cost, b: sum(cost, b: sum(cost, b: cost))) <= sum(full, b: sum(full, b: full)) or dispatches
@@ -865,6 +878,53 @@ function chooseBody(mutates o Optimizer, f ir.IrFunction, k Count, callee ir.IrF
 	o.plan.copiesCalls = o.plan.copiesCalls or calls
 	return true
 end 'chooseBody'
+
+// isThin is whether callee, a body whose hot path is hot long and whose cold blocks are cold long (measure), is thin: no
+// longer than thinBodyOps on its hot path and maxLeafColdOps in its cold blocks, with no loop of its own, and with every call
+// the end of its path (callsEndPaths). Such a body is a wrapper, a dispatch or a reader whose copy is no larger than the call
+// it replaces, so it is copied at every call outside a cold block, where no constant decides anything in it and no loop holds
+// the call.
+function isThin(mutates plan InlinePlan, callee ir.IrFunction, hot Count, cold Count) returns bool
+	if hot > thinBodyOps or cold > maxLeafColdOps then return false
+	return callsEndPaths(callee) and not loopsInside(plan, f: callee)
+end 'isThin'
+
+// callsEndPaths is whether every call that f makes outside a cold block (of the program, of the runtime, a drop or a copy: each
+// clobbers the registers) ends its path: nothing but constants follows it before the block returns its result. A copy then holds no value of its own across a call, so what the
+// caller keeps across the copy's calls is what it kept across the call the copy replaces; a call whose result is tested or
+// stored after, as a lazy probe's is, would make every caller save the registers for it on every path (the allocator saves
+// them in the prologue).
+function callsEndPaths(f ir.IrFunction) returns bool
+	for b in 0 upto f.blocks.count() 'blocks'
+		if isColdBlock(f, b: b) then continue 'blocks'
+		let block = f.blockAt(b)
+		for k in block.first upto block.endAt 'instrs'
+			if (ir.opEffects(f.instrAt(k).op) and ir.effectCalls) != 0 and not returnsCallResult(f, b: b, call: k) then return false
+		end 'instrs'
+	end 'blocks'
+	return true
+end 'callsEndPaths'
+
+// returnsCallResult is whether the call k of f, in block b, is followed only by constants and the return of its result.
+function returnsCallResult(f ir.IrFunction, b Count, call Count) returns bool
+	let block = f.blockAt(b)
+	let x = f.instrAt(call)
+	if block.term.kind != ir.TermKind.termRet or x.op != ir.Opcode.opCall then return false
+	if ir.callHasErrReg(x) then return false
+	for k in plusOne(call) upto block.endAt 'rest'
+		if opAt(f, k: k) != ir.Opcode.opConst then return false
+	end 'rest'
+	return x.dst == ir.noReg or ir.retValue(block.term) == x.dst
+end 'returnsCallResult'
+
+// loopsInside is whether a cycle of blocks of f is real: a function that mayLoop may only have a join numbered before its arms.
+function loopsInside(mutates plan InlinePlan, f ir.IrFunction) returns bool
+	if not mayLoop(f) then return false
+	for b in 0 upto f.blocks.count() 'blocks'
+		if inCycle(plan, f: f, b: b) then return true
+	end 'blocks'
+	return false
+end 'loopsInside'
 
 // chooseStraight plans the copy of callee, a body, at the call k of f where f has no loop and a loop of f's module calls f
 // (isCalledFromLoop), so that f's own straight-line code runs once per trip of that loop: where the call passes a constant,
