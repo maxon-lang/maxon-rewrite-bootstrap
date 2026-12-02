@@ -6633,7 +6633,9 @@ maxon's surface, on the records of the service table, behaviours and green threa
   `reply.later()` and `@policy` are valid in a service alone (`E3222`, `E3946`).
 - `spawn T.f(args)` starts the `service` `T`, whose static factory
   `f` returns `T`, and gives its owner, a `T.owner` (the next bullet; `E3134` for any other target, a type declared with `type` among them,
-  whose fix declares it `service` where a file of the program holds the declaration). A mailbox has no capacity. A factory
+  whose fix declares it `service` where a file of the program holds the declaration, and, as maxon words it, a `T` that nothing
+  declares as a type, `spawn Calc.create()` with no `Calc`, or a chain `a.b.f()` that names no type of a module and whose head `a` is a value in scope or names nothing,
+  `check.requireSpawnHead`). A mailbox has no capacity. A factory
   that cannot throw runs as the service's first message; one that throws runs where the spawn is, and the spawn fails
   with its error (`try spawn ...`). A static factory of a service (a static function of it that returns it) is called by a
   spawn alone: any other call of it is `E3972`, since what it makes is the state of the service its spawn starts. So a

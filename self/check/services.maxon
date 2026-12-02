@@ -17,6 +17,7 @@ function checkSpawn(mutates c Checker, p ast.Project, mutates ms ast.ModuleState
 		refuseSpawnTarget(c, p: p, ms: ms, e: e, errs: errs)
 		return ast.noType
 	end 'notFactory'
+	if not requireSpawnHead(c, p: p, ms: ms, e: e, errs: errs) then return ast.noType
 	if not requireStaticFactory(c, p: p, ms: ms, e: e, errs: errs) then return ast.noType
 	if not requireFactoryFixes(c, p: p, ms: ms, e: e, errs: errs) then return ast.noType
 	let result = typeCall(c, p: p, ms: ms, call: call, errs: errs)
@@ -577,6 +578,47 @@ function requireFactoryFixes(mutates c Checker, p ast.Project, mutates ms ast.Mo
 	end 'params'
 	return true
 end 'requireFactoryFixes'
+
+// requireSpawnHead is E3134 for a spawn whose target `T.m` names no type before its factory, as maxon refuses it: a bare `T`
+// that nothing declares as a type (`spawn Calc.create()` with no `Calc`), or a chain `a.b.m` whose head `a` is a value in scope
+// or names nothing (`spawn foo.bar.baz()`). A chain that names a type of a module, or whose head names a module or a
+// declaration, is left to the call, which says what it lacks.
+function requireSpawnHead(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns bool
+	let callee = ast.callExprCallee(ms.tree(), id: ast.spawnExprCall(ms.tree(), id: e))
+	let qualifier = ast.memberExprObj(ms.tree(), id: callee)
+	if ms.tree().kindOf(qualifier) == ast.NodeKind.nameExpr 'bare'
+		if isQualifiedName(c, p: p, ms: ms, e: qualifier) or typeParamNamed(c, p: p, ms: ms, e: qualifier) != ast.noType then return true
+		var probe = diag.ErrorList.create(0)
+		if typeNamed(c, p: p, ms: ms, name: qualifier, errs: probe) != ast.noType or probe.count() > 0 then return true
+		if primitiveNamed(c, p: p, ms: ms, e: qualifier) != ast.noType then return true
+		return refuseSpawnHead(c, p: p, ms: ms, e: e, reason: "nothing declares `{typeKeyword} {ast.nameExprName(ms.tree(), id: qualifier)}`", errs: errs)
+	end 'bare'
+	if ms.tree().kindOf(qualifier) != ast.NodeKind.memberExpr or isQualifiedName(c, p: p, ms: ms, e: qualifier) then return true
+	let head = chainHead(ms.tree(), e: qualifier)
+	if head == 0 as ast.NodeID or isQualifiedName(c, p: p, ms: ms, e: head) then return true
+	let name = ast.nameExprName(ms.tree(), id: head)
+	let spelled = chainSpelling(ms.tree(), e: qualifier)
+	if lookupLocal(c, name: name) != ast.noLocal then return refuseSpawnHead(c, p: p, ms: ms, e: e, reason: "`{name}` is a value in scope, so `{spelled}` names no type", errs: errs)
+	if not nameStandsForNothing(c, p: p, ms: ms, name: head) then return true
+	return refuseSpawnHead(c, p: p, ms: ms, e: e, reason: "nothing declares a binding, directory or type `{spelled}`", errs: errs)
+end 'requireSpawnHead'
+
+// nameStandsForNothing is whether a name written as the head of a chain is no local, no field of the receiver, no declaration,
+// no type parameter and no start of a module's path.
+function nameStandsForNothing(c Checker, p ast.Project, ms ast.ModuleState, name ast.NodeID) returns bool
+	let spelling = ast.nameExprName(ms.tree(), id: name)
+	if spelling == "Self" or spelling == ast.rootQualifier or spelling == ast.stdlibQualifier then return false
+	if lookupLocal(c, name: spelling) != ast.noLocal or ast.nodeDecl(p, ms: ms, node: name as Count).isSome() then return false
+	if typeParamNamed(c, p: p, ms: ms, e: name) != ast.noType or ast.startsQualifiedName(p, module: c.modID, name: spelling) then return false
+	let rt = selfRecord(c, p: p, ms: ms)
+	return rt == ast.noType or not ast.typeEntry(ms.types, reads: p.types, t: ast.originOf(ms.types, reads: p.types, t: rt)).findField(spelling).isSome()
+end 'nameStandsForNothing'
+
+// refuseSpawnHead is E3134 at the spawn e, for the reason its target names no type, with the one form a spawn takes.
+function refuseSpawnHead(c Checker, p ast.Project, ms ast.ModuleState, e ast.NodeID, reason String, mutates errs diag.ErrorList) returns bool
+	failAt(c, p: p, ms: ms, node: e, code: diag.errSpawnTarget, msg: "{spawnSpelling(ms, e: e)} does not start a service: {reason}. `spawn` starts a SERVICE from a static factory of a declared type that returns that type, e.g. `spawn Calc.create()`", errs: errs)
+	return false
+end 'refuseSpawnHead'
 
 // requireStaticFactory is E3134 for a spawn whose target `T.m` is an instance method of the declared type T, as maxon
 // refuses it: a spawn calls its factory directly, and there is no service yet for a message to reach.

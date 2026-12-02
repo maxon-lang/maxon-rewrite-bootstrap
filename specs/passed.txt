@@ -8537,8 +8537,10 @@ services.md: error.return-a-reply-as-its-result-type
 services.md: error.spawn-factory-argument-promise-not-transferable
 services.md: error.spawn-factory-argument-record-holding-a-promise-not-transferable
 services.md: error.spawn-of-a-bare-function-refused
+services.md: error.spawn-of-a-chain-naming-no-type-refused @arm64-macos
 services.md: error.spawn-of-a-static-that-returns-something-else-refused
 services.md: error.spawn-of-an-instance-method-refused
+services.md: error.spawn-of-an-undeclared-type-refused @arm64-macos
 services.md: error.two-services-that-await-each-other-are-refused
 services.md: error.use-after-await-of-a-reply
 services.md: handles-in-an-array
