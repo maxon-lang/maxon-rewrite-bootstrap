@@ -1,6 +1,6 @@
 // The checks of the table of the built-in types that need no function row: each typealias names types of the table, each
-// view is of a generic built-in type as another of as many parameters, and the library files declare what the table says
-// they do. The messages are internal/builtingen's.
+// view is of a generic built-in type as another of as many parameters, the library files declare what the table says they
+// do, and each native drop is of a library type. internal/builtingen holds the native drop's entry to the runtime's entries.
 
 let selfName = "Self"
 
@@ -41,6 +41,7 @@ export union CheckError implements Error
 	unreadable(file String, name String)
 	members(file String, declared StringArray, members StringArray)
 	notDeclared(file String, name String)
+	dropOfNoLibraryType(name String)
 
 	export function text() returns String
 		return match self 'error'
@@ -51,7 +52,8 @@ export union CheckError implements Error
 			view(owner, name) gives "view {owner}.{name}: a view is of a generic built-in type, as another built-in type of as many parameters"
 			unreadable(file, name) gives "the library file {file} of {name}: it cannot be read"
 			members(file, declared, members) gives "{file} declares the functions {listed(declared)}, where the table names {listed(members)}"
-			notDeclared(file, name) gives "{file} declares no type {name}, which threadBoundTypes marks"
+			notDeclared(file, name) gives "{file} declares no type {name}, which a threadBound row marks"
+			dropOfNoLibraryType(name) gives "the native drop of {name} names no type of a library row"
 		end 'error'
 	end 'text'
 end 'CheckError'
@@ -61,7 +63,7 @@ function listed(words StringArray) returns String
 	return "[{output.joined(words, separator: " ")}]"
 end 'listed'
 
-// checkTypes refuses a table that a check refuses, in the order of internal/builtingen's checks.
+// checkTypes refuses a table that a check refuses.
 export function checkTypes(t Types) throws CheckError
 	for a in t.aliases 'aliases'
 		let ty = try parseType(a.ty, aliases: t.aliases) otherwise (error) 'cell'
@@ -79,7 +81,17 @@ export function checkTypes(t Types) throws CheckError
 	for r in t.threadBounds 'threadBounds'
 		if not declaresType(try libraryText(r.file, name: r.name), name: r.name) then throw CheckError.notDeclared(r.file.clone(), name: r.name.clone())
 	end 'threadBounds'
+	for d in t.nativeDrops 'drops'
+		if not isLibraryType(t, name: d.name) then throw CheckError.dropOfNoLibraryType(d.name.clone())
+	end 'drops'
 end 'checkTypes'
+
+function isLibraryType(t Types, name String) returns bool
+	for r in t.libraries 'libraries'
+		if r.name == name then return true
+	end 'libraries'
+	return false
+end 'isLibraryType'
 
 // checkType refuses a type that a typealias of the table names, written by its name, that names a type the table does not have
 // or a generic type with other than its count of arguments.

@@ -68,6 +68,10 @@ test 'a typealias names types of the table with their arguments'
 	expectProblem(smallWith("Array with Byte\t", new: "Array with (Byte\t"), want: "type \"Array with (Byte\" opens its arguments and does not close them", what: "an open list")
 end 'a typealias names types of the table with their arguments'
 
+test 'a native drop is of a library type'
+	expectProblem("{smallTable}nativeDrop\t__ManagedPages\tPagesDrop\n", want: "the native drop of __ManagedPages names no type of a library row", what: "a drop of no library type")
+end 'a native drop is of a library type'
+
 test 'a view is of a generic built-in type as another of as many parameters'
 	expectProblem(smallWith("view\tArray\tmanaged\tManagedMemory", new: "view\tArray\tmanaged\tByte"), want: "view Array.managed: a view is of a generic built-in type, as another built-in type of as many parameters", what: "a view of a prim")
 end 'a view is of a generic built-in type as another of as many parameters'

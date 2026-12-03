@@ -1220,7 +1220,7 @@ tests`, and a Go generator's own tests in `Go tests`.
 |---|---|---|
 | `gen/grammar` | `self/syntax/Maxon.g4` | `self/syntax/parser_gen.maxon`, `self/syntax/tokens_gen.maxon`, `self/ast/nodes_gen.maxon`, and the keywords the converter reserves, with those an operand may be (`convert/reserved_gen.maxon`) |
 | `internal/builtingen` (being ported to `gen/builtin`) | `self/ast/builtins_types.tsv`, the table of the built-in types, whose header says what each kind of row holds (read through `internal/builtintypes`, the Go reader of the table), and the function rows, runtime entries and runtime functions of `internal/builtingen/table.go` | `self/ast/builtins_gen.maxon`, `self/ast/builtins_record_gen.maxon` (the `Builtins` record, its `empty()` and `isCapability`: a field for each type row, function handle and primitive of the table, and the few fields the `extraField` rows list), `self/ir/runtime_gen.maxon`, `self/ir/intrinsics_gen.maxon`, `self/check/builtins_gen.maxon`, `self/interp/builtins_gen.maxon`, and the top-level names of the built-ins, which the converter leaves out of a converted library file (`convert/builtins_gen.maxon`) |
-| `gen/builtin` (the port of `internal/builtingen`, step 1 of 3) | `self/ast/builtins_types.tsv`, which it reads and checks (each typealias names types of the table, each view is of a generic built-in type, each library file declares the functions and types its rows name), and the runtime's files the interpreter and the lexer share | `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon`, `self/interp/hashfold_gen.maxon` |
+| `gen/builtin` (the port of `internal/builtingen`, step 1 of 3) | `self/ast/builtins_types.tsv`, which it reads and checks (each typealias names types of the table, each view is of a generic built-in type, each library file declares the functions and types its rows name, each native drop is of a library type), and the runtime's files the interpreter and the lexer share | `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon`, `self/interp/hashfold_gen.maxon` |
 | `gen/diag` | `self/diag/codes.tsv`, `self/diag/messages.tsv`, `self/driver/skips.tsv` (the code pairs and the tests `fix specs` skips; it names codes of the first) | `self/diag/codes_gen.maxon`, `self/diag/messages_gen.maxon`, `self/driver/skips_gen.maxon` |
 | `gen/library` | `stdlib/files.txt` | `self/driver/librarydirs_gen.maxon` (`libraryModuleOfDirectory`, the spec runner's tiers of the library's directories) |
 | `gen/ir` | `self/ir/ops.tsv`, the IR table, whose header says what each kind of row holds (the effects, the enums and what their cases compute, the flags, each instruction and terminator with its operands and what it computes); `gen/rule` checks the rewrite rules against it | `self/ir/ir_gen.maxon`, `self/ir/evaluate_gen.maxon` |
@@ -6417,9 +6417,9 @@ freed only after every part is in, so a later part that reads the place, as in `
 growth policy is maxon's (`__managed_grown_cap`, Go's `nextslicecap`) and the only one, for an array, a byte array and a
 String (`grownCapacity`, `runtime/arrays.maxon`): below 256 a buffer doubles, above it the step is
 `(capacity + 3 * 256) / 4`, easing toward 1.25, an ask that outruns doubling is taken as it is, and no capacity is below 4.
-Their code is `runtime/textops.maxon`, which the executable links and `builtingen` copies to `self/interp/textops_gen.maxon`
+Their code is `runtime/textops.maxon`, which the executable links and `gen/builtin` copies to `self/interp/textops_gen.maxon`
 for the interpreter, so one text says what each means; a search gives its position plus 1 so that 0 is no match. The two UCD
-intrinsics' readers are `runtime/ucd.maxon`, which `builtingen` copies to `self/interp/ucd_gen.maxon` alone, since the
+intrinsics' readers are `runtime/ucd.maxon`, which `gen/builtin` copies to `self/interp/ucd_gen.maxon` alone, since the
 parser's copy of the text operations reads neither table.
 
 Clusters follow the rules of UAX #29 (GB1 to GB9b, GB11, GB12 and GB13) from the Grapheme_Cluster_Break and
