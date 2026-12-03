@@ -168,7 +168,7 @@ function emitBySystem(consumes b String, target Target, oses Oses) returns Strin
 		if s.threadContext == "" then throw CheckError.noThreadContext(target.name.clone(), system: s.os.display.clone())
 		if not contexts.contains(s.threadContext) then contexts.push(s.threadContext.clone())
 	end 'contexts'
-	let enumName = "{upperFirst(target.name)}ThreadContext"
+	let enumName = "{output.upperFirst(target.name)}ThreadContext"
 	out = "{out}// {enumName} is how a thread reads the word of its context on a system.\nexport enum {enumName}\n"
 	for c in contexts 'cases'
 		out = "{out}\t{c}\n"

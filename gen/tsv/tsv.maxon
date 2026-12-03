@@ -43,6 +43,12 @@ export function withoutSuffix(text String, suffix String) returns String
 	return text.sliceBytes(0, endPos: try text.byteLength() - suffix.byteLength() otherwise panic("tsv: text that ends in a suffix is shorter than it")).clone()
 end 'withoutSuffix'
 
+// withoutPrefix is text without prefix at its start, where it starts with it.
+export function withoutPrefix(text String, prefix String) returns String
+	if not text.startsWith(prefix) then return text.clone()
+	return text.sliceBytes(prefix.byteLength(), endPos: text.byteLength()).clone()
+end 'withoutPrefix'
+
 let spaceByte = 32 as Byte
 
 let tabByte = 9 as Byte

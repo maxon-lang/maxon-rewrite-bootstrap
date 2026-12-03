@@ -69,3 +69,35 @@ function regsOutput(t Target, oses Oses) returns output.Output throws TargetErro
 	end 'unwritten'
 	return output.Output.make("{regsOutputStart}{t.name}{regsOutputEnd}", code: code)
 end 'regsOutput'
+
+// RegisterFile is a target's registers by class, in the order of its register file, and the ones it reserves: what the
+// generators of the instruction sets (x64/, arm64/) and of the machine IR's tables read of the target table.
+export type RegisterFile
+	export var general as StringArray
+	export var vector as StringArray
+	export var reserved as StringArray
+
+	static function of(t Target) returns RegisterFile
+		var general = StringArray.create(0)
+		var vector = StringArray.create(0)
+		for r in t.registers 'registers'
+			if r.vector 'vector'
+				vector.push(r.name.clone())
+			end 'vector' else 'general'
+				general.push(r.name.clone())
+			end 'general'
+		end 'registers'
+		return RegisterFile{general: general, vector: vector, reserved: t.reserved.clone()}
+	end 'of'
+end 'RegisterFile'
+
+// registerFile is the register file of the target named name, of the table at the repository's root.
+export function registerFile(name String) returns RegisterFile throws TargetError
+	let table = try parseTable(readText(tablePath)) otherwise (error) 'table'
+		throw TargetError.table(error)
+	end 'table'
+	for t in table.targets 'targets'
+		if t.name == name then return RegisterFile.of(t)
+	end 'targets'
+	panic("target: {name} has no target row")
+end 'registerFile'

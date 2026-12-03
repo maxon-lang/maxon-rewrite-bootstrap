@@ -107,16 +107,8 @@ end 'generalRegister'
 
 // registerType is the backend's enum of a target's general registers.
 function registerType(t Target) returns String
-	return "{upperFirst(t.name)}Register"
+	return "{output.upperFirst(t.name)}Register"
 end 'registerType'
-
-// upperFirst is a name with its first letter, an ASCII one, made upper case.
-function upperFirst(name String) returns String
-	if name == "" then return ""
-	let first = name.sliceBytes(0, endPos: 1).toUpper()
-	let rest = name.sliceBytes(1, endPos: name.byteLength())
-	return "{first}{rest}"
-end 'upperFirst'
 
 // checkTarget refuses a table that contradicts itself: a register file out of its classes' order, a convention whose saved
 // registers do not split the registers that are not reserved, or whose argument, result or error registers are not

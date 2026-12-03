@@ -24,8 +24,13 @@ type tableError struct{ msg string }
 
 func (e *tableError) Error() string { return e.msg }
 
+// fail refuses the table with a message that names it and the line of the row it is at (failLine), if any.
 func fail(format string, args ...any) {
-	panic(&tableError{fmt.Sprintf(format, args...)})
+	at := tablePath
+	if failLine > 0 {
+		at = fmt.Sprintf("%s:%d", tablePath, failLine)
+	}
+	panic(&tableError{at + ": " + fmt.Sprintf(format, args...)})
 }
 
 // Generate is the Maxon of the encoder, or the error of a row it cannot make code of.
@@ -221,21 +226,26 @@ func check() {
 		seen[name] = true
 	}
 	for _, f := range forms {
+		failLine = f.line
 		claim(f.name)
 		checkForm(f)
 		checkAlloc(f)
 	}
 	for _, c := range choices {
+		failLine = c.line
 		claim(c.name)
 		checkChoice(c)
 	}
 	for _, s := range sequences {
+		failLine = s.line
 		claim(s.name)
 		checkSequence(s)
 	}
+	failLine = 0
 	checkEffects()
 	checkConditions()
 	checkTwins()
+	failLine = 0
 }
 
 // checkConditions refuses a table whose condition codes are not the machine IR's conditions in order, which the
@@ -245,6 +255,7 @@ func checkConditions() {
 		fail("the table has %d condition codes and the machine IR %d conditions", len(conditions), len(isa.Conditions))
 	}
 	for i, c := range conditions {
+		failLine = c.line
 		if c.name != isa.Conditions[i] || c.code != i {
 			fail("condition code %s is 0x%X, and MCond's case %d is %s", c.name, c.code, i, isa.Conditions[i])
 		}

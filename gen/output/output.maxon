@@ -90,3 +90,21 @@ export function lowerFirst(name String) returns String
 	let rest = name.sliceBytes(1, endPos: name.byteLength())
 	return "{first}{rest}"
 end 'lowerFirst'
+
+// joined are parts with a separator between each two, as Go's strings.Join.
+export function joined(parts StringArray, separator String) returns String
+	var out = ""
+	for (i, p) in parts.enumerated() 'parts'
+		if i > 0 then out = "{out}{separator}"
+		out = "{out}{p}"
+	end 'parts'
+	return out
+end 'joined'
+
+// upperFirst is a name with its first letter, an ASCII one, made upper case.
+export function upperFirst(name String) returns String
+	if name == "" then return ""
+	let first = name.sliceBytes(0, endPos: 1).toUpper()
+	let rest = name.sliceBytes(1, endPos: name.byteLength())
+	return "{first}{rest}"
+end 'upperFirst'
