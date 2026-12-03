@@ -188,7 +188,7 @@ end 'macosImportIndex'
 function macosFixedWords(name String, count Count) returns Count
 	let variadics = macosVariadicImports()
 	for i in 0 upto variadics.count() 'variadics'
-		if variadics.get(i) == name then return macosVariadicFixedWords()[i]
+		if variadics.get(i) == name then return try macosVariadicFixedWords().get(i) otherwise panic("macosVariadicFixedWords: index out of range")
 	end 'variadics'
 	return count
 end 'macosFixedWords'
@@ -201,7 +201,7 @@ function machoSymbolsOf(indices project.CountList) returns NameList
 	let names = macosImports()
 	var symbols = NameList.create(0)
 	for i in 0 upto indices.count() 'indices'
-		symbols.push("{machoSymbolPrefix}{names[indices.get(i)]}")
+		symbols.push("{machoSymbolPrefix}{try names.get(indices.get(i)) otherwise panic("names: index out of range")}")
 	end 'indices'
 	return symbols
 end 'machoSymbolsOf'

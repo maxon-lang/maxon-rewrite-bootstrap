@@ -112,7 +112,7 @@ type Operands
 		if isVirtual(r) 'virtual'
 			if readLen < reads.count() 'room'
 				reads.set(readLen, value: r)
-				slots[readLen] = slot
+				try slots.set(readLen, value: slot) otherwise panic("slots: index out of range")
 			end 'room' else 'grow'
 				reads.push(r)
 				slots.push(slot)
@@ -190,8 +190,8 @@ type Operands
 		end 'edge'
 		// The stack and frame pointers are never a value's, so nothing counts them as held.
 		let form = x.form
-		physReads = physReads or ((usesOfForm[form as Count] or returnUses(x, fn: fn) or callUses(x)) and not reserved)
-		physWrites = physWrites or ((writesOfForm[form as Count] or callClobbers(x, convs: convs)) and not reserved)
+		physReads = physReads or (((try usesOfForm.get(form as Count) otherwise panic("usesOfForm: index out of range")) or returnUses(x, fn: fn) or callUses(x)) and not reserved)
+		physWrites = physWrites or (((try writesOfForm.get(form as Count) otherwise panic("writesOfForm: index out of range")) or callClobbers(x, convs: convs)) and not reserved)
 	end 'gatherTarget'
 
 	// load takes the operands of the instruction at k from what the liveness lv gathered of it, which a rename since has
@@ -309,7 +309,7 @@ type MirGraph
 		ir.resetCounts(blockAt, n: fn.instrs.count())
 		for b in 0 upto blocks 'at'
 			for k in fn.blocks.get(b).first upto fn.blocks.get(b).endAt 'instrs'
-				blockAt[k] = b
+				try blockAt.set(k, value: b) otherwise panic("blockAt: index out of range")
 			end 'instrs'
 		end 'at'
 	end 'locate'
@@ -318,7 +318,7 @@ type MirGraph
 		ir.resetFlags(cold, n: fn.blocks.count())
 		for i in 0 upto order.count() 'each'
 			let b = order.get(i)
-			cold[b] = fn.blockAt(b).likelihood == Likelihood.cold or (i > 0 and cold[idom[b]])
+			try cold.set(b, value: fn.blockAt(b).likelihood == Likelihood.cold or (i > 0 and (try cold.get(try idom.get(b) otherwise panic("idom: index out of range")) otherwise panic("cold: index out of range")))) otherwise panic("cold: index out of range")
 		end 'each'
 	end 'findCold'
 
@@ -329,9 +329,9 @@ type MirGraph
 			let head = loops.headerAt(l)
 			var found = head
 			var outside = 0 as Count
-			for e in predStart[head] upto predStart[nextCount(head)] 'preds'
-				let p = pred[e]
-				if reached[p] and not loops.holds(l, node: p) 'outside'
+			for e in (try predStart.get(head) otherwise panic("predStart: index out of range")) upto (try predStart.get(nextCount(head)) otherwise panic("predStart: index out of range")) 'preds'
+				let p = try pred.get(e) otherwise panic("pred: index out of range")
+				if (try reached.get(p) otherwise panic("reached: index out of range")) and not loops.holds(l, node: p) 'outside'
 					found = p
 					outside = nextCount(outside)
 				end 'outside'
@@ -342,16 +342,16 @@ type MirGraph
 	end 'findPreheaders'
 
 	function succCount(b Count) returns Count
-		return try succStart[nextCount(b)] - succStart[b] otherwise panic("backend: edges out of order")
+		return try (try succStart.get(nextCount(b)) otherwise panic("succStart: index out of range")) - (try succStart.get(b) otherwise panic("succStart: index out of range")) otherwise panic("backend: edges out of order")
 	end 'succCount'
 
 	function predCount(b Count) returns Count
-		return try predStart[nextCount(b)] - predStart[b] otherwise panic("backend: edges out of order")
+		return try (try predStart.get(nextCount(b)) otherwise panic("predStart: index out of range")) - (try predStart.get(b) otherwise panic("predStart: index out of range")) otherwise panic("backend: edges out of order")
 	end 'predCount'
 
 	// isHot is whether a block is on a loop's hot path: in a loop and not cold.
 	function isHot(b Count) returns bool
-		return loops.depthAt(b) > 0 and not cold[b]
+		return loops.depthAt(b) > 0 and not (try cold.get(b) otherwise panic("cold: index out of range"))
 	end 'isHot'
 
 	// loopHolds is whether the loop l holds the block b.
@@ -475,7 +475,7 @@ function writeLayout(mutates fn MirFunction)
 	ir.resetFlags(placed, n: fn.blocks.count())
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(o) as Count
-		placed[b] = true
+		try placed.set(b, value: true) otherwise panic("placed: index out of range")
 		let first = order.count()
 		for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
 			order.push(k)
@@ -485,7 +485,7 @@ function writeLayout(mutates fn MirFunction)
 		fn.blockAt(b).endAt = order.count()
 	end 'blocks'
 	for b in 0 upto fn.blocks.count() 'unreached'
-		if not placed[b] 'empty'
+		if not (try placed.get(b) otherwise panic("placed: index out of range")) 'empty'
 			fn.blocks.get(b).first = order.count()
 			fn.blocks.get(b).endAt = order.count()
 		end 'empty'
@@ -683,8 +683,8 @@ type Liveness
 			let b = fn.order.get(i) as Count
 			self.defineParams(fn, b: b)
 			for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
-				if moved[k] != noDef 'kept'
-					self.takeKept(b, k: k, was: countOfIndex(moved[k]))
+				if (try moved.get(k) otherwise panic("moved: index out of range")) != noDef 'kept'
+					self.takeKept(b, k: k, was: countOfIndex(try moved.get(k) otherwise panic("moved: index out of range")))
 					continue 'instrs'
 				end 'kept'
 				ops.gather(fn, x: fn.instrAt(k), convs: convs)
@@ -733,40 +733,40 @@ type Liveness
 
 	// takeGathered takes in the operands ops gathered of the instruction at k of block b.
 	function takeGathered(mutates self, b Count, k Count)
-		writeFrom[k] = writeList.count()
+		try writeFrom.set(k, value: writeList.count()) otherwise panic("writeFrom: index out of range")
 		for d in 0 upto ops.writeLen 'defs'
 			let r = ops.writeAt(d)
 			self.takeDef(r, b: b, k: k)
 		end 'defs'
-		writeTo[k] = writeList.count()
-		readFrom[k] = recordAt.count()
+		try writeTo.set(k, value: writeList.count()) otherwise panic("writeTo: index out of range")
+		try readFrom.set(k, value: recordAt.count()) otherwise panic("readFrom: index out of range")
 		for u in 0 upto ops.readLen 'uses'
 			let r = ops.readAt(u)
 			let slot = ops.slotAt(u)
 			self.takeUse(r, slot: slot, k: k)
 		end 'uses'
-		readTo[k] = recordAt.count()
-		physIn[k] = ops.physReads
-		physOut[k] = ops.physWrites
+		try readTo.set(k, value: recordAt.count()) otherwise panic("readTo: index out of range")
+		try physIn.set(k, value: ops.physReads) otherwise panic("physIn: index out of range")
+		try physOut.set(k, value: ops.physWrites) otherwise panic("physOut: index out of range")
 	end 'takeGathered'
 
 	// takeKept takes in the operands of the instruction at k of block b as the liveness before had them at was.
 	function takeKept(mutates self, b Count, k Count, was Count)
-		writeFrom[k] = writeList.count()
-		for d in lastWriteFrom[was] upto lastWriteTo[was] 'defs'
-			let r = lastWriteList[d]
+		try writeFrom.set(k, value: writeList.count()) otherwise panic("writeFrom: index out of range")
+		for d in (try lastWriteFrom.get(was) otherwise panic("lastWriteFrom: index out of range")) upto (try lastWriteTo.get(was) otherwise panic("lastWriteTo: index out of range")) 'defs'
+			let r = try lastWriteList.get(d) otherwise panic("lastWriteList: index out of range")
 			self.takeDef(r, b: b, k: k)
 		end 'defs'
-		writeTo[k] = writeList.count()
-		readFrom[k] = recordAt.count()
-		for rec in lastReadFrom[was] upto lastReadTo[was] 'uses'
-			let r = lastRecordReg[rec]
-			let slot = lastRecordSlot[rec]
+		try writeTo.set(k, value: writeList.count()) otherwise panic("writeTo: index out of range")
+		try readFrom.set(k, value: recordAt.count()) otherwise panic("readFrom: index out of range")
+		for rec in (try lastReadFrom.get(was) otherwise panic("lastReadFrom: index out of range")) upto (try lastReadTo.get(was) otherwise panic("lastReadTo: index out of range")) 'uses'
+			let r = try lastRecordReg.get(rec) otherwise panic("lastRecordReg: index out of range")
+			let slot = try lastRecordSlot.get(rec) otherwise panic("lastRecordSlot: index out of range")
 			self.takeUse(r, slot: slot, k: k)
 		end 'uses'
-		readTo[k] = recordAt.count()
-		physIn[k] = lastPhysIn[was]
-		physOut[k] = lastPhysOut[was]
+		try readTo.set(k, value: recordAt.count()) otherwise panic("readTo: index out of range")
+		try physIn.set(k, value: try lastPhysIn.get(was) otherwise panic("lastPhysIn: index out of range")) otherwise panic("physIn: index out of range")
+		try physOut.set(k, value: try lastPhysOut.get(was) otherwise panic("lastPhysOut: index out of range")) otherwise panic("physOut: index out of range")
 	end 'takeKept'
 
 	function takeDef(mutates self, r MReg, b Count, k Count)
@@ -791,9 +791,9 @@ type Liveness
 
 	function define(mutates self, r MReg, block Count, at ir.Index)
 		let v = vregIndex(r)
-		if defBlock[v] != noBlock then panic("backend: virtual register {r} is defined twice")
-		defBlock[v] = indexOfCount(block)
-		defAt[v] = at
+		if (try defBlock.get(v) otherwise panic("defBlock: index out of range")) != noBlock then panic("backend: virtual register {r} is defined twice")
+		try defBlock.set(v, value: indexOfCount(block)) otherwise panic("defBlock: index out of range")
+		try defAt.set(v, value: at) otherwise panic("defAt: index out of range")
 	end 'define'
 
 	function walkLiveness(mutates self, g MirGraph, regs Count, touched BoolList)
@@ -803,41 +803,41 @@ type Liveness
 		valueLive.clear()
 		ir.resetCounts(stamp, n: g.blockCount())
 		for v in 0 upto regs 'values'
-			valueLiveStart[v] = valueLive.count()
+			try valueLiveStart.set(v, value: valueLive.count()) otherwise panic("valueLiveStart: index out of range")
 			if v < touched.count() and not touched.get(v) 'kept'
-				for e in lastValueLiveStart[v] upto lastValueLiveStart[nextCount(v)] 'blocks'
-					let b = lastValueLive[e]
+				for e in (try lastValueLiveStart.get(v) otherwise panic("lastValueLiveStart: index out of range")) upto (try lastValueLiveStart.get(nextCount(v)) otherwise panic("lastValueLiveStart: index out of range")) 'blocks'
+					let b = try lastValueLive.get(e) otherwise panic("lastValueLive: index out of range")
 					valueLive.push(b)
 					pairBlock.push(b)
 					pairReg.push(v)
 				end 'blocks'
 				continue 'values'
 			end 'kept'
-			let first = useStart[v]
-			let stop = useStart[nextCount(v)]
+			let first = try useStart.get(v) otherwise panic("useStart: index out of range")
+			let stop = try useStart.get(nextCount(v)) otherwise panic("useStart: index out of range")
 			if first == stop then continue 'values'
-			if defBlock[v] == noBlock then panic("backend: virtual register {vregAt(v)} is read but never defined")
-			let home = countOfIndex(defBlock[v])
+			if (try defBlock.get(v) otherwise panic("defBlock: index out of range")) == noBlock then panic("backend: virtual register {vregAt(v)} is read but never defined")
+			let home = countOfIndex(try defBlock.get(v) otherwise panic("defBlock: index out of range"))
 			let mark = nextCount(v)
 			work.clear()
 			for e in first upto stop 'uses'
-				let b = g.blockAtAt(recordAt[useList[e]])
-				if b != home and stamp[b] != mark then self.markLive(b, v: v, mark: mark)
+				let b = g.blockAtAt(try recordAt.get(try useList.get(e) otherwise panic("useList: index out of range")) otherwise panic("recordAt: index out of range"))
+				if b != home and (try stamp.get(b) otherwise panic("stamp: index out of range")) != mark then self.markLive(b, v: v, mark: mark)
 			end 'uses'
 			while work.count() > 0 'walk'
 				let b = work.pop()
 				for e in g.predStartAt(b) upto g.predStartAt(nextCount(b)) 'preds'
 					let p = g.predAt(e)
-					if g.reachedAt(p) and p != home and stamp[p] != mark then self.markLive(p, v: v, mark: mark)
+					if g.reachedAt(p) and p != home and (try stamp.get(p) otherwise panic("stamp: index out of range")) != mark then self.markLive(p, v: v, mark: mark)
 				end 'preds'
 			end 'walk'
 		end 'values'
-		valueLiveStart[regs] = valueLive.count()
+		try valueLiveStart.set(regs, value: valueLive.count()) otherwise panic("valueLiveStart: index out of range")
 		ir.buildCsr(pairBlock, targets: pairReg, nodes: g.blockCount(), starts: liveInStart, list: liveIn)
 	end 'walkLiveness'
 
 	function markLive(mutates self, b Count, v Count, mark Count)
-		stamp[b] = mark
+		try stamp.set(b, value: mark) otherwise panic("stamp: index out of range")
 		work.push(b)
 		valueLive.push(b)
 		pairBlock.push(b)

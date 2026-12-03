@@ -285,10 +285,10 @@ export type Spiller
 			// round left it: a value is a constant from its definition, which no round changes, and the marks of the
 			// scratch below only grow, so no round's are taken for another's.
 			for v in knownRegs upto regs 'made'
-				madeBlock[v] = noBlock
-				madeOwner[v] = v
-				madeInsert[v] = noDef
-				madeOut[v] = false
+				try madeBlock.set(v, value: noBlock) otherwise panic("madeBlock: index out of range")
+				try madeOwner.set(v, value: v) otherwise panic("madeOwner: index out of range")
+				try madeInsert.set(v, value: noDef) otherwise panic("madeInsert: index out of range")
+				try madeOut.set(v, value: false) otherwise panic("madeOut: index out of range")
 			end 'made'
 		end 'again'
 		knownRegs = regs
@@ -320,8 +320,8 @@ export type Spiller
 		end 'made'
 		for v in 0 upto regs 'constants'
 			let at = lv.defAtAt(v)
-			if at != noDef and root[v] == vregAt(v) and constAt[v] == noDef and isRematerializable(fn.instrAt(countOfIndex(at))) 'constant'
-				constAt[v] = indexOfCount(consts.count())
+			if at != noDef and (try root.get(v) otherwise panic("root: index out of range")) == vregAt(v) and (try constAt.get(v) otherwise panic("constAt: index out of range")) == noDef and isRematerializable(fn.instrAt(countOfIndex(at))) 'constant'
+				try constAt.set(v, value: indexOfCount(consts.count())) otherwise panic("constAt: index out of range")
 				consts.push(fn.instrAt(countOfIndex(at)).clone())
 			end 'constant'
 		end 'constants'
@@ -348,7 +348,7 @@ export type Spiller
 			ir.resetFlags(blockFits, n: blocks)
 			ir.resetFlags(stale, n: blocks)
 			for b in 0 upto blocks 'all'
-				stale[b] = true
+				try stale.set(b, value: true) otherwise panic("stale: index out of range")
 			end 'all'
 		end 'first'
 		self.findLiveChanges(blocks)
@@ -356,12 +356,12 @@ export type Spiller
 		for o in 0 upto fn.order.count() 'blocks'
 			let b = fn.order.get(o) as Count
 			if not self.needsScan(b) then continue 'blocks'
-			stale[b] = false
+			try stale.set(b, value: false) otherwise panic("stale: index out of range")
 			scan.scan(fn, g: graph, lv: lv, b: b)
 			for c in 0 upto classCount 'classes'
-				blockMost[addCounts(pointSlots(b), b: c)] = scan.mostAt(c)
+				try blockMost.set(addCounts(pointSlots(b), b: c), value: scan.mostAt(c)) otherwise panic("blockMost: index out of range")
 			end 'classes'
-			blockFits[b] = scan.fits
+			try blockFits.set(b, value: scan.fits) otherwise panic("blockFits: index out of range")
 		end 'blocks'
 		surveyed = true
 	end 'survey'
@@ -372,20 +372,20 @@ export type Spiller
 		ir.resetFlags(liveChanged, n: blocks)
 		for b in 0 upto blocks 'blocks'
 			if not surveyed 'first'
-				liveChanged[b] = true
+				try liveChanged.set(b, value: true) otherwise panic("liveChanged: index out of range")
 				continue 'blocks'
 			end 'first'
 			let start = lv.liveInStartAt(b)
 			let stop = lv.liveInStartAt(nextCount(b))
-			let lastStart = lastLiveStart[b]
-			let lastStop = lastLiveStart[nextCount(b)]
+			let lastStart = try lastLiveStart.get(b) otherwise panic("lastLiveStart: index out of range")
+			let lastStop = try lastLiveStart.get(nextCount(b)) otherwise panic("lastLiveStart: index out of range")
 			if (try stop - start otherwise panic("backend: live sets out of order")) != (try lastStop - lastStart otherwise panic("backend: live sets out of order")) 'count'
-				liveChanged[b] = true
+				try liveChanged.set(b, value: true) otherwise panic("liveChanged: index out of range")
 				continue 'blocks'
 			end 'count'
 			for i in start upto stop 'values'
-				if lv.liveInAt(i) != lastLive[addCounts(lastStart, b: i - start)] 'differs'
-					liveChanged[b] = true
+				if lv.liveInAt(i) != (try lastLive.get(addCounts(lastStart, b: i - start)) otherwise panic("lastLive: index out of range")) 'differs'
+					try liveChanged.set(b, value: true) otherwise panic("liveChanged: index out of range")
 					break 'values'
 				end 'differs'
 			end 'values'
@@ -394,16 +394,16 @@ export type Spiller
 
 	// needsScan is whether the survey before left block b out of date: an edit changed it, or the values live out of it.
 	function needsScan(b Count) returns bool
-		if stale[b] then return true
+		if (try stale.get(b) otherwise panic("stale: index out of range")) then return true
 		for e in graph.succStartAt(b) upto graph.succStartAt(nextCount(b)) 'succs'
-			if liveChanged[graph.succAt(e)] then return true
+			if (try liveChanged.get(graph.succAt(e)) otherwise panic("liveChanged: index out of range")) then return true
 		end 'succs'
 		return false
 	end 'needsScan'
 
 	// mostIn is the most that class c needs at one instruction of block b.
 	function mostIn(b Count, c Count) returns Count
-		return blockMost[addCounts(pointSlots(b), b: c)]
+		return try blockMost.get(addCounts(pointSlots(b), b: c)) otherwise panic("blockMost: index out of range")
 	end 'mostIn'
 
 	// overPool is whether some instruction of block b needs more registers of a class than the class has.
@@ -415,7 +415,7 @@ export type Spiller
 	end 'overPool'
 
 	function isConstant(r MReg) returns bool
-		return constAt[vregIndex(root[vregIndex(r)])] != noDef
+		return (try constAt.get(vregIndex(try root.get(vregIndex(r)) otherwise panic("root: index out of range"))) otherwise panic("constAt: index out of range")) != noDef
 	end 'isConstant'
 
 	function isMade(r MReg) returns bool
@@ -424,7 +424,7 @@ export type Spiller
 
 	function defBlockOf(r MReg) returns Count
 		let v = vregIndex(r)
-		if v >= lv.vregCount() then return countOfIndex(madeBlock[v])
+		if v >= lv.vregCount() then return countOfIndex(try madeBlock.get(v) otherwise panic("madeBlock: index out of range"))
 		return countOfIndex(lv.defBlockAt(v))
 	end 'defBlockOf'
 
@@ -464,18 +464,18 @@ export type Spiller
 	// which may hold a 128-bit vector, two words 16-aligned in the frame, named by the slot of their lowest address.
 	function slotFor(mutates self, fn MirFunction, rootReg MReg) returns SpillSlot
 		let v = vregIndex(rootReg)
-		if slotOf[v] == noDef 'new'
-			slotOf[v] = indexOfCount(spillSlotGiven(fn.arch, class: fn.classOfVReg(v), wide: fn.isWide(v), free: slots))
+		if (try slotOf.get(v) otherwise panic("slotOf: index out of range")) == noDef 'new'
+			try slotOf.set(v, value: indexOfCount(spillSlotGiven(fn.arch, class: fn.classOfVReg(v), wide: fn.isWide(v), free: slots))) otherwise panic("slotOf: index out of range")
 			slots = spillSlotsAfter(fn.classOfVReg(v), wide: fn.isWide(v), free: slots)
 		end 'new'
-		return try slotOf[v] as SpillSlot otherwise panic("backend: a frame past 2 GiB")
+		return try (try slotOf.get(v) otherwise panic("slotOf: index out of range")) as SpillSlot otherwise panic("backend: a frame past 2 GiB")
 	end 'slotFor'
 
 	// storeAtDef stores a value to its slot after its definition, once.
 	function storeAtDef(mutates self, fn MirFunction, rootReg MReg)
 		let v = vregIndex(rootReg)
-		if stored[v] then return
-		stored[v] = true
+		if (try stored.get(v) otherwise panic("stored: index out of range")) then return
+		try stored.set(v, value: true) otherwise panic("stored: index out of range")
 		let slot = self.slotFor(fn, rootReg: rootReg)
 		let b = countOfIndex(lv.defBlockAt(v))
 		var at = fn.blockAt(b).first
@@ -523,10 +523,10 @@ export type Spiller
 		let b = graph.blockAtAt(k)
 		for c in nextCount(k) upto fn.blockAt(b).endAt 'close'
 			if fn.instrAt(c).kind == MKind.restore and fn.instrAt(c).a == r 'restore'
-				deleted[k] = true
-				deleted[c] = true
+				try deleted.set(k, value: true) otherwise panic("deleted: index out of range")
+				try deleted.set(c, value: true) otherwise panic("deleted: index out of range")
 				touchValue(touched, v: vregIndex(r))
-				stale[b] = true
+				try stale.set(b, value: true) otherwise panic("stale: index out of range")
 				return true
 			end 'restore'
 		end 'close'
@@ -540,14 +540,14 @@ export type Spiller
 	function takesUse(mutates self, fn MirFunction, e Count, r MReg) returns bool
 		if not self.names(fn, e: e, r: r) or self.dropsBracket(fn, e: e, r: r) then return false
 		let k = lv.recordAtAt(lv.useListAt(e))
-		let rootReg = root[vregIndex(r)]
+		let rootReg = try root.get(vregIndex(r)) otherwise panic("root: index out of range")
 		let v = vregIndex(rootReg)
-		if fn.instrAt(k).kind != MKind.spill or slotOf[v] == noDef then return true
+		if fn.instrAt(k).kind != MKind.spill or (try slotOf.get(v) otherwise panic("slotOf: index out of range")) == noDef then return true
 		if spillSlotOf(fn.instrAt(k)) != self.slotFor(fn, rootReg: rootReg) then return true
-		deleted[k] = true
-		stored[v] = false
+		try deleted.set(k, value: true) otherwise panic("deleted: index out of range")
+		try stored.set(v, value: false) otherwise panic("stored: index out of range")
 		touchValue(touched, v: v)
-		stale[graph.blockAtAt(k)] = true
+		try stale.set(graph.blockAtAt(k), value: true) otherwise panic("stale: index out of range")
 		return false
 	end 'takesUse'
 
@@ -562,13 +562,13 @@ export type Spiller
 	// whose later reloads it is told of; a reload in another block after it in the layout makes that block wait.
 	function split(mutates self, mutates fn MirFunction, r MReg, cutBlock Count, cutPos Count, region ir.Index, scanning ir.Index)
 		let v = vregIndex(r)
-		let rootReg = root[v]
-		let owner = madeOwner[v]
+		let rootReg = try root.get(v) otherwise panic("root: index out of range")
+		let owner = try madeOwner.get(v) otherwise panic("madeOwner: index out of range")
 		mark = nextCount(mark)
 		reach.clear()
 		reachAnchor.clear()
 		if self.isMade(r) 'local'
-			if region != ir.noLoop or madeOut[v] 'live'
+			if region != ir.noLoop or (try madeOut.get(v) otherwise panic("madeOut: index out of range")) 'live'
 				panic("backend: a split of a reload that is live out of its block")
 			end 'live'
 			for e in self.firstEntryFrom(owner, at: cutPos) upto self.usesEnd(owner) 'uses'
@@ -609,37 +609,37 @@ export type Spiller
 			end 'hoist'
 			let key = addCounts(runSlots(x), b: run)
 			var a = 0 as Count
-			if anchorStamp[key] == mark 'known'
-				a = anchorIndex[key]
-				if pos < anchorPos[a] then anchorPos[a] = pos
+			if (try anchorStamp.get(key) otherwise panic("anchorStamp: index out of range")) == mark 'known'
+				a = try anchorIndex.get(key) otherwise panic("anchorIndex: index out of range")
+				if pos < (try anchorPos.get(a) otherwise panic("anchorPos: index out of range")) then try anchorPos.set(a, value: pos) otherwise panic("anchorPos: index out of range")
 			end 'known' else 'new'
 				a = anchorBlock.count()
-				anchorStamp[key] = mark
-				anchorIndex[key] = a
+				try anchorStamp.set(key, value: mark) otherwise panic("anchorStamp: index out of range")
+				try anchorIndex.set(key, value: a) otherwise panic("anchorIndex: index out of range")
 				anchorBlock.push(x)
 				anchorPos.push(pos)
 				anchorEntry.push(noDef)
 				anchorHoisted.push(false)
 			end 'new'
 			if hoisted 'hoisted'
-				anchorHoisted[a] = true
-			end 'hoisted' else if anchorEntry[a] == noDef 'firstLocal'
-				anchorEntry[a] = indexOfCount(e)
+				try anchorHoisted.set(a, value: true) otherwise panic("anchorHoisted: index out of range")
+			end 'hoisted' else if (try anchorEntry.get(a) otherwise panic("anchorEntry: index out of range")) == noDef 'firstLocal'
+				try anchorEntry.set(a, value: indexOfCount(e)) otherwise panic("anchorEntry: index out of range")
 			end 'firstLocal'
 			reachAnchor.push(a)
 		end 'anchors'
 		let constant = self.isConstant(r)
-		if not constant and (reach.count() > 0 or not stored[vregIndex(rootReg)] and slotOf[vregIndex(rootReg)] != noDef) 'store'
+		if not constant and (reach.count() > 0 or not (try stored.get(vregIndex(rootReg)) otherwise panic("stored: index out of range")) and (try slotOf.get(vregIndex(rootReg)) otherwise panic("slotOf: index out of range")) != noDef) 'store'
 			self.storeAtDef(fn, rootReg: rootReg)
 		end 'store'
 		for a in 0 upto anchorBlock.count() 'pieces'
-			let b = anchorBlock[a]
-			let hoisted = anchorHoisted[a]
-			let pos = anchorPos[a]
+			let b = try anchorBlock.get(a) otherwise panic("anchorBlock: index out of range")
+			let hoisted = try anchorHoisted.get(a) otherwise panic("anchorHoisted: index out of range")
+			let pos = try anchorPos.get(a) otherwise panic("anchorPos: index out of range")
 			let piece = self.newPiece(fn, rootReg: rootReg, b: b, owner: owner, out: hoisted)
 			anchorReg.push(piece)
 			if constant 'remat'
-				var x = consts[countOfIndex(constAt[vregIndex(rootReg)])].clone()
+				var x = (try consts.get(countOfIndex(try constAt.get(vregIndex(rootReg)) otherwise panic("constAt: index out of range"))) otherwise panic("consts: index out of range")).clone()
 				x.a = piece
 				self.insert(pos, x: x)
 				result.remats = nextCount(result.remats)
@@ -650,23 +650,23 @@ export type Spiller
 			end 'reload'
 			if scanning != noBlock and b == countOfIndex(scanning) and pos >= cutPos 'later'
 				var cursor = self.usesEnd(owner)
-				if anchorEntry[a] != noDef then cursor = countOfIndex(anchorEntry[a])
+				if (try anchorEntry.get(a) otherwise panic("anchorEntry: index out of range")) != noDef then cursor = countOfIndex(try anchorEntry.get(a) otherwise panic("anchorEntry: index out of range"))
 				self.pend(pos, r: piece, owner: owner, cursor: cursor, out: hoisted)
 			end 'later' else if scanning != noBlock and graph.rpoAt(b) > graph.rpoAt(countOfIndex(scanning)) 'wait'
-				dirty[b] = true
+				try dirty.set(b, value: true) otherwise panic("dirty: index out of range")
 			end 'wait'
 		end 'pieces'
 		// A block further down the sweep that now reads a piece waits for the next round, whose analysis knows the piece.
 		for i in 0 upto reach.count() 'rename'
 			let rec = lv.useListAt(reach.get(i))
 			let at = lv.recordAtAt(rec)
-			renameUse(fn, k: at, slot: lv.recordSlotAt(rec), r: anchorReg[reachAnchor[i]])
-			try lv.recordReg.set(rec, value: anchorReg[reachAnchor[i]]) otherwise panic("Liveness.recordReg: an index past the end")
+			renameUse(fn, k: at, slot: lv.recordSlotAt(rec), r: try anchorReg.get(try reachAnchor.get(i) otherwise panic("reachAnchor: index out of range")) otherwise panic("anchorReg: index out of range"))
+			try lv.recordReg.set(rec, value: try anchorReg.get(try reachAnchor.get(i) otherwise panic("reachAnchor: index out of range")) otherwise panic("anchorReg: index out of range")) otherwise panic("Liveness.recordReg: an index past the end")
 			touchValue(touched, v: v)
 			let b = graph.blockAtAt(at)
-			stale[b] = true
+			try stale.set(b, value: true) otherwise panic("stale: index out of range")
 			if scanning != noBlock and b != countOfIndex(scanning) and graph.rpoAt(b) > graph.rpoAt(countOfIndex(scanning)) 'wait'
-				dirty[b] = true
+				try dirty.set(b, value: true) otherwise panic("dirty: index out of range")
 			end 'wait'
 		end 'rename'
 		self.dropIfUnused(fn, r: r, owner: owner)
@@ -682,13 +682,13 @@ export type Spiller
 	// before r's definition: the walk passes only blocks where r is live in.
 	function reachUses(mutates self, fn MirFunction, v Count, r MReg, cutBlock Count, cutPos Count, region ir.Index)
 		for e in lv.valueLiveStartAt(v) upto lv.valueLiveStartAt(nextCount(v)) 'live'
-			liveMark[lv.valueLiveAt(e)] = mark
+			try liveMark.set(lv.valueLiveAt(e), value: mark) otherwise panic("liveMark: index out of range")
 		end 'live'
 		stack.clear()
 		if region != ir.noLoop 'region'
 			let head = graph.loops.headerAt(countOfIndex(region))
-			if liveMark[head] != mark then panic("backend: a split around a loop of a value not live into it")
-			visit[head] = mark
+			if (try liveMark.get(head) otherwise panic("liveMark: index out of range")) != mark then panic("backend: a split around a loop of a value not live into it")
+			try visit.set(head, value: mark) otherwise panic("visit: index out of range")
 			stack.push(head)
 		end 'region' else 'point'
 			self.visitSuccessors(cutBlock)
@@ -700,8 +700,8 @@ export type Spiller
 		for e in lv.useStartAt(v) upto self.usesEnd(v) 'uses'
 			let at = self.entryAt(e)
 			let b = graph.blockAtAt(at)
-			var reached = visit[b] == mark
-			if region == ir.noLoop and b == cutBlock then reached = at >= cutPos or visit[b] == mark
+			var reached = (try visit.get(b) otherwise panic("visit: index out of range")) == mark
+			if region == ir.noLoop and b == cutBlock then reached = at >= cutPos or (try visit.get(b) otherwise panic("visit: index out of range")) == mark
 			if reached and self.takesUse(fn, e: e, r: r) then reach.push(e)
 		end 'uses'
 	end 'reachUses'
@@ -709,8 +709,8 @@ export type Spiller
 	function visitSuccessors(mutates self, b Count)
 		for e in graph.succStartAt(b) upto graph.succStartAt(nextCount(b)) 'succs'
 			let s = graph.succAt(e)
-			if liveMark[s] == mark and visit[s] != mark 'live'
-				visit[s] = mark
+			if (try liveMark.get(s) otherwise panic("liveMark: index out of range")) == mark and (try visit.get(s) otherwise panic("visit: index out of range")) != mark 'live'
+				try visit.set(s, value: mark) otherwise panic("visit: index out of range")
 				stack.push(s)
 			end 'live'
 		end 'succs'
@@ -721,19 +721,19 @@ export type Spiller
 	function dropIfUnused(mutates self, fn MirFunction, r MReg, owner Count)
 		let v = vregIndex(r)
 		var e = lv.useStartAt(owner)
-		if self.isMade(r) then e = self.firstEntryFrom(owner, at: fn.blockAt(countOfIndex(madeBlock[v])).first)
+		if self.isMade(r) then e = self.firstEntryFrom(owner, at: fn.blockAt(countOfIndex(try madeBlock.get(v) otherwise panic("madeBlock: index out of range"))).first)
 		while e < self.usesEnd(owner) 'uses'
 			if self.names(fn, e: e, r: r) then return
 			e = nextCount(e)
 		end 'uses'
 		if self.isMade(r) 'piece'
-			if madeOut[v] then return
-			cancelled[countOfIndex(madeInsert[v])] = true
+			if (try madeOut.get(v) otherwise panic("madeOut: index out of range")) then return
+			try cancelled.set(countOfIndex(try madeInsert.get(v) otherwise panic("madeInsert: index out of range")), value: true) otherwise panic("cancelled: index out of range")
 			return
 		end 'piece'
-		if self.isConstant(r) and lv.defAtAt(v) != noDef and not stored[v] then deleted[countOfIndex(lv.defAtAt(v))] = true
+		if self.isConstant(r) and lv.defAtAt(v) != noDef and not (try stored.get(v) otherwise panic("stored: index out of range")) then try deleted.set(countOfIndex(lv.defAtAt(v)), value: true) otherwise panic("deleted: index out of range")
 		if lv.defAtAt(v) != noDef and fn.instrAt(countOfIndex(lv.defAtAt(v))).kind == MKind.reload 'reload'
-			deleted[countOfIndex(lv.defAtAt(v))] = true
+			try deleted.set(countOfIndex(lv.defAtAt(v)), value: true) otherwise panic("deleted: index out of range")
 		end 'reload'
 	end 'dropIfUnused'
 
@@ -745,17 +745,19 @@ export type Spiller
 		pendOwner.push(owner)
 		pendCursor.push(cursor)
 		pendOut.push(out)
-		while at > 0 and pendPos[prevCount(at)] > pos 'sort'
+		while at > 0 and (try pendPos.get(prevCount(at)) otherwise panic("pendPos: index out of range")) > pos 'sort'
 			let prev = prevCount(at)
 			swapCounts(pendPos, i: prev, j: at)
-			let a = pendReg[prev]
-			pendReg[prev] = pendReg[at]
-			pendReg[at] = a
+			let a = try pendReg.get(prev) otherwise panic("pendReg: index out of range")
+			let pendRegRead = try pendReg.get(at) otherwise panic("pendReg: index out of range")
+			try pendReg.set(prev, value: pendRegRead) otherwise panic("pendReg: index out of range")
+			try pendReg.set(at, value: a) otherwise panic("pendReg: index out of range")
 			swapCounts(pendOwner, i: prev, j: at)
 			swapCounts(pendCursor, i: prev, j: at)
-			let b = pendOut[prev]
-			pendOut[prev] = pendOut[at]
-			pendOut[at] = b
+			let b = try pendOut.get(prev) otherwise panic("pendOut: index out of range")
+			let pendOutRead = try pendOut.get(at) otherwise panic("pendOut: index out of range")
+			try pendOut.set(prev, value: pendOutRead) otherwise panic("pendOut: index out of range")
+			try pendOut.set(at, value: b) otherwise panic("pendOut: index out of range")
 			at = prev
 		end 'sort'
 	end 'pend'
@@ -768,7 +770,7 @@ export type Spiller
 		applyKeys.clear()
 		for i in 0 upto inserts.count() 'indexes'
 			applyIndexes.push(i)
-			applyKeys.push(addCounts(insertKey(insertAt[i]), b: insertRank[i]))
+			applyKeys.push(addCounts(insertKey(try insertAt.get(i) otherwise panic("insertAt: index out of range")), b: try insertRank.get(i) otherwise panic("insertRank: index out of range")))
 		end 'indexes'
 		ir.buildCsr(applyKeys, targets: applyIndexes, nodes: insertKey(nextCount(fn.instrs.count())), starts: applyStarts, list: applyList)
 		// The instructions are moved out of fn, in the order of its layout (writeLayout), and drained, each written again
@@ -787,18 +789,18 @@ export type Spiller
 				self.placeWalked(fn, walk: walk)
 			end 'blocks'
 			let b = walk.block(fn)
-			for e in applyStarts[insertKey(k)] upto applyStarts[insertKey(nextCount(k))] 'inserts'
-				stale[b] = true
-				if not cancelled[applyList[e]] 'live'
-					fn.instrs.push(try inserts.takeSlot(applyList[e]) otherwise panic("backend: an insertion applied twice"))
+			for e in (try applyStarts.get(insertKey(k)) otherwise panic("applyStarts: index out of range")) upto (try applyStarts.get(insertKey(nextCount(k))) otherwise panic("applyStarts: index out of range")) 'inserts'
+				try stale.set(b, value: true) otherwise panic("stale: index out of range")
+				if not (try cancelled.get(try applyList.get(e) otherwise panic("applyList: index out of range")) otherwise panic("cancelled: index out of range")) 'live'
+					fn.instrs.push(try inserts.takeSlot(try applyList.get(e) otherwise panic("applyList: index out of range")) otherwise panic("backend: an insertion applied twice"))
 					movedFrom.push(noDef)
 				end 'live'
 			end 'inserts'
-			if not deleted[k] 'kept'
+			if not (try deleted.get(k) otherwise panic("deleted: index out of range")) 'kept'
 				fn.instrs.push(x)
 				movedFrom.push(indexOfCount(k))
 			end 'kept' else 'dropped'
-				stale[b] = true
+				try stale.set(b, value: true) otherwise panic("stale: index out of range")
 				self.touchOperands(k)
 			end 'dropped'
 			k = nextCount(k)
@@ -809,7 +811,7 @@ export type Spiller
 		end 'rest'
 		walk.finish(fn, k: k, written: fn.instrs.count())
 		for b in 0 upto fn.blocks.count() 'unreached'
-			if not placed[b] 'empty'
+			if not (try placed.get(b) otherwise panic("placed: index out of range")) 'empty'
 				fn.blocks.get(b).first = fn.instrs.count()
 				fn.blocks.get(b).endAt = fn.instrs.count()
 			end 'empty'
@@ -818,10 +820,10 @@ export type Spiller
 		if fn.keepsSpans 'spans'
 			var spans = ir.SpanList.create(0)
 			for i in 0 upto movedFrom.count() 'each'
-				if movedFrom[i] == noDef 'added'
+				if movedFrom.get(i) == noDef 'added'
 					spans.push(ir.noSpan)
 				end 'added' else 'moved'
-					spans.push(fn.spanAt(countOfIndex(movedFrom[i])))
+					spans.push(fn.spanAt(countOfIndex(movedFrom.get(i))))
 				end 'moved'
 			end 'each'
 			fn.spans = spans
@@ -832,7 +834,7 @@ export type Spiller
 
 	// placeWalked marks placed the block of the layout the walk has opened.
 	function placeWalked(mutates self, fn MirFunction, walk LayoutWalk)
-		if walk.inBlock(fn) then placed[walk.block(fn)] = true
+		if walk.inBlock(fn) then try placed.set(walk.block(fn), value: true) otherwise panic("placed: index out of range")
 	end 'placeWalked'
 
 	// touchOperands marks touched the values the instruction at k reads and defines, which an edit removes.
@@ -963,9 +965,10 @@ function runSlots(b Count) returns Count
 end 'runSlots'
 
 function swapCounts(mutates a project.CountList, i Count, j Count)
-	let x = a[i]
-	a[i] = a[j]
-	a[j] = x
+	let x = try a.get(i) otherwise panic("a: index out of range")
+	let aRead = try a.get(j) otherwise panic("a: index out of range")
+	try a.set(i, value: aRead) otherwise panic("a: index out of range")
+	try a.set(j, value: x) otherwise panic("a: index out of range")
 end 'swapCounts'
 
 // HotLoops is what spilling does with a hot loop that still needs more registers than the target has after the tiers that
@@ -1011,7 +1014,7 @@ export function spillFunction(mutates fn MirFunction, mutates s Spiller, rule Ho
 		var over = BoolList.create(0)
 		ir.resetFlags(over, n: fn.blocks.count())
 		for b in 0 upto fn.blocks.count() 'over'
-			over[b] = s.graph.reachedAt(b) and s.graph.isHot(b) and s.overPool(b)
+			try over.set(b, value: s.graph.reachedAt(b) and s.graph.isHot(b) and s.overPool(b)) otherwise panic("over: index out of range")
 		end 'over'
 		s.result.refusals = refuseHotLoops(fn, g: s.graph, lv: s.lv, scan: s.scan, over: over)
 	end 'test'
@@ -1058,10 +1061,13 @@ function loopTier(mutates fn MirFunction, mutates s Spiller, level Count) return
 		var l = s.graph.loops.loopOfAt(b)
 		while l != ir.noLoop 'up'
 			let loop = countOfIndex(l)
-			s.loopEnd[loop] = maxOf(s.loopEndAt(loop), b: fn.blockAt(b).endAt)
+			let loopEndValue = maxOf(s.loopEndAt(loop), b: fn.blockAt(b).endAt)
+			try s.loopEnd.set(loop, value: loopEndValue) otherwise panic("Spiller.loopEnd: an index past the end")
 			let at = pointSlots(loop)
-			s.loopMax[at] = maxOf(s.loopMaxAt(at), b: mostG)
-			s.loopMax[nextCount(at)] = maxOf(s.loopMaxAt(nextCount(at)), b: mostX)
+			let loopMaxValue = maxOf(s.loopMaxAt(at), b: mostG)
+			try s.loopMax.set(at, value: loopMaxValue) otherwise panic("Spiller.loopMax: an index past the end")
+			let loopMaxNext = maxOf(s.loopMaxAt(nextCount(at)), b: mostX)
+			try s.loopMax.set(nextCount(at), value: loopMaxNext) otherwise panic("Spiller.loopMax: an index past the end")
 			l = s.graph.loops.parentAt(loop)
 		end 'up'
 	end 'blocks'
@@ -1111,12 +1117,13 @@ function takeIdle(mutates fn MirFunction, mutates s Spiller, loop Count, c Count
 		var at = candidates.count()
 		candidates.push(r)
 		distance.push(d)
-		while at > 0 and (distance[prevCount(at)] < d or (distance[prevCount(at)] == d and candidates[prevCount(at)] > r)) 'sort'
+		while at > 0 and ((try distance.get(prevCount(at)) otherwise panic("distance: index out of range")) < d or ((try distance.get(prevCount(at)) otherwise panic("distance: index out of range")) == d and (try candidates.get(prevCount(at)) otherwise panic("candidates: index out of range")) > r)) 'sort'
 			let prev = prevCount(at)
 			swapCounts(distance, i: prev, j: at)
-			let x = candidates[prev]
-			candidates[prev] = candidates[at]
-			candidates[at] = x
+			let x = try candidates.get(prev) otherwise panic("candidates: index out of range")
+			let candidatesRead = try candidates.get(at) otherwise panic("candidates: index out of range")
+			try candidates.set(prev, value: candidatesRead) otherwise panic("candidates: index out of range")
+			try candidates.set(at, value: x) otherwise panic("candidates: index out of range")
 			at = prev
 		end 'sort'
 	end 'live'
@@ -1216,17 +1223,19 @@ function relieveBlock(mutates fn MirFunction, mutates s Spiller, b Count, relief
 			while cursor < s.usesEnd(owner) and s.entryAt(cursor) <= k 'past'
 				cursor = nextCount(cursor)
 			end 'past'
-			s.sCursor[at] = cursor
+			try s.sCursor.set(at, value: cursor) otherwise panic("Spiller.sCursor: an index past the end")
 			let further = cursor < s.usesEnd(owner) and s.entryAt(cursor) < endAt
 			if not further and not s.sOutAt(at) 'dies'
 				let c = classIndex(fn.classAt(v))
-				s.dyingCount[c] = nextCount(s.dyingCountAt(c))
+				let dyingCountValue = nextCount(s.dyingCountAt(c))
+				try s.dyingCount.set(c, value: dyingCountValue) otherwise panic("Spiller.dyingCount: an index past the end")
 				s.deadList.push(r)
 			end 'dies'
 		end 'reads'
 		for d in 0 upto s.ops.writeLen 'writes'
 			let c = classIndex(fn.classAt(vregIndex(s.ops.writeAt(d))))
-			s.writeCount[c] = nextCount(s.writeCountAt(c))
+			let writeCountValue = nextCount(s.writeCountAt(c))
+			try s.writeCount.set(c, value: writeCountValue) otherwise panic("Spiller.writeCount: an index past the end")
 		end 'writes'
 		let shares = sharesDying(fn.instrAt(k), reusedDies: s.deadList.contains(fn.instrAt(k).b), otherDies: s.deadList.contains(fn.instrAt(k).c))
 		for c in 0 upto classCount 'classes'
@@ -1247,18 +1256,21 @@ function relieveBlock(mutates fn MirFunction, mutates s Spiller, b Count, relief
 			let v = vregIndex(s.bracketedNow.get(j))
 			try s.fwdOut.set(v, value: false) otherwise panic("Spiller.fwdOut: an index past the end")
 			let c = classIndex(fn.classAt(v))
-			s.outCount[c] = prevCount(s.outCountAt(c))
+			let outCountValue = prevCount(s.outCountAt(c))
+			try s.outCount.set(c, value: outCountValue) otherwise panic("Spiller.outCount: an index past the end")
 		end 'close'
 		if s.scan.openAt(i) 'opens'
 			let v = vregIndex(fn.instrAt(k).a)
 			try s.fwdOut.set(v, value: true) otherwise panic("Spiller.fwdOut: an index past the end")
 			let c = classIndex(fn.classAt(v))
-			s.outCount[c] = nextCount(s.outCountAt(c))
+			let outCountValue = nextCount(s.outCountAt(c))
+			try s.outCount.set(c, value: outCountValue) otherwise panic("Spiller.outCount: an index past the end")
 		end 'opens' else if fn.instrAt(k).kind == MKind.restore 'restore'
 			let v = vregIndex(fn.instrAt(k).a)
 			try s.fwdOut.set(v, value: false) otherwise panic("Spiller.fwdOut: an index past the end")
 			let c = classIndex(fn.classAt(v))
-			s.outCount[c] = prevCount(s.outCountAt(c))
+			let outCountValue = prevCount(s.outCountAt(c))
+			try s.outCount.set(c, value: outCountValue) otherwise panic("Spiller.outCount: an index past the end")
 		end 'restore'
 	end 'instrs'
 	while s.sReg.count() > 0 'clear'
@@ -1316,7 +1328,8 @@ function enter(fn MirFunction, mutates s Spiller, r MReg, owner Count, cursor Co
 	s.sCursor.push(cursor)
 	s.sOut.push(out)
 	let c = classIndex(fn.classAt(v))
-	s.sCount[c] = nextCount(s.sCountAt(c))
+	let sCountValue = nextCount(s.sCountAt(c))
+	try s.sCount.set(c, value: sCountValue) otherwise panic("Spiller.sCount: an index past the end")
 end 'enter'
 
 // enterDefined puts a register that is defined at the instruction before `after` in registers if anything reads it.
@@ -1350,7 +1363,8 @@ function leave(fn MirFunction, mutates s Spiller, r MReg)
 	_ = try s.sOut.pop() otherwise panic("backend: an empty register set")
 	try s.inS.set(v, value: noDef) otherwise panic("Spiller.inS: an index past the end")
 	let c = classIndex(fn.classAt(v))
-	s.sCount[c] = prevCount(s.sCountAt(c))
+	let sCountValue = prevCount(s.sCountAt(c))
+	try s.sCount.set(c, value: sCountValue) otherwise panic("Spiller.sCount: an index past the end")
 end 'leave'
 
 // makeRoom takes values of class c out of registers at the instruction at k, the i-th of block b (or at a reload just
@@ -1401,7 +1415,8 @@ function makeRoom(mutates fn MirFunction, mutates s Spiller, b Count, k Count, i
 			s.insertRanked(k, rank: rankFirst, x: newSpill(victim, slot: slot))
 			s.insertRanked(bracketClose(fn, s: s, k: k, until: fn.blockAt(b).endAt), rank: rankFirst, x: newRestore(victim, slot: slot))
 			try s.fwdOut.set(v, value: true) otherwise panic("Spiller.fwdOut: an index past the end")
-			s.outCount[c] = nextCount(s.outCountAt(c))
+			let outCountValue = nextCount(s.outCountAt(c))
+			try s.outCount.set(c, value: outCountValue) otherwise panic("Spiller.outCount: an index past the end")
 			s.bracketedNow.push(victim)
 			s.result.brackets = nextCount(s.result.brackets)
 			continue 'over'

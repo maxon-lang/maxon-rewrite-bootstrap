@@ -6,7 +6,7 @@
 function arm64ReadWord(code ByteArray, at Count) returns Arm64Bits
 	var word = 0 as Arm64Bits
 	for i in 0 upto arm64WordBytes 'bytes'
-		let b = code[try at + i otherwise panic("backend: a word past the code")] as Arm64Bits
+		let b = (try code.get(try at + i otherwise panic("backend: a word past the code")) otherwise panic("code: index out of range")) as Arm64Bits
 		word = word or (b shl (i * arm64ByteBits))
 	end 'bytes'
 	return word
@@ -16,7 +16,7 @@ end 'arm64ReadWord'
 function arm64WriteWord(mutates code ByteArray, at Count, word Arm64Bits)
 	var rest = word
 	for i in 0 upto arm64WordBytes 'bytes'
-		code[try at + i otherwise panic("backend: a word past the code")] = (rest and arm64ByteMask) as Byte
+		try code.set(try at + i otherwise panic("backend: a word past the code"), value: (rest and arm64ByteMask) as Byte) otherwise panic("code: index out of range")
 		rest = rest shr arm64ByteBits
 	end 'bytes'
 end 'arm64WriteWord'

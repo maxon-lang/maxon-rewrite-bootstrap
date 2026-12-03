@@ -106,9 +106,9 @@ export type BlockLayout
 			relaxed.push(false)
 			sites.push(at)
 		end 'first' else 'again'
-			sites[site] = at
+			try sites.set(site, value: at) otherwise panic("sites: index out of range")
 		end 'again'
-		let far = relaxed[site]
+		let far = try relaxed.get(site) otherwise panic("relaxed: index out of range")
 		site = nextCount(site)
 		return far
 	end 'nextSite'
@@ -119,16 +119,16 @@ export type BlockLayout
 		var high = sites.count()
 		while low < high 'search'
 			let middle = (try low + high otherwise panic("backend: more branch sites than memory")) / 2
-			if sites[middle] < at 'below'
+			if (try sites.get(middle) otherwise panic("sites: index out of range")) < at 'below'
 				low = nextCount(middle)
 			end 'below' else 'above'
 				high = middle
 			end 'above'
 		end 'search'
-		if low == sites.count() or sites[low] != at 'none'
+		if low == sites.count() or (try sites.get(low) otherwise panic("sites: index out of range")) != at 'none'
 			panic("backend: a far branch at {at} that is no conditional branch along an edge")
 		end 'none'
-		relaxed[low] = true
+		try relaxed.set(low, value: true) otherwise panic("relaxed: index out of range")
 	end 'relax'
 
 	function plan(mutates self, fn MirFunction)
@@ -164,9 +164,9 @@ export type BlockLayout
 			if fn.blockAt(b).likelihood == Likelihood.cold then continue 'blocks'
 			for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
 				if fn.instrAt(k).kind == MKind.target and fn.instrAt(k).ref == MRef.edge 'branch'
-					let target = resolved[fn.edgeAt(refIndex(fn.instrAt(k))).target as Count] as Count
-					if position[target] <= pos and fn.blockAt(target).loopDepth > 0 'back'
-						loopEnd[target] = nextCount(pos)
+					let target = (try resolved.get(fn.edgeAt(refIndex(fn.instrAt(k))).target as Count) otherwise panic("resolved: index out of range")) as Count
+					if (try position.get(target) otherwise panic("position: index out of range")) <= pos and fn.blockAt(target).loopDepth > 0 'back'
+						try loopEnd.set(target, value: nextCount(pos)) otherwise panic("loopEnd: index out of range")
 						heads = true
 					end 'back'
 				end 'branch'
@@ -182,23 +182,23 @@ export type BlockLayout
 
 	// isLoopHead is whether the block at a position of order heads a loop.
 	function isLoopHead(pos Count) returns bool
-		return loopEnd[order[pos] as Count] != 0
+		return (try loopEnd.get((try order.get(pos) otherwise panic("order: index out of range")) as Count) otherwise panic("loopEnd: index out of range")) != 0
 	end 'isLoopHead'
 
 	// loopBytes is how long the code of the loop headed by the block at a position of order was without padding.
 	function loopBytes(pos Count) returns Count
-		return try starts[loopEnd[order[pos] as Count]] - starts[pos] otherwise panic("backend: a loop that ends before its head")
+		return try (try starts.get(try loopEnd.get((try order.get(pos) otherwise panic("order: index out of range")) as Count) otherwise panic("loopEnd: index out of range")) otherwise panic("starts: index out of range")) - (try starts.get(pos) otherwise panic("starts: index out of range")) otherwise panic("backend: a loop that ends before its head")
 	end 'loopBytes'
 
 	// label is the label a branch along an edge goes to.
 	function label(fn MirFunction, edge Count) returns LabelID
 		if fn.edgeAt(edge).argCount != 0 then panic("backend: an edge keeps its arguments past allocation")
-		return resolved[fn.edgeAt(edge).target as Count] as LabelID
+		return (try resolved.get(fn.edgeAt(edge).target as Count) otherwise panic("resolved: index out of range")) as LabelID
 	end 'label'
 
 	// goesTo is whether a branch along an edge goes to the block b.
 	function goesTo(fn MirFunction, edge Count, b ir.Index) returns bool
-		return resolved[fn.edgeAt(edge).target as Count] as ir.Index == b
+		return (try resolved.get(fn.edgeAt(edge).target as Count) otherwise panic("resolved: index out of range")) as ir.Index == b
 	end 'goesTo'
 
 	// resolveJumps finds the blocks that only jump on, and where each chain of them ends. A chain that comes back to
@@ -208,20 +208,20 @@ export type BlockLayout
 		ir.resetFlags(forwards, n: blocks)
 		for o in 1 upto fn.order.count() 'blocks'
 			let b = fn.order.get(o) as Count
-			forwards[b] = fn.blockAt(b).endAt == nextCount(fn.blockAt(b).first) and isEdgeJump(fn.instrAt(fn.blockAt(b).first))
+			try forwards.set(b, value: fn.blockAt(b).endAt == nextCount(fn.blockAt(b).first) and isEdgeJump(fn.instrAt(fn.blockAt(b).first))) otherwise panic("forwards: index out of range")
 		end 'blocks'
 		for b in 0 upto blocks 'chains'
 			var at = b
 			var steps = 0 as Count
-			while forwards[at] and steps <= blocks 'follow'
+			while (try forwards.get(at) otherwise panic("forwards: index out of range")) and steps <= blocks 'follow'
 				at = fn.edgeAt(refIndex(fn.instrAt(fn.blockAt(at).first))).target as Count
 				steps = nextCount(steps)
 			end 'follow'
 			if steps > blocks 'cycle'
-				forwards[b] = false
+				try forwards.set(b, value: false) otherwise panic("forwards: index out of range")
 				at = b
 			end 'cycle'
-			resolved[b] = blockIdOf(at)
+			try resolved.set(b, value: blockIdOf(at)) otherwise panic("resolved: index out of range")
 		end 'chains'
 	end 'resolveJumps'
 
@@ -405,7 +405,7 @@ export type BlockLayout
 			var k = fn.blocks.get(b).endAt
 			while k > fn.blocks.get(b).first 'instrs'
 				k = prevCount(k)
-				flagsLiveAfter[k] = live
+				try flagsLiveAfter.set(k, value: live) otherwise panic("flagsLiveAfter: index out of range")
 				if killsFlags(fn.instrAt(k)) then live = false
 				if readsFlagsOf(fn.instrAt(k)) then live = true
 			end 'instrs'

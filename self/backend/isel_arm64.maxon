@@ -229,10 +229,10 @@ extension Selector
 		let stacked = arm64PlaceArgs(callFloats, places: places)
 		let sp = arm64PhysReg(Arm64Register.sp)
 		for i in 0 upto callArgs.count() 'stack'
-			if arm64IsStackPlace(places[i]) 'stored'
-				let at = try arm64StackSlotOf(places[i]) * wordBytes otherwise panic("backend: more arguments than memory")
-				let v = callArgs[i]
-				let float = callFloats[i]
+			if arm64IsStackPlace(try places.get(i) otherwise panic("places: index out of range")) 'stored'
+				let at = try arm64StackSlotOf(try places.get(i) otherwise panic("places: index out of range")) * wordBytes otherwise panic("backend: more arguments than memory")
+				let v = try callArgs.get(i) otherwise panic("callArgs: index out of range")
+				let float = try callFloats.get(i) otherwise panic("callFloats: index out of range")
 				self.arm64Store(sp, disp: arm64Disp(at), src: v, float: float)
 			end 'stored'
 		end 'stack'
@@ -240,9 +240,9 @@ extension Selector
 		mir.outgoingBytes = maxOf(mir.outgoingBytes, b: room)
 		var argRegs = 0 as RegMask
 		for k in 0 upto callArgs.count() 'registers'
-			let place = places[k]
+			let place = try places.get(k) otherwise panic("places: index out of range")
 			if not arm64IsStackPlace(place) 'register'
-				let v = callArgs[k]
+				let v = try callArgs.get(k) otherwise panic("callArgs: index out of range")
 				self.copy(placeRegister(place), src: v)
 				argRegs = argRegs or regBit(physicalNumber(placeRegister(place)))
 			end 'register'
@@ -280,26 +280,26 @@ extension Selector
 		params.clear()
 		paramPlaces.clear()
 		for w in 0 upto wordPositions.count() 'params'
-			paramPlaces.push(places[wordPositions.get(w)])
+			paramPlaces.push(try places.get(wordPositions.get(w)) otherwise panic("places: index out of range"))
 			params.push(noMReg)
 		end 'params'
 		let base = arm64PhysReg(arm64IncomingBase)
 		for k in 0 upto wordPositions.count() 'stack'
-			let place = paramPlaces[k]
+			let place = try paramPlaces.get(k) otherwise panic("paramPlaces: index out of range")
 			if arm64IsStackPlace(place) 'loaded'
-				let float = paramFloats[wordPositions[k]]
+				let float = try paramFloats.get(try wordPositions.get(k) otherwise panic("wordPositions: index out of range")) otherwise panic("paramFloats: index out of range")
 				let v = self.newTempOf(RegClass.xmm if float else RegClass.gpr)
 				self.arm64Load(v, base: base, disp: try (arm64StackSlotOf(place) * wordBytes) as FullRangeInt otherwise panic("backend: a parameter past memory"), float: float)
-				params[k] = v
+				try params.set(k, value: v) otherwise panic("params: index out of range")
 				mir.incomingStack = true
 			end 'loaded'
 		end 'stack'
 		for k in 0 upto wordPositions.count() 'registers'
-			let place = paramPlaces[k]
+			let place = try paramPlaces.get(k) otherwise panic("paramPlaces: index out of range")
 			if not arm64IsStackPlace(place) 'register'
 				let v = self.newTempOf(classOfNumber(arch, number: physicalNumber(placeRegister(place))))
 				self.copy(v, src: placeRegister(place))
-				params[k] = v
+				try params.set(k, value: v) otherwise panic("params: index out of range")
 			end 'register'
 		end 'registers'
 	end 'arm64TakeParams'
@@ -443,7 +443,7 @@ export type WordSharing
 	// isDue is whether a word is to be made before the instruction at of block b.
 	function isDue(b Count, at Count) returns bool
 		for i in 0 upto dueAt.count() 'due'
-			if dueAt.get(i) == at and dueBlock[i] == b then return true
+			if dueAt.get(i) == at and (try dueBlock.get(i) otherwise panic("dueBlock: index out of range")) == b then return true
 		end 'due'
 		return false
 	end 'isDue'
@@ -456,25 +456,25 @@ export type WordSharing
 		ir.resetCounts(header, n: segs)
 		ir.resetCounts(seen, n: segs)
 		for s in 0 upto segs 'none'
-			header[s] = noLoop
+			try header.set(s, value: noLoop) otherwise panic("header: index out of range")
 		end 'none'
 		for e in 0 upto flow.retreatTo.count() 'loops'
 			let h = flow.retreatToAt(e)
 			let latch = flow.retreatFromAt(e)
 			if not flow.dominates(h, b: latch) then continue 'loops'
 			let stamp = nextCount(e)
-			seen[h] = stamp
+			try seen.set(h, value: stamp) otherwise panic("seen: index out of range")
 			self.mark(h, h: h)
 			walk.clear()
 			walk.push(latch)
 			while walk.count() > 0 'body'
 				let s = walk.pop()
-				if seen[s] == stamp then continue 'body'
-				seen[s] = stamp
+				if (try seen.get(s) otherwise panic("seen: index out of range")) == stamp then continue 'body'
+				try seen.set(s, value: stamp) otherwise panic("seen: index out of range")
 				self.mark(s, h: h)
 				for p in flow.predStartAt(s) upto flow.predStartAt(nextCount(s)) 'preds'
 					let from = flow.predAt(p)
-					if flow.reachedAt(from) and seen[from] != stamp then walk.push(from)
+					if flow.reachedAt(from) and (try seen.get(from) otherwise panic("seen: index out of range")) != stamp then walk.push(from)
 				end 'preds'
 			end 'body'
 		end 'loops'
@@ -482,7 +482,7 @@ export type WordSharing
 
 	// mark puts the segment s in the loop whose header is h, unless a loop around that one holds it already.
 	function mark(mutates self, s Count, h Count)
-		if header[s] == noLoop or header[s] == h or flow.dominates(h, b: header[s]) then header[s] = h
+		if (try header.get(s) otherwise panic("header: index out of range")) == noLoop or (try header.get(s) otherwise panic("header: index out of range")) == h or flow.dominates(h, b: try header.get(s) otherwise panic("header: index out of range")) then try header.set(s, value: h) otherwise panic("header: index out of range")
 	end 'mark'
 
 	// addSite records that the constant instrs[k] writes a word that no one move sets.
@@ -502,46 +502,46 @@ export type WordSharing
 		ir.resetFlags(placed, n: siteAt.count())
 		ir.resetCounts(siteGroup, n: siteAt.count())
 		for i in 0 upto siteAt.count() 'words'
-			if placed[i] then continue 'words'
+			if (try placed.get(i) otherwise panic("placed: index out of range")) then continue 'words'
 			var at = noLoop
 			var sites = 0 as Count
 			for j in i upto siteAt.count() 'same'
-				if not placed[j] and siteValue[j] == siteValue[i] 'word'
-					placed[j] = true
-					siteGroup[j] = noLoop
+				if not (try placed.get(j) otherwise panic("placed: index out of range")) and (try siteValue.get(j) otherwise panic("siteValue: index out of range")) == (try siteValue.get(i) otherwise panic("siteValue: index out of range")) 'word'
+					try placed.set(j, value: true) otherwise panic("placed: index out of range")
+					try siteGroup.set(j, value: noLoop) otherwise panic("siteGroup: index out of range")
 					let s = flow.defs.segAt(regIndex(f.instrAt(siteAt.get(j)).dst))
 					if flow.reachedAt(s) 'live'
 						at = s if at == noLoop else flow.commonDominatorOf(at, other: s)
 						sites = sites + 1
-						siteGroup[j] = dueAt.count()
+						try siteGroup.set(j, value: dueAt.count()) otherwise panic("siteGroup: index out of range")
 					end 'live'
 				end 'word'
 			end 'same'
 			// A loop's header is dominated by the segment before the loop, its immediate dominator, unless the header is the
 			// entry, which nothing comes before.
 			var hoisted = false
-			while at != noLoop and header[at] != noLoop and flow.idomAt(header[at]) != header[at] 'out'
-				at = flow.idomAt(header[at])
+			while at != noLoop and (try header.get(at) otherwise panic("header: index out of range")) != noLoop and flow.idomAt(try header.get(at) otherwise panic("header: index out of range")) != (try header.get(at) otherwise panic("header: index out of range")) 'out'
+				at = flow.idomAt(try header.get(at) otherwise panic("header: index out of range"))
 				hoisted = true
 			end 'out'
 			if at == noLoop or (sites < 2 and not hoisted) 'inPlace'
 				for j in i upto siteAt.count() 'unname'
-					if siteGroup[j] == dueAt.count() and siteValue[j] == siteValue[i] then siteGroup[j] = noLoop
+					if (try siteGroup.get(j) otherwise panic("siteGroup: index out of range")) == dueAt.count() and (try siteValue.get(j) otherwise panic("siteValue: index out of range")) == (try siteValue.get(i) otherwise panic("siteValue: index out of range")) then try siteGroup.set(j, value: noLoop) otherwise panic("siteGroup: index out of range")
 				end 'unname'
 				continue 'words'
 			end 'inPlace'
 			dueBlock.push(flow.segBlockAt(at))
 			dueAt.push(flow.segFirstAt(at))
 			dueReg.push(noMReg)
-			dueValue.push(siteValue[i])
+			dueValue.push(try siteValue.get(i) otherwise panic("siteValue: index out of range"))
 		end 'words'
 	end 'place'
 
 	// give makes held the register of the word due g, which each of its sites copies.
 	function give(mutates self, f ir.IrFunction, g Count, held MReg)
-		dueReg[g] = held
+		try dueReg.set(g, value: held) otherwise panic("dueReg: index out of range")
 		for j in 0 upto siteAt.count() 'sites'
-			if siteGroup[j] == g then shared[regIndex(f.instrAt(siteAt.get(j)).dst)] = held
+			if (try siteGroup.get(j) otherwise panic("siteGroup: index out of range")) == g then try shared.set(regIndex(f.instrAt(siteAt.get(j)).dst), value: held) otherwise panic("shared: index out of range")
 		end 'sites'
 	end 'give'
 

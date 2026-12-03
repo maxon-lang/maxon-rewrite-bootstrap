@@ -43,15 +43,17 @@ export type ClassChoice
 				continue 'classes'
 			end 'wide'
 			let root = self.find(r)
-			_ = fn.newVReg(RegClass.xmm if weight[root] > 0 or f.regs.get(r) == ir.IrKind.kindVector else RegClass.gpr)
+			_ = fn.newVReg(RegClass.xmm if (try weight.get(root) otherwise panic("weight: index out of range")) > 0 or f.regs.get(r) == ir.IrKind.kindVector else RegClass.gpr)
 		end 'classes'
 	end 'choose'
 
 	function find(mutates self, r Count) returns Count
 		var at = r
-		while parent[at] != at 'up'
-			parent[at] = parent[parent[at]]
-			at = parent[at]
+		while (try parent.get(at) otherwise panic("parent: index out of range")) != at 'up'
+			let oldParent = try parent.get(at) otherwise panic("parent: index out of range")
+			let parentRead = try parent.get(oldParent) otherwise panic("parent: index out of range")
+			try parent.set(at, value: parentRead) otherwise panic("parent: index out of range")
+			at = try parent.get(at) otherwise panic("parent: index out of range")
 		end 'up'
 		return at
 	end 'find'
@@ -60,14 +62,16 @@ export type ClassChoice
 		let x = self.find(regIndex(a))
 		let y = self.find(regIndex(b))
 		if x == y then return
-		parent[y] = x
-		weight[x] = try weight[x] + weight[y] otherwise panic("backend: a class weight past a word")
-		weight[y] = 0
+		try parent.set(y, value: x) otherwise panic("parent: index out of range")
+		let oldWeight = try weight.get(x) otherwise panic("weight: index out of range")
+		try weight.set(x, value: try oldWeight + (try weight.get(y) otherwise panic("weight: index out of range")) otherwise panic("backend: a class weight past a word")) otherwise panic("weight: index out of range")
+		try weight.set(y, value: 0) otherwise panic("weight: index out of range")
 	end 'join'
 
 	function favour(mutates self, r ir.Reg, by FullRangeInt)
 		let root = self.find(regIndex(r))
-		weight[root] = try weight[root] + by otherwise panic("backend: a class weight past a word")
+		let oldWeight = try weight.get(root) otherwise panic("weight: index out of range")
+		try weight.set(root, value: try oldWeight + by otherwise panic("backend: a class weight past a word")) otherwise panic("weight: index out of range")
 	end 'favour'
 
 	function wantsXmm(mutates self, r ir.Reg)
@@ -122,7 +126,7 @@ export type ClassChoice
 		reads.clear()
 		ir.instrWrites(x, out: reads)
 		for i in 0 upto reads.count() 'writes'
-			let r = reads[i]
+			let r = try reads.get(i) otherwise panic("reads: index out of range")
 			self.wantsClass(r, float: floatResult and r == x.dst)
 		end 'writes'
 	end 'weighCall'
@@ -133,7 +137,7 @@ export type ClassChoice
 		ir.instrReads(f, x: x, out: reads)
 		ir.instrWrites(x, out: reads)
 		for i in 0 upto reads.count() 'regs'
-			let r = reads[i]
+			let r = try reads.get(i) otherwise panic("reads: index out of range")
 			self.wantsGpr(r)
 		end 'regs'
 	end 'wantsGprAll'
@@ -260,7 +264,7 @@ export type ClassChoice
 		ir.termReads(f, t: f.blockAt(b).term, out: reads)
 		let returnsFloat = f.floatResult and f.blockAt(b).term.kind == ir.TermKind.termRet
 		for i in 0 upto reads.count() 'reads'
-			let r = reads[i]
+			let r = try reads.get(i) otherwise panic("reads: index out of range")
 			if f.blockAt(b).term.kind == ir.TermKind.termRet then _ = passedWord(f, r: r)
 			self.wantsClass(r, float: returnsFloat)
 		end 'reads'
@@ -318,8 +322,8 @@ function legalizeClasses(mutates fn MirFunction)
 		let endAt = fn.blockAt(b).endAt
 		fn.blockAt(b).first = fn.instrs.count()
 		for k in first upto endAt 'instrs'
-			if fn.keepsSpans then fn.pos = oldSpans[k]
-			legalizeInstr(fn, x: old[k].clone())
+			if fn.keepsSpans then fn.pos = try oldSpans.get(k) otherwise panic("oldSpans: index out of range")
+			legalizeInstr(fn, x: (try old.get(k) otherwise panic("old: index out of range")).clone())
 		end 'instrs'
 		fn.blockAt(b).endAt = fn.instrs.count()
 	end 'blocks'

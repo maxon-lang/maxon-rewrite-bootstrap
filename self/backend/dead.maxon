@@ -66,7 +66,7 @@ export type DeadCode
 				let target = vregIndex(fn.instrs.get(k).a)
 				let source = vregIndex(fn.instrs.get(k).b)
 				if fn.classAt(target) == fn.classAt(source) 'sameClass'
-					alias[target] = fn.instrs.get(k).b
+					try alias.set(target, value: fn.instrs.get(k).b) otherwise panic("alias: index out of range")
 					any = true
 				end 'sameClass'
 			end 'copy'
@@ -89,8 +89,8 @@ export type DeadCode
 	// root is the register a read of r reads once copies are propagated, at the end of a chain of copies.
 	function root(r MReg) returns MReg
 		var at = r
-		while alias[vregIndex(at)] != at 'chain'
-			at = alias[vregIndex(at)]
+		while (try alias.get(vregIndex(at)) otherwise panic("alias: index out of range")) != at 'chain'
+			at = try alias.get(vregIndex(at)) otherwise panic("alias: index out of range")
 		end 'chain'
 		return at
 	end 'root'
@@ -99,11 +99,11 @@ export type DeadCode
 		ir.resetCounts(readCount, n: fn.vregCount())
 		ir.resetCounts(defAt, n: fn.vregCount())
 		for v in 0 upto fn.vregCount() 'none'
-			defAt[v] = noDefinition
+			try defAt.set(v, value: noDefinition) otherwise panic("defAt: index out of range")
 		end 'none'
 		for k in 0 upto fn.instrs.count() 'instrs'
 			self.countOperands(fn, x: fn.instrs.get(k), adds: true)
-			if defines(fn.instrs.get(k)) and isVirtual(fn.instrs.get(k).a) then defAt[vregIndex(fn.instrs.get(k).a)] = k
+			if defines(fn.instrs.get(k)) and isVirtual(fn.instrs.get(k).a) then try defAt.set(vregIndex(fn.instrs.get(k).a), value: k) otherwise panic("defAt: index out of range")
 		end 'instrs'
 	end 'countUses'
 
@@ -136,10 +136,12 @@ export type DeadCode
 		if not isVirtual(r) then return
 		let at = vregIndex(r)
 		if adds 'add'
-			readCount[at] = nextCount(readCount[at])
+			let oldReadCount = try readCount.get(at) otherwise panic("readCount: index out of range")
+			try readCount.set(at, value: nextCount(oldReadCount)) otherwise panic("readCount: index out of range")
 		end 'add' else 'drop'
-			readCount[at] = prevCount(readCount[at])
-			if readCount[at] == 0 and defAt[at] != noDefinition and defAt[at] > sweepAt then again = true
+			let oldReadCount = try readCount.get(at) otherwise panic("readCount: index out of range")
+			try readCount.set(at, value: prevCount(oldReadCount)) otherwise panic("readCount: index out of range")
+			if (try readCount.get(at) otherwise panic("readCount: index out of range")) == 0 and (try defAt.get(at) otherwise panic("defAt: index out of range")) != noDefinition and (try defAt.get(at) otherwise panic("defAt: index out of range")) > sweepAt then again = true
 		end 'drop'
 	end 'countRead'
 
@@ -150,10 +152,10 @@ export type DeadCode
 		var k = fn.blockAt(b).endAt
 		while k > fn.blockAt(b).first 'instrs'
 			k = prevCount(k)
-			if dead[k] then continue
+			if (try dead.get(k) otherwise panic("dead: index out of range")) then continue
 			sweepAt = k
 			if self.isDead(fn.instrAt(k), flagsLive: flagsLive) 'dead'
-				dead[k] = true
+				try dead.set(k, value: true) otherwise panic("dead: index out of range")
 				removed = true
 				self.countOperands(fn, x: fn.instrAt(k), adds: false)
 				continue
@@ -168,7 +170,7 @@ export type DeadCode
 	// the flags, and the flags it writes are not read, and it has no other effect.
 	function isDead(x MInstr, flagsLive bool) returns bool
 		return match x.kind 'kind'
-			copy gives isVirtual(x.a) and readCount[vregIndex(x.a)] == 0
+			copy gives isVirtual(x.a) and (try readCount.get(vregIndex(x.a)) otherwise panic("readCount: index out of range")) == 0
 			target gives self.isDeadTarget(x, flagsLive: flagsLive)
 			parallelCopy or
 			spill or
@@ -182,7 +184,7 @@ export type DeadCode
 	function isDeadTarget(x MInstr, flagsLive bool) returns bool
 		let form = x.form
 		if definesOperand(form) 'defines'
-			if not isVirtual(x.a) or readCount[vregIndex(x.a)] != 0 then return false
+			if not isVirtual(x.a) or (try readCount.get(vregIndex(x.a)) otherwise panic("readCount: index out of range")) != 0 then return false
 		end 'defines' else if not setsFlags(form) or flagsLive 'effect'
 			return false
 		end 'effect'
@@ -200,7 +202,7 @@ export type DeadCode
 			let b = fn.order.get(o) as Count
 			let first = order.count()
 			for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'instrs'
-				if not dead[k] 'live'
+				if not (try dead.get(k) otherwise panic("dead: index out of range")) 'live'
 					order.push(k)
 					keepSpan(outSpans, fn: fn, k: k)
 				end 'live'
@@ -210,10 +212,10 @@ export type DeadCode
 		end 'blocks'
 		ir.resetFlags(written, n: fn.blocks.count())
 		for o in 0 upto fn.order.count() 'placed'
-			written[fn.order.get(o) as Count] = true
+			try written.set(fn.order.get(o) as Count, value: true) otherwise panic("written: index out of range")
 		end 'placed'
 		for b in 0 upto fn.blocks.count() 'unwritten'
-			if not written[b] 'empty'
+			if not (try written.get(b) otherwise panic("written: index out of range")) 'empty'
 				fn.blocks.get(b).first = order.count()
 				fn.blocks.get(b).endAt = order.count()
 			end 'empty'
@@ -251,7 +253,7 @@ function findFlagsLiveIn(fn MirFunction, mutates liveIn BoolList, mutates passes
 		var k = fn.blocks.get(b).first
 		while k < fn.blocks.get(b).endAt 'instrs'
 			if readsFlagsOf(fn.instrAt(k)) 'reads'
-				liveIn[b] = true
+				try liveIn.set(b, value: true) otherwise panic("liveIn: index out of range")
 				touches = true
 				break
 			end 'reads'
@@ -261,7 +263,7 @@ function findFlagsLiveIn(fn MirFunction, mutates liveIn BoolList, mutates passes
 			end 'writes'
 			k = nextCount(k)
 		end 'instrs'
-		passes[b] = not touches
+		try passes.set(b, value: not touches) otherwise panic("passes: index out of range")
 	end 'blocks'
 	var changed = true
 	while changed 'rounds'
@@ -269,8 +271,8 @@ function findFlagsLiveIn(fn MirFunction, mutates liveIn BoolList, mutates passes
 		var b = fn.blocks.count()
 		while b > 0 'blocks'
 			b = prevCount(b)
-			if passes[b] and not liveIn[b] and flagsLiveOut(fn, b: b, liveIn: liveIn) 'reads'
-				liveIn[b] = true
+			if (try passes.get(b) otherwise panic("passes: index out of range")) and not (try liveIn.get(b) otherwise panic("liveIn: index out of range")) and flagsLiveOut(fn, b: b, liveIn: liveIn) 'reads'
+				try liveIn.set(b, value: true) otherwise panic("liveIn: index out of range")
 				changed = true
 			end 'reads'
 		end 'blocks'
@@ -280,7 +282,7 @@ end 'findFlagsLiveIn'
 // flagsLiveOut is whether a block that branches along its edges to blocks of which liveIn says so leaves the flags read.
 function flagsLiveOut(fn MirFunction, b Count, liveIn BoolList) returns bool
 	for k in fn.blockAt(b).first upto fn.blockAt(b).endAt 'successors'
-		if fn.instrAt(k).ref == MRef.edge and liveIn[fn.edgeAt(refIndex(fn.instrAt(k))).target as Count] then return true
+		if fn.instrAt(k).ref == MRef.edge and (try liveIn.get(fn.edgeAt(refIndex(fn.instrAt(k))).target as Count) otherwise panic("liveIn: index out of range")) then return true
 	end 'successors'
 	return false
 end 'flagsLiveOut'

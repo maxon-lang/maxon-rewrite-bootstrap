@@ -381,7 +381,7 @@ end 'sourceVersion'
 // chainNext is the next field of the fixup at index of the fixups, which are offsets of __DATA in increasing order: the
 // distance to the following one, when it is on the same page, else 0, which ends the page's chain.
 function chainNext(fixups project.CountList, index Count) returns Count
-	let at = fixups[index]
+	let at = try fixups.get(index) otherwise panic("fixups: index out of range")
 	if at mod dyldChainedNextStride != 0 'aligned'
 		panic("macho: a chained fixup at {at}, which is not a multiple of {dyldChainedNextStride}")
 	end 'aligned'
@@ -590,7 +590,7 @@ end 'machoSegmentNamed'
 function machoNameAt(file ByteArray, at Count) returns String
 	var name = ByteArray.create(0)
 	for i in 0 upto machoNameFieldBytes 'bytes'
-		let c = file[sum(at, b: i)]
+		let c = try file.get(sum(at, b: i)) otherwise panic("file: index out of range")
 		if c == 0 then break 'bytes'
 		name.push(c)
 	end 'bytes'
@@ -612,7 +612,7 @@ function signedMachO(image Image, identifier String) returns ByteArray
 	let codeEnd = sum(codeOffset, b: readU64(file, at: sum(textSection, b: sectSizeField)))
 	let digest = rangeDigest(file, start: codeOffset, stop: codeEnd)
 	for i in 0 upto machoUuidBytes 'uuid'
-		file[sum(uuid.start, b: sum(uuidField, b: i))] = digest[i]
+		try file.set(sum(uuid.start, b: sum(uuidField, b: i)), value: try digest.get(i) otherwise panic("digest: index out of range")) otherwise panic("file: index out of range")
 	end 'uuid'
 	let signatureOffset = readU32(file, at: sum(signature.start, b: lcDataOffsetField))
 	if signatureOffset != file.count() 'last'
@@ -661,7 +661,7 @@ end 'shifted'
 function readU32(bytes ByteArray, at Count) returns Count
 	var v = 0 as Count
 	for i in 0 upto machoU32Bytes 'bytes'
-		v = v or shifted(bytes[sum(at, b: i)] as Count, by: product(i, b: bitsPerByte))
+		v = v or shifted((try bytes.get(sum(at, b: i)) otherwise panic("bytes: index out of range")) as Count, by: product(i, b: bitsPerByte))
 	end 'bytes'
 	return v
 end 'readU32'
@@ -672,7 +672,7 @@ end 'readU64'
 
 function patchU32(mutates bytes ByteArray, at Count, value Count)
 	for i in 0 upto machoU32Bytes 'bytes'
-		bytes[sum(at, b: i)] = byteOf((value shr product(i, b: bitsPerByte)) and byteMask)
+		try bytes.set(sum(at, b: i), value: byteOf((value shr product(i, b: bitsPerByte)) and byteMask)) otherwise panic("bytes: index out of range")
 	end 'bytes'
 end 'patchU32'
 
@@ -680,7 +680,7 @@ end 'patchU32'
 function readU32BE(bytes ByteArray, at Count) returns Count
 	var v = 0 as Count
 	for i in 0 upto machoU32Bytes 'bytes'
-		v = sum(product(v, b: 256), b: bytes[sum(at, b: i)] as Count)
+		v = sum(product(v, b: 256), b: (try bytes.get(sum(at, b: i)) otherwise panic("bytes: index out of range")) as Count)
 	end 'bytes'
 	return v
 end 'readU32BE'
@@ -735,9 +735,9 @@ export function resignedWithGetTaskAllow(image ByteArray) returns Resigned
 		if c.kind == lcCodeSignature and c.size >= codeSignatureCommandSize then signature = i
 	end 'find'
 	if text == none or linkedit == none or signature == none then return Resigned.refused("it has no __TEXT, __LINKEDIT or code signature command")
-	let signatureCommand = commands[signature].start
-	let linkeditCommand = commands[linkedit].start
-	let textCommand = commands[text].start
+	let signatureCommand = (try commands.get(signature) otherwise panic("commands: index out of range")).start
+	let linkeditCommand = (try commands.get(linkedit) otherwise panic("commands: index out of range")).start
+	let textCommand = (try commands.get(text) otherwise panic("commands: index out of range")).start
 	let signatureOffset = readU32(image, at: sum(signatureCommand, b: lcDataOffsetField))
 	let signatureSize = readU32(image, at: sum(signatureCommand, b: lcDataSizeField))
 	let linkeditOffset = readU64(image, at: sum(linkeditCommand, b: segFileoffField))
@@ -758,8 +758,8 @@ export function resignedWithGetTaskAllow(image ByteArray) returns Resigned
 	end 'notOurs'
 	var identifier = ByteArray.create(0)
 	var i = sum(directory, b: readU32BE(image, at: sum(directory, b: cdIdentOffsetField)))
-	while i < sum(signatureOffset, b: signatureSize) and image[i] != 0 'ident'
-		identifier.push(image[i])
+	while i < sum(signatureOffset, b: signatureSize) and (try image.get(i) otherwise panic("image: index out of range")) != 0 'ident'
+		identifier.push(try image.get(i) otherwise panic("image: index out of range"))
 		i = sum(i, b: 1)
 	end 'ident'
 	let name = String.from(identifier)

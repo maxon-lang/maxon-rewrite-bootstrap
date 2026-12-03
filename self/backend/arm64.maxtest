@@ -194,9 +194,9 @@ function a64Calling(symbol String, count Count) returns MirFunction
 	for k in 0 upto count 'held'
 		held.push(a64Const(fn, value: try (k + 1) as FullRangeInt otherwise panic("a value past 64 bits")))
 	end 'held'
-	var sum = a64Call(fn, value: held[0], symbol: "a64.arithmetic")
+	var sum = a64Call(fn, value: try held.get(0) otherwise panic("held: index out of range"), symbol: "a64.arithmetic")
 	for k in 0 upto count 'sum'
-		sum = a64Add(fn, left: sum, right: held[k])
+		sum = a64Add(fn, left: sum, right: try held.get(k) otherwise panic("held: index out of range"))
 	end 'sum'
 	a64Return(fn, value: sum)
 	fn.endBlock()
@@ -302,8 +302,8 @@ end 'a64Far'
 function a64ExpectWords(code ByteArray, at Count, expected ByteArray, label String)
 	for i in 0 upto expected.count() 'bytes'
 		let here = try at + i otherwise panic("{label}: an offset past memory")
-		if code[here] != expected.get(i) 'differs'
-			panic("{label}: byte {i} is {code[here]}, and the encoder writes {expected.get(i)}")
+		if (try code.get(here) otherwise panic("code: index out of range")) != expected.get(i) 'differs'
+			panic("{label}: byte {i} is {try code.get(here) otherwise panic("code: index out of range")}, and the encoder writes {expected.get(i)}")
 		end 'differs'
 	end 'bytes'
 end 'a64ExpectWords'

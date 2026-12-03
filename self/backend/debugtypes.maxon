@@ -140,8 +140,8 @@ type DebugTypes
 
 	function setElement(mutates self, ref Count)
 		let last = try keys.count() - 1 otherwise panic("backend: an element of no type")
-		elements[last] = ref
-		hasElement[last] = true
+		try elements.set(last, value: ref) otherwise panic("elements: index out of range")
+		try hasElement.set(last, value: true) otherwise panic("hasElement: index out of range")
 		if not found.has(ref) then pending.push(ref)
 	end 'setElement'
 
@@ -225,7 +225,7 @@ type DebugTypes
 		self.begin(p, ms: ms, ref: ref, name: name.clone(), kind: kind, size: bytes, align: wordSize, flag: 0)
 		for i in 0 upto types.count() 'fields'
 			let held = ir.holding(ms.types, reads: p.types, b: p.builtins, t: types.get(i), holder: ir.Holder.inField(t, index: i))
-			self.addField(fieldNamesOf[i].clone(), offset: ir.recordFieldOffset(ms.types, reads: p.types, owner: t, index: i), ref: entryOf(held, t: types.get(i)))
+			self.addField((try fieldNamesOf.get(i) otherwise panic("fieldNamesOf: index out of range")).clone(), offset: ir.recordFieldOffset(ms.types, reads: p.types, owner: t, index: i), ref: entryOf(held, t: types.get(i)))
 		end 'fields'
 	end 'describeRecord'
 
@@ -254,7 +254,7 @@ type DebugTypes
 		end 'cases'
 		self.begin(p, ms: ms, ref: ref, name: name.clone(), kind: kind, size: size, align: wordSize, flag: 0)
 		for c in 0 upto cases 'fields'
-			self.addField(ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(c).name.clone(), offset: caseWord(p, ms: ms, t: t, kind: kind, caseIndex: c), ref: payloads[c])
+			self.addField(ast.typeEntry(ms.types, reads: p.types, t: origin).caseAt(c).name.clone(), offset: caseWord(p, ms: ms, t: t, kind: kind, caseIndex: c), ref: try payloads.get(c) otherwise panic("payloads: index out of range"))
 		end 'fields'
 	end 'describeCases'
 
@@ -268,14 +268,14 @@ type DebugTypes
 		sortByName(order, scratch: scratch, names: names, from: 0, to: order.count())
 		idOf = project.CountList.filled(keys.count(), value: 0)
 		for id in 0 upto order.count() 'ids'
-			idOf[order.get(id)] = id
+			try idOf.set(order.get(id), value: id) otherwise panic("idOf: index out of range")
 		end 'ids'
 	end 'seal'
 
 	// idOfRef is the type id of the entry ref, which closeRef has described.
 	function idOfRef(ref Count) returns mxdbg.MxdbgIndex
 		let place = try found.get(ref) otherwise panic("backend: the debug info names a type it did not describe")
-		return mxdbg.mxdbgWord(idOf[place])
+		return mxdbg.mxdbgWord(try idOf.get(place) otherwise panic("idOf: index out of range"))
 	end 'idOfRef'
 
 	// idOfType is the type id of t as a variable holds it, which close has described.
@@ -286,7 +286,7 @@ type DebugTypes
 	// isAddressOfType is whether the word a variable of the type t holds is an address (ir.holding), which close has described.
 	function isAddressOfType(t ast.TypeID) returns bool
 		let place = try found.get(refOf(t, inPlace: false)) otherwise panic("backend: the debug info names a type it did not describe")
-		return addresses[place]
+		return try addresses.get(place) otherwise panic("addresses: index out of range")
 	end 'isAddressOfType'
 
 	// writeInto adds the sealed types and their fields to w, in the order of their ids.
@@ -294,12 +294,12 @@ type DebugTypes
 		for id in 0 upto order.count() 'types'
 			let at = order.get(id)
 			var element = mxdbg.MxdbgNoElementType
-			if hasElement[at] then element = self.idOfRef(elements[at])
-			w.addType(names[at], kind: kinds[at], size: mxdbg.mxdbgWord(sizes[at]), align: mxdbg.mxdbgWord(aligns[at]), elementTypeId: element, flags: flags[at])
+			if (try hasElement.get(at) otherwise panic("hasElement: index out of range")) then element = self.idOfRef(try elements.get(at) otherwise panic("elements: index out of range"))
+			w.addType(try names.get(at) otherwise panic("names: index out of range"), kind: try kinds.get(at) otherwise panic("kinds: index out of range"), size: mxdbg.mxdbgWord(try sizes.get(at) otherwise panic("sizes: index out of range")), align: mxdbg.mxdbgWord(try aligns.get(at) otherwise panic("aligns: index out of range")), elementTypeId: element, flags: try flags.get(at) otherwise panic("flags: index out of range"))
 			var stop = fieldNames.count()
-			if nextCount(at) < fieldFirst.count() then stop = fieldFirst[nextCount(at)]
-			for f in fieldFirst[at] upto stop 'fields'
-				w.addField(fieldNames[f], offset: mxdbg.mxdbgWord(fieldOffsets[f]), typeId: self.idOfRef(fieldRefs[f]))
+			if nextCount(at) < fieldFirst.count() then stop = try fieldFirst.get(nextCount(at)) otherwise panic("fieldFirst: index out of range")
+			for f in (try fieldFirst.get(at) otherwise panic("fieldFirst: index out of range")) upto stop 'fields'
+				w.addField(try fieldNames.get(f) otherwise panic("fieldNames: index out of range"), offset: mxdbg.mxdbgWord(try fieldOffsets.get(f) otherwise panic("fieldOffsets: index out of range")), typeId: self.idOfRef(try fieldRefs.get(f) otherwise panic("fieldRefs: index out of range")))
 			end 'fields'
 		end 'types'
 	end 'writeInto'
@@ -315,17 +315,17 @@ function sortByName(mutates order project.CountList, mutates scratch project.Cou
 	var j = mid as Count
 	var k = from as Count
 	while k < to 'merge'
-		if j >= to or (i < mid and not diag.stringLess(names[order[j]], b: names[order[i]])) 'left'
-			scratch[k] = order[i]
+		if j >= to or (i < mid and not diag.stringLess(try names.get(try order.get(j) otherwise panic("order: index out of range")) otherwise panic("names: index out of range"), b: try names.get(try order.get(i) otherwise panic("order: index out of range")) otherwise panic("names: index out of range"))) 'left'
+			try scratch.set(k, value: try order.get(i) otherwise panic("order: index out of range")) otherwise panic("scratch: index out of range")
 			i = nextCount(i)
 		end 'left' else 'right'
-			scratch[k] = order[j]
+			try scratch.set(k, value: try order.get(j) otherwise panic("order: index out of range")) otherwise panic("scratch: index out of range")
 			j = nextCount(j)
 		end 'right'
 		k = nextCount(k)
 	end 'merge'
 	for x in from upto to 'copy'
-		order[x] = scratch[x]
+		try order.set(x, value: try scratch.get(x) otherwise panic("scratch: index out of range")) otherwise panic("order: index out of range")
 	end 'copy'
 end 'sortByName'
 

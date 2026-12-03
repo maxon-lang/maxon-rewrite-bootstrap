@@ -70,7 +70,7 @@ export function codeBuildId(code ByteArray) returns ByteArray
 	let digest = sha256(code)
 	var id = ByteArray.create(0)
 	for i in 0 upto buildIdBytes 'bytes'
-		id.push(digest[i])
+		id.push(try digest.get(i) otherwise panic("digest: index out of range"))
 	end 'bytes'
 	return id
 end 'codeBuildId'
@@ -156,8 +156,8 @@ function useSite(mutates siteAt SiteIndexes, u CodeUnit, field Count)
 	var at = field
 	while at != ir.ownBody 'up'
 		let t = ir.pred(at)
-		if siteAt[t] != noSite then return
-		siteAt[t] = 0
+		if (try siteAt.get(t) otherwise panic("siteAt: index out of range")) != noSite then return
+		try siteAt.set(t, value: 0) otherwise panic("siteAt: index out of range")
 		at = ir.spanSite(u.siteCallAt(t))
 	end 'up'
 end 'useSite'
@@ -166,7 +166,7 @@ end 'useSite'
 function globalSpan(siteAt SiteIndexes, span ir.Word) returns ir.Word
 	let field = ir.spanSite(span)
 	if span == ir.noSpan or field == ir.ownBody then return span
-	let global = try siteAt[ir.pred(field)] as Count otherwise panic("link: a row in a site the description left out")
+	let global = try (try siteAt.get(ir.pred(field)) otherwise panic("siteAt: index out of range")) as Count otherwise panic("link: a row in a site the description left out")
 	return ir.withSite(span, site: ir.succ(global))
 end 'globalSpan'
 

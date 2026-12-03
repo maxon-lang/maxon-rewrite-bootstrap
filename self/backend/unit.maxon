@@ -178,32 +178,32 @@ export type Asm
 	// addLabelUse makes the field of a kind at at go to the label: now, if it is bound, and when it is otherwise.
 	function addLabelUse(mutates self, label LabelID, kind FixupKind, at Count)
 		let index = label as Count
-		if labels[index].bound 'bound'
-			let target = labels[index].pos
+		if (try labels.get(index) otherwise panic("labels: index out of range")).bound 'bound'
+			let target = (try labels.get(index) otherwise panic("labels: index out of range")).pos
 			self.patchUse(kind, at: at, target: target)
 			return
 		end 'bound'
 		useAt.push(at)
 		useKind.push(kind)
-		usePrevious.push(labels[index].last)
-		labels[index].last = useAt.count()
+		usePrevious.push((try labels.get(index) otherwise panic("labels: index out of range")).last)
+		(try labels.get(index) otherwise panic("labels: index out of range")).last = useAt.count()
 	end 'addLabelUse'
 
 	// bind puts the label here and makes every branch that went to it before go here.
 	export function bind(mutates self, label LabelID)
 		let index = label as Count
 		let target = code.count()
-		var use = labels[index].last
+		var use = (try labels.get(index) otherwise panic("labels: index out of range")).last
 		while use != 0 'uses'
 			let at = use - 1
-			let kind = useKind[at]
-			let field = useAt[at]
+			let kind = try useKind.get(at) otherwise panic("useKind: index out of range")
+			let field = try useAt.get(at) otherwise panic("useAt: index out of range")
 			self.patchUse(kind, at: field, target: target)
-			use = usePrevious[at]
+			use = try usePrevious.get(at) otherwise panic("usePrevious: index out of range")
 		end 'uses'
-		labels[index].bound = true
-		labels[index].pos = target
-		labels[index].last = 0
+		(try labels.get(index) otherwise panic("labels: index out of range")).bound = true
+		(try labels.get(index) otherwise panic("labels: index out of range")).pos = target
+		(try labels.get(index) otherwise panic("labels: index out of range")).last = 0
 	end 'bind'
 
 	// patchUse makes the field of a kind at at go to target, or notes it in farBranches when it is a conditional branch
@@ -405,7 +405,7 @@ export type DataSection
 	// vectorAlignment boundary, put there once however often it is asked for.
 	export function vectorOffset(mutates self, low Count, high Count) returns Count
 		for i in 0 upto vectorAts.count() 'known'
-			if vectorLows[i] == low and vectorHighs[i] == high then return vectorAts.get(i)
+			if (try vectorLows.get(i) otherwise panic("vectorLows: index out of range")) == low and (try vectorHighs.get(i) otherwise panic("vectorHighs: index out of range")) == high then return vectorAts.get(i)
 		end 'known'
 		while bytes.count() mod vectorAlignment != 0 'pad'
 			bytes.push(0)
@@ -446,7 +446,7 @@ export type DataSection
 		end 'room'
 		var rest = bits
 		for i in 0 upto wordBytes 'bytes'
-			bytes[addCounts(at, b: i)] = (rest mod byteValues) as Byte
+			try bytes.set(addCounts(at, b: i), value: (rest mod byteValues) as Byte) otherwise panic("bytes: index out of range")
 			rest = rest / byteValues
 		end 'bytes'
 		words.insert(bits, value: at)
@@ -563,7 +563,7 @@ export type CodeUnit
 	export function addSites(mutates self, callees ast.StringList, sites ir.InlineSiteList)
 		siteBase = siteCallees.count()
 		for s in 0 upto sites.count() 'sites'
-			siteCallees.push(callees[s].clone())
+			siteCallees.push((try callees.get(s) otherwise panic("callees: index out of range")).clone())
 			siteCalls.push(self.unitSpan(sites.get(s).call))
 		end 'sites'
 	end 'addSites'
@@ -604,9 +604,9 @@ export type CodeUnit
 			return
 		end 'first'
 		let last = try lineOffsets.count() - 1 otherwise panic("backend: a row after none")
-		if lineSpans[last] == s and not opened then return
-		if lineOffsets[last] == at 'empty'
-			lineSpans[last] = s
+		if (try lineSpans.get(last) otherwise panic("lineSpans: index out of range")) == s and not opened then return
+		if (try lineOffsets.get(last) otherwise panic("lineOffsets: index out of range")) == at 'empty'
+			try lineSpans.set(last, value: s) otherwise panic("lineSpans: index out of range")
 			if last > 0 'merge'
 				let before = try lineSpans.get(prevCount(last)) otherwise panic("backend: a row before the first")
 				if before == s and not opened 'same'
@@ -639,19 +639,19 @@ export type CodeUnit
 	// setSectionStack says how much of the stack the code of the section begun last takes below its caller's stack pointer.
 	export function setSectionStack(mutates self, bytes Count)
 		let last = self.lastSection()
-		sections[last].stackBytes = bytes
-		sections[last].stackKnown = true
+		(try sections.get(last) otherwise panic("sections: index out of range")).stackBytes = bytes
+		(try sections.get(last) otherwise panic("sections: index out of range")).stackKnown = true
 	end 'setSectionStack'
 
 	// sectionOffset is how far the code written next is from the start of the section begun last.
 	function sectionOffset() returns Count
-		return try asm.pos() - sections[self.lastSection()].code otherwise panic("backend: code before its section")
+		return try asm.pos() - (try sections.get(self.lastSection()) otherwise panic("sections: index out of range")).code otherwise panic("backend: code before its section")
 	end 'sectionOffset'
 
 	// rewindSection forgets the code, the references and the labels of the section begun last, so that it can be written
 	// again.
 	function rewindSection(mutates self)
-		let s = sections[self.lastSection()].clone()
+		let s = (try sections.get(self.lastSection()) otherwise panic("sections: index out of range")).clone()
 		asm.code.truncate(s.code)
 		asm.symbolFixups.truncate(s.symbolFixups)
 		asm.dataFixups.truncate(s.dataFixups)
@@ -666,7 +666,7 @@ export type CodeUnit
 	// alignSection has the link start the section begun last on a boundary, which its code was placed from.
 	function alignSection(mutates self, alignment Count)
 		let last = self.lastSection()
-		sections[last].alignment = maxOf(sections[last].alignment, b: alignment)
+		(try sections.get(last) otherwise panic("sections: index out of range")).alignment = maxOf((try sections.get(last) otherwise panic("sections: index out of range")).alignment, b: alignment)
 	end 'alignSection'
 
 	function lastSection() returns Count

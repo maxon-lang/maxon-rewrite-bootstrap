@@ -183,7 +183,7 @@ export type Selector
 			let op = f.instrs.get(k).op
 			let dst = f.instrs.get(k).dst
 			if dst != ir.noReg 'defines'
-				defs[regIndex(dst)] = try k as DefAt otherwise panic("backend: more instructions than a register names")
+				try defs.set(regIndex(dst), value: try k as DefAt otherwise panic("backend: more instructions than a register names")) otherwise panic("defs: index out of range")
 			end 'defines'
 			if op == ir.Opcode.opDrop 'drop'
 				_ = u.needed.symbol(p, ms: ms, kind: RoutineKind.dropRoutine, ty: ir.dropTy(f, x: f.instrs.get(k)))
@@ -226,7 +226,8 @@ export type Selector
 	function countRead(mutates self)
 		for i in 0 upto reads.count() 'each'
 			let r = regIndex(reads.get(i))
-			readCount[r] = nextCount(readCount[r])
+			let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
+			try readCount.set(r, value: nextCount(oldReadCount)) otherwise panic("readCount: index out of range")
 		end 'each'
 	end 'countRead'
 
@@ -236,8 +237,8 @@ export type Selector
 	// writes the flags or memory and no operand of the definition lives longer. The definition is still selected at its
 	// place; the dead code removal leaves it out.
 	function fuses(f ir.IrFunction, r ir.Reg) returns bool
-		let d = defs[regIndex(r)]
-		if d == noDefAt or readCount[regIndex(r)] != 1 then return false
+		let d = try defs.get(regIndex(r)) otherwise panic("defs: index out of range")
+		if d == noDefAt or (try readCount.get(regIndex(r)) otherwise panic("readCount: index out of range")) != 1 then return false
 		var k = irAt
 		while k > f.blockAt(irBlock).first 'back'
 			k = prevCount(k)
@@ -306,7 +307,7 @@ export type Selector
 		let out = self.beforeConstants(f, at: irAt)
 		if out == noInstrBefore then return false
 		let carryIn = f.argAt(carryArgAt(f.instrAt(irAt), index: carryInArg))
-		let d = defs[regIndex(carryIn)]
+		let d = try defs.get(regIndex(carryIn)) otherwise panic("defs: index out of range")
 		if d == noDefAt or (d as Count) != out then return false
 		let word = self.beforeConstants(f, at: out)
 		return word != noInstrBefore and carryPairsWith(f, defs: defs, block: irBlock, word: word, out: out)
@@ -400,14 +401,14 @@ export type Selector
 
 	// definedBy is whether an instruction of the opcode op defines the register r.
 	function definedBy(f ir.IrFunction, r ir.Reg, op ir.Opcode) returns bool
-		let at = defs[regIndex(r)]
+		let at = try defs.get(regIndex(r)) otherwise panic("defs: index out of range")
 		if at == noDefAt then return false
 		return f.instrAt(at as Count).op == op
 	end 'definedBy'
 
 	// defOf is the instruction that defines the register r, which one does.
 	function defOf(r ir.Reg) returns Count
-		return try defs[regIndex(r)] as Count otherwise panic("backend: a register that no instruction defines is matched")
+		return try (try defs.get(regIndex(r)) otherwise panic("defs: index out of range")) as Count otherwise panic("backend: a register that no instruction defines is matched")
 	end 'defOf'
 
 	// edgeTo is the edge to an IR block that passes it the arguments args[start] on, count of them.
@@ -420,7 +421,7 @@ export type Selector
 		for i in 0 upto count 'args'
 			let r = f.argAt(try start + i otherwise panic("backend: an argument past the pool"))
 			args.push(vregOf(r))
-			let word = second[regIndex(r)]
+			let word = try second.get(regIndex(r)) otherwise panic("second: index out of range")
 			if word != noMReg then args.push(word)
 		end 'args'
 		return Referent.make(MRef.edge, aux: mir.addEdge(blockOf(target), args: args))
@@ -490,13 +491,13 @@ export type Selector
 	// addValue adds an IR register to the call being selected: a float, a word, or the two words of a String, in order.
 	function addValue(mutates self, r ir.Reg, float bool)
 		self.addArg(vregOf(r), float: float)
-		let word = second[regIndex(r)]
+		let word = try second.get(regIndex(r)) otherwise panic("second: index out of range")
 		if word != noMReg then self.addArg(word, float: false)
 	end 'addValue'
 
 	// secondOf is the second word of the String in the IR register r.
 	function secondOf(r ir.Reg) returns MReg
-		let word = second[regIndex(r)]
+		let word = try second.get(regIndex(r)) otherwise panic("second: index out of range")
 		if word == noMReg then panic("backend: in {fnSymbol}, the second word of register {r}, which holds no String")
 		return word
 	end 'secondOf'
@@ -516,7 +517,7 @@ export type Selector
 			if ir.isFloatAt(f.stringParams, place: k) then paramFloats.push(false)
 		end 'order'
 		for k in 0 upto f.paramCount 'params'
-			let start = starts[paramPosition(k, count: f.paramCount, closure: closureBody)]
+			let start = try starts.get(paramPosition(k, count: f.paramCount, closure: closureBody)) otherwise panic("starts: index out of range")
 			paramWordAt.push(wordPositions.count())
 			wordPositions.push(start)
 			if ir.isFloatAt(f.stringParams, place: k) then wordPositions.push(nextCount(start))
@@ -544,7 +545,7 @@ export type Selector
 	function takeResult(mutates self, dst ir.Reg, float bool)
 		if dst != ir.noReg 'kept'
 			self.copy(vregOf(dst), src: physOfNumber(internalResult(arch, float: float)))
-			let word = second[regIndex(dst)]
+			let word = try second.get(regIndex(dst)) otherwise panic("second: index out of range")
 			if word != noMReg then self.copy(word, src: physOfNumber(internalSecondResultOf(arch)))
 		end 'kept'
 	end 'takeResult'
@@ -612,7 +613,7 @@ export type Selector
 	// addParamOf adds an IR register to the parameters of the block being written: its word, or a String's two.
 	function addParamOf(mutates self, r ir.Reg)
 		mir.addBlockParam(vregOf(r))
-		let word = second[regIndex(r)]
+		let word = try second.get(regIndex(r)) otherwise panic("second: index out of range")
 		if word != noMReg then mir.addBlockParam(word)
 	end 'addParamOf'
 
@@ -1061,8 +1062,8 @@ end 'sameCarryWords'
 // sameWord is whether the registers a and b hold one word: they are one register, or two constants of one value.
 function sameWord(f ir.IrFunction, defs DefAtList, a ir.Reg, b ir.Reg) returns bool
 	if a == b then return true
-	let da = defs[regIndex(a)]
-	let db = defs[regIndex(b)]
+	let da = try defs.get(regIndex(a)) otherwise panic("defs: index out of range")
+	let db = try defs.get(regIndex(b)) otherwise panic("defs: index out of range")
 	if da == noDefAt or db == noDefAt then return false
 	let x = da as Count
 	let y = db as Count
@@ -1901,7 +1902,7 @@ function selectBodyAt(mutates sel Selector, p ast.Project, mutates ms ast.Module
 	if depth == path.count() 'here'
 		return selectFunction(sel, p: p, ms: ms, f: f, symbol: symbol, instance: instance, closure: closure, rule: HotLoops.test)
 	end 'here'
-	return selectBodyAt(sel, p: p, ms: ms, f: f.bodyAt(path[depth]), path: path, depth: ir.succ(depth), symbol: symbol, instance: instance, closure: closure)
+	return selectBodyAt(sel, p: p, ms: ms, f: f.bodyAt(try path.get(depth) otherwise panic("path: index out of range")), path: path, depth: ir.succ(depth), symbol: symbol, instance: instance, closure: closure)
 end 'selectBodyAt'
 
 // reportRefusals reports each hot loop of f that E5001 refuses, at the function's declaration, since the IR keeps no

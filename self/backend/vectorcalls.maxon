@@ -45,8 +45,8 @@ type VectorCalls
 				b = b - 1
 				if self.walk(f, b: b) then return true
 				for v in 0 upto vectors 'store'
-					if live[v] and not liveIn[self.cell(b, v: v)] 'grew'
-						liveIn[self.cell(b, v: v)] = true
+					if (try live.get(v) otherwise panic("live: index out of range")) and not (try liveIn.get(self.cell(b, v: v)) otherwise panic("liveIn: index out of range")) 'grew'
+						try liveIn.set(self.cell(b, v: v), value: true) otherwise panic("liveIn: index out of range")
 						changed = true
 					end 'grew'
 				end 'store'
@@ -80,12 +80,12 @@ type VectorCalls
 			writes.clear()
 			ir.instrWrites(f.instrAt(k), out: writes)
 			for i in 0 upto writes.count() 'writes'
-				let at = index[regIndex(writes.get(i))]
-				if at < vectors then live[at] = false
+				let at = try index.get(regIndex(writes.get(i))) otherwise panic("index: index out of range")
+				if at < vectors then try live.set(at, value: false) otherwise panic("live: index out of range")
 			end 'writes'
 			if (ir.opEffects(f.instrAt(k).op) and ir.effectCalls) != 0 'call'
 				for v in 0 upto vectors 'held'
-					if live[v] then return true
+					if (try live.get(v) otherwise panic("live: index out of range")) then return true
 				end 'held'
 			end 'call'
 			reads.clear()
@@ -93,8 +93,8 @@ type VectorCalls
 			self.markReads()
 		end 'instrs'
 		for i in 0 upto f.blockAt(b).paramCount 'params'
-			let at = index[regIndex(f.blockParam(b, i: i))]
-			if at < vectors then live[at] = false
+			let at = try index.get(regIndex(f.blockParam(b, i: i))) otherwise panic("index: index out of range")
+			if at < vectors then try live.set(at, value: false) otherwise panic("live: index out of range")
 		end 'params'
 		return false
 	end 'walk'
@@ -106,14 +106,14 @@ type VectorCalls
 
 	function joinBlock(mutates self, target Count)
 		for v in 0 upto vectors 'join'
-			if liveIn[self.cell(target, v: v)] then live[v] = true
+			if (try liveIn.get(self.cell(target, v: v)) otherwise panic("liveIn: index out of range")) then try live.set(v, value: true) otherwise panic("live: index out of range")
 		end 'join'
 	end 'joinBlock'
 
 	function markReads(mutates self)
 		for i in 0 upto reads.count() 'reads'
-			let at = index[regIndex(reads.get(i))]
-			if at < vectors then live[at] = true
+			let at = try index.get(regIndex(reads.get(i))) otherwise panic("index: index out of range")
+			if at < vectors then try live.set(at, value: true) otherwise panic("live: index out of range")
 		end 'reads'
 	end 'markReads'
 end 'VectorCalls'

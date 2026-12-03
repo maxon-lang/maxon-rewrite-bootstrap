@@ -190,14 +190,14 @@ function mirCallLoop(symbol String, live Count) returns MirFunction
 	back.push(mirAddImm(fn, left: i, imm: 1))
 	var last = doubled
 	for j in 0 upto accs 'update'
-		last = mirAdd(fn, left: acc[j], right: last)
+		last = mirAdd(fn, left: try acc.get(j) otherwise panic("acc: index out of range"), right: last)
 		back.push(last)
 	end 'update'
 	mirJump(fn, target: header, args: back)
 	_ = fn.startBlock()
 	var total = i
 	for j in 0 upto accs 'sum'
-		total = mirAdd(fn, left: total, right: acc[j])
+		total = mirAdd(fn, left: total, right: try acc.get(j) otherwise panic("acc: index out of range"))
 	end 'sum'
 	mirReturnMasked(fn, value: total)
 	fn.endBlock()
@@ -213,13 +213,14 @@ function callLoopExpected(live Count) returns ExitCode
 	for i in 0 upto colourIterations 'iterations'
 		var last = (i * 2) as FullRangeInt
 		for j in 0 upto accs 'update'
-			a[j] = wrapAdd(a[j], b: last)
-			last = a[j]
+			let oldA = try a.get(j) otherwise panic("a: index out of range")
+			try a.set(j, value: wrapAdd(oldA, b: last)) otherwise panic("a: index out of range")
+			last = try a.get(j) otherwise panic("a: index out of range")
 		end 'update'
 	end 'iterations'
 	var total = colourIterations as FullRangeInt
 	for j in 0 upto accs 'sum'
-		total = wrapAdd(total, b: a[j])
+		total = wrapAdd(total, b: try a.get(j) otherwise panic("a: index out of range"))
 	end 'sum'
 	return exitOf(total)
 end 'callLoopExpected'
@@ -404,7 +405,7 @@ function mirHallFixed(symbol String) returns MirFunction
 	mirOp(fn, form: X64Form.idivReg, a: divisor, b: noMReg, c: noMReg, imm: 0)
 	var total = mirCopyOut(fn, src: X64Register.rax)
 	for k in 0 upto hallConfined 'sum'
-		total = mirAdd(fn, left: total, right: confined[k])
+		total = mirAdd(fn, left: total, right: try confined.get(k) otherwise panic("confined: index out of range"))
 	end 'sum'
 	mirReturnMasked(fn, value: total)
 	fn.endBlock()
@@ -434,19 +435,19 @@ function mirHallCalls(symbol String) returns MirFunction
 	for k in 0 upto hallKept 'xs'
 		xs.push(mirValue(fn, n: (k + 1) as FullRangeInt))
 	end 'xs'
-	var last = mirCallDouble(fn, value: xs[0])
+	var last = mirCallDouble(fn, value: try xs.get(0) otherwise panic("xs: index out of range"))
 	var ys = MRegList.create(0)
 	for k in 0 upto hallKept 'ys'
-		last = mirAdd(fn, left: last, right: xs[k])
+		last = mirAdd(fn, left: last, right: try xs.get(k) otherwise panic("xs: index out of range"))
 		ys.push(last)
 	end 'ys'
-	var sum = xs[0]
+	var sum = try xs.get(0) otherwise panic("xs: index out of range")
 	for k in 1 upto hallKept 'sum'
-		sum = mirAdd(fn, left: sum, right: xs[k])
+		sum = mirAdd(fn, left: sum, right: try xs.get(k) otherwise panic("xs: index out of range"))
 	end 'sum'
 	var total = mirCallDouble(fn, value: sum)
 	for k in 0 upto hallKept 'total'
-		total = mirAdd(fn, left: total, right: ys[k])
+		total = mirAdd(fn, left: total, right: try ys.get(k) otherwise panic("ys: index out of range"))
 	end 'total'
 	mirReturnMasked(fn, value: total)
 	fn.endBlock()
@@ -483,7 +484,7 @@ function mirHallAcross(symbol String) returns MirFunction
 	_ = fn.startBlock()
 	var sum = shifted
 	for k in 0 upto hallHeld 'sum'
-		sum = mirAdd(fn, left: sum, right: held[k])
+		sum = mirAdd(fn, left: sum, right: try held.get(k) otherwise panic("held: index out of range"))
 	end 'sum'
 	mirOp(fn, form: X64Form.movRegImm32, a: mirPhys(X64Register.rcx), b: noMReg, c: noMReg, imm: shiftBy)
 	let doubled = mirDef(fn, form: X64Form.shlRegCl, b: sum, c: noMReg, imm: 0)
@@ -530,7 +531,7 @@ function mirSubLive(symbol String) returns MirFunction
 	let difference = mirDef(fn, form: X64Form.subRegReg, b: minuend, c: subtrahend, imm: 0)
 	var sum = mirAdd(fn, left: difference, right: minuend)
 	for k in 0 upto subHeld 'sum'
-		sum = mirAdd(fn, left: sum, right: held[k])
+		sum = mirAdd(fn, left: sum, right: try held.get(k) otherwise panic("held: index out of range"))
 	end 'sum'
 	mirReturnMasked(fn, value: sum)
 	fn.endBlock()
@@ -619,12 +620,12 @@ function testColourCalls(mutates p ast.Project)
 		let kept = addFunction(p, name: "main", errTy: ast.noType)
 		let label = "call{live.get(n)}kept"
 		let cost = runKernel(p, label: label, entry: kept, fn: mirCallLoop(ast.funcLinkName(p, fid: kept), live: live.get(n)), expectedCode: callLoopExpected(live.get(n)), calleeSaved: calleeSavedFive(), depth: 1, skip: noBlocks())
-		expectCount(label, what: "stack operations per iteration", got: cost.stack, want: keptStack[n])
-		expectCount(label, what: "moves per iteration", got: cost.moves, want: keptMoves[n])
+		expectCount(label, what: "stack operations per iteration", got: cost.stack, want: try keptStack.get(n) otherwise panic("keptStack: index out of range"))
+		expectCount(label, what: "moves per iteration", got: cost.moves, want: try keptMoves.get(n) otherwise panic("keptMoves: index out of range"))
 		let none = addFunction(p, name: "main", errTy: ast.noType)
 		let noneLabel = "call{live.get(n)}"
 		let noneCost = runKernel(p, label: noneLabel, entry: none, fn: mirCallLoop(ast.funcLinkName(p, fid: none), live: live.get(n)), expectedCode: callLoopExpected(live.get(n)), calleeSaved: 0, depth: 1, skip: noBlocks())
-		expectCount(noneLabel, what: "stack operations per iteration", got: noneCost.stack, want: noneStack[n])
+		expectCount(noneLabel, what: "stack operations per iteration", got: noneCost.stack, want: try noneStack.get(n) otherwise panic("noneStack: index out of range"))
 	end 'live'
 end 'testColourCalls'
 

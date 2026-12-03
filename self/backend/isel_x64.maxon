@@ -75,16 +75,16 @@ extension Selector
 		var i = callArgs.count()
 		while i > 0 'stack'
 			i = prevCount(i)
-			if isStackPlace(places[i]) 'pushed'
-				let v = callArgs[i]
+			if isStackPlace(try places.get(i) otherwise panic("places: index out of range")) 'pushed'
+				let v = try callArgs.get(i) otherwise panic("callArgs: index out of range")
 				self.push(v)
 			end 'pushed'
 		end 'stack'
 		var argRegs = 0 as RegMask
 		for k in 0 upto callArgs.count() 'registers'
-			let place = places[k]
+			let place = try places.get(k) otherwise panic("places: index out of range")
 			if not isStackPlace(place) 'register'
-				let v = callArgs[k]
+				let v = try callArgs.get(k) otherwise panic("callArgs: index out of range")
 				self.copy(placeRegister(place), src: v)
 				argRegs = argRegs or regBit(physicalNumber(placeRegister(place)))
 			end 'register'
@@ -132,7 +132,7 @@ extension Selector
 		params.clear()
 		paramPlaces.clear()
 		for w in 0 upto wordPositions.count() 'params'
-			let place = places[wordPositions[w]]
+			let place = try places.get(try wordPositions.get(w) otherwise panic("wordPositions: index out of range")) otherwise panic("places: index out of range")
 			paramPlaces.push(place)
 			if isStackPlace(place) 'stack'
 				params.push(noMReg)

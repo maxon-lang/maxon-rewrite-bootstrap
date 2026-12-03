@@ -55,7 +55,7 @@ export function writeSidecar(mutates p ast.Project, lines CodeLines, out FilePat
 		var parent = mxdbg.MxdbgNoInlineSite
 		if field != ir.ownBody then parent = mxdbg.mxdbgWord(ir.pred(field))
 		let place = SourcePlace.of(p, span: call, firstFile: firstFile)
-		w.addInlineSite(lines.siteCallees.get(s), parent: parent, callFileId: place.file, callLine: place.line, callColumn: place.column, origin: originOf(p, module: siteModules[s]))
+		w.addInlineSite(lines.siteCallees.get(s), parent: parent, callFileId: place.file, callLine: place.line, callColumn: place.column, origin: originOf(p, module: try siteModules.get(s) otherwise panic("siteModules: index out of range")))
 	end 'sites'
 	writeRanges(w, lines: lines)
 	w.placeImageAt(lines.base)
@@ -125,7 +125,7 @@ type SourcePlace
 		let offset = ir.spanOffset(span)
 		let j = ast.findFileIndex(p.modules.get(m).files, offset: offset)
 		let at = ast.locateInFile(p.modules.get(m).tree.text, files: p.modules.get(m).files, file: j, offset: offset)
-		return SourcePlace{file: mxdbg.mxdbgWord(try firstFile[m] + j otherwise panic("backend: a file past memory")), line: mxdbg.mxdbgWord(at.line), column: mxdbg.mxdbgWord(at.col)}
+		return SourcePlace{file: mxdbg.mxdbgWord(try (try firstFile.get(m) otherwise panic("firstFile: index out of range")) + j otherwise panic("backend: a file past memory")), line: mxdbg.mxdbgWord(at.line), column: mxdbg.mxdbgWord(at.col)}
 	end 'of'
 end 'SourcePlace'
 
@@ -205,8 +205,8 @@ end 'siteModulesOf'
 
 function noteSiteModule(mutates modules Array with diag.ModuleID, span ir.Word)
 	let field = ir.spanSite(span)
-	if span != ir.noSpan and field != ir.ownBody and modules[ir.pred(field)] == noModule 'first'
-		modules[ir.pred(field)] = ir.spanModule(span)
+	if span != ir.noSpan and field != ir.ownBody and (try modules.get(ir.pred(field)) otherwise panic("modules: index out of range")) == noModule 'first'
+		try modules.set(ir.pred(field), value: ir.spanModule(span)) otherwise panic("modules: index out of range")
 	end 'first'
 end 'noteSiteModule'
 

@@ -164,7 +164,7 @@ export function stampBuildId(mutates file ByteArray)
 	h.addBytes(file)
 	let digits = h.digest().hex()
 	for i in 0 upto buildIdDigits 'digits'
-		file[sum(at, b: i)] = digits.byteAt(i)
+		try file.set(sum(at, b: i), value: digits.byteAt(i)) otherwise panic("file: index out of range")
 	end 'digits'
 end 'stampBuildId'
 
@@ -180,10 +180,10 @@ function buildIdField(file ByteArray) returns Count
 	if n < sum(width, b: buildIdDigits) then return noBuildIdField
 	let last = try n - width - buildIdDigits otherwise return noBuildIdField
 	for i in 0 upto sum(last, b: 1) 'scan'
-		if file[i] != first then continue 'scan'
+		if (try file.get(i) otherwise panic("file: index out of range")) != first then continue 'scan'
 		var matches = true
 		for k in 1 upto width 'prefix'
-			if file[sum(i, b: k)] != prefix.byteAt(k) 'differs'
+			if (try file.get(sum(i, b: k)) otherwise panic("file: index out of range")) != prefix.byteAt(k) 'differs'
 				matches = false
 				break 'prefix'
 			end 'differs'
@@ -192,7 +192,7 @@ function buildIdField(file ByteArray) returns Count
 		let digits = sum(i, b: width)
 		var zeros = true
 		for k in 0 upto buildIdDigits 'zeros'
-			if file[sum(digits, b: k)] != zeroDigit 'digit'
+			if (try file.get(sum(digits, b: k)) otherwise panic("file: index out of range")) != zeroDigit 'digit'
 				zeros = false
 				break 'zeros'
 			end 'digit'

@@ -112,34 +112,36 @@ type BlockScan
 
 	function setLive(mutates self, fn MirFunction, r MReg)
 		let v = vregIndex(r)
-		if liveStamp[v] == liveMark then return
-		liveStamp[v] = liveMark
+		if (try liveStamp.get(v) otherwise panic("liveStamp: index out of range")) == liveMark then return
+		try liveStamp.set(v, value: liveMark) otherwise panic("liveStamp: index out of range")
 		if logging 'listed'
-			livePos[v] = liveList.count()
+			try livePos.set(v, value: liveList.count()) otherwise panic("livePos: index out of range")
 			liveList.push(r)
 		end 'listed'
 		let c = classIndex(fn.classAt(v))
-		liveCount[c] = nextCount(liveCount[c])
+		let oldLiveCount = try liveCount.get(c) otherwise panic("liveCount: index out of range")
+		try liveCount.set(c, value: nextCount(oldLiveCount)) otherwise panic("liveCount: index out of range")
 	end 'setLive'
 
 	function clearLive(mutates self, fn MirFunction, r MReg)
 		let v = vregIndex(r)
-		if liveStamp[v] != liveMark then return
-		liveStamp[v] = notLive
+		if (try liveStamp.get(v) otherwise panic("liveStamp: index out of range")) != liveMark then return
+		try liveStamp.set(v, value: notLive) otherwise panic("liveStamp: index out of range")
 		if logging 'listed'
-			let at = livePos[v]
+			let at = try livePos.get(v) otherwise panic("livePos: index out of range")
 			let last = try liveList.pop() otherwise panic("backend: an empty live set")
 			if last != r 'moved'
-				liveList[at] = last
-				livePos[vregIndex(last)] = at
+				try liveList.set(at, value: last) otherwise panic("liveList: index out of range")
+				try livePos.set(vregIndex(last), value: at) otherwise panic("livePos: index out of range")
 			end 'moved'
 		end 'listed'
 		let c = classIndex(fn.classAt(v))
-		liveCount[c] = prevCount(liveCount[c])
+		let oldLiveCount = try liveCount.get(c) otherwise panic("liveCount: index out of range")
+		try liveCount.set(c, value: prevCount(oldLiveCount)) otherwise panic("liveCount: index out of range")
 	end 'clearLive'
 
 	function isLive(r MReg) returns bool
-		return liveStamp[vregIndex(r)] == liveMark
+		return (try liveStamp.get(vregIndex(r)) otherwise panic("liveStamp: index out of range")) == liveMark
 	end 'isLive'
 
 	// readsLast is whether r, an operand of the instruction the walk is at, is a value read there for the last time.
@@ -152,7 +154,7 @@ type BlockScan
 		first = fn.blockAt(b).first
 		liveMark = nextCount(liveMark)
 		for c in 0 upto classCount 'none'
-			liveCount[c] = 0
+			try liveCount.set(c, value: 0) otherwise panic("liveCount: index out of range")
 		end 'none'
 		liveList.clear()
 		ir.resetCounts(most, n: classCount)
@@ -181,30 +183,30 @@ type BlockScan
 			let k = addCounts(first, b: i)
 			ops.load(lv, k: k)
 			self.point(fn, b: b, i: i, k: k)
-			physAfter[i] = phys
-			written[i] = ops.physWrites
-			opens[i] = false
+			try physAfter.set(i, value: phys) otherwise panic("physAfter: index out of range")
+			try written.set(i, value: ops.physWrites) otherwise panic("written: index out of range")
+			try opens.set(i, value: false) otherwise panic("opens: index out of range")
 			phys = (phys and not ops.physWrites) or ops.physReads
-			physBefore[i] = phys
+			try physBefore.set(i, value: phys) otherwise panic("physBefore: index out of range")
 			self.measure(i)
 			self.step(fn, x: fn.instrAt(k), i: i)
 		end 'instrs'
 		if phys != 0 and b != 0 then panic("backend: block {b} is entered with a fixed register holding a value")
 		for c in 0 upto classCount 'classes'
-			if outCount[c] != 0 then panic("backend: a bracket in block {b} that no spill opens")
+			if (try outCount.get(c) otherwise panic("outCount: index out of range")) != 0 then panic("backend: a bracket in block {b} that no spill opens")
 		end 'classes'
 		if deadOpen != 0 then panic("backend: a bracket in block {b} that no spill opens")
 	end 'scan'
 
 	// measure takes the i-th instruction's demand into the block's most, and whether it fits into the block's fits.
 	function measure(mutates self, i Count)
-		let around = physBefore[i] or physAfter[i]
-		let across = around or written[i]
+		let around = (try physBefore.get(i) otherwise panic("physBefore: index out of range")) or (try physAfter.get(i) otherwise panic("physAfter: index out of range"))
+		let across = around or (try written.get(i) otherwise panic("written: index out of range"))
 		let at = pointSlots(i)
 		for c in 0 upto classCount 'classes'
-			let d = demand[addCounts(at, b: c)]
-			if d > most[c] then most[c] = d
-			if fits and (d > self.freeOfMask(c, mask: around) or kept[addCounts(at, b: c)] > self.freeOfMask(c, mask: across)) 'over'
+			let d = try demand.get(addCounts(at, b: c)) otherwise panic("demand: index out of range")
+			if d > (try most.get(c) otherwise panic("most: index out of range")) then try most.set(c, value: d) otherwise panic("most: index out of range")
+			if fits and (d > self.freeOfMask(c, mask: around) or (try kept.get(addCounts(at, b: c)) otherwise panic("kept: index out of range")) > self.freeOfMask(c, mask: across)) 'over'
 				fits = false
 			end 'over'
 		end 'classes'
@@ -214,34 +216,39 @@ type BlockScan
 	function point(mutates self, fn MirFunction, b Count, i Count, k Count)
 		seenMark = nextCount(seenMark)
 		for c in 0 upto classCount 'zero'
-			readCount[c] = 0
-			writeCount[c] = 0
-			liveWriteCount[c] = 0
+			try readCount.set(c, value: 0) otherwise panic("readCount: index out of range")
+			try writeCount.set(c, value: 0) otherwise panic("writeCount: index out of range")
+			try liveWriteCount.set(c, value: 0) otherwise panic("liveWriteCount: index out of range")
 		end 'zero'
 		for d in 0 upto ops.writeLen 'writes'
 			let r = ops.writeAt(d)
 			let c = classIndex(fn.classAt(vregIndex(r)))
-			writeCount[c] = nextCount(writeCount[c])
-			if self.isLive(r) then liveWriteCount[c] = nextCount(liveWriteCount[c])
+			let oldWriteCount = try writeCount.get(c) otherwise panic("writeCount: index out of range")
+			try writeCount.set(c, value: nextCount(oldWriteCount)) otherwise panic("writeCount: index out of range")
+			if self.isLive(r) 'live'
+				let old = try liveWriteCount.get(c) otherwise panic("liveWriteCount: index out of range")
+				try liveWriteCount.set(c, value: nextCount(old)) otherwise panic("liveWriteCount: index out of range")
+			end 'live'
 		end 'writes'
 		for u in 0 upto ops.readLen 'reads'
 			let r = ops.readAt(u)
 			let v = vregIndex(r)
-			if seen[v] == seenMark then continue 'reads'
-			seen[v] = seenMark
-			if liveStamp[v] != liveMark 'dies'
+			if (try seen.get(v) otherwise panic("seen: index out of range")) == seenMark then continue 'reads'
+			try seen.set(v, value: seenMark) otherwise panic("seen: index out of range")
+			if (try liveStamp.get(v) otherwise panic("liveStamp: index out of range")) != liveMark 'dies'
 				let c = classIndex(fn.classAt(v))
-				readCount[c] = nextCount(readCount[c])
+				let oldReadCount = try readCount.get(c) otherwise panic("readCount: index out of range")
+				try readCount.set(c, value: nextCount(oldReadCount)) otherwise panic("readCount: index out of range")
 			end 'dies'
 		end 'reads'
 		let shares = sharesDying(fn.instrAt(k), reusedDies: self.readsLast(fn.instrAt(k).b), otherDies: self.readsLast(fn.instrAt(k).c))
 		for c in 0 upto classCount 'classes'
-			let across = try liveCount[c] - liveWriteCount[c] otherwise panic("backend: more live definitions than live values")
+			let across = try (try liveCount.get(c) otherwise panic("liveCount: index out of range")) - (try liveWriteCount.get(c) otherwise panic("liveWriteCount: index out of range")) otherwise panic("backend: more live definitions than live values")
 			let at = addCounts(pointSlots(i), b: c)
-			let held = try across - outCount[c] otherwise panic("backend: more values out of their registers than live")
-			demand[at] = addCounts(held, b: instrNeed(readCount[c], writes: writeCount[c], shares: shares))
-			kept[at] = held
-			if logging and addCounts(held, b: maxOf(readCount[c], b: writeCount[c])) > pools[c] 'over'
+			let held = try across - (try outCount.get(c) otherwise panic("outCount: index out of range")) otherwise panic("backend: more values out of their registers than live")
+			try demand.set(at, value: addCounts(held, b: instrNeed(try readCount.get(c) otherwise panic("readCount: index out of range"), writes: try writeCount.get(c) otherwise panic("writeCount: index out of range"), shares: shares))) otherwise panic("demand: index out of range")
+			try kept.set(at, value: held) otherwise panic("kept: index out of range")
+			if logging and addCounts(held, b: maxOf(try readCount.get(c) otherwise panic("readCount: index out of range"), b: try writeCount.get(c) otherwise panic("writeCount: index out of range"))) > (try pools.get(c) otherwise panic("pools: index out of range")) 'over'
 				self.logPoint(fn, b: b, c: c, across: held, k: k)
 			end 'over'
 		end 'classes'
@@ -251,8 +258,8 @@ type BlockScan
 		logBlock.push(b)
 		logClass.push(c)
 		logT.push(across)
-		logD.push(readCount[c])
-		logF.push(writeCount[c])
+		logD.push(try readCount.get(c) otherwise panic("readCount: index out of range"))
+		logF.push(try writeCount.get(c) otherwise panic("writeCount: index out of range"))
 		for j in 0 upto liveList.count() 'live'
 			let r = liveList.get(j)
 			if classIndex(fn.classAt(vregIndex(r))) != c or self.writes(r) then continue 'live'
@@ -272,7 +279,7 @@ type BlockScan
 
 	// loggedHere is whether the point being logged lists r already.
 	function loggedHere(r MReg) returns bool
-		for e in logStart[prevCount(logStart.count())] upto logReg.count() 'entries'
+		for e in (try logStart.get(prevCount(logStart.count())) otherwise panic("logStart: index out of range")) upto logReg.count() 'entries'
 			if logReg.get(e) == r then return true
 		end 'entries'
 		return false
@@ -289,7 +296,7 @@ type BlockScan
 			let edge = refIndex(fn.instrAt(k))
 			let target = fn.edgeAt(edge).target as Count
 			let param = fn.blockParamAt(addCounts(fn.blockAt(target).params, b: slot - firstListUse))
-			if webs[vregIndex(param)] != webs[vregIndex(r)] then return readCounted
+			if (try webs.get(vregIndex(param)) otherwise panic("webs: index out of range")) != (try webs.get(vregIndex(r)) otherwise panic("webs: index out of range")) then return readCounted
 			kind = readOnlyCarried
 		end 'reads'
 		return kind
@@ -329,16 +336,18 @@ type BlockScan
 			deadValues.push(v)
 		end 'deadRestore' else if x.kind == MKind.restore 'restore'
 			let v = vregIndex(x.a)
-			if out[v] then panic("backend: a value restored twice in one bracket")
-			out[v] = true
+			if (try out.get(v) otherwise panic("out: index out of range")) then panic("backend: a value restored twice in one bracket")
+			try out.set(v, value: true) otherwise panic("out: index out of range")
 			let c = classIndex(fn.classAt(v))
-			outCount[c] = nextCount(outCount[c])
-		end 'restore' else if x.kind == MKind.spill and out[vregIndex(x.a)] 'opens'
+			let oldOutCount = try outCount.get(c) otherwise panic("outCount: index out of range")
+			try outCount.set(c, value: nextCount(oldOutCount)) otherwise panic("outCount: index out of range")
+		end 'restore' else if x.kind == MKind.spill and (try out.get(vregIndex(x.a)) otherwise panic("out: index out of range")) 'opens'
 			let v = vregIndex(x.a)
-			out[v] = false
-			opens[i] = true
+			try out.set(v, value: false) otherwise panic("out: index out of range")
+			try opens.set(i, value: true) otherwise panic("opens: index out of range")
 			let c = classIndex(fn.classAt(v))
-			outCount[c] = prevCount(outCount[c])
+			let oldOutCount = try outCount.get(c) otherwise panic("outCount: index out of range")
+			try outCount.set(c, value: prevCount(oldOutCount)) otherwise panic("outCount: index out of range")
 		end 'opens'
 	end 'step'
 
@@ -352,27 +361,27 @@ type BlockScan
 	end 'markDead'
 
 	function demandAt(i Count, c Count) returns Count
-		return demand[addCounts(pointSlots(i), b: c)]
+		return try demand.get(addCounts(pointSlots(i), b: c)) otherwise panic("demand: index out of range")
 	end 'demandAt'
 
 	function keptAt(i Count, c Count) returns Count
-		return kept[addCounts(pointSlots(i), b: c)]
+		return try kept.get(addCounts(pointSlots(i), b: c)) otherwise panic("kept: index out of range")
 	end 'keptAt'
 
 	// freeAt is how many registers of class c no fixed value holds around the i-th instruction, and freeAcrossAt how
 	// many of those it does not write either.
 	function freeAt(i Count, c Count) returns Count
-		return self.freeOfMask(c, mask: physBefore[i] or physAfter[i])
+		return self.freeOfMask(c, mask: (try physBefore.get(i) otherwise panic("physBefore: index out of range")) or (try physAfter.get(i) otherwise panic("physAfter: index out of range")))
 	end 'freeAt'
 
 	function freeAcrossAt(i Count, c Count) returns Count
-		return self.freeOfMask(c, mask: physBefore[i] or physAfter[i] or written[i])
+		return self.freeOfMask(c, mask: (try physBefore.get(i) otherwise panic("physBefore: index out of range")) or (try physAfter.get(i) otherwise panic("physAfter: index out of range")) or (try written.get(i) otherwise panic("written: index out of range")))
 	end 'freeAcrossAt'
 
 	// freeOfMask is how many registers of class c a mask of fixed registers leaves, counted only where it holds some.
 	function freeOfMask(c Count, mask RegMask) returns Count
-		if (mask and classMasks[c]) == 0 then return pools[c]
-		return maskCount(classMasks[c] and not mask)
+		if (mask and (try classMasks.get(c) otherwise panic("classMasks: index out of range"))) == 0 then return try pools.get(c) otherwise panic("pools: index out of range")
+		return maskCount((try classMasks.get(c) otherwise panic("classMasks: index out of range")) and not mask)
 	end 'freeOfMask'
 
 	// fitsAt is whether the i-th instruction's values fit its free registers.
@@ -575,22 +584,22 @@ function checkPlacement(fn MirFunction, g MirGraph, convs Conventions, mutates p
 	ir.resetCounts(stamp, n: g.loops.loopCount())
 	for s in 0 upto slots 'slots'
 		let mark = nextCount(s)
-		for e in touchStart[s] upto touchStart[nextCount(s)] 'touching'
-			var l = g.loops.loopOfAt(touchList[e])
+		for e in (try touchStart.get(s) otherwise panic("touchStart: index out of range")) upto (try touchStart.get(nextCount(s)) otherwise panic("touchStart: index out of range")) 'touching'
+			var l = g.loops.loopOfAt(try touchList.get(e) otherwise panic("touchList: index out of range"))
 			while l != ir.noLoop 'up'
 				let at = countOfIndex(l)
-				stamp[at] = mark
+				try stamp.set(at, value: mark) otherwise panic("stamp: index out of range")
 				l = g.loops.parentAt(at)
 			end 'up'
 		end 'touching'
-		for e in codeStart[s] upto codeStart[nextCount(s)] 'code'
-			let k = codeList[e]
+		for e in (try codeStart.get(s) otherwise panic("codeStart: index out of range")) upto (try codeStart.get(nextCount(s)) otherwise panic("codeStart: index out of range")) 'code'
+			let k = try codeList.get(e) otherwise panic("codeList: index out of range")
 			let b = g.blockAtAt(k)
 			if g.coldAt(b) then continue 'code'
 			var l = g.loops.loopOfAt(b)
 			while l != ir.noLoop 'up'
 				let at = countOfIndex(l)
-				if stamp[at] != mark 'idle'
+				if (try stamp.get(at) otherwise panic("stamp: index out of range")) != mark 'idle'
 					problems.push("block {b}, instruction {k}: spill code of slot {s} in the loop at block {g.loops.headerAt(at)}, which neither defines nor reads its value")
 				end 'idle'
 				l = g.loops.parentAt(at)
@@ -702,7 +711,7 @@ function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan Bl
 	scan.webs = websOf(fn)
 	for o in 0 upto fn.order.count() 'blocks'
 		let b = fn.order.get(o) as Count
-		if over[b] then scan.scan(fn, g: g, lv: lv, b: b)
+		if (try over.get(b) otherwise panic("over: index out of range")) then scan.scan(fn, g: g, lv: lv, b: b)
 	end 'blocks'
 	let points = scan.logBlock.count()
 	if points == 0 then return refusals
@@ -713,11 +722,11 @@ function refuseHotLoops(fn MirFunction, g MirGraph, lv Liveness, mutates scan Bl
 	var done = BoolList.create(0)
 	ir.resetFlags(done, n: points)
 	for p in 0 upto points 'groups'
-		if done[p] then continue 'groups'
+		if (try done.get(p) otherwise panic("done: index out of range")) then continue 'groups'
 		var group = project.CountList.create(0)
 		for q in p upto points 'members'
-			if not done[q] and nestOf[q] == nestOf[p] and scan.logClassAt(q) == scan.logClassAt(p) 'same'
-				done[q] = true
+			if not (try done.get(q) otherwise panic("done: index out of range")) and (try nestOf.get(q) otherwise panic("nestOf: index out of range")) == (try nestOf.get(p) otherwise panic("nestOf: index out of range")) and scan.logClassAt(q) == scan.logClassAt(p) 'same'
+				try done.set(q, value: true) otherwise panic("done: index out of range")
 				group.push(q)
 			end 'same'
 		end 'members'
@@ -770,42 +779,42 @@ function websOf(fn MirFunction) returns project.CountList
 				let a = webRoot(parent, v: vregIndex(arg))
 				let b = webRoot(parent, v: vregIndex(param))
 				if a < b 'lower'
-					parent[b] = a
+					try parent.set(b, value: a) otherwise panic("parent: index out of range")
 				end 'lower' else if b < a 'higher'
-					parent[a] = b
+					try parent.set(a, value: b) otherwise panic("parent: index out of range")
 				end 'higher'
 			end 'virtual'
 		end 'args'
 	end 'edges'
 	for v in 0 upto fn.vregCount() 'flatten'
 		let r = webRoot(parent, v: v)
-		parent[v] = r
+		try parent.set(v, value: r) otherwise panic("parent: index out of range")
 	end 'flatten'
 	return parent
 end 'websOf'
 
 function webRoot(mutates parent project.CountList, v Count) returns Count
 	var r = v
-	while parent[r] != r 'up'
-		r = parent[r]
+	while (try parent.get(r) otherwise panic("parent: index out of range")) != r 'up'
+		r = try parent.get(r) otherwise panic("parent: index out of range")
 	end 'up'
 	var x = v
-	while parent[x] != r 'compress'
-		let next = parent[x]
-		parent[x] = r
+	while (try parent.get(x) otherwise panic("parent: index out of range")) != r 'compress'
+		let next = try parent.get(x) otherwise panic("parent: index out of range")
+		try parent.set(x, value: r) otherwise panic("parent: index out of range")
 		x = next
 	end 'compress'
 	return r
 end 'webRoot'
 
 function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, group project.CountList) returns PressureRefusal
-	let c = scan.logClassAt(group[0])
+	let c = scan.logClassAt(try group.get(0) otherwise panic("group: index out of range"))
 	let class = classAt(c)
 	let pool = fullPool(fn.arch, class: class)
 	let webs = scan.webs.clone()
 	var t = project.CountList.create(0)
 	var d = project.CountList.create(0)
-	var worst = group[0]
+	var worst = try group.get(0) otherwise panic("group: index out of range")
 	var held = 0 as Count
 	for i in 0 upto group.count() 'points'
 		let p = group.get(i)
@@ -817,7 +826,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 			worst = p
 		end 'worse'
 	end 'points'
-	let nest = outermostLoop(g, b: scan.logBlockAt(group[0]))
+	let nest = outermostLoop(g, b: scan.logBlockAt(try group.get(0) otherwise panic("group: index out of range")))
 	var candidates = project.CountList.create(0)
 	var reads = project.CountList.create(0)
 	var isCandidate = BoolList.create(0)
@@ -830,14 +839,15 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 		let p = group.get(i)
 		for e in scan.logStartAt(p) upto scan.logStartAt(nextCount(p)) 'entries'
 			let v = vregIndex(scan.logRegAt(e))
-			let web = webs[v]
-			if not isCandidate[web] 'new'
-				isCandidate[web] = true
+			let web = try webs.get(v) otherwise panic("webs: index out of range")
+			if not (try isCandidate.get(web) otherwise panic("isCandidate: index out of range")) 'new'
+				try isCandidate.set(web, value: true) otherwise panic("isCandidate: index out of range")
 				candidates.push(web)
 			end 'new'
-			if not counted[v] 'reads'
-				counted[v] = true
-				readsOfWeb[web] = addCounts(readsOfWeb[web], b: readsInLoop(g, lv: lv, v: v, loop: nest))
+			if not (try counted.get(v) otherwise panic("counted: index out of range")) 'reads'
+				try counted.set(v, value: true) otherwise panic("counted: index out of range")
+				let oldReadsOfWeb = try readsOfWeb.get(web) otherwise panic("readsOfWeb: index out of range")
+				try readsOfWeb.set(web, value: addCounts(oldReadsOfWeb, b: readsInLoop(g, lv: lv, v: v, loop: nest))) otherwise panic("readsOfWeb: index out of range")
 			end 'reads'
 		end 'entries'
 	end 'collect'
@@ -847,7 +857,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 	while true 'choose'
 		var over = false
 		for i in 0 upto group.count() 'check'
-			if excessOf(t[i], d: d[i], f: scan.logFAt(group.get(i)), pool: pool) > 0 then over = true
+			if excessOf(try t.get(i) otherwise panic("t: index out of range"), d: try d.get(i) otherwise panic("d: index out of range"), f: scan.logFAt(group.get(i)), pool: pool) > 0 then over = true
 		end 'check'
 		if not over then break 'choose'
 		var best = 0 as Count
@@ -855,7 +865,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 		var bestGain = 0 as Count
 		for j in 0 upto candidates.count() 'each'
 			let web = candidates.get(j)
-			if removed[web] then continue 'each'
+			if (try removed.get(web) otherwise panic("removed: index out of range")) then continue 'each'
 			var gain = 0 as Count
 			for i in 0 upto group.count() 'gain'
 				let p = group.get(i)
@@ -863,7 +873,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 				var loaded = 0 as Count
 				var handed = 0 as Count
 				for e in scan.logStartAt(p) upto scan.logStartAt(nextCount(p)) 'entries'
-					if webs[vregIndex(scan.logRegAt(e))] == web 'member'
+					if (try webs.get(vregIndex(scan.logRegAt(e))) otherwise panic("webs: index out of range")) == web 'member'
 						let kind = scan.logKindAt(e)
 						if kind == entryIdle or kind == entryRead or kind == entryCarried then freed = nextCount(freed)
 						if kind == entryRead then loaded = nextCount(loaded)
@@ -871,35 +881,44 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 					end 'member'
 				end 'entries'
 				if freed > 0 or handed > 0 'reduces'
-					let before = excessOf(t[i], d: d[i], f: scan.logFAt(p), pool: pool)
-					let after = excessOf(try t[i] - freed otherwise 0, d: try addCounts(d[i], b: loaded) - handed otherwise 0, f: scan.logFAt(p), pool: pool)
+					let before = excessOf(try t.get(i) otherwise panic("t: index out of range"), d: try d.get(i) otherwise panic("d: index out of range"), f: scan.logFAt(p), pool: pool)
+					let after = excessOf(try (try t.get(i) otherwise panic("t: index out of range")) - freed otherwise 0, d: try addCounts(try d.get(i) otherwise panic("d: index out of range"), b: loaded) - handed otherwise 0, f: scan.logFAt(p), pool: pool)
 					gain = addCounts(gain, b: try before - after otherwise 0)
 				end 'reduces'
 			end 'gain'
-			if gain > 0 and (not found or gain > bestGain or (gain == bestGain and readsOfWeb[web] < readsOfWeb[best])) 'better'
+			if gain > 0 and (not found or gain > bestGain or (gain == bestGain and (try readsOfWeb.get(web) otherwise panic("readsOfWeb: index out of range")) < (try readsOfWeb.get(best) otherwise panic("readsOfWeb: index out of range")))) 'better'
 				best = web
 				bestGain = gain
 				found = true
 			end 'better'
 		end 'each'
 		if not found then break 'choose'
-		removed[best] = true
+		try removed.set(best, value: true) otherwise panic("removed: index out of range")
 		chosen.push(vregAt(best))
 		for i in 0 upto group.count() 'apply'
 			let p = group.get(i)
 			for e in scan.logStartAt(p) upto scan.logStartAt(nextCount(p)) 'entries'
-				if webs[vregIndex(scan.logRegAt(e))] == best 'member'
+				if (try webs.get(vregIndex(scan.logRegAt(e))) otherwise panic("webs: index out of range")) == best 'member'
 					let kind = scan.logKindAt(e)
-					if kind == entryIdle or kind == entryRead or kind == entryCarried then t[i] = prevCount(t[i])
-					if kind == entryRead then d[i] = nextCount(d[i])
-					if kind == entryLastCarried then d[i] = prevCount(d[i])
+					if kind == entryIdle or kind == entryRead or kind == entryCarried 'idle'
+						let old = try t.get(i) otherwise panic("t: index out of range")
+						try t.set(i, value: prevCount(old)) otherwise panic("t: index out of range")
+					end 'idle'
+					if kind == entryRead 'read'
+						let old = try d.get(i) otherwise panic("d: index out of range")
+						try d.set(i, value: nextCount(old)) otherwise panic("d: index out of range")
+					end 'read'
+					if kind == entryLastCarried 'carried'
+						let old = try d.get(i) otherwise panic("d: index out of range")
+						try d.set(i, value: prevCount(old)) otherwise panic("d: index out of range")
+					end 'carried'
 				end 'member'
 			end 'entries'
 		end 'apply'
 	end 'choose'
 	var left = 0 as Count
 	for i in 0 upto group.count() 'left'
-		left = maxOf(left, b: excessOf(t[i], d: d[i], f: scan.logFAt(group.get(i)), pool: pool))
+		left = maxOf(left, b: excessOf(try t.get(i) otherwise panic("t: index out of range"), d: try d.get(i) otherwise panic("d: index out of range"), f: scan.logFAt(group.get(i)), pool: pool))
 	end 'left'
 	let header = g.loops.headerAt(countOfIndex(g.loops.loopOfAt(scan.logBlockAt(worst))))
 	return PressureRefusal.make(blockIdOf(header), class: class, held: held, available: pool, needed: addCounts(chosen.count(), b: left), values: chosen)

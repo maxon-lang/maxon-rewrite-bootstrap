@@ -176,7 +176,7 @@ end 'alignUp'
 
 function copyInto(mutates dest ByteArray, at Count, src ByteArray)
 	for i in 0 upto src.count() 'each'
-		dest[sum(at, b: i)] = src.get(i)
+		try dest.set(sum(at, b: i), value: src.get(i)) otherwise panic("dest: index out of range")
 	end 'each'
 end 'copyInto'
 
@@ -251,7 +251,7 @@ function buildRelocations(dataRva Count, relocated project.CountList) returns By
 		pushU32(w, v: page)
 		pushU32(w, v: sum(peRelocBlockHeader, b: product(padded, b: peRelocEntrySize)))
 		for j in i upto stop 'entries'
-			let rva = sum(dataRva, b: relocated[j])
+			let rva = sum(dataRva, b: try relocated.get(j) otherwise panic("relocated: index out of range"))
 			pushU16(w, v: sum(peRelocDir64, b: try rva - page otherwise panic("an entry before its page")))
 		end 'entries'
 		if count < padded 'pad'
@@ -368,14 +368,14 @@ export function buildPeImage(layout ImageLayout, dll String, imports NameList, s
 		end 'none'
 	end 'directories'
 	for i in 0 upto sections.count() 'headers'
-		pushSectionHeader(w, s: sections.get(i), fileOffset: fileOffsets[i])
+		pushSectionHeader(w, s: sections.get(i), fileOffset: try fileOffsets.get(i) otherwise panic("fileOffsets: index out of range"))
 	end 'headers'
 	var file = ByteArray.create(fileSize)
 	copyInto(file, at: 0, src: w)
-	copyInto(file, at: fileOffsets[peIdataSection], src: table.bytes)
-	if relocSize > 0 then copyInto(file, at: fileOffsets[peRelocSection], src: relocations)
+	copyInto(file, at: try fileOffsets.get(peIdataSection) otherwise panic("fileOffsets: index out of range"), src: table.bytes)
+	if relocSize > 0 then copyInto(file, at: try fileOffsets.get(peRelocSection) otherwise panic("fileOffsets: index out of range"), src: relocations)
 	copyInto(file, at: try fileOffsets.get(rsrcSection) otherwise panic("pe: the resources have no section"), src: resources)
-	return Image.make(file, format: ast.ImageFormat.pe, base: peImageBase, textRva: peTextRva, constRva: constRva, dataRva: dataRva, iatRva: sum(idataRva, b: table.iatOffset), importSlots: imports.count(), codeOffset: fileOffsets[peTextSection], constOffset: fileOffsets[peConstSection], dataOffset: fileOffsets[peDataSection])
+	return Image.make(file, format: ast.ImageFormat.pe, base: peImageBase, textRva: peTextRva, constRva: constRva, dataRva: dataRva, iatRva: sum(idataRva, b: table.iatOffset), importSlots: imports.count(), codeOffset: try fileOffsets.get(peTextSection) otherwise panic("fileOffsets: index out of range"), constOffset: try fileOffsets.get(peConstSection) otherwise panic("fileOffsets: index out of range"), dataOffset: try fileOffsets.get(peDataSection) otherwise panic("fileOffsets: index out of range"))
 end 'buildPeImage'
 
 // importSlotRva is the address of the slot the loader fills with the index-th imported function, which code calls

@@ -241,13 +241,13 @@ type LocalHarvest
 		self.findFamilies(s, c: c)
 		for i in 0 upto named.count() 'groups'
 			if self.seenBefore(f, i: i) then continue 'groups'
-			let word = named[i].word
+			let word = (try named.get(i) otherwise panic("named: index out of range")).word
 			self.clearPieces()
 			for j in i upto named.count() 'members'
 				if not self.sameWord(f, a: i, b: j) then continue 'members'
-				let binding = named[j].binding
-				let reg = named[j].reg
-				let disp = named[j].disp
+				let binding = (try named.get(j) otherwise panic("named: index out of range")).binding
+				let reg = (try named.get(j) otherwise panic("named: index out of range")).reg
+				let disp = (try named.get(j) otherwise panic("named: index out of range")).disp
 				if reg == noMReg 'framed'
 					if self.onlyFramed(f, i: i) 'whole'
 						self.record(binding, word: word, kind: mxdbg.MxdbgLocKindStackSlot, value: disp, block: wholeFunction, lo: 0, hi: 0)
@@ -290,7 +290,7 @@ type LocalHarvest
 
 	// sameWord is whether the named words a and b are the same word of bindings of one name.
 	function sameWord(f ir.IrFunction, a Count, b Count) returns bool
-		return named[a].word == named[b].word and f.debugAt(named[a].binding).name == f.debugAt(named[b].binding).name
+		return (try named.get(a) otherwise panic("named: index out of range")).word == (try named.get(b) otherwise panic("named: index out of range")).word and f.debugAt((try named.get(a) otherwise panic("named: index out of range")).binding).name == f.debugAt((try named.get(b) otherwise panic("named: index out of range")).binding).name
 	end 'sameWord'
 
 	// findFamilies finds the value each spill slot holds, the value each reload reloads, and the brackets.
@@ -352,7 +352,7 @@ type LocalHarvest
 				let slot = spillSlotOf(c.origInstrs.get(k)) as Count
 				let v = vregIndex(c.origInstrs.get(k).a)
 				if slot < slotValue.count() and slotValue.get(slot) < mixedSlot and v < vregs 'one'
-					rootOf[v] = slotValue.get(slot)
+					try rootOf.set(v, value: slotValue.get(slot)) otherwise panic("rootOf: index out of range")
 					reloads.push(v)
 				end 'one'
 			end 'reload'
@@ -384,15 +384,15 @@ type LocalHarvest
 	function addFamily(mutates self, fn MirFunction, s Spiller, c Colourer, r MReg, binding Count)
 		if not isVirtual(r) then return
 		let v = vregIndex(r)
-		if v >= s.lv.vregCount() or s.lv.defBlockAt(v) == noBlock or rootOf[v] != v then return
+		if v >= s.lv.vregCount() or s.lv.defBlockAt(v) == noBlock or (try rootOf.get(v) otherwise panic("rootOf: index out of range")) != v then return
 		let key = self.defKey(s, c: c, v: v)
 		self.addStretches(s, c: c, m: v, key: key, binding: binding)
 		for i in 0 upto reloads.count() 'reloads'
-			let m = reloads[i]
-			if rootOf[m] == v then self.addStretches(s, c: c, m: m, key: key, binding: binding)
+			let m = try reloads.get(i) otherwise panic("reloads: index out of range")
+			if (try rootOf.get(m) otherwise panic("rootOf: index out of range")) == v then self.addStretches(s, c: c, m: m, key: key, binding: binding)
 		end 'reloads'
 		for slot in 0 upto slotValue.count() 'slots'
-			if slotValue[slot] == v then self.addSlotPieces(fn, s: s, c: c, slot: slot, key: key, binding: binding)
+			if (try slotValue.get(slot) otherwise panic("slotValue: index out of range")) == v then self.addSlotPieces(fn, s: s, c: c, slot: slot, key: key, binding: binding)
 		end 'slots'
 	end 'addFamily'
 
@@ -412,14 +412,14 @@ type LocalHarvest
 		if m >= c.coloured.count() or not c.coloured.get(m) then return
 		mark = nextCount(mark)
 		for e in s.lv.valueLiveStartAt(m) upto s.lv.valueLiveStartAt(nextCount(m)) 'liveIn'
-			liveStamp[s.lv.valueLiveAt(e)] = mark
+			try liveStamp.set(s.lv.valueLiveAt(e), value: mark) otherwise panic("liveStamp: index out of range")
 		end 'liveIn'
 		for e in s.lv.useStartAt(m) upto s.lv.useStartAt(nextCount(m)) 'uses'
 			let k = s.lv.recordAtAt(s.lv.useListAt(e))
 			let b = s.graph.blockAtAt(k)
-			if useStamp[b] != mark or lastUse[b] < nextCount(k) 'later'
-				useStamp[b] = mark
-				lastUse[b] = nextCount(k)
+			if (try useStamp.get(b) otherwise panic("useStamp: index out of range")) != mark or (try lastUse.get(b) otherwise panic("lastUse: index out of range")) < nextCount(k) 'later'
+				try useStamp.set(b, value: mark) otherwise panic("useStamp: index out of range")
+				try lastUse.set(b, value: nextCount(k)) otherwise panic("lastUse: index out of range")
 			end 'later'
 		end 'uses'
 		self.stretchIn(s, c: c, m: m, b: countOfIndex(s.lv.defBlockAt(m)), key: key, binding: binding, defined: true)
@@ -434,8 +434,8 @@ type LocalHarvest
 		var hi = lo
 		if self.liveOut(s, b: b) 'out'
 			hi = c.origBlockAt(b).endAt
-		end 'out' else if useStamp[b] == mark and lastUse[b] > hi 'dies'
-			hi = lastUse[b]
+		end 'out' else if (try useStamp.get(b) otherwise panic("useStamp: index out of range")) == mark and (try lastUse.get(b) otherwise panic("lastUse: index out of range")) > hi 'dies'
+			hi = try lastUse.get(b) otherwise panic("lastUse: index out of range")
 		end 'dies'
 		self.addPiece(b, lo: lo, hi: hi, member: m, key: key, binding: binding, disp: 0)
 	end 'stretchIn'
@@ -443,7 +443,7 @@ type LocalHarvest
 	// liveOut is whether the value whose live blocks liveStamp holds is live out of block b: into one of its successors.
 	function liveOut(s Spiller, b Count) returns bool
 		for e in s.graph.succStartAt(b) upto s.graph.succStartAt(nextCount(b)) 'succs'
-			if liveStamp[s.graph.succAt(e)] == mark then return true
+			if (try liveStamp.get(s.graph.succAt(e)) otherwise panic("liveStamp: index out of range")) == mark then return true
 		end 'succs'
 		return false
 	end 'liveOut'
@@ -453,7 +453,7 @@ type LocalHarvest
 		var last = noValue
 		for i in 0 upto storeAt.count() 'stores'
 			let k = storeAt.get(i)
-			if storeSlot[i] == slot and k >= from and k < before and (last == noValue or k > last) then last = k
+			if (try storeSlot.get(i) otherwise panic("storeSlot: index out of range")) == slot and k >= from and k < before and (last == noValue or k > last) then last = k
 		end 'stores'
 		return last
 	end 'lastStore'
@@ -465,8 +465,8 @@ type LocalHarvest
 		mark = nextCount(mark)
 		work.clear()
 		for r in 0 upto readAt.count() 'reads'
-			if readSlot[r] == slot 'read'
-				let k = readAt[r]
+			if (try readSlot.get(r) otherwise panic("readSlot: index out of range")) == slot 'read'
+				let k = try readAt.get(r) otherwise panic("readAt: index out of range")
 				let b = s.graph.blockAtAt(k)
 				let store = self.lastStore(slot, from: c.origBlockAt(b).first, before: k)
 				if store != noValue 'stored'
@@ -479,8 +479,8 @@ type LocalHarvest
 		end 'reads'
 		while work.count() > 0 'walk'
 			let b = work.pop()
-			if stamp[b] == mark then continue 'walk'
-			stamp[b] = mark
+			if (try stamp.get(b) otherwise panic("stamp: index out of range")) == mark then continue 'walk'
+			try stamp.set(b, value: mark) otherwise panic("stamp: index out of range")
 			let store = self.lastStore(slot, from: c.origBlockAt(b).first, before: c.origBlockAt(b).endAt)
 			if store != noValue 'stored'
 				self.addPiece(b, lo: nextCount(store), hi: c.origBlockAt(b).endAt, member: noValue, key: key, binding: binding, disp: disp)
@@ -494,7 +494,7 @@ type LocalHarvest
 	function queuePreds(mutates self, s Spiller, b Count)
 		for e in s.graph.predStartAt(b) upto s.graph.predStartAt(nextCount(b)) 'preds'
 			let p = s.graph.predAt(e)
-			if s.graph.reachedAt(p) and stamp[p] != mark then work.push(p)
+			if s.graph.reachedAt(p) and (try stamp.get(p) otherwise panic("stamp: index out of range")) != mark then work.push(p)
 		end 'preds'
 	end 'queuePreds'
 
@@ -505,33 +505,33 @@ type LocalHarvest
 		pieceNext.clear()
 		for p in 0 upto pieceBlock.count() 'pieces'
 			let b = pieceBlock.get(p)
-			if blockHead[b] == noValue then blocks.push(b)
-			pieceNext.push(blockHead[b])
-			blockHead[b] = p
+			if (try blockHead.get(b) otherwise panic("blockHead: index out of range")) == noValue then blocks.push(b)
+			pieceNext.push(try blockHead.get(b) otherwise panic("blockHead: index out of range"))
+			try blockHead.set(b, value: p) otherwise panic("blockHead: index out of range")
 		end 'pieces'
 		sortCounts(blocks, scratch: scratch, from: 0, to: blocks.count())
 		for i in 0 upto blocks.count() 'blocks'
-			let b = blocks[i]
+			let b = try blocks.get(i) otherwise panic("blocks: index out of range")
 			points.clear()
-			var p = blockHead[b]
+			var p = try blockHead.get(b) otherwise panic("blockHead: index out of range")
 			while p != noValue 'points'
-				insertSorted(points, value: pieceLo[p])
-				insertSorted(points, value: pieceHi[p])
-				let m = pieceMember[p]
+				insertSorted(points, value: try pieceLo.get(p) otherwise panic("pieceLo: index out of range"))
+				insertSorted(points, value: try pieceHi.get(p) otherwise panic("pieceHi: index out of range"))
+				let m = try pieceMember.get(p) otherwise panic("pieceMember: index out of range")
 				if m != noValue 'register'
 					self.addWindowPoints(c, m: m, b: b)
 					self.addBracketPoints(m, b: b)
 				end 'register'
-				p = pieceNext[p]
+				p = try pieceNext.get(p) otherwise panic("pieceNext: index out of range")
 			end 'points'
 			for t in 1 upto points.count() 'spans'
-				let k = points[t - 1]
+				let k = try points.get(t - 1) otherwise panic("points: index out of range")
 				let best = self.bestPiece(c, b: b, k: k)
 				if best == noValue then continue 'spans'
-				let m = pieceMember[best]
-				let binding = pieceBinding[best]
-				let disp = pieceDisp[best]
-				let next = points[t]
+				let m = try pieceMember.get(best) otherwise panic("pieceMember: index out of range")
+				let binding = try pieceBinding.get(best) otherwise panic("pieceBinding: index out of range")
+				let disp = try pieceDisp.get(best) otherwise panic("pieceDisp: index out of range")
+				let next = try points.get(t) otherwise panic("points: index out of range")
 				if m == noValue 'slot'
 					self.record(binding, word: word, kind: mxdbg.MxdbgLocKindStackSlot, value: disp, block: b, lo: k, hi: next)
 				end 'slot' else 'register'
@@ -540,7 +540,7 @@ type LocalHarvest
 			end 'spans'
 		end 'blocks'
 		for i in 0 upto blocks.count() 'reset'
-			blockHead[blocks.get(i)] = noValue
+			try blockHead.set(blocks.get(i), value: noValue) otherwise panic("blockHead: index out of range")
 		end 'reset'
 	end 'sweep'
 
@@ -558,9 +558,9 @@ type LocalHarvest
 
 	function addBracketPoints(mutates self, m Count, b Count)
 		for i in 0 upto bracketValue.count() 'brackets'
-			if bracketValue.get(i) == m and bracketBlock[i] == b 'here'
-				insertSorted(points, value: bracketFrom[i])
-				insertSorted(points, value: bracketTo[i])
+			if bracketValue.get(i) == m and (try bracketBlock.get(i) otherwise panic("bracketBlock: index out of range")) == b 'here'
+				insertSorted(points, value: try bracketFrom.get(i) otherwise panic("bracketFrom: index out of range"))
+				insertSorted(points, value: try bracketTo.get(i) otherwise panic("bracketTo: index out of range"))
 			end 'here'
 		end 'brackets'
 	end 'addBracketPoints'
@@ -570,14 +570,14 @@ type LocalHarvest
 	// nothing there.
 	function bestPiece(c Colourer, b Count, k Count) returns Count
 		var best = noValue
-		var p = blockHead[b]
+		var p = try blockHead.get(b) otherwise panic("blockHead: index out of range")
 		while p != noValue 'pieces'
 			let at = p
-			p = pieceNext[at]
-			if k < pieceLo[at] or k >= pieceHi[at] then continue 'pieces'
-			let m = pieceMember[at]
+			p = try pieceNext.get(at) otherwise panic("pieceNext: index out of range")
+			if k < (try pieceLo.get(at) otherwise panic("pieceLo: index out of range")) or k >= (try pieceHi.get(at) otherwise panic("pieceHi: index out of range")) then continue 'pieces'
+			let m = try pieceMember.get(at) otherwise panic("pieceMember: index out of range")
 			if m != noValue and self.inBracket(m, b: b, k: k) then continue 'pieces'
-			if best == noValue or pieceKey[at] > pieceKey[best] or (pieceKey[at] == pieceKey[best] and m != noValue and pieceMember[best] == noValue) 'better'
+			if best == noValue or (try pieceKey.get(at) otherwise panic("pieceKey: index out of range")) > (try pieceKey.get(best) otherwise panic("pieceKey: index out of range")) or ((try pieceKey.get(at) otherwise panic("pieceKey: index out of range")) == (try pieceKey.get(best) otherwise panic("pieceKey: index out of range")) and m != noValue and (try pieceMember.get(best) otherwise panic("pieceMember: index out of range")) == noValue) 'better'
 				best = at
 			end 'better'
 		end 'pieces'
@@ -586,7 +586,7 @@ type LocalHarvest
 
 	function inBracket(m Count, b Count, k Count) returns bool
 		for i in 0 upto bracketValue.count() 'brackets'
-			if bracketValue.get(i) == m and bracketBlock[i] == b and bracketFrom[i] <= k and k < bracketTo[i] 'inside'
+			if bracketValue.get(i) == m and (try bracketBlock.get(i) otherwise panic("bracketBlock: index out of range")) == b and (try bracketFrom.get(i) otherwise panic("bracketFrom: index out of range")) <= k and k < (try bracketTo.get(i) otherwise panic("bracketTo: index out of range")) 'inside'
 				return true
 			end 'inside'
 		end 'brackets'
@@ -598,8 +598,8 @@ type LocalHarvest
 		let n = outBinding.count()
 		if n > 0 and block != wholeFunction 'extend'
 			let last = n - 1
-			if outBinding.get(last) == binding and outWord[last] == word and outKind[last] == kind and outValue[last] == value and outBlock[last] == block and outHi[last] == lo 'same'
-				outHi[last] = hi
+			if outBinding.get(last) == binding and (try outWord.get(last) otherwise panic("outWord: index out of range")) == word and (try outKind.get(last) otherwise panic("outKind: index out of range")) == kind and (try outValue.get(last) otherwise panic("outValue: index out of range")) == value and (try outBlock.get(last) otherwise panic("outBlock: index out of range")) == block and (try outHi.get(last) otherwise panic("outHi: index out of range")) == lo 'same'
+				try outHi.set(last, value: hi) otherwise panic("outHi: index out of range")
 				return
 			end 'same'
 		end 'extend'
@@ -618,11 +618,13 @@ type LocalHarvest
 		for i in 0 upto outBlock.count() 'records'
 			let b = outBlock.get(i)
 			if b == wholeFunction then continue 'records'
-			outLo[i] = newIndex(c, k: outLo[i])
-			if outHi[i] == c.origBlockAt(b).endAt 'end'
-				outHi[i] = fn.blockAt(b).endAt
+			let oldOutLo = try outLo.get(i) otherwise panic("outLo: index out of range")
+			try outLo.set(i, value: newIndex(c, k: oldOutLo)) otherwise panic("outLo: index out of range")
+			if (try outHi.get(i) otherwise panic("outHi: index out of range")) == c.origBlockAt(b).endAt 'end'
+				try outHi.set(i, value: fn.blockAt(b).endAt) otherwise panic("outHi: index out of range")
 			end 'end' else 'inside'
-				outHi[i] = newIndex(c, k: outHi[i])
+				let oldOutHi = try outHi.get(i) otherwise panic("outHi: index out of range")
+				try outHi.set(i, value: newIndex(c, k: oldOutHi)) otherwise panic("outHi: index out of range")
 			end 'inside'
 		end 'records'
 	end 'renumber'
@@ -637,7 +639,7 @@ type LocalHarvest
 		ir.resetFlags(placed, n: f.debug.count())
 		var group = u.debugLocals.count()
 		for i in 0 upto outBlock.count() 'records'
-			if i > 0 and (outWord[i] != outWord[prevCount(i)] or f.debugAt(outBinding[i]).name != f.debugAt(outBinding[prevCount(i)]).name) 'nextGroup'
+			if i > 0 and ((try outWord.get(i) otherwise panic("outWord: index out of range")) != (try outWord.get(prevCount(i)) otherwise panic("outWord: index out of range")) or f.debugAt(try outBinding.get(i) otherwise panic("outBinding: index out of range")).name != f.debugAt(try outBinding.get(prevCount(i)) otherwise panic("outBinding: index out of range")).name) 'nextGroup'
 				settleRecords(u.debugLocals, from: group)
 				group = u.debugLocals.count()
 			end 'nextGroup'
@@ -646,21 +648,21 @@ type LocalHarvest
 			var stop = functionEnd
 			if b != wholeFunction 'stretch'
 				start = notPlaced
-				if outLo[i] < lay.codeAt.count() then start = lay.codeAtAt(outLo[i])
-				if outHi[i] == fn.blockAt(b).endAt 'blockEnd'
+				if (try outLo.get(i) otherwise panic("outLo: index out of range")) < lay.codeAt.count() then start = lay.codeAtAt(try outLo.get(i) otherwise panic("outLo: index out of range"))
+				if (try outHi.get(i) otherwise panic("outHi: index out of range")) == fn.blockAt(b).endAt 'blockEnd'
 					stop = lay.codeEndAt(b)
 				end 'blockEnd' else 'inside'
-					stop = lay.codeAtAt(outHi[i])
+					stop = lay.codeAtAt(try outHi.get(i) otherwise panic("outHi: index out of range"))
 				end 'inside'
 			end 'stretch'
 			if start == notPlaced or stop == notPlaced or start >= stop then continue 'records'
-			let binding = outBinding[i]
-			placed[binding] = true
-			u.debugLocals.push(DebugLocal.make(f.debugAt(binding).name.clone(), ty: f.debugAt(binding).ty, kind: outKind[i], value: try outValue[i] as mxdbg.MxdbgRecordFigure otherwise panic("backend: a location past the sidecar's figure"), start: start, stop: stop, second: outWord[i] == secondWord, byRef: f.debugAt(binding).byRef))
+			let binding = try outBinding.get(i) otherwise panic("outBinding: index out of range")
+			try placed.set(binding, value: true) otherwise panic("placed: index out of range")
+			u.debugLocals.push(DebugLocal.make(f.debugAt(binding).name.clone(), ty: f.debugAt(binding).ty, kind: try outKind.get(i) otherwise panic("outKind: index out of range"), value: try (try outValue.get(i) otherwise panic("outValue: index out of range")) as mxdbg.MxdbgRecordFigure otherwise panic("backend: a location past the sidecar's figure"), start: start, stop: stop, second: (try outWord.get(i) otherwise panic("outWord: index out of range")) == secondWord, byRef: f.debugAt(binding).byRef))
 		end 'records'
 		settleRecords(u.debugLocals, from: group)
 		for i in 0 upto f.debug.count() 'unplaced'
-			if f.debug.get(i).kind == ir.DebugKind.debugLocal and not placed[i] and not namePlaced(f, placed: placed, name: f.debug.get(i).name) and lay.codeStart < functionEnd 'gone'
+			if f.debug.get(i).kind == ir.DebugKind.debugLocal and not (try placed.get(i) otherwise panic("placed: index out of range")) and not namePlaced(f, placed: placed, name: f.debug.get(i).name) and lay.codeStart < functionEnd 'gone'
 				u.debugLocals.push(DebugLocal.make(f.debug.get(i).name.clone(), ty: f.debug.get(i).ty, kind: mxdbg.MxdbgLocKindOptimizedOut, value: 0, start: lay.codeStart, stop: functionEnd, second: false, byRef: f.debug.get(i).byRef))
 			end 'gone'
 		end 'unplaced'
@@ -670,7 +672,7 @@ end 'LocalHarvest'
 // namePlaced is whether a binding of f of the name has a place somewhere, which the name then is.
 function namePlaced(f ir.IrFunction, placed BoolList, name String) returns bool
 	for i in 0 upto f.debug.count() 'bindings'
-		if placed[i] and f.debug.get(i).kind == ir.DebugKind.debugLocal and f.debug.get(i).name == name then return true
+		if (try placed.get(i) otherwise panic("placed: index out of range")) and f.debug.get(i).kind == ir.DebugKind.debugLocal and f.debug.get(i).name == name then return true
 	end 'bindings'
 	return false
 end 'namePlaced'
@@ -681,10 +683,10 @@ function settleRecords(mutates list DebugLocalList, from Count)
 	if list.count() <= from then return
 	for i in nextCount(from) upto list.count() 'sort'
 		var j = i
-		while j > from and list[prevCount(j)].start > list[j].start 'back'
-			let earlier = list[prevCount(j)].clone()
-			list[prevCount(j)] = list[j].clone()
-			list[j] = earlier
+		while j > from and (try list.get(prevCount(j)) otherwise panic("list: index out of range")).start > (try list.get(j) otherwise panic("list: index out of range")).start 'back'
+			let earlier = (try list.get(prevCount(j)) otherwise panic("list: index out of range")).clone()
+			try list.set(prevCount(j), value: (try list.get(j) otherwise panic("list: index out of range")).clone()) otherwise panic("list: index out of range")
+			try list.set(j, value: earlier) otherwise panic("list: index out of range")
 			j = prevCount(j)
 		end 'back'
 	end 'sort'
@@ -692,12 +694,12 @@ function settleRecords(mutates list DebugLocalList, from Count)
 	for i in from upto list.count() 'merge'
 		if kept > from 'joins'
 			let last = prevCount(kept)
-			if list[last].kind == list.get(i).kind and list[last].value == list.get(i).value and list[last].stop >= list.get(i).start 'same'
-				if list.get(i).stop > list[last].stop then list[last].stop = list.get(i).stop
+			if (try list.get(last) otherwise panic("list: index out of range")).kind == list.get(i).kind and (try list.get(last) otherwise panic("list: index out of range")).value == list.get(i).value and (try list.get(last) otherwise panic("list: index out of range")).stop >= list.get(i).start 'same'
+				if list.get(i).stop > (try list.get(last) otherwise panic("list: index out of range")).stop then (try list.get(last) otherwise panic("list: index out of range")).stop = list.get(i).stop
 				continue 'merge'
 			end 'same'
 		end 'joins'
-		if kept != i then list[kept] = list.get(i).clone()
+		if kept != i then try list.set(kept, value: list.get(i).clone()) otherwise panic("list: index out of range")
 		kept = nextCount(kept)
 	end 'merge'
 	list.truncate(kept)
@@ -741,12 +743,12 @@ export function framePointerNumber(arch ast.TargetArch) returns Count
 end 'framePointerNumber'
 
 function x64RegisterName(number Count) returns String
-	if number < x64FirstVector then return X64Register.allCases[number].name
+	if number < x64FirstVector then return (try X64Register.allCases.get(number) otherwise panic("X64Register.allCases: index out of range")).name
 	return "xmm{number - x64FirstVector}"
 end 'x64RegisterName'
 
 function arm64RegisterName(number Count) returns String
-	if number < arm64FirstVector then return Arm64Register.allCases[number].name
+	if number < arm64FirstVector then return (try Arm64Register.allCases.get(number) otherwise panic("Arm64Register.allCases: index out of range")).name
 	return "v{number - arm64FirstVector}"
 end 'arm64RegisterName'
 
@@ -763,32 +765,33 @@ function sortCounts(mutates list project.CountList, mutates scratch project.Coun
 	var j = mid as Count
 	var k = from as Count
 	while k < to 'merge'
-		if j >= to or (i < mid and list[i] <= list[j]) 'left'
-			scratch[k] = list[i]
+		if j >= to or (i < mid and (try list.get(i) otherwise panic("list: index out of range")) <= (try list.get(j) otherwise panic("list: index out of range"))) 'left'
+			try scratch.set(k, value: try list.get(i) otherwise panic("list: index out of range")) otherwise panic("scratch: index out of range")
 			i = nextCount(i)
 		end 'left' else 'right'
-			scratch[k] = list[j]
+			try scratch.set(k, value: try list.get(j) otherwise panic("list: index out of range")) otherwise panic("scratch: index out of range")
 			j = nextCount(j)
 		end 'right'
 		k = nextCount(k)
 	end 'merge'
 	for x in from upto to 'copy'
-		list[x] = scratch[x]
+		try list.set(x, value: try scratch.get(x) otherwise panic("scratch: index out of range")) otherwise panic("list: index out of range")
 	end 'copy'
 end 'sortCounts'
 
 // insertSorted puts value in the ascending list, once.
 function insertSorted(mutates list project.CountList, value Count)
 	var at = list.count()
-	while at > 0 and list[prevCount(at)] >= value 'back'
+	while at > 0 and (try list.get(prevCount(at)) otherwise panic("list: index out of range")) >= value 'back'
 		at = prevCount(at)
 	end 'back'
 	if at < list.count() and list.get(at) == value then return
 	list.push(value)
 	var i = prevCount(list.count())
 	while i > at 'shift'
-		list[i] = list[prevCount(i)]
+		let listRead = try list.get(prevCount(i)) otherwise panic("list: index out of range")
+		try list.set(i, value: listRead) otherwise panic("list: index out of range")
 		i = prevCount(i)
 	end 'shift'
-	list[at] = value
+	try list.set(at, value: value) otherwise panic("list: index out of range")
 end 'insertSorted'

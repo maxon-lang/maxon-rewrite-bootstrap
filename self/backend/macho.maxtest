@@ -95,7 +95,7 @@ let machoSecondPageAt = 16384 as Count
 
 function machoRebasedData() returns ByteArray
 	var data = ByteArray.create(sum(machoSecondPageAt, b: 32))
-	data[machoExitCodeAt] = machoRebasedExitCode as Byte
+	try data.set(machoExitCodeAt, value: machoRebasedExitCode as Byte) otherwise panic("data: index out of range")
 	copyInto(data, at: machoMessageAt, src: machoMessage.toByteArray())
 	return data
 end 'machoRebasedData'
@@ -180,7 +180,7 @@ test 'mach o re-signed with get-task-allow'
 	expectValue(sum(readU64(resigned, at: sum(linkedit.start, b: segFileoffField)), b: readU64(resigned, at: sum(linkedit.start, b: segFilesizeField))), expected: resigned.count(), label: "__LINKEDIT's end")
 	for i in 0 upto at 'kept'
 		if i < sum(command.start, b: lcDataSizeField) or i >= sum(command.start, b: 16) 'outsideTheCommand'
-			if not (i >= linkedit.start and i < sum(linkedit.start, b: segmentCommandBaseSize)) then expectValue(resigned[i] as Count, expected: file[i] as Count, label: "byte {i}")
+			if not (i >= linkedit.start and i < sum(linkedit.start, b: segmentCommandBaseSize)) then expectValue((try resigned.get(i) otherwise panic("resigned: index out of range")) as Count, expected: (try file.get(i) otherwise panic("file: index out of range")) as Count, label: "byte {i}")
 		end 'outsideTheCommand'
 	end 'kept'
 	expectValue(readU32BE(resigned, at: sum(at, b: 8)), expected: 3, label: "blobs")
@@ -192,7 +192,7 @@ test 'mach o re-signed with get-task-allow'
 		let digest = sha256(blob.bytes)
 		let place = hashes - product(blob.slot, b: csSha256Len)
 		for b in 0 upto csSha256Len 'bytes'
-			expectValue(resigned[sum(place, b: b)] as Count, expected: digest[b] as Count, label: "slot {blob.slot}'s hash")
+			expectValue((try resigned.get(sum(place, b: b)) otherwise panic("resigned: index out of range")) as Count, expected: (try digest.get(b) otherwise panic("digest: index out of range")) as Count, label: "slot {blob.slot}'s hash")
 		end 'bytes'
 	end 'blobs'
 	var again = ByteArray.create(0)
@@ -243,8 +243,8 @@ function checkMachO(file ByteArray, image Image, code ByteArray, imports NameLis
 	expectValue(commands.count(), expected: kinds.count(), label: "load commands")
 	var commandsEnd = machHeaderSize
 	for i in 0 upto kinds.count() 'kinds'
-		expectValue(commands[i].kind, expected: kinds.get(i), label: "load command {i}")
-		commandsEnd = sum(commandsEnd, b: commands[i].size)
+		expectValue((try commands.get(i) otherwise panic("commands: index out of range")).kind, expected: kinds.get(i), label: "load command {i}")
+		commandsEnd = sum(commandsEnd, b: (try commands.get(i) otherwise panic("commands: index out of range")).size)
 	end 'kinds'
 	expectValue(sum(machHeaderSize, b: readU32(file, at: 20)), expected: commandsEnd, label: "size of the load commands")
 	let text = machoSegmentNamed(file, commands: commands, name: machoTextSegment)
@@ -274,14 +274,14 @@ function checkMachO(file ByteArray, image Image, code ByteArray, imports NameLis
 	expectValue(codeOffset, expected: image.codeOffset, label: "__text's offset")
 	expectValue(readU64(file, at: sum(textSection, b: sectSizeField)), expected: code.count(), label: "__text's size")
 	for i in 0 upto code.count() 'code'
-		expectValue(file[sum(codeOffset, b: i)] as Count, expected: code.get(i) as Count, label: "code byte {i}")
+		expectValue((try file.get(sum(codeOffset, b: i)) otherwise panic("file: index out of range")) as Count, expected: code.get(i) as Count, label: "code byte {i}")
 	end 'code'
 	let entry = machoCommandOfKind(commands, kind: lcMain)
 	expectValue(readU64(file, at: sum(entry.start, b: lcDataOffsetField)), expected: codeOffset, label: "entry")
 	let uuid = machoCommandOfKind(commands, kind: lcUuid)
 	let digest = sha256(code)
 	for i in 0 upto machoUuidBytes 'uuid'
-		expectValue(file[sum(uuid.start, b: sum(uuidField, b: i))] as Count, expected: digest[i] as Count, label: "uuid byte {i}")
+		expectValue((try file.get(sum(uuid.start, b: sum(uuidField, b: i))) otherwise panic("file: index out of range")) as Count, expected: (try digest.get(i) otherwise panic("digest: index out of range")) as Count, label: "uuid byte {i}")
 	end 'uuid'
 	let dataOffset = readU64(file, at: sum(data.start, b: segFileoffField))
 	expectValue(dataOffset, expected: image.dataRva, label: "__DATA's offset")
@@ -302,8 +302,8 @@ function checkChainedFixups(file ByteArray, commands MachOCommands, dataOffset C
 		expectValue(entry and 0xFF, expected: machoLibSystemOrdinal, label: "import {i}'s dylib")
 		var name = ByteArray.create(0)
 		var at = sum(symbolsAt, b: entry shr dyldChainedImportNameShift)
-		while file[at] != 0 'name'
-			name.push(file[at])
+		while (try file.get(at) otherwise panic("file: index out of range")) != 0 'name'
+			name.push(try file.get(at) otherwise panic("file: index out of range"))
 			at = sum(at, b: 1)
 		end 'name'
 		table.assertEqStr(String.from(name), expected: imports.get(i), label: "import {i}'s name")
@@ -316,7 +316,7 @@ function checkChainedFixups(file ByteArray, commands MachOCommands, dataOffset C
 	end 'segments'
 	let seg = sum(startsAt, b: readU32(file, at: sum(startsAt, b: product(sum(machoDataSegmentIndex, b: 1), b: 4))))
 	expectValue(readU32(file, at: sum(seg, b: 4)) and 0xFFFF, expected: machoPageBytes, label: "page size")
-	expectValue(file[sum(seg, b: 6)] as Count, expected: dyldChainedPtr64Offset, label: "pointer format")
+	expectValue((try file.get(sum(seg, b: 6)) otherwise panic("file: index out of range")) as Count, expected: dyldChainedPtr64Offset, label: "pointer format")
 	expectValue(readU64(file, at: sum(seg, b: 8)), expected: dataOffset, label: "segment offset")
 	let pages = (readU32(file, at: sum(seg, b: 20)) and 0xFFFF)
 	expectValue(pages, expected: dataSize / machoPageBytes, label: "pages")
@@ -348,8 +348,8 @@ function checkChainedFixups(file ByteArray, commands MachOCommands, dataOffset C
 	end 'binds'
 	expectValue(rebases.count(), expected: pointers.count(), label: "rebases")
 	for i in 0 upto rebases.count() 'rebases'
-		expectValue(rebases.get(i).pos, expected: pointers[i].pos, label: "rebase {i}'s place")
-		expectValue(rebases.get(i).target, expected: pointers[i].target, label: "rebase {i}'s target")
+		expectValue(rebases.get(i).pos, expected: (try pointers.get(i) otherwise panic("pointers: index out of range")).pos, label: "rebase {i}'s place")
+		expectValue(rebases.get(i).target, expected: (try pointers.get(i) otherwise panic("pointers: index out of range")).target, label: "rebase {i}'s target")
 	end 'rebases'
 end 'checkChainedFixups'
 
@@ -370,16 +370,16 @@ function checkSignature(file ByteArray, commands MachOCommands, identifier Strin
 	let identAt = sum(cd, b: readU32BE(file, at: sum(cd, b: 20)))
 	var ident = ByteArray.create(0)
 	var i = identAt
-	while file[i] != 0 'ident'
-		ident.push(file[i])
+	while (try file.get(i) otherwise panic("file: index out of range")) != 0 'ident'
+		ident.push(try file.get(i) otherwise panic("file: index out of range"))
 		i = sum(i, b: 1)
 	end 'ident'
 	table.assertEqStr(String.from(ident), expected: identifier, label: "identifier")
 	let slots = readU32BE(file, at: sum(cd, b: 28))
 	expectValue(readU32BE(file, at: sum(cd, b: 32)), expected: at, label: "code limit")
-	expectValue(file[sum(cd, b: 36)] as Count, expected: csSha256Len, label: "hash size")
-	expectValue(file[sum(cd, b: 37)] as Count, expected: csHashTypeSha256, label: "hash type")
-	expectValue(file[sum(cd, b: 39)] as Count, expected: csPageSizeLog2, label: "page size")
+	expectValue((try file.get(sum(cd, b: 36)) otherwise panic("file: index out of range")) as Count, expected: csSha256Len, label: "hash size")
+	expectValue((try file.get(sum(cd, b: 37)) otherwise panic("file: index out of range")) as Count, expected: csHashTypeSha256, label: "hash type")
+	expectValue((try file.get(sum(cd, b: 39)) otherwise panic("file: index out of range")) as Count, expected: csPageSizeLog2, label: "page size")
 	expectValue(readU64BE(file, at: sum(cd, b: 72)), expected: execSegLimit, label: "exec segment limit")
 	expectValue(slots, expected: alignUp(at, alignment: csPageBytes) / csPageBytes, label: "code slots")
 	for slot in 0 upto slots 'pages'
@@ -387,7 +387,7 @@ function checkSignature(file ByteArray, commands MachOCommands, identifier Strin
 		let pageEnd = sum(pageStart, b: csPageBytes)
 		let digest = rangeDigest(file, start: pageStart, stop: pageEnd if pageEnd < at else at)
 		for b in 0 upto csSha256Len 'bytes'
-			expectValue(file[sum(hashes, b: sum(product(slot, b: csSha256Len), b: b))] as Count, expected: digest[b] as Count, label: "page {slot}'s hash")
+			expectValue((try file.get(sum(hashes, b: sum(product(slot, b: csSha256Len), b: b))) otherwise panic("file: index out of range")) as Count, expected: (try digest.get(b) otherwise panic("digest: index out of range")) as Count, label: "page {slot}'s hash")
 		end 'bytes'
 	end 'pages'
 end 'checkSignature'

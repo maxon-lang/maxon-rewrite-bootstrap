@@ -13,8 +13,8 @@ function sequenceCopies(mutates out MInstrList, arch ast.TargetArch, level ast.C
 	var used = through
 	var i = 0 as Count
 	while i < dsts.count() 'trim'
-		used = used or maskOfCount(dsts.get(i)) or maskOfCount(srcs[i])
-		if dsts.get(i) == srcs[i] 'same'
+		used = used or maskOfCount(dsts.get(i)) or maskOfCount(try srcs.get(i) otherwise panic("srcs: index out of range"))
+		if dsts.get(i) == (try srcs.get(i) otherwise panic("srcs: index out of range")) 'same'
 			removePair(dsts, srcs: srcs, i: i)
 			result.elided = nextCount(result.elided)
 		end 'same' else 'kept'
@@ -23,15 +23,15 @@ function sequenceCopies(mutates out MInstrList, arch ast.TargetArch, level ast.C
 	end 'trim'
 	while dsts.count() > 0 'drain'
 		for j in 0 upto dsts.count() 'leaves'
-			if not isSourceIn(srcs, r: dsts[j]) 'leaf'
-				out.push(newCopy(physOfCount(dsts[j]), src: physOfCount(srcs[j])))
+			if not isSourceIn(srcs, r: try dsts.get(j) otherwise panic("dsts: index out of range")) 'leaf'
+				out.push(newCopy(physOfCount(try dsts.get(j) otherwise panic("dsts: index out of range")), src: physOfCount(try srcs.get(j) otherwise panic("srcs: index out of range"))))
 				result.edgeMoves = nextCount(result.edgeMoves)
 				removePair(dsts, srcs: srcs, i: j)
 				continue 'drain'
 			end 'leaf'
 		end 'leaves'
-		let d = dsts[0]
-		let s = srcs[0]
+		let d = try dsts.get(0) otherwise panic("dsts: index out of range")
+		let s = try srcs.get(0) otherwise panic("srcs: index out of range")
 		let class = classOfNumber(arch, number: regNumOfCount(d))
 		let spare = allocatable(arch, class: class) and not used
 		if spare != 0 'spare'
@@ -53,7 +53,7 @@ function sequenceCopies(mutates out MInstrList, arch ast.TargetArch, level ast.C
 			swapSources(srcs, a: d, b: s)
 			var j = 0 as Count
 			while j < dsts.count() 'satisfied'
-				if dsts.get(j) == srcs[j] 'done'
+				if dsts.get(j) == (try srcs.get(j) otherwise panic("srcs: index out of range")) 'done'
 					removePair(dsts, srcs: srcs, i: j)
 				end 'done' else 'pending'
 					j = nextCount(j)
@@ -65,8 +65,10 @@ end 'sequenceCopies'
 
 function removePair(mutates dsts project.CountList, mutates srcs project.CountList, i Count)
 	let last = prevCount(dsts.count())
-	dsts[i] = dsts[last]
-	srcs[i] = srcs[last]
+	let dstsRead = try dsts.get(last) otherwise panic("dsts: index out of range")
+	try dsts.set(i, value: dstsRead) otherwise panic("dsts: index out of range")
+	let srcsRead = try srcs.get(last) otherwise panic("srcs: index out of range")
+	try srcs.set(i, value: srcsRead) otherwise panic("srcs: index out of range")
 	_ = try dsts.pop() otherwise panic("backend: an empty parallel copy")
 	_ = try srcs.pop() otherwise panic("backend: an empty parallel copy")
 end 'removePair'
