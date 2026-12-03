@@ -89,12 +89,12 @@ let KnownResident = 4 as Count
 
 let KnownDenied = 16 as Count
 
-// The room the first ask has: half a megabyte, which about five thousand processes fit, so that a listing is one enumeration of the
-// host at any count a machine has, and only the bytes the row reports are kept. A listing that does not fit is asked for again
-// with the bytes the row reported and a share of them for the processes started since, and again for as long as the processes
-// outgrow it (the row's protocol; the library has no state that outlives a call to remember a size in, so the first room is a
-// constant). Only a failure of the row itself is `failed`.
-let ListingFirstBytes = 524288 as Count
+// The capacity that asks the row for the room to list with and enumerates nothing: the runtime, which outlives a call, remembers
+// what the last listing needed and answers it with a share more (or its starting room before any listing), so that a listing is
+// one enumeration of the host in a buffer of about the size it fills. A listing that does not fit is asked for again with the
+// bytes the row reported and a share of them for the processes started since, and again for as long as the processes outgrow it
+// (the row's protocol). Only a failure of the row itself is `failed`.
+let ListingAskCapacity = 0 as Count
 
 // The share of the reported bytes that the second ask adds, as a divisor: a quarter.
 let ListingSlackDivisor = 4 as Count
@@ -184,10 +184,16 @@ type ProcessListing
 	let tickNanos as Count
 	let boot as core.Reading with Count
 
-	// read asks the runtime for the listing, and again with the size it reported and a share more for as long as the first room, and
-	// each room after it, proves too small: the processes of a busy machine can grow between two asks.
+	// roomAsked is the room the runtime says a listing needs, which it answers with no enumeration.
+	static function roomAsked() returns Count throws ProcessError
+		var none = ByteArray.create(0)
+		return try __Builtins.processList(none.managed, ListingAskCapacity) as Count otherwise throw ProcessError.failed
+	end 'roomAsked'
+
+	// read asks the runtime for the listing in the room it said, and again with the size it reported and a share more for as long as
+	// that room, and each room after it, proves too small: the processes of a busy machine can grow between two asks.
 	static function read() returns ProcessListing throws ProcessError
-		var room = ListingFirstBytes
+		var room = try roomAsked()
 		var bytes = ByteArray.create(room as ElementIndex)
 		var needed = try __Builtins.processList(bytes.managed, room) as Count otherwise throw ProcessError.failed
 		while needed > room 'grown'

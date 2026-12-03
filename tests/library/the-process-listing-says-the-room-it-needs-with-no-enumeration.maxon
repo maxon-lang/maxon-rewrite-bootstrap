@@ -9,7 +9,8 @@
 //> a listing allocates: true
 
 // The room before any listing, and the share of a listing's bytes that the ask after it adds as a divisor of them: the runtime's
-// processListFirstBytes and processListSlackDivisor, which the library repeats since it cannot name them.
+// processListFirstBytes and processListSlackDivisor, which this test repeats since it cannot name them (the library repeats the
+// divisor for the second ask of a listing that outgrew its room, and has no starting room: it asks the runtime).
 let startingRoom = 524288 as Count
 
 let slackDivisor = 4 as Count
