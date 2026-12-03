@@ -1,0 +1,353 @@
+// gate check is the gate: every check AGENTS.md requires, in the one list of steps that every host runs. It fixes what can be
+// fixed mechanically first (the Go's layout, go fix's modernizers and the generated files) and fails when that changed a
+// tracked file, which is left fixed for committing, and it stops at the first step that fails. The seed builds bin/minimaxon,
+// the suites hold that compiler to what it must pass (gate/suites), and a run whose parts include main ends with the proof that
+// the host's seed reproduces itself, which is what holds a renewed seed on its own platform. Go builds and tests only the tools
+// still written in it.
+
+let usage = "usage: gate check [--host-only] [--part=<parts>] [--record-specs=<maxon specs dir>] [corpus args...] | gate check --list | gate check --step=<name> [--every-system]"
+
+// listFlag prints the steps of the gate that are not the suites', a line `before\t<name>` or `after\t<name>` each, and stepFlag
+// runs one of them alone, untimed, as the focused gate of cmd/gate does; everySystemFlag has the step vet run for vetSystems.
+let listFlag = "--list"
+
+let stepFlag = "--step="
+
+let everySystemFlag = "--every-system"
+
+// compilerFromSeedStep is the step that builds bin/minimaxon, which every part of the gate needs.
+let compilerFromSeedStep = "compiler from the seed"
+
+let libraryStep = "library regenerates"
+
+// partMainWhy is what a run of a part other than main says of each step before the suites that it leaves to main.
+let partMainWhy = "the part main of the gate runs it"
+
+// maxonStdlibVariable names maxon's stdlib directory for the check that the library regenerates as committed: without it the
+// check is skipped, as the gate cannot assume where maxon is checked out.
+let maxonStdlibVariable = "MAXON_STDLIB"
+
+// goSystemVariable names the system go vet checks the Go for.
+let goSystemVariable = "GOOS"
+
+// generatedMarker is what a generator's output has in its name, and generatedRoots are where those files are.
+let generatedMarker = "_gen."
+
+function generatedRoots() returns StringArray
+	var roots = StringArray.create(0)
+	roots.append(["self", "runtime", "cmd", "stdlib"])
+	return roots
+end 'generatedRoots'
+
+// vetSystems are the systems whose Go a focused gate vets: the three that CI's lanes build for.
+function vetSystems() returns StringArray
+	var systems = StringArray.create(0)
+	systems.append(["windows", "linux", "darwin"])
+	return systems
+end 'vetSystems'
+
+// Work is what a step of the gate that is not the suites' does.
+union Work
+	format
+	goFix
+	vet
+	compilerFromSeed
+	generators
+	libraryRegenerates
+	chain
+end 'Work'
+
+// Step is a step and what it does.
+type Step
+	var name as String
+	var work as Work
+
+	static function make(name String, consumes work Work) returns Step
+		return Step{name: name.clone(), work: work}
+	end 'make'
+end 'Step'
+
+typealias Steps = Array with Step
+
+// before are the steps that come before the suites.
+function before() returns Steps
+	var all = Steps.create(0)
+	all.push(Step.make("format", work: Work.format))
+	all.push(Step.make("go fix", work: Work.goFix))
+	all.push(Step.make("vet", work: Work.vet))
+	all.push(Step.make(compilerFromSeedStep, work: Work.compilerFromSeed))
+	// After the compiler, which builds the generators of gen/: it is built from the generated files as they are committed, so a
+	// stale one is found here and not before.
+	all.push(Step.make("generators", work: Work.generators))
+	all.push(Step.make(libraryStep, work: Work.libraryRegenerates))
+	return all
+end 'before'
+
+// chainStep proves that the host's seed reproduces itself (gate chain, gate/seed).
+function chainStep() returns Step
+	return Step.make("compiler reproduces itself", work: Work.chain)
+end 'chainStep'
+
+// Gate is a run of the gate on the host.
+type Gate
+	var host as suites.Host
+	// everySystem is whether vet checks the Go for each of vetSystems, and not only for the host's own.
+	var everySystem as bool
+
+	static function make(consumes host suites.Host, everySystem bool) returns Gate
+		return Gate{host: host, everySystem: everySystem}
+	end 'make'
+
+	// provesReproduction is whether the run ends with the proof that the host's seed reproduces itself: every run whose parts
+	// include main does, on every host with a seed, so that the job of another part of the gate does not make it again.
+	function provesReproduction() returns bool
+		return hosts.seedPath(host.target) != "" and suites.partHas(host.part, name: suites.partMain)
+	end 'provesReproduction'
+
+	// failureOfStep does the work of the step and gives what it failed with, or "". A run of a part other than main only builds
+	// the compiler before the suites, and names each step it leaves to main.
+	function failureOfStep(s Step) returns String
+		if not suites.partHas(host.part, name: suites.partMain) and s.name != compilerFromSeedStep 'otherPart'
+			suites.skip(s.name, why: partMainWhy)
+			return ""
+		end 'otherPart'
+		try self.perform(s.work) otherwise (error) 'failed'
+			return error.text()
+		end 'failed'
+		return ""
+	end 'failureOfStep'
+
+	function perform(work Work) throws sys.Failure
+		match work 'work'
+			// Only this checkout's Go: gofmt walks dot directories too, and .claude/worktrees holds other checkouts that agents
+			// are editing.
+			format then try rewritesNothing("gofmt", args: gofmtArgs())
+			goFix then try rewritesNothing("go", args: suites.words("fix ./..."))
+			vet then try self.vet()
+			compilerFromSeed then try compilers.Builder.make().buildCompiler(compilers.BuildMethod.bySeed)
+			generators then try generatedUnchanged()
+			libraryRegenerates then try libraryRegeneratesIfMaxon()
+			chain then try seed.provedHostSeed()
+		end 'work'
+	end 'perform'
+
+	// vet runs go vet for each of vetSystems, or for the host's own system.
+	function vet() throws sys.Failure
+		if not everySystem 'host'
+			_ = try sys.capture("", env: sys.noEnvironment(), name: "go", args: suites.words("vet ./..."))
+			return
+		end 'host'
+		for system in vetSystems() 'systems'
+			var env = EnvMap.create()
+			env.upsert(goSystemVariable.clone(), value: system.clone())
+			_ = try sys.capture("", env: env, name: "go", args: suites.words("vet ./...")) otherwise (error) 'failed'
+				throw sys.fail("{goSystemVariable}={system}: {error.text()}")
+			end 'failed'
+		end 'systems'
+	end 'vet'
+
+	// failure runs the gate, each step timed into times, and gives what failed it, or "".
+	function failure(consumes suite suites.Suite, mutates times suites.Times) returns String
+		for s in before() 'steps'
+			let start = sys.now()
+			let failed = times.ended(s.name, start: start, failure: self.failureOfStep(s))
+			if failed != "" then return failed
+		end 'steps'
+		let failed = suites.failureOf(suite, times: times)
+		if failed != "" or not self.provesReproduction() then return failed
+		let s = chainStep()
+		let start = sys.now()
+		return times.ended(s.name, start: start, failure: self.failureOfStep(s))
+	end 'failure'
+end 'Gate'
+
+// gofmtArgs have gofmt rewrite the Go of the tools in place.
+function gofmtArgs() returns StringArray
+	var args = StringArray.create(0)
+	args.append(["-w", "cmd", "internal", sys.joined("tests", rel: sys.joined("bench", rel: "go"))])
+	return args
+end 'gofmtArgs'
+
+// rewritesNothing runs a program that rewrites Go files in place, and fails naming the tracked files it changed, which it leaves
+// rewritten: committing them is the fix, so code that lands unformatted or unfixed fails CI and not the next landing.
+function rewritesNothing(name String, args StringArray) throws sys.Failure
+	let before = try trackedGo()
+	_ = try sys.capture("", env: sys.noEnvironment(), name: name, args: args)
+	var changed = StringArray.create(0)
+	for (i, path) in before.paths.enumerated() 'files'
+		let at = try sys.pathOf(path)
+		let now = try File.readBinary(at) otherwise ByteArray.create(0)
+		if not File.exists(at) or now != before.dataAt(i as Count) then changed.push(path.clone())
+	end 'files'
+	if changed.count() == 0 then return
+	changed.sort()
+	throw sys.fail("{sys.commandText(name, args: args)} rewrote tracked files; review and commit them:\n  {changed.joined(separator: "\n  ")}")
+end 'rewritesNothing'
+
+// trackedGo is every Go file that git tracks in this checkout, with its content.
+function trackedGo() returns sys.Files throws sys.Failure
+	let listed = try sys.capture("", env: sys.noEnvironment(), name: "git", args: suites.words("ls-files -- *.go"))
+	var files = sys.Files.create()
+	for path in sys.lines(listed) 'paths'
+		let name = path.trim()
+		if name == "" then continue 'paths'
+		let at = try sys.pathOf(name)
+		if not File.exists(at) then continue 'paths'
+		files.add(name, data: try sys.readBytes(name))
+	end 'paths'
+	return files
+end 'trackedGo'
+
+// isGenerated is whether a file, by its name, is one that a generator writes.
+function isGenerated(name String) returns bool
+	return name.contains(generatedMarker)
+end 'isGenerated'
+
+// generatedFiles are the generated files below generatedRoots, with their content.
+function generatedFiles() returns sys.Files throws sys.Failure
+	var files = sys.Files.create()
+	for root in generatedRoots() 'roots'
+		try addGenerated(root, files: files)
+	end 'roots'
+	return files
+end 'generatedFiles'
+
+// addGenerated adds the generated files below dir, but in a directory whose name starts with a dot, which holds no module (the
+// compiler's listDirectory), as `.maxon/`, where `minimaxon test` stages a copy of the sources it tests.
+function addGenerated(dir String, mutates files sys.Files) throws sys.Failure
+	let listed = try Directory.list(try sys.pathOf(dir)) otherwise throw sys.fail("cannot list {dir}")
+	var names = StringArray.create(0)
+	for entry in listed 'entries'
+		names.push(entry.filename())
+	end 'entries'
+	names.sort()
+	for name in names 'names'
+		let path = sys.joined(dir, rel: name)
+		if Directory.isDirectory(try sys.pathOf(path)) 'directory'
+			if not name.startsWith(".") then try addGenerated(path, files: files)
+		end 'directory' else if isGenerated(name) 'generated'
+			files.add(path, data: try sys.readBytes(path))
+		end 'generated'
+	end 'names'
+end 'addGenerated'
+
+// generatedUnchanged runs the generators and fails when a generated file changed, comparing the files before and after so that
+// a stale one fails the check even where there is no git to show it.
+function generatedUnchanged() throws sys.Failure
+	let before = try generatedFiles()
+	try programs.generate()
+	let after = try generatedFiles()
+	var changed = StringArray.create(0)
+	for (i, path) in after.paths.enumerated() 'after'
+		if not before.holds(path, data: after.dataAt(i as Count)) then changed.push(path.clone())
+	end 'after'
+	for path in before.paths 'before'
+		if not after.has(path) then changed.push(path.clone())
+	end 'before'
+	if changed.count() == 0 then return
+	changed.sort()
+	throw sys.fail("generated files were stale and are regenerated now; review and commit them:\n  {changed.joined(separator: "\n  ")}")
+end 'generatedUnchanged'
+
+// libraryRegeneratesIfMaxon checks that stdlib/ regenerates as committed from the directory maxonStdlibVariable names, and says
+// the step is skipped where none is named.
+function libraryRegeneratesIfMaxon() throws sys.Failure
+	let dir = try Process.environmentVariable(maxonStdlibVariable) otherwise ""
+	if dir == "" 'unnamed'
+		suites.skip(libraryStep, why: "maxon is not checked out here: set {maxonStdlibVariable} to maxon's stdlib directory to run it, or run gate stdlib --check <maxon stdlib dir>")
+		return
+	end 'unnamed'
+	try library.regenerate(dir, checkOnly: true)
+end 'libraryRegeneratesIfMaxon'
+
+// Options are what the command line of `gate check` asks for.
+type Options
+	var hostOnly as bool
+	var part as String
+	var recordSpecs as String
+	var list as bool
+	var only as String
+	var everySystem as bool
+	var testArgs as StringArray
+
+	static function parse(args StringArray) returns Options
+		var o = Options{hostOnly: false, part: "", recordSpecs: "", list: false, only: "", everySystem: false, testArgs: StringArray.create(0)}
+		for arg in args 'args'
+			if arg == suites.hostOnlyFlag 'hostOnly'
+				o.hostOnly = true
+			end 'hostOnly' else if arg.startsWith(suites.partFlag) 'part'
+				o.part = flagValue(arg, flag: suites.partFlag)
+			end 'part' else if arg.startsWith(suites.recordSpecsFlag) 'record'
+				o.recordSpecs = flagValue(arg, flag: suites.recordSpecsFlag)
+			end 'record' else if arg == listFlag 'list'
+				o.list = true
+			end 'list' else if arg.startsWith(stepFlag) 'step'
+				o.only = flagValue(arg, flag: stepFlag)
+			end 'step' else if arg == everySystemFlag 'every'
+				o.everySystem = true
+			end 'every' else 'test'
+				o.testArgs.push(arg.clone())
+			end 'test'
+		end 'args'
+		return o
+	end 'parse'
+end 'Options'
+
+function flagValue(arg String, flag String) returns String
+	return arg.sliceBytes(flag.byteLength(), endPos: arg.byteLength()).clone()
+end 'flagValue'
+
+// run is the command `gate check`.
+export function run(args StringArray) returns ExitCode
+	let started = sys.now()
+	let o = Options.parse(args)
+	if o.list 'list'
+		for s in before() 'before'
+			print("before\t{s.name}\n")
+		end 'before'
+		print("after\t{chainStep().name}\n")
+		return 0
+	end 'list'
+	let part = try suites.checkedPart(o.part) otherwise (error) 'part'
+		print("{error.text()}\n")
+		return 2
+	end 'part'
+	let target = hosts.target()
+	if hosts.seedPath(target) == "" 'noSeed'
+		print("check: {target} has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")\n")
+		return 1
+	end 'noSeed'
+	var gate = Gate.make(suites.Host.of(target, hostOnly: o.hostOnly, part: part), everySystem: o.everySystem)
+	if o.only != "" then return ranAlone(gate, name: o.only)
+	let compiler = try sys.absolute(compilers.compilerPath()) otherwise (error) 'path'
+		print("{error.text()}\n")
+		return 1
+	end 'path'
+	var suite = suites.Suite.make(gate.host.clone(), compiler: compiler)
+	suite.testArgs = o.testArgs.clone()
+	suite.recordSpecs = o.recordSpecs.clone()
+	var times = suites.Times.create()
+	let failure = gate.failure(suite, times: times)
+	times.printTable(sys.since(started))
+	if failure == "" 'passed'
+		print("all checks passed\n")
+		return 0
+	end 'passed'
+	print("{failure}\n")
+	return 1
+end 'run'
+
+// ranAlone runs the step of the name alone, untimed, for the focused gate that times it.
+function ranAlone(gate Gate, name String) returns ExitCode
+	var all = before()
+	all.push(chainStep())
+	for s in all 'steps'
+		if s.name != name then continue 'steps'
+		let failure = gate.failureOfStep(s)
+		if failure == "" then return 0
+		print("{failure}\n")
+		return 1
+	end 'steps'
+	print("check: no step {name}\n{usage}\n")
+	return 2
+end 'ranAlone'

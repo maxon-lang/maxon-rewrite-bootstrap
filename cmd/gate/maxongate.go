@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 
@@ -38,6 +37,7 @@ const (
 	selfabCommand        = "selfab"
 	cachedRebuildCommand = "cachedrebuild"
 	buildCommand         = "build"
+	stdlibCommand        = "stdlib"
 	compilerCommand      = "compiler"
 	generateCommand      = "generate"
 	preemptCommand       = "preempt"
@@ -55,14 +55,10 @@ const (
 	passedRowsCommand = "passedrows"
 	// seedCommand renews the three seeds (`gate seed [--staged | --from=<rev>]`, gate/seed).
 	seedCommand = "seed"
-	// chainCommand is the step that proves the host's seed reproduces itself (`gate chain`, gate/seed).
-	chainCommand = "chain"
+	// checkCommand is the gate (`gate check`, gate/check), which also lists and runs alone its steps that are not the suites'.
+	checkCommand = "check"
 	// summaryFlag has gate specs say in a line what its run counted, as the focused gate's step does.
 	summaryFlag = "--summary"
-	// convertSpecsCompilerFlag names the compiler that gate convertspecs formats and fixes with.
-	convertSpecsCompilerFlag = "--compiler="
-	// fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current.
-	fromSeedFlag = "--from-seed"
 )
 
 // gateBuilder is the compiler that builds gate/: the host's seed, which compiles gate/ by the rule that gate/ uses only what the
@@ -173,62 +169,8 @@ func lastLine(lines []string) string {
 	return lines[len(lines)-1]
 }
 
-// currentCompiler is bin/minimaxon made of the sources as they are, which gate compiler builds from the seed first when it is
-// missing or of other sources (gate/compilers).
-func currentCompiler(h host) (string, error) {
-	if err := maxonGate(compilerCommand); err != nil {
-		return "", err
-	}
-	return abs(h.compiler("minimaxon")), nil
-}
-
-// converterProgram is convert/ built by the compiler of the sources as they are (gate program, gate/programs).
-func converterProgram() (string, error) {
-	lines, err := maxonGateOutput(programCommand, converterSource)
-	if err != nil {
-		return "", err
-	}
-	return lastLine(lines), nil
-}
-
 // selfBuildArgs are the arguments that have the compiler build self/ to the executable at path, with the flags every build of
 // the compiler takes and then extra (gate selfargs, gate/compilers).
 func selfBuildArgs(compiler, path string, extra ...string) ([]string, error) {
 	return maxonGateOutput(selfArgsCommand, append([]string{compiler, path}, extra...)...)
-}
-
-// buildArgs are the arguments that have the compiler build with args to the executable at path.
-func buildArgs(compiler, path string, args ...string) ([]string, error) {
-	out, err := hosts.OutputArgs(compiler, path)
-	if err != nil {
-		return nil, err
-	}
-	return append(append([]string{"build"}, args...), out...), nil
-}
-
-// pathsDigest is the stamp digest of the files at paths, a directory standing for every file below it, without the files named
-// in exclude, by their full names (gate digest, gate/stamp).
-func pathsDigest(paths []string, exclude []string) (string, error) {
-	return pathsDigestExcept(paths, exclude, nil)
-}
-
-// pathsDigestExcept is pathsDigest without the files whose names end in one of the suffixes too.
-func pathsDigestExcept(paths, exclude, suffixes []string) (string, error) {
-	var args []string
-	for _, file := range exclude {
-		args = append(args, "--exclude="+file)
-	}
-	for _, suffix := range suffixes {
-		args = append(args, "--exclude-suffix="+suffix)
-	}
-	lines, err := maxonGateOutput(digestCommand, append(args, slices.Clone(paths)...)...)
-	if err != nil {
-		return "", err
-	}
-	return lastLine(lines), nil
-}
-
-// fileDigest is the stamp digest of one file.
-func fileDigest(path string) (string, error) {
-	return pathsDigest([]string{path}, nil)
 }

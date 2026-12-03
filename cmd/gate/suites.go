@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -23,16 +22,6 @@ const (
 	plainSpecsFlag        = "--plain-specs"
 	everySpecUnsharedFlag = "--every-spec-unshared"
 	suitesLaneSeparator   = "\t"
-)
-
-// laneTimesVariable names the file that gate suites writes its steps' times to, for this gate's table of the steps.
-const laneTimesVariable = "MINIMAXON_LANE_TIMES"
-
-// The lanes of the suites that the hosts and the parts of the gate name (main.go).
-const (
-	fuzzLane      = "fuzz"
-	crossLane     = "cross"
-	debugInfoLane = "debug-info"
 )
 
 // The steps of the suites that the focused gate's rules name (focused.go).
@@ -91,42 +80,23 @@ func wslVariables(have, name string) string {
 	return have + ":" + name
 }
 
-// envRunnerPath is where gate/ builds envrun/ (gate program, gate/programs).
-func envRunnerPath() string {
-	exe := ""
-	if os.PathSeparator == '\\' {
-		exe = ".exe"
-	}
-	return filepath.Join(binDirName, envRunnerSource+exe)
+// suitesArgs are the arguments of gate suites on the compiler for a focused gate, which runs the lanes of the host's own target
+// alone (the other targets' executables are CI's), then rest.
+func suitesArgs(compiler string, rest ...string) []string {
+	return append([]string{abs(compiler), hostOnlyFlag}, rest...)
 }
 
-// suitesArgs are the arguments of gate suites on the compiler for the host, then rest.
-func suitesArgs(h host, compiler string, rest ...string) []string {
-	args := []string{abs(compiler)}
-	if h.hostOnly {
-		args = append(args, hostOnlyFlag)
-	}
-	if h.part != "" {
-		args = append(args, partFlag+h.part)
-	}
-	return append(args, rest...)
-}
+// hostOnlyFlag has gate suites run only the lanes of the host's own target (gate/suites).
+const hostOnlyFlag = "--host-only"
 
-// suites runs gate suites on the compiler and adds the times of its steps to this run's table.
-func suites(h host, compiler string, args []string) error {
-	dir, err := scratchDir("minimaxon-suites-")
-	if err != nil {
-		return err
+// suitesCompiler is the compiler that the arguments of gate suites name, its first argument that is no flag, or "".
+func suitesCompiler(args []string) string {
+	for _, a := range args {
+		if !strings.HasPrefix(a, "--") {
+			return a
+		}
 	}
-	defer os.RemoveAll(dir)
-	gate, err := gateProgram()
-	if err != nil {
-		return err
-	}
-	times := filepath.Join(dir, "times")
-	err = run([]string{laneTimesVariable + "=" + times}, gate, append([]string{suitesCommand}, suitesArgs(h, compiler, args...)...)...)
-	readStepTimes(times)
-	return err
+	return ""
 }
 
 // listSuiteSteps gives gate suites's lines of its steps for the arguments (--list), `<lane>\t<name>` each.
@@ -137,7 +107,7 @@ var listSuiteSteps = func(args []string) ([]string, error) {
 // suiteSteps are the steps of the suites in the order the focused gate runs them, each run alone by gate suites, with the
 // checks of the host's target alone, the spec step under the interpreter when o.interpret, and the unshared spec step over every
 // test when o.reach.
-func suiteSteps(h host, compiler string, o focusedOptions) ([]step, error) {
+func suiteSteps(compiler string, o focusedOptions) ([]step, error) {
 	flags := []string{onlyHostTargetFlag}
 	if !o.interpret {
 		flags = append(flags, plainSpecsFlag)
@@ -145,7 +115,7 @@ func suiteSteps(h host, compiler string, o focusedOptions) ([]step, error) {
 	if o.reach {
 		flags = append(flags, everySpecUnsharedFlag)
 	}
-	lines, err := listSuiteSteps(suitesArgs(h, compiler, append([]string{suitesListFlag}, flags...)...))
+	lines, err := listSuiteSteps(suitesArgs(compiler, append([]string{suitesListFlag}, flags...)...))
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +126,7 @@ func suiteSteps(h host, compiler string, o focusedOptions) ([]step, error) {
 			return nil, fmt.Errorf("gate suites %s: %q is no line `<lane>\\t<step>`", suitesListFlag, line)
 		}
 		steps = append(steps, step{name, func() error {
-			return maxonGate(suitesCommand, suitesArgs(h, compiler, append([]string{suitesStepFlag + name}, flags...)...)...)
+			return maxonGate(suitesCommand, suitesArgs(compiler, append([]string{suitesStepFlag + name}, flags...)...)...)
 		}})
 	}
 	return steps, nil

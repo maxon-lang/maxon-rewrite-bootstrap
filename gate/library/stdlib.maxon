@@ -37,7 +37,7 @@ end 'run'
 
 // regenerate is the regeneration, or with checkOnly its check, by the compiler of the sources as they are and the converter
 // that compiler built.
-function regenerate(maxonStdlib String, checkOnly bool) throws sys.Failure
+export function regenerate(maxonStdlib String, checkOnly bool) throws sys.Failure
 	let compiler = try compilers.Builder.make().current()
 	let tools = Tools.make(compiler, converter: try programs.program(compiler, source: programs.converterSource))
 	if checkOnly 'check'

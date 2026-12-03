@@ -10,7 +10,7 @@ import (
 )
 
 func testCandidates(interpret bool) []candidate {
-	h := host{target: "x64-windows", exe: ".exe", seed: filepath.Join("seed", "minimaxon-x64-windows.exe")}.ownTargetOnly()
+	h := host{target: "x64-windows", exe: ".exe", seed: filepath.Join("seed", "minimaxon-x64-windows.exe")}
 	all, err := focusedCandidates(h, focusedOptions{interpret: interpret})
 	if err != nil {
 		panic(err)
@@ -268,15 +268,21 @@ func TestFocusedRegeneratesBeforeTheSpecStep(t *testing.T) {
 	}
 }
 
+// The steps for another target are named by the host the tests run on, since gate suites --list makes the list of the host it
+// runs on: x64-linux's corpus is "corpus" on Linux and "corpus on x64-linux" on Windows, and x64-windows's is the other way
+// round. Every host has a corpus of some other target, which is left out.
 func TestFocusedLeavesOutWhatCIRuns(t *testing.T) {
 	_, _, left := plan(testCandidates(false), []string{"README.md"}, focusedOptions{})
-	for _, name := range []string{"fuzz", "cache", "corpus on x64-linux", "compiles for arm64-macos", "self compiles for arm64"} {
+	for _, name := range []string{"fuzz", "cache", "compiles for arm64-macos", "self compiles for arm64"} {
 		if !slices.Contains(left, name) {
 			t.Errorf("%q is not left out: %v", name, left)
 		}
 	}
+	if !slices.ContainsFunc(left, func(n string) bool { return strings.HasPrefix(n, "corpus on ") }) {
+		t.Errorf("no corpus of another target is left out: %v", left)
+	}
 	general := generalized(left)
-	if !slices.Contains(general, "corpus on <target>") || slices.Contains(general, "corpus on x64-linux") {
+	if !slices.Contains(general, "corpus on <target>") || slices.ContainsFunc(targets, func(target string) bool { return slices.Contains(general, "corpus on "+target) }) {
 		t.Errorf("the steps that are for each target are not one: %v", general)
 	}
 }

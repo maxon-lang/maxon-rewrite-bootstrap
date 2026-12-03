@@ -7,7 +7,7 @@ let exitFailed = 1 as ExitCode
 
 let exitUsage = 2 as ExitCode
 
-let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out> | gate seed [--staged | --from=<rev>] | gate chain | gate suites <compiler> [flags] [corpus args]"
+let usage = "usage: gate selfab [flags] | gate stdlib [--check] <maxon stdlib dir> | gate cachedrebuild <tree> <compiler> <module> <runs> | gate build | gate compiler [--from-seed] | gate generate | gate preempt [--runs=<n>] | gate program <source> [<compiler>] | gate selfargs <compiler> <path> [flags] | gate digest [--exclude=<file>] [--exclude-suffix=<suffix>] <path>... | gate cache <compiler> | gate convertspecs --compiler=<minimaxon> [--advance-source] <maxon specs dir> | gate specs --record | gate specs [--advance-source | --summary] <maxon specs dir> | gate specstep [--record] [--interpret] [--names-scoped] <compiler> | gate passedrows union <base> <ours> <theirs> <out> | gate seed [--staged | --from=<rev>] | gate chain | gate suites <compiler> [flags] [corpus args] | gate check [--host-only] [--part=<parts>] [--record-specs=<dir>] [corpus args]"
 
 let selfabCommand = "selfab"
 
@@ -45,6 +45,8 @@ let chainCommand = "chain"
 
 let suitesCommand = "suites"
 
+let checkCommand = "check"
+
 // fromSeedFlag has gate compiler build bin/minimaxon from the seed whether or not it is current, as the gate's step does.
 let fromSeedFlag = "--from-seed"
 
@@ -55,7 +57,7 @@ let excludeSuffixFlag = "--exclude-suffix="
 // commands are the commands of the gate in Maxon.
 function commands() returns StringArray
 	var all = StringArray.create(0)
-	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand, seedCommand, chainCommand, suitesCommand])
+	all.append([selfabCommand, cachedRebuildCommand, stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, specStepCommand, passedRowsCommand, seedCommand, chainCommand, suitesCommand, checkCommand])
 	return all
 end 'commands'
 
@@ -74,10 +76,17 @@ function main() returns ExitCode
 		printError("gate: no command {command}\n{usage}\n")
 		return exitUsage
 	end 'unknown'
+	// At the background priority, as maxon's spec-test runs, everything the gate starts inherits it and leaves the machine
+	// usable for a foreground job.
+	try Process.setPriority(ProcessPriority.background) otherwise (error) 'unlowered'
+		printError("gate: cannot lower the priority: {error.name}\n")
+		return exitFailed
+	end 'unlowered'
 	// The merge of two lists of passes is a small step of a landing's rebase, which runs without the machine's lock.
 	if command == passedRowsCommand then return ended(ran(command, args: rest))
 	// The list of the suites' steps runs nothing, and the focused gate's tests ask for it.
 	if command == suitesCommand and rest.contains("--list") then return suites.run(rest)
+	if command == checkCommand and rest.contains("--list") then return check.run(rest)
 	let held = try sys.holdMachineLock() otherwise (error) 'unlocked'
 		printError("{error.text()}\n")
 		return exitFailed
@@ -99,6 +108,7 @@ function dispatched(command String, rest StringArray) returns ExitCode
 	if command == seedCommand then return seed.run(rest)
 	if command == chainCommand then return seed.runChain(rest)
 	if command == suitesCommand then return suites.run(rest)
+	if command == checkCommand then return check.run(rest)
 	return ended(ran(command, args: rest))
 end 'dispatched'
 
@@ -131,7 +141,7 @@ function runCommand(command String, args StringArray) throws sys.Failure
 		_ = try builder.current()
 	end 'compiler' else if command == generateCommand 'generate'
 		try requireArgs(args, count: 0)
-		try generate()
+		try programs.generate()
 	end 'generate' else if command == programCommand 'program'
 		if args.count() != 1 and args.count() != 2 then throw sys.fail(usage)
 		let source = try args.get(0) otherwise throw sys.fail(usage)
@@ -167,17 +177,6 @@ end 'runCommand'
 function requireArgs(args StringArray, count Count) throws sys.Failure
 	if args.count() != count then throw sys.fail(usage)
 end 'requireArgs'
-
-// generate runs the generators, which write the generated files again from their inputs: those of gen/, built by the seed. The
-// compiler of the sources as they are is built from self/'s generated files, which are what is written again: after a rebase
-// that kept main's copy of one, self/ names what only the merged tables give, and no compiler of the sources can be built until
-// the generators ran.
-function generate() throws sys.Failure
-	let seed = try sys.absolute(try compilers.seed())
-	let gen = try programs.program(seed, source: programs.generatorsSource)
-	let out = try sys.ran("", env: sys.noEnvironment(), name: gen, args: StringArray.create(0))
-	if not out.succeeded then throw sys.fail("{out.output}{gen}: {out.ending}")
-end 'generate'
 
 // passedRows merges the three sides of specs/passed.txt in conflict, read from the files base, ours and theirs, and writes the
 // merge to out (passedrows.union): the landing's resolution of a conflict in the list.

@@ -53,3 +53,14 @@ export function program(compiler String, source String) returns String throws sy
 	if after == before then try sys.writeText(stampPath, text: before)
 	return exe
 end 'program'
+
+// generate runs the generators, which write the generated files again from their inputs: those of gen/, built by the seed. The
+// compiler of the sources as they are is built from self/'s generated files, which are what is written again: after a rebase
+// that kept main's copy of one, self/ names what only the merged tables give, and no compiler of the sources can be built until
+// the generators ran.
+export function generate() throws sys.Failure
+	let seed = try sys.absolute(try compilers.seed())
+	let gen = try program(seed, source: generatorsSource)
+	let out = try sys.ran("", env: sys.noEnvironment(), name: gen, args: StringArray.create(0))
+	if not out.succeeded then throw sys.fail("{out.output}{gen}: {out.ending}")
+end 'generate'

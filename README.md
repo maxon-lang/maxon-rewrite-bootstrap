@@ -540,19 +540,14 @@ in the table. The gate lowers its own priority class, as it does for every comma
   is put into the tip's commit, and the lock's holder, the squash and the reads that choose the tier answer as the fake does. The gate's step `real git tests` (`go test -tags=realgit`) runs it in
   every full gate and in CI, and in the focused gate when `cmd/gate/landgit.go` or the test changed.
 
-The suites (`cmd/gate`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
-and `check stdlib`, `check self` and the layout), `fuzz` (the four fuzz steps), `builds` (the benchmarks and `self` for arm64, the cache), `cross` (the compiles for the targets the host does not run; `--concurrent` gives
-`fuzz` and `cross` a process each), `debug-info` (the debug info), `specs`, the
+The suites (`gate/suites`) group their steps in lanes that share nothing but the compiler and the checkout: `checks` (the Go tests, `selftest`, `check runtime`
+and `check stdlib`, `check self` and the layout), `fuzz` (the four fuzz steps), `builds` (the benchmarks and `self` for arm64, the cache), `cross` (the compiles for the targets the host does not run), `debug-info` (the debug info), `specs`, the
 corpus of `native` and `x64-linux` (the `x64-linux` lane first runs `selftest` with the compiler built for
 its target, since the host's `selftest` runs the code of the host's target alone, under WSL on Windows), and the reruns of the programs that schedule behaviours of the first two
 (`*-behaviours`). `arm64-linux` has no lane of its own on an x64 host: its `selftest`, corpus and reruns run where arm64 is
 native, as the `native` and `native-behaviours` lanes of CI's arm64 job, and no host runs them under an emulator. The reruns
-claim timings (a ticker's grid, a backpressured sender's deadline) that only the native clock holds: 600 runs of each on arm64 passed. The gate runs them one after another. `--concurrent` on `gate suites`, or `MINIMAXON_GATE_CONCURRENT=1` for the gate, runs
-each lane as a process of its own, all at once (the behaviours lanes in a second phase, with two executables at a time each), so that the gate
-takes as long as its longest lane of each phase (about 70 s here against about 190 s one after another) and a lane that fails ends the others. It
-is not the default because a test with a deadline failed in it now and then when other work shared the machine: a program of timers run on one
-worker (`async-a-cancelled-coroutine...`, when the behaviours reruns shared the machine with the other lanes: since moved to the second phase),
-and a gate that fails now and then costs more than the minutes it saves. A program whose interpreter runs would each cost seconds says so
+claim timings (a ticker's grid, a backpressured sender's deadline) that only the native clock holds: 600 runs of each on arm64 passed. The gate runs the lanes one after another, in this one process: a test with a deadline failed now and then when the lanes ran at once and other work shared the machine (a program of timers run on one
+worker, `async-a-cancelled-coroutine...`), and a gate that fails now and then costs more than the minutes it saves. A program whose interpreter runs would each cost seconds says so
 with `// schedules: N` (the two programs that wait for four children); that keeps the gate from spending a minute and a half on twenty schedules of them.
 
 Every command of `cmd/gate` and of `gate/` takes the machine-wide lock for its whole run, `selftime` among them (the landing holds it only while a step or the timing runs): the lock of

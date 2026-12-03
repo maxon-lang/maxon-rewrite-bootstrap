@@ -242,7 +242,6 @@ func (l *landing) underMachineLock(run func() error) error {
 
 // runLandTier runs the steps of a tier below the full gate.
 func runLandTier(h host, check landCheck, o focusedOptions) error {
-	h = h.ownTargetOnly()
 	pinHashSeed()
 	o = o.withChanged(check.changed)
 	if o.maxonStdlib != "" {

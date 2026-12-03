@@ -225,9 +225,6 @@ var focusedRules = map[string]focusRule{
 	"library regenerates":        when(libraryChange),
 }
 
-// vetSystems are the systems whose Go the focused gate vets: the three that CI's lanes build for.
-var vetSystems = []string{"windows", "linux", "darwin"}
-
 // focusedOptions are how a focused gate runs.
 type focusedOptions struct {
 	since string
@@ -260,19 +257,22 @@ type candidate struct {
 // the suites' steps (with the regeneration of the specs in front of the spec step), then the proof that the compiler
 // reproduces itself.
 func focusedCandidates(h host, o focusedOptions) ([]candidate, error) {
-	suite, err := suiteSteps(h, h.compiler("minimaxon"), o)
+	suite, err := suiteSteps(h.compiler("minimaxon"), o)
 	if err != nil {
 		return nil, err
 	}
-	var steps []step
-	steps = append(steps, checkSteps(h, vetSystems)...)
+	before, after, err := checkSteps()
+	if err != nil {
+		return nil, err
+	}
+	steps := before
 	for _, s := range suite {
 		if s.name == "specs" {
 			steps = append(steps, step{specsRegenerates, func() error { return maxonGate(specsCommand, summaryFlag, o.maxonSpecs) }})
 		}
 		steps = append(steps, s)
 	}
-	steps = append(steps, chainStep(h))
+	steps = append(steps, after...)
 	var all []candidate
 	for _, s := range steps {
 		rule, ok := focusedRules[s.name]
@@ -483,8 +483,6 @@ func focusedGate(h host, args []string) error {
 	if err != nil {
 		return err
 	}
-	// The other targets' executables are CI's, and a focused gate asks nothing of WSL to find that out.
-	h = h.ownTargetOnly()
 	pinHashSeed()
 	mainCINote()
 	since, changed, err := changedPaths(o.since)

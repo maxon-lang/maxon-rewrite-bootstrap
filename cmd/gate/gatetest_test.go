@@ -45,23 +45,31 @@ func testRepoRoot() (string, error) {
 	return filepath.Abs(filepath.Join("..", ".."))
 }
 
-// The tests list the steps of the suites with testGate, run from the repository's root as the gate runs it.
+// The tests list the steps of the suites and of gate check with testGate, run from the repository's root as the gate runs it.
 func init() {
 	listSuiteSteps = func(args []string) ([]string, error) {
-		exe, err := testGate()
-		if err != nil {
-			return nil, err
-		}
-		root, err := testRepoRoot()
-		if err != nil {
-			return nil, err
-		}
-		cmd := exec.Command(exe, append([]string{suitesCommand}, args...)...)
-		cmd.Dir = root
-		out, err := cmd.Output()
-		if err != nil {
-			return nil, fmt.Errorf("%s%w", out, err)
-		}
-		return strings.Split(strings.TrimRight(strings.ReplaceAll(string(out), "\r\n", "\n"), "\n"), "\n"), nil
+		return testGateLines(append([]string{suitesCommand}, args...))
 	}
+	listCheckSteps = func() ([]string, error) {
+		return testGateLines([]string{checkCommand, checkListFlag})
+	}
+}
+
+// testGateLines are the lines that testGate writes to standard output for the arguments.
+func testGateLines(args []string) ([]string, error) {
+	exe, err := testGate()
+	if err != nil {
+		return nil, err
+	}
+	root, err := testRepoRoot()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(exe, args...)
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("%s%w", out, err)
+	}
+	return strings.Split(strings.TrimRight(strings.ReplaceAll(string(out), "\r\n", "\n"), "\n"), "\n"), nil
 }

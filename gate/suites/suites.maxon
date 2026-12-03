@@ -9,10 +9,7 @@
 // executables the host runs. Within a lane the order is the order here. The lanes are in two phases, the second beginning when
 // the first has ended: the reruns of the programs that schedule behaviours under one worker are the one thing here that a
 // loaded machine fails (a timer that fires late reorders what such a program prints), so they run when the other lanes are
-// done. By default every step runs in this process, lane by lane, and the first that fails stops the run; run at once
-// (--concurrent, or concurrentVariable set), each lane is a process of its own, and the first to fail stops the others at their
-// next step. That is not the default because tests with deadlines (a program of timers on one worker) failed now and then when
-// the lanes and other work shared the machine.
+// done. Every step runs in this process, lane by lane, and the first that fails stops the run.
 
 // targets are every target the compiler compiles for, in the order the gate checks them.
 function targets() returns StringArray
@@ -44,21 +41,6 @@ let serviceGraphs = "200"
 // natively, which takes seconds where the wide run (fuzz --concurrent --native --count=2000) takes minutes.
 let concurrentSeeds = "40"
 
-// behavioursExecutables is how many executables the runner of a behaviours lane runs at once when the lanes run at once,
-// where the default (half the workers, at most 8) would run the three lanes' as many.
-let behavioursExecutables = "2"
-
-// concurrentVariable, set to anything, has the gate run its lanes at once (--concurrent).
-let concurrentVariable = "MINIMAXON_GATE_CONCURRENT"
-
-// laneTimesVariable names the file a run writes its steps' times to, for the process that started it (a lane's for the run
-// of the suites that started it, a run's for the Go gate's table of the steps).
-let laneTimesVariable = "MINIMAXON_LANE_TIMES"
-
-// laneStopVariable names the file whose being there tells a lane run at once with others that another lane failed: it stops
-// before its next step.
-let laneStopVariable = "MINIMAXON_LANE_STOP"
-
 // gateProgramVariable carries a build of gate/ to the Go tests that run it (cmd/gate's realgit tests), as the fingerprint of
 // what it was built from and the executable: they take the executable.
 let gateProgramVariable = "MINIMAXON_GATE_PROGRAM"
@@ -67,15 +49,11 @@ let cacheVariable = "MINIMAXON_CACHE"
 
 let wslVariable = "WSLENV"
 
-let laneFlag = "--lane="
+export let recordSpecsFlag = "--record-specs="
 
-let recordSpecsFlag = "--record-specs="
+export let hostOnlyFlag = "--host-only"
 
-let concurrentFlag = "--concurrent"
-
-let hostOnlyFlag = "--host-only"
-
-let partFlag = "--part="
+export let partFlag = "--part="
 
 // stepFlag runs one step alone, as the focused gate of cmd/gate runs the steps it chose, and listFlag prints every step, a line
 // `<lane>\t<name>` each, in the order the focused gate runs them.
@@ -92,12 +70,7 @@ let plainSpecsFlag = "--plain-specs"
 
 let everySpecUnsharedFlag = "--every-spec-unshared"
 
-let usage = "usage: gate suites <compiler> [--host-only] [--part=<parts>] [--concurrent] [--record-specs=<maxon specs dir>] [--lane=<lane> | --step=<name> | --list] [--only-host-target] [--plain-specs] [--every-spec-unshared] [corpus args...]"
-
-// The codes a lane run at once exits with: it passed, failed, or stopped because another lane failed.
-let laneFailedCode = 1 as ExitCode
-
-let laneStoppedCode = 3 as ExitCode
+let usage = "usage: gate suites <compiler> [--host-only] [--part=<parts>] [--record-specs=<maxon specs dir>] [--step=<name> | --list] [--only-host-target] [--plain-specs] [--every-spec-unshared] [corpus args...]"
 
 // The lanes.
 let preludeLane = "prelude"
@@ -138,7 +111,7 @@ let realGitTests = "^TestLandGit"
 // stdlib.crypto.chacha::chaChaBlock broke one that no run could show).
 let verifyIrFlag = "--verify-ir"
 
-let partMain = "main"
+export let partMain = "main"
 
 let partFuzz = "fuzz"
 
@@ -185,8 +158,14 @@ export function partRuns(part String, lane String) returns bool
 	return false
 end 'partRuns'
 
+// partHas is whether the run's part is, or lists, the named part; a run of no part has them all.
+export function partHas(part String, name String) returns bool
+	if part == "" then return true
+	return part.split(",").contains(name)
+end 'partHas'
+
 // checkedPart is the part, which fails when a name of it is no part's.
-function checkedPart(part String) returns String throws sys.Failure
+export function checkedPart(part String) returns String throws sys.Failure
 	if part == "" then return ""
 	for name in part.split(",") 'names'
 		if not allParts().contains(name) then throw sys.fail("{partFlag}{part}: the parts are {allParts().joined(separator: ", ")}, which a list of them joins with commas")
@@ -322,20 +301,17 @@ export type Suite
 	export var host as Host
 	export var compiler as String
 	export var testArgs as StringArray
-	// lane is the lane this process runs, "" for all of them.
-	export var lane as String
 	// recordSpecs is maxon's specs directory when the run converts the specs and records the list of the tests that pass, and
 	// empty for a run that only requires the list.
 	export var recordSpecs as String
 	export var onlyHostTarget as bool
 	export var plainSpecs as bool
 	export var everySpecUnshared as bool
-	export var concurrent as bool
 	// env is what the environment of every program the run starts gains: the pins of the hash's seed and tier, named in WSLENV.
 	var env as EnvMap
 
 	export static function make(consumes host Host, compiler String) returns Suite
-		return Suite{host: host, compiler: compiler.clone(), testArgs: StringArray.create(0), lane: "", recordSpecs: "", onlyHostTarget: false, plainSpecs: false, everySpecUnshared: false, concurrent: false, env: pinnedEnvironment()}
+		return Suite{host: host, compiler: compiler.clone(), testArgs: StringArray.create(0), recordSpecs: "", onlyHostTarget: false, plainSpecs: false, everySpecUnshared: false, env: pinnedEnvironment()}
 	end 'make'
 
 	// steps are the suites' steps, each in its lane, in the order they run (the focused gate's own steps among them, in the lane
@@ -475,20 +451,13 @@ export type Suite
 		end 'work'
 	end 'perform'
 
-	// laneArgs are the arguments of the process that runs a lane of a run at once.
-	function laneArgs(laneName String) returns StringArray
-		var args = StringArray.create(0)
-		args.push("suites")
-		args.push(compiler.clone())
-		args.push("{laneFlag}{laneName}")
-		args.append(testArgs.clone())
-		if host.hostOnly then args.push(hostOnlyFlag.clone())
-		if recordSpecs != "" then args.push("{recordSpecsFlag}{recordSpecs}")
-		if onlyHostTarget then args.push(onlyHostTargetFlag.clone())
-		if plainSpecs then args.push(plainSpecsFlag.clone())
-		if everySpecUnshared then args.push(everySpecUnsharedFlag.clone())
-		return args
-	end 'laneArgs'
+	// failureOfStep does the work of the step and gives what it failed with, or "".
+	export function failureOfStep(s Step) returns String
+		try self.perform(s.work) otherwise (error) 'failed'
+			return error.text()
+		end 'failed'
+		return ""
+	end 'failureOfStep'
 
 	// quiet runs a program with the run's environment, and shows what it wrote only when it fails.
 	function quiet(name String, args StringArray) throws sys.Failure
@@ -549,13 +518,12 @@ export type Suite
 
 	// behaviours runs the programs that schedule behaviours again under each of behaviourWorkers: they are compiled once for all
 	// counts and each executable is run under each count in turn, envrun/ giving it its count for itself alone (and having WSL
-	// pass it on). A lane run at once with the others runs fewer executables at a time.
+	// pass it on).
 	function behaviours(target String) throws sys.Failure
 		var args = words("corpus --behaviours")
 		if target != "" then args.push("--target={target}")
 		args.push("--worker-counts={behaviourWorkers}")
 		args.push("--env-runner={try sys.absolute(envRunnerPath())}")
-		if concurrent and lane != "" then args.push("--executables={behavioursExecutables}")
 		try self.compile(self.withTestArgs(args))
 	end 'behaviours'
 
@@ -760,7 +728,6 @@ end 'pinnedEnvironment'
 type Options
 	var compilers as StringArray
 	var testArgs as StringArray
-	var lane as String
 	var recordSpecs as String
 	var hostOnly as bool
 	var part as String
@@ -769,10 +736,9 @@ type Options
 	var onlyHostTarget as bool
 	var plainSpecs as bool
 	var everySpecUnshared as bool
-	var concurrent as bool
 
 	static function parse(args StringArray) returns Options
-		var o = Options{compilers: StringArray.create(0), testArgs: StringArray.create(0), lane: "", recordSpecs: "", hostOnly: false, part: "", only: "", list: false, onlyHostTarget: false, plainSpecs: false, everySpecUnshared: false, concurrent: (try Process.environmentVariable(concurrentVariable) otherwise "") != ""}
+		var o = Options{compilers: StringArray.create(0), testArgs: StringArray.create(0), recordSpecs: "", hostOnly: false, part: "", only: "", list: false, onlyHostTarget: false, plainSpecs: false, everySpecUnshared: false}
 		for arg in args 'args'
 			o.take(arg)
 		end 'args'
@@ -780,17 +746,13 @@ type Options
 	end 'parse'
 
 	function take(mutates self, arg String)
-		if arg.startsWith(laneFlag) 'lane'
-			lane = flagValue(arg, flag: laneFlag)
-		end 'lane' else if arg.startsWith(recordSpecsFlag) 'record'
+		if arg.startsWith(recordSpecsFlag) 'record'
 			recordSpecs = flagValue(arg, flag: recordSpecsFlag)
 		end 'record' else if arg.startsWith(partFlag) 'part'
 			part = flagValue(arg, flag: partFlag)
 		end 'part' else if arg.startsWith(stepFlag) 'step'
 			only = flagValue(arg, flag: stepFlag)
-		end 'step' else if arg == concurrentFlag 'concurrent'
-			concurrent = true
-		end 'concurrent' else if arg == hostOnlyFlag 'hostOnly'
+		end 'step' else if arg == hostOnlyFlag 'hostOnly'
 			hostOnly = true
 		end 'hostOnly' else if arg == listFlag 'list'
 			list = true
@@ -826,12 +788,10 @@ export function run(args StringArray) returns ExitCode
 	end 'path'
 	var suite = Suite.make(Host.of(hosts.target(), hostOnly: o.hostOnly, part: checked), compiler: compiler)
 	suite.testArgs = o.testArgs.clone()
-	suite.lane = o.lane.clone()
 	suite.recordSpecs = o.recordSpecs.clone()
 	suite.onlyHostTarget = o.onlyHostTarget
 	suite.plainSpecs = o.plainSpecs
 	suite.everySpecUnshared = o.everySpecUnshared
-	suite.concurrent = o.concurrent
 	if o.list 'list'
 		for s in suite.steps() 'steps'
 			print("{s.lane}\t{s.name}\n")
@@ -840,24 +800,12 @@ export function run(args StringArray) returns ExitCode
 	end 'list'
 	if o.only != "" then return ranAlone(suite, name: o.only)
 	var times = Times.create()
-	let failure = suiteFailure(suite, times: times)
-	let timesPath = try Process.environmentVariable(laneTimesVariable) otherwise ""
-	if timesPath != "" 'write'
-		try sys.writeText(timesPath, text: times.text()) otherwise (error) 'unwritten'
-			print("{error.text()}\n")
-			return 1
-		end 'unwritten'
-	end 'write' else 'table'
-		times.printTable(sys.since(started))
-	end 'table'
+	let failure = failureOf(suite, times: times)
+	times.printTable(sys.since(started))
 	if failure == "" then return 0
 	print("{failure}\n")
-	if failure == stoppedFailure then return laneStoppedCode
-	return laneFailedCode
+	return 1
 end 'run'
-
-// stoppedFailure is what a lane run at once with others ends with when another lane failed before its next step.
-let stoppedFailure = "stopped, as another lane failed"
 
 function flagValue(arg String, flag String) returns String
 	return arg.sliceBytes(flag.byteLength(), endPos: arg.byteLength()).clone()
@@ -867,72 +815,50 @@ end 'flagValue'
 function ranAlone(suite Suite, name String) returns ExitCode
 	for s in suite.steps() 'steps'
 		if s.name != name then continue 'steps'
-		try suite.perform(s.work) otherwise (error) 'failed'
-			print("{error.text()}\n")
-			return 1
-		end 'failed'
-		return 0
+		let failure = suite.failureOfStep(s)
+		if failure == "" then return 0
+		print("{failure}\n")
+		return 1
 	end 'steps'
 	print("suites: no step {name}\n")
 	return 2
 end 'ranAlone'
 
-// suiteFailure runs the suites and gives what failed them, or "".
-function suiteFailure(suite Suite, mutates times Times) returns String
+// failureOf runs the suites, each step timed into times, and gives what failed them, or "".
+export function failureOf(suite Suite, mutates times Times) returns String
 	let steps = suite.steps()
 	let phases = suite.phases()
 	let h = suite.host.clone()
-	if h.limited and suite.lane == "" 'lanes'
+	if h.limited 'lanes'
 		print("{h.target} runs the lanes {h.lanes.joined(separator: ", ")} only: {h.lanesWhy}\n")
 		for s in steps 'steps'
 			if s.lane != preludeLane and s.lane != focusedLane and not h.lanes.contains(s.lane) then skip(s.name, why: h.lanesWhy)
 		end 'steps'
 	end 'lanes'
-	if h.part != "" and suite.lane == "" 'part'
+	if h.part != "" 'part'
 		print("{h.target} runs the part {h.part} of the gate only: {partWhy}\n")
 		for s in steps 'steps'
 			if s.lane != preludeLane and s.lane != focusedLane and not partRuns(h.part, lane: s.lane) and h.runsLane(s.lane) then skip(s.name, why: partWhy)
 		end 'steps'
 	end 'part'
-	if suite.lane != "" 'lane'
-		var one = StringArray.create(0)
-		one.push(suite.lane.clone())
-		return laneFailure(suite, steps: steps, lanes: one, times: times)
-	end 'lane'
 	var prelude = StringArray.create(0)
 	prelude.push(preludeLane.clone())
 	let first = laneFailure(suite, steps: steps, lanes: prelude, times: times)
 	if first != "" then return first
-	if suite.concurrent then return lanesAtOnce(suite, phases: phases, times: times)
-	var all = StringArray.create(0)
+	var lanes = StringArray.create(0)
 	for phase in phases 'phases'
-		all.append(phase.clone())
+		lanes.append(phase.clone())
 	end 'phases'
-	return laneFailure(suite, steps: steps, lanes: all, times: times)
-end 'suiteFailure'
+	return laneFailure(suite, steps: steps, lanes: lanes, times: times)
+end 'failureOf'
 
 // laneFailure runs the steps of the lanes, in order, each timed, and stops at the first that fails, giving what failed it.
 function laneFailure(suite Suite, steps Steps, lanes StringArray, mutates times Times) returns String
-	let stopFile = try Process.environmentVariable(laneStopVariable) otherwise ""
 	for s in steps 'steps'
 		if not lanes.contains(s.lane) then continue 'steps'
-		if stopFile != "" and File.exists(try sys.pathOf(stopFile) otherwise continue 'steps') then return stoppedFailure.clone()
 		let start = sys.now()
-		var failure = ""
-		try suite.perform(s.work) otherwise (error) 'failed'
-			failure = error.text()
-		end 'failed'
-		let elapsed = sys.since(start)
-		times.add(s.name, elapsed: elapsed)
-		print("[{secondsText(elapsed)}] {s.name}\n")
-		if failure != "" 'stop'
-			if stopFile != "" 'tell'
-				try sys.writeText(stopFile, text: s.name) otherwise (error) 'untold'
-					print("{error.text()}\n")
-				end 'untold'
-			end 'tell'
-			return "{failure}\ncheck failed at: {s.name}"
-		end 'stop'
+		let failure = times.ended(s.name, start: start, failure: suite.failureOfStep(s))
+		if failure != "" then return failure
 	end 'steps'
 	return ""
 end 'laneFailure'
@@ -941,89 +867,6 @@ end 'laneFailure'
 export function skip(step String, why String)
 	print("{step}: skipped on this host, {why}\n")
 end 'skip'
-
-// LaneEnd is how a lane run at once ended: what it printed and its code.
-type LaneEnd
-	var output as String
-	var code as Count
-
-	static function make(consumes output String, code Count) returns LaneEnd
-		return LaneEnd{output: output, code: code}
-	end 'make'
-end 'LaneEnd'
-
-typealias LaneRuns = Array with Promise with LaneEnd
-
-typealias LaneEnds = Array with LaneEnd
-
-// lanesAtOnce runs the lanes of each phase at once, each as a process of its own, the phases one after another. A lane that
-// fails has the others stop before their next step; each lane's end is said, then the output of each lane that ran in the
-// order of the lanes, and the times of their steps join this run's.
-function lanesAtOnce(suite Suite, phases Phases, mutates times Times) returns String
-	let started = sys.now()
-	let root = try sys.scratchDirectory("minimaxon-lanes-") otherwise (error) 'noRoot'
-		return error.text()
-	end 'noRoot'
-	let exe = try Process.executablePath() otherwise (e) 'noExe'
-		sys.removeTree(root)
-		return "suites: this program's path is not known: {e.name}"
-	end 'noExe'
-	let stopFile = sys.joined(root, rel: "stop")
-	var failure = ""
-	var outputs = StringArray.create(0)
-	var names = StringArray.create(0)
-	for phase in phases 'phases'
-		if failure != "" then break 'phases'
-		var runs = LaneRuns.create(0)
-		for name in phase 'start'
-			var env = suite.env.clone()
-			env.upsert(laneTimesVariable.clone(), value: sys.joined(root, rel: "{name}.times"))
-			env.upsert(concurrentVariable.clone(), value: "1")
-			env.upsert(laneStopVariable.clone(), value: stopFile.clone())
-			runs.push(async laneRun(exe.toString(), args: suite.laneArgs(name), env: env))
-		end 'start'
-		var ended = LaneEnds.create(0)
-		while runs.count() > 0 'finish'
-			let p = runs.pop()
-			ended.push(await p)
-		end 'finish'
-		var i = phase.count()
-		while ended.count() > 0 'inOrder'
-			i = try i - 1 otherwise 0
-			let outcome = ended.pop()
-			let name = try phase.get(i) otherwise panic("gate: a lane past its phase")
-			var ending = "passed"
-			if outcome.code == laneStoppedCode as Count 'stopped'
-				ending = stoppedFailure.clone()
-			end 'stopped' else if outcome.code != 0 'failed'
-				ending = "failed"
-				if failure == "" then failure = "lane {name} failed"
-			end 'failed'
-			print("[{secondsText(sys.since(started))}] lane {name} {ending}\n")
-			names.push(name.clone())
-			outputs.push(outcome.output.clone())
-		end 'inOrder'
-	end 'phases'
-	for (i, name) in names.enumerated() 'outputs'
-		let text = (try outputs.get(i as Count) otherwise "").trim()
-		if text != "" then print("{text}\n")
-		times.read(sys.joined(root, rel: "{name}.times"))
-	end 'outputs'
-	sys.removeTree(root)
-	return failure
-end 'lanesAtOnce'
-
-// laneRun runs a lane's process and gives what it printed and its code.
-function laneRun(consumes exe String, consumes args StringArray, consumes env EnvMap) returns LaneEnd
-	let out = try sys.ran("", env: env, name: exe, args: args) otherwise (error) 'unstarted'
-		return LaneEnd.make(error.text(), code: 1)
-	end 'unstarted'
-	let code = match out.status 'status'
-		exited(c) gives c as Count
-		signalled gives 1
-	end 'status'
-	return LaneEnd.make(out.output.clone(), code: code)
-end 'laneRun'
 
 // secondsText is a span as the gate's lines of times write it: seconds with a tenth, seven wide, then ` s`.
 export function secondsText(d sys.Nanos) returns String
@@ -1039,13 +882,12 @@ typealias Spans = Array with sys.Nanos
 
 typealias Indices = Array with Count
 
-// Times are the times of the steps run so far, which a run ends with, the longest first: one table for a whole run, the steps of
-// the lanes it started among them.
-type Times
+// Times are the times of the steps run so far, which a run ends with, the longest first: one table for a whole run.
+export type Times
 	var names as StringArray
 	var spans as Spans
 
-	static function create() returns Times
+	export static function create() returns Times
 		return Times{names: StringArray.create(0), spans: Spans.create(0)}
 	end 'create'
 
@@ -1054,29 +896,18 @@ type Times
 		spans.push(elapsed)
 	end 'add'
 
-	// text is the times as a file of them has them, a line `<name>\t<nanoseconds>` each, which the process that started this
-	// one reads.
-	function text() returns String
-		var out = ""
-		for (i, name) in names.enumerated() 'lines'
-			out = "{out}{name}\t{try spans.get(i as Count) otherwise 0}\n"
-		end 'lines'
-		return out
-	end 'text'
-
-	// read adds the times a lane wrote.
-	function read(mutates self, path String)
-		let text = try sys.readText(path) otherwise return
-		for line in sys.lines(text) 'lines'
-			let fields = line.split("\t")
-			if fields.count() != 2 then continue 'lines'
-			let nanos = try Count.fromString(fields.get(1)) otherwise continue 'lines'
-			self.add(fields.get(0), elapsed: try nanos as sys.Nanos otherwise continue 'lines')
-		end 'lines'
-	end 'read'
+	// ended keeps the time of the step that began at start and says it, and gives what fails the run at the step: "" when it
+	// passed, else its failure and the step's name.
+	export function ended(mutates self, name String, start sys.Nanos, failure String) returns String
+		let elapsed = sys.since(start)
+		self.add(name, elapsed: elapsed)
+		print("[{secondsText(elapsed)}] {name}\n")
+		if failure == "" then return ""
+		return "{failure}\ncheck failed at: {name}"
+	end 'ended'
 
 	// printTable prints the steps, the longest first, and the time since the run began.
-	function printTable(total sys.Nanos)
+	export function printTable(total sys.Nanos)
 		var order = Indices.create(0)
 		for (i, span) in spans.enumerated() 'order'
 			var at = order.count()

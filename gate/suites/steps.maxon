@@ -57,8 +57,8 @@ function foreignTargets(h Host) returns StringArray
 	return foreign
 end 'foreignTargets'
 
-// args is the text of each word as arguments.
-function words(text String) returns StringArray
+// words are the words of the text, separated by spaces, as arguments.
+export function words(text String) returns StringArray
 	return text.split(" ")
 end 'words'
 

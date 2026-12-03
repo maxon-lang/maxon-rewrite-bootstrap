@@ -25,7 +25,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -126,26 +125,12 @@ func gate() {
 		gateBuilder = abs(h.seed)
 	}
 	args := os.Args[2:]
-	if (os.Args[1] == "check" || os.Args[1] == "suites") && slices.Contains(args, hostOnlyFlag) {
-		args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == hostOnlyFlag })
-		h = h.ownTargetOnly()
-	}
-	if os.Args[1] == "check" || os.Args[1] == "suites" {
-		part, rest, err := partOf(args)
-		if err != nil {
-			fail(err)
-		}
-		if part != "" && slices.Contains(rest, focusedFlag) {
-			fail(errors.New(partFlag + part + ": the focused gate runs the steps that the changes call for, not a part of the gate"))
-		}
-		args, h.part = rest, part
-	}
-	if h.seed == "" && os.Args[1] != "suites" {
+	if h.seed == "" && os.Args[1] != suitesCommand {
 		fail(fmt.Errorf("%s: %s has no committed seed to build the compiler from; it runs the lanes of a compiler that another host built: gate suites <compiler> (README, \"Continuous integration\")", os.Args[1], h.target))
 	}
 	// A landing holds the machine's lock only while it runs a step of the gate, and not while it waits for the landing lock
-	// (land.go); a lane's process runs under the gate that started it, which cleaned already and whose other lanes are using bin/.
-	if !isLane(os.Args[1], args) && os.Args[1] != landCommand {
+	// (land.go).
+	if os.Args[1] != landCommand {
 		release, err := heavylock.HoldObserved(gateClock.waiter(waitMachine))
 		if err != nil {
 			fail(err)
@@ -159,37 +144,18 @@ func gate() {
 			err = focusedGate(h, args)
 			break
 		}
-		err = check(h, args)
-		printStepTable()
-		if err == nil {
-			fmt.Println("all checks passed")
-		}
+		err = maxonGate(checkCommand, args...)
 	case landCommand:
 		err = land(h, args)
-	case "suites":
-		if len(args) < 1 {
-			fail(errors.New("suites: name the compiler"))
+	case suitesCommand:
+		// A host with no seed (arm64 Linux) builds gate/ with the compiler whose suites it runs.
+		if compiler := suitesCompiler(args); gateBuilder == "" && compiler != "" {
+			gateBuilder = abs(compiler)
 		}
-		err = suites(h, args[0], args[1:])
-		if !isLane(os.Args[1], args) {
-			printStepTable()
-		}
+		err = maxonGate(suitesCommand, args...)
 	case selfTimeCommand:
 		err = selfTimeMain(h, args)
-	case "stdlib":
-		checkOnly := len(args) > 0 && args[0] == "--check"
-		if checkOnly {
-			args = args[1:]
-		}
-		if len(args) != 1 {
-			fail(errors.New("stdlib: name maxon's stdlib directory"))
-		}
-		if checkOnly {
-			err = stdlib(h, true, args[0])
-		} else {
-			err = stdlib(h, false, args[0])
-		}
-	case buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, seedCommand:
+	case stdlibCommand, buildCommand, compilerCommand, generateCommand, preemptCommand, selfabCommand, programCommand, selfArgsCommand, digestCommand, cacheCommand, convertSpecsCommand, specsCommand, seedCommand:
 		err = maxonGate(os.Args[1], args...)
 	default:
 		fmt.Fprint(os.Stderr, usage)
@@ -237,7 +203,7 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// host is the system the gate runs on, as the compiler names targets, and what it has to run another target's executables.
+// host is the system the gate runs on, as the compiler names targets.
 type host struct {
 	// target is the compiler's name of the host's target, as --target spells it.
 	target string
@@ -245,122 +211,7 @@ type host struct {
 	exe string
 	// seed is the committed compiler that builds self/ on this host, "" where there is none (arm64 Linux).
 	seed string
-	// lanes are the only lanes of the suites that this host runs, nil for all of them. A host without a seed gets its
-	// compiler from another host, and runs the lanes that only it can: the other lanes are that host's.
-	lanes []string
-	// lanesWhy is why the host runs only those lanes, which a run says for each step it leaves out.
-	lanesWhy string
-	// hostOnly is whether the run is --host-only: it runs no other target's executables, and says so.
-	hostOnly bool
-	// part is the part of the gate that the run is limited to (partFlag), "" for all of it.
-	part string
 }
-
-// partFlag, with the name of a part after it, has `gate check` or `gate suites` run one part of the gate: CI runs the parts
-// as jobs of their own, in parallel, so that no job takes the sum of them (README, "Continuous integration"). The parts
-// together are the whole gate, each lane in exactly one of them: `fuzz` is the fuzz lane, `cross` the compiles for the targets
-// whose executables the host does not run, and `main` the rest. A part other than `main` skips the Go checks that come before
-// the suites (format, go fix, vet, the generators), which `main` runs, and builds the compiler from the seed. A run with no
-// part is the whole gate, and parts joined by commas (`main,fuzz`) are run together.
-const partFlag = "--part="
-
-// The parts of the gate.
-const (
-	partMain  = "main"
-	partFuzz  = "fuzz"
-	partCross = "cross"
-)
-
-// partNames are the parts, in the order CI's jobs list them.
-var partNames = []string{partMain, partFuzz, partCross}
-
-// partWhy is what a run says of each step it leaves out.
-const partWhy = "another part of the gate has this step (--part), and CI runs each part as a job of its own"
-
-// partRuns is whether a run of the part runs the steps of the lane: the part of no name runs every lane, and a list of parts
-// separated by commas (`--part=main,fuzz`, macOS's job: it has no job for the fuzz steps) runs the lanes of each.
-func partRuns(part, lane string) bool {
-	if part == "" {
-		return true
-	}
-	for name := range strings.SplitSeq(part, ",") {
-		switch name {
-		case partFuzz:
-			if lane == fuzzLane {
-				return true
-			}
-		case partCross:
-			if lane == crossLane {
-				return true
-			}
-		default:
-			if lane != fuzzLane && lane != crossLane {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// partHas is whether the run's part is, or lists, the named part; a run of no part has them all.
-func partHas(part, name string) bool {
-	return part == "" || slices.Contains(strings.Split(part, ","), name)
-}
-
-// partOf takes the part's flag out of the arguments and gives its name, "" when there is none, and an error for a name that is
-// no part's.
-func partOf(args []string) (string, []string, error) {
-	part := ""
-	rest := slices.DeleteFunc(slices.Clone(args), func(a string) bool {
-		if name, ok := strings.CutPrefix(a, partFlag); ok {
-			part = name
-			return true
-		}
-		return false
-	})
-	if part != "" {
-		for name := range strings.SplitSeq(part, ",") {
-			if !slices.Contains(partNames, name) {
-				return "", nil, fmt.Errorf("%s%s: the parts are %s, which a list of them joins with commas", partFlag, part, strings.Join(partNames, ", "))
-			}
-		}
-	}
-	return part, rest, nil
-}
-
-// hostOnlyFlag has a host run only the lanes of its own target, which is the gate of a host with no way to run the others'
-// code: GitHub's Windows runner has no WSL for x64-linux's corpus and no Mac. A Windows machine
-// without WSL fails those lanes instead (runsTarget), so leaving them out is asked for, and each step left out is named in
-// the output. The compiles for the other targets, which run nothing, stay.
-const hostOnlyFlag = "--host-only"
-
-// hostOnlyWhy is what a run says of each step it leaves out.
-const hostOnlyWhy = hostOnlyFlag + ": the other targets' executables run on other hosts, and only their compiles run here"
-
-// ownLanes are the lanes of the host's own target: the compiler's suites, the debug info, the specs and the corpus and the
-// behaviours reruns that run natively. A lane for another target is left out of a host-only run.
-var ownLanes = []string{"checks", fuzzLane, "builds", crossLane, debugInfoLane, "specs", "native", "native-behaviours"}
-
-// ownTargetOnly is the host as a host-only run has it.
-func (h host) ownTargetOnly() host {
-	h.hostOnly = true
-	if h.lanes == nil {
-		h.lanes = ownLanes
-		h.lanesWhy = hostOnlyWhy
-	}
-	return h
-}
-
-// armLinuxLanes are the lanes that arm64 Linux runs natively on a compiler that x64 Linux cross-built (gate suites): the
-// compiler's own suites, the debug info (whose fault line of an arm64-linux program only this host runs), the spec tests (held
-// to the rows of specs/passed.txt that are unscoped, as a host that does not record is), and the corpus and the reruns of the
-// programs that schedule behaviours for arm64-linux. The compiler is a native arm64-linux program there, so everything that
-// runs what it builds is this host's; what is compiled and not run (the lanes builds and cross) is the building host's. No
-// other host runs arm64-linux's executables: the gate uses no emulator.
-var armLinuxLanes = []string{"checks", fuzzLane, debugInfoLane, "specs", "native", "native-behaviours"}
-
-// armLinuxWhy is what an arm64 Linux host says of each step it leaves out.
-const armLinuxWhy = "what is compiled and not run here is the work of the host that cross-built the compiler"
 
 func currentHost() (host, error) {
 	name, err := hosts.Target()
@@ -368,23 +219,11 @@ func currentHost() (host, error) {
 		return host{}, fmt.Errorf("gate: %w", err)
 	}
 	h := host{target: name, seed: hosts.SeedPath(name)}
-	if name == "arm64-linux" {
-		h.lanes = armLinuxLanes
-		h.lanesWhy = armLinuxWhy
-	}
 	if runtime.GOOS == "windows" {
 		h.exe = ".exe"
 	}
 	return h, nil
 }
-
-func (h host) windows() bool { return h.target == "x64-windows" }
-
-func (h host) linux() bool { return h.target == "x64-linux" }
-
-func (h host) macos() bool { return h.target == "arm64-macos" }
-
-func (h host) armLinux() bool { return h.target == "arm64-linux" }
 
 // compiler is the path of a compiler called name that the gate builds into bin/.
 func (h host) compiler(name string) string {
@@ -431,17 +270,6 @@ func quiet(env []string, name string, args ...string) error {
 // cacheVariable names the environment variable that turns the compiler's build cache off, or names its directory.
 const cacheVariable = "MINIMAXON_CACHE"
 
-// cacheOffEnvironment is the environment of a compile that neither reads nor writes the build cache. It also names the variable
-// in WSLENV, since a compiler that wsl.exe starts gets only the variables that WSLENV names.
-func cacheOffEnvironment() []string {
-	return []string{cacheVariable + "=off", "WSLENV=" + wslVariables(os.Getenv("WSLENV"), cacheVariable)}
-}
-
-// skip says that a step does not run on this host and why.
-func skip(step, why string) {
-	fmt.Printf("%s: skipped on this host, %s\n", step, why)
-}
-
 // step runs one step, and names it when it fails.
 type step struct {
 	name string
@@ -455,31 +283,4 @@ func runSteps(steps []step) error {
 		}
 	}
 	return nil
-}
-
-// scratchDir makes a new directory for a step's files in the compiler's own directory of the system's temporary files
-// (ast.temporaryPath), so that what the gate builds is where the compiler's own test executables are.
-func scratchDir(prefix string) (string, error) {
-	parent := filepath.Join(os.TempDir(), "minimaxon")
-	if err := os.MkdirAll(parent, 0o755); err != nil {
-		return "", err
-	}
-	return os.MkdirTemp(parent, prefix)
-}
-
-func copyFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		return err
-	}
-	return out.Close()
 }

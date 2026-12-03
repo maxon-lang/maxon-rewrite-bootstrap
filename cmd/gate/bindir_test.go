@@ -80,7 +80,7 @@ func TestNoNameIsOwnedByTwoRowsOfDifferentLives(t *testing.T) {
 func TestEveryPathTheGateWritesIsOwned(t *testing.T) {
 	h := host{target: "x64-windows", exe: ".exe"}
 	kept := []string{
-		h.compiler("minimaxon"), filepath.Join(binDirName, "minimaxon.stamp"), envRunnerPath(), filepath.Join(binDirName, "spec-results.txt"), filepath.Join(binDirName, "spec-results.stamp"), filepath.Join(binDirName, "specs-layout.cache"), filepath.Join(binDirName, "specs-fixed"),
+		h.compiler("minimaxon"), filepath.Join(binDirName, "minimaxon.stamp"), h.compiler(envRunnerSource), filepath.Join(binDirName, "spec-results.txt"), filepath.Join(binDirName, "spec-results.stamp"), filepath.Join(binDirName, "specs-layout.cache"), filepath.Join(binDirName, "specs-fixed"),
 		filepath.Join(binDirName, "specs-conversion.stamp"), filepath.Join(binDirName, "minimaxon-arm64-linux"),
 		filepath.Join(binDirName, "minimaxon"), filepath.Join(binDirName, "envrun"),
 	}
@@ -170,17 +170,6 @@ func TestRemoveStepOutputsStaysInsideBin(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "outside.exe")); err != nil {
 		t.Errorf("a path outside bin/ was removed: %v", err)
-	}
-}
-
-func TestOnlyALaneStartedByAnotherGateCleansNothing(t *testing.T) {
-	if !isLane("suites", []string{"bin/minimaxon.exe", "--lane=specs"}) {
-		t.Error("a suites command with a lane is a lane")
-	}
-	for _, c := range [][]string{{"check", "--lane=specs"}, {"suites", "bin/minimaxon.exe"}} {
-		if isLane(c[0], c[1:]) {
-			t.Errorf("%v is not a lane", c)
-		}
 	}
 }
 

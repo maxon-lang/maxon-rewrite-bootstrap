@@ -5,7 +5,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"slices"
 	"strings"
 )
 
@@ -117,25 +116,16 @@ func cleanBin(dir string, keep ...string) {
 	}
 }
 
-// laneFlag has `gate suites` run one lane of the suites, which is how the lanes of a run at once are started.
-const laneFlag = "--lane="
-
 // converterCompilerVariable names the compiler that the converter lays out what it converts with (convert/layout.maxon, compilerVariable).
 const converterCompilerVariable = "MINIMAXON"
-
-// isLane is whether the command is one lane of a run of the suites that another process started: it holds no lock of its
-// own and cleans nothing, since the process that started it did and its other lanes are using bin/.
-func isLane(command string, args []string) bool {
-	return command == "suites" && slices.ContainsFunc(args, func(a string) bool { return strings.HasPrefix(a, laneFlag) })
-}
 
 // binKeeps are the paths a command is told to use that may be in bin/ under a name no tool owns: the compiler that `gate suites`
 // runs the suites on (CI's arm64 job downloads it as bin/minimaxon-arm64-linux), the compiler that the converter formats with
 // and the build cache's directory, when the environment names them.
 func binKeeps(command string, args []string) []string {
 	var keeps []string
-	if command == "suites" && len(args) > 0 {
-		keeps = append(keeps, args[0])
+	if compiler := suitesCompiler(args); command == suitesCommand && compiler != "" {
+		keeps = append(keeps, compiler)
 	}
 	for _, name := range []string{converterCompilerVariable, cacheVariable} {
 		if p := os.Getenv(name); p != "" {

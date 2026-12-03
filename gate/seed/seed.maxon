@@ -168,7 +168,7 @@ export function runChain(args StringArray) returns ExitCode
 	return 0
 end 'runChain'
 
-function provedHostSeed() throws sys.Failure
+export function provedHostSeed() throws sys.Failure
 	let builder = compilers.Builder.make()
 	let c1 = compilers.named("c1")
 	let c2 = compilers.named("c2")
