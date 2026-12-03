@@ -67,7 +67,7 @@ test 'files of tests'
 	end 'failed'
 	for m in 0 upto checked.functions.count() 'modules'
 		for i in 0 upto checked.functions.get(m).count() 'functions'
-			if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: try checked.functions.get(m).get(i) otherwise panic("functions: index out of range")).isTest 'test'
+			if ast.funcEntry(ast.FuncSlot.none(), funcReads: p.funcs, f: checked.functions.get(m).get(i)).isTest 'test'
 				panic("a test is among the functions of the program")
 			end 'test'
 		end 'functions'

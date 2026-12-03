@@ -221,7 +221,7 @@ end 'Leaves'
 function placeIn(lists PlaceLists, f ast.FuncID) returns Count
 	let l = ast.funcListOf(f)
 	let i = ast.funcPlaceOf(f)
-	if l < lists.count() and i < lists.get(l).count() then return try lists.get(l).get(i) otherwise panic("lists: index out of range")
+	if l < lists.count() and i < lists.get(l).count() then return lists.get(l).get(i)
 	return noPlace
 end 'placeIn'
 
@@ -236,7 +236,7 @@ function putPlace(mutates lists PlaceLists, f ast.FuncID, value Count)
 	while lists.get(list).count() <= at 'grow'
 		lists.get(list).push(noPlace)
 	end 'grow'
-	try lists.get(list).set(at, value: value) otherwise panic("lists: index out of range")
+	lists.get(list).set(at, value: value)
 end 'putPlace'
 
 // InlineKind is what a function is to the inliner.

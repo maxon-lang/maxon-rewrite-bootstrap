@@ -153,6 +153,14 @@ function pathsOverlap(x String, y String) returns bool
 	return x == y or x.startsWith("{y}.") or y.startsWith("{x}.")
 end 'pathsOverlap'
 
+// changedBy is whether a write to the storage at holder can change the quantity q at path: one whose storage overlaps the
+// holder's, but a count, which lies in its collection's storage and holds nothing deeper, only where the holder holds the
+// collection.
+function changedBy(q Count, path String, holder String) returns bool
+	if isCount(q) then return path == holder or path.startsWith("{holder}.")
+	return pathsOverlap(path, y: holder)
+end 'changedBy'
+
 // quantityOf is the quantity a fact names, told apart by its path and by whether it is a count, not by the rules' own
 // same, which the test holds to telling them apart.
 function quantityOf(p Place) returns Count
@@ -796,23 +804,23 @@ function bindOf(mutates out Reaches, target Count, value FullRangeInt)
 end 'bindOf'
 
 // effectOn is a call with a count effect on the collection at holder: its count moves as the effect lets it, and
-// anything else whose storage the holder overlaps may become anything.
+// anything else the holder changes (changedBy) may become anything.
 function effectOn(mutates out Reaches, v Ints, holder String, effect ast.CountEffect)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'quantities'
 		if isCount(q) and (try paths.get(q) otherwise panic("paths: index out of range")) == holder 'itsCount'
 			try out.set(q, value: effectReach(effect, v: try v.get(q) otherwise panic("v: index out of range"))) otherwise panic("rules: no element {q} in out")
-		end 'itsCount' else if pathsOverlap(try paths.get(q) otherwise panic("paths: index out of range"), y: holder) 'reached'
+		end 'itsCount' else if changedBy(q, path: try paths.get(q) otherwise panic("paths: index out of range"), holder: holder) 'reached'
 			try out.set(q, value: anyValue()) otherwise panic("rules: no element {q} in out")
 		end 'reached'
 	end 'quantities'
 end 'effectOn'
 
-// writeOf is a write of the storage at holder: whatever lives in storage it overlaps may become anything.
+// writeOf is a write of the storage at holder: whatever it changes (changedBy) may become anything.
 function writeOf(mutates out Reaches, holder String)
 	let paths = storagePaths()
 	for q in 0 upto quantities 'write'
-		if pathsOverlap(try paths.get(q) otherwise panic("paths: index out of range"), y: holder) 'overlaps'
+		if changedBy(q, path: try paths.get(q) otherwise panic("paths: index out of range"), holder: holder) 'overlaps'
 			try out.set(q, value: anyValue()) otherwise panic("rules: no element {q} in out")
 		end 'overlaps'
 	end 'write'

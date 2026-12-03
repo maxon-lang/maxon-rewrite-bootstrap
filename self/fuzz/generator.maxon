@@ -854,7 +854,7 @@ type Generator
 			let v = seen.get(i)
 			var moved = false
 			for s in 0 upto states.count() 'states'
-				if v < states.get(s).count() and (try states.get(s).get(v) otherwise panic("states: index out of range")) == stateMoved then moved = true
+				if v < states.get(s).count() and states.get(s).get(v) == stateMoved then moved = true
 			end 'states'
 			(try vars.get(v) otherwise panic("vars: index out of range")).moved = moved
 		end 'each'
@@ -1829,7 +1829,7 @@ type Generator
 					if self.attempt(weights.get(i).action, depth: depth) then return
 					break 'actions'
 				end 'chosen'
-				n = try n - weights.get(i).weight otherwise panic("fuzz: a weight past the draw")
+				n = n - weights.get(i).weight
 			end 'actions'
 		end 'tries'
 		self.line(printNothing)
@@ -2020,8 +2020,7 @@ type Generator
 			self.line("{kwLet} {name} = {(try vars.get(v) otherwise panic("vars: index out of range")).name}")
 			(try vars.get(v) otherwise panic("vars: index out of range")).moved = true
 		end 'move'
-		let movedT = (try vars.get(v) otherwise panic("vars: index out of range")).t
-		_ = self.declare(name, t: movedT, owned: true, mutable: false)
+		_ = self.declare(name, t: (try vars.get(v) otherwise panic("vars: index out of range")).t, owned: true, mutable: false)
 		return true
 	end 'actMove'
 

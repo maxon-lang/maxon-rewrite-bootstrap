@@ -253,8 +253,7 @@ export type Editor
 			var kept = 0 as Count
 			for k in 0 upto f.spans.count() 'each'
 				if not (try removed.get(k) otherwise panic("removed: index out of range")) 'kept'
-					let movedSpans = f.spans.get(k)
-					try f.spans.set(kept, value: movedSpans) otherwise panic("IrFunction.spans: an index past the end")
+					try f.spans.set(kept, value: f.spans.get(k)) otherwise panic("IrFunction.spans: an index past the end")
 					kept = plusOne(kept)
 				end 'kept'
 			end 'each'

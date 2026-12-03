@@ -130,8 +130,7 @@ export type Analysis
 			let mark = plusOne(h)
 			let head = try headers.get(h) otherwise panic("headers: index out of range")
 			try stamp.set(head, value: mark) otherwise panic("stamp: index out of range")
-			let oldLoopDepth = try loopDepth.get(head) otherwise panic("loopDepth: index out of range")
-			try loopDepth.set(head, value: plusOne(oldLoopDepth)) otherwise panic("loopDepth: index out of range")
+			try loopDepth.set(head, value: plusOne(try loopDepth.get(head) otherwise panic("loopDepth: index out of range"))) otherwise panic("loopDepth: index out of range")
 			work.clear()
 			for e in (try latchStart.get(head) otherwise panic("latchStart: index out of range")) upto (try latchStart.get(plusOne(head)) otherwise panic("latchStart: index out of range")) 'latches'
 				let tail = try latch.get(e) otherwise panic("latch: index out of range")
@@ -151,8 +150,7 @@ export type Analysis
 	function admit(mutates self, s Count, mark Count)
 		if (try stamp.get(s) otherwise panic("stamp: index out of range")) == mark then return
 		try stamp.set(s, value: mark) otherwise panic("stamp: index out of range")
-		let oldLoopDepth = try loopDepth.get(s) otherwise panic("loopDepth: index out of range")
-		try loopDepth.set(s, value: plusOne(oldLoopDepth)) otherwise panic("loopDepth: index out of range")
+		try loopDepth.set(s, value: plusOne(try loopDepth.get(s) otherwise panic("loopDepth: index out of range"))) otherwise panic("loopDepth: index out of range")
 		work.push(s)
 	end 'admit'
 
@@ -173,8 +171,7 @@ export type Analysis
 	function countReads(mutates self)
 		for i in 0 upto regs.count() 'each'
 			let r = regIndex(regs.get(i))
-			let oldUseCount = try useCount.get(r) otherwise panic("useCount: index out of range")
-			try useCount.set(r, value: plusOne(oldUseCount)) otherwise panic("useCount: index out of range")
+			try useCount.set(r, value: plusOne(try useCount.get(r) otherwise panic("useCount: index out of range"))) otherwise panic("useCount: index out of range")
 		end 'each'
 	end 'countReads'
 

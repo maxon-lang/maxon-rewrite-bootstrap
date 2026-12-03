@@ -68,8 +68,7 @@ export type Converter
 
 	function enter(mutates self, target ir.BlockID)
 		let t = ir.blockIndex(target)
-		let oldEntries = try entries.get(t) otherwise panic("entries: index out of range")
-		try entries.set(t, value: plusOne(oldEntries)) otherwise panic("entries: index out of range")
+		try entries.set(t, value: plusOne(try entries.get(t) otherwise panic("entries: index out of range"))) otherwise panic("entries: index out of range")
 	end 'enter'
 
 	// convertSide converts the branch that ends block p when its side to block side, the one it takes where its condition

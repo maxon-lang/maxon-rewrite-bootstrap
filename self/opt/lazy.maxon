@@ -354,13 +354,11 @@ type LazyExpander
 					let next = plusOne(piece)
 					let back = ir.blockOf(try ownBlocks + next otherwise panic("opt: a function with more blocks than memory"))
 					if read 'enter'
-						let exitSlotsRead = try exitSlots.get(r) otherwise panic("exitSlots: index out of range")
-						self.enter(f, slot: exitSlotsRead, number: countUse(readsSeen, r: r), span: span)
+						self.enter(f, slot: try exitSlots.get(r) otherwise panic("exitSlots: index out of range"), number: countUse(readsSeen, r: r), span: span)
 						(try exits.get(r) otherwise panic("exits: index out of range")).push(back)
 						self.endBlock(f, t: ir.newJump(f.lazyRegionAt(r).entry))
 					end 'enter' else 'release'
-						let releaseSlotsRead = try releaseSlots.get(r) otherwise panic("releaseSlots: index out of range")
-						self.enter(f, slot: releaseSlotsRead, number: countUse(releasesSeen, r: r), span: span)
+						self.enter(f, slot: try releaseSlots.get(r) otherwise panic("releaseSlots: index out of range"), number: countUse(releasesSeen, r: r), span: span)
 						(try releases.get(r) otherwise panic("releases: index out of range")).push(back)
 						self.endBlock(f, t: ir.newJump(f.lazyRegionAt(r).release))
 					end 'release'

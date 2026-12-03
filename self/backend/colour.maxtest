@@ -213,8 +213,7 @@ function callLoopExpected(live Count) returns ExitCode
 	for i in 0 upto colourIterations 'iterations'
 		var last = (i * 2) as FullRangeInt
 		for j in 0 upto accs 'update'
-			let oldA = try a.get(j) otherwise panic("a: index out of range")
-			try a.set(j, value: wrapAdd(oldA, b: last)) otherwise panic("a: index out of range")
+			try a.set(j, value: wrapAdd(try a.get(j) otherwise panic("a: index out of range"), b: last)) otherwise panic("a: index out of range")
 			last = try a.get(j) otherwise panic("a: index out of range")
 		end 'update'
 	end 'iterations'

@@ -100,8 +100,7 @@ function useWeights(fn MirFunction, g MirGraph, convs Conventions) returns proje
 			ops.gather(fn, x: fn.instrAt(k), convs: convs)
 			for u in 0 upto ops.readLen 'reads'
 				let v = vregIndex(ops.readAt(u))
-				let oldWeights = try weights.get(v) otherwise panic("weights: index out of range")
-				try weights.set(v, value: addCounts(oldWeights, b: weight)) otherwise panic("weights: index out of range")
+				try weights.set(v, value: addCounts(try weights.get(v) otherwise panic("weights: index out of range"), b: weight)) otherwise panic("weights: index out of range")
 			end 'reads'
 		end 'instrs'
 	end 'blocks'

@@ -140,10 +140,8 @@ export type ElementSlots
 			written.push(false)
 			mustRun.push(false)
 		end 'new'
-		let oldWritten = try written.get(e) otherwise panic("written: index out of range")
-		try written.set(e, value: oldWritten or store) otherwise panic("written: index out of range")
-		let oldMustRun = try mustRun.get(e) otherwise panic("mustRun: index out of range")
-		try mustRun.set(e, value: oldMustRun or runs) otherwise panic("mustRun: index out of range")
+		try written.set(e, value: (try written.get(e) otherwise panic("written: index out of range")) or store) otherwise panic("written: index out of range")
+		try mustRun.set(e, value: (try mustRun.get(e) otherwise panic("mustRun: index out of range")) or runs) otherwise panic("mustRun: index out of range")
 		accesses.push(k)
 		try accessOf.set(k, value: plusOne(e)) otherwise panic("accessOf: index out of range")
 		return true

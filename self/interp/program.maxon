@@ -69,14 +69,14 @@ function prepareProgram(mutates prog Program, mutates paths CountLists, p ast.Pr
 	paths.push(project.CountList.create(0))
 	for m in 0 upto modules.count() 'modules'
 		for k in 0 upto modules.get(m).count() 'functions'
-			let decl = (try modules.get(m).get(k) otherwise panic("modules: index out of range")).decl
+			let decl = modules.get(m).get(k).decl
 			if prog.fnByFunc.has(decl as Count) then continue 'functions'
 			let fi = prog.symbols.count()
 			var path = project.CountList.create(0)
 			path.push(m)
 			path.push(k)
 			prog.fnByFunc.insert(decl as Count, value: fi)
-			addFunction(prog, paths: paths, p: p, f: try modules.get(m).get(k) otherwise panic("modules: index out of range"), path: path, convs: convsOf(p, decl: decl))
+			addFunction(prog, paths: paths, p: p, f: modules.get(m).get(k), path: path, convs: convsOf(p, decl: decl))
 		end 'functions'
 	end 'modules'
 	for m in 0 upto modules.count() 'tableModules'

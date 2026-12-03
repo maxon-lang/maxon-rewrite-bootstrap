@@ -212,8 +212,7 @@ export type Expander
 	function countOperands(mutates self)
 		for i in 0 upto operands.count() 'operands'
 			let r = regIndex(operands.get(i))
-			let oldReads = try reads.get(r) otherwise panic("reads: index out of range")
-			try reads.set(r, value: plusOne(oldReads)) otherwise panic("reads: index out of range")
+			try reads.set(r, value: plusOne(try reads.get(r) otherwise panic("reads: index out of range"))) otherwise panic("reads: index out of range")
 		end 'operands'
 	end 'countOperands'
 end 'Expander'

@@ -1038,10 +1038,7 @@ end 'copyCell'
 
 // copyWords makes one place hold the words of another, a scalar or a lent address, which neither owns.
 function copyWords(mutates vm Vm, dst Count, source Count)
-	let movedCellN = try vm.h.cellN.get(source) otherwise panic("Heap.cellN: an index past the end")
-	try vm.h.cellN.set(dst, value: movedCellN) otherwise panic("Heap.cellN: an index past the end")
-	let movedCellR = try vm.h.cellR.get(source) otherwise panic("Heap.cellR: an index past the end")
-	try vm.h.cellR.set(dst, value: movedCellR) otherwise panic("Heap.cellR: an index past the end")
-	let movedCellLent = try vm.h.cellLent.get(source) otherwise panic("Heap.cellLent: an index past the end")
-	try vm.h.cellLent.set(dst, value: movedCellLent) otherwise panic("Heap.cellLent: an index past the end")
+	try vm.h.cellN.set(dst, value: try vm.h.cellN.get(source) otherwise panic("Heap.cellN: an index past the end")) otherwise panic("Heap.cellN: an index past the end")
+	try vm.h.cellR.set(dst, value: try vm.h.cellR.get(source) otherwise panic("Heap.cellR: an index past the end")) otherwise panic("Heap.cellR: an index past the end")
+	try vm.h.cellLent.set(dst, value: try vm.h.cellLent.get(source) otherwise panic("Heap.cellLent: an index past the end")) otherwise panic("Heap.cellLent: an index past the end")
 end 'copyWords'

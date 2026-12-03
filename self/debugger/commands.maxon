@@ -51,7 +51,7 @@ function helpLines() returns StringArray
 	for i in 0 upto rows.count() 'rows'
 		var spelling = (try rows.get(i).get(0) otherwise panic("rows: index out of range")).clone()
 		for k in 1 upto rows.get(i).count() 'aliases'
-			spelling = "{spelling}, {try rows.get(i).get(k) otherwise panic("rows: index out of range")}"
+			spelling = "{spelling}, {rows.get(i).get(k)}"
 		end 'aliases'
 		lines.push(spelling)
 	end 'rows'

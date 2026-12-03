@@ -136,8 +136,7 @@ function byStart(spans TraceSpans) returns TimeTotals
 		order.push(i)
 		var j = i
 		while j > 0 and (try spans.get(try order.get(j - 1) otherwise panic("order: index out of range")) otherwise panic("spans: index out of range")).start > spans.get(i).start 'shift'
-			let orderRead = try order.get(j - 1) otherwise panic("order: index out of range")
-			try order.set(j, value: orderRead) otherwise panic("order: index out of range")
+			try order.set(j, value: try order.get(j - 1) otherwise panic("order: index out of range")) otherwise panic("order: index out of range")
 			j = j - 1
 		end 'shift'
 		try order.set(j, value: i) otherwise panic("order: index out of range")

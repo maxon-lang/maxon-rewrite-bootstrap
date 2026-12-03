@@ -1120,8 +1120,7 @@ type SpecRun
 		var knownSlot as Count
 		if indexes.find(reason, slot: knownSlot) 'known'
 			let at = indexes.valueAt(knownSlot)
-			let oldCounts = try counts.get(at) otherwise panic("counts: index out of range")
-			try counts.set(at, value: offsetBy(oldCounts, by: 1)) otherwise panic("counts: index out of range")
+			try counts.set(at, value: offsetBy(try counts.get(at) otherwise panic("counts: index out of range"), by: 1)) otherwise panic("counts: index out of range")
 		end 'known' else 'unknown'
 			self.addReason(reason)
 		end 'unknown'
@@ -1442,8 +1441,7 @@ function printSummary(tally SpecRun)
 			let before = at - 1
 			if not skipsBefore(tally, a: try order.get(at) otherwise panic("order: index out of range"), b: try order.get(before) otherwise panic("order: index out of range")) then break 'sift'
 			let moved = try order.get(at) otherwise panic("order: index out of range")
-			let orderRead = try order.get(before) otherwise panic("order: index out of range")
-			try order.set(at, value: orderRead) otherwise panic("order: index out of range")
+			try order.set(at, value: try order.get(before) otherwise panic("order: index out of range")) otherwise panic("order: index out of range")
 			try order.set(before, value: moved) otherwise panic("order: index out of range")
 			at = before
 		end 'sift'

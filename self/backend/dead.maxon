@@ -136,11 +136,9 @@ export type DeadCode
 		if not isVirtual(r) then return
 		let at = vregIndex(r)
 		if adds 'add'
-			let oldReadCount = try readCount.get(at) otherwise panic("readCount: index out of range")
-			try readCount.set(at, value: nextCount(oldReadCount)) otherwise panic("readCount: index out of range")
+			try readCount.set(at, value: nextCount(try readCount.get(at) otherwise panic("readCount: index out of range"))) otherwise panic("readCount: index out of range")
 		end 'add' else 'drop'
-			let oldReadCount = try readCount.get(at) otherwise panic("readCount: index out of range")
-			try readCount.set(at, value: prevCount(oldReadCount)) otherwise panic("readCount: index out of range")
+			try readCount.set(at, value: prevCount(try readCount.get(at) otherwise panic("readCount: index out of range"))) otherwise panic("readCount: index out of range")
 			if (try readCount.get(at) otherwise panic("readCount: index out of range")) == 0 and (try defAt.get(at) otherwise panic("defAt: index out of range")) != noDefinition and (try defAt.get(at) otherwise panic("defAt: index out of range")) > sweepAt then again = true
 		end 'drop'
 	end 'countRead'

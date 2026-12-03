@@ -119,8 +119,7 @@ type BlockScan
 			liveList.push(r)
 		end 'listed'
 		let c = classIndex(fn.classAt(v))
-		let oldLiveCount = try liveCount.get(c) otherwise panic("liveCount: index out of range")
-		try liveCount.set(c, value: nextCount(oldLiveCount)) otherwise panic("liveCount: index out of range")
+		try liveCount.set(c, value: nextCount(try liveCount.get(c) otherwise panic("liveCount: index out of range"))) otherwise panic("liveCount: index out of range")
 	end 'setLive'
 
 	function clearLive(mutates self, fn MirFunction, r MReg)
@@ -136,8 +135,7 @@ type BlockScan
 			end 'moved'
 		end 'listed'
 		let c = classIndex(fn.classAt(v))
-		let oldLiveCount = try liveCount.get(c) otherwise panic("liveCount: index out of range")
-		try liveCount.set(c, value: prevCount(oldLiveCount)) otherwise panic("liveCount: index out of range")
+		try liveCount.set(c, value: prevCount(try liveCount.get(c) otherwise panic("liveCount: index out of range"))) otherwise panic("liveCount: index out of range")
 	end 'clearLive'
 
 	function isLive(r MReg) returns bool
@@ -223,8 +221,7 @@ type BlockScan
 		for d in 0 upto ops.writeLen 'writes'
 			let r = ops.writeAt(d)
 			let c = classIndex(fn.classAt(vregIndex(r)))
-			let oldWriteCount = try writeCount.get(c) otherwise panic("writeCount: index out of range")
-			try writeCount.set(c, value: nextCount(oldWriteCount)) otherwise panic("writeCount: index out of range")
+			try writeCount.set(c, value: nextCount(try writeCount.get(c) otherwise panic("writeCount: index out of range"))) otherwise panic("writeCount: index out of range")
 			if self.isLive(r) 'live'
 				let old = try liveWriteCount.get(c) otherwise panic("liveWriteCount: index out of range")
 				try liveWriteCount.set(c, value: nextCount(old)) otherwise panic("liveWriteCount: index out of range")
@@ -237,8 +234,7 @@ type BlockScan
 			try seen.set(v, value: seenMark) otherwise panic("seen: index out of range")
 			if (try liveStamp.get(v) otherwise panic("liveStamp: index out of range")) != liveMark 'dies'
 				let c = classIndex(fn.classAt(v))
-				let oldReadCount = try readCount.get(c) otherwise panic("readCount: index out of range")
-				try readCount.set(c, value: nextCount(oldReadCount)) otherwise panic("readCount: index out of range")
+				try readCount.set(c, value: nextCount(try readCount.get(c) otherwise panic("readCount: index out of range"))) otherwise panic("readCount: index out of range")
 			end 'dies'
 		end 'reads'
 		let shares = sharesDying(fn.instrAt(k), reusedDies: self.readsLast(fn.instrAt(k).b), otherDies: self.readsLast(fn.instrAt(k).c))
@@ -339,15 +335,13 @@ type BlockScan
 			if (try out.get(v) otherwise panic("out: index out of range")) then panic("backend: a value restored twice in one bracket")
 			try out.set(v, value: true) otherwise panic("out: index out of range")
 			let c = classIndex(fn.classAt(v))
-			let oldOutCount = try outCount.get(c) otherwise panic("outCount: index out of range")
-			try outCount.set(c, value: nextCount(oldOutCount)) otherwise panic("outCount: index out of range")
+			try outCount.set(c, value: nextCount(try outCount.get(c) otherwise panic("outCount: index out of range"))) otherwise panic("outCount: index out of range")
 		end 'restore' else if x.kind == MKind.spill and (try out.get(vregIndex(x.a)) otherwise panic("out: index out of range")) 'opens'
 			let v = vregIndex(x.a)
 			try out.set(v, value: false) otherwise panic("out: index out of range")
 			try opens.set(i, value: true) otherwise panic("opens: index out of range")
 			let c = classIndex(fn.classAt(v))
-			let oldOutCount = try outCount.get(c) otherwise panic("outCount: index out of range")
-			try outCount.set(c, value: prevCount(oldOutCount)) otherwise panic("outCount: index out of range")
+			try outCount.set(c, value: prevCount(try outCount.get(c) otherwise panic("outCount: index out of range"))) otherwise panic("outCount: index out of range")
 		end 'opens'
 	end 'step'
 
@@ -846,8 +840,7 @@ function refusalOf(fn MirFunction, g MirGraph, lv Liveness, scan BlockScan, grou
 			end 'new'
 			if not (try counted.get(v) otherwise panic("counted: index out of range")) 'reads'
 				try counted.set(v, value: true) otherwise panic("counted: index out of range")
-				let oldReadsOfWeb = try readsOfWeb.get(web) otherwise panic("readsOfWeb: index out of range")
-				try readsOfWeb.set(web, value: addCounts(oldReadsOfWeb, b: readsInLoop(g, lv: lv, v: v, loop: nest))) otherwise panic("readsOfWeb: index out of range")
+				try readsOfWeb.set(web, value: addCounts(try readsOfWeb.get(web) otherwise panic("readsOfWeb: index out of range"), b: readsInLoop(g, lv: lv, v: v, loop: nest))) otherwise panic("readsOfWeb: index out of range")
 			end 'reads'
 		end 'entries'
 	end 'collect'

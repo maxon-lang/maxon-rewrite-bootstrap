@@ -74,10 +74,8 @@ end 'execSlotAddr'
 function execLoadParam(mutates vm Vm, x ir.Instr)
 	let from = vm.paramAt(ir.loadParamParam(x))
 	let at = vm.regAt(x.dst)
-	let movedRegN = try vm.regN.get(from) otherwise panic("Vm.regN: an index past the end")
-	try vm.regN.set(at, value: movedRegN) otherwise panic("Vm.regN: an index past the end")
-	let movedRegR = try vm.regR.get(from) otherwise panic("Vm.regR: an index past the end")
-	try vm.regR.set(at, value: movedRegR) otherwise panic("Vm.regR: an index past the end")
+	try vm.regN.set(at, value: try vm.regN.get(from) otherwise panic("Vm.regN: an index past the end")) otherwise panic("Vm.regN: an index past the end")
+	try vm.regR.set(at, value: try vm.regR.get(from) otherwise panic("Vm.regR: an index past the end")) otherwise panic("Vm.regR: an index past the end")
 end 'execLoadParam'
 
 // fieldOf is the word of a box that an offset names.

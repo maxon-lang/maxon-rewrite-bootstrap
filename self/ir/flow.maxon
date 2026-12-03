@@ -284,27 +284,23 @@ export function buildCsr(sources Array with Count, targets Array with Count, nod
 	resetCounts(starts, n: plusOne(nodes))
 	for i in 0 upto sources.count() 'count'
 		let at = plusOne(sources.get(i))
-		let oldStarts = try starts.get(at) otherwise panic("starts: index out of range")
-		try starts.set(at, value: plusOne(oldStarts)) otherwise panic("starts: index out of range")
+		try starts.set(at, value: plusOne(try starts.get(at) otherwise panic("starts: index out of range"))) otherwise panic("starts: index out of range")
 	end 'count'
 	for n in 0 upto nodes 'sum'
 		let next = plusOne(n)
-		let oldStarts = try starts.get(next) otherwise panic("starts: index out of range")
-		try starts.set(next, value: try oldStarts + (try starts.get(n) otherwise panic("starts: index out of range")) otherwise panic("ir: more edges than memory")) otherwise panic("starts: index out of range")
+		try starts.set(next, value: try (try starts.get(next) otherwise panic("starts: index out of range")) + (try starts.get(n) otherwise panic("starts: index out of range")) otherwise panic("ir: more edges than memory")) otherwise panic("starts: index out of range")
 	end 'sum'
 	resetCounts(list, n: sources.count())
 	// Filling moves each start to the next node's, so they are moved back one after.
 	for i in 0 upto sources.count() 'fill'
 		let k = sources.get(i)
 		try list.set(try starts.get(k) otherwise panic("starts: index out of range"), value: try targets.get(i) otherwise panic("targets: index out of range")) otherwise panic("list: index out of range")
-		let oldStarts = try starts.get(k) otherwise panic("starts: index out of range")
-		try starts.set(k, value: plusOne(oldStarts)) otherwise panic("starts: index out of range")
+		try starts.set(k, value: plusOne(try starts.get(k) otherwise panic("starts: index out of range"))) otherwise panic("starts: index out of range")
 	end 'fill'
 	var n = nodes
 	while n > 0 'shift'
 		let prev = n - 1
-		let startsRead = try starts.get(prev) otherwise panic("starts: index out of range")
-		try starts.set(n, value: startsRead) otherwise panic("starts: index out of range")
+		try starts.set(n, value: try starts.get(prev) otherwise panic("starts: index out of range")) otherwise panic("starts: index out of range")
 		n = prev
 	end 'shift'
 	try starts.set(0, value: 0) otherwise panic("starts: index out of range")

@@ -102,12 +102,10 @@ function loopExpected(shape LoopShape) returns ExitCode
 	for i in 0 upto spillIterations 'iterations'
 		for j in 0 upto shape.accs 'accs'
 			let next = nextAcc(j, accs: shape.accs)
-			let oldA = try a.get(j) otherwise panic("a: index out of range")
-			try a.set(j, value: wrapAdd(oldA, b: (try a.get(next) otherwise panic("a: index out of range")) / 2)) otherwise panic("a: index out of range")
+			try a.set(j, value: wrapAdd(try a.get(j) otherwise panic("a: index out of range"), b: (try a.get(next) otherwise panic("a: index out of range")) / 2)) otherwise panic("a: index out of range")
 		end 'accs'
 		if shape.call and (not shape.coldCall or (i / coldEvery) mod 2 == 1) 'call'
-			let oldA = try a.get(0) otherwise panic("a: index out of range")
-			try a.set(0, value: wrapAdd(oldA, b: (i * 2) as FullRangeInt)) otherwise panic("a: index out of range")
+			try a.set(0, value: wrapAdd(try a.get(0) otherwise panic("a: index out of range"), b: (i * 2) as FullRangeInt)) otherwise panic("a: index out of range")
 		end 'call'
 	end 'iterations'
 	var sum = 0 as FullRangeInt
@@ -185,8 +183,7 @@ function mirShapedLoop(symbol String, shape LoopShape) returns MirFunction
 		end 'through'
 		if shape.call and not shape.coldCall 'hotCall'
 			let doubled = mirCallDouble(fn, value: i)
-			let oldCurrent = try current.get(0) otherwise panic("current: index out of range")
-			try current.set(0, value: mirAdd(fn, left: oldCurrent, right: doubled)) otherwise panic("current: index out of range")
+			try current.set(0, value: mirAdd(fn, left: try current.get(0) otherwise panic("current: index out of range"), right: doubled)) otherwise panic("current: index out of range")
 			try through.set(1, value: try current.get(0) otherwise panic("current: index out of range")) otherwise panic("through: index out of range")
 			mirJump(fn, target: header, args: through)
 		end 'hotCall' else 'cold'
@@ -421,11 +418,9 @@ function mirNested(symbol String) returns MirFunction
 	var current = acc.clone()
 	for k in 0 upto nestedAccs 'update'
 		let half = mirSar(fn, src: try current.get((k + 1) mod nestedAccs) otherwise panic("current: index out of range"))
-		let oldCurrent = try current.get(k) otherwise panic("current: index out of range")
-		try current.set(k, value: mirAdd(fn, left: oldCurrent, right: half)) otherwise panic("current: index out of range")
+		try current.set(k, value: mirAdd(fn, left: try current.get(k) otherwise panic("current: index out of range"), right: half)) otherwise panic("current: index out of range")
 	end 'update'
-	let oldCurrent = try current.get(0) otherwise panic("current: index out of range")
-	try current.set(0, value: mirAdd(fn, left: oldCurrent, right: j)) otherwise panic("current: index out of range")
+	try current.set(0, value: mirAdd(fn, left: try current.get(0) otherwise panic("current: index out of range"), right: j)) otherwise panic("current: index out of range")
 	var back = MRegList.create(0)
 	back.push(mirAddImm(fn, left: i, imm: 1))
 	for k in 0 upto nestedAccs 'back'
@@ -460,11 +455,9 @@ function nestedExpected() returns ExitCode
 	for j in 0 upto outerIterations 'outer'
 		for i in 0 upto spillIterations 'inner'
 			for k in 0 upto nestedAccs 'update'
-				let oldA = try a.get(k) otherwise panic("a: index out of range")
-				try a.set(k, value: wrapAdd(oldA, b: (try a.get((k + 1) mod nestedAccs) otherwise panic("a: index out of range")) / 2)) otherwise panic("a: index out of range")
+				try a.set(k, value: wrapAdd(try a.get(k) otherwise panic("a: index out of range"), b: (try a.get((k + 1) mod nestedAccs) otherwise panic("a: index out of range")) / 2)) otherwise panic("a: index out of range")
 			end 'update'
-			let oldA = try a.get(0) otherwise panic("a: index out of range")
-			try a.set(0, value: wrapAdd(oldA, b: j as FullRangeInt)) otherwise panic("a: index out of range")
+			try a.set(0, value: wrapAdd(try a.get(0) otherwise panic("a: index out of range"), b: j as FullRangeInt)) otherwise panic("a: index out of range")
 		end 'inner'
 		w = wrapAdd(w, b: j as FullRangeInt)
 	end 'outer'

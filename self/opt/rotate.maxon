@@ -107,8 +107,7 @@ export type Rotator
 	function countIn(mutates self, b Count, analysis Analysis, facts LoopFacts)
 		for i in 0 upto regs.count() 'each'
 			let r = regIndex(regs.get(i))
-			let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
-			try readCount.set(r, value: plusOne(oldReadCount)) otherwise panic("readCount: index out of range")
+			try readCount.set(r, value: plusOne(try readCount.get(r) otherwise panic("readCount: index out of range"))) otherwise panic("readCount: index out of range")
 			if analysis.flow.defs.definedAt(r) and analysis.flow.segBlockAt(analysis.flow.defs.segAt(r)) != b 'elsewhere'
 				try readElsewhere.set(r, value: true) otherwise panic("readElsewhere: index out of range")
 			end 'elsewhere'
@@ -233,8 +232,7 @@ export type Rotator
 			let mark = try paramMark.get(regIndex(regs.get(i))) otherwise panic("paramMark: index out of range")
 			if mark != noParam 'param'
 				let at = sum(try linkIndex(mark) * regions otherwise panic("opt: a block past memory"), b: region)
-				let oldReadsIn = try readsIn.get(at) otherwise panic("readsIn: index out of range")
-				try readsIn.set(at, value: plusOne(oldReadsIn)) otherwise panic("readsIn: index out of range")
+				try readsIn.set(at, value: plusOne(try readsIn.get(at) otherwise panic("readsIn: index out of range"))) otherwise panic("readsIn: index out of range")
 			end 'param'
 		end 'each'
 	end 'tally'
@@ -388,11 +386,9 @@ export type Rotator
 			let r = regIndex(regs.get(i))
 			if r >= counted then continue 'each'
 			if by 'more'
-				let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
-				try readCount.set(r, value: plusOne(oldReadCount)) otherwise panic("readCount: index out of range")
+				try readCount.set(r, value: plusOne(try readCount.get(r) otherwise panic("readCount: index out of range"))) otherwise panic("readCount: index out of range")
 			end 'more' else 'fewer'
-				let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
-				try readCount.set(r, value: try oldReadCount - 1 otherwise panic("opt: a read that was not counted")) otherwise panic("readCount: index out of range")
+				try readCount.set(r, value: try (try readCount.get(r) otherwise panic("readCount: index out of range")) - 1 otherwise panic("opt: a read that was not counted")) otherwise panic("readCount: index out of range")
 			end 'fewer'
 		end 'each'
 	end 'countAs'

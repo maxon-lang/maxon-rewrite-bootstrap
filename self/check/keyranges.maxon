@@ -139,14 +139,14 @@ end 'rangeAssignKeyRun'
 // lies at least as far above it as o is moved down, which is what bounds the keys of a for over the run. Where o is exact and
 // names no part of the place, whose old value the store replaced.
 function relateEnd(mutates r Ranges, at Place, o Offset, place Place)
-	if not o.exact or o.at.overlaps(place) then return
+	if not o.exact or place.changes(o.at) then return
 	let st = r.st
 	r.states.listAt(st).relate(o.at, lo: at, gap: o.by.neg())
 end 'relateEnd'
 
 // relateStart records that the start of a run just stored at place lies at least where the offset o is, which it was given.
 function relateStart(mutates r Ranges, at Place, o Offset, place Place)
-	if not o.exact or o.at.overlaps(place) then return
+	if not o.exact or place.changes(o.at) then return
 	let st = r.st
 	r.states.listAt(st).relate(at, lo: o.at, gap: o.by)
 end 'relateStart'

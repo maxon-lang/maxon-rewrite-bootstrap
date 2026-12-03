@@ -1,24 +1,30 @@
-// PlaceDepth is how many fields deep a place goes.
+// PlaceDepth is how many steps deep a place goes.
 typealias PlaceDepth = int(0 to 2)
 
-// placeDepth is how many fields deep the range analysis follows a place: 'x', 'x.f' and 'x.f.g'.
+// placeDepth is how many steps deep the range analysis follows a place: 'x', 'x.f' and 'x.f.g', or 'xs.get(i)' and
+// 'xs.get(i).f'.
 let placeDepth = 2 as PlaceDepth
 
-// Place is storage that the range analysis follows: a local, or a field of one, or a field of that. Values have one owner
-// and nothing else reaches them, so a place changes only where the code names it: an assignment to it or to what holds
-// it, or a call that takes it to change it. The root is the local's slot in the function being walked, and a field is
-// its index in the record that holds it, which the path from the root decides.
+// Place is storage that the range analysis follows: a local, or a step into one, or a step into that. A step is a field, or
+// the element of a collection at the index held in a local (`xs.get(i)`), the place read through a lend. Values have one
+// owner and nothing else reaches them, so a place changes only where the code names it: an assignment to it or to what
+// holds it, or a call that takes it to change it, and an element's place changes too where its index's local does. The
+// root is the local's slot in the function being walked, and a step is the field's index in the record that holds it, which
+// the path from the root decides, or the slot of the index's local.
 type Place
 	export var root as Count
 	export var depth as PlaceDepth
 	export var first as Count
 	export var second as Count
+	// firstIndexed and secondIndexed are whether a step is an element, its index the local at the step's slot.
+	export var firstIndexed as bool
+	export var secondIndexed as bool
 	// counted is whether the place is the count of the collection at the path rather than the collection: the count lies
 	// in the collection's storage, so what overlaps the collection overlaps its count.
 	export var counted as bool
 
 	static function local(root Count) returns Place
-		return Place{root: root, depth: 0 as PlaceDepth, first: 0 as Count, second: 0 as Count, counted: false}
+		return Place{root: root, depth: 0 as PlaceDepth, first: 0 as Count, second: 0 as Count, firstIndexed: false, secondIndexed: false, counted: false}
 	end 'local'
 
 	// isLocal is whether the place is a local itself, whose span a state keeps by its slot.
@@ -32,48 +38,95 @@ type Place
 	end 'isCountOf'
 
 	function samePath(other Place) returns bool
-		return root == other.root and depth == other.depth and first == other.first and second == other.second
+		return root == other.root and depth == other.depth and first == other.first and second == other.second and firstIndexed == other.firstIndexed and secondIndexed == other.secondIndexed
 	end 'samePath'
 
-	// fieldAt is the field the path takes at a depth below the place's own.
+	// fieldAt is the field, or the slot of the index, that the path takes at a depth below the place's own.
 	function fieldAt(i Count) returns Count
 		if i == 0 then return first
 		return second
 	end 'fieldAt'
 
+	// indexedAt is whether the step at a depth below the place's own is an element.
+	function indexedAt(i Count) returns bool
+		if i == 0 then return firstIndexed
+		return secondIndexed
+	end 'indexedAt'
+
+	// indexesBy is whether an element on the place's path has its index in the local at slot.
+	function indexesBy(slot Count) returns bool
+		return (depth >= 1 and firstIndexed and first == slot) or (depth == 2 and secondIndexed and second == slot)
+	end 'indexesBy'
+
+	// crossesElement is whether the path takes an element, which a call reads: naming the place evaluates that call.
+	function crossesElement() returns bool
+		return (depth >= 1 and firstIndexed) or (depth == 2 and secondIndexed)
+	end 'crossesElement'
+
 	function same(other Place) returns bool
 		return self.samePath(other) and counted == other.counted
 	end 'same'
 
-	// holds is whether the storage of q is this place's or lies inside it, a count being in its collection's storage.
+	// holds is whether the storage of q is this place's or lies inside it, a count being in its collection's storage and
+	// holding nothing deeper. Two elements of one collection may be one, whatever locals hold their indexes.
 	function holds(q Place) returns bool
 		if root != q.root or depth > q.depth then return false
+		if counted and q.depth > depth then return false
 		for i in 0 upto depth as Count 'each'
-			if self.fieldAt(i) != q.fieldAt(i) then return false
+			if self.indexedAt(i) != q.indexedAt(i) then return false
+			if not self.indexedAt(i) and self.fieldAt(i) != q.fieldAt(i) then return false
 		end 'each'
 		return true
 	end 'holds'
 
-	// overlaps is whether a change to this place changes q, or the other way round.
+	// overlaps is whether this place and q share storage, so that a change to either changes the other.
 	function overlaps(q Place) returns bool
 		return self.holds(q) or q.holds(self)
 	end 'overlaps'
+
+	// changes is whether a change to this place changes what is known of q: where they overlap, or where this place is the
+	// local that holds the index of an element on q's path, which then names another element.
+	function changes(q Place) returns bool
+		return self.overlaps(q) or (self.isLocal() and q.indexesBy(root))
+	end 'changes'
+
+	// mayBeAssigned is whether code the scan cannot name may change the place: where its root, or a local that holds the
+	// index of an element on its path, may be assigned.
+	function mayBeAssigned(mutable ByteArray) returns bool
+		if (try mutable.get(root) otherwise 1) != 0 then return true
+		for i in 0 upto depth as Count 'each'
+			if self.indexedAt(i) and (try mutable.get(self.fieldAt(i)) otherwise 1) != 0 then return true
+		end 'each'
+		return false
+	end 'mayBeAssigned'
 end 'Place'
 
 typealias PlaceList = Array with Place
 
 // placeField is the place of a field of p, if p is not too deep to follow one.
 function placeField(p Place, field Count) returns Option with Place
-	if p.depth == placeDepth then return Option.none
+	return placeStep(p, step: field, indexed: false)
+end 'placeField'
+
+// placeElement is the place of the element of the collection at p whose index the local at slot holds, if p is not too deep
+// to follow one.
+function placeElement(p Place, slot Count) returns Option with Place
+	return placeStep(p, step: slot, indexed: true)
+end 'placeElement'
+
+function placeStep(p Place, step Count, indexed bool) returns Option with Place
+	if p.depth == placeDepth or p.counted then return Option.none
 	var out = p.clone()
 	if p.depth == 0 'first'
-		out.first = field
+		out.first = step
+		out.firstIndexed = indexed
 	end 'first' else 'second'
-		out.second = field
+		out.second = step
+		out.secondIndexed = indexed
 	end 'second'
 	out.depth = p.depth + 1
 	return Option.some(out)
-end 'placeField'
+end 'placeStep'
 
 // placeCount is the place of the count of the collection at p.
 function placeCount(p Place) returns Place
@@ -96,7 +149,7 @@ let oneElement = 1 as Count
 // changedIn is whether a place overlaps one of the places written from since on.
 function changedIn(p Place, written PlaceList, since Count) returns bool
 	for i in since upto written.count() 'each'
-		if p.overlaps(written.get(i)) then return true
+		if written.get(i).changes(p) then return true
 	end 'each'
 	return false
 end 'changedIn'
@@ -159,10 +212,10 @@ union Gone
 
 	function isGone(p Place) returns bool
 		return match self 'rule'
-			overlapping(q) gives q.overlaps(p)
-			besides(q) gives q.overlaps(p) and not p.isCountOf(q)
-			apart(q) gives q.overlaps(p) and not q.same(p)
-			sparing(q, tables) gives q.overlaps(p) and not isCountOfAny(p, tables: tables)
+			overlapping(q) gives q.changes(p)
+			besides(q) gives q.changes(p) and not p.isCountOf(q)
+			apart(q) gives q.changes(p) and not q.same(p)
+			sparing(q, tables) gives q.changes(p) and not isCountOfAny(p, tables: tables)
 		end 'rule'
 	end 'isGone'
 end 'Gone'
@@ -242,11 +295,11 @@ type RangeState
 		self.relate(v, lo: w, gap: by)
 		self.relate(w, lo: v, gap: by.neg())
 		for i in 0 upto n 'copies'
-			if (try relations.get(i) otherwise panic("relations: index out of range")).lo.same(w) and not (try relations.get(i) otherwise panic("relations: index out of range")).hi.overlaps(v) 'above'
+			if (try relations.get(i) otherwise panic("relations: index out of range")).lo.same(w) and not v.changes((try relations.get(i) otherwise panic("relations: index out of range")).hi) 'above'
 				let hi = (try relations.get(i) otherwise panic("relations: index out of range")).hi.clone()
 				let gap = (try relations.get(i) otherwise panic("relations: index out of range")).gap.sub(by)
 				self.relate(hi, lo: v, gap: gap)
-			end 'above' else if (try relations.get(i) otherwise panic("relations: index out of range")).hi.same(w) and not (try relations.get(i) otherwise panic("relations: index out of range")).lo.overlaps(v) 'below'
+			end 'above' else if (try relations.get(i) otherwise panic("relations: index out of range")).hi.same(w) and not v.changes((try relations.get(i) otherwise panic("relations: index out of range")).lo) 'below'
 				let lo = (try relations.get(i) otherwise panic("relations: index out of range")).lo.clone()
 				let gap = (try relations.get(i) otherwise panic("relations: index out of range")).gap.add(by)
 				self.relate(v, lo: lo, gap: gap)
@@ -387,8 +440,8 @@ type RangeState
 	// relateMidpoint records what a place m that was just given a proven midpoint of low and high knows: m - low >= 0 and
 	// high - m >= 1, each only where m is not the place of the other side, which the write changed.
 	function relateMidpoint(mutates self, m Place, low Place, high Place)
-		if not m.overlaps(low) then self.relate(m, lo: low, gap: ast.I128.zero())
-		if not m.overlaps(high) then self.relate(high, lo: m, gap: ast.I128.one())
+		if not m.changes(low) then self.relate(m, lo: low, gap: ast.I128.zero())
+		if not m.changes(high) then self.relate(high, lo: m, gap: ast.I128.one())
 	end 'relateMidpoint'
 
 	// shiftPlace moves what is known of how p compares with other places by exactly by, as 'p = p + by' does where the sum is
@@ -609,7 +662,7 @@ type PlaceEffect
 
 	// touches is whether the effect, of code the scan can name, changes the place q.
 	function touches(q Place) returns bool
-		return not opaque and at.overlaps(q) and not isCountOfAny(q, tables: spared)
+		return not opaque and at.changes(q) and not isCountOfAny(q, tables: spared)
 	end 'touches'
 end 'PlaceEffect'
 
@@ -702,7 +755,7 @@ type LoopScans
 		var n = 0 as Count
 		for (i, e) in effects.enumerated() 'effects'
 			if i < scan.first or i >= scan.past then continue 'effects'
-			if e.opaque and (try mutable.get(q.root) otherwise 1) != 0 then return Option.none
+			if e.opaque and q.mayBeAssigned(mutable) then return Option.none
 			if e.touches(q) then n = try n + 1 otherwise panic("ranges: more effects than memory")
 		end 'effects'
 		return Option.some(n)
@@ -713,7 +766,7 @@ type LoopScans
 		for i in (try loops.get(loop) otherwise panic("loops: index out of range")).first upto (try loops.get(loop) otherwise panic("loops: index out of range")).past 'effects'
 			var one = ast.CountEffect.countKeep
 			if (try effects.get(i) otherwise panic("effects: index out of range")).opaque 'opaque'
-				if (try mutable.get(q.root) otherwise panic("mutable: index out of range")) != 0 then one = ast.CountEffect.countChange
+				if q.mayBeAssigned(mutable) then one = ast.CountEffect.countChange
 			end 'opaque' else if q.isCountOf((try effects.get(i) otherwise panic("effects: index out of range")).at) and not isCountOfAny(q, tables: (try effects.get(i) otherwise panic("effects: index out of range")).spared) 'count'
 				one = loopDirection((try effects.get(i) otherwise panic("effects: index out of range")).effect)
 			end 'count' else if (try effects.get(i) otherwise panic("effects: index out of range")).touches(q) 'overlaps'

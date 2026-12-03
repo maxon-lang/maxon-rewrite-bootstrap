@@ -62,11 +62,9 @@ type Deliveries
 	// send counts a message of a pair that behaviour from sent, 0 for a task, and gives its place among the pair's messages,
 	// from 1.
 	function send(mutates self, pair Count, from Count) returns Count
-		let oldSent = try sent.get(pair) otherwise panic("sent: index out of range")
-		try sent.set(pair, value: try oldSent + 1 otherwise panic("interp: more messages than a word")) otherwise panic("sent: index out of range")
+		try sent.set(pair, value: try (try sent.get(pair) otherwise panic("sent: index out of range")) + 1 otherwise panic("interp: more messages than a word")) otherwise panic("sent: index out of range")
 		if from != 0 and from == (try by.get(pair) otherwise panic("by: index out of range")) 'again'
-			let oldRun = try run.get(pair) otherwise panic("run: index out of range")
-			try run.set(pair, value: try oldRun + 1 otherwise panic("interp: more messages than a word")) otherwise panic("run: index out of range")
+			try run.set(pair, value: try (try run.get(pair) otherwise panic("run: index out of range")) + 1 otherwise panic("interp: more messages than a word")) otherwise panic("run: index out of range")
 		end 'again' else 'first'
 			try by.set(pair, value: from) otherwise panic("by: index out of range")
 			try run.set(pair, value: 1) otherwise panic("run: index out of range")

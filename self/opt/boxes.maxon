@@ -226,8 +226,7 @@ export type BoxSlots
 							continue 'args'
 						end 'same'
 						if (try boxOfReg.get(arg) otherwise panic("boxOfReg: index out of range")) != noBox and (try boxOfReg.get(param) otherwise panic("boxOfReg: index out of range")) == noBox 'joins'
-							let boxOfRegRead = try boxOfReg.get(arg) otherwise panic("boxOfReg: index out of range")
-							try boxOfReg.set(param, value: boxOfRegRead) otherwise panic("boxOfReg: index out of range")
+							try boxOfReg.set(param, value: try boxOfReg.get(arg) otherwise panic("boxOfReg: index out of range")) otherwise panic("boxOfReg: index out of range")
 						end 'joins' else 'mixes'
 							try mixed.set(param, value: true) otherwise panic("mixed: index out of range")
 							try boxOfReg.set(param, value: noBox) otherwise panic("boxOfReg: index out of range")

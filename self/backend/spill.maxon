@@ -760,14 +760,12 @@ export type Spiller
 			let prev = prevCount(at)
 			swapCounts(pendPos, i: prev, j: at)
 			let a = try pendReg.get(prev) otherwise panic("pendReg: index out of range")
-			let pendRegRead = try pendReg.get(at) otherwise panic("pendReg: index out of range")
-			try pendReg.set(prev, value: pendRegRead) otherwise panic("pendReg: index out of range")
+			try pendReg.set(prev, value: try pendReg.get(at) otherwise panic("pendReg: index out of range")) otherwise panic("pendReg: index out of range")
 			try pendReg.set(at, value: a) otherwise panic("pendReg: index out of range")
 			swapCounts(pendOwner, i: prev, j: at)
 			swapCounts(pendCursor, i: prev, j: at)
 			let b = try pendOut.get(prev) otherwise panic("pendOut: index out of range")
-			let pendOutRead = try pendOut.get(at) otherwise panic("pendOut: index out of range")
-			try pendOut.set(prev, value: pendOutRead) otherwise panic("pendOut: index out of range")
+			try pendOut.set(prev, value: try pendOut.get(at) otherwise panic("pendOut: index out of range")) otherwise panic("pendOut: index out of range")
 			try pendOut.set(at, value: b) otherwise panic("pendOut: index out of range")
 			at = prev
 		end 'sort'
@@ -977,8 +975,7 @@ end 'runSlots'
 
 function swapCounts(mutates a project.CountList, i Count, j Count)
 	let x = try a.get(i) otherwise panic("a: index out of range")
-	let aRead = try a.get(j) otherwise panic("a: index out of range")
-	try a.set(i, value: aRead) otherwise panic("a: index out of range")
+	try a.set(i, value: try a.get(j) otherwise panic("a: index out of range")) otherwise panic("a: index out of range")
 	try a.set(j, value: x) otherwise panic("a: index out of range")
 end 'swapCounts'
 
@@ -1163,8 +1160,7 @@ function takeIdle(mutates fn MirFunction, mutates s Spiller, loop Count, c Count
 			let prev = prevCount(at)
 			swapCounts(distance, i: prev, j: at)
 			let x = try candidates.get(prev) otherwise panic("candidates: index out of range")
-			let candidatesRead = try candidates.get(at) otherwise panic("candidates: index out of range")
-			try candidates.set(prev, value: candidatesRead) otherwise panic("candidates: index out of range")
+			try candidates.set(prev, value: try candidates.get(at) otherwise panic("candidates: index out of range")) otherwise panic("candidates: index out of range")
 			try candidates.set(at, value: x) otherwise panic("candidates: index out of range")
 			at = prev
 		end 'sort'
@@ -1342,16 +1338,11 @@ end 'readsOf'
 function popPending(mutates s Spiller)
 	for j in 1 upto s.pendPos.count() 'shift'
 		let prev = prevCount(j)
-		let movedPendPos = s.pendPos.get(j)
-		try s.pendPos.set(prev, value: movedPendPos) otherwise panic("Spiller.pendPos: an index past the end")
-		let movedPendReg = try s.pendReg.get(j) otherwise panic("Spiller.pendReg: an index past the end")
-		try s.pendReg.set(prev, value: movedPendReg) otherwise panic("Spiller.pendReg: an index past the end")
-		let movedPendOwner = try s.pendOwner.get(j) otherwise panic("Spiller.pendOwner: an index past the end")
-		try s.pendOwner.set(prev, value: movedPendOwner) otherwise panic("Spiller.pendOwner: an index past the end")
-		let movedPendCursor = try s.pendCursor.get(j) otherwise panic("Spiller.pendCursor: an index past the end")
-		try s.pendCursor.set(prev, value: movedPendCursor) otherwise panic("Spiller.pendCursor: an index past the end")
-		let movedPendOut = try s.pendOut.get(j) otherwise panic("Spiller.pendOut: an index past the end")
-		try s.pendOut.set(prev, value: movedPendOut) otherwise panic("Spiller.pendOut: an index past the end")
+		try s.pendPos.set(prev, value: s.pendPos.get(j)) otherwise panic("Spiller.pendPos: an index past the end")
+		try s.pendReg.set(prev, value: try s.pendReg.get(j) otherwise panic("Spiller.pendReg: an index past the end")) otherwise panic("Spiller.pendReg: an index past the end")
+		try s.pendOwner.set(prev, value: try s.pendOwner.get(j) otherwise panic("Spiller.pendOwner: an index past the end")) otherwise panic("Spiller.pendOwner: an index past the end")
+		try s.pendCursor.set(prev, value: try s.pendCursor.get(j) otherwise panic("Spiller.pendCursor: an index past the end")) otherwise panic("Spiller.pendCursor: an index past the end")
+		try s.pendOut.set(prev, value: try s.pendOut.get(j) otherwise panic("Spiller.pendOut: an index past the end")) otherwise panic("Spiller.pendOut: an index past the end")
 	end 'shift'
 	_ = try s.pendPos.pop() otherwise panic("backend: no reload pending")
 	_ = try s.pendReg.pop() otherwise panic("backend: no reload pending")
@@ -1391,12 +1382,9 @@ function leave(fn MirFunction, mutates s Spiller, r MReg)
 	if at != last 'move'
 		let moved = s.sRegAt(last)
 		try s.sReg.set(at, value: moved) otherwise panic("Spiller.sReg: an index past the end")
-		let movedSOwner = try s.sOwner.get(last) otherwise panic("Spiller.sOwner: an index past the end")
-		try s.sOwner.set(at, value: movedSOwner) otherwise panic("Spiller.sOwner: an index past the end")
-		let movedSCursor = try s.sCursor.get(last) otherwise panic("Spiller.sCursor: an index past the end")
-		try s.sCursor.set(at, value: movedSCursor) otherwise panic("Spiller.sCursor: an index past the end")
-		let movedSOut = try s.sOut.get(last) otherwise panic("Spiller.sOut: an index past the end")
-		try s.sOut.set(at, value: movedSOut) otherwise panic("Spiller.sOut: an index past the end")
+		try s.sOwner.set(at, value: try s.sOwner.get(last) otherwise panic("Spiller.sOwner: an index past the end")) otherwise panic("Spiller.sOwner: an index past the end")
+		try s.sCursor.set(at, value: try s.sCursor.get(last) otherwise panic("Spiller.sCursor: an index past the end")) otherwise panic("Spiller.sCursor: an index past the end")
+		try s.sOut.set(at, value: try s.sOut.get(last) otherwise panic("Spiller.sOut: an index past the end")) otherwise panic("Spiller.sOut: an index past the end")
 		try s.inS.set(vregIndex(moved), value: indexOfCount(at)) otherwise panic("Spiller.inS: an index past the end")
 	end 'move'
 	_ = try s.sReg.pop() otherwise panic("backend: an empty register set")

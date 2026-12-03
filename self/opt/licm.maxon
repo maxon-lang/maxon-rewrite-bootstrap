@@ -168,8 +168,7 @@ export type Licm
 	function countReads(mutates self)
 		for i in 0 upto regs.count() 'reads'
 			let r = regIndex(regs.get(i))
-			let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
-			try readCount.set(r, value: plusOne(oldReadCount)) otherwise panic("readCount: index out of range")
+			try readCount.set(r, value: plusOne(try readCount.get(r) otherwise panic("readCount: index out of range"))) otherwise panic("readCount: index out of range")
 		end 'reads'
 	end 'countReads'
 

@@ -618,13 +618,11 @@ type LocalHarvest
 		for i in 0 upto outBlock.count() 'records'
 			let b = outBlock.get(i)
 			if b == wholeFunction then continue 'records'
-			let oldOutLo = try outLo.get(i) otherwise panic("outLo: index out of range")
-			try outLo.set(i, value: newIndex(c, k: oldOutLo)) otherwise panic("outLo: index out of range")
+			try outLo.set(i, value: newIndex(c, k: try outLo.get(i) otherwise panic("outLo: index out of range"))) otherwise panic("outLo: index out of range")
 			if (try outHi.get(i) otherwise panic("outHi: index out of range")) == c.origBlockAt(b).endAt 'end'
 				try outHi.set(i, value: fn.blockAt(b).endAt) otherwise panic("outHi: index out of range")
 			end 'end' else 'inside'
-				let oldOutHi = try outHi.get(i) otherwise panic("outHi: index out of range")
-				try outHi.set(i, value: newIndex(c, k: oldOutHi)) otherwise panic("outHi: index out of range")
+				try outHi.set(i, value: newIndex(c, k: try outHi.get(i) otherwise panic("outHi: index out of range"))) otherwise panic("outHi: index out of range")
 			end 'inside'
 		end 'records'
 	end 'renumber'
@@ -789,8 +787,7 @@ function insertSorted(mutates list project.CountList, value Count)
 	list.push(value)
 	var i = prevCount(list.count())
 	while i > at 'shift'
-		let listRead = try list.get(prevCount(i)) otherwise panic("list: index out of range")
-		try list.set(i, value: listRead) otherwise panic("list: index out of range")
+		try list.set(i, value: try list.get(prevCount(i)) otherwise panic("list: index out of range")) otherwise panic("list: index out of range")
 		i = prevCount(i)
 	end 'shift'
 	try list.set(at, value: value) otherwise panic("list: index out of range")

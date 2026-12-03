@@ -226,8 +226,7 @@ export type Selector
 	function countRead(mutates self)
 		for i in 0 upto reads.count() 'each'
 			let r = regIndex(reads.get(i))
-			let oldReadCount = try readCount.get(r) otherwise panic("readCount: index out of range")
-			try readCount.set(r, value: nextCount(oldReadCount)) otherwise panic("readCount: index out of range")
+			try readCount.set(r, value: nextCount(try readCount.get(r) otherwise panic("readCount: index out of range"))) otherwise panic("readCount: index out of range")
 		end 'each'
 	end 'countRead'
 

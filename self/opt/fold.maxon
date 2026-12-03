@@ -271,16 +271,14 @@ export type Fold
 
 	function addEdge(mutates self, target ir.BlockID)
 		let t = ir.blockIndex(target)
-		let oldLivePreds = try livePreds.get(t) otherwise panic("livePreds: index out of range")
-		try livePreds.set(t, value: plusOne(oldLivePreds)) otherwise panic("livePreds: index out of range")
+		try livePreds.set(t, value: plusOne(try livePreds.get(t) otherwise panic("livePreds: index out of range"))) otherwise panic("livePreds: index out of range")
 	end 'addEdge'
 
 	// dropEdge takes away an edge into target: its parameters may have become trivial, and a block that nothing enters
 	// any more dies.
 	function dropEdge(mutates self, f ir.IrFunction, target ir.BlockID)
 		let t = ir.blockIndex(target)
-		let oldLivePreds = try livePreds.get(t) otherwise panic("livePreds: index out of range")
-		try livePreds.set(t, value: try oldLivePreds - 1 otherwise panic("opt: an edge into b{t} is dropped twice")) otherwise panic("livePreds: index out of range")
+		try livePreds.set(t, value: try (try livePreds.get(t) otherwise panic("livePreds: index out of range")) - 1 otherwise panic("opt: an edge into b{t} is dropped twice")) otherwise panic("livePreds: index out of range")
 		self.queueParams(f, b: t)
 		if (try livePreds.get(t) otherwise panic("livePreds: index out of range")) == 0 then self.kill(t)
 	end 'dropEdge'
@@ -446,13 +444,11 @@ export type Fold
 		let j = regIndex(root)
 		if (try useHead.get(i) otherwise panic("useHead: index out of range")) != noLink 'splice'
 			if (try useTail.get(j) otherwise panic("useTail: index out of range")) == noLink 'empty'
-				let useHeadRead = try useHead.get(i) otherwise panic("useHead: index out of range")
-				try useHead.set(j, value: useHeadRead) otherwise panic("useHead: index out of range")
+				try useHead.set(j, value: try useHead.get(i) otherwise panic("useHead: index out of range")) otherwise panic("useHead: index out of range")
 			end 'empty' else 'append'
 				try useNext.set(linkIndex(try useTail.get(j) otherwise panic("useTail: index out of range")), value: try useHead.get(i) otherwise panic("useHead: index out of range")) otherwise panic("useNext: index out of range")
 			end 'append'
-			let useTailRead = try useTail.get(i) otherwise panic("useTail: index out of range")
-			try useTail.set(j, value: useTailRead) otherwise panic("useTail: index out of range")
+			try useTail.set(j, value: try useTail.get(i) otherwise panic("useTail: index out of range")) otherwise panic("useTail: index out of range")
 			try useHead.set(i, value: noLink) otherwise panic("useHead: index out of range")
 			try useTail.set(i, value: noLink) otherwise panic("useTail: index out of range")
 		end 'splice'

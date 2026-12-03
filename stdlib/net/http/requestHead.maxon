@@ -293,8 +293,7 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	// The head keeps its own bytes, so its ranges are taken from where it starts.
 	if from > 0 'rebased'
 		for i in 0 upto fields.count() 'each'
-			let oldFields = fields.get(i)
-			fields.set(i, value: try oldFields - from otherwise panic("parseRequestHead: a field lies in the head"))
+			fields.set(i, value: try fields.get(i) - from otherwise panic("parseRequestHead: a field lies in the head"))
 		end 'each'
 	end 'rebased'
 	let shiftedStart = try targetStart - from otherwise panic("parseRequestHead: the target lies in the head")

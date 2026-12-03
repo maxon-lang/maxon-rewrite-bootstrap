@@ -119,23 +119,20 @@ export type Copies
 				let fail = ir.failTarget(f.instrAt(k))
 				if fail != ir.noBlock 'fails'
 					let t = ir.blockIndex(fail)
-					let oldPreds = try preds.get(t) otherwise panic("preds: index out of range")
-					try preds.set(t, value: plusOne(oldPreds)) otherwise panic("preds: index out of range")
+					try preds.set(t, value: plusOne(try preds.get(t) otherwise panic("preds: index out of range"))) otherwise panic("preds: index out of range")
 				end 'fails'
 			end 'instrs'
 			regs.clear()
 			ir.termReads(f, t: f.blocks.get(b).term, out: regs)
 			for i in 0 upto regs.count() 'termReads'
 				let r = regIndex(regs.get(i))
-				let oldReads = try reads.get(r) otherwise panic("reads: index out of range")
-				try reads.set(r, value: plusOne(oldReads)) otherwise panic("reads: index out of range")
+				try reads.set(r, value: plusOne(try reads.get(r) otherwise panic("reads: index out of range"))) otherwise panic("reads: index out of range")
 			end 'termReads'
 			successors.clear()
 			ir.visitTerm(successors, f: f, t: f.blocks.get(b).term)
 			for e in 0 upto successors.out.count() 'edges'
 				let t = ir.blockIndex(successors.out.get(e))
-				let oldPreds = try preds.get(t) otherwise panic("preds: index out of range")
-				try preds.set(t, value: plusOne(oldPreds)) otherwise panic("preds: index out of range")
+				try preds.set(t, value: plusOne(try preds.get(t) otherwise panic("preds: index out of range"))) otherwise panic("preds: index out of range")
 			end 'edges'
 		end 'blocks'
 	end 'count'
@@ -145,8 +142,7 @@ export type Copies
 		ir.instrReads(f, x: x, out: regs)
 		for i in 0 upto regs.count() 'reads'
 			let r = regIndex(regs.get(i))
-			let oldReads = try reads.get(r) otherwise panic("reads: index out of range")
-			try reads.set(r, value: plusOne(oldReads)) otherwise panic("reads: index out of range")
+			try reads.set(r, value: plusOne(try reads.get(r) otherwise panic("reads: index out of range"))) otherwise panic("reads: index out of range")
 		end 'reads'
 	end 'countReads'
 

@@ -50,8 +50,7 @@ export type ClassChoice
 	function find(mutates self, r Count) returns Count
 		var at = r
 		while (try parent.get(at) otherwise panic("parent: index out of range")) != at 'up'
-			let oldParent = try parent.get(at) otherwise panic("parent: index out of range")
-			let parentRead = try parent.get(oldParent) otherwise panic("parent: index out of range")
+			let parentRead = try parent.get(try parent.get(at) otherwise panic("parent: index out of range")) otherwise panic("parent: index out of range")
 			try parent.set(at, value: parentRead) otherwise panic("parent: index out of range")
 			at = try parent.get(at) otherwise panic("parent: index out of range")
 		end 'up'
@@ -63,15 +62,13 @@ export type ClassChoice
 		let y = self.find(regIndex(b))
 		if x == y then return
 		try parent.set(y, value: x) otherwise panic("parent: index out of range")
-		let oldWeight = try weight.get(x) otherwise panic("weight: index out of range")
-		try weight.set(x, value: try oldWeight + (try weight.get(y) otherwise panic("weight: index out of range")) otherwise panic("backend: a class weight past a word")) otherwise panic("weight: index out of range")
+		try weight.set(x, value: try (try weight.get(x) otherwise panic("weight: index out of range")) + (try weight.get(y) otherwise panic("weight: index out of range")) otherwise panic("backend: a class weight past a word")) otherwise panic("weight: index out of range")
 		try weight.set(y, value: 0) otherwise panic("weight: index out of range")
 	end 'join'
 
 	function favour(mutates self, r ir.Reg, by FullRangeInt)
 		let root = self.find(regIndex(r))
-		let oldWeight = try weight.get(root) otherwise panic("weight: index out of range")
-		try weight.set(root, value: try oldWeight + by otherwise panic("backend: a class weight past a word")) otherwise panic("weight: index out of range")
+		try weight.set(root, value: try (try weight.get(root) otherwise panic("weight: index out of range")) + by otherwise panic("backend: a class weight past a word")) otherwise panic("weight: index out of range")
 	end 'favour'
 
 	function wantsXmm(mutates self, r ir.Reg)

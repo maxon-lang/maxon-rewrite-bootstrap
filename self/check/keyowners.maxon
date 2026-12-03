@@ -332,7 +332,7 @@ function rangeAssignStoredKey(mutates r Ranges, p ast.Project, ms ast.ModuleStat
 	if not table.isSome() then return false
 	let at = table.unwrap()
 	rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
-	if isDead(r, s: r.st) or at.overlaps(place) then return true
+	if isDead(r, s: r.st) or place.changes(at) then return true
 	let st = r.st
 	(try r.states.list.get(st) otherwise panic("ranges: a state past the arena's")).relate(placeCount(at), lo: place, gap: ast.I128.one())
 	return true

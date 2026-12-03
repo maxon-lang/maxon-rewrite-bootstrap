@@ -830,8 +830,7 @@ end 'FixTally'
 function countIn(mutates keys ast.StringList, mutates counts project.CountList, key String, by Count)
 	for i in 0 upto keys.count() 'known'
 		if keys.get(i) == key 'same'
-			let oldCounts = try counts.get(i) otherwise panic("counts: index out of range")
-			try counts.set(i, value: offsetBy(oldCounts, by: by)) otherwise panic("counts: index out of range")
+			try counts.set(i, value: offsetBy(try counts.get(i) otherwise panic("counts: index out of range"), by: by)) otherwise panic("counts: index out of range")
 			return
 		end 'same'
 	end 'known'

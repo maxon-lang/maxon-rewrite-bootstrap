@@ -221,12 +221,10 @@ export type Colourer
 			self.pair(dst, b: src)
 		end 'partners' else if isVirtual(dst) and isPhysical(src) 'fromFixed'
 			let v = vregIndex(dst)
-			let oldHint = try hint.get(v) otherwise panic("hint: index out of range")
-			try hint.set(v, value: oldHint or (regBit(physicalNumber(src)) and not reservedMask(arch))) otherwise panic("hint: index out of range")
+			try hint.set(v, value: (try hint.get(v) otherwise panic("hint: index out of range")) or (regBit(physicalNumber(src)) and not reservedMask(arch))) otherwise panic("hint: index out of range")
 		end 'fromFixed' else if isPhysical(dst) and isVirtual(src) 'toFixed'
 			let v = vregIndex(src)
-			let oldHint = try hint.get(v) otherwise panic("hint: index out of range")
-			try hint.set(v, value: oldHint or (regBit(physicalNumber(dst)) and not reservedMask(arch))) otherwise panic("hint: index out of range")
+			try hint.set(v, value: (try hint.get(v) otherwise panic("hint: index out of range")) or (regBit(physicalNumber(dst)) and not reservedMask(arch))) otherwise panic("hint: index out of range")
 		end 'toFixed'
 	end 'hintCopy'
 
@@ -306,8 +304,7 @@ export type Colourer
 			var wanted = 0 as RegMask
 			for d in 0 upto ops.writeLen 'defs'
 				let v = vregIndex(ops.writeAt(d))
-				let oldForbid = try forbid.get(v) otherwise panic("forbid: index out of range")
-				try forbid.set(v, value: oldForbid or held) otherwise panic("forbid: index out of range")
+				try forbid.set(v, value: (try forbid.get(v) otherwise panic("forbid: index out of range")) or held) otherwise panic("forbid: index out of range")
 				wanted = wanted or (try hint.get(v) otherwise panic("hint: index out of range"))
 				if (try live.get(v) otherwise panic("live: index out of range")) 'used'
 					self.clearLive(v)
@@ -320,10 +317,8 @@ export type Colourer
 				for i in 0 upto liveList.count() 'live'
 					let v = liveList.get(i)
 					if not (try bracketed.get(v) otherwise panic("bracketed: index out of range")) 'held'
-						let oldForbid = try forbid.get(v) otherwise panic("forbid: index out of range")
-						try forbid.set(v, value: oldForbid or held) otherwise panic("forbid: index out of range")
-						let oldContested = try contested.get(v) otherwise panic("contested: index out of range")
-						try contested.set(v, value: oldContested or wanted) otherwise panic("contested: index out of range")
+						try forbid.set(v, value: (try forbid.get(v) otherwise panic("forbid: index out of range")) or held) otherwise panic("forbid: index out of range")
+						try contested.set(v, value: (try contested.get(v) otherwise panic("contested: index out of range")) or wanted) otherwise panic("contested: index out of range")
 					end 'held'
 				end 'live'
 			end 'across'
@@ -341,8 +336,7 @@ export type Colourer
 		end 'instrs'
 		for p in 0 upto fn.blockAt(b).paramCount 'params'
 			let v = vregIndex(fn.blockParamAt(addCounts(fn.blockAt(b).params, b: p)))
-			let oldForbid = try forbid.get(v) otherwise panic("forbid: index out of range")
-			try forbid.set(v, value: oldForbid or phys) otherwise panic("forbid: index out of range")
+			try forbid.set(v, value: (try forbid.get(v) otherwise panic("forbid: index out of range")) or phys) otherwise panic("forbid: index out of range")
 			self.clearLive(v)
 		end 'params'
 		while liveList.count() > 0 'clear'
@@ -552,12 +546,9 @@ export type Colourer
 					self.evict(fn, w: w, b: b, k: k)
 				end 'borrowed'
 				let last = prevCount(openValue.count())
-				let openValueRead = try openValue.get(last) otherwise panic("openValue: index out of range")
-				try openValue.set(i, value: openValueRead) otherwise panic("openValue: index out of range")
-				let openRegRead = try openReg.get(last) otherwise panic("openReg: index out of range")
-				try openReg.set(i, value: openRegRead) otherwise panic("openReg: index out of range")
-				let openEndRead = try openEnd.get(last) otherwise panic("openEnd: index out of range")
-				try openEnd.set(i, value: openEndRead) otherwise panic("openEnd: index out of range")
+				try openValue.set(i, value: try openValue.get(last) otherwise panic("openValue: index out of range")) otherwise panic("openValue: index out of range")
+				try openReg.set(i, value: try openReg.get(last) otherwise panic("openReg: index out of range")) otherwise panic("openReg: index out of range")
+				try openEnd.set(i, value: try openEnd.get(last) otherwise panic("openEnd: index out of range")) otherwise panic("openEnd: index out of range")
 				_ = try openValue.pop() otherwise panic("backend: no bracket open")
 				_ = try openReg.pop() otherwise panic("backend: no bracket open")
 				_ = try openEnd.pop() otherwise panic("backend: no bracket open")

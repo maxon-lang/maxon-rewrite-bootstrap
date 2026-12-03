@@ -65,10 +65,8 @@ end 'sequenceCopies'
 
 function removePair(mutates dsts project.CountList, mutates srcs project.CountList, i Count)
 	let last = prevCount(dsts.count())
-	let dstsRead = try dsts.get(last) otherwise panic("dsts: index out of range")
-	try dsts.set(i, value: dstsRead) otherwise panic("dsts: index out of range")
-	let srcsRead = try srcs.get(last) otherwise panic("srcs: index out of range")
-	try srcs.set(i, value: srcsRead) otherwise panic("srcs: index out of range")
+	try dsts.set(i, value: try dsts.get(last) otherwise panic("dsts: index out of range")) otherwise panic("dsts: index out of range")
+	try srcs.set(i, value: try srcs.get(last) otherwise panic("srcs: index out of range")) otherwise panic("srcs: index out of range")
 	_ = try dsts.pop() otherwise panic("backend: an empty parallel copy")
 	_ = try srcs.pop() otherwise panic("backend: an empty parallel copy")
 end 'removePair'

@@ -78,14 +78,12 @@ type ColourCheck
 	// simulate runs an instruction colouring inserted.
 	function simulate(mutates self, y MInstr, site String)
 		if y.kind == MKind.copy 'copy'
-			let stateRead = try state.get(countOfMReg(y.b)) otherwise panic("state: index out of range")
-			try state.set(countOfMReg(y.a), value: stateRead) otherwise panic("state: index out of range")
+			try state.set(countOfMReg(y.a), value: try state.get(countOfMReg(y.b)) otherwise panic("state: index out of range")) otherwise panic("state: index out of range")
 			return
 		end 'copy'
 		if y.kind == MKind.target and isExclusiveOr(y.form) 'exchange'
 			let a = countOfMReg(y.a)
-			let oldState = try state.get(a) otherwise panic("state: index out of range")
-			try state.set(a, value: oldState xor (try state.get(countOfMReg(y.c)) otherwise panic("state: index out of range"))) otherwise panic("state: index out of range")
+			try state.set(a, value: (try state.get(a) otherwise panic("state: index out of range")) xor (try state.get(countOfMReg(y.c)) otherwise panic("state: index out of range"))) otherwise panic("state: index out of range")
 			return
 		end 'exchange'
 		problems.push("{site}: colouring inserted an instruction that is neither a copy nor part of an exchange")

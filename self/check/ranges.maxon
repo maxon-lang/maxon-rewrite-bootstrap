@@ -476,10 +476,31 @@ function rangePlaceOf(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID)
 		end 'field'
 	end 'member'
 	if k == ast.NodeKind.callExpr 'call'
-		return rangeMeasuredPlace(r, p: p, ms: ms, e: e, measure: ast.MeasureKind.measureCount)
+		match consumes rangeMeasuredPlace(r, p: p, ms: ms, e: e, measure: ast.MeasureKind.measureCount) 'count'
+			some(q) then return Option.some(q)
+			none then break
+		end 'count'
+		return rangeElementPlace(r, p: p, ms: ms, e: e)
 	end 'call'
 	return Option.none
 end 'rangePlaceOf'
+
+// rangeElementPlace is the element that the call e lends, if it is a get of a collection the analysis follows at an index
+// held in a local: the place a guard on 'xs.get(i).count()' narrows is the one a later 'xs.get(i).get(j)' reads, for as
+// long as neither the collection nor the local changes.
+function rangeElementPlace(r Ranges, p ast.Project, ms ast.ModuleState, e ast.NodeID) returns Option with Place
+	let call = r.typing.calls.expect(e as Count, what: "call")
+	if call.intrinsic != ast.Intrinsic.intrArrayGet and call.intrinsic != ast.Intrinsic.intrArrayGetProven then return Option.none
+	let receiver = ast.callReceiver(ms.tree(), e: e, kind: call.kind)
+	let index = indexArgument(call)
+	if receiver == 0 or index == 0 or ms.tree().kindOf(index) != ast.NodeKind.nameExpr then return Option.none
+	let name = nameInfoOf(r.typing, node: index)
+	if name.kind != ast.NameKind.nameLocal then return Option.none
+	return match consumes rangePlaceOf(r, p: p, ms: ms, e: receiver) 'collection'
+		some(q) gives placeElement(q, slot: slotOf(r, local: name.local))
+		none gives Option.none
+	end 'collection'
+end 'rangeElementPlace'
 
 // rangeMeasuredPlace is the count of the collection whose count the call e reads as measure says, if the call is one and
 // the collection is a place whose count the analysis follows.
@@ -623,6 +644,9 @@ function rangeAssign(mutates r Ranges, p ast.Project, ms ast.ModuleState, s ast.
 end 'rangeAssign'
 
 function rangeAssignPlace(mutates r Ranges, p ast.Project, ms ast.ModuleState, place Place, target ast.NodeID, value ast.NodeID)
+	// The get that a target through an element reads is evaluated before the value, as for any target the analysis does not
+	// follow (rangeAssignOther), so that its index is judged.
+	if place.crossesElement() then _ = rangeEval(r, p: p, ms: ms, e: target)
 	rangeAssignValue(r, p: p, ms: ms, place: place, value: value, t: typeOf(r, e: target))
 end 'rangeAssignPlace'
 
@@ -680,7 +704,7 @@ function rangeAssignKey(mutates r Ranges, p ast.Project, ms ast.ModuleState, pla
 	if not checked.isSome() then return false
 	let table = checked.unwrap()
 	rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
-	if isDead(r, s: r.st) or table.overlaps(place) then return true
+	if isDead(r, s: r.st) or place.changes(table) then return true
 	let st = r.st
 	(try r.states.list.get(st) otherwise panic("ranges: a state past the arena's")).relate(placeCount(table), lo: place, gap: ast.I128.one())
 	return true
@@ -726,7 +750,7 @@ function rangeAssignOffset(mutates r Ranges, p ast.Project, ms ast.ModuleState, 
 		return
 	end 'moved'
 	rangeWrite(r, p: p, ms: ms, place: place, s: v, t: t)
-	if not isDead(r, s: r.st) and not o.at.overlaps(place) 'related'
+	if not isDead(r, s: r.st) and not place.changes(o.at) 'related'
 		let st = r.st
 		r.states.listAt(st).equate(place, w: o.at, by: o.by)
 	end 'related'

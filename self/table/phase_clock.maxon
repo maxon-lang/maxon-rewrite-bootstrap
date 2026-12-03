@@ -33,16 +33,14 @@ export type PhaseClock
 		if not enabled then return
 		let now = Clock.nowNanos() as Count
 		let elapsed = try now - last otherwise panic("table: the clock went backwards")
-		let oldNanos = try nanos.get(at) otherwise panic("nanos: index out of range")
-		try nanos.set(at, value: try oldNanos + elapsed otherwise panic("table: the time of a phase passes a word of nanoseconds")) otherwise panic("nanos: index out of range")
+		try nanos.set(at, value: try (try nanos.get(at) otherwise panic("nanos: index out of range")) + elapsed otherwise panic("table: the time of a phase passes a word of nanoseconds")) otherwise panic("nanos: index out of range")
 		last = now
 	end 'lap'
 
 	// add charges the phases of other, a clock of the same phases, to this one's.
 	export function add(mutates self, other PhaseClock)
 		for i in 0 upto other.nanos.count() 'phases'
-			let oldNanos = try nanos.get(i) otherwise panic("nanos: index out of range")
-			try nanos.set(i, value: try oldNanos + other.nanos.get(i) otherwise panic("table: the time of a phase passes a word of nanoseconds")) otherwise panic("nanos: index out of range")
+			try nanos.set(i, value: try (try nanos.get(i) otherwise panic("nanos: index out of range")) + other.nanos.get(i) otherwise panic("table: the time of a phase passes a word of nanoseconds")) otherwise panic("nanos: index out of range")
 		end 'phases'
 	end 'add'
 

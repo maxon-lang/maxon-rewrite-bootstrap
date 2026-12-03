@@ -475,8 +475,7 @@ export type Builder
 		for i in 0 upto paramRegs.count() 'each'
 			let blk = blockIndex(try paramBlock.get(i) otherwise panic("paramBlock: index out of range"))
 			try out.set(try fill.get(blk) otherwise panic("fill: index out of range"), value: paramRegs.get(i)) otherwise panic("out: index out of range")
-			let oldFill = try fill.get(blk) otherwise panic("fill: index out of range")
-			try fill.set(blk, value: try oldFill + 1 otherwise panic("ir: a function has too many block parameters")) otherwise panic("fill: index out of range")
+			try fill.set(blk, value: try (try fill.get(blk) otherwise panic("fill: index out of range")) + 1 otherwise panic("ir: a function has too many block parameters")) otherwise panic("fill: index out of range")
 		end 'each'
 		return out
 	end 'groupParams'
@@ -489,12 +488,10 @@ export type Builder
 		start = Array.create(n + 1)
 		for i in 0 upto paramBlock.count() 'count'
 			let at = try blockIndex(paramBlock.get(i)) + 1 otherwise panic("ir: too many blocks")
-			let oldStart = try start.get(at) otherwise panic("start: index out of range")
-			try start.set(at, value: try oldStart + 1 otherwise panic("ir: a block has too many parameters")) otherwise panic("start: index out of range")
+			try start.set(at, value: try (try start.get(at) otherwise panic("start: index out of range")) + 1 otherwise panic("ir: a block has too many parameters")) otherwise panic("start: index out of range")
 		end 'count'
 		for blk in 0 upto n 'sum'
-			let oldStart = try start.get(blk + 1) otherwise panic("start: index out of range")
-			try start.set(blk + 1, value: try oldStart + (try start.get(blk) otherwise panic("start: index out of range")) otherwise panic("ir: a function has too many block parameters")) otherwise panic("start: index out of range")
+			try start.set(blk + 1, value: try (try start.get(blk + 1) otherwise panic("start: index out of range")) + (try start.get(blk) otherwise panic("start: index out of range")) otherwise panic("ir: a function has too many block parameters")) otherwise panic("start: index out of range")
 		end 'sum'
 		return start
 	end 'paramStarts'
@@ -530,13 +527,11 @@ export type Builder
 		for i in 0 upto instrs.count() 'count'
 			if failTarget(instrs.get(i)) != noBlock 'fails'
 				let at = try blockIndex(try instrBlock.get(i) otherwise panic("instrBlock: index out of range")) + 1 otherwise panic("ir: too many blocks")
-				let oldEdgeStart = try edgeStart.get(at) otherwise panic("edgeStart: index out of range")
-				try edgeStart.set(at, value: try oldEdgeStart + 1 otherwise panic("ir: a block has too many failure edges")) otherwise panic("edgeStart: index out of range")
+				try edgeStart.set(at, value: try (try edgeStart.get(at) otherwise panic("edgeStart: index out of range")) + 1 otherwise panic("ir: a block has too many failure edges")) otherwise panic("edgeStart: index out of range")
 			end 'fails'
 		end 'count'
 		for blk in 0 upto n 'sum'
-			let oldEdgeStart = try edgeStart.get(blk + 1) otherwise panic("edgeStart: index out of range")
-			try edgeStart.set(blk + 1, value: try oldEdgeStart + (try edgeStart.get(blk) otherwise panic("edgeStart: index out of range")) otherwise panic("ir: a function has too many failure edges")) otherwise panic("edgeStart: index out of range")
+			try edgeStart.set(blk + 1, value: try (try edgeStart.get(blk + 1) otherwise panic("edgeStart: index out of range")) + (try edgeStart.get(blk) otherwise panic("edgeStart: index out of range")) otherwise panic("ir: a function has too many failure edges")) otherwise panic("edgeStart: index out of range")
 		end 'sum'
 		let edges = self.failEdges(edgeStart)
 		var reached as Array with bool
@@ -582,8 +577,7 @@ export type Builder
 				visitTerm(next, f: f, t: terms.get(blk))
 				for e in 0 upto next.out.count() 'edges'
 					let target = blockIndex(next.out.get(e))
-					let oldInto = try into.get(target) otherwise panic("into: index out of range")
-					try into.set(target, value: try oldInto + 1 otherwise panic("ir: a block has too many edges in")) otherwise panic("into: index out of range")
+					try into.set(target, value: try (try into.get(target) otherwise panic("into: index out of range")) + 1 otherwise panic("ir: a block has too many edges in")) otherwise panic("into: index out of range")
 				end 'edges'
 			end 'live'
 		end 'blocks'
@@ -592,8 +586,7 @@ export type Builder
 			if target != noBlock 'jumps'
 				if (try reached.get(blockIndex(try instrBlock.get(i) otherwise panic("instrBlock: index out of range"))) otherwise panic("reached: index out of range")) 'live'
 					let at = blockIndex(target)
-					let oldInto = try into.get(at) otherwise panic("into: index out of range")
-					try into.set(at, value: try oldInto + 1 otherwise panic("ir: a block has too many edges in")) otherwise panic("into: index out of range")
+					try into.set(at, value: try (try into.get(at) otherwise panic("into: index out of range")) + 1 otherwise panic("ir: a block has too many edges in")) otherwise panic("into: index out of range")
 				end 'live'
 			end 'jumps'
 		end 'fails'
@@ -633,8 +626,7 @@ export type Builder
 		counts = Array.create(n)
 		for i in 0 upto instrs.count() 'perBlock'
 			let blk = blockIndex(try instrBlock.get(i) otherwise panic("instrBlock: index out of range"))
-			let oldCounts = try counts.get(blk) otherwise panic("counts: index out of range")
-			try counts.set(blk, value: try oldCounts + 1 otherwise panic("ir: a block has too many instructions")) otherwise panic("counts: index out of range")
+			try counts.set(blk, value: try (try counts.get(blk) otherwise panic("counts: index out of range")) + 1 otherwise panic("ir: a block has too many instructions")) otherwise panic("counts: index out of range")
 		end 'perBlock'
 		var newID = BlockIDList.create(n)
 		var places as Array with Count
@@ -672,8 +664,7 @@ export type Builder
 			let blk = blockIndex(try instrBlock.get(i) otherwise panic("instrBlock: index out of range"))
 			if (try reached.get(blk) otherwise panic("reached: index out of range")) 'live'
 				try order.set(try places.get(blk) otherwise panic("places: index out of range"), value: i) otherwise panic("order: index out of range")
-				let oldPlaces = try places.get(blk) otherwise panic("places: index out of range")
-				try places.set(blk, value: try oldPlaces + 1 otherwise panic("ir: a function has too many instructions")) otherwise panic("places: index out of range")
+				try places.set(blk, value: try (try places.get(blk) otherwise panic("places: index out of range")) + 1 otherwise panic("ir: a function has too many instructions")) otherwise panic("places: index out of range")
 			end 'live'
 		end 'order'
 		var done = exchange(f, value: IrFunction.new(ast.noFunc, name: "", paramCount: 0 as Count))

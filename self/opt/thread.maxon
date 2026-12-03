@@ -144,8 +144,7 @@ export type Threader
 	function countAll(mutates self)
 		for i in 0 upto regs.count() 'reads'
 			let r = regIndex(regs.get(i))
-			let oldReads = try reads.get(r) otherwise panic("reads: index out of range")
-			try reads.set(r, value: plusOne(oldReads)) otherwise panic("reads: index out of range")
+			try reads.set(r, value: plusOne(try reads.get(r) otherwise panic("reads: index out of range"))) otherwise panic("reads: index out of range")
 		end 'reads'
 	end 'countAll'
 

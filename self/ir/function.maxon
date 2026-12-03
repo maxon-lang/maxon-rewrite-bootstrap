@@ -570,8 +570,7 @@ end 'renamedReg'
 export function renameRegs(mutates args RegList, start Count, count Count, names RegList)
 	for i in 0 upto count 'each'
 		let at = try start + i otherwise panic("ir: a register list is out of range")
-		let oldArgs = try args.get(at) otherwise panic("args: index out of range")
-		try args.set(at, value: renamedReg(names, r: oldArgs)) otherwise panic("args: index out of range")
+		try args.set(at, value: renamedReg(names, r: try args.get(at) otherwise panic("args: index out of range"))) otherwise panic("args: index out of range")
 	end 'each'
 end 'renameRegs'
 

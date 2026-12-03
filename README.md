@@ -4581,7 +4581,9 @@ end 'forms'
   one, so `if xs.count() >= 2` proves two pops and `while not xs.isEmpty()` a pop each iteration, and a `push` moves it up by
   exactly one, so a count nothing bounds is at least 1 after one; a checked one moves it down by an amount not known, which is
   true of both its exits. The analysis follows
-  the count of an array that is a local, or a field of one to depth 2, as a place (`count(xs)`), which `xs.count()`
+  the count of an array that is a local, or a field of one to depth 2, or the element that a `get` at an index held in a
+  local reads (`lists.get(l)`, a step of the place, so `lists.get(l).count()` is `count(lists[l])` until `lists` or `l`
+  changes: `if i < lists.get(l).count() then return lists.get(l).get(i)` is proven), as a place (`count(xs)`), which `xs.count()`
   reads, a comparison relates to an index (`i < xs.count()` gives `count(xs) - i >= 1`) and `isEmpty()` narrows; a call
   that changes the array moves or forgets it by the row's `Count` effect, and anything else that may change the array
   forgets it. A side of a comparison may be a place moved by a constant (`i + 1 < xs.count()` gives `count(xs) - i >= 2`

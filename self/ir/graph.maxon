@@ -96,8 +96,7 @@ export function graphReversePostorder(succStart Array with Count, succ Array wit
 	for i in 0 upto n / 2 'reverse'
 		let j = try n - 1 - i otherwise panic("ir: an empty walk")
 		let first = try order.get(i) otherwise panic("order: index out of range")
-		let orderRead = try order.get(j) otherwise panic("order: index out of range")
-		try order.set(i, value: orderRead) otherwise panic("order: index out of range")
+		try order.set(i, value: try order.get(j) otherwise panic("order: index out of range")) otherwise panic("order: index out of range")
 		try order.set(j, value: first) otherwise panic("order: index out of range")
 	end 'reverse'
 	for i in 0 upto n 'number'
@@ -242,8 +241,7 @@ export type GraphLoops
 	function admit(mutates self, n Count, mark Count, loop Index, mutates walk GraphWalk)
 		try walk.stamp.set(n, value: mark) otherwise panic("GraphWalk.stamp: an index past the end")
 		try loopOf.set(n, value: loop) otherwise panic("loopOf: index out of range")
-		let oldDepth = try depth.get(n) otherwise panic("depth: index out of range")
-		try depth.set(n, value: plusOne(oldDepth)) otherwise panic("depth: index out of range")
+		try depth.set(n, value: plusOne(try depth.get(n) otherwise panic("depth: index out of range"))) otherwise panic("depth: index out of range")
 	end 'admit'
 
 	// holds is whether the loop holds the node.

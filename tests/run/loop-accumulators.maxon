@@ -28,7 +28,7 @@ function gridSum(grid Grid) returns Count
 		let row = grid.get(r).count()
 		if row > 1000 then return 0
 		for c in 0 upto row 'columns'
-			total = total + ((try grid.get(r).get(c) otherwise panic("grid: index out of range")) as Count)
+			total = total + (grid.get(r).get(c) as Count)
 		end 'columns'
 	end 'rows'
 	return total
