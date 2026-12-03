@@ -498,6 +498,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | dcc39317 | Revert the accessors of the remaining tables of self/ (f698b78f) and the self compile time row its landing wrote | 204567 | 2670 | 2573 | 2531 | 8394805 | 775.9 | 809.3 | desky x64-windows |  | 1768 |
 | 2026-12-02 | 327468a7 | The debugger's and sampler's pages and handles stay with their green thread: OsHandle for __ManagedPages and __ManagedHandle | 204580 | 1707 | 1654 | 1649 | 8183428 | 780.6 | — | joyces-macbook-pro.local arm64-macos |  | 1104 |
 | 2026-12-02 | a8b1b4f0 | A value bound to the green thread that made it reaches no coroutine and no closure: MachinePin, and on Linux the sampler's seized table | 204779 | 1675 | 1666 | 1665 | 8190468 | 780.9 | — | joyces-macbook-pro.local arm64-macos |  | 1111 |
+| 2026-12-02 | 775bad53 | A method that lends a byte of an array through a try lends the byte in the buffer, not a copy in its own frame | 204800 | 2553 | 2561 | 2518 | 8404149 | 779.7 | 811.1 | desky x64-windows |  | 1768 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
