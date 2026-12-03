@@ -551,6 +551,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 1cc5da03 | Every spec test that minimaxon did not parse is skipped under the README difference it meets, or converts | 208339 | 1754 | 1764 | 1738 | 8540164 | 815.7 | — | joyces-macbook-pro.local arm64-macos |  | 1148 |
 | 2026-12-03 | c7569ffd | Each language-difference skip reason names the README entry that records it | 208339 | 1769 | 1779 | 1762 | 8540164 | 821.5 | — | joyces-macbook-pro.local arm64-macos |  | 1137 |
 | 2026-12-03 | 359717cc | An awaited send through an interface handle or of a kind with a policy binds the merged error | 208374 | 1765 | 1754 | 1732 | 8541188 | 815.8 | — | joyces-macbook-pro.local arm64-macos |  | 1145 |
+| 2026-12-03 | 270c1344 | --debugstream: the producer of maxon's debug stream, writing the log family into the monitor's ring | 208560 | 1749 | 1762 | 1741 | 8546308 | 823.0 | — | joyces-macbook-pro.local arm64-macos |  | 1134 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
