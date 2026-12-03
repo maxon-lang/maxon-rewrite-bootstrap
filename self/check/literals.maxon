@@ -31,14 +31,16 @@ type Column
 	end 'ofMap'
 end 'Column'
 
-// expectedArgs are the type arguments of the type that the context expects when it is an instance of the built-in
-// collection of kind, and none otherwise.
-function expectedArgs(p ast.Project, ms ast.ModuleState, want ast.TypeID, kind ast.TypeKind) returns ast.TypeIDList
-	if want == ast.noType or ast.typeKind(ms.types, reads: p.types, t: want) != kind 'other'
-		return ast.TypeIDList.create(0)
-	end 'other'
-	return ast.cloneTypeArgs(ast.typeEntry(ms.types, reads: p.types, t: want).typeArgs)
-end 'expectedArgs'
+// expectedElement is the element type that the context expects of an array literal: the element of the array it
+// expects, or of the view of an array that the literal is lent as, since the literal is the array the view borrows, and
+// none otherwise.
+function expectedElement(p ast.Project, ms ast.ModuleState, want ast.TypeID) returns ast.TypeID
+	if want == ast.noType then return ast.noType
+	let kind = ast.typeKind(ms.types, reads: p.types, t: want)
+	if kind != ast.TypeKind.builtinArray and kind != ast.TypeKind.builtinView then return ast.noType
+	if ast.typeEntry(ms.types, reads: p.types, t: want).typeArgs.count() != 1 then return ast.noType
+	return ast.typeArgAt(ms.types, reads: p.types, t: want, index: 0)
+end 'expectedElement'
 
 function checkCollectionLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, mutates errs diag.ErrorList) returns ast.TypeID
 	let elemsRef = ast.collectionLitExprElemsRef(ms.tree(), id: e)
@@ -63,9 +65,9 @@ end 'checkCollectionLit'
 
 function checkArrayLit(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID, want ast.TypeID, wide bool, mutates errs diag.ErrorList) returns ast.TypeID
 	let elemsRef = ast.collectionLitExprElemsRef(ms.tree(), id: e)
-	let given = expectedArgs(p, ms: ms, want: want, kind: ast.TypeKind.builtinArray)
+	let given = expectedElement(p, ms: ms, want: want)
 	var elems = Column.open("'value'")
-	if given.count() == 1 and given.get(0) != ast.noType then elems = Column.fixedTo(given.get(0), label: "'value'")
+	if given != ast.noType then elems = Column.fixedTo(given, label: "'value'")
 	for i in 0 upto ms.tree().listLen(elemsRef) 'each'
 		if not addToColumn(c, p: p, ms: ms, col: elems, node: ms.tree().listAt(elemsRef, index: i) as ast.NodeID, errs: errs) 'bad'
 			return ast.noType
