@@ -86,6 +86,31 @@ function checkPin(source String, outDir String, advance bool) returns PinCheck
 	return PinCheck.failed("the specs are pinned to maxon's specs tree {recorded.tree} (commit {recorded.commit}) in {at.toString()}, but {source} holds tree {pin.tree} (commit {pin.commit}): convert from a checkout of the pinned specs, or pass {advanceFlag} to move the pin to this source on purpose")
 end 'checkPin'
 
+// Removal is whether removeConverted removed every file it had to.
+union Removal
+	removed
+	failed(message String)
+end 'Removal'
+
+let readmeName = "readme.md"
+
+// removeConverted deletes the spec files that a conversion into outDir writes, every .md file there but the README that
+// describes the directory, so that one whose tests maxon no longer has does not stay. It runs once the pin is checked, so a
+// refused source deletes nothing.
+function removeConverted(outDir String) returns Removal
+	let dir = try FilePath.from(outDir) otherwise return Removal.failed("{outDir}: not a path")
+	if not Directory.isDirectory(dir) then return Removal.removed
+	let listed = try Directory.list(dir) otherwise return Removal.failed("{outDir}: cannot list it")
+	for entry in listed 'each'
+		let name = entry.filename()
+		if not name.endsWith(specExt) or name.toLower() == readmeName then continue 'each'
+		let file = try FilePath.from(joinPath(outDir, rel: name)) otherwise return Removal.failed("{name}: not a path")
+		if Directory.isDirectory(file) then continue 'each'
+		try File.delete(file) otherwise return Removal.failed("remove {file.toString()}: cannot delete it")
+	end 'each'
+	return Removal.removed
+end 'removeConverted'
+
 // writePin records a pin in outDir.
 function writePin(outDir String, pin Pin) returns PinCheck
 	let file = try FilePath.from(joinPath(outDir, rel: pinFileName)) otherwise return PinCheck.failed("{outDir}: not a path")

@@ -35,7 +35,8 @@ function usageText() returns String
 	lines.push("                   warned gets a '<!-- skip: kind; kind -->' line after its test marker; files with no test are")
 	lines.push("                   left out; the warnings are not printed one by one (each is a // TODO in its test) and the summary")
 	lines.push("                   counts tests, not warnings. With --out, the one path is maxon's specs directory, and DIR/SOURCE")
-	lines.push("                   pins its content (specsource.maxon): a directory of other content than the pinned one is refused")
+	lines.push("                   pins its content (specsource.maxon): a directory of other content than the pinned one is refused,")
+	lines.push("                   and else DIR's .md files but its README are deleted before the converted ones are written")
 	lines.push("  --advance-source with --specs --out: convert from a directory of other content on purpose, and pin it")
 	lines.push("")
 	lines.push("With no paths (or '-'), reads from stdin and writes to stdout.")
@@ -179,6 +180,10 @@ function runMain(args StringArray) returns ExitCode
 			ok(found) then pin = found.clone()
 			failed(message) then return usageFailure(message)
 		end 'checked'
+		match removeConverted(outDir) 'removed'
+			removed then break
+			failed(message) then return usageFailure(message)
+		end 'removed'
 	end 'pin'
 	// Read from stdin when no paths or '-' is given.
 	if paths.count() == 0 or (paths.count() == 1 and (paths.get(0)) == "-") 'stdin'

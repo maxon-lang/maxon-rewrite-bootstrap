@@ -35,7 +35,6 @@ import (
 
 	"minimaxon/internal/heavylock"
 	"minimaxon/internal/hosts"
-	"minimaxon/internal/specsource"
 )
 
 const usage = `usage:
@@ -175,7 +174,7 @@ func gate() {
 			err = recordSpecs(h)
 			break
 		}
-		advance := len(args) > 0 && args[0] == specsource.AdvanceFlag
+		advance := len(args) > 0 && args[0] == advanceSourceFlag
 		if advance {
 			args = args[1:]
 		}

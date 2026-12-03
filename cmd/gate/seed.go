@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"minimaxon/internal/hosts"
-	"minimaxon/internal/specsource"
 )
 
 // renewSeeds renews the three seeds from self/, all from one commit of it and all built here: the Windows seed builds C1, C1
@@ -395,6 +394,10 @@ func recordSpecs(h host) error {
 	return nil
 }
 
+// advanceSourceFlag is the converter's flag that lets a conversion of the specs move the pin of specs/SOURCE to another source
+// (convert/specsource.maxon), which `gate specs` passes on.
+const advanceSourceFlag = "--advance-source"
+
 // recordFlag is `gate specs --record`, recordSpecs.
 const recordFlag = "--record"
 
@@ -458,25 +461,12 @@ func convertedSpec(name string) bool {
 	return strings.HasSuffix(name, specFileSuffix) && !strings.EqualFold(name, specsReadmeFile)
 }
 
-// convertSpecs writes specs/ again: maxon's spec files converted, then fixed. A source of other content than specs/SOURCE
-// pins is refused before anything is deleted, unless advance moves the pin (internal/specsource).
+// convertSpecs writes specs/ again: maxon's spec files converted, then fixed. The converter refuses a source of other content
+// than specs/SOURCE pins before it deletes anything, unless advance moves the pin (convert/specsource.maxon), and then deletes
+// the spec files it writes, so that one whose tests maxon no longer has does not stay.
 func convertSpecs(compiler, maxonSpecs string, advance bool) error {
-	if _, err := specsource.Check(maxonSpecs, "specs", advance); err != nil {
-		return err
-	}
 	// The conversion lays out what it writes with the same compiler, whatever the environment names.
 	env := []string{converterCompilerVariable + "=" + compiler}
-	old, err := filepath.Glob(filepath.Join("specs", "*.md"))
-	if err != nil {
-		return err
-	}
-	for _, f := range old {
-		if convertedSpec(filepath.Base(f)) {
-			if err := os.Remove(f); err != nil {
-				return err
-			}
-		}
-	}
 	key, err := layoutKey()
 	if err != nil {
 		return err
@@ -488,7 +478,7 @@ func convertSpecs(compiler, maxonSpecs string, advance bool) error {
 	}
 	args := []string{"--specs", "--out=specs", "--layout-cache=" + abs(layoutCachePath), "--layout-key=" + key, "--layout-dir=" + abs(layoutScratchDir)}
 	if advance {
-		args = append(args, specsource.AdvanceFlag)
+		args = append(args, advanceSourceFlag)
 	}
 	if err := run(env, converter, append(args, maxonSpecs)...); err != nil {
 		return err

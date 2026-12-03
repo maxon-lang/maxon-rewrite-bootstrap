@@ -196,3 +196,26 @@ test 'a cast to Timestamp is the constructor of whole seconds and a file time re
 	let read = programConverted("function main() returns ExitCode\n\tlet written = info.modifiedTime as Count\n\tlet seen = info.accessedTime as Count\n\tlet kept = info.modifiedTime\n\treturn 0\nend 'main'\n")
 	expectText(read.text, want: "function main() returns ExitCode\n\tlet written = info.modifiedTime.seconds as Count\n\tlet seen = info.accessedTime.seconds as Count\n\tlet kept = info.modifiedTime\n\treturn 0\nend 'main'\n", what: "the reads")
 end 'a cast to Timestamp is the constructor of whole seconds and a file time read as a count reads its seconds'
+
+// writeTestFile writes the text to the file at path, which a test makes, in a directory it made.
+function writeTestFile(path String, text String)
+	if not makeDirectories(directoryOf(path)) then panic("cannot create the directory of {path}")
+	try File.writeText(try FilePath.from(path) otherwise panic("{path} is not a path"), content: text) otherwise panic("cannot write {path}")
+end 'writeTestFile'
+
+test 'a conversion from specs of other content than the pin is refused before the converted files are deleted'
+	let base = (try Directory.temporary() otherwise panic("no directory of temporary files")).toString()
+	let dir = joinPath(base, rel: "convert-pin-{Process.id()}")
+	let specs = joinPath(dir, rel: "specs")
+	let source = joinPath(dir, rel: "maxon-specs")
+	writeTestFile(joinPath(specs, rel: "kept.md"), text: "## Tests\n")
+	writeTestFile(joinPath(source, rel: "new.md"), text: "## Tests\n")
+	writeTestFile(joinPath(specs, rel: pinFileName), text: "tree 0000000000000000000000000000000000000000 commit ba3b9618af1ee04753ad46b726d900e7038f8c77\n")
+	var args = StringArray.create(0)
+	args.append(["--specs", "--out={specs}", source.clone()])
+	let code = runMain(args)
+	let kept = File.exists(try FilePath.from(joinPath(specs, rel: "kept.md")) otherwise panic("not a path"))
+	_ = Directory.removeTree(try FilePath.from(dir) otherwise panic("not a path"))
+	if code != exitUsage then panic("the conversion ended {code}, not refused")
+	if not kept then panic("a refused conversion deleted a converted file")
+end 'a conversion from specs of other content than the pin is refused before the converted files are deleted'
