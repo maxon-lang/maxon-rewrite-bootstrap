@@ -95,14 +95,14 @@ function main() returns ExitCode
 	end 'spawnEach'
 	index = 0
 	while index < ServiceCount 'sendEach'
-		let handle = (handles[index as Count]).handle
+		let handle = (try handles.get(index as Count) otherwise panic("churn: handles.get OOB at {index}")).handle
 		try handle.run(Rounds, seed: (index + 1) as Word) otherwise panic("churn: a mailbox holds the one message")
 		index = index + 1
 	end 'sendEach'
 	var wrong = 0 as Word
 	index = 0
 	while index < ServiceCount 'checkEach'
-		let handle = (handles[index as Count]).handle
+		let handle = (try handles.get(index as Count) otherwise panic("churn: handles.get OOB at {index}")).handle
 		let got = try await handle.result() otherwise 0
 		let want = expected(Rounds, seed: (index + 1) as Word)
 		if got != want 'mismatch'

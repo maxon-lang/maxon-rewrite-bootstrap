@@ -188,14 +188,14 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = (hs[k as Count]).handle
+		let h = (try hs.get(k as Count) otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var aggregate = 0 as Integer
 	var n = 0 as Integer
 	while n < serviceCount 'collect'
-		let h = (try hs[n as Count] otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
+		let h = (try hs.get(n as Count) otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		aggregate = try aggregate + (try await h.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
@@ -272,14 +272,14 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = (hs[k as Count]).handle
+		let h = (try hs.get(k as Count) otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var aggregate = 0 as Integer
 	var n = 0 as Integer
 	while n < serviceCount 'collect'
-		let h = (try hs[n as Count] otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
+		let h = (try hs.get(n as Count) otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		aggregate = try aggregate + (try await h.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
@@ -354,14 +354,14 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = (hs[k as Count]).handle
+		let h = (try hs.get(k as Count) otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var aggregate = 0 as Integer
 	var n = 0 as Integer
 	while n < serviceCount 'collect'
-		let h = (try hs[n as Count] otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
+		let h = (try hs.get(n as Count) otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		aggregate = try aggregate + (try await h.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
@@ -430,14 +430,14 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var k = 0 as Integer
 	while k < serviceCount 'sendEach'
-		let h = (hs[k as Count]).handle
+		let h = (try hs.get(k as Count) otherwise panic("hs.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try h.grind(k, work: workPerService) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var aggregate = 0 as Integer
 	var n = 0 as Integer
 	while n < serviceCount 'collect'
-		let h = (try hs[n as Count] otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
+		let h = (try hs.get(n as Count) otherwise panic("hs.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		aggregate = try aggregate + (try await h.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'

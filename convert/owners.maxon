@@ -225,7 +225,7 @@ end 'clonesAsHandles'
 // every use of a typealias `A = Array with T.handle` is a local `let xs = A.create(...)`, and every push into such a local
 // is of the owner of a spawn of T bound to a local that its block names no more, the alias is declared
 // `Array with T.owner`, the local a `var` (a drain walks a variable), each push gives the owner itself, and each
-// `try xs.get(i) otherwise f` takes a handle of the element in place, `(try xs[i] otherwise f).handle`, since an owner is not
+// `try xs.get(i) otherwise f` takes a handle of the element in place, `(try xs.get(i) otherwise f).handle`, since an owner is not
 // copied out of the array. An owner sends as a handle does, so the sends through the elements stay as they are.
 
 // OwnerArray is a local array of handles that the rule may make an array of owners: its declaration's line and the end of
@@ -366,7 +366,7 @@ end 'getFallbackEnd'
 function ownerArrayUses(toks Tokens, name String) returns Tokens
 	var code = toks.clone()
 	var k = 0 as Count
-	while (k + 3) < code.count() 'tokens'
+	while k < code.count() and code.count() - k > 3 'tokens'
 		let at = k
 		k = k + 1
 		if kindAt(code, at: at) != TokKind.ident or textAt(code, at: at) != name or (at > 0 and textAt(code, at: at - 1) == ".") or textAt(code, at: at + 1) != "." or textAt(code, at: at + 3) != "(" then continue 'tokens'
@@ -381,13 +381,19 @@ function ownerArrayUses(toks Tokens, name String) returns Tokens
 			end 'owner'
 		end 'push' else if method == "get" 'get'
 			code = elementHandle(code, k: at)
+			// The handle's get names the array again: the walk goes on after it, which it has written.
+			k = try findMatchingParen(code, openIdx: at + elementGetOpen).at + 1 otherwise panic("convert: a line past memory")
 		end 'get'
 	end 'tokens'
 	return code
 end 'ownerArrayUses'
 
-// elementHandle writes `(try xs[i as Count] otherwise f).handle` for the `try xs.get(i) otherwise f` whose array's name is
-// at k: an index i written `n as ElementIndex` is `n as Count`.
+// elementGetOpen is how far after the array's name, as it stood, elementHandle writes the opening bracket of its get: the
+// name moves one on, after `(try` in place of `try`, and `.get` follows it.
+let elementGetOpen = 4 as Count
+
+// elementHandle writes `(try xs.get(i as Count) otherwise f).handle` for the `try xs.get(i) otherwise f` whose array's name
+// is at k: an index i written `n as ElementIndex` is `n as Count`.
 function elementHandle(code Tokens, k Count) returns Tokens
 	let closing = findMatchingParen(code, openIdx: try k + 3 otherwise panic("out of range"))
 	let fallbackEnd = getFallbackEnd(code, k: k)
@@ -403,9 +409,11 @@ function elementHandle(code Tokens, k Count) returns Tokens
 	out.push(punct("("))
 	out.push(ident("try"))
 	out.push(ident(textAt(code, at: k)))
-	out.push(punct("["))
+	out.push(punct("."))
+	out.push(ident("get"))
+	out.push(punct("("))
 	out.append(index)
-	out.push(punct("]"))
+	out.push(punct(")"))
 	out.append(tokensBetween(code, start: try closing.at + 1 otherwise panic("out of range"), stop: fallbackEnd.at))
 	out.push(punct(")"))
 	out.push(punct("."))

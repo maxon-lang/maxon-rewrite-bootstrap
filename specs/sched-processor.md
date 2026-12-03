@@ -370,7 +370,7 @@ function main() returns ExitCode
 	let replies = ReplyPromiseArray.create(0)
 	var k = 0 as Integer
 	while k < shares 'sendEach'
-		let h = (try hs[k as Count] otherwise panic("hs.get OOB at {k} — bounded by the pushes above")).handle
+		let h = (try hs.get(k as Count) otherwise panic("hs.get OOB at {k} — bounded by the pushes above")).handle
 		replies.push(try h.work(200000) otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'

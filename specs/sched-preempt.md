@@ -258,7 +258,7 @@ function main() returns ExitCode
 	let spun = ReplyPromiseArray.create(0)
 	var k = 0 as Count
 	while k < spinners.count() 'sendEach'
-		let s = (try spinners[k as Count] otherwise panic("spinners.get out of range at {k}: bounded by the pushes above")).handle
+		let s = (try spinners.get(k as Count) otherwise panic("spinners.get out of range at {k}: bounded by the pushes above")).handle
 		spun.push(try s.spin() otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'
@@ -629,7 +629,7 @@ function main() returns ExitCode
 	let spun = ReplyPromiseArray.create(0)
 	var k = 0 as Count
 	while k < spinners.count() 'sendEach'
-		let s = (try spinners[k as Count] otherwise panic("spinners.get out of range at {k}: bounded by the pushes above")).handle
+		let s = (try spinners.get(k as Count) otherwise panic("spinners.get out of range at {k}: bounded by the pushes above")).handle
 		spun.push(try s.spin() otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'

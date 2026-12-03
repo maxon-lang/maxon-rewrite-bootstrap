@@ -4693,7 +4693,7 @@ function main() returns ExitCode
 	hs.push(counter)
 	var replies = BumpReplyArray.create(0)
 	for step in 1 to 3 'eachSend'
-		let h = (hs[0 as Count]).handle
+		let h = (hs.get(0 as Count)).handle
 		replies.push(try h.bump(step) otherwise panic("an open mailbox with room takes the send"))
 	end 'eachSend'
 	var total = 0 as Integer
@@ -6254,7 +6254,7 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var kept = 0 as Count
 	for i in 1 to rounds 'round'
-		let r = (readers[i mod serviceCount as Count]).handle
+		let r = (try readers.get(i mod serviceCount as Count) otherwise panic("readers.get")).handle
 		var s = ""
 		s = "{s}payload {i mod 10}"
 		let bytes = s.toByteArray()
@@ -6263,7 +6263,7 @@ function main() returns ExitCode
 	end 'round'
 	var total = 0 as Integer
 	for k in 0 upto serviceCount 'collect'
-		let r = (readers[k as Count]).handle
+		let r = (try readers.get(k as Count) otherwise panic("readers.get({k})")).handle
 		total = try total + (try await r.report() otherwise 0) otherwise panic("out of range")
 	end 'collect'
 	print("total {total} kept {kept}\n")
@@ -6320,7 +6320,7 @@ function main() returns ExitCode
 	end 'spawnEach'
 	var kept = 0 as Count
 	for i in 1 to rounds 'round'
-		let r = (readers[i mod serviceCount as Count]).handle
+		let r = (try readers.get(i mod serviceCount as Count) otherwise panic("readers.get")).handle
 		var s = ""
 		s = "payload {i mod 10}"
 		let bytes = s.toByteArray()
@@ -6329,7 +6329,7 @@ function main() returns ExitCode
 	end 'round'
 	var total = 0 as Integer
 	for k in 0 upto serviceCount 'collect'
-		let r = (readers[k as Count]).handle
+		let r = (try readers.get(k as Count) otherwise panic("readers.get({k})")).handle
 		total = try total + (try await r.report() otherwise 0) otherwise panic("out of range")
 	end 'collect'
 	print("total {total} kept {kept}\n")

@@ -4768,7 +4768,7 @@ function main() returns ExitCode
 	let second = spawn Worker.create()
 	handles.push(first)
 	handles.push(second)
-	let picked = (handles[1 as Count]).handle
+	let picked = (handles.get(1 as Count)).handle
 	let reply = try await picked.ping() otherwise 9
 	let result = 0 if reply == 3 and handles.count() == 2 else 1
 	for worker in handles.drain() 'handlesDrained'

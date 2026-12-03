@@ -545,7 +545,7 @@ function main() returns ExitCode
 		let replies = CountPromiseArray.create(0)
 		var k = 0 as Integer
 		while k < sinkCount 'sendEach'
-			let s = (try sinks[k as Count] otherwise panic("sinks.get OOB at {k}")).handle
+			let s = (try sinks.get(k as Count) otherwise panic("sinks.get OOB at {k}")).handle
 			replies.push(try s.take("payload-{k}-{wave}") otherwise panic("an open mailbox with room takes the send"))
 			k = k + 1
 		end 'sendEach'
@@ -795,8 +795,8 @@ function main() returns ExitCode
 	for _ in 0 upto Rounds 'eachRound'
 		var replies = TallyPromiseArray.create(0)
 		for i in 0 upto ServiceCount 'sendEach'
-			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
-			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+			let mine = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
+			let next = (try handles.get((i + 1) mod ServiceCount as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
 		for p in replies.drain() 'join'
@@ -807,7 +807,7 @@ function main() returns ExitCode
 	var absorbed = 0 as Tally
 	var wrong = 0 as Tally
 	for i in 0 upto ServiceCount 'collect'
-		let h = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+		let h = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 		let b = try await h.builtBytes() otherwise 0
 		let a = try await h.absorbedBytes() otherwise 0
 		let w = try await h.wrongCount() otherwise 1
@@ -987,8 +987,8 @@ function main() returns ExitCode
 		var replies = TallyPromiseArray.create(0)
 		let sweeping = try scavenger.sweep(SweepsPerRound) otherwise panic("churn: the scavenger's mailbox holds a round")
 		for i in 0 upto ServiceCount 'sendEach'
-			let mine = (handles[i as Count]).handle
-			let next = (handles[(i + 1) mod ServiceCount as Count]).handle
+			let mine = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
+			let next = (try handles.get((i + 1) mod ServiceCount as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
 		for p in replies.drain() 'join'
@@ -1000,7 +1000,7 @@ function main() returns ExitCode
 	var absorbed = 0 as Tally
 	var wrong = 0 as Tally
 	for i in 0 upto ServiceCount 'collect'
-		let h = (handles[i as Count]).handle
+		let h = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 		let b = try await h.builtBytes() otherwise 0
 		let a = try await h.absorbedBytes() otherwise 0
 		let w = try await h.wrongCount() otherwise 1
@@ -1191,8 +1191,8 @@ function main() returns ExitCode
 	for _ in 0 upto Rounds 'eachRound'
 		var replies = TallyPromiseArray.create(0)
 		for i in 0 upto ServiceCount 'sendEach'
-			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
-			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+			let mine = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
+			let next = (try handles.get((i + 1) mod ServiceCount as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
 		for p in replies.drain() 'join'
@@ -1203,7 +1203,7 @@ function main() returns ExitCode
 	var absorbed = 0 as Tally
 	var wrong = 0 as Tally
 	for i in 0 upto ServiceCount 'collect'
-		let h = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+		let h = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 		let b = try await h.builtBytes() otherwise 0
 		let a = try await h.absorbedBytes() otherwise 0
 		let w = try await h.wrongCount() otherwise 1
@@ -1414,8 +1414,8 @@ function main() returns ExitCode
 		var replies = TallyPromiseArray.create(0)
 		let sweeping = try scavenger.sweep(SweepsPerRound) otherwise panic("churn: the scavenger's mailbox holds a round")
 		for i in 0 upto ServiceCount 'sendEach'
-			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
-			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+			let mine = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
+			let next = (try handles.get((i + 1) mod ServiceCount as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
 		for p in replies.drain() 'join'
@@ -1427,7 +1427,7 @@ function main() returns ExitCode
 	var absorbed = 0 as Tally
 	var wrong = 0 as Tally
 	for i in 0 upto ServiceCount 'collect'
-		let h = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+		let h = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 		let b = try await h.builtBytes() otherwise 0
 		let a = try await h.absorbedBytes() otherwise 0
 		let w = try await h.wrongCount() otherwise 1

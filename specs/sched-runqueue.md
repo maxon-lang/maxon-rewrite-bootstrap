@@ -1058,19 +1058,19 @@ function main() returns ExitCode
 	end 'spawnEach'
 	// Sink #1 is the thread the 257th push moved to the global queue. Nothing has been sent yet, so this
 	// asks the overflow's own victim to answer 0 — see the note above.
-	let first = (sinks[0 as Count]).handle
+	let first = (try sinks.get(0 as Count) otherwise panic("sinks.get OOB at 0 — the loop above pushed 300")).handle
 	let beforeAnyRan = try await first.total() otherwise 0
 	print("beforeAnyRan={beforeAnyRan}\n")
 	var k = 0 as Integer
 	while k < 300 'sendEach'
-		let sink = (sinks[k as Count]).handle
+		let sink = (try sinks.get(k as Count) otherwise panic("sinks.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		try sink.bump() otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
 	end 'sendEach'
 	var ran = 0 as Integer
 	var n = 0 as Integer
 	while n < 300 'collect'
-		let sink = (try sinks[n as Count] otherwise panic("sinks.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
+		let sink = (try sinks.get(n as Count) otherwise panic("sinks.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		ran = try ran + (try await sink.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'
@@ -1279,14 +1279,14 @@ function main() returns ExitCode
 	// Each leaf has replied and run on to its park on an empty mailbox, so the burst below is what publishes them.
 	var h = 0 as Integer
 	while h < leafCount 'helloEach'
-		let leaf = (try leaves[h as Count] otherwise panic("leaves.get OOB at {h} — the loop is bounded by the count the pushes above filled")).handle
+		let leaf = (try leaves.get(h as Count) otherwise panic("leaves.get OOB at {h} — the loop is bounded by the count the pushes above filled")).handle
 		_ = try await leaf.hello() otherwise panic("a leaf answers while its handle is held")
 		h = h + 1
 	end 'helloEach'
 	let pushedBefore = Scheduler.counters().globalPushes
 	var k = 0 as Integer
 	while k < leafCount 'sendEach'
-		let leaf = (leaves[k as Count]).handle
+		let leaf = (try leaves.get(k as Count) otherwise panic("leaves.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		// A temporary argument moves, so each leaf gets its own reference to the collector.
 		try leaf.go(tally.handle) otherwise panic("an open mailbox with room takes the send")
 		k = k + 1
@@ -1527,7 +1527,7 @@ function main() returns ExitCode
 	while r < 100 'eachRound'
 		var k = 0 as Integer
 		while k < 12 'eachWorker'
-			let worker = (workers[k as Count]).handle
+			let worker = (try workers.get(k as Count) otherwise panic("workers.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 			try worker.go() otherwise panic("an open mailbox with room takes the send")
 			k = k + 1
 		end 'eachWorker'
@@ -1537,7 +1537,7 @@ function main() returns ExitCode
 	var done = 0 as Integer
 	var n = 0 as Integer
 	while n < 12 'collect'
-		let worker = (try workers[n as Count] otherwise panic("workers.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
+		let worker = (try workers.get(n as Count) otherwise panic("workers.get OOB at {n} — the loop is bounded by the count the pushes above filled")).handle
 		done = try done + (try await worker.total() otherwise 0) otherwise panic("out of range")
 		n = n + 1
 	end 'collect'

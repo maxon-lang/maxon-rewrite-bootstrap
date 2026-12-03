@@ -1699,8 +1699,8 @@ function main() returns ExitCode
 	for _ in 0 upto Rounds 'eachRound'
 		var replies = TallyPromiseArray.create(0)
 		for i in 0 upto ServiceCount 'sendEach'
-			let mine = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
-			let next = (try handles[(i + 1) mod ServiceCount as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+			let mine = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
+			let next = (try handles.get((i + 1) mod ServiceCount as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 			replies.push(try mine.round(next) otherwise panic("churn: a service's mailbox holds a round"))
 		end 'sendEach'
 		reads = reads + readWhileChurning()
@@ -1712,7 +1712,7 @@ function main() returns ExitCode
 	var absorbed = 0 as Tally
 	var wrong = 0 as Tally
 	for i in 0 upto ServiceCount 'collect'
-		let h = (try handles[i as Count] otherwise panic("churn: handles.get OOB at {i}")).handle
+		let h = (try handles.get(i as Count) otherwise panic("churn: handles.get OOB at {i}")).handle
 		let b = try await h.builtBytes() otherwise 0
 		let a = try await h.absorbedBytes() otherwise 0
 		let w = try await h.wrongCount() otherwise 1

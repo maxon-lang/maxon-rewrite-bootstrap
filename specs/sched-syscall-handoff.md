@@ -186,7 +186,7 @@ function main() returns ExitCode
 	let replies = ReplyPromiseArray.create(0)
 	var k = 0 as Integer
 	while k < readerCount 'sendEach'
-		let r = (try readers[k as Count] otherwise panic("readers.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+		let r = (try readers.get(k as Count) otherwise panic("readers.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		replies.push(try r.roundTrip() otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'
@@ -284,7 +284,7 @@ function main() returns ExitCode
 	let replies = ReplyPromiseArray.create(0)
 	var k = 0 as Integer
 	while k < runnerCount 'sendEach'
-		let r = (try runners[k as Count] otherwise panic("runners.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
+		let r = (try runners.get(k as Count) otherwise panic("runners.get OOB at {k} — the loop is bounded by the count the pushes above filled")).handle
 		replies.push(try r.child() otherwise panic("an open mailbox with room takes the send"))
 		k = k + 1
 	end 'sendEach'
