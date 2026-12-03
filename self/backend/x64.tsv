@@ -6,6 +6,8 @@
 # A row's first column is its kind, and a cell holds a word, a number or a list of words apart by spaces, - an empty cell:
 #   const     name value: an encoding constant that the generated Maxon declares, in order (decimal or 0x hex)
 #   cond      name code: a condition of the machine IR (MCond, in its order) and the number added to the opcode of jcc and setcc
+#   named     role form: a form that the target-neutral passes of machine_gen.maxon write or recognize themselves, by its role:
+#               jump, trap, tableJump, kernel, xorGeneral, xorVector, xorVectorVex, xorVectorWide, toVector, toGeneral
 #   form      name mnemonic prefix opcode modrm vex flags effects fixedUses fixedDefs clobbers
 #               prefix: the mandatory prefix bytes in hex, which come before REX (a VEX form has none)
 #               opcode: the opcode bytes in hex with the 0F escape (a VEX form's last byte alone); with an operand in the opcode
@@ -88,6 +90,19 @@ cond	less	0xC
 cond	greaterEqual	0xD
 cond	lessEqual	0xE
 cond	greater	0xF
+
+
+# The forms that the target-neutral passes write or recognize themselves.
+named	jump	JmpRel32
+named	trap	Ud2
+named	tableJump	JmpReg
+named	kernel	Syscall
+named	xorGeneral	XorRegReg
+named	xorVector	XorpsRegReg
+named	xorVectorVex	VxorpsRegRegReg
+named	xorVectorWide	VxorpsYmmRegRegReg
+named	toVector	MovqXmmReg
+named	toGeneral	MovqRegXmm
 
 form	MovRegReg	mov	-	89	/r	-	rexW	-	-	-	-
 operand	MovRegReg	dest	reg	rm	write	-

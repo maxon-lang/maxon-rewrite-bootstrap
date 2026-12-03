@@ -47,15 +47,7 @@ func (instructionSet) Forms() []isa.Form {
 	return out
 }
 
-func (instructionSet) Named() isa.Named {
-	xorVectorVex, _ := vexTwinName(formByName("XorpsRegReg"))
-	xorVectorWide, _ := wideTwinName(formByName("XorpsRegReg"))
-	return isa.Named{
-		Jump: "jmpRel32", Trap: "ud2", TableJump: "jmpReg", Kernel: "syscall",
-		XorGeneral: "xorRegReg", XorVector: "xorpsRegReg", XorVectorVex: lowerFirst(xorVectorVex), XorVectorWide: lowerFirst(xorVectorWide),
-		ToVector: "movqXmmReg", ToGeneral: "movqRegXmm",
-	}
-}
+func (instructionSet) Named() isa.Named { return namedForms() }
 
 func (instructionSet) ShapeOf(name string) (isa.Shape, bool) { return ShapeOf(name) }
 

@@ -37,13 +37,7 @@ func (instructionSet) Forms() []isa.Form {
 	return out
 }
 
-func (instructionSet) Named() isa.Named {
-	return isa.Named{
-		Jump: "b", Trap: "brk", TableJump: "br", Kernel: "svc",
-		XorGeneral: "eorRegReg", XorVector: "eorVec",
-		ToVector: "fmovDX", ToGeneral: "fmovXD",
-	}
-}
+func (instructionSet) Named() isa.Named { return namedForms() }
 
 func (instructionSet) ShapeOf(name string) (isa.Shape, bool) { return ShapeOf(name) }
 

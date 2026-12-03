@@ -216,9 +216,10 @@ type Table
 	var wideLines as Counts
 	var registers as StringArray
 	var vectorRegisters as StringArray
+	var named as isa.Named
 
 	static function empty(consumes registers StringArray, consumes vectorRegisters StringArray) returns Table
-		return Table{constants: Constants.create(0), conditions: Conditions.create(0), forms: Forms.create(0), choices: Choices.create(0), sequences: Sequences.create(0), wide: StringArray.create(0), wideLines: Counts.create(0), registers: registers, vectorRegisters: vectorRegisters}
+		return Table{named: isa.Named.none(), constants: Constants.create(0), conditions: Conditions.create(0), forms: Forms.create(0), choices: Choices.create(0), sequences: Sequences.create(0), wide: StringArray.create(0), wideLines: Counts.create(0), registers: registers, vectorRegisters: vectorRegisters}
 	end 'empty'
 end 'Table'
 
@@ -226,7 +227,7 @@ typealias Counts = Array with Count
 
 // rowColumns is how many columns a row of a kind has, 0 for no kind of row.
 function rowColumns(kind String) returns Count
-	if kind == "const" or kind == "cond" or kind == "choice" then return 3
+	if kind == "const" or kind == "cond" or kind == "choice" or kind == "named" then return 3
 	if kind == "form" then return 12
 	if kind == "operand" then return 7
 	if kind == "twins" then return 1
@@ -284,7 +285,9 @@ function readTable(src String, registers StringArray, vectorRegisters StringArra
 			hasTwins = true
 			twinsAt = base.count()
 			ownerForm = false
-		end 'twins' else if kind == "wide" 'wide'
+		end 'twins' else if kind == "named" 'named'
+			try readNamed(t.named, row: row)
+		end 'named' else if kind == "wide" 'wide'
 			t.wide.push(row.column(1))
 			t.wideLines.push(row.line)
 		end 'wide' else if kind == "choice" 'choice'
@@ -500,3 +503,11 @@ function hexBytes(cell String, line Count) returns Bytes throws Problem
 	end 'words'
 	return out
 end 'hexBytes'
+
+// readNamed reads a named row: a form that the target-neutral passes write or recognize, by its role.
+function readNamed(mutates named isa.Named, row tsv.Row) throws Problem
+	let role = row.column(1)
+	if not isa.roles.contains(role) then throw Problem.at(row.line, what: "{role} is no role of a named form")
+	if named.has(role) then throw Problem.at(row.line, what: "{role} is named twice")
+	named.add(role, form: row.column(2))
+end 'readNamed'

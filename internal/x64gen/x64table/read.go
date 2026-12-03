@@ -2,6 +2,7 @@ package x64table
 
 import (
 	"errors"
+	"minimaxon/internal/isa"
 	"os"
 	"path/filepath"
 	"slices"
@@ -77,7 +78,7 @@ func repositoryRoot() (string, error) {
 
 // rowColumns are how many columns a row of each kind has.
 var rowColumns = map[string]int{
-	"const": 3, "cond": 3, "form": 12, "operand": 7, "twins": 1, "wide": 2, "choice": 3, "sequence": 2, "step": 4,
+	"const": 3, "cond": 3, "form": 12, "operand": 7, "twins": 1, "wide": 2, "choice": 3, "sequence": 2, "step": 4, "named": 3,
 }
 
 // readTable reads the rows of the table's text into the forms, with the twins where the twins row is, and the other rows.
@@ -101,6 +102,8 @@ func readTable(text string) {
 			fail("a %s row has %d columns, found %d", cols[0], want, len(cols))
 		}
 		switch cols[0] {
+		case "named":
+			readNamed(cols)
 		case "const":
 			constants = append(constants, constant{cols[1], number(cols[2])})
 		case "cond":
@@ -332,4 +335,37 @@ func hexBytes(cell string) []byte {
 		out = append(out, byte(strings.IndexByte("0123456789ABCDEF", w[0])*16+strings.IndexByte("0123456789ABCDEF", w[1])))
 	}
 	return out
+}
+
+// namedRoles are the roles of the named rows, in the order of isa.Named.
+var namedRoles = []string{"jump", "trap", "tableJump", "kernel", "xorGeneral", "xorVector", "xorVectorVex", "xorVectorWide", "toVector", "toGeneral"}
+
+// named are the forms of the named rows by their roles.
+var named = map[string]string{}
+
+// readNamed reads a named row.
+func readNamed(cols []string) {
+	if !slices.Contains(namedRoles, cols[1]) {
+		fail("%s is no role of a named form", cols[1])
+	}
+	if _, ok := named[cols[1]]; ok {
+		fail("%s is named twice", cols[1])
+	}
+	named[cols[1]] = cols[2]
+}
+
+// namedForms are the forms of the named rows as isa.Named names them, a case of the form enum each, empty for a role no
+// row names.
+func namedForms() isa.Named {
+	at := func(role string) string {
+		if f := named[role]; f != "" {
+			return lowerFirst(f)
+		}
+		return ""
+	}
+	return isa.Named{
+		Jump: at("jump"), Trap: at("trap"), TableJump: at("tableJump"), Kernel: at("kernel"),
+		XorGeneral: at("xorGeneral"), XorVector: at("xorVector"), XorVectorVex: at("xorVectorVex"), XorVectorWide: at("xorVectorWide"),
+		ToVector: at("toVector"), ToGeneral: at("toGeneral"),
+	}
 }

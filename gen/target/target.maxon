@@ -105,3 +105,35 @@ export function registerFile(name String) returns RegisterFile throws TargetErro
 	end 'targets'
 	panic("target: {name} has no target row")
 end 'registerFile'
+
+// MachineTarget is what the generator of the machine IR's tables reads of a compiled target: its name, its register file,
+// and the registers its internal convention gives its results and its error flag in, empty for none.
+export type MachineTarget
+	export var name as String
+	export var file as RegisterFile
+	export var result as String
+	export var secondResult as String
+	export var floatResult as String
+	export var error as String
+
+	static function of(t Target) returns MachineTarget
+		for c in t.conventions 'conventions'
+			if c.role == Role.internal then return MachineTarget{name: t.name.clone(), file: RegisterFile.of(t), result: c.result.clone(), secondResult: c.secondResult.clone(), floatResult: c.floatResult.clone(), error: c.error.clone()}
+		end 'conventions'
+		return MachineTarget{name: t.name.clone(), file: RegisterFile.of(t), result: "", secondResult: "", floatResult: "", error: ""}
+	end 'of'
+end 'MachineTarget'
+
+export typealias MachineTargets = Array with MachineTarget
+
+// machineTargets are the compiled targets of the table at the repository's root, in its order.
+export function machineTargets() returns MachineTargets throws TargetError
+	let table = try parseTable(readText(tablePath)) otherwise (error) 'table'
+		throw TargetError.table(error)
+	end 'table'
+	var out = MachineTargets.create(0)
+	for t in table.targets 'targets'
+		if t.compiled then out.push(MachineTarget.of(t))
+	end 'targets'
+	return out
+end 'machineTargets'

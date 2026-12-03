@@ -1,0 +1,86 @@
+// An instruction set as the generator of the machine IR's tables (machine/) sees it, which x64/ and arm64/ give from their
+// tables: what the machine IR asks of each form, and the forms the target-neutral passes write or recognize themselves.
+
+// RegMask is a set of registers of a target's register file, a bit per number.
+export typealias RegMask = bits(64)
+
+// formRange is how many FormIDs each instruction set has, from its form base: the ranges never meet, so that one table
+// indexed by FormID holds what the machine IR asks of the forms of every instruction set.
+export let formRange = 512
+
+// Form is what the machine IR asks of one form: its register operands in machine order (the definition, then the operand a
+// two-address form reuses, then the others it reads), the registers it reads and writes that no operand names, as masks over
+// the target's register file, its effects, and the names of its twins, empty for none.
+export type Form
+	export var name as String
+	export var operands as Count
+	export var vectorOperands as Count
+	export var defines as bool
+	export var reuses as bool
+	export var commutes as bool
+	export var call as bool
+	export var ret as bool
+	export var patchField as bool
+	export var rematerializable as bool
+	export var setsFlags as bool
+	export var readsFlags as bool
+	export var readsMemory as bool
+	export var writesMemory as bool
+	export var fixedUses as RegMask
+	export var fixedDefs as RegMask
+	export var clobbers as RegMask
+	export var vexTwin as String
+	export var wideTwin as String
+
+	// named is a form of a name with no operands, effects or twins, which the instruction set's own sets.
+	export static function named(consumes name String) returns Form
+		return Form{name: name, operands: 0, vectorOperands: 0, defines: false, reuses: false, commutes: false, call: false, ret: false, patchField: false, rematerializable: false, setsFlags: false, readsFlags: false, readsMemory: false, writesMemory: false, fixedUses: 0, fixedDefs: 0, clobbers: 0, vexTwin: "", wideTwin: ""}
+	end 'named'
+end 'Form'
+
+export typealias Forms = Array with Form
+
+// roles are the roles of the named rows of an instruction table, in the order of the machine IR's questions.
+export let roles = ["jump", "trap", "tableJump", "kernel", "xorGeneral", "xorVector", "xorVectorVex", "xorVectorWide", "toVector", "toGeneral"]
+
+// Named are the forms of an instruction set's named rows by their roles, a case of the form enum each.
+export type Named
+	export var roles as StringArray
+	export var forms as StringArray
+
+	export static function none() returns Named
+		return Named{roles: StringArray.create(0), forms: StringArray.create(0)}
+	end 'none'
+
+	// add names the form of a table's row for a role, given as the table names it.
+	export function add(mutates self, role String, form String)
+		roles.push(role.clone())
+		forms.push(output.lowerFirst(form))
+	end 'add'
+
+	// has is whether a row names a role.
+	export function has(role String) returns bool
+		return roles.contains(role)
+	end 'has'
+
+	// form is the form of a role, empty where no row names it.
+	export function form(role String) returns String
+		for (i, r) in roles.enumerated() 'roles'
+			if r == role then return (try forms.get(i) otherwise panic("isa: a role with no form")).clone()
+		end 'roles'
+		return ""
+	end 'form'
+end 'Named'
+
+// InstructionSet is one instruction set: its name, the case of ast.TargetArch, the FormID of its first form, its forms in
+// the order of its form enum, and its named forms.
+export type InstructionSet
+	export var name as String
+	export var formBase as Count
+	export var forms as Forms
+	export var named as Named
+
+	export static function make(consumes name String, formBase Count, consumes forms Forms, consumes named Named) returns InstructionSet
+		return InstructionSet{name: name, formBase: formBase, forms: forms, named: named}
+	end 'make'
+end 'InstructionSet'

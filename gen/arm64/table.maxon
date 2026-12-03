@@ -127,15 +127,16 @@ type Table
 	var registers as StringArray
 	var vectorRegisters as StringArray
 	var reserved as StringArray
+	var named as isa.Named
 
 	static function empty(file target.RegisterFile) returns Table
-		return Table{constants: Constants.create(0), conditions: Conditions.create(0), forms: Forms.create(0), registers: file.general.clone(), vectorRegisters: file.vector.clone(), reserved: file.reserved.clone()}
+		return Table{named: isa.Named.none(), constants: Constants.create(0), conditions: Conditions.create(0), forms: Forms.create(0), registers: file.general.clone(), vectorRegisters: file.vector.clone(), reserved: file.reserved.clone()}
 	end 'empty'
 end 'Table'
 
 // rowColumns is how many columns a row of a kind has, 0 for no kind of row.
 function rowColumns(kind String) returns Count
-	if kind == "const" or kind == "pattern" or kind == "cond" then return 3
+	if kind == "const" or kind == "pattern" or kind == "cond" or kind == "named" then return 3
 	if kind == "form" or kind == "operand" then return 9
 	return 0
 end 'rowColumns'
@@ -154,7 +155,9 @@ function readTable(src String, file target.RegisterFile) returns Table throws Pr
 			t.constants.push(Constant.bitPattern(row.column(1), value: try pattern(row.column(2), line: row.line)))
 		end 'pattern' else if kind == "cond" 'cond'
 			t.conditions.push(Condition.make(row.column(1), code: try number(row.column(2), line: row.line), line: row.line))
-		end 'cond' else if kind == "form" 'form'
+		end 'cond' else if kind == "named" 'named'
+			try readNamed(t.named, row: row)
+		end 'named' else if kind == "form" 'form'
 			t.forms.push(try readForm(row))
 		end 'form' else 'operand'
 			let owner = row.column(1)
@@ -265,3 +268,11 @@ end 'numberOrNone'
 function pattern(cell String, line Count) returns tsv.Pattern throws Problem
 	return try tsv.pattern(cell) otherwise throw Problem.at(line, what: "{cell} is no pattern")
 end 'pattern'
+
+// readNamed reads a named row: a form that the target-neutral passes write or recognize, by its role.
+function readNamed(mutates named isa.Named, row tsv.Row) throws Problem
+	let role = row.column(1)
+	if not isa.roles.contains(role) then throw Problem.at(row.line, what: "{role} is no role of a named form")
+	if named.has(role) then throw Problem.at(row.line, what: "{role} is named twice")
+	named.add(role, form: row.column(2))
+end 'readNamed'

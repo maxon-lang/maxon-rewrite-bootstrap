@@ -1,0 +1,51 @@
+// The x64 instruction set as the generator of the machine IR's tables sees it (machine/): x64's forms are the first FormIDs.
+
+// instructionSet is the instruction set of the table at the repository's root, once the table is checked.
+export function instructionSet(file target.RegisterFile) returns isa.InstructionSet throws Problem
+	let t = try readTable(readText(tablePath), registers: file.general, vectorRegisters: file.vector)
+	try check(t)
+	// The 256-bit counterpart of each twin that has one, by the twin's name.
+	var twins = StringArray.create(0)
+	var wides = StringArray.create(0)
+	for f in t.forms 'wide'
+		let wide = try wideTwinName(f, wide: t.wide)
+		if wide == "" then continue 'wide'
+		twins.push(try vexTwinName(f))
+		wides.push(output.lowerFirst(wide))
+	end 'wide'
+	var forms = isa.Forms.create(0)
+	for f in t.forms 'forms'
+		var m = isa.Form.named(output.lowerFirst(f.name))
+		m.operands = machineOperands(f)
+		m.vectorOperands = vectorMask(f)
+		m.defines = hasDef(f)
+		m.reuses = reuses(f)
+		m.commutes = f.commutes
+		m.call = f.call
+		m.ret = f.ret
+		m.patchField = hasPatchField(f)
+		m.rematerializable = rematerializable(f)
+		m.setsFlags = f.effects.setsFlags
+		m.readsFlags = f.effects.readsFlags
+		m.readsMemory = f.effects.readsMemory
+		m.writesMemory = f.effects.writesMemory
+		m.fixedUses = try maskOf(t, names: f.fixedUses, line: f.line)
+		m.fixedDefs = try maskOf(t, names: f.fixedDefs, line: f.line)
+		m.clobbers = try maskOf(t, names: f.clobbers, line: f.line)
+		m.vexTwin = output.lowerFirst(try vexTwinName(f))
+		for (i, twin) in twins.enumerated() 'twins'
+			if twin == f.name then m.wideTwin = (try wides.get(i) otherwise panic("x64: a twin with no counterpart")).clone()
+		end 'twins'
+		forms.push(m)
+	end 'forms'
+	return isa.InstructionSet.make(archName.clone(), formBase: 0, forms: forms, named: t.named.clone())
+end 'instructionSet'
+
+// maskOf is the set of the named registers, which the check has found in the register file.
+function maskOf(t Table, names StringArray, line Count) returns isa.RegMask throws Problem
+	var m = 0 as isa.RegMask
+	for name in names 'names'
+		m = m or ((1 as isa.RegMask) shl try registerNumber(t, name: name, line: line))
+	end 'names'
+	return m
+end 'maskOf'
