@@ -1170,7 +1170,8 @@ end 'osRunCommandLine'
 
 	// startChild starts the child that a request describes in the run, and gives 0, or the failure of the step that failed, with
 	// every pipe and handle it made closed. The child is created suspended, watched (eventProcessNew) and then resumed, so that
-	// its exit is not missed; its standard handles are the ends of the run's pipes, the null device, a file, or the caller's own;
+	// its exit is not missed; a traced child is created as the debuggee of the calling thread (DEBUG_ONLY_THIS_PROCESS), whose
+	// debug events only that thread's machine can wait for; its standard handles are the ends of the run's pipes, the null device, a file, or the caller's own;
 	// the zero-terminated UTF-16 copies it makes of the command line, the directory and the environment are freed before it returns.
 	function startChild(request Count, run Count) returns Count
 		let wait = waitOf(run)
@@ -1230,6 +1231,7 @@ end 'osRunCommandLine'
 			if (flags and spawnFlagHideWindow) != 0 then creation = creation or createNoWindow
 		end 'watched'
 		if (flags and spawnFlagNewGroup) != 0 then creation = creation or createNewProcessGroup
+		if (flags and spawnFlagTraced) != 0 then creation = creation or debugOnlyThisProcess
 		var wideEnvironment = noEnvironment as Count
 		if wordAt(request, offset: requestEnvironmentOwnOffset) != 0 'environment'
 			wideEnvironment = wideEnvironmentOf(wordAt(request, offset: requestEnvironmentOffset), length: wordAt(request, offset: requestEnvironmentLengthOffset))

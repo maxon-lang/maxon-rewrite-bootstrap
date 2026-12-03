@@ -9299,7 +9299,11 @@ their rule).
   `NAME=VALUE` entries (`envInherit` 0, all of the child's environment, a block that is not one refused as Win32's 87), whose standard
   input is none (the null device), inherited, bytes or a file, whose output and error are discarded, inherited, collected (a limit
   caps what is kept, never what is read) or a file (made or emptied), and whose flags are the hidden window (Windows only) and the new
-  process group. They refuse, as a spawn that fails with Win32's 50 (not supported), the flag traced. An input that is held open (kind 4)
+  process group, and on Windows the traced child: the child is created with `DEBUG_ONLY_THIS_PROCESS`, so that the thread that
+  started it is its debugger and receives its debug events (`DebugPort`, which waits for them on the machine that the thread's
+  `MachinePin` holds, so that a program pins before its first wait and keeps to its machine from the spawn to the pin), as maxon's one
+  translation of the flag word does for both spawn rows. The other systems refuse the flag traced, as a spawn that fails with Win32's 50
+  (not supported). An input that is held open (kind 4)
   is a pipe that the run keeps open and never writes, and closes once the child has exited. A spawn with the flag detach
   (`subprocessDetach` is the same entry, as it is in maxon's lowering) starts a child that nothing waits for, its streams none,
   discarded, inherited or files (a piped one is refused), and answers its process id, -1 for a spawn that failed and -2 where the
@@ -9369,10 +9373,13 @@ their rule).
   `TerminationPoll` and `StdioStream`, over the rows and the hand-written `stream` module (`stdlib/system/subprocess/childOutputReader.maxon`
   declares `ChildOutputReader` here, since maxon's Stream.maxon declares it over `ChildOutput` and the stream module is below
   this one). `Process.currentEnvironmentEntries` and its helpers (`stdlib/system/process`) build the environment block of `inheritUpdating`.
-  Not yet: a traced child (`StreamingSubprocess.spawnTraceable` with `traced` set, whose spawn fails as the rows refuse the flag:
-  the debugger's launch is the built-in `Debuggee`); a status that went to another process (`statusLost`, `reapedElsewhere`: no
-  row answers them, since only this program waits for its children); maxon's own `subprocessKill` and
-  `subprocessSendSignal`, which its library does not call either. A tree end walks the processes below each member of the
+  On Windows `StreamingSubprocess.spawnTraceable` with `traced` set starts a child that the calling thread debugs, its pipes and its
+  tree's job as any streaming child's (`modules()` of a held one answers `moduleListUnavailable` until the program detaches it); on
+  Linux and macOS it fails as the rows refuse the flag. A status that went to another process (`statusLost`, `reapedElsewhere`) is
+  declared and never given: only this program waits for its children, and maxon gives them only where its own debugger or test
+  harness reaps a child, which nothing of its library or spec tests does (they name them only in arms of a match). There is no
+  `subprocessKill` or `subprocessSendSignal`: maxon's compiler does not provide them either, and nothing of its library or spec
+  tests calls them. A tree end walks the processes below each member of the
   child's group by parent, as maxon's walks the session, so a member's own child that leads a group of its own is ended too.
   The pumps over a streaming child are maxon's `helpers/stream/childPump.maxon`, `stdinFeed.maxon`, `childRun.maxon` and
   `streamCapture.maxon`, written by hand in the module (`childPump.maxon`, `stdinFeed.maxon`, `childRun.maxon`,

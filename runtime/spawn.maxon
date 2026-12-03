@@ -40,6 +40,14 @@ let spawnFlagTraced = 8 as Count
 
 let spawnFlagsKnown = 15 as Count
 
+// The flags that a start of the system does not serve. A traced child is Windows's: its debugger is the thread that created it
+// (DEBUG_ONLY_THIS_PROCESS), where the other systems' debuggers attach to a process by its id.
+#if os(Windows)
+	let spawnFlagsUnserved = 0 as Count
+#else
+	let spawnFlagsUnserved = spawnFlagTraced
+#endif
+
 // envInherit's values: a child whose environment is a block the caller made, and one that inherits this process's.
 let spawnEnvironmentBlock = 0 as Count
 
@@ -530,7 +538,7 @@ function spawnRefusal(argv Count, argc Count, cwd String, env Count, envInherit 
 	if stdinKind > spawnStdinHold then return refusedFailure(codeInvalidParameter)
 	if stdoutKind > spawnOutputFile or stderrKind > spawnOutputFile then return refusedFailure(codeInvalidParameter)
 	if (flags and spawnFlagsKnown) != flags then return refusedFailure(codeInvalidParameter)
-	if (flags and spawnFlagTraced) != 0 then return refusedFailure(codeNotSupported)
+	if (flags and spawnFlagsUnserved) != 0 then return refusedFailure(codeNotSupported)
 	// A detached child is never waited for, so no pipe of the caller's could be served or drained.
 	if (flags and spawnFlagDetach) != 0 and (stdinKind == spawnStdinBytes or stdinKind == spawnStdinHold or stdoutKind == spawnOutputCollect or stderrKind == spawnOutputCollect) 'piped'
 		return refusedFailure(codeInvalidParameter)
@@ -685,11 +693,12 @@ end 'spawnAnswer'
 // subprocessSpawnStreaming starts a child as subprocessSpawn does, with the caller's environment or the block of env as all of it
 // (envInherit), whose standard input is a pipe that the caller writes (subprocessWriteStdinBytes, subprocessQueueStdin) and holds
 // open until it closes it, and whose standard output and error are pipes that the caller reads on demand
-// (subprocessReadAvailable), with no cap, and gives its handle, or -1 with the failure recorded. A detached or traced child is
-// refused.
+// (subprocessReadAvailable), with no cap, and gives its handle, or -1 with the failure recorded. A detached child is refused, and
+// so is a traced one where the system does not serve it (spawnFlagsUnserved). A traced child's debug events go to the thread that
+// started it, which is the caller's, so the caller keeps to that machine from the start to the pin that its debugger takes.
 function subprocessSpawnStreaming(argv Count, argc Count, cwd String, flags Count, env Count, envInherit Count) returns Count
 	var refused = 0 as Count
-	if (flags and (spawnFlagDetach or spawnFlagTraced)) != 0 'unserved'
+	if (flags and (spawnFlagDetach or spawnFlagsUnserved)) != 0 'unserved'
 		refused = refusedFailure(codeNotSupported)
 	end 'unserved' else 'served'
 		refused = spawnRefusal(argv, argc: argc, cwd: cwd, env: env, envInherit: envInherit, stdinKind: spawnStdinHold, stdinData: "", stdoutKind: spawnOutputCollect, stdoutData: "", stderrKind: spawnOutputCollect, stderrData: "", flags: flags, stdinLength: 0)
