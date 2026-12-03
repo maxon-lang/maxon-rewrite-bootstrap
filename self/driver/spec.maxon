@@ -26,7 +26,7 @@ let manualKey = "manual"
 let nativeKey = "native"
 
 // A test that the conversion's rows name as starting a slow tool has a `<!-- deadline: reason -->` line (skips.tsv, the deadline rows),
-// which gives its executable slowToolDeadlineMs on Windows, where the tool is Windows PowerShell.
+// which gives its executable slowToolDeadlineMs on every host: the row describes the test, whatever tool its reason names.
 let deadlineKey = "deadline"
 
 let positionsKey = "positions"
@@ -239,7 +239,7 @@ type SpecTest
 	var manual as bool
 	// native is whether the test runs natively only (nativeKey).
 	var native as bool
-	// longDeadline is whether the test starts a tool that takes most of ten seconds to start on Windows (deadlineKey).
+	// longDeadline is whether the test starts a tool that takes most of ten seconds to start (deadlineKey).
 	var longDeadline as bool
 	var hasSource as bool
 	var sourceStart as Count
@@ -1093,7 +1093,7 @@ type SpecRun
 	var saved as ast.StringList
 	// slowest keeps the time of each test that passed, for the report of the slowest (commandline.slowestFlag).
 	var slowest as Slowest
-	// toolRuns are the key and the time of the run of each test that starts a slow tool (startsSlowTool) and passed, in the order of the
+	// toolRuns are the key and the time of the run of each test that has a deadline row (longDeadline) and passed, in the order of the
 	// tests: the first is the run that starts the tool cold, and finishSpecs prints them in one line.
 	var toolRuns as ast.StringList
 
@@ -1245,7 +1245,7 @@ type SpecRun
 		end 'unsupported' else 'passed'
 			self.notePass(job)
 			slowest.note(job.key, result: result)
-			if startsSlowTool(job.test) and result.runs > 0 'tool'
+			if job.test.longDeadline and result.runs > 0 'tool'
 				toolRuns.push("{job.key} {millisText(result.runNanos / result.runs)} ms")
 			end 'tool'
 		end 'passed'
@@ -1951,24 +1951,19 @@ function joinWith(texts ast.StringList, separator String) returns String
 	return String.from(out)
 end 'joinWith'
 
-// How long the executable of a spec test that starts a slow tool may run on Windows, in milliseconds, where any other test's has
+// How long the executable of a spec test that starts a slow tool may run, in milliseconds, where any other test's has
 // testRunDeadlineMs. A start of Windows PowerShell on a machine whose cores are shared takes most of ten seconds (the test of
 // listing an unreadable directory ran 6 s of its 10 in it with four processes to a core), and a case that starts a tool gives it
 // thirty of its own.
 let slowToolDeadlineMs = 30000 as Count
 
-// toolRunsPrefix begins the line that finishSpecs prints of the runs of the tests that start a slow tool, in the order of the tests, the
-// first of them the one that starts it cold: cmd/gate repeats the line, which the log of a run of CI reads it from.
-let toolRunsPrefix = "PowerShell starts: "
-
-// startsSlowTool is whether the test is one whose tool is slow to start on this host.
-function startsSlowTool(test SpecTest) returns bool
-	return test.longDeadline and hostTarget().system == ast.TargetSystem.windows
-end 'startsSlowTool'
+// toolRunsPrefix begins the line that finishSpecs prints of the runs of the tests that have a deadline row, in the order of the tests,
+// the first of them the one that starts its tool cold: cmd/gate repeats the line, which the log of a run of CI reads it from.
+let toolRunsPrefix = "Slow tool starts: "
 
 // specRunDeadlineMs is how long the executable of the test may run.
 function specRunDeadlineMs(test SpecTest) returns Count
-	if startsSlowTool(test) then return slowToolDeadlineMs
+	if test.longDeadline then return slowToolDeadlineMs
 	return testRunDeadlineMs
 end 'specRunDeadlineMs'
 

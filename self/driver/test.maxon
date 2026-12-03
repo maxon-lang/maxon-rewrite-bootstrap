@@ -1133,14 +1133,15 @@ union ExecutableRun
 end 'ExecutableRun'
 
 // timedOutReport is what a failure says of a program that outlived deadlineMs and was ended with its process tree, so that a hang
-// costs one test's deadline and is named by its test with the counts it hung under: the machine's processors, and the worker count
-// (MAXON_MAX_PROCS) of its environment, or the runner's own where the environment sets none.
+// costs one test's deadline and is named by its test with the counts it hung under: the machine's processors, the runner's own
+// (what the process may use, or MAXON_MAX_PROCS: runWorkers), and the worker count (MAXON_MAX_PROCS) of its environment, or the
+// runner's own where the environment sets none.
 function timedOutReport(deadlineMs Count, environment StringArray) returns String
 	var workers = workerCountText()
 	for assignment in environment 'each'
 		if hasPrefix(assignment, prefix: "{workerCountVariable}=") then workers = assignment.clone()
 	end 'each'
-	return "timed out: the program ran past its deadline of {deadlineMs} ms and its process tree was ended; the machine has {Scheduler.machineCpuCount()} processors, {workers}"
+	return "timed out: the program ran past its deadline of {deadlineMs} ms and its process tree was ended; the machine has {Scheduler.machineCpuCount()} processors and the runner counts {runWorkers()} available to it, {workers}"
 end 'timedOutReport'
 
 // inheritedDirectory is the directory of runExecutable that starts the executable in the runner's working directory.

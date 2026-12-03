@@ -47,7 +47,7 @@ function defaultExecutables(workers Count) returns Count
 end 'defaultExecutables'
 
 // runWorkers is how many workers the runtime runs the run on, as it counts them: the count MAXON_MAX_PROCS gives,
-// else the machine's processors.
+// else the processors the process may use (its affinity, and on Linux its cgroup's CPU quota). Every runner takes its width from here.
 function runWorkers() returns Count
 	return Scheduler.processorCount()
 end 'runWorkers'

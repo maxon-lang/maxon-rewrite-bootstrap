@@ -396,7 +396,7 @@ var layouts = []layoutConst{
 	// the event queue, the fork lock and the writers' list, then the address of each processor, the main thread's first. The words that several fields
 	// change together are under its lock; the timers are each processor's (procTimersOffset).
 	{"schedProcsOffset", 0, false, toRuntime,
-		"where the scheduler's record holds how many processors there are (Go's gomaxprocs): the processors of the machine, or what MAXON_MAX_PROCS asks."},
+		"where the scheduler's record holds how many processors there are (Go's gomaxprocs): the processors the process may use, or what MAXON_MAX_PROCS asks."},
 	{"schedMadeProcsOffset", 1, false, toRuntime,
 		"where the scheduler's record holds how many processors are made: a processor is made when a thread first takes it, and those made are the first of the ids, under the lock."},
 	{"schedLockOffset", 2, false, toRuntime,

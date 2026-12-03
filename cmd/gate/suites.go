@@ -689,9 +689,13 @@ var (
 	specNew     = regexp.MustCompile(`(?m)^NEW `)
 	specDropped = regexp.MustCompile(`(?m)^DROPPED `)
 	specLost    = regexp.MustCompile(`(?m)^(LOST [^\r\n]*|\d+ tests of [^\r\n]* did not pass)`)
-	// specTools is the line of the runs of the tests that start Windows PowerShell (toolRunsPrefix in self/driver/spec.maxon).
-	specTools = regexp.MustCompile(`(?m)^PowerShell starts: [^\r\n]*`)
+	// specTools is the line of the runs of the tests that have a deadline row, whatever host runs them.
+	specTools = regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(specToolRunsPrefix) + `[^\r\n]*`)
 )
+
+// specToolRunsPrefix begins the line that the spec runner prints of those runs: toolRunsPrefix in self/driver/spec.maxon, which a test
+// holds this to.
+const specToolRunsPrefix = "Slow tool starts: "
 
 // specsRequired runs every spec test (or replays the results of an earlier run of the same inputs, specRun), and fails when
 // a test that specs/passed.txt lists does not pass (the line "LOST file.md: test: what"). The tests that pass and are not

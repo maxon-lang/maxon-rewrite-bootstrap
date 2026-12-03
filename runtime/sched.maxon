@@ -1243,25 +1243,65 @@ end 'carve'
 	end 'newEvent'
 #endif
 
-// workerCount is how many processors run green threads: the machine's (machineCpuCount), or the count MAXON_MAX_PROCS asks
-// for.
+// workerCount is how many processors run green threads: the count MAXON_MAX_PROCS asks for, or else the processors the process
+// may use (availableProcessors).
 function workerCount() returns Count
 	let requested = requestedWorkers()
 	if requested != noRequest then return requested
-	return machineCpuCount()
+	return availableProcessors()
 end 'workerCount'
+
+// availableProcessors is how many processors the process may run on, at least 1, as Go's default GOMAXPROCS counts them (its
+// getCPUCount and, on Linux, the cgroup's CPU quota): not the machine's, which a process under an affinity mask or a container's
+// quota shares with others, so that more workers than it has processors would only wait for one another.
+function availableProcessors() returns Count
+	let processors = processorsAllowed()
+	if processors < fewestWorkers then return fewestWorkers
+	return processors
+end 'availableProcessors'
 
 // machineCpuCount is Scheduler.machineCpuCount, as maxon's __cpu_count reads it: the logical processors of every group, which
 // Windows may fail to count, or those this process may run on under Linux, and at least 1.
 function machineCpuCount() returns Count
 	#if os(Windows)
-		let processors = dword(__Raw.callImport1("GetActiveProcessorCount", arg1: allProcessorGroups))
+		let processors = allGroupsProcessors()
 	#else
 		let processors = onlineProcessors()
 	#endif
 	if processors < fewestWorkers then return fewestWorkers
 	return processors
 end 'machineCpuCount'
+
+// countSetBits is how many bits of a word are set.
+function countSetBits(word Count) returns Count
+	var bits = word
+	var count = 0 as Count
+	while bits != 0 'bits'
+		count = __Raw.wrappingAdd(count, right: bits and lowBit)
+		bits = bits shr 1
+	end 'bits'
+	return count
+end 'countSetBits'
+
+let lowBit = 1 as Count
+
+#if os(Windows)
+	// allGroupsProcessors is the logical processors of every group, or 0 when Windows fails to count them.
+	function allGroupsProcessors() returns Count
+		return dword(__Raw.callImport1("GetActiveProcessorCount", arg1: allProcessorGroups))
+	end 'allGroupsProcessors'
+
+	// processorsAllowed is the processors of the process's affinity mask, as Go's getCPUCount counts them (a job object's own
+	// affinity is in the process's mask), and every group's where the mask is not given or is empty.
+	function processorsAllowed() returns Count
+		var mask = 0 as Count
+		var systemMask = 0 as Count
+		let answered = dword(__Raw.callImport3("GetProcessAffinityMask", arg1: __Raw.callImport0("GetCurrentProcess"), arg2: __Raw.addressOf(mask), arg3: __Raw.addressOf(systemMask)))
+		let allowed = countSetBits(mask)
+		if answered != 0 and allowed != 0 then return allowed
+		return allGroupsProcessors()
+	end 'processorsAllowed'
+#endif
 
 // stepCount steps a count that one thread writes at a time (a processor's, by the thread holding it; the monitor's; one
 // under the scheduler's lock), by a whole word that another thread may read at any time.

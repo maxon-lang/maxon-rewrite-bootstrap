@@ -2525,7 +2525,7 @@ var entries = []entry{
 	{"OsUnixNanos", "rt.os.unixNanos", "Os", roleCall, "() -> Count: the nanoseconds since 1970-01-01 UTC, in steps of the host calendar's own tick, the word of a signed 64-bit count", arraysChange},
 	{"OsUnixSeconds", "rt.os.unixSeconds", "Os", roleCall, "() -> Count: the whole seconds since 1970-01-01 UTC, which is OsUnixNanos divided by a billion, the word of a signed 64-bit count", arraysChange},
 	{"OsMachineCpuCount", "rt.os.machineCpuCount", "Os", roleCall, "() -> Count: the machine's logical processors, at least 1, whatever MAXON_MAX_PROCS asks", arraysChange},
-	{"OsProcessorCount", "rt.os.processorCount", "Os", roleCall, "() -> Count: how many workers the runtime runs behaviours on, as the scheduler counts them: the processors, or what MAXON_MAX_PROCS asks", arraysChange},
+	{"OsProcessorCount", "rt.os.processorCount", "Os", roleCall, "() -> Count: how many workers the runtime runs behaviours on, as the scheduler counts them: the processors the process may use, or what MAXON_MAX_PROCS asks", arraysChange},
 	{"OsPathFrom", "rt.os.pathFrom", "Os", roleCall, "(path String, error) -> String: the path with the native separator for the other one", arraysChange},
 	{"OsReadText", "rt.os.readText", "Os", roleCall, "(path String, error) -> String", arraysChange},
 	{"OsReadBinary", "rt.os.readBinary", "Os", roleCall, "(path String, error) -> ByteArray: the whole content of a file, which osReadText reads as a String", arraysChange},

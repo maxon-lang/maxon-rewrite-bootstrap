@@ -691,7 +691,7 @@ compiled as one more file of the runtime's module (`compileRuntimeTest`), so it 
 carry `// expect-ir:` directives as well, which are held, before it runs, to the host's IR of the compile, its own functions' and
 the runtime's (so a claim may be about code only the runtime can write, such as a vector's); a run for another target runs it
 without them.
-`tests/runtime/scheduler.maxon` tests the scheduler alone: it builds behaviour records by hand. A test executable runs under a 10 second deadline (30 on Windows for a spec test with a `deadline` line, see `spec-test specs`), and a program
+`tests/runtime/scheduler.maxon` tests the scheduler alone: it builds behaviour records by hand. A test executable runs under a 10 second deadline (30 on every host for a spec test with a `deadline` line, see `spec-test specs`), and a program
 that outlives it fails the test with `timed out`. A run under the interpreter (each of a corpus program's schedules, and a spec test's under `--interpret`) has the same 10 seconds, of the wall clock, which `self/interp` reads every 65536 instructions (a step count would not follow the machine's load or the cost of an instruction, and the step limit, 500 million, would take 90 seconds): a run past it fails as `timed out (interpreted)`, and a spec test that does so says `native` in `self/driver/skips.tsv`, where a program of the corpus that does so is shrunk or says `// runs: manual`. The summary is `N passed, M failed, K not yet supported`, the
 failures are listed, and the exit code is 0 when nothing failed. With `--verbose` a `RUN` line comes when a test starts, so a crash of the compiler, which ends the run, names the tests that were under way; those lines fall between the others as the timing does.
 
@@ -3936,7 +3936,9 @@ on both systems a thread of its own, which holds no processor and so is never st
 
 **The scheduler** (`runtime/sched.maxon`, `green.maxon`, `monitor.maxon`, `timers.maxon`, `eventqueue.maxon`) is Go's: green
 threads (G) run by threads (M) that each hold a processor (P) while they run one. There are as many processors as
-`GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)` says (1 when it says 0) or as `MAXON_MAX_PROCS` asks (a decimal count from 1
+the process may use (`availableProcessors`, as Go's default GOMAXPROCS counts them, at least 1: the bits of its affinity mask, which
+a job object's own affinity is in, and on Linux no more than its cgroup's CPU quota, read only for a mask of more than one
+processor; macOS's online processors) or as `MAXON_MAX_PROCS` asks (a decimal count from 1
 to 2^31 - 1 with an optional `+`, as maxon reads it; any other value is ignored); `Scheduler.processorCount()` is that count
 (`osProcessorCount`), the same before the first behaviour as after it. A processor's record (2 KB, most of it its run queue)
 is made when a thread first takes it (`makeProc`), so a program that keeps one busy holds one; those not yet made count as
@@ -6512,7 +6514,7 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
 | `Process.setPriority(level)` | sets the process's scheduling priority to a `ProcessPriority`, `idle`, `background`, `normal` or `high`, the same on every host: Windows' priority classes IDLE (0x40), BELOW_NORMAL (0x4000), NORMAL (0x20) and ABOVE_NORMAL (0x8000), and nice values 19, 10, 0 and -10 on Linux and macOS (no realtime or high class). It throws `ProcessPriorityError`: `notPermitted` where the host refuses it for want of privilege (on Linux and macOS a level above the process's own, so a process that lowered itself rises again only with privilege), `refused` for any other refusal, and `unsettled` on Linux where threads kept starting through eight walks of `/proc/self/task`; nothing is substituted for a refused level. On Linux, which keeps a nice value for each thread (`setpriority(PRIO_PROCESS, 0)` sets the calling thread's alone, Go's `syscall.Setpriority`), the calling thread is set first, so that a refusal for want of privilege changes nothing, then every thread the directory lists, walk after walk until one finds every thread at the level; macOS keeps the nice value for the process, Windows the class. `// native-only` in the interpreter | — |
 | `Process.priority()` | `PriorityReading`: `level(priority)` where the host's value is one of the levels, or `other(raw)` with the host's raw value (a priority class, or a nice value), never a nearest level | — |
 | `Clock.nowNanos()` | `InstantNanos`, the monotonic clock in nanoseconds; only differences of two readings mean anything (see "Where it differs from Maxon"). The library's `stdlib/system/clock` extends `Clock` with maxon's `nowMs`, `osTickMs`, `threadCpuTicks`, `elapsedMs`, `elapsedNanos` and `remainingMs`, and declares `WallClock` and `CivilDate` | — |
-| `Scheduler.processorCount()` | `WorkerCount` (a count from 1, which implements `Count` and is what a parallel loop's `@workers` setting takes), the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the machine's processors (`GetActiveProcessorCount`); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
+| `Scheduler.processorCount()` | `WorkerCount` (a count from 1, which implements `Count` and is what a parallel loop's `@workers` setting takes), the workers the runtime runs behaviours on: `MAXON_MAX_PROCS` when it holds a count, else the processors available to the process (see "Where it differs from Maxon"); maxon's `SchedulerProcessorCount` is the same unsigned 64-bit integer; the interpreter has one worker and answers 1 | — |
 | `Scheduler.quiesce()` | `Count` (maxon's `GreenThreadCount`): parks the calling green thread until every other processor is idle with no timer, event or blocking call pending, and gives how many green threads and behaviours are left live; a second waiter ends the program with the runtime abort 123 (see the `Scheduler` bullet of "Where it differs from Maxon") | — |
 | `Scheduler.counters()` | `SchedulerCounters`, maxon's: the scheduler's counts of its events (`steals`, `retakes`, `syscalls`, `preempts`, `parkWakes`, `netpollBlocks`, `idleProcessors`, ...), each a `SchedulerEventCount` read on its own; asking runs the scheduler (see "Main with or without the scheduler" and the `Scheduler` bullet of "Where it differs from Maxon") | — |
 | `FilePath.from(path)` | `FilePath`, with `/` made `\` | `FilePathError.invalidCharacter` for a control character or one of `<>"\|?*` |
@@ -7746,6 +7748,13 @@ their rule).
 
 ### Where it differs from Maxon
 
+- **The default processor count is the processors available to the process.** When `MAXON_MAX_PROCS` sets none, the runtime counts
+  as Go's default GOMAXPROCS does (`availableProcessors`): the bits of the process's affinity mask (`GetProcessAffinityMask` on
+  Windows, where a job object's own affinity is in the mask; `sched_getaffinity` on Linux), and on Linux no more than the CPU quota of
+  its control group, `ceil(quota / period)` and at least 2 (`cgroup.maxon`: cgroup v2's `cpu.max`, or v1's `cpu.cfs_quota_us` over
+  `cpu.cfs_period_us`), which is read only for a mask of more than one processor. maxon counts the machine's active processors on
+  Windows (`GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)`), so a process under an affinity mask ran more workers than it had
+  processors there. `Scheduler.machineCpuCount()` is unchanged: the machine's.
 - **A fault beside the stack pointer is a stack overflow only at the end of a known stack.** maxon's POSIX fault handler
   calls any `SIGSEGV` or `SIGBUS` within `StackFaultReachBytes` of the faulting stack pointer an overflow, so pages that a
   program gave back just above the top of the main thread's stack faulted as `panic: stack overflow` (CI, x64-linux). Here the

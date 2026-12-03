@@ -378,7 +378,7 @@ let schedCounterTimerScanSteps = 12 as Count
 // schedCounterGlobalPushes is the count of pushes on the global run queue.
 let schedCounterGlobalPushes = 13 as Count
 
-// schedProcsOffset is where the scheduler's record holds how many processors there are (Go's gomaxprocs): the processors of the machine, or what MAXON_MAX_PROCS asks.
+// schedProcsOffset is where the scheduler's record holds how many processors there are (Go's gomaxprocs): the processors the process may use, or what MAXON_MAX_PROCS asks.
 let schedProcsOffset = 0 as Count
 
 // schedMadeProcsOffset is where the scheduler's record holds how many processors are made: a processor is made when a thread first takes it, and those made are the first of the ids, under the lock.
@@ -1944,6 +1944,9 @@ let entryLinkOffset = 48 as Count
 	// linuxSysSchedGetaffinity is sched_getaffinity(pid, size of the mask, mask).
 	let linuxSysSchedGetaffinity = 123 as Count
 
+	// linuxSysSchedSetaffinity is sched_setaffinity(pid, size of the mask, mask): the processors the calling thread may run on.
+	let linuxSysSchedSetaffinity = 122 as Count
+
 	// linuxSysGetdents64 is getdents64(fd, buffer, size).
 	let linuxSysGetdents64 = 61 as Count
 
@@ -2183,6 +2186,9 @@ let entryLinkOffset = 48 as Count
 
 	// linuxSysSchedGetaffinity is sched_getaffinity(pid, size of the mask, mask).
 	let linuxSysSchedGetaffinity = 204 as Count
+
+	// linuxSysSchedSetaffinity is sched_setaffinity(pid, size of the mask, mask): the processors the calling thread may run on.
+	let linuxSysSchedSetaffinity = 203 as Count
 
 	// linuxSysGetdents64 is getdents64(fd, buffer, size).
 	let linuxSysGetdents64 = 217 as Count

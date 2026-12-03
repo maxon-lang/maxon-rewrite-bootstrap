@@ -227,13 +227,24 @@ func TestOnlyARunWithTheMainPartProvesReproduction(t *testing.T) {
 	}
 }
 
-func TestSpecToolsFindsTheLineOfPowerShellStarts(t *testing.T) {
-	out := "12 passed, 0 failed, 3 skipped\nPowerShell starts: a.md: one 5230.0 ms; b.md: two 410.2 ms\n\nslowest tests\n"
-	if got, want := specTools.FindString(out), "PowerShell starts: a.md: one 5230.0 ms; b.md: two 410.2 ms"; got != want {
+func TestSpecToolsFindsTheLineOfSlowToolStarts(t *testing.T) {
+	out := "12 passed, 0 failed, 3 skipped\nSlow tool starts: a.md: one 5230.0 ms; b.md: two 410.2 ms\n\nslowest tests\n"
+	if got, want := specTools.FindString(out), "Slow tool starts: a.md: one 5230.0 ms; b.md: two 410.2 ms"; got != want {
 		t.Errorf("found %q, want %q", got, want)
 	}
 	if got := specTools.FindString("12 passed, 0 failed, 3 skipped\n"); got != "" {
-		t.Errorf("found %q in a run that started no PowerShell", got)
+		t.Errorf("found %q in a run that started no slow tool", got)
+	}
+}
+
+// The prefix the gate looks for is the one the spec runner prints.
+func TestSpecToolRunsPrefixIsTheRunners(t *testing.T) {
+	source, err := os.ReadFile(filepath.Join("..", "..", "self", "driver", "spec.maxon"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `let toolRunsPrefix = "` + specToolRunsPrefix + `"`; !strings.Contains(string(source), want) {
+		t.Errorf("self/driver/spec.maxon does not declare %s", want)
 	}
 }
 

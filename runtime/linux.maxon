@@ -25,8 +25,6 @@
 	// affinityMaskBytes is the room for the mask of the processors a thread may run on: 1024 of them, a bit each.
 	let affinityMaskBytes = 128 as Count
 
-	let lowBit = 1 as Count
-
 	// The bytes of a path that the runtime reads: the separator, the other one that FilePath.from turns into it, as maxon's
 	// does, and the terminator of a C string.
 	let slashByte = 0x2F as Byte
@@ -1291,16 +1289,22 @@
 		var count = 0 as Count
 		if not failed(filled) 'counted'
 			for i in 0 upto filled 'bytes'
-				var bits = __Raw.loadByte(mask, offset: i) as Count
-				while bits != 0 'bits'
-					count = __Raw.wrappingAdd(count, right: bits and lowBit)
-					bits = bits shr 1
-				end 'bits'
+				count = __Raw.wrappingAdd(count, right: countSetBits(__Raw.loadByte(mask, offset: i) as Count))
 			end 'bytes'
 		end 'counted'
 		free(mask)
 		return count
 	end 'onlineProcessors'
+
+	// processorsAllowed is the processors of the affinity mask, capped by the cgroup's CPU quota as Go's defaultGOMAXPROCS has it.
+	// A quota is read only for a mask of more than one processor: the cap is never below 2, so one stays one.
+	function processorsAllowed() returns Count
+		let affinity = onlineProcessors()
+		if affinity <= fewestWorkers then return affinity
+		let limit = cgroupProcessorLimit()
+		if limit < affinity then return limit
+		return affinity
+	end 'processorsAllowed'
 
 	let stdinFd = 0
 
