@@ -86,7 +86,7 @@ export service Acceptor implements services.Ends
 
 	/// The connection at `slot` has ended.
 	export function ended(mutates self, slot Count)
-		match consumes exchange(self.slots[slot], value: ConnSlot.free) 'slot'
+		match consumes exchange(try self.slots.get(slot) otherwise panic("slots: index out of range"), value: ConnSlot.free) 'slot'
 			open(conn) then conn.shutdown()
 			free then panic("Acceptor.ended: the slot of a connection that ended was empty")
 		end 'slot'
@@ -106,7 +106,7 @@ export service Acceptor implements services.Ends
 		self.closeListener()
 		self.disarmRetry()
 		for i in 0 upto self.slots.count() 'each'
-			match self.slots[i] 'slot'
+			match self.slots.get(i) 'slot'
 				open(conn) then try conn.stopGracefully() otherwise ignore
 				free then continue
 			end 'slot'
@@ -127,7 +127,7 @@ export service Acceptor implements services.Ends
 		if self.phase != AcceptorPhase.stopping then return
 		self.phase = AcceptorPhase.closing
 		for i in 0 upto self.slots.count() 'each'
-			match self.slots[i] 'slot'
+			match self.slots.get(i) 'slot'
 				open(conn) then try conn.closeNow() otherwise ignore
 				free then continue
 			end 'slot'
@@ -191,7 +191,7 @@ export service Acceptor implements services.Ends
 		let slot = self.takeSlot()
 		// The end is posted to this service, so it comes after this message has put the owner in its slot.
 		conn.notifyStopped(me.post(Acceptor.Message.ended(slot)))
-		match consumes exchange(self.slots[slot], value: ConnSlot.open(conn)) 'slot'
+		match consumes exchange(try self.slots.get(slot) otherwise panic("slots: index out of range"), value: ConnSlot.open(conn)) 'slot'
 			free then self.openCount = try self.openCount + 1 otherwise panic("Acceptor.admit: more connections than a count holds")
 			open(old) then panic("Acceptor.admit: a slot taken for a new connection held one")
 		end 'slot'

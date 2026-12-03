@@ -191,7 +191,7 @@ end 'floatTextZeros'
 function floatTextDigitText(digits FloatTextDigits, from Count, until Count) returns String
 	var text = ""
 	for at in from upto until 'digit'
-		text = "{text}{digits[at]}"
+		text = "{text}{try digits.get(at) otherwise panic("digits: index out of range")}"
 	end 'digit'
 	return text
 end 'floatTextDigitText'
@@ -285,7 +285,7 @@ end 'floatTextOne'
 
 function floatTextTrim(mutates a FloatTextLimbs)
 	var n = a.count()
-	while n > 0 and a[n - 1] == 0 'top'
+	while n > 0 and (try a.get(n - 1) otherwise panic("a: index out of range")) == 0 'top'
 		_ = try a.pop() otherwise panic("FloatText: a limb was just counted")
 		n = n - 1
 	end 'top'
@@ -331,7 +331,7 @@ function floatTextCompare(a FloatTextLimbs, b FloatTextLimbs) returns FloatTextO
 	var i = a.count()
 	while i > 0 'down'
 		i = i - 1
-		if a[i] != b[i] then return -1 if a[i] < b[i] else 1
+		if (try a.get(i) otherwise panic("a: index out of range")) != (try b.get(i) otherwise panic("b: index out of range")) then return -1 if (try a.get(i) otherwise panic("a: index out of range")) < (try b.get(i) otherwise panic("b: index out of range")) else 1
 	end 'down'
 	return 0
 end 'floatTextCompare'

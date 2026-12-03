@@ -118,7 +118,7 @@ public type ChildPump
 	function takeCompleted(mutates self, rearming bool) returns PumpEvent
 		if self.arrivals.count() == self.watchWidth() then return PumpEvent.exhausted
 		for slot in FirstSlot upto self.arrivals.count() 'eachArrival'
-			if self.arrivals[slot].isComplete() then return self.settle(slot, rearming: rearming, watchSlot: FirstSlot)
+			if (try self.arrivals.get(slot) otherwise panic("arrivals: index out of range")).isComplete() then return self.settle(slot, rearming: rearming, watchSlot: FirstSlot)
 		end 'eachArrival'
 		return PumpEvent.silent
 	end 'takeCompleted'

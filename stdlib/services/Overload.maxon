@@ -35,7 +35,7 @@ public type PendingView uses Message
 
 	public function message(i Count) returns borrowed Message throws ArrayError
 		if i >= messages.count() then throw ArrayError.indexOutOfBounds
-		return messages[i]
+		return messages.get(i)
 	end 'message'
 
 	public function shed(i Count) throws ArrayError
@@ -153,7 +153,7 @@ public type PerClientFair uses Message implements SheddingPolicy with Message
 			let client = keyOf(try pending.message(i) otherwise return)
 			var at = clients.count()
 			for c in 0 upto clients.count() 'find'
-				if clients[c] == client 'hit'
+				if clients.get(c) == client 'hit'
 					at = c
 					break 'find'
 				end 'hit'
@@ -162,7 +162,8 @@ public type PerClientFair uses Message implements SheddingPolicy with Message
 				clients.push(client)
 				held.push(0)
 			end 'first'
-			held[at] = try held[at] + 1 otherwise return
+			let oldHeld = try held.get(at) otherwise panic("held: index out of range")
+			try held.set(at, value: try oldHeld + 1 otherwise return) otherwise panic("held: index out of range")
 			clientOf.push(at)
 		end 'messages'
 		var share = 1 as Count
@@ -172,9 +173,10 @@ public type PerClientFair uses Message implements SheddingPolicy with Message
 		var kept = Counts.create(clients.count())
 		for k in 0 upto pending.count 'newestFirst'
 			let i = try pending.count - 1 - k otherwise return
-			let c = clientOf[i]
-			if kept[c] < share 'keeps'
-				kept[c] = try kept[c] + 1 otherwise return
+			let c = try clientOf.get(i) otherwise panic("clientOf: index out of range")
+			if (try kept.get(c) otherwise panic("kept: index out of range")) < share 'keeps'
+				let oldKept = try kept.get(c) otherwise panic("kept: index out of range")
+				try kept.set(c, value: try oldKept + 1 otherwise return) otherwise panic("kept: index out of range")
 			end 'keeps' else 'sheds'
 				try pending.shed(i) otherwise return
 			end 'sheds'
@@ -185,7 +187,7 @@ public type PerClientFair uses Message implements SheddingPolicy with Message
 	static function keptAtShare(held Counts, share Count) returns Count
 		var kept = 0 as Count
 		for c in 0 upto held.count() 'clients'
-			kept = try kept + (held[c] if held[c] < share else share) otherwise return kept
+			kept = try kept + (held.get(c) if held.get(c) < share else share) otherwise return kept
 		end 'clients'
 		return kept
 	end 'keptAtShare'

@@ -130,7 +130,7 @@ public type RequestHead
 		if at >= self.fieldCount() 'past'
 			panic("RequestHead: there is no field line at {at}; the head has {self.fieldCount()}")
 		end 'past'
-		return self.fields[try at * FieldWords + word otherwise panic("RequestHead: a field line's word")]
+		return try self.fields.get(try at * FieldWords + word otherwise panic("RequestHead: a field line's word")) otherwise panic("fields: index out of range")
 	end 'fieldWord'
 
 	/// Whether the head has a field named `name`, matched as `field` matches it, in place: it makes no String, so it allocates
@@ -139,7 +139,7 @@ public type RequestHead
 		let lines = self.fields.count() / FieldWords
 		for f in 0 upto lines 'each'
 			let at = f * FieldWords
-			if name.matchesAt(self.bytes, start: self.fields[at], upTo: self.fields[at + 1]) then return true
+			if name.matchesAt(self.bytes, start: try self.fields.get(at) otherwise panic("fields: index out of range"), upTo: try self.fields.get(at + 1) otherwise panic("fields: index out of range")) then return true
 		end 'each'
 		return false
 	end 'hasField'
@@ -153,8 +153,8 @@ public type RequestHead
 		let lines = self.fields.count() / FieldWords
 		for f in 0 upto lines 'each'
 			let at = f * FieldWords
-			if name.matchesAt(self.bytes, start: self.fields[at], upTo: self.fields[at + 1]) 'named'
-				let value = String.from(try self.bytes.slice(self.fields[at + 2] as ElementIndex, endIndex: self.fields[at + 3] as ElementIndex) otherwise panic("RequestHead.field: a value lies in the head"))
+			if name.matchesAt(self.bytes, start: try self.fields.get(at) otherwise panic("fields: index out of range"), upTo: try self.fields.get(at + 1) otherwise panic("fields: index out of range")) 'named'
+				let value = String.from(try self.bytes.slice((try self.fields.get(at + 2) otherwise panic("fields: index out of range")) as ElementIndex, endIndex: (try self.fields.get(at + 3) otherwise panic("fields: index out of range")) as ElementIndex) otherwise panic("RequestHead.field: a value lies in the head"))
 				joined = "{joined}, {value}" if seen else value
 				seen = true
 			end 'named'
@@ -198,7 +198,7 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	let count = bytes.count()
 	var start = from
 	var skipped = 0 as Count
-	while skipped < MostLeadingEmptyLines and (try start + 1 otherwise panic("out of range")) < count and bytes[start] == CarriageReturn and bytes[try start + 1 otherwise panic("out of range")] == LineFeed 'leading'
+	while skipped < MostLeadingEmptyLines and (try start + 1 otherwise panic("out of range")) < count and (try bytes.get(start) otherwise panic("bytes: index out of range")) == CarriageReturn and (try bytes.get(try start + 1 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == LineFeed 'leading'
 		start = try start + 2 otherwise panic("out of range")
 		skipped = skipped + 1
 	end 'leading'
@@ -216,28 +216,28 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	end 'longLine'
 	// The method, a token up to one space.
 	var at = start
-	while at < lineStop and isTokenByte(bytes[at]) 'method'
+	while at < lineStop and isTokenByte(try bytes.get(at) otherwise panic("bytes: index out of range")) 'method'
 		at = at + 1
 	end 'method'
-	if at == start or at == lineStop or bytes[at] != Space then return HeadParse.refused(StatusCode.badRequest)
+	if at == start or at == lineStop or (try bytes.get(at) otherwise panic("bytes: index out of range")) != Space then return HeadParse.refused(StatusCode.badRequest)
 	let methodEnd = at
 	// The target, visible bytes up to one space.
 	let targetStart = try at + 1 otherwise panic("out of range")
 	at = targetStart
-	while at < lineStop and isTargetByte(bytes[at]) 'target'
+	while at < lineStop and isTargetByte(try bytes.get(at) otherwise panic("bytes: index out of range")) 'target'
 		at = at + 1
 	end 'target'
-	if at == targetStart or at == lineStop or bytes[at] != Space then return HeadParse.refused(StatusCode.badRequest)
+	if at == targetStart or at == lineStop or (try bytes.get(at) otherwise panic("bytes: index out of range")) != Space then return HeadParse.refused(StatusCode.badRequest)
 	let targetEnd = at
 	// The version, HTTP/1.x and the line's upTo.
 	let versionStart = try at + 1 otherwise panic("out of range")
-	if (try lineStop - versionStart otherwise panic("out of range")) != 8 or not isVersionPrefix(bytes, at: versionStart) or bytes[try versionStart + 6 otherwise panic("out of range")] != Dot or not isDigit(bytes[try versionStart + 5 otherwise panic("out of range")]) or not isDigit(bytes[try versionStart + 7 otherwise panic("out of range")]) 'badVersion'
+	if (try lineStop - versionStart otherwise panic("out of range")) != 8 or not isVersionPrefix(bytes, at: versionStart) or (try bytes.get(try versionStart + 6 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) != Dot or not isDigit(try bytes.get(try versionStart + 5 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) or not isDigit(try bytes.get(try versionStart + 7 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) 'badVersion'
 		return HeadParse.refused(StatusCode.badRequest)
 	end 'badVersion'
-	if bytes[try versionStart + 5 otherwise panic("out of range")] != DigitZero + 1 'otherMajor'
+	if (try bytes.get(try versionStart + 5 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) != DigitZero + 1 'otherMajor'
 		return HeadParse.refused(StatusCode.httpVersionNotSupported)
 	end 'otherMajor'
-	let minor = try (bytes[try versionStart + 7 otherwise panic("out of range")] - DigitZero) as Count otherwise panic("out of range")
+	let minor = try ((try bytes.get(try versionStart + 7 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) - DigitZero) as Count otherwise panic("out of range")
 	var method = HttpMethod.get
 	match methodOf(bytes, start: start, upTo: methodEnd) 'method'
 		known(m) then method = m
@@ -251,7 +251,7 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	var facts = FieldFacts.none()
 	var line = try (lineEnd + 1) as Count otherwise panic("out of range")
 	while true 'fields'
-		if (try line + 1 otherwise panic("out of range")) < count and bytes[line] == CarriageReturn and bytes[try line + 1 otherwise panic("out of range")] == LineFeed 'last'
+		if (try line + 1 otherwise panic("out of range")) < count and (try bytes.get(line) otherwise panic("bytes: index out of range")) == CarriageReturn and (try bytes.get(try line + 1 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == LineFeed 'last'
 			break 'fields'
 		end 'last'
 		let fieldEnd = lineEndFrom(bytes, at: line)
@@ -293,7 +293,8 @@ public function parseRequestHead(bytes ByteArray, from Count, maxHead Count, max
 	// The head keeps its own bytes, so its ranges are taken from where it starts.
 	if from > 0 'rebased'
 		for i in 0 upto fields.count() 'each'
-			fields[i] = try fields[i] - from otherwise panic("parseRequestHead: a field lies in the head")
+			let oldFields = fields.get(i)
+			fields.set(i, value: try oldFields - from otherwise panic("parseRequestHead: a field lies in the head"))
 		end 'each'
 	end 'rebased'
 	let shiftedStart = try targetStart - from otherwise panic("parseRequestHead: the target lies in the head")
@@ -314,7 +315,7 @@ end 'keepField'
 // endsInCrlf is whether the line from `line` to its line feed at `lineEnd` ends with a carriage return before it: a bare LF
 // is a 400 (RFC 9112 §2.2).
 function endsInCrlf(bytes ByteArray, line Count, lineEnd Count) returns bool
-	return lineEnd > line and bytes[lineEnd - 1] == CarriageReturn
+	return lineEnd > line and (try bytes.get(lineEnd - 1) otherwise panic("bytes: index out of range")) == CarriageReturn
 end 'endsInCrlf'
 
 // A field line read in place: where its name ends and its value starts and ends, its whitespace left out, or that it is
@@ -330,20 +331,20 @@ end 'FieldLine'
 function fieldLineOf(bytes ByteArray, line Count, lineEnd Count) returns FieldLine
 	let stop = try lineEnd - 1 otherwise panic("out of range")
 	var nameEnd = line
-	while nameEnd < stop and isTokenByte(bytes[nameEnd]) 'name'
+	while nameEnd < stop and isTokenByte(try bytes.get(nameEnd) otherwise panic("bytes: index out of range")) 'name'
 		nameEnd = nameEnd + 1
 	end 'name'
-	if nameEnd == line or nameEnd == stop or bytes[nameEnd] != Colon then return FieldLine.malformed
+	if nameEnd == line or nameEnd == stop or (try bytes.get(nameEnd) otherwise panic("bytes: index out of range")) != Colon then return FieldLine.malformed
 	var valueStart = try (nameEnd + 1) as Count otherwise panic("out of range")
-	while valueStart < stop and isWhitespace(bytes[valueStart]) 'leadingSpace'
+	while valueStart < stop and isWhitespace(try bytes.get(valueStart) otherwise panic("bytes: index out of range")) 'leadingSpace'
 		valueStart = valueStart + 1
 	end 'leadingSpace'
 	var valueEnd = stop as Count
-	while valueEnd > valueStart and isWhitespace(bytes[valueEnd - 1]) 'trailingSpace'
+	while valueEnd > valueStart and isWhitespace(try bytes.get(valueEnd - 1) otherwise panic("bytes: index out of range")) 'trailingSpace'
 		valueEnd = valueEnd - 1
 	end 'trailingSpace'
 	for v in valueStart upto valueEnd 'value'
-		if not isFieldByte(bytes[v]) then return FieldLine.malformed
+		if not isFieldByte(try bytes.get(v) otherwise panic("bytes: index out of range")) then return FieldLine.malformed
 	end 'value'
 	return FieldLine.field(nameEnd, valueStart: valueStart, valueEnd: valueEnd)
 end 'fieldLineOf'
@@ -352,7 +353,7 @@ end 'fieldLineOf'
 function lineEndFrom(bytes ByteArray, at Count) returns Count
 	let count = bytes.count()
 	var i = at
-	while i < count and bytes[i] != LineFeed 'seek'
+	while i < count and bytes.get(i) != LineFeed 'seek'
 		i = i + 1
 	end 'seek'
 	return i
@@ -378,8 +379,8 @@ end 'methodOf'
 // targetFits is whether a target has a form the method may send (RFC 9112 §3.2): origin-form, absolute-form, or the asterisk
 // of an OPTIONS. The authority-form is CONNECT's, which is not served.
 function targetFits(bytes ByteArray, start Count, upTo Count, method HttpMethod) returns bool
-	if bytes[start] == Slash then return true
-	if (try upTo - start otherwise panic("out of range")) == 1 and bytes[start] == Asterisk 'asterisk'
+	if (try bytes.get(start) otherwise panic("bytes: index out of range")) == Slash then return true
+	if (try upTo - start otherwise panic("out of range")) == 1 and (try bytes.get(start) otherwise panic("bytes: index out of range")) == Asterisk 'asterisk'
 		return method == HttpMethod.options
 	end 'asterisk'
 	return isAbsoluteForm(bytes, start: start, upTo: upTo)
@@ -388,14 +389,14 @@ end 'targetFits'
 // isAbsoluteForm is whether a target is a scheme followed by "://".
 function isAbsoluteForm(bytes ByteArray, start Count, upTo Count) returns bool
 	var at = start
-	while at < upTo and isSchemeByte(bytes[at]) 'scheme'
+	while at < upTo and isSchemeByte(try bytes.get(at) otherwise panic("bytes: index out of range")) 'scheme'
 		at = at + 1
 	end 'scheme'
-	return at > start and (try at + 3 otherwise panic("out of range")) <= upTo and bytes[at] == Colon and bytes[try at + 1 otherwise panic("out of range")] == Slash and bytes[try at + 2 otherwise panic("out of range")] == Slash
+	return at > start and (try at + 3 otherwise panic("out of range")) <= upTo and (try bytes.get(at) otherwise panic("bytes: index out of range")) == Colon and (try bytes.get(try at + 1 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == Slash and (try bytes.get(try at + 2 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == Slash
 end 'isAbsoluteForm'
 
 function isVersionPrefix(bytes ByteArray, at Count) returns bool
-	return bytes[at] == 72 and bytes[try at + 1 otherwise panic("out of range")] == 84 and bytes[try at + 2 otherwise panic("out of range")] == 84 and bytes[try at + 3 otherwise panic("out of range")] == 80 and bytes[try at + 4 otherwise panic("out of range")] == Slash
+	return (try bytes.get(at) otherwise panic("bytes: index out of range")) == 72 and (try bytes.get(try at + 1 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == 84 and (try bytes.get(try at + 2 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == 84 and (try bytes.get(try at + 3 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == 80 and (try bytes.get(try at + 4 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == Slash
 end 'isVersionPrefix'
 
 // knownFieldOf is which of the fields the connection acts on a name is, by its length and then its bytes.
@@ -433,15 +434,15 @@ function noteCodings(mutates facts FieldFacts, bytes ByteArray, start Count, upT
 	facts.transferEncodings = try facts.transferEncodings + 1 otherwise panic("out of range")
 	var at = start
 	while true 'codings'
-		while at < upTo and isWhitespace(bytes[at]) 'leading'
+		while at < upTo and isWhitespace(try bytes.get(at) otherwise panic("bytes: index out of range")) 'leading'
 			at = at + 1
 		end 'leading'
 		let codingStart = at
-		while at < upTo and bytes[at] != Comma 'coding'
+		while at < upTo and (try bytes.get(at) otherwise panic("bytes: index out of range")) != Comma 'coding'
 			at = at + 1
 		end 'coding'
 		var codingEnd = at
-		while codingEnd > codingStart and isWhitespace(bytes[codingEnd - 1]) 'trailing'
+		while codingEnd > codingStart and isWhitespace(try bytes.get(codingEnd - 1) otherwise panic("bytes: index out of range")) 'trailing'
 			codingEnd = codingEnd - 1
 		end 'trailing'
 		if lowerBytesAre(bytes, start: codingStart, upTo: codingEnd, text: "chunked") 'chunked'
@@ -463,7 +464,7 @@ function noteHost(mutates facts FieldFacts, bytes ByteArray, start Count, upTo C
 		return
 	end 'empty'
 	for i in start upto upTo 'each'
-		if not isHostByte(bytes[i]) 'other'
+		if not isHostByte(try bytes.get(i) otherwise panic("bytes: index out of range")) 'other'
 			facts.badHost = true
 			return
 		end 'other'
@@ -479,7 +480,7 @@ function noteLength(mutates facts FieldFacts, bytes ByteArray, start Count, upTo
 	end 'unread'
 	var value = 0 as Count
 	for i in start upto upTo 'digits'
-		let b = bytes[i]
+		let b = try bytes.get(i) otherwise panic("bytes: index out of range")
 		if not isDigit(b) 'notDigit'
 			facts.malformed = true
 			return
@@ -493,11 +494,11 @@ end 'noteLength'
 function noteConnection(mutates facts FieldFacts, bytes ByteArray, start Count, upTo Count)
 	var at = start
 	while at < upTo 'options'
-		while at < upTo and (isWhitespace(bytes[at]) or bytes[at] == Comma) 'gap'
+		while at < upTo and (isWhitespace(try bytes.get(at) otherwise panic("bytes: index out of range")) or (try bytes.get(at) otherwise panic("bytes: index out of range")) == Comma) 'gap'
 			at = at + 1
 		end 'gap'
 		let optionStart = at
-		while at < upTo and bytes[at] != Comma and not isWhitespace(bytes[at]) 'option'
+		while at < upTo and (try bytes.get(at) otherwise panic("bytes: index out of range")) != Comma and not isWhitespace(try bytes.get(at) otherwise panic("bytes: index out of range")) 'option'
 			at = at + 1
 		end 'option'
 		if lowerBytesAre(bytes, start: optionStart, upTo: at, text: "close") then facts.closes = true
@@ -520,7 +521,7 @@ function bytesAre(bytes ByteArray, start Count, upTo Count, text String) returns
 	let length = text.byteLength()
 	if (try upTo - start otherwise panic("out of range")) != length then return false
 	for i in 0 upto length 'each'
-		if bytes[try start + i otherwise panic("out of range")] != text.byteAt(i) then return false
+		if (try bytes.get(try start + i otherwise panic("out of range")) otherwise panic("bytes: index out of range")) != text.byteAt(i) then return false
 	end 'each'
 	return true
 end 'bytesAre'
@@ -531,7 +532,7 @@ function lowerBytesAre(bytes ByteArray, start Count, upTo Count, text String) re
 	let length = text.byteLength()
 	if (try upTo - start otherwise panic("out of range")) != length then return false
 	for i in 0 upto length 'each'
-		if (bytes[try start + i otherwise panic("out of range")] or LowercaseBit) != text.byteAt(i) then return false
+		if ((try bytes.get(try start + i otherwise panic("out of range")) otherwise panic("bytes: index out of range")) or LowercaseBit) != text.byteAt(i) then return false
 	end 'each'
 	return true
 end 'lowerBytesAre'
@@ -541,7 +542,7 @@ function namesMatch(bytes ByteArray, start Count, upTo Count, name String) retur
 	let length = name.byteLength()
 	if (try upTo - start otherwise panic("out of range")) != length then return false
 	for i in 0 upto length 'each'
-		if lowerOf(bytes[try start + i otherwise panic("out of range")]) != lowerOf(name.byteAt(i)) then return false
+		if lowerOf(try bytes.get(try start + i otherwise panic("out of range")) otherwise panic("bytes: index out of range")) != lowerOf(name.byteAt(i)) then return false
 	end 'each'
 	return true
 end 'namesMatch'
@@ -575,7 +576,7 @@ end 'isHostByte'
 // methodLength is how many token bytes start a request line, its method's, up to its end or the bytes that have come.
 function methodLength(bytes ByteArray, start Count, upTo Count) returns Count
 	var at = start
-	while at < upTo and isTokenByte(bytes[at]) 'method'
+	while at < upTo and isTokenByte(try bytes.get(at) otherwise panic("bytes: index out of range")) 'method'
 		at = at + 1
 	end 'method'
 	return try at - start otherwise panic("out of range")

@@ -115,7 +115,7 @@ extension Array where Element implements Equatable
 
 	function matchesAt(sequence Self, start Count) returns bool
 		for i in 0 upto sequence.count() 'each'
-			if self[try start + i otherwise panic("out of range")] != sequence.get(i) then return false
+			if (try self.get(try start + i otherwise panic("out of range")) otherwise panic("self: index out of range")) != sequence.get(i) then return false
 		end 'each'
 		return true
 	end 'matchesAt'

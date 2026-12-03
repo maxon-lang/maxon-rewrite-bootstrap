@@ -94,12 +94,12 @@ function decodeChunks(mutates bytes ByteArray, mutates body ChunkedBody, maxBody
 			if body.left == 0 then body.part = ChunkPart.dataEnd
 		end 'data'
 		if body.part == ChunkPart.dataEnd 'dataEnd'
-			if body.next < count and bytes[body.next] != CarriageReturn 'notCr'
+			if body.next < count and (try bytes.get(body.next) otherwise panic("bytes: index out of range")) != CarriageReturn 'notCr'
 				return ChunkedStep.refused(StatusCode.badRequest)
 			end 'notCr'
 			let after = try body.next + 1 otherwise panic("out of range")
 			if after >= count then break 'parts'
-			if bytes[after] != LineFeed then return ChunkedStep.refused(StatusCode.badRequest)
+			if (try bytes.get(after) otherwise panic("bytes: index out of range")) != LineFeed then return ChunkedStep.refused(StatusCode.badRequest)
 			body.next = after + 1
 			body.part = ChunkPart.sizeLine
 		end 'dataEnd'
@@ -135,7 +135,7 @@ end 'dropFraming'
 function moveDown(mutates bytes ByteArray, from Count, to Count, count Count)
 	if from == to then return
 	for i in 0 upto count 'each'
-		bytes[try to + i otherwise panic("out of range")] = bytes[try from + i otherwise panic("out of range")]
+		try bytes.set(try to + i otherwise panic("out of range"), value: try bytes.get(try from + i otherwise panic("out of range")) otherwise panic("bytes: index out of range")) otherwise panic("bytes: index out of range")
 	end 'each'
 end 'moveDown'
 
@@ -145,23 +145,23 @@ function sizeLineAt(bytes ByteArray, at Count) returns SizeLine
 	let count = bytes.count()
 	var i = at
 	var size = 0 as Count
-	while i < count and isHexDigit(bytes[i]) 'digits'
+	while i < count and isHexDigit(bytes.get(i)) 'digits'
 		if (try i - at otherwise panic("out of range")) == MostChunkSizeDigits then return SizeLine.malformed
-		size = try size * HexDigitBase + hexValue(bytes[i]) otherwise return SizeLine.malformed
+		size = try size * HexDigitBase + hexValue(bytes.get(i)) otherwise return SizeLine.malformed
 		i = i + 1
 	end 'digits'
 	if i == at and i < count then return SizeLine.malformed
 	while i < count 'extensions'
 		let gap = pastWhitespace(bytes, at: i)
 		if gap == count then break 'extensions'
-		if bytes[gap] == Semicolon 'extension'
+		if (try bytes.get(gap) otherwise panic("bytes: index out of range")) == Semicolon 'extension'
 			i = extensionEnd(bytes, at: try gap + 1 otherwise panic("out of range"))
 			if i == 0 then return SizeLine.malformed
 		end 'extension' else 'end'
-			if gap != i or bytes[i] != CarriageReturn then return SizeLine.malformed
+			if gap != i or bytes.get(i) != CarriageReturn then return SizeLine.malformed
 			let after = i + 1
 			if after == count then break 'extensions'
-			if bytes[after] != LineFeed then return SizeLine.malformed
+			if (try bytes.get(after) otherwise panic("bytes: index out of range")) != LineFeed then return SizeLine.malformed
 			if (try after - at otherwise panic("out of range")) > MostChunkLineBytes then return SizeLine.malformed
 			return SizeLine.size(size, dataStart: after + 1)
 		end 'end'
@@ -176,21 +176,21 @@ function extensionEnd(bytes ByteArray, at Count) returns Count
 	let count = bytes.count()
 	let nameStart = pastWhitespace(bytes, at: at)
 	var i = nameStart
-	while i < count and isTokenByte(bytes[i]) 'name'
+	while i < count and isTokenByte(bytes.get(i)) 'name'
 		i = i + 1
 	end 'name'
 	if i == count then return i
 	if i == nameStart then return 0
 	let equals = pastWhitespace(bytes, at: i)
 	if equals == count then return equals
-	if bytes[equals] != EqualsSign then return i
+	if (try bytes.get(equals) otherwise panic("bytes: index out of range")) != EqualsSign then return i
 	let valueStart = pastWhitespace(bytes, at: try equals + 1 otherwise panic("out of range"))
 	if valueStart == count then return valueStart
-	if bytes[valueStart] == QuotationMark 'quoted'
+	if (try bytes.get(valueStart) otherwise panic("bytes: index out of range")) == QuotationMark 'quoted'
 		return quotedEnd(bytes, at: try valueStart + 1 otherwise panic("out of range"))
 	end 'quoted'
 	i = valueStart
-	while i < count and isTokenByte(bytes[i]) 'value'
+	while i < count and isTokenByte(bytes.get(i)) 'value'
 		i = i + 1
 	end 'value'
 	return 0 if i == valueStart else i
@@ -202,11 +202,11 @@ function quotedEnd(bytes ByteArray, at Count) returns Count
 	let count = bytes.count()
 	var i = at
 	while i < count 'text'
-		let b = bytes[i]
+		let b = bytes.get(i)
 		if b == QuotationMark then return i + 1
 		if b == Backslash 'pair'
 			i = i + 1
-			if i < count and not isQuotedByte(bytes[i]) and bytes[i] != QuotationMark and bytes[i] != Backslash 'badPair'
+			if i < count and not isQuotedByte(bytes.get(i)) and bytes.get(i) != QuotationMark and bytes.get(i) != Backslash 'badPair'
 				return 0
 			end 'badPair'
 		end 'pair' else 'plain'
@@ -224,7 +224,7 @@ function trailersAt(bytes ByteArray, at Count, maxHead Count, maxFields Count) r
 	var line = at
 	var fields = 0 as Count
 	while true 'fields'
-		if (try line + 1 otherwise panic("out of range")) < count and bytes[line] == CarriageReturn and bytes[try line + 1 otherwise panic("out of range")] == LineFeed 'last'
+		if (try line + 1 otherwise panic("out of range")) < count and (try bytes.get(line) otherwise panic("bytes: index out of range")) == CarriageReturn and (try bytes.get(try line + 1 otherwise panic("out of range")) otherwise panic("bytes: index out of range")) == LineFeed 'last'
 			return ChunkedStep.whole(try line + 2 otherwise panic("out of range"))
 		end 'last'
 		let lineEnd = lineEndFrom(bytes, at: line)
@@ -247,7 +247,7 @@ end 'trailersAt'
 function pastWhitespace(bytes ByteArray, at Count) returns Count
 	let count = bytes.count()
 	var i = at
-	while i < count and isWhitespace(bytes[i]) 'space'
+	while i < count and isWhitespace(bytes.get(i)) 'space'
 		i = i + 1
 	end 'space'
 	return i

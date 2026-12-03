@@ -328,16 +328,16 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 				var probe = firstGroup(hash, mask: mask)
 				var step = 0 as GroupIndex
 				while probe != group 'passes'
-					if matchEmptyOrDeleted(control(probe)) != 0 then needed[probe] = true
+					if matchEmptyOrDeleted(control(probe)) != 0 then try needed.set(probe, value: true) otherwise panic("needed: index out of range")
 					step = try step + 1 otherwise panic("Map: a probe that misses its entry's group")
 					probe = nextGroup(probe, step: step, mask: mask)
 				end 'passes'
 			end 'entries'
-			if matchEmpty(control(group)) != 0 then needed[group] = true
+			if matchEmpty(control(group)) != 0 then try needed.set(group, value: true) otherwise panic("needed: index out of range")
 		end 'groups'
 		var freed = 0 as TableCount
 		for g in 0 to mask 'count'
-			if not needed[g] 'spare'
+			if not (try needed.get(g) otherwise panic("needed: index out of range")) 'spare'
 				var deleted = matchEmptyOrDeleted(control(g))
 				while deleted != 0 'each'
 					freed = try freed + 1 otherwise panic("Map: a table past its slots")
@@ -347,7 +347,7 @@ export type MapTable uses Key, Value where Key implements core.Hashable and core
 		end 'count'
 		if freed * pruneShare < capacity then return
 		for g in 0 to mask 'prune'
-			if not needed[g] 'spare'
+			if not (try needed.get(g) otherwise panic("needed: index out of range")) 'spare'
 				var deleted = matchEmptyOrDeleted(control(g))
 				while deleted != 0 'each'
 					setControl(g, word: withControl(control(g), slot: firstMatch(deleted), control: emptyControl))
@@ -440,7 +440,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	// tableOf is the index in tables of the table that holds the keys of hash.
 	function tableOf(hash MapHash) returns Count
 		if tableDirectory.count() <= 1 then return 0
-		return tableDirectory[(hash shr (hashBits - globalDepth)) as Count]
+		return try tableDirectory.get((hash shr (hashBits - globalDepth)) as Count) otherwise panic("tableDirectory: index out of range")
 	end 'tableOf'
 
 	// allocate makes the one group of a map that has none, and draws its seed.
@@ -458,7 +458,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		allocate()
 		let hash = hashOf(key)
 		let t = tableOf(hash)
-		_ = try tables[t].find(key, hash: hash) otherwise 'absent'
+		_ = try (try tables.get(t) otherwise panic("tables: index out of range")).find(key, hash: hash) otherwise 'absent'
 			putAbsent(key, value: value, hash: hash)
 			return
 		end 'absent'
@@ -472,11 +472,11 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		allocate()
 		let hash = hashOf(key)
 		let t = tableOf(hash)
-		let slot = try tables[t].find(key, hash: hash) otherwise 'absent'
+		let slot = try (try tables.get(t) otherwise panic("tables: index out of range")).find(key, hash: hash) otherwise 'absent'
 			putAbsent(key, value: value, hash: hash)
 			return
 		end 'absent'
-		tables[t].groups.setSecond(slot, value: value)
+		(try tables.get(t) otherwise panic("tables: index out of range")).groups.setSecond(slot, value: value)
 	end 'upsert'
 
 	// putAbsent moves in an entry whose key the map does not hold. A table with no growth left first prunes its
@@ -485,18 +485,18 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		while true 'room'
 			let t = tableOf(hash)
 			if isSmall() 'small'
-				if tables[t].used < groupSlots 'fits'
-					tables[t].place(tables[t].vacancy(hash), key: key, value: value, hash: hash)
+				if (try tables.get(t) otherwise panic("tables: index out of range")).used < groupSlots 'fits'
+					(try tables.get(t) otherwise panic("tables: index out of range")).place((try tables.get(t) otherwise panic("tables: index out of range")).vacancy(hash), key: key, value: value, hash: hash)
 					storedCount = try storedCount + 1 otherwise panic("Map: more entries than slots")
 					return
 				end 'fits'
 				growToTable()
 				continue 'room'
 			end 'small'
-			let slot = tables[t].vacancy(hash)
-			if not tables[t].isDeleted(slot) and tables[t].growthLeft == 0 then tables[t].pruneTombstones(seed)
-			if tables[t].isDeleted(slot) or tables[t].growthLeft > 0 'roomy'
-				tables[t].place(slot, key: key, value: value, hash: hash)
+			let slot = (try tables.get(t) otherwise panic("tables: index out of range")).vacancy(hash)
+			if not (try tables.get(t) otherwise panic("tables: index out of range")).isDeleted(slot) and (try tables.get(t) otherwise panic("tables: index out of range")).growthLeft == 0 then (try tables.get(t) otherwise panic("tables: index out of range")).pruneTombstones(seed)
+			if (try tables.get(t) otherwise panic("tables: index out of range")).isDeleted(slot) or (try tables.get(t) otherwise panic("tables: index out of range")).growthLeft > 0 'roomy'
+				(try tables.get(t) otherwise panic("tables: index out of range")).place(slot, key: key, value: value, hash: hash)
 				storedCount = try storedCount + 1 otherwise panic("Map: more entries than slots")
 				return
 			end 'roomy'
@@ -507,8 +507,8 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	// growToTable moves the entries of a map's one group into a table of two groups, the first table of its directory.
 	function growToTable(mutates self) where Key implements Droppable, Value implements Droppable
 		var table = Table.create(groupSlots * 2, localDepth: 0, firstEntry: 0)
-		tables[0].drain(table, seed: seed, split: 0, side: 0)
-		_ = exchange(tables[0], value: table)
+		(try tables.get(0) otherwise panic("tables: index out of range")).drain(table, seed: seed, split: 0, side: 0)
+		_ = exchange(try tables.get(0) otherwise panic("tables: index out of range"), value: table)
 		tableDirectory.push(0)
 		globalDepth = 0
 	end 'growToTable'
@@ -516,12 +516,12 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	// rehash makes room in a table with no growth left: twice its slots up to maxTableCapacity, and past that two tables
 	// that each take the half of it that the next bit of the hash names.
 	function rehash(mutates self, t Count) where Key implements Droppable, Value implements Droppable
-		let capacity = tables[t].capacity()
+		let capacity = (try tables.get(t) otherwise panic("tables: index out of range")).capacity()
 		if capacity * 2 <= maxTableCapacity 'grow'
 			let doubled = try (capacity * 2) as TableCount otherwise panic("Map: a table past its largest")
-			var table = Table.create(doubled, localDepth: tables[t].localDepth, firstEntry: tables[t].firstEntry)
-			tables[t].drain(table, seed: seed, split: 0, side: 0)
-			_ = exchange(tables[t], value: table)
+			var table = Table.create(doubled, localDepth: (try tables.get(t) otherwise panic("tables: index out of range")).localDepth, firstEntry: (try tables.get(t) otherwise panic("tables: index out of range")).firstEntry)
+			(try tables.get(t) otherwise panic("tables: index out of range")).drain(table, seed: seed, split: 0, side: 0)
+			_ = exchange(try tables.get(t) otherwise panic("tables: index out of range"), value: table)
 			return
 		end 'grow'
 		split(t)
@@ -530,13 +530,13 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 	// split replaces a table by the two its keys divide into by the hash's bit below its local depth, as extendible
 	// hashing does: where the table is at the directory's depth, the directory doubles first, each entry twice over.
 	function split(mutates self, t Count) where Key implements Droppable, Value implements Droppable
-		let depth = try (tables[t].localDepth + 1) as Depth otherwise panic("Map: a table split past the hash's bits")
+		let depth = try ((try tables.get(t) otherwise panic("tables: index out of range")).localDepth + 1) as Depth otherwise panic("Map: a table split past the hash's bits")
 		let bit = 1 as MapHash shl (hashBits - depth)
 		var left = Table.create(maxTableCapacity, localDepth: depth, firstEntry: 0)
 		var right = Table.create(maxTableCapacity, localDepth: depth, firstEntry: 0)
-		tables[t].drain(left, seed: seed, split: bit, side: 0)
-		tables[t].drain(right, seed: seed, split: bit, side: bit)
-		if tables[t].localDepth == globalDepth 'deeper'
+		(try tables.get(t) otherwise panic("tables: index out of range")).drain(left, seed: seed, split: bit, side: 0)
+		(try tables.get(t) otherwise panic("tables: index out of range")).drain(right, seed: seed, split: bit, side: bit)
+		if (try tables.get(t) otherwise panic("tables: index out of range")).localDepth == globalDepth 'deeper'
 			var doubled = TableDirectory.create(0)
 			for i in 0 upto tableDirectory.count() 'entries'
 				doubled.push(tableDirectory.get(i))
@@ -549,14 +549,14 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 			globalDepth = try (globalDepth + 1) as Depth otherwise panic("Map: a directory past the hash's bits")
 		end 'deeper'
 		let entries = try (1 as Count) shl (globalDepth - depth) otherwise panic("Map: a table deeper than its directory")
-		left.firstEntry = tables[t].firstEntry
+		left.firstEntry = (try tables.get(t) otherwise panic("tables: index out of range")).firstEntry
 		right.firstEntry = try left.firstEntry + entries otherwise panic("Map: a directory past memory")
 		let r = tables.count()
 		for j in 0 upto entries 'name'
-			tableDirectory[try left.firstEntry + j otherwise panic("Map: a directory past memory")] = t
-			tableDirectory[try right.firstEntry + j otherwise panic("Map: a directory past memory")] = r
+			try tableDirectory.set(try left.firstEntry + j otherwise panic("Map: a directory past memory"), value: t) otherwise panic("tableDirectory: index out of range")
+			try tableDirectory.set(try right.firstEntry + j otherwise panic("Map: a directory past memory"), value: r) otherwise panic("tableDirectory: index out of range")
 		end 'name'
-		_ = exchange(tables[t], value: left)
+		_ = exchange(try tables.get(t) otherwise panic("tables: index out of range"), value: left)
 		tables.push(right)
 	end 'split'
 
@@ -565,7 +565,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		if storedCount == 0 then throw MapError.keyNotFound
 		let hash = hashOf(key)
 		let t = tableOf(hash)
-		return try tables[t].valueOf(key, hash: hash)
+		return try (try tables.get(t) otherwise panic("tables: index out of range")).valueOf(key, hash: hash)
 	end 'get'
 
 	/// Check if key exists in the map
@@ -573,7 +573,7 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		if storedCount == 0 then return false
 		let hash = hashOf(key)
 		let t = tableOf(hash)
-		_ = try tables[t].find(key, hash: hash) otherwise return false
+		_ = try (try tables.get(t) otherwise panic("tables: index out of range")).find(key, hash: hash) otherwise return false
 		return true
 	end 'contains'
 
@@ -582,8 +582,8 @@ public type Map uses Key, Value implements core.Iterable with (Entry, MapIterato
 		if storedCount == 0 then return false
 		let hash = hashOf(key)
 		let t = tableOf(hash)
-		let slot = try tables[t].find(key, hash: hash) otherwise return false
-		tables[t].erase(slot, small: isSmall())
+		let slot = try (try tables.get(t) otherwise panic("tables: index out of range")).find(key, hash: hash) otherwise return false
+		(try tables.get(t) otherwise panic("tables: index out of range")).erase(slot, small: isSmall())
 		storedCount = storedCount - 1
 		return true
 	end 'remove'
