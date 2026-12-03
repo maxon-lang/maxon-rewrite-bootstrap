@@ -504,6 +504,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 20fe6f9c | Every runner of programs ends a hung one by its deadline and names it, and four small defects of delegation, the corpus, the gate and Process.isAlive are fixed | 204887 | 3424 | 3434 | 3325 | 8407733 | 773.4 | 802.8 | eric-pc x64-windows | C2 +4.3%, Cached +4.4% | 2346 |
 | 2026-12-02 | c9a14f01 | The IR verifier refuses an address of the function's own frame that leaves it with the return | 205009 | 2574 | 2553 | 2532 | 8420085 | 780.8 | 813.8 | desky x64-windows |  | 1766 |
 | 2026-12-02 | 8e1ad297 | Port internal/irgen to Maxon as gen/ir, its table a TSV | 205009 | 1734 | 1671 | 1644 | 8206212 | 779.1 | — | joyces-macbook-pro.local arm64-macos |  | 1101 |
+| 2026-12-02 | 365ee2d7 | Delete the Go internal/irgen now that gen/ir writes its files | 205009 | 1766 | 1745 | 1666 | 8206212 | 777.2 | — | joyces-macbook-pro.local arm64-macos |  | 1110 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
