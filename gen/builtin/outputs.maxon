@@ -40,6 +40,7 @@ function outputs(t Types, runtime RuntimeTable, built Built) returns output.Outp
 	outs.push(output.Output.make(checkOutput.clone(), code: checkText(built)))
 	outs.push(output.Output.make(interpOutput.clone(), code: try interpText(runtime)))
 	outs.push(output.Output.make(convertOutput.clone(), code: convertText(t, built: built)))
+	outs.push(output.Output.make(coroutinesOutput.clone(), code: coroutinesText(t, built: built)))
 	return outs
 end 'outputs'
 

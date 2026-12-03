@@ -115,7 +115,7 @@ func chainStep(h host) step {
 }
 
 // generatedRoots are where the generated files are, each named *_gen.*.
-var generatedRoots = []string{"self", "runtime", "cmd"}
+var generatedRoots = []string{"self", "runtime", "cmd", "stdlib"}
 
 // generatedMarker is what a generator's output has in its name.
 const generatedMarker = "_gen."

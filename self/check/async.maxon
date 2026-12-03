@@ -36,9 +36,9 @@ end 'checkAsync'
 // that names no function, the library's function that makes the call (ast.coroutineMethod), which the call is recorded as
 // calling from here on.
 function startedCall(mutates c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID, consumes info ast.CallInfo) returns ast.CallInfo
-	if info.fn == ast.noFunc then return info
+	if info.fn == ast.noFunc or info.kind != ast.CallKind.callStatic then return info
 	let entry = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: info.fn)
-	let name = ast.coroutineMethod(entry.intrinsic)
+	let name = ast.coroutineMethod(entry.intrinsic, name: entry.name)
 	if name == "" then return info
 	let key = ast.extensionKey(p, ms: ms, t: entry.ownerTy)
 	if not key.isSome() then return info
