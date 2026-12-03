@@ -1,0 +1,243 @@
+/// Why `Process.list` or `Process.entry` gave nothing: no process has the id (`notFound`), or the host could not list the processes,
+/// or what it listed is not what the runtime's row gives (`failed`).
+/// @category System
+public enum ProcessError implements Error
+	notFound
+	failed
+end 'ProcessError'
+
+/// One process of the listing, as the host gave it at the moment of the call: a value that is never refreshed. The identity of a
+/// process is its id with its start time, since an id is used again once its process has ended. A figure the host did not give is
+/// absent with the reason, never 0: `unsupported` where the host gives it for no process (a Windows system process has no start),
+/// and `denied` for the processor times and the resident memory of a process the host keeps from this user.
+/// @category System
+public type ProcessEntry
+	public let pid as Pid
+	public let parent as Pid
+	/// The name of the executable as the host gives it, in UTF-8: with its `.exe` on Windows, and cut at 15 bytes on Linux (the
+	/// kernel's `comm`).
+	public let name as String
+	/// When the process started, in UTC.
+	public let startTime as core.Reading with Timestamp
+	public let cpu as core.Reading with CpuTime
+	/// The memory the process holds resident, in bytes.
+	public let resident as core.Reading with ByteCount
+
+	public static function create(pid Pid, parent Pid, consumes name String, consumes startTime core.Reading with Timestamp, consumes cpu core.Reading with CpuTime, consumes resident core.Reading with ByteCount) returns ProcessEntry
+		return ProcessEntry{pid: pid, parent: parent, name: name, startTime: startTime, cpu: cpu, resident: resident}
+	end 'create'
+end 'ProcessEntry'
+
+public typealias ProcessEntryArray = Array with ProcessEntry
+
+// The listing of the processes is the one buffer that `__Builtins.processList` fills: a header, then a record of each process with
+// its name after it. Its layout is the processList, processRecord and processKnown rows of self/backend/abi.tsv, which the library
+// cannot name and so repeats; a word is eight bytes.
+let ListingWordBytes = 8 as Count
+
+let ListingCountOffset = 0 as Count
+
+let ListingTickNanosOffset = 8 as Count
+
+let ListingHeaderBytes = 16 as Count
+
+let RecordPidOffset = 0 as Count
+
+let RecordParentOffset = 8 as Count
+
+let RecordStartOffset = 16 as Count
+
+let RecordKnownOffset = 24 as Count
+
+let RecordUserNanosOffset = 32 as Count
+
+let RecordSystemNanosOffset = 40 as Count
+
+let RecordResidentOffset = 48 as Count
+
+let RecordNameLengthOffset = 64 as Count
+
+let RecordFixedBytes = 72 as Count
+
+let KnownStart = 1 as Count
+
+let KnownTimes = 2 as Count
+
+let KnownResident = 4 as Count
+
+let KnownDenied = 16 as Count
+
+// The room the first ask has, which several hundred processes fit, and what is asked past the bytes the listing said it needs, for the
+// processes started since. The listing is asked for twice at most: the second ask is the size the first reported, which is the
+// runtime's protocol, and a listing that has outgrown even that is `failed`.
+let ListingFirstBytes = 65536 as Count
+
+let ListingSlackBytes = 8192 as Count
+
+// The ticks of 100 ns between 1601-01-01, which a Windows start counts from, and 1970-01-01.
+let WindowsEpochTicks = 116444736000000000 as Count
+
+let NanosPerMilli = 1000000 as Count
+
+// wordOf is the word of the listing at an offset.
+function wordOf(bytes ByteArray, at Count) returns Count throws ProcessError
+	let word = try bytes.readWord64(at) otherwise throw ProcessError.failed
+	return word as Count
+end 'wordOf'
+
+// momentOf is the timestamp of nanoseconds since 1970, or `unsupported` where they are not one.
+function momentOf(nanos Count) returns core.Reading with Timestamp
+	let since = try nanos as UnixNanos otherwise return core.Reading.unsupported
+	return core.Reading.value(Timestamp.fromUnixNanos(since))
+end 'momentOf'
+
+#if os(Linux)
+	// bootNanos is the moment the machine booted, in nanoseconds since 1970: a start on Linux counts clock ticks from then, which the
+	// machine's uptime (CLOCK_BOOTTIME, suspended time included, as the kernel counts the ticks) takes from the clock.
+	function bootNanos() returns core.Reading with Count
+		let now = try clock.WallClock.nowUnixNanos() as Count otherwise return core.Reading.unsupported
+		let uptime = try (Clock.osTickMs() as Count) * NanosPerMilli otherwise return core.Reading.unsupported
+		let boot = try now - uptime otherwise return core.Reading.unsupported
+		return core.Reading.value(boot)
+	end 'bootNanos'
+
+	// startOf is the moment of a start of raw ticks of tickNanos since the boot.
+	function startOf(raw Count, tickNanos Count, boot Count) returns core.Reading with Timestamp
+		let since = try raw * tickNanos otherwise return core.Reading.unsupported
+		let nanos = try since + boot otherwise return core.Reading.unsupported
+		return momentOf(nanos)
+	end 'startOf'
+#endif
+
+#if os(Windows)
+	// bootNanos is 0: a Windows start counts from 1601, whatever the boot.
+	function bootNanos() returns core.Reading with Count
+		return core.Reading.value(0)
+	end 'bootNanos'
+
+	// startOf is the moment of a start of raw ticks of tickNanos since 1601.
+	function startOf(raw Count, tickNanos Count, boot Count) returns core.Reading with Timestamp
+		let ticks = try raw - WindowsEpochTicks otherwise return core.Reading.unsupported
+		let nanos = try ticks * tickNanos otherwise return core.Reading.unsupported
+		return momentOf(nanos)
+	end 'startOf'
+#endif
+
+#if os(Macos)
+	// bootNanos is 0: a macOS start counts from 1970, whatever the boot.
+	function bootNanos() returns core.Reading with Count
+		return core.Reading.value(0)
+	end 'bootNanos'
+
+	// startOf is the moment of a start of raw ticks of tickNanos since 1970.
+	function startOf(raw Count, tickNanos Count, boot Count) returns core.Reading with Timestamp
+		let nanos = try raw * tickNanos otherwise return core.Reading.unsupported
+		return momentOf(nanos)
+	end 'startOf'
+#endif
+
+// cpuOf is the processor time of a record whose known bits are `known`.
+function cpuOf(known Count, userNanos Count, systemNanos Count) returns core.Reading with CpuTime
+	if (known and KnownTimes) != 0 then return core.Reading.value(CpuTime.create(userNanos as clock.DurationNanos, system: systemNanos as clock.DurationNanos))
+	if (known and KnownDenied) != 0 then return core.Reading.denied
+	return core.Reading.unsupported
+end 'cpuOf'
+
+// residentOf is the resident memory of a record whose known bits are `known`.
+function residentOf(known Count, bytes Count) returns core.Reading with ByteCount
+	if (known and KnownResident) != 0 then return core.Reading.value(bytes as ByteCount)
+	if (known and KnownDenied) != 0 then return core.Reading.denied
+	return core.Reading.unsupported
+end 'residentOf'
+
+// A ProcessListing is the processes the host listed, read from the buffer of the runtime's row.
+type ProcessListing
+	let bytes as ByteArray
+	// The buffer's bytes as one string, from which the names are cut.
+	let text as String
+	let count as Count
+	let tickNanos as Count
+	let boot as core.Reading with Count
+
+	// read asks the runtime for the listing, and again with the size it reported where the first room was too small.
+	static function read() returns ProcessListing throws ProcessError
+		var room = ListingFirstBytes
+		var bytes = ByteArray.create(room as ElementIndex)
+		let first = try __Builtins.processList(bytes.managed, room) as Count otherwise throw ProcessError.failed
+		if first > room 'grown'
+			room = first + ListingSlackBytes
+			bytes = ByteArray.create(room as ElementIndex)
+			let second = try __Builtins.processList(bytes.managed, room) as Count otherwise throw ProcessError.failed
+			if second > room then throw ProcessError.failed
+		end 'grown'
+		let count = try wordOf(bytes, at: ListingCountOffset)
+		let tickNanos = try wordOf(bytes, at: ListingTickNanosOffset)
+		let text = String.from(bytes)
+		return ProcessListing{bytes: bytes, text: text, count: count, tickNanos: tickNanos, boot: bootNanos()}
+	end 'read'
+
+	// field is the word of the record at `at` that is at `offset` of it.
+	function field(at Count, offset Count) returns Count throws ProcessError
+		return try wordOf(bytes, at: try at + offset otherwise throw ProcessError.failed)
+	end 'field'
+
+	// nextAfter is where the record after the one at `at` begins: a name is padded to a whole word.
+	function nextAfter(at Count) returns Count throws ProcessError
+		let nameLength = try field(at, offset: RecordNameLengthOffset)
+		let words = try (nameLength + ListingWordBytes - 1) / ListingWordBytes otherwise throw ProcessError.failed
+		let padded = words * ListingWordBytes
+		let fixedEnd = try at + RecordFixedBytes otherwise throw ProcessError.failed
+		return try fixedEnd + padded otherwise throw ProcessError.failed
+	end 'nextAfter'
+
+	// entryAt is the process of the record at `at`.
+	function entryAt(at Count) returns ProcessEntry throws ProcessError
+		let known = try field(at, offset: RecordKnownOffset)
+		let nameStart = try at + RecordFixedBytes otherwise throw ProcessError.failed
+		let nameEnd = try nameStart + (try field(at, offset: RecordNameLengthOffset)) otherwise throw ProcessError.failed
+		if nameEnd > text.byteLength() then throw ProcessError.failed
+		let name = text.sliceBytes(nameStart, endPos: nameEnd).clone()
+		var start = core.Reading.unsupported as core.Reading with Timestamp
+		if (known and KnownStart) != 0 'started'
+			match boot 'boot'
+				value(since) then start = startOf(try field(at, offset: RecordStartOffset), tickNanos: tickNanos, boot: since)
+				unsupported or
+				denied or
+				ended then start = core.Reading.unsupported
+			end 'boot'
+		end 'started'
+		let cpu = cpuOf(known, userNanos: try field(at, offset: RecordUserNanosOffset), systemNanos: try field(at, offset: RecordSystemNanosOffset))
+		let resident = residentOf(known, bytes: try field(at, offset: RecordResidentOffset))
+		let pid = try field(at, offset: RecordPidOffset)
+		let parent = try field(at, offset: RecordParentOffset)
+		return ProcessEntry.create(pid as Pid, parent: parent as Pid, name: name, startTime: start, cpu: cpu, resident: resident)
+	end 'entryAt'
+end 'ProcessListing'
+
+/// The processes of the host and what it says of each, and the one process that has an id.
+extension Process
+	/// Every process the host lists, one `ProcessEntry` each, as the host gave them at this moment: from one buffer that the runtime
+	/// fills, with the names cut from one string, so that a listing of hundreds of processes allocates little. It is an addition
+	/// beyond maxon, which cannot list the processes. Throws `failed` where the host cannot list them.
+	public static function list() returns ProcessEntryArray throws ProcessError
+		let listing = try ProcessListing.read()
+		var found = ProcessEntryArray.create(0)
+		var at = ListingHeaderBytes
+		for _ in 0 upto listing.count 'each'
+			found.push(try listing.entryAt(at))
+			at = try listing.nextAfter(at)
+		end 'each'
+		return found
+	end 'list'
+
+	/// The process that has the id `pid` in a listing taken now. Throws `notFound` where there is none, and `failed` as `list` does.
+	public static function entry(pid Pid) returns ProcessEntry throws ProcessError
+		let listing = try ProcessListing.read()
+		var at = ListingHeaderBytes
+		for _ in 0 upto listing.count 'each'
+			if (try listing.field(at, offset: RecordPidOffset)) == (pid as Count) then return try listing.entryAt(at)
+			at = try listing.nextAfter(at)
+		end 'each'
+		throw ProcessError.notFound
+	end 'entry'
+end 'Process'

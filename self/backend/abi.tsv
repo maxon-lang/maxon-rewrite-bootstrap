@@ -377,7 +377,8 @@ const	schedLoggedStreamsOffset	323	words	runtime	-	where the scheduler's record 
 const	schedQuiesceWaiterOffset	324	words	runtime	-	where the scheduler's record holds the green thread that waits in Scheduler.quiesce, 0 for none: one waits at a time, claimed by a compare-exchange by the thread that goes idle last, a cancel of the waiter or the waiter itself.
 const	schedQuiesceAnswerOffset	325	words	runtime	-	where the scheduler's record holds how many green threads and behaviours were live when the thread that goes idle last claimed the quiesce waiter, which the waiter reads once readied.
 const	schedDebugStreamOffset	326	words	runtime	-	where the scheduler's record holds the debug stream's state (debugstream.maxon): 0 until the first call of a producer's entry, 1 while that call attaches, then a kept block of the segment's base (0 for a dark producer) and the ring's lock.
-const	schedProcessorsOffset	327	words	runtime	-	where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
+const	schedQuerySystemOffset	327	words	runtime	-	where the scheduler's record holds, on Windows, the address of ntdll's NtQuerySystemInformation, found by name at the first listing of the processes, 0 until then or where ntdll has none.
+const	schedProcessorsOffset	328	words	runtime	-	where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
 
 # A processor (Go's P): what a thread must hold to run green threads, its local run queue (a ring that its owner puts
 # at the tail of and that the owner and thieves take from the head of, and runnext, the green thread readied last),

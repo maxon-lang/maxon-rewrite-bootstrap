@@ -717,8 +717,11 @@ let schedQuiesceAnswerOffset = 2600 as Count
 // schedDebugStreamOffset is where the scheduler's record holds the debug stream's state (debugstream.maxon): 0 until the first call of a producer's entry, 1 while that call attaches, then a kept block of the segment's base (0 for a dark producer) and the ring's lock.
 let schedDebugStreamOffset = 2608 as Count
 
+// schedQuerySystemOffset is where the scheduler's record holds, on Windows, the address of ntdll's NtQuerySystemInformation, found by name at the first listing of the processes, 0 until then or where ntdll has none.
+let schedQuerySystemOffset = 2616 as Count
+
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2616 as Count
+let schedProcessorsOffset = 2624 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count

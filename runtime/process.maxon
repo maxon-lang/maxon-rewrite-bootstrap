@@ -2026,9 +2026,23 @@ end 'foundReport'
 		return began
 	end 'listFromSnapshot'
 
+	// querySystemInformation is the address of ntdll's NtQuerySystemInformation, found by name at the first listing and kept in
+	// the scheduler's record after, so that a listing allocates neither the library's name nor the function's. A thread that is
+	// late finds the same address, and the compare-exchange keeps the first; 0 is no function, which is found for again.
+	function querySystemInformation() returns Count
+		let scheduler = schedulerOf(__Raw.threadContext())
+		let kept = __Raw.loadAcquire(scheduler, offset: schedQuerySystemOffset)
+		if kept != 0 then return kept
+		let found = libraryFunction(libraryLoaded("ntdll.dll"), name: "NtQuerySystemInformation")
+		if found != 0 'found'
+			_ = __Raw.compareExchange(scheduler, offset: schedQuerySystemOffset, expected: 0, desired: found)
+		end 'found'
+		return found
+	end 'querySystemInformation'
+
 	// hostList adds every process to the listing, and gives whether the host could list them.
 	function hostList(lister Count) returns bool
-		let query = libraryFunction(libraryLoaded("ntdll.dll"), name: "NtQuerySystemInformation")
+		let query = querySystemInformation()
 		if query != 0 and listFromSystem(lister, query: query) then return true
 		return listFromSnapshot(lister)
 	end 'hostList'
