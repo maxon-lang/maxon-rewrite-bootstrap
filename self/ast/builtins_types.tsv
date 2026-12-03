@@ -153,6 +153,9 @@ library	__ManagedPages	stdlib/system/debuggee/managedPages.maxon	reserve base by
 # __ManagedHandle is maxon's owned OS handle of the sampler: a process, a thread or a timer.
 library	__ManagedHandle	stdlib/system/debuggee/managedHandle.maxon	adopting timer handle release	osHandle	the raw OS handle type is nameable	it has no public replacement
 
+# __ManagedSegment is the mapping of a SharedSegment, which its drop alone releases (maxon's segment holds the words itself).
+library	__ManagedSegment	stdlib/system/sharedmemory/managedSegment.maxon	mapping base	-	the raw shared-section mapping type is nameable	use 'SharedSegment'
+
 # __ManagedPin is maxon's pin of a green thread to its machine, which MachinePin holds: a thread's own, so it never crosses.
 library	__ManagedPin	stdlib/system/machinepin/managedPin.maxon	acquire token surrender release	osHandle	the raw machine-pin handle type is nameable	use 'MachinePin'
 
@@ -161,6 +164,7 @@ threadBound	SeizedThreads	stdlib/system/sampler/Sampler.maxon	on Linux the sampl
 
 nativeDrop	__ManagedPages	PagesDrop
 nativeDrop	__ManagedHandle	HandleDrop
+nativeDrop	__ManagedSegment	ShmDrop
 
 ranged	ExitCode	exitCodeTy	I128.zero()	I128.fromCount(4294967295 as Count)	-	-	-
 ranged	Count	countTy	I128.zero()	I128.u64Max()	-	-	-

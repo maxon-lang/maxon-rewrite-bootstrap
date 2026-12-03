@@ -87,6 +87,14 @@ end 'shmAnswer'
 	// shmUnpublish has nothing to do: a section object takes its name with it when its last handle and view go.
 	function shmUnpublish(name String)
 	end 'shmUnpublish'
+
+	// shmHoldName holds nothing: there is no name to withdraw.
+	function shmHoldName(name String) returns Count
+		return 0
+	end 'shmHoldName'
+
+	function shmWithdraw(path Count)
+	end 'shmWithdraw'
 #endif
 
 #if os(Linux)
@@ -258,10 +266,20 @@ end 'shmAnswer'
 	// shmUnpublish withdraws the name, the step that Win32 has no need of: a POSIX shared object outlives every descriptor and
 	// every mapping until its name is removed.
 	function shmUnpublish(name String)
-		let path = shmPathOf(name)
+		shmWithdraw(shmPathOf(name))
+	end 'shmUnpublish'
+
+	// shmHoldName is a new zero-terminated copy of the path that withdraws a name, which the drop of the segment that published
+	// it withdraws and frees (shmDrop).
+	function shmHoldName(name String) returns Count
+		return shmPathOf(name)
+	end 'shmHoldName'
+
+	// shmWithdraw removes the name at a path that shmPathOf made, and frees the path.
+	function shmWithdraw(path Count)
 		shmUnlinkPath(path)
 		free(path)
-	end 'shmUnpublish'
+	end 'shmWithdraw'
 #endif
 
 // shmReadWord is the word at a base and a byte offset, unscaled: the section's records are laid out in bytes by a format
@@ -293,3 +311,22 @@ function shmRelease(handle Count, base Count, bytes Count)
 	shmUnmap(base, bytes: bytes)
 	shmCloseHandle(handle)
 end 'shmRelease'
+
+// The words of the box of a __ManagedSegment (stdlib/system/sharedmemory/managedSegment.maxon), as its fields are declared: the
+// section's handle, the base of the view, its bytes, and the path that withdraws the name (shmHoldName), 0 for a segment that
+// adopted it.
+let segmentHandleOffset = 0 as Count
+
+let segmentBaseOffset = 8 as Count
+
+let segmentBytesOffset = 16 as Count
+
+let segmentWithdrawalOffset = 24 as Count
+
+// shmDrop is the drop of a __ManagedSegment, a segment's only release: the view is unmapped and the handle closed, and the name
+// is withdrawn where the segment published it; the drop routine frees the box after.
+function shmDrop(box Count)
+	shmRelease(__Raw.loadWord(box, offset: segmentHandleOffset), base: __Raw.loadWord(box, offset: segmentBaseOffset), bytes: __Raw.loadWord(box, offset: segmentBytesOffset))
+	let withdrawal = __Raw.loadWord(box, offset: segmentWithdrawalOffset)
+	if withdrawal != 0 then shmWithdraw(withdrawal)
+end 'shmDrop'

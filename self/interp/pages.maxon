@@ -133,8 +133,8 @@ function entryProfileWriteWord(mutates vm Vm, f ir.IrFunction, x ir.Instr) throw
 end 'entryProfileWriteWord'
 
 // releaseNative runs the release of a box of a record with a native drop that the run frees: a page reservation's region is
-// given back where the record still holds it (its first word, 0 once released), and a handle, which only a row the
-// interpreter stops at gives, holds none.
+// given back where the record still holds it (its first word, 0 once released), and a handle or a shared section's mapping,
+// which only a row the interpreter stops at gives, holds none.
 function releaseNative(mutates vm Vm, o Count, code Count) throws Halt
 	let held = vm.h.cellNAt(vm.h.field(o, i: 0))
 	if held == 0 then return

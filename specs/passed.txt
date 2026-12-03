@@ -7594,10 +7594,8 @@ raw-bit-patterns.md: unsigned-division-over-a-top-bit-variable-reaches-an-unsign
 raw-bit-patterns.md: xor-over-a-top-bit-variable-reaches-an-unsigned-quantity-parameter
 raw-resource-release-is-a-write.md: a-let-pin-is-released
 raw-resource-release-is-a-write.md: a-let-sample-timer-is-closed
-raw-resource-release-is-a-write.md: a-let-segment-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-debug-port-is-closed-by-its-owner
 raw-resource-release-is-a-write.md: a-var-process-trace-is-closed-by-its-owner
-raw-resource-release-is-a-write.md: a-var-segment-is-closed-by-its-owner
 readonly-element-returns.md: a-generic-method-returning-its-item-type-over-an-immutable-instance-runs
 readonly-element-returns.md: a-method-returning-an-immutable-element-is-read-through-a-let
 readonly-element-returns.md: error.a-method-returning-an-immutable-element-or-a-fresh-record-hands-back-a-read-only-value
@@ -8773,13 +8771,10 @@ shared-memory-builtins.md: shared-memory-builtins.a-named-segment-closes-without
 shared-memory-builtins.md: shared-memory-builtins.a-word-read-past-the-segment-throws
 shared-memory-builtins.md: shared-memory-builtins.a-word-round-trips-through-a-mapping
 shared-memory-builtins.md: shared-memory-builtins.a-word-written-past-the-segment-throws
-shared-memory-builtins.md: shared-memory-builtins.an-adopter-closing-keeps-the-publishers-name
 shared-memory-builtins.md: shared-memory-builtins.copy-out-answers-the-bytes-a-write-word-left
 shared-memory-builtins.md: shared-memory-builtins.copy-out-past-the-segment-throws
 shared-memory-builtins.md: shared-memory-builtins.create-refuses-an-existing-segment-too-small
 shared-memory-builtins.md: shared-memory-builtins.distinct-offsets-hold-distinct-words
-shared-memory-builtins.md: shared-memory-builtins.every-accessor-throws-closed-after-close
-shared-memory-builtins.md: shared-memory-builtins.publish-refuses-a-name-already-published
 shebang.md: shebang.only-on-the-first-line
 short-circuit-evaluation.md: and-chain-short-circuits-on-first-false
 short-circuit-evaluation.md: and-evaluates-right-when-left-true

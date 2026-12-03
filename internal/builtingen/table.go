@@ -1163,8 +1163,12 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "sharedMemoryReadWord", Static: true, Params: []string{"_ Natural", "_ Natural"}, Result: "FullRangeInt", Intrinsic: "SharedMemoryReadWord", Instead: "SharedSegment.readWord(offset)"},
 	{Owner: "Builtins", Name: "sharedMemoryWriteWord", Static: true, Params: []string{"_ Natural", "_ Natural", "_ FullRangeInt"}, Intrinsic: "SharedMemoryWriteWord", Instead: "SharedSegment.writeWord(offset, value: v)"},
 	{Owner: "Builtins", Name: "sharedMemoryCopyOut", Static: true, Params: []string{"_ Natural", "_ Natural", "_ Natural"}, Result: "ManagedMemory with Byte", Intrinsic: "SharedMemoryCopyOut", Instead: "SharedSegment.copyOut(offset, byteCount: n)"},
-	{Owner: "Builtins", Name: "sharedMemoryClose", Static: true, Params: []string{"_ Natural", "_ Natural", "_ Natural", "_ CString"}, Intrinsic: "SharedMemoryClose", Instead: "SharedSegment.close()"},
-	{Owner: "Builtins", Name: "sharedMemoryRelease", Static: true, Params: []string{"_ Natural", "_ Natural", "_ Natural"}, Intrinsic: "SharedMemoryRelease", Instead: "SharedSegment.close()"},
+	{Owner: "Builtins", Name: "sharedMemoryClose", Static: true, Params: []string{"_ Natural", "_ Natural", "_ Natural", "_ CString"}, Intrinsic: "SharedMemoryClose", Instead: "the drop of a SharedSegment"},
+	{Owner: "Builtins", Name: "sharedMemoryRelease", Static: true, Params: []string{"_ Natural", "_ Natural", "_ Natural"}, Intrinsic: "SharedMemoryRelease", Instead: "the drop of a SharedSegment"},
+	// sharedMemoryHoldName is minimaxon's: a new copy of what withdraws a published name (the path of shm_unlink or of the file
+	// of /dev/shm; 0 on Windows, where the section takes its name with it), which the drop of the segment that published it
+	// withdraws and frees.
+	{Owner: "Builtins", Name: "sharedMemoryHoldName", Static: true, Params: []string{"_ CString"}, Result: "Natural", Intrinsic: "SharedMemoryHoldName", Instead: "SharedSegment.create(name, bytes: n)"},
 	// The subprocess rows are maxon's `__Builtins.subprocess*` (specs/subprocess-builtins.md), the floor of its Subprocess.maxon, but
 	// for the kill and the signal that no corpus file calls: a spawn that gives a handle (or -1), or the id of a detached child, a wait
 	// that collects the output of the child it names into a result, the readers of that result, the streaming child (a spawn whose
@@ -1853,6 +1857,8 @@ var entries = []entry{
 	{"ShmCopyOut", "rt.shm.copyOut", "Os", roleCall, "(base, offset, count) -> ByteArray: a fresh byte array of the count bytes at the base and the byte offset", arraysChange},
 	{"ShmClose", "rt.shm.close", "Os", roleCall, "(handle, base, bytes, name cstring): the publisher's teardown: the view unmapped (nothing for the base 0), the handle closed and the name withdrawn (shm_unlink, or the unlink of the file of /dev/shm; nothing on Windows, whose section goes with its last handle)", arraysChange},
 	{"ShmRelease", "rt.shm.release", "Os", roleCall, "(handle, base, bytes): an adopter's teardown: the view unmapped (nothing for the base 0) and the handle closed, the name left to its publisher", arraysChange},
+	{"ShmHoldName", "rt.shm.holdName", "Os", roleCall, "(name cstring) -> path: a new zero-terminated copy of what withdraws the name (shm_unlink's path, or the file of /dev/shm), 0 on Windows, which the drop of the segment that published it withdraws and frees", arraysChange},
+	{"ShmDrop", "rt.shm.drop", "Os", roleInternal, "(box): the drop of a __ManagedSegment: the view unmapped (nothing for the base 0), the handle closed, and the name withdrawn where its fourth word holds a path (rt.shm.holdName); the drop routine frees the box after", arraysChange},
 	{"DescendantsTrackedAlways", "rt.descendantsTrackedAlways", "Source", roleInternal, "() -> bool: true, whether the program tracks its descendants whatever its environment says, which the link puts rt.descendantsTrackedOnToken in place of where nothing reaches rt.os.endDescendants (self/backend/start.maxon)", arraysChange},
 	{"DescendantsTrackedOnToken", "rt.descendantsTrackedOnToken", "Source", roleInternal, "() -> bool: false, the form of rt.descendantsTrackedAlways of a program that does not end its descendants, which tracks them only where a token of its environment asks", arraysChange},
 	{"DescendantsAtStart", "rt.descendantsAtStart", "Source", roleInternal, "(): decides the tracking of the process's descendants before main runs, which the link puts rt.unbracketed in place of where nothing reaches rt.descendantTracking (self/backend/start.maxon)", arraysChange},
@@ -2310,6 +2316,8 @@ var runtimeFunctions = []runtimeFunction{
 	{"ShmCopyOut", "shmCopyOut(base Count, offset Count, count Count) Count"},
 	{"ShmClose", "shmClose(handle Count, base Count, bytes Count, name String)"},
 	{"ShmRelease", "shmRelease(handle Count, base Count, bytes Count)"},
+	{"ShmHoldName", "shmHoldName(name String) Count"},
+	{"ShmDrop", "shmDrop(box Count)"},
 	{"DescendantsTrackedAlways", "descendantsTrackedAlways() Bool"},
 	{"DescendantsTrackedOnToken", "descendantsTrackedOnToken() Bool"},
 	{"DescendantsAtStart", "descendantsAtStart()"},

@@ -895,6 +895,9 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrSharedMemoryRelease 'intrSharedMemoryRelease'
 		return lowerSharedMemoryRelease(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSharedMemoryRelease'
+	if op == ast.Intrinsic.intrSharedMemoryHoldName 'intrSharedMemoryHoldName'
+		return lowerSharedMemoryHoldName(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSharedMemoryHoldName'
 	if op == ast.Intrinsic.intrSubprocessSpawn 'intrSubprocessSpawn'
 		return lowerSubprocessSpawn(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSubprocessSpawn'
@@ -1952,6 +1955,7 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrSharedMemoryCopyOut then return false
 	if op == ast.Intrinsic.intrSharedMemoryClose then return false
 	if op == ast.Intrinsic.intrSharedMemoryRelease then return false
+	if op == ast.Intrinsic.intrSharedMemoryHoldName then return false
 	if op == ast.Intrinsic.intrSubprocessSpawn then return false
 	if op == ast.Intrinsic.intrSubprocessGetPid then return false
 	if op == ast.Intrinsic.intrSubprocessWaitCollect then return false

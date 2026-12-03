@@ -31,3 +31,7 @@ end 'lowerSharedMemoryClose'
 function lowerSharedMemoryRelease(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return wordEntry(l, p: p, c: c, symbol: Rt.rtShmRelease, args: args, result: false)
 end 'lowerSharedMemoryRelease'
+
+function lowerSharedMemoryHoldName(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	return wordEntry(l, p: p, c: c, symbol: Rt.rtShmHoldName, args: args, result: true)
+end 'lowerSharedMemoryHoldName'

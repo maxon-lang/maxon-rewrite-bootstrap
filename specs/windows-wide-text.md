@@ -1061,7 +1061,6 @@ function main() returns ExitCode
 		let segment = try SharedSegment.create("maxon-wide-日本", bytes: 4096) otherwise return 3
 		let first = try segment.readWord(0) otherwise return 4
 		try segment.writeWord(8, value: 7) otherwise return 5
-		segment.close()
 		print("adopted {first}\n")
 		return 0
 	end 'child'

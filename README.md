@@ -6603,16 +6603,19 @@ records that have no fields (`internal/builtingen/table.go`), so a program calls
   the MachinePin its table took over by token, as maxon's does. That table is bound to the green thread that opened it, so no
   send, coroutine or closure takes a value that holds it (`E3217`, see "Where it differs from Maxon"), and its drop runs on
   that green thread.
-- **A shared segment is not linear either.** `SharedSegment` (`stdlib/system/sharedmemory`, maxon's `SharedMemory.maxon`)
-  is a noncopyable record whose `close()` is a write (`mutates self`) and idempotent, as maxon's is: it unmaps the view,
-  closes the handle and, for the segment that published the name, withdraws it, and `readWord`, `writeWord` and `copyOut`
-  after it throw `SharedMemoryError.closed`. A segment held in a `let` is closed through a `var` (the conversion's `fix`
-  writes it). As in maxon, a segment dropped without `close()` leaks its mapping, and on Linux and macOS its name until it is
-  withdrawn. maxon's `OwnerLatch` over a `SharedValue` is a `var open as bool`, since a segment has one owner. The rows under
-  it are `__Builtins.sharedMemoryCreate`, `sharedMemoryAdopt`, `sharedMemoryMap`, `sharedMemoryReadWord`,
-  `sharedMemoryWriteWord`, `sharedMemoryCopyOut`, `sharedMemoryClose` and `sharedMemoryRelease` (`runtime/sharedmemory.maxon`:
-  a Win32 section object on Windows, `shm_open` on macOS and the file of `/dev/shm` on Linux), and the interpreter stops at
-  each of them.
+- **A shared segment is released by its drop.** `SharedSegment` (`stdlib/system/sharedmemory`, maxon's `SharedMemory.maxon`)
+  is a noncopyable record with no `close()`: it holds its mapping in a `__ManagedSegment` (`managedSegment.maxon` beside it, a
+  type of the library tiers, as `__ManagedPages` is), whose last owner's drop unmaps the view, closes the handle and, for the
+  segment that published the name, withdraws it, so a segment goes when its owner's scope ends or when a function that consumes
+  it returns (see "Where it differs from Maxon"). The compiler emits the drop (`libraryNativeDrops`, `rt.shm.drop`), which reads
+  the box's words: the handle, the base of the view, its bytes and what withdraws the name, a zero-terminated copy of the path
+  of `shm_unlink` or of the file of `/dev/shm` that the publish holds (`__Builtins.sharedMemoryHoldName`; 0 on Windows, where a
+  section takes its name with its last handle and view, and for an adopter, which leaves the name to its publisher). A map that
+  fails throws with the segment dropped. maxon's `SharedMemoryError.closed` is gone with the close. The rows under it are
+  `__Builtins.sharedMemoryCreate`, `sharedMemoryAdopt`, `sharedMemoryMap`, `sharedMemoryReadWord`, `sharedMemoryWriteWord`,
+  `sharedMemoryCopyOut`, `sharedMemoryHoldName`, and maxon's `sharedMemoryClose` and `sharedMemoryRelease`, which only a program
+  of the rows calls (`runtime/sharedmemory.maxon`: a Win32 section object on Windows, `shm_open` on macOS and the file of
+  `/dev/shm` on Linux), and the interpreter stops at each of them.
 - **`FilePath`** is a record holding the path's `String` (`path`), which every `File` and `Directory` function takes. It
   is made with `FilePath.from`, or from a string literal with `FilePath from "text"`, which panics where `from` would throw.
   The rest of maxon's `FilePath` (`join`, `parent`, `filename`, `fileExtension`, `stem`, `normalize`, `resolve`,
@@ -9267,6 +9270,16 @@ their rule).
   read or a write takes the file `mutates`, so no two calls are on one at once, where maxon's may be. The spec tests that let a
   file die open, or assert maxon's close on drop (`managed-file.auto-close`, the readers of `stream-reader.md` left open, a
   handle held in an array or a struct and dropped), are skipped with this reason.
+- **A shared segment is released by its drop.** maxon's `SharedSegment` has a `close()`, idempotent, after which every
+  accessor throws `closed`, and a segment dropped without it leaks its mapping and, on Linux and macOS, its name. Here a segment
+  has no `close()` and no `closed`: its drop unmaps the view, closes the handle and, for the publisher, withdraws the name
+  (`stdlib/system/sharedmemory`, see "The OS"), since none of those steps can fail in a way a program could act on. A segment is
+  released sooner by ending its owner's scope or by passing it to a function that consumes it. The conversion drops a
+  `close()` statement of a local or a parameter where nothing from it to the end of the segment's scope (or the return that ends
+  the function there) names the segment, names `SharedSegment` or calls a function of the file, and no loop lies between the
+  segment's declaration and the close; it removes the `closed` arm from a match. A close it cannot drop stays with this reason,
+  and so do the spec tests of what `close()` does or who may call it (`raw-resource-release-is-a-write.md`'s segment tests,
+  `parameter-write-seeds.md`'s `error.releasing-a-raw-resource-writes-the-parameter-that-owns-it`), which are skipped by it.
 - **A socket is a linear value too, and its close throws.** maxon's `TcpClient` and `TcpListener` close their `__ManagedSocket`
   when the value dies, and `close()` throws nothing. Here `__ManagedSocket` (`stdlib/net/net/managedSocket.maxon`) is a record of the
   library over the socket rows of `__Builtins`, whose one destructor is `close`, as `__ManagedFile`'s is: it, `TcpClient` and

@@ -180,3 +180,12 @@ test 'a pair loop over withIterator under a try that panics is guarded where its
 	let grouped = programConverted("function main() returns ExitCode\n\tfor (_, x) in (xs.withIterator()) 'each'\n\t\tprint(\"\{x\}\")\n\tend 'each'\n\treturn 0\nend 'main'\n")
 	if grouped.text.contains("count() == 0") then panic("a parenthesized loop is guarded:\n{grouped.text}")
 end 'a pair loop over withIterator under a try that panics is guarded where its receiver is a place'
+
+test 'the close of a shared segment goes where its drop is the same, and stays with a warning where a later line could tell'
+	let dropped = "function main() returns ExitCode\n\tlet segment = try SharedSegment.create(\"n\", bytes: 4096) otherwise (e) 'refused'\n\t\treturn match e 'why'\n\t\t\tinvalidName or\n\t\t\tclosed gives 4\n\t\tend 'why'\n\tend 'refused'\n\tsegment.close()\n\tprint(\"done\\n\")\n\treturn 0\nend 'main'\n"
+	let res = programConverted(dropped)
+	expectHolds(res.text, part: "\t\t\tinvalidName gives 4\n\t\tend 'why'\n\tend 'refused'\n\tprint(\"done\\n\")\n", what: "the dropped close and closed arm")
+	if res.warnings.count() != 0 then panic("a dropped close warned")
+	let kept = "function probe(name String) returns ExitCode\n\treturn 0\nend 'probe'\n\nfunction main() returns ExitCode\n\tlet first = try SharedSegment.publish(\"n\", bytes: 4096) otherwise return 6\n\tfirst.close()\n\tprint(\"after \{probe(\"n\")\}\\n\")\n\treturn 0\nend 'main'\n"
+	expectHolds(programConverted(kept).text, part: "has no close()", what: "the kept close")
+end 'the close of a shared segment goes where its drop is the same, and stays with a warning where a later line could tell'

@@ -59,10 +59,9 @@ mapping that could not be created, or one whose writes went somewhere the reads 
 before any layout question is asked.
 ```maxon
 function main() returns ExitCode
-	var segment = try SharedSegment.create("maxon-spec-shm-round-trip", bytes: 4096) otherwise return 3
+	let segment = try SharedSegment.create("maxon-spec-shm-round-trip", bytes: 4096) otherwise return 3
 	try segment.writeWord(0, value: 1234567) otherwise return 4
 	let stored = try segment.readWord(0) otherwise return 5
-	segment.close()
 	print("stored={stored}\n")
 	return 0
 end 'main'
@@ -80,12 +79,11 @@ read back. An accessor that dropped its offset, or scaled it as a word index on 
 answer the SAME number twice — which a single round trip cannot see.
 ```maxon
 function main() returns ExitCode
-	var segment = try SharedSegment.create("maxon-spec-shm-offsets", bytes: 4096) otherwise return 3
+	let segment = try SharedSegment.create("maxon-spec-shm-offsets", bytes: 4096) otherwise return 3
 	try segment.writeWord(0, value: 11) otherwise return 4
 	try segment.writeWord(8, value: 22) otherwise return 5
 	let first = try segment.readWord(0) otherwise return 6
 	let second = try segment.readWord(8) otherwise return 7
-	segment.close()
 	print("first={first} second={second}\n")
 	return 0
 end 'main'
@@ -103,10 +101,9 @@ first=11 second=22
 that landed at another offset, changes every one of them.
 ```maxon
 function main() returns ExitCode
-	var segment = try SharedSegment.create("maxon-spec-shm-copy-out", bytes: 4096) otherwise return 3
+	let segment = try SharedSegment.create("maxon-spec-shm-copy-out", bytes: 4096) otherwise return 3
 	try segment.writeWord(0, value: 258) otherwise return 8
 	let octets = try segment.copyOut(0, byteCount: 4) otherwise return 9
-	segment.close()
 	let b0 = try octets.get(0) otherwise return 4
 	let b1 = try octets.get(1) otherwise return 5
 	let b2 = try octets.get(2) otherwise return 6
@@ -133,11 +130,10 @@ typealias NameTally = int(0 to u64.max)
 function main() returns ExitCode
 	var named = 0 as NameTally
 	for cycle in 0 upto 4 'eachCycle'
-		var segment = try SharedSegment.create("maxon-spec-shm-name-{cycle}", bytes: 4096) otherwise return 3
+		let segment = try SharedSegment.create("maxon-spec-shm-name-{cycle}", bytes: 4096) otherwise return 3
 		if segment.segmentName().byteLength() > 0 'published'
 			named = named + 1
 		end 'published'
-		segment.close()
 	end 'eachCycle'
 	print("named={named}\n")
 	return 0
@@ -158,16 +154,14 @@ refuses that one as `createFailed` (3), so every refused line reads 7 only becau
 the host.
 ```maxon
 function createOutcome(name String) returns ExitCode
-	var segment = try SharedSegment.create(name, bytes: 4096) otherwise (e) 'refused'
+	let segment = try SharedSegment.create(name, bytes: 4096) otherwise (e) 'refused'
 		return match e 'why'
 			invalidName gives 7
 			createFailed gives 3
 			mapFailed or
-			outOfBounds or
-			closed gives 4
+			outOfBounds gives 4
 		end 'why'
 	end 'refused'
-	segment.close()
 	return 5
 end 'createOutcome'
 
@@ -195,18 +189,15 @@ IT.** A word is 8 bytes, so offset 4090 in a 4096-byte section starts inside the
 past it. Exit 7 is reachable only through the `outOfBounds` arm; a read that succeeded returns 5.
 ```maxon
 function main() returns ExitCode
-	var segment = try SharedSegment.create("maxon-spec-shm-read-past-end", bytes: 4096) otherwise return 3
+	let segment = try SharedSegment.create("maxon-spec-shm-read-past-end", bytes: 4096) otherwise return 3
 	let word = try segment.readWord(4090) otherwise (e) 'refused'
-		segment.close()
 		return match e 'why'
 			outOfBounds gives 7
 			createFailed or
 			mapFailed or
-			invalidName or
-			closed gives 4
+			invalidName gives 4
 		end 'why'
 	end 'refused'
-	segment.close()
 	print("read {word} past the end\n")
 	return 5
 end 'main'
@@ -220,18 +211,15 @@ The write twin of the read above: a store that straddles the end would overwrite
 does not own, so it is refused by the same bound before any byte moves.
 ```maxon
 function main() returns ExitCode
-	var segment = try SharedSegment.create("maxon-spec-shm-write-past-end", bytes: 4096) otherwise return 3
+	let segment = try SharedSegment.create("maxon-spec-shm-write-past-end", bytes: 4096) otherwise return 3
 	try segment.writeWord(4090, value: 1) otherwise (e) 'refused'
-		segment.close()
 		return match e 'why'
 			outOfBounds gives 7
 			createFailed or
 			mapFailed or
-			invalidName or
-			closed gives 4
+			invalidName gives 4
 		end 'why'
 	end 'refused'
-	segment.close()
 	return 5
 end 'main'
 ```
@@ -244,18 +232,15 @@ end 'main'
 the offset alone is inside it.
 ```maxon
 function main() returns ExitCode
-	var segment = try SharedSegment.create("maxon-spec-shm-copy-past-end", bytes: 4096) otherwise return 3
+	let segment = try SharedSegment.create("maxon-spec-shm-copy-past-end", bytes: 4096) otherwise return 3
 	let octets = try segment.copyOut(4000, byteCount: 200) otherwise (e) 'refused'
-		segment.close()
 		return match e 'why'
 			outOfBounds gives 7
 			createFailed or
 			mapFailed or
-			invalidName or
-			closed gives 4
+			invalidName gives 4
 		end 'why'
 	end 'refused'
-	segment.close()
 	print("copied {octets.count()} bytes past the end\n")
 	return 5
 end 'main'
@@ -265,6 +250,7 @@ end 'main'
 ```
 
 <!-- test: shared-memory-builtins.every-accessor-throws-closed-after-close -->
+<!-- skip: language difference: a SharedSegment has no close(), and its drop releases it, so a close that a later line of its scope could tell from the drop at the segment's end is not dropped (README, Where it differs from Maxon: A shared segment is released by its drop) -->
 ⛔ **A CLOSED SEGMENT HAS NO MAPPING, SO EVERY ACCESSOR THROWS `closed` INSTEAD OF REACHING THE ADDRESS IT
 USED TO HAVE.** The offset is inside the 4096 bytes the segment was created with, so the bound passes; only
 the `closed` arm can answer each of the three, and a read, write or copy that reached the unmapped view
@@ -272,7 +258,6 @@ prints `read`, `wrote` or `copied` instead.
 ```maxon
 function verdict(e SharedMemoryError) returns String
 	return match e 'why'
-		closed gives "closed"
 		createFailed or
 		mapFailed or
 		invalidName or
@@ -302,8 +287,9 @@ function copyAfterClose(segment SharedSegment) returns String
 end 'copyAfterClose'
 
 function main() returns ExitCode
-	var segment = try SharedSegment.create("maxon-spec-shm-after-close", bytes: 4096) otherwise return 3
+	let segment = try SharedSegment.create("maxon-spec-shm-after-close", bytes: 4096) otherwise return 3
 	try segment.writeWord(0, value: 42) otherwise return 4
+	// TODO: language difference: a SharedSegment has no close(), and its drop releases it, so a close that a later line of its scope could tell from the drop at the segment's end is not dropped (README, Where it differs from Maxon: A shared segment is released by its drop)
 	segment.close()
 	print("read={readAfterClose(segment)} write={writeAfterClose(segment)} copy={copyAfterClose(segment)}\n")
 	return 0
@@ -325,7 +311,6 @@ function main() returns ExitCode
 	let segment = try SharedSegment.create("maxon-spec-shm-clone-refused", bytes: 4096) otherwise return 3
 	try segment.writeWord(0, value: 42) otherwise return 4
 	let copy = segment.clone()
-	segment.close()
 	let word = try copy.readWord(0) otherwise return 5
 	print("read {word}\n")
 	return 1
@@ -336,6 +321,7 @@ error E3214: <fragment>:5:13: 'SharedSegment' is unique and cannot be cloned
 ```
 
 <!-- test: shared-memory-builtins.an-adopter-closing-keeps-the-publishers-name -->
+<!-- skip: language difference: a SharedSegment has no close(), and its drop releases it, so a close that a later line of its scope could tell from the drop at the segment's end is not dropped (README, Where it differs from Maxon: A shared segment is released by its drop) -->
 A second `create` of a published name ADOPTS the section, and its `close()` releases only its own view:
 the name stays published for as long as the publisher holds it. A third `create` of the same name after
 the adopter has closed therefore adopts the publisher's section again and reads the word the publisher
@@ -343,15 +329,16 @@ wrote (77); an adopter that withdrew the name would leave the third `create` pub
 section (0).
 ```maxon
 function main() returns ExitCode
-	var publisher = try SharedSegment.create("maxon-spec-shm-adopter-close", bytes: 4096) otherwise return 3
+	let publisher = try SharedSegment.create("maxon-spec-shm-adopter-close", bytes: 4096) otherwise return 3
 	try publisher.writeWord(0, value: 77) otherwise return 4
-	var adopter = try SharedSegment.create("maxon-spec-shm-adopter-close", bytes: 4096) otherwise return 5
+	let adopter = try SharedSegment.create("maxon-spec-shm-adopter-close", bytes: 4096) otherwise return 5
 	let seen = try adopter.readWord(0) otherwise return 6
+	// TODO: language difference: a SharedSegment has no close(), and its drop releases it, so a close that a later line of its scope could tell from the drop at the segment's end is not dropped (README, Where it differs from Maxon: A shared segment is released by its drop)
 	adopter.close()
-	var later = try SharedSegment.create("maxon-spec-shm-adopter-close", bytes: 4096) otherwise return 7
+	let later = try SharedSegment.create("maxon-spec-shm-adopter-close", bytes: 4096) otherwise return 7
 	let stillSeen = try later.readWord(0) otherwise return 8
+	// TODO: language difference: a SharedSegment has no close(), and its drop releases it, so a close that a later line of its scope could tell from the drop at the segment's end is not dropped (README, Where it differs from Maxon: A shared segment is released by its drop)
 	later.close()
-	publisher.close()
 	print("adopter={seen} later={stillSeen}\n")
 	return 0
 end 'main'
@@ -364,27 +351,27 @@ adopter=77 later=77
 ```
 
 <!-- test: shared-memory-builtins.publish-refuses-a-name-already-published -->
+<!-- skip: language difference: a SharedSegment has no close(), and its drop releases it, so a close that a later line of its scope could tell from the drop at the segment's end is not dropped (README, Where it differs from Maxon: A shared segment is released by its drop) -->
 `SharedSegment.publish` never adopts: a name some other segment already publishes is refused with
 `createFailed` (3), so a caller that needs a FRESH section can never be handed a stale one. Once the
 publisher closes, the name is free and a second `publish` succeeds (5).
 ```maxon
 function publishOutcome(name String) returns ExitCode
-	var segment = try SharedSegment.publish(name, bytes: 4096) otherwise (e) 'refused'
+	let segment = try SharedSegment.publish(name, bytes: 4096) otherwise (e) 'refused'
 		return match e 'why'
 			createFailed gives 3
 			invalidName or
 			mapFailed or
-			outOfBounds or
-			closed gives 4
+			outOfBounds gives 4
 		end 'why'
 	end 'refused'
-	segment.close()
 	return 5
 end 'publishOutcome'
 
 function main() returns ExitCode
-	var first = try SharedSegment.publish("maxon-spec-shm-publish-twice", bytes: 4096) otherwise return 6
+	let first = try SharedSegment.publish("maxon-spec-shm-publish-twice", bytes: 4096) otherwise return 6
 	let whileHeld = publishOutcome("maxon-spec-shm-publish-twice")
+	// TODO: language difference: a SharedSegment has no close(), and its drop releases it, so a close that a later line of its scope could tell from the drop at the segment's end is not dropped (README, Where it differs from Maxon: A shared segment is released by its drop)
 	first.close()
 	let afterClose = publishOutcome("maxon-spec-shm-publish-twice")
 	print("while-held={whileHeld} after-close={afterClose}\n")
@@ -404,24 +391,21 @@ A `create` that finds the name already published by a section smaller than it as
 than the section holds adopts it (5).
 ```maxon
 function createOutcome(name String, bytes SegmentByteCount) returns ExitCode
-	var segment = try SharedSegment.create(name, bytes: bytes) otherwise (e) 'refused'
+	let segment = try SharedSegment.create(name, bytes: bytes) otherwise (e) 'refused'
 		return match e 'why'
 			createFailed gives 3
 			invalidName or
 			mapFailed or
-			outOfBounds or
-			closed gives 4
+			outOfBounds gives 4
 		end 'why'
 	end 'refused'
-	segment.close()
 	return 5
 end 'createOutcome'
 
 function main() returns ExitCode
-	var publisher = try SharedSegment.publish("maxon-spec-shm-too-small", bytes: 4096) otherwise return 6
+	let publisher = try SharedSegment.publish("maxon-spec-shm-too-small", bytes: 4096) otherwise return 6
 	let larger = createOutcome("maxon-spec-shm-too-small", bytes: 65536)
 	let same = createOutcome("maxon-spec-shm-too-small", bytes: 4096)
-	publisher.close()
 	print("larger={larger} same={same}\n")
 	return 0
 end 'main'

@@ -37,3 +37,7 @@ end 'entryShmClose'
 function entryShmRelease(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	throw haltSharedMemoryRow(vm, row: "__Builtins.sharedMemoryRelease")
 end 'entryShmRelease'
+
+function entryShmHoldName(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
+	throw haltSharedMemoryRow(vm, row: "__Builtins.sharedMemoryHoldName")
+end 'entryShmHoldName'

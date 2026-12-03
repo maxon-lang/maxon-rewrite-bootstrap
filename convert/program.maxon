@@ -31,6 +31,7 @@ function convertProgram(mutates run Run, file String, src String, kind InputKind
 	if kind == InputKind.specProgram then warnDroppedLibrary(lines, own: names.ownLog, w: w)
 	drainPromiseLoops(lines)
 	dropDiscardsOfExistingValues(lines, names: names, w: w)
+	if kind == InputKind.specProgram then dropSegmentCloses(lines, w: w)
 	markParseErrorLines(lines, names: names)
 	if kind == InputKind.specProgram and names.keepsLines then keepBlankLines(lines)
 	transformLines(lines, otherFiles: names.interfaceArities, w: w)

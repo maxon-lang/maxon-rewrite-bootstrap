@@ -290,7 +290,6 @@ error E3207: <fragment>:26:10: 'stretch' writes 'g' (line 21: it is passed to a 
 default SharedSegment = try SharedSegment.create("maxon-spec-write-seeds", bytes: 4096) otherwise panic("no segment")
 
 function retire(s SharedSegment)
-	s.close()
 end 'retire'
 
 function main() returns ExitCode

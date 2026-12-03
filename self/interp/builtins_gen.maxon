@@ -1147,6 +1147,10 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 		try entryShmRelease(vm, f: f, x: x)
 		return
 	end 'rtShmRelease'
+	if symbol == ir.Rt.rtShmHoldName 'rtShmHoldName'
+		try entryShmHoldName(vm, f: f, x: x)
+		return
+	end 'rtShmHoldName'
 	if symbol == ir.Rt.rtOsClockNanos 'rtOsClockNanos'
 		entryOsClockNanos(vm, f: f, x: x)
 		return
@@ -1648,15 +1652,17 @@ function runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt
 	if symbol == ir.Rt.rtMainGreen or symbol == ir.Rt.rtAsyncNew or symbol == ir.Rt.rtAsyncStart or symbol == ir.Rt.rtPagesDrop 'internal10'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal10'
-	if symbol == ir.Rt.rtHandleDrop or symbol == ir.Rt.rtDescendantsTrackedAlways or symbol == ir.Rt.rtDescendantsTrackedOnToken or symbol == ir.Rt.rtDescendantsAtStart 'internal11'
+	if symbol == ir.Rt.rtHandleDrop or symbol == ir.Rt.rtShmDrop or symbol == ir.Rt.rtDescendantsTrackedAlways or symbol == ir.Rt.rtDescendantsTrackedOnToken 'internal11'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal11'
-	if symbol == ir.Rt.rtDescendantTracking or symbol == ir.Rt.rtHashEnvironmentHonoured or symbol == ir.Rt.rtHashEnvironmentIgnored or symbol == ir.Rt.rtPreemptSlice 'internal12'
+	if symbol == ir.Rt.rtDescendantsAtStart or symbol == ir.Rt.rtDescendantTracking or symbol == ir.Rt.rtHashEnvironmentHonoured or symbol == ir.Rt.rtHashEnvironmentIgnored 'internal12'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal12'
-	if symbol == ir.Rt.rtPreemptSliceFast or symbol == ir.Rt.rtHashAtStart or symbol == ir.Rt.rtCpuAtStart or symbol == ir.Rt.rtProcessHashState 'internal13'
+	if symbol == ir.Rt.rtPreemptSlice or symbol == ir.Rt.rtPreemptSliceFast or symbol == ir.Rt.rtHashAtStart or symbol == ir.Rt.rtCpuAtStart 'internal13'
 		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
 	end 'internal13'
-	if symbol == ir.Rt.rtLogStandardWrite then panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
+	if symbol == ir.Rt.rtProcessHashState or symbol == ir.Rt.rtLogStandardWrite 'internal14'
+		panic("interp: {ir.rtText(symbol)} is no entry the IR calls")
+	end 'internal14'
 	panic("interp: a call of no runtime entry")
 end 'runtimeEntry'
