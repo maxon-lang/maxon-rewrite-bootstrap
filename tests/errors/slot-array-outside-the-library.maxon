@@ -2,7 +2,7 @@
 typealias Names = __SlotArray with String
 
 function main() returns ExitCode
-	let filled = Names.create(1).isFilled(0)
+	let filled = Names.create(1).count()
 	print("{filled}\n")
 	return 0
 end 'main'

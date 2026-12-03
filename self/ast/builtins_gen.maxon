@@ -412,7 +412,6 @@ export enum Intrinsic
 	intrArrayViewReadWord16
 	intrArrayViewReadWord16Proven
 	intrArrayEmptySlots
-	intrArrayIsFilled
 	intrArrayClearSlot
 	intrArrayFillSlot
 	intrArrayTakeSlot
@@ -1193,7 +1192,6 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrArrayViewEquals or
 		intrArrayViewContains or
 		intrArrayEmptySlots or
-		intrArrayIsFilled or
 		intrArrayClearSlot or
 		intrArrayFillSlot or
 		intrArrayTakeSlot or
@@ -1871,7 +1869,6 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrArrayViewReadWord16 or
 		intrArrayViewReadWord16Proven or
 		intrArrayEmptySlots or
-		intrArrayIsFilled or
 		intrTableCreate or
 		intrTableCheck or
 		intrSideTableCount or
@@ -2539,7 +2536,6 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrArrayViewReadWord16 or
 		intrArrayViewReadWord16Proven or
 		intrArrayEmptySlots or
-		intrArrayIsFilled or
 		intrArrayClearSlot or
 		intrArrayFillSlot or
 		intrArrayTakeSlot or
@@ -3171,7 +3167,6 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrArrayViewEquals or
 		intrArrayViewContains or
 		intrArrayEmptySlots or
-		intrArrayIsFilled or
 		intrArrayClearSlot or
 		intrArrayFillSlot or
 		intrArrayTakeSlot or
@@ -5080,37 +5075,34 @@ function declareSlotArrayMethods(mutates tt TypeSlot, reads TypeTable, mutates f
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayPush, name: "push", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps11, listed: true)
 	var ps12 = ParamSpecList.create(0)
 	ps12.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayIsFilled, name: "isFilled", isStatic: false, selfConv: Convention.convLet, ret: b.boolTy, params: ps12, listed: true)
-	var ps13 = ParamSpecList.create(0)
-	ps13.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
-	let f14 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayClearSlot, name: "clearSlot", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps13, listed: true)
+	let f13 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayClearSlot, name: "clearSlot", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps12, listed: true)
+	let p14 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
+	boundBuiltin(ft, f: f13, param: p14, iface: b.droppableTy)
+	builtinThrows(ft, f: f13, errTy: b.arrayErrorTy)
 	let p15 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
-	boundBuiltin(ft, f: f14, param: p15, iface: b.droppableTy)
-	builtinThrows(ft, f: f14, errTy: b.arrayErrorTy)
-	let p16 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
-	var ps17 = ParamSpecList.create(0)
-	ps17.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
-	ps17.push(ParamSpec.make("value", ty: p16, conv: Convention.convConsumes))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayFillSlot, name: "fillSlot", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps17, listed: true)
-	let p18 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
-	var ps19 = ParamSpecList.create(0)
-	ps19.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
-	let f20 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayTakeSlot, name: "takeSlot", isStatic: false, selfConv: Convention.convMutates, ret: p18, params: ps19, listed: true)
-	builtinThrows(ft, f: f20, errTy: b.arrayErrorTy)
+	var ps16 = ParamSpecList.create(0)
+	ps16.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
+	ps16.push(ParamSpec.make("value", ty: p15, conv: Convention.convConsumes))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayFillSlot, name: "fillSlot", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ps16, listed: true)
+	let p17 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
+	var ps18 = ParamSpecList.create(0)
+	ps18.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
+	let f19 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayTakeSlot, name: "takeSlot", isStatic: false, selfConv: Convention.convMutates, ret: p17, params: ps18, listed: true)
+	builtinThrows(ft, f: f19, errTy: b.arrayErrorTy)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayAwaitAny, name: "awaitAny", isStatic: false, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ParamSpecList.create(0), listed: true)
-	let p21 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
-	var ps22 = ParamSpecList.create(0)
-	ps22.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
-	let f23 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayLendSlot, name: "lendSlot", isStatic: false, selfConv: Convention.convLet, ret: p21, params: ps22, listed: true)
-	lendBuiltinResult(ft, f: f23)
-	lendBuiltinPlace(ft, f: f23)
-	let p24 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
-	let ty25 = instantiateType(tt, reads: reads, origin: b.slotArrayCursorOrigin, args: oneArgList(p24))
-	let f26 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrCursorCreate, name: "createCursor", isStatic: false, selfConv: Convention.convLet, ret: ty25, params: ParamSpecList.create(0), listed: true)
-	builtinThrows(ft, f: f26, errTy: b.managedMemoryErrorTy)
-	let f27 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayClear, name: "clear", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ParamSpecList.create(0), listed: true)
-	let p28 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
-	boundBuiltin(ft, f: f27, param: p28, iface: b.droppableTy)
+	let p20 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
+	var ps21 = ParamSpecList.create(0)
+	ps21.push(ParamSpec.make("at", ty: b.elementIndexTy, conv: Convention.convLet))
+	let f22 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayLendSlot, name: "lendSlot", isStatic: false, selfConv: Convention.convLet, ret: p20, params: ps21, listed: true)
+	lendBuiltinResult(ft, f: f22)
+	lendBuiltinPlace(ft, f: f22)
+	let p23 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
+	let ty24 = instantiateType(tt, reads: reads, origin: b.slotArrayCursorOrigin, args: oneArgList(p23))
+	let f25 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrCursorCreate, name: "createCursor", isStatic: false, selfConv: Convention.convLet, ret: ty24, params: ParamSpecList.create(0), listed: true)
+	builtinThrows(ft, f: f25, errTy: b.managedMemoryErrorTy)
+	let f26 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrArrayClear, name: "clear", isStatic: false, selfConv: Convention.convMutates, ret: b.voidTy, params: ParamSpecList.create(0), listed: true)
+	let p27 = typeParamOf(tt, reads: reads, t: b.slotArrayOrigin, index: 0)
+	boundBuiltin(ft, f: f26, param: p27, iface: b.droppableTy)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.slotArrayOrigin, op: Intrinsic.intrSlotArrayDropEmpty, name: "dropEmpty", isStatic: false, selfConv: Convention.convConsumes, ret: b.voidTy, params: ParamSpecList.create(0), listed: true)
 end 'declareSlotArrayMethods'
 

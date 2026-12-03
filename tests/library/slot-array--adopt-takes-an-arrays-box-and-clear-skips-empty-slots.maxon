@@ -7,15 +7,21 @@ typealias Names = __SlotArray with String
 
 typealias Integers = __SlotArray with Count
 
-// marks is a slot array's slots, x where one is filled and . where it is empty.
+// marks is a slot array's slots, x where get finds an element and . where it fails: over a scalar or a record held in
+// place an empty slot is the element 0, which get finds.
 function marks(slots __SlotArray with T) uses T returns String
 	var text = ""
 	for i in 0 upto slots.count() 'each'
-		let mark = "x" if slots.isFilled(i) else "."
+		let mark = "x" if found(slots, at: i) else "."
 		text = "{text}{mark}"
 	end 'each'
 	return text
 end 'marks'
+
+function found(slots __SlotArray with T, at Count) uses T returns bool
+	_ = try slots.get(at) otherwise return false
+	return true
+end 'found'
 
 function main() returns ExitCode
 	var array = Strings.create(4, zeroed: false)

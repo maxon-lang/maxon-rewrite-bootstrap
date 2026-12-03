@@ -830,12 +830,6 @@ function lowerArraySwap(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleS
 	return konst(l, value: 0 as Word)
 end 'lowerArraySwap'
 
-// lowerArrayIsFilled is whether the slot at an index holds an element, trapping past the end.
-function lowerArrayIsFilled(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
-	let a = arrayOfCall(l, p: p, ms: ms, c: c)
-	return slotFilled(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"), checked: true)
-end 'lowerArrayIsFilled'
-
 function lowerArrayClearSlot(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	let a = arrayOfCall(l, p: p, ms: ms, c: c)
 	arrayClearSlot(l, p: p, ms: ms, box: a, arr: recv, index: try args.get(0) otherwise panic("args: index out of range"))

@@ -1,9 +1,9 @@
-// A slot array is the library's array whose slots below its count may be empty: create(n) makes n empty slots, isFilled
-// tells a filled slot from an empty one, fillSlot and push fill slots, get copies an element and fails with emptySlot at an
-// empty slot and indexOutOfBounds past the end, lendSlot lends one, takeSlot moves one out and clearSlot drops one, each
-// leaving its slot empty, a cursor steps over its slots, and dropEmpty ends the array once every slot is empty. fillSlot and takeSlot drop nothing, so a
-// slot array holds an element without Droppable, here a transaction that must be committed. Over a scalar an empty slot is
-// the element 0.
+// A slot array is the library's array whose slots below its count may be empty: create(n) makes n empty slots, fillSlot
+// and push fill slots, get copies an element and fails with emptySlot at an empty slot and indexOutOfBounds past the end,
+// lendSlot lends one, takeSlot moves one out and clearSlot drops one, each leaving its slot empty, a cursor steps over its
+// slots, and dropEmpty ends the array once every slot is empty. fillSlot and takeSlot drop nothing, so a slot array holds
+// an element without Droppable, here a transaction that must be committed. Over a scalar or a record held in place an
+// empty slot is the element 0, so which slots are filled is the slot table's to know.
 typealias Integer = int(i64.min to i64.max)
 
 type Txn
@@ -41,15 +41,21 @@ typealias Bytes = __SlotArray with Byte
 
 typealias Txns = __SlotArray with Txn
 
-// marks is a slot array's slots, x where one is filled and . where it is empty.
+// marks is a slot array's slots, x where get finds an element and . where it fails: over a scalar or a record held in
+// place an empty slot is the element 0, which get finds.
 function marks(slots __SlotArray with T) uses T returns String
 	var text = ""
 	for i in 0 upto slots.count() 'each'
-		let mark = "x" if slots.isFilled(i) else "."
+		let mark = "x" if found(slots, at: i) else "."
 		text = "{text}{mark}"
 	end 'each'
 	return text
 end 'marks'
+
+function found(slots __SlotArray with T, at Count) uses T returns bool
+	_ = try slots.get(at) otherwise return false
+	return true
+end 'found'
 
 function described(names Names, at Count) returns String
 	let found = try names.get(at) otherwise (e) 'missing'
@@ -114,13 +120,13 @@ end 'main'
 //> ... 3 2
 //> .x.x empty ada outside bob
 //> .... bob empty empty
-//> ..
-//> x. 7 0
-//> .. 7
-//> .x 3
-//> .. 3
-//> x. 9
-//> ..
+//> xx
+//> xx 7 0
+//> xx 7
+//> xx 3
+//> xx 3
+//> xx 9
+//> xx
 //> xx
 //> commit 2
 //> commit 1

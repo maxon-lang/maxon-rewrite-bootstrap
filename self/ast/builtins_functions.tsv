@@ -185,13 +185,15 @@ function	ArrayView	readWord16	-	at Count	Word16	-	ArrayViewReadWord16Proven	fiel
 
 # A slot array's count, get, push and clear are the array's, at the same intrinsics. Its own are the operations that leave
 # or meet an empty slot, which an array, whose every slot below its count is filled, does not have: create(n), whose n
-# slots are empty where the array's are zero elements, so it is legal for every element; isFilled(at), which traps past
-# the end; clearSlot, maxon's tombstone of a slot table, which drops the element at an index and
-# leaves its slot empty; fillSlot and takeSlot, its other halves for an element that has no Droppable, which move a
-# value into an empty slot (trapping past the end or where the slot holds an element) and out of a filled one (failing
-# with indexOutOfBounds past the end and emptySlot at an empty slot), dropping nothing; lendSlot, which lends the element
-# at an index, trapping past the end and at an empty slot; createCursor, a cursor of the slot array's own type, whose
-# reads meet an empty slot as lendSlot's do; and dropEmpty. Over a scalar an empty slot is the element 0.
+# slots are empty where the array's are zero elements, so it is legal for every element; clearSlot, maxon's tombstone of a
+# slot table, which drops the element at an index and leaves its slot empty; fillSlot and takeSlot, its other halves for
+# an element that has no Droppable, which move a value into an empty slot (trapping past the end or where the slot holds
+# an element) and out of a filled one (failing with indexOutOfBounds past the end and emptySlot at an empty slot),
+# dropping nothing; lendSlot, which lends the element at an index, trapping past the end and at an empty slot;
+# createCursor, a cursor of the slot array's own type, whose reads meet an empty slot as lendSlot's do; and dropEmpty.
+# An empty slot is all 0, so over a scalar it is the element 0: those tests catch a misuse only where the zero is no value
+# of the element, and which slots are filled is the slot table's to know (its count, its live keys, flags of its own),
+# so no operation asks the slot array whether a slot is filled.
 function	SlotArray	create	static	count ElementIndex	Self	-	ArrayEmptySlots	-	-
 # adopt makes the slot array of an array's box, every slot filled: the same value under the slot array's type, as an
 # array is made of a raw buffer, so a library collection takes an array literal as its slots with no copy.
@@ -199,7 +201,6 @@ function	SlotArray	adopt	static	consumes array Array with T	Self	-	ArrayFromMemo
 function	SlotArray	count	-	-	Count	-	ArrayCount	-	-
 function	SlotArray	get	-	index ElementIndex	T	ArrayError	ArrayGet	lends place	-
 function	SlotArray	push	mutates	consumes value T	-	-	ArrayPush	-	-
-function	SlotArray	isFilled	-	at ElementIndex	Bool	-	ArrayIsFilled	-	-
 function	SlotArray	clearSlot	mutates	at ElementIndex	-	ArrayError	ArrayClearSlot	bound=T:Droppable	-
 function	SlotArray	fillSlot	mutates	at ElementIndex, consumes value T	-	-	ArrayFillSlot	-	-
 function	SlotArray	takeSlot	mutates	at ElementIndex	T	ArrayError	ArrayTakeSlot	-	-

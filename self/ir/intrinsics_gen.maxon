@@ -180,9 +180,6 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrArrayEmptySlots 'intrArrayEmptySlots'
 		return lowerArrayEmptySlots(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayEmptySlots'
-	if op == ast.Intrinsic.intrArrayIsFilled 'intrArrayIsFilled'
-		return lowerArrayIsFilled(l, p: p, ms: ms, c: c, recv: recv, args: args)
-	end 'intrArrayIsFilled'
 	if op == ast.Intrinsic.intrArrayClearSlot 'intrArrayClearSlot'
 		return lowerArrayClearSlot(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrArrayClearSlot'
@@ -1694,7 +1691,6 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrArrayViewReadWord16 then return false
 	if op == ast.Intrinsic.intrArrayViewReadWord16Proven then return false
 	if op == ast.Intrinsic.intrArrayEmptySlots then return false
-	if op == ast.Intrinsic.intrArrayIsFilled then return false
 	if op == ast.Intrinsic.intrArrayClearSlot then return false
 	if op == ast.Intrinsic.intrArrayFillSlot then return false
 	if op == ast.Intrinsic.intrArrayTakeSlot then return false
