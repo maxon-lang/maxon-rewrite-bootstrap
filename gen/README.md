@@ -7,6 +7,7 @@ the cutover. One program, a module per generator, shared helpers as modules:
 |---|---|
 | `main.maxon` | `gen` runs every generator; `gen <name> [arguments]` runs one |
 | `diag/` | the port of `internal/diaggen`: `self/diag/codes.tsv`, `messages.tsv` and `self/driver/skips.tsv` to `codes_gen.maxon`, `messages_gen.maxon` and `skips_gen.maxon`; `gen diag --maxon=<maxon repository>` checks the code table against maxon's `ErrorCodeRegistry.maxon` instead |
+| `grammar/` | the port of `internal/grammargen`: `self/syntax/Maxon.g4` to `self/ast/nodes_gen.maxon`, `self/syntax/tokens_gen.maxon` (with the lexer's DFA), `self/syntax/parser_gen.maxon` and `convert/reserved_gen.maxon` |
 | `library/` | the port of `internal/librarygen`: `stdlib/files.txt` to `self/driver/librarydirs_gen.maxon`, the module of the library that the files of each directory of maxon's library go to, where they all go to one |
 | `target/` | the port of `internal/targetgen` but for the machine IR's tables, which need the instruction sets and stay with `internal/machinegen`: `self/backend/targets.tsv` to `self/ast/targets_gen.maxon` (the target model) and `self/backend/regs_<target>_gen.maxon` (each target's register file and conventions) |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out |
@@ -55,6 +56,12 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
 - Building text by `b = "{b}..."` is fast enough: the 627 KB `skips_gen.maxon` is written in about 15 ms.
 - The range analysis proves many `get(i)` and `last()` in range, and refuses a `try` there (`E3944`); write the `try` only
   where it asks for one.
+- The grammar's pointers (a rule, an alternative, an element, a field, a regular expression) are handles, indices into arrays
+  of the grammar and the model, and the Go's closures (the branches of a choice, the lists' setters) are calls in turn
+  (`choiceStart`, `choiceArm`, `choiceEnd`) or a record that says what to call. A lookahead string is a number, the pair of its
+  terminals' numbers, which are given in the order of the terminals' names, so sorting the numbers sorts the names as the Go did.
+- Go's `strings.Fields` has no counterpart in the library, nor a test of a byte for white space (`Ascii.isWhitespace` takes a
+  `Character`), so `fields` and `isSpace` stay in `grammar/g4.maxon`, proposed as additions to the library.
 
 ## Decisions
 
@@ -79,7 +86,8 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
 - **lineif's one home is the library's `writeLineIfs`** (`stdlib/text/lineif`), which `convert/` and `gen/output` share;
   `self/syntax/lineif.maxon` holds the compiler's own rule over the tree, which `gen`'s output is held to by the step
   `single-line ifs`. It reproduces `internal/lineif` byte for byte on real generator output: `library/` writes one `if` a
-  directory, all of them in the single-line form, and its first commit proved the file identical to the Go's.
+  directory, all of them in the single-line form, and its first commit proved the file identical to the Go's; the grammar's
+  outputs hold many ifs, and `grammar/`'s first commit proved them identical too.
   `internal/lineif` stays until the last Go generator that writes Maxon is ported: abigen, arm64gen, builtingen, cachegen,
   grammargen, irgen, machinegen, rulegen, textgen and x64gen still put their output through it.
 - **The listing's readers.** `stdlib/files.txt` is read by `cmd/gate` (`internal/listing`, Go), by `convert/listing.maxon`
