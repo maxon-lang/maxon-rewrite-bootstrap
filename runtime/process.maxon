@@ -959,20 +959,23 @@ end 'foundReport'
 		return __Raw.loadWord32(info, offset: kinfoPidOffset)
 	end 'kinfoPid'
 
+	// proc_pidinfo's PROC_PIDT_SHORTBSDINFO is a struct proc_bsdshortinfo of one process, whose pbsi_status is its state in the
+	// words of kern.proc.all's (stateStopped, stateZombie), as maxon's macOS reads it (arm64DarwinEmitSkipIfEnded): one call of
+	// the process asked about, where a read of every process's struct kinfo_proc costs a probe as much as the system has processes.
+	let shortInfoFlavor = 13 as Count
+
+	let shortInfoBytes = 64 as Count
+
+	let shortInfoStatusOffset = 12 as Count
+
 	// stateOf is the state of the process of an id, or 0 where no process has it.
 	function stateOf(pid Count) returns Byte
-		var count = 0 as Count
-		let block = allProcesses(__Raw.addressOf(count))
-		if block == 0 then return 0
+		let info = alloc(shortInfoBytes)
 		var state = 0 as Byte
-		for i in 0 upto count 'processes'
-			let info = kinfoAt(block, index: i)
-			if kinfoPid(info) == pid 'found'
-				state = __Raw.loadByte(info, offset: kinfoStateOffset)
-				break 'processes'
-			end 'found'
-		end 'processes'
-		free(block)
+		if intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: shortInfoFlavor, arg3: 0, arg4: info, arg5: shortInfoBytes)) == shortInfoBytes 'read'
+			state = try __Raw.loadWord32(info, offset: shortInfoStatusOffset) as Byte otherwise 0
+		end 'read'
+		free(info)
 		return state
 	end 'stateOf'
 
