@@ -528,6 +528,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 40185fb4 | Spilling's sweeps end by construction: no split moves a value within a run of reloads and constants | 206815 | 1738 | 1696 | 1714 | 8442500 | 795.3 | — | joyces-macbook-pro.local arm64-macos |  | 1136 |
 | 2026-12-02 | 215a24bd | Port internal/cachegen to Maxon as gen/cache, its roots and derived fields a TSV | 206815 | 1723 | 1746 | 1719 | 8442500 | 813.8 | — | joyces-macbook-pro.local arm64-macos |  | 1122 |
 | 2026-12-02 | 9fb01260 | Delete the Go cache generator now that gen/cache writes the cache's store and load code | 206815 | 1726 | 1744 | 1719 | 8442500 | 803.9 | — | joyces-macbook-pro.local arm64-macos |  | 1139 |
+| 2026-12-02 | 3ed87bc1 | Port internal/textgen to Maxon as gen/unicode, its classes and categories a TSV | 206815 | 1711 | 1720 | 1693 | 8442500 | 811.0 | — | joyces-macbook-pro.local arm64-macos |  | 1127 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
