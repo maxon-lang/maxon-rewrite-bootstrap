@@ -23,21 +23,6 @@ let monitorIdleRounds = 50 as Count
 // preemptNanos is how long a green thread runs before the monitor stops it, Go's forcePreemptNS.
 let preemptNanos = 10000000 as Count
 
-// fastPreemptNanos is the slice of a build given --fast-preemption, a debugging aid: a hundred times as many stops, so that
-// what a stop between two instructions breaks shows in minutes.
-let fastPreemptNanos = 100000 as Count
-
-// preemptSlice is how long a green thread runs before the monitor stops it, which a build given --fast-preemption settles as
-// preemptSliceFast (ir.fastPreemptionSwaps).
-function preemptSlice() returns Count
-	return preemptNanos
-end 'preemptSlice'
-
-// preemptSliceFast is preemptSlice in a build given --fast-preemption.
-function preemptSliceFast() returns Count
-	return fastPreemptNanos
-end 'preemptSliceFast'
-
 // reaskFirstNanos is how long the monitor waits before it asks again a green thread that has not taken its ask, and
 // reaskLongestNanos the longest it waits between two asks again (askAgain).
 let reaskFirstNanos = 100000 as Count
@@ -82,8 +67,7 @@ function monitorMain(context Count)
 	let scheduler = __Raw.loadWord(context, offset: contextSchedulerOffset)
 	var idle = 0 as Count
 	var delay = monitorFirstMicros
-	let slice = preemptSlice()
-	var nap = slice
+	var nap = preemptSlice()
 	let preempts = __Raw.loadWord(scheduler, offset: schedPreemptOffOffset) == unset
 	while true 'rounds'
 		if idle == 0 'busy'
@@ -105,8 +89,8 @@ function monitorMain(context Count)
 				stepCount(scheduler, offset: schedTimerStartsOffset)
 			end 'started'
 		end 'timer'
-		nap = slice
-		if preempts and retake(scheduler, slice: slice, now: now, nap: nap) 'retook'
+		nap = preemptSlice()
+		if preempts and retake(scheduler, now: now, nap: nap) 'retook'
 			idle = 0
 		end 'retook' else 'none'
 			idle = __Raw.wrappingAdd(idle, right: 1)
@@ -138,13 +122,13 @@ function takeEventsIfStale(context Count, scheduler Count, now Count)
 	end 'threads'
 end 'takeEventsIfStale'
 
-// retake is Go's: for each processor, a green thread that has run on the same schedule tick for slice is asked to
+// retake is Go's: for each processor, a green thread that has run on the same schedule tick for preemptNanos is asked to
 // stop, and asked again while the tick does not move (askAgain), and a processor in a blocking call since the monitor's
 // last look, or on a tick a slice old, is taken from it, unless it has nothing queued, a thread spins or a processor is
 // idle, and the call is younger than syscallRetakeNanos. It says whether it took a processor, the only thing that keeps
 // the monitor waking often, as Go's sysmon counts only retake's n, and lowers nap to how soon an ask again is due. The monitor
 // does not call it when MAXON_PREEMPT is off (schedPreemptOffOffset).
-function retake(scheduler Count, slice Count, now Count, mutates nap Count) returns bool
+function retake(scheduler Count, now Count, mutates nap Count) returns bool
 	var retook = false
 	for i in 0 upto madeProcs(scheduler) 'procs'
 		let proc = procAt(scheduler, index: i)
@@ -157,7 +141,7 @@ function retake(scheduler Count, slice Count, now Count, mutates nap Count) retu
 				__Raw.storeWord(proc, offset: procSeenWhenOffset, value: now)
 				__Raw.storeWord(proc, offset: procAskGapOffset, value: 0)
 			end 'moved' else 'same'
-				sliceOver = askAgain(scheduler, proc: proc, slice: slice, now: now, nap: nap)
+				sliceOver = askAgain(scheduler, proc: proc, now: now, nap: nap)
 			end 'same'
 		end 'held'
 		if status == procSyscall 'blocked'
@@ -195,10 +179,10 @@ end 'retake'
 // processor once the slice is over (sliceOver) rather than asking. The gap grows so that a thread
 // in a long call that no signal ends, an unbracketed system call or a long stretch of the runtime's code, is signalled at
 // most once each reaskLongestNanos once the first gaps are spent.
-function askAgain(scheduler Count, proc Count, slice Count, now Count, mutates nap Count) returns bool
+function askAgain(scheduler Count, proc Count, now Count, mutates nap Count) returns bool
 	let gap = __Raw.loadWord(proc, offset: procAskGapOffset)
 	var wait = gap
-	if gap == 0 then wait = slice
+	if gap == 0 then wait = preemptSlice()
 	var due = __Raw.wrappingAdd(__Raw.loadWord(proc, offset: procSeenWhenOffset), right: wait)
 	var sliceOver = gap != 0
 	if due <= now 'due'
@@ -407,3 +391,18 @@ end 'takeExitClaim'
 		_ = __Raw.atomicExchange(context, offset: contextSignalPendingOffset, value: unset)
 	end 'preemptSignal'
 #endif
+
+// fastPreemptNanos is the slice of a build given --fast-preemption, a debugging aid: a hundred times as many stops, so that
+// what a stop between two instructions breaks shows in minutes.
+let fastPreemptNanos = 100000 as Count
+
+// preemptSlice is how long a green thread runs before the monitor stops it, which the lowering of a build given
+// --fast-preemption settles as preemptSliceFast (ir.fastPreemptionSwaps), and every other copies as the constant it is.
+function preemptSlice() returns Count
+	return preemptNanos
+end 'preemptSlice'
+
+// preemptSliceFast is preemptSlice in a build given --fast-preemption.
+function preemptSliceFast() returns Count
+	return fastPreemptNanos
+end 'preemptSliceFast'

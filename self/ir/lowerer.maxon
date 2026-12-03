@@ -549,23 +549,24 @@ end 'emitCall'
 // emitThrowingCall calls the function target, which throws into err unless that is noReg. A function that lends a tuple is
 // given a frame area of the call's own after the arguments, which it fills and returns (ast.lentTupleElements).
 function emitThrowingCall(mutates l Lowerer, p ast.Project, ms ast.ModuleState, dst Reg, target ast.FuncID, args RegList, err Reg)
-	let elements = ast.lentTupleElements(ms.types, reads: p.types, f: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target))
+	let callee = settledTarget(p, ms: ms, target: target)
+	let elements = ast.lentTupleElements(ms.types, reads: p.types, f: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee))
 	if elements > 0 'lentTuple'
 		var all = args.clone()
 		all.push(frameArea(l, elements: elements))
-		let lending = l.b.throwingCall(dst, target: target, args: all, err: err, sig: funcSignature(p, ms: ms, fid: target))
+		let lending = l.b.throwingCall(dst, target: callee, args: all, err: err, sig: funcSignature(p, ms: ms, fid: callee))
 		emit(l, i: lending)
 		return
 	end 'lentTuple'
-	let words = resultWords(ms.types, reads: p.types, b: p.builtins, f: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target))
+	let words = resultWords(ms.types, reads: p.types, b: p.builtins, f: ast.funcEntry(ms.funcs, funcReads: p.funcs, f: callee))
 	if words > 0 'inPlace'
 		var given = args.clone()
 		given.push(newArea(l, words: words))
-		let writing = l.b.throwingCall(dst, target: target, args: given, err: err, sig: funcSignature(p, ms: ms, fid: target))
+		let writing = l.b.throwingCall(dst, target: callee, args: given, err: err, sig: funcSignature(p, ms: ms, fid: callee))
 		emit(l, i: writing)
 		return
 	end 'inPlace'
-	let instr = l.b.throwingCall(dst, target: target, args: args, err: err, sig: funcSignature(p, ms: ms, fid: target))
+	let instr = l.b.throwingCall(dst, target: callee, args: args, err: err, sig: funcSignature(p, ms: ms, fid: callee))
 	emit(l, i: instr)
 end 'emitThrowingCall'
 

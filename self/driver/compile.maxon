@@ -246,6 +246,7 @@ function projectFor(options Options) returns ast.Project
 	p.entry = options.entry.clone()
 	p.checksStrings = options.countAllocations
 	p.countsBoundsTests = options.countsBoundsTests
+	p.preemptsFast = options.preemptsFast
 	p.keepsSpans = options.debugInfo
 	return p
 end 'projectFor'

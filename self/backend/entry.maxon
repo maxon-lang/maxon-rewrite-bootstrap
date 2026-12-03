@@ -39,12 +39,9 @@ export type RuntimeOptions
 	// countsBoundsTests has the stub define the word the program counts its bounds tests in, and main's green thread write
 	// the count after main.
 	export var countsBoundsTests as bool
-	// preemptsFast has the link shorten the monitor's slice a hundredfold, which a build given --fast-preemption asks for
-	// (ir.fastPreemptionSwaps).
-	export var preemptsFast as bool
 
 	export static function make(countAllocations bool) returns RuntimeOptions
-		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false, honoursHashEnvironment: false, countsBoundsTests: false, preemptsFast: false}
+		return RuntimeOptions{countAllocations: countAllocations, countsInstanceCopies: false, honoursHashEnvironment: false, countsBoundsTests: false}
 	end 'make'
 end 'RuntimeOptions'
 

@@ -278,9 +278,10 @@ standard error once main returns or `Process.exit` ends the process: each such a
 as the stub's `rt.reportBoundsAtExit` does where the link settles `Process.exit`'s `rt.boundsTestsAtExit` as it. A build without it emits none of this, so its executable is the same,
 and the flag is part of the cache's key. `--fast-preemption` (a debugging aid that usage does not list, on `build`, `execute`,
 `run`, `corpus` and `spec-test`, the last two building every program with it) builds an executable whose monitor stops a green
-thread after 100 µs rather than Go's 10 ms (`runtime/monitor.maxon`): the link settles the monitor's `rt.preemptSlice` as
-`rt.preemptSliceFast` (`ir.fastPreemptionSwaps`), so a build without it differs from one before the aid only by that call, made
-once when the monitor starts. A value that a stop between two instructions breaks (a lent place in a frame that has ended, which
+thread after 100 µs rather than Go's 10 ms (`runtime/monitor.maxon`): its lowering calls `rt.preemptSliceFast` wherever the
+monitor calls `rt.preemptSlice` (`ir.fastPreemptionSwaps`, `ir.settledTarget`), and every other build copies `rt.preemptSlice`
+into the monitor as the constant it is, so a build without the flag is byte for byte what it was before the aid. The flag is
+part of the cache's key. A value that a stop between two instructions breaks (a lent place in a frame that has ended, which
 `rt.asyncPreempt`'s saving of the registers below the stack pointer overwrites) then shows in minutes rather than in hundreds of
 builds. `go run ./cmd/gate preempt [--runs=<n>]`, run by hand when the lowering of places, the register allocator or the
 runtime's stop moved, builds the compiler with it and has that compiler build `self/` n times (30 by default), uncached, three

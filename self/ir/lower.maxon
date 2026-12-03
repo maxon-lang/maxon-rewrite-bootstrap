@@ -1204,6 +1204,23 @@ function linkReplacedRuntime(p ast.Project, ms ast.ModuleState, fn ast.FuncID, m
 	return isLinkReplaced("{ast.runtimeQualifier}{ast.linkSeparator}{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: fn).name}")
 end 'linkReplacedRuntime'
 
+// settledTarget is the function a call of target calls: target, or in a build given --fast-preemption the form of a runtime
+// function that it takes (fastPreemptionSwaps).
+function settledTarget(p ast.Project, ms ast.ModuleState, target ast.FuncID) returns ast.FuncID
+	if not p.preemptsFast then return target
+	let module = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).module
+	if ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).ownerTy != ast.noType or ast.moduleLinkPath(p, modID: module) != ast.runtimeQualifier then return target
+	let prefix = "{ast.runtimeQualifier}{ast.linkSeparator}"
+	let link = "{prefix}{ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).name}"
+	for swap in fastPreemptionSwaps() 'swaps'
+		if rtSymbol(swap.replaced) != link then continue 'swaps'
+		let fid = ast.functionNamed(p, ms: ms, module: module, name: swap.alone.sliceBytes(prefix.byteLength(), endPos: swap.alone.byteLength()))
+		if fid == ast.noFunc then panic("lower: the runtime defines no {swap.alone} for {link}")
+		return fid
+	end 'swaps'
+	return target
+end 'settledTarget'
+
 // lowerModule finds the instances of generic functions that a module needs, and lowers the module's functions that are
 // not generic, in source order, and then those instances, in the order they were found. functions are the module's
 // functions and methods, and callers the ones among them that call a generic or go through a bound, as the check pass
