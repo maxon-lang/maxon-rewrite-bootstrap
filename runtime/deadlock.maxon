@@ -15,6 +15,6 @@ let deadlockName = "schedulerDeadlock"
 // thread about to idle the last busy processor, which never returns from it then. Once main has returned in an executable that
 // counts its allocations, the quiet is the drain's end (drainEnded) and none of this.
 function abortIfDeadlocked(scheduler Count)
-	if __Raw.loadAcquire(scheduler, offset: schedMainEndedOffset) != unset then return
+	if __Raw.loadAcquire(scheduler, offset: schedMainEndedOffset) == set then return
 	if schedulerQuiet(scheduler) then runtimeAbort(deadlockCode, name: deadlockName)
 end 'abortIfDeadlocked'
