@@ -934,9 +934,10 @@ function entrySchedCurrentMachine(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	giveNum(vm, x: x, n: interpretedMachine)
 end 'entrySchedCurrentMachine'
 
-// entrySchedCounter is Scheduler.counters() of the interpreter's scheduler: one worker, which holds its one processor from
-// the start, and none of the events the native scheduler counts, since it never steals, preempts, retakes, brackets a call or
-// waits in an event queue, and keeps no records to carve or reuse.
+// entrySchedCounter is Scheduler.counters() of the interpreter's scheduler, and the __Builtins.sched* reads of its fields:
+// one worker, which holds its one processor from the start, so no processor is idle, and none of the events the native
+// scheduler counts, since it never steals, preempts, retakes, brackets a call or waits in an event queue, and keeps no records
+// to carve or reuse.
 function entrySchedCounter(mutates vm Vm, f ir.IrFunction, x ir.Instr)
 	let which = argNum(vm, f: f, x: x, i: 0)
 	if which == ir.schedCounterMaxActiveWorkers as ir.Word 'workers'

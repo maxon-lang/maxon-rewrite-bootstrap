@@ -8407,8 +8407,11 @@ sched-preempt.md: sched-preempt.a-switch-value-that-is-neither-off-nor-on-is-ref
 sched-preempt.md: sched-preempt.every-argument-register-survives-a-preemption
 sched-preempt.md: sched-preempt.every-register-survives-a-stop-anywhere
 sched-preempt.md: sched-preempt.the-switch-keeps-the-processor-with-main
+sched-processor.md: sched-processor.a-builtin-scalar-result-binds-to-a-var @arm64-macos
 sched-processor.md: sched-processor.a-green-thread-kernel-call-round-trips-its-processor-stack
 sched-processor.md: sched-processor.a-scalar-program-still-runs-with-no-processor-at-all
+sched-processor.md: sched-processor.error.gt-records-carved-arity-checked @arm64-macos
+sched-processor.md: sched-processor.error.idle-processor-count-arity-checked @arm64-macos
 sched-processor.md: sched-processor.idle-processor-count-before-any-work
 sched-processor.md: sched-processor.sleep-wake-leaves-no-processor-held
 sched-runqueue.md: sched-runqueue.a-drop-of-a-parked-thread-renounces-it

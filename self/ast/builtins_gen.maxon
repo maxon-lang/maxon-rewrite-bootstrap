@@ -612,6 +612,8 @@ export enum Intrinsic
 	intrGtIsComplete
 	intrBuiltinsAwaitAny
 	intrSchedulerMaxActiveWorkers
+	intrSchedulerIdleProcessorCount
+	intrSchedulerGtRecordsCarved
 	intrClockNowMillis
 	intrClockTickMillis
 	intrClockThreadCpuTicks
@@ -1373,6 +1375,8 @@ export function intrinsicRequires(op Intrinsic) returns Precondition
 		intrGtIsComplete or
 		intrBuiltinsAwaitAny or
 		intrSchedulerMaxActiveWorkers or
+		intrSchedulerIdleProcessorCount or
+		intrSchedulerGtRecordsCarved or
 		intrClockNowMillis or
 		intrClockTickMillis or
 		intrClockThreadCpuTicks or
@@ -2024,6 +2028,8 @@ export function intrinsicCountEffect(op Intrinsic) returns CountEffect
 		intrGtIsComplete or
 		intrBuiltinsAwaitAny or
 		intrSchedulerMaxActiveWorkers or
+		intrSchedulerIdleProcessorCount or
+		intrSchedulerGtRecordsCarved or
 		intrClockNowMillis or
 		intrClockTickMillis or
 		intrClockThreadCpuTicks or
@@ -2698,6 +2704,8 @@ export function intrinsicMeasure(op Intrinsic) returns MeasureKind
 		intrGtIsComplete or
 		intrBuiltinsAwaitAny or
 		intrSchedulerMaxActiveWorkers or
+		intrSchedulerIdleProcessorCount or
+		intrSchedulerGtRecordsCarved or
 		intrClockNowMillis or
 		intrClockTickMillis or
 		intrClockThreadCpuTicks or
@@ -3321,6 +3329,8 @@ export function intrinsicWidth(op Intrinsic) returns Count
 		intrGtIsComplete or
 		intrBuiltinsAwaitAny or
 		intrSchedulerMaxActiveWorkers or
+		intrSchedulerIdleProcessorCount or
+		intrSchedulerGtRecordsCarved or
 		intrClockNowMillis or
 		intrClockTickMillis or
 		intrClockThreadCpuTicks or
@@ -3878,6 +3888,9 @@ export function rawCallInstead(b Builtins, owner TypeID, name String) returns Op
 		if name == "gtIsComplete" then return Option.some("promise.isComplete()")
 		if name == "awaitAny" then return Option.some("promises.awaitAny()")
 		if name == "schedMaxActiveWorkers" then return Option.some("Scheduler.counters()")
+		if name == "schedIdleProcessorCount" then return Option.some("Scheduler.counters()")
+		if name == "schedGtRecordsCarved" then return Option.some("Scheduler.counters()")
+		if name == "schedProcessorCount" then return Option.some("Scheduler.processorCount()")
 		if name == "currentProcessId" then return Option.some("Process.id()")
 		if name == "currentTimeNanos" then return Option.some("Clock.nowNanos()")
 		if name == "currentTimeMs" then return Option.some("Clock.nowMs()")
@@ -6025,6 +6038,7 @@ function declareBuiltinsMethods(mutates tt TypeSlot, reads TypeTable, mutates ft
 	declareBuiltinsMethodsPart4(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareBuiltinsMethodsPart5(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 	declareBuiltinsMethodsPart6(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
+	declareBuiltinsMethodsPart7(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap)
 end 'declareBuiltinsMethods'
 
 // declareBuiltinsMethodsPart0 is part 0 of the rows of declareBuiltinsMethods (partLines).
@@ -6058,6 +6072,9 @@ function declareBuiltinsMethodsPart0(mutates tt TypeSlot, reads TypeTable, mutat
 	ps7.push(ParamSpec.ofAnyArray("_", ty: ty6, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrBuiltinsAwaitAny, name: "awaitAny", isStatic: true, selfConv: Convention.convLet, ret: b.elementIndexTy, params: ps7, listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrSchedulerMaxActiveWorkers, name: "schedMaxActiveWorkers", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrSchedulerIdleProcessorCount, name: "schedIdleProcessorCount", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrSchedulerGtRecordsCarved, name: "schedGtRecordsCarved", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrSchedulerProcessorCount, name: "schedProcessorCount", isStatic: true, selfConv: Convention.convLet, ret: b.workerCountTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrProcessId, name: "currentProcessId", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrClockNowNanos, name: "currentTimeNanos", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ParamSpecList.create(0), listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrClockNowMillis, name: "currentTimeMs", isStatic: true, selfConv: Convention.convLet, ret: b.instantMsTy, params: ParamSpecList.create(0), listed: true)
@@ -6186,13 +6203,13 @@ function declareBuiltinsMethodsPart0(mutates tt TypeSlot, reads TypeTable, mutat
 	var ps43 = ParamSpecList.create(0)
 	ps43.push(ParamSpec.make("_", ty: b.machineWordTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrPortSuspendThread, name: "debugSuspendThread", isStatic: true, selfConv: Convention.convLet, ret: b.fullRangeIntTy, params: ps43, listed: true)
-	var ps44 = ParamSpecList.create(0)
-	ps44.push(ParamSpec.make("_", ty: b.machineWordTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrPortResumeThread, name: "debugResumeThread", isStatic: true, selfConv: Convention.convLet, ret: b.fullRangeIntTy, params: ps44, listed: true)
 end 'declareBuiltinsMethodsPart0'
 
 // declareBuiltinsMethodsPart1 is part 1 of the rows of declareBuiltinsMethods (partLines).
 function declareBuiltinsMethodsPart1(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
+	var ps44 = ParamSpecList.create(0)
+	ps44.push(ParamSpec.make("_", ty: b.machineWordTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrPortResumeThread, name: "debugResumeThread", isStatic: true, selfConv: Convention.convLet, ret: b.fullRangeIntTy, params: ps44, listed: true)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrProfileMachSelfTask, name: "profileMachSelfTask", isStatic: true, selfConv: Convention.convLet, ret: b.fullRangeIntTy, params: ParamSpecList.create(0), listed: true)
 	var ps45 = ParamSpecList.create(0)
 	ps45.push(ParamSpec.make("_", ty: b.machineWordTy, conv: Convention.convLet))
@@ -6347,16 +6364,16 @@ function declareBuiltinsMethodsPart1(mutates tt TypeSlot, reads TypeTable, mutat
 	ps76.push(ParamSpec.make("_", ty: b.anonU64Ty, conv: Convention.convLet))
 	ps76.push(ParamSpec.make("_", ty: b.fullRangeIntTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrSharedMemoryWriteWord, name: "sharedMemoryWriteWord", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps76, listed: true)
+end 'declareBuiltinsMethodsPart1'
+
+// declareBuiltinsMethodsPart2 is part 2 of the rows of declareBuiltinsMethods (partLines).
+function declareBuiltinsMethodsPart2(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty77 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps78 = ParamSpecList.create(0)
 	ps78.push(ParamSpec.make("_", ty: b.anonU64Ty, conv: Convention.convLet))
 	ps78.push(ParamSpec.make("_", ty: b.anonU64Ty, conv: Convention.convLet))
 	ps78.push(ParamSpec.make("_", ty: b.anonU64Ty, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrSharedMemoryCopyOut, name: "sharedMemoryCopyOut", isStatic: true, selfConv: Convention.convLet, ret: ty77, params: ps78, listed: true)
-end 'declareBuiltinsMethodsPart1'
-
-// declareBuiltinsMethodsPart2 is part 2 of the rows of declareBuiltinsMethods (partLines).
-function declareBuiltinsMethodsPart2(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	var ps79 = ParamSpecList.create(0)
 	ps79.push(ParamSpec.make("_", ty: b.anonU64Ty, conv: Convention.convLet))
 	ps79.push(ParamSpec.make("_", ty: b.anonU64Ty, conv: Convention.convLet))
@@ -6511,14 +6528,14 @@ function declareBuiltinsMethodsPart2(mutates tt TypeSlot, reads TypeTable, mutat
 	let f120 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrSubprocessRunWithInput, name: "runWithInput", isStatic: true, selfConv: Convention.convLet, ret: b.collectedOutputTy, params: ps119, listed: true)
 	builtinThrows(ft, f: f120, errTy: b.subprocessErrorTy)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrStdoutWantsColor, name: "stdoutWantsAnsiColor", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrEndChildrenWithProcess, name: "endChildrenWithProcess", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
-	var ps121 = ParamSpecList.create(0)
-	ps121.push(ParamSpec.make("_", ty: b.anonFloatTy, conv: Convention.convLet))
-	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrFloatToBits, name: "floatToBits", isStatic: true, selfConv: Convention.convLet, ret: b.fullRangeIntTy, params: ps121, listed: true)
 end 'declareBuiltinsMethodsPart2'
 
 // declareBuiltinsMethodsPart3 is part 3 of the rows of declareBuiltinsMethods (partLines).
 function declareBuiltinsMethodsPart3(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrEndChildrenWithProcess, name: "endChildrenWithProcess", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ParamSpecList.create(0), listed: true)
+	var ps121 = ParamSpecList.create(0)
+	ps121.push(ParamSpec.make("_", ty: b.anonFloatTy, conv: Convention.convLet))
+	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrFloatToBits, name: "floatToBits", isStatic: true, selfConv: Convention.convLet, ret: b.fullRangeIntTy, params: ps121, listed: true)
 	let ty122 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps123 = ParamSpecList.create(0)
 	ps123.push(ParamSpec.make("_", ty: ty122, conv: Convention.convMutates))
@@ -6654,6 +6671,10 @@ function declareBuiltinsMethodsPart3(mutates tt TypeSlot, reads TypeTable, mutat
 	spec174.brand = b.byteArrayBrand
 	ps169.push(spec174)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrAesGcmSeal, name: "aesGcmSeal", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps169, listed: true)
+end 'declareBuiltinsMethodsPart3'
+
+// declareBuiltinsMethodsPart4 is part 4 of the rows of declareBuiltinsMethods (partLines).
+function declareBuiltinsMethodsPart4(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty175 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	let ty176 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	let ty177 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
@@ -6677,10 +6698,6 @@ function declareBuiltinsMethodsPart3(mutates tt TypeSlot, reads TypeTable, mutat
 	spec185.brand = b.byteArrayBrand
 	ps180.push(spec185)
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrAesGcmOpen, name: "aesGcmOpen", isStatic: true, selfConv: Convention.convLet, ret: b.boolTy, params: ps180, listed: true)
-end 'declareBuiltinsMethodsPart3'
-
-// declareBuiltinsMethodsPart4 is part 4 of the rows of declareBuiltinsMethods (partLines).
-function declareBuiltinsMethodsPart4(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty186 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	let ty187 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	let ty188 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
@@ -6816,6 +6833,10 @@ function declareBuiltinsMethodsPart4(mutates tt TypeSlot, reads TypeTable, mutat
 	ps239.push(spec242)
 	ps239.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrPlatformVerifyChain, name: "platformVerifyChain", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps239, listed: true)
+end 'declareBuiltinsMethodsPart4'
+
+// declareBuiltinsMethodsPart5 is part 5 of the rows of declareBuiltinsMethods (partLines).
+function declareBuiltinsMethodsPart5(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty243 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	let ty244 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	let ty245 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
@@ -6839,10 +6860,6 @@ function declareBuiltinsMethodsPart4(mutates tt TypeSlot, reads TypeTable, mutat
 	var ps250 = ParamSpecList.create(0)
 	ps250.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrHeapByTag, name: "mmAllocTotalByTag", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps250, listed: true)
-end 'declareBuiltinsMethodsPart4'
-
-// declareBuiltinsMethodsPart5 is part 5 of the rows of declareBuiltinsMethods (partLines).
-function declareBuiltinsMethodsPart5(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	var ps251 = ParamSpecList.create(0)
 	ps251.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrHeapByTag, name: "mmAllocBytesByTag", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps251, listed: true)
@@ -6980,6 +6997,10 @@ function declareBuiltinsMethodsPart5(mutates tt TypeSlot, reads TypeTable, mutat
 	var ps306 = ParamSpecList.create(0)
 	ps306.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrLogStream, name: "logStream", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps306, listed: true)
+end 'declareBuiltinsMethodsPart5'
+
+// declareBuiltinsMethodsPart6 is part 6 of the rows of declareBuiltinsMethods (partLines).
+function declareBuiltinsMethodsPart6(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty307 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps308 = ParamSpecList.create(0)
 	ps308.push(ParamSpec.make("_", ty: ty307, conv: Convention.convLet))
@@ -7002,10 +7023,6 @@ function declareBuiltinsMethodsPart5(mutates tt TypeSlot, reads TypeTable, mutat
 	ps316.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	let f317 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrLogEnd, name: "logEnd", isStatic: true, selfConv: Convention.convLet, ret: b.voidTy, params: ps316, listed: true)
 	builtinThrows(ft, f: f317, errTy: b.managedFileErrorTy)
-end 'declareBuiltinsMethodsPart5'
-
-// declareBuiltinsMethodsPart6 is part 6 of the rows of declareBuiltinsMethods (partLines).
-function declareBuiltinsMethodsPart6(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty318 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
 	_ = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrScratchBytes, name: "scratchBytes", isStatic: true, selfConv: Convention.convLet, ret: ty318, params: ParamSpecList.create(0), listed: true)
 	let ty319 = instantiateType(tt, reads: reads, origin: b.arrayOrigin, args: oneArgList(b.byteTy))
@@ -7142,12 +7159,16 @@ function declareBuiltinsMethodsPart6(mutates tt TypeSlot, reads TypeTable, mutat
 	ps369.push(ParamSpec.make("_", ty: b.countTy, conv: Convention.convLet))
 	let f370 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketTryAccept, name: "socketTryAccept", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps369, listed: true)
 	builtinThrows(ft, f: f370, errTy: b.managedListenerErrorTy)
+end 'declareBuiltinsMethodsPart6'
+
+// declareBuiltinsMethodsPart7 is part 7 of the rows of declareBuiltinsMethods (partLines).
+function declareBuiltinsMethodsPart7(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	let ty371 = instantiateType(tt, reads: reads, origin: b.managedMemoryOrigin, args: oneArgList(b.byteTy))
 	var ps372 = ParamSpecList.create(0)
 	ps372.push(ParamSpec.make("_", ty: ty371, conv: Convention.convLet))
 	let f373 = registerMethodOn(tt, reads: reads, ft: ft, funcReads: funcReads, std: std, owner: b.builtinsTy, op: Intrinsic.intrManagedSocketResolve, name: "socketResolve", isStatic: true, selfConv: Convention.convLet, ret: b.countTy, params: ps372, listed: true)
 	builtinThrows(ft, f: f373, errTy: b.managedSocketErrorTy)
-end 'declareBuiltinsMethodsPart6'
+end 'declareBuiltinsMethodsPart7'
 
 function declareDebugStreamMethods(mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, funcReads FuncTable, mutates std ParsedModule, mutates b Builtins, mutates funcMap FuncIDMap)
 	var ps1 = ParamSpecList.create(0)

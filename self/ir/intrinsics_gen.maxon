@@ -680,6 +680,12 @@ export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.M
 	if op == ast.Intrinsic.intrSchedulerMaxActiveWorkers 'intrSchedulerMaxActiveWorkers'
 		return lowerSchedulerMaxActiveWorkers(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrSchedulerMaxActiveWorkers'
+	if op == ast.Intrinsic.intrSchedulerIdleProcessorCount 'intrSchedulerIdleProcessorCount'
+		return lowerSchedulerIdleProcessorCount(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSchedulerIdleProcessorCount'
+	if op == ast.Intrinsic.intrSchedulerGtRecordsCarved 'intrSchedulerGtRecordsCarved'
+		return lowerSchedulerGtRecordsCarved(l, p: p, ms: ms, c: c, recv: recv, args: args)
+	end 'intrSchedulerGtRecordsCarved'
 	if op == ast.Intrinsic.intrClockNowMillis 'intrClockNowMillis'
 		return lowerClockNowMillis(l, p: p, ms: ms, c: c, recv: recv, args: args)
 	end 'intrClockNowMillis'
@@ -1869,6 +1875,8 @@ export function ownsOperands(op ast.Intrinsic) returns bool
 	if op == ast.Intrinsic.intrGtIsComplete then return false
 	if op == ast.Intrinsic.intrBuiltinsAwaitAny then return false
 	if op == ast.Intrinsic.intrSchedulerMaxActiveWorkers then return false
+	if op == ast.Intrinsic.intrSchedulerIdleProcessorCount then return false
+	if op == ast.Intrinsic.intrSchedulerGtRecordsCarved then return false
 	if op == ast.Intrinsic.intrClockNowMillis then return false
 	if op == ast.Intrinsic.intrClockTickMillis then return false
 	if op == ast.Intrinsic.intrClockThreadCpuTicks then return false

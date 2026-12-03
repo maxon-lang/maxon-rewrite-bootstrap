@@ -8274,7 +8274,9 @@ their rule).
   waits does not wait. The interpreter answers it when no thread can run and no timer is set, and ends a second waiter the
   same way. The library tiers have maxon's floors `__Builtins.gtQuiesce` (`quiesce()`), `gtIsComplete` (a promise's
   `isComplete()` over its `inner` handle), `awaitAny` (an array of promises' `awaitAny()`, refused with `E3005` and maxon's words
-  for an operand that is no promise array) and `schedMaxActiveWorkers` (`counters().maxActiveWorkers`).
+  for an operand that is no promise array), `schedMaxActiveWorkers` (`counters().maxActiveWorkers`), `schedIdleProcessorCount`
+  (`counters().idleProcessors`), `schedGtRecordsCarved` (`counters().threadRecordsCarved`) and `schedProcessorCount`
+  (`processorCount()`, a `WorkerCount` as that is, where maxon's is a `Count`), each refusing an argument (`E3036`).
   The scheduler's deadlock is maxon's: when main has not returned and nothing can run again of itself (an `awaitAny` of an
   empty array, a wait that nothing can end), the thread about to leave the last busy processor idle ends the program under the
   scheduler's lock with the runtime abort 92 (`schedulerDeadlock`, `fatal error: runtime abort 92 (schedulerDeadlock)` on standard
@@ -8309,7 +8311,7 @@ their rule).
   finds a released pin released, here a pin that is left is `E3919`, a second release or a surrender after a release is a use of
   a moved value, `clone()` is `E3918`, and `held()` is read before the
   release. The spec tests that name these are skipped by that reason. A file or a directory that crosses to a service is not yet
-  refused where maxon refuses it (`E3217`): flipping `OsHandle` for `__ManagedFile` and `__ManagedDirectory` does it. Not yet: `__Builtins.schedIdleProcessorCount` and `schedGtRecordsCarved`.
+  refused where maxon refuses it (`E3217`): flipping `OsHandle` for `__ManagedFile` and `__ManagedDirectory` does it.
 
 - Conditional compilation and tests (see "Conditional compilation, tests and annotations"): a branch of `#if` is indented a tab deeper than its
   directives and each branch holds whole declarations, members or statements (Maxon lets the layout be what it likes and a branch

@@ -868,6 +868,19 @@ function lowerSchedulerMaxActiveWorkers(mutates l Lowerer, p ast.Project, ms ast
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedCounter, kind: IrKind.kindScalar, args: argsOf1(which))
 end 'lowerSchedulerMaxActiveWorkers'
 
+// lowerSchedulerIdleProcessorCount is the count of the processors on the idle list, which Scheduler.counters() reads too.
+function lowerSchedulerIdleProcessorCount(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let which = konst(l, value: schedCounterIdleProcessors as Word)
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedCounter, kind: IrKind.kindScalar, args: argsOf1(which))
+end 'lowerSchedulerIdleProcessorCount'
+
+// lowerSchedulerGtRecordsCarved is the count of the green-thread records the scheduler has carved, which Scheduler.counters()
+// reads too.
+function lowerSchedulerGtRecordsCarved(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
+	let which = konst(l, value: schedCounterThreadRecordsCarved as Word)
+	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtSchedCounter, kind: IrKind.kindScalar, args: argsOf1(which))
+end 'lowerSchedulerGtRecordsCarved'
+
 function lowerSchedulerMachineCpuCount(mutates l Lowerer, p ast.Project, ms ast.ModuleState, c CallSite, recv Reg, args RegList) returns Reg
 	return entry(l, p: p, site: siteOf(l, p: p, node: c.node), symbol: Rt.rtOsMachineCpuCount, kind: IrKind.kindScalar, args: RegList.create(0))
 end 'lowerSchedulerMachineCpuCount'

@@ -1683,6 +1683,13 @@ var tableFunctions = []function{
 	{Owner: "Builtins", Name: "gtIsComplete", Static: true, Params: []string{"_ Count"}, Result: "Count", Intrinsic: "GtIsComplete", Instead: "promise.isComplete()"},
 	{Owner: "Builtins", Name: "awaitAny", Static: true, Params: []string{"_ AnyArray"}, Result: "ElementIndex", Intrinsic: "BuiltinsAwaitAny", Instead: "promises.awaitAny()", Checked: true},
 	{Owner: "Builtins", Name: "schedMaxActiveWorkers", Static: true, Result: "Count", Intrinsic: "SchedulerMaxActiveWorkers", Instead: "Scheduler.counters()"},
+	// schedIdleProcessorCount, schedGtRecordsCarved and schedProcessorCount are maxon's: the processors on the idle list (Go's
+	// sched.npidle), the green-thread records the scheduler's arena has carved (main's own is the first), and the processors
+	// the scheduler resolved. The first two are fields of Scheduler.counters(), read by the same rt.schedCounter code; the third
+	// is Scheduler.processorCount's WorkerCount, at least 1, where maxon's is a Count, so `schedProcessorCount() - 1` needs no try.
+	{Owner: "Builtins", Name: "schedIdleProcessorCount", Static: true, Result: "Count", Intrinsic: "SchedulerIdleProcessorCount", Instead: "Scheduler.counters()"},
+	{Owner: "Builtins", Name: "schedGtRecordsCarved", Static: true, Result: "Count", Intrinsic: "SchedulerGtRecordsCarved", Instead: "Scheduler.counters()"},
+	{Owner: "Builtins", Name: "schedProcessorCount", Static: true, Result: "WorkerCount", Intrinsic: "SchedulerProcessorCount", Instead: "Scheduler.processorCount()"},
 	{Owner: "Builtins", Name: "currentProcessId", Static: true, Result: "Count", Intrinsic: "ProcessId", Instead: "Process.id()"},
 	{Owner: "Builtins", Name: "currentTimeNanos", Static: true, Result: "Count", Intrinsic: "ClockNowNanos", Instead: "Clock.nowNanos()"},
 	// The other readings of the clocks maxon's Clock and WallClock are written on. A wall-clock reading is signed: it is
