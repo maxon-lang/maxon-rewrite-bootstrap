@@ -565,6 +565,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-03 | 1fce3098 | A `target` row of the skip table skips a spec test on the targets it names, and macOS skips the closed-stdin write under load | 209594 | 1789 | 1770 | 1766 | 8597508 | 823.6 | — | joyces-macbook-pro.local arm64-macos |  | 1139 |
 | 2026-12-03 | 412fa2c6 | A promise is Droppable as a type argument, so a Map holds promises as values, as maxon's does | 209584 | 1787 | 1791 | 1760 | 8596356 | 825.1 | — | joyces-macbook-pro.local arm64-macos |  | 1150 |
 | 2026-12-03 | 76d40e13 | On macOS an end of the descendants finds the orphans launchd adopted by the tracking's variable in their environment, as maxon's does | 209584 | 1780 | 1777 | 1774 | 8597636 | 819.7 | — | joyces-macbook-pro.local arm64-macos |  | 1153 |
+| 2026-12-03 | f0fc7007 | The ABI table names flock: macOS's libSystem import and Linux's call, the lock open's flags and flock's operations | 209585 | 2693 | 2659 | 2581 | 8873525 | 828.5 | 859.9 | desky x64-windows |  | 1793 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
