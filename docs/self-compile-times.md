@@ -509,6 +509,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 02aed5c6 | Port internal/x64gen to Maxon as gen/x64, its table a TSV | 205065 | 1716 | 1724 | 1674 | 8208260 | 788.4 | — | joyces-macbook-pro.local arm64-macos |  | 1106 |
 | 2026-12-02 | 6e76bc8c | Delete the Go x64 generator now that gen/x64 writes x64_gen.maxon | 205065 | 1679 | 1685 | 1655 | 8208260 | 782.7 | — | joyces-macbook-pro.local arm64-macos |  | 1096 |
 | 2026-12-02 | c1c571ce | A program with no processor count sizes itself by the processors available to it, and a deadline row applies on every host | 205062 | 3414 | 3441 | 3327 | 8422325 | 775.3 | 805.3 | eric-pc x64-windows |  | 2333 |
+| 2026-12-02 | 0323a192 | Port internal/arm64gen to Maxon as gen/arm64, its table a TSV | 205062 | 1728 | 1699 | 1682 | 8208516 | 782.5 | — | joyces-macbook-pro.local arm64-macos |  | 1107 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
