@@ -354,16 +354,34 @@ function listerFinish(lister Count, startTickNanos Count) returns Count
 	return needed
 end 'listerFinish'
 
+// The room that a listing is asked for with before any listing has said what it needs, which about five thousand processes fit.
+let processListFirstBytes = 524288 as Count
+
+// What is added to the bytes the last listing needed, as a divisor of them, for the processes started since: a quarter. It is the
+// share of both sizes that the runtime remembers, the listing's (listSizeAsk) and, on Windows, the kernel's (kernelRoom).
+let processListSlackDivisor = 4 as Count
+
+// listSizeAsk is the room to ask a listing with, which it answers with no enumeration: the bytes the last listing needed and a share
+// more, or processListFirstBytes before there was one.
+function listSizeAsk(scheduler Count) returns Count
+	let last = __Raw.loadAcquire(scheduler, offset: schedProcessListBytesOffset)
+	if last == 0 then return processListFirstBytes
+	return __Raw.wrappingAdd(last, right: last / processListSlackDivisor)
+end 'listSizeAsk'
+
 // osProcessList fills the buffer with the listing of the processes, as many bytes as fit of the capacity and the buffer's length,
-// and gives the bytes the whole listing needs, or processListFailed. A listing that does not fit is given again with a buffer of the
-// bytes it needed, and a few processes more.
+// and gives the bytes the whole listing needs, or processListFailed. A capacity of 0 asks only the room to give it (listSizeAsk) and
+// enumerates nothing. A listing that does not fit is given again with a buffer of the bytes it needed, and a few processes more.
 function osProcessList(buffer Count, capacity Count) returns Count
+	let scheduler = schedulerOf(__Raw.threadContext())
+	if capacity == 0 then return listSizeAsk(scheduler)
 	let length = collectionLength(buffer)
 	let room = capacity if capacity < length else length
 	let lister = listerNew(collectionData(buffer), room: room, scratchBytes: hostListScratchBytes)
 	let listed = hostList(lister)
 	let needed = listerFinish(lister, startTickNanos: hostStartTickNanos())
 	free(lister)
+	if listed then __Raw.storeRelease(scheduler, offset: schedProcessListBytesOffset, value: needed)
 	return needed if listed else processListFailed
 end 'osProcessList'
 
@@ -1929,9 +1947,10 @@ end 'foundReport'
 	// The scratch of a listing: the room of a name as UTF-8, and a snapshot's entry.
 	let hostListScratchBytes = listNameUnitsMost * maxUtf8BytesPerUnit + windowsProcessEntry32Bytes
 
-	// The room that the first ask of the system gives, which a few hundred processes fit, and what is asked past the bytes the system
-	// said it needs, for the processes started since.
-	let ntFirstBytes = 524288 as Count
+	// The room that the first call of a process gives the system, a megabyte: 498 processes with their threads fill 645 KB, so
+	// it holds about 800; and what the room grows by where the system reports it needs no more than it was given and still
+	// answers that it is too small.
+	let ntFirstBytes = 1048576 as Count
 
 	let ntGrowBytes = 65536 as Count
 
@@ -1985,11 +2004,21 @@ end 'foundReport'
 		end 'processes'
 	end 'addListedBlock'
 
+	// kernelRoom is the room to ask NtQuerySystemInformation with: the bytes it gave the last listing and a share more for the
+	// processes and threads started since, so that the one call answers, or ntFirstBytes before there was a listing. A call that
+	// finds this too small is asked again below with what it reports, since the count of processes can grow between two calls.
+	function kernelRoom(scheduler Count) returns Count
+		let last = __Raw.loadAcquire(scheduler, offset: schedProcessKernelBytesOffset)
+		if last == 0 then return ntFirstBytes
+		return __Raw.wrappingAdd(last, right: last / processListSlackDivisor)
+	end 'kernelRoom'
+
 	// listFromSystem adds the processes to the listing with one NtQuerySystemInformation, asked again with the bytes it said it
-	// needs where the room was too small, which is how the call is used (its last argument is that size), and gives whether it
-	// answered.
+	// needs and a share more for as long as the room proves too small, which is how the call is used (its last argument is that
+	// size), and gives whether it answered. The bytes it answers with are kept for the next listing's room.
 	function listFromSystem(lister Count, query Count) returns bool
-		var size = ntFirstBytes
+		let scheduler = schedulerOf(__Raw.threadContext())
+		var size = kernelRoom(scheduler)
 		while true 'ask'
 			let block = alloc(size)
 			var returned = 0 as Count
@@ -1997,11 +2026,13 @@ end 'foundReport'
 			if status == statusSuccess 'answered'
 				addListedBlock(lister, block: block)
 				free(block)
+				__Raw.storeRelease(scheduler, offset: schedProcessKernelBytesOffset, value: dword(returned))
 				return true
 			end 'answered'
 			free(block)
 			if status != windowsStatusInfoLengthMismatch then return false
-			let needed = __Raw.wrappingAdd(dword(returned), right: ntGrowBytes)
+			let reported = dword(returned)
+			let needed = __Raw.wrappingAdd(reported, right: reported / processListSlackDivisor)
 			size = needed if needed > size else __Raw.wrappingAdd(size, right: ntGrowBytes)
 		end 'ask'
 		return false

@@ -720,8 +720,14 @@ let schedDebugStreamOffset = 2608 as Count
 // schedQuerySystemOffset is where the scheduler's record holds, on Windows, the address of ntdll's NtQuerySystemInformation, found by name at the first listing of the processes, 0 until then or where ntdll has none.
 let schedQuerySystemOffset = 2616 as Count
 
+// schedProcessListBytesOffset is where the scheduler's record holds the bytes the last listing of the processes needed (osProcessList), 0 until the first, so that the next listing is asked for with room that fits and a call that asks the size answers from it with no enumeration.
+let schedProcessListBytesOffset = 2624 as Count
+
+// schedProcessKernelBytesOffset is where the scheduler's record holds, on Windows, the bytes that NtQuerySystemInformation gave the last listing of the processes, 0 until the first, so that the next listing's one call has room for what the kernel answers.
+let schedProcessKernelBytesOffset = 2632 as Count
+
 // schedProcessorsOffset is where the scheduler's record holds the address of each processor (Go's allp), a word each, by its id, 0 until it is made.
-let schedProcessorsOffset = 2624 as Count
+let schedProcessorsOffset = 2640 as Count
 
 // procIdOffset is where a processor holds its index among the processors.
 let procIdOffset = 0 as Count
