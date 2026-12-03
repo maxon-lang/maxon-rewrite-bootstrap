@@ -2594,8 +2594,13 @@ what a later pass such as reference counting or an optimization changes.
   each pass carries it.
 - The verifier (`ir.verifyIr`, `self/ir/verify.maxon`) checks the rules every pass must keep: each register is defined once;
   every definition dominates its uses; an edge passes as many arguments as its target has parameters, each of the parameter's
-  kind, and the entry has none; and an edge that leaves its block before its end (an `else`) passes no arguments and is the
-  only edge into its target. It checks them over `ir.Flow` (`self/ir/flow.maxon`), the analysis that the optimizer builds on
+  kind, and the entry has none; an edge that leaves its block before its end (an `else`) passes no arguments and is the
+  only edge into its target; and no address in the function's own frame (a slot's, `slotaddr`, or a frame box's, and what an
+  offset, an element address or a block parameter makes of one) leaves with the return: none is returned by a function that
+  lends its result or as a value that holds it, and none is stored through an address its caller gave (a parameter or what one
+  leads to), such as the area a result held in place is written to (`Verifier.frameStaysHome`). A frame area is left out, being
+  also what `__Raw.frameBuffer` gives the program, as is a word that a function lending nothing returns, which raw memory's
+  `__Raw.addressOf` may make of a slot. It checks them over `ir.Flow` (`self/ir/flow.maxon`), the analysis that the optimizer builds on
   too: the blocks cut into segments after each instruction that can fail (whose failure edge leaves from there, and whose
   result is defined only at the start of the next segment), where each register is defined (`Defs`), the edges between the
   segments as successor and predecessor lists (`buildCsr`), the reverse postorder with the retreating edges of the same walk,

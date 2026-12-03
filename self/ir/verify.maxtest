@@ -114,3 +114,33 @@ test 'a shared failure block is refused'
 	b.finish(newRet(zero))
 	bpRefused("shared", p: p, f: b.f, fragment: "b1, where an instruction of b0 fails to, has 2 edges in")
 end 'a shared failure block is refused'
+
+// A function that lends a byte by address once returned the slot of its frame that held a copy of it (775bad53).
+test 'a returned address of a slot of the frame is refused'
+	var p = irProject()
+	var b = BpFn.lending(p)
+	let entry = b.block()
+	let slot = b.b.f.newReg(IrKind.kindScalar)
+	b.b.emit(entry, i: newSlotAddr(slot, slot: 0))
+	let past = b.konst(entry, value: 1)
+	let byte = b.bin(entry, op: BinOp.binAdd, left: slot, right: past, fail: noBlock)
+	let exit = b.block()
+	let exitTerm = b.b.jumpWith(exit, args: regs1(byte))
+	b.b.terminate(entry, t: exitTerm)
+	let got = b.param(exit)
+	b.b.terminate(exit, t: newRet(got))
+	bpRefused("returned", p: p, f: b.b.finish(), fragment: "b1 returns %3, an address in the function's own frame")
+end 'a returned address of a slot of the frame is refused'
+
+test 'an address of the frame stored where the caller reads it is refused'
+	var p = irProject()
+	var b = BpFn.new(p)
+	let entry = b.block()
+	let area = b.b.f.newReg(IrKind.kindScalar)
+	b.b.emit(entry, i: newLoadParam(area, param: 0))
+	let slot = b.b.f.newReg(IrKind.kindScalar)
+	b.b.emit(entry, i: newSlotAddr(slot, slot: 0))
+	b.b.emit(entry, i: newStoreField(area, offset: 8, src: slot, borrow: true))
+	b.b.terminate(entry, t: newRet(area))
+	bpRefused("stored", p: p, f: b.b.finish(), fragment: "stores %1, an address in the function's own frame, through %0")
+end 'an address of the frame stored where the caller reads it is refused'

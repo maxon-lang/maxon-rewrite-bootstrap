@@ -20,6 +20,7 @@ function verifyInto(p ast.Project, tt ast.TypeSlot, reads ast.TypeTable, ft ast.
 	end 'lazy'
 	v.run(f)
 	if v.problems.count() == 0 then v.checkFloats(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f)
+	if v.problems.count() == 0 then v.frameStaysHome(f, lends: f.decl != ast.noFunc and ast.funcEntry(ft, funcReads: funcReads, f: f.decl).result == ast.ResultConv.resultBorrowed)
 	problems.append(v.problems)
 	for i in 0 upto f.bodies.count() 'bodies'
 		verifyInto(p, tt: tt, reads: reads, ft: ft, funcReads: funcReads, f: f.bodies.get(i), problems: problems)
@@ -33,6 +34,101 @@ end 'plusOne'
 function regIndex(r Reg) returns Count
 	return try r as Count otherwise panic("ir: a register that is not one")
 end 'regIndex'
+
+// Derivation is where the addresses that derivedRegs follows come from: the function's own frame, or its caller. The frame's
+// addresses are those of its slots and boxes, which only the compiler makes; a frame area is also what __Raw.frameBuffer
+// gives the program, whose address the program may give on as any number of raw memory's.
+enum Derivation
+	ofFrame
+	ofCaller
+end 'Derivation'
+
+// derivedRegs flags each register of f whose value is an address that from says, or one past it: what an offset, an element
+// address or a block's parameter makes of one. A caller's address leads on to what is loaded from it.
+function derivedRegs(f IrFunction, from Derivation) returns Array with bool
+	var flags as Array with bool
+	flags = Array.create(f.regs.count())
+	var edges = SuccessorVisitor.new()
+	var changed = true
+	while changed 'fixpoint'
+		changed = false
+		for b in 0 upto f.blocks.count() 'blocks'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
+				let x = f.instrAt(k)
+				if x.dst == noReg or regFlag(flags, r: x.dst) then continue 'instrs'
+				if derives(x, from: from, flags: flags) 'derived'
+					setRegFlag(flags, r: x.dst)
+					changed = true
+				end 'derived'
+			end 'instrs'
+			edges.clear()
+			visitTerm(edges, f: f, t: f.blocks.get(b).term)
+			for e in 0 upto edges.out.count() 'edges'
+				let target = blockIndex(edges.out.get(e))
+				let start = try edges.argsStart.get(e) otherwise panic("ir: an edge without its arguments")
+				let count = try edges.argsCount.get(e) otherwise panic("ir: an edge without its arguments")
+				for i in 0 upto count 'args'
+					let param = f.blockParam(target, i: i)
+					if regFlag(flags, r: param) or not regFlag(flags, r: f.argAt(try start + i otherwise panic("ir: an edge's arguments past memory"))) then continue 'args'
+					setRegFlag(flags, r: param)
+					changed = true
+				end 'args'
+			end 'edges'
+		end 'blocks'
+	end 'fixpoint'
+	return flags
+end 'derivedRegs'
+
+// derives is whether the instruction x gives an address that from says, given the registers flags already holds as such.
+function derives(x Instr, from Derivation, flags Array with bool) returns bool
+	let op = x.op
+	if op == Opcode.opFieldAddr then return regFlag(flags, r: fieldAddrObj(x))
+	if op == Opcode.opElemAddrAt then return regFlag(flags, r: elemAddrAtData(x))
+	if op == Opcode.opBin 'offset'
+		let o = binOp(x)
+		if o == BinOp.binAdd then return regFlag(flags, r: binLeft(x)) or regFlag(flags, r: binRight(x))
+		if o == BinOp.binSub then return regFlag(flags, r: binLeft(x))
+		return false
+	end 'offset'
+	return match from 'from'
+		ofFrame gives op == Opcode.opSlotAddr or op == Opcode.opFrameBox or (op == Opcode.opStrMake and regFlag(flags, r: strMakeBytes(x)))
+		ofCaller gives op == Opcode.opLoadParam or (op == Opcode.opLoadField and regFlag(flags, r: loadFieldObj(x))) or (op == Opcode.opBuffer and regFlag(flags, r: bufferSrc(x)))
+	end 'from'
+end 'derives'
+
+function regFlag(flags Array with bool, r Reg) returns bool
+	return try flags.get(regIndex(r)) otherwise panic("ir: a register past the function's")
+end 'regFlag'
+
+function setRegFlag(mutates flags Array with bool, r Reg)
+	try flags.set(regIndex(r), value: true) otherwise panic("ir: a register past the function's")
+end 'setRegFlag'
+
+// isStore is whether the instruction x writes a register to memory at an address.
+function isStore(x Instr) returns bool
+	let op = x.op
+	return op == Opcode.opStoreField or op == Opcode.opStoreAt or op == Opcode.opStoreRaw or op == Opcode.opStoreRelease
+end 'isStore'
+
+// storedValue is the register that the store x writes.
+function storedValue(x Instr) returns Reg
+	let op = x.op
+	if op == Opcode.opStoreField then return storeFieldSrc(x)
+	if op == Opcode.opStoreAt then return storeAtSrc(x)
+	if op == Opcode.opStoreRaw then return storeRawSrc(x)
+	if op == Opcode.opStoreRelease then return storeReleaseSrc(x)
+	panic("ir: {x.op.name} is not a store")
+end 'storedValue'
+
+// storedAddress is the address that the store x writes to.
+function storedAddress(x Instr) returns Reg
+	let op = x.op
+	if op == Opcode.opStoreField then return storeFieldObj(x)
+	if op == Opcode.opStoreAt then return storeAtAddr(x)
+	if op == Opcode.opStoreRaw then return storeRawAddr(x)
+	if op == Opcode.opStoreRelease then return storeReleaseAddr(x)
+	panic("ir: {x.op.name} is not a store")
+end 'storedAddress'
 
 // Verifier checks one function over its Flow.
 type Verifier
@@ -64,6 +160,29 @@ type Verifier
 		self.midBlockEdges()
 		self.checkVectors(f)
 	end 'run'
+
+	// frameStaysHome checks that no address in the function's own frame leaves it with the return: none is returned as the
+	// place a function lends (lends) or as a value that holds one, and none is stored through an address that its caller gave
+	// (a parameter, or what one leads to), such as the area a result held in place or a lent tuple is written to. The frame
+	// ends with the return, so what such an address names is the next frame's, or what the monitor's stop of the green thread
+	// saves below the stack pointer. A word returned by a function that lends nothing is a number to the program, which raw
+	// memory's code (__Raw.addressOf) may make of a slot of its own.
+	function frameStaysHome(mutates self, f IrFunction, lends bool)
+		let inFrame = derivedRegs(f, from: Derivation.ofFrame)
+		let callers = derivedRegs(f, from: Derivation.ofCaller)
+		for b in 0 upto f.blocks.count() 'blocks'
+			for k in f.blocks.get(b).first upto f.blocks.get(b).endAt 'instrs'
+				let x = f.instrAt(k)
+				if not isStore(x) or not regFlag(inFrame, r: storedValue(x)) then continue 'instrs'
+				let src = storedValue(x)
+				if regFlag(callers, r: storedAddress(x)) then self.problem("instruction {k} of b{b} stores %{src}, an address in the function's own frame, through %{storedAddress(x)}, which its caller gave")
+			end 'instrs'
+			let t = f.blocks.get(b).term.clone()
+			if t.kind == TermKind.termRet and regFlag(inFrame, r: retValue(t)) and (lends or f.kindAt(retValue(t)) != IrKind.kindScalar) 'returned'
+				self.problem("b{b} returns %{retValue(t)}, an address in the function's own frame, which ends with the return")
+			end 'returned'
+		end 'blocks'
+	end 'frameStaysHome'
 
 	// checkVectors checks that the operands of each vector operation agree in width: the operations that the 128-bit and the
 	// 256-bit vectors share take the width of their registers, so all of a shared operation's vector registers are of the one

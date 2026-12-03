@@ -78,6 +78,19 @@ export type BpFn
 		return BpFn{b: b, decl: decl}
 	end 'new'
 
+	// lending builds a function that lends its result, which the verifier holds to keep its frame's addresses home.
+	export static function lending(mutates p ast.Project) returns BpFn
+		var tree = thaw(p.moduleAt(0).tree)
+		let node = tree.alloc(ast.NodeKind.funcDecl, start: 0 as diag.U32)
+		p.moduleAt(0).tree = freeze(tree)
+		var entry = ast.FuncEntry.make("lend", visibility: "export", module: 0 as diag.ModuleID, nodeID: node)
+		entry.result = ast.ResultConv.resultBorrowed
+		let decl = ast.makeFunc(p, module: 0 as diag.ModuleID, f: entry)
+		var b = Builder.new()
+		b.start(decl, name: "", paramCount: 0 as Count)
+		return BpFn{b: b, decl: decl}
+	end 'lending'
+
 	export function block(mutates self) returns BlockID
 		return b.newBlock()
 	end 'block'
