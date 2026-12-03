@@ -1201,7 +1201,7 @@ tests`, and a Go generator's own tests in `Go tests`.
 
 | Generator | Source of truth | Writes |
 |---|---|---|
-| `internal/grammargen` | `self/syntax/Maxon.g4` | `self/syntax/parser_gen.maxon`, `self/syntax/tokens_gen.maxon`, `self/ast/nodes_gen.maxon`, and the keywords the converter reserves, with those an operand may be (`convert/reserved_gen.maxon`) |
+| `gen/grammar` | `self/syntax/Maxon.g4` | `self/syntax/parser_gen.maxon`, `self/syntax/tokens_gen.maxon`, `self/ast/nodes_gen.maxon`, and the keywords the converter reserves, with those an operand may be (`convert/reserved_gen.maxon`) |
 | `internal/builtingen` | `internal/builtingen/table.go` | `self/ast/builtins_gen.maxon`, `self/ast/builtins_record_gen.maxon` (the `Builtins` record, its `empty()` and `isCapability`: a field for each type row, function handle and primitive of the table, and the few fields `extraFields` lists), `self/ir/runtime_gen.maxon`, `self/ir/intrinsics_gen.maxon`, `self/check/builtins_gen.maxon`, `self/interp/builtins_gen.maxon`, and the top-level names of the built-ins, which the converter leaves out of a converted library file (`convert/builtins_gen.maxon`) |
 | `gen/diag` | `self/diag/codes.tsv`, `self/diag/messages.tsv`, `self/driver/skips.tsv` (the code pairs and the tests `fix specs` skips; it names codes of the first) | `self/diag/codes_gen.maxon`, `self/diag/messages_gen.maxon`, `self/driver/skips_gen.maxon` |
 | `gen/library` | `stdlib/files.txt` | `self/driver/librarydirs_gen.maxon` (`libraryModuleOfDirectory`, the spec runner's tiers of the library's directories) |
@@ -9725,7 +9725,7 @@ differs from Maxon" in the same change. A change to the syntax touches many prog
 - **The compiler's own source.** `minimaxon rewrite` over `self` and `runtime` renames keywords in the compiler, its
   tests and its runtime. The program generator spells each keyword it writes through one constant
   (`self/fuzz/keywords.maxon`), so a rename edits that; the only other keyword spellings are in the generators' tests
-  (`internal/grammargen`) and the converter (`convert/`), which `minimaxon test convert` finds.
+  (`gen/grammar/grammar.maxtest`) and the converter (`convert/`), which `minimaxon test convert` finds.
 - **The seed.** `seed/minimaxon.exe` has the language as it was when it was built, and it must compile `self/` and `runtime/`.
   A change that `self/` or `runtime/` must follow therefore takes two commits: first the compiler accepts the new form while
   `self/` and `runtime/` still use the old one, and `.\seed.ps1` renews the seed (`seed/README.md`); then `self/` and
