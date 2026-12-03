@@ -521,6 +521,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | 68272326 | Delete the Go rule generator now that gen/rule writes the rewrite and selection code | 206608 | 1696 | 1709 | 1682 | 8339204 | 795.3 | — | joyces-macbook-pro.local arm64-macos |  | 1115 |
 | 2026-12-02 | 0dcd18fc | The declarations' lists are read through the accessors that gen/grammar writes for each, not a subscript | 206704 | 2501 | 2547 | 2520 | 8686773 | 805.1 | 835.7 | desky x64-windows |  | 1774 |
 | 2026-12-02 | 20d3cb9b | backend: a golden test of the shipped encoders against the assemblers' and manuals' bytes | 206704 | 1685 | 1714 | 1712 | 8440964 | 807.4 | — | joyces-macbook-pro.local arm64-macos |  | 1125 |
+| 2026-12-02 | 68874278 | Delete the Go x64table, arm64table and target now that golden.maxtest proves the encoders | 206704 | 1713 | 1700 | 1712 | 8440964 | 807.5 | — | joyces-macbook-pro.local arm64-macos |  | 1153 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
