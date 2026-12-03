@@ -514,6 +514,7 @@ of its own): what a change of one module costs; rows before 2026-11-29 have none
 | 2026-12-02 | b07190d5 | The remaining tables held in fields of self/ are read through one accessor each and written with a checked set, not a subscript | 206423 | 2518 | 2532 | 2479 | 8495989 | 792.5 | 825.2 | desky x64-windows |  | 1748 |
 | 2026-12-02 | 1361396e | Port internal/machinegen to Maxon as gen/machine, the named forms rows | 206423 | 1702 | 1693 | 1697 | 8276356 | 787.4 | — | joyces-macbook-pro.local arm64-macos |  | 1122 |
 | 2026-12-02 | f5cfe322 | The plain arrays of self/opt and self/ir are read and written with get and set, not a subscript | 206525 | 2573 | 2526 | 2524 | 8563189 | 785.5 | 815.0 | desky x64-windows |  | 1787 |
+| 2026-12-02 | 5924ee12 | Delete the Go machine generator now that gen/machine writes machine_gen.maxon | 206525 | 1704 | 1710 | 1690 | 8336772 | 796.6 | — | joyces-macbook-pro.local arm64-macos |  | 1114 |
 
 ## Self-build A/B and the run-time checks in the compiler
 
