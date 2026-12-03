@@ -6,26 +6,46 @@ public enum ProcessError implements Error
 	failed
 end 'ProcessError'
 
-/// One process of the listing, as the host gave it at the moment of the call: a value that is never refreshed. The identity of a
-/// process is its id with its start time, since an id is used again once its process has ended. A figure the host did not give is
-/// absent with the reason, never 0: `unsupported` where the host gives it for no process (a Windows system process has no start),
-/// and `denied` for the processor times and the resident memory of a process the host keeps from this user.
+/// One process of the listing, as the host gave it at the moment of the call: a value that is never refreshed, and that stays good
+/// after the call that gave it returns. It holds a share of the one buffer the whole listing was read from (a frozen value that
+/// every entry of the listing, and every copy of an entry, owns), so a listing of hundreds of processes copies no name and builds
+/// no figure until it is asked for: `name`, `startTime`, `cpu` and `resident` read the buffer. The identity of a process is its id
+/// with its start time, since an id is used again once its process has ended. A figure the host did not give is absent with the
+/// reason, never 0: `unsupported` where the host gives it for no process (a Windows system process has no start), and `denied` for
+/// the processor times and the resident memory of a process the host keeps from this user.
 /// @category System
 public type ProcessEntry
 	public let pid as Pid
 	public let parent as Pid
-	/// The name of the executable as the host gives it, in UTF-8: with its `.exe` on Windows, and cut at 15 bytes on Linux (the
-	/// kernel's `comm`).
-	public let name as String
-	/// When the process started, in UTC.
-	public let startTime as core.Reading with Timestamp
-	public let cpu as core.Reading with CpuTime
-	/// The memory the process holds resident, in bytes.
-	public let resident as core.Reading with ByteCount
+	// The listing this entry is a record of, and where the record begins in it.
+	let listing as frozen with ProcessListing
+	let at as Count
 
-	public static function create(pid Pid, parent Pid, consumes name String, consumes startTime core.Reading with Timestamp, consumes cpu core.Reading with CpuTime, consumes resident core.Reading with ByteCount) returns ProcessEntry
-		return ProcessEntry{pid: pid, parent: parent, name: name, startTime: startTime, cpu: cpu, resident: resident}
+	static function create(pid Pid, parent Pid, consumes listing frozen with ProcessListing, at Count) returns ProcessEntry
+		return ProcessEntry{pid: pid, parent: parent, listing: listing, at: at}
 	end 'create'
+
+	/// The name of the executable as the host gives it, in UTF-8: with its `.exe` on Windows, and cut at 15 bytes on Linux (the
+	/// kernel's `comm`). It is a view of the one buffer that every entry of the listing shares, valid while this entry lives:
+	/// `.clone()` keeps it past the entry.
+	public function name() returns borrowed String
+		return listing.nameAt(at)
+	end 'name'
+
+	/// When the process started, in UTC.
+	public function startTime() returns core.Reading with Timestamp
+		return listing.startAt(at)
+	end 'startTime'
+
+	/// The processor time the process has used.
+	public function cpu() returns core.Reading with CpuTime
+		return listing.cpuAt(at)
+	end 'cpu'
+
+	/// The memory the process holds resident, in bytes.
+	public function resident() returns core.Reading with ByteCount
+		return listing.residentAt(at)
+	end 'resident'
 end 'ProcessEntry'
 
 public typealias ProcessEntryArray = Array with ProcessEntry
@@ -59,6 +79,8 @@ let RecordNameLengthOffset = 64 as Count
 
 let RecordFixedBytes = 72 as Count
 
+let UnreadFigure = 0 as Count
+
 let KnownStart = 1 as Count
 
 let KnownTimes = 2 as Count
@@ -67,12 +89,15 @@ let KnownResident = 4 as Count
 
 let KnownDenied = 16 as Count
 
-// The room the first ask has, which several hundred processes fit, and what is asked past the bytes the listing said it needs, for the
-// processes started since. The listing is asked for twice at most: the second ask is the size the first reported, which is the
-// runtime's protocol, and a listing that has outgrown even that is `failed`.
-let ListingFirstBytes = 65536 as Count
+// The room the first ask has: half a megabyte, which about five thousand processes fit, so that a listing is one enumeration of the
+// host at any count a machine has, and only the bytes the row reports are kept. A listing that does not fit is asked for again
+// with the bytes the row reported and a share of them for the processes started since, and again for as long as the processes
+// outgrow it (the row's protocol; the library has no state that outlives a call to remember a size in, so the first room is a
+// constant). Only a failure of the row itself is `failed`.
+let ListingFirstBytes = 524288 as Count
 
-let ListingSlackBytes = 8192 as Count
+// The share of the reported bytes that the second ask adds, as a divisor: a quarter.
+let ListingSlackDivisor = 4 as Count
 
 // The ticks of 100 ns between 1601-01-01, which a Windows start counts from, and 1970-01-01.
 let WindowsEpochTicks = 116444736000000000 as Count
@@ -159,17 +184,19 @@ type ProcessListing
 	let tickNanos as Count
 	let boot as core.Reading with Count
 
-	// read asks the runtime for the listing, and again with the size it reported where the first room was too small.
+	// read asks the runtime for the listing, and again with the size it reported and a share more for as long as the first room, and
+	// each room after it, proves too small: the processes of a busy machine can grow between two asks.
 	static function read() returns ProcessListing throws ProcessError
 		var room = ListingFirstBytes
 		var bytes = ByteArray.create(room as ElementIndex)
-		let first = try __Builtins.processList(bytes.managed, room) as Count otherwise throw ProcessError.failed
-		if first > room 'grown'
-			room = first + ListingSlackBytes
+		var needed = try __Builtins.processList(bytes.managed, room) as Count otherwise throw ProcessError.failed
+		while needed > room 'grown'
+			let slack = needed / ListingSlackDivisor
+			room = try needed + slack otherwise throw ProcessError.failed
 			bytes = ByteArray.create(room as ElementIndex)
-			let second = try __Builtins.processList(bytes.managed, room) as Count otherwise throw ProcessError.failed
-			if second > room then throw ProcessError.failed
+			needed = try __Builtins.processList(bytes.managed, room) as Count otherwise throw ProcessError.failed
 		end 'grown'
+		bytes.truncate(needed as ElementIndex)
 		let count = try wordOf(bytes, at: ListingCountOffset)
 		let tickNanos = try wordOf(bytes, at: ListingTickNanosOffset)
 		let text = String.from(bytes)
@@ -190,42 +217,75 @@ type ProcessListing
 		return try fixedEnd + padded otherwise throw ProcessError.failed
 	end 'nextAfter'
 
-	// entryAt is the process of the record at `at`.
-	function entryAt(at Count) returns ProcessEntry throws ProcessError
-		let known = try field(at, offset: RecordKnownOffset)
+	// checkedNext is where the record after the one at `at` begins, given that the record is whole in the buffer: its fixed part and
+	// its name lie in it, which is what the readings below rely on.
+	function checkedNext(at Count) returns Count throws ProcessError
+		let nameLength = try field(at, offset: RecordNameLengthOffset)
 		let nameStart = try at + RecordFixedBytes otherwise throw ProcessError.failed
-		let nameEnd = try nameStart + (try field(at, offset: RecordNameLengthOffset)) otherwise throw ProcessError.failed
+		let nameEnd = try nameStart + nameLength otherwise throw ProcessError.failed
 		if nameEnd > text.byteLength() then throw ProcessError.failed
-		let name = text.sliceBytes(nameStart, endPos: nameEnd).clone()
-		var start = core.Reading.unsupported as core.Reading with Timestamp
-		if (known and KnownStart) != 0 'started'
-			match boot 'boot'
-				value(since) then start = startOf(try field(at, offset: RecordStartOffset), tickNanos: tickNanos, boot: since)
-				unsupported or
-				denied or
-				ended then start = core.Reading.unsupported
-			end 'boot'
-		end 'started'
-		let cpu = cpuOf(known, userNanos: try field(at, offset: RecordUserNanosOffset), systemNanos: try field(at, offset: RecordSystemNanosOffset))
-		let resident = residentOf(known, bytes: try field(at, offset: RecordResidentOffset))
-		let pid = try field(at, offset: RecordPidOffset)
-		let parent = try field(at, offset: RecordParentOffset)
-		return ProcessEntry.create(pid as Pid, parent: parent as Pid, name: name, startTime: start, cpu: cpu, resident: resident)
+		return try nextAfter(at)
+	end 'checkedNext'
+
+	// figure is a word of a record that checkedNext has passed, so that the word lies in the buffer: UnreadFigure is only what the
+	// type needs of a read that the check has ruled out.
+	function figure(at Count, offset Count) returns Count
+		return (try field(at, offset: offset) otherwise UnreadFigure)
+	end 'figure'
+
+	// nameAt is the name of the checked record at `at`, a view of the buffer's text.
+	function nameAt(at Count) returns borrowed String
+		let nameStart = (try at + RecordFixedBytes otherwise at)
+		let nameEnd = (try nameStart + figure(at, offset: RecordNameLengthOffset) otherwise nameStart)
+		return text.sliceBytes(nameStart, endPos: nameEnd)
+	end 'nameAt'
+
+	// startAt is when the checked record at `at` started.
+	function startAt(at Count) returns core.Reading with Timestamp
+		if (figure(at, offset: RecordKnownOffset) and KnownStart) == 0 then return core.Reading.unsupported
+		return match boot 'boot'
+			value(since) gives startOf(figure(at, offset: RecordStartOffset), tickNanos: tickNanos, boot: since)
+			unsupported or
+			denied or
+			ended gives core.Reading.unsupported
+		end 'boot'
+	end 'startAt'
+
+	// cpuAt is the processor time of the checked record at `at`.
+	function cpuAt(at Count) returns core.Reading with CpuTime
+		return cpuOf(figure(at, offset: RecordKnownOffset), userNanos: figure(at, offset: RecordUserNanosOffset), systemNanos: figure(at, offset: RecordSystemNanosOffset))
+	end 'cpuAt'
+
+	// residentAt is the resident memory of the checked record at `at`.
+	function residentAt(at Count) returns core.Reading with ByteCount
+		return residentOf(figure(at, offset: RecordKnownOffset), bytes: figure(at, offset: RecordResidentOffset))
+	end 'residentAt'
+
+	// entryAt is the process of the checked record at `at` of the listing that `held` is the one owner of more.
+	static function entryAt(held frozen with ProcessListing, at Count) returns ProcessEntry throws ProcessError
+		let pid = try held.field(at, offset: RecordPidOffset)
+		let parent = try held.field(at, offset: RecordParentOffset)
+		return ProcessEntry.create(pid as Pid, parent: parent as Pid, listing: share(held), at: at)
 	end 'entryAt'
 end 'ProcessListing'
 
 /// The processes of the host and what it says of each, and the one process that has an id.
 extension Process
 	/// Every process the host lists, one `ProcessEntry` each, as the host gave them at this moment: from one buffer that the runtime
-	/// fills, with the names cut from one string, so that a listing of hundreds of processes allocates little. It is an addition
-	/// beyond maxon, which cannot list the processes. Throws `failed` where the host cannot list them.
+	/// fills, which the entries share and read their names and figures from, so that a listing of hundreds of processes allocates one
+	/// small record for each process and nothing else. It is an addition beyond maxon, which cannot list the processes. Throws `failed`
+	/// where the host cannot list them.
 	public static function list() returns ProcessEntryArray throws ProcessError
 		let listing = try ProcessListing.read()
+		let count = listing.count
+		let held = freeze(listing)
 		var found = ProcessEntryArray.create(0)
+		found.reserve(count as ElementIndex)
 		var at = ListingHeaderBytes
-		for _ in 0 upto listing.count 'each'
-			found.push(try listing.entryAt(at))
-			at = try listing.nextAfter(at)
+		for _ in 0 upto count 'each'
+			let next = try held.checkedNext(at)
+			found.push(try ProcessListing.entryAt(held, at: at))
+			at = next
 		end 'each'
 		return found
 	end 'list'
@@ -233,10 +293,13 @@ extension Process
 	/// The process that has the id `pid` in a listing taken now. Throws `notFound` where there is none, and `failed` as `list` does.
 	public static function entry(pid Pid) returns ProcessEntry throws ProcessError
 		let listing = try ProcessListing.read()
+		let count = listing.count
+		let held = freeze(listing)
 		var at = ListingHeaderBytes
-		for _ in 0 upto listing.count 'each'
-			if (try listing.field(at, offset: RecordPidOffset)) == (pid as Count) then return try listing.entryAt(at)
-			at = try listing.nextAfter(at)
+		for _ in 0 upto count 'each'
+			let next = try held.checkedNext(at)
+			if (try held.field(at, offset: RecordPidOffset)) == (pid as Count) then return try ProcessListing.entryAt(held, at: at)
+			at = next
 		end 'each'
 		throw ProcessError.notFound
 	end 'entry'

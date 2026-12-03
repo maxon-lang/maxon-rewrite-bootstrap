@@ -6,6 +6,8 @@
 // native-only
 //> own entry: pid=true name=true start=true cpu=true resident=true
 //> the list holds this process once, and more: true
+//> an entry outlives its list: true
+//> a listing allocates little: true
 //> the child finds its parent to be this process: true
 //> an id no host hands out: notFound=true
 
@@ -50,6 +52,37 @@ function residentIsKnown(resident Reading with ByteCount) returns bool
 	end 'resident'
 end 'residentIsKnown'
 
+// What a listing may allocate besides one record for each process: its buffers, the one shared box and the array.
+let allocationsBesideTheEntries = 16
+
+// ownEntryAfterTheList is this process's entry as a copy that is all that is kept of the listing: the list it came from is dropped
+// before the caller reads the entry.
+function ownEntryAfterTheList() returns ProcessEntry throws ProcessError
+	let all = try Process.list()
+	for entry in all 'each'
+		if entry.pid == Process.id() then return entry.clone()
+	end 'each'
+	throw ProcessError.notFound
+end 'ownEntryAfterTheList'
+
+// theEntryOutlivesItsList says whether the name and the figures of an entry are the same after the whole listing has gone as in a
+// fresh listing of this process.
+function theEntryOutlivesItsList() returns bool
+	let kept = try ownEntryAfterTheList() otherwise return false
+	let fresh = try Process.entry(Process.id()) otherwise return false
+	return kept.pid == fresh.pid and kept.name() == fresh.name() and kept.name().clone() == fresh.name().clone() and startIsRecent(kept.startTime())
+end 'theEntryOutlivesItsList'
+
+// aListingAllocatesLittle says whether a listing costs one allocation for each process and few more, which a copy of each name and
+// a reading of each figure would exceed several times over.
+function aListingAllocatesLittle() returns bool
+	let before = HeapStats.threadAllocations()
+	let all = try Process.list() otherwise return false
+	let spent = try HeapStats.threadAllocations() - before otherwise return false
+	let allowed = all.count() + allocationsBesideTheEntries
+	return spent <= allowed
+end 'aListingAllocatesLittle'
+
 // child says whose child it is: the parent of its own entry.
 function child() returns ExitCode
 	let own = try Process.entry(Process.id()) otherwise return 3
@@ -87,13 +120,15 @@ function main() returns ExitCode
 	let args = CommandLine.args()
 	if args.count() > 1 then return child()
 	let own = try Process.entry(Process.id()) otherwise return 1
-	print("own entry: pid={own.pid == Process.id()} name={own.name.byteLength() > 0} start={startIsRecent(own.startTime)} cpu={cpuIsKnown(own.cpu)} resident={residentIsKnown(own.resident)}\n")
+	print("own entry: pid={own.pid == Process.id()} name={own.name().byteLength() > 0} start={startIsRecent(own.startTime())} cpu={cpuIsKnown(own.cpu())} resident={residentIsKnown(own.resident())}\n")
 	let all = try Process.list() otherwise return 2
 	var mine = 0 as Count
 	for entry in all 'each'
 		if entry.pid == Process.id() then mine = try mine + 1 otherwise return 5
 	end 'each'
 	print("the list holds this process once, and more: {mine == 1 and all.count() > 1}\n")
+	print("an entry outlives its list: {theEntryOutlivesItsList()}\n")
+	print("a listing allocates little: {aListingAllocatesLittle()}\n")
 	print("the child finds its parent to be this process: {childFindsItsParent()}\n")
 	print("an id no host hands out: notFound={isNotFound(noHostHandsOut)}\n")
 	return 0
