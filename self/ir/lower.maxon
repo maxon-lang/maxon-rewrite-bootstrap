@@ -474,12 +474,19 @@ end 'visitWhileStmt'
 
 // wordPlace is the place a function that lends by address returns for e, whose value is held as a word: its address, or,
 // for a place of a byte-sized type (lentInByte), the byte itself, never a slot that holds a copy of it, since the place
-// outlives the frame: what a call lent, an element of an array that packs its elements, or else the word that holds it.
+// outlives the frame: what a call lent, an element of an array that packs its elements, or else the word that holds it. A
+// try that passes its failures on and a cast that only rebrands give the place of what they cover, by the same rule.
 function wordPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e ast.NodeID) returns Reg
 	if not lentInByte(l, p: p, ms: ms, t: exprType(p, module: l.module, node: e)) 'word'
 		return address(l, p: p, ms: ms, e: e)
 	end 'word'
 	let k = p.moduleAt(l.mi).tree.kindOf(e)
+	if k == ast.NodeKind.tryExpr and ast.isTransparent(p.moduleAt(l.mi).tree, e: e) 'try'
+		return lowerThroughAs(l, p: p, ms: ms, t: e, gives: Covered.coveredLent)
+	end 'try'
+	if ast.rebrandsPlace(p.moduleAt(l.mi).tree, typing: p.typingAt(l.mi), e: e) 'rebrand'
+		return wordPlace(l, p: p, ms: ms, e: ast.castExprE(p.moduleAt(l.mi).tree, id: e))
+	end 'rebrand'
 	if k == ast.NodeKind.callExpr and lendsByAddressAt(l, p: p, ms: ms, node: e) 'lent'
 		return lowerCall(l, p: p, ms: ms, c: callSite(l, p: p, node: e))
 	end 'lent'
@@ -490,7 +497,10 @@ function wordPlace(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState,
 		let box = arrayOf(l, p: p, ms: ms, site: siteOf(l, p: p, node: e), t: exprType(p, module: l.module, node: obj))
 		return arrayLend(l, p: p, ms: ms, box: box, arr: coll, index: index, checked: subscriptChecked(p, module: l.module, node: e))
 	end 'element'
-	return address(l, p: p, ms: ms, e: e)
+	let copies = l.writeBacks.count()
+	let place = address(l, p: p, ms: ms, e: e)
+	if l.writeBacks.count() != copies then panic("ir: a lent place of a byte that is a copy in the frame of the function that lends it")
+	return place
 end 'wordPlace'
 
 function visitReturnStmt(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, s ast.NodeID)

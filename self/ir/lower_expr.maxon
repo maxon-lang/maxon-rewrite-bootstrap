@@ -639,7 +639,7 @@ function address(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, e
 		return address(l, p: p, ms: ms, e: ast.castExprE(p.moduleAt(l.mi).tree, id: e))
 	end 'rebrand'
 	if k == ast.NodeKind.tryExpr and ast.isTransparent(p.moduleAt(l.mi).tree, e: e) 'try'
-		return lowerThroughAs(l, p: p, ms: ms, t: e, place: true)
+		return lowerThroughAs(l, p: p, ms: ms, t: e, gives: Covered.coveredPlace)
 	end 'try'
 	if k == ast.NodeKind.callExpr and lendsByAddressAt(l, p: p, ms: ms, node: e) 'lent'
 		let lent = lowerCall(l, p: p, ms: ms, c: callSite(l, p: p, node: e))

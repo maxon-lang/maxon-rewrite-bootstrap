@@ -338,21 +338,30 @@ end 'lentTry'
 // lowerThrough lowers a try whose value is its expression's, which passes a failure on or leaves the statement with a
 // return, a break, a continue or a throw, or with a handler block that leaves.
 function lowerThrough(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID) returns Reg
-	return lowerThroughAs(l, p: p, ms: ms, t: t, place: false)
+	return lowerThroughAs(l, p: p, ms: ms, t: t, gives: Covered.coveredValue)
 end 'lowerThrough'
 
-// lowerThroughAs is lowerThrough giving the value of the expression the try covers, or, for place, its address: a place
-// that a throwing method lends to be changed is the try's place, which no failure reaches, since a failure leaves.
-function lowerThroughAs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID, place bool) returns Reg
+// Covered is what lowerThroughAs gives of the expression a try covers: its value; the place a call takes by address
+// (address), which may be a slot of this frame that holds a byte of an array until the call returns; or the place a
+// function lends by address (wordPlace), which outlives the frame and so is never such a slot.
+enum Covered
+	coveredValue
+	coveredPlace
+	coveredLent
+end 'Covered'
+
+// lowerThroughAs is lowerThrough giving what gives says of the expression the try covers: a place that a throwing method
+// lends to be changed is the try's place, which no failure reaches, since a failure leaves.
+function lowerThroughAs(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID, gives Covered) returns Reg
 	if ast.propagates(p.moduleAt(l.mi).tree, e: t) 'propagates'
 		let added = enterPropagating(l)
-		let v = coveredBy(l, p: p, ms: ms, t: t, place: place)
+		let v = coveredBy(l, p: p, ms: ms, t: t, gives: gives)
 		if added then leaveTry(l)
 		return v
 	end 'propagates'
 	let exit = l.b.newBlock()
 	let h = enterPanickingTry(l, target: exit, binding: tryBindingSlot(l, p: p, node: t), panics: constantPanic(l, p: p, t: t))
-	let v = coveredBy(l, p: p, ms: ms, t: t, place: place)
+	let v = coveredBy(l, p: p, ms: ms, t: t, gives: gives)
 	leaveTry(l)
 	lowerTryExit(l, p: p, ms: ms, t: t, h: h, exit: exit)
 	return v
@@ -453,11 +462,14 @@ function lowerTryExit(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleSta
 	l.cur = resume
 end 'lowerTryExit'
 
-// coveredBy is the value, or for place the address, of the expression the try t covers.
-function coveredBy(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID, place bool) returns Reg
+// coveredBy is what gives says of the expression the try t covers.
+function coveredBy(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, t ast.NodeID, gives Covered) returns Reg
 	let covered = ast.tryExprE(p.moduleAt(l.mi).tree, id: t)
-	if place then return address(l, p: p, ms: ms, e: covered)
-	return lowerExpr(l, p: p, ms: ms, e: covered)
+	return match gives 'gives'
+		coveredValue gives lowerExpr(l, p: p, ms: ms, e: covered)
+		coveredPlace gives address(l, p: p, ms: ms, e: covered)
+		coveredLent gives wordPlace(l, p: p, ms: ms, e: covered)
+	end 'gives'
 end 'coveredBy'
 
 // TrySaved is what code that runs after a failure sets aside: the values in flight where the failure happened, and the
