@@ -17,11 +17,13 @@ const generatorsSource = "gen"
 // generatorsTestStep is the step that runs the tests of gen/.
 const generatorsTestStep = "generators' tests"
 
-// maxonPrograms are the programs of the repository this run of the gate has built, by the compiler that built each and their
-// source: one build serves every use of the run, as the library's and the specs' conversions share the converter.
+// maxonPrograms are the programs of the repository this run of the gate has built, each by what it was built from
+// (programKey): one build serves every use of the run while those stay as they are, as the library's and the specs'
+// conversions share the converter, and a landing that rebases between its checks builds the program again from what the
+// rebase left, never running one made before it.
 var maxonPrograms struct {
 	sync.Mutex
-	built map[[2]string]string
+	built map[string]string
 }
 
 // converterProgram is convert/ built by the compiler (maxonProgram).
@@ -29,13 +31,33 @@ func converterProgram(compiler string) (string, error) {
 	return maxonProgram(compiler, converterSource)
 }
 
+// programInputs are what a build of the program of the source directory by the compiler reads: the compiler, the program's
+// own source, and the runtime and the library that every program is compiled with.
+func programInputs(compiler, source string) []string {
+	return []string{compiler, source, "runtime", "stdlib"}
+}
+
+// programKey is what a built program of the source directory stands for: the compiler and the source by name, and the
+// content of every input of the build.
+func programKey(compiler, source string) (string, error) {
+	digest, err := pathsDigest(programInputs(compiler, source), nil)
+	if err != nil {
+		return "", err
+	}
+	return compiler + "\n" + source + "\n" + digest, nil
+}
+
 // maxonProgram is the program of the source directory built by the compiler, in bin/ beside it under the directory's name,
-// built the first time the run asks for it. It is built by the compiler of the run, as everything the gate runs of Maxon is,
-// so that it is of the sources as they are on every host; the build cache makes a build of unchanged sources cheap.
+// built the first time the run asks for it of its inputs as they are. It is built by the compiler of the run, as everything
+// the gate runs of Maxon is, so that it is of the sources as they are on every host; the build cache makes a build of
+// unchanged sources cheap.
 func maxonProgram(compiler, source string) (string, error) {
 	maxonPrograms.Lock()
 	defer maxonPrograms.Unlock()
-	key := [2]string{compiler, source}
+	key, err := programKey(compiler, source)
+	if err != nil {
+		return "", err
+	}
 	if exe, ok := maxonPrograms.built[key]; ok {
 		return exe, nil
 	}
@@ -51,7 +73,7 @@ func maxonProgram(compiler, source string) (string, error) {
 		return "", err
 	}
 	if maxonPrograms.built == nil {
-		maxonPrograms.built = map[[2]string]string{}
+		maxonPrograms.built = map[string]string{}
 	}
 	maxonPrograms.built[key] = exe
 	return exe, nil
