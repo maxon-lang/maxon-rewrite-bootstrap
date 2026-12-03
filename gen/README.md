@@ -25,12 +25,13 @@ generators, so there is no cycle, and a stale generated file fails the step. The
 
 1. Write `gen/<name>/` beside `diag/`, from the Go line by line: the same checks in the same order, the same output text.
    Add its name to `main.maxon`.
-2. Prove byte identity while both exist: the gate runs the Go generator (`go generate`), then `gen`, and fails when `gen`
-   wrote other bytes to a file the Go wrote (`sameAsGo` in `cmd/gate/check.go`, with the list of the files). Deleting the
-   outputs and running `bin/gen` alone must leave `git status` clean too.
-3. Move the Go test cases that test behaviour to `gen/<name>/<name>.maxtest` (a test that regenerates and diffs is the gate's
-   step already), delete `internal/<name>` and its `go:generate` line, drop its files from `sameAsGo`, and change the
-   generated header's `internal/<name>` to `gen/<name>`.
+2. Prove byte identity while both exist, in a first commit: `regenerateGenerated` runs the Go generator (`go generate`),
+   then `gen`, and fails when `gen` wrote other bytes to a file the Go wrote (the diag port's first commit had it as
+   `sameAsGo` in `cmd/gate/check.go`, with the list of the files). Deleting the outputs and running `bin/gen` alone must leave
+   `git status` clean too, and a bad row must give the Go's message.
+3. In a second commit, move the Go test cases that test behaviour to `gen/<name>/<name>.maxtest` (a test that regenerates and
+   diffs is the gate's step already), delete `internal/<name>` with its `go:generate` line and the comparison, and change the
+   generated header's `internal/<name>` to `gen/<name>`, which changes each output by that one line.
 
 A generator that refuses its input `throws` a union of its problems, a case per problem with the line it is at, and the
 case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `MessageError`, `SkipError`, wrapped in

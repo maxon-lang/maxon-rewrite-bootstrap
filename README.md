@@ -1195,8 +1195,8 @@ Maxon program (`gen/README.md` has its layout and the pattern of a port), and th
 `go run ./cmd/gate generate` runs all of them: `go generate ./internal/...`, then `gen`, built by `bin/minimaxon` (built from
 the seed first when it is not of the sources as they are). The gate's step `generators` comes after the compiler from the seed,
 which is built from the generated files as committed and builds `gen/`, so there is no cycle; it hashes every `*_gen.*` file
-before and after the generators run and fails when one changed. While a ported generator's Go is kept beside it, the step also
-fails when `gen` writes other bytes to a file than the Go wrote (`sameAsGo`). The tests of `gen/` run in the step `generators'
+before and after the generators run and fails when one changed. A port is proved byte for byte against its Go generator before
+the Go is deleted (`gen/README.md`). The tests of `gen/` run in the step `generators'
 tests`, and a Go generator's own tests in `Go tests`.
 
 | Generator | Source of truth | Writes |

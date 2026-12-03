@@ -140,45 +140,7 @@ func regenerateGenerated(h host) error {
 	if err := quiet(nil, "go", "generate", "./internal/..."); err != nil {
 		return err
 	}
-	return sameAsGo(gen)
-}
-
-// diagOutputs are the files that both internal/diaggen and gen's diag write, while the Go generator is kept to prove the
-// port byte for byte.
-var diagOutputs = []string{"self/diag/codes_gen.maxon", "self/diag/messages_gen.maxon", "self/driver/skips_gen.maxon"}
-
-// sameAsGo runs gen after the Go generators have written its files, and fails naming a file it wrote other bytes to.
-func sameAsGo(gen string) error {
-	before, err := fileHashes(diagOutputs)
-	if err != nil {
-		return err
-	}
-	if err := quiet(nil, gen); err != nil {
-		return err
-	}
-	after, err := fileHashes(diagOutputs)
-	if err != nil {
-		return err
-	}
-	for _, path := range diagOutputs {
-		if before[path] != after[path] {
-			return fmt.Errorf("gen diag wrote %s other than internal/diaggen writes it", path)
-		}
-	}
-	return nil
-}
-
-// fileHashes is the content hash of each file.
-func fileHashes(paths []string) (map[string][32]byte, error) {
-	sums := map[string][32]byte{}
-	for _, path := range paths {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
-		}
-		sums[path] = sha256.Sum256(data)
-	}
-	return sums, nil
+	return quiet(nil, gen)
 }
 
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale
