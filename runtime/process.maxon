@@ -1388,14 +1388,22 @@ end 'foundReport'
 
 	let shortInfoStatusOffset = 12 as Count
 
-	// stateOf is the state of the process of an id, or 0 where no process has it. A child that has ended and that nothing has
-	// waited for is a zombie, which the system answers for only when asked to include zombies, and else says is gone.
-	function stateOf(pid Count) returns Byte
-		let info = alloc(shortInfoBytes)
+	// stateIn is the state of the process of an id, or 0 where no process has it, read into a buffer of at least shortInfoBytes that
+	// the caller gives: a caller that asks for many processes (the listing's refused arm, a stop's confirmation) reads them all into
+	// one buffer, since an allocation for each is memory traffic the listing is held not to make. A child that has ended and that
+	// nothing has waited for is a zombie, which the system answers for only when asked to include zombies, and else says is gone.
+	function stateIn(pid Count, info Count) returns Byte
 		var state = 0 as Byte
 		if intResult(__Raw.callImport5("proc_pidinfo", arg1: pid, arg2: shortInfoFlavor, arg3: includeZombies, arg4: info, arg5: shortInfoBytes)) == shortInfoBytes 'read'
 			state = try __Raw.loadWord32(info, offset: shortInfoStatusOffset) as Byte otherwise 0
 		end 'read'
+		return state
+	end 'stateIn'
+
+	// stateOf is the state of the process of an id, or 0 where no process has it, for a caller that asks once.
+	function stateOf(pid Count) returns Byte
+		let info = alloc(shortInfoBytes)
+		let state = stateIn(pid, info: info)
 		free(info)
 		return state
 	end 'stateOf'
@@ -1421,8 +1429,12 @@ end 'foundReport'
 
 	let kinfoStartMicrosOffset = 8 as Count
 
-	// The scratch of a listing: the struct proc_taskinfo, and the word that the frequency of the mach ticks is read into.
-	let hostListScratchBytes = macosProcTaskInfoBytes + wordBytes
+	// The scratch of a listing: the buffer that each process's struct proc_taskinfo is read into, which is also the one a refused
+	// process's struct proc_bsdshortinfo is read into (stateIn), so it holds the larger of the two; and after it the word that the
+	// frequency of the mach ticks is read into.
+	let hostListInfoBytes = macosProcTaskInfoBytes if macosProcTaskInfoBytes >= shortInfoBytes else shortInfoBytes
+
+	let hostListScratchBytes = hostListInfoBytes + wordBytes
 
 	let listMicrosPerSecond = 1000000 as Count
 
@@ -1462,7 +1474,7 @@ end 'foundReport'
 		let block = allProcesses(__Raw.addressOf(count))
 		if block == 0 then return false
 		let taskInfo = listerScratch(lister)
-		let frequency = tickFrequency(__Raw.wrappingAdd(taskInfo, right: macosProcTaskInfoBytes))
+		let frequency = tickFrequency(__Raw.wrappingAdd(taskInfo, right: hostListInfoBytes))
 		for i in 0 upto count 'processes'
 			let info = kinfoAt(block, index: i)
 			let pid = kinfoPid(info)
@@ -1494,7 +1506,7 @@ end 'foundReport'
 					known = known or processKnownTimes
 				end 'timed'
 			end 'tasked' else 'refused'
-				let state = stateOf(pid)
+				let state = stateIn(pid, info: taskInfo)
 				if state != 0 and state != stateZombie then known = known or processKnownDenied
 			end 'refused'
 			let name = __Raw.wrappingAdd(info, right: kinfoCommOffset)
@@ -1683,12 +1695,18 @@ end 'foundReport'
 	end 'bytesEqual'
 
 	// confirmStopped waits until a process it stopped is stopped, or has ended, a bounded number of looks.
+	// Every look reads into one buffer, which is given back where the confirmation ends.
 	function confirmStopped(pid Count, greenThread bool)
+		let info = alloc(shortInfoBytes)
 		for _ in 0 upto stopConfirmRounds 'looks'
-			let state = stateOf(pid)
-			if state == 0 or state == stateStopped or state == stateZombie then return
+			let state = stateIn(pid, info: info)
+			if state == 0 or state == stateStopped or state == stateZombie 'settled'
+				free(info)
+				return
+			end 'settled'
 			descendantPause(greenThread)
 		end 'looks'
+		free(info)
 	end 'confirmStopped'
 
 	// adoptRound lists every process and adds to the list each live one whose parent the list holds, or whose parent is launchd
