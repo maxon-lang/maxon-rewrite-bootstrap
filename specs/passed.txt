@@ -2003,6 +2003,7 @@ debuggee-sampler.md: a-dropped-page-reservation-releases-its-pages
 debuggee-sampler.md: a-function-lending-a-page-reservations-address-accepts-a-let-holder
 debuggee-sampler.md: a-function-reading-a-page-reservations-base-accepts-a-let-holder
 debuggee-sampler.md: a-just-spawned-childs-module-list-holds-the-system-library
+debuggee-sampler.md: a-process-cannot-sample-its-own-threads-on-linux
 debuggee-sampler.md: a-process-trace-dropped-without-close-leaks-nothing
 debuggee-sampler.md: a-process-trace-moves-at-most-the-transfer-window
 debuggee-sampler.md: a-register-block-offset-outside-the-block-throws-out-of-bounds
@@ -2019,8 +2020,8 @@ debuggee-sampler.md: a-sampled-process-that-does-not-exist-throws-no-such-proces
 debuggee-sampler.md: a-sampled-process-with-a-released-thread-dropped-leaks-nothing
 debuggee-sampler.md: a-stack-window-outlives-a-sampled-process-dropped-without-close
 debuggee-sampler.md: an-adopted-handle-reads-as-empty-once-released
-debugstream-log-events.md: debugstream-log-events.a-unit-demuxes-two-emitters @x64-windows,arm64-macos
-debugstream-log-events.md: debugstream-log-events.attached-answers-true @x64-windows,arm64-macos
+debugstream-log-events.md: debugstream-log-events.a-unit-demuxes-two-emitters
+debugstream-log-events.md: debugstream-log-events.attached-answers-true
 debugstream-log-events.md: debugstream-log-events.detached-answers-false-and-emits-nothing
 debugstream-log-events.md: debugstream-log-events.error.a-label-is-refused
 debugstream-log-events.md: debugstream-log-events.error.an-emitting-member-answers-nothing
@@ -2028,7 +2029,7 @@ debugstream-log-events.md: debugstream-log-events.error.event-arity
 debugstream-log-events.md: debugstream-log-events.error.phase-begin-wants-numbers
 debugstream-log-events.md: debugstream-log-events.error.text-wants-a-string
 debugstream-log-events.md: debugstream-log-events.error.unknown-member-names-the-callee
-debugstream-log-events.md: debugstream-log-events.the-four-events-reach-the-ring @x64-windows,arm64-macos
+debugstream-log-events.md: debugstream-log-events.the-four-events-reach-the-ring
 debugstream-name-id.md: debugstream-name-id.dedup-is-whole-program
 debugstream-name-id.md: debugstream-name-id.dense-deduped-and-one-based
 debugstream-name-id.md: debugstream-name-id.error.interpolated-argument
