@@ -98,7 +98,7 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   `internal/arm64gen/arm64table` reads the same TSV for internal/machinegen and internal/rulegen until their ports.
 - **A Go generator that reads a ported table** reads the same TSV until its own port: `internal/target` reads
   `self/backend/targets.tsv` (only the targets, their register files and their internal conventions) for `internal/x64gen/x64table`,
-  `internal/arm64gen` and `internal/machinegen`, which writes `self/backend/machine_gen.maxon`, the part of targetgen that
+  `internal/arm64gen/arm64table` and `internal/machinegen`, which writes `self/backend/machine_gen.maxon`, the part of targetgen that
   needs the instruction sets of `internal/machines` and goes to `gen/` with x64gen and arm64gen. `internal/irtable` reads
   `self/ir/ops.tsv` for `internal/rulegen`, which checks the rewrite rules against the IR's operations. The TSV is the one source;
   `gen/target` checks it, and the Go reader panics on a row it cannot read.
@@ -108,8 +108,8 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   `single-line ifs`. It reproduces `internal/lineif` byte for byte on real generator output: `library/` writes one `if` a
   directory, all of them in the single-line form, and its first commit proved the file identical to the Go's; the grammar's
   outputs hold many ifs, and `grammar/`'s first commit proved them identical too.
-  `internal/lineif` stays until the last Go generator that writes Maxon is ported: abigen, arm64gen, builtingen, cachegen,
-  machinegen, rulegen and textgen still put their output through it.
+  `internal/lineif` stays until the last Go generator that writes Maxon is ported: abigen, builtingen, cachegen, machinegen,
+  rulegen and textgen still put their output through it.
 - **The listing's readers.** `stdlib/files.txt` is read by `cmd/gate` (`internal/listing`, Go), by `convert/listing.maxon`
   and by `library/`: two programs cannot share a module, and the listing is no part of the library, so the two Maxon readers
   stay apart until a module can be shared by the repository's programs, proposed as such.

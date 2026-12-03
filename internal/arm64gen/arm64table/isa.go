@@ -19,10 +19,7 @@ const formBase = isa.FormRange
 
 func (instructionSet) FormBase() int { return formBase }
 
-func (instructionSet) Check() (err error) {
-	_, err = Generate()
-	return err
-}
+func (instructionSet) Check() error { return checked() }
 
 func (instructionSet) Forms() []isa.Form {
 	ms := machineForms()

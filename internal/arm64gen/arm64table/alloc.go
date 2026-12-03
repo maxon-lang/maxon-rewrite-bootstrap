@@ -1,9 +1,7 @@
 package arm64table
 
 import (
-	"fmt"
 	"slices"
-	"strings"
 
 	"minimaxon/internal/target"
 )
@@ -147,72 +145,4 @@ func rematerializable(f form) bool {
 	d, ok := f.defOperand()
 	return ok && d.access == write && len(f.uses()) == 0 && f.effects == (effects{}) &&
 		len(f.fixedUses) == 0 && len(f.fixedDefs) == 0 && len(f.clobbers) == 0 && !f.call && !f.ret && !hasPatchField(f)
-}
-
-// machineArgs are the arguments that encodeArm64MachineForm gives a form's encoder, in the order of its parameters:
-// the registers by their letters, an offset from aux, the first immediate from imm and a second one from aux, and 0
-// for a field a reference patches.
-func machineArgs(f form) []string {
-	letter := 0
-	if _, ok := f.defOperand(); ok {
-		letter = 1
-	}
-	useLetter := map[string]string{}
-	for i, u := range f.uses() {
-		useLetter[u] = machineLetters[letter+i]
-	}
-	var args []string
-	immediates := 0
-	for _, o := range f.operands {
-		switch o.kind {
-		case kindReg:
-			if o.access == read {
-				args = append(args, useLetter[o.name])
-			} else {
-				args = append(args, "a")
-			}
-		case kindDisp:
-			args = append(args, "aux")
-		case kindMask, kindWord:
-			args = append(args, "imm")
-			immediates++
-		case kindImm:
-			field := "imm"
-			if immediates > 0 {
-				field = "aux"
-			}
-			immediates++
-			args = append(args, fmt.Sprintf("try %s as %s otherwise panic(\"backend: the immediate of %s does not fit it\")", field, immType(o.bits), f.name))
-		case kindCond:
-			args = append(args, "cond")
-		case kindRel, kindAddress, kindPageOffset:
-			args = append(args, "0")
-		default:
-			panic(fmt.Sprintf("operand kind %d has no machine argument", o.kind))
-		}
-	}
-	return args
-}
-
-// emitAlloc writes what the backend's arm64 code asks of the forms and the registers by number: the FormID of a form,
-// the general register of a number, and the encoder of a machine instruction.
-func emitAlloc(b *strings.Builder) {
-	fmt.Fprintf(b, "// arm64FormBase is the FormID of arm64's first form: its forms are a range of FormIDs of their own.\nlet arm64FormBase = %d\n\n", formBase)
-	b.WriteString("// arm64FormID is the FormID of a form.\n")
-	b.WriteString("export function arm64FormID(form Arm64Form) returns FormID\n\treturn try (arm64FormBase + form.rawValue) as FormID otherwise panic(\"backend: an arm64 form past the FormIDs\")\nend 'arm64FormID'\n\n")
-	b.WriteString("// arm64RegisterOf is the general register with a number of the register file.\n")
-	b.WriteString("export function arm64RegisterOf(number RegNum) returns Arm64Register\n\treturn match number 'number'\n")
-	for i, r := range registers {
-		fmt.Fprintf(b, "\t\t%d gives Arm64Register.%s\n", i, r)
-	}
-	b.WriteString("\t\tdefault panic(\"backend: a register number that is no general register\")\n\tend 'number'\nend 'arm64RegisterOf'\n\n")
-	b.WriteString("// encodeArm64MachineForm encodes a form from the fields of a machine instruction: a defines, a reused register is\n")
-	b.WriteString("// the same as a, and the registers a form does not have are not read.\n")
-	b.WriteString("export function encodeArm64MachineForm(mutates code ByteArray, form FormID, a Arm64Register, b Arm64Register, c Arm64Register, aux Imm32, imm FullRangeInt, cond MCond)\n")
-	b.WriteString("\tmatch form 'form'\n")
-	for i, f := range machineForms() {
-		fmt.Fprintf(b, "\t\t%d then %s\n", formBase+i, call(f.name, f.params(), machineArgs(f)))
-	}
-	b.WriteString("\t\tdefault then panic(\"backend: a machine instruction of a form of no arm64 form\")\n")
-	b.WriteString("\tend 'form'\nend 'encodeArm64MachineForm'\n")
 }
