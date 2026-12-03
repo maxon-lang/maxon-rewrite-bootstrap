@@ -19,7 +19,7 @@ the cutover. One program, a module per generator, shared helpers as modules:
 | `abi/` | the port of `internal/abigen`: `self/backend/abi.tsv` (the named numbers of the boxes, Linux's and macOS's calls and records, the event entry's layout and macOS's imports) to `runtime/layout_gen.maxon`, `self/ir/layout_gen.maxon`, `self/backend/layout_gen.maxon` and `self/backend/imports_gen.maxon`; its test holds the libSystem functions that `runtime/`, `self/backend` and `tests/runtime` call by a literal to the table's imports |
 | `cache/` | the port of `internal/cachegen`: the declarations of the types of a module's checked state in `self/diag`, `table`, `ast`, `ir`, `opt` and `check` (read by a short scan of each line, as the Go read them with regular expressions) and `self/driver/cache.tsv` (the stored types, `root`, and the fields a stored value leaves out, `derived`) to `self/<module>/cache_gen.maxon`, the store and load functions of every type a stored value reaches; it keeps a reading of the source's integers (`int(lo to hi)`'s bounds as Go's `big.Int` reads them, `bits(n)` as `fmt.Sscanf`) |
 | `unicode/` | the port of `internal/textgen`: Unicode's data files in `runtime/ucd/` (`GraphemeBreakProperty.txt`, `emoji-data.txt`, `DerivedGeneralCategory.txt`, Unicode 16.0.0) and `runtime/unicode.tsv` (the grapheme cluster classes, `class`, and the General_Category values in maxon's numbering, `category`) to the grapheme table of `runtime/`, `self/interp/` and `self/syntax/` (`unicode_gen.maxon`) and the category tables of `runtime/` and `self/interp/` (`ucdtables_gen.maxon`) |
-| `builtin/` | the port of `internal/builtingen`, step 2 of 3: `self/ast/builtins_types.tsv` (the built-in types), which it reads and checks as the Go did (a typealias names types of the table, a view is of a generic built-in type, the library files declare the functions and types its `library` and `threadBound` rows name, a native drop is of a library type), `self/ir/runtime_entries.tsv` (the runtime's units, entries and the functions that define them), which it reads and checks as the Go did (`entries.maxon`), and the runtime's files the interpreter and the lexer share, copied to `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon` and `self/interp/hashfold_gen.maxon`; `types.maxon` reads a type or a parameter cell (`parseType`, `parseParam`, `parseSignature`) for the step that brings the function rows |
+| `builtin/` | the port of `internal/builtingen`: the tables of the built-ins, `self/ast/builtins_types.tsv` (the built-in types), `self/ast/builtins_functions.tsv`, `builtins_library.tsv` and `builtins_raw.tsv` (the functions and methods, read in that order) and `self/ir/runtime_entries.tsv` (the runtime's units, entries and the functions that define them), which it reads and checks as the Go did (`table.maxon`, `check.maxon`, `functions.maxon`, `entries.maxon`, `load.maxon`, which parses each row's signature, merges the rows of an intrinsic and holds each row's columns, spans and twin), to `self/ast/builtins_gen.maxon` (`declare.maxon`), `self/ast/builtins_record_gen.maxon`, `self/ir/runtime_gen.maxon`, `self/ir/intrinsics_gen.maxon`, `self/check/builtins_gen.maxon`, `self/interp/builtins_gen.maxon` (which reads whether each entry function of `self/interp` throws) and `convert/builtins_gen.maxon` (`outputs.maxon`), the long functions cut into parts of at most 160 lines (`body.maxon`); and the runtime's files the interpreter and the lexer share, copied to `self/interp/textops_gen.maxon`, `self/syntax/textops_gen.maxon`, `self/interp/ucd_gen.maxon` and `self/interp/hashfold_gen.maxon`; `types.maxon` reads a type or a parameter cell (`parseType`, `parseParam`, `parseSignature`) |
 | `tsv/` | reading a table: its rows with their line numbers, empty lines, comments and carriage returns left out, a cell's words (`fields`, Go's `strings.Fields`, with `isSpace`, which `grammar/` shares; `words`, none for `-`), text without the white space at its ends (`trimmed`, Go's `strings.TrimSpace` over ASCII, which `rule/`, `cache/`, `unicode/` and `builtin/` share), and a cell's integer (`integer`, decimal or `0x` hex) or 64-bit pattern (`pattern`), which `x64/` and `arm64/` share |
 | `ascii/` | the classification of ASCII over bytes (`isDigit`, `isUpper`, `isLower`) |
 | `output/` | `Output` (a `.maxon` one goes through the library's `writeLineIfs`, as `internal/lineif` did), `written` (writes only a file whose text changes) and `quoted` (Go's `%q` for ASCII) |
@@ -81,7 +81,12 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   `implements` are words of the language, so a variable or a field is not named so (`stop`, `conforms` in `builtin/`).
 - Go's `strings.Cut` has no counterpart in the library over bytes (`findFirst` gives a grapheme's `StringIndex`), so `Cut`
   stays in `builtin/types.maxon`, proposed as an addition to the library (`strings.TrimSpace` is `tsv.trimmed`); the Go's
-  regular expressions over the library's files became `declaredFunction` and `declaresType` (`builtin/check.maxon`).
+  regular expressions over the library's files became `declaredFunction` and `declaresType` (`builtin/check.maxon`), and
+  the one over the interpreter's source `entryDeclared` (`builtin/outputs.maxon`).
+- A function of the Go that took a closure (`withRows` of its tests, the columns' `of`) is a loop at each place or a function
+  of the column's name (`columnOf`); `in`, `function`, `requires`, `gives` and `throws` are words of the language, so the
+  fields and variables are `each`, `query`, `requirement`, `result` and `isThrowing`. `Option` has no getter, so a search that
+  needs the place it found loops where the Go called `paramIndex`.
 
 ## Decisions
 
@@ -132,23 +137,33 @@ case's `text()` writes the `path:line: what` that `main` prints (`CodeError`, `M
   `nativeDrop`, `absent`, `ranged`, `extraField`, `builtin`, `typealias`, `record` with its `field` rows, `view`, `union` and
   `enum` with their `case` rows and a union case's `payload` rows, `capability` and `marker` (its header describes each). A
   type or a parameter in a cell is written in Maxon's syntax (`Array with Byte`, `mutates out: X`), and `builtin/types.maxon`
-  reads it. `internal/builtintypes` reads the same TSV for the rest of `internal/builtingen` (the function rows and every
-  output but the runtime's copies) until its port.
+  reads it.
 
 - **The runtime's entries** are `self/ir/runtime_entries.tsv`, beside the `Rt` they become, of the kinds `unit`, `entry` and
   `function` (its header describes each): the units of the backend's runtime, the symbols the runtime defines with their unit,
   role and effect on arrays, and the function of `runtime/` that defines an entry, its signature a cell in Maxon's syntax
   (`alloc(bytes Count) Count`). `builtin/entries.maxon` reads and checks it (a unit, role and effect of the table's, at most
-  one function an entry and none for a global, a signature of words and no place, a native drop's entry internal), and the
-  Go reads it through a small reader (`table_entries.go`) for the outputs it still writes.
+  one function an entry and none for a global, a signature of words and no place, a native drop's entry internal).
+
+- **The built-in functions** are three tables by subject, so that the rows an agent adds for one subject do not meet another's
+  in a merge: `self/ast/builtins_functions.tsv` (the methods of the built-in types and the free functions),
+  `builtins_library.tsv` (the static functions of `__Builtins`, the raw calls of the library's wrappers, with the methods of
+  the two types only those wrappers name) and `builtins_raw.tsv` (the `__Raw` intrinsics of the runtime). They are read in
+  that order, which is the order of the rows in every output, so a row goes in the table of its subject and, within it,
+  beside its kin. A row is `function owner name receiver params result throws intrinsic facts instead`: the parameters are
+  cells of Maxon's syntax apart by `, ` (a type's arguments in parentheses among them), read by `parseParam`; the Go's
+  boolean and rare columns are words of the facts cell (`checked`, `lends`, `requires=room`, `width=8`, `proven=ArrayGetProven`,
+  `bound=T:Copyable`, with `:` for the space of `T Copyable`), so that the common row is ten short cells rather than
+  twenty-seven; and a door of the raw surface is a `raw` row after its function, since its two texts are long. The families
+  the Go generated by loops (`callHost0` to `callHost11`, `callImport0` to `callImport10`, `syscall0` to `syscall6`) are
+  rows written out: a table has no loops, and a new count is a new row.
 
 - **lineif's one home is the library's `writeLineIfs`** (`stdlib/text/lineif`), which `convert/` and `gen/output` share;
   `self/syntax/lineif.maxon` holds the compiler's own rule over the tree, which `gen`'s output is held to by the step
   `single-line ifs`. It reproduces `internal/lineif` byte for byte on real generator output: `library/` writes one `if` a
   directory, all of them in the single-line form, and its first commit proved the file identical to the Go's; the grammar's
-  outputs hold many ifs, and `grammar/`'s first commit proved them identical too.
-  `internal/lineif` stays until the last Go generator that writes Maxon is ported: builtingen
-  still puts its output through it.
+  outputs hold many ifs, and `grammar/`'s first commit proved them identical too. `internal/lineif` went with the last Go
+  generator that wrote Maxon, builtingen.
 - **The listing's readers.** `stdlib/files.txt` is read by `cmd/gate` (`internal/listing`, Go), by `convert/listing.maxon`
   and by `library/`: two programs cannot share a module, and the listing is no part of the library, so the two Maxon readers
   stay apart until a module can be shared by the repository's programs, proposed as such.

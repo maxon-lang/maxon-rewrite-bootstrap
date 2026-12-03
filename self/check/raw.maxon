@@ -115,7 +115,7 @@ function refuseRawCall(mutates c Checker, p ast.Project, mutates ms ast.ModuleSt
 	return true
 end 'refuseRawCall'
 
-// noPublicReplacement is what a row of internal/builtingen that no program calls anything in place of names instead, which
+// noPublicReplacement is what a function row of the built-ins (self/ast/builtins_library.tsv) that no program calls anything in place of names instead, which
 // is also maxon's end of its refusal.
 let noPublicReplacement = "it has no public replacement"
 

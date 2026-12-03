@@ -151,11 +151,11 @@ func TestFocusedChoosesTheRegenerationForTheConversionsInputs(t *testing.T) {
 	}
 }
 
-// convert/builtins_gen.maxon is rewritten by builtingen for any row of the table of built-ins, a runtime-only __Raw one included, and the
+// convert/builtins_gen.maxon is rewritten by gen/builtin for any row of the tables of built-ins, a runtime-only __Raw one included, and the
 // conversion of the specs reads none of it (TestSpecConversionNeverReadsTheBuiltinTables): its change alone calls for neither
 // the regeneration nor the spec step under the interpreter, and the plan says why.
 func TestFocusedSkipsTheRegenerationForTheBuiltinTablesAlone(t *testing.T) {
-	changed := []string{libraryOnlyTables, "internal/builtingen/table.go"}
+	changed := []string{libraryOnlyTables, "self/ast/builtins_raw.tsv"}
 	run, notNeeded, _ := plan(testCandidates(false), changed, focusedOptions{})
 	if !slices.ContainsFunc(run, func(p plannedStep) bool { return p.name == "library regenerates" }) {
 		t.Errorf("a change of %s did not choose the library's regeneration, which reads its tables", libraryOnlyTables)

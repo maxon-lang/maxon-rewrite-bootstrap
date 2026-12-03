@@ -30,7 +30,7 @@ let typeIDName = "TypeID"
 
 typealias ThrowingEntries = Map with String, bool
 
-// outputs are every output of the built-ins, in internal/builtingen's order.
+// outputs are every output of the built-ins, in the order the Go generator wrote them.
 function outputs(t Types, runtime RuntimeTable, built Built) returns output.Outputs throws EmitError
 	var outs = output.Outputs.create(0)
 	outs.push(output.Output.make(declareOutput.clone(), code: try declareText(t, built: built)))
@@ -118,7 +118,7 @@ end 'builtinsFields'
 // constructor that holds none of them yet and the test of a capability.
 function recordText(t Types, built Built) returns String
 	let fields = builtinsFields(t, built: built)
-	var sb = "{maxonHeader}export type Builtins\n"
+	var sb = "{header(builtinTables)}export type Builtins\n"
 	for f in fields 'fields'
 		sb = "{sb}\texport var {f.name} as {f.ty}\n"
 	end 'fields'
@@ -162,7 +162,7 @@ end 'arrayEffectText'
 // runtimeText is self/ir's Rt, numbered in the order of the table's entries. Its symbols are self's: an entry that the
 // runtime's source defines is linked by its function's link name.
 function runtimeText(t Types, runtime RuntimeTable, built Built) returns String
-	var sb = "{maxonHeader}// Rt names a symbol the runtime defines: an entry that code calls or a global it reads.\nexport enum Rt\n\trtNone\n"
+	var sb = "{header("{entriesPath} and {builtinTables}")}// Rt names a symbol the runtime defines: an entry that code calls or a global it reads.\nexport enum Rt\n\trtNone\n"
 	for e in runtime.entries 'enum'
 		sb = "{sb}\trt{e.name}\n"
 	end 'enum'
@@ -287,7 +287,7 @@ end 'givesString'
 // intrinsicsText is self/ir's dispatch from an intrinsic to the function that lowers it, which the lowerer defines for each
 // row of the table.
 function intrinsicsText(built Built) returns String
-	var sb = "{maxonHeader}// intrinsicCall lowers a call of a built-in whose receiver and arguments are lowered.\n"
+	var sb = "{header(builtinTables)}// intrinsicCall lowers a call of a built-in whose receiver and arguments are lowered.\n"
 	sb = "{sb}export function intrinsicCall(mutates l Lowerer, p ast.Project, mutates ms ast.ModuleState, op ast.Intrinsic, c CallSite, recv Reg, args RegList) returns Reg\n"
 	for each in built.intrinsics 'calls'
 		sb = "{sb}\tif op == ast.Intrinsic.intr{each.name} 'intr{each.name}'\n\t\treturn lower{each.name}(l, p: p, ms: ms, c: c, recv: recv, args: args)\n\tend 'intr{each.name}'\n"
@@ -318,7 +318,7 @@ end 'joinedIfs'
 
 // checkText is self's dispatch from each intrinsic to the check of the arguments its signature alone cannot refuse.
 function checkText(built Built) returns String
-	var sb = "{maxonHeader}// checkIntrinsicArgs refuses an argument of a built-in that its signature alone cannot.\n"
+	var sb = "{header(builtinTables)}// checkIntrinsicArgs refuses an argument of a built-in that its signature alone cannot.\n"
 	sb = "{sb}function checkIntrinsicArgs(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, call ast.NodeID, target ast.FuncID, ordered ast.NodeIDList, mutates errs diag.ErrorList)\n"
 	sb = "{sb}\tlet op = ast.funcEntry(ms.funcs, funcReads: p.funcs, f: target).intrinsic\n"
 	var unchecked = StringArray.create(0)
@@ -344,6 +344,7 @@ function throwingEntries() returns ThrowingEntries
 	let listed = try Directory.list(dir) otherwise return throwing
 	for entry in listed 'files'
 		let name = entry.filename()
+		if name.startsWith(".") then continue 'files' // .maxon/, where `minimaxon test` stages its copy, which the suffix matches
 		if name.endsWith(".maxon") then names.push(name)
 	end 'files'
 	names.sort()
@@ -372,7 +373,7 @@ end 'entryDeclared'
 
 // interpText is self/interp's dispatch from a runtime entry to the function of the interpreter that runs it, entry+name.
 function interpText(runtime RuntimeTable) returns String throws EmitError
-	var sb = "{maxonHeader}// runtimeEntry runs a call of a runtime entry.\nfunction runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt\n\tlet symbol = ir.callRuntimeSymbol(x)\n"
+	var sb = "{header(entriesPath)}// runtimeEntry runs a call of a runtime entry.\nfunction runtimeEntry(mutates vm Vm, f ir.IrFunction, x ir.Instr) throws Halt\n\tlet symbol = ir.callRuntimeSymbol(x)\n"
 	var others = StringArray.create(0)
 	let throwing = throwingEntries()
 	for e in runtime.entries 'entries'
@@ -427,7 +428,7 @@ end 'builtinNames'
 
 // convertText is the names for the converter, as a function that tells whether a name is one.
 function convertText(t Types, built Built) returns String
-	var sb = "{maxonHeader}// isBuiltinName is whether minimaxon declares name at the top level as a built-in, which a library declaration does not\n// declare again.\n"
+	var sb = "{header(builtinTables)}// isBuiltinName is whether minimaxon declares name at the top level as a built-in, which a library declaration does not\n// declare again.\n"
 	sb = "{sb}function isBuiltinName(name String) returns bool\n"
 	for name in builtinNames(t, built: built) 'names'
 		sb = "{sb}\tif name == {output.quoted(name)} then return true\n"

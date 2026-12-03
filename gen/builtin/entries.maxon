@@ -106,7 +106,7 @@ export typealias RtFuncs = Array with RtFunc
 export typealias Params = Array with Param
 
 // EntriesError is a row of the table of the runtime's entries that it cannot read, at its line, or that a check refuses, in
-// the words of internal/builtingen.
+// the words of the Go generator it replaced.
 export union EntriesError implements Error
 	unreadable
 	kind(line Count, kind String)

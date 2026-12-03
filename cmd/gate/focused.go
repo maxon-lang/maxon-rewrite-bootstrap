@@ -152,7 +152,7 @@ var (
 	generatorsTestChange = either(generatorChange, under("runtime/", "self/backend/", "tests/runtime/"))
 )
 
-// libraryOnlyTables is the file that builtingen writes from the table of built-ins, whose test of a name (isBuiltinName)
+// libraryOnlyTables is the file that gen/builtin writes from the tables of built-ins, whose test of a name (isBuiltinName)
 // the converter consults only for a source file of maxon's library (stdlib.ps1), never for
 // a spec test: a change of it, whichever row, writes the same specs/. TestSpecConversionNeverReadsTheBuiltinTables holds the
 // converter to that.

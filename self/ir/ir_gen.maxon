@@ -1764,7 +1764,7 @@ end 'newVecClmul'
 // reads and gives the result in place of: x64's Rnds2 takes the state's C, D, G and H, then A, B, E and F, then the two
 // message words with their constants (which it reads in xmm0), Msg1 and Msg2 two vectors of the schedule; arm64's H and H2
 // take the half of the state they give, the other half and the message words with their constants, Su0 two vectors of the
-// schedule and Su1 three; the SHA-1 instructions take the vectors that their rows in builtingen's table name.
+// schedule and Su1 three; the SHA-1 instructions take the vectors that their rows in self/ast/builtins_raw.tsv name.
 export function newVecSha(dst Reg, op VecShaOp, argsStart Reg, argsCount Reg) returns Instr
 	var r = Instr.make(Opcode.opVecSha)
 	r.dst = dst

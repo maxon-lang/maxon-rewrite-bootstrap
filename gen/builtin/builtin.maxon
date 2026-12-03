@@ -1,6 +1,8 @@
-// The generator of the built-ins from the table of the built-in types, self/ast/builtins_types.tsv, and the table of the
-// runtime's entries, self/ir/runtime_entries.tsv, which it reads and checks, and of the copies of the runtime's files that the
-// interpreter and the lexer share. internal/builtingen writes the rest of the built-ins until its port (gen/README.md).
+// The generator of the built-ins: from the tables of the built-in types (self/ast/builtins_types.tsv), of the built-in
+// functions (self/ast/builtins_functions.tsv, builtins_library.tsv and builtins_raw.tsv) and of the runtime's entries
+// (self/ir/runtime_entries.tsv), which it reads and checks, self's declarations of the built-ins, its Builtins record, the
+// runtime's symbols and the dispatch of each intrinsic and entry; and the copies of the runtime's files that the interpreter
+// and the lexer share.
 
 // BuiltinError is what stopped the generator.
 export union BuiltinError implements Error

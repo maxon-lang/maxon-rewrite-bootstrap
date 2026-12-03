@@ -1,5 +1,5 @@
 // The table of the built-in types, self/ast/builtins_types.tsv (its header says what each kind of row holds): the types every
-// project has before it declares anything, which the function rows of internal/builtingen name.
+// project has before it declares anything, which the function rows (builtins_functions.tsv) name.
 
 let tablePath = "self/ast/builtins_types.tsv"
 
@@ -334,7 +334,7 @@ export type Types
 	end 'empty'
 end 'Types'
 
-// TableError is a row of the table that it cannot read, at its line, in the words of internal/builtintypes.
+// TableError is a row of the table that it cannot read, at its line, in the words of the Go reader it replaced.
 export union TableError implements Error
 	unreadable
 	kind(line Count, kind String)

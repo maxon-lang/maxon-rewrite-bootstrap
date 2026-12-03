@@ -57,7 +57,7 @@ runtime, which reads the words through intrinsics the seed does not know, nor co
 that carries the change and the seeds renewed for it, by a staged renewal, run on x64 Windows before the change is
 committed:
 
-1. Apply the change to a checkout of `main` and regenerate (`go generate ./internal/...`); commit nothing yet.
+1. Apply the change to a checkout of `main` and regenerate (`go run ./cmd/gate generate`); commit nothing yet.
 2. `.\seed.ps1 --staged` (`go run ./cmd/gate seed --staged`). The seed builds `bin\c0.exe` of today's `self/` against the
    runtime of `HEAD`, which is the one it was renewed with: it runs from `bin\seed-stage\`, which holds a copy of it, that
    runtime and `HEAD`'s `stdlib/` (from `git archive`) and `self/`, since a compiler finds the runtime, the library and its

@@ -4,7 +4,7 @@
 //
 // - Pages of their own (rt.pages.reserve, release and drop), reserved and committed from the system for a scratch region and
 //   given back to it, so that a read of them after the release faults: they never come from the page heap. The drop of a
-//   __ManagedPages, which the compiler emits (internal/builtingen's libraryNativeDrops), gives back what its box still holds.
+//   __ManagedPages, which the compiler emits (a nativeDrop row of self/ast/builtins_types.tsv), gives back what its box still holds.
 // - The close of a handle of the sampler (rt.handle.close and drop): CloseHandle on Windows, the release of a Mach port's
 //   right on macOS, and on Linux the release of the sampler's seized table (rt.profile.seizedOpen and seizedKill).
 // - A word read or written at an address and a byte offset (rt.profile.readWord, writeWord), which the caller has bounded.

@@ -33,9 +33,8 @@ language subset, the pipeline, the packages and the IR; read it before changing 
   runtime-specific trick that the design depends on. The Go of the generators and tools is idiomatic Go with no
   dependency outside the standard library.
 - **Generated code is allowed when its input is the source of truth** (for example the parser's dispatch generated
-  from the grammar). The generator is a module of the Maxon program `gen/` (`gen/README.md`; those not ported yet are
-  plain Go under `internal/`), its output is checked in and deterministic, and the gate regenerates it and fails if the
-  checked-in file differs.
+  from the grammar). The generator is a module of the Maxon program `gen/` (`gen/README.md`), its output is checked in
+  and deterministic, and the gate regenerates it and fails if the checked-in file differs.
 - **Speed is a requirement.** Both the compiler's own build and its compile speed must stay fast. The landing measures it: `gate land`
   times the build of `self/` after each push that changes `self/` or `runtime/` (`go run ./cmd/gate selftime`, one row of
   `docs/self-compile-times.md`) and its `Landed:` line says `WATCH` when either figure is more than 3% slower than the median of
@@ -50,7 +49,7 @@ language subset, the pipeline, the packages and the IR; read it before changing 
 
 The compiler is `self/`, written in Maxon, and nothing else in the repository compiles Maxon. Every build starts from
 the seed, `seed\minimaxon.exe`: a committed compiler built from `self/` (`seed/README.md`). Go 1.27 is for the
-generators (`internal/`) and the tools (`cmd/`) only; it may not be on `PATH` in a fresh shell, and is at
+tools (`cmd/`, `internal/`) only; it may not be on `PATH` in a fresh shell, and is at
 `C:\Program Files\Go\bin`.
 
 ```powershell
@@ -133,7 +132,7 @@ builds C1, C1 builds C2, C2 builds a C3 identical to it), which is how CI proves
   `self/syntax/Maxon.g4`, the diagnostics in `self/diag/codes.tsv` and `messages.tsv`, the targets' register files and
   conventions in `self/backend/targets.tsv`, the IR's operations in `self/ir/ops.tsv`, the x64 and arm64 forms in
   `self/backend/x64.tsv` and `arm64.tsv`, the layouts and the system's numbers and imports in `self/backend/abi.tsv`, and
-  the built-in types in `self/ast/builtins_types.tsv`, the runtime's entries in `self/ir/runtime_entries.tsv` and the built-in functions in the tables of `internal/builtingen`; then `go run ./cmd/gate generate`. Never edit a `*_gen.*` file. Code that handles every member of a closed set (a node
+  the built-in types in `self/ast/builtins_types.tsv`, the runtime's entries in `self/ir/runtime_entries.tsv` and the built-in functions in `self/ast/builtins_functions.tsv`, `builtins_library.tsv` and `builtins_raw.tsv`; then `go run ./cmd/gate generate`. Never edit a `*_gen.*` file. Code that handles every member of a closed set (a node
   kind, an IR operation) matches on every one, with no default arm, so a new member fails the build where it is not
   handled yet.
 - **No silent unhandled cases.** A type switch or `if` chain that does not cover every case ends in a panic with a

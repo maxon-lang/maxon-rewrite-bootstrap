@@ -71,7 +71,7 @@ export type Param
 	end 'make'
 end 'Param'
 
-// TypeError is a cell that is no type or parameter, in the words of internal/builtingen.
+// TypeError is a cell that is no type or parameter, in the words of the Go generator it replaced.
 export union TypeError implements Error
 	notName(text String)
 	unclosed(text String)

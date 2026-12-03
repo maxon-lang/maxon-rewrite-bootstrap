@@ -15,7 +15,7 @@ let groupParams = "mutates tt TypeSlot, reads TypeTable, mutates ft FuncSlot, fu
 
 let groupArgs = "tt, reads: reads, ft: ft, funcReads: funcReads, std: std, b: b, funcMap: funcMap"
 
-// EmitError is a cell that the outputs cannot be written from, in the words of internal/builtingen.
+// EmitError is a cell that the outputs cannot be written from, in the words of the Go generator it replaced.
 export union EmitError implements Error
 	typeCell(error TypeError)
 	field(text String)
@@ -297,7 +297,7 @@ end 'trueIfs'
 
 // declareText is builtins_gen.maxon.
 function declareText(t Types, built Built) returns String throws EmitError
-	var sb = maxonHeader.clone()
+	var sb = header(builtinTables)
 	for r in t.records 'records'
 		for (i, text) in r.fields.enumerated() 'fields'
 			let f = try Field.parse(text, aliases: t.aliases)

@@ -1,7 +1,7 @@
 // maxon's __ManagedPages, the reservation of pages of their own that its library's debugger and sampler scratch regions hold
 // (ScratchPages), which maxon's compiler declares and minimaxon's library does, over the page rows of __Builtins
 // (runtime/profile.maxon). As in maxon, the last owner's drop gives the pages back: the compiler emits the drop, which calls
-// the runtime's release with the record's box (internal/builtingen's libraryNativeDrops), and a release before it gives
+// the runtime's release with the record's box (a nativeDrop row of self/ast/builtins_types.tsv), and a release before it gives
 // them back early and leaves the base 0, which the drop then finds empty. The release can neither fail nor report anything
 // and belongs to no thread, so the drop is the end of a value of it, where a file and a pin have a destructor and no drop.
 // A value of it is never copied. The type is the library tiers' (E3185), as maxon's is.

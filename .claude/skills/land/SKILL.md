@@ -156,7 +156,7 @@ behaviours (`--worker-counts=1,2,4`); `convert/`, `self/driver/skips*`, `stdlib/
 `qualify.maxon`, `self/check/` or `self/diag/codes.tsv`/`messages.tsv` (what `fix` writes them by) adds the regeneration of
 `specs/` (`gate specs`); `specs/`, `stdlib/`, `convert/`, `self/interp/` or `self/driver/` puts `--interpret` on the spec
 step; `convert/builtins_gen.maxon` alone counts for neither (the converter reads its tables only for the library's files,
-never for a spec, whichever row builtingen changed: `TestSpecConversionNeverReadsTheBuiltinTables`), and the plan's line says
+never for a spec, whichever row of the built-ins' tables changed: `TestSpecConversionNeverReadsTheBuiltinTables`), and the plan's line says
 so; `stdlib/`, `convert/` or the front end (`self/check/`, `resolve/`, `ast/`, `syntax/`, `diag/`, `project/`, `driver/`,
 whose diagnostics the conversion's fix applies) adds the check that the library regenerates from maxon's (it converts the files
 of `stdlib/files.txt` that have not graduated and runs the curves' generated tables, so a hand edit of a graduated file in

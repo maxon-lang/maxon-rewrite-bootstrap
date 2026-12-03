@@ -126,8 +126,8 @@ func isGeneratedFile(path string) bool {
 	return strings.Contains(pathpkg.Base(path), generatedMarker)
 }
 
-// regenerateGenerated runs the generators, which write the generated files again from their inputs: the Go ones of internal/
-// and those of gen/, built by the compiler of the sources as they are.
+// regenerateGenerated runs the generators, which write the generated files again from their inputs: those of gen/, built by
+// the compiler of the sources as they are.
 func regenerateGenerated(h host) error {
 	compiler, err := currentCompiler(h)
 	if err != nil {
@@ -137,12 +137,7 @@ func regenerateGenerated(h host) error {
 	if err != nil {
 		return err
 	}
-	if err := quiet(nil, "go", "generate", "./internal/..."); err != nil {
-		return err
-	}
-	// While internal/builtingen writes the built-ins, gen runs after it and must write them with the same bytes and refuse a
-	// table with the same message (portsSameAsGo).
-	return portsSameAsGo(gen)
+	return quiet(nil, gen)
 }
 
 // checkGenerated runs the generators and fails when a generated file changed, hashing them before and after so that a stale

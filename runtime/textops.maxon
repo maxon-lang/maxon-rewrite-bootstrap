@@ -1,6 +1,6 @@
 // The String built-ins that look at more than one byte: the entries of the text operations (counting graphemes, searching,
 // replacing, trimming, changing case). These are the runtime's functions for those entries (`runtimeFunctions` in
-// internal/builtingen/table.go) and also, copied by that generator to self/interp/textops_gen.maxon, the interpreter's, so
+// self/ir/runtime_entries.tsv) and also, copied by gen/builtin to self/interp/textops_gen.maxon, the interpreter's, so
 // that one text says what each means. Everything here uses only what both modules have: a String's byte operations,
 // interpolation and integers; a position is a byte position in a string, and a search gives its position plus 1, so that
 // 0 is no match. A string whose ASCII bit is set (strKnownSimple, which each module defines: the runtime by the bit, the
@@ -669,7 +669,7 @@ function stringMapCase(text String, upper bool) returns String
 	return "{result}{text.sliceBytes(done, endPos: size)}"
 end 'stringMapCase'
 
-// The text of an interpolation's format specifier, `{value:08x}` (internal/builtingen's Fmt entries). A width is a minimum:
+// The text of an interpolation's format specifier, `{value:08x}` (the Fmt entries of self/ir/runtime_entries.tsv). A width is a minimum:
 // text that is wider is never cut. A fill goes after a sign when it is zeros and before it when it is spaces.
 
 let fmtDigitsLower = "0123456789abcdef"

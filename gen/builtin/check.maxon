@@ -1,6 +1,6 @@
 // The checks of the table of the built-in types that need no function row: each typealias names types of the table, each
 // view is of a generic built-in type as another of as many parameters, the library files declare what the table says they
-// do, and each native drop is of a library type. internal/builtingen holds the native drop's entry to the runtime's entries.
+// do, and each native drop is of a library type. entries.maxon holds the native drop's entry to the runtime's entries.
 
 let selfName = "Self"
 

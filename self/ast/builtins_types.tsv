@@ -1,8 +1,7 @@
 # The built-in types: the types every project has before it declares anything, which the function rows of
-# internal/builtingen name in their signatures. internal/builtingen writes self/'s declarations from them (through
-# internal/builtintypes, its reader of this table), and gen/builtin checks them. Columns are apart by tabs, a list's words by
-# spaces, and - is an empty cell. A type in a cell is written as a program spells an instance, with the table's keys as names
-# ('X with Y', 'X with (A, B)'). A row's first column says what it is:
+# self/ast/builtins_functions.tsv name in their signatures. gen/builtin checks them and writes self/'s declarations from them.
+# Columns are apart by tabs, a list's words by spaces, and - is an empty cell. A type in a cell is written as a program spells
+# an instance, with the table's keys as names ('X with Y', 'X with (A, B)'). A row's first column says what it is:
 #
 # prim	key	maxon
 #   a type the rows name but other code declares: its key, and the Maxon expression of it inside self's declaration code.
