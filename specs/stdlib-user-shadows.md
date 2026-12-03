@@ -1472,14 +1472,12 @@ true false false
 ```
 
 <!-- test: stdlib-user-shadows.a-library-static-calls-the-librarys-function-past-an-authors-static-extension-method-of-that-name -->
-<!-- skip: extensions of 'CivilDate' are not supported in minimaxon -->
 A program extends `CivilDate` with a static method named `daysInMonth`, the name of a free function the library's
 `CivilDate.create` calls bare. `create` still asks the library's function, so it accepts February 29 in a leap year
 and refuses it in a common one, and the program's own static answers its own value.
 ```maxon
 typealias Tally = int(0 to 1000)
 
-// TODO: extensions of 'CivilDate' are not supported in minimaxon
 extension CivilDate
 	static function daysInMonth(year CivilYear, month CivilMonth) returns Tally
 		return 31 if year > 0 and month > 0 else 30
@@ -1560,13 +1558,10 @@ end 'main'
 ```
 
 <!-- test: stdlib-user-shadows.error.a-hash-on-a-library-enum-is-a-member-the-compiler-supplies -->
-<!-- skip: extensions of 'ParseError' are not supported in minimaxon -->
-<!-- positions: moved -->
 A program extends the library enum `ParseError` with a `hash` method of its own. The compiler supplies `hash` to every
 payload-free enum, and a layer above the one that declares the enum may not declare a member the compiler supplies to
 it, so the declaration is refused at its name.
 ```maxon
-// TODO: extensions of 'ParseError' are not supported in minimaxon
 extension ParseError
 	function hash() returns HashValue
 		return 777
@@ -1582,12 +1577,9 @@ error E3006: <fragment>:3:11: Duplicate method 'hash' in type 'ParseError': the 
 ```
 
 <!-- test: stdlib-user-shadows.error.a-mismatched-hash-on-a-library-enum-is-the-same-refusal-not-e3130 -->
-<!-- skip: extensions of 'ParseError' are not supported in minimaxon -->
-<!-- positions: moved -->
 The refusal does not depend on the member's signature: a `hash` that returns a `String` is refused for being a member
 the compiler supplies, not for failing the requirement the enum's own layer would be held to.
 ```maxon
-// TODO: extensions of 'ParseError' are not supported in minimaxon
 extension ParseError
 	function hash() returns String
 		return "x"
@@ -1603,12 +1595,9 @@ error E3006: <fragment>:3:11: Duplicate method 'hash' in type 'ParseError': the 
 ```
 
 <!-- test: stdlib-user-shadows.error.a-clone-on-a-library-struct-is-a-member-the-compiler-supplies -->
-<!-- skip: extensions of 'CivilDate' are not supported in minimaxon -->
-<!-- positions: moved -->
 The compiler supplies `clone` to every struct, so an extension that makes the library struct `CivilDate` `Cloneable`
 by declaring `clone` is refused at the method's name.
 ```maxon
-// TODO: extensions of 'CivilDate' are not supported in minimaxon
 extension CivilDate implements Cloneable
 	function clone() returns CivilDate
 		return self

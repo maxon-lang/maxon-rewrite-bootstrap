@@ -439,11 +439,9 @@ end 'main'
 ```
 
 <!-- test: opener-case-member-in-for-iterable -->
-<!-- skip: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view -->
 ```maxon
 enum Kw
 	alpha
-	// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 	for
 	omega
 end 'Kw'
@@ -451,7 +449,6 @@ end 'Kw'
 function tagOf(k Kw) returns Integer
 	match k 'm'
 		alpha then return 1
-		// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 		for then return 2
 		omega then return 3
 	end 'm'
@@ -460,9 +457,9 @@ end 'tagOf'
 function main() returns ExitCode
 	var acc = 0 as Integer
 	for i in 0 upto tagOf(Kw.for) 'each'
-		acc = acc + 10 + i
+		acc = try acc + 10 + i otherwise panic("out of range")
 	end 'each'
-	return acc as ExitCode
+	return try acc as ExitCode otherwise panic("out of range")
 end 'main'
 
 typealias Integer = int(i64.min to i64.max)
@@ -473,7 +470,6 @@ typealias Integer = int(i64.min to i64.max)
 
 <!-- test: every-block-keyword-as-a-case-member -->
 <!-- skip: 'end' is a keyword in minimaxon and cannot be used as a name; rename it -->
-<!-- skip: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view -->
 ```maxon
 enum Kw
 	if
@@ -482,7 +478,6 @@ enum Kw
 	end
 	while
 	match
-	// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 	for
 	otherwise
 end 'Kw'
@@ -495,7 +490,6 @@ function tagOf(k Kw) returns Integer
 		end then return 4
 		while then return 8
 		match then return 16
-		// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 		for then return 32
 		otherwise then return 64
 	end 'm'
@@ -736,7 +730,6 @@ end 'main'
 
 <!-- test: every-block-keyword-as-a-payload-carrying-case -->
 <!-- skip: 'end' is a keyword in minimaxon and cannot be used as a name; rename it -->
-<!-- skip: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view -->
 ```maxon
 typealias Num = int(0 to 1000)
 
@@ -747,7 +740,6 @@ union Kw
 	end(c Num)
 	while(d Num)
 	match(e Num)
-	// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 	for(f Num)
 	otherwise(g Num)
 end 'Kw'
@@ -760,7 +752,6 @@ function tagOf(k Kw) returns Num
 		end(c) then return c
 		while(d) then return d
 		match(e) then return e
-		// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 		for(f) then return f
 		otherwise(g) then return g
 	end 'm'
@@ -877,7 +868,6 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: a-keyword-named-condition-after-a-case-list-spelling-block-keywords -->
-<!-- skip: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view -->
 ⚠ **A CASE LIST IS NOT BLOCK STRUCTURE, AND THE EXTENT WALK HAS TO KNOW WHERE ONE IS.** `while`, `match`
 and `for` on their own lines in an enum body are case names; read as openers they leak past the enum's
 `end`, so for the rest of the file the walk believes it stands inside a `match` body — and a keyword-named
@@ -891,7 +881,6 @@ typealias Idx = int(0 to 100)
 enum Kw
 	while
 	match
-	// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 	for
 	omega
 end 'Kw'
@@ -907,7 +896,6 @@ function tagOf(k Kw) returns Idx
 	match k 'm'
 		while then return 1
 		match then return 2
-		// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 		for then return 3
 		omega then return 0
 	end 'm'
@@ -922,7 +910,6 @@ end 'main'
 ```
 
 <!-- test: a-keyword-named-function-after-a-case-list-spelling-match -->
-<!-- skip: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view -->
 The other thing a leaked `match` opener would cost: a function NAMED with an arm separator, declared
 after such an enum, is a declaration — not a case-name arm — because the case list closed at its `end`.
 ```maxon
@@ -931,13 +918,12 @@ typealias Idx = int(0 to 100)
 enum Kw
 	while
 	match
-	// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 	for
 	omega
 end 'Kw'
 
 function gives(x Idx) returns Idx
-	return x * 10
+	return try x * 10 otherwise panic("out of range")
 end 'gives'
 
 union Victim
@@ -956,7 +942,6 @@ function tagOf(k Kw) returns Idx
 	match k 'm'
 		while then return 1
 		match then return 2
-		// TODO: for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view
 		for then return 3
 		omega then return 4
 	end 'm'

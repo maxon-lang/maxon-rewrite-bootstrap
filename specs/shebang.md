@@ -51,12 +51,10 @@ a shebang where the rule reads it.
 ## Tests
 
 <!-- test: shebang.first-line-is-ignored -->
-<!-- skip: shebang lines are not supported in minimaxon -->
 The whole of the rule: a file opening with `#!` compiles and runs, and the line contributes nothing
 to the program.
 ```maxon
 // --- file: main.maxon
-// TODO: shebang lines are not supported in minimaxon
 #!/usr/bin/env maxon
 
 function main() returns ExitCode
@@ -72,7 +70,6 @@ ran
 ```
 
 <!-- test: shebang.line-numbers-are-unshifted -->
-<!-- skip: shebang lines are not supported in minimaxon -->
 <!-- positions: moved -->
 ⭐ The shebang's NEWLINE survives, so the lines below it keep their numbers. `undefinedCallee()` sits on
 line 3 of `main.maxon`, which is line 5 of the merged block a reader sees here and the number the pin
@@ -80,7 +77,6 @@ below carries. A lexer that consumed the terminator as well as the line would re
 every diagnostic in every script would point a line high.
 ```maxon
 // --- file: main.maxon
-// TODO: shebang lines are not supported in minimaxon
 #!/usr/bin/env maxon
 
 function main() returns ExitCode

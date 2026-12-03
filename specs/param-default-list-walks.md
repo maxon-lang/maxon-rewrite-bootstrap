@@ -26,7 +26,6 @@ agree; the second is the control, and it passed throughout.
 ## Tests
 
 <!-- test: generic-feed-after-defaulted-param -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 A defaulted parameter ahead of a type-parameter-typed one. `item` feeds `T`, so a concrete
 instantiation over `String` must CONSUME the argument — the box takes ownership of the heap record.
 Unrecorded, the caller keeps ownership too, drops the String at scope exit, and the next iteration
@@ -37,9 +36,8 @@ typealias Integer = int(i64.min to i64.max)
 type Box uses T
 	export var item as T
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-	static function create(_ Integer = 1, item T) returns Self
-		return Self{item: item}
+	static function create(_ Integer = 1, item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 end 'Box'
 
@@ -104,7 +102,6 @@ hello!hello!hello!hello!hello!hello!hello!hello!hello!hello!hello!hello!hello!he
 ```
 
 <!-- test: generic-feed-after-two-defaulted-params -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 Two defaults ahead of the fed parameter, one of them a String — so the walk has to step over a
 default whose expression is not a bare literal token, and the fed parameter sits at index 2.
 ```maxon
@@ -113,9 +110,8 @@ typealias Integer = int(i64.min to i64.max)
 type Box uses T
 	export var item as T
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-	static function create(_ Integer = 1, _ String = "n", item T) returns Self
-		return Self{item: item}
+	static function create(_ Integer = 1, _ String = "n", item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 end 'Box'
 
@@ -143,8 +139,6 @@ hello!hello!hello!hello!hello!hello!hello!hello!hello!hello!hello!hello!hello!he
 ```
 
 <!-- test: error.a-discarded-parameter-names-nothing-to-read -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
-<!-- positions: moved -->
 Two `_` parameters ahead of a named one, both defaulted and both labelled `_` at the call. `_` is the discard and binds nothing, so no body can read one, and a position that cannot be read carries no fact the call could attribute to the wrong one of the two.
 ```maxon
 typealias Num = int(0 to 1000)
@@ -161,7 +155,6 @@ type Keeper
 	export var bag as Bag
 	export var tag as Num
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 	static function make(_ Num = 1, _ Bag = Bag.create(), tag Num) returns Self
 		return Self{bag: _, tag: tag}
 	end 'make'
@@ -177,13 +170,10 @@ error E2004: <fragment>:17:20: Undefined variable '_'
 ```
 
 <!-- test: error.a-discarded-parameter-is-not-the-last-underscore -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
-<!-- positions: moved -->
 Two `_` parameters, and a body that adds `_` to a named one. There is no `_` to read, so the sum is refused rather than answering with whichever `_` a name-keyed lookup lands on.
 ```maxon
 typealias Num = int(0 to 1000)
 
-// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 function add(_ Num = 1, _ Num = 2, tag Num) returns Num
 	return _ + tag
 end 'add'
@@ -197,7 +187,6 @@ error E2004: <fragment>:5:9: Undefined variable '_'
 ```
 
 <!-- test: two-discarded-defaulted-parameters-leak-nothing -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 The program above without the read: two defaulted `_` parameters, the second a record, ahead of a named one, called with both defaults filled. Neither `_` is bound, enrolled or recorded under a shared name, so the record the default builds is dropped once and the run ends clean.
 ```maxon
 typealias Num = int(0 to 1000)
@@ -214,7 +203,6 @@ type Keeper
 	export var bag as Bag
 	export var tag as Num
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 	static function make(_ Num = 1, _ Bag = Bag.create(), tag Num) returns Self
 		return Self{bag: Bag.create(), tag: tag}
 	end 'make'
@@ -288,14 +276,12 @@ bump
 ```
 
 <!-- test: each-defaulted-discard-fills-its-own-slot -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 Two `_` parameters, the second defaulted to the caller's line. Both defaults are supplied under the one name `_`, so a reader that finds a slot by that name would put the line number into the first `_` and refuse it against `Small`. The line lands in the `SourceLineNumber` slot.
 ```maxon
 typealias Small = int(0 to 5)
 
 typealias Num = int(0 to 1000)
 
-// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 function f(_ Small = 3, _ SourceLineNumber = __line__, tag Num) returns Num
 	return tag
 end 'f'
@@ -309,7 +295,6 @@ end 'main'
 ```
 
 <!-- test: a-discard-defaulted-by-a-call-fills-its-own-slot -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 The same two slots with the wider default produced by a call rather than a caller-location constant.
 ```maxon
 typealias Small = int(0 to 5)
@@ -322,7 +307,6 @@ function wide() returns Big
 	return 500
 end 'wide'
 
-// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 function f(_ Small = 3, _ Big = wide(), tag Num) returns Num
 	return tag
 end 'f'
@@ -336,7 +320,6 @@ end 'main'
 ```
 
 <!-- test: a-message-with-two-defaulted-discards-fills-each-slot -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 A service message declaring two `_` parameters: the request's payload slots are filled by position, not by the shared name `_`.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -350,9 +333,8 @@ service Meter
 		return Self{n: 0}
 	end 'create'
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-	export function bump(_ Small = 3, _ SourceLineNumber = __line__, by Integer)
-		self.n = self.n + by
+	export function bump(mutates self, _ Small = 3, _ SourceLineNumber = __line__, by Integer)
+		self.n = try self.n + by otherwise panic("out of range")
 	end 'bump'
 
 	export function total() returns Integer
@@ -365,7 +347,8 @@ function main() returns ExitCode
 	try h.bump(by: 4) otherwise panic("an open mailbox with room takes the send")
 	let total = try await h.total() otherwise panic("the service is running")
 	print("total={total}\n")
-	h.shutdown()
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 ```
@@ -377,14 +360,12 @@ total=4
 ```
 
 <!-- test: a-spawned-call-fills-each-defaulted-discard-into-its-own-slot -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 `async f(tag: 5)` supplies both defaulted `_` arguments to the spawn.
 ```maxon
 typealias Small = int(0 to 5)
 
 typealias Num = int(0 to 1000)
 
-// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 function f(_ Small = 3, _ SourceLineNumber = __line__, tag Num) returns Num
 	sleep(1)
 	return tag
@@ -401,21 +382,18 @@ end 'main'
 ```
 
 <!-- test: functions-with-defaulted-discards-each-fill-their-own-slots -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 Two functions declaring the same two defaulted `_` parameters and differing in the type of the named one.
 ```maxon
 typealias Small = int(0 to 5)
 
 typealias Num = int(0 to 1000)
 
-// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 function f(_ Small = 3, _ SourceLineNumber = __line__, tag Num) returns Num
 	return tag
 end 'f'
 
-// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 function fText(_ Small = 3, _ SourceLineNumber = __line__, tag String) returns Num
-	return tag.count() as Num
+	return try tag.count() as Num otherwise panic("out of range")
 end 'fText'
 
 function main() returns ExitCode
@@ -427,7 +405,6 @@ end 'main'
 ```
 
 <!-- test: a-generic-instance-method-fills-each-defaulted-discard-into-its-own-slot -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 An instance method of a generic type with two defaulted `_` parameters before the one that carries the type parameter.
 ```maxon
 typealias Small = int(0 to 5)
@@ -437,13 +414,12 @@ typealias Num = int(0 to 1000)
 type Box uses T
 	export var item as T
 
-	static function create(item T) returns Self
-		return Self{item: item}
+	static function create(item T) returns Self where T implements Copyable
+		return Self{item: item.clone()}
 	end 'create'
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-	function put(_ Small = 3, _ SourceLineNumber = __line__, value T) returns T
-		return value
+	function put(_ Small = 3, _ SourceLineNumber = __line__, value T) returns T where T implements Copyable
+		return value.clone()
 	end 'put'
 end 'Box'
 
@@ -490,7 +466,7 @@ kept
 ```
 
 <!-- test: error.a-message-whose-handler-writes-its-parameter-after-a-discard-refuses-a-shared-value -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 The message's first parameter is a defaulted `_`, so `p` is the second parameter and the second payload slot. A handler that writes `p` may not be sent a read-only value both threads reach.
 ```maxon
@@ -503,7 +479,6 @@ service Store
 		return Self{seen: 0}
 	end 'create'
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 	export function bump(_ Integer = 1, consumes p Cells) returns Integer
 		p.push(1)
 		self.seen = self.seen + 1
@@ -525,7 +500,6 @@ error E3200: <fragment>:22:30: 'Shared' is not isolated: only a clean call, a `s
 ```
 
 <!-- test: a-message-whose-handler-only-reads-its-parameter-after-a-discard-accepts-a-shared-value -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 The same message with a handler that only reads `p`.
 ```maxon
 typealias Cells = Array with Integer
@@ -537,9 +511,8 @@ service Store
 		return Self{seen: 0}
 	end 'create'
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
-	export function keep(_ Integer = 1, p frozen with Cells) returns Integer
-		self.seen = self.seen + 1
+	export function keep(mutates self, _ Integer = 1, p frozen with Cells) returns Integer
+		self.seen = try self.seen + 1 otherwise panic("out of range")
 		return try p.get(0) otherwise 0
 	end 'keep'
 end 'Store'
@@ -550,6 +523,8 @@ function main() returns ExitCode
 	let h = spawn Store.create()
 	let got = try await h.keep(p: freeze(Shared.clone())) otherwise 0
 	print("{got}\n")
+	h.handle.shutdown()
+	h.wait()
 	return 0
 end 'main'
 
@@ -563,7 +538,7 @@ typealias Integer = int(i64.min to i64.max)
 ```
 
 <!-- test: error.a-message-with-an-interface-parameter-before-a-discard-refuses-a-shared-value -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
+<!-- skip: language difference: the regions of maxon, its immutable, isolated and unique values and its modify blocks, are replaced by owned values, borrows and frozen values, so the rule behind the code does not exist (README, Where it differs from Maxon: No alias subtyping (an alias implementing another), characters, region capabilities) -->
 <!-- positions: moved -->
 An interface-typed first parameter takes a witness half in the payload slot after its own, so `p` is the fourth payload slot but the third parameter.
 ```maxon
@@ -592,7 +567,6 @@ service Store
 		return Self{seen: 0}
 	end 'create'
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 	export function bump(consumes d Describable, _ Integer = 1, consumes p Cells) returns Integer
 		p.push(d.describe())
 		self.seen = self.seen + 1
@@ -614,7 +588,7 @@ error E3200: <fragment>:38:44: 'Shared' is not isolated: only a clean call, a `s
 ```
 
 <!-- test: a-promise-forwarded-by-a-method-with-discards-through-a-later-function-parameter-is-handed-on -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
+<!-- skip: language difference: the convention of a parameter is part of a function type, so a function that takes a parameter consumes does not stand where one that borrows it is expected (README, Where it differs from Maxon) -->
 An instance method with a receiver and two `_` parameters hands its promise to a function-typed parameter that comes after them. The function-typed parameter's position is read in the method's own numbering, receiver included, and the promise is taken by the function it reaches.
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -641,7 +615,6 @@ type Hub
 		return Self{relayed: 0}
 	end 'create'
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 	function relay(_ Integer = 1, _ Integer = 2, sink Sink, pending IntPromiseArray, p IntPromise)
 		self.relayed = self.relayed + 1
 		sink(pending, p)
@@ -727,13 +700,10 @@ end 'main'
 ```
 
 <!-- test: error.two-labelled-discards-name-the-discard-and-never-a-synthesized-label -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
-<!-- positions: moved -->
 Labelling `_` twice, the second time out of declaration order, fills the first `_` twice. The diagnostic spells the parameter `_`; the second `_`, which the call left to its default, never appears in it under a name of its own.
 ```maxon
 typealias Num = int(0 to 1000)
 
-// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 function f(_ Num = 1, _ Num = 2, tag Num) returns Num
 	return tag
 end 'f'
@@ -747,7 +717,6 @@ error E3038: <fragment>:9:25: duplicate argument for parameter '_' of 'f'
 ```
 
 <!-- test: instance-methods-run-their-own-defaults -->
-<!-- skip: a defaulted discard parameter ('_') is not supported in minimaxon -->
 Two instance methods with a defaulted `_` each. The receiver sits at position 0 of both signatures, and the default each call runs is its own method's.
 ```maxon
 typealias Small = int(0 to 5)
@@ -766,14 +735,12 @@ type Gadget
 		return Self{n: 0}
 	end 'create'
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 	function m(_ Small = note(1), tag Num) returns Num
-		return self.n + tag
+		return try self.n + tag otherwise panic("out of range")
 	end 'm'
 
-	// TODO: a defaulted discard parameter ('_') is not supported in minimaxon
 	function mText(_ Small = note(2), tag String) returns Num
-		return self.n + tag.count() as Num
+		return try self.n + tag.count() as Num otherwise panic("out of range")
 	end 'mText'
 end 'Gadget'
 

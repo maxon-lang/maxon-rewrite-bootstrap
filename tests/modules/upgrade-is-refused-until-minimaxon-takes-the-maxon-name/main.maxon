@@ -1,0 +1,6 @@
+// minimaxon: upgrade
+// expect-exit: 1
+// expect-stderr: error: minimaxon upgrade is not available yet: it arrives when minimaxon takes the 'maxon' name
+function main() returns ExitCode
+	return 0
+end 'main'

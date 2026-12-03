@@ -2207,13 +2207,11 @@ end 'main'
 ```
 
 <!-- test: multi-line-literal-empty-still-rejected -->
-<!-- skip: an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array -->
 <!-- positions: moved -->
 A `[` and `]` with only a newline between them is still the EMPTY literal, and still carries the empty
 literal's own advice — the newline skip must not turn it into "expected expression".
 ```maxon
 function main() returns ExitCode
-	// TODO: an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array
 	let a = []
 	return a.count()
 end 'main'

@@ -230,8 +230,7 @@ error E2015: <fragment>:5:2: Unsupported: a `var` declaration in an `extension` 
 ```
 
 <!-- test: error.byte-is-not-an-extendable-primitive -->
-<!-- skip: extensions of 'byte' are not supported in minimaxon -->
-<!-- positions: moved -->
+<!-- skip: language difference: there is no byte type, so byte names no type to extend here and an extension of it is an unknown type (E3011), where maxon refuses the extension as E2015 (README, Where it differs from Maxon: sizeof) -->
 ⭐ **`byte` is admitted by `namesAPrimitiveType` and is NOT an extendable target, and the difference is
 the point.** That predicate names the set with STATICS (`byte.fromString`); this door needs the set with
 VALUES. `byte` names no type in the compiler — a byte-sized value is an `int` range (`typealias Byte = int(0 to
@@ -240,7 +239,6 @@ u8.max)`) reaching every receiver door tagged `integer` — so an `extension byt
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
-// TODO: extensions of 'byte' are not supported in minimaxon
 extension byte
 	function widened() returns Integer
 		return 1

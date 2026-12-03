@@ -465,6 +465,7 @@ arrays.md: literal-last
 arrays.md: literal-middle
 arrays.md: many-views-detach-one-by-one
 arrays.md: multi-line-literal-break-after-comma
+arrays.md: multi-line-literal-empty-still-rejected @x64-windows,x64-linux
 arrays.md: multi-line-literal-one-element-per-line
 arrays.md: multi-line-literal-top-level-let
 arrays.md: multi-line-literal-trailing-newline-before-bracket
@@ -1281,6 +1282,8 @@ byte-string-literal.md: byte-string-literal.local-var
 byte-string-literal.md: byte-string-literal.map-key
 byte-string-literal.md: byte-string-literal.pop-detaches-from-rdata
 byte-string-literal.md: byte-string-literal.push-grows-off-rdata
+byte-string-literal.md: byte-string-literal.raw-newline-of-its-own @x64-windows,x64-linux
+byte-string-literal.md: byte-string-literal.raw-newline-spans-source-lines @x64-windows,x64-linux
 byte-string-literal.md: byte-string-literal.remove-detaches-from-rdata
 byte-string-literal.md: byte-string-literal.set-detaches-from-rdata
 byte-string-literal.md: byte-string-literal.tobytearray-in-a-body
@@ -1290,6 +1293,7 @@ byte-string-literal.md: byte-string-literal.top-level-let
 byte-string-literal.md: byte-string-literal.try-literal-accessor
 byte-string-literal.md: byte-string-literal.untouched-literal-drops-clean
 byte-string-literal.md: error.byte-string-literal.negative-resize-is-refused
+byte-string-literal.md: error.raw-newline-keeps-diagnostic-lines-honest @x64-windows,x64-linux
 byte-type.md: byte-cast
 byte-type.md: byte-from-hex
 byte-type.md: byte-max
@@ -1981,6 +1985,7 @@ debug-info-spans.md: divide-guard-continuation-does-not-desync-spans
 debug-info-spans.md: monomorphized-generic-continuation-does-not-desync-spans
 debuggee-continue-process.md: a-continue-answers-true-for-a-live-process-and-false-for-a-reaped-one
 debuggee-continue-process.md: a-stop-answers-true-for-a-live-child-and-false-for-a-reaped-one
+debuggee-sampler.md: a-child-held-inside-its-loader-has-no-module-list-until-it-is-released
 debuggee-sampler.md: a-closed-sampled-process-dropped-leaks-nothing
 debuggee-sampler.md: a-debug-port-dropped-without-close-leaks-nothing
 debuggee-sampler.md: a-debug-port-owns-a-region-until-it-is-closed
@@ -2362,6 +2367,7 @@ division.md: unsigned-divisors-at-or-above-two-to-the-63
 doc-comments.md: doc-comments.between-declarations
 doc-comments.md: doc-comments.layout-not-a-statement
 doc-comments.md: doc-comments.not-a-block-body
+doc-comments.md: doc-comments.not-an-array-element @x64-windows,x64-linux
 doc-comments.md: doc-comments.tail-inference-survives
 doc-comments.md: doc-comments.trailing-after-a-block-label-ends-the-line
 doc-comments.md: doc-comments.trailing-after-a-match-arm-ends-the-line
@@ -3977,6 +3983,7 @@ generic-opaque-var-binding.md: match-arm-gives-beside-only-borrowed-sibling-arms
 generic-opaque-var-binding.md: scalar-instantiation-retains-nothing
 generic-opaque-var-binding.md: scalar-match-arm-allocates-nothing
 generic-opaque-var-binding.md: scalar-merge-beside-an-owned-arm-allocates-nothing
+generic-opaque-var-binding.md: set-loop-rebind-keeps-the-element @x64-windows,x64-linux
 generic-opaque-var-binding.md: ternary-arm-gives-a-field-of-a-dying-record
 generic-opaque-var-binding.md: try-error-edge-carries-an-owned-var
 generic-opaque-var-binding.md: while-loop-carries-an-owned-var
@@ -4788,10 +4795,13 @@ keyword-as-a-declared-name.md: a-parameter-named-type-beside-a-real-type-declara
 keyword-as-a-declared-name.md: a-try-target-may-be-a-keyword-named-receiver
 keyword-as-a-declared-name.md: four-different-keywords-as-parameter-names
 keyword-as-a-declared-name.md: keyword-named-INTERFACE-REQUIREMENTS-among-others
+keyword-named-case-members.md: a-keyword-named-condition-after-a-case-list-spelling-block-keywords @x64-windows,x64-linux
+keyword-named-case-members.md: a-keyword-named-function-after-a-case-list-spelling-match @x64-windows,x64-linux
 keyword-named-case-members.md: a-parenthesized-condition-with-or-past-the-group
 keyword-named-case-members.md: handler-case-member-spelling-a-labelled-otherwise-in-a-header
 keyword-named-case-members.md: opener-case-member-as-match-scrutinee
 keyword-named-case-members.md: opener-case-member-in-a-method-body-adopts-no-free-function
+keyword-named-case-members.md: opener-case-member-in-for-iterable @x64-windows,x64-linux
 keyword-named-case-members.md: opener-case-member-in-if-condition
 keyword-named-case-members.md: opener-case-member-with-a-payload-binding-list
 keyword-parameter-names.md: array-and-of-are-ordinary-identifiers
@@ -5442,6 +5452,7 @@ match-dispatch.md: dispatch.exhaustive-enum-no-default
 match-dispatch.md: dispatch.fallthrough-to-default-tree
 match-dispatch.md: dispatch.fallthrough-tree-carried
 match-dispatch.md: dispatch.negative-biased-dense
+match-dispatch.md: dispatch.negative-extreme @x64-windows,x64-linux
 match-dispatch.md: dispatch.or-list-nonadjacent
 match-dispatch.md: dispatch.overlapping-first-wins
 match-dispatch.md: dispatch.small-stays-chain
@@ -5580,10 +5591,14 @@ match-statements.md: match-range.character-digit
 match-statements.md: match-range.character-lowercase
 match-statements.md: match-range.exclusive
 match-statements.md: match-range.exclusive-boundary
+match-statements.md: match-range.expression @x64-windows,x64-linux
 match-statements.md: match-range.inclusive
 match-statements.md: match-range.inclusive-boundary
 match-statements.md: match-range.multiple-ranges
 match-statements.md: match-range.negative
+match-statements.md: match-range.open-lower-exclusive @x64-windows,x64-linux
+match-statements.md: match-range.open-lower-inclusive @x64-windows,x64-linux
+match-statements.md: match-range.open-upper @x64-windows,x64-linux
 match-statements.md: match-range.with-or
 match-statements.md: match-range.with-or-second
 match-statements.md: match-statements.assignment
@@ -6372,6 +6387,7 @@ model-unions.md: model-hand-fa25-o-uq-r0-slotset
 model-unions.md: model-hand-fa25-p-swap-reassign-root
 module-var-removed.md: a-local-var-and-a-var-field-stay-legal
 module-var-removed.md: a-module-let-and-a-static-let-stay-legal
+module-var-removed.md: error.a-static-var-is-refused @x64-windows,x64-linux
 monomorphization-recursive-type.md: array-of-lists
 monomorphization-recursive-type.md: list-of-lists.basic
 moves-across-awaits.md: a-field-frozen-by-its-own-slot-reaches-a-frozen-parameter-while-its-holder-is-written
@@ -6930,11 +6946,25 @@ param-default-list-walks.md: a-bare-call-in-a-method-default-means-the-free-func
 param-default-list-walks.md: a-body-discard-statement-does-not-write-a-discarded-parameter
 param-default-list-walks.md: a-destructured-discard-of-a-managed-element-leaks-nothing
 param-default-list-walks.md: a-discard-binds-nothing-in-every-other-position
+param-default-list-walks.md: a-discard-defaulted-by-a-call-fills-its-own-slot @x64-windows,x64-linux
+param-default-list-walks.md: a-generic-instance-method-fills-each-defaulted-discard-into-its-own-slot @x64-windows,x64-linux
 param-default-list-walks.md: a-match-payload-discard-leaves-a-discarded-parameter-alone
+param-default-list-walks.md: a-message-whose-handler-only-reads-its-parameter-after-a-discard-accepts-a-shared-value @x64-windows,x64-linux
+param-default-list-walks.md: a-message-with-two-defaulted-discards-fills-each-slot @x64-windows,x64-linux
+param-default-list-walks.md: a-spawned-call-fills-each-defaulted-discard-into-its-own-slot @x64-windows,x64-linux
 param-default-list-walks.md: default-holding-commas-does-not-split-the-list
+param-default-list-walks.md: each-defaulted-discard-fills-its-own-slot @x64-windows,x64-linux
 param-default-list-walks.md: error.a-declaring-assignment-discard-names-nothing-to-read
 param-default-list-walks.md: error.a-destructured-discard-names-nothing-to-read
+param-default-list-walks.md: error.a-discarded-parameter-is-not-the-last-underscore @x64-windows,x64-linux
+param-default-list-walks.md: error.a-discarded-parameter-names-nothing-to-read @x64-windows,x64-linux
+param-default-list-walks.md: error.two-labelled-discards-name-the-discard-and-never-a-synthesized-label @x64-windows,x64-linux
+param-default-list-walks.md: functions-with-defaulted-discards-each-fill-their-own-slots @x64-windows,x64-linux
+param-default-list-walks.md: generic-feed-after-defaulted-param @x64-windows,x64-linux
+param-default-list-walks.md: generic-feed-after-two-defaulted-params @x64-windows,x64-linux
 param-default-list-walks.md: generic-feed-without-default-control
+param-default-list-walks.md: instance-methods-run-their-own-defaults @x64-windows,x64-linux
+param-default-list-walks.md: two-discarded-defaulted-parameters-leak-nothing @x64-windows,x64-linux
 param-default-refusals.md: error-default-on-a-duplicate-in-a-directory-a-second-directory-contests
 param-default-refusals.md: error-default-on-a-name-declared-twice
 param-default-refusals.md: error-default-on-interface-requirement
@@ -8809,6 +8839,8 @@ shared-memory-builtins.md: shared-memory-builtins.copy-out-answers-the-bytes-a-w
 shared-memory-builtins.md: shared-memory-builtins.copy-out-past-the-segment-throws
 shared-memory-builtins.md: shared-memory-builtins.create-refuses-an-existing-segment-too-small
 shared-memory-builtins.md: shared-memory-builtins.distinct-offsets-hold-distinct-words
+shebang.md: shebang.first-line-is-ignored @x64-windows,x64-linux
+shebang.md: shebang.line-numbers-are-unshifted @x64-windows,x64-linux
 shebang.md: shebang.only-on-the-first-line
 short-circuit-evaluation.md: and-chain-short-circuits-on-first-false
 short-circuit-evaluation.md: and-evaluates-right-when-left-true
@@ -9071,6 +9103,7 @@ static-variables.md: error.static-struct-literal-field-type-mismatch
 static-variables.md: error.static-struct-literal-missing-field
 static-variables.md: error.static-struct-literal-unknown-field
 static-variables.md: error.struct-literal-missing-field-in-a-static-method
+static-variables.md: error.top-level-array-empty @x64-windows,x64-linux
 static-variables.md: error.top-level-array-mixed-elements
 static-variables.md: error.top-level-let-and-array-alias-of-one-name
 static-variables.md: error.top-level-let-and-type-of-one-name
@@ -9183,6 +9216,7 @@ stdlib-user-shadows.md: stdlib-user-shadows.a-library-file-is-unaffected-by-an-a
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-calls-the-librarys-function-past-an-authors-extension-method-of-that-name
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-keeps-the-librarys-answer-past-an-authors-extension-method-of-the-same-signature
 stdlib-user-shadows.md: stdlib-user-shadows.a-library-method-keeps-the-librarys-answer-past-an-authors-static-extension-method-of-the-same-signature
+stdlib-user-shadows.md: stdlib-user-shadows.a-library-static-calls-the-librarys-function-past-an-authors-static-extension-method-of-that-name @x64-windows,x64-linux
 stdlib-user-shadows.md: stdlib-user-shadows.a-librarys-count-and-the-programs-own-count-do-not-mix
 stdlib-user-shadows.md: stdlib-user-shadows.a-masked-count-cast-to-the-programs-own-count-is-not-unneeded
 stdlib-user-shadows.md: stdlib-user-shadows.a-member-typealias-after-a-method-stays-a-member
@@ -9195,6 +9229,9 @@ stdlib-user-shadows.md: stdlib-user-shadows.an-enum-the-program-declares-may-dec
 stdlib-user-shadows.md: stdlib-user-shadows.another-files-private-function-leaves-the-library-one-visible
 stdlib-user-shadows.md: stdlib-user-shadows.arithmetic-between-the-librarys-real-and-the-programs-own-real-is-refused
 stdlib-user-shadows.md: stdlib-user-shadows.both-declarations-serve-one-member-name-at-once
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-clone-on-a-library-struct-is-a-member-the-compiler-supplies @x64-windows,x64-linux
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-hash-on-a-library-enum-is-a-member-the-compiler-supplies @x64-windows,x64-linux
+stdlib-user-shadows.md: stdlib-user-shadows.error.a-mismatched-hash-on-a-library-enum-is-the-same-refusal-not-e3130 @x64-windows,x64-linux
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-method-on-a-shadowed-library-type-is-named-as-written
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-static-on-a-shadowed-library-type-is-named-as-written
 stdlib-user-shadows.md: stdlib-user-shadows.error.a-missing-static-spawned-async-on-a-shadowed-library-type-is-named-as-written
@@ -10162,6 +10199,10 @@ trunc.md: trunc.rt-negative
 trunc.md: trunc.rt-positive
 trunc.md: trunc.rt-zero
 trunc.md: trunc.zero
+try-block-otherwise-divergent.md: otherwise-binding-throws.wraps-error @x64-windows,x64-linux
+try-block-otherwise-divergent.md: otherwise-panic.not-hit @x64-windows,x64-linux
+try-block-otherwise-divergent.md: otherwise-throws.hit @x64-windows,x64-linux
+try-block-otherwise-divergent.md: otherwise-throws.not-hit @x64-windows,x64-linux
 try-block-ownership.md: body-move-after-routed-call-error-live
 try-block-ownership.md: body-move-after-routed-call-ok-path
 try-block-ownership.md: body-move-before-routed-call

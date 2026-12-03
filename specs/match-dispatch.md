@@ -365,19 +365,15 @@ end 'main'
 ```
 
 <!-- test: dispatch.negative-extreme -->
-<!-- skip: open-ended 'min to/upto' match range patterns are not supported in minimaxon -->
-<!-- skip: open-ended 'to max' match range patterns are not supported in minimaxon -->
 ```maxon
 typealias N = int(i64.min to i64.max)
 
 function band(x N) returns N
 	return match x 'c'
-		// TODO: open-ended 'min to/upto' match range patterns are not supported in minimaxon
 		min to -100 gives 1
 		-99 to -1 gives 2
 		0 gives 3
 		1 to 100 gives 4
-		// TODO: open-ended 'to max' match range patterns are not supported in minimaxon
 		101 to max gives 5
 		default gives 9
 	end 'c'

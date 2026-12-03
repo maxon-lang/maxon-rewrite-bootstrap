@@ -104,10 +104,7 @@ function transformLine(mutates line SourceLine, mutates stack OpenBlocks, mutate
 	if line.code.count() > 0 and opensBlockInBrackets(line.code) then w.warn(line, message: "a block inside brackets is not supported in minimaxon: a line break inside parentheses is a syntax error; bind the block's value on a line of its own")
 	if namesACase(line.code, inEnum: currentBlock(stack) == BlockKind.enumBlock) then w.warn(line, message: keywordNameMessage(line.first()))
 	let firstKind = kindAt(line.code, at: 0)
-	if firstKind == TokKind.shebang 'shebang'
-		w.warn(line, message: "shebang lines are not supported in minimaxon")
-		return
-	end 'shebang'
+	if firstKind == TokKind.shebang then return
 	// minimaxon reads the directives as maxon does; the code of a branch converts as the code around it.
 	if firstKind == TokKind.hashDirective then return
 	if firstKind == TokKind.annot 'annot'
@@ -173,7 +170,6 @@ function transformLine(mutates line SourceLine, mutates stack OpenBlocks, mutate
 		w.warn(line, message: registryWarning)
 		return
 	end 'registry'
-	if (declWord == "let" or declWord == "var") and hasStaticModifier(line.code, before: declIdx) and textAt(line.code, at: declIdx) == "var" then w.warn(line, message: "a static field is a 'static let' in minimaxon: a 'static var' is not supported")
 	// Inside a union's body the payload of each case is checked.
 	if currentBlock(stack) == BlockKind.unionBlock then checkUnionCase(line, w: w)
 	transformStmtAndExpr(line, w: w)
@@ -264,7 +260,7 @@ end 'opensBlockInBrackets'
 // isUnsupportedExtensionTarget is whether an extension cannot extend name in minimaxon although it may name it: a library type
 // or interface that it has no counterpart of, or that it does not extend.
 function isUnsupportedExtensionTarget(name String) returns bool
-	return name == "Set" or name == "Log" or name == "Logger" or name == "CivilDate" or name == "ParseError" or name == "byte" or name == "Error"
+	return name == "Error"
 end 'isUnsupportedExtensionTarget'
 
 // builtinGenericTypes are the library types that an extension may name and that take type arguments.

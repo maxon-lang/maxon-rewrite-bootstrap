@@ -358,6 +358,7 @@ type Lexer
 			throw self.fail(src, message: "the file does not end with a newline", at: until)
 		end 'unended'
 		codeFree = holdsNoCode(src.text, from: from, until: until)
+		pos = afterShebang(src.text, from: from, until: until)
 		while pos < limit 'lines'
 			try self.lineStart(src)
 			if pos < limit then try self.lexLine(src)
@@ -705,6 +706,17 @@ type Lexer
 	end 'errorAt'
 end 'Lexer'
 
+// afterShebang is where the code of a file from from to until starts: at its first byte, or, when its first two bytes are
+// maxon's shebang `#!`, at the newline that ends that line, which is kept so that the lines below keep their numbers.
+export function afterShebang(text String, from Count, until Count) returns Count
+	if after(from) >= until or text.byteAt(from) != byteHash or text.byteAt(after(from)) != byteBang then return from
+	var at = from
+	while at < until and text.byteAt(at) != byteNewline 'line'
+		at = after(at)
+	end 'line'
+	return at
+end 'afterShebang'
+
 // holdsQuote says whether a quote is among the bytes of text from begin up to until.
 function holdsQuote(text String, begin Count, until Count) returns bool
 	for at in begin upto until 'bytes'
@@ -915,11 +927,15 @@ type StringReader
 	end 'read'
 
 	// readBytes reads a byte string, returning its end. Its bytes are kept in buf as they are read, since a character that
-	// is more than one byte of the source is one byte of the string.
+	// is more than one byte of the source is one byte of the string. As in maxon, a byte string may span lines: a raw newline
+	// in it is the byte 10, where a String literal ends at its line.
 	function readBytes(mutates self, src Source, mutates errs diag.ErrorList) returns Count throws SyntaxError
-		while pos < limit and src.text.byteAt(pos) != byteNewline 'chars'
+		while pos < limit 'chars'
 			let c = src.text.byteAt(pos)
-			if c == byteQuote 'close'
+			if c == byteNewline 'newline'
+				if collect then buf.push(c)
+				pos = after(pos)
+			end 'newline' else if c == byteQuote 'close'
 				if collect then parts.push(StrPart.text(String.from(buf), begin: run, raw: false))
 				pos = after(pos)
 				return pos

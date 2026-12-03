@@ -82,7 +82,7 @@ let lookahead39 = "0001111111000011000000100100000000000111111111111111111111111
 
 let lookahead40 = "00000000000000000000000000000000000000000000000001000000100000000000000000001000000000000000000000000000"
 
-let lookahead41 = "00011111110000010000001001000000000001111111111100111111011111111111111110111000110000111111111111111111"
+let lookahead41 = "00011111110000010000001001000000000001111111111110111111011111111111111110111000110000111111111111111111"
 
 let lookahead42 = "00000000000000100000000000000000000000000000000000000000000000000000000000000011000000000000000000000000"
 
@@ -96,9 +96,9 @@ let lookahead46 = "0000000000000001000001001111111111100000000000000011000001000
 
 let lookahead47 = "00000000000000010100010011111111111000000000000000110000010000010000010001000000000000001000001111000000"
 
-let lookahead48 = "00011111110000010000001101000000000001111111111100111111011111111111111110111000110000111111111111111111"
+let lookahead48 = "00011111110000010000001101000000000001111111111110111111011111111111111110111000110000111111111111111111"
 
-let lookahead49 = "00011111110000010100011011111111111001111111111100111111011111111111111111111000110000111111111111111111"
+let lookahead49 = "00011111110000010100011011111111111001111111111110111111011111111111111111111000110000111111111111111111"
 
 let lookahead50 = "00000000100000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
@@ -108,9 +108,9 @@ let lookahead52 = "0001000000000000000000000000000000000000000000001011000000000
 
 let lookahead53 = "00000000110001011011110111111111111100000000000000110000010000010000010011110000010000001000001111000000"
 
-let lookahead54 = "00011111110001011011111111111111111101111111111100111111011111111111111111111000110000111111111111111111"
+let lookahead54 = "00011111110001011011111111111111111101111111111110111111011111111111111111111000110000111111111111111111"
 
-let lookahead55 = "00011111010000000000001000000000000001111111111100001111001111101111101100001000100000110111110000111111"
+let lookahead55 = "00011111010000000000001000000000000001111111111110001111001111101111101100001000100000110111110000111111"
 
 let lookahead56 = "00000000100001011011110111111111111100000000000000110000010000010000010011110000010000001000001111000000"
 
@@ -126,13 +126,13 @@ let lookahead61 = "0000101011000000000000000100000000000000000000000000000000000
 
 let lookahead62 = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011000"
 
-let lookahead63 = "00010000000000000000000000000000000000111011111100111111011111111111111110110000110000011110001111100000"
+let lookahead63 = "00010000000000000000000000000000000000111011111110111111011111111111111110110000110000011110001111100000"
 
 let lookahead64 = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011"
 
 let lookahead65 = "00000000000000000000000001000000000000000000000000000000000000000000000000000000000000000001000000000000"
 
-let lookahead66 = "00011111110000010000001001000000000001111111111100111111011111111111111110111000111111111111111111111111"
+let lookahead66 = "00011111110000010000001001000000000001111111111110111111011111111111111110111000111111111111111111111111"
 
 let lookahead67 = "00000000000000000000000000110000000000000000000000000000000000000000000000000000000000000000001000000000"
 
@@ -148,11 +148,11 @@ let lookahead72 = "0001100000000000000000000000000000001111111111111111111111111
 
 let lookahead73 = "00011111110000010000001001000000000011111111111111111111111111111111111111111111111111111111111111111111"
 
-let lookahead74 = "00000000000000000000000000000000000000011011111100111111011011111011111110110000110000011110001111100000"
+let lookahead74 = "00000000000000000000000000000000000000011011111110111111011011111011111110110000110000011110001111100000"
 
 let lookahead75 = "00000000000000000001000100000000000000000000000000000000000000000000000000000000000000000000000000000000"
 
-let lookahead76 = "00000000000000000000000000000000000010000000000011000000100000000000000001000111001111000000000000000000"
+let lookahead76 = "00000000000000000000000000000000000010000000000001000000100000000000000001000111001111000000000000000000"
 
 let lookahead77 = "00010000000000000000000000000000000000000011000110000000000000000000000000000000000000000000000000000000"
 
@@ -177,6 +177,7 @@ type ListStacks
 	var ids_IfTryStmt_Else as ListStack with diag.U32
 	var ids_ForStmt_Settings as ListStack with diag.U32
 	var ids_ForStmt_Vars as ListStack with diag.U32
+	var ids_TryStmt_Handler as ListStack with diag.U32
 	var ids_MatchCore_Arms as ListStack with diag.U32
 	var ids_MatchArm_Patterns as ListStack with diag.U32
 	var ids_Pattern_Bindings as ListStack with diag.U32
@@ -199,7 +200,7 @@ type ListStacks
 	var ptr_FuncSig as ListStack with ast.FuncSig
 
 	static function new() returns ListStacks
-		return ListStacks{ids_FuncType_Params: ListStack.new(), ids_TypeRef_Qualifier: ListStack.new(), ids_TypeRef_Elems: ListStack.new(), ids_aliasTypeArgs: ListStack.new(), ids_TypeRef_TypeArgs: ListStack.new(), ids_Constraint_Bounds: ListStack.new(), ids_conformsClause: ListStack.new(), ids_extendsClause: ListStack.new(), ids_FuncSig_Requires: ListStack.new(), ids_block: ListStack.new(), ids_funcBody: ListStack.new(), ids_DestructStmt_Names: ListStack.new(), ids_TupleAssignStmt_Targets: ListStack.new(), ids_IfStmt_Else: ListStack.new(), ids_IfStmt_Then: ListStack.new(), ids_IfTryStmt_Else: ListStack.new(), ids_ForStmt_Settings: ListStack.new(), ids_ForStmt_Vars: ListStack.new(), ids_MatchCore_Arms: ListStack.new(), ids_MatchArm_Patterns: ListStack.new(), ids_Pattern_Bindings: ListStack.new(), ids_CallExpr_Args: ListStack.new(), ids_TupleExpr_Elems: ListStack.new(), ids_StructLitExpr_Fields: ListStack.new(), ids_CollectionLitExpr_Elems: ListStack.new(), ids_CollectionLitExpr_Values: ListStack.new(), ids_ClosureExpr_Params: ListStack.new(), ids_ClosureExpr_Body: ListStack.new(), ptr_Param: ListStack.new(), ptr_AliasDecl: ListStack.new(), ptr_FieldDecl: ListStack.new(), ptr_ConstDecl: ListStack.new(), ptr_FuncDecl: ListStack.new(), ptr_EnumCaseDecl: ListStack.new(), ptr_UnionCaseDecl: ListStack.new(), ptr_TypeParam: ListStack.new(), ptr_Constraint: ListStack.new(), ptr_FuncSig: ListStack.new()}
+		return ListStacks{ids_FuncType_Params: ListStack.new(), ids_TypeRef_Qualifier: ListStack.new(), ids_TypeRef_Elems: ListStack.new(), ids_aliasTypeArgs: ListStack.new(), ids_TypeRef_TypeArgs: ListStack.new(), ids_Constraint_Bounds: ListStack.new(), ids_conformsClause: ListStack.new(), ids_extendsClause: ListStack.new(), ids_FuncSig_Requires: ListStack.new(), ids_block: ListStack.new(), ids_funcBody: ListStack.new(), ids_DestructStmt_Names: ListStack.new(), ids_TupleAssignStmt_Targets: ListStack.new(), ids_IfStmt_Else: ListStack.new(), ids_IfStmt_Then: ListStack.new(), ids_IfTryStmt_Else: ListStack.new(), ids_ForStmt_Settings: ListStack.new(), ids_ForStmt_Vars: ListStack.new(), ids_TryStmt_Handler: ListStack.new(), ids_MatchCore_Arms: ListStack.new(), ids_MatchArm_Patterns: ListStack.new(), ids_Pattern_Bindings: ListStack.new(), ids_CallExpr_Args: ListStack.new(), ids_TupleExpr_Elems: ListStack.new(), ids_StructLitExpr_Fields: ListStack.new(), ids_CollectionLitExpr_Elems: ListStack.new(), ids_CollectionLitExpr_Values: ListStack.new(), ids_ClosureExpr_Params: ListStack.new(), ids_ClosureExpr_Body: ListStack.new(), ptr_Param: ListStack.new(), ptr_AliasDecl: ListStack.new(), ptr_FieldDecl: ListStack.new(), ptr_ConstDecl: ListStack.new(), ptr_FuncDecl: ListStack.new(), ptr_EnumCaseDecl: ListStack.new(), ptr_UnionCaseDecl: ListStack.new(), ptr_TypeParam: ListStack.new(), ptr_Constraint: ListStack.new(), ptr_FuncSig: ListStack.new()}
 	end 'new'
 
 	function reset(mutates self)
@@ -221,6 +222,7 @@ type ListStacks
 		ids_IfTryStmt_Else.reset()
 		ids_ForStmt_Settings.reset()
 		ids_ForStmt_Vars.reset()
+		ids_TryStmt_Handler.reset()
 		ids_MatchCore_Arms.reset()
 		ids_MatchArm_Patterns.reset()
 		ids_Pattern_Bindings.reset()
@@ -1525,7 +1527,7 @@ function parseStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b1' else if p.inSet(lookahead18) 'b2'
 		let v2 = try parseLetStmt(p)
 		return v2
-	end 'b2' else if p.at(TokenKind.kw__) 'b3'
+	end 'b2' else if p.at(TokenKind.kw__) and p.peekIs(TokenKind.assign) 'b3'
 		let v3 = try parseDiscardStmt(p)
 		return v3
 	end 'b3' else if p.at(TokenKind.kw_if) and p.peekIn(lookahead40) 'b4'
@@ -1841,10 +1843,10 @@ function parseLineStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	end 'b3' else if p.at(TokenKind.kw_continue) 'b4'
 		let v4 = try parseContinueStmt(p)
 		stmt = v4
-	end 'b4' else if p.at(TokenKind.kw__) 'b5'
+	end 'b4' else if p.at(TokenKind.kw__) and p.peekIs(TokenKind.assign) 'b5'
 		let v5 = try parseDiscardStmt(p)
 		stmt = v5
-	end 'b5' else if ((p.at(TokenKind.byteString) and p.peekIn(lookahead46)) or (p.at(TokenKind.floatNumber) and p.peekIn(lookahead46)) or (p.at(TokenKind.integer) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_Self) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw_and) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_as) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_async) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_await) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_default) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_destructs) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_else) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_enum) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_extends) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_extension) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_fallthrough) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_false) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_from) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_gives) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_ignore) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_implements) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_in) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_int) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_interface) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_is) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_match) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_mod) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_noncopyable) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_not) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_or) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_otherwise) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_requires) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_returns) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_self) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_service) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_shl) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_shr) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_then) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_throws) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_to) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_true) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_try) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_type) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_typealias) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_union) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_upto) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_uses) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_where) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_with) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_xor) and p.peekIn(lookahead46)) or (p.at(TokenKind.lBracket) and p.peekIn(lookahead48)) or (p.at(TokenKind.lParen) and p.peekIn(lookahead41)) or (p.at(TokenKind.label) and p.peekIn(lookahead46)) or (p.at(TokenKind.minus) and p.peekIn(lookahead41)) or (p.at(TokenKind.name) and p.peekIn(lookahead49)) or (p.at(TokenKind.string) and p.peekIn(lookahead46)) or (p.at(TokenKind.testName) and p.peekIn(lookahead46))) and p.atAssignment() 'b6'
+	end 'b5' else if ((p.at(TokenKind.byteString) and p.peekIn(lookahead46)) or (p.at(TokenKind.floatNumber) and p.peekIn(lookahead46)) or (p.at(TokenKind.integer) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_Self) and p.peekIn(lookahead47)) or (p.at(TokenKind.kw__) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_and) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_as) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_async) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_await) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_consumes) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_default) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_destructs) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_else) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_enum) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_export) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_extends) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_extension) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_fallthrough) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_false) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_from) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_gives) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_ignore) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_implements) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_in) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_int) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_interface) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_is) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_match) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_mod) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_mutates) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_noncopyable) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_not) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_or) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_otherwise) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_public) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_requires) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_returns) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_self) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_service) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_sets) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_shl) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_shr) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.lParen)) or (p.at(TokenKind.kw_static) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_then) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_throws) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_to) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_true) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_try) and p.peekIn(lookahead41)) or (p.at(TokenKind.kw_type) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_typealias) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_union) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_upto) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_uses) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_where) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_with) and p.peekIn(lookahead46)) or (p.at(TokenKind.kw_xor) and p.peekIn(lookahead46)) or (p.at(TokenKind.lBracket) and p.peekIn(lookahead48)) or (p.at(TokenKind.lParen) and p.peekIn(lookahead41)) or (p.at(TokenKind.label) and p.peekIn(lookahead46)) or (p.at(TokenKind.minus) and p.peekIn(lookahead41)) or (p.at(TokenKind.name) and p.peekIn(lookahead49)) or (p.at(TokenKind.string) and p.peekIn(lookahead46)) or (p.at(TokenKind.testName) and p.peekIn(lookahead46))) and p.atAssignment() 'b6'
 		let v6 = try parseAssignStmt(p)
 		stmt = v6
 	end 'b6' else if p.inSet(lookahead41) 'b7'
@@ -2063,6 +2065,7 @@ end 'parseLoopSetting'
 function parseTryStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newTryStmt(p.tree, start: t)
+	let mark_n_Handler = p.lists.ids_TryStmt_Handler.mark()
 	try p.pass(TokenKind.kw_try, what: "'try'")
 	let v1 = try p.expect(TokenKind.label, what: "a label")
 	let v2 = p.textRef(v1)
@@ -2086,19 +2089,43 @@ function parseTryStmt(mutates p Parser) returns ast.NodeID throws SyntaxError
 			ast.setTryStmtBindingRef(p.tree, id: n, ref: v6)
 			try p.pass(TokenKind.rParen, what: "')'")
 		end 'b3'
-		let v7 = try p.expect(TokenKind.label, what: "a label")
-		let v8 = p.textRef(v7)
-		ast.setTryStmtHandlerLabelRef(p.tree, id: n, ref: v8)
-		let v9 = try parseBlock(p)
-		ast.setTryStmtHandlerRef(p.tree, id: n, ref: v9)
-		try p.pass(TokenKind.kw_end, what: "'end'")
-		if p.inSet(lookahead6) 'b5'
-			let v10 = try parseEndLabel(p)
-			ast.setTryStmtHandlerEnd(p.tree, id: n, value: v10)
-		end 'b5'
+		if p.at(TokenKind.label) 'b5'
+			let v7 = try p.expect(TokenKind.label, what: "a label")
+			let v8 = p.textRef(v7)
+			ast.setTryStmtHandlerLabelRef(p.tree, id: n, ref: v8)
+			let v9 = try parseBlock(p)
+			ast.setTryStmtHandlerRef(p.tree, id: n, ref: v9)
+			try p.pass(TokenKind.kw_end, what: "'end'")
+			if p.inSet(lookahead6) 'b6'
+				let v10 = try parseEndLabel(p)
+				ast.setTryStmtHandlerEnd(p.tree, id: n, value: v10)
+			end 'b6'
+		end 'b5' else if p.at(TokenKind.kw_panic) 'b7'
+			let v11 = try parseTerminalPanic(p)
+			let v12 = v11 as diag.U32
+			p.lists.ids_TryStmt_Handler.push(v12)
+		end 'b7' else if p.at(TokenKind.kw_throws) 'b8'
+			let v13 = try parseThrowsArm(p)
+			let v14 = v13 as diag.U32
+			p.lists.ids_TryStmt_Handler.push(v14)
+		end 'b8' else 'b9'
+			throw p.expected("'panic', 'throws' or a label")
+		end 'b9'
 	end 'b2'
+	if p.lists.ids_TryStmt_Handler.pushedSince(mark_n_Handler) 'b10'
+		let v15 = takeIDs(p.tree, stack: p.lists.ids_TryStmt_Handler, mark: mark_n_Handler)
+		ast.setTryStmtHandlerRef(p.tree, id: n, ref: v15)
+	end 'b10'
 	return n
 end 'parseTryStmt'
+
+function parseTerminalPanic(mutates p Parser) returns ast.NodeID throws SyntaxError
+	let t = p.curStart()
+	let n = ast.newExprStmt(p.tree, start: t)
+	let v1 = try parsePanicExpr(p)
+	ast.setExprStmtE(p.tree, id: n, value: v1)
+	return n
+end 'parseTerminalPanic'
 
 function parseHandlerBlock(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
@@ -2270,61 +2297,83 @@ function parsePattern(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newPattern(p.tree, start: t)
 	let mark_n_Bindings = p.lists.ids_Pattern_Bindings.mark()
-	if p.inSet(lookahead59) and p.atPatternCase() 'b1'
-		if not p.inSet(lookahead59) then throw p.expected("a name")
-		let v1 = try p.next()
-		p.nameWord(v1, keywords: lookahead60)
+	if p.at(TokenKind.name) and p.peekIn(lookahead27) and p.atOpenLow() 'b1'
+		let v1 = try p.expect(TokenKind.name, what: "a name")
 		let v2 = p.textRef(v1)
-		ast.setPatternCaseNameRef(p.tree, id: n, ref: v2)
-		if p.at(TokenKind.dot) 'b3'
+		ast.setPatternOpenLowRef(p.tree, id: n, ref: v2)
+		if p.at(TokenKind.kw_to) 'b2'
+			try p.pass(TokenKind.kw_to, what: "'to'")
+			ast.setPatternInclusive(p.tree, id: n)
+		end 'b2' else if p.at(TokenKind.kw_upto) 'b3'
+			try p.pass(TokenKind.kw_upto, what: "'upto'")
+		end 'b3' else 'b4'
+			throw p.expected("'to' or 'upto'")
+		end 'b4'
+		let v3 = try parsePatternValue(p)
+		ast.setPatternHigh(p.tree, id: n, value: v3)
+	end 'b1' else if p.inSet(lookahead59) and p.atPatternCase() 'b5'
+		if not p.inSet(lookahead59) then throw p.expected("a name")
+		let v4 = try p.next()
+		p.nameWord(v4, keywords: lookahead60)
+		let v5 = p.textRef(v4)
+		ast.setPatternCaseNameRef(p.tree, id: n, ref: v5)
+		if p.at(TokenKind.dot) 'b7'
 			try p.pass(TokenKind.dot, what: "'.'")
 			if not p.inSet(lookahead9) then throw p.expected("a name")
-			let v3 = try p.next()
-			p.nameWord(v3, keywords: lookahead10)
-			let v4 = p.textRef(v3)
-			ast.setPatternMemberRef(p.tree, id: n, ref: v4)
-		end 'b3'
-		if p.at(TokenKind.lParen) 'b5'
+			let v6 = try p.next()
+			p.nameWord(v6, keywords: lookahead10)
+			let v7 = p.textRef(v6)
+			ast.setPatternMemberRef(p.tree, id: n, ref: v7)
+		end 'b7'
+		if p.at(TokenKind.lParen) 'b9'
 			p.joinNext = true
 			try p.pass(TokenKind.lParen, what: "'('")
 			ast.setPatternHasBindings(p.tree, id: n)
-			if p.inSet(lookahead52) 'b6'
+			if p.inSet(lookahead52) 'b10'
 				if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
-				let v5 = try p.next()
-				p.nameWord(v5, keywords: lookahead17)
-				let v6 = p.textRef(v5)
-				p.lists.ids_Pattern_Bindings.push(v6)
-				while p.at(TokenKind.comma) 'b8'
+				let v8 = try p.next()
+				p.nameWord(v8, keywords: lookahead17)
+				let v9 = p.textRef(v8)
+				p.lists.ids_Pattern_Bindings.push(v9)
+				while p.at(TokenKind.comma) 'b12'
 					try p.pass(TokenKind.comma, what: "','")
 					if not p.inSet(lookahead52) then throw p.expected("'_' or a name")
-					let v7 = try p.next()
-					p.nameWord(v7, keywords: lookahead17)
-					let v8 = p.textRef(v7)
-					p.lists.ids_Pattern_Bindings.push(v8)
-				end 'b8'
-			end 'b6'
+					let v10 = try p.next()
+					p.nameWord(v10, keywords: lookahead17)
+					let v11 = p.textRef(v10)
+					p.lists.ids_Pattern_Bindings.push(v11)
+				end 'b12'
+			end 'b10'
 			try p.pass(TokenKind.rParen, what: "')'")
-		end 'b5'
-	end 'b1' else if p.inSet(lookahead61) 'b10'
-		let v9 = try parsePatternValue(p)
-		ast.setPatternValue(p.tree, id: n, value: v9)
-		if p.inSet(lookahead27) 'b11'
-			if p.at(TokenKind.kw_to) 'b12'
+		end 'b9'
+	end 'b5' else if p.inSet(lookahead61) 'b14'
+		let v12 = try parsePatternValue(p)
+		ast.setPatternValue(p.tree, id: n, value: v12)
+		if p.inSet(lookahead27) 'b15'
+			if p.at(TokenKind.kw_to) 'b16'
 				try p.pass(TokenKind.kw_to, what: "'to'")
 				ast.setPatternInclusive(p.tree, id: n)
-			end 'b12' else if p.at(TokenKind.kw_upto) 'b13'
+			end 'b16' else if p.at(TokenKind.kw_upto) 'b17'
 				try p.pass(TokenKind.kw_upto, what: "'upto'")
-			end 'b13' else 'b14'
+			end 'b17' else 'b18'
 				throw p.expected("'to' or 'upto'")
-			end 'b14'
-			let v10 = try parsePatternValue(p)
-			ast.setPatternHigh(p.tree, id: n, value: v10)
-		end 'b11'
-	end 'b10' else 'b15'
+			end 'b18'
+			if p.at(TokenKind.name) and p.atOpenHigh() 'b19'
+				let v13 = try p.expect(TokenKind.name, what: "a name")
+				let v14 = p.textRef(v13)
+				ast.setPatternOpenHighRef(p.tree, id: n, ref: v14)
+			end 'b19' else if p.inSet(lookahead61) 'b20'
+				let v15 = try parsePatternValue(p)
+				ast.setPatternHigh(p.tree, id: n, value: v15)
+			end 'b20' else 'b21'
+				throw p.expected("an integer, 'false', 'true', a label, '-', a name, a string or a test name")
+			end 'b21'
+		end 'b15'
+	end 'b14' else 'b22'
 		throw p.expected("a pattern")
-	end 'b15'
-	let v11 = takeIDs(p.tree, stack: p.lists.ids_Pattern_Bindings, mark: mark_n_Bindings)
-	ast.setPatternBindingsRef(p.tree, id: n, ref: v11)
+	end 'b22'
+	let v16 = takeIDs(p.tree, stack: p.lists.ids_Pattern_Bindings, mark: mark_n_Bindings)
+	ast.setPatternBindingsRef(p.tree, id: n, ref: v16)
 	return n
 end 'parsePattern'
 
@@ -2839,7 +2888,7 @@ end 'parseCollectionLitExpr'
 function parseArg(mutates p Parser) returns ast.NodeID throws SyntaxError
 	let t = p.curStart()
 	let n = ast.newArg(p.tree, start: t)
-	if p.inSet(lookahead76) or (p.at(TokenKind.kw_Self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_and) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_as) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_async) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_await) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_default) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_else) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_enum) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_export) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extends) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extension) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_fallthrough) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_false) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_from) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_gives) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_ignore) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_implements) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_in) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_int) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_interface) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_is) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_match) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mod) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_noncopyable) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_not) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_or) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_otherwise) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_requires) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_returns) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_service) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sets) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shl) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shr) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_then) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_throws) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_to) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_true) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_try) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_type) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_typealias) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_union) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_upto) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_uses) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_where) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_with) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_xor) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.name) and p.peekIs(TokenKind.colon)) 'b1'
+	if p.inSet(lookahead76) or (p.at(TokenKind.kw_Self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw__) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_and) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_as) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_async) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_await) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_consumes) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_countof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_default) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_destructs) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_else) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_enum) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_export) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extends) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_extension) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_fallthrough) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_false) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_from) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_function) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_gives) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_ignore) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_implements) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_in) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_int) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_interface) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_is) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_match) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mod) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_mutates) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_noncopyable) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_not) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_or) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_otherwise) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_panic) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_public) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_requires) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_returns) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_self) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_service) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sets) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shl) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_shr) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_sizeof) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_static) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_then) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_throws) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_to) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_true) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_try) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_type) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_typealias) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_union) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_upto) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_uses) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_where) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_with) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.kw_xor) and p.peekIs(TokenKind.colon)) or (p.at(TokenKind.name) and p.peekIs(TokenKind.colon)) 'b1'
 		if not p.inSet(lookahead9) then throw p.expected("a name")
 		let v1 = try p.next()
 		p.nameWord(v1, keywords: lookahead10)

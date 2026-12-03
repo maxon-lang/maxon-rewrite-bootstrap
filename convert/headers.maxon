@@ -149,7 +149,6 @@ function rewriteParamList(params Tokens, typeParams StringArray, mutates line So
 			out.append(g.clone())
 			continue 'groups'
 		end 'receiver'
-		if textAt(g, at: 0) == "_" and g.count() > 2 and hasText(g, text: "=") then w.warn(line, message: "a defaulted discard parameter ('_') is not supported in minimaxon")
 		// `name mutable Type...` becomes `mutates name Type...`.
 		if line.keepsSyntax 'asWritten'
 			out.append(g.clone())

@@ -89,7 +89,7 @@ function orderArgs(c Checker, p ast.Project, ms ast.ModuleState, call ast.NodeID
 		let arg = ms.tree().listAt(argsRef, index: ai) as ast.NodeID
 		let label = ast.argLabel(ms.tree(), id: arg)
 		var slot = seen
-		if seen < specs.count() and specs.get(seen).name == positionalName 'positional'
+		if seen < specs.count() and specs.get(seen).name == positionalName and (label == "" or not specs.get(seen).has(ast.ParamFlag.discard)) 'positional'
 			if label != "" 'labelled'
 				failAt(c, p: p, ms: ms, node: arg, code: diag.errBuiltinArgNamed, msg: diag.builtinArgNamed(), errs: errs)
 				return ordered

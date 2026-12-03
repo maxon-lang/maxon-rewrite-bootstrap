@@ -22,7 +22,7 @@ function iteratesSupported(toks Tokens) returns bool
 			break 'find'
 		end 'in'
 	end 'find'
-	if not inAt.found then return false
+	if not inAt.found then return true
 	var stop = toks.count()
 	if stop > 0 and kindAt(toks, at: stop - 1) == TokKind.label then stop = stop - 1
 	let source = tokensBetween(toks, start: try inAt.at + 1 otherwise panic("out of range"), stop: stop)
@@ -77,19 +77,10 @@ function transformStmtAndExpr(mutates line SourceLine, mutates w Warner)
 		if not hasRangeKeyword(toks) and not iteratesSupported(toks) then w.warn(line, message: "for loops over graphemes(), characters() or lines() of a string are not supported in minimaxon; loop over the string itself, whose elements are its grapheme clusters, or a view")
 	end 'for' else if head == "let" or head == "var" 'binding'
 		if toks.count() > 1 and kindAt(toks, at: 1) == TokKind.ident and isKeywordName(textAt(toks, at: 1)) then w.warn(line, message: keywordNameMessage(textAt(toks, at: 1)))
-	end 'binding' else if head == "end" 'end'
-		if toks.count() >= 3 and not endsInLabel and hasText(toks, text: "otherwise") 'otherwise'
-			// A terminal `end 'x' otherwise panic(...)` or `otherwise throws ...`.
-			if hasText(toks, text: "panic") or hasText(toks, text: "throws") then w.warn(line, message: "terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block")
-		end 'otherwise'
-	end 'end'
+	end 'binding'
 	// The checks of every token of the line.
 	for (i, t) in toks.enumerated() 'tokens'
-		if t.kind == TokKind.byteString 'bytes'
-			if not t.text.endsWith("\"") or t.text.byteLength() < 3 then w.warn(line, message: "a byte string literal that spans lines is not supported in minimaxon")
-		end 'bytes' else if t.kind == TokKind.punct 'punct'
-			if t.text == "[" and textAt(toks, at: try i + 1 otherwise panic("out of range")) == "]" then w.warn(line, message: "an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array")
-		end 'punct' else if t.kind == TokKind.string 'string'
+		if t.kind == TokKind.string 'string'
 			if t.text.contains("\{") and interpolatesTypeFromValue(t.text) then w.warn(line, message: typeFromValueWarning)
 		end 'string' else if t.kind == TokKind.ident 'word'
 			if t.text == "from" 'from'
@@ -97,12 +88,7 @@ function transformStmtAndExpr(mutates line SourceLine, mutates w Warner)
 			end 'from' else if t.text == "otherwise" 'otherwise'
 				let label = handlerLabelIndex(toks, idx: i as Count)
 				if head != "end" and label.found and label.at != (try toks.count() - 1 otherwise panic("out of range")) then w.warn(line, message: "a block handler ('otherwise (e) 'label'') inside brackets is not supported in minimaxon; bind the value on a line of its own")
-			end 'otherwise' else if t.text == "min" 'min'
-				let next = textAt(toks, at: try i + 1 otherwise panic("out of range"))
-				if (next == "to" or next == "upto") and (i == 0 or textAt(toks, at: i - 1) != ".") then w.warn(line, message: "open-ended 'min to/upto' match range patterns are not supported in minimaxon")
-			end 'min' else if t.text == "max" 'max'
-				if i > 0 and textAt(toks, at: i - 1) == "to" then w.warn(line, message: "open-ended 'to max' match range patterns are not supported in minimaxon")
-			end 'max'
+			end 'otherwise'
 		end 'word'
 	end 'tokens'
 end 'transformStmtAndExpr'

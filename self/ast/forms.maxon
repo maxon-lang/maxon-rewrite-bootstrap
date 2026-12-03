@@ -1,7 +1,7 @@
 // patternForm is whether a pattern is a case, a range or a literal.
 export function patternForm(t Tree, id NodeID) returns PatternKind
 	if patternCaseName(t, id: id) != "" then return PatternKind.patCase
-	if patternHigh(t, id: id) != 0 then return PatternKind.patRange
+	if patternHigh(t, id: id) != 0 or patternOpenHighRef(t, id: id) != 0 then return PatternKind.patRange
 	return PatternKind.patLiteral
 end 'patternForm'
 

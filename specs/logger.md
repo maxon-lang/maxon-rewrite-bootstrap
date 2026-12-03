@@ -779,8 +779,6 @@ ok
 ```
 
 <!-- test: an-extension-adds-a-custom-level-helper -->
-<!-- skip: extensions of 'Log' are not supported in minimaxon -->
-<!-- skip: extensions of 'Logger' are not supported in minimaxon -->
 <!-- skip: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon) -->
 A program adds its own level helper to `Log` and `Logger` by extension, forwarding its caller's location, so
 the record names the line that called the helper; the level filters it by rank.
@@ -791,7 +789,6 @@ function auditLevel() returns LogLevel
 end 'auditLevel'
 
 // TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
-// TODO: extensions of 'Log' are not supported in minimaxon
 extension Log
 	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	public static function audit(message String, attrs LogAttrArray = LogAttrArray.create(0), file String = __file__, line SourceLineNumber = __line__)
@@ -801,7 +798,6 @@ extension Log
 end 'Log'
 
 // TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
-// TODO: extensions of 'Logger' are not supported in minimaxon
 extension Logger
 	// TODO: language difference: logging has no program-wide default; the log library is minimaxon's own (README, Where it differs from Maxon)
 	public function audit(message String, attrs LogAttrArray = LogAttrArray.create(0), file String = __file__, line SourceLineNumber = __line__)

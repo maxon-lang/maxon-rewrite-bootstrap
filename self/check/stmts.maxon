@@ -1696,7 +1696,9 @@ function checkTryStmt(mutates c Checker, p ast.Project, mutates ms ast.ModuleSta
 		popScope(c)
 		return
 	end 'anonymous'
-	checkHandlerBinding(c, p: p, ms: ms, s: s, binding: binding, errors: errors, body: handler, requireMatch: true, errs: errs)
+	// maxon's terminal handler, `otherwise (e) panic(...)` or `otherwise (e) throws ...`, is one statement that reads the error or not.
+	let isBlock = ast.tryStmtHandlerLabelRef(ms.tree(), id: s) != 0
+	checkHandlerBinding(c, p: p, ms: ms, s: s, binding: binding, errors: errors, body: handler, requireMatch: isBlock, errs: errs)
 	popScope(c)
 end 'checkTryStmt'
 

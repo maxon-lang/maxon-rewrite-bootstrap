@@ -41,7 +41,6 @@ otherwise (e) throws AppError.wrap(e)
 ## Tests
 
 <!-- test: otherwise-panic.not-hit -->
-<!-- skip: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -62,9 +61,8 @@ function main() returns ExitCode
 		let a = maybeFail(false)
 		let b = maybeFail(false)
 		total = a + b
-	// TODO: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block
 	end 'work' otherwise panic("should not happen")
-	return total
+	return try total as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -72,7 +70,7 @@ end 'main'
 ```
 
 <!-- test: otherwise-panic.hit -->
-<!-- skip: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block -->
+<!-- skip: language difference: arithmetic that can fail needs a proof or a try, so maxon's run-time trap is a compile error here (README, Where it differs from Maxon: Arithmetic that can fail needs a proof or a `try`) -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -92,7 +90,6 @@ function main() returns ExitCode
 	try 'work'
 		let a = maybeFail(true)
 		total = a
-	// TODO: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block
 	end 'work' otherwise panic("call failed")
 	return total
 end 'main'
@@ -108,7 +105,6 @@ Stack trace:
 ```
 
 <!-- test: otherwise-throws.not-hit -->
-<!-- skip: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -132,14 +128,13 @@ function compute() returns Integer throws ThrowsNotHitOuter
 	try 'work'
 		let a = maybeFail(false)
 		total = a
-	// TODO: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block
 	end 'work' otherwise throws ThrowsNotHitOuter.failed
 	return total
 end 'compute'
 
 function main() returns ExitCode
 	let r = try compute() otherwise 99
-	return r
+	return try r as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -147,7 +142,6 @@ end 'main'
 ```
 
 <!-- test: otherwise-throws.hit -->
-<!-- skip: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -171,14 +165,13 @@ function compute() returns Integer throws ThrowsHitOuter
 	try 'work'
 		let a = maybeFail(true)
 		total = a
-	// TODO: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block
 	end 'work' otherwise throws ThrowsHitOuter.failed
 	return total
 end 'compute'
 
 function main() returns ExitCode
 	let r = try compute() otherwise 99
-	return r
+	return try r as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -186,7 +179,6 @@ end 'main'
 ```
 
 <!-- test: otherwise-binding-throws.wraps-error -->
-<!-- skip: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
 
@@ -210,14 +202,13 @@ function compute() returns Integer throws BindingWrapOuter
 	try 'work'
 		let a = maybeFail(true)
 		total = a
-	// TODO: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block
 	end 'work' otherwise (e) throws BindingWrapOuter.wrap(e)
 	return total
 end 'compute'
 
 function main() returns ExitCode
 	let r = try compute() otherwise 77
-	return r
+	return try r as ExitCode otherwise panic("out of range")
 end 'main'
 ```
 ```exitcode
@@ -225,7 +216,7 @@ end 'main'
 ```
 
 <!-- test: error.unused-binding-panic -->
-<!-- skip: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block -->
+<!-- skip: language difference: style and lint rules are not checked, since the generated code does not depend on them (README, Where it differs from Maxon: It checks only the rules that the generated code depends on) -->
 <!-- positions: moved -->
 ```maxon
 typealias Integer = int(i64.min to i64.max)
@@ -246,7 +237,6 @@ function main() returns ExitCode
 	try 'work'
 		let a = maybeFail(true)
 		total = a
-	// TODO: terminal 'otherwise panic/throws' on a try block is not supported in minimaxon; use a labelled otherwise block
 	end 'work' otherwise (e) panic("never read e")
 	return total
 end 'main'

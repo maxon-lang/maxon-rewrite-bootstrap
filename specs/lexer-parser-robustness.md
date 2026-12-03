@@ -403,14 +403,13 @@ error E1010: specs/lexer-parser-robustness/random-printable-garbage-3.maxon:2:13
 ```
 
 <!-- test: random-operator-soup-1 -->
-<!-- skip: an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array -->
+<!-- skip: language difference: a syntax error is the grammar's, refused where it stops as Expected X but got Y under minimaxon's own code, where maxon's parser picks another code or reads the form and a later pass refuses it (README, Where it differs from Maxon: A syntax error is the grammar's) -->
 <!-- positions: moved -->
 ```maxon
 function main() returns ExitCode
 	return 0
 end 'main'
 
-// TODO: an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array
 + -* / = < > (){} []
 ```
 ```maxoncstderr

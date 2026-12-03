@@ -844,15 +844,11 @@ them against token lines. Counting happens in the one mover every scan funnels t
 second case below is what stands between this feature and that defect.
 
 <!-- test: byte-string-literal.raw-newline-spans-source-lines -->
-<!-- skip: a byte string literal that spans lines is not supported in minimaxon -->
 The literal below is written across three source lines and holds exactly the five bytes `a \n b \n c`.
 ```maxon
-// TODO: a byte string literal that spans lines is not supported in minimaxon
 let Spanning = b"a
-
 b
-
-c "
+c"
 
 function main() returns ExitCode
 	let first = try Spanning.get(0) otherwise panic("get(0)")
@@ -870,12 +866,9 @@ count=5 first=97 nl=10 last=99
 ```
 
 <!-- test: byte-string-literal.raw-newline-of-its-own -->
-<!-- skip: a byte string literal that spans lines is not supported in minimaxon -->
 A byte string whose whole body is one raw newline — the `GtRuntime.maxon:568` shape, verbatim.
 ```maxon
-// TODO: a byte string literal that spans lines is not supported in minimaxon
 let GtTraceNewlineText = b"
-
 "
 
 function main() returns ExitCode
@@ -892,20 +885,15 @@ count=1 byte=10
 ```
 
 <!-- test: error.raw-newline-keeps-diagnostic-lines-honest -->
-<!-- skip: a byte string literal that spans lines is not supported in minimaxon -->
-<!-- positions: moved -->
 ⭐⭐ **THE DRIFT GUARD, AND IT IS THE ONLY OBSERVABLE THERE IS.** The literal above the error swallows
 TWO newlines, so a lexer that consumes them without counting reports this call two lines too early —
 at line 6 with the counting removed, against the line 8 it is written on. Nothing else in the
 suite can see that: the program compiles, runs and answers correctly either way, and only the POSITION
 in the diagnostic moves.
 ```maxon
-// TODO: a byte string literal that spans lines is not supported in minimaxon
 let Spanning = b"a
-
 b
-
-c "
+c"
 
 function main() returns ExitCode
 	print("len={Spanning.count()}")

@@ -1723,74 +1723,98 @@ end 'setMatchArmValue'
 
 export function newPattern(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.pattern, start: start)
-	let blk = t.reserve(4 as Count)
+	let blk = t.reserve(6 as Count)
 	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).b = blk
 	return id
 end 'newPattern'
 
-export function patternCaseName(t Tree, id NodeID) returns borrowed String
+export function patternOpenLow(t Tree, id NodeID) returns borrowed String
 	return t.nameAt((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a)
-end 'patternCaseName'
+end 'patternOpenLow'
 
-export function patternCaseNameRef(t Tree, id NodeID) returns diag.U32
+export function patternOpenLowRef(t Tree, id NodeID) returns diag.U32
 	return (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a
-end 'patternCaseNameRef'
+end 'patternOpenLowRef'
 
-export function setPatternCaseNameRef(mutates t Tree, id NodeID, ref diag.U32)
+export function setPatternOpenLowRef(mutates t Tree, id NodeID, ref diag.U32)
 	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).a = ref
-end 'setPatternCaseNameRef'
-
-export function patternMember(t Tree, id NodeID) returns borrowed String
-	return t.nameAt(t.blockWordAt(id, offset: 0 as Count))
-end 'patternMember'
-
-export function patternMemberRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 0 as Count)
-end 'patternMemberRef'
-
-export function setPatternMemberRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 0 as Count, value: ref)
-end 'setPatternMemberRef'
-
-export function patternHasBindings(t Tree, id NodeID) returns bool
-	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
-end 'patternHasBindings'
-
-export function setPatternHasBindings(mutates t Tree, id NodeID)
-	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
-end 'setPatternHasBindings'
-
-export function patternBindingsRef(t Tree, id NodeID) returns diag.U32
-	return t.blockWordAt(id, offset: 1 as Count)
-end 'patternBindingsRef'
-
-export function setPatternBindingsRef(mutates t Tree, id NodeID, ref diag.U32)
-	t.setBlockWordAt(id, offset: 1 as Count, value: ref)
-end 'setPatternBindingsRef'
-
-export function patternValue(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 2 as Count) as NodeID
-end 'patternValue'
-
-export function setPatternValue(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 2 as Count, value: value as diag.U32)
-end 'setPatternValue'
+end 'setPatternOpenLowRef'
 
 export function patternInclusive(t Tree, id NodeID) returns bool
-	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (1 as Byte)) != 0
 end 'patternInclusive'
 
 export function setPatternInclusive(mutates t Tree, id NodeID)
-	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (1 as Byte)
 end 'setPatternInclusive'
 
 export function patternHigh(t Tree, id NodeID) returns NodeID
-	return t.blockWordAt(id, offset: 3 as Count) as NodeID
+	return t.blockWordAt(id, offset: 0 as Count) as NodeID
 end 'patternHigh'
 
 export function setPatternHigh(mutates t Tree, id NodeID, value NodeID)
-	t.setBlockWordAt(id, offset: 3 as Count, value: value as diag.U32)
+	t.setBlockWordAt(id, offset: 0 as Count, value: value as diag.U32)
 end 'setPatternHigh'
+
+export function patternCaseName(t Tree, id NodeID) returns borrowed String
+	return t.nameAt(t.blockWordAt(id, offset: 1 as Count))
+end 'patternCaseName'
+
+export function patternCaseNameRef(t Tree, id NodeID) returns diag.U32
+	return t.blockWordAt(id, offset: 1 as Count)
+end 'patternCaseNameRef'
+
+export function setPatternCaseNameRef(mutates t Tree, id NodeID, ref diag.U32)
+	t.setBlockWordAt(id, offset: 1 as Count, value: ref)
+end 'setPatternCaseNameRef'
+
+export function patternMember(t Tree, id NodeID) returns borrowed String
+	return t.nameAt(t.blockWordAt(id, offset: 2 as Count))
+end 'patternMember'
+
+export function patternMemberRef(t Tree, id NodeID) returns diag.U32
+	return t.blockWordAt(id, offset: 2 as Count)
+end 'patternMemberRef'
+
+export function setPatternMemberRef(mutates t Tree, id NodeID, ref diag.U32)
+	t.setBlockWordAt(id, offset: 2 as Count, value: ref)
+end 'setPatternMemberRef'
+
+export function patternHasBindings(t Tree, id NodeID) returns bool
+	return ((try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags and (2 as Byte)) != 0
+end 'patternHasBindings'
+
+export function setPatternHasBindings(mutates t Tree, id NodeID)
+	(try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags = (try t.records.get(id as Count) otherwise panic("an AST node past the tree's records")).flags or (2 as Byte)
+end 'setPatternHasBindings'
+
+export function patternBindingsRef(t Tree, id NodeID) returns diag.U32
+	return t.blockWordAt(id, offset: 3 as Count)
+end 'patternBindingsRef'
+
+export function setPatternBindingsRef(mutates t Tree, id NodeID, ref diag.U32)
+	t.setBlockWordAt(id, offset: 3 as Count, value: ref)
+end 'setPatternBindingsRef'
+
+export function patternValue(t Tree, id NodeID) returns NodeID
+	return t.blockWordAt(id, offset: 4 as Count) as NodeID
+end 'patternValue'
+
+export function setPatternValue(mutates t Tree, id NodeID, value NodeID)
+	t.setBlockWordAt(id, offset: 4 as Count, value: value as diag.U32)
+end 'setPatternValue'
+
+export function patternOpenHigh(t Tree, id NodeID) returns borrowed String
+	return t.nameAt(t.blockWordAt(id, offset: 5 as Count))
+end 'patternOpenHigh'
+
+export function patternOpenHighRef(t Tree, id NodeID) returns diag.U32
+	return t.blockWordAt(id, offset: 5 as Count)
+end 'patternOpenHighRef'
+
+export function setPatternOpenHighRef(mutates t Tree, id NodeID, ref diag.U32)
+	t.setBlockWordAt(id, offset: 5 as Count, value: ref)
+end 'setPatternOpenHighRef'
 
 export function newMemberExpr(mutates t Tree, start diag.U32) returns NodeID
 	let id = t.alloc(NodeKind.memberExpr, start: start)

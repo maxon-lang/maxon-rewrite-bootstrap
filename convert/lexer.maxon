@@ -191,7 +191,8 @@ function lex(src String) returns Tokens
 			i = identEnd(src, from: i + 1)
 			kind = TokKind.annot
 		end 'annot' else if c == lowerB and byteOf(src, i: i + 1) == quoteByte 'bytes'
-			i = quotedEnd(src, from: i + 2, quote: quoteByte)
+			i = byteStringEnd(src, from: i + 2)
+			line = try line + newlinesBetween(src, start: start, finish: i) otherwise panic("out of range")
 			kind = TokKind.byteString
 		end 'bytes' else if c == quoteByte 'string'
 			let scanned = scanLiteral(src, i: i)
@@ -272,7 +273,7 @@ function identEnd(src String, from Count) returns Count
 	return i
 end 'identEnd'
 
-// quotedEnd is where a byte string or a label that runs from from ends: after its closing quote, or at its line's end.
+// quotedEnd is where a label that runs from from ends: after its closing quote, or at its line's end.
 function quotedEnd(src String, from Count, quote Byte) returns Count
 	var i = from
 	let n = src.byteLength()
@@ -287,6 +288,31 @@ function quotedEnd(src String, from Count, quote Byte) returns Count
 	end 'scan'
 	return i
 end 'quotedEnd'
+
+// byteStringEnd is where a byte string that runs from from ends: after its closing quote, or at the end of the source. As in
+// maxon, a byte string may span lines, a raw newline in it being one of its bytes.
+function byteStringEnd(src String, from Count) returns Count
+	var i = from
+	let n = src.byteLength()
+	while i < n 'scan'
+		let c = src.byteAt(i)
+		if c == backslashByte and i + 1 < n 'escape'
+			i = i + 2
+			continue 'scan'
+		end 'escape'
+		if c == quoteByte then return i + 1
+		i = i + 1
+	end 'scan'
+	return i
+end 'byteStringEnd'
+
+function newlinesBetween(src String, start Count, finish Count) returns Count
+	var count = 0 as Count
+	for at in start upto finish 'bytes'
+		if src.byteAt(at) == newlineByte then count = try count + 1 otherwise panic("out of range")
+	end 'bytes'
+	return count
+end 'newlinesBetween'
 
 type Scanned
 	export var finish as Count

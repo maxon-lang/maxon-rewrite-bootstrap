@@ -1560,12 +1560,9 @@ error E3207: <fragment>:20:15: 'grow' writes 'xs' (line 11: `xs.push("zz")`); 'b
 ```
 
 <!-- test: error.top-level-array-empty -->
-<!-- skip: an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array -->
-<!-- positions: moved -->
 An empty array literal has no element to infer a type from, so it is refused with the diagnostic a
 function body's `[]` gets (`arrays/multi-line-literal-empty-still-rejected`).
 ```maxon
-// TODO: an empty array literal is not supported in minimaxon, as in maxon: write Array.create(0) under a typealias of the array
 let items = []
 
 function main() returns ExitCode

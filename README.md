@@ -4254,7 +4254,7 @@ edit to `runtime/` rebuilds everything.
   `_ = call()` (a discard of a value that already exists is `E3067`), `if`/`else if`/`else`, the single-line if (`if count == 0 then return`, see below), `if let x = try call()` and `if try call()` with an `else`, `while`, `for i in a to|upto b`, `for x in xs` over an array (and `for mutates x in xs`, which lends an array's elements to change: see "Where it differs from Maxon"), a `List`, the grapheme clusters of a `String`, a range value, or any value
   whose type has maxon's iteration protocol (a type of the program, a type parameter through its bounds, an interface
   value through what its interface requires), `for (i, x) in xs.enumerated()` over any of these with the index of each element, `for (k, v) in m` over the library's `Map`, whose iterator lends each entry, and `for c in E.allCases` (see "Primitives"), `parallel` over a range, an `Array` or its `enumerated()` (see "The parallel loop"), `match` as a statement or expression
-  (case, literal, range and string patterns, `or` alternatives, `default`, `panic` arms, `default throws E`, and `stmt and fallthrough`), `break`/`continue`
+  (case, literal, range and string patterns, a range open at one end as maxon's `min to x`, `min upto x` and `x to max`, whose open end is the subject type's own bound, `or` alternatives, `default`, `panic` arms, `default throws E`, and `stmt and fallthrough`), `break`/`continue`
   with labels, `return`, `await p` of a promise of a
   function that returns nothing, and a `try` block with or without a handler (see "Checked arithmetic").
 - `async f(args)` and `await p`, `Promise with T` and `Promise with (T, E)`, `sleep(ms)` and `Scheduler.yield()` (see
@@ -4629,7 +4629,7 @@ end 'forms'
   `E3059` otherwise, also where the function throws nothing; convert another error with `otherwise throw`. Where what
   fails so is an operation's range (an arithmetic, a cast, an index, a conversion at a return), `fix` gives the
   operation a `try ... otherwise panic(...)` of its own, as it does where no `try` covers one. A handler
-  that names the error (`(e)`) takes the one error its block's calls and throws fail with, must `match` on it (`E3084`),
+  that names the error (`(e)`) takes the one error its block's calls and throws fail with, must `match` on it (`E3084`) unless it is the terminal `otherwise (e) panic(...)` or `otherwise (e) throws ...`,
   and refuses anything else that fails in the block (`E3059`), which a `try ... otherwise` of its own handles instead. A
   handler without a name catches every error.
 - A conditional try, `if let x = try call() 'label'` (`if var x` for a binding that may be assigned) and `if try call() 'label'` for a
@@ -7460,7 +7460,8 @@ A literal or a token that the source leaves unfinished is refused as maxon refus
 interpolation in one, that its line or the file ends (`E1002`, at the quote, or at the brace of the interpolation), and
 an interpolation whose brace a quote follows on its line, which was meant as text and is written `\{` (`E1006`, at the
 brace); a block comment that the file ends (`E1007`); and a `#` that starts no directive, as a shebang line anywhere but
-at the start of the file (`E1009`).
+at the start of the file (`E1009`). A file whose first two bytes are `#!` starts with maxon's shebang line, which the lexer
+passes over up to its newline, so the lines below keep their numbers (`syntax.afterShebang`).
 
 A literal writes a character it may not hold as an escape (`"\u001b"`, `b"\x85"`). The rules apply in comments and
 literals as in code, so the lexer checks every character, but a correct file pays nothing measurable: printable ASCII
@@ -8427,9 +8428,10 @@ their rule).
   line is a syntax error. The converter drops the word from converted code and keeps the binding; a spec test that expects
   maxon's refusal of `@heap` (on a value that owns no heap, or another word after the `@` of a binding) skips by this
   difference.
-- Default parameter values (see "Default parameter values, static fields, default throws and fallthrough"): a default on a discard
-  parameter `_` (which maxon's calls name with a synthesized label) is not supported, a default that
-  trails off is the parser's generic `E2010`, and a default on a closure parameter has no syntax.
+- Default parameter values (see "Default parameter values, static fields, default throws and fallthrough"): a default that
+  trails off is the parser's generic `E2010`, and a default on a closure parameter has no syntax. A discard parameter `_`,
+  defaulted or not, is maxon's: it binds nothing (a read of `_` is `E2004`), takes its argument by its place or by the label
+  `_:`, which names the first `_` (`ParamFlag.discard`), where a built-in's `_` takes it by its place alone.
 - Values that hold a borrow (see "Borrowing values") are minimaxon's: maxon's cursor retains its buffer by a reference
   count, so a cursor, an iterator and a record that holds one go anywhere, where here they borrow what they were made from and
   stay in its scope. An iterator that escapes, returned past the collection it walks, stored in a field of a value that may
@@ -8644,8 +8646,9 @@ their rule).
   the bare name of two cases (`E3085`), so its handler names one error (`E3059`). A send through an interface handle merges as
   one through the type's own handle does, and so does a send of a kind with a policy, whose `SendBusyError` adds `busy` after
   `serviceStopped`; the cases the compiler adds to the await (`busy` of a policy that sheds, `serviceStopped` of a type that
-  implements `StopsNow`) are the send's cases of those names. It has no terminal `otherwise panic(...)` or
-  `otherwise throws ...` form; there is no block handler `otherwise (e) 'label'` on a `try` expression
+  implements `StopsNow`) are the send's cases of those names. A try block's handler may be maxon's terminal
+  `end 'work' otherwise panic("...")` or `otherwise throws E.x`, each with or without `(e)`, the one statement of its handler,
+  which need not match on the error; there is no block handler `otherwise (e) 'label'` on a `try` expression
   inside brackets and no `default throws` in a match. Maxon's `E3168` (a `throws` that nothing throws) is not raised, so a sharper range analysis never breaks a program, but a `try` that covers nothing that can fail is `E3944` (see "Checked arithmetic"). A `try` covers every
   operation of its expression, not one call, and a condition that rules a failure out is a proof the compiler checks
   (see "Checked arithmetic"). Maxon's `E3161` (a handler of a union error must match it exactly once) is not raised: the
@@ -9226,7 +9229,7 @@ their rule).
   the integers, the floats or a built-in record may add a `static function` and a `static let`, and the body of an enum or a
   union may declare them, where maxon refuses a static function on an enum or a union and any binding in an extension
   (`E2015`). A static let in an extension of an interface is `E2015`: there would have to be one for each type that
-  implements it. maxon has no `static var`, nor has minimaxon yet: one is state that every thread reaches, which Swift 6
+  implements it. maxon has no `static var`, nor has minimaxon (`E2010` where the `var` stands, as maxon's parser refuses it): one is state that every thread reaches, which Swift 6
   refuses too unless an actor isolates it.
 - **A static let of a generic type whose value names its parameters is one for each instance.** minimaxon compiles every
   generic per instance, so such a static let (`static let width = sizeof(T)`) is built for each instance it is read through,

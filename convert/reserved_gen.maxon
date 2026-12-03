@@ -105,6 +105,7 @@ end 'isReservedWord'
 // called or read.
 function isOperandWord(word String) returns bool
 	let length = word.byteLength()
+	if length == 1 then return word == "_"
 	if length == 2 'length2'
 		if word == "to" then return true
 		if word == "is" then return true

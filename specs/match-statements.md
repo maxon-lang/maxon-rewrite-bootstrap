@@ -1244,12 +1244,10 @@ end 'main'
 ```
 
 <!-- test: match-range.open-upper -->
-<!-- skip: open-ended 'to max' match range patterns are not supported in minimaxon -->
 ```maxon
 function main() returns ExitCode
 	let x = 100
 	match x 'check'
-		// TODO: open-ended 'to max' match range patterns are not supported in minimaxon
 		10 to max then return 1
 		default then return 0
 	end 'check'
@@ -1260,12 +1258,10 @@ end 'main'
 ```
 
 <!-- test: match-range.open-lower-inclusive -->
-<!-- skip: open-ended 'min to/upto' match range patterns are not supported in minimaxon -->
 ```maxon
 function main() returns ExitCode
 	let x = 5
 	match x 'check'
-		// TODO: open-ended 'min to/upto' match range patterns are not supported in minimaxon
 		min to 5 then return 1
 		default then return 0
 	end 'check'
@@ -1276,12 +1272,10 @@ end 'main'
 ```
 
 <!-- test: match-range.open-lower-exclusive -->
-<!-- skip: open-ended 'min to/upto' match range patterns are not supported in minimaxon -->
 ```maxon
 function main() returns ExitCode
 	let x = 5
 	match x 'check'
-		// TODO: open-ended 'min to/upto' match range patterns are not supported in minimaxon
 		min upto 5 then return 1
 		default then return 0
 	end 'check'
@@ -1322,17 +1316,13 @@ end 'main'
 ```
 
 <!-- test: match-range.expression -->
-<!-- skip: open-ended 'min to/upto' match range patterns are not supported in minimaxon -->
-<!-- skip: open-ended 'to max' match range patterns are not supported in minimaxon -->
 ```maxon
 function main() returns ExitCode
 	let temp = 22
 	let category = match temp 'weather'
-		// TODO: open-ended 'min to/upto' match range patterns are not supported in minimaxon
 		min upto 0 gives 1
 		0 upto 15 gives 2
 		15 upto 25 gives 3
-		// TODO: open-ended 'to max' match range patterns are not supported in minimaxon
 		25 to max gives 4
 		default gives 0
 	end 'weather'

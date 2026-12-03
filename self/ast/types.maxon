@@ -136,6 +136,12 @@ export let borrowedWord = "borrowed"
 // lazyWord is the word before a parameter's name that makes the parameter lazy.
 export let lazyWord = "lazy"
 
+// openLowWord and openHighWord stand for the open end of a range pattern, maxon's `min to x` and `x to max`: the subject
+// type's least and greatest value.
+export let openLowWord = "min"
+
+export let openHighWord = "max"
+
 // parseResultConv is the convention that the word after `returns` gives a function's result: none for an owned value.
 export function parseResultConv(word String) returns ResultConv
 	if word == "" then return ResultConv.resultOwned
@@ -258,6 +264,9 @@ export enum ParamFlag
 	// keepsTables is a parameter taken to change whose tables the function never replaces, to the depth the range analysis
 	// follows: a call keeps what is known of their counts that their growth cannot falsify (check.inferKeptTables).
 	keepsTables
+	// discard is a parameter the program declares as `_`: it binds nothing and takes its argument by its place, or by the label
+	// `_:`, where a built-in's `_` takes it by its place alone.
+	discard
 	// storesNoKeys is a parameter taken to change in which the function stores no table's key, no Option of one and no run of
 	// them, by any path: a caller may give it a part of a table's owner that holds keys (check.inferKeyStores).
 	storesNoKeys
@@ -266,8 +275,6 @@ end 'ParamFlag'
 export typealias ParamFlags = bits(64)
 
 let noParamFlags = 0 as ParamFlags
-
-let allParamFlags = 2047 as ParamFlags
 
 // paramFlag is the bit of the flag in ParamSpec.flags.
 function paramFlag(flag ParamFlag) returns ParamFlags
@@ -342,7 +349,7 @@ export type ParamSpec
 		if on 'on'
 			flags = flags or paramFlag(flag)
 		end 'on' else 'off'
-			flags = flags and (paramFlag(flag) xor allParamFlags)
+			flags = flags and not paramFlag(flag)
 		end 'off'
 	end 'set'
 end 'ParamSpec'

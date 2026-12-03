@@ -462,6 +462,18 @@ type Parser
 	// atPatternCase is whether the pattern that starts at the current token names a case: a name, or a keyword (`end`,
 	// `function`) followed by what follows a case's name in an arm. The arms are indented, so the match's own `end` is never
 	// among them.
+	// atOpenLow is whether the pattern at the current token is open below, maxon's `min to x` or `min upto x`.
+	function atOpenLow() returns bool
+		if not self.at(TokenKind.name) or self.text(self.cur()) != ast.openLowWord then return false
+		return self.peekIs(TokenKind.kw_to) or self.peekIs(TokenKind.kw_upto)
+	end 'atOpenLow'
+
+	// atOpenHigh is whether the bound at the current token, after a range's `to`, is open, maxon's `x to max`.
+	function atOpenHigh() returns bool
+		if not self.at(TokenKind.name) or self.text(self.cur()) != ast.openHighWord then return false
+		return pos > 0 and (try toks.get(before(pos)) otherwise panic("toks: index out of range")).kind == TokenKind.kw_to
+	end 'atOpenHigh'
+
 	function atPatternCase() returns bool
 		let k = (try toks.get(pos) otherwise panic("toks: index out of range")).kind
 		if k == TokenKind.name then return true
@@ -691,18 +703,27 @@ type Parser
 			let stop = self.lineEndWithin(at, lineStart: lineStart)
 			if stop == lineStart then return false
 			let first = skipSourceWhitespace(src.text, begin: at, until: stop)
-			if first < stop and src.text.byteAt(first) == byteHash then return true
+			if first < stop and src.text.byteAt(first) == byteHash and not self.isShebangAt(first) then return true
 			at = after(stop)
 		end 'lines'
 		return false
 	end 'gapHoldsDirective'
+
+	// isShebangAt is whether a file of the source starts at at with maxon's shebang line, which the layout keeps as it keeps a
+	// comment line, since it is no directive.
+	function isShebangAt(at Count) returns bool
+		for f in src.files 'files'
+			if f.start as Count == at then return afterShebang(src.text, from: at, until: f.endOff as Count) != at
+		end 'files'
+		return false
+	end 'isShebangAt'
 
 	// directiveKindAt is what the line of the gap from begin until stop is: a blank line, a comment line, or the directive
 	// line it holds.
 	function directiveKindAt(begin Count, stop Count) returns GapLine
 		if isBlankLine(src.text, from: begin, until: stop) then return GapLine.blank
 		let first = skipSourceWhitespace(src.text, begin: begin, until: stop)
-		if src.text.byteAt(first) != byteHash then return GapLine.comment
+		if src.text.byteAt(first) != byteHash or self.isShebangAt(first) then return GapLine.comment
 		if self.startsWithWord(first, until: stop, word: hashEndifText) then return GapLine.closes
 		if self.startsWithWord(first, until: stop, word: hashElseText) then return GapLine.alternates
 		return GapLine.opens

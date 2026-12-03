@@ -30,13 +30,6 @@ function skipModifiers(toks Tokens) returns Count
 	return i
 end 'skipModifiers'
 
-function hasStaticModifier(toks Tokens, before Count) returns bool
-	for i in 0 upto before 'each'
-		if isWordAt(toks, at: i, word: "static") then return true
-	end 'each'
-	return false
-end 'hasStaticModifier'
-
 function funcKeywordIndex(toks Tokens) returns Found
 	let idx = skipModifiers(toks)
 	if isWordAt(toks, at: idx, word: "function") then return Found.of(idx)

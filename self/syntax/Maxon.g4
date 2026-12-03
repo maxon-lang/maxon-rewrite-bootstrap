@@ -431,6 +431,7 @@ exprStmt
 // try that passes its failure on, of one that can only throw (FuncEntry.diverges, alwaysThrows). The check of the body sets
 // it, once it knows the call's function, so that the statement ends its block as a panic does.
 @ast::ExprStmt {
+	E Expr
 	Diverges bool
 }
 
@@ -522,17 +523,28 @@ loopSetting
 	Local Slot[Local]
 }
 
+// A try block's handler is a block, or maxon's terminal `otherwise panic("...")` or `otherwise throws E.x`, which is the one
+// statement of its handler.
 tryStmt
     : 'try' label=Label
       body=block
       'end' end=endLabel?
-      ( hasOtherwise='otherwise' ('(' binding=(Name | 'from' | 'to') ')')? handlerLabel=Label
-        handler=block
-        'end' handlerEnd=endLabel?
+      ( hasOtherwise='otherwise' ('(' binding=(Name | 'from' | 'to') ')')?
+        ( handlerLabel=Label
+          handler=block
+          'end' handlerEnd=endLabel?
+        | handler+=terminalPanic
+        | handler+=throwsArm
+        )
       )?
     ;
 
+terminalPanic builds ExprStmt
+    : e=panicExpr
+    ;
+
 @ast::TryStmt {
+	Handler []Stmt
 	Local Slot[Local]
 }
 
@@ -606,9 +618,12 @@ throwsArm builds ThrowStmt
 }
 
 /** a pattern */
+// A range pattern may be open at one end, maxon's `min to x`, `min upto x` and `x to max`: `min` and `max` are words only
+// there, so they stay names everywhere else, and the open end is the subject type's own bound.
 pattern
-    : {atPatternCase}? caseName=(Name | Keyword | ~'true' | ~'false' | ~'default') ('.' member=(Name | Keyword))? (hasBindings=^'(' (bindings+=(Name | 'from' | 'to' | '_') (',' bindings+=(Name | 'from' | 'to' | '_'))*)? ')')?
-    | value=patternValue ((inclusive='to' | 'upto') high=patternValue)?
+    : {atOpenLow}? openLow=Name (inclusive='to' | 'upto') high=patternValue
+    | {atPatternCase}? caseName=(Name | Keyword | ~'true' | ~'false' | ~'default') ('.' member=(Name | Keyword))? (hasBindings=^'(' (bindings+=(Name | 'from' | 'to' | '_') (',' bindings+=(Name | 'from' | 'to' | '_'))*)? ')')?
+    | value=patternValue ((inclusive='to' | 'upto') ({atOpenHigh}? openHigh=Name | high=patternValue))?
     ;
 
 @ast::Pattern {
@@ -744,7 +759,7 @@ charLit
 nameExpr
     : name=(Name | 'Self' | 'export' | 'int' | Keyword | ~'true' | ~'false' | ~'self' | ~'panic' | ~'match' | ~'function' | ~'sizeof' | ~'countof'
       | ~'not' | ~'async' | ~'await' | ~'try' | ~'let' | ~'var' | ~'if' | ~'while' | ~'for' | ~'parallel' | ~'throw'
-      | ~'return' | ~'break' | ~'continue' | ~'_' | ~'end'){readsName}
+      | ~'return' | ~'break' | ~'continue' | ~'end'){readsName}
     ;
 
 @ast::NameExpr {

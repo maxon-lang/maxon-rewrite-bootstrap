@@ -99,7 +99,6 @@ tag 42 long enough for a heap record 7 true
 ### A Set element rebound inside a loop keeps its bytes
 
 <!-- test: set-loop-rebind-keeps-the-element -->
-<!-- skip: extensions of 'Set' are not supported in minimaxon -->
 The same rebind over `extension Set`, at a `String`, a struct and a scalar element.
 ```maxon
 type Tag implements Hashable, Equatable
@@ -107,7 +106,7 @@ type Tag implements Hashable, Equatable
 	export let n as Count
 
 	static function create(name String, n Count) returns Tag
-		return Tag{name: name, n: n}
+		return Tag{name: name.clone(), n: n}
 	end 'create'
 
 	function hash() returns HashValue
@@ -125,27 +124,26 @@ typealias TagSet = Set with Tag
 
 typealias TallySet = Set with Count
 
-// TODO: extensions of 'Set' are not supported in minimaxon
 extension Set
-	function lastViaVar(fallback Element) returns Element
-		var chosen = fallback
+	function lastViaVar(fallback Element) returns Element where Element implements Copyable
+		var chosen = fallback.clone()
 		for element in self 'eachElement'
-			chosen = element
+			chosen = element.clone()
 		end 'eachElement'
 		return chosen
 	end 'lastViaVar'
 end 'Set'
 
 function main() returns ExitCode
-	let texts = TextSet.create()
+	var texts = TextSet.create()
 	texts.insert("element {40 + 2} long enough for a heap record")
 	let s = texts.lastViaVar("fallback {40 + 2} long enough for a heap record")
 	print("{s} {s.byteLength()} {texts.contains(s)}\n")
-	let tags = TagSet.create()
+	var tags = TagSet.create()
 	tags.insert(Tag.create("tag {40 + 2} long enough for a heap record", n: 7))
 	let t = tags.lastViaVar(Tag.create("fallback {40 + 2} long enough for a heap record", n: 9))
 	print("{t.name} {t.n} {tags.contains(t)}\n")
-	let tallies = TallySet.create()
+	var tallies = TallySet.create()
 	tallies.insert(5)
 	let c = tallies.lastViaVar(3)
 	print("{c} {tallies.contains(c)}\n")

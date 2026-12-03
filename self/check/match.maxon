@@ -558,17 +558,25 @@ function checkRangePattern(mutates c Checker, p ast.Project, mutates ms ast.Modu
 	let off = offsetOf(c, p: p, ms: ms, node: pattern)
 	let lowNode = ast.patternValue(ms.tree(), id: pattern)
 	let highNode = ast.patternHigh(ms.tree(), id: pattern)
-	let checkedLo = checkExpr(c, p: p, ms: ms, e: lowNode, errs: errs)
-	if checkedLo == ast.noType then return
-	let checkedHi = checkExpr(c, p: p, ms: ms, e: highNode, errs: errs)
-	if checkedHi == ast.noType then return
-	let lo = integerized(c, p: p, ms: ms, e: lowNode, t: checkedLo, other: st)
-	let hi = integerized(c, p: p, ms: ms, e: highNode, t: checkedHi, other: st)
-	if st == p.builtins.characterTy and ms.tree().kindOf(lowNode) == ast.NodeKind.charLit and ms.tree().kindOf(highNode) == ast.NodeKind.charLit 'characters'
+	let lo = checkRangeBound(c, p: p, ms: ms, node: lowNode, st: st, errs: errs)
+	if lo == ast.noType then return
+	let hi = checkRangeBound(c, p: p, ms: ms, node: highNode, st: st, errs: errs)
+	if hi == ast.noType then return
+	let closed = lowNode != 0 and highNode != 0
+	if closed and st == p.builtins.characterTy and ms.tree().kindOf(lowNode) == ast.NodeKind.charLit and ms.tree().kindOf(highNode) == ast.NodeKind.charLit 'characters'
 		return
 	end 'characters'
-	if not ast.isIntType(ms.types, reads: p.types, t: st) or not isConstInt(p, ms: ms, t: lo) or not isConstInt(p, ms: ms, t: hi) 'notInts'
+	let boundsAreInts = (lowNode == 0 or isConstInt(p, ms: ms, t: lo)) and (highNode == 0 or isConstInt(p, ms: ms, t: hi))
+	if not ast.isIntType(ms.types, reads: p.types, t: st) or not boundsAreInts 'notInts'
 		checkFail(c.modID, off: off, code: diag.errTypeMismatch, msg: "a range pattern needs integer bounds and an integer subject", errs: errs)
 		return
 	end 'notInts'
 end 'checkRangePattern'
+
+// checkRangeBound types one bound of a range pattern; an open one, maxon's `min` or `max`, is the subject type's own bound.
+function checkRangeBound(mutates c Checker, p ast.Project, mutates ms ast.ModuleState, node ast.NodeID, st ast.TypeID, mutates errs diag.ErrorList) returns ast.TypeID
+	if node == 0 then return st
+	let checked = checkExpr(c, p: p, ms: ms, e: node, errs: errs)
+	if checked == ast.noType then return ast.noType
+	return integerized(c, p: p, ms: ms, e: node, t: checked, other: st)
+end 'checkRangeBound'
